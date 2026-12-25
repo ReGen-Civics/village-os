@@ -612,6 +612,24 @@ describe("walk 3, fix wave 5: the builder (W12, W13, W14, W15)", () => {
     expect(sendButton().disabled).toBe(false);
   });
 
+  it("live QA, 23 Dec: each Remove says what it removes, and the price leaves the words their width on a phone", () => {
+    render(<Harness read={read} />);
+    fireEvent.click(q('[data-add-part="equipment"]') as HTMLElement);
+    fireEvent.click(q('[data-add-part="knowledge"]') as HTMLElement);
+    expect(screen.getByRole("button", { name: "Remove: Equipment" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove: Know-how" })).toBeTruthy();
+    // No layout here (jsdom), so the classes that wrap it are held: the card wraps, and the price takes a whole line.
+    const card = q(`[data-category-option="${CAT_A}"]`) as HTMLElement;
+    expect(card.classList.contains("flex-wrap")).toBe(true);
+    expect((card.querySelector("[data-category-minimum]") as HTMLElement).classList.contains("basis-full")).toBe(true);
+    // A payment date's row can shrink, and its date takes a whole line there.
+    fireEvent.click(q('[data-add-part="cash"]') as HTMLElement);
+    fireEvent.click(screen.getByText("Add a payment date"));
+    const row = q("[data-instalment]") as HTMLElement;
+    expect(row.classList.contains("grid-cols-[minmax(0,1fr)_auto]")).toBe(true);
+    expect(row.firstElementChild?.classList.contains("col-span-2")).toBe(true);
+  });
+
   it("W13: the cash guidance gives the share in whole units, as the campaign page does", () => {
     const withCents = { ...read, cash: { ...read.cash, perLot: read.cash.perLot.map((l) => ({ ...l, shareMinor: 6_183_498 })) } };
     render(<Harness read={withCents} />);

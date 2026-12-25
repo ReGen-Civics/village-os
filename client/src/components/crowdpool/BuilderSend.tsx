@@ -246,6 +246,8 @@ export function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { rea
 export function SendSection({ props, check, unreadableAmounts = false }: { props: BuilderProps; check: OfferCheck; unreadableAmounts?: boolean }) {
   const { t, i18n } = useLingui();
   const { read, draft, onChange, onSend, sending, serverRefusals, serverRoute, serverField, roles } = props;
+  // An offer already sent is saved here, not sent again (live QA, 23 Dec 2026: Send answered "not open for this offer").
+  const sent = props.sent === true;
   const s = read.settings;
   const lockId = useId();
   const roleTitles = useMemo(() => Object.fromEntries(roles.map((r) => [r.roleId, r.name])), [roles]);
@@ -279,36 +281,62 @@ export function SendSection({ props, check, unreadableAmounts = false }: { props
   const close = villageDay(read.campaign.closesOn);
   return (
     <section className={CARD} aria-labelledby="cp-send-h" data-builder-send="">
-      <h2 id="cp-send-h" className={H2}>{t({ message: "5. Check and send", context: "crowdpool builder: step heading" })}</h2>
+      <h2 id="cp-send-h" className={H2}>
+        {sent ? t({ message: "5. Check and save", context: "crowdpool builder: step heading, an offer already sent" }) : t({ message: "5. Check and send", context: "crowdpool builder: step heading" })}
+      </h2>
       <div className="mt-4">
         <OfferSummary draft={draft} settings={s} table={read.table} roleTitles={roleTitles} hiddenRoleIds={hiddenRoleIds} check={check} asOf={read.campaign.today} />
       </div>
       <ul className={`${NOTE} mt-4 grid gap-1`}>
         <li>
-          {read.campaign.answerWithinDays !== null
+          {sent
+            ? t({ message: "Your offer stays sent. Once you save, the stewards see it with your changes.", context: "crowdpool builder: what saving a change to a sent offer does" })
+            : read.campaign.answerWithinDays !== null
             ? t({ message: `What happens next: the stewards answer within ${plural(read.campaign.answerWithinDays, { one: "# day", other: "# days" })}, and you get an email with a private link to follow your offer.`, context: "crowdpool builder: what happens after Send, research REC-24" })
             : t({ message: "What happens next: the stewards answer your offer, and you get an email with a private link to follow it.", context: "crowdpool builder: what happens after Send, no answer time" })}
         </li>
         {close && <li>{t({ message: `Offers close on ${close}, ${zonePlace(read.campaign.timezone)} time.`, context: "crowdpool campaign: the close date with the village's zone" })}</li>}
       </ul>
+      {/* On a sent offer the name is its own act on the offer's page, which saves at once. */}
+      {!sent && (
+      <>
       <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-3" data-show-name="">
         <input type="checkbox" className={`${TICK} mt-0.5`} checked={draft.showName} onChange={(e) => onChange({ ...draft, showName: e.target.checked })} aria-labelledby={`${lockId}-show`} />
         <span id={`${lockId}-show`} className={NOTE}>{t({ message: "Show my name on the public list of co-founders once I confirm. Amounts are never shown beside a name.", context: "crowdpool builder: the name tick, R15, starts unticked" })}</span>
       </label>
       {draft.showName && <NameField id={`${lockId}-name`} className="mt-2" value={draft.displayName} onChange={(v) => onChange({ ...draft, displayName: v })} />}
+      </>
+      )}
 
       {/* The co-founder line again, above Send and outside anything folded (R29 item 8, research REC-24). */}
       <div className="mt-6 grid gap-3" data-at-send="">
         <CofounderLine text={null} investorUrl={read.campaign.disclaimer.investorUrl} atSend />
         <DoorPair>
-          <button type="button" className={DOOR_FILLED} disabled={!check.ok || sending || held} aria-describedby={lockedBy ? lockId : undefined} onClick={onSend} data-send="">
-            {sending ? t({ message: "Sending", context: "crowdpool builder: Send while sending" }) : t({ message: "Send my offer", context: "crowdpool builder: Send" })}
+          <button
+            type="button"
+            className={DOOR_FILLED}
+            disabled={!check.ok || sending || held || (sent && props.unsaved !== true)}
+            aria-describedby={lockedBy ? lockId : undefined}
+            onClick={onSend}
+            data-send={sent ? "changes" : ""}
+          >
+            {sent
+              ? sending
+                ? t({ message: "Saving", context: "crowdpool builder: autosave" })
+                : props.unsaved === true
+                  ? t({ message: "Save my changes", context: "crowdpool builder: save the changes to an offer already sent" })
+                  : t({ message: "No changes to save", context: "crowdpool builder: an offer already sent, nothing changed yet" })
+              : sending
+                ? t({ message: "Sending", context: "crowdpool builder: Send while sending" })
+                : t({ message: "Send my offer", context: "crowdpool builder: Send" })}
           </button>
           <InvestorDoor url={read.campaign.disclaimer.investorUrl} />
         </DoorPair>
         {lockedBy && (!check.ok || held) && (
           <p id={lockId} className={HINT} data-send-locked="">
-            {t({ message: `Send opens once this is done: ${lockedBy}`, context: "crowdpool builder: why Send is locked, research REC-22" })}
+            {sent
+              ? t({ message: `Your changes can be saved once this is done: ${lockedBy}`, context: "crowdpool builder: why a change to a sent offer cannot be saved yet" })
+              : t({ message: `Send opens once this is done: ${lockedBy}`, context: "crowdpool builder: why Send is locked, research REC-22" })}
           </p>
         )}
         {serverRoute !== null && serverRoute !== "OFFER_REFUSED" && (

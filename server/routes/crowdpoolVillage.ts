@@ -52,6 +52,8 @@
 import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
 import type { Pool } from "mysql2/promise";
+import { noSharedCache, readerLocale } from "../lib/contentTranslationRead";
+import { seatsInLanguage } from "../lib/roleWords";
 import {
   buildShareDoc,
   canEditCore,
@@ -538,6 +540,23 @@ export function confirmRefusal(
   return { code, extra };
 }
 
+/**
+ * A mark of what the person wrote on their offer: who, the place asked for and each part as they stated it. It moves with
+ * their own saves and never with a steward's agreed value, an assigned lot, a delivery or a role card's pay. A page sends
+ * back the mark it opened with, so an older copy left open in another window is refused and never written over newer
+ * words (live QA, 23 Dec 2026).
+ */
+export function offerBodyMark(rec: Pick<OfferRecord, "offer" | "holders">): string {
+  const o = rec.offer;
+  const place = o.place.kind === "lot" ? [o.place.kind, o.place.categoryId, o.place.preferredLotIds] : [o.place.kind];
+  const parts = o.parts.map((p) => {
+    const said: Record<string, unknown> = { ...p };
+    for (const k of ["agreedValueMinor", "agreedBy", "agreedSecondKeyBy", "deliveredMinor", "band", "commitmentMin", "addOn"]) delete said[k];
+    return Object.entries(said).filter(([, v]) => v !== null && v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1));
+  });
+  return crypto.createHash("sha256").update(JSON.stringify([o.seatKind, rec.holders.map((h) => [h.ref, h.name ?? null, h.emailKey ?? null]), place, parts])).digest("hex").slice(0, 32);
+}
+
 async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord, asOf?: string) {
   const check = checkOffer(rec.offer, campaign.settings, campaign.table, asOf);
   return {
@@ -558,6 +577,8 @@ async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord,
     showName: rec.showName,
     displayName: rec.displayName,
     agreement: rec.agreementTextId ? { id: rec.agreementTextId, hash: rec.agreementTextHash } : null,
+    // What the person wrote, as a mark: a save from an older copy of it is refused.
+    bodyMark: offerBodyMark(rec),
     // K35: the version of the values shown here; the confirm carries it back and is refused when it moved.
     valueVersion: offerValueVersion(rec.offer, campaign.settings, campaign.table),
     // K36 a: while the yes is open (accepted), whether it may land and why not; null in every other state.
@@ -764,14 +785,16 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     res.json({ needed: false, version: words.version });
   });
 
-  // Lane ROLES' library of roles a co-founder may take (ROLES-3), served as it comes.
+  // Lane ROLES' library of roles a co-founder may take (ROLES-3), served as it comes, named in the reader's language
+  // when the read asks for one (`X-Village-Locale`), as /api/org names them.
   app.get("/api/crowdpool/village/:slug/roles", async (req, res) => {
     const campaign = await bySlug(req, res);
     if (!campaign) return;
     if (!deps.roleLibrary) return no(res, 503, "NO_ROLE_LIBRARY");
     const library = (await deps.roleLibrary(campaign)) as Array<{ roleId: string; band?: unknown; bandHidden?: boolean }>;
     const cards = await deps.roleCards(library.map((r) => r.roleId).filter((id) => typeof id === "string"));
-    res.json({ roles: withCrowdpoolBands(library, cards) });
+    noSharedCache(res);
+    res.json({ roles: await libraryInLanguage(pool(), withCrowdpoolBands(library, cards), readerLocale(req)) });
   });
 
   app.get("/api/crowdpool/village/:slug/agreement", async (req, res) => {
@@ -887,6 +910,12 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     // K47: the edit and its event in one transaction, under the campaign's lock and then the offer's.
     const now = deps.now();
     const saved = await underCampaignLock(pool(), campaign.id, rec.offer.id, async (conn) => {
+      // Read again under the lock: the copy this page opened may be older than another window's save.
+      const basedOn = req.body?.basedOn;
+      if (typeof basedOn === "string") {
+        const held = await offerById(conn, rec.offer.id);
+        if (held && offerBodyMark(held) !== basedOn) return "older";
+      }
       if (!(await replaceOfferBody(conn, rec.offer.id, read.body, now, { committedAt }))) return false;
       await appendOfferEvent(conn, { offerId: rec.offer.id, kind: "edited", actorRole: "the person" }, now);
       // K53 points 2 and 4, in this transaction before it commits: the save judged again on the offer and its campaign
@@ -895,6 +924,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       return true;
     });
     if (!saved.ok) return gone(res, saved.gone);
+    if (saved.value === "older") return no(res, 409, "OFFER_CHANGED", { field: "basedOn" });
     if (!saved.value) return no(res, 409, "NOT_EDITABLE");
     // K53 point 4: the leases of a lot cleared end with it.
     if (clearedLot) await endLeases(rec.offer.id, rec.userId ?? "the person");
@@ -1247,6 +1277,17 @@ export function roleCardsFrom(getPool: () => Pool, markedForCrowdpool?: () => Pr
     for (const r of roles) out.set(r.id, { band: sections.get(r.id)?.payCeiling ?? null, commitmentMin: typeof r.commitmentMin === "number" ? r.commitmentMin : null });
     return out;
   };
+}
+
+/**
+ * The library's role names and aims in the reader's language: the village's accepted, current translations, by the
+ * rules `/api/org` keeps (server/lib/roleWords.ts). A Spanish offer form named all 21 of Amora's roles in English
+ * while /roles named them in Spanish (walk of the live QA fixes, 24 Dec 2026).
+ */
+export async function libraryInLanguage<L extends { roleId: string; name?: unknown; aim?: unknown }>(db: Pool, roles: L[], locale: string | null): Promise<L[]> {
+  if (!locale || roles.length === 0) return roles;
+  const words = await seatsInLanguage(db, roles.map((r) => ({ id: r.roleId, name: r.name, aim: r.aim })), locale);
+  return roles.map((r, i) => ({ ...r, name: words[i].name, aim: words[i].aim }));
 }
 
 /**

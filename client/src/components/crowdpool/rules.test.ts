@@ -133,6 +133,11 @@ describe("formats", () => {
     expect(minorFromTyped("12.345", "EUR")).toBeNull();
     expect(minorFromTyped("abc", "EUR")).toBeNull();
   });
+  it("a comma or a space counts only where it parts thousands, so a decimal comma is never read as more (live QA, 23 Dec 2026)", () => {
+    expect(minorFromTyped("1,250,000", "USD")).toBe(125_000_000);
+    expect(minorFromTyped(" 40 000 ", "USD")).toBe(4_000_000);
+    for (const text of ["1,25", "12,5", "1250,50", "1,2500", "1,250,00", "1 25", ",500", "1,,250"]) expect(minorFromTyped(text, "USD"), text).toBeNull();
+  });
   it("names a zone by its place, and reads today in it", () => {
     expect(zonePlace("America/Costa_Rica")).toBe("Costa Rica");
     expect(villageToday("Pacific/Kiritimati", new Date("2026-12-12T12:00:00Z"))).toBe("2026-12-13");

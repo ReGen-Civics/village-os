@@ -370,6 +370,17 @@ describe("the acts open to the person (research REC-18, REC-26)", () => {
     await waitFor(() => expect(posted.some((p) => p.startsWith("POST /api/crowdpool/offers/offer-1/withdraw"))).toBe(true));
   });
 
+  it("says the changes are saved after a sent offer was changed, and only then", async () => {
+    window.history.replaceState(null, "", "/crowdpool/offer/offer-1?changed=1");
+    await open("submitted");
+    expect(q("[data-changes-saved]")?.textContent).toContain("Your changes are saved.");
+    expect(q("[data-receipt]")).toBeNull();
+    cleanup();
+    window.history.replaceState(null, "", "/");
+    await open("submitted");
+    expect(q("[data-changes-saved]")).toBeNull();
+  });
+
   it("a confirmed offer can no longer be changed or withdrawn alone, and says the one rule", async () => {
     await open("confirmed");
     expect(q("[data-edit-offer]")).toBeNull();

@@ -81,10 +81,14 @@ async function call(method: string, path: string, o: Call = {}) {
   if (!r) throw new Error(`no route ${method} ${path}`);
   const m = path.match(r.re)!;
   const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
-  const out: { status: number; body: any; gated: boolean } = { status: 200, body: undefined, gated: false };
+  const out: { status: number; body: any; gated: boolean; headers: Record<string, string> } = { status: 200, body: undefined, gated: false, headers: {} };
   const res: any = {
     status(c: number) {
       out.status = c;
+      return res;
+    },
+    set(name: string, value: string) {
+      out.headers[name] = value;
       return res;
     },
     json(b: any) {
@@ -431,6 +435,28 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await offerById(pool, id))!.offer.parts[0].years).toBe(4);
   });
 
+  it("a save from an older copy is refused and writes nothing; a steward's value or no mark at all does not refuse one", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(5_000_00)]));
+    const read = async () => (await call("GET", `/api/crowdpool/offers/${id}`, { user: "u-wren" })).body;
+    const put = (years: number, basedOn?: string) => call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: { ...bodyOf([roleIn({ years }), goodsIn(5_000_00)]), ...(basedOn ? { basedOn } : {}) } });
+    const opened = (await read()).bodyMark as string;
+    expect(opened).toMatch(/^[0-9a-f]{32}$/);
+    // Two windows open the same offer; the first one saves.
+    const first = await put(4, opened);
+    expect(first.status).toBe(200);
+    expect(first.body.bodyMark).not.toBe(opened);
+    expect((await read()).bodyMark).toBe(first.body.bodyMark);
+    const second = await put(5, opened);
+    expect([second.status, second.body]).toEqual([409, { error: "OFFER_CHANGED", field: "basedOn" }]);
+    expect((await offerById(pool, id))!.offer.parts[0].years).toBe(4);
+    // The mark is the person's own words: a value a steward agrees does not move it.
+    expect(await agreePartValue(pool, id, "g1", 4_000_00, "u-steward")).toBe(true);
+    expect((await read()).bodyMark).toBe(first.body.bodyMark);
+    expect((await put(5, first.body.bodyMark)).status).toBe(200);
+    // A page from before this mark sends none, and still saves.
+    expect((await put(4)).status).toBe(200);
+  });
+
   // ── ENGINE-6 ──────────────────────────────────────────────────────────────
 
   it("a person without the power cannot shortlist, and a steward cannot answer their own offer", async () => {
@@ -634,7 +660,10 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const list = await call("GET", "/api/crowdpool/village");
     expect(list.body.campaigns.map((c: any) => c.slug).sort()).toEqual(["lots", "seats"]);
     expect(list.body.campaigns[0]).toEqual({ slug: expect.any(String), title: expect.any(String), status: "open", test: false });
-    expect((await call("GET", "/api/crowdpool/village/seats/roles")).body).toEqual({ roles: LIBRARY });
+    const roles = await call("GET", "/api/crowdpool/village/seats/roles");
+    expect(roles.body).toEqual({ roles: LIBRARY });
+    // The names come in the reader's language, so no shared cache may hand one reader's answer to another.
+    expect(roles.headers).toEqual({ "Cache-Control": "no-store", Vary: "X-Village-Locale" });
     // K29: where the village hides pay ranges site-wide, the library sends the band hidden; the crowdpool shows it.
     // W5: a role opening soon (no card an offer may name) is never listed, even when the library marks it.
     libraryNow = [{ ...LIBRARY[0], band: null, bandHidden: true }, { roleId: "role-soon", name: "Advisor", circleId: null, aim: null, band: null, bandHidden: true, commitmentMin: null, comingSoon: true }];
