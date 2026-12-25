@@ -1,0 +1,4 @@
+# needs-native-review: a vote to seat somebody again, 23 Dec 2026
+msgctxt "server message: power hands"
+msgid "{firstName} sits in {roleName} until {endsOn}. Name an end date later than that, and the village decides on the time after it."
+msgstr "{firstName} ocupa el rol {roleName} hasta el {endsOn}. Indique una fecha de fin posterior, y la aldea decide sobre el tiempo que sigue."

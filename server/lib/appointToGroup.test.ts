@@ -7,7 +7,7 @@
 import type { Pool } from "mysql2/promise";
 import { describe, expect, it, vi } from "vitest";
 import { civilDateInstant, type SeatTerm } from "../../shared/seatTerms";
-import { appointmentFor, appointToGroup, type AppointDeps, type PlaceRow, type Standing } from "./appointToGroup";
+import { appointmentFor, appointToGroup, seatByVote, type AppointDeps, type PlaceRow, type Standing } from "./appointToGroup";
 
 const ZONE = "America/Costa_Rica";
 const NOW = new Date("2030-01-10T18:00:00Z");
@@ -210,5 +210,34 @@ describe("the act, with its store", () => {
     expect(await appointToGroup(v.deps, ask(undefined))).toMatchObject({ status: 200, body: { did: "again" } });
     expect(quiet).toHaveBeenCalled();
     quiet.mockRestore();
+  });
+
+  describe("a vote of the village that carried", () => {
+    const vote = (day: string) => ({ roleId: "g-keepers", userId: "u-ana", ballotId: "bal-1", term: { endsAt: new Date(`${day}T00:00:00Z`), endsOn: day, seasonId: "s-now", followsSeason: false } });
+    const running = (days: number): PlaceRow => ({ ...place(null), termEndsAt: new Date(`${inDays(days)}T00:00:00Z`).toISOString() });
+
+    it("gives a place to somebody who has none, and again to somebody whose place has ended, held by the vote", async () => {
+      for (const rows of [[], [endedPlace()]]) {
+        const v = village(rows);
+        const seated = await seatByVote(v.deps, vote(inDays(40)));
+        expect(seated).toMatchObject({ endsOn: inDays(40), wrote: { userId: "u-ana", grantedBy: "bal-1" } });
+        expect(v.rows(), "one row for each person and group").toEqual([seated.wrote]);
+      }
+    });
+
+    it("gives a place that still runs the later end, and it is the vote's from then on", async () => {
+      const v = village([running(10)]);
+      expect(await seatByVote(v.deps, vote(inDays(40)))).toMatchObject({ endsOn: inDays(40), wrote: { grantedBy: "bal-1", grantedAt: place(null).grantedAt } });
+      expect(v.rows()).toHaveLength(1);
+    });
+
+    it("never makes a place shorter, and answers the day they really sit until", async () => {
+      for (const [row, until] of [[running(90), inDays(90)], [running(40), inDays(40)], [place(null), null]] as const) {
+        const v = village([row]);
+        expect(await seatByVote(v.deps, vote(inDays(40)))).toEqual({ wrote: null, endsOn: until });
+        expect(v.rows()).toEqual([row]);
+        expect(v.deps.pool.query, "and writes no term either").not.toHaveBeenCalled();
+      }
+    });
   });
 });
