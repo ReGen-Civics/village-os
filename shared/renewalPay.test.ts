@@ -66,11 +66,13 @@ describe("an invoice sent and not approved yet can still be sent back (24 Dec 20
   });
 
   it("two days later this moon's days are lost for certain, and the last moon's stand beside them", () => {
-    expect(at({ today: "2037-04-09", moons: [sent(PAST), OPEN] })).toEqual({ moon: "2037-04-07", sent: undefined, days: 2, acceptBy: "2037-05-07", also: { firstDay: "2037-03-08", lastDay: "2037-04-06", days: 30 } });
-    // Sent for this moon and not for the last: no single day makes both whole.
-    expect(at({ today: "2037-05-06", moons: [PAST, sent(OPEN)] })).toEqual({ moon: "2037-03-08", sent: undefined, days: 30, acceptBy: null, also: { firstDay: "2037-04-07", lastDay: "2037-05-06", days: 29 } });
-    // Both sent: whoever waits for the later has waited for the earlier.
-    expect(at({ today: "2037-05-06", moons: [sent(PAST), sent(OPEN)] })).toEqual({ moon: "2037-04-07", sent: true, days: 29, acceptBy: "2037-05-07", also: { firstDay: "2037-03-08", lastDay: "2037-04-06", days: 30 } });
+    const both = { today: "2037-04-09", moons: [sent(PAST), OPEN] as const };
+    expect(at(both)).toEqual({ moon: "2037-04-07", sent: undefined, days: 2, acceptBy: "2037-05-07", also: { running: false, days: 30 } });
+    // Somebody who sent this moon's and not the last one's.
+    expect(at({ today: "2037-05-06", moons: [PAST, sent(OPEN)] })).toEqual({ moon: "2037-03-08", sent: undefined, days: 30, acceptBy: "2037-05-07", also: { running: true, days: 29 } });
+    expect(at({ today: "2037-05-06", moons: [sent(PAST), sent(OPEN)] })).toEqual({ moon: "2037-04-07", sent: true, days: 29, acceptBy: "2037-05-07", also: { running: false, days: 30 } });
+    // CONTROL: with last moon's approved, this moon's question is what it always was.
+    expect(at({ ...both, moons: [{ ...PAST, invoiceIn: true }, OPEN] })).toEqual({ moon: "2037-04-07", sent: undefined, days: 2, acceptBy: "2037-05-07", also: undefined });
   });
 
   it("accepted ahead of its first day: an approval due before that day is expected by then, and one overdue is not", () => {
@@ -100,13 +102,16 @@ describe("an invoice sent and not approved yet can still be sent back (24 Dec 20
     );
   });
 
-  it("beside an invoice not sent, whose own words stay as they are", () => {
-    const [today, moons] = ["2037-04-09", [sent(PAST), OPEN] as const];
-    const alone = says({ today, moons: [{ ...PAST, invoiceIn: true }, OPEN] });
-    expect(alone).toMatch(/^Ana holds this role now\. Accepting ends the present agreement today, and Ana's invoice for this moon has not been sent, so the 2 days before today would not be on it\. Wait until that invoice is in and approved/);
-    expect(says({ today, moons })).toBe(
-      alone.replace("now. ", "now. Ana's invoice for the moon from 8 March to 6 April is sent and not approved yet. If it is sent back once the present agreement has ended, 30 days could not be on it again. "),
+  it("beside another, both said in one question, and one thing to wait for", () => {
+    const both = " Wait until both are approved, then accept by 7 May, and no day is lost.";
+    expect(says({ today: "2037-04-09", moons: [sent(PAST), OPEN] })).toBe(
+      "Ana holds this role now. Accepting ends the present agreement today, and Ana's invoice for this moon has not been sent, so the 2 days before today would not be on it. " +
+        `Last moon's is sent and not approved yet: if it is sent back, 30 days could not be on it again.${both}`,
     );
+    expect(says({ today: "2037-05-06", moons: [PAST, sent(OPEN)] })).toMatch(new RegExp(`has not been sent, so none of those days would be on it\\. This moon's is sent and not approved yet: if it is sent back, 29 days could not be on it again\\.${both}$`));
+    expect(says({ today: "2037-04-09", heldFrom: "2037-04-06", moons: [sent(PAST), OPEN] })).toContain("if it is sent back, one day could not be on it again.");
+    // Before a vote no last day is named.
+    expect(says({ today: "2037-04-09", begins: "2037-04-19", vote: true, moons: [{ ...sent(PAST), dueOn: "2037-04-20" }, OPEN] })).toMatch(/ Last moon's is sent and not approved yet: if it is sent back, 30 days could not be on it again\. Wait until both are approved\.$/);
   });
 });
 

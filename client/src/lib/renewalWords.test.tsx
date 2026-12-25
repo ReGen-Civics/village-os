@@ -49,9 +49,11 @@ const SENT: typeof CASES = [
   ["sent, ahead of its first day", { sent: true, today: false, endsOn: "2037-04-04", days: 27 }],
   ["sent, ahead, one day", { sent: true, today: false, endsOn: "2037-03-09", days: 1 }],
   ["sent, before a vote", { sent: true, today: false, vote: true, endsOn: "2037-04-02", days: 25 }],
-  ["last moon's sent beside this moon's missing", { also: { ...LAST, days: 30 } }],
-  ["one day of last moon beside it", { also: { ...LAST, days: 1 } }],
-  ["both sent", { sent: true, also: { ...LAST, days: 30 } }],
+  ["last moon's sent beside this moon's missing", { also: { running: false, days: 30 } }],
+  ["one day of last moon beside it", { also: { running: false, days: 1 } }],
+  ["this moon's sent beside last moon's missing", { moon: LAST, days: 30, also: { running: true, days: 15 } }],
+  ["one beside the other, before a vote", { today: false, vote: true, endsOn: "2037-04-02", days: 25, also: { running: false, days: 30 } }],
+  ["both sent", { sent: true, also: { running: false, days: 30 } }],
 ];
 const words = (speaks: I18n = i18n) => renderHook(() => useRenewalWords(), { wrapper: ({ children }: { children: ReactNode }) => <I18nProvider i18n={speaks}>{children}</I18nProvider> }).result.current;
 
@@ -62,16 +64,16 @@ describe("the question before a renewal, in the reader's language (23 Dec 2026)"
     act(() => i18n.loadAndActivate({ locale: "en", messages: {} }));
     const risk = { ...RISK, ...over };
     expect(words().question(risk)).toBe(renewalQuestion(risk));
-    if (over.sent || over.also) expect(renewalQuestion(risk)).toContain("is sent and not approved yet.");
+    if (over.sent || over.also) expect(renewalQuestion(risk)).toContain("is sent and not approved yet");
   });
 
   it("a row in the list says the same two edges in one breath", () => {
     act(() => i18n.loadAndActivate({ locale: "en", messages: {} }));
     expect(words().line(RISK)).toBe("Ana holds this role now. Wait until Ana's invoice is in and approved (due by 4 April), then accept by 7 April.");
     expect(words().line({ ...RISK, moon: LAST, dueOn: "2037-03-05", acceptBy: null })).toBe("Ana holds this role now. Wait until Ana's invoice is in and approved (due by 5 March).");
-    // Sent and not approved yet: nothing is due from Ana any more. Beside a missing one, waiting for the missing one covers it.
+    // Sent and not approved yet: nothing is due from Ana any more. Beside one not sent, the row names the one not sent.
     expect(words().line({ ...RISK, sent: true })).toBe("Ana holds this role now. Wait until Ana's invoice is approved, then accept by 7 April.");
-    expect(words().line({ ...RISK, also: { ...LAST, days: 30 } })).toBe(words().line(RISK));
+    expect(words().line({ ...RISK, also: { running: false, days: 30 } })).toBe(words().line(RISK));
   });
 });
 
@@ -86,7 +88,7 @@ describe("in Spanish, in usted", () => {
 
   it.each(SENT)("%s: no sentence is left in English", (_what, over) => {
     const said = words(es).question({ ...RISK, ...over });
-    expect(said).toContain("ya se envió, pero todavía no se ha aprobado.");
+    expect(said).toContain("ya se envió, pero todavía no se ha aprobado");
     expect(said).not.toMatch(/\b(the|and|invoice|moon|days?|until)\b/);
   });
 
@@ -99,7 +101,8 @@ describe("in Spanish, in usted", () => {
     expect(ask({ moon: LAST, days: 30 })).toBe(`${holds} La factura de Ana por la luna del 6 de febrero al 7 de marzo ya se envió, pero todavía no se ha aprobado. Al aceptar, el acuerdo actual termina hoy y, si esa factura se devuelve, ya no podría incluir ninguno de esos días. ${until}`);
     expect(ask({ today: false, endsOn: "2037-04-04", days: 27 })).toContain("Al aceptar, el acuerdo actual termina el 4 de abril. Si esa factura no se aprueba antes y se devuelve, ya no podría incluir los 27 días anteriores al 4 de abril.");
     expect(ask({ today: false, vote: true, endsOn: "2037-04-02", days: 25 })).toMatch(/Si la aldea dice que sí, el acuerdo actual terminaría el 2 de abril como pronto\. Si esa factura no se aprueba antes y se devuelve, ya no podría incluir los 25 días anteriores al 2 de abril\. Espere a que se apruebe\.$/);
-    expect(ask({ sent: undefined, also: { ...LAST, days: 30 } })).toContain(`${holds} La factura de Ana por la luna del 6 de febrero al 7 de marzo ya se envió, pero todavía no se ha aprobado. Si se devuelve una vez terminado el acuerdo actual, ya no podría incluir 30 días de esa luna. Al aceptar,`);
+    expect(ask({ sent: undefined, also: { running: false, days: 30 } })).toBe(`${holds} Al aceptar, el acuerdo actual termina hoy, y la factura de Ana por esta luna todavía no se ha enviado, así que le faltarían los 15 días anteriores a hoy. La de la luna pasada ya se envió, pero todavía no se ha aprobado: si se devuelve, ya no podría incluir 30 días. Espere a que se aprueben las dos, y después acepte a más tardar el 7 de abril, y así no se pierde ningún día.`);
+    expect(ask({ sent: undefined, moon: LAST, days: 30, vote: true, today: false, also: { running: true, days: 1 } })).toMatch(/ La de esta luna ya se envió, pero todavía no se ha aprobado: si se devuelve, ya no podría incluir un día\. Espere a que se aprueben las dos\.$/);
     expect(words(es).line({ ...RISK, sent: true })).toBe(`${holds} Espere a que se apruebe la factura de Ana, y después acepte a más tardar el 7 de abril.`);
   });
 });

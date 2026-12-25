@@ -52,8 +52,12 @@ msgid "If that invoice is not approved before then and is sent back, {days, plur
 msgstr "Si esa factura no se aprueba antes y se devuelve, ya no podría incluir {days, plural, one {el día anterior} other {los # días anteriores}} al {on}."
 
 # needs-native-review: an invoice sent and not approved yet, before a renewal, 24 Dec 2026
-msgid "If it is sent back once the present agreement has ended, {days, plural, one {one day} other {# days}} could not be on it again."
-msgstr "Si se devuelve una vez terminado el acuerdo actual, ya no podría incluir {days, plural, one {un día} other {# días}} de esa luna."
+msgid "Last moon's is sent and not approved yet: if it is sent back, {days, plural, one {one day} other {# days}} could not be on it again."
+msgstr "La de la luna pasada ya se envió, pero todavía no se ha aprobado: si se devuelve, ya no podría incluir {days, plural, one {un día} other {# días}}."
+
+# needs-native-review: an invoice sent and not approved yet, before a renewal, 24 Dec 2026
+msgid "This moon's is sent and not approved yet: if it is sent back, {days, plural, one {one day} other {# days}} could not be on it again."
+msgstr "La de esta luna ya se envió, pero todavía no se ha aprobado: si se devuelve, ya no podría incluir {days, plural, one {un día} other {# días}}."
 
 # needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
 msgid "Wait until that invoice is in and approved (due by {due}), then accept by {by}, when the next moon begins, and no day is lost."
@@ -70,6 +74,14 @@ msgstr "Espere a que se apruebe, y después acepte a más tardar el {by}, y así
 # needs-native-review: an invoice sent and not approved yet, before a renewal, 24 Dec 2026
 msgid "Wait until it is approved."
 msgstr "Espere a que se apruebe."
+
+# needs-native-review: an invoice sent and not approved yet, before a renewal, 24 Dec 2026
+msgid "Wait until both are approved, then accept by {by}, and no day is lost."
+msgstr "Espere a que se aprueben las dos, y después acepte a más tardar el {by}, y así no se pierde ningún día."
+
+# needs-native-review: an invoice sent and not approved yet, before a renewal, 24 Dec 2026
+msgid "Wait until both are approved."
+msgstr "Espere a que se aprueben las dos."
 
 # needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
 msgid "Wait until {name}'s invoice is in and approved (due by {due}), then accept by {by}."

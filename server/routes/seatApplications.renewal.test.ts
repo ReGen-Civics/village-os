@@ -189,44 +189,53 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
     expect(whole - (await counted())).toBe(named);
   });
 
-  it.each(["last moon's", "this moon's"])("WHAT IT SAYS OF AN INVOICE SENT AND NOT APPROVED IS WHAT THAT INVOICE LOSES WHEN IT COMES BACK AFTER THE CHANGE: %s", async (which) => {
+  /**
+   * Ana's End of Moon by the functions My moon and the review queue call. `send` answers how many paid days of the role are on the
+   * invoice the village then holds; `sendBack` is Ben's note on it.
+   */
+  const endOfMoonOf = async (role: string) => {
     await q("INSERT INTO app_config (config_key, value) VALUES ('payers', ?), ('moon-review-settings', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [JSON.stringify(PAYERS), JSON.stringify(REVIEW)]); // module-review-ok: who this village pays through, in the scratch schema this suite provisioned
     await q("INSERT INTO member_pay_routes (user_id, route, payer_key, legal_name, address, tax_form_kind, invoice_seq, confirmed_at, confirmed_by) VALUES (?, 'abroad', 'holding', 'Ana Quillfeather', '2 Example Lane', 'none', 0, UTC_TIMESTAMP(), ?)", [A, B]);
+    const recapOf = new Map<Moon, string>();
+    const frame = (moon: Moon) => loadFrame(pool, A, moon, { timeZone: "UTC", seasons: [] });
+    return {
+      send: async (moon: Moon): Promise<number> => {
+        const recap = await sendRecap(pool, A, moon, await frame(moon), {}, { tensionDeps: {} as never, recordEvent: async () => undefined });
+        if (!recap.ok) throw new Error(recap.error);
+        recapOf.set(moon, recap.value.recap.id);
+        const sent = await sendInvoice(pool, A, moon, await frame(moon), { attestation: ATTEST, pilotAckVersion: "v1", memberNumber: `OWN-${(n += 1)}` }, { notify: async () => undefined, keyHolders: holdersOf });
+        if (!sent.ok) {
+          // With no paid day left on it there is no invoice to send at all.
+          expect(sent.error).toBe(SEND_REFUSALS.noPayableLine);
+          return 0;
+        }
+        return sent.value.invoice.lines.filter((l) => l.kind === "pay" && l.roleIds.includes(role)).reduce((days, l) => days + l.daysHeld, 0);
+      },
+      sendBack: async (moon: Moon) =>
+        expect(await returnToMember(pool, B, recapOf.get(moon)!, { stage: "work", note: "Say which trees were pruned." }, { keyHolders: holdersOf, notify: async () => undefined })).toMatchObject({ ok: true }),
+    };
+  };
+  const firstDayOfAMoon = () => moons().open.days.firstDay === new Date().toISOString().slice(0, 10);
+
+  it.each(["last moon's", "this moon's"])("WHAT IT SAYS OF AN INVOICE SENT AND NOT APPROVED IS WHAT THAT INVOICE LOSES WHEN IT COMES BACK AFTER THE CHANGE: %s", async (which) => {
     const role = await seat(`Well Keeper of ${which}`);
     await holds([role]);
     const { open, before } = moons();
     const [moon, other]: [Moon, Moon] = which === "last moon's" ? [before, open] : [open, before];
     // The other moon's is approved, so only this one is at stake.
     await invoice(other.bounds.id, "approved");
-
-    const frame = () => loadFrame(pool, A, moon, { timeZone: "UTC", seasons: [] });
-    let recapId = "";
-    /** Ana sends the moon, and how many paid days of this role are on the invoice the village then holds. */
-    const send = async (): Promise<number> => {
-      const recap = await sendRecap(pool, A, moon, await frame(), {}, { tensionDeps: {} as never, recordEvent: async () => undefined });
-      if (!recap.ok) throw new Error(recap.error);
-      recapId = recap.value.recap.id;
-      const sent = await sendInvoice(pool, A, moon, await frame(), { attestation: ATTEST, pilotAckVersion: "v1", memberNumber: `OWN-${(n += 1)}` }, { notify: async () => undefined, keyHolders: holdersOf });
-      if (!sent.ok) {
-        // With no paid day left on it there is no invoice to send at all.
-        expect(sent.error).toBe(SEND_REFUSALS.noPayableLine);
-        return 0;
-      }
-      return sent.value.invoice.lines.filter((l) => l.kind === "pay" && l.roleIds.includes(role)).reduce((days, l) => days + l.daysHeld, 0);
-    };
-    const sendBack = async () => expect(await returnToMember(pool, B, recapId, { stage: "work", note: "Say which trees were pruned." }, { keyHolders: holdersOf, notify: async () => undefined })).toMatchObject({ ok: true });
-
-    const whole = await send();
+    const ana = await endOfMoonOf(role);
+    const whole = await ana.send(moon);
     expect(whole).toBe(moon.days.days);
     // CONTROL: sent back while the present agreement stands, it has every one of its days again.
-    await sendBack();
-    expect(await send()).toBe(whole);
+    await ana.sendBack(moon);
+    expect(await ana.send(moon)).toBe(whole);
 
     const id = await apply([role]);
     const asked = await accept(id);
     const risk = asked.body.renewal as RenewalRisk | undefined;
     // Last moon is over, so it is asked about on any day. This moon has nothing to lose on its own first day alone.
-    expect(!!risk, asked.text).toBe(which === "last moon's" || open.days.firstDay !== new Date().toISOString().slice(0, 10));
+    expect(!!risk, asked.text).toBe(which === "last moon's" || !firstDayOfAMoon());
     if (risk) {
       expect([asked.status, risk.sent, risk.moon.firstDay, risk.also]).toEqual([409, true, moon.days.firstDay, undefined]);
       expect(asked.body.message).toMatch(/ is sent and not approved yet\. Accepting ends the present agreement today, and if that invoice is sent back, .* could(?: not)? be on it again\. Wait until it is approved, then accept by \d+ \w+, and no day is lost\. Reload this page to accept anyway\.$/);
@@ -234,8 +243,28 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
     }
     expect(await liveOn(id)).toBe(1);
 
-    await sendBack();
-    expect(whole - (await send())).toBe(risk?.days ?? 0);
+    await ana.sendBack(moon);
+    expect(whole - (await ana.send(moon))).toBe(risk?.days ?? 0);
+  });
+
+  it("AND WITH THIS MOON'S NOT SENT EITHER, the usual days after a new moon, it says both, and both are what is lost", async () => {
+    const role = await seat("Spring Keeper");
+    await holds([role]);
+    const { open, before } = moons();
+    const ana = await endOfMoonOf(role);
+    expect(await ana.send(before)).toBe(before.days.days);
+    const id = await apply([role]);
+    const asked = await accept(id);
+    const risk = asked.body.renewal as RenewalRisk;
+    // This moon's days are lost for certain and last moon's stand beside them. On a moon's first day it has none to lose yet.
+    expect(risk).toMatchObject(firstDayOfAMoon() ? { sent: true, moon: { firstDay: before.days.firstDay } } : { moon: { firstDay: open.days.firstDay }, also: { running: false } });
+    expect(asked.body.message).toMatch(firstDayOfAMoon() ? / is sent and not approved yet\. / : / Last moon's is sent and not approved yet: .* Wait until both are approved, then accept by /);
+    const [thisMoon, lastMoon] = risk.also ? [risk.days, risk.also.days] : [0, risk.days];
+    expect((await accept(id, { confirmRenewal: true })).status).toBe(200);
+
+    await ana.sendBack(before);
+    expect(before.days.days - (await ana.send(before))).toBe(lastMoon);
+    expect(open.days.days - (await ana.send(open))).toBe(thisMoon);
   });
 
   it("asks before anything is written, once, and goes on when the holder says so", async () => {
@@ -371,7 +400,7 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
     await invoice(LUNAR_CLOCK.boundsFor(new Date(open.startsAt.getTime() - 1000)).id, "waiting");
     const sent = await toVillage({});
     expect([sent.status, sent.body.renewal?.vote, sent.body.renewal?.sent], sent.text).toEqual([409, true, true]);
-    expect(sent.body.message).toMatch(/ is sent and not approved yet\. If the village says yes, the present agreement ends on \d+ \w+ at the earliest\. If that invoice is not approved before then and is sent back, the \d+ days before \d+ \w+ could not be on it again\. Wait until it is approved\. Reload this page to put it to the village anyway\.$/);
+    expect(sent.body.message).toMatch(/ is sent and not approved yet\. If the village says yes, the present agreement ends on \d+ \w+ at the earliest\. If that invoice is not approved before then and is sent back, the \d+ days before \d+ \w+ could not be on it again\. Last moon's is sent and not approved yet: if it is sent back, \d+ days could not be on it again\. Wait until both are approved\. Reload this page to put it to the village anyway\.$/);
     const on = await toVillage({ confirmRenewal: true });
     expect([on.status, on.body.status], on.text).toEqual([200, "voting"]);
   });
