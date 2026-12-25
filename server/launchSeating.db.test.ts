@@ -415,8 +415,9 @@ describe.skipIf(!configured)("the launch seats the village's founders as steward
 
   it("leaves one line the village can read, and reloads the caches the gate reads", async () => {
     expect(log.pulse).toHaveLength(1);
-    expect(log.pulse[0]).toContain("Steward");
-    expect(log.pulse[0]).toContain(SEASON_ENDS_ON);
+    // The day is the role's. The veto goes with it, and no day is said beside the other powers, which have none.
+    expect(log.pulse[0]).toMatch(new RegExp(`^The founders this village named and who accepted hold the Steward role until ${SEASON_ENDS_ON}, by the vote that started the Game\\. They hold every power this village has to give`));
+    expect(log.pulse[0]).toMatch(/\. The power to stop a decision before it lands ends with the role\. Every other power stays theirs until they pass it on\.$/);
     expect(log.reloads(), "or the capability gate serves the old answer until the process restarts").toBeGreaterThan(0);
     expect(log.admins, "nothing here needs an administrator").toEqual([]);
   });

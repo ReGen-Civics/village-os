@@ -142,7 +142,8 @@ export interface PathFacts {
   onboarding: { title: string; dueOn: string; next: FirstDaysStep | null; then?: FirstDaysStep | null } | null;
   /** Role terms that wait for this person to align with them, each with the roles it is for. Read in their first days only. */
   termsWaiting?: ReadonlyArray<{ href: string; roleIds: readonly string[] }>;
-  moon: { today: string; walkthroughDay: string; sendBy: string; recap: "none" | RecapStatus; returnedNote: boolean } | null;
+  /** `paid`: it holds paid days of somebody who came once its walkthrough had come. Its invoice alone can count them, so it asks them too. */
+  moon: { today: string; walkthroughDay: string; sendBy: string; recap: "none" | RecapStatus; returnedNote: boolean; paid?: boolean } | null;
   /** A room OPEN now, never the next meeting. */
   sessionLive: { href: string; circle: string } | null;
   /** Tasks due within two days. */
@@ -385,15 +386,17 @@ type PathRule = { state: PathState; rule: Rule };
 
 const isAccount = (f: PathFacts): f is PathFacts & { person: { kind: "account" } } => f.person.kind === "account";
 const proposalsOf = (f: PathFacts): ProposalFacts[] => (f.person.kind === "account" ? f.person.proposals : f.person.kind === "token" ? [f.person.proposal] : (f.person.proposals ?? []));
-const liveSeatings = (f: PathFacts): SeatingFacts[] => f.seatings.filter((s) => !s.lapsed);
+const liveSeatings = (f: Pick<PathFacts, "seatings">): SeatingFacts[] => f.seatings.filter((s) => !s.lapsed);
 const roleOf = (a: ApplicationFacts): string => a.roles[0] ?? "";
 /**
  * Whether a moon asks somebody for a recap, by the day they took up their role. The village tells its moon together on the
  * walkthrough day, so it asks whoever held a role before that day came. Somebody who starts on it or after it is asked by
- * the next moon: they would have read "Send your moon recap, by today" as the first step of their first day.
+ * the next moon: they would have read "Send your moon recap, by today" as the first step of their first day. Where that moon
+ * holds paid days of theirs it asks them all the same (`asksFirst`, server/lib/moonRecap.ts), for no later one counts those.
  */
 export const recapAsks = (startedOn: string | null, walkthroughDay: string): boolean => !startedOn || startedOn < walkthroughDay;
-export const moonAsks = (f: PathFacts): boolean => !!f.moon && liveSeatings(f).some((s) => recapAsks(s.heldFrom ?? s.startedOn, f.moon!.walkthroughDay));
+export const moonAsks = (f: Pick<PathFacts, "moon" | "seatings">): boolean =>
+  !!f.moon && liveSeatings(f).some((s) => f.moon!.paid || recapAsks(s.heldFrom ?? s.startedOn, f.moon!.walkthroughDay));
 const commitmentOf = (f: PathFacts): string => (f.commitment ?? "").trim();
 
 /**

@@ -217,7 +217,7 @@ const list = (names: readonly string[], and: string, none: string): string => {
  * How long a steward this vote seats holds what (server/lib/launchSeating.ts): the role, and with it the veto, ends with its
  * season; the title that carries every other power has no end date (server/lib/stewardTitle.ts).
  */
-const STEWARD_POWERS_LAST: Record<CarryLang, string> = {
+export const STEWARD_POWERS_LAST: Record<CarryLang, string> = {
   en: "The power to stop a decision before it lands ends with the role. Every other power stays theirs until they pass it on.",
   es: "El poder de detener una decisión antes de que entre en vigor termina con el rol. Cada uno de los demás sigue siendo suyo hasta que lo traspase.",
 };

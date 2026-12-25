@@ -21,7 +21,8 @@ import { termWarningOpensFor, type CycleClock } from "../../shared/cycleClock";
 import { openExitOf, ownSeatings, recapEverSent } from "../repos/pathFacts";
 import { adoptedUnseatedSeats, askedSeats } from "../repos/seatRenewals";
 
-type Reader = (userId: string, now: Date) => Promise<Partial<PathFacts>>;
+/** `held`: the roles they hold, read before any reader is asked, so one can leave unread what does not concern them. */
+type Reader = (userId: string, now: Date, held: SeatingFacts[]) => Promise<Partial<PathFacts>>;
 
 const readers = new Map<string, Reader>();
 const warned = new Set<string>();
@@ -110,7 +111,7 @@ export async function pathFactsFor(env: PathEnv, userId: string): Promise<PathFa
   for (const [kind, read] of Array.from(readers.entries())) {
     // Asked for somebody newly seated alone: it reads every text they are a party to, and this runs on every page.
     if (kind === "termsWaiting" && !newlySeated) continue;
-    const part = await quietly(kind, () => read(userId, env.now));
+    const part = await quietly(kind, () => read(userId, env.now, facts.seatings));
     if (part) Object.assign(facts, part);
   }
   // The moon speaks only to somebody seated in it.
@@ -137,7 +138,9 @@ export function milestoneDates(f: PathFacts): Partial<Record<PathMilestone, stri
   if (started) out.seated = started;
   else if (starts) out.seated = starts;
   if (f.onboarding) out.first_days = f.onboarding.dueOn;
-  if (f.moon && moonAsks(f)) out.first_recap = f.moon.sendBy;
+  // Somebody paid can come after a moon's send-by day and be asked by it still. A day before they came is not named as theirs.
+  const came = f.seatings.map((s) => s.heldFrom ?? s.startedOn).filter((d): d is string => !!d).sort()[0];
+  if (f.moon && moonAsks(f) && !(came && f.moon.sendBy < came)) out.first_recap = f.moon.sendBy;
   return out;
 }
 

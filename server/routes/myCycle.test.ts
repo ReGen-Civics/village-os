@@ -19,6 +19,7 @@ import { MY_CYCLE_ROUTE, type MyCycleResponse } from "../../shared/myCycle";
 import { insertApplication } from "../repos/seatApplications";
 import { register } from "./moonRecaps";
 import { moonOf } from "../lib/moonRecap";
+import { pathFor } from "../lib/pathFacts";
 
 type Handler = (req: any, res: any) => Promise<unknown> | unknown;
 const TZ = "America/Costa_Rica";
@@ -101,7 +102,7 @@ describe.skipIf(!testDbConfigured())("GET /api/me/cycle against a real schema", 
   });
 
   /** The moon of 10 October to 8 November 2026 is walked through on the 6th, and the one after it on 4 December. */
-  it("somebody who starts once the walkthrough has come: a moon with paid days of theirs asks them, and without pay the next one does; My moon and the popover say the same", async () => {
+  it("somebody who starts once the walkthrough has come: a moon with paid days of theirs asks them, and without pay the next one does; My moon, the popover and their path say the same", async () => {
     lifecycle.moonReview = "members";
     const read = mount(pool, () => "m-wren");
     const { sendBy } = moonOf(LUNAR_CLOCK.boundsFor(new Date("2026-10-20T12:00:00Z")), TZ).ref;
@@ -119,12 +120,14 @@ describe.skipIf(!testDbConfigured())("GET /api/me/cycle against a real schema", 
         const page = (await read(MOON_ROUTES.myMoon)).body as MyMoonResponse;
         const moon = ((await read()).body as MyCycleResponse).moon!;
         expect(moon.cycleId, "one moon, in both").toBe(page.moon.cycleId);
-        return { firstRecapOn: page.firstRecapOn, paidDays: page.invoice?.lines.map((l) => l.daysHeld) ?? null, asks: moon.asks, invoiceDue: moon.invoice?.dueOn ?? null };
+        const path = await pathFor({ pool, now: new Date(), timeZone: TZ, clock: LUNAR_CLOCK, role: "user", founderPowerStands: false, member: { trained: true, joining: null, claims: [], budget: { remaining: 0, total: 0 } }, commitment: "Love Letter" }, "m-wren");
+        const steps = [path, ...path.also].map((a) => a.state);
+        return { firstRecapOn: page.firstRecapOn, paidDays: page.invoice?.lines.map((l) => l.daysHeld) ?? null, asks: moon.asks, invoiceDue: moon.invoice?.dueOn ?? null, path: [steps.includes("recap-due"), path.dates.first_recap ?? null] };
       };
-      expect(await both(), "no pay").toEqual({ firstRecapOn: "2026-12-04", paidDays: null, asks: false, invoiceDue: null });
+      expect(await both(), "no pay").toEqual({ firstRecapOn: "2026-12-04", paidDays: null, asks: false, invoiceDue: null, path: [false, null] });
       await pool.query("UPDATE `org_role_assignments` SET `application_id` = 'sa-00000000000000c1' WHERE `id` = 'a-wren'"); // module-review-ok: fixture SQL against the S5 scratch schema
       // The 7th and the 8th are on this moon's invoice, and on no later one.
-      expect(await both(), "paid").toEqual({ firstRecapOn: "2026-11-06", paidDays: [2], asks: true, invoiceDue: sendBy });
+      expect(await both(), "paid").toEqual({ firstRecapOn: "2026-11-06", paidDays: [2], asks: true, invoiceDue: sendBy, path: [true, sendBy] });
     } finally {
       vi.useRealTimers();
     }

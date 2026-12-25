@@ -94,6 +94,14 @@ describe("pathFor", () => {
     const path = await pathFor(env(), "u1");
     expect(path.dates).toEqual({ seated: "2026-11-10" });
     expect([path, ...path.also].map((a) => a.state)).not.toEqual(expect.arrayContaining(["recap-due"]));
+    // Where the moon holds paid days of theirs it asks, and its day is named, unless that day was before they came. The reader is told what they hold.
+    const read = vi.fn(async (_id: string, _now: Date, held: unknown[]) => ({ moon: { today: "2026-11-11", walkthroughDay: "2026-11-06", sendBy: "2026-11-11", recap: "none" as const, returnedNote: false, paid: held.length > 0 } }));
+    providePathFacts("moon", read);
+    const paid = await pathFor(env(), "u1");
+    expect(paid.dates).toEqual({ seated: "2026-11-10", first_recap: "2026-11-11" });
+    expect(paid.said).toEqual({ step: "Send your moon recap", after: expect.stringContaining("11 November"), whose: "Your move" });
+    providePathFacts("moon", async () => ({ moon: { today: "2026-11-11", walkthroughDay: "2026-11-06", sendBy: "2026-11-09", recap: "none", returnedNote: false, paid: true } }));
+    expect((await pathFor(env(), "u1")).dates).toEqual({ seated: "2026-11-10" });
   });
 
   it("does not ask somebody to say whether they carry on once they have asked to, while they wait to hear", async () => {
