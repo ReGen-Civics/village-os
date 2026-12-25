@@ -362,6 +362,29 @@ export async function tidyCamp(db: Db, id: string): Promise<number> {
   return n;
 }
 
+/** Camps whose last day is `days` behind us and that still hold a guest, a vote or a word written to the hosts only. */
+export async function campsToClear(db: Db, days: number): Promise<string[]> {
+  return (
+    await rows(
+      db,
+      "SELECT id FROM camps WHERE ends_on < DATE_SUB(CURRENT_DATE, INTERVAL ? DAY) AND (EXISTS (SELECT 1 FROM camp_people p WHERE p.camp_id = camps.id) OR EXISTS (SELECT 1 FROM camp_feedback f WHERE f.camp_id = camps.id AND f.open_to_all = 0))",
+      [days],
+    )
+  ).map((r) => str(r.id));
+}
+
+/**
+ * The guest list goes, with its votes, decisions, notes and codes, and so do words written to the hosts only. What was
+ * offered, said to everyone or harvested stays for the village with no name on it, as when one person leaves.
+ */
+export async function clearCamp(db: Db, id: string): Promise<number> {
+  const people = (await rows(db, "SELECT id FROM camp_people WHERE camp_id = ?", [id])).map((r) => str(r.id));
+  for (const p of people) await deletePerson(db, id, p);
+  await run(db, "DELETE FROM camp_feedback WHERE camp_id = ? AND open_to_all = 0", [id]);
+  await bump(db, id);
+  return people.length;
+}
+
 // ── Votes ───────────────────────────────────────────────────────────────────
 
 export async function votesOf(db: Db, campId: string): Promise<{ personId: string; voterId: string; vote: CampVote }[]> {

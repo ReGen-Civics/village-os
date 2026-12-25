@@ -1535,7 +1535,7 @@ export const MODULES: ModuleDef[] = [
     ],
     tier: "included",
     // Names, addresses, who was considered and what guests told the hosts (drizzle/0477_camp.sql). The guests' page is
-    // built from an allow-list, and the practical answers are cleared 30 days after the last day.
+    // built from an allow-list, and practical answers go 30 days after the last day, the list itself 90.
     dataClass: "member-pii",
     group: "coordinate",
     setup: "none",

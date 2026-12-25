@@ -403,7 +403,9 @@ describe.skipIf(!DB)("the camp's routes", () => {
     await call("PUT /api/camp/me/rsvp", { jar, body: { food: "No nuts", whatsapp: "+506" } });
     expect(await sweepCamp(pool), "a camp still ahead is left alone").toBe(0);
     const camp = (await repo.currentCamp(pool))!;
-    await repo.updateCamp(pool, camp.id, { ...camp, startsOn: "2020-01-01", endsOn: "2020-01-05" });
+    // Forty days back: past the practical answers' thirty, and short of the list's own ninety.
+    const back = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+    await repo.updateCamp(pool, camp.id, { ...camp, startsOn: back(44), endsOn: back(40) });
     expect(await sweepCamp(pool)).toBeGreaterThan(0);
     expect((await repo.personById(pool, camp.id, gale))!).toMatchObject({ food: "", whatsapp: "", days: DAYS.slice(1, 4) });
     expect(await sweepCamp(pool), "once is enough").toBe(0);
@@ -426,6 +428,31 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect(desk.feedback.map((f: any) => f.text)).toEqual(["Longer lunches please"]);
     expect(desk.harvest[0]).toMatchObject({ learned: "The creek floods", by: "" });
     expect(JSON.stringify([desk.people, desk.votes])).not.toContain("u-host");
+  });
+
+  it("clears the guest list, its votes and notes, and words to the hosts 90 days after the camp, and keeps the harvest", async () => {
+    const camp = (await repo.currentCamp(pool))!;
+    const id = await add({ name: "Last Guest", email: "last@example.test", decision: "invite", note: "A note" });
+    await call("PUT /api/camp/desk/people/:id/vote", { as: PLANNER, params: { id }, body: { vote: "up" } });
+    const jar = await enter(id);
+    await call("POST /api/camp/feedback", { jar, body: { text: "For the hosts alone", open: false } });
+    await call("POST /api/camp/feedback", { jar, body: { text: "For everyone", open: true } });
+    await call("POST /api/camp/offers", { jar, body: { title: "Bread at dawn" } });
+    const endedDaysAgo = (n: number) => pool.query("UPDATE camps SET starts_on = DATE_SUB(CURRENT_DATE, INTERVAL ? DAY), ends_on = DATE_SUB(CURRENT_DATE, INTERVAL ? DAY) WHERE id = ?", [n + 4, n, camp.id]); // module-review-ok: moving a camp into the past in the scratch schema this suite provisioned
+    await endedDaysAgo(90);
+    await sweepCamp(pool);
+    expect(await repo.personById(pool, camp.id, id), "day 90 itself is still kept").not.toBeNull();
+    await endedDaysAgo(91);
+    expect(await sweepCamp(pool)).toBeGreaterThan(0);
+    expect(await repo.peopleOf(pool, camp.id)).toEqual([]);
+    expect(await repo.votesOf(pool, camp.id)).toEqual([]);
+    expect((await call("GET /api/camp/me", { jar })).status, "their device is out with them").toBe(401);
+    const left = (await call("GET /api/camp/desk", { as: HOST })).body;
+    expect(left.feedback.map((f: any) => f.text)).toContain("For everyone");
+    expect(JSON.stringify(left)).not.toMatch(/For the hosts alone|Last Guest|A note/);
+    expect(left.offers.find((o: any) => o.title === "Bread at dawn")).toMatchObject({ by: "" });
+    expect(await sweepCamp(pool), "once is enough").toBe(0);
+    await repo.updateCamp(pool, camp.id, camp);
   });
 
   it("is mounted behind its module's gate", () => {

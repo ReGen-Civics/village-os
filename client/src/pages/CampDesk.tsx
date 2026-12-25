@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { CAMP_MODULE, CAMP_PATH, DESK_STEPS, PROPOSALS, inStep, type CampPrivate, type DeskStep, type DeskView } from "@shared/camp";
+import { CAMP_CLEAR_DAYS, CAMP_FORGET_DAYS, CAMP_MODULE, CAMP_PATH, DESK_STEPS, PROPOSALS, inStep, type CampPrivate, type DeskStep, type DeskView } from "@shared/camp";
 import Layout from "@/components/Layout";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import ModuleGate, { SignInToSee } from "@/components/modules/ModuleGate";
@@ -224,7 +224,7 @@ export default function CampDesk() {
           <WeekShape view={view} act={act} />
           <Answers view={view} act={act} />
           {view.host ? <ForHosts view={view} /> : null}
-          <p className={HINT}><Trans context="camp desk">Practical answers from guests are cleared 30 days after the camp.</Trans></p>
+          <p className={HINT}><Trans context="camp desk">Practical answers are cleared {CAMP_FORGET_DAYS} days after the last day. The guest list, its votes and notes, and words to the hosts only are cleared {CAMP_CLEAR_DAYS} days after it.</Trans></p>
         </div>
       </div>
     </Layout>

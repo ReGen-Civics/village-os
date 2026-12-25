@@ -61,7 +61,12 @@ and a host chooses which three are the core. All the camp's days stay open.
 ## What is kept, and for how long
 
 Sleeping, rides, food, who comes along and a phone number are cleared 30 days after the last day by the
-`camp-tidy` job, and at any time by the guest. A member's erasure and a visitor's "forget my address"
+`camp-tidy` job, and at any time by the guest.
+
+90 days after the last day the same job clears the guest list, with its votes, decisions and notes, and words
+written to the hosts only. Offers, words to everyone and the harvest stay with no name on them.
+
+A member's erasure and a visitor's "forget my address"
 take their row off every list; what they offered or wrote down for everybody stays with no name on it.
 
 ## Nothing is sent by itself

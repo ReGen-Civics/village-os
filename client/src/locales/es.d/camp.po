@@ -727,6 +727,11 @@ msgstr "Quiénes, y las edades de niñas y niños"
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
+msgid "Words to the hosts only are cleared {CAMP_CLEAR_DAYS} days after the camp."
+msgstr "Lo que escriba solo para el equipo anfitrión se borra {CAMP_CLEAR_DAYS} días después del campamento."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
 msgid "Write what came out of it"
 msgstr "Escribir lo que salió de aquí"
 
@@ -1332,8 +1337,8 @@ msgstr "Invitación personal enviada. Sigue el correo."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
-msgid "Practical answers from guests are cleared 30 days after the camp."
-msgstr "Las respuestas prácticas de las personas invitadas se borran 30 días después del campamento."
+msgid "Practical answers are cleared {CAMP_FORGET_DAYS} days after the last day. The guest list, its votes and notes, and words to the hosts only are cleared {CAMP_CLEAR_DAYS} days after it."
+msgstr "Las respuestas prácticas se borran {CAMP_FORGET_DAYS} días después del último día. La lista de personas invitadas, sus votos y notas, y lo escrito solo para el equipo anfitrión se borran {CAMP_CLEAR_DAYS} días después."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
@@ -2277,8 +2282,8 @@ msgstr "El equipo vota, decide, invita y da seguimiento desde una mesa que las p
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "module camp, data"
-msgid "The guest list with each person's email, the team's votes and decisions, and what each guest answered: their days, sleeping, rides, food and a phone number. The practical answers are cleared 30 days after the last day."
-msgstr "La lista de personas invitadas con el correo de cada una, los votos y decisiones del equipo, y lo que respondió cada quien: sus días, dónde duerme, transporte, comida y un número de teléfono. Las respuestas prácticas se borran 30 días después del último día."
+msgid "The guest list with each person's email, the team's votes and decisions, and what each guest answered: their days, sleeping, rides, food and a phone number. The practical answers are cleared 30 days after the last day, and the guest list with its votes and notes 90 days after."
+msgstr "La lista de personas invitadas con el correo de cada una, los votos y decisiones del equipo, y lo que respondió cada quien: sus días, dónde duerme, transporte, comida y un número de teléfono. Las respuestas prácticas se borran 30 días después del último día, y la lista de personas invitadas con sus votos y notas, 90 días después."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "module camp, description"

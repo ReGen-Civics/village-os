@@ -1,7 +1,7 @@
 /** Words to the hosts, or to everyone: what would make this better, before it starts and while it runs. */
 import { useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { LIMITS, byTime, inLocale, type CampFeedback, type GuestView } from "@shared/camp";
+import { CAMP_CLEAR_DAYS, LIMITS, byTime, inLocale, type CampFeedback, type GuestView } from "@shared/camp";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, H2, HINT, NOTE, TILE } from "@/components/journey/look";
 import { campCall } from "./campApi";
@@ -71,6 +71,7 @@ export default function Talk({ view, act }: { view: GuestView; act: Act }) {
             </Field>
             <Choices<"hosts" | "all"> label={t({ message: "Who can read it", context: "camp" })} clears={false} value={who} onPick={(w) => w && setWho(w)} options={[{ id: "hosts", label: t({ message: "Only the hosts", context: "camp" }) }, { id: "all", label: t({ message: "Everyone here", context: "camp" }) }]} />
           </div>
+          {who === "hosts" ? <p className={HINT}><Trans context="camp">Words to the hosts only are cleared {CAMP_CLEAR_DAYS} days after the camp.</Trans></p> : null}
           <button className={`${BTN_PRIMARY} w-full justify-self-start sm:w-auto`} disabled={busy || !text.trim()}><Trans context="camp">Send it</Trans></button>
         </form>
       ) : null}

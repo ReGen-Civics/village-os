@@ -402,7 +402,7 @@ export const MODULE_WORDS: Readonly<Record<string, ModuleWordSet>> = {
     ],
     forWhom: msg({ message: "Villages bringing a chosen group together for a few days, on the land or away from it.", context: "module camp, for whom" }),
     setupSummary: msg({ message: "Seat somebody who holds the camp, then start it at /camp/admin: its dates, its words and its guest list. Make the module public when guests without an account should reach it.", context: "module camp, setup" }),
-    dataSummary: msg({ message: "The guest list with each person's email, the team's votes and decisions, and what each guest answered: their days, sleeping, rides, food and a phone number. The practical answers are cleared 30 days after the last day.", context: "module camp, data" }),
+    dataSummary: msg({ message: "The guest list with each person's email, the team's votes and decisions, and what each guest answered: their days, sleeping, rides, food and a phone number. The practical answers are cleared 30 days after the last day, and the guest list with its votes and notes 90 days after.", context: "module camp, data" }),
   },
   "rites": {
     name: msg({ message: "Rites", context: "module rites, name" }),

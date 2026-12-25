@@ -36,6 +36,8 @@ export const CAMP_CODE_MINUTES = 20;
 export const CAMP_CODE_TRIES = 5;
 /** Practical answers (food, rides, who comes along, a phone number) are cleared this long after the last day. */
 export const CAMP_FORGET_DAYS = 30;
+/** The guest list itself, with its votes, decisions and notes, and words written to the hosts only, go this long after the last day. */
+export const CAMP_CLEAR_DAYS = 90;
 /** The longest camp the page draws. */
 export const CAMP_MAX_DAYS = 14;
 /** The page asks whether anything changed this often while it is open. */

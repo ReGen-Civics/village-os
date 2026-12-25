@@ -17,6 +17,7 @@ import crypto from "node:crypto";
 import type { Pool } from "mysql2/promise";
 import {
   CAMP_COOKIE,
+  CAMP_CLEAR_DAYS,
   CAMP_FORGET_DAYS,
   CAMP_PASS_DAYS,
   comingOf,
@@ -294,9 +295,10 @@ export async function exportCampPerson(pool: Pool, emailKey: string | null): Pro
   return out;
 }
 
-/** The day job: practical answers go `CAMP_FORGET_DAYS` after a camp's last day. */
+/** The day job: practical answers go `CAMP_FORGET_DAYS` after a camp's last day, and the guest list and words to the hosts `CAMP_CLEAR_DAYS` after it (the lead, 25 Dec 2026). */
 export async function sweepCamp(pool: Pool): Promise<number> {
   let n = 0;
   for (const id of await repo.campsToTidy(pool, CAMP_FORGET_DAYS)) n += await repo.tidyCamp(pool, id);
+  for (const id of await repo.campsToClear(pool, CAMP_CLEAR_DAYS)) n += await repo.clearCamp(pool, id);
   return n;
 }
