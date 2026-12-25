@@ -647,3 +647,9 @@ describe("25 Nov 2026: reads open for the full-access seat", () => {
     expect(parseFullAccessDoc(null).readsOpen).toBe(false);
   });
 });
+
+describe("the founders' list of what people gave before", () => {
+  it("is money, so no agent reads it, whether the whole list or one's own", () => {
+    for (const path of ["/api/launch/contributions", "/api/launch/contributions/mine"]) expect(readFloor(path)?.key, path).toBe("money");
+  });
+});

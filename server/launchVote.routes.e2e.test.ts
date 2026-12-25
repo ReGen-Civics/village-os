@@ -30,6 +30,9 @@
  * `pnpm build` first or you are testing stale code. Skips loudly without
  * TEST_DATABASE_URL.
  */
+import { loadTokenRegistry } from "./lib/ledger";
+import { sendLaunchContributions } from "./lib/launchContributions";
+import { usersRepo } from "./repos/users";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -403,6 +406,25 @@ afterAll(async () => {
   await testDb?.drop();
 });
 
+/** Two lines for what was given before the Game began, one of them a founder's own, through the real route. */
+async function listTwoLines(): Promise<void> {
+  for (const [userId, total, given] of [[founderId, 40, 5], [tamId, 10, 0]] as const) {
+    const r = await call("POST", "/api/launch/contributions", { body: { userId, tokenSlug: "village-voice", total, given, reason: "Built before the Game began." } });
+    expect(r.status, JSON.stringify(r.json)).toBe(200);
+  }
+}
+
+/** Both wallets hold what the list said, and running the send again writes no ledger row. */
+async function linesArrivedOnce(): Promise<void> {
+  const rows = async () => (await pool.query<any[]>("SELECT to_account, amount FROM token_ledger WHERE source = 'launch_contribution' ORDER BY amount"))[0]; // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+  const sent = await rows();
+  expect(sent.map((r: any) => [String(r.to_account), Number(r.amount)])).toEqual([[`mem:${tamId}`, 1000], [`mem:${founderId}`, 3500]]);
+  await loadTokenRegistry(pool);
+  const users = usersRepo(pool);
+  await sendLaunchContributions({ getPool: () => pool, members: { all: () => users.all() as any, byId: (id) => users.byId(id) as any } });
+  expect(await rows()).toHaveLength(2);
+}
+
 describe.skipIf(!DB_CONFIGURED)("a village sets itself up alone, and can issue nothing", () => {
   it("refuses every issuance before the vote, and says why in words a steward can read", async () => {
     const before = await tryToIssue("A hand-mint before the village has started its Game");
@@ -566,8 +588,11 @@ describe.skipIf(!DB_CONFIGURED)("the third founder arrives and the vote can be a
      * test writing the rows by hand proves the seating and nothing about the
      * route that writes them.
      */
+    await listTwoLines();
     const asked = await call("POST", "/api/admin/launch/propose", { body: { slate: [founderId] } });
     expect(asked.status, JSON.stringify(asked.json)).toBe(200);
+    // The list is shut while the vote is open.
+    expect((await call("POST", "/api/launch/contributions", { body: { userId: wrenId, tokenSlug: "village-voice", total: 1, reason: "Too late." } })).status).toBe(409);
 
     const rows = await launchBallots();
     expect(rows.length).toBe(1);
@@ -619,6 +644,9 @@ describe.skipIf(!DB_CONFIGURED)("the third founder arrives and the vote can be a
     const read = await call("GET", `/api/governance/ballots/${running.id}`, { token: tamToken });
     expect(read.status, JSON.stringify(read.json)).toBe(200);
     const doc = String(read.json?.docMarkdown);
+    expect(doc).toContain("2 people receive tokens for what they gave before the Game began");
+    expect(doc).toContain("One line on the list is for a founding member.");
+    expect(doc, "two people: no amount").not.toContain("Built before the Game began");
     expect(doc).toContain("Who carries the steward role");
     expect(doc, "the person who chose the list is named in it").toContain("chose who it puts forward");
     expect(doc, "and what accepting costs is in it too").toContain(
@@ -874,6 +902,7 @@ describe.skipIf(!DB_CONFIGURED)("a no that holds, is withdrawn, and the third ye
     expect(now.status, JSON.stringify(now.json)).toBe(200);
     // Five credits, in the ledger's minor units at credits' two decimals.
     expect(now.json?.toBalance).toBe(500);
+    await linesArrivedOnce();
   });
 
   it("seats the founder who was NAMED and accepted, with a term, and leaves the others where they were", async () => {

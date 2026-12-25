@@ -100,6 +100,15 @@ describe("the road as one list", () => {
 });
 
 describe("what holds the vote back", () => {
+  it("keeps the honour stone open until somebody answers it, and never holds the vote for it", () => {
+    const at = (honour: RoadViewInput["honour"]) => roadView(input({ honour }));
+    const unanswered = at({ lines: 0, none: false });
+    expect(stateOf(unanswered).honour).not.toBe("walked");
+    expect(unanswered.blocking).toBe(at(undefined).blocking);
+    expect(unanswered.stones.find((s) => s.id === "honour")!.blocking).toBe(0);
+    expect(stateOf(at({ lines: 2, none: false })).honour).toBe("walked");
+    expect(stateOf(at({ lines: 0, none: true })).honour).toBe("walked");
+  });
   it("THE FOUR OPEN ROWS: four stones not walked, the first of them current, and the vote ahead", () => {
     const view = roadView(input({ open: FOUR }));
     expect(stateOf(view)).toEqual({
