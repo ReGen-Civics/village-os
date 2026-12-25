@@ -9,7 +9,7 @@ import express from "express";
 import type { AddressInfo } from "node:net";
 import http from "node:http";
 import { namePagesAt } from "../lib/pageAddress";
-import { register } from "./searchEngines";
+import { register, sitemapXml, standingRobots } from "./searchEngines";
 
 const servers: Array<ReturnType<express.Express["listen"]>> = [];
 // Every case here is a village with no site address, whatever the machine's own environment holds.
@@ -82,5 +82,17 @@ describe("the crawler's two files", () => {
     expect(res.body).not.toContain("/network</loc>");
     expect(res.body).not.toContain("/investor</loc>");
     expect(res.body.endsWith("\n</urlset>\n")).toBe(true);
+    // The pages a village serves before it has switched on a story page or a module, in the file's own order.
+    const listed = Array.from(res.body.matchAll(/<loc>https:\/\/village\.example([^<]*)<\/loc>/g)).map((m) => m[1]);
+    expect(listed).toEqual(["/", "/gratitude", "/governance", "/circles", "/roles", "/game-mechanics", "/exit-policy", "/quests"]);
+  });
+
+  it("writes no Sitemap line for a request that carried no address", () => {
+    expect(standingRobots("")).not.toContain("Sitemap:");
+    expect(standingRobots("").endsWith("Disallow: /grounds/\n")).toBe(true);
+  });
+
+  it("escapes the address it writes into sitemap.xml", () => {
+    expect(sitemapXml(`https://a&b"c<d>.example`)).toContain("<loc>https://a&amp;b&quot;c&lt;d&gt;.example/quests</loc>");
   });
 });
