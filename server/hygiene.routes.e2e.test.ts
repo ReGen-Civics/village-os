@@ -209,6 +209,22 @@ describe.skipIf(!DB_CONFIGURED)("the crawler's two files", () => {
     // optional module is off on a fresh village.
     expect(body).not.toContain("/network</loc>");
   });
+
+  it("name the address asked, and so does a page, whatever X-Forwarded-Host a request carries", async () => {
+    const forwarded = { "X-Forwarded-Host": "other.example" };
+    const sitemap = await (await fetch(`${BASE}/sitemap.xml`, { headers: forwarded })).text(); // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
+    expect(sitemap).toContain(`<loc>http://localhost:${PORT}/quests</loc>`);
+    expect(sitemap).not.toContain("other.example");
+    const robots = await (await fetch(`${BASE}/robots.txt`, { headers: forwarded })).text(); // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
+    expect(robots).toContain(`Sitemap: http://localhost:${PORT}/sitemap.xml`);
+    expect(robots).not.toContain("other.example");
+    // /quests is sent by the quest board's sender and / by the sender of every other page.
+    for (const route of ["/quests", "/"]) {
+      const page = await (await fetch(BASE + route, { headers: forwarded })).text(); // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
+      expect(page, route).toContain(`<link rel="canonical" href="http://localhost:${PORT}${route}" />`);
+      expect(page, route).not.toContain("other.example");
+    }
+  });
 });
 
 describe.skipIf(!DB_CONFIGURED)("a refusal", () => {
