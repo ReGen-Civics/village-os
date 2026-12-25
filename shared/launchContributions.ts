@@ -16,6 +16,18 @@ export const PEOPLE_TO_SHOW_A_TOTAL = 3;
 export const REASON_MAX = 500;
 export const IMPORT_MAX_ROWS = 500;
 
+/**
+ * A typed amount: plain digits with one decimal mark, a point or a comma, and one or two decimals.
+ * The comma is what a Spanish keyboard types (shared/payLink.ts). A mark followed by three digits
+ * reads two ways, so it is refused and never guessed (shared/budgets.ts). Null is unreadable. The page
+ * that says what a line will send reads it here too, so it never promises what the server refuses.
+ */
+export function readAmount(v: unknown): number | null {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  const m = /^(\d{1,12})(?:[.,](\d{1,2}))?$/.exec(String(v ?? "").trim());
+  return m ? Number(`${m[1]}.${m[2] ?? "0"}`) : null;
+}
+
 /** A line as a founder reads it. Amounts are whole tokens. */
 export interface ContributionLine {
   id: string;
@@ -35,6 +47,33 @@ export interface ContributionLine {
   enteredBy: string;
   changedBy: string;
   revision: number;
+  /** `before` the vote carries, then where its sending stands. */
+  state: "before" | "sending" | "sent" | "held";
+  /**
+   * Why it waits or could not be sent, as a word the page has its own sentence for: `left`, the person had left the
+   * village; `token`, the token changed after the vote; `equity`, the village has not written what the token is a share of.
+   */
+  why: "left" | "token" | "equity" | null;
+  /** What else is already on its way to them in this token: a moon share, a mint waiting for a second signer. */
+  waitingMoon: number;
+  waitingMint: number;
+  /** The line is the reader's own, or it is for a founder. */
+  mine: boolean;
+  founder: boolean;
+  /** A line that could not be sent, to somebody still here in a token that still takes a mint. */
+  mintCanHelp: boolean;
+}
+
+export interface FounderList {
+  lines: ContributionLine[];
+  revision: string;
+  summary: ContributionSummary;
+  /** Why the list cannot change now, or null. `landing` is a vote that passed and has not taken effect. `ballotId` is the vote to read. */
+  shut: { code: "open" | "landing" | "carried"; ballotId: string | null } | null;
+  /** Who a line can be for, and what each holds now by token (whole tokens, nothing where they hold none). */
+  people: Array<{ id: string; name: string; handle: string; holds: Record<string, number> }>;
+  /** The tokens a line can be in. */
+  tokens: Array<{ slug: string; name: string; decimals: number }>;
 }
 
 export interface ContributionTotal {

@@ -1,0 +1,599 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "LeavingNotices, p"
+msgid "A line for what you gave before the Game has not been sent to you yet. If you go, it is not sent."
+msgstr "Hay una línea por lo que usted aportó antes del Juego que todavía no se le ha enviado. Si usted se va, no se envía."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "A CSV file whose first row names the columns: member, token, amount, given, kind, reason. Under kind, write cash or other. Nothing is saved until you have read what it would do."
+msgstr "Un archivo CSV cuya primera fila nombra las columnas: member, token, amount, given, kind, reason. En kind escriba efectivo u otro. No se guarda nada hasta que usted haya leído lo que haría."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "A founder has said nobody gave anything before."
+msgstr "Una persona fundadora dijo que nadie aportó nada antes."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "A mint request for {mint} is waiting for a second signer."
+msgstr "Una solicitud de emisión de {mint} espera una segunda firma."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Add a person"
+msgstr "Agregar una persona"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Add to the list"
+msgstr "Agregar a la lista"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Added by {enteredBy}."
+msgstr "La agregó {enteredBy}."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "After the launch, balances show on profiles as they always do; each person can hide theirs."
+msgstr "Después del lanzamiento, los saldos se ven en los perfiles como siempre; cada persona puede ocultar el suyo."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "All of it has been given already, so there is nothing to send."
+msgstr "Ya se entregó todo, así que no hay nada que enviar."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Already given to them for it"
+msgstr "Lo que ya se le entregó por eso"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Both lines will be sent."
+msgstr "Se enviarán las dos líneas."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Cancel"
+msgstr "Cancelar"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Change"
+msgstr "Cambiar"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Change that line"
+msgstr "Cambiar esa línea"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Changed by {changedBy}."
+msgstr "La cambió {changedBy}."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Choose a person from the list of names. Somebody who is not on it has no account here yet, or has left."
+msgstr "Elija una persona de la lista de nombres. Quien no aparece todavía no tiene cuenta aquí, o ya salió."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Choose a sheet"
+msgstr "Elegir una hoja"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Could not be sent: they had left the village."
+msgstr "No se pudo enviar: ya había salido de la aldea."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Could not be sent: this token changed after the vote."
+msgstr "No se pudo enviar: este token cambió después de la votación."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Every founding member reads this whole list. Each person reads their own line."
+msgstr "Cada miembro fundador lee la lista completa. Cada persona lee su propia línea."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Every line must read Sent. {sent} of {all} do."
+msgstr "Cada línea debe decir Enviado. {sent} de {all} ya lo dicen."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Give an amount above zero."
+msgstr "Ponga una cantidad mayor que cero."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Given in cash."
+msgstr "Entregado en efectivo."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "If it is still owed, a steward or the Treasury role can send it with a mint request. This list does not see that mint."
+msgstr "Si todavía se debe, una persona custodia o el rol de Tesorería puede enviarlo con una solicitud de emisión. Esta lista no ve esa emisión."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "More than one member has that name. Name this one by their email, in a sheet, so it reaches the right person."
+msgstr "Más de un miembro tiene ese nombre. Indíquelo por su correo, en una hoja, para que llegue a la persona correcta."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "More than one member matches. Use their handle or email."
+msgstr "Coincide más de un miembro. Use su usuario o su correo."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "No member matches that name."
+msgstr "Ningún miembro coincide con ese nombre."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Nobody gave anything before"
+msgstr "Nadie aportó nada antes"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Nobody is on the list."
+msgstr "No hay nadie en la lista."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Nothing moves until the launch vote carries. Then each person is sent what stands on their line, once."
+msgstr "Nada se mueve hasta que se apruebe la votación de lanzamiento. Entonces a cada persona se le envía lo que dice su línea, una sola vez."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "On its way. It is tried again every few minutes until it is sent."
+msgstr "En camino. Se intenta de nuevo cada pocos minutos hasta que se envíe."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Only a founder keeps this list."
+msgstr "Solo una persona fundadora lleva esta lista."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Read in a sheet"
+msgstr "Cargar una hoja"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Read the list again"
+msgstr "Leer la lista de nuevo"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Read the vote"
+msgstr "Leer la votación"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Row {row} ({who}): {why}"
+msgstr "Fila {row} ({who}): {why}"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Save the change"
+msgstr "Guardar el cambio"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Say cash or other."
+msgstr "Indique efectivo u otro."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Say what this token is a share of first: Admin, Tokens, the meaning beside it."
+msgstr "Primero diga de qué es parte este token: Admin, Tokens, el significado junto a él."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Say why, in one line."
+msgstr "Diga por qué, en una línea."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Sent"
+msgstr "Enviado"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Somebody else changed the list, so the sheet was read again. Look at it once more, then save."
+msgstr "Otra persona cambió la lista, así que la hoja se leyó de nuevo. Revísela otra vez y luego guarde."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Somebody else changed the list. Read it again before you save."
+msgstr "Otra persona cambió la lista. Vuelva a leerla antes de guardar."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Start typing a name"
+msgstr "Empiece a escribir un nombre"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Take off"
+msgstr "Quitar"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Take that answer back"
+msgstr "Retirar esa respuesta"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Taken off: {name}, {amount}."
+msgstr "Se quitó: {name}, {amount}."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "That amount is finer than this token goes."
+msgstr "Esa cantidad tiene más decimales de los que admite este token."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "That did not reach the village. Try again."
+msgstr "Eso no llegó a la aldea. Inténtelo de nuevo."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "That file was not read. It has to be a CSV file whose first row names the columns: member, token, amount, given, kind, reason."
+msgstr "Ese archivo no se leyó. Tiene que ser un archivo CSV cuya primera fila nombre las columnas: member, token, amount, given, kind, reason."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "That person already has a line in this token. Change that line."
+msgstr "Esa persona ya tiene una línea en este token. Cambie esa línea."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "That person has left the village."
+msgstr "Esa persona ya salió de la aldea."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "That reason is too long."
+msgstr "Ese motivo es demasiado largo."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "The launch vote has carried, so this list cannot change any more. A correction now is a mint request, made by a steward or the Treasury role."
+msgstr "La votación de lanzamiento ya se aprobó, así que esta lista ya no puede cambiar. Ahora una corrección es una solicitud de emisión, que hace una persona custodia o el rol de Tesorería."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "The launch vote has passed and has not taken effect yet. Nothing on this list has been sent, and the list cannot change."
+msgstr "La votación de lanzamiento ya se aprobó y todavía no ha entrado en vigor. No se ha enviado nada de esta lista, y la lista no puede cambiar."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "The launch vote has this list now, so it cannot change."
+msgstr "La votación de lanzamiento ya tiene esta lista, así que no puede cambiar."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "The launch vote is open with this list, so it cannot change. To stop it, vote no: one no holds the launch, and the list opens again when the vote ends."
+msgstr "La votación de lanzamiento está abierta con esta lista, así que no puede cambiar. Para detenerla, vote que no: un solo no la detiene, y la lista se abre de nuevo cuando la votación termina."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "The launch will send {amount}."
+msgstr "El lanzamiento enviará {amount}."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "The sheet has no rows."
+msgstr "La hoja no tiene filas."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "The sheet has too many rows."
+msgstr "La hoja tiene demasiadas filas."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Their wallet holds {held} now."
+msgstr "La billetera de esta persona tiene {held} ahora."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "There is no token by that name."
+msgstr "No hay ningún token con ese nombre."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "They will read this line."
+msgstr "Esa persona leerá esta línea."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "This list cannot send that token. Choose one this village issues itself."
+msgstr "Esta lista no puede enviar ese token. Elija uno que emita la propia aldea."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "This person already has a line in this token with the other mark. To change its mark, change the line on the page, or put both rows in the sheet."
+msgstr "Esta persona ya tiene una línea en este token con la otra marca. Para cambiar la marca, cambie la línea en la página o ponga las dos filas en la hoja."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "This person and token appear twice in the sheet."
+msgstr "Esta persona y este token aparecen dos veces en la hoja."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "This person has a cash line and another line in this token. Say which: cash or other."
+msgstr "Esta persona tiene una línea en efectivo y otra en este token. Indique cuál: efectivo u otro."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "This sheet counts less as already given than the list does, so more would be sent."
+msgstr "Esta hoja cuenta menos como ya entregado que la lista, así que se enviaría más."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "This was money, given in cash"
+msgstr "Fue dinero, entregado en efectivo"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Token"
+msgstr "Token"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Too many changes at once. Try again in a few minutes."
+msgstr "Demasiados cambios a la vez. Inténtelo de nuevo en unos minutos."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Undo"
+msgstr "Deshacer"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Waiting. It is sent once the village has written what this token is a share of: Admin, Tokens, the meaning beside it."
+msgstr "En espera. Se envía cuando la aldea haya escrito de qué es parte este token: Admin, Tokens, el significado junto a él."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "What they gave, in this token"
+msgstr "Lo que aportó, en este token"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Who"
+msgstr "Quién"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Why, in one line"
+msgstr "Por qué, en una línea"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "Write the amount with digits and at most two decimals, like 1250 or 1250,50."
+msgstr "Escriba la cantidad con cifras y como máximo dos decimales, por ejemplo 1250 o 1250,50."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "{added, plural, =0 {} one {# line to add. } other {# lines to add. }}{changed, plural, =0 {} one {# line to change. } other {# lines to change. }}{unchanged, plural, =0 {} one {# row changes nothing. } other {# rows change nothing. }}{unread, plural, =0 {} one {# row could not be read.} other {# rows could not be read.}}"
+msgstr "{added, plural, =0 {} one {# línea por agregar. } other {# líneas por agregar. }}{changed, plural, =0 {} one {# línea por cambiar. } other {# líneas por cambiar. }}{unchanged, plural, =0 {} one {# fila no cambia nada. } other {# filas no cambian nada. }}{unread, plural, =0 {} one {# fila no se pudo leer.} other {# filas no se pudieron leer.}}"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "{all, plural, one {The one line on the list has been sent.} other {All # lines on the list have been sent.}}"
+msgstr "{all, plural, one {La única línea de la lista ya se envió.} other {Las # líneas de la lista ya se enviaron.}}"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "{count, plural, =0 {Save an empty sheet to fill in} one {Save the one line as a sheet} other {Save all # lines as a sheet}}"
+msgstr "{count, plural, =0 {Guardar una hoja vacía para llenarla} one {Guardar la única línea como hoja} other {Guardar las # líneas como hoja}}"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "{inAll} in all, less {less} already given to them."
+msgstr "{inAll} en total, menos {less} que ya se le entregaron."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "{moon} from a moon is also waiting for them."
+msgstr "También le esperan {moon} de una luna."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "{name} already has a line: {has}."
+msgstr "{name} ya tiene una línea: {has}."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "{name} is on the list with {amount}."
+msgstr "{name} ya está en la lista con {amount}."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "{people, plural, one {Total for # person: {totals}} other {Total for # people: {totals}}}"
+msgstr "{people, plural, one {Total para # persona: {totals}} other {Total para # personas: {totals}}}"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "{saving, plural, one {# line saved.} other {# lines saved.}}"
+msgstr "{saving, plural, one {# línea guardada.} other {# líneas guardadas.}}"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
+msgid "{saving, plural, one {Save # line to the list} other {Save # lines to the list}}"
+msgstr "{saving, plural, one {Guardar # línea en la lista} other {Guardar # líneas en la lista}}"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel, what a row of the sheet does"
+msgid "A new line."
+msgstr "Una línea nueva."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel, what a row of the sheet does"
+msgid "On the list now: {was}."
+msgstr "En la lista ahora: {was}."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "notice governance, body"
+msgid "Lines sent: {done}. Lines that could not be sent: {not}."
+msgstr "Líneas enviadas: {done}. Líneas que no se pudieron enviar: {not}."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "notice governance, title"
+msgid "The list of what people gave before is done"
+msgstr "Ya se atendió la lista de lo que las personas aportaron antes"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "road to launch, confirm before opening the launch vote"
+msgid "Nobody is on the list of what people gave before, so this vote sends nothing for it."
+msgstr "No hay nadie en la lista de lo que las personas aportaron antes, así que esta votación no envía nada por eso."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "road to launch, confirm before opening the launch vote"
+msgid "The list of what people gave before could not be read, so this question cannot say what it sends."
+msgstr "No se pudo leer la lista de lo que las personas aportaron antes, así que esta pregunta no puede decir qué envía."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "road to launch, confirm before opening the launch vote"
+msgid "{people, plural, one {When it carries, the list of what people gave before is sent to # person: {totals}. What is sent cannot be taken back.} other {When it carries, the list of what people gave before is sent to # people: {totals}. What is sent cannot be taken back.}}"
+msgstr "{people, plural, one {Cuando se apruebe, lo que está en la lista de aportes de antes se envía a # persona: {totals}. Lo enviado no se puede deshacer.} other {Cuando se apruebe, lo que está en la lista de aportes de antes se envía a # personas: {totals}. Lo enviado no se puede deshacer.}}"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "road to launch, somebody who is no founder on the Honour what came before stone"
+msgid "Only a founder can see and change this list. Nothing on this stone holds the vote back."
+msgstr "Solo una persona fundadora puede ver y cambiar esta lista. Nada en esta piedra detiene la votación."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "road to launch, the founder's stance on the Honour what came before stone"
+msgid "This list is yours to fill until the launch vote opens. Once the vote has carried, nothing can be added to it."
+msgstr "Usted puede llenar esta lista hasta que se abra la votación de lanzamiento. Cuando la votación se haya aprobado, ya no se le puede agregar nada."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "road to launch, the guide's one thing: a stone that is open and holds nothing back"
+msgid "Next is {stoneName}. Something there is still open, and it does not hold the vote back."
+msgstr "Sigue {stoneName}. Allí todavía queda algo abierto, y no detiene la votación."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "road to launch, the list of contributions is loading"
+msgid "Reading the list."
+msgstr "Leyendo la lista."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "the list of contributions on the launch vote page"
+msgid "A founder"
+msgstr "Persona fundadora"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "the list of contributions on the launch vote page"
+msgid "Each line is sent when this vote carries, and what is sent cannot be taken back."
+msgstr "Cada línea se envía cuando se apruebe esta votación, y lo enviado no se puede deshacer."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "the list of contributions on the launch vote page"
+msgid "Go to your answer"
+msgstr "Ir a su respuesta"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "the list of contributions on the launch vote page"
+msgid "If somebody leaves while the vote is open, their line falls away, and less is sent than the launch document says."
+msgstr "Si alguien se va mientras la votación está abierta, su línea se quita y se envía menos de lo que dice el documento de lanzamiento."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "the list of contributions on the launch vote page"
+msgid "If the vote is opened a second time, somebody who compares the two documents may work out one person's amount."
+msgstr "Si la votación se abre por segunda vez, quien compare los dos documentos podría deducir la cantidad de una persona."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "the list of contributions on the launch vote page"
+msgid "Only founding members see this list."
+msgstr "Solo los miembros fundadores ven esta lista."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "the list of contributions on the launch vote page"
+msgid "Open the list"
+msgstr "Abrir la lista"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "the list of contributions on the launch vote page"
+msgid "The list of what people gave before could not be read. Load the page again before you vote."
+msgstr "No se pudo leer la lista de lo que las personas aportaron antes. Vuelva a cargar la página antes de votar."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "the list of contributions on the launch vote page"
+msgid "This vote did not start the Game, so nothing on the list of what people gave before was sent. The list is open again for the next vote."
+msgstr "Esta votación no inició el Juego, así que no se envió nada de la lista de lo que las personas aportaron antes. La lista está abierta de nuevo para la próxima votación."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "the list of contributions on the launch vote page"
+msgid "This vote has passed and has not taken effect yet. Each line is sent when it does."
+msgstr "Esta votación ya se aprobó y todavía no ha entrado en vigor. Cada línea se envía cuando entre en vigor."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "the list of contributions on the launch vote page"
+msgid "Tokens minted by hand are not on this list."
+msgstr "Los tokens emitidos a mano no están en esta lista."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "the list of contributions on the launch vote page"
+msgid "What people gave before the Game began"
+msgstr "Lo que las personas aportaron antes de que empezara el Juego"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "the list of contributions on the launch vote page"
+msgid "Your line"
+msgstr "Su línea"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "your own line for what you gave before"
+msgid "Other members can see my balances and standing on my profile"
+msgstr "Los demás miembros pueden ver mis saldos y mi reconocimiento en mi perfil"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "your own line for what you gave before"
+msgid "Sent to your wallet."
+msgstr "Enviado a su billetera."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "your own line for what you gave before"
+msgid "That did not save. Try again."
+msgstr "Eso no se guardó. Inténtelo de nuevo."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "your own line for what you gave before"
+msgid "The launch vote has carried. This is on its way to you."
+msgstr "La votación de lanzamiento ya se aprobó. Esto va en camino hacia usted."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "your own line for what you gave before"
+msgid "This could not be sent. A founding member can tell you why."
+msgstr "Esto no se pudo enviar. Un miembro fundador puede decirle por qué."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "your own line for what you gave before"
+msgid "Until then, only you and the founding members can read this."
+msgstr "Hasta entonces, solo usted y los miembros fundadores pueden leer esto."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "your own line for what you gave before"
+msgid "What you gave before the Game began"
+msgstr "Lo que usted aportó antes de que empezara el Juego"
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "your own line for what you gave before"
+msgid "When the launch vote carries, you receive this."
+msgstr "Cuando se apruebe la votación de lanzamiento, usted recibe esto."

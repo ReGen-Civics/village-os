@@ -243,6 +243,8 @@ describe("what people gave before the Game began, in the frozen document", () =>
     const doc = read(of(3, [token(3)], { founderLines: 1 }));
     expect(doc).toContain("- 45 Credits, to 3 people.");
     expect(doc).toContain("One line on the list is for a founding member.");
+    // The document freezes, so a large total has to be read right the first time: 125,000 is not 12,500.
+    expect(read(of(3, [{ ...token(3), amount: 125000.5 }]))).toContain("- 125,000.5 Credits, to 3 people.");
   });
 
   it("says a line changes voting weight for whatever token the village weighs by", () => {

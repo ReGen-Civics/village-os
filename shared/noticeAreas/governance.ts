@@ -10,6 +10,7 @@ import type { NoticeKeyDef } from "../noticeKeyDefs";
 import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const GOVERNANCE_NOTICE_KEYS = {
+  "governance.launchContributionsDone": { type: "governance", values: { done: "text", not: "text" } },
   "governance.contributionLineFell": { type: "governance", values: {} },
   "governance.contributionLineFellNamed": { type: "governance", values: { name: "text" } },
   "governance.launchContributionHeld": { type: "governance", values: { name: "text" } },
@@ -88,6 +89,10 @@ export const GOVERNANCE_NOTICE_KEYS = {
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const GOVERNANCE_NOTICE_MESSAGES = {
+  "governance.launchContributionsDone": {
+    title: { message: "The list of what people gave before is done", context: "notice governance, title" },
+    body: { message: "Lines sent: {done}. Lines that could not be sent: {not}.", context: "notice governance, body" },
+  },
   "governance.contributionLineFell": {
     title: { message: "A contribution line fell away with an erased account", context: "notice governance, title" },
     body: { message: "Open the list on the road to see what it holds now.", context: "notice governance, body" },

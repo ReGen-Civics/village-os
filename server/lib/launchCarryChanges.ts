@@ -58,6 +58,7 @@
  * that come later show the server's words and never a second copy of them.
  */
 import { runsToItsEnd } from "./launchSeasonTurn";
+import { PEOPLE_TO_SHOW_A_TOTAL, type ContributionSummary } from "../../shared/launchContributions";
 import type { LaunchTurn } from "./launchSeasonTurn";
 
 export interface Person {
@@ -73,6 +74,7 @@ export type CarryStanding = "flips" | "already" | "nothing";
 
 export type CarryChangeId =
   | "issuance"
+  | "given-before"
   | "founder-powers"
   | "vote-rules"
   | "stewards"
@@ -131,6 +133,8 @@ export interface CarryFacts {
   /** Whether Moon 1 is set by hand (`village.first_moon_at`). */
   moonSetByHand: boolean;
   nameOf(id: string): string;
+  /** The list of what people gave before the Game began: a total is shown only where enough people have a line in the token. */
+  given?: ContributionSummary;
 }
 
 export interface CarryChange {
@@ -227,6 +231,7 @@ interface Words {
   nobody: string;
   summary: Record<CarryKind, (day: string) => string>;
   title: Record<CarryChangeId, string>;
+  given: { today: (people: number) => string; after: (people: number, totals: string) => string };
   nothingChanges: string;
   issuance: { todayFirst: string; afterFirst: string; todayIssuing(day: string): string };
   founderPowers: { todayFirst: string; afterFirst: string; todayIssuing: string; afterIssuing: string };
@@ -282,8 +287,13 @@ const EN: Words = {
         : "This village was issuing before the launch vote existed and has never held its Start the Game vote. The day the vote carries is the Game's birthday, and the village's powers pass that day. Issuance was already open and does not restart.",
     carried: (day) => (day ? `The launch carried on ${day}. Nothing is left to change.` : "The launch has carried. Nothing is left to change."),
   },
+  given: {
+    today: (people) => `Listed for ${people === 1 ? "1 person" : `${people} people`}. Nothing moves until the vote carries.`,
+    after: (people, totals) => `${people === 1 ? "1 person receives" : `${people} people receive`} what is listed: ${totals}. It cannot be taken back.`,
+  },
   title: {
     issuance: "Token issuance",
+    "given-before": "What people gave before the Game",
     "founder-powers": "What only a founder can do",
     "vote-rules": "The village's voting rules",
     stewards: "Who holds the steward role",
@@ -433,8 +443,13 @@ const ES: Words = {
         : "Esta aldea ya emitía antes de que existiera la votación de lanzamiento y nunca ha celebrado su votación para iniciar el Juego. El día en que la votación se apruebe es el cumpleaños del Juego, y los poderes de la aldea se traspasan ese día. La emisión ya estaba abierta y no se reinicia.",
     carried: (day) => (day ? `El lanzamiento se aprobó el ${day}. No queda nada por cambiar.` : "El lanzamiento ya se aprobó. No queda nada por cambiar."),
   },
+  given: {
+    today: (people) => `Hay una lista para ${people === 1 ? "1 persona" : `${people} personas`}. Nada se mueve hasta que se apruebe la votación.`,
+    after: (people, totals) => `${people === 1 ? "1 persona recibe" : `${people} personas reciben`} lo que está en la lista: ${totals}. No se puede deshacer.`,
+  },
   title: {
     issuance: "Emisión de tokens",
+    "given-before": "Lo que se aportó antes del Juego",
     "founder-powers": "Lo que solo puede hacer una persona fundadora",
     "vote-rules": "Las reglas de votación de la aldea",
     stewards: "Quién ocupa el rol de custodia",
@@ -642,6 +657,14 @@ export function launchCarryChanges(facts: CarryFacts, lang: CarryLang = "en"): C
       ? w.stewards.afterOpen(names(facts.slate.named), names(people(acceptedIds)), until)
       : w.stewards.afterNoVote(until);
   add("stewards", facts.stewardTerm.problem ? "nothing" : "flips", stewardsToday, stewardsAfter, people(expectedStewards));
+
+  // What the founders listed. No name, and no amount where a total would be one person's (the launch document's own rule).
+  const given = facts.given;
+  if (given && given.people > 0) {
+    const written = (n: number) => n.toLocaleString(lang === "es" ? "es-CR" : "en-US", { maximumFractionDigits: 8 });
+    const totals = given.totals.map((x) => (x.people >= PEOPLE_TO_SHOW_A_TOTAL ? `${written(x.amount)} ${x.tokenName}` : x.tokenName));
+    add("given-before", "flips", w.given.today(given.people), w.given.after(given.people, list(totals, w.and, w.nobody)));
+  }
 
   // ── The season and the moon ──
   const turn = facts.season;

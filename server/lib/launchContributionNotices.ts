@@ -4,18 +4,23 @@
  * its occurrence keys, the notices because only what settled in the last day is ever spoken of (the
  * sweep that clears read notices also clears the key that would stop a repeat).
  */
+import { roadStonePath } from "../../shared/roadStones";
 import type { NotifyInput } from "./notify";
 import {
   dropDepartedLines,
   RECENT_SECONDS,
   sendLaunchContributions,
   type Deps,
+  type Fallen,
   type SentLine,
 } from "./launchContributions";
 import { departedRecipient } from "./departed";
 import { leftTheVillage } from "./formerMember";
 
 export type TellDeps = Deps & { notify: (input: NotifyInput) => Promise<unknown> };
+
+/** The list itself, on its stone. With the garden switched off this address goes on to the old launch page. */
+const THE_LIST = roadStonePath("honour");
 
 const foundersOf = async (deps: Pick<TellDeps, "members">): Promise<string[]> =>
   (await deps.members.all()).filter((m) => m.role === "founder").map((m) => String(m.id));
@@ -38,6 +43,23 @@ export async function sendAndTell(deps: TellDeps): Promise<string> {
       else for (const f of await foundersOf(deps)) await tellFounder(deps, f, String(member.name ?? ""), line);
     } catch (e) {
       console.error(`[launch] the notice about line ${line.rowId} could not be written`, e);
+    }
+  }
+  // Once, when nothing is owed any more: how many went and how many could not. Counts only, and only while the run is fresh.
+  const fresh = sent.lines.some((l) => l.settledAt !== null && now - l.settledAt < RECENT_SECONDS);
+  if (sent.ballotId && sent.waiting === 0 && fresh) {
+    const done = String(sent.lines.filter((l) => l.state === "posted").length);
+    const not = String(sent.lines.filter((l) => l.state === "refused").length);
+    for (const f of await foundersOf(deps)) {
+      await deps.notify({
+        userId: f,
+        type: "governance",
+        title: "The list of what people gave before is done",
+        body: `Lines sent: ${done}. Lines that could not be sent: ${not}.`,
+        link: THE_LIST,
+        dedupeKey: `launch-contribution-done:${sent.ballotId}:${f}`,
+        words: { key: "governance.launchContributionsDone", params: { done, not } },
+      });
     }
   }
   // A line that stays owed has to reach somebody: the job fails while any is left, so the admins are told and the
@@ -69,7 +91,7 @@ async function tellFounder(deps: TellDeps, founderId: string, name: string, line
     type: "governance",
     title: `A contribution could not be sent to ${name}`,
     body: "The list says which line and why. A steward or the Treasury role can send it with a mint request.",
-    link: "/journey-to-launch",
+    link: THE_LIST,
     // The person it is about, so an erasure can find this notice (server/repos/noticesNaming.ts).
     actorUserId: line.userId,
     dedupeKey: `launch-contribution-held:${line.rowId}:${founderId}`,
@@ -77,11 +99,11 @@ async function tellFounder(deps: TellDeps, founderId: string, name: string, line
   });
 }
 
-/** A person's lines fell away before the vote carried. `name` is empty when the person was erased. */
-export async function tellLineFell(deps: TellDeps, gone: { userId: string; name: string }): Promise<void> {
+/** A person's lines fell away before the vote carried. Once for each leaving: somebody let in and listed again can leave again. */
+export async function tellLineFell(deps: TellDeps, gone: Fallen): Promise<void> {
   const { name } = gone;
   for (const f of await foundersOf(deps)) {
-    const dedupeKey = `launch-contribution-fell:${gone.userId}:${f}`;
+    const dedupeKey = `launch-contribution-fell:${gone.userId}:${gone.lineId}:${f}`;
     const body = "Open the list on the road to see what it holds now.";
     if (name) {
       await deps.notify({
@@ -89,7 +111,7 @@ export async function tellLineFell(deps: TellDeps, gone: { userId: string; name:
         type: "governance",
         title: `${name} left, and their contribution line fell away`,
         body,
-        link: "/journey-to-launch",
+        link: THE_LIST,
         actorUserId: gone.userId,
         dedupeKey,
         words: { key: "governance.contributionLineFellNamed", params: { name } },
@@ -100,7 +122,7 @@ export async function tellLineFell(deps: TellDeps, gone: { userId: string; name:
         type: "governance",
         title: "A contribution line fell away with an erased account",
         body,
-        link: "/journey-to-launch",
+        link: THE_LIST,
         dedupeKey,
         words: { key: "governance.contributionLineFell", params: {} },
       });

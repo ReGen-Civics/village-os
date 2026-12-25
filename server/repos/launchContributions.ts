@@ -6,7 +6,8 @@
  * every write that committed before it (server/lib/launchContributions.ts says what it then does).
  * The same row holds the founders' "nobody gave anything before".
  */
-import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import { LAUNCH_CONTRIBUTION_SOURCES } from "../../shared/launchContributions";
+import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 
 const GATE = "launch-contributions";
 
@@ -111,6 +112,37 @@ export async function deleteContribution(conn: PoolConnection, id: string): Prom
   await conn.query("DELETE FROM `launch_contributions` WHERE `id` = ?", [id]);
 }
 
+/** What else is waiting for each member in each token: moon shares not yet posted (minor units) and mint requests (whole). */
+export async function waitingByMember(pool: Pool): Promise<{ moon: Map<string, number>; mint: Map<string, number> }> {
+  const keyed = (rows: RowDataPacket[]) => new Map(rows.map((r) => [`${r.to_user_id}|${r.token_slug}`, Number(r.n)]));
+  const [moon] = await pool.query<RowDataPacket[]>(
+    "SELECT `to_user_id`, `token_slug`, SUM(`units`) AS n FROM `quest_owed_postings` WHERE `source` = 'moon_invoice_reward' AND `state` IN ('awaiting', 'owed') GROUP BY `to_user_id`, `token_slug`",
+  );
+  const [mint] = await pool.query<RowDataPacket[]>(
+    "SELECT `to_user_id`, `token_slug`, SUM(`amount`) AS n FROM `admin_mint_requests` WHERE `status` = 'pending' GROUP BY `to_user_id`, `token_slug`",
+  );
+  return { moon: keyed(moon), mint: keyed(mint) };
+}
+
+/** What every member holds of every token now, in minor units, keyed `account|token`: one read for the whole list. */
+export async function heldByAccount(pool: Pool): Promise<Map<string, number>> {
+  const [rows] = await pool.query<RowDataPacket[]>("SELECT `account_id`, `token_type`, `balance` FROM `token_balances` WHERE `account_id` LIKE 'mem:%' AND `balance` <> 0");
+  return new Map(rows.map((r) => [`${r.account_id}|${r.token_type}`, Number(r.balance)]));
+}
+
+/** A member's own lines as their data export hands them over: what was listed, in the ledger's minor units. */
+export async function exportContributionsOf(pool: Pool, userId: string): Promise<Array<Record<string, unknown>>> {
+  return (await contributionRowsOfMember(pool, userId)).map((r) => ({
+    token: r.tokenSlug,
+    kind: r.kind,
+    totalUnits: r.totalUnits,
+    alreadyGivenUnits: r.givenUnits,
+    decimals: r.decimals,
+    reason: r.reason,
+    stampedByVote: r.ballotId,
+  }));
+}
+
 /** A line whose person has left, taken off outside any founder's write. */
 export async function removeContributionRow(pool: Pool, id: string): Promise<void> {
   await pool.query("DELETE FROM `launch_contributions` WHERE `id` = ?", [id]);
@@ -121,10 +153,14 @@ export async function stampContributions(conn: PoolConnection, ballotId: string)
   await conn.query("UPDATE `launch_contributions` SET `ballot_id` = ?, `stamped_revision` = `revision`", [ballotId]);
 }
 
-/** The erasure's two writes: their own lines go, and their name comes off lines they entered. */
-export async function forgetContributionsOf(pool: Pool, userId: string): Promise<number> {
-  const [gone] = await pool.query<ResultSetHeader>("DELETE FROM `launch_contributions` WHERE `to_user_id` = ?", [userId]);
+/** The erasure's writes: their own lines go, and their name comes off lines they entered. Answers the ids of the lines that went. */
+export async function forgetContributionsOf(pool: Pool, userId: string): Promise<string[]> {
+  // Read before the delete: afterwards nothing says which lines there were.
+  const ids = (await contributionRowsOfMember(pool, userId)).map((r) => r.id);
+  await pool.query("DELETE FROM `launch_contributions` WHERE `to_user_id` = ?", [userId]);
   await pool.query("UPDATE `launch_contributions` SET `entered_by` = '' WHERE `entered_by` = ?", [userId]);
   await pool.query("UPDATE `launch_contributions` SET `changed_by` = '' WHERE `changed_by` = ?", [userId]);
-  return Number(gone.affectedRows);
+  // The reason is a founder's words about this person: the copy kept beside the posting goes too.
+  await pool.query("UPDATE `quest_owed_postings` SET `description` = '' WHERE `to_user_id` = ? AND `source` IN (?, ?)", [userId, ...LAUNCH_CONTRIBUTION_SOURCES]);
+  return ids;
 }

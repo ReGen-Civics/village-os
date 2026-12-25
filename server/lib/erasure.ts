@@ -217,7 +217,7 @@ import { forgetAsksForMember } from "../repos/memberAsks";
 import { forgetRewardMomentsOf } from "../repos/rewardMoment";
 import { forgetBudgetAttributionOf } from "../repos/budgets";
 import { forgetContributionsOf } from "../repos/launchContributions";
-import { carriedBallot } from "./launchContributions";
+import { carriedBallot, noteFell } from "./launchContributions";
 import { tellLineFell } from "./launchContributionNotices";
 import { forgetProposer } from "../repos/questProposals";
 import { contactsForPerson, enrollmentIdsOf, forgetCommsPerson, forgetHousingAlertsOf, housingAddressesOf } from "../repos/commsPeople";
@@ -2003,11 +2003,13 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       name: "launch-contributions-after-tombstone",
       run: async () => {
         const carried = await carriedBallot(pool);
-        const had = (await forgetContributionsOf(pool, target.id)) > 0;
-        // Before the vote has carried, the founders are told at once that a line fell away, with no name.
-        if (had && !carried && deps.notify) {
-          await tellLineFell({ getPool: () => pool, members: usersRepo(pool), notify: deps.notify }, { userId: target.id, name: "" }).catch((e) => console.error("[erasure] the founders could not be told that a line fell away", e));
-        }
+        const gone = await forgetContributionsOf(pool, target.id);
+        // Before the vote has carried, each line that fell away is kept by its id and the founders are told at once, with
+        // no name, as the job does for somebody who left. A line the vote has sent did not fall away: the ledger holds it.
+        if (gone.length === 0 || carried) return;
+        for (const id of gone) await noteFell(pool, id);
+        if (!deps.notify) return;
+        await tellLineFell({ getPool: () => pool, members: usersRepo(pool), notify: deps.notify }, { userId: target.id, name: "", lineId: gone[0] }).catch((e) => console.error("[erasure] the founders could not be told that a line fell away", e));
       },
     },
     {

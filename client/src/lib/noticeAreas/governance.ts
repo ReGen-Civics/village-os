@@ -11,6 +11,10 @@ import { msg } from "@lingui/core/macro";
 import type { GOVERNANCE_NOTICE_KEYS } from "@shared/noticeAreas/governance";
 
 export const GOVERNANCE_NOTICE_WORDS = {
+  "governance.launchContributionsDone": {
+    title: msg({ message: "The list of what people gave before is done", context: "notice governance, title" }),
+    body: msg({ message: "Lines sent: {done}. Lines that could not be sent: {not}.", context: "notice governance, body" }),
+  },
   "governance.contributionLineFell": {
     title: msg({ message: "A contribution line fell away with an erased account", context: "notice governance, title" }),
     body: msg({ message: "Open the list on the road to see what it holds now.", context: "notice governance, body" }),

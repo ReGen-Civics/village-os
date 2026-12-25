@@ -100,7 +100,7 @@ jobs:
           code=$?
           set -e
           test "$code" -eq 1
-          grep -q 'FAIL.*the ledger still holds exactly two launch rows' .rehearsal/launch/control-pays-twice.md
+          grep -q 'FAIL.*the ledger still holds exactly three launch rows' .rehearsal/launch/control-pays-twice.md
 
       - name: Keep the transcripts
         if: ${{ !cancelled() }}

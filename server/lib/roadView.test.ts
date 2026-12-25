@@ -109,6 +109,20 @@ describe("what holds the vote back", () => {
     expect(stateOf(at({ lines: 2, none: false })).honour).toBe("walked");
     expect(stateOf(at({ lines: 0, none: true })).honour).toBe("walked");
   });
+
+  it("says on the honour stone what is true before the vote, while it is open and once it has carried", () => {
+    const said = (lines: number, facts: Partial<RoadViewInput["facts"]> = {}, lang: "en" | "es" = "en") => {
+      const base = input({ honour: { lines, none: false } });
+      return roadView({ ...base, facts: { ...base.facts, ...facts } }, lang).stones.find((s) => s.id === "honour")!.conditions[0];
+    };
+    expect(said(20).proof).toBe("20 lines are on the list. The launch vote carries the list, and nothing moves until it does.");
+    expect(said(20, { voteOpen: true }).proof).toBe("The launch vote is open with the list as it stands. Nothing on it can change until the vote ends.");
+    // Once it has carried, "nothing moves until it does" would be untrue, and so would "the vote can open without it".
+    expect(said(20, { voteCarried: true })).toMatchObject({ met: true, proof: "The launch vote carried the list, with 20 lines on it. It cannot change any more." });
+    expect(said(0, { voteCarried: true })).toMatchObject({ met: true, brief: "The launch vote carried no list." });
+    expect(said(1, { voteCarried: true }, "es").proof).toBe("La votación de lanzamiento llevó la lista, con una línea. Ya no puede cambiar.");
+  });
+
   it("THE FOUR OPEN ROWS: four stones not walked, the first of them current, and the vote ahead", () => {
     const view = roadView(input({ open: FOUR }));
     expect(stateOf(view)).toEqual({
