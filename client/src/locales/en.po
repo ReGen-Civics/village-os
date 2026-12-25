@@ -2868,6 +2868,11 @@ msgctxt "governance page: who decides what"
 msgid "how it is made"
 msgstr "how it is made"
 
+#: client/src/pages/OAuthAuthorize.tsx
+msgctxt "agent sign-in page, what a tool may do, one line per permission"
+msgid "Send your letters to the applicants you name, a no included, after showing you each one whole and on your yes in the chat. A letter cannot be taken back"
+msgstr "Send your letters to the applicants you name, a no included, after showing you each one whole and on your yes in the chat. A letter cannot be taken back"
+
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the connection line, live, no test yet"
 msgid "Mail is live, sending as {sender}."
@@ -3896,6 +3901,11 @@ msgstr "Moved on, done offline"
 #~ msgctxt "Review, h1"
 #~ msgid "Review"
 #~ msgstr "Review"
+
+#: client/src/pages/gameMechanicsDialWords3.ts
+msgctxt "game variable agents.send_applicant_letters, description"
+msgid "When on, a person's own agent may send letters to the applicants that person names, or close an application with the person's own letter. It shows every letter whole first and acts only on the person's yes, quoted from the chat, and only where the person could do it themselves. It works only once the Anchor has recorded its approval of AI agents and the person has given their agent this permission. Off, no agent sends a letter to an applicant."
+msgstr "When on, a person's own agent may send letters to the applicants that person names, or close an application with the person's own letter. It shows every letter whole first and acts only on the person's yes, quoted from the chat, and only where the person could do it themselves. It works only once the Anchor has recorded its approval of AI agents and the person has given their agent this permission. Off, no agent sends a letter to an applicant."
 
 #: client/src/components/admin/HiddenMapConfigPanel.tsx
 msgid "Everything a member reads about this map comes from here. Saved now, it shows the moment the module is on."
@@ -6800,6 +6810,11 @@ msgstr "Co-creators guide"
 msgctxt "signing key"
 msgid "Village signing key"
 msgstr "Village signing key"
+
+#: client/src/pages/gameMechanicsDialWords3.ts
+msgctxt "game variable agents.send_applicant_letters, label"
+msgid "A person's agent may send the letters they approve to applicants"
+msgstr "A person's agent may send the letters they approve to applicants"
 
 #: client/src/components/admin/dock/WhatICanSee.tsx
 msgctxt "guide, what I can see: what she may prepare"
@@ -45127,6 +45142,11 @@ msgctxt "admin gate card, the comments did not load"
 msgid "The comments did not load."
 msgstr "The comments did not load."
 
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp letters"
+msgid "Row {row} names an application another row already names. Each application is named once."
+msgstr "Row {row} names an application another row already names. Each application is named once."
+
 #: client/src/components/admin/powerGroups/powerGroupsWords.ts
 msgctxt "power groups, the page's lede"
 msgid "Make a group, give it powers, and choose who holds it. A power always lives on a group, and each change asks first and goes on the record."
@@ -53148,6 +53168,11 @@ msgstr "Thank you for the season"
 msgctxt "server message: power hands"
 msgid "That is one of the platform's example roles, not one of this village's. Declare a role of your own first."
 msgstr "That is one of the platform's example roles, not one of this village's. Declare a role of your own first."
+
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp letters"
+msgid "This village has switched off letters to applicants sent by a person's own agent."
+msgstr "This village has switched off letters to applicants sent by a person's own agent."
 
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: sitStartedSay"
@@ -135114,6 +135139,11 @@ msgstr "A few words for us"
 #~ msgid "{0}/{1} stops"
 #~ msgstr "{0}/{1} stops"
 
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "send your letters to the applicants you name, and close the ones you name with a no: it shows you every letter whole first, and sends on your yes quoted from the chat. A letter cannot be taken back"
+msgstr "send your letters to the applicants you name, and close the ones you name with a no: it shows you every letter whole first, and sends on your yes quoted from the chat. A letter cannot be taken back"
+
 #: client/src/pages/Fixes.tsx
 msgctxt "fixes page: the lede"
 msgid "Every fix and feature here is live in the village because someone took the time to report it. Thank you to everyone who did."
@@ -139240,6 +139270,11 @@ msgstr "You may switch it."
 msgctxt "admin gate, the next act is for the application's own team (the server answered: not here for you)"
 msgid "What comes next is with this proposal's own team."
 msgstr "What comes next is with this proposal's own team."
+
+#: client/src/lib/serverWords/families/agent.ts
+msgctxt "server message: agent mcp letters"
+msgid "rows holds one row for each application the person named, from 1 to {max}."
+msgstr "rows holds one row for each application the person named, from 1 to {max}."
 
 #: client/src/components/admin/gate/CardTimeline.tsx
 msgctxt "admin gate story, a booking from the village's calendar"

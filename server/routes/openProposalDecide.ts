@@ -154,6 +154,9 @@ import { allHandsInvite } from "../../shared/startDay";
 import { emailKeyOf } from "../../shared/comms/address";
 import { holderFirstName } from "../../shared/roleHolderLabel";
 import { refuse, refuseWith } from "../lib/refuse";
+import { plainLetterHtml } from "../lib/letterHtml";
+import type { AgentCloseAs } from "../../shared/agentLetters";
+import { registerAgentApplicantLetters } from "./agentApplicantLetters";
 
 export type DecideRouteDeps = Pick<
   AppDeps,
@@ -171,9 +174,13 @@ export type DecideRouteDeps = Pick<
   postEmail(email: OutgoingEmail): Promise<PostResult>;
   /** Whether this village can send email at all (a provider key and a sender), said before a press (P4-3). Absent: not known. */
   mailReady?: () => boolean;
+  /** The address this village's letters come from, which is where an answer to one goes. Absent: not known. */
+  mailSender?: () => string;
   /** Whether Live Sessions is on, so an objection has a circle backlog to go to. Defaults to the live lifecycle. */
   sessionsOn?: () => boolean;
   now?: () => Date;
+  /** The Letters screen's own question, for a letter through a person's own agent (server/routes/agentApplicantLetters.ts). Absent: nobody passes as an admin there. */
+  isAdmin?: (req: any) => Promise<boolean>;
   /** Where a proposal's attached files live (server/lib/proposalFiles.ts). Absent: no file is served. */
   proposalFileDir?: string;
   /** "Write down the words" on a kept recording: a suite hands in its own provider, limiter and log (openProposalVoiceWritten.ts). */
@@ -1332,12 +1339,35 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     // While our review waits, its answer is the not-invited letter, never the older no.
     // Moved to Agreement offline: our review was done offline, so the decision's own no goes.
     if (jumpedToOf(await stepsOf(getPool(), p.id)) !== "agreement" && (await reviewWaits({ getPool }, p.id))) return res.status(409).json({ error: "review_first", message: DECIDE_WORDS.review.first });
+    const out = await declineIt(p, actorId, { note: cleanNote(req.body?.note), lang: goodbyeLanguage(p, req.body?.lang) });
+    if (out === "raced") return refuse(res, 409, "open.somebodyElseDecidedProposalMoment", DECIDE_WORDS.raced);
+    res.json(out);
+  });
+
+  /** A letter in the decider's own words, word for word, in place of the goodbye it stands for: the same key, so one goodbye goes. */
+  const ownWords = (key: string, origin: string, to: { email: string; name: string | null }, own: { subject: string; text: string }): OutgoingEmail => ({
+    idempotencyKey: key,
+    kind: "essential",
+    origin,
+    to: { email: to.email, ...(to.name ? { name: to.name } : {}) },
+    subject: own.subject,
+    html: plainLetterHtml(own.text),
+    text: own.text,
+  });
+  type Goodbye = { note: string | null; lang: ApplicantLanguage; own?: { subject: string; text: string } };
+
+  /**
+   * DECLINE IT, once the caller has asked who may: the decision, its step, the one letter and the bell. The page's
+   * press and a letter through the decider's own agent (server/routes/agentApplicantLetters.ts) both run this, so a no
+   * leaves the same records whichever way it was said.
+   */
+  async function declineIt(p: store.StoredOpenProposal, actorId: string, say: Goodbye): Promise<Record<string, unknown> | "raced"> {
     const pool = getPool();
     const at = now();
     const decided = declinedWords(shortDay(at, tz()));
-    const note = cleanNote(req.body?.note);
+    const { note, lang } = say;
     // decided_at is set here, so the tidy job takes the name and address off after 90 days.
-    if (!(await store.decideOpenProposal(pool, p.id, "declined", { words: decided, authority: null }, at, note))) return refuse(res, 409, "open.somebodyElseDecidedProposalMoment", DECIDE_WORDS.raced);
+    if (!(await store.decideOpenProposal(pool, p.id, "declined", { words: decided, authority: null }, at, note))) return "raced";
     await stampDecided(work, p.id, "declined", { by: actorId });
     if (p.body.agent) {
       // An agent's proposal has no address: its keeper hears it in the bell.
@@ -1351,21 +1381,22 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         dedupeKey: `op:${p.id}:declined:keeper`,
         words: { key: "role.agentDeclined", params: { agent: p.body.agent.name, roles: namesOf(await rolesOf(pool, p)) } },
       });
-      return res.json({ success: true, status: "declined", decided, emailed: false, message: AGENT_PROPOSAL_WORDS.declined });
+      return { success: true, status: "declined", decided, emailed: false, message: AGENT_PROPOSAL_WORDS.declined };
     }
     const firstName = greetingName(p.name);
     // The kind no's next steps, from the village's own settings (shared/declineNextSteps.ts). The person who pressed decline still sends it.
-    const lang = goodbyeLanguage(p, req.body?.lang);
     // The three lines always show; the village's next steps add only the doors they do not name (the lead, 11 Dec 2026: "Let the three lines win").
     const extraLines = declineExtraLines((k) => stringVar(k), { site: site(), on: boolVar(DECLINE_STEPS_KEYS.on), lang });
     const why = await sent(
       p.email
-        ? await letter(`open-proposal:${p.id}:declined`, "open_proposal.declined", { email: p.email, name: firstName }, declinedLetter({ firstName, statusLink: await statusLinkFor({ siteUrl: site, getPool }, p.id), nextSeason: nextSeasonAfter(civilDateKey(at, tz())), village: projectName(), roleNames: await letterNames(p, lang), site: site(), lang, note, extraLines, connect: stayConnected() }), { lang, comeAndPlay: true, skip: extraLines.length ? EXTRA_LINE_DOORS : LETTER_NAMES_DOORS })
+        ? say.own
+          ? ownWords(`open-proposal:${p.id}:declined`, "open_proposal.declined", { email: p.email, name: firstName }, say.own)
+          : await letter(`open-proposal:${p.id}:declined`, "open_proposal.declined", { email: p.email, name: firstName }, declinedLetter({ firstName, statusLink: await statusLinkFor({ siteUrl: site, getPool }, p.id), nextSeason: nextSeasonAfter(civilDateKey(at, tz())), village: projectName(), roleNames: await letterNames(p, lang), site: site(), lang, note, extraLines, connect: stayConnected() }), { lang, comeAndPlay: true, skip: extraLines.length ? EXTRA_LINE_DOORS : LETTER_NAMES_DOORS })
         : null,
     );
     await tell(p.id, "declined");
-    res.json({ success: true, status: "declined", decided, emailed: why === null, message: why === null ? DECIDE_WORDS.declinedEmailed : DECIDE_WORDS.declinedNotEmailed(why) });
-  });
+    return { success: true, status: "declined", decided, emailed: why === null, message: why === null ? DECIDE_WORDS.declinedEmailed : DECIDE_WORDS.declinedNotEmailed(why) };
+  }
 
   /**
    * THE LETTER'S LOVE LETTER LINE: the link to the membership door, or nothing
@@ -1475,20 +1506,29 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const who = await reviewer(req, res);
     if (!who) return;
     const { p, actorId } = who;
+    const out = await notInviteIt(p, actorId, { note: cleanNote(req.body?.note), lang: goodbyeLanguage(p, req.body?.lang) });
+    if (out === "raced") return refuse(res, 409, "open.somebodyElseDecidedProposalMoment", DECIDE_WORDS.raced);
+    if ("refused" in out) return res.status(out.refused.status).json(out.refused.body);
+    res.json(out.done);
+  });
+
+  /** NOT INVITED, once the caller has asked who may: our review's answer, the decision, its step, the one letter and the bell (see `declineIt`). */
+  async function notInviteIt(p: store.StoredOpenProposal, actorId: string, say: Goodbye): Promise<{ done: Record<string, unknown> } | { refused: { status: number; body: Record<string, unknown> } } | "raced"> {
     const pool = getPool();
     const at = now();
     const out = await answerNotInvited(reviewWork, p.id, actorId);
-    if (!out.ok) return res.status(out.status).json({ error: out.code === "done" ? "already_answered" : out.code === "gone" ? "decided" : "no_review", message: out.error });
-    const note = cleanNote(req.body?.note);
+    if (!out.ok) return { refused: { status: out.status, body: { error: out.code === "done" ? "already_answered" : out.code === "gone" ? "decided" : "no_review", message: out.error } } };
+    const { note, lang } = say;
     const decided = notInvitedWords(shortDay(at, tz()));
-    const lang = goodbyeLanguage(p, req.body?.lang);
     // decided_at is set here, so the tidy job takes the name and address off after 90 days, as for any no.
-    if (!(await store.decideOpenProposal(pool, p.id, "declined", { words: decided, authority: null }, at, note))) return refuse(res, 409, "open.somebodyElseDecidedProposalMoment", DECIDE_WORDS.raced);
+    if (!(await store.decideOpenProposal(pool, p.id, "declined", { words: decided, authority: null }, at, note))) return "raced";
     await stampDecided(work, p.id, "declined", { by: actorId });
     const firstName = greetingName(p.name);
     const why = await sent(
       p.email
-        ? await letter(`open-proposal:${p.id}:not-invited`, "open_proposal.not_invited", { email: p.email, name: firstName }, notInvitedLetter({
+        ? say.own
+          ? ownWords(`open-proposal:${p.id}:not-invited`, "open_proposal.not_invited", { email: p.email, name: firstName }, say.own)
+          : await letter(`open-proposal:${p.id}:not-invited`, "open_proposal.not_invited", { email: p.email, name: firstName }, notInvitedLetter({
             firstName,
             village: projectName(),
             roleNames: await letterNames(p, lang),
@@ -1501,7 +1541,42 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         : null,
     );
     await tell(p.id, "not_invited");
-    res.json({ success: true, status: "declined", stage: "not_invited", decided, emailed: why === null, message: why === null ? DECIDE_WORDS.review.notInvitedEmailed : DECIDE_WORDS.review.notInvitedNotEmailed(why) });
+    return { done: { success: true, status: "declined", stage: "not_invited", decided, emailed: why === null, message: why === null ? DECIDE_WORDS.review.notInvitedEmailed : DECIDE_WORDS.review.notInvitedNotEmailed(why) } };
+  }
+
+  /**
+   * WHICH NO THIS PERSON COULD PRESS NOW, or the refusal the page would give them: while our review waits its answer is
+   * the not-invited one, and nobody who stepped out gives it; after it, or once moved to Agreement offline, the decline.
+   */
+  async function closing(p: store.StoredOpenProposal, actorId: string): Promise<{ ok: true; as: AgentCloseAs } | { ok: false; status: number; body: Record<string, unknown> }> {
+    const may = await deciding(p, actorId);
+    if (!may.ok) return { ok: false, status: may.status, body: may.body };
+    if (jumpedToOf(await stepsOf(getPool(), p.id)) === "agreement" || !(await reviewWaits({ getPool }, p.id))) return { ok: true, as: "declined" };
+    if (await hasRecused({ getPool }, p.id, actorId)) return { ok: false, status: 403, body: { error: "recused", message: REVIEW_WORDS.recused } };
+    return { ok: true, as: "not_invited" };
+  }
+
+  // ── Letters through the decider's own agent, on their quoted yes (the lead, 24 Dec 2026) ──
+  registerAgentApplicantLetters(app, {
+    authedUser,
+    getPool,
+    members,
+    overLimit,
+    now,
+    postEmail,
+    reader,
+    isAdmin: deps.isAdmin,
+    mailReady: deps.mailReady,
+    mailSender: deps.mailSender,
+    liveHoldersOf: deps.liveHoldersOf,
+    closing,
+    /** The page's own no, with this letter in place of the standard one. True: the letter went. Null: nothing was closed. */
+    close: async (p, actorId, as, own) => {
+      const say = { note: null, lang: languageOf(p), own };
+      const out = as === "declined" ? await declineIt(p, actorId, say) : await notInviteIt(p, actorId, say);
+      if (out === "raced" || "refused" in out) return null;
+      return ("done" in out ? (out.done as Record<string, unknown>) : out).emailed === true;
+    },
   });
 
   app.post(`${BASE}/:id/invitation`, letterAnswered, async (req, res) => {
