@@ -17,7 +17,7 @@ import type mysql from "mysql2/promise";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { exportCampPerson, forgetCampPerson, readPass, signPass, sweepCamp } from "../lib/camp";
 import { signLink } from "../lib/comms/links";
-import { loadModuleSettings, setModuleLifecycle } from "../lib/modules";
+import { loadModuleSettings } from "../lib/modules";
 import * as repo from "../repos/camp";
 import { register } from "./camp";
 
@@ -94,7 +94,8 @@ describe.skipIf(!DB)("the camp's routes", () => {
   }, 120_000);
 
   afterAll(async () => {
-    await testDb?.teardown?.();
+    await pool?.end();
+    await testDb?.drop();
   });
 
   it("has nothing to show before a host starts it, and only a host starts it", async () => {
@@ -302,7 +303,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect((await call("POST /api/camp/enter", { jar: {}, body: { key } })).status).toBe(200);
     expect((await host("POST /api/camp/desk/people/:id/send", {}, { id: gale })).status).toBe(409);
     expect((await host("POST /api/camp/desk/people/:id/send", { again: true }, { id: gale })).status, "not twice in the same half minute").toBe(409);
-    await pool.query("UPDATE camp_people SET emailed_at = DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 HOUR) WHERE id = ?", [gale]);
+    await pool.query("UPDATE camp_people SET emailed_at = DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 HOUR) WHERE id = ?", [gale]); // module-review-ok: ageing a row in the scratch schema this suite provisioned
     expect((await host("POST /api/camp/desk/people/:id/send", { again: true }, { id: gale })).status).toBe(200);
     expect((await host("POST /api/camp/desk/people/:id/send", {}, { id: maybe })).status, "no yes, no email").toBe(409);
     mailReady = false;
@@ -391,10 +392,9 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect(JSON.stringify([desk.people, desk.votes])).not.toContain("u-host");
   });
 
-  it("is mounted behind its module's gate", async () => {
+  it("is mounted behind its module's gate", () => {
     const mounts: string[] = [];
     register({ get: () => 0, post: () => 0, put: () => 0, patch: () => 0, delete: () => 0, use: (p: string) => mounts.push(p) } as any, {} as any);
     expect(mounts).toEqual(["/api/camp"]);
-    await setModuleLifecycle(pool, "camp", "preview", "u-host").catch(() => undefined);
   });
 });
