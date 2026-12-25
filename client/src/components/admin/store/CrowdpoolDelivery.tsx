@@ -458,7 +458,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
             </option>
             <option value="bank">{t({ message: "Bank transfer", context: "the Store, Crowdpool: how cash arrived (K58)" })}</option>
             <option value="card">{t({ message: "Card", context: "the Store, Crowdpool: how cash arrived (K58)" })}</option>
-            <option value="zeffy">Zeffy</option>
+            <option value="zeffy">Zeffy</option> {/* i18n-ok: Zeffy is the payment platform's own name */}
             <option value="cash">{t({ message: "Cash in hand", context: "the Store, Crowdpool: how cash arrived (K58)" })}</option>
           </select>
         </label>
