@@ -23,12 +23,12 @@ import { roadHref } from "@shared/roadDoors";
 import type { RoadStoneId } from "@shared/roadStones";
 import type { RoadItem, RoadStone, RoadView } from "@shared/roadView";
 import StoneControls from "./StoneControls";
-
-// Loaded only when a founder opens the stone.
-const ContributionsPanel = lazy(() => import("./ContributionsPanel"));
 import { answerLaunchRow } from "./roadData";
 import { StoneLink } from "./roadNav";
 import type { RoadWords } from "./roadWords";
+
+// Loaded only when a founder opens the stone.
+const ContributionsPanel = lazy(() => import("./ContributionsPanel"));
 
 export interface StonePageProps {
   token: string;
@@ -176,6 +176,11 @@ export default function StonePage({ token, view, stone, words, village, isFounde
   const needs = here.items.filter((it) => it.source === "need");
   const open = !view.frozen;
   const walked = here.state === "walked";
+  // The list of what people gave is no setting a later vote can change: it is filled before the launch or not at all.
+  const stance = stone === "honour" ? t({ message: "This list is yours to fill until the launch vote opens. Once the vote has carried, nothing can be added to it.", context: "road to launch, the founder's stance on the Honour what came before stone" }) : words.stance;
+  const detail = words.detail(here, view);
+  // Once it is answered, the founders' own panel below says all that this row would.
+  const conditions = here.conditions.filter((c) => !(c.id === "honour" && c.met && isFounder));
 
   return (
     <article className="flex flex-col gap-5 p-4 sm:p-6" data-road-stone={stone} data-state={here.state} aria-labelledby="stone-name">
@@ -202,14 +207,15 @@ export default function StonePage({ token, view, stone, words, village, isFounde
         </h1>
         <p className={LEDE}>{words.purpose(stone)}</p>
         <p className="m-0 text-base text-foreground" role="status" data-road-finish={walked ? "walked" : "open"}>
-          {walked ? words.finish(here, view, village) : words.detail(here, view) || words.stance}
+          {walked ? words.finish(here, view, village) : detail || stance}
         </p>
-        {!walked && !view.vote.carried ? <p className={HINT}>{words.stance}</p> : null}
+        {/* Said once: a stone with nothing else to say has just said it. */}
+        {!walked && !view.vote.carried && detail ? <p className={HINT}>{stance}</p> : null}
       </header>
 
-      {here.conditions.length ? (
+      {conditions.length ? (
         <section className="flex flex-col gap-2" data-road-list="conditions">
-          {here.conditions.map((c) => (
+          {conditions.map((c) => (
             <div key={c.id} className={TILE} data-road-condition={c.id} data-met={c.met ? "yes" : "no"}>
               <p className="m-0 font-medium text-foreground">{c.title}</p>
               <p className="m-0 text-sm text-muted-foreground">{words.quiet ? c.brief : c.proof}</p>

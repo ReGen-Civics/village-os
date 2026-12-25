@@ -25,7 +25,7 @@
  * member a number the close route did not agree with.
  */
 import { gardenGate } from "@/lib/gardenGate";
-import { useCallback, useEffect, useState, lazy, Suspense } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "wouter";
 import { ArrowLeft, Compass, FileText, Scale } from "lucide-react";
 import type { BallotMethod, VoteChoice } from "@shared/governanceEngine";
@@ -552,7 +552,7 @@ function Decision() {
             {/* What the launch sends, line by line, for the founders who vote on it. Above the vote. */}
             {ballot.subjectType === VILLAGE_LAUNCH && user?.role === "founder" ? (
               <Suspense fallback={null}>
-                <LaunchListOnVote />
+                <LaunchListOnVote ballotId={ballot.id} status={ballot.status} />
               </Suspense>
             ) : null}
 

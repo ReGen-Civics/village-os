@@ -2,20 +2,24 @@
  * THE WHOLE LIST, ON THE LAUNCH VOTE'S OWN PAGE, for the founding members who are asked to vote on it.
  *
  * Read only: the list is kept on the road's stone (ContributionsPanel). Your own line comes first, then
- * the other founders', because those are the ones a founder is most likely to be asked about. After the
- * vote carries the page says how many read sent. Draws nothing for anybody the server does not hand
- * the list to.
+ * the other founders', because those are the ones a founder is most likely to be asked about. It is read
+ * again when the vote's own status moves: the last yes carries the vote in the same press, and every line
+ * then stands somewhere new. A launch vote that ended without carrying says that nothing was sent. Draws
+ * nothing for anybody the server does not hand the list to.
  */
 import { useEffect, useState } from "react";
+import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { i18n } from "@lingui/core";
-import { plural } from "@lingui/core/macro";
 import type { FounderList } from "@shared/launchContributions";
-import { HINT, TILE } from "@/components/journey/look";
+import { roadStonePath } from "@shared/roadStones";
+import { CHIP_SOFT, HINT, LINK_DOOR, TILE } from "@/components/journey/look";
 import { gameFetch } from "@/lib/gameApi";
-import { STATE_WORDS } from "./launchListWords";
+import { amountOf, sentSentence, standingOf, totalSentence } from "./launchListWords";
 
-export default function LaunchListOnVote() {
+/** Past this many lines the vote itself is off the screen, so the list offers the way down to it. */
+const LONG = 5;
+
+export default function LaunchListOnVote({ ballotId, status }: { ballotId: string; status: string }) {
   const { t } = useLingui();
   const [list, setList] = useState<FounderList | null>(null);
   const [failed, setFailed] = useState(false);
@@ -27,69 +31,90 @@ export default function LaunchListOnVote() {
         if (r.status === 403) return;
         const data = r.ok ? await r.json() : null;
         if (!live) return;
+        setFailed(!data);
         if (data) setList(data);
-        else setFailed(true);
       })
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
-  }, []);
+  }, [status]);
 
-  if (failed) return <p role="alert" className="m-0 text-sm text-destructive"><Trans context="the list of contributions on the launch vote page">The list of what people gave before could not be read. Read the page again before you vote.</Trans></p>;
+  if (failed) {
+    return (
+      <p role="alert" className="m-0 text-sm text-destructive">
+        <Trans context="the list of contributions on the launch vote page">The list of what people gave before could not be read. Load the page again before you vote.</Trans>
+      </p>
+    );
+  }
   if (!list?.lines.length) return null;
+
+  const open = status === "open";
+  // This vote's own list, and where its sending stands. An older vote's page has no list of its own to show.
+  const stage = open ? "open" : list.shut?.ballotId === ballotId ? list.shut.code : null;
+  if (stage === null) {
+    return list.shut ? null : (
+      <div className={`${TILE} flex flex-col gap-1`} data-launch-list="missed">
+        <p className="m-0 text-sm text-foreground">
+          <Trans context="the list of contributions on the launch vote page">This vote did not carry, so nothing on the list of what people gave before was sent. The list is open again for the next vote.</Trans>
+        </p>
+        <Link href={roadStonePath("honour")} className={LINK_DOOR}>
+          <Trans context="the list of contributions on the launch vote page">Open the list</Trans>
+        </Link>
+      </div>
+    );
+  }
+
   const rank = (l: FounderList["lines"][number]) => (l.mine ? 0 : l.founder ? 1 : 2);
   const lines = [...list.lines].sort((a, b) => rank(a) - rank(b));
-  const carried = list.shut?.code === "carried";
-  const sent = lines.filter((l) => l.state === "sent").length;
-  const all = lines.length;
   return (
-    <section className={`${TILE} flex flex-col gap-2`} aria-labelledby="launch-list" data-launch-list="">
-      <h2 id="launch-list" className="m-0 text-base font-semibold text-foreground">
+    <section className={`${TILE} flex flex-col gap-2`} aria-labelledby="launch-list" data-launch-list={stage}>
+      <h2 id="launch-list" className="m-0 text-base font-bold text-foreground">
         <Trans context="the list of contributions on the launch vote page">What people gave before the Game began</Trans>
       </h2>
-      <p className="m-0 text-sm text-foreground" data-launch-list-totals="">
-        {t({ message: plural(list.summary.people, { one: "Total for # person:", other: "Total for # people:" }), context: "launch contributions panel" })}{" "}
-        {list.summary.totals.map((x) => `${x.amount} ${x.tokenName}`).join(", ")}
+      <p className="m-0 text-sm font-semibold text-foreground" data-launch-list-totals="">
+        {totalSentence(list.summary)}
       </p>
-      {carried ? (
-        <p className="m-0 text-sm font-medium text-foreground" data-launch-list-sent="">
-          {t({ message: `Every line must read sent. ${sent} of ${all} do.`, context: "the list of contributions on the launch vote page" })}
-        </p>
-      ) : (
-        <p className={`${HINT} m-0`}>
-          <Trans context="the list of contributions on the launch vote page">Each line is sent when this vote carries, and what is sent cannot be taken back. Only founding members see this list.</Trans>
-        </p>
-      )}
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+      <p className="m-0 text-sm text-foreground" data-launch-list-says="">
+        {stage === "carried"
+          ? sentSentence(lines)
+          : stage === "landing"
+            ? t({ message: "This vote has passed and has not taken effect yet. Each line is sent when it does.", context: "the list of contributions on the launch vote page" })
+            : t({ message: "Each line is sent when this vote carries, and what is sent cannot be taken back.", context: "the list of contributions on the launch vote page" })}{" "}
+        <Trans context="the list of contributions on the launch vote page">Only founding members see this list.</Trans>
+      </p>
+      {open && lines.length > LONG ? (
+        <a href="#your-answer" className={LINK_DOOR}>
+          <Trans context="the list of contributions on the launch vote page">Go to your answer</Trans>
+        </a>
+      ) : null}
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {lines.map((l) => {
-          const state = STATE_WORDS[l.state];
+          const standing = standingOf(l);
           return (
-            <li key={l.id} className="flex flex-col gap-1 border-t border-border pt-2" data-launch-line={l.id}>
-              <span className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="font-medium text-foreground">
-                  {l.name}
-                  {l.mine ? <span className={HINT}>{" · "}<Trans context="the list of contributions on the launch vote page">Your line</Trans></span> : null}
-                  {!l.mine && l.founder ? <span className={HINT}>{" · "}<Trans context="the list of contributions on the launch vote page">A founder</Trans></span> : null}
-                </span>
-                <span className="font-semibold text-foreground">
-                  {l.amount} {l.tokenName}
-                </span>
+            <li key={l.id} className="flex flex-col gap-0.5 border-t border-border pt-2" data-launch-line={l.id}>
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 break-words font-medium text-foreground">{l.name}</span>
+                <span className="shrink-0 text-right font-semibold text-foreground">{amountOf(l.amount, l.tokenName)}</span>
               </span>
-              <span className="text-sm text-foreground">{l.reason}</span>
-              {state ? (
-                <span className="text-sm font-medium text-foreground">
-                  {i18n._(state)}
-                  {l.state === "held" && l.why ? `. ${l.why}` : ""}
+              {l.mine || l.founder ? (
+                <span className={`${CHIP_SOFT} self-start`} data-whose={l.mine ? "mine" : "founder"}>
+                  {l.mine ? t({ message: "Your line", context: "the list of contributions on the launch vote page" }) : t({ message: "A founder", context: "the list of contributions on the launch vote page" })}
                 </span>
               ) : null}
+              <span className="break-words text-sm text-muted-foreground">{l.reason}</span>
+              {standing ? <span className={`text-sm font-medium ${l.state === "held" ? "text-destructive" : "text-foreground"}`} data-launch-standing={l.state}>{standing}</span> : null}
             </li>
           );
         })}
       </ul>
-      <p className={`${HINT} m-0`}>
-        <Trans context="the list of contributions on the launch vote page">A mint made by hand is not on this list. If a line falls away while the vote is open, less is sent than the launch document says. If the vote is opened a second time, somebody who compares the two documents may work out one person's amount.</Trans>
-      </p>
+      {open ? (
+        <ul className={`${HINT} m-0 flex list-disc flex-col gap-1 border-t border-border pl-5 pt-2`} data-launch-list-know="">
+          <li><Trans context="the list of contributions on the launch vote page">Tokens minted by hand are not on this list.</Trans></li>
+          <li><Trans context="the list of contributions on the launch vote page">If somebody leaves while the vote is open, their line falls away, and less is sent than the launch document says.</Trans></li>
+          <li><Trans context="the list of contributions on the launch vote page">If the vote is opened a second time, somebody who compares the two documents may work out one person's amount.</Trans></li>
+        </ul>
+      ) : null}
     </section>
   );
 }
