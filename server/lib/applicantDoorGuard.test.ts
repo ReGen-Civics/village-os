@@ -63,14 +63,15 @@ async function knock(opts: { method: string; viewer: string | null; connector?: 
   return out;
 }
 
-describe("the one named opening: two writes on the person's quoted approval (the lead, 15 Dec 2026, item 116)", () => {
+describe("the one named opening: three writes on the person's quoted approval (the lead, 15 Dec 2026, item 116, and 24 Dec 2026)", () => {
   const REF = "op-0123456789abcdef0123";
   const MOVE = `/api/governance/applications/${REF}/move-on`;
   const NOTES = `/api/governance/applications/${REF}/interviews/12/notes`;
+  const LETTERS = [`/api/governance/applications/${REF}/agent-letter`, "/api/governance/applications/sa-0123456789abcdef/agent-letter"];
   const approval = { approvedBy: "Ana", approvalNote: "Yes, move Rowan to references." };
 
-  it("lets a person's own agent make exactly these two writes when it quotes the person's approval", async () => {
-    for (const url of [MOVE, `${MOVE}?x=1`, NOTES]) {
+  it("lets a person's own agent make exactly these three writes when it quotes the person's approval", async () => {
+    for (const url of [MOVE, `${MOVE}?x=1`, NOTES, ...LETTERS]) {
       const r = await knock({ method: "POST", viewer: PERSON, connector: true, url, body: { to: "references", ...approval } });
       expect(r.passed, url).toBe(true);
     }
@@ -78,9 +79,11 @@ describe("the one named opening: two writes on the person's quoted approval (the
 
   it("refuses them without the quoted approval, or with half of it, or an empty or overlong one", async () => {
     for (const body of [{ to: "references" }, { approvedBy: "Ana" }, { approvalNote: "yes" }, { approvedBy: " ", approvalNote: "yes" }, { approvedBy: "Ana", approvalNote: "   " }, { approvedBy: "Ana", approvalNote: "y".repeat(1201) }]) {
-      const r = await knock({ method: "POST", viewer: PERSON, connector: true, url: MOVE, body });
-      expect(r.passed, JSON.stringify(body)).toBe(false);
-      expect(r.body).toMatchObject({ error: "person_only" });
+      for (const url of [MOVE, ...LETTERS]) {
+        const r = await knock({ method: "POST", viewer: PERSON, connector: true, url, body });
+        expect(r.passed, `${url} ${JSON.stringify(body)}`).toBe(false);
+        expect(r.body).toMatchObject({ error: "person_only" });
+      }
     }
   });
 
@@ -93,6 +96,18 @@ describe("the one named opening: two writes on the person's quoted approval (the
       ["PATCH", MOVE, undefined],
       ["POST", "/api/governance/applications/sa-0123456789abcdef0123/move-on", undefined],
       ["POST", NOTES, "multipart/form-data; boundary=x"],
+      // The letter's door is its own: the doors a person presses to reply, write and decline stay shut, and so do forms and investors.
+      ["POST", `/api/governance/applications/${REF}/write`, undefined],
+      ["POST", `/api/governance/applications/${REF}/first-reply`, undefined],
+      ["POST", `/api/governance/open-proposals/${REF}/decline`, undefined],
+      ["POST", `/api/governance/open-proposals/${REF}/not-invited`, undefined],
+      ["POST", `/api/governance/open-proposals/${REF}/agent-letter`, undefined],
+      ["POST", "/api/admin/letter-drafts/prop_1/send", undefined],
+      ["POST", "/api/governance/applications/sub-0123456789abcdef/agent-letter", undefined],
+      ["POST", "/api/admin/investor-access/agent-letter", undefined],
+      ["POST", `${LETTERS[0]}/extra`, undefined],
+      ["PUT", LETTERS[0]!, undefined],
+      ["POST", LETTERS[0]!, "multipart/form-data; boundary=x"],
     ] as const) {
       const r = await knock({ method, viewer: PERSON, connector: true, url, body: approval, type });
       expect(r.passed, `${method} ${url}`).toBe(false);
@@ -100,9 +115,11 @@ describe("the one named opening: two writes on the person's quoted approval (the
   });
 
   it("still refuses an agent ACCOUNT, quoting or not", async () => {
-    const r = await knock({ method: "POST", viewer: AGENT, connector: true, url: MOVE, body: approval });
-    expect(r.passed).toBe(false);
-    expect(r.body).toMatchObject({ error: "agent_account" });
+    for (const url of [MOVE, ...LETTERS]) {
+      const r = await knock({ method: "POST", viewer: AGENT, connector: true, url, body: approval });
+      expect(r.passed, url).toBe(false);
+      expect(r.body).toMatchObject({ error: "agent_account" });
+    }
   });
 });
 
@@ -184,6 +201,7 @@ const MODULES: { key: keyof typeof APPLICANT_DOOR_PREFIXES; load: () => Promise<
   { key: "letterDrafts", load: async () => (await import("../routes/letterDrafts")).register },
   { key: "openProposalDecide", load: async () => (await import("../routes/openProposalDecide")).registerOpenProposalDecide },
   { key: "applicationReview", load: async () => (await import("../routes/applicationReview")).registerApplicationReview },
+  { key: "agentLetters", load: async () => (await import("../routes/agentApplicantLetters")).registerAgentApplicantLetters },
   { key: "applicantOnboarding", load: async () => (await import("../routes/applicantOnboarding")).registerApplicantOnboarding },
   { key: "seatApplications", load: async () => (await import("../routes/seatApplications")).register },
   { key: "applicationCard", load: async () => (await import("../routes/applicationCard")).register },

@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: letters to applicants through a person's own agent, 2026-12-25
+msgctxt "agent sign-in page, what a tool may do, one line per permission"
+msgid "Send your letters to the applicants you name, a no included, after showing you each one whole and on your yes in the chat. A letter cannot be taken back"
+msgstr "Enviar tus cartas a las personas que postulan y que tú nombres, incluso un no, después de mostrarte cada una completa y con tu sí en el chat. Una carta no se puede retirar"
+
+# needs-native-review: letters to applicants through a person's own agent, 2026-12-25
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "send your letters to the applicants you name, and close the ones you name with a no: it shows you every letter whole first, and sends on your yes quoted from the chat. A letter cannot be taken back"
+msgstr "enviar tus cartas a las personas que postulan y que tú nombres, y cerrar con un no las que tú nombres: primero te muestra cada carta completa y la envía con tu sí citado del chat. Una carta no se puede retirar"
+
+# needs-native-review: letters to applicants through a person's own agent, 2026-12-25
+msgctxt "server message: agent mcp letters"
+msgid "Row {row} names an application another row already names. Each application is named once."
+msgstr "La fila {row} nombra una solicitud que otra fila ya nombra. Cada solicitud se nombra una sola vez."
+
+# needs-native-review: letters to applicants through a person's own agent, 2026-12-25
+msgctxt "server message: agent mcp letters"
+msgid "rows holds one row for each application the person named, from 1 to {max}."
+msgstr "rows lleva una fila por cada solicitud que la persona nombró, de 1 a {max}."
+
+# needs-native-review: letters to applicants through a person's own agent, 2026-12-25
+msgctxt "server message: agent mcp letters"
+msgid "This village has switched off letters to applicants sent by a person's own agent."
+msgstr "Esta aldea desactivó las cartas a quienes postulan enviadas por el agente de una persona."
+
+# needs-native-review: letters to applicants through a person's own agent, 2026-12-25
+msgctxt "admin gate story, answered by a person outside the village's own mail"
+msgid "{by} marked {name} answered elsewhere, on {day}."
+msgstr "{by} marcó que a {name} ya se le respondió por otro medio, el {day}."

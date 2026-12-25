@@ -15,6 +15,7 @@
  *
  * Order-dependent: run the whole file, never a -t slice.
  */
+import { AI_APPROVAL_DOC } from "../shared/agentProposals";
 import { openStaged } from "./repos/suggestionStaging";
 import fs from "fs";
 import os from "os";
@@ -141,6 +142,29 @@ afterAll(async () => {
 });
 
 describe.skipIf(!DB_CONFIGURED)("the village connector", () => {
+  it("counts a whole batch of letters as one write, and answers no letter without its rows' own gates", async () => {
+    const REF = "op-00000000000000000abc";
+    await pool.query("INSERT INTO app_config (config_key, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [AI_APPROVAL_DOC, JSON.stringify({ approved: true, by: { userId: "u-anchor", name: "Anchor" }, at: "2026-12-01T00:00:00.000Z" })]); // module-review-ok: fixture SQL on the scratch schema
+    await pool.query("INSERT INTO open_role_proposals (id, name, email, email_key, status, body_json, confirm_hash, created_at) VALUES (?, 'Rowan Field', 'rowan@applicant.test', 'rowan@applicant.test', 'confirmed', ?, 'h', NOW())", [REF, JSON.stringify({ roles: [], why: "x", locale: "en" })]); // module-review-ok: fixture SQL on the scratch schema
+    const rows = [REF, "op-00000000000000000abd", "op-00000000000000000abe"].map((ref) => ({ ref, act: "reply", subject: "Hello", body: "Thank you." }));
+    const args = { rows, approvedBy: "Fern", approvalNote: "Yes, send these." };
+    const founderVat = await mint(founderToken, ["applications.letters"]);
+    const list = await mcp(founderVat, "tools/list");
+    expect(list.json.result.tools.map((t: any) => t.name)).toEqual(["send_applicant_letters"]);
+    // Twenty batches of three are twenty writes: a row counted by itself would stop the seventh.
+    for (let i = 0; i < 19; i++) expect((await tool(founderVat, "send_applicant_letters", args)).status, `batch ${i + 1}`).toBe(200);
+    const last = await tool(founderVat, "send_applicant_letters", args);
+    // An admin may write from Letters, so the first row reads as theirs; this server has no mail, and says so. The others are nobody's.
+    expect(last.json.result.structuredContent.rows.map((r: any) => [r.first, r.goes])).toEqual([["Rowan", false], [null, false], [null, false]]);
+    expect(last.json.result.structuredContent.rows[0].why).toContain("cannot send email yet");
+    expect(last.text).not.toContain("applicant.test");
+    const over = await tool(founderVat, "send_applicant_letters", args);
+    expect([over.status, over.json.error]).toEqual([429, "agent_rate_limited"]);
+    // Ben could press none of it.
+    const his = await tool(await mint(ben.token, ["applications.letters"]), "send_applicant_letters", args);
+    expect(his.json.result.structuredContent.rows[0]).toMatchObject({ first: null, goes: false });
+  });
+
   it("refuses a token with no connector scope, and answers GET with 405", async () => {
     const r = await mcp(calendarVat, "tools/list");
     expect(r.status).toBe(403);
@@ -412,7 +436,7 @@ describe.skipIf(!DB_CONFIGURED)("signing a connector in with OAuth (B4, check 33
     expect(r.json.clientName).toBe("Claude");
     expect(r.json.scopes.map((s: any) => s.scope)).not.toContain("admin");
     // Only the scopes that open a connector tool are offered.
-    expect(r.json.scopes.map((s: any) => s.scope)).toEqual(["moon.read", "moon.write", "tasks.write", "moon.review", "roles.read", "roles.propose", "letters.draft", "applicants.read", "onboarding.write", "settings.propose", "listing.propose", "pages.propose", "map.propose", "sessions.write", "consent.answer", "applications.move", "applications.notes"]);
+    expect(r.json.scopes.map((s: any) => s.scope)).toEqual(["moon.read", "moon.write", "tasks.write", "moon.review", "roles.read", "roles.propose", "letters.draft", "applicants.read", "onboarding.write", "settings.propose", "listing.propose", "pages.propose", "map.propose", "sessions.write", "consent.answer", "applications.move", "applications.notes", "applications.letters"]);
     // Ticked by default: reading the moon, and adding agenda items (the lead, 7 Dec 2026). Every other write is opt-in.
     expect(r.json.scopes.filter((s: any) => s.ticked).map((s: any) => s.scope)).toEqual(["moon.read", "sessions.write"]);
     // An admin is offered the admin scope too, never ticked.

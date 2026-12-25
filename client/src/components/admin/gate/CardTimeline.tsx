@@ -106,10 +106,12 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
       anchor_circle: t({ message: "the anchor circle", context: "admin gate story, a step an acceptance skipped" }),
     };
     const skippedSaid = () => (e.skipped?.length ? ` ${t({ message: `Accepted before ${e.skipped.map((s) => SKIP[s]).join(", ")}.`, context: "admin gate story, the steps an acceptance skipped" })}` : "");
+    const day = e.day ?? "";
     const SAY: Record<TimelineEvent, () => string> = {
       submitted: () => (form ? t({ message: `${name} sent the form.`, context: "admin gate story, a form's card" }) : t({ message: `${name} sent a proposal.`, context: "admin gate story" })),
       confirmed: () => t({ message: `${name} confirmed their address.`, context: "admin gate story" }),
       first_reply: () => t({ message: `${by} sent the first reply.`, context: "admin gate story" }),
+      answered_outside: () => t({ message: `${by} marked ${name} answered elsewhere, on ${day}.`, context: "admin gate story, answered by a person outside the village's own mail" }),
       // With the role of the first conversation, which the inviter may have chosen (shared/conversationOrder.ts).
       invited: () => (role ? t({ message: `${by} invited ${name} to the conversations; first conversation: ${role}.`, context: "admin gate story, the invitation with the role of the first conversation" }) : t({ message: `${by} invited ${name} to the conversations.`, context: "admin gate story" })),
       not_invited: () => t({ message: `${by} answered our review: not invited.`, context: "admin gate story" }),

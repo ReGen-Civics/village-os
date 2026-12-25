@@ -141,7 +141,9 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
         push({ at, event: "confirmed", actor: "applicant", by: null });
         break;
       case "first_reply":
-        push({ at, event: "first_reply", actor: by.actor, by: null }, by.id);
+        // Marked, with nothing sent (shared/agentLetters.ts `mark_only`): the story says so, and names the day.
+        if (d.outside === true) push({ at, event: "answered_outside", actor: by.actor, by: null, ...(typeof d.on === "string" ? { day: d.on } : {}) }, by.id);
+        else push({ at, event: "first_reply", actor: by.actor, by: null }, by.id);
         break;
       case "review":
         push({ at, event: d.answer === "not_invited" ? "not_invited" : "invited", actor: by.actor, by: null, ...(d.answer !== "not_invited" && firstRole ? { role: firstRole } : {}) }, by.id);

@@ -168,12 +168,25 @@ describe("a write answers the echo first (check 31)", () => {
 
 describe("no tool sends, approves, issues, pays or touches a pay route (check 32)", () => {
   const NEVER = /send|approve|issue|pay|invoice|return|take-?back|mark-?paid|pay-?route|routes\/|settle|cash/i;
+  /**
+   * THE ONE TOOL THAT SENDS (the lead, 24 Dec 2026: "You definitely need to be able to do this for me from my account when
+   * I give you explicit permissions to do so!"): a person's own letters to applicants, on their quoted yes. It is excused
+   * the word "send" at the start of its name and nothing else; its routes are held to the whole rule like every tool's.
+   */
+  const SENDS_BY_NAME: Record<string, RegExp> = { send_applicant_letters: /^send_/ };
 
   it("names no such route anywhere in the table", () => {
     for (const t of MCP_TOOLS) {
       for (const r of t.routes) expect(r, `${t.name} names ${r}`).not.toMatch(NEVER);
-      expect(t.name).not.toMatch(NEVER);
+      expect(SENDS_BY_NAME[t.name] ? t.name.replace(SENDS_BY_NAME[t.name]!, "") : t.name).not.toMatch(NEVER);
     }
+  });
+
+  it("CONTROL: the one named sender is excused its one word and no other, and no other tool is excused it", () => {
+    expect(Object.keys(SENDS_BY_NAME)).toEqual(["send_applicant_letters"]);
+    expect(MCP_TOOLS.filter((t) => /send/i.test(t.name)).map((t) => t.name)).toEqual(["send_applicant_letters"]);
+    expect("send_applicant_letters".replace(/^send_/, "")).not.toMatch(NEVER);
+    for (const planted of ["send_invoice", "send_recap_paid"]) expect(planted.replace(/^send_applicant_letters$/, "")).toMatch(NEVER);
   });
 
   it("carries no redacted key in a result, at any depth", async () => {

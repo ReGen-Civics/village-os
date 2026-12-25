@@ -23,6 +23,10 @@
  * `approvalNote`: the person's confirmation quoted from the chat. The route's own gates still decide whether that person
  * could make the write themselves. Every other write through the connector stays refused, and an agent ACCOUNT still
  * reads and writes nothing.
+ *
+ * THE THIRD ACT (the lead, 24 Dec 2026: "You definitely need to be able to do this for me from my account when I give you
+ * explicit permissions to do so!"): one applicant's letter, on the same quoted approval, through a door of its own
+ * (server/routes/agentApplicantLetters.ts). The doors a person presses to write, reply and decline stay closed to agents.
  */
 import type { NextFunction, Request, Response } from "express";
 import type { Pool } from "mysql2/promise";
@@ -37,6 +41,7 @@ export const APPLICANT_DOOR_PREFIXES = {
   openProposalDecide: ["/api/governance/open-proposals"],
   applicationReview: ["/api/governance/applications", "/api/governance/open-proposals"],
   applicantOnboarding: ["/api/governance/applications"],
+  agentLetters: ["/api/governance/applications"],
   // waiting-on-me carries applicants' first names, seats and circles for whoever must decide (shared/waitingOnYou.ts);
   // the composed review of train 155 found an agent account seated in a role with org.seat reading it.
   seatApplications: ["/api/governance/role-applications", "/api/governance/waiting-on-me"],
@@ -59,10 +64,11 @@ export const APPLICANT_DOOR_WORDS = {
 
 const READS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-/** The only writes the connector may make on these doors, each by exact shape: an outside applicant's move, and one conversation's notes. */
+/** The only writes the connector may make on these doors, each by exact shape: an outside applicant's move, one conversation's notes, and one applicant's letter. */
 export const QUOTED_APPROVAL_WRITES: readonly RegExp[] = [
   /^\/api\/governance\/applications\/op-[0-9a-f]{20}\/move-on$/,
   /^\/api\/governance\/applications\/op-[0-9a-f]{20}\/interviews\/[1-9][0-9]{0,9}\/notes$/,
+  /^\/api\/governance\/applications\/(?:op-[0-9a-f]{20}|sa-[A-Za-z0-9_-]{4,60})\/agent-letter$/,
 ];
 
 /** How long the quoted approval may be: who said it, and their words. */
@@ -77,7 +83,7 @@ export function quotedApproval(body: unknown): { approvedBy: string; approvalNot
   return { approvedBy: by, approvalNote: note };
 }
 
-/** Whether this connector write is one of the opening's two, carrying the person's quoted approval. */
+/** Whether this connector write is one of the opening's three, carrying the person's quoted approval. */
 export function opensOnQuotedApproval(req: { method?: string; originalUrl?: string; url?: string; headers?: Record<string, unknown>; body?: unknown }): boolean {
   if (req.method !== "POST") return false;
   const path = String(req.originalUrl ?? req.url ?? "").split("?")[0] ?? "";

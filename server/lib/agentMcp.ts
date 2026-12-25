@@ -41,6 +41,8 @@
  * ── WHAT NO TOOL EVER DOES ───────────────────────────────────────────────
  * Send a recap or an invoice, take one back, issue, approve, return, mark
  * paid, or read or change a pay route. A person presses those in the app.
+ * The one tool that sends anything is `send_applicant_letters` (server/lib/agentMcpLetters.ts): a person's own letters
+ * to applicants, on their quoted yes.
  * No tool in this table names a route that does any of them, and
  * server/lib/agentMcp.test.ts walks the table to hold that.
  *
@@ -67,6 +69,7 @@ import { INBOX_TOOLS, TIER_B_TOOLS } from "./agentMcpTierB";
 import { PROPOSAL_TOOLS } from "./agentMcpProposals";
 import { CONSENT_TOOLS } from "./agentMcpConsent";
 import { MOVE_ON_TOOLS } from "./agentMcpMoveOn";
+import { LETTER_TOOLS } from "./agentMcpLetters";
 import { refusalWords } from "./refuse";
 
 /** The protocol revisions this server speaks, newest first. */
@@ -1219,6 +1222,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
   ...CONSENT_TOOLS,
   // Moving applications on: the holder's next steps, and an ask their own Yes in the app runs (server/lib/agentMcpMoveOn.ts).
   ...MOVE_ON_TOOLS,
+  ...LETTER_TOOLS,
   ...SERA_TOOL_DEFS.map((d): ToolDef => ({
     name: d.name,
     scope: "sera.undoable",
