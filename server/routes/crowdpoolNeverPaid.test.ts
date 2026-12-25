@@ -260,6 +260,9 @@ describe.skipIf(!configured)("K60: deliveries that are never paid, with the real
     await recordGameStart(pool, { ballotId: "ballot-launch", startedBy: SIGNER, note: "launched" });
     expect([await waitsOf(c, role), await waitsOf(c, cash)]).toEqual([[], []]);
     expect(await pressWaitingCount(deps())).toBe(2);
+    // Still no job releases value: with nothing missing, the heal pays no work and records no cash; it counts them.
+    expect(await runRecordSweep(jobDeps())).toBe("0 delivery(ies) given their money_in record, 2 wait for a steward's press, 0 skipped");
+    expect([await recordsFor(cash), (await rowOf(role)).issued_at, await balance()]).toEqual([[], null, before]);
 
     // G1: "Issue it now", the room's own request: the first key again, no day, no channel. Paid once.
     const issued = await roomPress(role, { act: "confirm", receivedOn: null, channel: null });
