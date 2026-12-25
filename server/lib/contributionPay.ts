@@ -58,6 +58,9 @@ export const LEDGER_SOURCE_PAYS_A_CONTRIBUTION: Readonly<Record<string, boolean>
   admin_mint: true,
   // The same hand-mint, marked as cash put in (0407): money counts, as above.
   admin_mint_cash: true,
+  // What a member gave before the Game began, carried by the launch vote (shared/launchContributions.ts).
+  launch_contribution: true,
+  launch_contribution_cash: true,
   // Thanks for a fix in a minted token (server/lib/fixThanks.ts): the hand-mint's own door, a person holding the mint
   // power deliberately granting tokens for an accepted contribution (Rye, 4 Dec 2026: "so that we can give them tokens
   // for helping evolve it"). Counts as `admin_mint` does. A thanks in Gratitude posts `gratitude_received`, which does

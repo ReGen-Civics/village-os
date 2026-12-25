@@ -50,6 +50,7 @@ import SeatAgainCard, { useSeatAsked } from "./SeatAgainCard";
 import { isSearchSource, labelFor, loadOrg, loadPickOptions, memberName, type PickOption } from "./pickSources";
 import { pickedSeats } from "./SeatPicksField";
 import { offerPrefill, renewalPrefill } from "./roleApplicationType";
+import SeasonStart from "./SeasonStart";
 import { authToken } from "@/lib/gameApi";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
@@ -520,6 +521,8 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
         <div className="mb-4 lg:hidden">
           <WizardStepper typeId={type} answers={answers} current={step} onGoBack={(s) => void goTo(s)} />
         </div>
+
+        {type === "role_application" && step !== "type" && <SeasonStart seasonId={answers.seasonId} picked={answers.startsNoEarlierThan} settings={settingsKey ? answers[settingsKey] : null} />}
 
         {stepMeta && step !== "type" && step !== "review" && (
           <h2 ref={stepHeadingRef} tabIndex={-1} className="mb-2 font-display text-xl font-bold text-foreground focus:outline-none">

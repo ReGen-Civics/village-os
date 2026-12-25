@@ -22,6 +22,7 @@ export default function ProposalLinks() {
   const RW = useProposalWords();
   const [list, setList] = useState<ProposalOut[] | null>(null);
   const [draftOpen, setDraftOpen] = useState(false);
+  const [begun, setBegun] = useState(false);
   useEffect(() => {
     if (!authToken()) return;
     let alive = true;
@@ -29,6 +30,7 @@ export default function ProposalLinks() {
       if (alive && r.ok && Array.isArray(r.data.proposals)) {
         setList(r.data.proposals);
         setDraftOpen(!!r.data.draftId);
+        setBegun(!!r.data.nextSeason?.begun);
       }
     });
     return () => {
@@ -56,7 +58,7 @@ export default function ProposalLinks() {
       )}
       {!draftOpen && (
         <Link href={NEXT_SEASON_HREF} className="inline-flex min-h-11 items-center text-sm font-medium text-notice underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">
-          {RW.title}
+          {begun ? RW.titleNow : RW.title}
         </Link>
       )}
     </div>

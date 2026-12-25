@@ -10,6 +10,9 @@ import type { NoticeKeyDef } from "../noticeKeyDefs";
 import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const GOVERNANCE_NOTICE_KEYS = {
+  "governance.contributionLineFell": { type: "governance", values: {} },
+  "governance.contributionLineFellNamed": { type: "governance", values: { name: "text" } },
+  "governance.launchContributionHeld": { type: "governance", values: { name: "text" } },
   "governance.acceptedSuggestedChange": { type: "governance", values: { accepter: "text", label: "text", suggester: "text" } },
   "governance.applicationAdopted": { type: "governance", values: { roles: "list" } },
   "governance.applicationAdoptedNoRole": { type: "governance", values: {} },
@@ -85,6 +88,18 @@ export const GOVERNANCE_NOTICE_KEYS = {
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const GOVERNANCE_NOTICE_MESSAGES = {
+  "governance.contributionLineFell": {
+    title: { message: "A contribution line fell away with an erased account", context: "notice governance, title" },
+    body: { message: "Open the list on the road to see what it holds now.", context: "notice governance, body" },
+  },
+  "governance.contributionLineFellNamed": {
+    title: { message: "{name} left, and their contribution line fell away", context: "notice governance, title" },
+    body: { message: "Open the list on the road to see what it holds now.", context: "notice governance, body" },
+  },
+  "governance.launchContributionHeld": {
+    title: { message: "A contribution could not be sent to {name}", context: "notice governance, title" },
+    body: { message: "The list says which line and why. A steward or the Treasury role can send it with a mint request.", context: "notice governance, body" },
+  },
   "governance.acceptedSuggestedChange": {
     title: { message: "{accepter} accepted your suggested change to {label}", context: "notice governance, title" },
     body: { message: "Suggested by {suggester}, accepted by {accepter}.", context: "notice governance, body" },

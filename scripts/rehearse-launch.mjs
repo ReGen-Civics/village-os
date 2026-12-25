@@ -10,6 +10,11 @@
  *   pnpm build
  *   node --import tsx scripts/rehearse-launch.mjs
  *
+ * `--control-pays-twice` breaks the one thing that stops a second run paying again, and must exit 1.
+ *
+ * GitHub runs both kinds on every pull request that touches the launch and every night
+ * (.github/workflows/practice-launch.yml).
+ *
  * WHAT IT WALKS, in order:
  *
  *   1. A founder sets the village up and clears the journey to launch.
@@ -66,6 +71,11 @@ const opt = (name, fallback = null) => {
 const flag = (name) => args.includes(`--${name}`);
 
 const FIRST = flag("first");
+/**
+ * The practice's own control: take away what stops a line being paid twice, then let the closer's work run again. The
+ * practice MUST fail on the ledger count. A check nobody has seen fail proves nothing.
+ */
+const PAYS_TWICE = flag("control-pays-twice");
 const PORT = Number(process.env.REHEARSAL_PORT || 5873);
 const BASE = `http://localhost:${PORT}`;
 const SCHEMA = process.env.REHEARSAL_SCHEMA || `${SCRATCH_PREFIX}_launch`;
@@ -234,6 +244,16 @@ async function walk(pool) {
   check("the list says the season will turn to Season of Rooting", String((before?.changes ?? []).find((c) => c.id === "season")?.after ?? "").startsWith("Season of Rooting begins that day"));
   check("the list names the admins who would lose the module switch", ((before?.changes ?? []).find((c) => c.id === "module-switch")?.loses ?? []).length === 3);
 
+  say("\nWhat people gave before the Game began, listed by a founder and carried by the vote:\n");
+  const held = async (id) => Number((await row("SELECT COALESCE(SUM(balance), 0) AS n FROM token_balances WHERE account_id = ? AND token_type = 'credits'", [`mem:${id}`]))[0]?.n ?? 0);
+  const before2 = [await held(tam.id), await held(wren.id)];
+  const one = await call("POST", "/api/launch/contributions", { body: { userId: tam.id, tokenSlug: "credits", total: 40, given: 5, reason: "Built the water line." } });
+  const two = await call("POST", "/api/launch/contributions", { body: { userId: wren.id, tokenSlug: "credits", total: 10, reason: "Lent the tractor." } });
+  check("a founder lists two lines", one.status === 200 && two.status === 200, String(one.json?.error ?? two.json?.error ?? ""));
+  const asTam = await call("POST", "/api/launch/contributions", { token: tam.token, body: { userId: tam.id, tokenSlug: "credits", total: 1, reason: "No." } });
+  check("a member who is no founder cannot write a line", asTam.status === 403);
+  check("listing a line moves nothing", (await held(tam.id)) === before2[0] && (await held(wren.id)) === before2[1]);
+
   heading("6. A founder opens the vote, and names who carries the steward role");
   const asked = await call("POST", "/api/admin/launch/propose", { body: { slate: [mara.id] } });
   check("the vote opened", asked.status === 200, String(asked.json?.error ?? ""));
@@ -249,14 +269,18 @@ async function walk(pool) {
   );
   check("the document carries no sentence of the other kind", FIRST ? !text.includes("What was already running") : !text.includes("Token issuance turns on"));
   if (!FIRST) check("the document says the day it carries is the Game's birthday", text.includes("the day it carries is the Game's birthday"));
+  check("the document carries the head count, and no amount or name of a line where only two people have one", text.includes("## What people gave before the Game began") && text.includes("2 people receive tokens for what they gave") && !/\b45\b|water line/.test(text));
+  const shut = await call("POST", "/api/launch/contributions", { body: { userId: mara.id, tokenSlug: "credits", total: 1, reason: "Too late." } });
+  check("the list is shut while the vote is open", shut.status === 409, String(shut.json?.error ?? ""));
   check("the document says which season the carry begins", text.includes("Season of Rooting begins that day, taking over from Season of Foundations."));
   check("the document says how long a steward holds the role", text.includes(`for the whole of Season of Rooting, until ${rootingEnd}.`));
   check("the document states the rule", text.includes("It carries the moment 3 of them have said yes, unless one of them has said no."));
   check("Tam, a member, cannot answer it", (await vote(ballotId, tam, { choice: "yes" })).status !== 200);
-  // Whoever runs pay must be on the steward list (Rye, 2026-11-28). The list names one founder, so the read warns about the other two.
+  // Whoever runs pay must be on the steward list (Rye, 2026-11-28). Founders hold role pay by name (Q29, docs/POWER_SOURCES.md), so
+  // the two founders the list leaves out keep that door after the carry and the read names nobody for it.
   const withList = (await call("GET", "/api/admin/launch/carry-changes")).json;
   const leftOut = (withList?.attention ?? []).find((a) => a.id === "pay-left-out");
-  check("the read warns that the steward list leaves out two people who set pay today", (leftOut?.accounts ?? []).length === 2, String(leftOut?.text ?? ""));
+  check("the read names nobody for pay: the founders left off the steward list keep that door", !leftOut, String(leftOut?.text ?? ""));
 
   heading("7. The vote: a yes, a no that holds it, and the no withdrawn");
   const first = await vote(ballotId, mara, { choice: "yes", standsForSteward: true });
@@ -319,8 +343,39 @@ async function walk(pool) {
   check("Mara, seated as a steward, turns the same module on", maraTries.status === 200, String(maraTries.json?.error ?? ""));
   const done = (await call("GET", "/api/admin/launch/carry-changes")).json;
   check("the list now says the launch has carried, with nothing left to change", done?.kind === "carried" && (done?.changes ?? []).length === 0, String(done?.summary ?? ""));
+  const scale = Number((await row("SELECT decimals FROM tokens WHERE slug = 'credits'"))[0]?.decimals ?? 0);
+  const whole = (n) => n * 10 ** scale;
+  check("each line reached its wallet once, less what was already given", (await held(tam.id)) - before2[0] === whole(35) && (await held(wren.id)) - before2[1] === whole(10), `${await held(tam.id)} and ${await held(wren.id)}`);
+  const own = (await call("GET", "/api/launch/contributions/mine", { token: tam.token })).json;
+  check("a member reads their own line as sent, and no other", own?.lines?.length === 1 && own.lines[0].state === "sent" && own.lines[0].amount === 35);
   const again = await call("POST", "/api/admin/launch/propose", { body: { slate: [mara.id] } });
   check("the vote is held once: a second one is refused", again.status === 409, String(again.json?.error ?? "").slice(0, 160));
+}
+
+/**
+ * Make the closer's work run a second time, as it would after a stop: every line reads unsent again. The ledger's key is
+ * what keeps that from paying twice. Under the control the ledger forgets one key, so the second run does pay twice.
+ */
+async function runTheCloserAgain(pool) {
+  await pool.query("UPDATE quest_owed_postings SET state = 'owed', settled_at = NULL WHERE source LIKE 'launch\\_contribution%'"); // module-review-ok: the practice village's own scratch schema, to stand where a run stopped
+  if (PAYS_TWICE) {
+    say("**THE CONTROL: the ledger is made to forget one line's key, so this run pays it twice and the check below must fail.**\n");
+    await pool.query("UPDATE token_ledger SET idempotency_key = CONCAT(idempotency_key, ':forgotten') WHERE source LIKE 'launch\\_contribution%' ORDER BY idempotency_key LIMIT 1"); // module-review-ok: the deliberate fault of the practice's control, in its own scratch schema
+  }
+}
+
+/** With the scheduler on, the job that finishes a half sent list runs, and the ledger still holds two launch rows. */
+async function secondStart(pool) {
+  heading("The server starts again, with its jobs running");
+  let ran = null;
+  for (let i = 0; i < 60 && !ran; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const [rows] = await pool.query("SELECT last_result FROM scheduled_jobs WHERE job = 'launch-contributions'");
+    ran = rows[0]?.last_result ?? null;
+  }
+  check("the job for what was given before ran", String(ran ?? "").startsWith("ok"), String(ran ?? "it did not run"));
+  const [launchRows] = await pool.query("SELECT COUNT(*) AS n FROM token_ledger WHERE source LIKE 'launch\\_contribution%'");
+  check("the ledger still holds exactly two launch rows", Number(launchRows[0].n) === 2, `${launchRows[0].n}`);
 }
 
 // ── Boot, walk, tear down ───────────────────────────────────────────────────
@@ -347,32 +402,43 @@ async function main() {
   await admin.end();
 
   const serverLog = fs.createWriteStream(logFile);
-  const child = spawn(process.execPath, [dist], {
-    cwd: ROOT,
-    stdio: ["ignore", "pipe", "pipe"],
-    env: {
-      ...process.env,
-      NODE_ENV: "production",
-      PORT: String(PORT),
-      SCHEDULER_ENABLED: "0",
-      DATA_DIR: dataDir,
-      DATABASE_URL: `${server}/${SCHEMA}`,
-      ADMIN_PASSWORD,
-      AUTH_TOKEN_SECRET: "rehearse-launch-token-secret-not-a-real-one-0000", // module-review-ok: a fixture signing secret for a throwaway server on a scratch schema (a fresh village refuses one under 32 characters)
-      FRONTEND_URL: BASE,
-      VILLAGE_SECRETS_KEY: "5b".repeat(32), // module-review-ok: fixture sealing key for the scratch schema
-      RESEND_API_KEY: "",
-      ANTHROPIC_API_KEY: "",
-    },
-  });
-  child.stdout.pipe(serverLog);
-  child.stderr.pipe(serverLog);
+  const startServer = (scheduler) => {
+    const child = spawn(process.execPath, [dist], {
+      cwd: ROOT,
+      stdio: ["ignore", "pipe", "pipe"],
+      env: {
+        ...process.env,
+        NODE_ENV: "production",
+        PORT: String(PORT),
+        SCHEDULER_ENABLED: scheduler ? "1" : "0",
+        DATA_DIR: dataDir,
+        DATABASE_URL: `${server}/${SCHEMA}`,
+        ADMIN_PASSWORD,
+        AUTH_TOKEN_SECRET: "rehearse-launch-token-secret-not-a-real-one-0000", // module-review-ok: a fixture signing secret for a throwaway server on a scratch schema (a fresh village refuses one under 32 characters)
+        FRONTEND_URL: BASE,
+        VILLAGE_SECRETS_KEY: "5b".repeat(32), // module-review-ok: fixture sealing key for the scratch schema
+        RESEND_API_KEY: "",
+        ANTHROPIC_API_KEY: "",
+      },
+    });
+    child.stdout.pipe(serverLog, { end: false });
+    child.stderr.pipe(serverLog, { end: false });
+    return child;
+  };
+  let child = startServer(false);
 
   let pool;
   try {
     await waitForHealth(child, logFile);
     pool = mysql.createPool(`${server}/${SCHEMA}`);
     await walk(pool);
+    // The same village started again with its jobs running, as a live one is after any restart.
+    child.kill();
+    await new Promise((done) => (child.exitCode !== null || child.signalCode !== null ? done() : child.once("exit", done)));
+    await runTheCloserAgain(pool);
+    child = startServer(true);
+    await waitForHealth(child, logFile);
+    await secondStart(pool);
   } finally {
     child.kill();
     await pool?.end().catch(() => {});

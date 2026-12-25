@@ -50,6 +50,7 @@
 import { seatList } from "./seatApplications";
 import { civilDayWords } from "./seasonPlans";
 import { readHeldTensions, type HeldTension } from "./roleTensions";
+import type { RenewalRisk } from "./renewalPay";
 
 export const WAITING_URL = "/api/governance/waiting-on-me";
 
@@ -65,6 +66,8 @@ export interface WaitingApplication {
   applicant: string;
   /** The day it was written, a civil date in the village's zone. */
   appliedOn: string;
+  /** They hold the role now, and accepting them today would leave days off their invoice: the row says when it is safe. */
+  renewal?: RenewalRisk;
 }
 
 /** One open org draft the reader may publish. */

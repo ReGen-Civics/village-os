@@ -44,6 +44,7 @@ import type { PlayerCardPayload } from "@shared/playerCardPayload";
 import { operationsRoleName, withPartnerName } from "@shared/roleProposalHonesty";
 import type { DoneFrom } from "@shared/stepDone";
 import { civilDayWords } from "@shared/seasonPlans";
+import { noEndWords } from "@/components/season/startsWords";
 import { parseSeatSettings, settingsWords, type SeatSettings } from "@shared/seatSettings";
 import {
   fetchApplicationsForCounts,
@@ -453,17 +454,19 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
   // Named from the chart; a new role somebody asked the village to make has no name there yet.
   const asked = Object.entries(askedFor).flatMap(([id, href]) => (orgRole(id) ? [{ name: nameOf(id), href }] : []));
 
-  // Why it cannot be sent yet: a role asked for before, which the door would refuse, then the server's own reason.
+  // Why it cannot be sent yet: a role asked for before, which the door would refuse, then the server's own reason, then
+  // a season with no day for these terms to end on, which it would refuse as well.
   const twice = picked.find((id) => askedFor[id]);
   const reason = proposal.submitBlockedBy ?? null;
-  const at = twice ? { step: "roles" as const, part: undefined } : reason ? BLOCKED_AT[reason] : null;
-  const why = twice ? RW.askedTakeOff(nameOf(twice)) : reason ? SW.blocked[reason] : proposal.submitBlocked ?? null;
+  const noEnd = target ? noEndWords(target.endsOn, settings.term, i18n) : null;
+  const at = twice ? { step: "roles" as const, part: undefined } : reason ? BLOCKED_AT[reason] : noEnd ? { step: "terms" as const, part: undefined } : null;
+  const why = twice ? RW.askedTakeOff(nameOf(twice)) : reason ? SW.blocked[reason] : proposal.submitBlocked ?? noEnd;
   const blocked: Blocked | null = why
     ? {
         why,
         act: at
           ? {
-              label: at.step === "roles" ? stepTitle("roles") : at.part === "goal" ? SEASON_GOALS_WORDS.addGoal : RW.writeAim,
+              label: at.step !== "season" ? stepTitle(at.step) : at.part === "goal" ? SEASON_GOALS_WORDS.addGoal : RW.writeAim,
               go: () => void go(at.step, { part: at.part }),
             }
           : undefined,
@@ -482,8 +485,14 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
     // The site's tab bar and shortcuts button step out on a phone for the whole flow (index.css), so its own bar is the one bar.
     <div data-proposal-pad="" data-hides-fab-phone="" data-hides-tabbar-phone="" className="grid gap-5 max-md:pb-[env(safe-area-inset-bottom,0px)]">
       <header className="grid gap-1">
-        <h1 className="font-display text-3xl font-bold text-foreground">{RW.title}</h1>
-        <p className={LEDE}>{target ? RW.forSeason(target.name, civilDayWords(target.startsOn, i18n.locale)) : proposal.targetWords}</p>
+        <h1 className="font-display text-3xl font-bold text-foreground">{target?.begun ? RW.titleNow : RW.title}</h1>
+        <p className={LEDE}>{target ? (target.begun ? RW.forSeasonNow : RW.forSeason)(target.name, civilDayWords(target.startsOn, i18n.locale)) : proposal.targetWords}</p>
+        {/* From the first screen on; the last step says it where its button is. */}
+        {noEnd && !(front === "steps" && step === "share") && (
+          <p className="text-sm font-medium text-foreground" data-no-end="">
+            {noEnd}
+          </p>
+        )}
         {seedNote && (
           <p role="status" className="text-sm font-medium text-foreground" data-role-seed="">
             {seedNote}
@@ -725,7 +734,7 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
                       submitOpen.current();
                     }}
                   >
-                    {RW.submit}
+                    {target?.begun ? RW.submitNow : RW.submit}
                   </PressButton>
                 )
               )}

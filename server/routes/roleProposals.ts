@@ -73,6 +73,7 @@ import type { Express } from "express";
 import type { Pool } from "mysql2/promise";
 import { hasCapability } from "../../shared/capabilities";
 import { civilDateKey } from "../../shared/lunar";
+import { planTargetAt, windowState } from "../../shared/seasonPlans";
 import type { ModuleLifecycle } from "../../shared/modules";
 import {
   applicationWordsOf,
@@ -202,8 +203,17 @@ export function register(app: Express, deps: Deps): void {
     goals: (Array.isArray(s.goals) ? s.goals : []).map((g: any) => String(g?.text ?? "").trim()).filter(Boolean),
   });
 
-  /** Next season by the village's own calendar: the first that starts after today, or null when none is dated. */
+  /**
+   * The season a new proposal is for: the one whose planning is open today, else the first that starts after today, or
+   * null when none is dated.
+   *
+   * Planning stays open through a season's first moon. This read only the second half, so on the morning a season began
+   * the page moved on to the season after it, or said that none was dated, while the season page, the banner and the
+   * bell went on asking for this one and leading here (23 Dec 2026).
+   */
   function nextSeason(): Target | null {
+    const planning = planTargetAt(seasons(), clock(), tz(), now());
+    if (planning && windowState(planning.window, now()) === "open") return targetOf(planning.season);
     const today = civilDateKey(now(), tz());
     const next = [...seasons()].sort((a, b) => String(a.startsOn).localeCompare(String(b.startsOn))).find((s) => String(s.startsOn) > today);
     return next ? targetOf(next) : null;
@@ -215,6 +225,8 @@ export function register(app: Express, deps: Deps): void {
   };
 
   const ended = (t: Target | null): boolean => !!t?.endsOn && t.endsOn <= civilDateKey(now(), tz());
+  /** The season is running already, so the page says "this season", and what it asks for begins the day it is accepted. */
+  const begun = (t: Target): boolean => t.startsOn <= civilDateKey(now(), tz());
 
   /**
    * The season a draft is for. A draft with no target, or one whose season was
@@ -295,7 +307,7 @@ export function register(app: Express, deps: Deps): void {
       id: p.id,
       status: p.status,
       href: proposalHref(p.id),
-      target: target ? { seasonId: target.id, name: target.name, startsOn: target.startsOn, endsOn: target.endsOn, ended: ended(target) } : null,
+      target: target ? { seasonId: target.id, name: target.name, startsOn: target.startsOn, endsOn: target.endsOn, begun: begun(target), ended: ended(target) } : null,
       targetWords: target ? null : PROPOSAL_WORDS.noTarget,
       // The village's goals for that season, so a page can show what each seasonal goal serves.
       orgGoals: target?.goals ?? [],
@@ -549,7 +561,7 @@ export function register(app: Express, deps: Deps): void {
       out.push(p === draft && p.body.roles.some((r) => askedFor.has(r.roleId)) ? { ...shown, readyToSubmit: false } : shown);
     }
     res.set("Cache-Control", "no-store").json({
-      nextSeason: next ? { seasonId: next.id, name: next.name, startsOn: next.startsOn, endsOn: next.endsOn, goals: next.goals } : null,
+      nextSeason: next ? { seasonId: next.id, name: next.name, startsOn: next.startsOn, endsOn: next.endsOn, begun: begun(next), goals: next.goals } : null,
       nextSeasonWords: next ? null : PROPOSAL_WORDS.noTarget,
       draftId: draft?.id ?? null,
       // Roles they hold that are on no proposal yet, by name: one proposal is about one agreement, so there may be more to send.
@@ -585,8 +597,14 @@ export function register(app: Express, deps: Deps): void {
   providePathFacts("proposeWindow", async (userId) => {
     if (!(await mayPropose(await deps.members.byId(userId)))) return { proposeWindow: null };
     const due = await nudgesFor({ pool: getPool(), now: now(), timeZone: tz(), clock: clock(), seasons: seasons(), lapse: deps.lapse() }, userId);
-    return { proposeWindow: due.length ? { href: PROPOSE_ENTRY_HREF, closesOn: null } : null };
+    return { proposeWindow: due.length ? { href: PROPOSE_ENTRY_HREF, closesOn: null, ...forThisSeason() } : null };
   });
+
+  /** What a nudge adds when the season a new proposal is for has begun, so it says "this season" as the page does. */
+  const forThisSeason = (): { begun?: true } => {
+    const season = nextSeason();
+    return season && begun(season) ? { begun: true } : {};
+  };
 
   app.get(`${BASE}/nudge`, async (req, res) => {
     const user = await member(req, res);
@@ -596,7 +614,8 @@ export function register(app: Express, deps: Deps): void {
     res.set("Cache-Control", "no-store").json({
       show: !!first,
       reason: first?.reason ?? null,
-      heading: NUDGE_WORDS.heading,
+      ...forThisSeason(),
+      heading: forThisSeason().begun ? NUDGE_WORDS.headingNow : NUDGE_WORDS.heading,
       reasonWords: first ? NUDGE_WORDS.reasons[first.reason] : null,
       href: PROPOSE_ENTRY_HREF,
       linkWords: NUDGE_WORDS.link,
@@ -919,7 +938,9 @@ export function register(app: Express, deps: Deps): void {
         note: words.note,
         deliverables: words.deliverables,
         seatSettings: p.body.settings,
-        startsNoEarlierThan: target.startsOn,
+        // Once the season has begun there is no first day to wait for: the terms begin the day they are accepted. Its
+        // own first day, already gone, would have the agreed words claim days the earlier terms still cover.
+        ...(begun(target) ? {} : { startsNoEarlierThan: target.startsOn }),
         seasonId: target.id,
         ...(req.body && typeof req.body === "object" && req.body.alignedWords !== undefined ? { alignedWords: req.body.alignedWords } : {}),
       },

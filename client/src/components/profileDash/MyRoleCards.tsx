@@ -34,7 +34,7 @@ import { FirstDaysContext } from "@/components/playerCard/CardLower";
 import { Eyebrow } from "@/components/playerCard/cardParts";
 import { RoleIconSvg } from "@/components/playerCard/roleIcons";
 import RolesCommitment from "@/components/commitment/RolesCommitment";
-import YourRolesSection, { YOUR_ROLES_WORDS, openApplicationsOf } from "@/components/profile/YourRolesSection";
+import YourRolesSection, { YOUR_ROLES_WORDS, openApplicationsOf, standsWords } from "@/components/profile/YourRolesSection";
 import { useMyCommitment } from "@/lib/useMyCommitment";
 import { useProfileRead } from "@/lib/useProfileRead";
 import { authToken } from "@/lib/gameApi";
@@ -97,7 +97,7 @@ function RoleLead({
     <div className="pc-stack" data-role-lead={role.id}>
       {seat?.lapsed || partWords ? (
         <p className="pc-health">
-          {seat?.lapsed ? <b>{YOUR_ROLES_WORDS.ended}</b> : null}
+          {seat?.lapsed ? <b>{standsWords(seat)}</b> : null}
           {partWords ? <span data-role-part="">{partWords}</span> : null}
         </p>
       ) : null}
@@ -283,7 +283,7 @@ function ShortRoleCard({ seat, lead }: { seat: HeldSeat; lead: ReactNode }) {
       <h3 id={`role-${seat.id}-h`} className="pc-roletitle">
         {seat.name}
       </h3>
-      {seat.termEndsOn && !seat.lapsed ? <p className="pc-dim pc-f14">{YOUR_ROLES_WORDS.until(seat.termEndsOn)}</p> : null}
+      {seat.termEndsOn && !(seat.termOver ?? seat.lapsed) ? <p className="pc-dim pc-f14">{YOUR_ROLES_WORDS.until(seat.termEndsOn)}</p> : null}
       {lead}
     </article>
   );

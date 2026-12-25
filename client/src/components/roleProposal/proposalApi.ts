@@ -163,7 +163,8 @@ export interface ProposalOut {
   id: string;
   status: ProposalStatus;
   href: string;
-  target: { seasonId: string; name: string; startsOn: string; endsOn: string | null; ended: boolean } | null;
+  /** `begun`: the season is running already, on the village's own day, while its planning is still open. */
+  target: { seasonId: string; name: string; startsOn: string; endsOn: string | null; begun?: boolean; ended: boolean } | null;
   targetWords: string | null;
   orgGoals: string[];
   roles: ProposalRoleOut[];
@@ -194,7 +195,7 @@ export interface ProposalOut {
 }
 
 export interface MineOut {
-  nextSeason: { seasonId: string; name: string; startsOn: string; endsOn: string | null; goals: string[] } | null;
+  nextSeason: { seasonId: string; name: string; startsOn: string; endsOn: string | null; begun?: boolean; goals: string[] } | null;
   nextSeasonWords: string | null;
   draftId: string | null;
   /** The names of the roles they hold that are on no proposal yet. */

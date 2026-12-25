@@ -10,6 +10,10 @@ describe("the role proposal's words in the reader's language (lane ES-A)", () =>
         ["Rains", "1 Dec"],
         ["  ", "1 Dec"],
       ],
+      forSeasonNow: [
+        ["Rains", "1 Dec"],
+        ["  ", "1 Dec"],
+      ],
       stepOf: [[2, 5]],
       draftLine: [
         [0, 3],

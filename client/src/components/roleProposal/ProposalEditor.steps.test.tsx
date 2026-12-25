@@ -231,7 +231,7 @@ describe("step 3, your season", () => {
 
   it("says when next season's goals are not set, and saves anyway", async () => {
     draw({ roles: [{ roleId: "r1" }] }, "season", { orgGoals: [] });
-    expect(await screen.findByText("The village hasn't set next season's goals yet.")).toBeTruthy();
+    expect(await screen.findByText(RP_WORDS.noOrgGoals)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Goal"), { target: { value: "A harvest supper" } });
     fireEvent.change(screen.getByLabelText("Done when"), { target: { value: "Everyone has eaten from the orchard" } });
     await waitFor(() =>

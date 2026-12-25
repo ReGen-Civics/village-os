@@ -60,6 +60,11 @@ import { openProposalsWaitingOn } from "../lib/openProposalDecide";
 import { createOrgRole, seatHolder } from "../lib/orgChart";
 import { runSeasonTurn } from "../lib/seasonTurn";
 import { anonymiseOpenProposal, readOpenProposal } from "../repos/openProposals";
+import { loadModuleSettings } from "../lib/modules";
+import { adoptApplication } from "../lib/seatApplicationCloser";
+import { prepareApplication, writeApplicationOn } from "../lib/seatApplicationWrite";
+import { inApplicationTransaction } from "../repos/seatApplications";
+import { renewalQuestion } from "../../shared/renewalPay";
 import { OPEN_WORDS } from "../../shared/openProposals";
 import { usersRepo } from "../repos/users";
 import { badgeGate, giveBadge } from "../testkit/badgeGate";
@@ -1402,6 +1407,42 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const detail = typeof step.detail_json === "string" ? JSON.parse(step.detail_json) : step.detail_json;
       expect(detail.applicantUserId).toBeNull();
       expect(state.notices.filter((n: any) => n.userId === KEPT.id)).toEqual([]);
+    });
+
+    it("somebody who holds the role now on paid terms is asked about, on the page and at the door, before anything is written (23 Dec 2026)", async () => {
+      await q("INSERT INTO module_settings (module_id, lifecycle) VALUES ('moon-review', 'members')"); // module-review-ok: switching End of Moon on and off in the scratch schema this suite provisioned
+      await loadModuleSettings(pool);
+      try {
+        const spring = await createOrgRole(pool, { id: "opd-role-spring", name: "Spring Keeper", seats: 4, circleId: "c-land" });
+        // Rowan holds it now, on an agreement in force that the member door's own writer made.
+        const at = new Date();
+        const made = await prepareApplication({
+          candidateUserId: HAS.id, proposedBy: HAS.id, startsAt: null, startsNoEarlierThan: at, seatNames: ["Spring Keeper"], calendar: calendar(), now: at, supersedes: null,
+          input: { seatIds: [spring], note: null, deliverables: null, supersedesId: null, answers: null, settings: { v: 1, pay: { kind: "fixed", currency: "XTS", amountMinor: 4321000, per: "moon" } } as any },
+        });
+        if (!made.ok) throw new Error(JSON.stringify(made.body));
+        await inApplicationTransaction(pool, (conn) => writeApplicationOn(conn, made.app, "awaiting-holder", { candidateAligns: true }));
+        const held = await adoptApplication(pool, made.app.row.id, ["awaiting-holder"], { via: "holder", ref: FOUNDER.id, authority: "org.seat@founder" }, { now: at, lapse: { currentSeasonId: "s-now", cadence: "season_turn", now: at } as any, calendar: calendar() });
+        expect(held.outcome.kind).toBe("seated");
+        await q("UPDATE org_role_assignments SET started_at = started_at - INTERVAL 75 DAY WHERE application_id = ?", [made.app.row.id]);
+
+        const { id } = await confirmed(HAS.email, [spring]);
+        // The new agreement begins with the season to come, which is not the first day of a moon.
+        const shown = (await page(id, FOUNDER.id)).body.proposal.beforeAdopt.renewal;
+        expect(shown).toMatchObject({ name: "Rowan", roles: ["Spring Keeper"], today: false, endsOn: "2037-01-01" });
+        const asked = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
+        expect([asked.status, asked.body.error, asked.body.message], JSON.stringify(asked.body)).toEqual([409, "renewal_leaves_days_off", renewalQuestion(shown)]);
+        expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
+        expect(await q("SELECT id FROM seat_applications WHERE candidate_user_id = ? AND id <> ?", [HAS.id, made.app.row.id])).toEqual([]);
+        const on = await call("POST", `/api/governance/open-proposals/${id}/adopt`, { confirmRenewal: true }, FOUNDER.id);
+        expect([on.status, on.body.status], JSON.stringify(on.body)).toEqual([200, "adopted"]);
+      } finally {
+        await q("DELETE FROM module_settings WHERE module_id = 'moon-review'"); // module-review-ok: switching End of Moon on and off in the scratch schema this suite provisioned
+        await loadModuleSettings(pool);
+        // The tests below count what Rowan has.
+        await q("DELETE FROM org_role_assignments WHERE org_role_id = 'opd-role-spring'");
+        await q("DELETE FROM seat_applications WHERE candidate_user_id = ?", [HAS.id]);
+      }
     });
 
     it("gives it the roles for the target season, with no invitation, and admits nobody before the Love Letter", async () => {

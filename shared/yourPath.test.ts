@@ -132,6 +132,15 @@ const CASES: Array<{ state: PathState; facts: PathFacts; step: string; after?: s
   { state: "explore", facts: account(), step: "Find your next quest", href: "/quests" },
 ];
 
+describe("the step that proposes roles, once the season has begun", () => {
+  it("says this season while its planning is still open: next season would be the one after it", () => {
+    const a = yourPath(account({ proposeWindow: { href: "/roles/select", closesOn: null, begun: true } }));
+    expect(sayPath(a, "en").step).toBe("Propose your roles for this season");
+    expect(sayPath(a, "es").step).toBe("Proponga sus roles para esta temporada");
+    expect(a.step.href).toBe("/roles/select");
+  });
+});
+
 describe("yourPath: one case per rule", () => {
   it("has a case for every state, in the rules' own order", () => {
     expect(CASES.map((c) => c.state)).toEqual([...PATH_STATES]);

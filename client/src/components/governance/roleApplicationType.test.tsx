@@ -124,8 +124,8 @@ describe("a renewal", () => {
       "fetch",
       vi.fn(async (url: string) =>
         url === "/api/season"
-          ? json({ seasons: [{ id: "s-next", name: "Next", startsOn: "2027-01-04", endsOn: "2027-04-04", goals: [] }] })
-          : json({ application: { id, seats: [{ id: "seat-lead", name: "Lead" }], settings: { v: 1, term: { endsOn: "2027-01-03", reviewOn: "2026-12-15", noticeDays: 14 }, pay }, term: { endsOn: "2027-01-03", followsSeason: true, seasonId: "s-now" } } }),
+          ? json({ seasons: [{ id: "s-next", name: "Next", startsOn: "2028-05-08", endsOn: "2028-08-06", goals: [] }] })
+          : json({ application: { id, seats: [{ id: "seat-lead", name: "Lead" }], settings: { v: 1, term: { endsOn: "2028-05-07", reviewOn: "2028-04-15", noticeDays: 14 }, pay }, term: { endsOn: "2028-05-07", followsSeason: true, seasonId: "s-now" } } }),
       ),
     );
     expect(await renewalPrefill(id, "s-next")).toEqual({ seatIds: ["seat-lead"], settings: { v: 1, term: { noticeDays: 14, endsOn: null }, pay } });

@@ -150,6 +150,17 @@ describe("somebody who holds a role and wants to keep it as it is", () => {
 });
 
 describe("the bar and the one sign of progress", () => {
+  it("says on the first screen that the season has no end day yet, so nobody finds out at the last press", async () => {
+    draw({ roles: [{ roleId: "r1" }] }, "", { target: { seasonId: "s3", name: "Season of Roots", startsOn: "2027-01-01", endsOn: null, ended: false } });
+    await button("Start with three questions");
+    expect(screen.getAllByText(/^This season has no end day yet\./)).toHaveLength(1);
+    cleanup();
+    // CONTROL: with a day set, nothing is said.
+    draw({ roles: [{ roleId: "r1" }] }, "");
+    await button("Start with three questions");
+    expect(screen.queryByText(/no end day yet/)).toBeNull();
+  });
+
   it("draws no bar until it holds something, and keeps the status line for a screen reader outside it", async () => {
     draw({ roles: [] }, "?path=quick");
     fireEvent.click(await button(FRONT.startQuestions));

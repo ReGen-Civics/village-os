@@ -143,7 +143,10 @@ import { kindOfSet, kindOfSubject, type GovernanceKind } from "../../shared/gove
 import { cycleBoundsFor, cycleStartMs } from "../../shared/lunar";
 import { clockFor, termWarningOpensAt, termWarningOpensFor, type CycleClock } from "../../shared/cycleClock";
 import { SEASON_PLAN_MINE } from "../../shared/seasonPlanLinks";
-import { adoptedUnseatedSeats } from "../repos/seatRenewals";
+import { adoptedUnseatedSeats, askedSeats } from "../repos/seatRenewals";
+import { rolesCarryingPower, seatingsEndingWithSeason } from "../repos/roleAccess";
+import { civilDateKey } from "../../shared/lunar";
+import { runsByMoon } from "../../shared/moonRenewal";
 import { raiseRevokeForEnded } from "./roleAccess";
 import {
   blankVetoActReason,
@@ -2284,7 +2287,7 @@ export interface TermWatchDeps {
    * keeps them apart: one is "no season is running", which is loud, and the
    * other is "this sweep could not tell", which is louder.
    */
-  season?: { current: unknown | null; openEnded?: boolean };
+  season?: { current: unknown | null; openEnded?: boolean; timezone?: string };
   /**
    * How a vote to seat somebody runs here, and whom only a vote can carry on (server/lib/seatVoteWatch.ts). Null, or left
    * out: the village holds no votes, and everybody reads the words of a place somebody can give again.
@@ -2383,13 +2386,15 @@ export async function runTermWatch(deps: TermWatchDeps): Promise<TermWatchReport
   // for its first day) is not warned about: its next term is agreed (RC2).
   const lapsedSeatingIds: string[] = [];
   const renewing = await adoptedUnseatedSeats(deps.pool).catch(() => new Set<string>());
+  // One they have asked to carry on in is not asked about again when the season turns: they have said it, and wait to hear.
+  const asked = await askedSeats(deps.pool).catch(() => new Set<string>());
+  // Which "carry on" the link will show (shared/moonRenewal.ts): the words name the next moon only for a role that runs by it.
+  const bySeason = await seatingsEndingWithSeason(deps.pool).catch(() => new Set<string>());
+  // A role that carries a Power group (0322) lends its powers only while its term and its season run (server/lib/seatGrants.ts).
+  const powered = await rolesCarryingPower(deps.pool).catch(() => new Set<string>());
   for (const a of deps.seatings) {
     if (a.holderKind !== "member" || !a.userId) continue;
     if (a.orgRoleId && renewing.has(`${a.userId}@${a.orgRoleId}`)) continue;
-    const ended = !!a.lapsed;
-    // A term that ran out without renewal: remind the granting role to take the access back (a reminder, never an automatic revoke).
-    if (ended) lapsedSeatingIds.push(a.id);
-    if (!ended && !due(a.termEndsAt, a.startedAt)) continue;
     // A one-moon term is warned every moon on the same seating, so its key names the term it warns about.
     const endsAtDate = a.termEndsAt ? new Date(String(a.termEndsAt instanceof Date ? a.termEndsAt.toISOString() : a.termEndsAt)) : null;
     const startsAtDate = a.startedAt ? new Date(String(a.startedAt instanceof Date ? a.startedAt.toISOString() : a.startedAt)) : null;
@@ -2399,9 +2404,54 @@ export async function runTermWatch(deps: TermWatchDeps): Promise<TermWatchReport
     // `daysLeft` is null only for a seating with no end date; the English then reads "null" as it always did, and a null is not a count, so no words are stored for it.
     const daysLeft = a.daysLeft as number;
     const renewLink = a.orgRoleId ? `${SEASON_PLAN_MINE}?renew=${encodeURIComponent(a.orgRoleId)}` : SEASON_PLAN_MINE;
-    // One key for each way the sentence reads: ended, ending with a one-moon term, and ending.
+    /*
+     * READY TO BE RE-CHOSEN IS NOT ENDED. A season's turn asks for every role again, and a term whose own date is still
+     * ahead runs on: a village that moved an end date past the turn, or turned its season early. Its holder was told
+     * that the term had ended, and whoever gave them access was asked to take it back.
+     */
+    const runsOn = !!a.lapsed && !!endsAtDate && endsAtDate.getTime() > now.getTime();
+    const ended = !!a.lapsed && !runsOn;
+    if (runsOn && a.orgRoleId && asked.has(`${a.userId}@${a.orgRoleId}`)) continue;
+    // A term that ran out without renewal: remind the granting role to take the access back (a reminder, never an automatic revoke).
+    if (ended) lapsedSeatingIds.push(a.id);
+    const soon = due(a.termEndsAt, a.startedAt);
+    const carriesPower = !!a.orgRoleId && powered.has(a.orgRoleId);
+    if (!ended && !runsOn && !soon) continue;
+    // One key for each way the sentence reads: the season turned and the term ended, each with and without a power, ending by the moon, and ending.
     let r: Awaited<ReturnType<typeof deps.notify>>;
-    if (ended) {
+    const endsOn = endsAtDate ? civilDateKey(endsAtDate, deps.season?.timezone || "UTC") : "";
+    const seasonId = (deps.season?.current as { id?: string } | null | undefined)?.id ?? "";
+    if (runsOn && !soon && carriesPower) {
+      r = await deps.notify({
+        userId: a.userId,
+        type: "term_expiring",
+        title: `A new season has begun. Say whether you carry on as ${a.roleName}`,
+        body: `Your term runs until ${endsOn}, and this role is ready to be re-chosen for the new season. The powers that come with it are off until it is. Nothing renews on its own. Open your season page to carry on, or to hand the role back.`,
+        link: renewLink,
+        dedupeKey: `term-season:${a.id}:${seasonId}`,
+        words: { key: "term.seasonTurnedPowers", params: { roleName: a.roleName, endsOn } },
+      });
+    } else if (runsOn && !soon) {
+      r = await deps.notify({
+        userId: a.userId,
+        type: "term_expiring",
+        title: `A new season has begun. Say whether you carry on as ${a.roleName}`,
+        body: `Your term runs until ${endsOn}, and this role is ready to be re-chosen for the new season. Nothing renews on its own. Open your season page to carry on, or to hand the role back.`,
+        link: renewLink,
+        dedupeKey: `term-season:${a.id}:${seasonId}`,
+        words: { key: "term.seasonTurned", params: { roleName: a.roleName, endsOn } },
+      });
+    } else if (ended && carriesPower) {
+      r = await deps.notify({
+        userId: a.userId,
+        type: "term_expiring",
+        title: `Your term on ${a.roleName} has ended`,
+        body: "The agreement to keep holding this role unasked has run out, and the powers that came with it have ended with it. It is the moment to say whether you want to carry on.",
+        link: renewLink,
+        dedupeKey: `term-ended:${a.id}${termKey}`,
+        words: { key: "term.endedPowers", params: { roleName: a.roleName } },
+      });
+    } else if (ended) {
       r = await deps.notify({
         userId: a.userId,
         type: "term_expiring",
@@ -2411,7 +2461,7 @@ export async function runTermWatch(deps: TermWatchDeps): Promise<TermWatchReport
         dedupeKey: `term-ended:${a.id}${termKey}`,
         words: { key: "term.ended", params: { roleName: a.roleName } },
       });
-    } else if (shortTerm) {
+    } else if (runsByMoon({ startedAt: startsAtDate, termEndsAt: endsAtDate, followsSeason: bySeason.has(a.id) })) {
       r = await deps.notify({
         userId: a.userId,
         type: "term_expiring",
@@ -2447,7 +2497,7 @@ export async function runTermWatch(deps: TermWatchDeps): Promise<TermWatchReport
   const votes = deps.seatVotes ?? null;
   const horizon = termWatchHorizon(now, clock);
   const holdings = await expiringHoldings(deps.pool, votes ? new Date(Math.max(horizon.getTime(), now.getTime() + SEAT_VOTE_REACH_DAYS * 86400000)) : horizon, now);
-  const asked = await seatVotesUnderWay(deps.pool);
+  const underWay = await seatVotesUnderWay(deps.pool);
   // One of each for each end: an end that moves is an end of its own.
   const openByKey = (h: ExpiringHolding) => `perm-term-open-by:${h.id}:${h.termEndsAt.slice(0, 10)}`;
   const gapKey = (h: ExpiringHolding) => `perm-term-gap:${h.id}:${h.termEndsAt.slice(0, 10)}`;
@@ -2456,7 +2506,7 @@ export async function runTermWatch(deps: TermWatchDeps): Promise<TermWatchReport
   const byEnd = new Map<string, SeatVoteWarning | null>();
   /** What somebody whose place still runs is told today, if anything. */
   const warningOf = (h: ExpiringHolding): SeatVoteWarning | null => {
-    if (asked.has(`${h.userId}@${h.roleId}`)) return null;
+    if (underWay.has(`${h.userId}@${h.roleId}`)) return null;
     const usual: SeatVoteWarning | null = due(h.termEndsAt) && !said.has(openByKey(h)) && !said.has(gapKey(h)) ? { say: "usual" } : null;
     if (!votes?.onlyByVote(h)) return usual;
     if (!byEnd.has(h.termEndsAt)) byEnd.set(h.termEndsAt, seatVoteWarning(new Date(h.termEndsAt), votes, now));

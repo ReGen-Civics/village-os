@@ -57,6 +57,18 @@ describe("the profile button", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/governance/role-proposals/mine", expect.anything());
   });
 
+  it("names the season it is for: the next one, and this one once it has begun", async () => {
+    const season = { seasonId: "s2", name: "Season of Roots", startsOn: "2028-05-08", endsOn: "2028-08-06", goals: [] };
+    answer = () => json({ ...mine(null), nextSeason: { ...season, begun: false } });
+    draw();
+    expect(await screen.findByText("Next season")).toBeTruthy();
+    cleanup();
+    answer = () => json({ ...mine(null), nextSeason: { ...season, begun: true } });
+    draw();
+    expect(await screen.findByText("This season")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/next season/i);
+  });
+
   it("reads Continue and opens the draft when one exists, with how far it has got", async () => {
     const draft = proposalWith(
       { roles: [{ roleId: "r1" }], season: { aim: null, seasonalGoals: [], servesGoals: [], ownWords: { love: "Baking", offer: "", why: "" } } },

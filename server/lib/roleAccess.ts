@@ -141,6 +141,18 @@ export async function raiseRevokeTasks(pool: Pool, assignmentId: string, deps?: 
   return made;
 }
 
+/**
+ * Access still to be given on a role that was carried on: never given, or taken back while the role waited for its
+ * renewal (`carryAccessOver`). Whoever gives it is asked, once for the new seating.
+ */
+export async function remindGrants(pool: Pool, assignmentId: string, deps?: AccessNoticeDeps): Promise<void> {
+  const seat = await seatingFacts(pool, assignmentId);
+  if (!seat) return;
+  for (const t of await tasksForAssignment(pool, assignmentId)) {
+    if (t.kind === "grant" && t.state === "open") await tell(pool, deps, { key: t.itemKey, label: t.itemLabel, grantingRoleId: t.grantingRoleId }, "grant", assignmentId, seat.roleName);
+  }
+}
+
 /** What the new holder sees: each item and where it stands. */
 export function holderView(tasks: AccessTaskRow[]): Array<{ id: string; label: string; state: AccessTaskRow["state"] }> {
   return tasks.filter((t) => t.kind === "grant").map((t) => ({ id: t.id, label: t.itemLabel, state: t.state }));

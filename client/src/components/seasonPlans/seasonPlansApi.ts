@@ -20,6 +20,8 @@ export interface PlanSeasonOut {
   name: string;
   startsOn: string;
   endsOn: string | null;
+  /** The season is running already, on the village's own day. */
+  begun?: boolean;
   goals: string[];
 }
 
@@ -44,9 +46,17 @@ export interface HeldSeat {
   id: string;
   name: string;
   termEndsOn: string | null;
+  /** Ready to be re-chosen: its own date has come (`termOver`), or the season has turned while it still runs. */
   lapsed: boolean;
+  termOver?: boolean;
   /** The application this seating came through, if any. */
   heldThrough?: string | null;
+  /** On a role that runs by the moon: the day its own "carry on" opens. The season's is not offered for it. */
+  moonAsksOn?: string;
+  /** It carries a Power group, and what it lends is off until the role is re-chosen. */
+  powersOff?: boolean;
+  /** Somebody else was chosen for its place since the term was over, so there is nothing to carry on in. */
+  placeTaken?: boolean;
   /** The commitment that application's agreement names, on the member's own read. Absent on an older server. */
   agreedPct?: number | null;
 }
@@ -67,6 +77,8 @@ export interface MinePayload {
   } | null;
   filed: { version: number; filedOn: string | null } | null;
   changedSinceFiling?: boolean;
+  /** They have asked for a role in this season, which counts as having filed. */
+  sent?: boolean;
   heldSeats: HeldSeat[];
   applications: PlanApplication[];
   questsThisMoon: { done: number };
@@ -90,6 +102,8 @@ export interface PlanCard {
   name: string;
   handle: string | null;
   filed: boolean;
+  /** They have asked for a role in this season, which counts as having filed. */
+  sent?: boolean;
   filedOn: string | null;
   changedSinceFiling: boolean;
   seats: Array<{ id: string; name: string }>;

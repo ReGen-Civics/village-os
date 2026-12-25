@@ -641,6 +641,7 @@ async function nudgeFacts(deps: Pick<NudgeDeps, "pool" | "now" | "timeZone" | "c
     return typeof day === "string" ? day : null;
   };
   return {
+    begun: !!target && target.season.startsOn <= civilDateKey(deps.now, deps.timeZone),
     window: target ? { seasonId: target.season.id, opensAt: target.window.opensAt, closesAt: target.window.closesAt } : null,
     proposalsOf: (userId: string) => proposals.filter((p) => p.userId === userId).map((p) => ({ status: p.status, targetSeasonId: p.targetSeasonId })),
     reviewDaysOf: (userId: string) =>
@@ -681,7 +682,7 @@ export async function runProposalNudges(deps: NudgeDeps): Promise<{ sent: number
         const r = (await deps.notify({
           userId,
           type: NUDGE_KINDS[n.reason],
-          title: NUDGE_WORDS.heading,
+          title: facts.begun ? NUDGE_WORDS.headingNow : NUDGE_WORDS.heading,
           body: NUDGE_WORDS.body[n.reason],
           link: PROPOSE_ENTRY_HREF,
           actorUserId: null,

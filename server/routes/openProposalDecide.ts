@@ -111,6 +111,8 @@ import type { AppDeps } from "../lib/appDeps";
 import { makeApplicantTeller } from "../lib/applicantUpdates";
 import { hashInviteToken, INVITE_DAYS, invitePath, mintInviteToken } from "../lib/invites";
 import { anyAddressAccount } from "../lib/applicantAccount";
+import { renewalRefusal, renewalRiskOf } from "../lib/renewalPay";
+import type { RenewalRisk } from "../../shared/renewalPay";
 import { agreedOf, agreementParts, contractPriceFor, conversationsLeft, decideRule, isFormerMemberAccount, ownAccountOf, placeOnRoles, roomFor, startPlanOf, type DecideDeps, type StartPlan } from "../lib/openProposalDecide";
 import type { LapseContext } from "../lib/orgChart";
 import { answerAsk, askRolesFor, consentView, decisionFor, mayReadObjectionReasons, withoutObjectionReasons, type AskStanding } from "../lib/roleProposals";
@@ -450,6 +452,15 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
   /** When the roles start, from the one plan the seat is written by (server/lib/openProposalDecide.ts `startPlanOf`). */
   const planFor = (p: store.StoredOpenProposal, adoptedAt: Date): Promise<StartPlan> => startPlanOf(work, p, adoptedAt, adoptedAt);
 
+  /**
+   * SOMEBODY WHO HOLDS ONE OF THESE ROLES NOW (23 Dec 2026): what accepting them would leave off their invoice, or null
+   * (shared/renewalPay.ts). Only a member with an account here holds a role; an agent is paid nothing.
+   */
+  const renewalFor = async (p: store.StoredOpenProposal, account: string | null | undefined, at: Date): Promise<RenewalRisk | null> =>
+    account && !p.body.agent
+      ? renewalRiskOf(getPool(), { id: p.id, candidateUserId: account, seatIds: p.body.roles.map((r) => r.roleId), begins: (await planFor(p, at)).startsAt }, { now: at, timeZone: tz() })
+      : null;
+
   /** A date with the weekday it falls on ("Monday 21 December 2026"). The weekday is the date's own, never a setting's. */
   const dated = (iso: string, lang: ApplicantLanguage): string => `${weekdayName(weekdayOfIso(iso), lang)} ${wordsIn(lang).day(iso)}`;
 
@@ -707,6 +718,8 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
           overLimit: over.length ? { ask: OVER_LIMIT_WORDS.ask, roles: over.map((o) => ({ ...o, words: OVER_LIMIT_WORDS.role(o.name, o.used, o.adding, o.target) })) } : null,
           seatsFull: full.map((f) => ({ name: f.name, seats: f.seats, taken: f.taken })),
           seatsWords: full.length ? DECIDE_WORDS.seatsFull(full) : null,
+          // They hold a role of it now: asked once, on the press (the same question the adopt route holds).
+          renewal: await renewalFor(p, may.own, now()),
         }
       : null;
     // Our review (Phase A): where it stands, and the conversations an invitation opens, in order. Deciders read the conversations.
@@ -1105,6 +1118,11 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         return res.status(409).json({ error: "moon_ended", message: DECIDE_WORDS.moonEnded, canAdoptForThisMoon: true });
       }
       moonNow = currentMoonTerm(at, activeClock(), tz());
+    }
+    // The days that would fall off the invoice of somebody who holds the role now, said once before anything is written.
+    if (req.body?.confirmRenewal !== true) {
+      const renewal = await renewalFor(p, may.own, at);
+      if (renewal) return res.status(409).json(renewalRefusal(renewal));
     }
     // ABOVE THE ROLE'S LIMIT (the lead, 20 Nov 2026): the commitments would go above what the role needs. Refused with
     // the question, and taken only with the explicit flag from somebody who may adopt here, stamped and audited.

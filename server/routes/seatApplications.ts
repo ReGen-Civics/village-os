@@ -119,7 +119,8 @@ import { openBallot, openBallotFor, withdrawBallot } from "../lib/ballots";
 import type { WeightModeSnapshot } from "../lib/governanceWeights";
 import type { LapseContext } from "../lib/orgChart";
 import { seatVoteLandsAt } from "../lib/seatTermLanding";
-import { adoptApplication, limitInputs, seatApplicationCloser, seatsWithoutRoom, settleDepsOf, tellOutcome } from "../lib/seatApplicationCloser";
+import { adoptApplication, firstDayOf, limitInputs, seatApplicationCloser, seatsWithoutRoom, settleDepsOf, tellOutcome } from "../lib/seatApplicationCloser";
+import { renewalRefusal, renewalRiskOf } from "../lib/renewalPay";
 import { OVER_LIMIT_WORDS, type OverLimitRole } from "../../shared/commitmentLimit";
 import { auditOverLimit, overLimitRefusal, overLimitRoles } from "../lib/commitmentLimit";
 import { stampApplication } from "../repos/proposalStamps";
@@ -179,6 +180,7 @@ import { heldTensionsFor } from "../lib/roleTensions";
 import { runSeasonTurn, SEASON_TURN_EVERY_MS, SEASON_TURN_JOB, whenSeasonsSaved } from "../lib/seasonTurn";
 import { civilDayWords } from "../../shared/seasonPlans";
 import { isLapsed, listOrgRoles } from "../lib/orgChart";
+import { placeTakenSince, seasonTurnedAt } from "../lib/carryOn";
 import { freezeSeatTerm } from "../repos/ballotSeatTerms";
 import { prerequisiteRefusal } from "../lib/rolePrerequisites";
 import { stampStep } from "../repos/applicationReview";
@@ -192,6 +194,12 @@ export { heldTermsFor } from "../lib/heldTerms";
 
 /** At most ten asks in ten minutes per member per door, the raised-hand door's numbers. */
 const ASKS_PER_WINDOW = 10;
+/**
+ * A HOLDER'S DECISIONS ARE COUNTED PER APPLICATION, as an open proposal's are (server/routes/openProposalDecide.ts): ten acts on one in
+ * ten minutes, under this wide ceiling over all of them. Ten for all together stopped a holder who accepts a whole season's renewals
+ * at one sitting, and the question before a renewal (23 Dec 2026) takes a second press.
+ */
+const DECISIONS_PER_MEMBER = 150;
 const ASK_WINDOW_MS = 10 * 60 * 1000;
 /** At most three applications a day that open a village vote, per member (red team S6). */
 const BALLOTS_PER_DAY = 3;
@@ -304,7 +312,10 @@ export function register(app: Express, deps: Deps): void {
   whenSeasonsSaved(turn);
 
   // One gentle reminder to a holder an application still waits on after 48 hours (server/lib/seatApplicationWaiting.ts).
-  registerJob(REMIND_JOB, REMIND_EVERY_MS, async () => `${await remindWaitingHolders({ pool: getPool(), notify, liveHoldersOf })} reminder(s) asked`);
+  registerJob(REMIND_JOB, REMIND_EVERY_MS, async () => `${await remindWaitingHolders({ pool: getPool(), notify, liveHoldersOf, calendar: seatCalendar })} reminder(s) asked`);
+
+  /** Today, for the question about somebody who holds the role now (server/lib/renewalPay.ts). */
+  const renewalCtx = () => ({ now: new Date(), timeZone: seatCalendar().timezone || "UTC" });
 
   /**
    * Who adopts seats today, and why: the raised-hand door's one rule over `org.seat`, with the people holding the
@@ -689,21 +700,36 @@ export function register(app: Express, deps: Deps): void {
      * power adopts it; adopted, its text is version n+1, and version n stays in
      * force until n+1 is, then reads as superseded. Renewing on the same terms
      * is an amendment too.
+     *
+     * TERMS NOT IN FORCE LEAVE NOTHING TO AMEND, AND "CARRY ON" STILL WORKS (23 Dec 2026). The term ran out
+     * yesterday, somebody gave notice, or the holder never aligned with the words: this used to refuse all three,
+     * while the term notice, the profile's next step and the season plan led people here. Asking then is asking for
+     * the role again: an application with words of its own, linked to the earlier one.
+     *
+     * So does carrying on only some of the roles, where the earlier terms are over by the new first day: nothing in force
+     * is replaced, and somebody with three roles who kept two was refused after Review. Where they run on past it (a
+     * village lets the closing season overlap the next), the role left behind would keep the whole agreement alive, its
+     * pay with it, beside the new one. So that is refused, with the two ways on.
      */
     let supersedes: { id: string; version: number } | null = null;
     if (input.supersedesId) {
       const old = await readApplication(pool, input.supersedesId);
       if (!old) return answer(404, { ...refusalWords("seat.thereNoApplicationIdAmend", "There is no application by that id to amend."), field: "supersedesId" });
       if (old.candidateUserId !== userId) return answer(403, { ...refusalWords("seat.onlyMemberWhoHoldsThese", "Only the member who holds these terms can propose to amend them."), field: "supersedesId" });
-      const sameSeats = old.seatIds.length === input.seatIds.length && old.seatIds.every((s) => input.seatIds.includes(s));
-      if (!sameSeats) {
-        return answer(409, { ...refusalWords("seat.amendmentNamesSameRolesTerms", "An amendment names the same roles as the terms it replaces. Apply for other roles in an application of their own."), field: "seatIds" });
-      }
-      const oldView = old.textId ? await viewText(pool, old.textId, today(), tz) : null;
-      if (old.status !== "adopted" || !oldView || oldView.derived.state !== "in-force") {
+      if (old.status !== "adopted") {
         return answer(409, { ...refusalWords("seat.onlyTermsForceAmendedThese", "Only terms in force can be amended. These are not in force now."), field: "supersedesId" });
       }
-      supersedes = { id: oldView.text.id, version: oldView.text.version };
+      const oldView = old.textId ? await viewText(pool, old.textId, today(), tz) : null;
+      const inForce = oldView?.derived.state === "in-force";
+      const sameSeats = old.seatIds.length === input.seatIds.length && old.seatIds.every((s) => input.seatIds.includes(s));
+      if (inForce && !sameSeats) {
+        if (!later) return answer(409, { ...refusalWords("seat.amendmentNamesSameRolesTerms", "An amendment names the same roles as the terms it replaces. Apply for other roles in an application of their own."), field: "seatIds" });
+        const held = (await liveSeatingsOf(pool, old.seatIds)).filter((l) => l.applicationId === old.id);
+        if (held.some((l) => !l.termEndsAt || l.termEndsAt.getTime() > startsAt!.getTime())) {
+          return answer(409, { ...refusalWords("seat.earlierTermsStillRun", "The terms you hold these roles on cover them together, and still run when the new ones begin. Carry on with all of them, or have the role you are leaving ended first."), field: "seatIds" });
+        }
+      }
+      if (inForce && sameSeats) supersedes = { id: oldView.text.id, version: oldView.text.version };
     }
 
     // The seats: real, the village's own, live, and each with a place for this member.
@@ -745,16 +771,23 @@ export function register(app: Express, deps: Deps): void {
         return answer(409, { ...refusalWords("seat.onePlatformSExampleRoles", "{name} is one of the platform's example roles. Apply for one of this village's own.", { name: seat.name }), seatId: id });
       }
       if (!seat.active) return answer(409, { ...refusalWords("seat.notRoleVillageFillsRight", "{name} is not a role the village fills right now.", { name: seat.name }), seatId: id });
-      const here = live.filter((l) => l.orgRoleId === id);
-      if (here.some((l) => l.userId === userId)) continue; // already seated: the terms will link to that seating
+      const here = live.filter((l) => l.orgRoleId === id).map((l) => ({ ...l, lapsed: isLapsed({ ...l, endedAt: null }, seat, lapseNow).lapsed }));
+      const mine = here.find((l) => l.userId === userId);
+      if (mine && !mine.lapsed) continue; // already seated: the terms will link to that seating
       // An application for a later day is counted when that day comes.
       if (later) continue;
-      const current = here.filter((l) => !isLapsed({ ...l, endedAt: null }, seat, lapseNow).lapsed).length;
       // A full role still recruiting takes the application (the lead, 17 Nov 2026); adoption waits for a free place.
       // An application with a commitment is weighed by the role's commitment limit at adoption, never by its places
       // here (the lead, 20 Nov 2026): whoever may adopt sees the limit and decides.
       const weighed = typeof input.answers?.terms?.commitmentPct === "number";
-      if (!weighed && current >= seat.seats && seat.recruiting !== true) {
+      // Carrying on after their term is over: theirs again for as long as nobody else was chosen for it (server/lib/carryOn.ts).
+      if (mine && !weighed) {
+        if (await placeTakenSince(pool, seat, mine, here, { now, turnedAt: seasonTurnedAt(calendar.seasons, lapseNow.currentSeasonId, tz) })) {
+          return answer(409, { ...refusalWords("seat.someoneChosenSince", "Somebody else was chosen for {name} since your term ended, so there is no place in it to carry on in. Choose another open role.", { name: seat.name }), seatId: id });
+        }
+        continue;
+      }
+      if (!weighed && here.filter((l) => !l.lapsed).length >= seat.seats && seat.recruiting !== true) {
         return answer(409, { error: `${seat.name} is full: every place in it is held.`, seatId: id, code: "seat_full" });
       }
     }
@@ -1019,7 +1052,7 @@ export function register(app: Express, deps: Deps): void {
     const pool = getPool();
     const rule = await adoptionRule(viewer, ctx);
     // An application whose role proposal changes roles waits on `org.seat` alone, never on the welcoming role.
-    const waitingApps = await applicationsWaitingOn({ pool, allMembers: () => members.all(), firstName, timezone: seatCalendar().timezone || "UTC" }, rule, viewerId);
+    const waitingApps = await applicationsWaitingOn({ pool, allMembers: () => members.all(), firstName, timezone: seatCalendar().timezone || "UTC", calendar: seatCalendar }, rule, viewerId);
     const holdsSeat = rule.seatAlone.who === "live-holders" && rule.seatAlone.holders.includes(viewerId);
     const changing = holdsSeat || !waitingApps.length ? new Map() : await proposalsForApplications(pool, waitingApps.map((w) => w.id));
     const payload: WaitingPayload = {
@@ -1092,11 +1125,12 @@ export function register(app: Express, deps: Deps): void {
       res.status(401).json({ error: "auth_required" });
       return null;
     }
-    if (await overLimit(`${bucket}:${String(user.id)}`, ASKS_PER_WINDOW, ASK_WINDOW_MS)) {
+    const id = String(req.params.id ?? "");
+    const by = `${bucket}:${String(user.id)}`;
+    if ((await overLimit(by, DECISIONS_PER_MEMBER, ASK_WINDOW_MS)) || (await overLimit(`${by}:${id.slice(0, 40)}`, ASKS_PER_WINDOW, ASK_WINDOW_MS))) {
       res.status(429).json({ error: "too_many_asks", message: "That is a lot of decisions in a few minutes. Wait a little and try again." });
       return null;
     }
-    const id = String(req.params.id ?? "");
     const a = APPLICATION_ID.test(id) ? await readApplication(getPool(), id) : null;
     if (!a) {
       refuse(res, 404, "common.thereNoApplicationId", "There is no application by that id.");
@@ -1204,6 +1238,13 @@ export function register(app: Express, deps: Deps): void {
       }
     }
 
+    // SOMEBODY WHO HOLDS THE ROLE NOW (23 Dec 2026): the days that would fall off their invoice are said once, before
+    // anything is written, and the holder decides knowing (shared/renewalPay.ts).
+    if (req.body?.confirmRenewal !== true) {
+      const renewal = await renewalRiskOf(getPool(), { ...a, begins: firstDayOf(a, seatCalendar()) }, renewalCtx());
+      if (renewal) return res.status(409).json(renewalRefusal(renewal));
+    }
+
     // ABOVE THE ROLE'S LIMIT (the lead, 20 Nov 2026): refused with the question until the holder confirms, then stamped
     // on the application, which the seating reads, and written to the admin audit.
     {
@@ -1289,6 +1330,13 @@ export function register(app: Express, deps: Deps): void {
     const group = a.together ? (await Promise.all(a.together.map((id) => readApplication(getPool(), id)))).filter((x): x is NonNullable<typeof x> => !!x) : [a];
     const lead = group.find((x) => x.id === leadOf(a)) ?? a;
     const subject = { ...lead, seatIds: group.flatMap((x) => x.seatIds) };
+    // The same question before a vote on somebody who holds the role now, for the day a vote opened today takes effect.
+    if (req.body?.confirmRenewal !== true) {
+      const first = firstDayOf(lead, seatCalendar());
+      const lands = seatVoteLandsAt(landingDeps(), (await roleBallotSetup()).durationDays);
+      const renewal = await renewalRiskOf(getPool(), { ...subject, begins: first && first > lands ? first : lands }, { ...renewalCtx(), vote: true });
+      if (renewal) return res.status(409).json(renewalRefusal(renewal));
+    }
     let moved = false;
     const opened = await openVote(subject, String(user.id), async (conn) => {
       for (const one of group) {

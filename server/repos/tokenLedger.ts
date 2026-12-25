@@ -58,6 +58,7 @@
  * gift from a neighbour is not the village paying, whatever it is labelled.
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
+import { LAUNCH_CONTRIBUTION_SOURCES } from "../../shared/launchContributions";
 
 /**
  * Issued, returned, other-door issuance and the other doors' sources for one
@@ -78,7 +79,10 @@ export async function cycleIssuanceRows(
       "COALESCE(SUM(CASE WHEN to_account = ? THEN amount ELSE 0 END), 0) AS came_back, " +
       `COALESCE(SUM(CASE WHEN from_account = ? AND source NOT IN (${hand}) THEN amount ELSE 0 END), 0) AS other_doors, ` +
       `GROUP_CONCAT(DISTINCT CASE WHEN from_account = ? AND source NOT IN (${hand}) THEN source END SEPARATOR ',') AS other_sources ` +
-      "FROM token_ledger WHERE token_type = ? AND at >= ? AND (from_account = ? OR to_account = ?)",
+      // What the launch vote carried is not this moon's issuance: the village voted it in, so these
+      // two sources alone are outside the count (shared/launchContributions.ts). Every other door counts.
+      "FROM token_ledger WHERE token_type = ? AND at >= ? AND (from_account = ? OR to_account = ?) " +
+      `AND source NOT IN (${LAUNCH_CONTRIBUTION_SOURCES.map(() => "?").join(",")})`,
     [
       faucet,
       faucet,
@@ -90,6 +94,7 @@ export async function cycleIssuanceRows(
       since,
       faucet,
       faucet,
+      ...LAUNCH_CONTRIBUTION_SOURCES,
     ],
   );
   return rows;
