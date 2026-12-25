@@ -17,7 +17,7 @@
  * earlier proposal) says so with the page that says where it stands, and cannot
  * be picked: the door takes one request for a role at a time.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { Plus, X } from "lucide-react";
 import WorkPayBlock from "@/components/WorkPayBlock";
@@ -54,6 +54,8 @@ export interface StepRolesProps {
   ownWords?: OwnAnswers;
   /** The roles this member has asked for already, each with the page that says where it stands. */
   askedFor?: Readonly<Record<string, string>>;
+  /** Drawn right under the roles they hold, where the tick that brings it up is. */
+  heldNote?: ReactNode;
 }
 
 const holderIds = (r: OrgRoleIn): string[] => (r.holders ?? []).map((h) => String(h?.userId ?? "")).filter(Boolean);
@@ -84,7 +86,7 @@ export function suggestInput(r: OrgRoleIn, me: string, about: string): SuggestRo
   return { id: r.id, name: r.name, about, open: groupOf(r, me) === "open" };
 }
 
-export default function StepRoles({ proposal, picked, newRoles, org, applying, me, onToggle, onAddNew, onRemoveNew, onRetry, ownWords, askedFor = {} }: StepRolesProps) {
+export default function StepRoles({ proposal, picked, newRoles, org, applying, me, onToggle, onAddNew, onRemoveNew, onRetry, ownWords, askedFor = {}, heldNote }: StepRolesProps) {
   const RW = useProposalWords();
   const max = proposal.limits.maxRoles;
   const count = picked.length + newRoles.length;
@@ -216,6 +218,7 @@ export default function StepRoles({ proposal, picked, newRoles, org, applying, m
                   </li>
                 ))}
             </ul>
+            {g.key === "youHold" && heldNote}
           </fieldset>
         );
       })}
