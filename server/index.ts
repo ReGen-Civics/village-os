@@ -469,6 +469,7 @@ import {
   stampOf,
 } from "./lib/uploadsSweep";
 import { isAcceptedMember } from "./lib/applicantAccount";
+import { FORM_FILE_KINDS, FORM_FILE_MAX_BYTES, proposalFileKind } from "../shared/proposalFileKinds";
 import { SUBMISSION_ATTACHMENT_DIRNAME, attachmentHeaders, attachmentName, attachmentPath, removeAttachment, sweepUnsentAttachments } from "./lib/submissionAttachments";
 import { uploadVariant } from "./lib/uploadVariants";
 import { isResizableUpload, parseUploadVariant, uploadSrcSet } from "../shared/uploadVariants";
@@ -17003,7 +17004,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     }
     res.json({ success: true });
   });
-  registerCommsRoutes(app, { authedUser, guardCapability, mayStillSee, getPool, commsPostOffice, adminActor, members, notify, lapseContext, isPresent: (m: any) => isPresentMember(m, AUTH_TOKEN_SECRET), projectName: () => mergedConfig().project.name, liveHoldersOf, emailConfigRepo });
+  registerCommsRoutes(app, { authedUser, isAdmin, guardCapability, mayStillSee, getPool, commsPostOffice, adminActor, members, notify, lapseContext, isPresent: (m: any) => isPresentMember(m, AUTH_TOKEN_SECRET), projectName: () => mergedConfig().project.name, liveHoldersOf, emailConfigRepo });
   registerCommsPublicRoutes(app, { overLimit, clientIp, authedUser, getPool, members, commsPostOffice, deploymentOrigin, projectName: notifyDeps.projectName, submissionsRepo, notifyAdmins });
 
   // ── S63: Integrations — every third-party key, write-only ────────────────
@@ -17327,7 +17328,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   });
 
   /*
-   * Public, tightly-limited attachment upload for a proposal (image or PDF).
+   * Public, tightly-limited attachment upload for a proposal: one file of any kind shared/proposalAttachments.ts takes.
    *
    * ── THIS ROUTE PUBLISHED THE LAND'S COORDINATES ─────────────────────────
    *
@@ -17351,25 +17352,21 @@ Send an empty drafts array when you are still listening. A role payload is {name
    */
   const proposalUpload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: 10 * 1024 * 1024, files: 1 },
-    fileFilter: (_req, file, cb) => {
-      const ok = ["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf"].includes(file.mimetype);
-      if (ok) cb(null, true);
-      else cb(new Error("Only images or PDF are allowed"));
-    },
+    limits: { fileSize: FORM_FILE_MAX_BYTES, files: 1 },
   });
   app.post("/api/work-with-us/attachment", async (req, res) => {
     if (await overLimit(`upload:${clientIp(req)}`, 10, 60 * 60 * 1000)) {
       return refuse(res, 429, "work.tooManyUploadsTryAgain", "Too many uploads. Try again shortly.");
     }
     proposalUpload.single("file")(req, res, async (err: any) => {
-      if (err) return res.status(400).json({ error: err.message || "Upload failed" });
+      if (err) return res.status(400).json({ error: err.code === "LIMIT_FILE_SIZE" ? "That file is larger than 10 MB." : err.message || "Upload failed" });
       if (!req.file) return refuse(res, 400, "common.missingFile", "Missing file");
       try {
+        // The name and the bytes have to agree on a kind this door takes; the browser's claim is never read (R107).
+        const kind = proposalFileKind(req.file.originalname, req.file.buffer);
+        if (!kind || !FORM_FILE_KINDS.includes(kind)) return refuse(res, 400, "work.fileKindNotTaken", "We can't take that kind of file. Save it as a PDF and attach that.");
         const clean = await sanitiseForVolume(req.file.buffer, req.file.originalname);
-        // The filter above read the browser's claim; this reads the bytes (R107).
-        if (clean.kind !== "image" && clean.kind !== "pdf") return refuse(res, 400, "work.onlyImagesPdfAllowed", "Only images or PDF are allowed");
-        const filename = stampedName("proposal", clean.ext || ".bin");
+        const filename = stampedName("proposal", clean.kind === "image" ? clean.ext : `.${kind}`);
         writeToVolume(SUBMISSION_FILES_DIR, filename, clean.bytes); // off the public volume (audit, 15 Nov 2026)
         res.json({ filename, originalName: req.file.originalname });
       } catch (e) {
@@ -24644,7 +24641,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   registerRoleProposalRoutes(app, { authedUser, isAdmin, capabilityCtx, guardCapability, getPool, firstName, overLimit, notify, members, isPresent: notifyDeps.isPresent, seasonState, lapse: lapseContext, mapLifecycle: () => effectiveLifecycle("map"), boolVar, villageName: () => mergedConfig().project.name || null });
   // A circle consents between meetings (docs/CIRCLE_CONSENT_DESIGN.md): /api/consent, outside /api/governance so a person's own assistant can answer with their yes.
   registerCircleConsentRoutes(app, { authedUser, isAdmin, hasMembership, getPool, overLimit, notify, members, lapse: lapseContext, timeZone: () => getSeasonConfig().timezone, boolVar, numberVar, hubKey: () => secretValue("consent_hub_read_key") });
-  registerOpenProposalRoutes(app, { proposalFileDir: path.join(DATA_DIR, "private-proposal-files"), verifiedAddress: (req) => entrance.verifiedAddress(req), getPool, overLimit, clientIp, guardCapability, mayAct, authedUser, commsPostOffice, deploymentOrigin, projectName: notifyDeps.projectName, escapeHtml, seasonState, notify, notifyAdmins, members, stageOf, recordStageEvent, liveHoldersOf, rolesCarrying, loadRoleHolders, seatCalendar, lapse: lapseContext, boolVar, stringVar, letterSource: () => letterSourceFrom(mergedConfig(), contentRepo.get()), signings: submissionsRepo, mayStillSee, mayReadPay: async (req) => { const u = await authedUser(req); return !!u && ((await isAdmin(req)) || hasCapability("terms.read", await capabilityCtx(u))); } }); // a role proposal from somebody with no account (0305), and its decision
+  registerOpenProposalRoutes(app, { proposalFileDir: path.join(DATA_DIR, "private-proposal-files"), verifiedAddress: (req) => entrance.verifiedAddress(req), getPool, overLimit, clientIp, guardCapability, mayAct, isAdmin, authedUser, commsPostOffice, deploymentOrigin, projectName: notifyDeps.projectName, escapeHtml, seasonState, notify, notifyAdmins, members, stageOf, recordStageEvent, liveHoldersOf, rolesCarrying, loadRoleHolders, seatCalendar, lapse: lapseContext, boolVar, stringVar, letterSource: () => letterSourceFrom(mergedConfig(), contentRepo.get()), signings: submissionsRepo, mayStillSee, mayReadPay: async (req) => { const u = await authedUser(req); return !!u && ((await isAdmin(req)) || hasCapability("terms.read", await capabilityCtx(u))); } }); // a role proposal from somebody with no account (0305), and its decision
   registerApplicantsExport(app, { getPool, authedUser, isAdmin }); // the applicants spreadsheet, admins and founders only (the lead, 2 Dec 2026)
   registerStewardHandoverRoutes(app, { getPool, overLimit, authedUser, liveHoldersOf }); // the launch selection, then every hand-over to the village (Rye, 2026-11-01)
   registerStewardTitleRoutes(app, { getPool, overLimit, authedUser, members }); // making a steward, scoped at that moment (docs/POWER_SOURCES.md 2.4)

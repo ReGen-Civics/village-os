@@ -250,10 +250,10 @@ export function register(app: Express, deps: Deps): void {
         recordAction: async (a) => {
           await recordAgentAction(getPool(), { ...a, tokenId: row.id, actorUserId: userId });
         },
-        verifyConfirm: (tool, token, echo) => {
+        verifyConfirm: (tool, token, echo, opts) => {
           const check = verifyConfirmToken(confirmSecret, token, { action: `mcp:${tool}`, userId, echo });
           if (check.ok) {
-            if (!spendBook.spend(String(token))) return { ok: false, reason: "spent", sentence: CONFIRM_REASON_SENTENCE.spent };
+            if (opts?.again !== true && !spendBook.spend(String(token))) return { ok: false, reason: "spent", sentence: CONFIRM_REASON_SENTENCE.spent };
             return { ok: true };
           }
           // The echo is rebuilt from the arguments and fresh state, so a mismatch means something moved since the first call.

@@ -72,6 +72,7 @@
 # database: TLS on every connection, or `allowPublicKeyRetrieval: true` set
 # explicitly wherever a connection is made (the pool, the test harness and the
 # scripts that open their own), which keeps today's exposure and names it.
+# package.json pins mysql2 at exactly 3.25.0, so a regenerated lockfile cannot pull 3.26 in either.
 version: 2
 
 updates:

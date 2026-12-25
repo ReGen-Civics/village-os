@@ -25,7 +25,7 @@
  *                         or nobody holds it, the card says so and offers nothing.
  */
 import { gardenGate } from "@/lib/gardenGate";
-import { AboutYouView, type ServedAboutYou } from "@/components/openProposal/AboutYou";
+import { AboutYouView, type ServedAboutYou } from "@/components/openProposal/AboutYouView";
 import { AttachedView, type ServedAttachments } from "@/components/openProposal/AttachedView";
 import { FacesView, type ServedFaces } from "@/components/openProposal/ApplicantFaces";
 import { VoiceHeard, type ServedVoice } from "@/components/voice/VoiceHeard";
