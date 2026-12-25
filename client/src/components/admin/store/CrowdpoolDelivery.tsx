@@ -197,6 +197,9 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   const canSecond = waitingSecond && !!row.moneyInId;
   const canPause = !row.confirmed && !row.recordedBy;
   const [arrived, setArrived] = useState(board.today);
+  // K58 point 5 (F23): how cash arrived, chosen by the steward, none chosen for them.
+  const cash = d.partKind === "cash";
+  const [channel, setChannel] = useState("");
   const arrivedOk = /^\d{4}-\d{2}-\d{2}$/.test(arrived) && arrived <= board.today;
   const blocked = namedOnOffer ? "own" : notConfirmed ? "unconfirmed" : null;
   // K42: the second key and Decline beside it go to exactly the same people: `cash.pay`, never the recorder, never anyone
@@ -205,7 +208,9 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   // K41 c (the coordinator, 14 Dec 2026): a delivery whose record was declined or disowned goes back to waiting for money.
   // Its first key, pressed again, records a new money-in record (FLOW's route answers it, never ALREADY_CONFIRMED); the
   // ended record stays in its history. K44 c (FLOW 36987e9b): a reversed record is one of them too, issued or not.
-  const recordAgain = (declined || disowned || reversed) && !blocked && !row.paused;
+  // K58 point 5 (F23): cash confirmed that money in holds no record of, and none ended, takes the same door.
+  const unrecordedCash = cash && row.confirmed && !row.moneyInId && !row.issuedAt && !ended;
+  const recordAgain = (ended || unrecordedCash) && !blocked && !row.paused;
   const decimals = row.tokenDecimals ?? 0;
   const tokenName = t({ message: "village equity", context: "the Store, Crowdpool: the one token a delivery earns (R18)" });
 
@@ -250,7 +255,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
       },
       actLabel: act === "confirm" ? t({ message: `Confirm ${w.money(row.valueMinor)} delivered`, context: "the Store, Crowdpool: the slip's press" }) : t({ message: `Give the second key for ${w.money(row.valueMinor)}`, context: "the Store, Crowdpool: the slip's press" }),
       onAct: async () => {
-        const press: DeliveryPress = act === "confirm" ? { act, receivedOn: needsSecond ? arrived : null } : { act };
+        const press: DeliveryPress = act === "confirm" ? { act, receivedOn: needsSecond ? arrived : null, channel: cash ? channel : null } : { act };
         const r = await pressDelivery(token, row.id, press);
         // ECON's busy: the sign-off stands and its issue lost a race, so the read-back says it is issuing. Never a refusal.
         return r.ok || issueBusy(r) ? { ok: true } : { ok: false, said: w.pressRefused(r.code, r.message) };
@@ -320,7 +325,9 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
       <EarlierMoneyIn row={row} w={w} you={you} />
       {recordAgain ? (
         <p className={HINT} data-crowdpool-delivery-waits-again="">
-          {t({ message: "Money in ended this record, so the delivery waits for its money again. Record it again when the money is in; the ended record stays in its history.", context: "the Store, Crowdpool: a declined or disowned delivery, waiting for its money again (K41 c)" })}
+          {unrecordedCash
+            ? t({ message: "Money in has no record of this cash yet, so nothing issues. Record it again with the day and how it arrived.", context: "the Store, Crowdpool: cash confirmed that money in never recorded (K58)" })
+            : t({ message: "Money in ended this record, so the delivery waits for its money again. Record it again when the money is in; the ended record stays in its history.", context: "the Store, Crowdpool: a declined or disowned delivery, waiting for its money again (K41 c)" })}
         </p>
       ) : null}
       {row.tokenUnits !== null && row.tokenUnits > 0 ? (
@@ -430,7 +437,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
           {t({ message: "You recorded this, so someone other than you gives the second key. Second key: nobody yet.", context: "the Store, Crowdpool: the recorder cannot give the second key" })}
         </p>
       ) : null}
-      {waitingSecond && !row.moneyInId ? (
+      {waitingSecond && !row.moneyInId && !unrecordedCash ? (
         <p className={HINT} data-crowdpool-second-key-waits="">
           {t({ message: "Its second key waits until it is recorded as money in.", context: "the Store, Crowdpool: a second key with no money-in record yet" })}
         </p>
@@ -442,7 +449,21 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
           {!arrivedOk ? <span className="block text-sm text-destructive" role="alert">{t({ message: "Choose a day up to today.", context: "the Store, Crowdpool: an arrival day in the future" })}</span> : null}
         </label>
       ) : null}
-      {(open === "confirm" && (!needsSecond || arrivedOk)) || open === "second-key" ? <KitAct kind="moves-value" does={open === "confirm" ? t({ message: "Records that this part arrived as promised.", context: "the Store, Crowdpool: what confirming a delivery does" }) : t({ message: "Confirms someone else's record of this delivery, as the second key.", context: "the Store, Crowdpool: what the second key does" })} slip={slipFor(open)} /> : null}
+      {open === "confirm" && cash ? (
+        <label className="block max-w-xs space-y-1">
+          <span className={LABEL}>{t({ message: "How it arrived", context: "the Store, Crowdpool: how cash arrived (K58)" })}</span>
+          <select className={FIELD} value={channel} onChange={(e) => setChannel(e.target.value)} data-crowdpool-delivery-channel={row.id}>
+            <option value="" disabled>
+              {t({ message: "Choose one", context: "the Store, Crowdpool: no way chosen yet (K58)" })}
+            </option>
+            <option value="bank">{t({ message: "Bank transfer", context: "the Store, Crowdpool: how cash arrived (K58)" })}</option>
+            <option value="card">{t({ message: "Card", context: "the Store, Crowdpool: how cash arrived (K58)" })}</option>
+            <option value="zeffy">Zeffy</option> {/* i18n-ok: Zeffy is the payment platform's own name */}
+            <option value="cash">{t({ message: "Cash in hand", context: "the Store, Crowdpool: how cash arrived (K58)" })}</option>
+          </select>
+        </label>
+      ) : null}
+      {(open === "confirm" && (!needsSecond || arrivedOk) && (!cash || channel !== "")) || open === "second-key" ? <KitAct kind="moves-value" does={open === "confirm" ? t({ message: "Records that this part arrived as promised.", context: "the Store, Crowdpool: what confirming a delivery does" }) : t({ message: "Confirms someone else's record of this delivery, as the second key.", context: "the Store, Crowdpool: what the second key does" })} slip={slipFor(open)} /> : null}
       {/* K39 e: a declined record ends there (ECON moves it nowhere), so it offers no money-in act. */}
       {row.moneyInId && !declined && !disowned ? <MoneyInActs token={token} board={board} w={w} row={row} reload={reload} /> : null}
       <SaidLine said={said} />

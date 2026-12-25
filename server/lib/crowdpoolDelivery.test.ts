@@ -17,6 +17,7 @@ import { seedEconomy } from "./economySeed";
 import {
   MONEY_IN_BUSY,
   MONEY_IN_KINDS,
+  CASH_CHANNELS,
   MONEY_IN_DECLINED,
   MONEY_IN_DISOWNED,
   MONEY_IN_RACE_TRIES,
@@ -85,8 +86,18 @@ describe("the first key (L5, L7, L11)", () => {
     expect([...MONEY_IN_KINDS].sort()).toEqual(["cash", "equipment", "land", "materials"]);
     for (const kind of WORK) expect(throughMoneyIn(kind), kind).toBe(false);
     for (const kind of [...WORK, ...MONEY_IN_KINDS]) {
-      expect(confirmStep(facts({ kind }), "u-steward", { today: TODAY, receivedOn: "2027-02-01" }), kind).toEqual({ ok: true });
+      expect(confirmStep(facts({ kind }), "u-steward", { today: TODAY, receivedOn: "2027-02-01", channel: "bank" }), kind).toEqual({ ok: true });
     }
+  });
+
+  it("K58 point 5 (F23): cash names how it arrived, one money_in records cash on, or nothing is confirmed; goods and work need none", () => {
+    const cash = facts({ kind: "cash" });
+    for (const channel of [undefined, null, "", "other", "carrier-pigeon"]) {
+      expect(confirmStep(cash, "u-a", { today: TODAY, receivedOn: TODAY, channel }), String(channel)).toEqual({ ok: false, code: "CHANNEL_INVALID" });
+    }
+    for (const channel of CASH_CHANNELS) expect(confirmStep(cash, "u-a", { today: TODAY, receivedOn: TODAY, channel }), channel).toEqual({ ok: true });
+    expect([...CASH_CHANNELS].sort()).toEqual(["bank", "card", "cash", "zeffy"]);
+    for (const kind of [...WORK, "equipment", "land", "materials"] as PartKind[]) expect(confirmStep(facts({ kind }), "u-a", { today: TODAY, receivedOn: TODAY }), kind).toEqual({ ok: true });
   });
 
   it("L7: nobody gives a key on their own offer, holder, maker or anybody it names, and a press names who pressed", () => {
@@ -103,7 +114,7 @@ describe("the first key (L5, L7, L11)", () => {
     expect(confirmStep(cash, "u-a", { today: TODAY })).toEqual({ ok: false, code: "RECEIVED_ON_REQUIRED" });
     expect(confirmStep(cash, "u-a", { today: TODAY, receivedOn: "2027-02-11" })).toEqual({ ok: false, code: "RECEIVED_ON_INVALID" });
     expect(confirmStep(cash, "u-a", { today: TODAY, receivedOn: "2027-02-30" })).toEqual({ ok: false, code: "RECEIVED_ON_INVALID" });
-    expect(confirmStep(cash, "u-a", { today: TODAY, receivedOn: TODAY })).toEqual({ ok: true });
+    expect(confirmStep(cash, "u-a", { today: TODAY, receivedOn: TODAY, channel: "bank" })).toEqual({ ok: true });
   });
 
   it("K6's fallback: with no other holder off the offer, the act takes the member notice, never a refusal for ever", () => {
@@ -603,7 +614,7 @@ describe("ADV round 3, fix wave 4: money_in's answer is the delivery's truth (K3
     expect(mayRecordAgain({ ...ended, issuedAt: at, endedRecord: "declined" })).toBe(false);
     expect(mayRecordAgain({ ...ended, moneyInId: null, endedRecord: "declined" })).toBe(false);
     const f = cashDue({ ...ended, endedRecord: "declined" });
-    expect(confirmStep(f, "u-steward", { receivedOn: "2027-02-01", today: TODAY })).toEqual({ ok: true });
+    expect(confirmStep(f, "u-steward", { receivedOn: "2027-02-01", channel: "bank", today: TODAY })).toEqual({ ok: true });
     expect(confirmStep({ ...f, endedRecord: null }, "u-steward", { receivedOn: "2027-02-01", today: TODAY })).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
   });
 
@@ -1174,7 +1185,7 @@ describe.skipIf(!configured)("a delivery against a real ledger", () => {
     const u = await member("cp-cash-giver");
     const before = await crowdpoolRows();
     const store = memoryStore([facts({ id: "dl-cash", partId: "pt-cash", offerId: "of-cash", kind: "cash", recipientUserId: u })]);
-    const r = await pressDeliveryKey(deps(store), { deliveryId: "dl-cash", by: "u-a", receivedOn: "2027-02-02" });
+    const r = await pressDeliveryKey(deps(store), { deliveryId: "dl-cash", by: "u-a", receivedOn: "2027-02-02", channel: "bank" });
     expect(r).toMatchObject({ ok: true, outcome: { tokenSlug: EARNED_EQUITY_TOKEN, tokenUnits: units(1500), holds: ["money-in-unbuilt"], issuedAt: null, countsFrom: "2027-02-02" } });
     expect(await signOffDelivery(deps(store), { deliveryId: "dl-cash", by: "u-b", signoffHolders: ["u-b"] })).toEqual({ ok: false, code: "NOT_RECORDED_IN_MONEY_IN" });
     expect(await crowdpoolRows()).toBe(before);

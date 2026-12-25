@@ -853,11 +853,14 @@ export const agreePart = (token: string, offerId: string, partId: string, body: 
 export const acceptAllNow = (token: string, campaignId: string, offerIds: readonly string[], marks?: Record<string, string | undefined>) => send<{ accepted: string[] }>(CROWDPOOL_ROUTES.acceptAll(campaignId), token, "POST", { expect: offerIds, marks });
 /**
  * FLOW's delivery presses (`server/routes/crowdpoolDeliveries.ts`, K15). The first key on cash carries the day it
- * arrived (`receivedOn`, never later than today); pause carries `paused`; the second key carries nothing.
+ * arrived (`receivedOn`, never later than today) and how (`channel`, K58 point 5: money_in records cash only on the
+ * channel it arrived by); pause carries `paused`; the second key carries nothing.
  */
-export type DeliveryPress = { act: "confirm"; receivedOn: string | null } | { act: "second-key" } | { act: "pause"; paused: boolean };
-export const pressDelivery = (token: string, id: string, press: DeliveryPress) =>
-  send<unknown>(CROWDPOOL_ROUTES.delivery(id, press.act), token, "POST", press.act === "confirm" ? (press.receivedOn ? { receivedOn: press.receivedOn } : {}) : press.act === "pause" ? { paused: press.paused } : {});
+export type DeliveryPress = { act: "confirm"; receivedOn: string | null; channel?: string | null } | { act: "second-key" } | { act: "pause"; paused: boolean };
+/** The body the room sends with a delivery press: exported so the server's test sends exactly this (K58 point 5). */
+export const deliveryBody = (press: DeliveryPress): Record<string, unknown> =>
+  press.act === "confirm" ? { ...(press.receivedOn ? { receivedOn: press.receivedOn } : {}), ...(press.channel ? { channel: press.channel } : {}) } : press.act === "pause" ? { paused: press.paused } : {};
+export const pressDelivery = (token: string, id: string, press: DeliveryPress) => send<unknown>(CROWDPOOL_ROUTES.delivery(id, press.act), token, "POST", deliveryBody(press));
 /** Mark or unmark a role for the crowdpool (ROLES, R3): `{ listed }`, answered `{ roleId, listed, inLibrary }`. */
 export const markRole = (token: string, roleId: string, listed: boolean) =>
   send<{ roleId: string; listed: boolean; inLibrary: boolean }>(CROWDPOOL_ROUTES.roleMark(roleId), token, "PUT", { listed });

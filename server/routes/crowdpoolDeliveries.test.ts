@@ -191,7 +191,9 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
       async issue() { return { ok: false, code: "wrong_state", error: "not signed off" }; },
     };
     expect(await call("POST", "/api/admin/crowdpool/deliveries/dv-cash/issue", "maker", {})).toEqual({ status: 403, body: { error: "OWN_DELIVERY" } });
-    const r = await call("POST", "/api/admin/crowdpool/deliveries/dv-cash/issue", "st-2", {});
+    // K58 point 5 (F23): cash money_in has no record of is asked for one only on the channel it arrived by.
+    expect(await call("POST", "/api/admin/crowdpool/deliveries/dv-cash/issue", "st-2", {})).toEqual({ status: 400, body: { error: "CHANNEL_INVALID" } });
+    const r = await call("POST", "/api/admin/crowdpool/deliveries/dv-cash/issue", "st-2", { channel: "bank" });
     expect(r.body.outcome).toMatchObject({ moneyInId: "mi-1", holds: ["awaiting-money-in"] });
     expect(recorded).toEqual([expect.objectContaining({ kind: "contribution", form: "cash", receivedOn: "2027-02-01", userId: "maker", recordedBy: "st-1" })]);
   });
@@ -440,7 +442,7 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     const saved = moneyIn;
     moneyIn = { async record() { return { ok: true, moneyInId: "mi-heal" }; }, async personYes() { return { ok: true }; }, async signOff() { return { ok: true, issued: false }; }, async issue() { return { ok: false, code: "wrong_state", error: "not signed off" }; } };
     try {
-      expect((await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/confirm`, "st-1", { receivedOn: "2027-01-15" })).status).toBe(200);
+      expect((await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/confirm`, "st-1", { receivedOn: "2027-01-15", channel: "bank" })).status).toBe(200);
     } finally {
       moneyIn = saved;
     }
@@ -479,8 +481,8 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     moneyIn = { async record() { return { ok: true, moneyInId: "mi-signoff" }; }, async personYes() { return { ok: true }; }, async signOff(i) { signed.push(i.signerId); return { ok: true, issued: true }; }, async issue() { return { ok: false, code: "wrong_state", error: "not signed off" }; } };
     try {
       // Tess holds cash.pay and is no steward: the first key is not hers, the second is.
-      expect((await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/confirm`, "tess", { receivedOn: "2027-01-20" })).status).toBe(403);
-      expect((await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/confirm`, "st-1", { receivedOn: "2027-01-20" })).status).toBe(200);
+      expect((await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/confirm`, "tess", { receivedOn: "2027-01-20", channel: "bank" })).status).toBe(403);
+      expect((await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/confirm`, "st-1", { receivedOn: "2027-01-20", channel: "bank" })).status).toBe(200);
       // A steward who does not hold the sign-off power never signs.
       expect(await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/second-key`, "st-only", {})).toEqual({ status: 403, body: { error: "forbidden" } });
       expect(signed).toEqual([]);
@@ -638,14 +640,14 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     try {
       // The first key: money_in made its record, then the row was held. The press answers the record that stands.
       let t0 = Date.now();
-      const first = await call("POST", "/api/admin/crowdpool/deliveries/dv-c7/confirm", "st-1", { receivedOn: "2027-02-01" });
+      const first = await call("POST", "/api/admin/crowdpool/deliveries/dv-c7/confirm", "st-1", { receivedOn: "2027-02-01", channel: "bank" });
       expect(Date.now() - t0).toBeGreaterThanOrEqual(4_500);
       expect([first.status, first.body?.outcome?.moneyInId], JSON.stringify(first.body)).toEqual([200, "mi-c7"]);
       await letGo();
       expect((await rowOf("dv-c7")).money_in_id).toBeNull();
-      // It catches up on the issue press, which asks money_in again (the same record).
+      // It catches up on the issue press, which names how the cash arrived and asks money_in again (the same record).
       holdOnRecord = false;
-      expect((await call("POST", "/api/admin/crowdpool/deliveries/dv-c7/issue", "st-2", {})).status).toBe(200);
+      expect((await call("POST", "/api/admin/crowdpool/deliveries/dv-c7/issue", "st-2", { channel: "bank" })).status).toBe(200);
       expect((await rowOf("dv-c7")).money_in_id).toBe("mi-c7");
       // The second key: money_in signed and paid, then the row was held. The press answers issued.
       t0 = Date.now();
@@ -681,7 +683,7 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
       ["pausing the chase", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-r/pause", "st-1", { paused: true })],
       ["resuming it", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-r/pause", "st-1", { paused: false })],
       ["a role's first key", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-r/confirm", "st-1", {})],
-      ["cash's first key", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-c/confirm", "st-1", { receivedOn: "2027-02-01" })],
+      ["cash's first key", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-c/confirm", "st-1", { receivedOn: "2027-02-01", channel: "bank" })],
       ["the issue press", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-c/issue", "st-2", {})],
       ["the person's yes", () => call("POST", "/api/crowdpool/deliveries/dv-one-c/yes", "maker", { fingerprint: "fp-1" })],
       ["the second key", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-c/second-key", "st-2", {})],
