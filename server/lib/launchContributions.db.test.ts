@@ -129,7 +129,7 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     await addLine(deps(), "f1", line("m1", 40, { given: 5 }));
     await addLine(deps(), "f2", line("m2", 10));
     const ballotId = await openVote();
-    expect(await sendLaunchContributions(deps())).toEqual({ lines: [], posted: 0, refused: 0 });
+    expect(await sendLaunchContributions(deps())).toEqual({ lines: [], posted: 0, refused: 0, waiting: 0 });
     expect(await held("m1")).toBe(0);
     await carry(ballotId);
 
