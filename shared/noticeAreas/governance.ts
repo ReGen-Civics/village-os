@@ -90,7 +90,7 @@ export const GOVERNANCE_NOTICE_KEYS = {
 
 export const GOVERNANCE_NOTICE_MESSAGES = {
   "governance.launchContributionsDone": {
-    title: { message: "The list of what people gave before has been sent", context: "notice governance, title" },
+    title: { message: "The list of what people gave before is done", context: "notice governance, title" },
     body: { message: "Lines sent: {done}. Lines that could not be sent: {not}.", context: "notice governance, body" },
   },
   "governance.contributionLineFell": {

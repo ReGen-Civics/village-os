@@ -12,7 +12,7 @@ import type { GOVERNANCE_NOTICE_KEYS } from "@shared/noticeAreas/governance";
 
 export const GOVERNANCE_NOTICE_WORDS = {
   "governance.launchContributionsDone": {
-    title: msg({ message: "The list of what people gave before has been sent", context: "notice governance, title" }),
+    title: msg({ message: "The list of what people gave before is done", context: "notice governance, title" }),
     body: msg({ message: "Lines sent: {done}. Lines that could not be sent: {not}.", context: "notice governance, body" }),
   },
   "governance.contributionLineFell": {

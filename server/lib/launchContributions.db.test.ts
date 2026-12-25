@@ -6,8 +6,11 @@
  * suite skips (harness rule).
  */
 import express from "express";
+import fs from "node:fs";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import os from "node:os";
+import path from "node:path";
 import mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { LAUNCH_SUBJECT_REF, VILLAGE_LAUNCH } from "../../shared/ballotSubjects";
@@ -16,6 +19,7 @@ import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/
 import { register } from "../routes/launchContributions";
 import { exportContributionsOf, forgetContributionsOf } from "../repos/launchContributions";
 import { sendAndTell } from "./launchContributionNotices";
+import { anonymizeMember, type ErasureDeps } from "./erasure";
 import { usersRepo } from "../repos/users";
 import { openBallot } from "./ballots";
 import { toLedgerUnits } from "./economy";
@@ -90,6 +94,26 @@ async function carry(ballotId: string): Promise<void> {
   await recordLaunchCarried(pool, { ballotId, closedBy: "f1" });
 }
 
+/** The real erasure, with nothing of this list's own stood in for. */
+async function eraseForReal(id: string): Promise<void> {
+  const real = usersRepo(pool);
+  const uploadsDir = fs.mkdtempSync(path.join(os.tmpdir(), "village-erasure-contributions-"));
+  try {
+    await anonymizeMember(pool, await real.byId(id), "a1", {
+      members: { byId: (m: string) => real.byId(m), update: (m: string, fn: (u: any) => void, opts?: { erasure?: boolean }) => real.update(m, fn, opts) },
+      submissionsRepo: { all: () => [], replaceAll: async () => undefined },
+      roleHoldersRepo: { remove: async () => undefined },
+      withRoleHolderLock: (fn: () => Promise<any>) => fn(),
+      loadRoleHolders: () => [],
+      notify: async (n: any) => void notices.push(n),
+      uploadsDir,
+    } as unknown as ErasureDeps);
+  } finally {
+    fs.rmSync(uploadsDir, { recursive: true, force: true });
+  }
+}
+const fellEvents = async () => (await q("SELECT entity_ref, actor_user_id FROM health_events WHERE text LIKE 'contributions:fell:%' ORDER BY entity_ref")).map((e: any) => [e.entity_ref, e.actor_user_id]);
+
 describe.skipIf(!testDbConfigured())("what people gave before the Game began", () => {
   beforeAll(async () => {
     db = await provisionTestDb();
@@ -119,7 +143,7 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
 
   beforeEach(async () => {
     notices = [];
-    for (const t of ["health_events", "launch_contributions", "quest_owed_postings", "ballot_electorate", "ballots", "token_ledger", "token_balances", "users"]) await q(`DELETE FROM ${t}`);
+    for (const t of ["health_events", "member_erasures", "launch_contributions", "quest_owed_postings", "ballot_electorate", "ballots", "token_ledger", "token_balances", "users"]) await q(`DELETE FROM ${t}`);
     await q("DELETE FROM app_config WHERE config_key IN ('launch-contributions', 'launch-state', 'game-start')");
     for (const [id, role] of [["f1", "founder"], ["f2", "founder"], ["f3", "founder"], ["a1", "admin"], ["m1", "member"], ["m2", "member"]]) {
       await usersRepo(pool).add({ id, name: `Person ${id}`, email: `${id}@example.test`, passwordHash: "x", paths: [] } as any);
@@ -191,8 +215,31 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     const [kept] = await q("SELECT state, last_error FROM quest_owed_postings WHERE to_user_id = 'm2'");
     expect(kept.state).toBe("refused");
     expect(kept.last_error).toBeTruthy();
-    // Somebody erased is spoken of to nobody.
-    expect(notices.filter((n) => n.userId === "m2" || n.type === "governance")).toEqual([]);
+    // Somebody erased is spoken of to nobody: each founder reads two counts, and nothing that points at a person.
+    expect(notices.filter((n) => n.userId === "m2" || n.actorUserId === "m2")).toEqual([]);
+    expect(notices.filter((n) => n.type === "governance").map((n) => n.words)).toEqual(Array(3).fill({ key: "governance.launchContributionsDone", params: { done: "1", not: "1" } }));
+    // The founders' list says which line and why, and offers no mint where a mint cannot help.
+    expect((await founderView(deps(), "f1")).lines.find((l) => l.userId === "m2")).toMatchObject({ state: "held", why: "left", mintCanHelp: false });
+  });
+
+  it("tells the founders who a line could not be sent to, and neither the amount nor the reason", async () => {
+    await addLine(deps(), "f1", line("m1", 4321, { reason: "Dug the well by hand." }));
+    const ballotId = await openVote();
+    await q("INSERT INTO `exits` (`id`, `user_id`, `status`, `opened_by`) VALUES ('x-m1', 'm1', 'resolved', 'm1')");
+    await carry(ballotId);
+    try {
+      await sendAndTell(deps() as any);
+    } finally {
+      await q("DELETE FROM `exits` WHERE `id` = 'x-m1'");
+    }
+    const said = notices.filter((n) => n.words?.key === "governance.launchContributionHeld");
+    expect(said.map((n) => n.userId).sort()).toEqual(["f1", "f2", "f3"]);
+    for (const n of said) {
+      expect(`${n.title} ${n.body} ${JSON.stringify(n.words)}`).toContain("Person m1");
+      expect(`${n.title} ${n.body} ${JSON.stringify(n.words)}`).not.toMatch(/4,?321|432100|Dug the well/);
+      // One press from the notice to the list itself, on its stone.
+      expect(n.link).toBe("/admin/road/honour");
+    }
   });
 
   it("shuts the list while the vote is open, opens it after a miss, and shuts it for good once carried", async () => {
@@ -344,6 +391,19 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     expect(events.map((e: any) => e.entity_ref)).toEqual((await q("SELECT id FROM launch_contributions")).map((r: any) => r.id));
   });
 
+  it("reads a blank mark in a sheet as the line the person has, so a second row marked cash is not refused", async () => {
+    await addLine(deps(), "f1", line("m1", 100, { given: 5 }));
+    const rows = [
+      { member: "m1@example.test", token: TOKEN, amount: "100" },
+      { member: "m1@example.test", token: TOKEN, amount: "30", kind: "cash", reason: "Lent money for the roof." },
+    ];
+    const preview = (await importSheet(deps(), "f2", { rows })) as any;
+    expect(preview.refused).toEqual([]);
+    expect(preview.rows.map((r: any) => [r.kind, r.change, r.send])).toEqual([["other", "same", 95], ["cash", "add", 30]]);
+    // The mark alone is still no way to add a second line: the sheet has to hold the first one too.
+    expect(((await importSheet(deps(), "f2", { rows: [rows[1]] })) as any).refused).toMatchObject([{ row: 1, reason: "launch.contributionsMarkDiffers" }]);
+  });
+
   it("sends a line marked as cash outside the moon's issuance count", async () => {
     await addLine(deps(), "f1", line("m1", 500, { kind: "cash" }));
     await carry(await openVote());
@@ -367,6 +427,70 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     expect(told.every((n) => !/\d/.test(n.body))).toBe(true);
     await carry(ballotId);
     expect(await dropDepartedLines(deps())).toEqual([]);
+  });
+
+  it("tells the founders again when somebody who was let in and listed again leaves a second time", async () => {
+    const leave = () => q("INSERT INTO `exits` (`id`, `user_id`, `status`, `opened_by`) VALUES ('x-m1', 'm1', 'resolved', 'm1')");
+    const comeBack = () => q("DELETE FROM `exits` WHERE `id` = 'x-m1'");
+    const fell = () => notices.filter((n) => n.words?.key === "governance.contributionLineFellNamed");
+    await addLine(deps(), "f1", line("m1", 5));
+    await leave();
+    await sendAndTell(deps() as any);
+    expect(fell()).toHaveLength(3);
+    await comeBack();
+    await addLine(deps(), "f1", line("m1", 6));
+    await leave();
+    await sendAndTell(deps() as any);
+    await comeBack();
+    // The table keeps one notice for each key, so a key said before is a founder who hears nothing.
+    expect(new Set(fell().map((n) => n.dedupeKey)).size).toBe(6);
+    expect(fell().every((n) => n.actorUserId === "m1" && n.link === "/admin/road/honour")).toBe(true);
+  });
+
+  it("takes an erased person's lines off by the real erasure, keeps each by its id, and tells the founders with no name", async () => {
+    const first = (await addLine(deps(), "f1", line("m2", 6, { kind: "cash" }))) as { id: string };
+    const second = (await addLine(deps(), "f1", line("m2", 7))) as { id: string };
+    await addLine(deps(), "f1", line("m1", 5));
+    await eraseForReal("m2");
+    expect((await q("SELECT to_user_id FROM launch_contributions")).map((r: any) => r.to_user_id)).toEqual(["m1"]);
+    // The same event the job writes, one for each line, and nobody is named as having done it.
+    expect(await fellEvents()).toEqual([first.id, second.id].sort().map((id) => [id, null]));
+    const told = notices.filter((n) => n.words?.key === "governance.contributionLineFell");
+    expect(told.map((n) => n.userId).sort()).toEqual(["f1", "f2", "f3"]);
+    expect(JSON.stringify(told)).not.toMatch(/Person m2/);
+    // The job that follows finds nothing left to say.
+    notices = [];
+    await sendAndTell(deps() as any);
+    expect(notices).toEqual([]);
+  });
+
+  it("does not say that a line fell away when the vote had already sent it", async () => {
+    await addLine(deps(), "f1", line("m2", 6));
+    await carry(await openVote());
+    await sendAndTell(deps() as any);
+    notices = [];
+    await eraseForReal("m2");
+    expect(await q("SELECT id FROM launch_contributions")).toEqual([]);
+    expect(await fellEvents()).toEqual([]);
+    expect(notices.filter((n) => String(n.words?.key ?? "").startsWith("governance.contributionLineFell"))).toEqual([]);
+  });
+
+  it("gives a founder the list by name, what each person holds now, and a vote that passed and has not taken effect", async () => {
+    await postTransfer(pool, { from: "sys:mint", to: memberAccount("m2"), tokenType: TOKEN, amount: units(3.5), source: "admin_mint", idempotencyKey: "held-before" });
+    // Ids are random, so several lines would come back in any order without the sort.
+    for (const id of ["m2", "f3", "a1", "m1", "f1"]) await addLine(deps(), "f1", line(id, 5));
+    const view = await founderView(deps(), "f1");
+    expect(view.lines.map((l) => l.name)).toEqual(["Person a1", "Person f1", "Person f3", "Person m1", "Person m2"]);
+    expect(view.lines.map((l) => l.held)).toEqual([0, 0, 0, 0, 3.5]);
+    expect(view.lines.filter((l) => l.mine).map((l) => l.userId)).toEqual(["f1"]);
+    expect(view.people.find((p) => p.id === "m2")!.holds).toEqual({ [TOKEN]: 3.5 });
+    expect(view.people.find((p) => p.id === "m1")!.holds).toEqual({});
+    const ballotId = await openVote();
+    expect((await founderView(deps(), "f1")).shut).toEqual({ code: "open", ballotId });
+    await closeVote(ballotId, "passed");
+    expect((await founderView(deps(), "f1")).shut).toEqual({ code: "landing", ballotId });
+    await carry(ballotId);
+    expect((await founderView(deps(), "f1")).shut).toEqual({ code: "carried", ballotId });
   });
 
   it("fails its job while a line is owed and unsent, naming nobody and no amount", async () => {

@@ -23,6 +23,7 @@ import {
   IMPORT_MAX_ROWS,
   LAUNCH_CONTRIBUTION_CASH_SOURCE,
   LAUNCH_CONTRIBUTION_SOURCE,
+  readAmount,
   REASON_MAX,
   type ContributionLine,
   type FounderList,
@@ -37,6 +38,7 @@ import {
   contributionRowsOfMember,
   deleteContribution,
   ensureGate,
+  heldByAccount,
   insertContribution,
   lockGate,
   readNone,
@@ -48,25 +50,27 @@ import {
   type ContributionRow,
 } from "../repos/launchContributions";
 import { landingRowOf } from "../repos/ballotLandings";
-import { owedPostingsFor, recordOwed, refuseOwed, settleOwedPosting } from "../repos/questOwedPostings";
+import { owedPostingsFor, recordOwed, refuseOwed, settleOwedPosting, type OwedPostingRow } from "../repos/questOwedPostings";
 import { openBallotFor, ballotsFor } from "./ballots";
 import { EARNED_EQUITY, fromLedgerUnits, HEARTS, toLedgerUnits, type OwedPosting } from "./economy";
 import { recordEvent } from "./events";
 import { leftTheVillage, withoutFormerMembers } from "./formerMember";
 import { readGameStart } from "./gameStart";
-import { departedRecipient } from "./departed";
+import { DEPARTED_RECIPIENT, departedRecipient } from "./departed";
 import { mintRecipientRefusal } from "./gratitude";
 import { launchedByBallotIdOf } from "./launch";
 import { launchHeldOf } from "./launchSeasonFrozen";
 import { refusalWords } from "./refuse";
-import { allTokens, balanceOf, memberAccount, tokenDef } from "./ledger";
+import { allTokens, memberAccount, tokenDef } from "./ledger";
+
+export { readAmount };
 
 const FAUCET = "sys:mint";
 export const launchClaimId = (ballotId: string): string => `launch_contribution:${ballotId}`;
 
 /**
- * A refusal only the founders' list itself can answer with. No page calls those routes yet, so their words are
- * not in the client's catalog: the pages that show them carry them, keyed by the same codes.
+ * A refusal only the founders' list itself can answer with. Its words are not in the client's shared catalog: the
+ * page that shows them carries them, keyed by the same codes (client/src/components/road/ContributionsPanel.tsx).
  */
 const plain = (code: string, error: string) => ({ code, error });
 
@@ -85,7 +89,7 @@ export const CARRIED = refusal(409, plain("launch.contributionsCarried", "The la
 export const CHANGED = refusal(409, plain("launch.contributionsChanged", "Somebody else changed the list. Read it again before you save."));
 export const MOVED_AT_OPEN = refusal(409, refusalWords("launch.contributionsMovedAtOpen", "The list of contributions changed while the vote was opening, so no vote opened. Read the list and open the vote again."));
 export const STILL_LANDING = refusal(409, refusalWords("launch.contributionsStillLanding", "The launch vote has carried and is still taking effect. Wait a few minutes."));
-export const STALLED = refusal(409, refusalWords("launch.contributionsStalled", "The launch vote has carried and is waiting, because applying decisions automatically is turned off. Turn it on in Admin. It then takes effect after the stewards' window, three days as shipped."));
+export const STALLED = refusal(409, refusalWords("launch.contributionsStalled", "The launch vote has carried and is waiting, because applying decisions automatically is turned off. Turn it on in Admin. The stewards then have at least three days to stop it, and after that it takes effect."));
 
 export interface Member {
   id: string;
@@ -125,17 +129,6 @@ export function tokenRefusal(slug: string): Refusal | null {
     return refusal(400, plain("launch.contributionsEquityUnwritten", "Say what this token is a share of first: Admin, Tokens, the meaning beside it."), "token");
   }
   return null;
-}
-
-/**
- * A typed amount: plain digits with one decimal mark, a point or a comma, and one or two decimals.
- * The comma is what a Spanish keyboard types (shared/payLink.ts). A mark followed by three digits
- * reads two ways, so it is refused and never guessed (shared/budgets.ts). Null is unreadable.
- */
-export function readAmount(v: unknown): number | null {
-  if (typeof v === "number") return Number.isFinite(v) ? v : null;
-  const m = /^(\d{1,12})(?:[.,](\d{1,2}))?$/.exec(String(v ?? "").trim());
-  return m ? Number(`${m[1]}.${m[2] ?? "0"}`) : null;
 }
 
 /** `efectivo` and `otro` are what the Spanish refusal asks for. */
@@ -382,13 +375,16 @@ export async function importSheet(deps: Deps, by: string, input: { rows?: unknow
   const good: Array<{ row: number; member: Member; fields: Fields }> = [];
   const refused: SheetRefusal[] = [];
   const seen = new Set<string>();
-  /** Which kinds the sheet itself holds for each person and token. */
+  const linesOf = (member: Member, slug: string) => listed.filter((r) => r.userId === String(member.id) && r.tokenSlug === slug);
+  /** Which kinds the sheet itself holds for each person and token. A blank mark counts as what it is read as below: their one line. */
   const inSheet = new Map<string, Set<string>>();
   for (const cells of sheet) {
     const who = memberNamed(everyone, String(cells?.member ?? ""));
     if (typeof who === "string") continue;
-    const key = `${who.id}|${tokenNamed(cells?.token)}`;
-    const kind = absent(cells?.kind) ? null : kindOf(cells?.kind);
+    const slug = tokenNamed(cells?.token);
+    const key = `${who.id}|${slug}`;
+    const theirs = linesOf(who, slug);
+    const kind = !absent(cells?.kind) ? kindOf(cells?.kind) : theirs.length === 1 ? theirs[0].kind : null;
     if (kind) inSheet.set(key, (inSheet.get(key) ?? new Set()).add(kind));
   }
   for (let i = 0; i < sheet.length; i++) {
@@ -399,7 +395,7 @@ export async function importSheet(deps: Deps, by: string, input: { rows?: unknow
     if (member === "none") { say("member", plain("launch.contributionsNoSuchMember", "No member matches that name.")); continue; }
     if (member === "several") { say("member", plain("launch.contributionsSeveralMembers", "More than one member matches. Use their handle or email.")); continue; }
     const slug = tokenNamed(cells.token);
-    const theirs = listed.filter((r) => r.userId === String(member.id) && r.tokenSlug === slug);
+    const theirs = linesOf(member, slug);
     if (absent(cells.kind) && theirs.length > 1) { say("kind", plain("launch.contributionsWhichKind", "This person has a cash line and another line in this token. Say which: cash or other.")); continue; }
     const kind = absent(cells.kind) ? theirs[0]?.kind : cells.kind;
     const held = theirs.find((r) => r.kind === kindOf(kind));
@@ -472,17 +468,29 @@ export async function importSheet(deps: Deps, by: string, input: { rows?: unknow
 
 const tokenName = (slug: string): string => tokenDef(slug)?.name ?? slug;
 
+const HAD_LEFT = "This person has left the village.";
+
+/** Why a line waits or was refused, as the word the page has a sentence for. The ledger's own text is for the log. */
+function whyOf(owed: OwedPostingRow | undefined): ContributionLine["why"] {
+  if (owed?.state === "owed" && owed.refusalReason === "equity_meaning") return "equity";
+  if (owed?.state !== "refused") return null;
+  return owed.lastError === HAD_LEFT || owed.lastError === DEPARTED_RECIPIENT ? "left" : "token";
+}
+
 /** The whole list, for a founder, with everything the page needs to fill it and to read where each line stands. */
 export async function founderView(deps: Deps, viewerId = ""): Promise<FounderList> {
   const pool = deps.getPool();
-  const [rows, everyone, shut, waiting, carried, running] = await Promise.all([
+  const [rows, everyone, shut, waiting, carried, running, votes, held] = await Promise.all([
     contributionRows(pool),
     deps.members.all(),
     whyShut(pool),
     waitingByMember(pool),
     carriedBallot(pool),
     openBallotFor(pool, VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF),
+    ballotsFor(pool, VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF),
+    heldByAccount(pool),
   ]);
+  const holding = (userId: string, slug: string) => fromLedgerUnits(slug, held.get(`${memberAccount(userId)}|${slug}`) ?? 0);
   const posted = carried ? await owedPostingsFor(pool, launchClaimId(carried)) : [];
   const byId = new Map(everyone.map((m) => [String(m.id), m]));
   const name = (id: string | null) => String(byId.get(id ?? "")?.name ?? "");
@@ -501,13 +509,13 @@ export async function founderView(deps: Deps, viewerId = ""): Promise<FounderLis
       total: fromLedgerUnits(r.tokenSlug, r.totalUnits),
       given: fromLedgerUnits(r.tokenSlug, r.givenUnits),
       amount: fromLedgerUnits(r.tokenSlug, r.totalUnits - r.givenUnits),
-      held: fromLedgerUnits(r.tokenSlug, await balanceOf(pool, memberAccount(r.userId), r.tokenSlug)),
+      held: holding(r.userId, r.tokenSlug),
       reason: r.reason,
       enteredBy: name(r.enteredBy),
       changedBy: name(r.changedBy),
       revision: r.revision,
       state: !carried ? "before" : owed?.state === "posted" ? "sent" : owed?.state === "refused" ? "held" : "sending",
-      why: owed?.lastError ?? null,
+      why: whyOf(owed),
       waitingMoon: fromLedgerUnits(r.tokenSlug, waiting.moon.get(key) ?? 0),
       waitingMint: waiting.mint.get(key) ?? 0,
       mine: r.userId === viewerId,
@@ -515,18 +523,29 @@ export async function founderView(deps: Deps, viewerId = ""): Promise<FounderLis
       mintCanHelp: false,
     });
   }
+  // By name, as a founder looks for somebody: the ids are random, so a new line would land anywhere.
+  lines.sort((a, b) => a.name.localeCompare(b.name) || a.tokenName.localeCompare(b.tokenName) || a.kind.localeCompare(b.kind));
   const present = await withoutFormerMembers(pool, everyone.filter((m) => !mintRecipientRefusal(m)));
   const here = new Set(present.map((m) => String(m.id)));
   for (const line of lines) line.mintCanHelp = line.state === "held" && here.has(line.userId) && !tokenRefusal(line.tokenSlug);
+  const tokens = allTokens()
+    .filter((t) => !tokenRefusal(t.slug))
+    .map((t) => ({ slug: t.slug, name: t.name, decimals: t.decimals }));
+  const holds = (id: string) => Object.fromEntries(tokens.map((t) => [t.slug, holding(id, t.slug)]).filter(([, n]) => n !== 0));
   return {
     lines,
     revision: listRevision(rows),
     summary: await summaryOf(pool, rows, everyone),
-    shut: shut === null ? null : running ? { code: "open", ballotId: running.id } : { code: "carried", ballotId: carried },
-    people: present.map((m) => ({ id: String(m.id), name: String(m.name ?? ""), handle: String(m.handle ?? "") })).sort((a, b) => a.name.localeCompare(b.name)),
-    tokens: allTokens()
-      .filter((t) => !tokenRefusal(t.slug))
-      .map((t) => ({ slug: t.slug, name: t.name, decimals: t.decimals })),
+    shut:
+      shut === null
+        ? null
+        : running
+          ? { code: "open", ballotId: running.id }
+          : carried
+            ? { code: "carried", ballotId: carried }
+            : { code: "landing", ballotId: votes[0]?.id ?? null },
+    people: present.map((m) => ({ id: String(m.id), name: String(m.name ?? ""), handle: String(m.handle ?? ""), holds: holds(String(m.id)) })).sort((a, b) => a.name.localeCompare(b.name)),
+    tokens,
   };
 }
 
@@ -683,7 +702,7 @@ export async function sendLaunchContributions(deps: Deps): Promise<Sent> {
     try {
       const member = await deps.members.byId(o.toUserId);
       if (member && (await leftTheVillage(pool, member))) {
-        await refuseOwed(pool, o.idempotencyKey, "This person has left the village.");
+        await refuseOwed(pool, o.idempotencyKey, HAD_LEFT);
         out.refused++;
         continue;
       }
@@ -711,21 +730,32 @@ export async function sendLaunchContributions(deps: Deps): Promise<Sent> {
   return out;
 }
 
+/** Somebody whose lines fell away. `lineId` is one of them, so a second leaving is a second notice. No name for an erased person. */
+export interface Fallen {
+  userId: string;
+  name: string;
+  lineId: string;
+}
+
+/** A line went because its person did: kept by its id alone, with nobody as the actor. It cannot be rebuilt later. */
+export const noteFell = (pool: Pool, id: string): Promise<void> =>
+  recordEvent(pool, { kind: "audit", text: `contributions:fell:${id}`, actorUserId: null, entityType: "launch_contribution", entityRef: id, audience: "admin" });
+
 /**
  * Before the vote has carried: take off the lines of people who have left or been erased, and answer
- * each such person once. An erased person is answered without a name.
+ * each such person once.
  */
-export async function dropDepartedLines(deps: Deps): Promise<Array<{ userId: string; name: string }>> {
+export async function dropDepartedLines(deps: Deps): Promise<Fallen[]> {
   const pool = deps.getPool();
   if (await carriedBallot(pool)) return [];
-  const fell = new Map<string, { userId: string; name: string }>();
+  const fell = new Map<string, Fallen>();
   for (const r of await contributionRows(pool)) {
     const member = await deps.members.byId(r.userId);
     const erased = !member || departedRecipient(member);
     if (!erased && !(await leftTheVillage(pool, member))) continue;
     await removeContributionRow(pool, r.id);
-    void recordEvent(pool, { kind: "audit", text: `contributions:fell:${r.id}`, actorUserId: null, entityType: "launch_contribution", entityRef: r.id, audience: "admin" });
-    fell.set(r.userId, { userId: r.userId, name: erased ? "" : String(member.name ?? "") });
+    await noteFell(pool, r.id);
+    fell.set(r.userId, { userId: r.userId, name: erased ? "" : String(member.name ?? ""), lineId: r.id });
   }
   return Array.from(fell.values());
 }

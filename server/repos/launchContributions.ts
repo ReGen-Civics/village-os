@@ -7,7 +7,7 @@
  * The same row holds the founders' "nobody gave anything before".
  */
 import { LAUNCH_CONTRIBUTION_SOURCES } from "../../shared/launchContributions";
-import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 
 const GATE = "launch-contributions";
 
@@ -124,6 +124,12 @@ export async function waitingByMember(pool: Pool): Promise<{ moon: Map<string, n
   return { moon: keyed(moon), mint: keyed(mint) };
 }
 
+/** What every member holds of every token now, in minor units, keyed `account|token`: one read for the whole list. */
+export async function heldByAccount(pool: Pool): Promise<Map<string, number>> {
+  const [rows] = await pool.query<RowDataPacket[]>("SELECT `account_id`, `token_type`, `balance` FROM `token_balances` WHERE `account_id` LIKE 'mem:%' AND `balance` <> 0");
+  return new Map(rows.map((r) => [`${r.account_id}|${r.token_type}`, Number(r.balance)]));
+}
+
 /** A member's own lines as their data export hands them over: what was listed, in the ledger's minor units. */
 export async function exportContributionsOf(pool: Pool, userId: string): Promise<Array<Record<string, unknown>>> {
   return (await contributionRowsOfMember(pool, userId)).map((r) => ({
@@ -147,12 +153,14 @@ export async function stampContributions(conn: PoolConnection, ballotId: string)
   await conn.query("UPDATE `launch_contributions` SET `ballot_id` = ?, `stamped_revision` = `revision`", [ballotId]);
 }
 
-/** The erasure's two writes: their own lines go, and their name comes off lines they entered. */
-export async function forgetContributionsOf(pool: Pool, userId: string): Promise<number> {
-  const [gone] = await pool.query<ResultSetHeader>("DELETE FROM `launch_contributions` WHERE `to_user_id` = ?", [userId]);
+/** The erasure's writes: their own lines go, and their name comes off lines they entered. Answers the ids of the lines that went. */
+export async function forgetContributionsOf(pool: Pool, userId: string): Promise<string[]> {
+  // Read before the delete: afterwards nothing says which lines there were.
+  const ids = (await contributionRowsOfMember(pool, userId)).map((r) => r.id);
+  await pool.query("DELETE FROM `launch_contributions` WHERE `to_user_id` = ?", [userId]);
   await pool.query("UPDATE `launch_contributions` SET `entered_by` = '' WHERE `entered_by` = ?", [userId]);
   await pool.query("UPDATE `launch_contributions` SET `changed_by` = '' WHERE `changed_by` = ?", [userId]);
   // The reason is a founder's words about this person: the copy kept beside the posting goes too.
   await pool.query("UPDATE `quest_owed_postings` SET `description` = '' WHERE `to_user_id` = ? AND `source` IN (?, ?)", [userId, ...LAUNCH_CONTRIBUTION_SOURCES]);
-  return Number(gone.affectedRows);
+  return ids;
 }

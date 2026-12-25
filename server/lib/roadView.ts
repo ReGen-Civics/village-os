@@ -113,26 +113,37 @@ const CONDITION_STONES: Partial<Record<PreflightId, RoadStoneId>> = {
   handover: "handover",
 };
 
+interface HonourFacts {
+  lines: number;
+  none: boolean;
+  voting: boolean;
+  carried: boolean;
+}
+
 interface Words {
   claimed: { title: string; proof(met: boolean): string; brief(met: boolean): string };
   signed: { title(commitment: string): string; proof(met: boolean, commitment: string): string; brief(met: boolean): string };
-  honour: { title: string; proof(lines: number, none: boolean, voting: boolean): string; brief(lines: number, none: boolean, voting: boolean): string };
+  honour: { title: string; proof(at: HonourFacts): string; brief(at: HonourFacts): string };
 }
 
 const EN: Words = {
   honour: {
     title: "What people gave before the Game is answered",
-    proof: (lines, none, voting) =>
-      voting
+    proof: ({ lines, none, voting, carried }) =>
+      carried
         ? lines > 0
-          ? "The launch vote is open with the list as it stands. Nothing on it can change until the vote ends."
-          : "The launch vote is open and carries no list. Nothing can be added until the vote ends."
-        : lines > 0
-        ? `${lines === 1 ? "One line is" : `${lines} lines are`} on the list. The launch vote carries the list, and nothing moves until it does.`
-        : none
-          ? "A founder has said nobody gave anything before."
-          : "Not answered yet. The vote can open without it, and then it carries no list: anything owed for before would be an ordinary mint request afterwards.",
-    brief: (lines, none, voting) => (lines > 0 ? (lines === 1 ? "One line listed." : `${lines} lines listed.`) : voting ? "The open vote carries no list." : none ? "Nobody gave anything before." : "Not answered yet. The vote can open without it."),
+          ? `The launch vote carried the list, with ${lines === 1 ? "one line" : `${lines} lines`} on it. It cannot change any more.`
+          : "The launch vote carried no list. Anything still owed for before is a mint request now."
+        : voting
+          ? lines > 0
+            ? "The launch vote is open with the list as it stands. Nothing on it can change until the vote ends."
+            : "The launch vote is open and carries no list. Nothing can be added until the vote ends."
+          : lines > 0
+            ? `${lines === 1 ? "One line is" : `${lines} lines are`} on the list. The launch vote carries the list, and nothing moves until it does.`
+            : none
+              ? "A founder has said nobody gave anything before."
+              : "Not answered yet. The vote can open without it, and then it carries no list: anything owed for before would be an ordinary mint request afterwards.",
+    brief: ({ lines, none, voting, carried }) => (lines > 0 ? (lines === 1 ? "One line listed." : `${lines} lines listed.`) : carried ? "The launch vote carried no list." : voting ? "The open vote carries no list." : none ? "Nobody gave anything before." : "Not answered yet. The vote can open without it."),
   },
   claimed: {
     title: "A founder has claimed the village",
@@ -152,17 +163,21 @@ const EN: Words = {
 const ES: Words = {
   honour: {
     title: "Está respondido lo que se aportó antes del Juego",
-    proof: (lines, none, voting) =>
-      voting
+    proof: ({ lines, none, voting, carried }) =>
+      carried
         ? lines > 0
-          ? "La votación de lanzamiento está abierta con la lista tal como está. Nada en ella puede cambiar hasta que termine la votación."
-          : "La votación de lanzamiento está abierta y no lleva ninguna lista. No se puede agregar nada hasta que termine."
-        : lines > 0
-        ? `${lines === 1 ? "Hay una línea" : `Hay ${lines} líneas`} en la lista. La votación de lanzamiento lleva la lista y nada se mueve hasta que se apruebe.`
-        : none
-          ? "Una persona fundadora dijo que nadie aportó nada antes."
-          : "Todavía sin respuesta. La votación puede abrirse sin ella y entonces no lleva ninguna lista: lo que se deba de antes se pediría después como una emisión común.",
-    brief: (lines, none, voting) => (lines > 0 ? (lines === 1 ? "Una línea en la lista." : `${lines} líneas en la lista.`) : voting ? "La votación abierta no lleva lista." : none ? "Nadie aportó nada antes." : "Sin respuesta. La votación puede abrirse sin ella."),
+          ? `La votación de lanzamiento llevó la lista, con ${lines === 1 ? "una línea" : `${lines} líneas`}. Ya no puede cambiar.`
+          : "La votación de lanzamiento no llevó ninguna lista. Lo que todavía se deba de antes se pide ahora como una emisión."
+        : voting
+          ? lines > 0
+            ? "La votación de lanzamiento está abierta con la lista tal como está. Nada en ella puede cambiar hasta que termine la votación."
+            : "La votación de lanzamiento está abierta y no lleva ninguna lista. No se puede agregar nada hasta que termine."
+          : lines > 0
+            ? `${lines === 1 ? "Hay una línea" : `Hay ${lines} líneas`} en la lista. La votación de lanzamiento lleva la lista y nada se mueve hasta que se apruebe.`
+            : none
+              ? "Una persona fundadora dijo que nadie aportó nada antes."
+              : "Todavía sin respuesta. La votación puede abrirse sin ella y entonces no lleva ninguna lista: lo que se deba de antes se pediría después como una emisión común.",
+    brief: ({ lines, none, voting, carried }) => (lines > 0 ? (lines === 1 ? "Una línea en la lista." : `${lines} líneas en la lista.`) : carried ? "La votación de lanzamiento no llevó lista." : voting ? "La votación abierta no lleva lista." : none ? "Nadie aportó nada antes." : "Sin respuesta. La votación puede abrirse sin ella."),
   },
   claimed: {
     title: "Una persona fundadora ha reclamado la aldea",
@@ -350,10 +365,9 @@ export function roadView(input: RoadViewInput, lang: CarryLang = "en"): RoadView
     }
     // Never holds the vote: it only keeps the stone from reading done while nobody has answered.
     if (stone === "honour" && input.honour) {
-      const { lines, none } = input.honour;
-      const voting = input.facts.voteOpen;
+      const at: HonourFacts = { ...input.honour, voting: input.facts.voteOpen, carried };
       // While the vote is open nobody can answer, so the stone does not stand in the way of the one thing to do.
-      out.push({ id: "honour", title: w.honour.title, met: lines > 0 || none || voting, blocks: false, holdsStone: true, proof: w.honour.proof(lines, none, voting), brief: w.honour.brief(lines, none, voting), fixAt: null });
+      out.push({ id: "honour", title: w.honour.title, met: at.lines > 0 || at.none || at.voting || carried, blocks: false, holdsStone: true, proof: w.honour.proof(at), brief: w.honour.brief(at), fixAt: null });
     }
     for (const c of input.preflight.conditions) {
       if (CONDITION_STONES[c.id] === stone) out.push({ id: c.id, title: c.title, met: c.met, blocks: c.blocks, proof: c.proof, brief: c.brief, fixAt: c.fixAt });
