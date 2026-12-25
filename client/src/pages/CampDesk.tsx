@@ -13,7 +13,7 @@ import BreathingLoader from "@/components/natural/BreathingLoader";
 import ModuleGate, { SignInToSee } from "@/components/modules/ModuleGate";
 import MicInput from "@/components/form/MicInput";
 import { campCall, CampRefused } from "@/components/camp/campApi";
-import { span } from "@/components/camp/campDates";
+import { span, villageNow } from "@/components/camp/campDates";
 import DeskHead from "@/components/camp/desk/DeskHead";
 import ForHosts from "@/components/camp/desk/ForHosts";
 import PeopleList from "@/components/camp/desk/PeopleList";
@@ -29,7 +29,7 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD, EYEBROW, FIELD, H1, HINT, LINK, NOTE,
 import { useAuth } from "@/contexts/AuthContext";
 import { useModules } from "@/modules/ModuleProvider";
 
-type Panel = "" | "add" | "edit" | "settings" | "import";
+type Panel = "" | "add" | "edit" | "settings" | "import" | "next";
 
 export default function CampDesk() {
   const { t } = useLingui();
@@ -154,6 +154,8 @@ export default function CampDesk() {
     );
   }
 
+  /** The camp has ended, on the village's own clock, so a host may start the next one. */
+  const over = view.host && villageNow(view.timezone).day > view.endsOn;
   const leads = Array.from(new Set([...view.desk.leads, ...view.people.map((p) => p.lead)].filter(Boolean)));
   const at = walking ? walking.ids.indexOf(walking.id) : -1;
   const person = walking ? view.people.find((p) => p.id === walking.id) : undefined;
@@ -179,12 +181,14 @@ export default function CampDesk() {
               <button type="button" className={BTN_SECONDARY} onClick={() => { setWalking(null); setPanel(panel === "add" ? "" : "add"); }}><Trans context="camp desk">Add a person</Trans></button>
               {view.host ? <button type="button" className={BTN_SECONDARY} onClick={() => setPanel(panel === "import" ? "" : "import")}><Trans context="camp desk">Bring in a list</Trans></button> : null}
               {view.host ? <button type="button" className={BTN_SECONDARY} onClick={() => setPanel(panel === "settings" ? "" : "settings")}><Trans context="camp desk">Camp settings</Trans></button> : null}
+              {over ? <button type="button" className={BTN_SECONDARY} onClick={() => setPanel(panel === "next" ? "" : "next")}><Trans context="camp desk">Start the next camp</Trans></button> : null}
               <Link href={CAMP_PATH} className={BTN_SECONDARY}><Trans context="camp desk">See the guests' page</Trans></Link>
             </div>
           </header>
 
           {panel === "add" ? <PersonForm view={view} act={act} onDone={() => setPanel("")} /> : null}
           {panel === "import" ? <BringIn act={act} onDone={() => setPanel("")} /> : null}
+          {panel === "next" ? <div className="grid gap-3"><p className={NOTE}><Trans context="camp desk">Starting the next camp takes this one off both pages. Copy its harvest first.</Trans></p><SettingsForm act={act} onDone={() => setPanel("")} /></div> : null}
           {panel === "settings" ? <SettingsForm view={view} act={act} onDone={() => setPanel("")} /> : null}
 
           <DeskHead view={view} />

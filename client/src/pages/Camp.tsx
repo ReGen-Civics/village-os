@@ -26,7 +26,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useModules } from "@/modules/ModuleProvider";
 
 /** The key a private link carries, read once. It leaves the address bar when the page is drawn, so it is never copied on by accident. */
-const readKey = (): string => new URLSearchParams(window.location.search).get(CAMP_KEY_PARAM) ?? "";
+const readKey = (): string => new URLSearchParams(window.location.hash.slice(1)).get(CAMP_KEY_PARAM) ?? "";
 
 export default function Camp() {
   const { t } = useLingui();

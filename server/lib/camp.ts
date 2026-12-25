@@ -24,6 +24,7 @@ import {
   daysOf,
   isAside,
   isComing,
+  mayEnter,
   perDay,
   runsOf,
   type CampFeedback,
@@ -37,6 +38,8 @@ import {
   type DeskView,
   type GuestView,
 } from "../../shared/camp";
+import { emailKeyOf } from "../../shared/comms/address";
+import { forgetCommsPerson } from "../repos/commsPeople";
 import * as repo from "../repos/camp";
 import type { CampRow, PersonRow } from "../repos/camp";
 
@@ -78,8 +81,9 @@ export const passCookie = (value: string, secure: boolean): string => cookieHead
 // ── The code ────────────────────────────────────────────────────────────────
 
 export const makeCode = (): string => String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
-export const hashCode = (secret: string, askId: string, code: string): string => mac(secret, "camp-code", `${askId}.${code}`);
-export const codeMatches = (secret: string, askId: string, code: string, hash: string): boolean => same(hashCode(secret, askId, code), hash);
+/** The row's version is in the hash, so a code made before an address was corrected or a link replaced matches nothing after. */
+export const hashCode = (secret: string, askId: string, version: number, code: string): string => mac(secret, "camp-code", `${askId}.${version}.${code}`);
+export const codeMatches = (secret: string, askId: string, version: number, code: string, hash: string): boolean => same(hashCode(secret, askId, version, code), hash);
 
 // ── What each reader is sent ────────────────────────────────────────────────
 
@@ -165,14 +169,14 @@ async function spoken(pool: Pool, camp: CampRow, people: readonly PersonRow[], r
   const meId = reader.person?.id ?? "";
   const by = (id: string | null): string => {
     const p = id ? byId.get(id) : undefined;
-    return p && (reader.host || p.shareName || p.id === meId) ? firstName(p) : "";
+    return p && (reader.host || (p.shareName && mayEnter(p)) || p.id === meId) ? firstName(p) : "";
   };
   const [offers, interest, feedback, harvest] = await Promise.all([repo.offersOf(pool, camp.id), repo.interestOf(pool, camp.id), repo.feedbackOf(pool, camp.id), repo.harvestOf(pool, camp.id)]);
   const would = new Map<string, Set<string>>();
   for (const i of interest) (would.get(i.offerId) ?? would.set(i.offerId, new Set()).get(i.offerId)!).add(i.personId);
   return {
     offers: offers
-      .filter((o) => o.state !== "withdrawn" && (o.state !== "merged" || reader.host || o.personId === meId))
+      .filter((o) => o.state !== "merged" || reader.host || o.personId === meId)
       .map((o) => ({
         id: o.id,
         kind: o.kind,
@@ -199,7 +203,8 @@ async function spoken(pool: Pool, camp: CampRow, people: readonly PersonRow[], r
 export async function guestView(pool: Pool, camp: CampRow, reader: Reader & { desk: boolean; name: string }, timezone: string): Promise<GuestView> {
   const all = daysOf(camp.startsOn, camp.endsOn);
   const people = await repo.peopleOf(pool, camp.id);
-  const coming = comingOf(people);
+  // Only somebody who still has the yes is counted or named to the others.
+  const coming = comingOf(people.filter(mayEnter));
   const [plan, blocks, answers, said] = await Promise.all([repo.dayPlans(pool, camp.id), repo.blocksOf(pool, camp.id), repo.answersOf(pool, camp.id), spoken(pool, camp, people, reader)]);
   const p = reader.person;
   const mineDays = p ? daysFor(p, all) : all;
@@ -218,7 +223,7 @@ export async function guestView(pool: Pool, camp: CampRow, reader: Reader & { de
     blocks: blocks.filter((b) => all.includes(b.day)),
     ...said,
     answers: answers.filter((a) => a.shown && a.answer).map((a) => ({ id: a.id, text: a.text, textEs: a.textEs, answer: a.answer, answerEs: a.answerEs })),
-    guests: people.filter((x) => x.shareName && isComing(x) && !isAside(x)).map((x) => ({ name: firstName(x), days: x.days })),
+    guests: people.filter((x) => x.shareName && mayEnter(x) && isComing(x) && !isAside(x)).map((x) => ({ name: firstName(x), days: x.days })),
     perDay: perDay(all, coming),
     runs: runsOf(all, coming),
     me: p ? { name: firstName(p), seats: p.seats, rsvp: rsvpOf(p) } : { name: reader.name, seats: 0, rsvp: { ...rsvpOf(NOBODY) } },
@@ -274,18 +279,48 @@ export async function deskView(
 // ── Leaving ─────────────────────────────────────────────────────────────────
 
 /**
- * A member's account is erased, or an address asks to be forgotten. Their row on any camp's list goes, with every
- * answer on it, and what they offered or wrote down stays for the camp with nobody's name on it. For a member, the
- * votes they gave go too and their name comes off what they decided or sent. Safe to run twice.
+ * One guest leaves the list, with every answer, vote and code, and the village's record of the camp's emails to them
+ * goes too (`repo.forgetCampMail`), unless another camp still has the address. What they offered or said to everyone
+ * stays with no name on it.
+ */
+export async function removeGuest(pool: Pool, p: Pick<PersonRow, "id" | "campId" | "email">): Promise<boolean> {
+  const gone = await repo.deletePerson(pool, p.campId, p.id);
+  if (p.email) await forgetMailTo(pool, p.email);
+  return gone;
+}
+
+/** The camp's emails to an address nobody on any list has now. */
+export async function forgetMailTo(pool: Pool, email: string): Promise<void> {
+  const key = emailKeyOf(email);
+  if (!key || (await repo.rowsAt(pool, key)).length > 0) return;
+  // Somebody the village knows only through the camp leaves its address book whole; anybody else loses the camp's emails alone.
+  if (await repo.onlyTheCampKnows(pool, key)) await forgetCommsPerson(pool, { emailKeys: [key] });
+  else await repo.blankCampMail(pool, key);
+}
+
+/**
+ * A member's account is erased, or an address asks to be forgotten. `emailKey` is an address the person has PROVED is
+ * theirs: an account can be opened at anybody's address, and must not take that person off a list. Their row on any
+ * camp's list goes, with every answer on it. For a member, the votes they gave go too and their name comes off what
+ * they decided or sent. Safe to run twice.
  */
 export async function forgetCampPerson(pool: Pool, who: { userId?: string | null; emailKey?: string | null }): Promise<number> {
   const mine = who.emailKey ? await repo.rowsAt(pool, who.emailKey) : [];
   for (const p of mine) {
-    await repo.deletePerson(pool, p.campId, p.id);
+    await removeGuest(pool, p);
     await repo.bump(pool, p.campId);
   }
   if (who.userId) await repo.forgetStaff(pool, who.userId);
   return mine.length;
+}
+
+/** The guest list and everything written to the hosts only, for one camp. */
+async function clearCamp(pool: Pool, id: string): Promise<number> {
+  const people = await repo.peopleOf(pool, id);
+  for (const p of people) await removeGuest(pool, p);
+  await repo.clearLeftovers(pool, id);
+  await repo.bump(pool, id);
+  return people.length;
 }
 
 /** What the camp holds about a member, for their own export: never the votes or the desk's notes about them. */
@@ -299,6 +334,6 @@ export async function exportCampPerson(pool: Pool, emailKey: string | null): Pro
 export async function sweepCamp(pool: Pool): Promise<number> {
   let n = 0;
   for (const id of await repo.campsToTidy(pool, CAMP_FORGET_DAYS)) n += await repo.tidyCamp(pool, id);
-  for (const id of await repo.campsToClear(pool, CAMP_CLEAR_DAYS)) n += await repo.clearCamp(pool, id);
+  for (const id of await repo.campsToClear(pool, CAMP_CLEAR_DAYS)) n += await clearCamp(pool, id);
   return n;
 }

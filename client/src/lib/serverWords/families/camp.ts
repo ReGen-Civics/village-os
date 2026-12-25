@@ -53,4 +53,9 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "camp.tooManyTries": msg({ message: "Too many tries from this connection. Try again in an hour.", context: "server message: camp" }),
   "camp.tooMuchMail": msg({ message: "That's a lot of email in an hour. Try again in a little while.", context: "server message: camp" }),
   "camp.wrongCode": msg({ message: "That code didn't match. Check the newest email, or ask for a new code.", context: "server message: camp" }),
+  "camp.addressTaken": msg({ message: "Somebody else on the list has that email.", context: "server message: camp" }),
+  "camp.harvestFull": msg({ message: "You have written {count} already. Take one down to add another.", context: "server message: camp" }),
+  "camp.running": msg({ message: "There is a camp already. Start the next one after its last day.", context: "server message: camp" }),
+  "camp.stopped": msg({ message: "They asked this village for no email, or email to them came back. Reach them another way.", context: "server message: camp" }),
+  "camp.tooFar": msg({ message: "Choose days within the next two years.", context: "server message: camp" }),
 };

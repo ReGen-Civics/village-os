@@ -502,6 +502,7 @@ describe.skipIf(!configured)("an erasure that stops part way", () => {
       "member-asks",
       "character-sheet",
       "portraits",
+      "camp-guest-list",
       "tombstone",
       "handle-after-tombstone",
       "member-agent-after-tombstone",

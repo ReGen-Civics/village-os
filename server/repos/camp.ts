@@ -11,6 +11,8 @@
  *
  * Raw SQL lives here and nowhere else. No cache sits above these tables.
  */
+import { emailKeyOf } from "../../shared/comms/address";
+import { ERASED_ADDRESS, ERASED_SUBJECT } from "./commsPeople";
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import {
   EMPTY_DESK_WORDS,
@@ -231,10 +233,13 @@ export async function personById(db: Db, campId: string, id: string): Promise<Pe
   return r[0] ? toPerson(r[0]) : null;
 }
 
+/** The database compares letters without their accents, so two different addresses can meet in one lookup. These are the ones that are truly the same. */
+const exactly = (emailKey: string, found: RowDataPacket[]): PersonRow[] => found.map(toPerson).filter((p) => emailKeyOf(p.email) === emailKey);
+
 /** Everybody on this list at one address. Two rows can share one: a family, or a slip. */
 export async function peopleAt(db: Db, campId: string, emailKey: string): Promise<PersonRow[]> {
   if (!emailKey) return [];
-  return (await rows(db, `SELECT ${PERSON} FROM camp_people WHERE camp_id = ? AND email_key = ? ORDER BY sort, created_at, id`, [campId, emailKey])).map(toPerson);
+  return exactly(emailKey, await rows(db, `SELECT ${PERSON} FROM camp_people WHERE camp_id = ? AND email_key = ? ORDER BY sort, created_at, id`, [campId, emailKey]));
 }
 
 /** The columns a write may name, and how each value is stored. Anything else is a programming error, not a request. */
@@ -367,22 +372,16 @@ export async function campsToClear(db: Db, days: number): Promise<string[]> {
   return (
     await rows(
       db,
-      "SELECT id FROM camps WHERE ends_on < DATE_SUB(CURRENT_DATE, INTERVAL ? DAY) AND (EXISTS (SELECT 1 FROM camp_people p WHERE p.camp_id = camps.id) OR EXISTS (SELECT 1 FROM camp_feedback f WHERE f.camp_id = camps.id AND f.open_to_all = 0))",
+      "SELECT id FROM camps WHERE ends_on < DATE_SUB(CURRENT_DATE, INTERVAL ? DAY) AND (EXISTS (SELECT 1 FROM camp_people p WHERE p.camp_id = camps.id) OR EXISTS (SELECT 1 FROM camp_votes v WHERE v.camp_id = camps.id) OR EXISTS (SELECT 1 FROM camp_feedback f WHERE f.camp_id = camps.id AND f.open_to_all = 0))",
       [days],
     )
   ).map((r) => str(r.id));
 }
 
-/**
- * The guest list goes, with its votes, decisions, notes and codes, and so do words written to the hosts only. What was
- * offered, said to everyone or harvested stays for the village with no name on it, as when one person leaves.
- */
-export async function clearCamp(db: Db, id: string): Promise<number> {
-  const people = (await rows(db, "SELECT id FROM camp_people WHERE camp_id = ?", [id])).map((r) => str(r.id));
-  for (const p of people) await deletePerson(db, id, p);
+/** What can outlast the people of a cleared camp: a vote or a code written while its person was being removed, and words to the hosts only. */
+export async function clearLeftovers(db: Db, id: string): Promise<void> {
+  await run(db, "DELETE FROM camp_votes WHERE camp_id = ?", [id]);
   await run(db, "DELETE FROM camp_feedback WHERE camp_id = ? AND open_to_all = 0", [id]);
-  await bump(db, id);
-  return people.length;
 }
 
 // ── Votes ───────────────────────────────────────────────────────────────────
@@ -397,10 +396,6 @@ export async function setVote(db: Db, campId: string, personId: string, voterId:
 
 // ── Codes ───────────────────────────────────────────────────────────────────
 
-export async function codesInLastHour(db: Db, personId: string): Promise<number> {
-  const r = await rows(db, "SELECT COUNT(*) AS n FROM camp_codes WHERE person_id = ? AND created_at > DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 HOUR)", [personId]);
-  return Number(r[0]?.n ?? 0);
-}
 export async function insertCode(db: Db, c: { id: string; personId: string; hash: string; minutes: number }): Promise<void> {
   await run(db, "INSERT INTO camp_codes (id, person_id, code_hash, expires_at) VALUES (?, ?, ?, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL ? MINUTE))", [c.id, c.personId, c.hash, c.minutes]);
 }
@@ -487,6 +482,13 @@ export async function deleteAnswer(db: Db, campId: string, id: string): Promise<
 
 // ── Offers, asks and who would come ─────────────────────────────────────────
 
+/** An offer goes for good, with who would come to it. What had been joined with it goes back on the board. */
+export async function deleteOffer(db: Db, campId: string, id: string): Promise<void> {
+  await unplaceOffer(db, campId, id);
+  await run(db, "UPDATE camp_offers SET state = 'open', merged_into = NULL WHERE camp_id = ? AND merged_into = ?", [campId, id]);
+  await run(db, "DELETE FROM camp_interest WHERE offer_id = ?", [id]);
+  await run(db, "DELETE FROM camp_offers WHERE camp_id = ? AND id = ?", [campId, id]);
+}
 export interface OfferRow {
   id: string;
   personId: string | null;
@@ -635,7 +637,7 @@ export async function claimInvitation(db: Db, campId: string, id: string, again:
 
 /** Every row invited at this address, in any camp. */
 export async function rowsAt(db: Db, emailKey: string): Promise<PersonRow[]> {
-  return (await rows(db, `SELECT ${PERSON} FROM camp_people WHERE email_key = ?`, [emailKey])).map(toPerson);
+  return exactly(emailKey, await rows(db, `SELECT ${PERSON} FROM camp_people WHERE email_key = ?`, [emailKey]));
 }
 
 /** A member's own marks on other people's rows: their votes go, and their name comes off what they decided or sent. */
@@ -655,4 +657,34 @@ export async function wordsOf(db: Db, personId: string): Promise<{ offers: strin
   const feedback = (await rows(db, "SELECT text FROM camp_feedback WHERE person_id = ?", [personId])).map((r) => str(r.text));
   const harvest = (await rows(db, "SELECT learned, needed, carried FROM camp_harvest WHERE person_id = ?", [personId])).map((r) => [str(r.learned), str(r.needed), str(r.carried)].filter(Boolean).join(" / "));
   return { offers, feedback, harvest };
+}
+
+// ── The village's record of the camp's emails ───────────────────────────────
+
+/** The emails this module sends, by the `origin` each is recorded under. */
+const CAMP_ORIGINS = ["camp.code", "camp.invite"];
+const VILLAGE = "local";
+
+/** Whether the village knows this address through the camp and nothing else: no account, no choice about email, no other email, letter, journey or gathering. */
+export async function onlyTheCampKnows(db: Db, emailKey: string): Promise<boolean> {
+  const r = await rows(
+    db,
+    "SELECT c.id FROM comms_contacts c WHERE c.village_id = ? AND c.email_key = ? AND c.user_id IS NULL AND c.first_source IN (?) " +
+      "AND NOT EXISTS (SELECT 1 FROM comms_messages m WHERE m.village_id = c.village_id AND m.email_key = c.email_key AND m.origin NOT IN (?)) " +
+      "AND NOT EXISTS (SELECT 1 FROM comms_suppressions s WHERE s.village_id = c.village_id AND s.email_key = c.email_key) " +
+      "AND NOT EXISTS (SELECT 1 FROM comms_permissions x WHERE x.contact_id = c.id) " +
+      "AND NOT EXISTS (SELECT 1 FROM comms_enrollments x WHERE x.contact_id = c.id) " +
+      "AND NOT EXISTS (SELECT 1 FROM comms_letter_recipients x WHERE x.contact_id = c.id) " +
+      "AND NOT EXISTS (SELECT 1 FROM path_enrollments x WHERE x.contact_id = c.id) " +
+      "AND NOT EXISTS (SELECT 1 FROM event_guest_requests x WHERE x.contact_id = c.id)",
+    [VILLAGE, emailKey, CAMP_ORIGINS, CAMP_ORIGINS],
+  );
+  return r.length > 0;
+}
+
+/** The camp's emails to one address keep their row, which counts what was sent, and lose who it was and what it said. */
+export async function blankCampMail(db: Db, emailKey: string): Promise<void> {
+  const mine = "village_id = ? AND email_key = ? AND origin IN (?)";
+  await run(db, `DELETE FROM comms_provider_events WHERE message_id IN (SELECT id FROM comms_messages WHERE ${mine})`, [VILLAGE, emailKey, CAMP_ORIGINS]);
+  await run(db, `UPDATE comms_messages SET to_email = ?, email_key = ?, subject = ?, contact_id = NULL, reply_to = NULL, updated_at = CURRENT_TIMESTAMP WHERE ${mine}`, [ERASED_ADDRESS, ERASED_ADDRESS, ERASED_SUBJECT, VILLAGE, emailKey, CAMP_ORIGINS]);
 }

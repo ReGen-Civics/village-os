@@ -48,7 +48,7 @@ export default function SettingsForm({ view, act, onDone }: { view?: DeskView; a
     >
       <h2 className={H2}>{view ? <Trans context="camp desk">Camp settings</Trans> : <Trans context="camp desk">Start a camp</Trans>}</h2>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Field label={t({ message: "Its name", context: "camp desk, the camp's name" })}><MicInput className={FIELD} required maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+        <Field label={t({ message: "Its name", context: "camp desk, the camp's name" })} hint={t({ message: "Anyone at the door can read it, so leave out the dates and the place.", context: "camp desk" })}><MicInput className={FIELD} required maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
         <Field label={t({ message: "First day", context: "camp desk" })}><input type="date" required className={FIELD} value={startsOn} onChange={(e) => setStarts(e.target.value)} /></Field>
         <Field label={t({ message: "Last day", context: "camp desk" })}><input type="date" required min={startsOn} className={FIELD} value={endsOn} onChange={(e) => setEnds(e.target.value)} /></Field>
       </div>

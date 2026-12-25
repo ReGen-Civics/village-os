@@ -82,6 +82,10 @@ describe("the desk", () => {
     expect(fillMessage(t, person({ proposal: "na", greet: "Anita" }), "L", "The village")).toBe("Hi Anita,\n\nThe village says come: L");
   });
 
+  it("writes a name that looks like a mark as it stands", () => {
+    expect(fillMessage("Hi {name}: {link}", person({ greet: "{link}{role}" }), "L", "V")).toBe("Hi {link}{role}: L");
+  });
+
   it("takes only the words it knows", () => {
     const w = mergeWords(EMPTY_DESK_WORDS, { subject: "  Come\n along ", leads: ["Jo", "Jo", "", 4], secret: "x" });
     expect(w.subject).toBe("Come along");

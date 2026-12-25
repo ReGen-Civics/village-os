@@ -827,6 +827,11 @@ msgstr "Un buzón que alguien lea. Si lo deja vacío, las respuestas llegan a la
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
+msgid "Anyone at the door can read it, so leave out the dates and the place."
+msgstr "Cualquiera puede leerlo en la entrada, así que no ponga las fechas ni el lugar."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
 msgid "Anyone can read this one. Leave out dates, places and names."
 msgstr "Esta la puede leer cualquiera. No ponga fechas, lugares ni nombres."
 
@@ -1514,6 +1519,16 @@ msgstr "Empezar un campamento"
 msgctxt "camp desk"
 msgid "Start the camp"
 msgstr "Empezar el campamento"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Start the next camp"
+msgstr "Empezar el siguiente campamento"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Starting the next camp takes this one off both pages. Copy its harvest first."
+msgstr "Empezar el siguiente campamento quita este de las dos páginas. Primero copie su cosecha."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
@@ -2347,6 +2362,11 @@ msgstr "Elija un espacio abierto."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "server message: camp"
+msgid "Choose days within the next two years."
+msgstr "Elija días dentro de los próximos dos años."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
 msgid "Choose one of the camp's days."
 msgstr "Elija uno de los días del campamento."
 
@@ -2394,6 +2414,11 @@ msgstr "No hay nada que traer. Pegue una persona por línea: nombre, correo."
 msgctxt "server message: camp"
 msgid "Open your private link, or ask for a code with the email you were invited at."
 msgstr "Abra su enlace privado, o pida un código con el correo donde recibió la invitación."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Somebody else on the list has that email."
+msgstr "Otra persona de la lista tiene ese correo."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "server message: camp"
@@ -2467,6 +2492,11 @@ msgstr "El final tiene que ir después del inicio."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "server message: camp"
+msgid "There is a camp already. Start the next one after its last day."
+msgstr "Ya hay un campamento. Empiece el siguiente después de su último día."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
 msgid "There is no camp to show yet."
 msgstr "Todavía no hay un campamento que mostrar."
 
@@ -2479,6 +2509,11 @@ msgstr "Todavía no hay un correo de esa persona."
 msgctxt "server message: camp"
 msgid "They are no longer on the list."
 msgstr "Esa persona ya no está en la lista."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "They asked this village for no email, or email to them came back. Reach them another way."
+msgstr "Esta persona pidió no recibir correos de la aldea, o los correos que se le enviaron rebotaron. Contáctela por otro medio."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "server message: camp"
@@ -2534,6 +2569,11 @@ msgstr "Primero escriba lo que preguntan las personas invitadas."
 msgctxt "server message: camp"
 msgid "You have written a lot already. Take one down to add another."
 msgstr "Ya ha escrito bastante. Retire uno para agregar otro."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "You have written {count} already. Take one down to add another."
+msgstr "Ya ha escrito {count}. Retire uno para agregar otro."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "server message: camp"

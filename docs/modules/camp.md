@@ -24,7 +24,8 @@ guest's private link.
 
 ## How a guest comes in
 
-- **Their private link**, `/camp?k=…`, signed, good for 120 days. A host can replace it, and the old one
+- **Their private link**, `/camp#k=…`, signed, good for 120 days. The key stands after the `#`, which a browser
+  never sends, so no server's log can hold one. A host can replace it, and the old one
   and every device let in under it stop working at once.
 - **A code.** They type the address they were invited at and get an email with a 6-digit code and their
   link. The door answers the same words for any address, so it tells nobody who is invited.
@@ -64,10 +65,12 @@ Sleeping, rides, food, who comes along and a phone number are cleared 30 days af
 `camp-tidy` job, and at any time by the guest.
 
 90 days after the last day the same job clears the guest list, with its votes, decisions and notes, and words
-written to the hosts only. Offers, words to everyone and the harvest stay with no name on them.
+written to the hosts only. The village's record of the camp's emails to those people loses who they were and what
+it said, and somebody the village knew only through the camp leaves its address book. The same happens when a host
+removes one person or corrects an address. Offers, words to everyone and the harvest stay with no name on them.
 
-A member's erasure and a visitor's "forget my address"
-take their row off every list; what they offered or wrote down for everybody stays with no name on it.
+A member's erasure takes their row off every list when their account has proved the address, and so does a
+visitor's "forget my address"; what they offered or wrote down for everybody stays with no name on it.
 
 ## Nothing is sent by itself
 

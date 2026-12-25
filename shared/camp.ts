@@ -25,7 +25,7 @@ export const CAMP_MODULE = "camp";
 export const CAMP_PATH = "/camp";
 export const CAMP_DESK_PATH = "/camp/admin";
 
-/** The query a guest's private link carries. */
+/** What a guest's private link carries, after the `#`: a browser never sends that part, so no server's log can hold a key. */
 export const CAMP_KEY_PARAM = "k";
 export const CAMP_COOKIE = "vos_camp";
 export const CAMP_ASK_COOKIE = "vos_camp_ask";
@@ -38,6 +38,8 @@ export const CAMP_CODE_TRIES = 5;
 export const CAMP_FORGET_DAYS = 30;
 /** The guest list itself, with its votes, decisions and notes, and words written to the hosts only, go this long after the last day. */
 export const CAMP_CLEAR_DAYS = 90;
+/** How far ahead a camp may be set. A mistyped year would otherwise put off the day its guest list is cleared. */
+export const CAMP_AHEAD_DAYS = 730;
 /** The longest camp the page draws. */
 export const CAMP_MAX_DAYS = 14;
 /** The page asks whether anything changed this often while it is open. */
@@ -55,6 +57,7 @@ export const LIMITS = {
   people: 400,
   offersEach: 12,
   feedbackEach: 40,
+  harvestEach: 20,
 } as const;
 
 // ── Vocabularies ────────────────────────────────────────────────────────────
@@ -89,7 +92,7 @@ export type BlockKind = (typeof BLOCK_KINDS)[number];
 export const OFFER_KINDS = ["offer", "ask"] as const;
 export type OfferKind = (typeof OFFER_KINDS)[number];
 
-export const OFFER_STATES = ["open", "placed", "merged", "withdrawn"] as const;
+export const OFFER_STATES = ["open", "placed", "merged"] as const;
 export type OfferState = (typeof OFFER_STATES)[number];
 
 export const oneOf = <T extends string>(all: readonly T[], v: unknown): v is T => typeof v === "string" && (all as readonly string[]).includes(v);
@@ -371,10 +374,8 @@ export function fillMessage(template: string, p: Pick<CampPerson, "name" | "gree
     .filter((l) => !(bare && l.includes("{role}")))
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
-    .replaceAll("{name}", p.greet || p.name.split(" ")[0] || p.name)
-    .replaceAll("{role}", p.role)
-    .replaceAll("{from}", p.lead || from)
-    .replaceAll("{link}", link);
+    // One pass, so a name or a role that itself holds "{link}" is written as it stands and never filled in.
+    .replace(/\{(name|role|from|link)\}/g, (_, k: string) => (k === "name" ? p.greet || p.name.split(" ")[0] || p.name : k === "role" ? p.role : k === "from" ? p.lead || from : link));
 }
 
 // ── The schedule ────────────────────────────────────────────────────────────

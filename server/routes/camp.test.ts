@@ -39,6 +39,9 @@ let mailSlow = 0;
 let pool: mysql.Pool;
 let testDb: TestDb | undefined;
 const limited = new Set<string>();
+/** Budgets are counted for real only in the case about them. */
+let counting = false;
+const hits = new Map<string, number>();
 
 interface Answer { status: number; body: any; cookies: string[] }
 async function call(route: string, o: { as?: Who | null; jar?: Record<string, string>; body?: unknown; params?: Record<string, string> } = {}): Promise<Answer> {
@@ -56,10 +59,12 @@ async function call(route: string, o: { as?: Who | null; jar?: Record<string, st
   return out;
 }
 
-const DAYS = ["2027-01-25", "2027-01-26", "2027-01-27", "2027-01-28", "2027-01-29"];
+/** A camp a month from now, whatever today is, so no case here goes red on a date. */
+const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const DAYS = [30, 31, 32, 33, 34].map(inDays);
 const host = (route: string, body?: unknown, params?: Record<string, string>) => call(route, { as: HOST, body, params });
 const add = async (p: Record<string, unknown>): Promise<string> => (await host("POST /api/camp/desk/people", p)).body.id;
-const keyFor = async (id: string, fresh = false): Promise<string> => new URL((await host("POST /api/camp/desk/people/:id/link", { fresh }, { id })).body.link).searchParams.get("k")!;
+const keyFor = async (id: string, fresh = false): Promise<string> => new URLSearchParams(new URL((await host("POST /api/camp/desk/people/:id/link", { fresh }, { id })).body.link).hash.slice(1)).get("k")!;
 const enter = async (id: string): Promise<Record<string, string>> => { const jar = {}; expect((await call("POST /api/camp/enter", { jar, body: { key: await keyFor(id) } })).status).toBe(200); return jar; };
 
 const DB = testDbConfigured();
@@ -79,7 +84,13 @@ describe.skipIf(!DB)("the camp's routes", () => {
       getPool: () => pool,
       mayAct: async (req: any, cap: string) => ({ ok: !!req.who?.caps.includes(cap) }) as any,
       guardCapability: async (req: any, res: any, cap: string, refusal?: { status: number; body: unknown }) => { if (req.who?.caps.includes(cap)) return true; res.status(refusal?.status ?? 401).json(refusal?.body ?? { error: "auth_required" }); return false; },
-      overLimit: async (bucket: string) => limited.has(bucket.split(":")[0]),
+      stopped: async (key: string) => key === "stopped@example.test",
+      overLimit: async (bucket: string, max: number) => {
+        if (limited.has(bucket.split(":")[0])) return true;
+        if (!counting) return false;
+        hits.set(bucket, (hits.get(bucket) ?? 0) + 1);
+        return hits.get(bucket)! > max;
+      },
       clientIp: () => "10.0.0.1",
       members: { byId: async (id: string) => ALL.find((u) => u.id === id) ?? null } as any,
       secret: "camp-test",
@@ -103,7 +114,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect((await call("GET /api/camp/desk", { as: HOST })).body).toMatchObject({ code: "camp.noCamp", host: true });
     const start = { title: "Test Camp", startsOn: DAYS[0], endsOn: DAYS[4], words: { doorLine: "For invited guests.", purpose: "To meet." }, desk: { subject: "Come along", message: "Hi {name},\n\nCome: {link}\n\nBring <boots> & water." } };
     expect((await call("POST /api/camp/desk/start", { as: PLANNER, body: start })).status).toBe(403);
-    expect((await host("POST /api/camp/desk/start", { ...start, endsOn: "2027-03-01" })).status).toBe(400);
+    expect((await host("POST /api/camp/desk/start", { ...start, endsOn: inDays(60) })).status).toBe(400);
     expect((await host("POST /api/camp/desk/start", start)).status).toBe(200);
     expect((await call("GET /api/camp/door")).body).toMatchObject({ camp: true, title: "Test Camp", line: "For invited guests.", inside: false, desk: false });
   });
@@ -209,6 +220,72 @@ describe.skipIf(!DB)("the camp's routes", () => {
     await host("DELETE /api/camp/desk/people/:id", {}, { id });
   });
 
+  it("never writes the code in a subject, which the village keeps, and never puts a key where a server's log could hold it", async () => {
+    mail.length = 0;
+    await call("POST /api/camp/code", { jar: {}, body: { email: "gale@example.test" } });
+    await call("POST /api/camp/code", { jar: {}, body: { email: "gale@example.test", lang: "es" } });
+    expect(mail.map((m) => m.subject)).toEqual(["Your way in to Test Camp", "Su entrada a Test Camp"]);
+    const link = new URL(/https:\/\/\S+/.exec(mail[0].text!)![0]);
+    expect([link.search, link.hash.startsWith("#k=")]).toEqual(["", true]);
+  });
+
+  it("sends one guest six codes an hour, however many ask at once", async () => {
+    mail.length = 0;
+    hits.clear();
+    counting = true;
+    await Promise.all(Array.from({ length: 11 }, () => call("POST /api/camp/code", { jar: {}, body: { email: "gale@example.test" } })));
+    counting = false;
+    expect(mail).toHaveLength(6);
+  });
+
+  it("answers a guest and a stranger before it does anything only a guest would need", async () => {
+    mail.length = 0;
+    mailSlow = 150;
+    const order: string[] = [];
+    const h = handlers.get("POST /api/camp/code")!;
+    const res: any = { status: () => res, json: () => order.push(`answered with ${mail.length} sent`), setHeader: () => undefined };
+    await h({ body: { email: "gale@example.test" }, params: {}, query: {}, headers: {}, who: null, ip: "10.0.0.1" }, res);
+    mailSlow = 0;
+    expect(order).toEqual(["answered with 0 sent"]);
+    expect(mail).toHaveLength(1);
+  });
+
+  it("takes a host to move anybody into the core team or out of it, because the core needs no vote", async () => {
+    const id = await add({ name: "Una Decided", email: "una@example.test" });
+    const core = await add({ name: "Cora Team", group: "core" });
+    const planner = (route: string, params: Record<string, string>, body: unknown) => call(route, { as: PLANNER, params, body });
+    expect((await planner("PATCH /api/camp/desk/people/:id", { id }, { group: "core" })).status).toBe(403);
+    expect((await planner("PATCH /api/camp/desk/people/:id", { id: core }, { group: "first" })).status).toBe(403);
+    expect((await planner("POST /api/camp/desk/people", {}, { name: "Sly Core", group: "core" })).status).toBe(403);
+    expect((await planner("PATCH /api/camp/desk/people/:id", { id }, { group: "next" })).status).toBe(200);
+    expect((await planner("PATCH /api/camp/desk/people/:id", { id: core }, { group: "core", role: "Stories" })).status, "their other details are the team's to keep").toBe(200);
+    mail.length = 0;
+    await call("POST /api/camp/code", { jar: {}, body: { email: "una@example.test" } });
+    expect(mail).toHaveLength(0);
+    expect((await host("PATCH /api/camp/desk/people/:id", { group: "core" }, { id })).status).toBe(200);
+    for (const x of [id, core]) await host("DELETE /api/camp/desk/people/:id", {}, { id: x });
+  });
+
+  it("gives one address to one person, and tells an accented address from a plain one", async () => {
+    const id = await add({ name: "Jose Plain", email: "jose@example.test", decision: "invite" });
+    expect((await host("POST /api/camp/desk/people", { name: "Second Jose", email: "JOSE@example.test" })).status).toBe(409);
+    expect((await host("PATCH /api/camp/desk/people/:id", { email: "jose@example.test" }, { id: finn })).status).toBe(409);
+    expect((await host("PATCH /api/camp/desk/people/:id", { email: "jose@example.test", role: "Same as before" }, { id })).status).toBe(200);
+    const accented = "jos\u00e9@ex\u00e1mple.test";
+    expect((await call("GET /api/camp/me", { as: { ...MEMBER, email: accented } })).status).toBe(401);
+    expect(await exportCampPerson(pool, accented)).toEqual([]);
+    expect(await forgetCampPerson(pool, { emailKey: accented })).toBe(0);
+    expect(await repo.personById(pool, (await repo.currentCamp(pool))!.id, id)).not.toBeNull();
+    await host("DELETE /api/camp/desk/people/:id", {}, { id });
+  });
+
+  it("refuses a second camp while this one stands, and a day mistyped far ahead", async () => {
+    const next = { title: "Another", startsOn: DAYS[0], endsOn: DAYS[4] };
+    expect((await host("POST /api/camp/desk/start", next)).body).toMatchObject({ code: "camp.running" });
+    expect((await host("POST /api/camp/desk/start", { ...next, startsOn: "9998-01-01", endsOn: "9998-01-02" })).body).toMatchObject({ code: "camp.tooFar" });
+    expect((await host("PUT /api/camp/desk/settings", { startsOn: "9998-01-01", endsOn: "9998-01-02" })).body).toMatchObject({ code: "camp.tooFar" });
+  });
+
   it("knows a member by an address their account has proved, and never by one it has not", async () => {
     const id = await add({ name: "Mo Member", email: "mo@example.test", decision: "invite" });
     expect((await call("GET /api/camp/me", { as: MEMBER })).body.me.name).toBe("Mo");
@@ -296,6 +373,28 @@ describe.skipIf(!DB)("the camp's routes", () => {
     openBlock = held;
   });
 
+  it("deletes what a guest takes down, and puts back what had been joined with it", async () => {
+    const g = await enter(gale);
+    const f = await enter(finn);
+    const into = (await call("POST /api/camp/offers", { jar: g, body: { title: "Call Left Over on 555-1234" } })).body.id;
+    const joined = (await call("POST /api/camp/offers", { jar: f, body: { title: "Bread" } })).body.id;
+    await host("POST /api/camp/desk/offers/:id/merge", { into }, { id: joined });
+    expect((await call("DELETE /api/camp/offers/:id", { jar: g, params: { id: into } })).status).toBe(200);
+    const [left] = await pool.query("SELECT title, state, merged_into FROM camp_offers WHERE title IN ('Bread', 'Call Left Over on 555-1234')"); // module-review-ok: reading back the scratch schema this suite provisioned
+    expect(left).toEqual([{ title: "Bread", state: "open", merged_into: null }]);
+    await call("DELETE /api/camp/offers/:id", { jar: f, params: { id: joined } });
+  });
+
+  it("holds each guest to twenty harvest notes", async () => {
+    const g = await enter(gale);
+    const some = (await host("POST /api/camp/desk/blocks", { day: DAYS[4], start: 540, end: 600, title: "Close" })).body.id;
+    const made = await Promise.all(Array.from({ length: 20 }, () => call("POST /api/camp/harvest", { jar: g, body: { blockId: some, learned: "One" } })));
+    expect(made.every((r) => r.status === 200)).toBe(true);
+    expect((await call("POST /api/camp/harvest", { jar: g, body: { blockId: some, learned: "Two" } })).body).toMatchObject({ code: "camp.harvestFull" });
+    for (const r of made) await call("DELETE /api/camp/harvest/:id", { jar: g, params: { id: r.body.id } });
+    await host("DELETE /api/camp/desk/blocks/:id", {}, { id: some });
+  });
+
   it("keeps words for the hosts with the hosts, and shows the rest", async () => {
     const g = await enter(gale);
     const f = await enter(finn);
@@ -317,7 +416,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect(mail).toHaveLength(1);
     expect(mail[0]).toMatchObject({ to: ["gale@example.test"], subject: "Come along" });
     expect(mail[0].html).toContain("Bring &lt;boots&gt; &amp; water.");
-    const key = new URL(/https:\/\/\S+/.exec(mail[0].text!)![0]).searchParams.get("k")!;
+    const key = new URLSearchParams(new URL(/https:\/\/\S+/.exec(mail[0].text!)![0]).hash.slice(1)).get("k")!;
     expect((await call("POST /api/camp/enter", { jar: {}, body: { key } })).status).toBe(200);
     expect((await host("POST /api/camp/desk/people/:id/send", {}, { id: gale })).status).toBe(409);
     expect((await host("POST /api/camp/desk/people/:id/send", { again: true }, { id: gale })).status, "not twice in the same half minute").toBe(409);
@@ -329,6 +428,16 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect((await call("POST /api/camp/code", { body: { email: "gale@example.test" } })).status).toBe(503);
     mailReady = true;
     expect(mail).toHaveLength(2);
+  });
+
+  it("leaves alone somebody who asked the village to stop, and still sends them a code they ask for", async () => {
+    mail.length = 0;
+    const id = await add({ name: "Stan Stopped", email: "stopped@example.test", decision: "invite" });
+    expect((await host("POST /api/camp/desk/people/:id/send", {}, { id })).body).toMatchObject({ code: "camp.stopped" });
+    expect(mail).toHaveLength(0);
+    await call("POST /api/camp/code", { jar: {}, body: { email: "stopped@example.test" } });
+    expect(mail).toHaveLength(1);
+    await host("DELETE /api/camp/desk/people/:id", {}, { id });
   });
 
   it("sends one email for two presses at once, and leaves the mark off when it could not go", async () => {
@@ -389,6 +498,13 @@ describe.skipIf(!DB)("the camp's routes", () => {
 
   it("closes the page the moment a yes is taken back", async () => {
     const jar = await enter(finn);
+    await call("PUT /api/camp/me/rsvp", { jar, body: { days: DAYS, shareName: true } });
+    const g = await enter(gale);
+    const named = async () => { const v = (await call("GET /api/camp/me", { jar: g })).body; return [v.guests.some((x: any) => x.name === "Finn"), v.perDay[DAYS[0]]]; };
+    expect(await named()).toEqual([true, 2]);
+    await host("PATCH /api/camp/desk/people/:id", { decision: "" }, { id: finn });
+    expect((await call("GET /api/camp/me", { jar })).status, "back to undecided is out too").toBe(401);
+    expect(await named(), "and nobody else sees or counts them").toEqual([false, 0]);
     await host("PATCH /api/camp/desk/people/:id", { decision: "wait" }, { id: finn });
     expect((await call("GET /api/camp/me", { jar })).status).toBe(401);
     expect((await call("PUT /api/camp/me/rsvp", { jar, body: { days: DAYS } })).status).toBe(401);

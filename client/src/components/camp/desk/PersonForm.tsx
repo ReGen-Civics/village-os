@@ -44,7 +44,7 @@ export default function PersonForm({ view, person, email = "", act, onDone }: { 
         <Field label={t({ message: "Name", context: "camp desk, a person's name" })}><MicInput className={FIELD} required autoFocus maxLength={LIMITS.name} autoComplete="off" value={f.name} onChange={(e) => put({ name: e.target.value })} /></Field>
         <Field label={t({ message: "Role we are exploring", context: "camp desk" })}><MicInput className={FIELD} maxLength={LIMITS.role} value={f.role} onChange={(e) => put({ role: e.target.value })} /></Field>
         <Field label={t({ message: "Round", context: "camp desk, which group a person is in" })}>
-          <select className={FIELD} value={f.group} onChange={(e) => put({ group: e.target.value as CampGroup })}>{GROUPS.map((g) => <option key={g} value={g}>{say(GROUP_WORDS[g].name)}</option>)}</select>
+          <select className={FIELD} disabled={!view.host && f.group === "core"} value={f.group} onChange={(e) => put({ group: e.target.value as CampGroup })}>{GROUPS.filter((g) => view.host || g !== "core" || f.group === "core").map((g) => <option key={g} value={g}>{say(GROUP_WORDS[g].name)}</option>)}</select>
         </Field>
         <Field label={t({ message: "How many people", context: "camp desk" })}><input type="number" min={1} max={60} inputMode="numeric" className={FIELD} value={f.seats} onChange={(e) => put({ seats: Number(e.target.value) })} /></Field>
         <Field label={t({ message: "Name to use in the invite", context: "camp desk" })} hint={t({ message: "Leave it empty to use their first name.", context: "camp desk" })}><MicInput className={FIELD} maxLength={60} value={f.greet} onChange={(e) => put({ greet: e.target.value })} /></Field>

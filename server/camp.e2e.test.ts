@@ -6,7 +6,8 @@
  * member given `camp.host` by a badge starts a camp and brings a list in; an invitation goes to one guest, and its link
  * lets them in with no account; a guest who lost it types their address and gets a code; the entrance gate does not
  * stand in front of either; guests answer, offer and are placed; a member given `camp.desk` can plan and not decide;
- * taking a yes back closes the page; a member's export carries their own answers; and forgetting them takes their row.
+ * a stranger's account at a guest's address
+ * changes nothing; taking a yes back closes the page; and removing a guest leaves nothing in the record of emails.
  *
  * Run `pnpm build` first: this boots the BUILT server. Skips loudly without TEST_DATABASE_URL. The cases run IN ORDER
  * and build on each other. Every person here is invented.
@@ -17,7 +18,8 @@ import path from "path";
 import { spawn, type ChildProcess } from "child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { waitForHealth } from "./db/e2eBoot";
-import { provisionTestDb, testDbConfigured, type TestDb, waitForPortFree } from "./db/testDb";
+import type { Pool } from "mysql2/promise";
+import { provisionTestDb, testDbConfigured, testPool, type TestDb, waitForPortFree } from "./db/testDb";
 import { startFakeResend, type FakeResend } from "./testkit/fakeResend";
 
 const DB_CONFIGURED = testDbConfigured();
@@ -29,11 +31,13 @@ const PORT = 3002 + (process.pid % 8);
 const BASE = `http://localhost:${PORT}`;
 const ADMIN = "camp-admin";
 const PASSWORD = "CampPeople123!";
-const DAYS = ["2031-01-06", "2031-01-07", "2031-01-08", "2031-01-09", "2031-01-10"];
+// A year from now, whatever today is: a camp is set at most two years ahead.
+const DAYS = [0, 1, 2, 3, 4].map((n) => new Date(Date.now() + (365 + n) * 86_400_000).toISOString().slice(0, 10));
 
 let child: ChildProcess | undefined;
 let testDb: TestDb | undefined;
 let fake: FakeResend | undefined;
+let pool: Pool | undefined;
 let dataDir = "";
 const logs: string[] = [];
 const token = { founder: "", host: "", planner: "", outsider: "" };
@@ -71,7 +75,7 @@ async function call(method: string, route: string, opts: { body?: unknown; token
 }
 const host = (method: string, route: string, body?: unknown) => call(method, `/api/camp/desk${route}`, { token: token.host, body });
 const mailTo = (address: string) => fake!.emails().filter((e) => [e.body.to].flat().includes(address));
-const keyIn = (text: string) => new URL(/https?:\/\/\S+\/camp\?k=\S+/.exec(text)![0]).searchParams.get("k")!;
+const keyIn = (text: string) => new URLSearchParams(new URL(/https?:\/\/\S+\/camp#k=\S+/.exec(text)![0]).hash.slice(1)).get("k")!;
 /** An email goes out after the answer does, so a reader waits for it. */
 async function lastMail(address: string, at: number): Promise<any> {
   for (let i = 0; i < 60; i++) {
@@ -87,6 +91,7 @@ beforeAll(async () => {
   fake = await startFakeResend({ apiKey: "re_test_camp" });
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "village-camp-"));
   testDb = await provisionTestDb();
+  pool = testPool(testDb, { connectionLimit: 2 });
   await waitForPortFree(PORT);
   child = spawn(process.execPath, [DIST], {
     env: {
@@ -114,6 +119,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   child?.kill();
+  await pool?.end();
   await fake?.close();
   if (dataDir && fs.existsSync(dataDir)) fs.rmSync(dataDir, { recursive: true, force: true });
   await testDb?.drop();
@@ -223,6 +229,30 @@ describe.skipIf(!DB_CONFIGURED)("the camp, through the built server", () => {
     expect((await host("GET", "/private")).text).toContain("No nuts");
   });
 
+  it("a stranger who opens an account at a guest's address, and closes it, takes nobody off the list", async () => {
+    const reg = await call("POST", "/api/auth/register", { body: { name: "Not Gale", email: "gale@example.test", password: PASSWORD, paths: ["resident"] } });
+    expect(reg.status, JSON.stringify(reg.json)).toBe(200);
+    expect((await call("GET", "/api/camp/me", { token: reg.json.token })).status, "an address nobody proved opens nothing").toBe(401);
+    const gone = await call("POST", "/api/profile/delete-account", { token: reg.json.token, body: { password: PASSWORD } });
+    expect(gone.status, JSON.stringify(gone.json)).toBe(200);
+    expect((await call("GET", "/api/camp/me", { jar: gale })).json.me.rsvp.days).toEqual(DAYS.slice(1, 4));
+  });
+
+  it("removing a guest leaves nothing of theirs in the village's record of its emails", async () => {
+    const id = (await host("POST", "/people", { name: "Ivy Brook", email: "ivy@example.test", decision: "invite" })).json.id;
+    expect((await host("POST", `/people/${id}/send`)).status).toBe(200);
+    await call("POST", "/api/camp/code", { jar: {}, body: { email: "ivy@example.test" } });
+    const code = await lastMail("ivy@example.test", 2);
+    expect(code.subject).not.toMatch(/\d{6}/);
+    const kept = async () => {
+      const one = async (sql: string) => Number(((await pool!.query(sql, ["ivy@example.test"]))[0] as any)[0].n); // module-review-ok: reading back the scratch schema this suite provisioned
+      return [await one("SELECT COUNT(*) AS n FROM comms_messages WHERE email_key = ?"), await one("SELECT COUNT(*) AS n FROM comms_contacts WHERE email_key = ?"), await one("SELECT COUNT(*) AS n FROM camp_people WHERE email_key = ?")];
+    };
+    expect(await kept(), "the control: both emails, the contact and the row are there").toEqual([2, 1, 1]);
+    expect((await host("DELETE", `/people/${id}`)).status).toBe(200);
+    expect(await kept()).toEqual([0, 0, 0]);
+  });
+
   it("closes the moment a yes is taken back, and opens again with it", async () => {
     await host("PATCH", `/people/${ids.finn}`, { decision: "wait" });
     expect((await call("GET", "/api/camp/me", { jar: finn })).status).toBe(401);
@@ -233,7 +263,7 @@ describe.skipIf(!DB_CONFIGURED)("the camp, through the built server", () => {
   it("puts nothing about the camp in the served page for a stranger", async () => {
     const page = await call("GET", "/camp");
     expect(page.status).toBe(200);
-    expect(page.text).not.toMatch(/Fireside|Gale|2031-01/);
+    expect(page.text).not.toMatch(new RegExp(`Fireside|Gale|${DAYS[0]}`));
   });
 
   it("turned off, every door is gone and nothing is lost", async () => {

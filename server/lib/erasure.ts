@@ -971,6 +971,18 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
     },
     {
       /*
+       * The camp (0477), their place on a guest list: the row goes, with every answer on it and the camp's emails to
+       * them. What they offered or said to everyone stays with nobody's name on it. Found by address, and only when
+       * the account PROVED the address: anybody can open an account at somebody else's, close it, and would otherwise
+       * take that person off the list. BEFORE THE TOMBSTONE, because the proof goes with it.
+       */
+      name: "camp-guest-list",
+      run: async () => {
+        if (target.emailVerifiedAt) await forgetCampPerson(pool, { emailKey: realEmailKey(target) || null });
+      },
+    },
+    {
+      /*
        * NOTHING HERE IS A NAME ANOTHER MEMBER CAN TAKE FIRST (round 2, finding
        * 5). This update ends the member's sessions, so it has to land whatever
        * anybody else did. It used to write the handle `departed-<last eight of
@@ -1232,14 +1244,13 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
     },
     {
       /*
-       * The camp (0477): the member's row on any guest list goes, found by address, with every answer
-       * on it. What they offered, said openly or wrote down stays for the camp with nobody's name on it; what
-       * they told only the hosts is deleted. The votes they gave go, and their name comes off what they decided
-       * or sent, found by the user id. AFTER THE TOMBSTONE for the reason the step above gives.
+       * The camp (0477), their part in its team: the votes they gave go, and their name comes off what they
+       * decided or sent. AFTER THE TOMBSTONE for the reason the step above gives, and found by the user id, so a
+       * finished erasure that lacks it is given it.
        */
       name: "camp-after-tombstone",
       run: async () => {
-        await forgetCampPerson(pool, { userId: target.id, emailKey: realEmailKey(target) || null });
+        await forgetCampPerson(pool, { userId: target.id });
       },
     },
     {

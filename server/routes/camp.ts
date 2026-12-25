@@ -11,7 +11,8 @@
  * Both powers come from the one gate. The desk's doors open to either, because the desk is where a host works.
  *
  * THE DOOR NAMES NOBODY. Asking for a code answers the same words for an address that is on the list and one
- * that is not, and takes the same path. Each connection and each address has an hourly budget.
+ * that is not, and answers before it does anything only a guest's address would need. Each connection, each guest
+ * and each camp has an hourly budget, counted under a lock.
  *
  * NOTHING IS SENT BY ITSELF. A code goes when somebody asks for one. An invitation goes to one person when a
  * host presses send for that person. No job here writes to anybody.
@@ -21,6 +22,7 @@
 import type { Express, Request, Response } from "express";
 import type { Pool } from "mysql2/promise";
 import {
+  CAMP_AHEAD_DAYS,
   CAMP_ASK_COOKIE,
   CAMP_CODE_MINUTES,
   CAMP_CODE_TRIES,
@@ -39,6 +41,7 @@ import {
   REPLIES,
   BLOCK_KINDS,
   VOTES,
+  addDays,
   blockRefusal,
   cleanAddress,
   cleanDays,
@@ -63,7 +66,7 @@ import { emailKeyOf } from "../../shared/comms/address";
 import { cleanCode } from "../../shared/entrance";
 import { ipBucket } from "../../shared/openProposals";
 import type { AppDeps } from "../lib/appDeps";
-import { codeMatches, cookieHeader, daysFor, deskView, firstName, guestView, hashCode, makeCode, newId, passCookie, privateOf, readPass, rsvpOf, signPass } from "../lib/camp";
+import { codeMatches, cookieHeader, daysFor, deskView, firstName, forgetMailTo, guestView, hashCode, makeCode, newId, passCookie, privateOf, readPass, removeGuest, rsvpOf, signPass } from "../lib/camp";
 import { signLink, verifyLink } from "../lib/comms/links";
 import { cookieValue } from "../lib/entrance";
 import { effectiveLifecycle, requireModule } from "../lib/modules";
@@ -81,23 +84,25 @@ type Deps = Pick<AppDeps, "authedUser" | "getPool" | "mayAct" | "guardCapability
   origin(): string;
   escapeHtml(s: string): string;
   mailReady(): boolean;
+  /** Whether an address is on the village's stop list: it asked for no email, or email to it came back. */
+  stopped(emailKey: string): Promise<boolean>;
   sendEmail(o: { to: string[]; subject: string; html: string; text?: string; origin?: string; replyTo?: string }): Promise<{ sent: boolean; reason?: string }>;
   now?(): number;
 };
 
 type Handler = (req: Request, res: Response) => Promise<unknown>;
 
-/** The email a code goes out in, in the language the page was being read in. */
+/** The email a code goes out in, in the language the page was being read in. The village keeps the subjects of its emails, so the code is never in one. */
 function codeEmail(lang: "en" | "es", x: { name: string; title: string; code: string; link: string }): { subject: string; lines: string[]; ignore: string } {
   if (lang === "es") {
     return {
-      subject: `${x.code} es su código para ${x.title}`,
+      subject: `Su entrada a ${x.title}`,
       lines: [`Hola, ${x.name}:`, `Aquí está su entrada a ${x.title}.`, `Su código es ${x.code}. Sirve por ${CAMP_CODE_MINUTES} minutos, en la página donde lo pidió.`, "Este enlace abre la página en cualquier dispositivo, así que guarde este correo:"],
       ignore: "Si usted no lo pidió, puede ignorar este correo. Nadie entra sin el código o el enlace.",
     };
   }
   return {
-    subject: `${x.code} is your code for ${x.title}`,
+    subject: `Your way in to ${x.title}`,
     lines: [`Hi ${x.name},`, `Here is your way in to ${x.title}.`, `Your code is ${x.code}. It works for ${CAMP_CODE_MINUTES} minutes, on the page where you asked for it.`, "This link opens the page on any device, so keep this email:"],
     ignore: "If you did not ask for this, you can ignore it. Nobody gets in without the code or the link.",
   };
@@ -212,23 +217,33 @@ export function register(app: Express, deps: Deps): void {
     const answer = { ok: true };
     const at = (await repo.peopleAt(pool(), camp.id, emailKeyOf(email))).filter(mayEnter);
     const p = at[0];
-    if (!p || (await repo.codesInLastHour(pool(), p.id)) >= 6) return res.json(answer);
+    // Answered now, for a guest and a stranger alike. What follows happens only for a guest, and nobody waits on it.
+    res.json(answer);
+    if (!p) return;
+    try {
+      if (await overLimit(`camp-code-person:${p.id}`, CODES_AN_HOUR, HOUR)) return;
+      if (await overLimit(`camp-code-camp:${camp.id}`, CODES_AN_HOUR_IN_ALL, HOUR)) return;
+      await sendCode(req, camp, p, askId);
+    } catch {
+      // The door has answered. A code that could not be made is asked for again.
+    }
+  });
+
+  const CODES_AN_HOUR = 6;
+  const CODES_AN_HOUR_IN_ALL = 300;
+  async function sendCode(req: Request, camp: CampRow, p: PersonRow, askId: string): Promise<void> {
     const code = makeCode();
-    await repo.insertCode(pool(), { id: askId, personId: p.id, hash: hashCode(deps.secret, askId, code), minutes: CAMP_CODE_MINUTES });
+    await repo.insertCode(pool(), { id: askId, personId: p.id, hash: hashCode(deps.secret, askId, p.passVersion, code), minutes: CAMP_CODE_MINUTES });
     const link = linkFor(p);
     const mail = codeEmail(String(body(req).lang ?? "").toLowerCase().startsWith("es") ? "es" : "en", { name: firstName(p), title: camp.title, code, link });
-    // Sent without waiting for the provider, so the answer takes as long for a stranger as for a guest.
-    void deps
-      .sendEmail({
-        to: [p.email],
-        origin: "camp.code",
-        subject: mail.subject,
-        text: [...mail.lines, link, mail.ignore].join("\n\n"),
-        html: `${mail.lines.map((w) => `<p>${escapeHtml(w)}</p>`).join("")}<p><a href="${escapeHtml(link)}">${escapeHtml(camp.title)}</a></p><p>${escapeHtml(mail.ignore)}</p>`,
-      })
-      .catch(() => undefined);
-    res.json(answer);
-  });
+    await deps.sendEmail({
+      to: [p.email],
+      origin: "camp.code",
+      subject: mail.subject,
+      text: [...mail.lines, link, mail.ignore].join("\n\n"),
+      html: `${mail.lines.map((w) => `<p>${escapeHtml(w)}</p>`).join("")}<p><a href="${escapeHtml(link)}">${escapeHtml(camp.title)}</a></p><p>${escapeHtml(mail.ignore)}</p>`,
+    });
+  }
 
   app.post("/api/camp/code/check", async (req, res) => {
     if (await overLimit(`camp-code-check:${ipBucket(clientIp(req))}`, 40, HOUR)) return refuse(res, 429, "camp.tooManyTries", "Too many tries from this connection. Try again in an hour.");
@@ -238,9 +253,9 @@ export function register(app: Express, deps: Deps): void {
     const askId = cookieValue(req, CAMP_ASK_COOKIE) ?? "";
     const camp = await repo.currentCamp(pool());
     const row = camp && /^ca-[0-9a-f]{18}$/.test(askId) ? await repo.codeById(pool(), askId) : null;
-    if (!camp || !row || !row.live || !(await repo.spendTry(pool(), askId, CAMP_CODE_TRIES)) || !codeMatches(deps.secret, askId, typed, row.hash)) return wrong();
+    if (!camp || !row || !row.live || !(await repo.spendTry(pool(), askId, CAMP_CODE_TRIES))) return wrong();
     const p = await repo.personById(pool(), camp.id, row.personId);
-    if (!p || !mayEnter(p) || !(await repo.takeCode(pool(), askId))) return wrong();
+    if (!p || !mayEnter(p) || !codeMatches(deps.secret, askId, p.passVersion, typed, row.hash) || !(await repo.takeCode(pool(), askId))) return wrong();
     return letIn(req, res, p);
   });
 
@@ -293,7 +308,7 @@ export function register(app: Express, deps: Deps): void {
     const b = body(req);
     const f = offerFields(b, await repo.blocksOf(pool(), camp.id));
     if (!f.title) return refuse(res, 400, "camp.offerTitle", "Give it a name, so people know what they are saying yes to.");
-    if ((await repo.offersOf(pool(), camp.id)).filter((o) => o.personId === me.id && o.state !== "withdrawn").length >= LIMITS.offersEach) {
+    if ((await repo.offersOf(pool(), camp.id)).filter((o) => o.personId === me.id).length >= LIMITS.offersEach) {
       return refuse(res, 409, "camp.offersFull", "You have {count} on the board. Take one down to add another.", { count: LIMITS.offersEach });
     }
     const id = newId("co");
@@ -303,7 +318,7 @@ export function register(app: Express, deps: Deps): void {
 
   app.patch("/api/camp/offers/:id", asGuest(async (req, res, { camp, me }) => {
     const o = await repo.offerById(pool(), camp.id, String(req.params.id));
-    if (!o || o.personId !== me.id || o.state === "withdrawn") return refuse(res, 404, "camp.offerGone", "That one is no longer on the board.");
+    if (!o || o.personId !== me.id) return refuse(res, 404, "camp.offerGone", "That one is no longer on the board.");
     const f = offerFields({ ...o, ...body(req) }, await repo.blocksOf(pool(), camp.id));
     if (!f.title) return refuse(res, 400, "camp.offerTitle", "Give it a name, so people know what they are saying yes to.");
     await repo.updateOffer(pool(), camp.id, { id: o.id, ...f });
@@ -312,7 +327,7 @@ export function register(app: Express, deps: Deps): void {
 
   app.post("/api/camp/offers/:id/interest", asGuest(async (req, res, { camp, me }) => {
     const o = await repo.offerById(pool(), camp.id, String(req.params.id));
-    if (!o || o.state === "withdrawn" || o.state === "merged") return refuse(res, 404, "camp.offerGone", "That one is no longer on the board.");
+    if (!o || o.state === "merged") return refuse(res, 404, "camp.offerGone", "That one is no longer on the board.");
     await repo.setInterest(pool(), o.id, me.id, body(req).on === true);
     return done(res, camp);
   }));
@@ -333,6 +348,7 @@ export function register(app: Express, deps: Deps): void {
     const h = { learned: prose(b.learned, LIMITS.note), needed: prose(b.needed, LIMITS.note), carried: prose(b.carried, LIMITS.note) };
     if (!h.learned && !h.needed && !h.carried) return refuse(res, 400, "camp.noHarvest", "Write at least one line.");
     if (!(await repo.blocksOf(pool(), camp.id)).some((x) => x.id === b.blockId)) return refuse(res, 404, "camp.blockGone", "That time is no longer on the schedule.");
+    if ((await repo.harvestOf(pool(), camp.id)).filter((x) => x.personId === me.id).length >= LIMITS.harvestEach) return refuse(res, 409, "camp.harvestFull", "You have written {count} already. Take one down to add another.", { count: LIMITS.harvestEach });
     const id = newId("ch");
     await repo.insertHarvest(pool(), camp.id, { id, blockId: String(b.blockId), personId: me.id, ...h });
     return done(res, camp, { id });
@@ -349,9 +365,8 @@ export function register(app: Express, deps: Deps): void {
     const id = String(req.params.id);
     if (what === "offers") {
       const o = await repo.offerById(pool(), camp.id, id);
-      if (!o || o.state === "withdrawn" || (!host && o.personId !== me?.id)) return refuse(res, 404, "camp.offerGone", "That one is no longer on the board.");
-      await repo.setOfferState(pool(), camp.id, id, "withdrawn");
-      await repo.unplaceOffer(pool(), camp.id, id);
+      if (!o || (!host && o.personId !== me?.id)) return refuse(res, 404, "camp.offerGone", "That one is no longer on the board.");
+      await repo.deleteOffer(pool(), camp.id, id);
     } else {
       const own = host ? null : (me?.id ?? "");
       if (!(await (what === "feedback" ? repo.deleteFeedback : repo.deleteHarvest)(pool(), camp.id, id, own))) return refuse(res, 404, "camp.gone", "That one is already gone.");
@@ -410,7 +425,7 @@ export function register(app: Express, deps: Deps): void {
   /** An offer takes an open time, or gives it back (`blockId` null). What was there before goes back on the board. */
   app.post("/api/camp/desk/offers/:id/place", asStaff("camp.host", async (req, res, { camp }) => {
     const o = await repo.offerById(pool(), camp.id, String(req.params.id));
-    if (!o || o.state === "withdrawn" || o.state === "merged") return refuse(res, 404, "camp.offerGone", "That one is no longer on the board.");
+    if (!o || o.state === "merged") return refuse(res, 404, "camp.offerGone", "That one is no longer on the board.");
     const want = body(req).blockId;
     if (want == null) {
       await repo.unplaceOffer(pool(), camp.id, o.id);
@@ -465,6 +480,10 @@ export function register(app: Express, deps: Deps): void {
     );
   });
 
+  /** The village's own day, and whether a day is further ahead than a camp may be set. */
+  const today = (): Day => new Intl.DateTimeFormat("en-CA", { timeZone: deps.timezone() || "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now()));
+  const tooFar = (day: Day): boolean => day > addDays(today(), CAMP_AHEAD_DAYS);
+
   /** The first camp, or the next one. The newest is the one the page shows. */
   app.post("/api/camp/desk/start", async (req, res) => {
     if (!(await staffOnly(req, res, "camp.host"))) return;
@@ -472,6 +491,11 @@ export function register(app: Express, deps: Deps): void {
     const title = line(b.title, 160);
     if (!title) return refuse(res, 400, "camp.campTitle", "Give the camp a name.");
     if (!isDay(b.startsOn) || !isDay(b.endsOn) || daysOf(b.startsOn, b.endsOn).length === 0 || daysOf(b.startsOn, b.endsOn).at(-1) !== b.endsOn) return refuse(res, 400, "camp.campDates", "Choose a first and last day, two weeks apart at most.");
+    if (tooFar(b.endsOn)) return refuse(res, 400, "camp.tooFar", "Choose days within the next two years.");
+    // The pages show one camp. The next one waits for this one to end, so a guest list is out of the desk's reach for
+    // the ninety days before it is cleared, and never longer.
+    const running = await repo.currentCamp(pool());
+    if (running && running.endsOn >= today()) return refuse(res, 409, "camp.running", "There is a camp already. Start the next one after its last day.");
     const user = await authedUser(req);
     const id = newId("camp");
     await repo.insertCamp(pool(), { id, title, startsOn: b.startsOn, endsOn: b.endsOn, words: mergeWords(EMPTY_WORDS, b.words), desk: mergeWords(EMPTY_DESK_WORDS, b.desk), by: String(user?.id ?? "") });
@@ -484,6 +508,7 @@ export function register(app: Express, deps: Deps): void {
     const endsOn: Day = isDay(b.endsOn) ? b.endsOn : camp.endsOn;
     const all = daysOf(startsOn, endsOn);
     if (all.length === 0 || all.at(-1) !== endsOn) return refuse(res, 400, "camp.campDates", "Choose a first and last day, two weeks apart at most.");
+    if (tooFar(endsOn)) return refuse(res, 400, "camp.tooFar", "Choose days within the next two years.");
     const core = "coreFrom" in b ? (typeof b.coreFrom === "string" && b.coreFrom ? b.coreFrom : null) : camp.coreFrom;
     if (core && !all.slice(0, Math.max(1, all.length - 2)).includes(core)) return refuse(res, 400, "camp.coreDays", "The core days have to fit inside the camp.");
     await repo.updateCamp(pool(), camp.id, { title: line(b.title, 160) || camp.title, startsOn, endsOn, coreFrom: core, words: mergeWords(camp.words, b.words), desk: mergeWords(camp.desk, b.desk) });
@@ -517,9 +542,10 @@ export function register(app: Express, deps: Deps): void {
 
   // ── People ────────────────────────────────────────────────────────────────
 
-  /** What the desk may change about somebody, and what takes a host. */
-  function patchOf(b: Record<string, unknown>, all: readonly Day[], host: boolean, userId: string): PersonPatch | null {
+  /** What the desk may change about somebody, and what takes a host: deciding, and their address. The core team holds a place without a vote, so moving anybody into it or out of it is deciding. */
+  function patchOf(b: Record<string, unknown>, all: readonly Day[], host: boolean, userId: string, before?: PersonRow): PersonPatch | null {
     const p: PersonPatch = {};
+    if (!host && oneOf(GROUPS, b.group) && (b.group === "core") !== (before?.group === "core")) return null;
     if ("name" in b) p.name = line(b.name, LIMITS.name);
     if ("greet" in b) p.greet = line(b.greet, 60);
     if ("role" in b) p.role = line(b.role, LIMITS.role);
@@ -557,11 +583,15 @@ export function register(app: Express, deps: Deps): void {
     return p;
   }
 
+  /** One address is one person's way in, so two rows never share one. */
+  const taken = async (camp: CampRow, p: PersonPatch, except = ""): Promise<boolean> => typeof p.emailKey === "string" && (await repo.peopleAt(pool(), camp.id, p.emailKey)).some((x) => x.id !== except);
+
   app.post("/api/camp/desk/people", asStaff("camp.desk", async (req, res, { camp, userId }) => {
     const host = await isHost(req);
     const p = patchOf(body(req), daysOf(camp.startsOn, camp.endsOn), host, userId);
     if (!p) return refuse(res, 403, "camp.hostsOnly", "Deciding, and changing somebody's email, is for the people who host the camp.");
     if (!p.name) return refuse(res, 400, "camp.noName", "Who is it?");
+    if (await taken(camp, p)) return refuse(res, 409, "camp.addressTaken", "Somebody else on the list has that email.");
     const all = await repo.peopleOf(pool(), camp.id);
     if (all.length >= LIMITS.people) return refuse(res, 409, "camp.listFull", "A camp holds {count} names.", { count: LIMITS.people });
     const id = newId("cp");
@@ -572,17 +602,22 @@ export function register(app: Express, deps: Deps): void {
   app.patch("/api/camp/desk/people/:id", asStaff("camp.desk", async (req, res, { camp, userId }) => {
     const before = await repo.personById(pool(), camp.id, String(req.params.id));
     if (!before) return refuse(res, 404, "camp.personGone", "They are no longer on the list.");
-    const p = patchOf(body(req), daysOf(camp.startsOn, camp.endsOn), await isHost(req), userId);
+    const p = patchOf(body(req), daysOf(camp.startsOn, camp.endsOn), await isHost(req), userId, before);
     if (!p) return refuse(res, 403, "camp.hostsOnly", "Deciding, and changing somebody's email, is for the people who host the camp.");
     if ("name" in p && !p.name) return refuse(res, 400, "camp.noName", "Who is it?");
+    if (await taken(camp, p, before.id)) return refuse(res, 409, "camp.addressTaken", "Somebody else on the list has that email.");
     await repo.updatePerson(pool(), camp.id, before.id, p);
-    // The address was wrong, or is somebody else's now: whoever was written to at the old one is let out.
-    if ("email" in p && before.email && p.email !== before.email) await repo.newPass(pool(), camp.id, before.id);
+    // The address was wrong, or is somebody else's now: whoever was written to at the old one is let out and forgotten.
+    if ("email" in p && before.email && p.email !== before.email) {
+      await repo.newPass(pool(), camp.id, before.id);
+      await forgetMailTo(pool(), before.email);
+    }
     return done(res, camp);
   }));
 
   app.delete("/api/camp/desk/people/:id", asStaff("camp.host", async (req, res, { camp }) => {
-    if (!(await repo.deletePerson(pool(), camp.id, String(req.params.id)))) return refuse(res, 404, "camp.personGone", "They are no longer on the list.");
+    const p = await repo.personById(pool(), camp.id, String(req.params.id));
+    if (!p || !(await removeGuest(pool(), p))) return refuse(res, 404, "camp.personGone", "They are no longer on the list.");
     return done(res, camp);
   }));
 
@@ -601,7 +636,7 @@ export function register(app: Express, deps: Deps): void {
   }));
 
   function linkFor(p: PersonRow): string {
-    return `${deps.origin()}${CAMP_PATH}?${CAMP_KEY_PARAM}=${encodeURIComponent(signLink("camp_guest", { i: p.id, v: p.passVersion }, CAMP_LINK_DAYS, { now: now() }))}`;
+    return `${deps.origin()}${CAMP_PATH}#${CAMP_KEY_PARAM}=${encodeURIComponent(signLink("camp_guest", { i: p.id, v: p.passVersion }, CAMP_LINK_DAYS, { now: now() }))}`;
   }
   const invitee = async (camp: CampRow, id: string, res: Response): Promise<PersonRow | null> => {
     const p = await repo.personById(pool(), camp.id, id);
@@ -636,6 +671,8 @@ export function register(app: Express, deps: Deps): void {
     if (!camp.desk.subject || !camp.desk.message) return refuse(res, 409, "camp.noEmailWords", "Write the email first, in Camp settings.");
     if (!deps.mailReady()) return refuse(res, 503, "camp.noMail", "Email is not set up here yet.");
     if (p.emailed && body(req).again !== true) return refuse(res, 409, "camp.alreadySent", "They have had this email. Press send again to send it once more.");
+    // An invitation is the village writing first, so a person who asked it to stop, or whose address bounced, is left alone.
+    if (await deps.stopped(emailKeyOf(p.email))) return refuse(res, 409, "camp.stopped", "They asked this village for no email, or email to them came back. Reach them another way.");
     if (await overLimit(`camp-send:${camp.id}`, 150, HOUR)) return refuse(res, 429, "camp.tooMuchMail", "That's a lot of email in an hour. Try again in a little while.");
     const link = linkFor(p);
     const filled = fillMessage(camp.desk.message, p, link, deps.projectName());
@@ -692,13 +729,15 @@ export function register(app: Express, deps: Deps): void {
     if (incoming.length === 0 && filled === 0) return refuse(res, 400, "camp.emptyList", "Nothing to bring in. Paste one person a line, as name, email.");
     const here = await repo.peopleOf(pool(), camp.id);
     let sort = Math.max(0, ...here.map((x) => x.sort));
+    const used = new Set(here.filter((p) => p.email).map((p) => emailKeyOf(p.email)));
     let added = 0;
     let updated = 0;
     for (const r of incoming) {
       const key = r.email ? emailKeyOf(r.email) : "";
       const old = here.find((p) => (key && p.email && emailKeyOf(p.email) === key) || p.name.toLowerCase() === r.name.toLowerCase());
       if (old) {
-        if (!old.email && r.email) {
+        if (!old.email && key && !used.has(key)) {
+          used.add(key);
           await repo.updatePerson(pool(), camp.id, old.id, { email: r.email, emailKey: key });
           updated++;
         }
@@ -706,10 +745,13 @@ export function register(app: Express, deps: Deps): void {
       }
       if (here.length + added >= LIMITS.people) break;
       const id = newId("cp");
+      // Two people at one address in the list: the first keeps it, because an address is one person's way in.
+      const theirs = key !== "" && !used.has(key);
+      if (theirs) used.add(key);
       await repo.insertPerson(pool(), camp.id, id, {
         ...r,
-        email: r.email || null,
-        emailKey: key || null,
+        email: theirs ? r.email : null,
+        emailKey: theirs ? key : null,
         sort: ++sort,
         decidedBy: r.decision ? userId : null,
         decidedAt: r.decision !== "",
