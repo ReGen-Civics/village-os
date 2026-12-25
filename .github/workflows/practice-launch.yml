@@ -2,8 +2,9 @@
 # freshly built server on a throwaway database (scripts/rehearse-launch.mjs),
 # once as a first launch and once as a village that is already issuing. Each is
 # then started again with its jobs running, and the ledger must still hold
-# exactly the launch rows the vote carried. The transcript of every click is kept
-# as an artifact, for a founder to read.
+# exactly the launch rows the vote carried, and one row for a role's own tokens
+# when the person in it is renewed inside the first moon. The transcript of
+# every click is kept as an artifact, for a founder to read.
 #
 # It runs on a pull request that touches the launch and every night, so a break
 # is found then and not on the day a village holds its vote.
@@ -92,7 +93,7 @@ jobs:
 
       - name: The control, a closer that pays twice
         # The practice is only worth a green mark while it can go red for the thing it is here for. This run breaks the
-        # ledger's key on purpose and must exit 1 on the count of launch rows.
+        # ledger's keys on purpose and must exit 1 on the count of launch rows, and on the renewed role's one row.
         if: ${{ !cancelled() }}
         run: |
           set +e
@@ -101,6 +102,7 @@ jobs:
           set -e
           test "$code" -eq 1
           grep -q 'FAIL.*the ledger still holds exactly three launch rows' .rehearsal/launch/control-pays-twice.md
+          grep -q 'FAIL.*the ledger holds one row for Tam, Water keeper, this moon and credits' .rehearsal/launch/control-pays-twice.md
 
       - name: Keep the transcripts
         if: ${{ !cancelled() }}

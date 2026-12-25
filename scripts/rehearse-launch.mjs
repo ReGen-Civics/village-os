@@ -35,6 +35,11 @@
  *      unmoved (ratifying), the season turned, the steward seated for the
  *      whole new season, Moon 1, the pay period unmoved, and one door tried
  *      from both sides.
+ *   9. A member takes up a role with tokens of its own. The server is started
+ *      again with its jobs running, and the first moon's tokens reach them.
+ *      Then their time in the role is renewed inside that same moon and the
+ *      job runs once more: the ledger holds one row for that person, role,
+ *      moon and token, while somebody new to a role is paid by the same run.
  *
  * Options:
  *   --first          rehearse a first launch instead of a village already issuing
@@ -83,6 +88,8 @@ const ADMIN_PASSWORD = "rehearsal-admin-not-real"; // module-review-ok: a throwa
 const PASSWORD = "RehearsalLaunch123!"; // module-review-ok: the made-up accounts' password on the scratch schema
 /** The day the rehearsed village began issuing, long before any vote. It must come out of the vote as it went in. */
 const ISSUING_SINCE = "2026-03-14T09:26:53Z";
+/** What each of the two roles in step 9 gives its holder for a moon, in credits. */
+const ROLE_GIVES = 20;
 
 /** The database server, without a schema: the one named, or the one the test suites already use. */
 function dbServer() {
@@ -353,6 +360,45 @@ async function walk(pool) {
   check("a member reads their own line as sent, and no other", own?.lines?.length === 1 && own.lines[0].state === "sent" && own.lines[0].amount === 35);
   const again = await call("POST", "/api/admin/launch/propose", { body: { slate: [mara.id] } });
   check("the vote is held once: a second one is refused", again.status === 409, String(again.json?.error ?? "").slice(0, 160));
+
+  heading("9. A role with tokens of its own, taken up in the first moon");
+  const mayFill = await call("POST", "/api/admin/roles/steward-circle/holders", { body: { userId: wren.id, action: "add" } });
+  check("Wren joins the group that fills roles", mayFill.status === 200, String(mayFill.json?.error ?? ""));
+  const roleOf = async (name, holder) => {
+    const made = await call("POST", "/api/admin/org/roles", { body: { name, seats: 1, valueTokens: [{ token: "credits", amount: ROLE_GIVES }] } });
+    check(`the role ${name} is made, and gives its holder ${ROLE_GIVES} credits each moon`, made.status === 200 && !!made.json?.id && !made.json?.notice, String(made.json?.error ?? made.json?.notice ?? ""));
+    return { id: String(made.json?.id ?? ""), name, holder, filledBy: wren };
+  };
+  const water = await roleOf("Water keeper", tam);
+  const fire = await roleOf("Fire keeper", ida);
+  water.agreement = await takeUp(water);
+  check("Tam takes up Water keeper: Tam asks, and Wren says yes for the village", water.agreement.seated && !water.agreement.renewed, water.agreement.why);
+  return { water, fire };
+}
+
+/**
+ * Somebody asks for a role and the person who fills roles says yes, through the two doors the pages use. Naming an
+ * earlier agreement carries on with it: the seating they have ends and another begins, for the same person and role.
+ */
+async function takeUp(role, earlier = null) {
+  const asked = await call("POST", "/api/governance/role-applications", {
+    token: role.holder.token,
+    body: { seatIds: [role.id], deliverables: "It is looked after every day of the season.", seatSettings: { v: 1, pay: { kind: "honorary" } }, ...(earlier ? { supersedesId: earlier.id } : {}) },
+  });
+  const id = String(asked.json?.id ?? "");
+  const yes = id ? await call("POST", `/api/governance/role-applications/${id}/adopt`, { token: role.filledBy.token, body: {} }) : null;
+  return { id, seated: yes?.status === 200 && yes.json?.seated === 1, renewed: yes?.json?.linked === 1, why: String(asked.json?.error ?? yes?.json?.message ?? yes?.json?.error ?? "") };
+}
+
+/** One person's seatings in one role, and the credits the ledger holds for them: a row for each payment, with its moon. */
+async function paidFor(pool, role) {
+  const [seatings] = await pool.query("SELECT id, ended_at FROM org_role_assignments WHERE org_role_id = ? AND user_id = ?", [role.id, role.holder.id]);
+  if (!seatings.length) return { seatings: 0, live: 0, rows: [] };
+  const [rows] = await pool.query(
+    "SELECT idempotency_key, amount FROM token_ledger WHERE source = 'role_cycle' AND token_type = 'credits' AND to_account = ? AND source_ref IN (?)",
+    [`mem:${role.holder.id}`, seatings.map((s) => s.id)],
+  );
+  return { seatings: seatings.length, live: seatings.filter((s) => s.ended_at === null).length, rows: rows.map((r) => ({ moon: String(r.idempotency_key).split(":")[2], units: Number(r.amount) })) };
 }
 
 /**
@@ -367,18 +413,59 @@ async function runTheCloserAgain(pool) {
   }
 }
 
-/** With the scheduler on, the job that finishes a half sent list runs, and the ledger still holds three launch rows. */
-async function secondStart(pool) {
-  heading("The server starts again, with its jobs running");
-  let ran = null;
-  for (let i = 0; i < 60 && !ran; i++) {
+/** What a job wrote when it ran in this start of the server, or null after two minutes. */
+async function jobRan(pool, job) {
+  for (let i = 0; i < 60; i++) {
     await new Promise((r) => setTimeout(r, 2000));
-    const [rows] = await pool.query("SELECT last_result FROM scheduled_jobs WHERE job = 'launch-contributions'");
-    ran = rows[0]?.last_result ?? null;
+    const [rows] = await pool.query("SELECT last_result FROM scheduled_jobs WHERE job = ?", [job]);
+    if (rows[0]?.last_result) return String(rows[0].last_result);
   }
+  return null;
+}
+
+/** With the scheduler on, the job that finishes a half sent list runs, and the ledger still holds three launch rows. */
+async function secondStart(pool, { water, fire }) {
+  heading("The server starts again, with its jobs running");
+  const ran = await jobRan(pool, "launch-contributions");
   check("the job for what was given before ran", String(ran ?? "").startsWith("ok"), String(ran ?? "it did not run"));
   const [launchRows] = await pool.query("SELECT COUNT(*) AS n FROM token_ledger WHERE source LIKE 'launch\\_contribution%'");
   check("the ledger still holds exactly three launch rows", Number(launchRows[0].n) === 3, `${launchRows[0].n}`);
+
+  const settled = await jobRan(pool, "moon-settlement");
+  check("the job that pays roles their own tokens ran", String(settled ?? "").startsWith("ok"), String(settled ?? "it did not run"));
+  const [{ decimals }] = (await pool.query("SELECT decimals FROM tokens WHERE slug = 'credits'"))[0];
+  water.worth = ROLE_GIVES * 10 ** Number(decimals);
+  const first = await paidFor(pool, water);
+  check(`Tam has the ${ROLE_GIVES} credits of Water keeper for the first moon`, first.rows.length === 1 && first.rows[0].units === water.worth, JSON.stringify(first));
+  water.moon = first.rows[0]?.moon;
+
+  say("\nInside that same moon Tam's time in the role is renewed, and Ida takes up the other one:\n");
+  const carriedOn = await takeUp(water, water.agreement);
+  const both = await paidFor(pool, water);
+  check("Tam's role is renewed: the first seating ended and a second began", carriedOn.seated && carriedOn.renewed && both.seatings === 2 && both.live === 1, carriedOn.why || JSON.stringify(both));
+  const ida = await takeUp(fire);
+  check("Ida takes up Fire keeper", ida.seated && !ida.renewed, ida.why);
+}
+
+/** The hourly job, due again: a moon is asked about many times, and what it already paid is what the ledger says. */
+async function makeTheSettlementDue(pool, { water }) {
+  await pool.query("UPDATE scheduled_jobs SET last_run_at = NULL, last_result = NULL WHERE job = 'moon-settlement'"); // module-review-ok: the practice village's own scratch schema, so the hourly job is due at the next start
+  if (PAYS_TWICE) {
+    say("\n**THE CONTROL AGAIN: the ledger forgets the key of what Tam was paid, so the job pays the renewed role a second time and the check on it must fail.**\n");
+    await pool.query("UPDATE token_ledger SET idempotency_key = CONCAT(idempotency_key, ':forgotten') WHERE source = 'role_cycle' AND to_account = ?", [`mem:${water.holder.id}`]); // module-review-ok: the deliberate fault of the practice's control, in its own scratch schema
+  }
+}
+
+/** After the renewal the same job runs again: it pays Ida, who is new to her role, and Tam has the moon already. */
+async function thirdStart(pool, { water, fire }) {
+  heading("The hour turns, and the job runs again in the same moon");
+  const settled = await jobRan(pool, "moon-settlement");
+  check("the job that pays roles their own tokens ran again", String(settled ?? "").startsWith("ok"), String(settled ?? "it did not run"));
+  const ida = await paidFor(pool, fire);
+  check("it paid Ida, who took up a role since", ida.rows.length === 1 && ida.rows[0].units === water.worth, JSON.stringify(ida));
+  const tam = await paidFor(pool, water);
+  const inMoon = tam.rows.filter((r) => r.moon === water.moon);
+  check("the ledger holds one row for Tam, Water keeper, this moon and credits, through both seatings", tam.seatings === 2 && inMoon.length === 1 && inMoon[0].units === water.worth, JSON.stringify(tam));
 }
 
 // ── Boot, walk, tear down ───────────────────────────────────────────────────
@@ -434,14 +521,23 @@ async function main() {
   try {
     await waitForHealth(child, logFile);
     pool = mysql.createPool(`${server}/${SCHEMA}`);
-    await walk(pool);
+    const roles = await walk(pool);
     // The same village started again with its jobs running, as a live one is after any restart.
-    child.kill();
-    await new Promise((done) => (child.exitCode !== null || child.signalCode !== null ? done() : child.once("exit", done)));
+    const stopServer = async () => {
+      child.kill();
+      await new Promise((done) => (child.exitCode !== null || child.signalCode !== null ? done() : child.once("exit", done)));
+    };
+    await stopServer();
     await runTheCloserAgain(pool);
     child = startServer(true);
     await waitForHealth(child, logFile);
-    await secondStart(pool);
+    await secondStart(pool, roles);
+    // And once more, an hour of the same moon later: a job that is due runs at a start as it does on the hour.
+    await stopServer();
+    await makeTheSettlementDue(pool, roles);
+    child = startServer(true);
+    await waitForHealth(child, logFile);
+    await thirdStart(pool, roles);
   } finally {
     child.kill();
     await pool?.end().catch(() => {});
