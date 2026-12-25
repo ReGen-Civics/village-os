@@ -212,8 +212,11 @@ export interface CrowdpoolVillageDeps {
   tagOpenProposal?(input: { campaign: CampaignRecord; offer: OfferRecord; part: RolePart; holder: { name: string; email: string; addressProved: true }; confirmedOn: string }): Promise<TaggedAnswer>;
   /** A member's account, for the candidate row ROLES' door reads. */
   userById?(id: string): Promise<any | null>;
-  /** The village equity a member holds in the ledger, at its own scale (R25). Absent: nothing held is counted. */
-  equityHeld?(userId: string): Promise<{ balanceMinor: number; decimals: number } | null>;
+  /**
+   * The village equity a member holds in the ledger, at its own scale (R25). Absent: nothing held is counted. K57 C1: read
+   * on `db` when given: a press that holds a connection never asks the pool for another, or eight at once hold all eight.
+   */
+  equityHeld?(userId: string, db?: import("../repos/crowdpool").Db): Promise<{ balanceMinor: number; decimals: number } | null>;
   /** Lane FLOW's `endLotLease` (server/lib/crowdpoolLots.ts), injected at composition: ends a lease and frees its units once. */
   endLotLease?(leaseId: string, endedBy: string): Promise<{ ok: boolean }>;
   /** K46 (e): lanes FLOW's and ECON's seams for removing a TEST campaign, handed to the admin routes. */
@@ -1000,7 +1003,8 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       const c = (await campaignById(conn, campaign.id))!;
       const r = (await offerById(conn, rec.offer.id))!;
       // Somebody holding equity named on the offer meanwhile is under no lock taken here: busy, and the next press takes it.
-      if ((await heldAccounts(r)).some((id) => !accounts.includes(id))) throw new CampaignBusyError();
+      // K57 C1: every read here on this transaction's own connection, never the pool's.
+      if ((await heldAccounts(r, conn)).some((id) => !accounts.includes(id))) throw new CampaignBusyError();
       const heldUnits = await heldSnapshot(r, conn);
       const inside = check({ campaign: c, rec: r }, heldUnits);
       if (!inside.ok) return { refused: inside.refusal };
@@ -1115,7 +1119,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const out: HeldTokens[] = [];
     for (const h of rec.holders) {
       if (!h.userId) continue;
-      const held = await deps.equityHeld(h.userId);
+      const held = await deps.equityHeld(h.userId, db);
       if (!held || !(held.balanceMinor > 0)) continue;
       const others = (await offersByMaker(db, { userId: h.userId, emailKey: null })).filter((o) => o.offer.id !== rec.offer.id && !["draft", "withdrawn", "declined", "lapsed", "complete"].includes(o.offer.state));
       let countedElsewhere = 0;
@@ -1127,12 +1131,12 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
   }
 
   /** K56 point 2: the accounts on an offer that hold any village equity, whose counting Send takes a named lock for. */
-  async function heldAccounts(rec: OfferRecord): Promise<string[]> {
+  async function heldAccounts(rec: OfferRecord, db: import("../repos/crowdpool").Db = pool()): Promise<string[]> {
     if (!deps.equityHeld) return [];
     const out: string[] = [];
     for (const h of rec.holders) {
       if (!h.userId || out.includes(h.userId)) continue;
-      const held = await deps.equityHeld(h.userId);
+      const held = await deps.equityHeld(h.userId, db);
       if (held && held.balanceMinor > 0) out.push(h.userId);
     }
     return out.sort();
@@ -1385,7 +1389,8 @@ export function withCrowdpoolBands<L extends { roleId: string; band?: unknown; b
  * scales agree. A read, never a write: the ledger is lane ECON's.
  */
 export function equityHeldFrom(getPool: () => Pool): NonNullable<CrowdpoolVillageDeps["equityHeld"]> {
-  return async (userId) => {
+  // K57 C1: on the connection the caller holds, when it gives one; the pool only for a read outside a transaction.
+  return async (userId, db) => {
     let decimals: number | null = null;
     let balanceMinor = 0;
     for (const slug of EQUITY_LEDGER_TOKENS) {
@@ -1393,7 +1398,7 @@ export function equityHeldFrom(getPool: () => Pool): NonNullable<CrowdpoolVillag
       if (!def) continue;
       if (decimals !== null && def.decimals !== decimals) continue;
       decimals = def.decimals;
-      balanceMinor += await balanceOf(getPool(), memberAccount(userId), slug);
+      balanceMinor += await balanceOf(db ?? getPool(), memberAccount(userId), slug);
     }
     return decimals === null ? null : { balanceMinor, decimals };
   };

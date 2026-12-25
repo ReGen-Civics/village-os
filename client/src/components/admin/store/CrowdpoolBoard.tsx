@@ -581,7 +581,8 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
     if (!accept.ok) return;
     setBusy(true);
     setSaid(null);
-    const r = await acceptAllNow(token, board.campaign.id, accept.toAccept);
+    // K57 C5: each offer as the board that drew its figures showed it.
+    const r = await acceptAllNow(token, board.campaign.id, accept.toAccept, Object.fromEntries(accept.toAccept.map((id) => [id, markOf(board, id)])));
     setBusy(false);
     if (r.ok) {
       // K50 finding 6: the count is the server's, of the offers it accepted, never the list the press sent.

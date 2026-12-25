@@ -1146,7 +1146,7 @@ describe("K47: a person's door finds its campaign or offer gone under its locks,
 });
 
 describe("K55 through the routes: a value press names the offer as its page showed it", () => {
-  const markNow = () => stewardMark(mem.offers.get(OFFER_ID));
+  const markNow = () => stewardMark(mem.offers.get(OFFER_ID), mem.campaigns.get("camp"));
 
   it("with the mark its page showed it lands, its answer carries the new mark, and a second press with that one lands too", async () => {
     mem.offers.set(OFFER_ID, recOf(theOffer()));

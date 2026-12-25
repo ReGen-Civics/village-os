@@ -32,7 +32,10 @@ import { draftFromEngine, offerBody, type OfferDraft } from "../../client/src/co
 import { writtenWords } from "../../client/src/components/crowdpool/heldSaves";
 import { agreePartValue, commitmentStillLive, insertOffer, offerById, offersOfCampaign, offerValueVersion, proposePartValue, secondKeyPartValue } from "../repos/crowdpoolOffers";
 import { HOLDER_ASKS_PER_HOUR, PUBLIC_APPROVALS_STAND_IN, STATUS_READS_PER_HOUR } from "./crowdpoolVillage";
-import { register as registerVillage, registerCrowdpoolHolderConfirm, roleCardsFrom, type RoleCardTerms } from "./crowdpoolVillage";
+import { equityHeldFrom, register as registerVillage, registerCrowdpoolHolderConfirm, roleCardsFrom, type CrowdpoolVillageDeps, type RoleCardTerms } from "./crowdpoolVillage";
+import { loadTokenRegistry, memberAccount } from "../lib/ledger";
+import { faucetFor, mint } from "../lib/economy";
+import { EARNED_EQUITY_TOKEN } from "../../shared/crowdpool";
 import type { ModuleLifecycle } from "../../shared/modules";
 import { register as registerAdmin } from "./crowdpoolAdmin";
 import { onCrowdpoolEvent, type CrowdpoolEvent } from "./crowdpoolEvents";
@@ -148,6 +151,8 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
   let pool: mysql.Pool;
   /** K47: the pool the village's and the stewards' routes use while a test points them at another (an isolation level). */
   let routePool: mysql.Pool | null = null;
+  /** K57 C1: when set, Send counts equity with the production reader over the ledger's own rows, on the connection it is given. */
+  let realEquity: NonNullable<CrowdpoolVillageDeps["equityHeld"]> | null = null;
   const ids: Record<string, string> = {};
   const events: CrowdpoolEvent[] = [];
 
@@ -200,7 +205,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
       now: () => clock,
     };
     registerCrowdpoolHolderConfirm(app, {
-      getPool: () => pool,
+      getPool: () => routePool ?? pool,
       overLimit: async (bucket: string, max: number) => {
         const n = (limits.get(bucket) ?? 0) + 1;
         limits.set(bucket, n);
@@ -238,7 +243,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
         opened.push({ offerId: offer.offer.id, partId: part.id, email: holder.email, proved: holder.addressProved });
         return { ok: true, kind: "open-proposal", id: `op-${part.id}`, status: "awaiting", existing: false };
       },
-      equityHeld: async (userId: string) => (held[userId] === undefined ? null : { balanceMinor: held[userId], decimals: 0 }),
+      equityHeld: async (userId: string, db?: import("../repos/crowdpool").Db) => (realEquity ? realEquity(userId, db) : held[userId] === undefined ? null : { balanceMinor: held[userId], decimals: 0 }),
       endLotLease: endLease,
     });
     registerAdmin(app, {
@@ -276,6 +281,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     opened.length = 0;
     limits.clear();
     for (const k of Object.keys(held)) delete held[k];
+    realEquity = null;
     ended.length = 0;
     failTagging.clear();
     events.length = 0;
@@ -2411,6 +2417,244 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect([rec.partLinks.r1.applicationId, rec.partLinks.r2.applicationId]).toEqual(["sa-r1", "sa-r2"]);
     expect(await eventsOf(id, "role-application")).toBe(2);
   }, 60_000);
+
+  // ── K57: the third read of the locks (adv-report-locks-f3aea132) ───────────────────────────────────────────────────
+
+  /** Within `ms`, or a failure naming the door: a press that never answers holds its pool for good. */
+  const within = <T,>(p: Promise<T>, ms: number, what: string): Promise<T> =>
+    Promise.race([p, new Promise<T>((_, no) => setTimeout(() => no(new Error(`${what} did not answer within ${ms} ms`)), ms))]);
+  /** A pool whose last press may never have answered: ended, or given up on after 2 s. */
+  const endSoon = (p: mysql.Pool) => Promise.race([p.end(), new Promise((r) => setTimeout(r, 2_000))]);
+  /** K57 C1: village equity in a member's hands the honest way, out of its faucet through `mint`, on the ledger's own rows. */
+  let minted = 0;
+  const giveEquity = async (userId: string, units: number) => {
+    await loadTokenRegistry(pool);
+    await pool.query("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES (?,?,?,'x') ON DUPLICATE KEY UPDATE `name` = VALUES(`name`)", [userId, userId, `${userId}@examples.invalid`]); // module-review-ok: fixture SQL, the member the ledger pays
+    await pool.query("INSERT IGNORE INTO `ledger_accounts` (`id`, `kind`, `user_id`, `label`, `faucet`) VALUES (?,?,?,?,0)", [memberAccount(userId), "member", userId, userId]); // module-review-ok: fixture SQL, the member's account
+    const r = await mint(pool, { toUserId: userId, tokenSlug: EARNED_EQUITY_TOKEN, amount: units, from: faucetFor(EARNED_EQUITY_TOKEN)!, source: "test", idempotencyKey: `k57-equity:${userId}:${++minted}`, description: "seed" });
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+  };
+  const useRealEquity = async () => {
+    await loadTokenRegistry(pool);
+    realEquity = equityHeldFrom(() => routePool ?? pool);
+  };
+
+  it("K57 C1 (the review's HIGH): Send reads equity on its own connection: one Send on a pool of one answers, and counts the ledger's units", async () => {
+    await giveEquity("u-wren", 40_000);
+    await useRealEquity();
+    const a = await draftOf(short());
+    const one = testPool(db, { connectionLimit: 1 });
+    routePool = one;
+    try {
+      const r = await within(submit(a), 15_000, "one Send on a pool of one");
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+    } finally {
+      routePool = null;
+      await endSoon(one);
+    }
+    expect((await offerById(pool, a))!.offer.heldUnits).toEqual([{ holderRef: "self", units: 40_000, decimals: 0 }]);
+  }, 60_000);
+
+  it("K57 C1: eight Sends at once on a pool of eight all answer, in two campaigns, with the production reader", async () => {
+    await useRealEquity();
+    await campaign("seats2", seatSettings());
+    const drafts: string[] = [];
+    for (const slug of ["seats", "seats2"]) {
+      for (let i = 0; i < 4; i++) {
+        const made = await call("POST", `/api/crowdpool/village/${slug}/offers`, { user: "u-wren", body: bodyOf([roleIn()]) });
+        expect(made.status, JSON.stringify(made.body)).toBe(201);
+        drafts.push(made.body.offer.id);
+      }
+    }
+    const eight = testPool(db, { connectionLimit: 8 });
+    routePool = eight;
+    try {
+      const all = await within(Promise.all(drafts.map((d) => submit(d))), 30_000, "eight Sends at once");
+      expect(all.map((r) => r.status)).toEqual(drafts.map(() => 200));
+      // And the village's other pages answer meanwhile.
+      expect(await within(eight.query("SELECT 1 AS one"), 5_000, "an unrelated read")).toBeTruthy(); // module-review-ok: an unrelated read on the same pool
+    } finally {
+      routePool = null;
+      await endSoon(eight);
+    }
+  }, 90_000);
+
+  it("K57 C1: every door that takes a crowdpool transaction answers on a pool of one connection, with the production equity reader", async () => {
+    await giveEquity("u-wren", 40_000);
+    await useRealEquity();
+    const wren = { user: "u-wren" };
+    const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
+    type Door = { name: string; prep: () => Promise<any>; go: (x: any) => Promise<Answer>; status: number };
+    const doors: Door[] = [
+      { name: "making an offer", prep: async () => null, go: () => call("POST", "/api/crowdpool/village/seats/offers", { user: "u-ana", body: bodyOf([roleIn()]) }), status: 201 },
+      { name: "saving an edit", prep: () => draftOf(bodyOf([roleIn()]), "u-ana"), go: (o) => call("PUT", `/api/crowdpool/offers/${o}`, { user: "u-ana", body: bodyOf([roleIn(), goodsIn(5_000_00)]) }), status: 200 },
+      { name: "sending, with equity held", prep: () => draftOf(short()), go: (o) => submit(o), status: 200 },
+      { name: "withdrawing", prep: () => sent("seats", { user: "u-ana" }, bodyOf([roleIn()])), go: (o) => call("POST", `/api/crowdpool/offers/${o}/withdraw`, { user: "u-ana" }), status: 200 },
+      { name: "the name choice", prep: () => sent("seats", { user: "u-ana" }, bodyOf([roleIn()])), go: (o) => call("PUT", `/api/crowdpool/offers/${o}/show-name`, { user: "u-ana", body: { show: false } }), status: 200 },
+      { name: "a holder's link", prep: async () => {
+          const made = await call("POST", "/api/crowdpool/village/seats/offers", { user: "u-bo", body: bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2", name: "Partner", email: "partner@example.test" }] }) });
+          expect((await submit(made.body.offer.id, "u-bo")).status).toBe(200);
+          return (events.find((e: any) => e.kind === "holder-confirm-requested" && e.offerId === made.body.offer.id && e.holderRef === "h2") as any).token;
+        }, go: (token) => call("POST", "/api/crowdpool/holders/confirm", { body: { token } }), status: 200 },
+      { name: "the yes", prep: async () => {
+          const id = await acceptedOffer({ user: "u-bo" }, bodyOf([roleIn({ id: "r1" })]));
+          return { id, body: await yesTo(id, v1) };
+        }, go: (x) => call("POST", `/api/crowdpool/offers/${x.id}/confirm`, { user: "u-bo", body: x.body }), status: 200 },
+      { name: "an add-on", prep: async () => {
+          const id = await sent("seats", wren, bodyOf([goodsIn(1_000_00)], { place: { kind: "none" } }));
+          expect((await steward("waitlisted", id, { reason: "waiting" })).status).toBe(200);
+          expect((await call("POST", `/api/admin/crowdpool/offers/${id}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 1_000_00 } })).status).toBe(200);
+          expect((await freedPlace(id)).status).toBe(200);
+          return id;
+        }, go: (o) => call("POST", `/api/crowdpool/offers/${o}/add-ons`, { ...wren, body: { part: cashIn(50_00, { id: "c9" }) } }), status: 201 },
+      { name: "a steward's answer", prep: () => sent("seats", { user: "u-guest" }, bodyOf([roleIn()])), go: (o) => steward("shortlisted", o), status: 200 },
+      { name: "holding a lot", prep: () => lotOffer("lots", "u-ana"), go: (o) => holdLot(o, "a1"), status: 200 },
+      { name: "clearing it", prep: async () => {
+          const o = await sent("lots", { user: "u-ana" }, bodyOf([roleIn()], { place: { kind: "lot", categoryId: "cat-a", preferredLotIds: ["a2"] } }));
+          expect((await holdLot(o, "a2")).status).toBe(200);
+          return o;
+        }, go: (o) => holdLot(o, null), status: 200 },
+      { name: "a value", prep: () => sent("seats", { user: "u-guest" }, bodyOf([roleIn(), goodsIn(8_000_00)])), go: (o) => call("POST", `/api/admin/crowdpool/offers/${o}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 7_000_00 } }), status: 200 },
+      { name: "the freed place", prep: async () => {
+          const w = await sent("lots", { user: "u-ana" }, bodyOf([roleIn()], { place: { kind: "lot", categoryId: "cat-a", preferredLotIds: ["a3"] } }));
+          expect((await steward("waitlisted", w, { reason: "waiting" })).status).toBe(200);
+          return w;
+        }, go: (w) => freedPlace(w, "a3"), status: 200 },
+      { name: "accept all", prep: async () => {
+          const x = await sent("seats", { user: "u-guest" }, bodyOf([roleIn()]));
+          expect((await steward("shortlisted", x)).status).toBe(200);
+          return acceptAllReady(ids.seats, "seats");
+        }, go: (set) => call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/accept-all`, { user: "u-steward", body: { expect: set } }), status: 200 },
+      { name: "the settings", prep: async () => null, go: () => putSettings(ids.seats, seatsIn("EUR")), status: 200 },
+      { name: "the lot table", prep: async () => null, go: async () => call("PUT", `/api/admin/crowdpool/campaigns/${ids.lots}/lots`, { user: "u-steward", body: await tableMoving({}) }), status: 200 },
+      { name: "a CSV", prep: async () => null, go: () => call("POST", `/api/admin/crowdpool/campaigns/${ids.lots}/lots/import`, { user: "u-steward", body: { csv: "lot,category,category_minimum\nE1,Category E,70000\n" } }), status: 200 },
+      { name: "confirming lots", prep: async () => null, go: () => call("POST", "/api/admin/crowdpool/lots/confirm", { user: "u-steward", body: { campaignId: ids.lots, lotIds: ["e1"] } }), status: 200 },
+      { name: "a category's description", prep: async () => null, go: () => call("PUT", `/api/admin/crowdpool/campaigns/${ids.lots}/categories/cat-a/description`, { user: "u-steward", body: { description: "Near the river." } }), status: 200 },
+      { name: "the needs", prep: async () => null, go: () => call("PUT", `/api/admin/crowdpool/campaigns/${ids.lots}/needs`, { user: "u-steward", body: { needs: [{ kind: "role", label: "Hosts", unit: "people", wanted: 2 }] } }), status: 200 },
+      { name: "the guides", prep: async () => null, go: () => call("PUT", `/api/admin/crowdpool/campaigns/${ids.lots}/guides`, { user: "u-steward", body: { guides: { equipment: { unit: "tractor", valuePerUnitMinor: 100 } } } }), status: 200 },
+      { name: "sharing", prep: async () => null, go: () => call("PUT", `/api/admin/crowdpool/campaigns/${ids.lots}/share`, { user: "u-steward", body: { shared: true } }), status: 200 },
+      { name: "closing", prep: async () => null, go: () => call("POST", `/api/admin/crowdpool/campaigns/${ids.lots}/status`, { user: "u-steward", body: { to: "closed" } }), status: 200 },
+      { name: "opening", prep: async () => null, go: () => call("POST", `/api/admin/crowdpool/campaigns/${ids.lots}/status`, { user: "u-steward", body: { to: "open" } }), status: 200 },
+    ];
+    for (const d of doors) {
+      const x = await d.prep();
+      const one = testPool(db, { connectionLimit: 1 });
+      routePool = one;
+      try {
+        const r = await within(d.go(x), 10_000, d.name);
+        expect(r.status, `${d.name}: ${JSON.stringify(r.body)}`).toBe(d.status);
+      } finally {
+        routePool = null;
+        await endSoon(one);
+      }
+    }
+  }, 240_000);
+
+  it("K57 C2 (the review's C2): a steward clears their own offer's lot only while it is submitted or waitlisted, judged before the lock and inside it", async () => {
+    const both = bodyOf([roleIn()], { place: { kind: "lot", categoryId: "cat-a", preferredLotIds: ["a1", "a2"] } });
+    const asOther = (id: string, path: string, body: unknown) => call("POST", `/api/admin/crowdpool/offers/${id}/${path}`, { user: "u-other", body });
+    // Waitlisted, the steward's own clear lands (B1 stands), and a1 is free again.
+    const waiting = await sent("lots", { user: "u-steward" }, both);
+    expect((await asOther(waiting, "move", { to: "waitlisted", reason: "waiting" })).status).toBe(200);
+    expect((await asOther(waiting, "lot", { lotId: "a1" })).status).toBe(200);
+    const cleared = await holdLot(waiting, null);
+    expect(cleared.status, JSON.stringify(cleared.body)).toBe(200);
+    // The review's order: a colleague shortlists the steward's own offer on a2; clearing it would move a rival's a1.
+    const own = await sent("lots", { user: "u-steward" }, both);
+    const rival = await sent("lots", { user: "u-wren" }, both);
+    expect((await asOther(own, "move", { to: "shortlisted", lotId: "a2" })).status).toBe(200);
+    expect((await steward("shortlisted", rival, { lotId: "a1" })).status).toBe(200);
+    const shortlisted = await holdLot(own, null);
+    expect([shortlisted.status, shortlisted.body?.error], JSON.stringify(shortlisted.body)).toEqual([403, "OWN_OFFER"]);
+    expect((await offerById(pool, own))!.offer.place).toMatchObject({ assignedLotId: "a2" });
+    // Inside the lock: submitted when the clear was pressed, shortlisted by a colleague while it waited.
+    const mine = await sent("lots", { user: "u-steward" }, bodyOf([roleIn()], { place: { kind: "lot", categoryId: "cat-a", preferredLotIds: ["a3"] } }));
+    expect((await asOther(mine, "lot", { lotId: "a3" })).status).toBe(200);
+    const r = await paused(CAMPAIGN_LOCK, () => holdLot(mine, null), async () => expect((await asOther(mine, "move", { to: "shortlisted" })).status).toBe(200));
+    expect([r.status, r.body?.error], JSON.stringify(r.body)).toEqual([403, "OWN_OFFER"]);
+    expect((await offerById(pool, mine))!.offer.place).toMatchObject({ assignedLotId: "a3" });
+  });
+
+  it("K57 C3: a draft campaign's currency moves to one with other decimals only while it stores no amount, judged under the settings save's lock", async () => {
+    await pool.query("UPDATE `crowdpool_campaigns` SET `status` = 'draft' WHERE `id` = ?", [ids.seats]); // module-review-ok: fixture SQL, a campaign not yet opened
+    const HELD = (held: string[]) => ({ status: 409, body: { error: "CURRENCY_AMOUNTS_HELD", held } });
+    const put = async (currency: string) => {
+      const r = await putSettings(ids.seats, seatsIn(currency));
+      return { status: r.status, body: r.body?.error ? r.body : null };
+    };
+    // A value guide, then a need in money: each keeps the decimals as they are.
+    expect((await call("PUT", `/api/admin/crowdpool/campaigns/${ids.seats}/guides`, { user: "u-steward", body: { guides: { equipment: { unit: "tractor", valuePerUnitMinor: 500_000 } } } })).status).toBe(200);
+    expect(await put("JPY")).toEqual(HELD(["guides"]));
+    expect((await call("PUT", `/api/admin/crowdpool/campaigns/${ids.seats}/needs`, { user: "u-steward", body: { needs: [{ kind: "cash", label: "Seed money", unit: null, wanted: 2_000_000 }] } })).status).toBe(200);
+    expect(await put("JPY")).toEqual(HELD(["guides", "needs"]));
+    // The same decimals: the numbers stay as typed, so it stands.
+    expect((await put("USD")).status).toBe(200);
+    expect((await put("EUR")).status).toBe(200);
+    // Taken out, the change lands.
+    expect((await call("PUT", `/api/admin/crowdpool/campaigns/${ids.seats}/guides`, { user: "u-steward", body: { guides: {} } })).status).toBe(200);
+    expect((await call("PUT", `/api/admin/crowdpool/campaigns/${ids.seats}/needs`, { user: "u-steward", body: { needs: [] } })).status).toBe(200);
+    expect((await put("JPY")).status).toBe(200);
+    expect((await put("EUR")).status).toBe(200);
+    // Under the lock: a guide saved while the change waited refuses it.
+    const r = await paused(CAMPAIGN_LOCK, () => putSettings(ids.seats, seatsIn("JPY")), async () => {
+      expect((await call("PUT", `/api/admin/crowdpool/campaigns/${ids.seats}/guides`, { user: "u-other", body: { guides: { equipment: { unit: "tractor", valuePerUnitMinor: 500_000 } } } })).status).toBe(200);
+    });
+    expect([r.status, r.body]).toEqual([409, { error: "CURRENCY_AMOUNTS_HELD", held: ["guides"] }]);
+    expect((await campaignById(pool, ids.seats))!.settings.currency).toBe("EUR");
+    // A lot campaign's categories and a lot's own minimum count too.
+    await pool.query("UPDATE `crowdpool_campaigns` SET `status` = 'draft' WHERE `id` = ?", [ids.lots]); // module-review-ok: fixture SQL, a campaign not yet opened
+    const lots = await call("PUT", `/api/admin/crowdpool/campaigns/${ids.lots}`, { user: "u-steward", body: { ...seatsIn("JPY"), slug: "lots", title: "Lots", mode: "lots", valuePerSeatMinor: 0 } });
+    expect([lots.status, lots.body], JSON.stringify(lots.body)).toEqual([409, { error: "CURRENCY_AMOUNTS_HELD", held: ["categories", "lots"] }]);
+  });
+
+  it("K57 C4: opening's whole check runs again inside the lock that opens: a currency taken out while Open waited keeps it a draft", async () => {
+    await pool.query("UPDATE `crowdpool_campaigns` SET `status` = 'draft' WHERE `id` = ?", [ids.seats]); // module-review-ok: fixture SQL, a campaign not yet opened
+    const r = await paused(CAMPAIGN_LOCK, () => call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/status`, { user: "u-steward", body: { to: "open" } }), async () => {
+      expect((await putSettings(ids.seats, seatsIn(""))).status).toBe(200);
+    });
+    expect([r.status, r.body?.error], JSON.stringify(r.body)).toEqual([409, "SETTINGS_INCOMPLETE"]);
+    expect((await campaignById(pool, ids.seats))!.status).toBe("draft");
+    // And the next save mends it.
+    expect((await putSettings(ids.seats, seatsIn("EUR"))).status).toBe(200);
+    expect((await call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/status`, { user: "u-steward", body: { to: "open" } })).status).toBe(200);
+  });
+
+  it("K57 C5: accept all carries each offer's mark; one that moved since the page drew it answers PREVIEW_STALE, before the lock and inside it", async () => {
+    const x = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(30_000_00)]));
+    expect((await call("POST", `/api/admin/crowdpool/offers/${x}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 30_000_00 } })).status).toBe(200);
+    expect((await steward("shortlisted", x)).status).toBe(200);
+    const set = await acceptAllReady(ids.seats, "seats");
+    const shown = await markShown(x);
+    const lower = (v: number) => call("POST", `/api/admin/crowdpool/offers/${x}/parts/g1/agree`, { user: "u-other", body: { valueMinor: v } });
+    const press = (marks?: Record<string, string>) => call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/accept-all`, { user: "u-steward", body: { expect: set, ...(marks ? { marks } : {}) } });
+    // Before the lock: a colleague lowered a part after the page drew it.
+    expect((await lower(20_000_00)).status).toBe(200);
+    const before = await press({ [x]: shown });
+    expect([before.status, before.body?.error], JSON.stringify(before.body)).toEqual([409, "PREVIEW_STALE"]);
+    // Inside it: the part lowered while the press waited.
+    const fresh = await markShown(x);
+    const r = await paused(CAMPAIGN_LOCK, () => press({ [x]: fresh }), async () => expect((await lower(10_000_00)).status).toBe(200));
+    expect([r.status, r.body?.error], JSON.stringify(r.body)).toEqual([409, "PREVIEW_STALE"]);
+    expect((await offerById(pool, x))!.offer.state).toBe("shortlisted");
+    // The mark the page holds now lands; with no marks the press works as before.
+    expect((await press({ [x]: await markShown(x) })).status).toBe(200);
+  });
+
+  it("K57 C6: a role's pay copied in by the person's save moves the mark, so a press from the page before refuses (OFFER_CHANGED)", async () => {
+    const x = await sent("seats", { user: "u-wren" }, bodyOf([roleIn({ commitmentPct: 100 })]));
+    const shown = await markShown(x);
+    const card = CARDS["role-a"];
+    CARDS["role-a"] = { ...card, band: { amount: 1_200, currency: "EUR", per: "month" } };
+    try {
+      const saved = await call("PUT", `/api/crowdpool/offers/${x}`, { user: "u-wren", body: bodyOf([roleIn({ commitmentPct: 100 })]) });
+      expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+    } finally {
+      CARDS["role-a"] = card;
+    }
+    const r = await steward("shortlisted", x, { basedOn: shown });
+    expect([r.status, r.body]).toEqual([409, CHANGED]);
+    expect((await offerById(pool, x))!.offer.state).toBe("submitted");
+  });
 
   it("K41 a: a core part is never agreed at 0, and an add-on valued 0 while it waits is never accepted", async () => {
     const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(10_000_00)]));

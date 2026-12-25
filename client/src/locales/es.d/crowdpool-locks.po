@@ -47,3 +47,8 @@ msgstr "Tres letras, como las escriben los bancos. Cada cifra está en esta mone
 msgctxt "the Store, Crowdpool: under the currency, settled (K56)"
 msgid "Settled when the campaign opened: every figure is in this currency. A campaign in another currency is a new campaign."
 msgstr "Fijada cuando se abrió la campaña: cada cifra está en esta moneda. Una campaña en otra moneda es una campaña nueva."
+
+# needs-native-review: a currency with other decimals while amounts are stored (K57), usted, 25 Dec 2026
+msgctxt "the Store, Crowdpool: a currency with other decimals while amounts are stored (K57)"
+msgid "Amounts here are in the old currency. Take them out first, or start a new campaign."
+msgstr "Aquí hay montos en la moneda anterior. Quítelos primero, o empiece una campaña nueva."

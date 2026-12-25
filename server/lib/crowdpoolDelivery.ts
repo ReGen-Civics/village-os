@@ -688,7 +688,10 @@ async function recordAfterCommit(deps: DeliveryDeps, p: PendingRecord, settled: 
     console.warn("[crowdpool] money_in could not be asked for a delivery's record; the issue press asks again", err);
     return settled;
   }
-  return deliveryTransaction<DeliveryOutcome | null>(deps, { deliveryId: p.deliveryId }, async (conn) => {
+  // K57 C7: money_in has answered. A row not granted now never says the press did not get through: it answers what stands,
+  // and the issue press asks money_in again (its receipt key gives the same record) and writes it on the delivery.
+  const standing = (): DeliveryOutcome | null => (settled && r.ok ? { ...settled, holds: ["awaiting-money-in"], moneyInId: r.moneyInId, refusal: null } : settled);
+  return whenGranted(standing, "a first key's record", () => deliveryTransaction<DeliveryOutcome | null>(deps, { deliveryId: p.deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, p.deliveryId);
     if (!f) return settled;
     // The outcome the press settled, never one rebuilt from the row read back: an arrival day a later press was handed
@@ -707,7 +710,22 @@ async function recordAfterCommit(deps: DeliveryDeps, p: PendingRecord, settled: 
     const outcome: DeliveryOutcome = r.ok ? fromRecord(r.moneyInId) : { ...base, holds: ["refused"], moneyInId: null, refusal: r.error };
     await deps.store.recordOutcome(conn, f.id, outcome);
     return outcome;
-  });
+  }));
+}
+
+/**
+ * K57 C7: a delivery's own write after money_in has answered. Its row is waited for 5 s like any press's; one not granted
+ * leaves money_in's answer standing, so the press answers that (`standing`) and the delivery catches up on the next press,
+ * the issue press or the daily heal, which read money_in again. Nothing is asked of money_in twice here.
+ */
+async function whenGranted<T>(standing: () => T, what: string, write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (err) {
+    if (!(err instanceof CampaignBusyError)) throw err;
+    console.warn(`[crowdpool] ${what}: money_in answered, and the delivery's row was not granted within 5 s; it catches up on the next press`);
+    return standing();
+  }
 }
 
 /**
@@ -982,7 +1000,7 @@ export async function signOffDelivery(deps: DeliveryDeps, input: { deliveryId: s
     if (!i.ok && i.code === MONEY_IN_BUSY) return { ok: false, code: "MONEY_IN_REFUSED", moneyInCode: i.code, error: i.error };
     // A record money_in still holds (the cash switch, a member notice), or cannot issue: nothing is left for a press.
     if (!i.ok || !i.issued) return { ok: false, code: "ALREADY_SIGNED_OFF" };
-    const stamped = await inTransaction<boolean>(deps.pool, (conn) => deps.store.recordIssued(conn, input.deliveryId, issuedMoment(i.issuedAt)));
+    const stamped = await whenGranted(() => false, "a second key's issue", () => inTransaction<boolean>(deps.pool, (conn) => deps.store.recordIssued(conn, input.deliveryId, issuedMoment(i.issuedAt))));
     if (stamped) await afterCommit(deps, forLease);
     return { ok: true, issued: true };
   }
@@ -1019,10 +1037,13 @@ export async function signOffDelivery(deps: DeliveryDeps, input: { deliveryId: s
    * write that stamped the delivery runs it (money_in's issued listener may have stamped it first, and ran it then).
    */
   async function mirror(signedBy: string, s: { ok: true; issued: boolean; issuedAt?: string | null }): Promise<SignOffResult> {
-    const stamped = await inTransaction<boolean>(deps.pool, async (conn) => {
-      await deps.store.recordSignOff(conn, input.deliveryId, { secondKeyBy: signedBy, issuedAt: null });
-      return s.issued ? deps.store.recordIssued(conn, input.deliveryId, issuedMoment(s.issuedAt)) : false;
-    });
+    // K57 C7: money_in has signed (and issued). A row not granted now answers what money_in made stand.
+    const stamped = await whenGranted(() => false, "a second key", () =>
+      inTransaction<boolean>(deps.pool, async (conn) => {
+        await deps.store.recordSignOff(conn, input.deliveryId, { secondKeyBy: signedBy, issuedAt: null });
+        return s.issued ? deps.store.recordIssued(conn, input.deliveryId, issuedMoment(s.issuedAt)) : false;
+      }),
+    );
     if (stamped) await afterCommit(deps, forLease);
     return { ok: true, issued: s.issued };
   }

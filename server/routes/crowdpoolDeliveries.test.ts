@@ -600,6 +600,111 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     await q("DELETE FROM `crowdpool_deliveries` WHERE `id` = 'dv-busy'");
   }, 60_000);
 
+  it("K57 C7: once money_in has answered, a delivery row not granted within 5 s answers what stands, never busy; the delivery catches up, and nothing is paid twice", async () => {
+    const saved = moneyIn;
+    const rowOf = async (id: string) => ((await pool.query("SELECT `money_in_id`, `second_key_by`, `issued_at` FROM `crowdpool_deliveries` WHERE `id` = ?", [id])) as any)[0][0]; // module-review-ok: fixture SQL, the delivery as stored
+    let holder: mysql.PoolConnection | null = null;
+    /** Another transaction takes the delivery's row once money_in has answered, and keeps it past the press's 5 s. */
+    const holdRow = async (id: string) => {
+      holder = await pool.getConnection();
+      await holder.beginTransaction();
+      await holder.query("SELECT `id` FROM `crowdpool_deliveries` WHERE `id` = ? FOR UPDATE", [id]); // module-review-ok: fixture SQL, a row held past the press's 5 s
+    };
+    const letGo = async () => {
+      if (!holder) return;
+      await holder.rollback();
+      holder.release();
+      holder = null;
+    };
+    let holdOnRecord = true;
+    let paid = 0;
+    let signedBy: string | null = null;
+    moneyIn = {
+      async record() {
+        if (holdOnRecord) await holdRow("dv-c7");
+        return { ok: true, moneyInId: "mi-c7" };
+      },
+      async personYes() { return { ok: true }; },
+      async signOff(i) {
+        if (signedBy) return { ok: false, code: "wrong_state", error: "already signed off" };
+        paid++;
+        signedBy = i.signerId;
+        await holdRow("dv-c7");
+        return { ok: true, issued: true, status: "issued", issuedAt: "2027-02-10T15:00:00.000Z" };
+      },
+      async issue() { return signedBy ? { ok: true, issued: true, issuedAt: "2027-02-10T15:00:00.000Z", signedBy } : { ok: false, code: "wrong_state", error: "not signed off" }; },
+    };
+    await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`) VALUES (?,?,?,?,?)", ["dv-c7", offerId, "p2", "2027-03-15", 50_000]);
+    try {
+      // The first key: money_in made its record, then the row was held. The press answers the record that stands.
+      let t0 = Date.now();
+      const first = await call("POST", "/api/admin/crowdpool/deliveries/dv-c7/confirm", "st-1", { receivedOn: "2027-02-01" });
+      expect(Date.now() - t0).toBeGreaterThanOrEqual(4_500);
+      expect([first.status, first.body?.outcome?.moneyInId], JSON.stringify(first.body)).toEqual([200, "mi-c7"]);
+      await letGo();
+      expect((await rowOf("dv-c7")).money_in_id).toBeNull();
+      // It catches up on the issue press, which asks money_in again (the same record).
+      holdOnRecord = false;
+      expect((await call("POST", "/api/admin/crowdpool/deliveries/dv-c7/issue", "st-2", {})).status).toBe(200);
+      expect((await rowOf("dv-c7")).money_in_id).toBe("mi-c7");
+      // The second key: money_in signed and paid, then the row was held. The press answers issued.
+      t0 = Date.now();
+      const second = await call("POST", "/api/admin/crowdpool/deliveries/dv-c7/second-key", "st-2", {});
+      expect(Date.now() - t0).toBeGreaterThanOrEqual(4_500);
+      expect([second.status, second.body], JSON.stringify(second.body)).toEqual([200, { ok: true, issued: true }]);
+      await letGo();
+      expect((await rowOf("dv-c7")).second_key_by).toBeNull();
+      // Pressed again: money_in has it signed, so the delivery mirrors who signed and when it issued. Paid once.
+      expect(await call("POST", "/api/admin/crowdpool/deliveries/dv-c7/second-key", "st-2", {})).toEqual({ status: 200, body: { ok: true, issued: true } });
+      const row = await rowOf("dv-c7");
+      expect([row.second_key_by, row.issued_at !== null, paid]).toEqual(["st-2", true, 1]);
+    } finally {
+      await letGo();
+      moneyIn = saved;
+      await q("DELETE FROM `crowdpool_deliveries` WHERE `id` = 'dv-c7'");
+    }
+  }, 60_000);
+
+  it("K57 C1: every delivery door answers on a pool of one connection", async () => {
+    const saved = moneyIn;
+    moneyIn = {
+      async record() { return { ok: true, moneyInId: "mi-one" }; },
+      async personYes() { return { ok: true }; },
+      async signOff() { return { ok: true, issued: true, status: "issued", issuedAt: "2027-02-10T15:00:00.000Z" }; },
+      async issue() { return { ok: false, code: "wrong_state", error: "not signed off" }; },
+    };
+    for (const [id, part] of [["dv-one-r", "p1"], ["dv-one-c", "p2"]]) {
+      await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`) VALUES (?,?,?,?,?)", [id, offerId, part, "2027-04-30", 50_000]);
+    }
+    const doors: Array<[string, () => Promise<{ status: number; body: any }>]> = [
+      ["the person's \"I delivered this\"", () => call("POST", "/api/crowdpool/deliveries/dv-one-r/said", "holder", {})],
+      ["pausing the chase", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-r/pause", "st-1", { paused: true })],
+      ["resuming it", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-r/pause", "st-1", { paused: false })],
+      ["a role's first key", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-r/confirm", "st-1", {})],
+      ["cash's first key", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-c/confirm", "st-1", { receivedOn: "2027-02-01" })],
+      ["the issue press", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-c/issue", "st-2", {})],
+      ["the person's yes", () => call("POST", "/api/crowdpool/deliveries/dv-one-c/yes", "maker", { fingerprint: "fp-1" })],
+      ["the second key", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-c/second-key", "st-2", {})],
+    ];
+    try {
+      for (const [name, go] of doors) {
+        const one = testPool(db!, { connectionLimit: 1 });
+        routePool = one;
+        try {
+          const r = await Promise.race([go(), new Promise<never>((_, no) => setTimeout(() => no(new Error(`${name} did not answer within 10000 ms`)), 10_000))]);
+          // Answered: a refusal from inside the door's transaction is an answer too.
+          expect(r.status, `${name}: ${JSON.stringify(r.body)}`).toBeLessThan(500);
+        } finally {
+          routePool = null;
+          await Promise.race([one.end(), new Promise((r) => setTimeout(r, 2_000))]);
+        }
+      }
+    } finally {
+      moneyIn = saved;
+      await q("DELETE FROM `crowdpool_deliveries` WHERE `id` IN ('dv-one-r', 'dv-one-c')");
+    }
+  }, 120_000);
+
   it("with the module off, every delivery route answers 404", async () => {
     await q("UPDATE `module_settings` SET `lifecycle` = 'off' WHERE `module_id` = 'crowdpool'"); // module-review-ok: turns the crowdpool module off in the scratch schema this suite provisioned
     await loadModuleSettings(pool);

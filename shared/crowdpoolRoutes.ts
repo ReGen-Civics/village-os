@@ -82,6 +82,8 @@ export const CROWDPOOL_ADMIN_CODES = [
   "OFFER_CHANGED",
   // K56 point 1: a settings save that changes the currency of a campaign that has opened (only a draft's changes).
   "CURRENCY_SETTLED",
+  // K57 C3: a draft campaign's currency changed to one with other decimals while amounts are stored in it.
+  "CURRENCY_AMOUNTS_HELD",
   "HOLDER_UNVERIFIED",
   "VALUE_NOT_AGREED",
   "VALUE_BELOW_MINIMUM",

@@ -850,7 +850,7 @@ export const agreePart = (token: string, offerId: string, partId: string, body: 
  * Accept all shortlisted offers (R4). The press carries the list its preview showed (`expect`), and ENGINE refuses
  * `PREVIEW_STALE` when its own list differs, so nobody is emailed whom the steward never saw.
  */
-export const acceptAllNow = (token: string, campaignId: string, offerIds: readonly string[]) => send<{ accepted: string[] }>(CROWDPOOL_ROUTES.acceptAll(campaignId), token, "POST", { expect: offerIds });
+export const acceptAllNow = (token: string, campaignId: string, offerIds: readonly string[], marks?: Record<string, string | undefined>) => send<{ accepted: string[] }>(CROWDPOOL_ROUTES.acceptAll(campaignId), token, "POST", { expect: offerIds, marks });
 /**
  * FLOW's delivery presses (`server/routes/crowdpoolDeliveries.ts`, K15). The first key on cash carries the day it
  * arrived (`receivedOn`, never later than today); pause carries `paused`; the second key carries nothing.

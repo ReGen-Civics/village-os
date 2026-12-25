@@ -47,6 +47,8 @@ vi.mock("@/lib/myCapabilities", async (orig) => {
 });
 
 import CrowdpoolRoom, { BoardReady, sharesByCategory, tallyPart, testBannerFontSize, type PartKey } from "./CrowdpoolRoom";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { lastAcceptAll } from "./CrowdpoolBoard";
 import { boardFigures } from "./CrowdpoolFigures";
 import { PLACE, storeView } from "./place";
@@ -440,6 +442,32 @@ describe("K56 point 1: the currency is settled when the campaign opens", () => {
   });
 });
 
+describe("K57: accept all names each offer as the board drew it (C5), and a chosen button shows as chosen (F19)", () => {
+  it("accept all carries each offer's mark from the board", async () => {
+    const b = fixtureBoardOpen();
+    const v = acceptAll(b.offers, b.settings, b.table);
+    const marks = Object.fromEntries(v.toAccept.map((id, i) => [id, String(i).padStart(32, "a")]));
+    room({ ...b, facts: b.facts.map((f) => ({ ...f, mark: marks[f.offerId] ?? f.mark })) }, "shortlist");
+    fireEvent.click(document.querySelector("[data-crowdpool-accept-press]")!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.body).toEqual({ expect: v.toAccept, marks });
+  });
+  it("a pressed answer or filter is bolder and underlined, beside the gold border, so it is never told by colour alone", () => {
+    // The room's own stylesheet, as the page loads it (a ?raw import reads empty under the test's CSS handling).
+    const style = document.createElement("style");
+    style.textContent = readFileSync(resolve(__dirname, "CrowdpoolRoom.css"), "utf8");
+    document.head.appendChild(style);
+    try {
+      render(<div data-store-view="crowdpool"><button type="button" aria-pressed="true">All</button><button type="button" aria-pressed="false">Waiting</button></div>);
+      const [on, off] = Array.from(document.querySelectorAll("button"));
+      expect([getComputedStyle(on!).fontWeight, getComputedStyle(on!).textDecoration]).toEqual(["700", "underline"]);
+      expect([getComputedStyle(off!).fontWeight, getComputedStyle(off!).textDecoration]).not.toEqual(["700", "underline"]);
+    } finally {
+      style.remove();
+    }
+  });
+});
+
 describe("ROOM-4: answers carry a reason, a decline an alternative, and the log names roles", () => {
   const openCard = (id: string, b: BoardRead = fixtureBoard()) => {
     room(b, "offers");
@@ -613,7 +641,8 @@ describe("ROOM-5: accept all", () => {
     fireEvent.click(document.querySelector("[data-crowdpool-accept-press]")!);
     await waitFor(() => expect(posts().length).toBe(1));
     expect(posts()[0]!.url).toContain("/api/admin/crowdpool/campaigns/camp/accept-all");
-    expect(posts()[0]!.body).toEqual({ expect: v.toAccept });
+    // K57 C5: the marks ride beside it (the K57 test below holds them).
+    expect(posts()[0]!.body).toMatchObject({ expect: v.toAccept });
   });
   it("shows the lot conflicts the contract finds", () => {
     room(fixtureBoard(), "shortlist");
