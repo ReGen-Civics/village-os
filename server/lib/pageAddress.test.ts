@@ -101,6 +101,26 @@ describe("the one address pages are named at", () => {
     expect(lines.join("\n")).not.toContain("four.example");
   });
 
+  it("answers a request whose own address does not read as one, and says nothing about it", () => {
+    const lines: string[] = [];
+    namePagesAt("https://village.example", (line) => lines.push(line));
+    pageOrigin("https://village.example");
+    for (const address of ["", "not an address", "https://two words.example", "https://one.example%0Atwo.example"]) {
+      expect(pageOrigin(address), address).toBe("https://village.example");
+    }
+    expect(lines).toEqual([]);
+  });
+
+  it("writes each line on one line, whatever the request's address held", () => {
+    const lines: string[] = [];
+    namePagesAt("https://village.example", (line) => lines.push(line));
+    pageOrigin("https://village.example");
+    expect(pageOrigin("https://one.example\ntwo.example")).toBe("https://village.example");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).not.toMatch(/[\r\n]/);
+    expect(lines[0]).toContain("a request on one.exampletwo.example was answered with https://village.example");
+  });
+
   it("a log that throws costs no answer", () => {
     namePagesAt("https://village.example", () => {
       throw new Error("the log is full");

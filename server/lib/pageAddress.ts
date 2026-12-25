@@ -81,8 +81,11 @@ export function pageOrigin(requestOrigin: string): string {
   if (!arrived) return requestOrigin;
   if (asked && said.size < OTHER_ADDRESSES_SAID && !said.has(asked)) {
     said.add(asked);
+    // The host comes from the request's own header. The URL parser lets no line break through, and they are
+    // taken out again here, where the line is written, so one request is one line of the log.
+    const printed = asked.replace(/\n|\r/g, "");
     try {
-      say(`[page address] a request on ${asked} was answered with ${site} as this village's address`);
+      say(`[page address] a request on ${printed} was answered with ${site} as this village's address`);
     } catch {
       // The page is answered whether or not the line is written.
     }
