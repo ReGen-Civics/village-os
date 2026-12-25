@@ -1010,12 +1010,17 @@ async function journeyC(ctx) {
       await card.click();
       await page.waitForURL(/\/offer/, { timeout: 10_000 }).catch(() => {});
       await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+      // Lots ranked already are cleared only on the person's yes (live QA of 23 Dec 2026, F2), so a person who has some is asked.
+      const asked = page.locator(`[data-asked-category="${cat}"]`);
+      await Promise.race([asked.waitFor({ state: "visible", timeout: 10_000 }), page.locator("[data-pick-lot]").first().waitFor({ state: "visible", timeout: 10_000 })]).catch(() => {});
+      const wasAsked = (await asked.count()) > 0;
+      if (wasAsked) await page.locator("[data-asked-yes]").first().click();
       const lots = page.locator("[data-pick-lot]");
       await lots.first().waitFor({ state: "visible", timeout: 10_000 }).catch(() => {});
       const offered = await lots.evaluateAll((els) => els.map((e) => e.getAttribute("data-pick-lot")));
       const ofCat = lotsOf(view, cat).map((l) => l.id);
       expect(/\/offer/.test(page.url()) && offered.length > 0 && offered.every((id) => ofCat.includes(id)), "pressing the category did not open the builder with it chosen", { url: page.url(), category: cat, offered: offered.slice(0, 5), ofCategory: ofCat.slice(0, 5) });
-      return { evidence: { ask: askText, categories: cats.length, chose: cat, url: page.url(), lotsOffered: offered.length } };
+      return { evidence: { ask: askText, categories: cats.length, chose: cat, askedFirst: wasAsked, url: page.url(), lotsOffered: offered.length } };
     });
   } finally {
     await j.close();
@@ -2176,8 +2181,9 @@ async function journeyBAfter(ctx) {
           expect(chosen === "", "the slip does not ask how the cash arrived, or chose for the steward", { chosen });
           expect((await row.locator("[data-kit-slip]").count()) === 0, "the slip opened before the steward chose how the cash arrived");
           await how.selectOption("bank");
-          await row.locator("[data-kit-slip-press]").first().click();
-          await row.locator("[data-kit-slip-confirm] button").first().click();
+          // On a phone the slip's press stands in the bar at the foot of the page, outside the row (KitSlip's dock).
+          await page.locator("[data-kit-slip-press]").first().click();
+          await page.locator("[data-kit-slip-confirm] button").first().click();
           let after = null;
           for (const until = Date.now() + 15_000; Date.now() < until; await new Promise((r) => setTimeout(r, 300))) {
             after = (await deliveriesOf(ctx, ctx.offers.mixed)).list.find((x) => x.id === cash.id) ?? null;
