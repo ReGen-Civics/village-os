@@ -37,6 +37,7 @@ const MODEL_FACING = [
   "server/lib/seraAgent.ts",
   "server/lib/agentMcp.ts",
   "server/lib/agentMcpMoveOn.ts",
+  "server/lib/agentMcpLetters.ts",
   "server/lib/agentInbox.ts",
   "server/lib/agentProfile.ts",
   "shared/companionItems.ts",
@@ -70,8 +71,8 @@ describe("the scan sees what it is told to look for", () => {
   });
 });
 
-/** What a model-facing file may name: only the opening's tool file, and only the applications door's path. */
-const MAY_NAME: Record<string, string[]> = { "server/lib/agentMcpMoveOn.ts": ["/applications/"] };
+/** What a model-facing file may name: only the opening's two tool files, and only the applications door's path. */
+const MAY_NAME: Record<string, string[]> = { "server/lib/agentMcpMoveOn.ts": ["/applications/"], "server/lib/agentMcpLetters.ts": ["/applications/"] };
 
 describe("no model-facing source names the review", () => {
   for (const file of MODEL_FACING) {
@@ -132,6 +133,10 @@ const OPENING: Record<string, readonly string[]> = {
   "POST /api/governance/applications/:ref/move-on": ["move_applications_on"],
   "GET /api/governance/applications/:ref/conversations": ["add_conversation_notes", "list_application_conversations"],
   "POST /api/governance/applications/:ref/interviews/:id/notes": ["add_conversation_notes"],
+  // The person's own letters (the lead, 24 Dec 2026: "You definitely need to be able to do this for me from my account
+  // when I give you explicit permissions to do so!"). The read is a first name and what stands in the way, never an address.
+  "GET /api/governance/applications/:ref/agent-letter": ["send_applicant_letters"],
+  "POST /api/governance/applications/:ref/agent-letter": ["send_applicant_letters"],
 };
 const opens = (r: string, tool: string): boolean => (OPENING[r] ?? []).includes(tool);
 const REVIEW_DOORS = /applications\/|open-proposals|application-status|scorecards|recuse|walkthrough|references|shortlist|final-conversation|guide-notes/;
