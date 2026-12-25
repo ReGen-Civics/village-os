@@ -447,13 +447,13 @@ describe.skipIf(!configured)("the circle consents to a role proposal, on a real 
         { pool, memberById: async () => null, sendEmail: async () => ({ ok: false }) as any, origin: () => "http://127.0.0.1", projectName: () => "Test village", isPresent: () => true },
         input,
       );
-    const sweep = (now: string) =>
+    const sweep = (now: string, seasons = LATER) =>
       runProposalNudges({
         pool,
         now: new Date(now),
         timeZone: "UTC",
         clock: LUNAR_CLOCK,
-        seasons: LATER,
+        seasons,
         lapse: { currentSeasonId: "s-now", cadence: "season_turn" } as any,
         members: Object.values(PEOPLE),
         isPresent: () => true,
@@ -533,6 +533,34 @@ describe.skipIf(!configured)("the circle consents to a role proposal, on a real 
       h.as(OWNER);
       const owner = await h.call("GET", `${P}/nudge`);
       expect(owner.body.reason).not.toBe("window-open");
+    });
+
+    it("a role carried on for that season answers it: the banner, the path and the bell ask for no proposal, until it is taken back", async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const inAMonth = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+      h.state.seasons = [SEASONS[0], { ...SEASONS[1], planWindow: { opensOn: today, closesOn: inAMonth } }];
+      const env = { pool, now: new Date(), timeZone: "UTC", clock: LUNAR_CLOCK } as unknown as PathEnv;
+      const path = await role("Path Keeper", "c-land", [HOLDER]);
+      /** What "Carry on" sends: an application whose term sits in the season, and no proposal. */
+      const carryOn = (id: string, termSeasonId: string) =>
+        insertApplication(pool, {
+          id, candidateUserId: HOLDER, proposedBy: HOLDER, seatIds: [path], note: null, deliverables: null, settings: { v: 1 } as any, settingsHash: "h",
+          termEndsAt: new Date("2031-12-01T00:00:00Z"), termSeasonId, termFollowsSeason: true, startsAt: null, status: "awaiting-holder",
+        });
+      await carryOn("sa-00000000000000ab", SEASONS[1].id);
+      h.as(HOLDER);
+      const banner = async () => (await h.call("GET", `${P}/nudge`)).body;
+      expect(await banner()).toMatchObject({ show: false, reason: null });
+      expect((await pathFactsFor(env, HOLDER)).proposeWindow).toBeNull();
+      // CONTROL: taken back, it answers nothing, and they are asked again.
+      await q("UPDATE seat_applications SET status = 'withdrawn' WHERE id = 'sa-00000000000000ab'");
+      expect(await banner()).toMatchObject({ show: true, reason: "window-open" });
+
+      const AFTER = [{ ...LATER[0], id: "n-after", startsOn: "2032-03-01", endsOn: "2032-06-01", planWindow: { opensOn: "2032-02-01", closesOn: "2032-02-27" } }];
+      await carryOn("sa-00000000000000ac", "n-after");
+      await sweep("2032-02-10T09:00:00Z", AFTER);
+      const rung = async (who: string) => (await rowsOf("role_proposal_window_open", who)).filter((r: any) => String(r.dedupe_key).includes("n-after")).length;
+      expect([await rung(HOLDER), await rung(OWNER)]).toEqual([0, 1]);
     });
 
     it("the path offers the step only to somebody who may propose, so an applicant is never sent to a refusal", async () => {

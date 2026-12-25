@@ -54,7 +54,7 @@ import {
 import { changesRoles, wordFieldsOf, type ProposalBody, type WordFieldsContext } from "../../shared/roleProposals";
 import { ANCHOR_WORD, askedByRole, roleIdsOf } from "../../shared/proposalAskedRoles";
 import { anchorCircleIdOf } from "../repos/applicationReview";
-import { applicationHref, seatList } from "../../shared/seatApplications";
+import { applicationHref, isSent, seatList } from "../../shared/seatApplications";
 import type { WaitingConsent } from "../../shared/waitingOnYou";
 import { civilDateKey } from "../../shared/lunar";
 import { parseSeatSettings } from "../../shared/seatSettings";
@@ -67,7 +67,7 @@ import { ensureMemberNo } from "./liveSessions";
 import type { NotifyInput } from "./notify";
 import { inTransaction, insertEntry, lastTimeInCircle } from "../repos/liveSessions";
 import * as store from "../repos/roleProposals";
-import { readApplications, seatsWithCircles } from "../repos/seatApplications";
+import { applicationsInSeason, readApplications, seatsWithCircles } from "../repos/seatApplications";
 import { refusalWords } from "./refuse";
 
 /**
@@ -621,10 +621,16 @@ export interface NudgeDeps {
   notify(input: NotifyInput): Promise<{ fresh?: boolean } | unknown>;
 }
 
-/** What the sweep and the banner both read, once for every member. */
-async function nudgeFacts(deps: Pick<NudgeDeps, "pool" | "now" | "timeZone" | "clock" | "seasons" | "lapse">) {
+/** What the sweep and the banner both read, once for every member. `only`: the one member it is read for. */
+async function nudgeFacts(deps: Pick<NudgeDeps, "pool" | "now" | "timeZone" | "clock" | "seasons" | "lapse">, only?: string) {
   const target = planTargetAt(deps.seasons, deps.clock, deps.timeZone, deps.now);
-  const [proposals, live] = await Promise.all([store.proposalSeasons(deps.pool), listOrgAssignments(deps.pool, { ...deps.lapse, now: deps.now })]);
+  const [proposals, live, asked] = await Promise.all([
+    store.proposalSeasons(deps.pool),
+    listOrgAssignments(deps.pool, { ...deps.lapse, now: deps.now }),
+    target ? applicationsInSeason(deps.pool, target.season.id, only) : [],
+  ]);
+  // "Carry on" sends an application and writes no proposal, and it answers the season as a proposal does.
+  const answered = new Set(asked.filter(isSent).map((a) => a.candidateUserId));
   const seated = live.filter((a) => a.holderKind === "member" && a.userId && !a.isExample);
   const appIds = Array.from(new Set(seated.map((a) => a.applicationId).filter((x): x is string => !!x)));
   const apps = new Map((appIds.length ? await readApplications(deps.pool, appIds) : []).map((a) => [a.id, a]));
@@ -643,7 +649,10 @@ async function nudgeFacts(deps: Pick<NudgeDeps, "pool" | "now" | "timeZone" | "c
   return {
     begun: !!target && target.season.startsOn <= civilDateKey(deps.now, deps.timeZone),
     window: target ? { seasonId: target.season.id, opensAt: target.window.opensAt, closesAt: target.window.closesAt } : null,
-    proposalsOf: (userId: string) => proposals.filter((p) => p.userId === userId).map((p) => ({ status: p.status, targetSeasonId: p.targetSeasonId })),
+    proposalsOf: (userId: string) => [
+      ...proposals.filter((p) => p.userId === userId).map((p) => ({ status: p.status, targetSeasonId: p.targetSeasonId })),
+      ...(target && answered.has(userId) ? [{ status: "submitted" as const, targetSeasonId: target.season.id }] : []),
+    ],
     reviewDaysOf: (userId: string) =>
       seated
         .filter((a) => a.userId === userId)
@@ -654,7 +663,7 @@ async function nudgeFacts(deps: Pick<NudgeDeps, "pool" | "now" | "timeZone" | "c
 
 /** The nudges due for one member now, most pressing first. */
 export async function nudgesFor(deps: Pick<NudgeDeps, "pool" | "now" | "timeZone" | "clock" | "seasons" | "lapse">, userId: string): Promise<DueNudge[]> {
-  const facts = await nudgeFacts(deps);
+  const facts = await nudgeFacts(deps, userId);
   return dueNudges({ now: deps.now, timeZone: deps.timeZone, window: facts.window, proposals: facts.proposalsOf(userId), reviewDays: facts.reviewDaysOf(userId) });
 }
 

@@ -61,7 +61,7 @@ import {
   type PlanTarget,
 } from "../../shared/seasonPlans";
 import { parseCardWords, parseMoonLoad, parseSeasonalGoals, parseServesGoals } from "../../shared/seasonPlanWords";
-import { applicationHref, STATUS_WORDS, type ApplicationStatus } from "../../shared/seatApplications";
+import { applicationHref, isSent, STATUS_WORDS, type ApplicationStatus } from "../../shared/seatApplications";
 import { partSuggestions, type PartSuggestions, type SuggestionSeat, type TermsRank } from "../../shared/seasonPartSuggestions";
 import { civilDateKey } from "../../shared/lunar";
 import type { AppDeps } from "../lib/appDeps";
@@ -136,16 +136,11 @@ export function changedSinceFiling(newest: StoredPlan | null, filed: StoredPlan 
 
 /** The statuses that mean the village has not answered yet. */
 const WAITING: readonly ApplicationStatus[] = ["awaiting-holder", "voting"];
-/**
- * Asked for the season and not taken back or refused. A proposal carries the season's aim and goals, so whoever has sent
- * one has said what they do, and is not told that their season is not filed.
- */
-const sent = (a: Pick<StoredApplication, "status">): boolean => a.status !== "withdrawn" && a.status !== "not-adopted";
 
 /** Everybody who has said what they do in this season: a plan filed, or a proposal sent. */
 export async function haveAnswered(pool: Pool, seasonId: string): Promise<Set<string>> {
   const [filed, asked] = await Promise.all([filedMembers(pool, seasonId), applicationsInSeason(pool, seasonId)]);
-  return new Set([...Array.from(filed), ...asked.filter(sent).map((a) => a.candidateUserId)]);
+  return new Set([...Array.from(filed), ...asked.filter(isSent).map((a) => a.candidateUserId)]);
 }
 
 /** An application's terms speak for its seats while it is adopted or still being answered. */
@@ -434,7 +429,7 @@ export function register(app: Express, deps: Deps): void {
         const { newest, filed } = latestOf(plans.filter((p) => p.userId === id));
         const mine = apps.filter((a) => a.candidateUserId === id && a.status !== "withdrawn").map((a) => appOut(a, nameOf, consent));
         const words = planWords(filed);
-        const asked = apps.filter((a) => a.candidateUserId === id && sent(a));
+        const asked = apps.filter((a) => a.candidateUserId === id && isSent(a));
         // The later word counts: a role asked for since the plan was filed is one they changed their mind about, and do not hand back.
         const since = new Set(asked.filter((a) => !filed?.filedAt || a.createdAt > filed.filedAt).flatMap((a) => a.seatIds));
         return {
@@ -569,7 +564,7 @@ export function register(app: Express, deps: Deps): void {
         : null,
       filed: filed ? { version: filed.version, filedOn: filed.filedAt ? civilDateKey(filed.filedAt, tz) : null } : null,
       changedSinceFiling: changedSinceFiling(newest, filed),
-      sent: apps.some(sent),
+      sent: apps.some(isSent),
       heldSeats: withAgreed(seats, through),
       applications: apps.filter((a) => a.status !== "withdrawn").map((a) => appOut(a, nameOf)),
       questsThisMoon: { done: consented.get(userId) ?? 0 },
