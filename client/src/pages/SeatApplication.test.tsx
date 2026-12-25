@@ -51,6 +51,7 @@ vi.mock("wouter", async (orig) => ({
 }));
 
 import SeatApplication from "./SeatApplication";
+import { TOKEN_KEY } from "@/lib/gameApi";
 import { backFromGoogle, endTrip, googleServer, leaveForGoogle, settle, standsReady } from "@/test/googleTrip";
 
 // The page draws some words through i18n._, which needs an active locale (English is the source).
@@ -340,7 +341,7 @@ describe("a steward who signs in with Google aligns a paid proposal for the vill
     adopted = 0;
     server = googleServer();
     // How this member is asked to confirm is read only for somebody signed in.
-    localStorage.setItem("village-auth-token", "a-steward");
+    localStorage.setItem(TOKEN_KEY, "a-steward");
     window.history.replaceState(null, "", PAGE);
     vi.stubGlobal(
       "fetch",
@@ -364,7 +365,7 @@ describe("a steward who signs in with Google aligns a paid proposal for the vill
   });
   afterEach(() => {
     endTrip();
-    localStorage.removeItem("village-auth-token");
+    localStorage.removeItem(TOKEN_KEY);
     window.history.replaceState(null, "", "/");
   });
 
