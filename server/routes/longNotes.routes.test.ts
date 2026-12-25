@@ -294,6 +294,24 @@ describe.skipIf(!configured)("notes and comments that hold a whole conversation,
     for (const p of [`${card(elsewhere)}/${made.body.id}`, `${card(id)}/0`, `${card(id)}/nothing`, `${card(id)}/999999999`]) expect((await call("GET", p, undefined, FOUNDER.id)).status, p).toBe(404);
   });
 
+  it("the list of a card's comments asks what the door to one of them asks, by the page's read and by the guide's; and the page offers no part it would leave empty", async () => {
+    await q("UPDATE open_role_proposals SET status = 'withdrawn', email_key = NULL WHERE email = ?", [APPLICANT.email]);
+    // The proposal's own page asks the one gate who works the desk.
+    await giveBadge(pool, "b-ln-desk", ["intake.moderate"], [APPLICANT.id, FOUNDER.id], FOUNDER.id);
+    const own = await confirmed(APPLICANT.email);
+    const other = await confirmed("long-somebody-else@example.test");
+    for (const id of [own, other]) expect((await call("POST", card(id), { body: "Ask about the harvest dates." }, FOUNDER.id)).status).toBe(200);
+    const seen = async (id: string, as: string) => [
+      (await call("GET", card(id), undefined, as)).status,
+      (await call("GET", `${card(id)}?text=whole`, undefined, as)).status,
+      (await call("GET", `/api/governance/open-proposals/${id}`, undefined, as)).body?.proposal?.you?.readsTeamNotes,
+    ];
+    expect(await seen(own, APPLICANT.id)).toEqual([404, 404, false]);
+    // CONTROL: the same reader reads somebody else's card, and another reader reads this one.
+    expect(await seen(other, APPLICANT.id)).toEqual([200, 200, true]);
+    expect(await seen(own, FOUNDER.id)).toEqual([200, 200, true]);
+  });
+
   it("a long note goes with the member who wrote it, and with the application's review", async () => {
     const id = await confirmed("long-gone@example.test");
     expect((await note(id, inventedCall(65_000), STEPS_OUT.id)).status).toBe(200);

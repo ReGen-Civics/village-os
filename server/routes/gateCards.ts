@@ -364,7 +364,8 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     const who = await reader(req, res);
     if (!who) return;
     const ref = String(req.params.ref ?? "");
-    if (!(await sees(who, ref))) return res.status(404).json(NOT_HERE);
+    // Asked as the door to one comment asks it, below.
+    if (!(await sees(who, ref)) || (await isOwnCard(ref, who.id))) return res.status(404).json(NOT_HERE);
     const pool = deps.getPool();
     // A page is sent a long comment's opening; `?text=whole` is the guide's own read, as this same reader (guideComments.ts).
     const whole = req.query?.text === "whole";
