@@ -85,23 +85,26 @@ export function ridesWith(id: string): string | undefined {
   return at < 0 ? undefined : chunkOfFile.get(file.slice(at + 1));
 }
 
-/** What the first rule reads of a module. */
+/** What the first rule reads of a module: who imports it, and its code after its transforms. */
 export interface Rider {
   importers: readonly string[];
-  /** False when the build keeps nothing of it: an index that only passes names on. */
-  isIncluded?: boolean | null;
+  code?: string | null;
 }
+
+/** An index that only passes names on: nothing is left of it without its `export ... from` lines. (A stylesheet has no code at all, and is none.) */
+const onlyPassesOn = (code: string): boolean =>
+  code.trim() !== "" && code.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "").replace(/\bexport\s*(?:\*[^"'{}]*|\{[^{}]*\}\s*)from\s*["'][^"']+["'];?/g, "").trim() === "";
 
 /**
  * The file a module the group rules left out rides in because every view of its kind loads it. `setOf` is the import graph's
  * answer: the label of the front doors when all of them reach it, of the strip when the strip does, and nothing for any other
  * module. A module only one other imports goes where that one goes, so the strip's own parts stay in the strip's file. An
- * index the build keeps nothing of stays out: in a named chunk it would pull in every neighbour it names.
+ * index stays out: it ships nothing, and in a named chunk it would pull in every neighbour it names.
  */
 export function everyViewChunk(id: string, setOf: (id: string) => string | undefined, module: (id: string) => Rider | null, chunkOf: (id: string) => string | undefined): string | undefined {
   const set = setOf(id);
   const m = set ? module(id) : null;
-  if (!m || m.isIncluded === false) return undefined;
+  if (!m || onlyPassesOn(m.code ?? "")) return undefined;
   const chunk = `keyset-${set}`;
   return m.importers.length > 1 || (m.importers.length === 1 && chunkOf(m.importers[0]) === chunk) ? chunk : undefined;
 }

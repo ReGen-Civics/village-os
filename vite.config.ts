@@ -13,9 +13,9 @@ import {
   routePreloadTable,
   copyPartsIn,
 } from "./client/src/lib/routePreload";
+import { builtName, everyViewChunk, ridesWith } from "./client/src/lib/ridesTogether";
 import { pointAtUnhintedFonts } from "./client/src/lib/unhintedFonts";
 import { LAUNCH_PIECES_CHUNK, isLaunchPiece } from "./client/src/lib/launchPieces";
-import { builtName, everyViewChunk, ridesWith } from "./client/src/lib/ridesTogether";
 import { adminCodeOnMemberFiles, adminFolderOnMemberFiles, adminOnlyModules, adminRootPages, drawsAdminOnly, exceptionsInFirstView, mayJoinSharedGroup, memberFiles, opensPrivileged } from "./client/src/lib/privilegedChunks";
 import { allLazyInBoot, bootIntrudersMessage, judgeRoute, kb, lazyModulesInBoot, pageChunk, routeVerdictMessage, shortId, type BootChunkFacts, type RouteChunkFacts } from "./client/src/lib/bootSet";
 import { CopyCollector, copyPartRead, partsBesideFiles, splitLongCopy } from "./client/src/i18n/copySplit";
@@ -666,7 +666,7 @@ const KEY_ROUTE_PAGES: string[] = [...KEY_ROUTE_SPEC.routes.map((r) => r.page), 
 const pageLabel = (page: string): string => path.basename(page.split("?")[0]).replace(/\.tsx?$/, "");
 const KEY_PAGE_LABELS = KEY_ROUTE_PAGES.map(pageLabel);
 /** The two key sets that are on a view whoever opens it: every front door's own page, and the pieces the shell draws on every page (the root strip). */
-const EVERY_DOOR = KEY_ROUTE_SPEC.routes.map((r) => pageLabel(r.page)).sort().join("-");
+const EVERY_DOOR = Array.from(new Set(KEY_ROUTE_SPEC.routes.map((r) => pageLabel(r.page)))).sort().join("-");
 const EVERY_PAGE = (KEY_ROUTE_SPEC.everyPage ?? []).map(pageLabel).sort().join("-");
 /** Every module a key route's page reaches by static imports, worked out once per build like `eagerModules`. */
 let keyRouteModules: Set<string> | null = null;
@@ -907,6 +907,21 @@ function keySetPlan(info: GetModuleInfo, ids: () => IterableIterator<string>): R
   const keyset = new Map(Array.from(accepted, (id): [string, string] => [id, `keyset-${keySet.get(id)}`]));
   keySetGroups = new Map([...Array.from(keyset), ...Array.from(lazyGroupPlan({ info, all, base, keyset, keySet, eager, closureOf }))]);
   return keySetGroups;
+}
+
+/**
+ * THE CHUNK OF EVERY MODULE WE NAME: the group rules (baseChunkOf below, then keySetPlan), and for what they leave, the small
+ * files that always load together (client/src/lib/ridesTogether.ts, 25 Dec 2026): its table first, then what every front door
+ * or the strip loads. Both are asked last, so neither changes what the group rules decide.
+ */
+function namedChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () => IterableIterator<string>): string | undefined {
+  const named = baseChunkOf(id, getModuleInfo, getModuleIds) ?? keySetPlan(getModuleInfo, getModuleIds).get(id) ?? ridesWith(id);
+  if (named) return named;
+  const setOf = (m: string): string | undefined => {
+    const set = keySetModules?.get(m);
+    return set && (set === EVERY_DOOR || set === EVERY_PAGE) && !eagerModules?.has(m) && !m.includes("node_modules") && !m.startsWith("\0") ? set : undefined;
+  };
+  return everyViewChunk(id, setOf, getModuleInfo, (by) => namedChunkOf(by, getModuleInfo, getModuleIds));
 }
 
 /** A lazily imported piece under this many bytes of source may join a "lazy-" group (see lazyGroupPlan). */
@@ -1608,21 +1623,6 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
   }
   if (RITES_PAGE.test(id) && !eager.has(id) && !key.has(id) && !adminOnly.has(id) && groupablePage(id, getModuleInfo)) return "rites";
   return smallGroupOf(id, getModuleInfo, eager, key) ?? undefined;
-}
-
-/**
- * THE CHUNK OF EVERY MODULE WE NAME: the group rules above, and for what they leave, the small files that always load together
- * (client/src/lib/ridesTogether.ts, 25 Dec 2026): its table first, then what every front door or the strip loads. Both are
- * asked last, so neither changes what the group rules decide.
- */
-function namedChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () => IterableIterator<string>): string | undefined {
-  const named = baseChunkOf(id, getModuleInfo, getModuleIds) ?? keySetPlan(getModuleInfo, getModuleIds).get(id) ?? ridesWith(id);
-  if (named) return named;
-  const setOf = (m: string): string | undefined => {
-    const set = keySetModules?.get(m);
-    return set && (set === EVERY_DOOR || set === EVERY_PAGE) && !eagerModules?.has(m) && !m.includes("node_modules") && !m.startsWith("\0") ? set : undefined;
-  };
-  return everyViewChunk(id, setOf, getModuleInfo, (by) => namedChunkOf(by, getModuleInfo, getModuleIds));
 }
 
 export default defineConfig({

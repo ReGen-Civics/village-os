@@ -38,26 +38,29 @@ describe("the table of small files that load together", () => {
 });
 
 describe("what every front door loads is one file, and what the strip adds is another", () => {
-  // Each module with who imports it. The moon reads a table of its own; the strip's own part is imported through an index that only passes names on.
+  // Each module with who imports it. The moon reads a table of its own; the strip's own part is imported through an index.
+  const code = "const x = 1; export { x };";
   const modules: Record<string, Rider & { set?: string }> = {
-    moon: { set: "Doors", importers: ["home", "roles", "strip"], isIncluded: true },
-    moonTable: { set: "Doors", importers: ["moon"], isIncluded: true },
-    path: { set: "Strip", importers: ["strip", "profile"], isIncluded: true },
-    pathWords: { set: "Strip", importers: ["path"], isIncluded: true },
-    index: { set: "Strip", importers: ["strip", "roles"], isIncluded: false },
-    stripPart: { set: "Strip", importers: ["index"], isIncluded: true },
-    strip: { set: "Strip", importers: [], isIncluded: true },
-    twoPages: { importers: ["home", "roles"], isIncluded: true },
+    moon: { set: "Doors", importers: ["home", "roles", "strip"], code },
+    moonTable: { set: "Doors", importers: ["moon"], code },
+    path: { set: "Strip", importers: ["strip", "profile"], code: 'import { a } from "./a"; export { b } from "./b"; export const c = a;' },
+    pathWords: { set: "Strip", importers: ["path"], code },
+    styles: { set: "Strip", importers: ["path", "stripPart"], code: "" },
+    index: { set: "Strip", importers: ["strip", "roles"], code: 'export { default as Moon, moonFor } from "./Moon";\n// and the shapes\nexport * from "./shapes";\n' },
+    printedIndex: { set: "Strip", importers: ["strip", "roles"], code: 'export{default as Moon}from"./Moon";export*from"./shapes";' },
+    stripPart: { set: "Strip", importers: ["index"], code },
+    strip: { set: "Strip", importers: [], code },
+    twoPages: { importers: ["home", "roles"], code },
   };
   const chunkOf = (id: string): string | undefined => everyViewChunk(id, (m) => modules[m]?.set, (m) => modules[m] ?? null, chunkOf);
 
   it("takes a shared module and what only it imports, never the strip's own part or an index that ships nothing", () => {
-    const placed = Object.fromEntries(Object.keys(modules).map((id) => [id, chunkOf(id)]));
-    expect(placed).toEqual({ moon: "keyset-Doors", moonTable: "keyset-Doors", path: "keyset-Strip", pathWords: "keyset-Strip", index: undefined, stripPart: undefined, strip: undefined, twoPages: undefined });
+    const placed = Object.fromEntries(Object.keys(modules).flatMap((id) => (chunkOf(id) ? [[id, chunkOf(id)]] : [])));
+    expect(placed).toEqual({ moon: "keyset-Doors", moonTable: "keyset-Doors", path: "keyset-Strip", pathWords: "keyset-Strip", styles: "keyset-Strip" });
   });
 
   it("takes the tenth small module as it took the first, with no line written for it", () => {
-    for (let n = 1; n <= 10; n++) modules[`small${n}`] = { set: "Doors", importers: ["home", "roles"], isIncluded: true };
+    for (let n = 1; n <= 10; n++) modules[`small${n}`] = { set: "Doors", importers: ["home", "roles"], code };
     expect(Object.keys(modules).filter((id) => id.startsWith("small") && chunkOf(id) === "keyset-Doors")).toHaveLength(10);
   });
 
