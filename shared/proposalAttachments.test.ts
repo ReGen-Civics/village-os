@@ -5,12 +5,12 @@ import {
   filesOf,
   linksOf,
   parseProposalLinks,
-  proposalFileKind,
   safeFileName,
   safeHttpsUrl,
-  sniffProposalFile,
+  PROPOSAL_FILE_KINDS,
   withoutTrailingEncodedSpace,
 } from "./proposalAttachments";
+import { PROPOSAL_FILE_TYPES, proposalFileKind } from "./proposalFileKinds";
 
 const bytes = (...b: number[]) => Uint8Array.from(b);
 const PDF = new TextEncoder().encode("%PDF-1.7\n1 0 obj\n");
@@ -82,18 +82,45 @@ describe("an encoded line break pasted on a link's end (the lead, 11 Dec 2026: G
 });
 
 describe("a proposal's files are what their bytes say", () => {
-  it("knows the four kinds by their first bytes", () => {
-    expect(sniffProposalFile(PDF)).toBe("pdf");
-    expect(sniffProposalFile(PNG)).toBe("png");
-    expect(sniffProposalFile(JPG)).toBe("jpg");
-    expect(sniffProposalFile(zipWith("word/document.xml"))).toBe("docx");
+  const words = (v: string) => new TextEncoder().encode(v);
+  const TAKEN: Array<[string, Uint8Array, string]> = [
+    ["cv.pdf", PDF, "pdf"],
+    ["work.png", PNG, "png"],
+    ["me.jpeg", JPG, "jpg"],
+    ["plan.docx", zipWith("word/document.xml"), "docx"],
+    ["budget.xlsx", zipWith("xl/workbook.xml"), "xlsx"],
+    ["deck.pptx", zipWith("ppt/presentation.xml"), "pptx"],
+    ["plan.odt", zipWith("application/vnd.oasis.opendocument.text"), "odt"],
+    ["plan.pages", zipWith("Index/Document.iwa"), "pages"],
+    ["old.doc", bytes(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0), "doc"],
+    ["plan.rtf", words("{\\rtf1 hello}"), "rtf"],
+    ["notes.txt", words("My plan for the garden, año 2027"), "txt"],
+    ["notes.markdown", words("# Plan"), "md"],
+    ["budget.csv", words("item,cost\nseeds,40"), "csv"],
+    ["work.webp", words("RIFF....WEBPVP8 "), "webp"],
+    ["IMG_1.HEIC", bytes(0, 0, 0, 24, ...Array.from(words("ftypheic"))), "heic"],
+    ["song.mp3", bytes(0xff, 0xfb, 0x90, 0), "mp3"],
+    ["voice.m4a", bytes(0, 0, 0, 24, ...Array.from(words("ftypM4A "))), "m4a"],
+    ["walk.mov", bytes(0, 0, 0, 24, ...Array.from(words("ftypqt  "))), "mov"],
+    ["portfolio.zip", zipWith("a.jpg"), "zip"],
+  ];
+  it.each(TAKEN)("takes %s", (name, file, kind) => {
+    expect(proposalFileKind(name, file)).toBe(kind);
   });
 
-  it("refuses any other zip, a script, and an empty file", () => {
-    expect(sniffProposalFile(zipWith("xl/workbook.xml"))).toBeNull();
-    expect(sniffProposalFile(new TextEncoder().encode("<script>alert(1)</script>"))).toBeNull();
-    expect(sniffProposalFile(new TextEncoder().encode("MZ\x90\x00"))).toBeNull();
-    expect(sniffProposalFile(bytes())).toBeNull();
+  it("every kind it takes has a type to be served as, none of which a browser runs", () => {
+    for (const k of PROPOSAL_FILE_KINDS) expect(PROPOSAL_FILE_TYPES[k], k).toMatch(/^(application|image|audio|video|text)\//);
+    expect(Object.values(PROPOSAL_FILE_TYPES).join(" ")).not.toMatch(/html|svg|xhtml|javascript/);
+  });
+
+  it("refuses a page, a script, a program and an empty file, under their own name or a borrowed one", () => {
+    const script = words("<script>alert(1)</script>");
+    for (const name of ["page.html", "drawing.svg", "run.js", "cv.pdf", "cv.docx"]) expect(proposalFileKind(name, script), name).toBeNull();
+    const program = bytes(0x4d, 0x5a, 0x90, 0x00);
+    for (const name of ["setup.exe", "notes.txt", "cv.pdf"]) expect(proposalFileKind(name, program), name).toBeNull();
+    expect(proposalFileKind("notes.txt", words("#!/bin/sh"))).toBeNull();
+    expect(proposalFileKind("notes.txt", bytes())).toBeNull();
+    expect(proposalFileKind("plan.docx", zipWith("xl/workbook.xml"))).toBeNull();
   });
 
   it("refuses a name whose extension disagrees with the bytes", () => {

@@ -243,18 +243,28 @@ describe.skipIf(!DB_CONFIGURED)("the public proposal attachment door", () => {
     expect(served.disposition).toMatch(/^attachment;/);
   });
 
+  it("takes a Word file, handed to an admin as a download", async () => {
+    const docx = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from("....word/document.xml....")]);
+    const up = await postAttachment(docx, "plan.docx", "application/octet-stream");
+    expect(up.status, up.text).toBe(200);
+    const served = await fetchAttachment(String(up.json.filename));
+    expect(served.bytes.equals(docx)).toBe(true);
+    expect(served.disposition).toMatch(/^attachment;/);
+    expect(served.nosniff).toBe("nosniff");
+  });
+
   it("still refuses the file types it always refused", async () => {
     const up = await postAttachment(Buffer.from("<html>nope</html>"), "x.html", "text/html");
     expect(up.status).toBe(400);
-    expect(up.text).toContain("Only images or PDF");
+    expect(up.text).toContain("We can't take that kind of file");
   });
 
-  it("refuses bytes that are neither an image nor a PDF, whatever type the browser claimed (R107)", async () => {
+  it("refuses a web page, whatever type the browser claimed (R107)", async () => {
     // The type filter reads the browser's claim. The bytes are what is stored.
     const before = fs.readdirSync(path.join(dataDir, "uploads")).length + attachmentsNow().length;
-    const up = await postAttachment(Buffer.from("<html><script>alert(1)</script></html>"), "x.html", "image/png");
+    const up = await postAttachment(Buffer.from("<html><script>alert(1)</script></html>"), "x.png", "image/png");
     expect(up.status, up.text).toBe(400);
-    expect(up.text).toContain("Only images or PDF");
+    expect(up.text).toContain("We can't take that kind of file");
     expect(fs.readdirSync(path.join(dataDir, "uploads")).length + attachmentsNow().length, "nothing was written").toBe(before);
   });
 
