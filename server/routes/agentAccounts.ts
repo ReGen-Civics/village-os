@@ -24,8 +24,9 @@ import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { recordEvent } from "../lib/events";
 import { revokeAllTokens } from "../lib/agentTokens";
-import { agentAccountIds, agentStops, holdsFounderRole, isAgentAccount, listAgentActions, liveRoleCount, setAgentAccount, setAgentStop, namesOf } from "../repos/agentAccounts";
+import { accountById, agentAccountIds, agentStops, holdsFounderRole, isAgentAccount, listAgentActions, liveRoleCount, setAgentAccount, setAgentStop, namesOf } from "../repos/agentAccounts";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
+import { findPerson } from "../lib/foundPerson";
 import { AGENT_STOP_REASON_MAX, AGENT_STOP_WORDS } from "../../shared/agentStop";
 import { readConfigDocument, writeConfigDocument } from "../repos/appConfigDocs";
 import { undoSeraAction } from "../lib/seraAgent";
@@ -72,6 +73,9 @@ export function register(app: Express, deps: Deps): void {
     return { id: String(user.id) };
   };
 
+  /** The id of the account a request names, as it was found; empty when there is none. */
+  const accountNamed = async (named: unknown): Promise<string> => (await findPerson({ byId: (id) => accountById(getPool(), id) }, named))?.id ?? "";
+
   app.get("/api/admin/agent-accounts", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     // The stops standing now, beside the ids: when, by whom and why (shared/agentStop.ts).
@@ -88,7 +92,7 @@ export function register(app: Express, deps: Deps): void {
     if (cameThroughAnAgent(req)) return res.status(403).json({ error: "person_only", message: "A person makes this change, never an agent." });
     const actor = await person(req, res);
     if (!actor) return;
-    const userId = String(req.params.id ?? "").slice(0, 64);
+    const userId = await accountNamed(req.params.id);
     const body = (req.body ?? {}) as { stop?: unknown; reason?: unknown };
     if (typeof body.stop !== "boolean") return refuse(res, 400, "agent.stopTrueFalse", "stop is true or false.");
     const reason = typeof body.reason === "string" ? body.reason.trim() : "";
@@ -111,9 +115,10 @@ export function register(app: Express, deps: Deps): void {
   app.put("/api/admin/players/:id/agent", async (req, res) => {
     const actor = await person(req, res);
     if (!actor) return;
-    const userId = String(req.params.id ?? "").slice(0, 64);
     const on = (req.body as { isAgent?: unknown } | undefined)?.isAgent === true;
-    if (!userId) return refuse(res, 400, "agent.whichAccount", "Which account?");
+    if (!req.params.id) return refuse(res, 400, "agent.whichAccount", "Which account?");
+    const userId = await accountNamed(req.params.id);
+    if (!userId) return refuse(res, 404, "common.notFound", "Not found");
     if (userId === actor.id) return refuse(res, 400, "agent.markAnotherAccountNeverOwn", "Mark another account, never your own.");
     // An agent account never holds the founder role: the founder's acts (opening the launch vote, naming its
     // slate, deciding admin access before the Game) belong to people. Refused, never stripped, so the role
