@@ -285,7 +285,8 @@ describe.skipIf(!DB_CONFIGURED)("before the vote is opened", () => {
     expect(change(out, "season")).toMatchObject({ standing: "flips", today: "Season of Foundations is running." });
     expect(change(out, "season").after).toMatch(/^Season of Rooting begins that day, taking over from Season of Foundations\./);
     expect(nextSeasonEnds).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(change(out, "stewards").after).toContain(`until ${nextSeasonEnds}. The founder who opens the vote picks the names from the launch roll.`);
+    expect(change(out, "stewards").after).toContain(`holds the steward role, until ${nextSeasonEnds}, with every power the village has to give.`);
+    expect(change(out, "stewards").after).toContain("Every other power stays theirs until they pass it on. The founder who opens the vote picks the names from the launch roll.");
   });
 
   it("NAMES EVERY ADMIN WHO WOULD LOSE A DOOR: nobody holds the power yet, so all four", async () => {
