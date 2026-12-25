@@ -4,7 +4,7 @@
  * that is about the person, opened the way the notice before a place ends opens it (shared/seatAgain.ts).
  */
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { setupI18n, type I18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
@@ -102,6 +102,9 @@ describe("the form, opened from the notice", () => {
     seasons: [{ id: "winter", startsOn: "2026-12-21", endsOn: "2027-03-21" }, { id: "spring", startsOn: "2027-03-21", endsOn: "2027-06-20" }],
   };
 
+  // The table of the server's words loads with the first refusal, and reading it in takes a busy machine some seconds.
+  beforeAll(async () => { await import("@/lib/serverWords/words"); }, 60_000);
+
   beforeEach(() => {
     calls.length = 0;
     mayOpenBallot = true;
@@ -188,11 +191,14 @@ describe("the form, opened from the notice", () => {
     expect(link.getAttribute("href")).toBe("/governance/decisions/bal-7");
   });
 
-  it("leads somebody who may not open a vote to the list that says who does, and not through the form", async () => {
+  it("tells somebody who may not open a vote who does, before anything else, and does not lead them through the form", async () => {
     mayOpenBallot = false;
     open();
     const kind = await screen.findByRole("button", { name: /Seat someone in a role/ });
     expect(kind.hasAttribute("disabled")).toBe(true);
+    const said = document.querySelector("[data-closed-door]")!;
+    expect(words(said)).toEqual(["Seat someone in a role", "A member who holds the power to open votes puts this one to the village. Ask one of them to carry it."]);
+    expect(said.compareDocumentPosition(kind) & Node.DOCUMENT_POSITION_FOLLOWING, "over the list of kinds").toBeTruthy();
     expect(screen.queryByText("Asked for again")).toBeNull();
   });
 });

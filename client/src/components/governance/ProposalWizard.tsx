@@ -39,7 +39,7 @@ import { typeConfig, type StepKey, type WizardType } from "./wizardConfig";
 import { fieldsFor, nextStep, prevStep, problemsFor, problemsInStep, stepAtIndex, walkFor } from "./wizardWalk";
 import DraftCards from "./DraftCards";
 import PracticeVote from "./PracticeVote";
-import TypeCards from "./TypeCards";
+import TypeCards, { CarriedNote } from "./TypeCards";
 import WizardField, { type MechanicsVariableLite } from "./WizardField";
 import WizardRolePreview from "./WizardRolePreview";
 import WizardSeatPreview from "./WizardSeatPreview";
@@ -112,6 +112,8 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
   const [mayOpenAdvisory, setMayOpenAdvisory] = useState(false);
   /** Whether this member may open a binding vote: every `opensVote` route asks it unless `opensVoteForMembers`. */
   const [mayOpenBallot, setMayOpenBallot] = useState(false);
+  /** The kind a door led to, when its vote is not this member's to open. */
+  const [closedDoor, setClosedDoor] = useState<WizardType | null>(null);
   /** The kind being put to a practice vote, when one is being written. */
   const [practiceType, setPracticeType] = useState<WizardType | null>(null);
   const [supportThreshold, setSupportThreshold] = useState(0);
@@ -239,10 +241,11 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
         setMayOpenAdvisory(!!factsAnswer.data.mayOpenAdvisory);
         setMayOpenBallot(!!factsAnswer.data.mayOpenBallot);
         setSupportThreshold(factsAnswer.data.supportThreshold);
-        // A door to a vote this member may not open leads to the list of kinds, whose card says who carries it, and not
-        // through four steps to a refusal.
+        // A door to a vote this member may not open says who may, over the list of kinds, and does not lead through four
+        // steps to a refusal.
         const door = start && typeConfig(start.type);
         if (door && door.opensVote && !door.opensVoteForMembers && !factsAnswer.data.mayOpenBallot) {
+          setClosedDoor(door.id);
           setType(null);
           setStep("type");
         }
@@ -549,6 +552,12 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
               />
             ) : (
               <>
+                {closedDoor && (
+                  <section className="rounded-xl border-2 border-notice bg-notice/10 p-4 text-sm leading-relaxed text-foreground" data-closed-door="">
+                    <p className="font-bold">{ww(typeConfig(closedDoor)?.title ?? "")}</p>
+                    <p className="mt-1"><CarriedNote /></p>
+                  </section>
+                )}
                 <DraftCards drafts={drafts} busyId={busyDraft} onContinue={continueDraft} onDiscard={discardDraft} />
                 <div>
                   <h2 ref={stepHeadingRef} tabIndex={-1} className="text-base font-bold text-foreground focus:outline-none">
