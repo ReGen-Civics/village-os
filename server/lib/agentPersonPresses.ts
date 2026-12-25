@@ -36,8 +36,9 @@ export const PERSON_PRESSES: ReadonlyArray<{ key: string; words: string; test: (
   },
   {
     // The member's own word to whoever changed their token pay, kept beside the change and sent to that person.
-    // It moves no value, so the interim on value routes (shared/valueRoutes.ts) does not speak of it, and the
-    // connector already tells every member that it approves nothing: an answer to a proposed amount is an approval.
+    // It moves no value, so the interim on value routes (shared/valueRoutes.ts) does not speak of it. The connector
+    // already tells every member that it approves nothing, and a member's answer to a proposed amount is their own
+    // yes or no to it.
     key: "pay_reply",
     words: PAY_REPLY_PRESS_WORDS,
     test: (p) => /\/moon\/rewards\/reply(\/|$)/i.test(p),

@@ -84,7 +84,9 @@ describe("the general sentences about the filter", () => {
       expect(text, where).toContain(LEFT_OUT);
       for (const wide of WIDER) expect(text.toLowerCase(), `${where}: ${wide}`).not.toContain(wide);
     }
-    expect(firstLine.startsWith("1. No tool here moves money."), "the moon skill's first numbered line opens with what no tool does").toBe(true);
+    // What the opening sentence says is held where the value routes are listed: no fixed tool reaches one through a
+    // route of its own (server/valueRoutes.test.ts).
+    expect(firstLine.startsWith("1. No tool here has a route of its own that moves money."), "the moon skill's first numbered line opens with what no tool does").toBe(true);
   });
 
   it("the filter leaves out a field named for each thing the sentences list, for one and for many", () => {
