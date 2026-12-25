@@ -279,7 +279,8 @@ export default function CrowdpoolOfferStatus() {
             {t({ message: "Your changes are saved. The stewards now see your offer as it reads below.", context: "crowdpool status: after changing an offer already sent" })}
           </p>
         )}
-        {justSent && (
+        {/* Only while it waits: the page's address keeps "sent" on a reload, after the stewards answered (walk, 25 Dec 2026). */}
+        {justSent && offer.state === "submitted" && (
           <section className={CARD_FEATURED} data-receipt="">
             <p className={EYEBROW}>{t({ message: "Sent", context: "crowdpool status: the receipt's eyebrow" })}</p>
             <p className={`${STATEMENT} mt-2`}>{t({ message: "Your offer is with the stewards.", context: "crowdpool status: the receipt, research REC-25" })}</p>
