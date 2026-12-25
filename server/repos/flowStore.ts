@@ -17,7 +17,7 @@
  * Only MySQL's "no such table" answers that way; every other error throws.
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
-import { EMPTY_CARRY, inTier, type CampaignStatus, type CofounderEntry, type Offer, type PartKind, type TokenRate } from "../../shared/crowdpool";
+import { EMPTY_CARRY, GOODS_KINDS, inTier, type CampaignStatus, type CofounderEntry, type Offer, type PartKind, type TokenRate } from "../../shared/crowdpool";
 import { campaignById, campaignBySlug, inTransaction, listCampaigns, needsOf } from "./crowdpool";
 import { campaignIsTest } from "../lib/crowdpoolTestMark";
 import { appendOfferEvent, moveOffer, offersOfCampaign } from "./crowdpoolOffers";
@@ -715,6 +715,20 @@ export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campa
         from === null ? [...SET_ASIDE_HOLDS, LEASE_SWEEP_MAX] : [...SET_ASIDE_HOLDS, from, LEASE_SWEEP_MAX],
       );
       return rows.map((r) => String(r.money_in_id));
+    },
+    async deliveriesAwaitingRecord(after?: string | null): Promise<string[]> {
+      // K58 (D1): confirmed by their first key, through money_in (cash and goods), no record id on the row, nothing
+      // issued, not set aside: money_in may hold the record already. One page after `after`, in delivery-id order.
+      const from = typeof after === "string" && after !== "" ? after : null;
+      const [rows] = await pool.query<RowDataPacket[]>(
+        "SELECT d.id FROM crowdpool_deliveries d JOIN crowdpool_offer_parts p ON p.offer_id = d.offer_id AND p.id = d.part_id" +
+          " WHERE d.confirmed_at IS NOT NULL AND d.money_in_id IS NULL AND d.issued_at IS NULL AND p.kind IN (?)" +
+          ` AND ${notSetAside("d.holds_json")}` +
+          (from === null ? "" : " AND d.id > ?") +
+          " ORDER BY d.id LIMIT ?",
+        from === null ? [["cash", ...GOODS_KINDS], ...SET_ASIDE_HOLDS, LEASE_SWEEP_MAX] : [["cash", ...GOODS_KINDS], ...SET_ASIDE_HOLDS, from, LEASE_SWEEP_MAX],
+      );
+      return rows.map((r) => String(r.id));
     },
     async moneyInIssuedStillCounted(after?: string | null): Promise<string[]> {
       // K38: a delivery that issued and is not set aside as reversed. money_in may have reversed its record since (ECON's

@@ -42,6 +42,7 @@ import { canMove, confirmBy, deliveryState, lapseDue } from "../../shared/crowdp
 import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { civilDate, civilDateKey, zonedTimeToUtc } from "../../shared/lunar";
 import { lostConcurrencyRace } from "../db/concurrency";
+import { CampaignBusyError } from "../repos/crowdpool";
 import { sendCrowdpoolLetter, type CrowdpoolMailDeps, type ReminderMark } from "./crowdpoolMail";
 
 export const CROWDPOOL_JOBS = {
@@ -189,6 +190,11 @@ export interface CrowdpoolJobStore {
    */
   moneyInAwaitingIssueStamp(after?: string | null): Promise<string[]>;
   /**
+   * K58 (D1): deliveries confirmed by their first key, through money_in, whose row holds no record id, that issued
+   * nothing and are not set aside, one page at a time in id order after `after`. Absent: the record heal asks nothing.
+   */
+  deliveriesAwaitingRecord?(after?: string | null): Promise<string[]>;
+  /**
    * K38: money_in records a delivery points at that issued and is not set aside as reversed, one page at a time in
    * record-id order after `after`. The heal asks money_in's reversed reader about each page: a record reversed after it
    * issued sets its delivery aside, so it leaves every delivered figure.
@@ -227,6 +233,11 @@ export interface CrowdpoolJobDeps {
    * asks nothing.
    */
   issuedDue?(moneyInId: string): Promise<{ stamped: boolean; reversed?: boolean; declined?: boolean; disowned?: boolean }>;
+  /**
+   * K58 point 1 (D1): give one such delivery its money_in record (`healDeliveryRecord`): money_in is asked with the same
+   * receipt key and its answer written. Absent: the record heal asks nothing.
+   */
+  recordDue?(deliveryId: string): Promise<{ recorded: boolean }>;
   /**
    * money_in's filtered reader (ECON's `issuedMoneyInAmong(pool, ids)`): of the ids given, the records that issued, with
    * when. The heal asks it once per page and keeps only those, oldest issue first. Absent: every candidate is asked, in
@@ -531,13 +542,56 @@ export async function runIssuedSweep(deps: CrowdpoolJobDeps): Promise<string> {
 }
 
 /**
- * The daily run: the schedule's backfill, the behind chase, the issued heal, then the lease sweep. Each runs whatever
- * the others did; a failure is reported after all four.
+ * K58 point 1 (D1): the record heal. A delivery its first key confirmed, through money_in, whose row never got its record
+ * id: money_in made the record and the row was not granted within 5 s, or money_in could not be reached. Nothing else
+ * finishes it (the second key needs the id, and the issued heal asks only about records a row names), so each morning
+ * every such delivery is handed to `recordDue`, which asks money_in with the same receipt key. It runs before the issued
+ * heal, so a record written here that money_in has issued, reversed, declined or disowned is stamped or set aside the
+ * same morning. A lost race is asked again at once, a few times; a row not granted within 5 s waits until tomorrow.
+ */
+export async function runRecordSweep(deps: CrowdpoolJobDeps): Promise<string> {
+  if (!deps.moduleOn()) return OFF;
+  if (!deps.recordDue || !deps.store.deliveriesAwaitingRecord) return "no money_in record heal is wired, so no delivery was given its record";
+  const due: string[] = [];
+  const seen = new Set<string>();
+  let after: string | null = null;
+  for (;;) {
+    const page = await deps.store.deliveriesAwaitingRecord(after);
+    const fresh = page.filter((id) => !seen.has(id));
+    if (fresh.length === 0) break;
+    for (const id of fresh) seen.add(id);
+    due.push(...fresh);
+    after = page[page.length - 1] as string;
+  }
+  let recorded = 0;
+  let failed = 0;
+  for (const deliveryId of due) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        if ((await deps.recordDue(deliveryId)).recorded) recorded += 1;
+        break;
+      } catch (err) {
+        if (!(err instanceof CampaignBusyError) && lostConcurrencyRace(err) && attempt < ISSUED_HEAL_TRIES) {
+          await new Promise((r) => setTimeout(r, 10 * attempt));
+          continue;
+        }
+        failed += 1;
+        console.warn(`[crowdpool] the record heal skipped delivery ${deliveryId} until tomorrow`, err);
+        break;
+      }
+    }
+  }
+  return `${recorded} delivery(ies) given their money_in record, ${failed} skipped`;
+}
+
+/**
+ * The daily run: the schedule's backfill, the behind chase, the record heal (K58), the issued heal, then the lease sweep.
+ * Each runs whatever the others did; a failure is reported after all five.
  */
 export async function runDaily(deps: CrowdpoolJobDeps): Promise<string> {
   const said: string[] = [];
   let failure: unknown = null;
-  for (const run of [runScheduleSweep, runBehind, runIssuedSweep, runLeaseSweep]) {
+  for (const run of [runScheduleSweep, runBehind, runRecordSweep, runIssuedSweep, runLeaseSweep]) {
     try {
       said.push(await run(deps));
     } catch (err) {

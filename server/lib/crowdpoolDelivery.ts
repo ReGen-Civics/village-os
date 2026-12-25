@@ -109,6 +109,16 @@ export function throughMoneyIn(kind: PartKind): boolean {
   return MONEY_IN_KINDS.includes(kind);
 }
 
+/**
+ * K58 (D1): a delivery its first key confirmed, which goes through money_in, whose row holds no record id, has issued
+ * nothing and is not set aside. money_in may hold its record already (a row not granted for 5 s once money_in answered,
+ * or money_in out of reach at that moment): the daily heal and the first key pressed again ask money_in with the same
+ * receipt key and write what it answers. Nothing else finishes such a delivery.
+ */
+export function unrecorded(f: Pick<DeliveryFacts, "kind" | "confirmedAt" | "moneyInId" | "issuedAt"> & { endedRecord?: EndedRecord | null }): boolean {
+  return f.confirmedAt !== null && throughMoneyIn(f.kind) && f.moneyInId === null && f.issuedAt === null && (f.endedRecord ?? null) === null;
+}
+
 /** One scheduled delivery, as the store reads it under lock. */
 export interface DeliveryFacts {
   id: string;
@@ -678,18 +688,20 @@ async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFac
 /**
  * money_in's record for a settled cash or goods delivery, asked with no connection held (K30 c), then written onto the
  * delivery under its row lock. A delivery another press recorded meanwhile keeps that record (money_in's receipt key
- * made it the same one). If money_in cannot be reached, the delivery stays awaiting it and the issue press asks again.
+ * made it the same one). If money_in cannot be reached, the delivery stays awaiting it, and the daily heal or the first
+ * key pressed again asks again (K58).
  */
 async function recordAfterCommit(deps: DeliveryDeps, p: PendingRecord, settled: DeliveryOutcome | null): Promise<DeliveryOutcome | null> {
   let r: Awaited<ReturnType<MoneyInSeam["record"]>>;
   try {
     r = await (deps.moneyIn as MoneyInSeam).record(p.input);
   } catch (err) {
-    console.warn("[crowdpool] money_in could not be asked for a delivery's record; the issue press asks again", err);
+    console.warn("[crowdpool] money_in could not be asked for a delivery's record; the daily heal or the first key pressed again asks again", err);
     return settled;
   }
   // K57 C7: money_in has answered. A row not granted now never says the press did not get through: it answers what stands,
-  // and the issue press asks money_in again (its receipt key gives the same record) and writes it on the delivery.
+  // and the daily heal or the first key pressed again asks money_in again (its receipt key gives the same record) and
+  // writes it on the delivery (K58).
   const standing = (): DeliveryOutcome | null => (settled && r.ok ? { ...settled, holds: ["awaiting-money-in"], moneyInId: r.moneyInId, refusal: null } : settled);
   return whenGranted(standing, "a first key's record", () => deliveryTransaction<DeliveryOutcome | null>(deps, { deliveryId: p.deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, p.deliveryId);
@@ -715,8 +727,9 @@ async function recordAfterCommit(deps: DeliveryDeps, p: PendingRecord, settled: 
 
 /**
  * K57 C7: a delivery's own write after money_in has answered. Its row is waited for 5 s like any press's; one not granted
- * leaves money_in's answer standing, so the press answers that (`standing`) and the delivery catches up on the next press,
- * the issue press or the daily heal, which read money_in again. Nothing is asked of money_in twice here.
+ * leaves money_in's answer standing, so the press answers that (`standing`) and the delivery catches up: the second key's
+ * next press or the issued heal for a sign-off, the first key pressed again or the daily heal for a record (K58). Nothing
+ * is asked of money_in twice here.
  */
 async function whenGranted<T>(standing: () => T, what: string, write: () => Promise<T>): Promise<T> {
   try {
@@ -800,6 +813,15 @@ export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: 
       const f = await deps.store.lockForUpdate(conn, input.deliveryId);
       if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
       const step = confirmStep(f, input.by, { receivedOn: input.receivedOn ?? null, today: deps.today(), holders: input.holders, byEmailKeys: input.byEmailKeys });
+      // K58 point 2 (D1): confirmed, and its row holds no record id: the first key again settles what it still owes, as
+      // the daily heal does, so money_in is asked with the same receipt key once this commits. Never "already confirmed".
+      if (!step.ok && step.code === "ALREADY_CONFIRMED" && unrecorded(f)) {
+        const s = await settleConfirmed(conn, deps, f, { receivedOn: input.receivedOn ?? null, channel: input.channel ?? null });
+        if (!s.ok) return { rollback: { ok: false, code: s.code } };
+        after.issued = issuedFor(f, s.outcome);
+        after.record = s.record;
+        return { ok: true, outcome: s.outcome };
+      }
       if (!step.ok) {
         after.refusedRecord = step.code === "ALREADY_CONFIRMED" ? f.moneyInId : null;
         return { rollback: { ok: false, code: step.code } };
@@ -1127,20 +1149,58 @@ export async function issueConfirmedDelivery(deps: DeliveryDeps, deliveryId: str
     // A press by a person (the route's) names who pressed: nobody the offer names settles it, since a cash arrival day is theirs to give (K6).
     if (opts.by && ownOffer(f, opts.by, opts.byEmailKeys)) return { rollback: { ok: false, code: "OWN_DELIVERY" } };
     if (!f.confirmedAt) return { rollback: { ok: false, code: "NOT_CONFIRMED" } };
-    const receivedOn = f.receivedOn ?? opts.receivedOn ?? null;
-    if (receivedOn !== null && (!isDay(receivedOn) || receivedOn > deps.today())) return { rollback: { ok: false, code: "RECEIVED_ON_INVALID" } };
-    if (f.kind === "cash" && receivedOn === null && !f.issuedAt && !f.moneyInId) return { rollback: { ok: false, code: "RECEIVED_ON_REQUIRED" } };
-    const { outcome, record } = await settleOn(conn, deps, { ...f, receivedOn }, opts.channel || "other");
-    // L5: the arrival day this press was handed dated what it settled, so the row says it too (K8's "Arrived").
-    if (outcome !== null && f.receivedOn === null && receivedOn !== null) await deps.store.recordReceivedOn(conn, f.id, receivedOn);
-    after.issued = issuedFor(f, outcome);
-    after.record = record;
-    return { ok: true, outcome };
+    const s = await settleConfirmed(conn, deps, f, opts);
+    if (!s.ok) return { rollback: { ok: false, code: s.code } };
+    after.issued = issuedFor(f, s.outcome);
+    after.record = s.record;
+    return { ok: true, outcome: s.outcome };
   });
   if (!result.ok) return result;
   const outcome = after.record ? await recordAfterCommit(deps, after.record, result.outcome) : result.outcome;
   await afterCommit(deps, after.issued);
   return { ok: true, outcome };
+}
+
+/**
+ * What a confirmed delivery still owes, settled on the caller's transaction: the issue press, the first key pressed again
+ * (K58 point 2) and the daily heal (K58 point 1). A cash arrival day is the row's, or the one the press was handed (L5).
+ */
+async function settleConfirmed(
+  conn: PoolConnection,
+  deps: DeliveryDeps,
+  f: DeliveryFacts,
+  opts: { receivedOn?: string | null; channel?: string | null },
+): Promise<({ ok: true } & Settled) | { ok: false; code: "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" }> {
+  const receivedOn = f.receivedOn ?? opts.receivedOn ?? null;
+  if (receivedOn !== null && (!isDay(receivedOn) || receivedOn > deps.today())) return { ok: false, code: "RECEIVED_ON_INVALID" };
+  if (f.kind === "cash" && receivedOn === null && !f.issuedAt && !f.moneyInId) return { ok: false, code: "RECEIVED_ON_REQUIRED" };
+  const { outcome, record } = await settleOn(conn, deps, { ...f, receivedOn }, opts.channel || "other");
+  // L5: the arrival day this press was handed dated what it settled, so the row says it too (K8's "Arrived").
+  if (outcome !== null && f.receivedOn === null && receivedOn !== null) await deps.store.recordReceivedOn(conn, f.id, receivedOn);
+  return { ok: true, outcome, record };
+}
+
+/**
+ * K58 point 1 (D1): the daily heal's step for one delivery that is `unrecorded`, judged again under its row's lock. It
+ * settles as the issue press does, then asks money_in with the same receipt key (money_in answers the record it already
+ * holds) and writes what it answers. Answers whether money_in answered with a record. A delivery a press recorded meanwhile,
+ * or one money_in set aside, is left as it is.
+ */
+export async function healDeliveryRecord(deps: DeliveryDeps, deliveryId: string): Promise<{ recorded: boolean }> {
+  const after: { issued: IssuedFor | null; record: PendingRecord | null } = { issued: null, record: null };
+  const settled = await deliveryTransaction<{ ok: boolean; outcome: DeliveryOutcome | null }>(deps, { deliveryId }, async (conn) => {
+    const f = await deps.store.lockForUpdate(conn, deliveryId);
+    if (!f || !unrecorded(f)) return { rollback: { ok: false, outcome: null } };
+    const s = await settleConfirmed(conn, deps, f, {});
+    if (!s.ok) return { rollback: { ok: false, outcome: null } };
+    after.issued = issuedFor(f, s.outcome);
+    after.record = s.record;
+    return { ok: true, outcome: s.outcome };
+  });
+  if (!settled.ok) return { recorded: false };
+  const outcome = after.record ? await recordAfterCommit(deps, after.record, settled.outcome) : settled.outcome;
+  await afterCommit(deps, after.issued);
+  return { recorded: typeof outcome?.moneyInId === "string" };
 }
 
 /**
