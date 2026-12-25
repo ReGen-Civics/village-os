@@ -3139,9 +3139,9 @@ function withRoleHolderLock<T>(fn: () => Promise<T>): Promise<T> {
 /** The module-local singletons and the volume path the erasure sweep cannot import. */
 const erasureDeps = { members, submissionsRepo, roleHoldersRepo, withRoleHolderLock, loadRoleHolders, uploadsDir: UPLOADS_DIR, submissionFileDir: SUBMISSION_FILES_DIR, proposalFileDir: path.join(DATA_DIR, "private-proposal-files"), notify };
 
-/** Role ids a member holds. */
+/** The groups a member has a place in now. A place whose term is over keeps its row, and counts for nothing. */
 function roleIdsFor(userId: string): string[] {
-  return loadRoleHolders().filter((r) => r.userId === userId).map((r) => r.roleId);
+  return loadRoleHolders().filter((r) => r.userId === userId && !holdingHasLapsed(r)).map((r) => r.roleId);
 }
 
 /** The member's roles as the payloads serve them: see `namedRoles`. */
@@ -3153,8 +3153,8 @@ const rolesFor = (userId: string) => namedRoles(roleIdsFor(userId), loadRoles())
  * A holding whose `term_ends_at` has passed grants nothing (0171). The founder
  * ruled it: "If they're not voted back in then they expire when they expire!"
  * A term used to be a note beside a power that kept working, which is a status
- * saying one thing while the power says another. `roleIdsFor` still reports
- * the seat: who holds what is a different question from what they may do.
+ * saying one thing while the power says another. `roleIdsFor` asks the same,
+ * for what a page shows or lends to a role.
  */
 function roleCapabilitiesFor(userId: string): string[] {
   const now = new Date();
@@ -3894,7 +3894,7 @@ async function recordAdminReach(cap: Capability, user: any, _where: string): Pro
   });
   try {
     const holderIds = holder
-      ? loadPowerHoldings().filter((r: any) => r.roleId === holder.holderRoleId).map((r: any) => r.userId)
+      ? loadPowerHoldings().filter((r) => r.roleId === holder.holderRoleId && !holdingHasLapsed(r)).map((r) => r.userId)
       : [];
     for (const userId of holderIds) {
       if (userId === user.id) continue;
@@ -14452,7 +14452,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     );
     let notified = 0;
     for (const task of tasks) {
-      const holders = loadPowerHoldings().filter((h: any) => h.roleId === String(task.role_id));
+      const holders = loadPowerHoldings().filter((h) => h.roleId === String(task.role_id) && !holdingHasLapsed(h));
       for (const h of holders as any[]) {
         await notify({
           userId: h.userId,
