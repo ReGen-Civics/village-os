@@ -2270,6 +2270,18 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect(await isFree(name)).toBe(1);
   }, 60_000);
 
+  it("K56 point 2: an account that came to hold equity while Send waited holds no lock Send took: busy, and the next press counts it", async () => {
+    // A role that meets the minimum alone, so Send reaches its lock with nobody holding any equity.
+    const a = await draftOf(bodyOf([roleIn()]));
+    const r = await paused(CAMPAIGN_LOCK, () => submit(a), async () => {
+      held["u-wren"] = 40_000;
+    });
+    expect([r.status, r.body]).toEqual([503, { error: "BUSY" }]);
+    expect((await offerById(pool, a))!.offer.state).toBe("draft");
+    expect((await submit(a)).status).toBe(200);
+    expect((await offerById(pool, a))!.offer.heldUnits).toEqual([{ holderRef: "self", units: 40_000, decimals: 0 }]);
+  });
+
   it("K56 point 3 (the review's A3): a holder named by a save that waited while the offer was sent is asked", async () => {
     const x = await draftOf(bodyOf([roleIn()]));
     const two = bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2", name: "Bo", email: "bo@example.test" }] });
