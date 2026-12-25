@@ -574,17 +574,18 @@ export function registerSeatVote(app: Express, deps: SeatVoteDeps): OpenSeatVote
     const steward = ((role.capabilities ?? []) as string[]).includes(STEWARD_VETO);
     const days = seatDays(sits, seatVoteLandsAt(landingDeps(), durationDays), calendar.timezone);
     const term = resolveSeatTerm({ requestedEndsOn, calendar, capAtSeasonEnd: steward, now: new Date(), startsNoEarlierThan: days.startsAt });
-    const turns = civilDateInstant(calendar.seasons.find((s) => s.id === calendar.currentSeasonId)?.endsOn, calendar.timezone);
-    const cannot = sits && !sits.termEndsAt
-      ? refusalWords("power.alreadySitsThereNothingVillage", "{firstName} already sits in {roleName}. There is nothing for the village to decide here.", { firstName: member.firstName, roleName: role.name ?? role.id })
-      : steward && days.goesOn && days.sitsUntil && turns && days.startsAt.getTime() > turns.getTime()
-        ? refusalWords("power.stewardVotedInAlready", "{firstName} is voted in until {endsOn} already. A steward role lasts one season at a time, so open this vote once that season has begun.", { firstName: member.firstName, endsOn: days.sitsUntil })
-        : steward && !term.ok && term.code === "no_next_season"
-          ? refusalWords("power.stewardNextSeasonNotSet", "A steward role lasts one season, and the season after this one is not set yet. Add it in Admin first, then open this vote.")
-          : steward && !term.ok && (term.code === "no_season" || term.code === "open_ended_season")
-            ? { error: term.error, code: term.code }
-            : null;
-    return { days, term, cannot };
+    const cannot = (): SeatAsked["problem"] => {
+      if (sits && !sits.termEndsAt) return refusalWords("power.alreadySitsThereNothingVillage", "{firstName} already sits in {roleName}. There is nothing for the village to decide here.", { firstName: member.firstName, roleName: role.name ?? role.id });
+      if (!steward) return null;
+      const turns = civilDateInstant(calendar.seasons.find((s) => s.id === calendar.currentSeasonId)?.endsOn, calendar.timezone);
+      if (days.goesOn && days.sitsUntil && turns && days.startsAt.getTime() > turns.getTime()) {
+        return refusalWords("power.stewardVotedInAlready", "{firstName} is voted in until {endsOn} already. A steward role lasts one season at a time, so open this vote once that season has begun.", { firstName: member.firstName, endsOn: days.sitsUntil });
+      }
+      if (term.ok) return null;
+      if (term.code === "no_next_season") return refusalWords("power.stewardNextSeasonNotSet", "A steward role lasts one season, and the season after this one is not set yet. Add it in Admin first, then open this vote.");
+      return term.code === "no_season" || term.code === "open_ended_season" ? { error: term.error, code: term.code } : null;
+    };
+    return { days, term, cannot: cannot() };
   }
 
   /**
