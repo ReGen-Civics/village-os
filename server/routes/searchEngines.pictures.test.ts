@@ -49,7 +49,7 @@ const servers: Array<ReturnType<express.Express["listen"]>> = [];
 beforeAll(() => {
   uploadsDir = fs.mkdtempSync(path.join(os.tmpdir(), "robots-pictures-"));
   // The head asks only whether the picture is on the volume, so any bytes stand in for one.
-  for (const name of ["site-card.webp", "roles-card.webp"]) fs.writeFileSync(path.join(uploadsDir, name), Buffer.from("a picture"));
+  for (const name of ["site-card.webp", "roles-card.webp", "mark.svg", "moving.gif"]) fs.writeFileSync(path.join(uploadsDir, name), Buffer.from("a picture"));
 });
 afterAll(() => fs.rmSync(uploadsDir, { recursive: true, force: true }));
 beforeEach(() => vi.stubEnv("FRONTEND_URL", ""));
@@ -59,23 +59,26 @@ afterEach(() => {
   for (const s of servers.splice(0)) s.close();
 });
 
-/** A village with a share picture, a page with a picture of its own, and two roles. */
-function village() {
+/**
+ * A village with two roles. With no arguments it has a share picture and a page with a picture of its own.
+ * A case hands in other settings to stand up a village whose picture is another kind of file.
+ */
+function village(config: typeof CONFIG = CONFIG, content: typeof CONTENT | null = CONTENT) {
   const origin = (req: Request) => `https://${req.headers.host}`;
   const app = express();
   register(app, { origin });
   registerRoleShare(app, {
     shell: () => SHELL,
-    config: () => CONFIG,
+    config: () => config,
     origin,
-    content: () => CONTENT,
+    content: () => content,
     send: (_req, res, html) => res.type("html").send(html),
     pool: () => ({}) as never,
     shareCard: shareCardLookup(uploadsDir),
   });
   // Every other page, sent the way server/index.ts sends one.
   app.get("/{*splat}", (req, res) => {
-    const meta = sitePageMeta(req.path, origin(req), CONFIG, CONTENT, false, shareCardLookup(uploadsDir));
+    const meta = sitePageMeta(req.path, origin(req), config, content, false, shareCardLookup(uploadsDir));
     res.type("html").set("Cache-Control", "no-cache").send(spliceMeta(SHELL, meta));
   });
   const server = app.listen(0);
@@ -142,9 +145,22 @@ describe("a link preview's picture, under the village's robots.txt", () => {
     for (const poster of posters) expectOpen(robots, poster.path.replace(/:\w+/g, "ex-quest-welcome"), true);
   });
 
-  it("nothing else under /api/ may be fetched, an upload's own address included", async () => {
+  it("a picture no card is made from keeps its own address, and an upload's own address stays closed", async () => {
+    // An SVG and a GIF on the volume, and a raster that is not there: the head names each by its own address.
+    for (const name of ["mark.svg", "moving.gif", "not-on-the-volume.webp"]) {
+      const v = village({ project: CONFIG.project, images: { hero: `/api/uploads/${name}` } }, null);
+      const robots = await v.get("/robots.txt");
+      for (const page of ["/visit", "/roles/garden-steward"]) {
+        const own = await v.picture(page);
+        expect(own, `${page} with ${name}`).toBe(`/api/uploads/${name}`);
+        expectOpen(robots, own, false);
+      }
+    }
+  });
+
+  it("nothing else under /api/ may be fetched, an upload's own address and the touch icon included", async () => {
     const robots = await village().get("/robots.txt");
-    for (const address of ["/api/made-up/thing", "/api/roles", "/api/game/config", "/api/uploads/site-card.webp", "/api/og", "/api/og/made-up/1", "/api/share"]) {
+    for (const address of ["/api/made-up/thing", "/api/roles", "/api/game/config", "/api/uploads/site-card.webp", "/api/brand/touch-icon.png", "/api/og", "/api/og/made-up/1", "/api/share"]) {
       expectOpen(robots, address, false);
     }
   });
