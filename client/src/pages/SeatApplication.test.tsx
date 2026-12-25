@@ -52,6 +52,8 @@ vi.mock("wouter", async (orig) => ({
 }));
 
 import SeatApplication from "./SeatApplication";
+import { TOKEN_KEY } from "@/lib/gameApi";
+import { backFromGoogle, endTrip, googleServer, leaveForGoogle, settle, standsReady } from "@/test/googleTrip";
 
 // The page draws some words through i18n._, which needs an active locale (English is the source).
 i18n.load("en", {});
@@ -408,5 +410,97 @@ describe("the words every party aligns with (PR5)", () => {
     await waitFor(() => expect(document.querySelectorAll("[data-aligned-stamp]").length).toBe(2));
     expect(screen.getAllByText("Ana Quillfeather, aligned").length).toBe(2);
     expect(screen.queryByRole("button", { name: "Align" })).toBeNull();
+  });
+});
+
+/** jsdom lays nothing out, so this holds the two halves together; the way to the card was walked in a browser. */
+it("the deciding column that stays put on a laptop also scrolls inside itself, so its last card can be reached", async () => {
+  render(<SeatApplication />);
+  await screen.findByRole("button", { name: "Align for the village" });
+  const side = document.querySelector("[data-the-round-side]")!.className;
+  for (const half of ["lg:sticky", "lg:overflow-y-auto", "lg:max-h-"]) expect(side).toContain(half);
+});
+
+describe("a steward who signs in with Google aligns a paid proposal for the village", () => {
+  const LABEL = "Align for the village";
+  const CONFIRM = "POST /api/profile/alignments/confirm";
+  const ADOPT = `POST /api/governance/role-applications/${ID}/adopt`;
+  const PAGE = `/role-applications/${ID}#sa-holder-card`;
+  let server: ReturnType<typeof googleServer>;
+  let adopted: number;
+
+  beforeEach(() => {
+    adopted = 0;
+    server = googleServer();
+    // How this member is asked to confirm is read only for somebody signed in.
+    localStorage.setItem(TOKEN_KEY, "a-steward");
+    window.history.replaceState(null, "", PAGE);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+        const answered = await server.answer(url, init);
+        if (answered) return answered;
+        if (url === `/api/governance/role-applications/${ID}`) {
+          return json({ application: adopted ? { ...SERVED, status: "adopted", you: { ...SERVED.you, mayAdopt: false, mayPutToVillage: false } } : SERVED });
+        }
+        if (url === "/api/org") return json(ORG);
+        if (url === "/api/seat-presets") return json({ presets: [] });
+        if (url.endsWith("/adopt")) {
+          return server.guarded(() => {
+            adopted++;
+            return json({ status: "adopted" });
+          });
+        }
+        return json({});
+      }),
+    );
+  });
+  afterEach(() => {
+    endTrip();
+    localStorage.removeItem(TOKEN_KEY);
+    window.history.replaceState(null, "", "/");
+  });
+
+  const outToGoogle = async () => {
+    render(<SeatApplication />);
+    fireEvent.click(await screen.findByRole("button", { name: LABEL }));
+    await leaveForGoogle();
+    cleanup();
+    server.sent.length = 0;
+  };
+
+  it("comes back to the proposal, where the button is the one press left, and that press adopts it once", async () => {
+    await outToGoogle();
+    server.cookie = true;
+    expect(backFromGoogle("yes")).toBe(PAGE);
+    // Drawn twice, as a reload draws it: ready both times, and nothing accepted.
+    for (let i = 0; i < 2; i++) {
+      cleanup();
+      render(<SeatApplication />);
+      await standsReady(LABEL);
+      await settle();
+      expect(screen.getByText("It's you. One press left.")).toBeTruthy();
+      expect([adopted, server.sent]).toEqual([0, []]);
+    }
+    fireEvent.click(screen.getByRole("button", { name: LABEL }));
+    await waitFor(() => expect(adopted).toBe(1));
+    expect(server.sent).toEqual([CONFIRM, ADOPT]);
+    // And back at the proposal after it: adopted, with nothing to press.
+    cleanup();
+    render(<SeatApplication />);
+    await screen.findAllByText("Waiting for a role holder");
+    await settle();
+    expect(screen.queryByRole("button", { name: LABEL })).toBeNull();
+    expect(adopted).toBe(1);
+  });
+
+  it("says so at the proposal when Google did not confirm, with the button still there", async () => {
+    await outToGoogle();
+    expect(backFromGoogle("cancelled")).toBe(PAGE);
+    render(<SeatApplication />);
+    expect((await screen.findByRole("alert")).textContent).toBe("The Google confirmation was cancelled. Nothing has changed.");
+    expect((screen.getByRole("button", { name: LABEL }) as HTMLButtonElement).disabled).toBe(false);
+    expect(await screen.findByRole("link", { name: "Confirm with Google" })).toBeTruthy();
+    expect([adopted, server.sent]).toEqual([0, []]);
   });
 });

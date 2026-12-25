@@ -28,6 +28,8 @@
  *     confirmation is refused the second time.
  *  5. A second Google member deletes their account after confirming.
  *  6. A password member's path is unchanged, body for body.
+ *  7. Aligning with terms that carry money: confirmed once, it is used by the press and stands fifteen minutes, and a
+ *     second use of the same confirmation is refused.
  *
  * The cases run IN ORDER. Run the whole file, never a `-t` slice. Run
  * `pnpm build` first. Skips loudly without TEST_DATABASE_URL.
@@ -151,10 +153,11 @@ async function signUpWithGoogle(sub: string, email: string, name: string): Promi
   return { token: String(body.token), id: String(body.user?.id ?? "") };
 }
 
-/** Confirm with Google for one action. Returns the raw cookie value the callback set. */
+/** Confirm with Google for one action. `home` is the screen that holds its control. Returns the raw cookie value the callback set. */
 async function confirmWithGoogle(action: string, who: { sub: string; email: string; name: string }, home: string): Promise<string> {
   const trip = await googleRoundTrip(`?confirm=${action}`, who);
-  expect(trip.location, "back to the screen it started from, confirmed").toBe(`${home}?google_confirm=${action}`);
+  const [page, part] = home.split("#");
+  expect(trip.location, "back to the screen that uses it, confirmed").toBe(`${page}?google_confirm=${action}${part ? `#${part}` : ""}`);
   const name = `village_confirm_${action}`;
   const raw = trip.setCookies.find((c) => c.startsWith(`${name}=`)) ?? "";
   expect(raw, "HttpOnly, so no script on the page can read it").toContain("HttpOnly");
@@ -327,7 +330,7 @@ describe.skipIf(!DB_CONFIGURED)("a member who joined through Google can leave an
     // Anna links Google by signing in with it, and keeps her password.
     await signUpWithGoogle(ANNA_GOOGLE.sub, ANNA_GOOGLE.email, ANNA_GOOGLE.name);
     const trip = await googleRoundTrip("?confirm=delete-account", ANNA_GOOGLE);
-    expect(trip.location).toBe("/profile?google_confirm=error&for=delete-account&reason=has_password");
+    expect(trip.location).toBe("/profile/settings?google_confirm=error&for=delete-account&reason=has_password#notifications");
     expect(trip.setCookies.some((c) => c.startsWith("village_confirm_"))).toBe(false);
   });
 
@@ -365,6 +368,22 @@ describe.skipIf(!DB_CONFIGURED)("a member who joined through Google can leave an
     expect(String(rows[0].email)).toBe(GINA.email);
   });
 
+  it("a confirmation to align is used once, by the press, and then stands for aligning", async () => {
+    const state = async () => (await call("GET", "/api/profile/alignments/confirm", { token: ginaToken })).json;
+    expect(await state()).toMatchObject({ fresh: false, confirmWith: "google" });
+    const cookie = await confirmWithGoogle("align", GINA, "/profile/settings#account");
+    // Coming back is not using it: the page they land on has confirmed nothing yet.
+    expect((await state()).fresh).toBe(false);
+    const use = () => call("POST", "/api/profile/alignments/confirm", { token: ginaToken, body: {}, cookie: `village_confirm_align=${cookie}` });
+    const used = await use();
+    expect(used.status, JSON.stringify(used.json)).toBe(200);
+    expect(used.json).toMatchObject({ via: "google", fresh: true });
+    expect((await state()).fresh).toBe(true);
+    const again = await use();
+    expect(again.status).toBe(403);
+    expect(String(again.json?.error)).toContain("already been used");
+  });
+
   it("A GOOGLE MEMBER OPENS THEIR DEPARTURE AFTER CONFIRMING WITH GOOGLE", async () => {
     const r = await call("POST", "/api/profile/request-exit", {
       token: ginaToken,
@@ -383,7 +402,7 @@ describe.skipIf(!DB_CONFIGURED)("a member who joined through Google can leave an
   });
 
   it("A GOOGLE MEMBER DELETES THEIR ACCOUNT AFTER CONFIRMING WITH GOOGLE", async () => {
-    const cookie = await confirmWithGoogle("delete-account", HAL, "/profile");
+    const cookie = await confirmWithGoogle("delete-account", HAL, "/profile/settings#notifications");
     const r = await call("POST", "/api/profile/delete-account", { token: halToken, body: {}, cookie: `village_confirm_delete-account=${cookie}` });
     expect(r.status, JSON.stringify(r.json)).toBe(200);
     expect(r.json?.anonymized).toBe(true);

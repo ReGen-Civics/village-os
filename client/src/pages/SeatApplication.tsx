@@ -492,7 +492,10 @@ function SeatApplication() {
 
             </div>
 
-            <aside className="space-y-6 lg:sticky lg:top-24" aria-label={i18n._(APPLICATION_WORDS.roundLabel)} data-the-round-side="">
+            {/* This column is taller than a laptop's screen, and it stays put while the page scrolls. So it scrolls inside
+                itself (as the proposal wizard's rail does), or its lower half, with the card that accepts, is out of sight
+                until the page's very end, and "Go to the village's card" leads to nothing. The 4px keep a focus ring whole. */}
+            <aside className="-mx-1 space-y-6 overflow-x-clip p-1 lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto" aria-label={i18n._(APPLICATION_WORDS.roundLabel)} data-the-round-side="">
             {turn && <YourTurn shape="sticky" to={turn.to} label={turn.label} line={turn.line} />}
 
             {/* Beyond the role, folded, BEFORE the consent: read before answering, never answered on (circle consent
