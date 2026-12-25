@@ -276,7 +276,7 @@ describe("once the application is decided", () => {
     </I18nProvider>
   );
   const mine: ServedNote = { id: 41, kind: "text", author: "Mara", on: "2026-12-20", mine: true, body: "Warm and clear about the books." } as ServedNote;
-  const STAYS = "This application is decided. Its notes stay for the people who decided it.";
+  const STAYS = "This proposal is decided. Its notes stay for the people who decided it.";
 
   it("offers no box, no file and no call date, says once that the notes stay, and still takes your own note off", () => {
     const page = render(panel(false, { ...conversation([mine]), mayBook: true }));
@@ -307,7 +307,7 @@ describe("once the application is decided", () => {
     expect(still).toBe(box);
     expect(still.value === CALL, "every word is there to copy").toBe(true);
     expect(document.activeElement).toBe(still);
-    expect(screen.getByText("This application has been decided, so it takes no new notes. Your words are still in the box, to copy.")).toBeTruthy();
+    expect(screen.getByText("This proposal has been decided, so it takes no new notes. Your words are still in the box, to copy.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save the note" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add the file" })).toBeNull();
     // Emptied, there is nothing left to keep: the box goes with the next draw.

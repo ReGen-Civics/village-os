@@ -55,8 +55,8 @@ msgstr "Su sesión se cerró y esto no se guardó. Copie primero su texto, luego
 
 # needs-native-review: notes and comments hold a whole conversation, 23 Dec 2026
 msgctxt "a long note or comment: the save was refused"
-msgid "This application has been decided, so it takes no new notes. Your words are still in the box, to copy."
-msgstr "Esta postulación ya se decidió y no recibe notas nuevas. Su texto sigue en el cuadro, para que lo copie."
+msgid "This proposal has been decided, so it takes no new notes. Your words are still in the box, to copy."
+msgstr "Esta propuesta ya se decidió y no recibe notas nuevas. Su texto sigue en el cuadro, para que lo copie."
 
 # needs-native-review: notes and comments hold a whole conversation, 23 Dec 2026
 msgctxt "a long note or comment: the save was refused"
@@ -170,8 +170,8 @@ msgstr "Eran demasiado largas para leerlas completas, así que leí el principio
 
 # needs-native-review: notes and comments hold a whole conversation, 23 Dec 2026
 msgctxt "conversation notes: in place of the button that adds one, once the application is decided"
-msgid "This application is decided. Its notes stay for the people who decided it."
-msgstr "Esta postulación ya se decidió. Sus notas quedan para quienes la decidieron."
+msgid "This proposal is decided. Its notes stay for the people who decided it."
+msgstr "Esta propuesta ya se decidió. Sus notas quedan para quienes la decidieron."
 
 # needs-native-review: notes and comments hold a whole conversation, 23 Dec 2026
 msgctxt "conversation notes: empty, and the application is decided"

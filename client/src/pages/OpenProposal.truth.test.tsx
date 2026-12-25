@@ -521,7 +521,7 @@ describe("a role that names no conversations (23 Dec 2026)", () => {
     await opened();
     expect(screen.queryByRole("button", { name: DECIDE_WORDS.review.invite })).toBeNull();
     expect(screen.getByText(DECIDE_WORDS.review.noConversations)).toBeTruthy();
-    expect(document.querySelector('[data-walk-your-step="review"]')?.textContent).toBe("Read the application, then send it to the circle or send the not-invited letter");
+    expect(document.querySelector('[data-walk-your-step="review"]')?.textContent).toBe("Read the proposal, then send it to the circle or send the not-invited letter");
     fireEvent.click(screen.getByRole("button", { name: "Send it to the circle" }));
     expect(await screen.findByText("Sending Rowan's proposal to the circle. You have 10 seconds.")).toBeTruthy();
   });
