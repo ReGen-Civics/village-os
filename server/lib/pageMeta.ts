@@ -160,9 +160,9 @@ export function chosenSharePicture(config: SiteConfig, content: Record<string, u
 /**
  * The share card for an ordinary page: the page's own name, the village's
  * share sentence (Admin, Pages, Whole site) or its Tagline, and its share
- * picture or homepage picture. The page's own address is written on the
- * village's site address (server/lib/pageAddress.ts), and the picture stays
- * on the address that was asked.
+ * picture or homepage picture.
+ * The page's own address is written on the village's site address
+ * (server/lib/pageAddress.ts), and the picture stays on the address asked.
  *
  * `hidden` is a story page this village does not serve (shared/brochure.ts):
  * its route is the not-found page, so its card must not advertise it. It reads
