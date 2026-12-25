@@ -5,10 +5,19 @@ import { useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { removeStored } from "@/lib/safeStorage";
 import type { Start } from "./applyStart";
+import { bySomebody, DRAFT_KEY_START, keptNames, knownHere } from "./draftKeyStart";
 import { forgetFiles } from "./KeptFiles";
-import { forgetDraft } from "./unfinished";
+import { LAST_STONE } from "./stones";
+import { draftAt, forgetDraft, hasWords } from "./unfinished";
 
 export { forgetFiles, KeptFiles } from "./KeptFiles"; // for the form, through the one file these all travel in (keptPieces.ts)
+
+/** Whether words wait here that only signing in brings back: somebody's own, or ones that bear an address we have known. */
+export const wordsWait = (now = new Date()): boolean =>
+  keptNames().some((n) => {
+    const d = draftAt(DRAFT_KEY_START + n, now, LAST_STONE);
+    return !!d && hasWords(d) && (bySomebody(n) || knownHere(d.email));
+  });
 
 const MARK = { draft: "data-draft-restored", unsent: "data-unsent-brought", carry: "data-carried-over", server: "data-link-opened", away: "data-sign-in-for-words" };
 
@@ -27,6 +36,9 @@ export function RestoredNote({ start, roles = [], missing = [], files = [], role
   const names = missing.filter((n) => !files.some((f) => f.name === n)).join(", ");
   const other = (roles.find((r) => r.id === start?.from?.roleId)?.name ?? start?.from?.name) || t({ message: "another role", context: "founding application: an unsent proposal for a role with no name here" });
   const back = kind === "draft" || kind === "unsent";
+  // Read once, whatever the line says first: the same line may be drawn again a moment later, over words that came back.
+  const [waits] = useState(() => wordsWait());
+  if (kind === "away" && !waits) return null;
   return (
     <div className="mt-2 text-sm text-foreground" {...{ [MARK[kind]]: "" }}>
       {kind === "away" && t({ message: "Did you write here while signed in? Sign in again, and your words come back.", context: "unfinished proposals: this browser keeps words for somebody who was signed in" })}

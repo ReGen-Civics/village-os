@@ -4,7 +4,7 @@
  * takes every one (applyRemember.ts). The browser's own database is stood in for by the few calls these make.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { forgetFiles, keepFiles, readFiles } from "./applyFiles";
+import { forgetFiles, holdsFiles, keepFiles, readFiles } from "./applyFiles";
 import { forgetApplyAnswers } from "./applyRemember";
 import { FILES_DB } from "./draftKeyStart";
 
@@ -44,6 +44,26 @@ describe("files kept beside an unsent proposal", () => {
     words("gate");
     expect(await keepFiles("gate", [cv], me)).toBe(true);
     expect(await readFiles("gate")).toMatchObject({ files: [cv], photo: me });
+  });
+
+  it("are handed over as copies held in memory, whole, and one this browser can no longer read is left out", async () => {
+    words("gate");
+    const lost = new File(["x"], "lost.pdf");
+    vi.spyOn(lost, "arrayBuffer").mockRejectedValue(new DOMException("gone", "NotReadableError"));
+    await keepFiles("gate", [cv, lost], me);
+    const back = await readFiles("gate");
+    expect(back?.files.map((f) => [f.name, f.size, f.lastModified])).toEqual([["cv.pdf", 2, cv.lastModified]]);
+    expect(back?.files[0]).not.toBe(cv);
+    expect(new TextDecoder().decode(await back?.files[0].arrayBuffer())).toBe("cv");
+    expect([back?.photo?.name, back?.photo === me]).toEqual(["me.webp", false]);
+  });
+
+  it("this browser says whether any are kept under a name, and nothing when its database does not answer", async () => {
+    words("gate");
+    await keepFiles("gate", [cv], null);
+    expect([await holdsFiles("gate"), await holdsFiles("host")]).toEqual([true, false]);
+    vi.stubGlobal("indexedDB", { open: () => { throw new DOMException("lost", "UnknownError"); } });
+    expect(await holdsFiles("gate")).toBeNull();
   });
 
   it("go when the words are gone, whichever proposal is read next, and are never handed over", async () => {
