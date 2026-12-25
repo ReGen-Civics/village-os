@@ -513,6 +513,9 @@ export function register(app: Express, deps: Deps): void {
     const aboutThem = readsAboutThem({ viewerId, isCandidate, readsIt, asks, advises });
     const awaiting = a.status === "awaiting-holder";
     const seatNames = a.seatIds.map((id) => seats.find((x) => x.id === id)?.name ?? proposed.get(id) ?? id);
+    // The day its roles are really taken up while that lies ahead: a season still to come holds them back though nobody named a day.
+    const first = firstDayOf(a, seatCalendar());
+    const starts = first && first.getTime() > Date.now() ? first : a.startsAt;
     return {
       id: a.id,
       href: applicationHref(a.id),
@@ -561,7 +564,7 @@ export function register(app: Express, deps: Deps): void {
       deliverables: deliverablesBesideGoals(a),
       settings: a.settings,
       term: { endsOn: civilDateKey(a.termEndsAt, tz), followsSeason: a.termFollowsSeason, seasonId: a.termSeasonId },
-      startsOn: a.startsAt ? civilDateKey(a.startsAt, tz) : null,
+      startsOn: starts ? civilDateKey(starts, tz) : null,
       adoptedVia: a.adoptedVia,
       adoptedBy: a.adoptedVia === "holder" ? await nameOf(a.adoptedRef) : null,
       ballotId: ballot?.id ?? (a.adoptedVia === "ballot" ? a.adoptedRef : null),
