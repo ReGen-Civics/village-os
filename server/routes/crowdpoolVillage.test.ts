@@ -81,10 +81,14 @@ async function call(method: string, path: string, o: Call = {}) {
   if (!r) throw new Error(`no route ${method} ${path}`);
   const m = path.match(r.re)!;
   const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
-  const out: { status: number; body: any; gated: boolean } = { status: 200, body: undefined, gated: false };
+  const out: { status: number; body: any; gated: boolean; headers: Record<string, string> } = { status: 200, body: undefined, gated: false, headers: {} };
   const res: any = {
     status(c: number) {
       out.status = c;
+      return res;
+    },
+    set(name: string, value: string) {
+      out.headers[name] = value;
       return res;
     },
     json(b: any) {
@@ -656,7 +660,10 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const list = await call("GET", "/api/crowdpool/village");
     expect(list.body.campaigns.map((c: any) => c.slug).sort()).toEqual(["lots", "seats"]);
     expect(list.body.campaigns[0]).toEqual({ slug: expect.any(String), title: expect.any(String), status: "open", test: false });
-    expect((await call("GET", "/api/crowdpool/village/seats/roles")).body).toEqual({ roles: LIBRARY });
+    const roles = await call("GET", "/api/crowdpool/village/seats/roles");
+    expect(roles.body).toEqual({ roles: LIBRARY });
+    // The names come in the reader's language, so no shared cache may hand one reader's answer to another.
+    expect(roles.headers).toEqual({ "Cache-Control": "no-store", Vary: "X-Village-Locale" });
     // K29: where the village hides pay ranges site-wide, the library sends the band hidden; the crowdpool shows it.
     // W5: a role opening soon (no card an offer may name) is never listed, even when the library marks it.
     libraryNow = [{ ...LIBRARY[0], band: null, bandHidden: true }, { roleId: "role-soon", name: "Advisor", circleId: null, aim: null, band: null, bandHidden: true, commitmentMin: null, comingSoon: true }];

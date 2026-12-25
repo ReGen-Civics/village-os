@@ -1144,13 +1144,6 @@ export function roleCardsFrom(getPool: () => Pool, markedForCrowdpool?: () => Pr
 }
 
 /**
- * K29 and W5: the crowdpool library as the builder reads it. Only a role an offer may name is listed: the cards are
- * `roleCardsFrom`'s (marked for the crowdpool, listed, not coming soon, not a future venture), the same set Send
- * accepts, so a role marked "opening soon" never shows. Each one carries its card's band, shown, whatever the
- * village's site-wide `show_pay_ranges` says: marking a role for the crowdpool publishes that value, and a co-founder
- * cannot meet a place's minimum blind. Pure.
- */
-/**
  * The library's role names and aims in the reader's language: the village's accepted, current translations, by the
  * rules `/api/org` keeps (server/lib/roleWords.ts). A Spanish offer form named all 21 of Amora's roles in English
  * while /roles named them in Spanish (walk of the live QA fixes, 24 Dec 2026).
@@ -1161,6 +1154,13 @@ export async function libraryInLanguage<L extends { roleId: string; name?: unkno
   return roles.map((r, i) => ({ ...r, name: words[i].name, aim: words[i].aim }));
 }
 
+/**
+ * K29 and W5: the crowdpool library as the builder reads it. Only a role an offer may name is listed: the cards are
+ * `roleCardsFrom`'s (marked for the crowdpool, listed, not coming soon, not a future venture), the same set Send
+ * accepts, so a role marked "opening soon" never shows. Each one carries its card's band, shown, whatever the
+ * village's site-wide `show_pay_ranges` says: marking a role for the crowdpool publishes that value, and a co-founder
+ * cannot meet a place's minimum blind. Pure.
+ */
 export function withCrowdpoolBands<L extends { roleId: string; band?: unknown; bandHidden?: boolean }>(library: readonly L[], cards: ReadonlyMap<string, RoleCardTerms>): L[] {
   const out: L[] = [];
   for (const role of library) {
