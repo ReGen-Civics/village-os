@@ -106,7 +106,7 @@ const TAKEN = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
  */
 export function arriveAt(find: () => HTMLElement | null | undefined): () => void {
   const until = Date.now() + 10_000;
-  let high = -1;
+  let found = false;
   let timer: ReturnType<typeof setTimeout>;
   const seen = (it: HTMLElement) => {
     const at = it.getBoundingClientRect();
@@ -119,9 +119,11 @@ export function arriveAt(find: () => HTMLElement | null | undefined): () => void
   };
   const look = () => {
     const it = find();
-    if (it && document.body.scrollHeight !== high) {
-      high = document.body.scrollHeight;
-      if (document.activeElement !== it) it.focus({ preventScroll: true });
+    if (it) {
+      // Once, and again if the page drew it anew and dropped the focus; never away from what took the focus since.
+      if (!found || document.activeElement === document.body) it.focus({ preventScroll: true });
+      found = true;
+      // Asked of the button itself: what fills above it may stand in its own column, and the page is then no taller.
       if (!seen(it)) it.scrollIntoView?.({ block: "center", behavior: "instant" as ScrollBehavior });
     }
     if (Date.now() < until) timer = setTimeout(look, 150);

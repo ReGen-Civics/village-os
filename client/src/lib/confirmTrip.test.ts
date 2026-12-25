@@ -6,17 +6,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { arriveAt } from "./confirmTrip";
 
-let high = 1000;
 let button: HTMLButtonElement;
 let top: number;
 let goes: number;
 
 beforeEach(() => {
   vi.useFakeTimers();
-  high = 1000;
   top = 3000;
   goes = 0;
-  Object.defineProperty(document.body, "scrollHeight", { configurable: true, get: () => high });
   button = document.body.appendChild(document.createElement("button"));
   button.getBoundingClientRect = () => ({ top, bottom: top + 44 }) as DOMRect;
   button.scrollIntoView = () => {
@@ -26,17 +23,15 @@ beforeEach(() => {
 });
 afterEach(() => {
   button.remove();
-  Reflect.deleteProperty(document.body, "scrollHeight");
   vi.useRealTimers();
 });
-/** Something is drawn above it. */
+/** Something is drawn above it: on the page, or in its own column, where the page is no taller for it. */
 const grow = () => {
-  high += 1400;
   top += 1400;
 };
 
 describe("arriving at the one thing left to press", () => {
-  it("brings it into view with the focus, and back again when the page grows above it", () => {
+  it("brings it into view with the focus, and back again when something is drawn above it", () => {
     const stop = arriveAt(() => button);
     vi.advanceTimersByTime(200);
     expect(document.activeElement).toBe(button);
@@ -70,6 +65,20 @@ describe("arriving at the one thing left to press", () => {
     const stop = arriveAt(() => button);
     vi.advanceTimersByTime(200);
     expect(top).toBe(400);
+    stop();
+  });
+
+  it("takes the focus again when the page drew the button anew, and never from what has it since", () => {
+    const stop = arriveAt(() => button);
+    vi.advanceTimersByTime(200);
+    button.blur();
+    vi.advanceTimersByTime(200);
+    expect(document.activeElement).toBe(button);
+    const box = document.body.appendChild(document.createElement("input"));
+    box.focus();
+    vi.advanceTimersByTime(600);
+    expect(document.activeElement).toBe(box);
+    box.remove();
     stop();
   });
 
