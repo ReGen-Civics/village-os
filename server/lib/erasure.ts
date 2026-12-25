@@ -1232,7 +1232,7 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
     },
     {
       /*
-       * The camp (0476): the member's row on any guest list goes, found by address, with every answer
+       * The camp (0477): the member's row on any guest list goes, found by address, with every answer
        * on it. What they offered, said openly or wrote down stays for the camp with nobody's name on it; what
        * they told only the hosts is deleted. The votes they gave go, and their name comes off what they decided
        * or sent, found by the user id. AFTER THE TOMBSTONE for the reason the step above gives.

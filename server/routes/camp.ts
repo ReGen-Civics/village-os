@@ -81,7 +81,7 @@ type Deps = Pick<AppDeps, "authedUser" | "getPool" | "mayAct" | "guardCapability
   origin(): string;
   escapeHtml(s: string): string;
   mailReady(): boolean;
-  sendEmail(o: { to: string[]; subject: string; html: string; text?: string }): Promise<{ sent: boolean; reason?: string }>;
+  sendEmail(o: { to: string[]; subject: string; html: string; text?: string; origin?: string }): Promise<{ sent: boolean; reason?: string }>;
   now?(): number;
 };
 
@@ -221,6 +221,7 @@ export function register(app: Express, deps: Deps): void {
     void deps
       .sendEmail({
         to: [p.email],
+        origin: "camp.code",
         subject: mail.subject,
         text: [...mail.lines, link, mail.ignore].join("\n\n"),
         html: `${mail.lines.map((w) => `<p>${escapeHtml(w)}</p>`).join("")}<p><a href="${escapeHtml(link)}">${escapeHtml(camp.title)}</a></p><p>${escapeHtml(mail.ignore)}</p>`,
@@ -640,9 +641,11 @@ export function register(app: Express, deps: Deps): void {
       .split(/\n{2,}/)
       .map((para) => `<p>${escapeHtml(para).replaceAll("\n", "<br>").replaceAll(escapeHtml(link), `<a href="${escapeHtml(link)}">${escapeHtml(camp.title)}</a>`)}</p>`)
       .join("");
-    const sent = await deps.sendEmail({ to: [p.email], subject: camp.desk.subject, text, html });
+    // Claimed before it goes, so a second press while this one is on its way sends nothing.
+    if (!(await repo.claimInvitation(pool(), camp.id, p.id, userId, body(req).again === true))) return refuse(res, 409, "camp.alreadySent", "They have had this email. Press send again to send it once more.");
+    const sent = await deps.sendEmail({ to: [p.email], origin: "camp.invite", subject: camp.desk.subject, text, html }).catch(() => ({ sent: false }));
+    if (!sent.sent && !p.emailed) await repo.updatePerson(pool(), camp.id, p.id, { emailed: false, emailedBy: null, emailedAt: false });
     if (!sent.sent) return refuse(res, 502, "camp.notSent", "The email did not go out. Try again in a minute.");
-    await repo.updatePerson(pool(), camp.id, p.id, { emailed: true, emailedBy: userId, emailedAt: true });
     return done(res, camp);
   }));
 

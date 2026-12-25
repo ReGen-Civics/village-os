@@ -1,5 +1,5 @@
 /**
- * The readers and writers for the camp (drizzle/0476): the list, the votes, the codes, the schedule, offers
+ * The readers and writers for the camp (drizzle/0477): the list, the votes, the codes, the schedule, offers
  * and who would come, words to the hosts, the harvest and the answers. The rules are shared/camp.ts and the
  * views are server/lib/camp.ts.
  *
@@ -590,6 +590,15 @@ export async function deleteHarvest(db: Db, campId: string, id: string, personId
 }
 
 // ── Leaving ─────────────────────────────────────────────────────────────────
+
+/**
+ * Takes the right to send one person their invitation, before it is sent, so two presses at once send one email. `again` takes
+ * it for a second send, and never within half a minute of the last. False when somebody else just took it.
+ */
+export async function claimInvitation(db: Db, campId: string, id: string, by: string, again: boolean): Promise<boolean> {
+  const free = again ? "(emailed = 0 OR emailed_at IS NULL OR emailed_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 30 SECOND))" : "emailed = 0";
+  return (await run(db, `UPDATE camp_people SET emailed = 1, emailed_by = ?, emailed_at = CURRENT_TIMESTAMP WHERE camp_id = ? AND id = ? AND ${free}`, [by || null, campId, id])) === 1;
+}
 
 /** Every row invited at this address, in any camp. */
 export async function rowsAt(db: Db, emailKey: string): Promise<PersonRow[]> {

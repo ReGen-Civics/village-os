@@ -1,4 +1,4 @@
-# Module: Camp (0476): a gathering its guests shape
+# Module: Camp (0477): a gathering its guests shape
 
 Provenance: platform
 

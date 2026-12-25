@@ -34,6 +34,8 @@ const ALL = [HOST, PLANNER, MEMBER, UNPROVED];
 
 const mail: { to: string[]; subject: string; html: string; text?: string }[] = [];
 let mailReady = true;
+let mailFails = false;
+let mailSlow = 0;
 let pool: mysql.Pool;
 let testDb: TestDb | undefined;
 const limited = new Set<string>();
@@ -87,7 +89,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
       origin: () => "https://village.example.test",
       escapeHtml: (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"),
       mailReady: () => mailReady,
-      sendEmail: async (o: any) => { mail.push(o); return { sent: true }; },
+      sendEmail: async (o: any) => { if (mailSlow) await new Promise((r) => setTimeout(r, mailSlow)); if (mailFails) return { sent: false, reason: "failed" }; mail.push(o); return { sent: true }; },
     } as any);
   }, 120_000);
 
@@ -299,6 +301,8 @@ describe.skipIf(!DB)("the camp's routes", () => {
     const key = new URL(/https:\/\/\S+/.exec(mail[0].text!)![0]).searchParams.get("k")!;
     expect((await call("POST /api/camp/enter", { jar: {}, body: { key } })).status).toBe(200);
     expect((await host("POST /api/camp/desk/people/:id/send", {}, { id: gale })).status).toBe(409);
+    expect((await host("POST /api/camp/desk/people/:id/send", { again: true }, { id: gale })).status, "not twice in the same half minute").toBe(409);
+    await pool.query("UPDATE camp_people SET emailed_at = DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 HOUR) WHERE id = ?", [gale]);
     expect((await host("POST /api/camp/desk/people/:id/send", { again: true }, { id: gale })).status).toBe(200);
     expect((await host("POST /api/camp/desk/people/:id/send", {}, { id: maybe })).status, "no yes, no email").toBe(409);
     mailReady = false;
@@ -306,6 +310,19 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect((await call("POST /api/camp/code", { body: { email: "gale@example.test" } })).status).toBe(503);
     mailReady = true;
     expect(mail).toHaveLength(2);
+  });
+
+  it("sends one email for two presses at once, and leaves the mark off when it could not go", async () => {
+    mail.length = 0;
+    mailFails = true;
+    expect((await host("POST /api/camp/desk/people/:id/send", {}, { id: finn })).status).toBe(502);
+    expect((await call("GET /api/camp/desk", { as: HOST })).body.people.find((p: any) => p.id === finn)).toMatchObject({ emailed: false, emailedBy: null });
+    mailFails = false;
+    mailSlow = 60;
+    const both = await Promise.all([1, 2, 3].map(() => host("POST /api/camp/desk/people/:id/send", {}, { id: finn })));
+    mailSlow = 0;
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409, 409]);
+    expect(mail.map((m) => m.to)).toEqual([["finn@example.test"]]);
   });
 
   it("brings a list in without writing over what the desk has", async () => {
