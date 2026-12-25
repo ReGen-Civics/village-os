@@ -1,0 +1,14 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: a steward's press on a campaign or offer removed meanwhile (K48), usted, 22 Dec 2026
+msgctxt "the Store, Crowdpool: a press on a campaign removed meanwhile (K48)"
+msgid "This campaign was removed while the press waited, so nothing changed. Read the room again."
+msgstr "Esta campaña se eliminó mientras la acción esperaba, así que no cambió nada. Vuelva a leer la sala."
+
+# needs-native-review: a steward's press on a campaign or offer removed meanwhile (K48), usted, 22 Dec 2026
+msgctxt "the Store, Crowdpool: a press on an offer removed meanwhile (K48)"
+msgid "This offer was removed while the press waited, so nothing changed. Read the room again."
+msgstr "Esta oferta se eliminó mientras la acción esperaba, así que no cambió nada. Vuelva a leer la sala."

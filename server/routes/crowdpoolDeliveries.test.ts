@@ -535,6 +535,39 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     }
   });
 
+  /** Until `n` transactions on this schema wait on a lock, read from InnoDB and the live process list (polled at 150 ms). */
+  async function untilWaiting(n: number, timeoutMs = 15_000): Promise<void> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const [rows] = (await pool.query( // module-review-ok: InnoDB's own lock table, read for this scratch schema
+        "SELECT COUNT(*) AS n FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id WHERE t.trx_state = 'LOCK WAIT' AND p.db = DATABASE() AND p.command = 'Query' AND p.info = t.trx_query",
+      )) as any;
+      if (Number(rows[0]?.n ?? 0) >= n) return;
+      if (Date.now() > deadline) throw new Error(`fewer than ${n} transactions waited on a lock within ${timeoutMs} ms`);
+      await new Promise((r) => setTimeout(r, 150));
+    }
+  }
+
+  it("K50 finding 3: a delivery's press takes the offer's row before its part's, so it never waits in a ring with the role link", async () => {
+    // The role link's order (offer, then part), held by a transaction of the test's own: the offer's row first.
+    const link = await pool.getConnection();
+    try {
+      await link.beginTransaction();
+      await link.query("SELECT `id` FROM `crowdpool_offers` WHERE `id` = ? FOR UPDATE", [offerId]); // module-review-ok: fixture SQL standing in for the role link's first lock
+      const press = call("POST", "/api/admin/crowdpool/deliveries/dv-role2/pause", "st-1", { paused: true });
+      await untilWaiting(1);
+      // Then the part's: free, because the press waits on the offer and holds nothing under it. A press that locked the
+      // delivery and its part first would hold this row now, and the two would wait on each other until one is killed.
+      await link.query("SELECT `id` FROM `crowdpool_offer_parts` WHERE `offer_id` = ? AND `id` = 'p1' FOR UPDATE", [offerId]); // module-review-ok: fixture SQL, the role link's second lock
+      await link.commit();
+      expect(await press).toEqual({ status: 200, body: { ok: true } });
+    } finally {
+      await link.rollback().catch(() => undefined);
+      link.release();
+    }
+    expect((await call("POST", "/api/admin/crowdpool/deliveries/dv-role2/pause", "st-1", { paused: false })).status).toBe(200);
+  });
+
   it("with the module off, every delivery route answers 404", async () => {
     await q("UPDATE `module_settings` SET `lifecycle` = 'off' WHERE `module_id` = 'crowdpool'"); // module-review-ok: turns the crowdpool module off in the scratch schema this suite provisioned
     await loadModuleSettings(pool);

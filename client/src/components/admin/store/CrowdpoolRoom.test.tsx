@@ -487,6 +487,18 @@ describe("ROOM-4: answers carry a reason, a decline an alternative, and the log 
 });
 
 describe("ROOM-5: accept all", () => {
+  it("K50 finding 6: the note after the press counts the offers the server accepted, never the list the press sent", async () => {
+    const b = fixtureBoardOpen();
+    const v = acceptAll(b.offers, b.settings, b.table);
+    expect(v.toAccept.length).toBeGreaterThan(1);
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) =>
+      init?.method === "POST" && String(url).includes("/accept-all") ? new Response(JSON.stringify({ accepted: [v.toAccept[0]] }), { status: 200 }) : base(url, init),
+    );
+    room(b, "shortlist");
+    fireEvent.click(document.querySelector("[data-crowdpool-accept-press]")!);
+    await waitFor(() => expect(document.body.textContent).toContain("Done. 1 person was emailed to confirm."));
+  });
   it("has no button while acceptAll is not ok, and says why with each gap", () => {
     const b = fixtureBoard();
     const v = acceptAll(b.offers, b.settings, b.table);

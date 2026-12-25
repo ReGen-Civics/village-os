@@ -69,6 +69,9 @@ export const CROWDPOOL_ADMIN_CODES = [
   "ACCEPT_THROUGH_ACCEPT_ALL",
   "OWN_OFFER",
   "OWN_OFFER_NO_OTHER_HOLDER",
+  // K48: a steward's write whose campaign (a TEST one, removed) or offer was gone once its locks were granted.
+  "CAMPAIGN_GONE",
+  "OFFER_GONE",
   "HOLDER_UNVERIFIED",
   "VALUE_NOT_AGREED",
   "VALUE_BELOW_MINIMUM",

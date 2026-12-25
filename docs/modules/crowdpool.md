@@ -130,8 +130,34 @@ removed with the rest) or wholly after it. Making an offer, saving an edit, send
 ONE transaction (`underCampaignLock`): the campaign row's shared lock, then the offer row's, both read again once
 granted, then every row the door writes, its history event included. A campaign gone by then answers 404
 `CAMPAIGN_GONE`, an offer gone 404 `OFFER_GONE`, and nothing is written; an offer removed after its write committed
-answers the same 404 when the door reads it back, never a 500. The person's other doors and the stewards' still write
-their history event after the move, in a transaction of their own.
+answers the same 404 when the door reads it back, never a 500. K48 does the same for every other door that writes
+under a campaign: the person's confirm (its event, and each role tag's link and event), withdrawal, name choice and
+holder's link, the acknowledgement and the interest (campaign rows, under the campaign's lock alone), and the stewards'
+move, lot, value, add-on answer, freed place and each offer of accept all. A steward's door answers `CAMPAIGN_GONE` /
+`OFFER_GONE` too (both in `CROWDPOOL_ADMIN_CODES`), and a steward's view after a write reads the offer again and
+answers the same 404 when it went.
+
+**One lock order, and a lost race asked again (K50, the review of the locks).** Every door takes its rows in one order:
+the campaign, the offer, its parts, its holders, its deliveries, its events. A delivery's press reads its offer before
+its transaction opens (a delivery's offer never changes) and locks the offer first; a TEST campaign's removal locks
+its offers right after the campaign row, before any of their children. `underCampaignLock` runs its transaction
+again, three tries in all, when it lost a race (a deadlock, MariaDB's `ER_CHECKREAD`), so no door answers a 503 alone.
+The person's yes moves the offer and writes its event in that one transaction. Accept all is ONE transaction under
+the campaign row's EXCLUSIVE lock: it reads the campaign and its offers again there, and accepts everybody in its set
+or nobody (`PREVIEW_STALE`); a campaign gone meanwhile is `CAMPAIGN_GONE`, never a 200 with nobody in it, and the
+room counts the people it emailed from the answer.
+
+**A steward's press checks what it writes, under the lock (K52, the second review of the locks).** Every steward press
+that writes on a campaign's offers or lots (a move, the lot press, a freed place, a value, accept all, the lot table, the
+CSV import) takes the campaign row EXCLUSIVELY, always, and runs its whole check again inside on the campaign, the offer
+and its rivals read there (`stewardPress`: one check a press, for the quick answer before the lock and the real one
+inside). No press decides its lock, or skips a check, from what it read before, so three stewards at once never give
+one lot to two offers and a person's edit while a press waits is judged as edited. A person's own presses keep the
+shared lock. The lot table judges `LOT_HELD` inside the lock that replaces it, so a lot an offer holds is never
+removed. A settings save writes settings only, never `status` nor `shared`. Every campaign write (settings, status,
+share, lots, categories, needs, guides, the agreement, an update, approvals, the CSV import) and the lease note take the
+campaign row and find it still there (`CampaignGoneError`, 404 `CAMPAIGN_GONE`), or write nothing; the read after a
+write answers `CAMPAIGN_GONE` too, never a 500.
 
 **No cash of 0 (K44 a).** A person cannot send cash of 0: sending an offer that carries one, editing a sent offer so it
 carries one, or adding one as an add-on answers 422 `CASH_AMOUNT_ZERO` with the parts (`cashAtZero`,

@@ -155,6 +155,17 @@ export function splitHolds(raw: unknown): { holds: string[]; differs: string[]; 
 
 /** ENGINE's `crowdpool_deliveries`, as `DeliveryStore`. Every call runs on the caller's transaction. */
 export const deliveryStore: DeliveryStore = {
+  // K50 finding 3: the offer first. Read on the pool before the press's transaction opens; a delivery's offer never changes.
+  async offerOfDelivery(pool, of) {
+    const [rows] = await pool.query<RowDataPacket[]>(
+      "deliveryId" in of ? "SELECT offer_id FROM crowdpool_deliveries WHERE id = ?" : "SELECT offer_id FROM crowdpool_deliveries WHERE money_in_id = ? ORDER BY id LIMIT 1",
+      ["deliveryId" in of ? of.deliveryId : of.moneyInId],
+    );
+    return rows[0] ? String(rows[0].offer_id) : null;
+  },
+  async lockOffer(conn, offerId) {
+    await conn.query("SELECT id FROM crowdpool_offers WHERE id = ? FOR UPDATE", [offerId]);
+  },
   async lockForUpdate(conn, deliveryId) {
     const [rows] = await conn.query<RowDataPacket[]>(
       "SELECT d.id, d.offer_id, d.part_id, d.due_on, d.value_minor, d.confirmed_at, d.confirmed_by, d.second_key_by, d.said_at, d.paused_at, d.issued_at, d.money_in_id, d.holds_json, " +

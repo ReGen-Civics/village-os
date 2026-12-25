@@ -580,7 +580,9 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
     const r = await acceptAllNow(token, board.campaign.id, accept.toAccept);
     setBusy(false);
     if (r.ok) {
-      setSaid({ text: t({ message: plural(accept.toAccept.length, { one: "Done. # person was emailed to confirm.", other: "Done. # people were emailed to confirm." }), context: "the Store, Crowdpool: accept all went through" }) });
+      // K50 finding 6: the count is the server's, of the offers it accepted, never the list the press sent.
+      const accepted = Array.isArray(r.body.accepted) ? r.body.accepted.length : 0;
+      setSaid({ text: t({ message: plural(accepted, { one: "Done. # person was emailed to confirm.", other: "Done. # people were emailed to confirm." }), context: "the Store, Crowdpool: accept all went through" }) });
       reload();
     } else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
   };

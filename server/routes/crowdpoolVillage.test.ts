@@ -24,7 +24,7 @@ import type mysql from "mysql2/promise";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { adminGateWasConsulted, markAdminGate } from "../lib/adminGate";
 import { apiBehindEntrance, pageBehindEntrance } from "../../shared/entrance";
-import { acceptAll, carryRateKey, checkOffer, partValue, personKeyOf, type CampaignSettings, type Offer, type OfferPart } from "../../shared/crowdpool";
+import { acceptAll, carryRateKey, checkOffer, inTier, partValue, personKeyOf, type CampaignSettings, type Offer, type OfferPart } from "../../shared/crowdpool";
 import { lotSettings, settings as seatSettings } from "../../shared/crowdpool/__fixtures__/campaign";
 import { ackVersionOf, addAgreementVersion, addInterest, campaignById, insertCampaign, readTestMark, recordAcknowledgement, recordApprovals, removeTestCampaign, replaceLotTable, setTestMark, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
 import { OFFER_WORDS_MAX, PLATFORM_ACKNOWLEDGEMENT } from "../../shared/crowdpoolRoutes";
@@ -1146,6 +1146,639 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await campaignById(pool, ids.seats))!.status).toBe("accepting");
   });
 
+  /**
+   * K50: a row held by a transaction of the test's own while `press` runs and waits on it; `meanwhile` then runs in
+   * that transaction (a removal, a withdrawal) and it commits, so the order of the race is fixed, never a timing's luck.
+   */
+  async function whileHeld<T>(lock: { sql: string; args: unknown[] }, press: () => Promise<T>, meanwhile: (conn: mysql.PoolConnection) => Promise<unknown> = async () => undefined, waiters = 1): Promise<T> {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await conn.query(lock.sql, lock.args); // module-review-ok: fixture SQL, a row another transaction holds
+      const out = press().then((v) => ({ v }), (e) => ({ e }));
+      await untilWaiting(waiters);
+      await meanwhile(conn);
+      await conn.commit();
+      const got: { v?: T; e?: unknown } = await out;
+      if ("e" in got) throw got.e;
+      return got.v as T;
+    } finally {
+      conn.release();
+    }
+  }
+  /**
+   * Until `n` transactions on this schema wait on a lock (testDb's `untilALockIsAwaited`, counting): polled every 150 ms,
+   * since InnoDB refills the buffer behind innodb_trx only once 0.1 s have passed since its last read. That buffer can
+   * also hold a finished transaction whose connection the pool has handed to somebody else (the poll itself, seen on
+   * 23 Dec), so a waiter counts only while the live process list shows its connection still running the waiting statement.
+   */
+  async function untilWaiting(n: number, timeoutMs = 15_000): Promise<void> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const [rows] = (await pool.query( // module-review-ok: InnoDB's own lock table, read for this scratch schema
+        "SELECT COUNT(*) AS n FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id WHERE t.trx_state = 'LOCK WAIT' AND p.db = DATABASE() AND p.command = 'Query' AND p.info = t.trx_query",
+      )) as any;
+      if (Number(rows[0]?.n ?? 0) >= n) return;
+      if (Date.now() > deadline) throw new Error(`fewer than ${n} transactions waited on a lock within ${timeoutMs} ms`);
+      await new Promise((r) => setTimeout(r, 150));
+    }
+  }
+  /**
+   * K50: ADV's hook (K47's `hookAt`, here for every K50 race). The next connection `base` hands out waits at the first
+   * statement matching `re` until `release`, holding every lock it took before it, so the test runs the other side of a
+   * race at a named statement, never after a sleep. Later connections, a retry's among them, run straight through.
+   */
+  const pauseAt = (base: mysql.Pool, re: RegExp) => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let hit!: () => void;
+    const reached = new Promise<void>((r) => (hit = r));
+    let armed = true;
+    const p: any = Object.create(base);
+    p.query = (...a: any[]) => (base as any).query(...a);
+    p.getConnection = async () => {
+      const real = await base.getConnection();
+      if (!armed) return real;
+      armed = false;
+      let gated = false;
+      return new Proxy(real, {
+        get(t: any, prop) {
+          if (prop === "query")
+            return async (sql: any, args?: any) => {
+              if (!gated && re.test(typeof sql === "string" ? sql : String(sql?.sql ?? ""))) {
+                gated = true;
+                hit();
+                await gate;
+              }
+              return args === undefined ? t.query(sql) : t.query(sql, args);
+            };
+          const v = t[prop];
+          return typeof v === "function" ? v.bind(t) : v;
+        },
+      });
+    };
+    return { pool: p as mysql.Pool, reached, release };
+  };
+  const campaignHeld = (id: string) => ({ sql: "SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", args: [id] });
+  /** K50: what a TEST campaign's removal leaves of the campaign row, standing in for it in the held transaction. */
+  const removeRow = (id: string) => (conn: mysql.PoolConnection) => conn.query("DELETE FROM `crowdpool_campaigns` WHERE `id` = ?", [id]); // module-review-ok: fixture SQL standing in for a TEST campaign's removal
+
+  // ── K50 (the review of the locks at 67317499) ──────────────────────────────
+
+  it("K50 finding 8, forced (K52 point 6): the first press waits at its write holding the lot's check; the second queues behind it and hears LOT_TAKEN", async () => {
+    const one = await lotOffer("lots", "u-wren");
+    const two = await lotOffer("lots", "u-ana");
+    const h = pauseAt(pool, OFFER_UPDATE);
+    routePool = h.pool;
+    let a: Promise<Answer> = Promise.resolve({ status: 0, body: null });
+    let b: Promise<Answer> = Promise.resolve({ status: 0, body: null });
+    let how = "";
+    try {
+      // The first press holds its locks and has passed its check: it waits at its offer's UPDATE.
+      a = steward("shortlisted", one, { lotId: "a1" });
+      await h.reached;
+      // Under the exclusive lock the second press queues on the campaign row; under a shared one it would find a1 free
+      // and land before the first writes (the review: green 1 run in 3 while the order was left to chance).
+      b = steward("shortlisted", two, { lotId: "a1" });
+      how = await waitsOrDone(b);
+      h.release();
+      const [ra, rb] = await Promise.all([a, b]);
+      expect([ra.status, rb.status, rb.body?.error, rb.body?.field], JSON.stringify([ra.body, rb.body])).toEqual([200, 409, "LOT_TAKEN", "lotId"]);
+    } finally {
+      h.release();
+      routePool = null;
+      await Promise.allSettled([a, b]);
+    }
+    expect(how).toBe("waits");
+    expect(await holdersOf(ids.lots, "a1")).toEqual([one]);
+  });
+
+  it("K50 finding 1 (a): a yes that loses a deadlock to a removal's locks is asked again and lands whole, confirmed with its event once", async () => {
+    const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
+    const id = await acceptedOffer({ user: "u-wren" }, bodyOf([roleIn()]));
+    const body = await yesTo(id, v1);
+    const h = pauseAt(pool, /^INSERT INTO `crowdpool_offer_events`/);
+    routePool = h.pool;
+    const other = await pool.getConnection();
+    let yes: Promise<{ status: number; body: any }> = Promise.resolve({ status: 0, body: null });
+    try {
+      yes = call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body });
+      // The yes holds the campaign's row (shared) and the offer's, has moved the offer, and stops before its event.
+      await h.reached;
+      // A transaction standing in for a TEST campaign's removal: heavier than the yes (it has written more rows), it holds
+      // the range of this offer's events, as a removal's delete of events does, then asks for the offer's row.
+      await other.beginTransaction();
+      for (let i = 0; i < 40; i++) await other.query("INSERT INTO `crowdpool_updates` (`id`, `campaign_id`, `title`, `body`) VALUES (?, ?, 'w', 'w')", [`k50-weight-${i}`, ids.lots]); // module-review-ok: fixture SQL, rows that make the stand-in the heavier side
+      await other.query("SELECT `id` FROM `crowdpool_offer_events` WHERE `offer_id` = ? FOR UPDATE", [id]); // module-review-ok: fixture SQL, the range a removal's delete holds
+      const offerRow = other.query("SELECT `id` FROM `crowdpool_offers` WHERE `id` = ? FOR UPDATE", [id]); // module-review-ok: fixture SQL, the offer's row the removal asks for next
+      offerRow.catch(() => undefined); // awaited below; a rejection is read there, never left unhandled
+      await untilWaiting(1);
+      // Released, the yes asks for the range the stand-in holds: a ring, and the lighter side, the yes, is rolled back.
+      h.release();
+      await offerRow; // granted once the yes rolled back: the stand-in never lost the race
+      await other.rollback();
+      const r = await yes;
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+    } finally {
+      h.release();
+      await other.rollback().catch(() => undefined);
+      other.release();
+      routePool = null;
+      await Promise.allSettled([yes]);
+    }
+    // Asked again, the yes landed whole: confirmed, with its event once, and nothing of the lost attempt left behind.
+    expect((await offerById(pool, id))!.offer.state).toBe("confirmed");
+    const [[moved]] = (await pool.query("SELECT COUNT(*) AS n FROM `crowdpool_offer_events` WHERE `offer_id` = ? AND `kind` = 'moved' AND `to_state` = 'confirmed'", [id])) as any; // module-review-ok: fixture SQL, the yes's events
+    expect(Number(moved.n)).toBe(1);
+  });
+
+  it("K50 finding 1 (c): accept all is one transaction under the campaign's exclusive lock, everybody in its set or nobody", async () => {
+    const a = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()]));
+    const b = await sent("seats", { user: "u-ana" }, bodyOf([roleIn()]));
+    await steward("shortlisted", a);
+    await steward("shortlisted", b);
+    const c = (await campaignById(pool, ids.seats))!;
+    await updateCampaign(pool, c.id, writeOf({ ...c.settings, acceptFloors: { valueMinor: 1, cashMinor: 0 } }, "seats", { status: c.status, title: c.title }));
+    const preview = await call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/accept-all`, { user: "u-steward", query: { preview: "1" } });
+    expect([...preview.body.preview.toAccept].sort()).toEqual([a, b].sort());
+    // The press passes its checks, then meets b's row held; its person withdraws it meanwhile.
+    const r = await whileHeld(
+      { sql: "SELECT `id` FROM `crowdpool_offers` WHERE `id` = ? FOR UPDATE", args: [b] },
+      () => call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/accept-all`, { user: "u-steward", body: { expect: preview.body.preview.toAccept } }),
+      (conn) => conn.query("UPDATE `crowdpool_offers` SET `state` = 'withdrawn' WHERE `id` = ?", [b]), // module-review-ok: fixture SQL standing in for the person's withdrawal
+    );
+    expect([r.status, r.body.error], JSON.stringify(r.body)).toEqual([409, "PREVIEW_STALE"]);
+    expect((await offerById(pool, a))!.offer.state).toBe("shortlisted");
+    expect((await campaignById(pool, ids.seats))!.status).toBe("open");
+    expect(events.some((e) => e.kind === "offers-accepted")).toBe(false);
+  });
+
+  it("K50 finding 6: accept all on a campaign a removal took while it waited answers 404 CAMPAIGN_GONE, never a 200 with nobody in it", async () => {
+    const a = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()]));
+    await steward("shortlisted", a);
+    const c = (await campaignById(pool, ids.seats))!;
+    await updateCampaign(pool, c.id, writeOf({ ...c.settings, acceptFloors: { valueMinor: 1, cashMinor: 0 } }, "seats", { status: c.status, title: c.title }));
+    const preview = await call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/accept-all`, { user: "u-steward", query: { preview: "1" } });
+    expect(preview.body.preview.toAccept).toEqual([a]);
+    const r = await whileHeld(campaignHeld(ids.seats), () => call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/accept-all`, { user: "u-steward", body: { expect: [a] } }), removeRow(ids.seats));
+    expect([r.status, r.body]).toEqual([404, { error: "CAMPAIGN_GONE" }]);
+    expect((await offerById(pool, a))!.offer.state).toBe("shortlisted");
+    expect(events.some((e) => e.kind === "offers-accepted")).toBe(false);
+  });
+
+  it("K50 finding 4: a campaign write that waited on a removal writes nothing and answers 404 CAMPAIGN_GONE", async () => {
+    const count = async (table: string, id: string) => Number(((await pool.query(`SELECT COUNT(*) AS n FROM \`${table}\` WHERE \`campaign_id\` = ?`, [id])) as any)[0][0].n); // module-review-ok: fixture SQL, rows a door wrote
+    const doors = [
+      { name: "an update", table: "crowdpool_updates", go: (id: string) => call("POST", `/api/admin/crowdpool/campaigns/${id}/updates`, { user: "u-steward", body: { title: "News", body: "The well is dug." } }) },
+      { name: "the agreement", table: "crowdpool_agreements", go: (id: string) => call("POST", `/api/admin/crowdpool/campaigns/${id}/agreement`, { user: "u-steward", body: { title: "Co-founder agreement", body: "The words." } }) },
+      { name: "the approvals", table: "crowdpool_approvals", go: (id: string) => call("POST", `/api/admin/crowdpool/campaigns/${id}/approvals`, { user: "u-steward", body: { note: "Council met." } }) },
+      { name: "the needs", table: "crowdpool_needs", go: (id: string) => call("PUT", `/api/admin/crowdpool/campaigns/${id}/needs`, { user: "u-steward", body: { needs: [{ kind: "role", label: "Hosts", unit: "people", wanted: 2 }] } }) },
+    ];
+    for (const [i, d] of doors.entries()) {
+      const id = await campaign(`gone-${i}`, seatSettings());
+      const before = await count(d.table, id);
+      const r = await whileHeld(campaignHeld(id), () => d.go(id), removeRow(id));
+      expect([r.status, r.body], d.name).toEqual([404, { error: "CAMPAIGN_GONE" }]);
+      expect(await count(d.table, id), d.name).toBe(before);
+    }
+  });
+
+  // ── K52 (the second review of the locks, at 61a1875f): a steward's press checks what it writes, under the lock ──
+
+  /** Where a steward's press takes the campaign row (exclusively) and a person's (shared): its lock transaction's first statement. */
+  const CAMPAIGN_LOCK = /^SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = \? (FOR UPDATE|LOCK IN SHARE MODE)$/;
+  /** Where a press writes its offer: past its locks and its check (the review: "pause at the offer's UPDATE"). */
+  const OFFER_UPDATE = /^UPDATE `crowdpool_offers` SET/;
+  type Answer = { status: number; body: any };
+  const lotOffer = (slug: string, who: string) => sent(slug, { user: who }, bodyOf([roleIn()], { place: { kind: "lot", categoryId: "cat-a", preferredLotIds: ["a1"] } }));
+  const holdLot = (offerId: string, lotId: string | null) => call("POST", `/api/admin/crowdpool/offers/${offerId}/lot`, { user: "u-steward", body: { lotId } });
+  const freedPlace = (offerId: string, lotId?: string) => call("POST", `/api/admin/crowdpool/offers/${offerId}/offer-place`, { user: "u-steward", body: lotId ? { lotId } : {} });
+  /** The offers that hold `lotId` in the shortlisted tier, as the lot table judges it: never more than one. */
+  const holdersOf = async (campaignId: string, lotId: string) =>
+    (await offersOfCampaign(pool, campaignId, { withDrafts: false })).filter((o) => o.offer.place.kind === "lot" && o.offer.place.assignedLotId === lotId && inTier(o.offer.state, "shortlisted")).map((o) => o.offer.id);
+  /**
+   * Accept all's floors lowered, so a set of one offer can be accepted, and the preview a steward then presses on. With
+   * `firstCome`, the contract's plan gives each offer its lot (R27), so accept all is a door that gives one.
+   */
+  async function acceptAllReady(campaignId: string, slug: string, o: { firstCome?: boolean } = {}): Promise<string[]> {
+    const c = (await campaignById(pool, campaignId))!;
+    const w = writeOf({ ...c.settings, acceptFloors: { valueMinor: 1, cashMinor: 0 } }, slug, { status: c.status, title: c.title });
+    await updateCampaign(pool, c.id, o.firstCome ? { ...w, settings: { ...w.settings, lotAssignment: "first-come" } } : w);
+    const preview = await call("POST", `/api/admin/crowdpool/campaigns/${campaignId}/accept-all`, { user: "u-steward", query: { preview: "1" } });
+    expect(preview.body.preview.ok, JSON.stringify(preview.body)).toBe(true);
+    return preview.body.preview.toAccept;
+  }
+  /** How many transactions on this schema wait on a lock now, counted as `untilWaiting` counts them. */
+  async function lockWaiters(): Promise<number> {
+    const [rows] = (await pool.query( // module-review-ok: InnoDB's own lock table, read for this scratch schema
+      "SELECT COUNT(*) AS n FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id WHERE t.trx_state = 'LOCK WAIT' AND p.db = DATABASE() AND p.command = 'Query' AND p.info = t.trx_query",
+    )) as any;
+    return Number(rows[0]?.n ?? 0);
+  }
+  /**
+   * K52 point 6: whether `press` queues on a lock or finishes first, polled as `untilWaiting` polls. A press behind another
+   * press's exclusive lock answers "waits"; one that slips past it, under a shared lock, answers "done".
+   */
+  async function waitsOrDone(press: Promise<unknown>, timeoutMs = 15_000): Promise<"waits" | "done"> {
+    let done = false;
+    press.then(
+      () => (done = true),
+      () => (done = true),
+    );
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      if (done) return "done";
+      if ((await lockWaiters()) >= 1) return "waits";
+      if (Date.now() > deadline) throw new Error(`the press neither waited on a lock nor finished within ${timeoutMs} ms`);
+      await new Promise((r) => setTimeout(r, 150));
+    }
+  }
+  /**
+   * K52 point 6: the pool's own reads (`pool.query`, never a transaction's), held at the first one matching `re`; with
+   * `afterCommit`, only once some transaction this pool handed out has committed, so a route's read after its write is held.
+   */
+  const pauseQueryAt = (base: mysql.Pool, re: RegExp, o: { afterCommit?: boolean } = {}) => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let hit!: () => void;
+    const reached = new Promise<void>((r) => (hit = r));
+    let armed = !o.afterCommit;
+    let spent = false;
+    const p: any = Object.create(base);
+    p.getConnection = async () => {
+      const real = await base.getConnection();
+      if (!o.afterCommit) return real;
+      return new Proxy(real, {
+        get(t: any, prop) {
+          if (prop === "commit")
+            return async (...a: any[]) => {
+              const out = await t.commit(...a);
+              armed = true;
+              return out;
+            };
+          const v = t[prop];
+          return typeof v === "function" ? v.bind(t) : v;
+        },
+      });
+    };
+    p.query = async (sql: any, args?: any) => {
+      if (armed && !spent && re.test(typeof sql === "string" ? sql : String(sql?.sql ?? ""))) {
+        spent = true;
+        hit();
+        await gate;
+      }
+      return args === undefined ? (base as any).query(sql) : (base as any).query(sql, args);
+    };
+    return { pool: p as mysql.Pool, reached, release };
+  };
+
+  it("K52 point 1 (the review's finding 2): three presses on one lot; the one that read first checks again under its lock and hears LOT_TAKEN", async () => {
+    const x = await lotOffer("lots", "u-wren");
+    const y = await lotOffer("lots", "u-ana");
+    const h = pauseAt(pool, CAMPAIGN_LOCK);
+    routePool = h.pool;
+    let third: Promise<Answer> = Promise.resolve({ status: 0, body: null });
+    try {
+      // X's shortlist reads first, while X holds no lot, so it names none; it stops before its lock.
+      third = steward("shortlisted", x);
+      await h.reached;
+      // Meanwhile one colleague holds a1 for X, and another shortlists Y on a1: both land.
+      const held = await holdLot(x, "a1");
+      expect(held.status, JSON.stringify(held.body)).toBe(200);
+      const onY = await steward("shortlisted", y, { lotId: "a1" });
+      expect(onY.status, JSON.stringify(onY.body)).toBe(200);
+      h.release();
+      const r = await third;
+      expect([r.status, r.body?.error], JSON.stringify(r.body)).toEqual([409, "LOT_TAKEN"]);
+    } finally {
+      h.release();
+      routePool = null;
+      await Promise.allSettled([third]);
+    }
+    expect((await offerById(pool, x))!.offer.state).toBe("submitted");
+    expect(await holdersOf(ids.lots, "a1")).toEqual([y]);
+  });
+
+  it("K52 point 6: a lot already assigned is checked: a shortlist naming no lot, and a freed place on the lot it holds, hear LOT_TAKEN", async () => {
+    const x = await lotOffer("lots", "u-wren");
+    const y = await lotOffer("lots", "u-ana");
+    const w = await lotOffer("lots", "u-bo");
+    expect((await holdLot(x, "a1")).status).toBe(200);
+    expect((await steward("waitlisted", w, { reason: "waiting" })).status).toBe(200);
+    expect((await holdLot(w, "a1")).status).toBe(200);
+    expect((await steward("shortlisted", y, { lotId: "a1" })).status).toBe(200);
+    const sx = await steward("shortlisted", x);
+    expect([sx.status, sx.body.error], JSON.stringify(sx.body)).toEqual([409, "LOT_TAKEN"]);
+    const fw = await freedPlace(w);
+    expect([fw.status, fw.body.error], JSON.stringify(fw.body)).toEqual([409, "LOT_TAKEN"]);
+    expect(await holdersOf(ids.lots, "a1")).toEqual([y]);
+  });
+
+  it("K52 point 1 (the review's finding 6): a shortlist that waited while the person edited judges the offer as edited, and writes nothing", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()]));
+    const h = pauseAt(pool, CAMPAIGN_LOCK);
+    routePool = h.pool;
+    let press: Promise<Answer> = Promise.resolve({ status: 0, body: null });
+    try {
+      press = steward("shortlisted", id);
+      await h.reached;
+      // The person adds a part nobody has valued yet, and it lands before the shortlist's lock.
+      const edit = await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: bodyOf([roleIn(), goodsIn(8_000_00)]) });
+      expect(edit.status, JSON.stringify(edit.body)).toBe(200);
+      h.release();
+      const r = await press;
+      expect([r.status, r.body?.error], JSON.stringify(r.body)).toEqual([409, "VALUE_NOT_AGREED"]);
+    } finally {
+      h.release();
+      routePool = null;
+      await Promise.allSettled([press]);
+    }
+    expect((await offerById(pool, id))!.offer.state).toBe("submitted");
+  });
+
+  it("K52 point 1: a value agreed while the person lowered their figure is judged on the figure as it stands, and refused", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(8_000_00)]));
+    const h = pauseAt(pool, CAMPAIGN_LOCK);
+    routePool = h.pool;
+    let press: Promise<Answer> = Promise.resolve({ status: 0, body: null });
+    try {
+      press = call("POST", `/api/admin/crowdpool/offers/${id}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 7_000_00 } });
+      await h.reached;
+      const edit = await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: bodyOf([roleIn(), goodsIn(5_000_00)]) });
+      expect(edit.status, JSON.stringify(edit.body)).toBe(200);
+      h.release();
+      const r = await press;
+      expect([r.status, r.body?.error, r.body?.ceilingMinor], JSON.stringify(r.body)).toEqual([422, "VALUE_ABOVE_STATED", 5_000_00]);
+    } finally {
+      h.release();
+      routePool = null;
+      await Promise.allSettled([press]);
+    }
+    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "g1")).toMatchObject({ statedValueMinor: 5_000_00, agreedValueMinor: null });
+  });
+
+  it("K52 point 6: accept all holds the campaign exclusively; a person's own press queues behind it, and the set lands whole", async () => {
+    const a = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()]));
+    const b = await sent("seats", { user: "u-ana" }, bodyOf([roleIn()]));
+    expect((await steward("shortlisted", a)).status).toBe(200);
+    expect((await steward("shortlisted", b)).status).toBe(200);
+    const set = await acceptAllReady(ids.seats, "seats");
+    expect([...set].sort()).toEqual([a, b].sort());
+    const h = pauseAt(pool, OFFER_UPDATE);
+    routePool = h.pool;
+    let press: Promise<Answer> = Promise.resolve({ status: 0, body: null });
+    let withdraw: Promise<Answer> = Promise.resolve({ status: 0, body: null });
+    let how = "";
+    try {
+      press = call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/accept-all`, { user: "u-steward", body: { expect: set } });
+      // Accept all holds the campaign's row and stops at its first offer's UPDATE; B's person withdraws meanwhile.
+      await h.reached;
+      withdraw = call("POST", `/api/crowdpool/offers/${b}/withdraw`, { user: "u-ana" });
+      how = await waitsOrDone(withdraw);
+      h.release();
+      const r = await press;
+      expect([r.status, [...(r.body.accepted ?? [])].sort()], JSON.stringify(r.body)).toEqual([200, [a, b].sort()]);
+      const w = await withdraw;
+      expect([w.status, w.body?.error], JSON.stringify(w.body)).toEqual([409, "NOT_A_MOVE"]);
+    } finally {
+      h.release();
+      routePool = null;
+      await Promise.allSettled([press, withdraw]);
+    }
+    expect(how).toBe("waits");
+    expect([(await offerById(pool, a))!.offer.state, (await offerById(pool, b))!.offer.state]).toEqual(["accepted", "accepted"]);
+  });
+
+  it("K52 point 1: accept all judges its set again under its lock; an offer shortlisted while it waited makes it PREVIEW_STALE, and nobody is accepted", async () => {
+    const a = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()]));
+    const b = await sent("seats", { user: "u-ana" }, bodyOf([roleIn()]));
+    expect((await steward("shortlisted", a)).status).toBe(200);
+    const set = await acceptAllReady(ids.seats, "seats");
+    expect(set).toEqual([a]);
+    const h = pauseAt(pool, CAMPAIGN_LOCK);
+    routePool = h.pool;
+    let press: Promise<Answer> = Promise.resolve({ status: 0, body: null });
+    try {
+      // The press checked the set it was shown, then stops before its lock; a colleague shortlists B meanwhile.
+      press = call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/accept-all`, { user: "u-steward", body: { expect: set } });
+      await h.reached;
+      expect((await steward("shortlisted", b)).status).toBe(200);
+      h.release();
+      const r = await press;
+      expect([r.status, r.body?.error, [...(r.body?.preview?.toAccept ?? [])].sort()], JSON.stringify(r.body)).toEqual([409, "PREVIEW_STALE", [a, b].sort()]);
+    } finally {
+      h.release();
+      routePool = null;
+      await Promise.allSettled([press]);
+    }
+    expect([(await offerById(pool, a))!.offer.state, (await offerById(pool, b))!.offer.state]).toEqual(["shortlisted", "shortlisted"]);
+  });
+
+  it("K52 point 6: 'hold this lot' and the freed place, either one paused at its write, never give one lot twice", async () => {
+    for (const first of ["hold", "place"] as const) {
+      const slug = `k52-${first}`;
+      const id = await campaign(slug, lotSettings());
+      const x = await lotOffer(slug, "u-wren");
+      expect((await steward("shortlisted", x)).status).toBe(200);
+      const w = await lotOffer(slug, "u-ana");
+      expect((await steward("waitlisted", w, { reason: "waiting" })).status).toBe(200);
+      const presses = { hold: () => holdLot(x, "a1"), place: () => freedPlace(w, "a1") };
+      const h = pauseAt(pool, OFFER_UPDATE);
+      routePool = h.pool;
+      let one: Promise<Answer> = Promise.resolve({ status: 0, body: null });
+      let two: Promise<Answer> = Promise.resolve({ status: 0, body: null });
+      try {
+        one = presses[first]();
+        await h.reached;
+        two = presses[first === "hold" ? "place" : "hold"]();
+        const how = await waitsOrDone(two);
+        h.release();
+        const [r1, r2] = await Promise.all([one, two]);
+        expect([r1.status, r2.status, r2.body?.error, how], `${first} first: ${JSON.stringify([r1.body, r2.body])}`).toEqual([200, 409, "LOT_TAKEN", "waits"]);
+      } finally {
+        h.release();
+        routePool = null;
+        await Promise.allSettled([one, two]);
+      }
+      expect(await holdersOf(id, "a1"), first).toEqual([first === "hold" ? x : w]);
+    }
+  });
+
+  it("K52 point 2 (the review's finding 3): a lot-table save that passed LOT_HELD and waited never removes the lot a door gave meanwhile", async () => {
+    const doors: Array<{ name: string; ready: (slug: string, id: string) => Promise<() => Promise<Answer>> }> = [
+      { name: "a shortlist naming the lot", ready: async (slug) => { const x = await lotOffer(slug, "u-wren"); return () => steward("shortlisted", x, { lotId: "a1" }); } },
+      {
+        name: "hold this lot",
+        ready: async (slug) => {
+          const x = await lotOffer(slug, "u-wren");
+          expect((await steward("shortlisted", x)).status).toBe(200);
+          return () => holdLot(x, "a1");
+        },
+      },
+      {
+        name: "the freed place",
+        ready: async (slug) => {
+          const w = await lotOffer(slug, "u-wren");
+          expect((await steward("waitlisted", w, { reason: "waiting" })).status).toBe(200);
+          return () => freedPlace(w, "a1");
+        },
+      },
+      {
+        name: "accept all",
+        ready: async (slug, id) => {
+          const x = await lotOffer(slug, "u-wren");
+          expect((await steward("shortlisted", x)).status).toBe(200);
+          const set = await acceptAllReady(id, slug, { firstCome: true });
+          return () => call("POST", `/api/admin/crowdpool/campaigns/${id}/accept-all`, { user: "u-steward", body: { expect: set } });
+        },
+      },
+    ];
+    for (const [i, d] of doors.entries()) {
+      const slug = `k52-table-${i}`;
+      const id = await campaign(slug, lotSettings());
+      const give = await d.ready(slug, id);
+      const c = (await campaignById(pool, id))!;
+      const body = {
+        categories: c.settings.categories.map((k) => ({ id: k.id, label: k.label, minimumMinor: k.minimumMinor })),
+        lots: c.settings.lots.filter((l) => l.id !== "a1").map((l) => ({ id: l.id, label: l.label, categoryId: l.categoryId, minimumMinor: l.minimumMinor, placeRef: l.placeRef })),
+      };
+      const h = pauseAt(pool, CAMPAIGN_LOCK);
+      routePool = h.pool;
+      let save: Promise<Answer> = Promise.resolve({ status: 0, body: null });
+      try {
+        // The save finds a1 held by nobody, then stops before its lock; the door gives a1 and lands.
+        save = call("PUT", `/api/admin/crowdpool/campaigns/${id}/lots`, { user: "u-steward", body });
+        await h.reached;
+        const given = await give();
+        expect(given.status, `${d.name}: ${JSON.stringify(given.body)}`).toBe(200);
+        h.release();
+        const r = await save;
+        expect([r.status, r.body], d.name).toEqual([409, { error: "LOT_HELD", lots: ["a1"] }]);
+      } finally {
+        h.release();
+        routePool = null;
+        await Promise.allSettled([save]);
+      }
+      expect((await campaignById(pool, id))!.settings.lots.map((l) => l.id), d.name).toContain("a1");
+      expect(await holdersOf(id, "a1"), d.name).toHaveLength(1);
+    }
+  });
+
+  it("K52 point 1: the lot table's whole check runs under its lock: a description saved meanwhile stands, and a lot drafted meanwhile under one of its ids refuses it", async () => {
+    const tableOf = async (extra: Array<Record<string, unknown>> = []) => {
+      const c = (await campaignById(pool, ids.lots))!;
+      return {
+        categories: c.settings.categories.map((k) => ({ id: k.id, label: k.label, minimumMinor: k.minimumMinor })),
+        lots: [...c.settings.lots.map((l) => ({ id: l.id, label: l.label, categoryId: l.categoryId, minimumMinor: l.minimumMinor, placeRef: l.placeRef })), ...extra],
+      };
+    };
+    const meanwhile = [
+      {
+        name: "a description saved",
+        body: () => tableOf(),
+        go: () => call("PUT", `/api/admin/crowdpool/campaigns/${ids.lots}/categories/cat-a/description`, { user: "u-steward", body: { description: "Near the river." } }),
+        expect: [200, undefined],
+        after: async () => expect((await campaignById(pool, ids.lots))!.settings.categories.find((k) => k.id === "cat-a")?.description).toBe("Near the river."),
+      },
+      {
+        name: "a lot drafted under one of the table's ids",
+        body: () => tableOf([{ id: "e1", label: "E1", categoryId: "cat-a", minimumMinor: null, placeRef: null }]),
+        go: () => call("POST", `/api/admin/crowdpool/campaigns/${ids.lots}/lots/import`, { user: "u-steward", body: { csv: "lot,category,category_minimum,lot_minimum\nE1,Category E,70000,\n" } }),
+        expect: [400, "BAD_BODY"],
+        after: async () => expect((await campaignById(pool, ids.lots))!.settings.lots.find((l) => l.id === "e1")).toMatchObject({ source: "csv", confirmed: false }),
+      },
+    ];
+    for (const m of meanwhile) {
+      const body = await m.body();
+      const h = pauseAt(pool, CAMPAIGN_LOCK);
+      routePool = h.pool;
+      let save: Promise<Answer> = Promise.resolve({ status: 0, body: null });
+      try {
+        save = call("PUT", `/api/admin/crowdpool/campaigns/${ids.lots}/lots`, { user: "u-steward", body });
+        await h.reached;
+        const landed = await m.go();
+        expect(landed.status, `${m.name}: ${JSON.stringify(landed.body)}`).toBe(200);
+        h.release();
+        const r = await save;
+        expect([r.status, r.body?.error], `${m.name}: ${JSON.stringify(r.body)}`).toEqual(m.expect);
+      } finally {
+        h.release();
+        routePool = null;
+        await Promise.allSettled([save]);
+      }
+      await m.after();
+    }
+  });
+
+  it("K52 point 3 (the review's finding 7): a settings save writes settings only, so a colleague's close and unshare made while it waited stand", async () => {
+    expect((await call("PUT", `/api/admin/crowdpool/campaigns/${ids.seats}/share`, { user: "u-steward", body: { shared: true } })).status).toBe(200);
+    const body = { slug: "seats", title: "Seats, renamed", mode: "seats", currency: "EUR", valuePerSeatMinor: 5_000_000, targets: { cashMinor: 0, seats: 40 }, publicFloor: 3 };
+    const h = pauseAt(pool, CAMPAIGN_LOCK);
+    routePool = h.pool;
+    let save: Promise<Answer> = Promise.resolve({ status: 0, body: null });
+    try {
+      save = call("PUT", `/api/admin/crowdpool/campaigns/${ids.seats}`, { user: "u-steward", body });
+      await h.reached;
+      expect((await call("PUT", `/api/admin/crowdpool/campaigns/${ids.seats}/share`, { user: "u-steward", body: { shared: false } })).status).toBe(200);
+      expect((await call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/status`, { user: "u-steward", body: { to: "closed" } })).status).toBe(200);
+      h.release();
+      const r = await save;
+      expect([r.status, r.body.campaign?.status, r.body.campaign?.shared], JSON.stringify(r.body)).toEqual([200, "closed", false]);
+    } finally {
+      h.release();
+      routePool = null;
+      await Promise.allSettled([save]);
+    }
+    const after = (await campaignById(pool, ids.seats))!;
+    expect([after.title, after.status, after.shared]).toEqual(["Seats, renamed", "closed", false]);
+  });
+
+  it("K52 point 4: every admin campaign write that waited on a removal answers 404 CAMPAIGN_GONE", async () => {
+    const doors: Array<{ name: string; lots?: boolean; go: (id: string, slug: string) => Promise<Answer> }> = [
+      { name: "the settings save", go: (id, slug) => call("PUT", `/api/admin/crowdpool/campaigns/${id}`, { user: "u-steward", body: { slug, title: "Seats", mode: "seats", currency: "EUR", valuePerSeatMinor: 5_000_000, targets: { cashMinor: 0, seats: 40 }, publicFloor: 3 } }) },
+      { name: "the status", go: (id) => call("POST", `/api/admin/crowdpool/campaigns/${id}/status`, { user: "u-steward", body: { to: "closed" } }) },
+      { name: "the share", go: (id) => call("PUT", `/api/admin/crowdpool/campaigns/${id}/share`, { user: "u-steward", body: { shared: true } }) },
+      { name: "the guides", go: (id) => call("PUT", `/api/admin/crowdpool/campaigns/${id}/guides`, { user: "u-steward", body: { guides: { equipment: { unit: "tractor", valuePerUnitMinor: 100 } } } }) },
+      { name: "the lot table", lots: true, go: (id) => call("PUT", `/api/admin/crowdpool/campaigns/${id}/lots`, { user: "u-steward", body: { categories: [{ id: "cat-a", label: "Category A", minimumMinor: 50_000_00 }], lots: [] } }) },
+      { name: "a CSV", lots: true, go: (id) => call("POST", `/api/admin/crowdpool/campaigns/${id}/lots/import`, { user: "u-steward", body: { csv: "lot,category,category_minimum,lot_minimum\nE1,Category E,70000,\n" } }) },
+      { name: "a description", lots: true, go: (id) => call("PUT", `/api/admin/crowdpool/campaigns/${id}/categories/cat-a/description`, { user: "u-steward", body: { description: "Near the river." } }) },
+      { name: "a lot confirmed", lots: true, go: (id) => call("POST", "/api/admin/crowdpool/lots/confirm", { user: "u-steward", body: { campaignId: id, lotIds: ["a1"] } }) },
+    ];
+    for (const [i, d] of doors.entries()) {
+      const slug = `gone52-${i}`;
+      const id = await campaign(slug, d.lots ? lotSettings() : seatSettings());
+      const r = await whileHeld(campaignHeld(id), () => d.go(id, slug), removeRow(id));
+      expect([r.status, r.body], d.name).toEqual([404, { error: "CAMPAIGN_GONE" }]);
+    }
+  });
+
+  it("K52 point 4 (the review's finding 8): a removal between a write's commit and its read answers 404 CAMPAIGN_GONE, never a 500", async () => {
+    const doors: Array<{ name: string; lots?: boolean; go: (id: string, slug: string) => Promise<Answer> }> = [
+      { name: "the settings save", go: (id, slug) => call("PUT", `/api/admin/crowdpool/campaigns/${id}`, { user: "u-steward", body: { slug, title: "Seats", mode: "seats", currency: "EUR", valuePerSeatMinor: 5_000_000, targets: { cashMinor: 0, seats: 40 }, publicFloor: 3 } }) },
+      { name: "the lot table", lots: true, go: (id) => call("PUT", `/api/admin/crowdpool/campaigns/${id}/lots`, { user: "u-steward", body: { categories: [{ id: "cat-a", label: "Category A", minimumMinor: 50_000_00 }], lots: [] } }) },
+    ];
+    for (const [i, d] of doors.entries()) {
+      const slug = `read52-${i}`;
+      const id = await campaign(slug, d.lots ? lotSettings() : seatSettings());
+      const h = pauseQueryAt(pool, /FROM `crowdpool_campaigns`/, { afterCommit: true });
+      routePool = h.pool;
+      let press: Promise<Answer> = Promise.resolve({ status: 0, body: null });
+      try {
+        press = d.go(id, slug);
+        // The write has committed; the read after it waits, and the removal lands first.
+        await h.reached;
+        await removeRow(id)(pool as unknown as mysql.PoolConnection);
+        h.release();
+        const r = await press;
+        expect([r.status, r.body], d.name).toEqual([404, { error: "CAMPAIGN_GONE" }]);
+      } finally {
+        h.release();
+        routePool = null;
+        await Promise.allSettled([press]);
+      }
+    }
+  });
+
   it("K41 a: a core part is never agreed at 0, and an add-on valued 0 while it waits is never accepted", async () => {
     const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(10_000_00)]));
     const agree = (part: string, body: Record<string, unknown>) => call("POST", `/api/admin/crowdpool/offers/${id}/parts/${part}/agree`, { user: "u-steward", body });
@@ -1370,6 +2003,10 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
         },
         go: (_c, o) => call("POST", `/api/crowdpool/offers/${o}/add-ons`, { ...wren, body: { part: cashIn(50_00, { id: "c9" }) } }),
       },
+      // K48: the person's other doors and a steward's, each with its history event under the same two locks.
+      { name: "withdrawing", prep: (c) => sent(c.slug, wren, bodyOf([roleIn()])), go: (_c, o) => call("POST", `/api/crowdpool/offers/${o}/withdraw`, wren) },
+      { name: "the name choice", prep: (c) => sent(c.slug, wren, bodyOf([roleIn()])), go: (_c, o) => call("PUT", `/api/crowdpool/offers/${o}/show-name`, { ...wren, body: { show: false } }) },
+      { name: "a steward's move", prep: (c) => sent(c.slug, wren, bodyOf([roleIn()])), go: (_c, o) => steward("shortlisted", o!) },
     ];
     for (const level of ["REPEATABLE READ", "READ COMMITTED"]) {
       const levelPool = testPool(db, { connectionLimit: 6 });
