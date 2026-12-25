@@ -213,6 +213,15 @@ const list = (names: readonly string[], and: string, none: string): string => {
   return `${names.slice(0, -1).join(", ")} ${and} ${names[names.length - 1]}`;
 };
 
+/**
+ * How long a steward this vote seats holds what (server/lib/launchSeating.ts): the role, and with it the veto, ends with its
+ * season; the title that carries every other power has no end date (server/lib/stewardTitle.ts).
+ */
+const STEWARD_POWERS_LAST: Record<CarryLang, string> = {
+  en: "The power to stop a decision before it lands ends with the role. Every other power stays theirs until they pass it on.",
+  es: "El poder de detener una decisión antes de que entre en vigor termina con el rol. Cada uno de los demás sigue siendo suyo hasta que lo traspase.",
+};
+
 interface Words {
   and: string;
   nobody: string;
@@ -311,9 +320,9 @@ const EN: Words = {
     todayNone: "Nobody holds the steward role.",
     today: (names, n) => `${names} ${n === 1 ? "holds" : "hold"} the steward role today.`,
     afterOpen: (named, accepted, until) =>
-      `Whoever the open vote named and who accepts holds the steward role, with every power the village has to give${until}. Named: ${named}. Accepted so far: ${accepted}.`,
+      `Whoever the open vote named and who accepts holds the steward role${until}, with every power the village has to give. ${STEWARD_POWERS_LAST.en} Named: ${named}. Accepted so far: ${accepted}.`,
     afterNoVote: (until) =>
-      `Whoever the proposal names and who accepts holds the steward role, with every power the village has to give${until}. The founder who opens the vote picks the names from the launch roll.`,
+      `Whoever the proposal names and who accepts holds the steward role${until}, with every power the village has to give. ${STEWARD_POWERS_LAST.en} The founder who opens the vote picks the names from the launch roll.`,
     until: (day) => `, until ${day}`,
     noTerm: (problem) => `Nobody can be seated as a steward on today's calendar. ${problem}`,
   },
@@ -462,9 +471,9 @@ const ES: Words = {
     todayNone: "Nadie ocupa el rol de custodia.",
     today: (names, n) => `${names} ${n === 1 ? "ocupa" : "ocupan"} hoy el rol de custodia.`,
     afterOpen: (named, accepted, until) =>
-      `Quien fue nombrado en la votación abierta y acepta ocupa el rol de custodia, con todos los poderes que la aldea puede dar${until}. Nombrados: ${named}. Han aceptado hasta ahora: ${accepted}.`,
+      `Quien fue nombrado en la votación abierta y acepta ocupa el rol de custodia${until}, con todos los poderes que la aldea puede dar. ${STEWARD_POWERS_LAST.es} Nombrados: ${named}. Han aceptado hasta ahora: ${accepted}.`,
     afterNoVote: (until) =>
-      `Quien la propuesta nombre y acepte ocupa el rol de custodia, con todos los poderes que la aldea puede dar${until}. La persona fundadora que abre la votación elige los nombres de la lista del lanzamiento.`,
+      `Quien la propuesta nombre y acepte ocupa el rol de custodia${until}, con todos los poderes que la aldea puede dar. ${STEWARD_POWERS_LAST.es} La persona fundadora que abre la votación elige los nombres de la lista del lanzamiento.`,
     until: (day) => `, hasta el ${day}`,
     noTerm: (problem) => `Con el calendario de hoy nadie puede ocupar el rol de custodia. ${problem}`,
   },

@@ -408,8 +408,8 @@ export function seasonTurnLines(seasons: readonly TurnSeason[], today: string, r
       ...(reChosen > 0
         ? [
             reChosen === 1
-              ? "From that day 1 role on the org chart reads ready to be re-chosen, because this village re-chooses roles at each season. Whoever holds it keeps it until then."
-              : `From that day ${reChosen} roles on the org chart read ready to be re-chosen, because this village re-chooses roles at each season. Whoever holds one keeps it until then.`,
+              ? "From that day 1 role on the org chart reads ready to be re-chosen, because this village re-chooses roles at each season. Whoever holds it goes on holding it, until its own end date."
+              : `From that day ${reChosen} roles on the org chart read ready to be re-chosen, because this village re-chooses roles at each season. Whoever holds one goes on holding it, until its own end date.`,
           ]
         : []),
       MOON_LINE,
