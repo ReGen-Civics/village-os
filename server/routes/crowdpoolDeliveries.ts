@@ -119,6 +119,8 @@ const STATUS: Record<string, number> = {
   OFFER_GONE: 404,
   // K56 point 5: a press whose lock was not granted within 5 s; nothing was written, and pressing again is safe.
   BUSY: 503,
+  // K58 point 5 (F23): cash names how it arrived; refused before anything is confirmed.
+  CHANNEL_INVALID: 400,
 };
 
 function refusal(res: Response, r: { code: string; moneyInCode?: string; error?: string }): Response {

@@ -110,6 +110,14 @@ export function throughMoneyIn(kind: PartKind): boolean {
 }
 
 /**
+ * K58 point 5 (F23): how cash may arrive. money_in records cash only on the channel it arrived by ("cash is recorded on
+ * the channel it arrived by"), never "other", and the delivery keeps no channel: so a first key on cash names one of these,
+ * or nothing is confirmed, and nothing here ever asks money_in for cash without one.
+ */
+export const CASH_CHANNELS: readonly string[] = ["bank", "card", "zeffy", "cash"];
+const namesCashChannel = (channel: string | null | undefined): boolean => CASH_CHANNELS.includes(String(channel ?? ""));
+
+/**
  * K58 (D1): a delivery its first key confirmed, which goes through money_in, whose row holds no record id, has issued
  * nothing and is not set aside. money_in may hold its record already (a row not granted for 5 s once money_in answered,
  * or money_in out of reach at that moment): the daily heal and the first key pressed again ask money_in with the same
@@ -180,7 +188,7 @@ export function mayRecordAgain(f: Pick<DeliveryFacts, "confirmedAt" | "issuedAt"
   return f.issuedAt === null || f.endedRecord === "reversed";
 }
 
-export type KeyRefusal = "BUSY" | "ALREADY_CONFIRMED" | "OWN_DELIVERY" | "NOTICE_REQUIRED" | "OFFER_NOT_CONFIRMED" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "PAUSED" | "NO_ACTOR";
+export type KeyRefusal = "BUSY" | "CHANNEL_INVALID" | "ALREADY_CONFIRMED" | "OWN_DELIVERY" | "NOTICE_REQUIRED" | "OFFER_NOT_CONFIRMED" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "PAUSED" | "NO_ACTOR";
 
 /**
  * K6: what a press by somebody named on the offer gets. With another live holder who is not on the offer, that holder
@@ -216,7 +224,7 @@ const isDay = (s: unknown): s is string =>
 export function confirmStep(
   f: Pick<DeliveryFacts, "kind" | "recipientUserId" | "offerPeople" | "offerConfirmed" | "confirmedAt" | "pausedAt"> & Partial<Pick<DeliveryFacts, "offerEmailKeys" | "issuedAt" | "moneyInId" | "endedRecord">>,
   by: string,
-  input: { receivedOn?: string | null; today: string; holders?: readonly string[]; byEmailKeys?: readonly (string | null | undefined)[] },
+  input: { receivedOn?: string | null; channel?: string | null; today: string; holders?: readonly string[]; byEmailKeys?: readonly (string | null | undefined)[] },
 ): { ok: true } | { ok: false; code: KeyRefusal } {
   if (!by) return { ok: false, code: "NO_ACTOR" };
   if (ownOffer(f, by, input.byEmailKeys)) return { ok: false, code: ownOfferAnswer(f, by, input.holders) };
@@ -226,6 +234,8 @@ export function confirmStep(
   const day = input.receivedOn ?? null;
   if (f.kind === "cash" && day === null) return { ok: false, code: "RECEIVED_ON_REQUIRED" };
   if (day !== null && (!isDay(day) || day > input.today)) return { ok: false, code: "RECEIVED_ON_INVALID" };
+  // K58 point 5 (F23): cash says how it arrived, before anything is confirmed.
+  if (f.kind === "cash" && !namesCashChannel(input.channel)) return { ok: false, code: "CHANNEL_INVALID" };
   return { ok: true };
 }
 
@@ -831,7 +841,7 @@ export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: 
       after.refusedRecord = null;
       const f = await deps.store.lockForUpdate(conn, input.deliveryId);
       if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
-      const step = confirmStep(f, input.by, { receivedOn: input.receivedOn ?? null, today: deps.today(), holders: input.holders, byEmailKeys: input.byEmailKeys });
+      const step = confirmStep(f, input.by, { receivedOn: input.receivedOn ?? null, channel: input.channel ?? null, today: deps.today(), holders: input.holders, byEmailKeys: input.byEmailKeys });
       // K58 point 2 (D1): confirmed, and its row holds no record id: the first key again settles what it still owes, as
       // the daily heal does, so money_in is asked with the same receipt key once this commits. Never "already confirmed".
       if (!step.ok && step.code === "ALREADY_CONFIRMED" && unrecorded(f)) {
@@ -1151,7 +1161,7 @@ export async function saySaidDelivered(deps: DeliveryDeps, input: { deliveryId: 
   });
 }
 
-export type IssueResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: false; code: "NOT_FOUND" | "NOT_CONFIRMED" | "OWN_DELIVERY" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" };
+export type IssueResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: false; code: "NOT_FOUND" | "NOT_CONFIRMED" | "OWN_DELIVERY" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "CHANNEL_INVALID" };
 
 /**
  * Settle what a confirmed delivery still owes, on a steward's press: after the village writes its rate, after launch,
@@ -1189,10 +1199,12 @@ async function settleConfirmed(
   deps: DeliveryDeps,
   f: DeliveryFacts,
   opts: { receivedOn?: string | null; channel?: string | null },
-): Promise<({ ok: true } & Settled) | { ok: false; code: "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" }> {
+): Promise<({ ok: true } & Settled) | { ok: false; code: "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "CHANNEL_INVALID" }> {
   const receivedOn = f.receivedOn ?? opts.receivedOn ?? null;
   if (receivedOn !== null && (!isDay(receivedOn) || receivedOn > deps.today())) return { ok: false, code: "RECEIVED_ON_INVALID" };
   if (f.kind === "cash" && receivedOn === null && !f.issuedAt && !f.moneyInId) return { ok: false, code: "RECEIVED_ON_REQUIRED" };
+  // K58 point 5 (F23): cash money_in has no record of is asked for one only on the channel it arrived by.
+  if (f.kind === "cash" && !f.issuedAt && !f.moneyInId && !namesCashChannel(opts.channel)) return { ok: false, code: "CHANNEL_INVALID" };
   const { outcome, record } = await settleOn(conn, deps, { ...f, receivedOn }, opts.channel || "other");
   // L5: the arrival day this press was handed dated what it settled, so the row says it too (K8's "Arrived").
   if (outcome !== null && f.receivedOn === null && receivedOn !== null) await deps.store.recordReceivedOn(conn, f.id, receivedOn);
@@ -1209,6 +1221,8 @@ async function settleConfirmed(
  *   - none stands and one or more ended: it writes the newest one's id and sets the delivery aside by that ending, as
  *     the issued heal does;
  *   - there never was one: it settles as the issue press does and asks money_in, the only road on which it makes a record.
+ *     Never for cash (K58 point 5): the delivery keeps no channel, so cash money_in never recorded waits for the room's
+ *     "Record it again", whose first key names how it arrived.
  *
  * Every write is under the delivery's row lock, and only while the row still holds no id. The record is the payee's (the
  * part's holder, or the maker): it cannot change once the first key confirmed the delivery, since holders are rewritten
@@ -1235,6 +1249,9 @@ export async function healDeliveryRecord(deps: DeliveryDeps, deliveryId: string)
     });
     return wrote ? { recorded: true, ...(mark ? { setAside: mark } : {}) } : { recorded: false };
   }
+  // K58 point 5 (F23): cash money_in never recorded is left alone. The delivery keeps no channel and the heal never
+  // guesses one; the room shows "Record it again", whose slip asks the day and how it arrived.
+  if (seen.kind === "cash") return { recorded: false };
   const after: { issued: IssuedFor | null; record: PendingRecord | null } = { issued: null, record: null };
   const settled = await deliveryTransaction<{ ok: boolean; outcome: DeliveryOutcome | null }>(deps, { deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, deliveryId);

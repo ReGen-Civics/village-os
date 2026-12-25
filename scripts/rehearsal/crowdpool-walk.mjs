@@ -2152,15 +2152,52 @@ async function journeyBAfter(ctx) {
       expect(r.status < 300, "the person cannot say a part is delivered", { status: r.status, body: r.text.slice(0, 160) });
       return { evidence: { status: r.status } };
     });
-    await j.step("the steward confirms the first cash instalment arrived, with its day and channel; their own second key is refused (REC-38, K6)", { expected: "confirm ok; the recorder's second key refused", route: "POST /api/admin/crowdpool/deliveries/:id/{confirm,second-key}" }, async () => {
-      const cash = (ctx.b.deliveries ?? []).find((x) => x.kind === "cash");
-      expect(cash, "no cash delivery to confirm");
-      ctx.b.cashDelivery = cash;
-      const conf = await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "confirm"), { receivedOn: arrived, channel: "bank" }, steward.token);
-      const own = await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "second-key"), {}, steward.token);
-      expect(conf.status < 300, "the first key was refused", { status: conf.status, codes: codesOf(conf) });
+    // K58 point 5 (F23): the first key on cash through the room's own slip, as a steward presses it. The walk sent
+    // `channel: "bank"` by the API before, so the room's own request, which named no channel, was never walked; money_in
+    // refuses cash on no channel, and the delivery was stuck.
+    {
+      const fj = journey(ctx, "B", "steward");
+      try {
+        await fj.open();
+        await fj.step("the steward confirms the first cash instalment in the room's own slip: the day it arrived and how (K58 point 5, F23)", { expected: "Sol opens The deliveries in the Store's room, presses 'Confirm it arrived' on the first cash instalment, sets its day, finds no way chosen for him, chooses 'Bank transfer', presses the slip and confirms it; the delivery is recorded in money_in, on the bank channel", surface: "room /admin store crowdpool, part deliveries, as a steward", lane: "ROOM", file: "client/src/components/admin/store/CrowdpoolDelivery.tsx (data-crowdpool-delivery-open, -arrived, -channel; the kit slip)", shot: true }, async (page) => {
+          const cash = (ctx.b.deliveries ?? []).find((x) => x.kind === "cash");
+          expect(cash, "no cash delivery to confirm");
+          ctx.b.cashDelivery = cash;
+          await fj.goto(`${PAGES.room}&part=deliveries`);
+          const row = page.locator(`[data-crowdpool-delivery="${cash.id}"]`).first();
+          await row.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
+          expect((await row.count()) > 0, "the room draws no row for the first cash instalment", squash(await page.locator('[data-store-view="crowdpool"]').innerText().catch(() => "")).slice(0, 300));
+          await row.scrollIntoViewIfNeeded().catch(() => {});
+          await row.locator('[data-crowdpool-delivery-open="confirm"]').first().click();
+          await row.locator(`[data-crowdpool-delivery-arrived="${cash.id}"]`).first().fill(arrived);
+          const how = row.locator(`[data-crowdpool-delivery-channel="${cash.id}"]`).first();
+          await how.waitFor({ state: "visible", timeout: 5_000 }).catch(() => {});
+          const chosen = (await how.count()) ? await how.inputValue() : null;
+          expect(chosen === "", "the slip does not ask how the cash arrived, or chose for the steward", { chosen });
+          expect((await row.locator("[data-kit-slip]").count()) === 0, "the slip opened before the steward chose how the cash arrived");
+          await how.selectOption("bank");
+          await row.locator("[data-kit-slip-press]").first().click();
+          await row.locator("[data-kit-slip-confirm] button").first().click();
+          let after = null;
+          for (const until = Date.now() + 15_000; Date.now() < until; await new Promise((r) => setTimeout(r, 300))) {
+            after = (await deliveriesOf(ctx, ctx.offers.mixed)).list.find((x) => x.id === cash.id) ?? null;
+            if (after?.moneyInId) break;
+          }
+          expect(after?.moneyInId, "the room's first key left the delivery without a money_in record", { after, roomText: squash(await row.innerText().catch(() => "")).slice(0, 300) });
+          ctx.b.cashDelivery = after;
+          const rec = await q(ctx, "SELECT channel, status FROM money_in WHERE id = ?", [after.moneyInId]).catch((e) => [{ error: e.message }]);
+          expect(rec[0]?.channel === "bank" && rec[0]?.status === "awaiting_holder_yes", "money_in's record is not on the channel the steward chose, or not waiting for the person's yes", rec[0]);
+          return { evidence: { delivery: cash.id, moneyIn: rec[0] } };
+        });
+      } finally {
+        await fj.close();
+      }
+    }
+    await j.step("the recorder's own second key on that instalment is refused (REC-38, K6)", { expected: "the recorder's second key refused", route: "POST /api/admin/crowdpool/deliveries/:id/second-key" }, async () => {
+      expect(ctx.b.cashDelivery, "no cash delivery was confirmed");
+      const own = await call("POST", R.admin.delivery(encodeURIComponent(ctx.b.cashDelivery.id), "second-key"), {}, steward.token);
       expect(own.status >= 400, "the recorder gave their own second key", { status: own.status, codes: codesOf(own) });
-      return { evidence: { confirm: conf.json, ownSecondKey: codesOf(own) } };
+      return { evidence: { ownSecondKey: codesOf(own) } };
     });
     await j.step("the person is shown the record's fingerprint to say yes to (E1)", { expected: "the person's own view of the offer carries the delivery's fingerprint", route: "GET /api/crowdpool/offers/:id", lane: "FLOW", file: "the maker's delivery view (server/repos/flowStore.ts MakerDelivery) and ENGINE's makerView", independent: true }, async () => {
       const after = (await deliveriesOf(ctx, ctx.offers.mixed)).list.find((x) => x.id === ctx.b.cashDelivery?.id) ?? ctx.b.cashDelivery;
@@ -2229,6 +2266,18 @@ async function journeyBAfter(ctx) {
           expect(board === 0, "the cash key holder sees the stewards' board as well", { board });
           return { evidence: { listed: await door.getAttribute("data-crowdpool-second-key-door").catch(() => null), card: text.slice(0, 200) } };
         });
+        // K58 point 5 (F23): the second key through the room too, so cash goes from the first key to the second by the
+        // room's own buttons. The units it issues are checked by the next step.
+        await tj.step("the cash key holder gives the second key from her room's own door (K58 point 5, F23)", { expected: "Tess presses 'Give the second key' on the first instalment's card; money_in's record leaves awaiting_signoff", surface: "room /admin store crowdpool, as a cash key holder", lane: "ROOM", file: "client/src/components/admin/store/CrowdpoolSecondKey.tsx (data-crowdpool-second-key-give)", shot: true }, async (page) => {
+          const d = ctx.b.cashDelivery;
+          const give = page.locator(`[data-crowdpool-second-key-give="${d.id}"]`).first();
+          expect((await give.count()) > 0, "the card offers no 'Give the second key'");
+          await give.click();
+          const status = await moneyInStatus(ctx, d.moneyInId, "issued", 15_000);
+          expect(status !== null && status !== "awaiting_signoff", "the room's second key did not sign the record off", { status });
+          ctx.b.secondKey = { r: { status: 200, json: null }, honest: { status: 200, codes: [] }, fallback: false, byRoom: true };
+          return { evidence: { status } };
+        });
       } finally {
         await tj.close();
       }
@@ -2250,7 +2299,8 @@ async function journeyBAfter(ctx) {
     }
 
     await j.step("the second key from another holder issues whole units for the cash at the rate (R24, R33, R35 on)", { expected: `units up by exactly ${ctx.b.cashMinor / 2 / 100} at ${ctx.v.settings?.tokensPerUnit ?? 1} per unit, source crowdpool_cash`, route: "POST /api/admin/crowdpool/deliveries/:id/second-key" }, async () => {
-      const key = await secondKeyAs(ctx, ctx.b.cashDelivery.id);
+      // K58 point 5: given from the cash key holder's room just before; by the API only if the room's step did not run.
+      const key = ctx.b.secondKey?.byRoom ? ctx.b.secondKey : await secondKeyAs(ctx, ctx.b.cashDelivery.id);
       ctx.b.secondKey = key;
       const r = key.r;
       expect(r.status < 300, "the second key was refused", { status: r.status, codes: codesOf(r), honest: key.honest, fallback: key.fallback });

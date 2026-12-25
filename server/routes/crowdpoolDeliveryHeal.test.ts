@@ -14,6 +14,8 @@
  * The orders are forced: a money_in whose `record` holds the delivery's row from another transaction once it has
  * answered, or throws; and one whose read lets a record end before the heal writes. Never a sleep.
  */
+import http from "node:http";
+import express from "express";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type mysql from "mysql2/promise";
 
@@ -50,11 +52,25 @@ import { campaignRate, deliveryStore, jobStore, moneyInOfFrom } from "../repos/f
 import { insertCampaign } from "../repos/crowdpool";
 import { insertOffer, type OfferBody } from "../repos/crowdpoolOffers";
 import { defaultCampaignSettings } from "../../shared/crowdpool";
+import { loadModuleSettings } from "../lib/modules";
+import { register as registerDeliveryRoutes } from "./crowdpoolDeliveries";
+import { deliveryBody, type DeliveryPress } from "../../client/src/components/admin/store/CrowdpoolApi";
 
 const configured = testDbConfigured();
 let db: TestDb | undefined;
 let pool: mysql.Pool;
 let campaignId = "";
+let server: http.Server | undefined;
+let base = "";
+/** A press through the real delivery routes, as a signed-in steward: the room's own request, by its own body builder. */
+async function roomPress(id: string, press: DeliveryPress, who = RECORDER): Promise<{ status: number; body: any }> {
+  const res = await fetch(`${base}/api/admin/crowdpool/deliveries/${id}/${press.act}`, { // module-review-ok: a test calling its own local server, never an outside host
+    method: "POST",
+    headers: { "content-type": "application/json", "x-user": who },
+    body: JSON.stringify(deliveryBody(press)),
+  });
+  return { status: res.status, body: await res.json().catch(() => null) };
+}
 let offerId = "";
 
 const PERSON = "maker";
@@ -181,9 +197,37 @@ describe.skipIf(!configured)("K58: a delivery left without its record id, healed
     campaignId = await insertCampaign(pool, { slug: "heal", title: "Heal", summary: null, status: "open", shared: false, disclaimer: null, ackText: null, investorUrl: null, answerWithinDays: null, settings, tokensPerUnit: 1 }, null);
     offerId = (await insertOffer(pool, { campaignId, userId: PERSON, emailKey: `${PERSON}@examples.invalid`, body }))!;
     await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
+    // The real delivery routes, on the real money_in, behind the module and a stand-in gate.
+    await q("INSERT INTO `module_settings` (`module_id`, `lifecycle`) VALUES ('crowdpool', 'public')"); // module-review-ok: turns the crowdpool module on in this scratch schema
+    await loadModuleSettings(pool);
+    const app = express();
+    app.use(express.json());
+    registerDeliveryRoutes(app, {
+      getPool: () => pool,
+      async guardCapability(req, res) {
+        if (req.headers["x-user"]) return true;
+        res.status(401).json({ error: "auth_required" });
+        return false;
+      },
+      async authedUser(req) {
+        const who = String(req.headers["x-user"] ?? "");
+        return who ? { id: who, email: `${who}@examples.invalid` } : null;
+      },
+      async liveHoldersOf() { return HOLDERS; },
+      async verifiedAddress() { return null; },
+      async signoffHolders() { return HOLDERS; },
+      moneyIn: () => seam,
+      moneyInOf: moneyInOfFrom(pool, moneyInRecord),
+      today: () => TODAY,
+      now: () => new Date(),
+    });
+    server = http.createServer(app);
+    await new Promise<void>((r) => server!.listen(0, "127.0.0.1", r));
+    base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   }, 180_000);
 
   afterAll(async () => {
+    await new Promise<void>((r) => (server ? server.close(() => r()) : r()));
     await letGo();
     await pool?.end();
     await db?.drop();
@@ -192,6 +236,66 @@ describe.skipIf(!configured)("K58: a delivery left without its record id, healed
   beforeEach(() => {
     flags.cashOn = true;
     seam = realSeam();
+  });
+
+  /** The person's yes through the real route, by the fingerprint money_in gave the record. */
+  async function personYes(id: string): Promise<number> {
+    const moneyInId = (await rowOf(id)).money_in_id as string;
+    const fingerprint = String((await moneyInRecord(pool, moneyInId))?.fingerprint);
+    const res = await fetch(`${base}/api/crowdpool/deliveries/${id}/yes`, { // module-review-ok: a test calling its own local server, never an outside host
+      method: "POST",
+      headers: { "content-type": "application/json", "x-user": PERSON },
+      body: JSON.stringify({ fingerprint }),
+    });
+    return res.status;
+  }
+
+  it("point 5 (F23): the room's own first key on cash, naming how it arrived, is one the server and the real money_in take, through the person's yes to the second key, paid once", async () => {
+    const id = await delivery("c1", 500_00);
+    const before = await balance();
+    const first = await roomPress(id, { act: "confirm", receivedOn: ARRIVED, channel: "bank" });
+    expect([first.status, first.body?.outcome?.holds], JSON.stringify(first.body)).toEqual([200, ["awaiting-money-in"]]);
+    const [record] = await recordsFor(id);
+    expect([(await rowOf(id)).money_in_id, record?.status, record?.channel]).toEqual([record!.id, "awaiting_holder_yes", "bank"]);
+    expect(await personYes(id)).toBe(200);
+    const second = await roomPress(id, { act: "second-key" }, SIGNER);
+    expect([second.status, second.body], JSON.stringify(second.body)).toEqual([200, { ok: true, issued: true }]);
+    expect((await balance()) - before).toBe(500);
+  });
+
+  it("point 5 (F23): a first key on cash that names no channel, or \"other\", is refused before anything is confirmed", async () => {
+    const id = await delivery("c1", 500_00);
+    for (const channel of [null, "other"]) {
+      const r = await roomPress(id, { act: "confirm", receivedOn: ARRIVED, channel });
+      expect([r.status, r.body], String(channel)).toEqual([400, { error: "CHANNEL_INVALID" }]);
+    }
+    const row = ((await q("SELECT `confirmed_at`, `holds_json` FROM `crowdpool_deliveries` WHERE `id` = ?", [id])) as any)[0][0]; // module-review-ok: fixture SQL, the delivery as stored
+    expect([row.confirmed_at, row.holds_json, (await recordsFor(id)).length]).toEqual([null, null, 0]);
+  });
+
+  it("point 5 (F23): cash left without a record (the old dead end, or money_in out of reach) is left by the heal and recorded again from the room's door, with how it arrived, paid once", async () => {
+    // The old dead end: confirmed as the room did before, money_in refusing a record on no channel.
+    const deadEnd = await delivery("c1", 500_00);
+    const real = realSeam();
+    seam = { ...real, record: async () => ({ ok: false, error: "cash is recorded on the channel it arrived by" }) };
+    expect(await pressDeliveryKey(deps(), { deliveryId: deadEnd, by: RECORDER, receivedOn: ARRIVED, channel: "bank", holders: HOLDERS })).toMatchObject({ ok: true, outcome: { holds: ["refused"] } });
+    seam = realSeam();
+    // Money_in out of reach at the first key.
+    const unreachable = await delivery("c1", 500_00);
+    await leftWithoutItsId(unreachable, "unreachable", "cash");
+    // The heal reads money_in, finds no record, and never guesses a channel: nothing is asked or made.
+    await runRecordSweep(jobDeps());
+    for (const id of [deadEnd, unreachable]) expect([(await rowOf(id)).money_in_id, (await recordsFor(id)).length], id).toEqual([null, 0]);
+    // The room's "Record it again" is the first key with the day and how it arrived.
+    const before = await balance();
+    for (const [id, channel] of [[deadEnd, "card"], [unreachable, "zeffy"]] as const) {
+      const again = await roomPress(id, { act: "confirm", receivedOn: ARRIVED, channel });
+      expect([again.status, again.body?.outcome?.holds], JSON.stringify(again.body)).toEqual([200, ["awaiting-money-in"]]);
+      expect((await recordsFor(id)).map((r) => r.channel), id).toEqual([channel]);
+      expect(await personYes(id)).toBe(200);
+      expect(await roomPress(id, { act: "second-key" }, SIGNER)).toEqual({ status: 200, body: { ok: true, issued: true } });
+    }
+    expect((await balance()) - before).toBe(1000);
   });
 
   it("point 1: goods and cash, by both roads, the heal gives each its record, and each goes to the end through the yes and the second key, paid once", async () => {

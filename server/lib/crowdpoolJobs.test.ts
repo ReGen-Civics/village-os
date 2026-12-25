@@ -20,6 +20,7 @@ import {
   runLapse,
   runLeaseSweep,
   runIssuedSweep,
+  runRecordSweep,
   runReminders,
   runScheduleSweep,
   type AcceptedOffer,
@@ -30,6 +31,7 @@ import {
   type StewardNotice,
 } from "./crowdpoolJobs";
 import { TEST_LINE } from "./crowdpoolTestMark";
+import { CampaignBusyError } from "../repos/crowdpool";
 
 const TZ = "America/Costa_Rica"; // UTC-6 all year
 const ACCEPTED = new Date("2027-03-01T20:00:00Z"); // 14:00 in the village
@@ -310,12 +312,40 @@ describe("the daily lease sweep (R19)", () => {
     expect(w.writes).toEqual([]);
   });
 
+  it("K58 point 1 (D1): the record heal runs before the issued heal, reads every page, asks a lost race again and leaves a busy row for tomorrow", async () => {
+    const w = world({ awaitingStamp: ["mi-1"] });
+    const said: string[] = [];
+    w.deps.store.deliveriesAwaitingRecord = async (after) => (after ? (after === "dv-b" ? ["dv-c", "dv-d"] : []) : ["dv-a", "dv-b"]);
+    let lost = false;
+    w.deps.recordDue = async (id) => {
+      said.push(`record:${id}`);
+      if (id === "dv-b" && !lost) {
+        lost = true;
+        throw Object.assign(new Error("deadlock"), { code: "ER_LOCK_DEADLOCK" });
+      }
+      if (id === "dv-d") throw new CampaignBusyError();
+      return id === "dv-c" ? { recorded: true, setAside: "declined" } : { recorded: true };
+    };
+    w.deps.issuedDue = async (id) => (said.push(`issued:${id}`), { stamped: false });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(await runRecordSweep(w.deps)).toBe("3 delivery(ies) given their money_in record (1 of them set aside, its record ended), 1 skipped");
+      said.length = 0;
+      lost = false;
+      await runDaily(w.deps);
+    } finally {
+      warn.mockRestore();
+    }
+    expect(said.filter((x) => x.startsWith("record:"))).toEqual(["record:dv-a", "record:dv-b", "record:dv-b", "record:dv-c", "record:dv-d"]);
+    expect(said.indexOf("record:dv-d")).toBeLessThan(said.indexOf("issued:mi-1"));
+  });
+
   it("the daily run is the schedule, the behind chase, then the sweep; a chase that fails never skips the sweep, and still fails the run", async () => {
     const w = world({ deliveries: [delivery()], awaitingLease: ["of-a"], awaitingSchedule: ["of-s"] });
     const asked: string[] = [];
     w.deps.leaseDue = async (id) => (asked.push(id), { ok: true });
     w.deps.scheduleDue = async (id) => (asked.push(`schedule:${id}`), { ok: true, written: 3 });
-    expect(await runDaily(w.deps)).toMatch(/^3 delivery row\(s\) scheduled, 0 skipped; \d+ delivery\(ies\) behind; no money_in reader is wired, so nothing issued was checked; 1 lease\(s\) recorded, 0 still waiting, 0 skipped$/);
+    expect(await runDaily(w.deps)).toMatch(/^3 delivery row\(s\) scheduled, 0 skipped; \d+ delivery\(ies\) behind; no money_in record heal is wired, so no delivery was given its record; no money_in reader is wired, so nothing issued was checked; 1 lease\(s\) recorded, 0 still waiting, 0 skipped$/);
     expect(asked).toEqual(["schedule:of-s", "of-a"]);
     asked.length = 0;
     w.deps.store.openDeliveries = async () => { throw new Error("the deliveries could not be read"); };
