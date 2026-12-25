@@ -61,4 +61,4 @@ msgstr "Espere la factura de {name} antes de aceptar"
 # needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
 msgctxt "notice waiting, body"
 msgid "They hold the role now, and that invoice, due by {dueOn}, is not in yet. Accepting sooner would leave days of pay off it. Tasks on your profile says when to accept."
-msgstr "Ocupa el rol ahora, y esa factura (vence el {dueOn}) todavía no ha llegado. Si acepta antes, le faltarían días de pago. En Tareas, en su perfil, se indica cuándo aceptar."
+msgstr "Esta persona ocupa el rol ahora, y esa factura (vence el {dueOn}) todavía no ha llegado. Si acepta antes, le faltarían días de pago. En Tareas, en su perfil, se indica cuándo aceptar."
