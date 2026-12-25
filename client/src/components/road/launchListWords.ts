@@ -27,6 +27,10 @@ export function totalSentence(s: ContributionSummary): string {
   return i18n._(msg({ message: plural(people, { one: `Total for # person: ${totals}`, other: `Total for # people: ${totals}` }), context: "launch contributions panel" }));
 }
 
+/** Who reads what, for a founder: true before the vote opens, while it is open and after it, because its document stays to be read. */
+export const whoReadsIt = (): string =>
+  i18n._(msg({ message: "In the launch vote, everyone who can vote in this village sees each person's name and what they receive. Only that person and the founding members can read why.", context: "launch contributions panel" }));
+
 /** Where one line stands once the vote has passed. Nothing before that. */
 export function standingOf(l: Pick<ContributionLine, "state" | "why">): string {
   if (l.state === "sent") return i18n._(msg({ message: "Sent", context: "launch contributions panel" }));
@@ -64,7 +68,7 @@ export async function listInTheQuestion(): Promise<string> {
   const { people, none } = list.summary;
   const totals = totalsOf(list.summary);
   if (totals) {
-    return i18n._(
+    const sends = i18n._(
       msg({
         message: plural(people, {
           one: `When it carries, the list of what people gave before is sent to # person: ${totals}. What is sent cannot be taken back.`,
@@ -73,6 +77,9 @@ export async function listInTheQuestion(): Promise<string> {
         context: "road to launch, confirm before opening the launch vote",
       }),
     );
+    // The press that opens the vote is the one that shows the names, whether it carries or not.
+    const shows = i18n._(msg({ message: "Once it opens, everyone who can vote sees each person's name and what they receive.", context: "road to launch, confirm before opening the launch vote" }));
+    return `${sends} ${shows}`;
   }
   return none ? "" : i18n._(msg({ message: "Nobody is on the list of what people gave before, so this vote sends nothing for it.", context: "road to launch, confirm before opening the launch vote" }));
 }

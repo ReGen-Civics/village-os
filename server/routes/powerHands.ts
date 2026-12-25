@@ -534,7 +534,7 @@ type SeatVoteDeps = Pick<
   /** Tell the whole roll that a ballot opened. */
   notifyRoll(b: { id: string }, input: RollNotice): Promise<number>;
   /** The ballot in the shape a page reads. */
-  serveBallot(b: any, viewerId?: string): Promise<any>;
+  serveBallot(b: any, req: Request, viewerId?: string): Promise<any>;
 };
 
 /**
@@ -803,7 +803,7 @@ export function registerSeatVote(app: Express, deps: SeatVoteDeps): OpenSeatVote
       openedBy: user,
     });
     if (!opened.ok) return res.status(opened.status).json(opened.body);
-    res.json({ success: true, ballot: await serveBallot(opened.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(opened.ballot, req, user.id) });
   });
 
   return openSeatVote;

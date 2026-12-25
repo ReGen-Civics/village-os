@@ -236,7 +236,7 @@ export default function StonePage({ token, view, stone, words, village, isFounde
           </Suspense>
         ) : (
           <p className={HINT}>
-            <Trans context="road to launch, somebody who is no founder on the Honour what came before stone">Only a founder can see and change this list. Nothing on this stone holds the vote back.</Trans>
+            <Trans context="road to launch, somebody who is no founder on the Honour what came before stone">Only a founder can open and change this list. In the launch vote, everyone who can vote in this village sees each person's name and what they receive. Nothing on this stone holds the vote back.</Trans>
           </p>
         )
       ) : null}

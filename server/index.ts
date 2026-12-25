@@ -232,7 +232,7 @@ import { rolesReChosenAtLaunch } from "./lib/launchRechoose";
 import { freezeLaunchSeason, frozenLaunchSeason, launchHeldOf, recordLaunchHeld } from "./lib/launchSeasonFrozen"; // the carry does what the document named (train 149's review, B2)
 import { carryFacts, register as registerLaunchCarryChanges } from "./routes/launchCarryChanges";
 import { register as registerLaunchPreflight } from "./routes/launchPreflight";
-import { launchProposalDoc, launchSlateProblem } from "./lib/launchProposal";
+import { ballotTextFor, launchProposalDoc, launchSlateProblem } from "./lib/launchProposal";
 import { FOUNDERS_COUNT_ONCE, launchRollNow, launchRollProblem, nobodyCanOpen } from "./lib/launchRoll"; // Rye, 2026-11-27: only founders vote on the launch
 import { carryAtOnceIfMet, carryEveryMetBallot, type CarryDeps } from "./lib/launchCarry";
 import { isRatifying, launchVoteStillAhead, RATIFY_WORDS, ratifyStanding } from "./lib/launchRatify";
@@ -14057,7 +14057,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // And the season the same way: the document is written from this answer and the carry reads it back (./lib/launchSeasonFrozen.ts).
     const seasonsNow = getSeasonConfig().seasons;
     const seasonToday = seasonState().today;
-    // What people gave before the Game began, read once: the document counts it and the ballot stamps exactly that.
+    // What people gave before the Game began, read once: the document says who receives what and the ballot stamps exactly that.
     const contributions = await contributionsForVote({ getPool, members });
     const doc = launchProposalDoc({
       villageName,
@@ -14079,7 +14079,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // Which season the carry begins, from the calendar as it stands now (server/lib/launchSeasonTurn.ts).
       season: seasonTurnLines(seasonsNow, seasonToday, await rolesReChosenAtLaunch(getPool(), stringVar("org.reassignment_cadence"), seasonsNow, seasonToday)),
       // A line in the token this village weighs votes by changes a vote, whatever kind of token it is.
-      contributions: { ...contributions.summary, weighted: contributions.summary.totals.map((t) => t.tokenSlug).filter((s) => s === weightModeNow().token) },
+      contributions: { ...contributions.summary, each: contributions.each, weighted: contributions.summary.totals.map((t) => t.tokenSlug).filter((s) => s === weightModeNow().token) },
     });
 
     const result = await openBallot(getPool(), {
@@ -14103,7 +14103,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         await freezeLaunchSelection(conn, ballotId, handoverSelection);
         // What the document named about the season, which the carry follows or refuses over.
         await freezeLaunchSeason(conn, ballotId, namedTurnOf(seasonTurnAtLaunch(seasonsNow, seasonToday)));
-        await stampForVote(conn, ballotId, contributions.fingerprint);
+        await stampForVote(conn, ballotId, contributions);
       },
     }).catch((e) => {
       if (!(e instanceof ContributionsMoved)) throw e;
@@ -14131,7 +14131,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: electorate.map((e) => e.userId),
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   // â”€â”€ S53-S55: the automation pipeline â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -22673,7 +22673,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   }
 
   /** A ballot as the page reads it: tallies, bars, votes on the record. */
-  async function serveBallot(b: any, viewerId?: string) {
+  async function serveBallot(b: any, req: express.Request, viewerId?: string) {
     const pool = getPool();
     const tallies = await talliesFor(pool, b);
     const votes = await votesFor(pool, b.id);
@@ -22714,7 +22714,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // BEFORE they vote, never after.
       binding: ballotBinds(b.subjectType),
       title: b.title,
-      docMarkdown: b.docMarkdown,
+      docMarkdown: await ballotTextFor(b.docMarkdown, req, pool, viewerId ?? (await authedUser(req))?.id), // an agent reads a launch vote without its list
       method: b.method,
       weightMode: b.weightMode,
       weightToken: b.weightToken,
@@ -23057,7 +23057,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [p.proposerUserId, user.id],
       roll: electorate.map((e) => e.userId), words: { key: "vote.deciding", params: { title: p.title, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   /**
@@ -23186,7 +23186,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if (!b) return refuse(res, 404, "common.notFound", "Not found");
     const viewer = await authedUser(req);
     const [payload, appliedKeys, chain] = await Promise.all([
-      serveBallot(b, viewer?.id),
+      serveBallot(b, req, viewer?.id),
       amendedKeysFor(getPool(), b.id),
       ballotsFor(getPool(), b.subjectType, b.subjectRef),
     ]);
@@ -23248,7 +23248,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // A vote that is recorded is never failed by what the carry does afterwards: the five-minute job reads it again.
     const carry = await carryAtOnceIfMet(carryDeps(), req.params.id).catch((e) => { console.error("[governance] carrying at once failed after a recorded vote", e); return { carried: false as const }; });
     const b = await ballotById(getPool(), req.params.id);
-    res.json({ success: true, choice: result.choice, standsForSteward: result.standsForSteward, carried: carry.carried, ballot: b ? await serveBallot(b, user.id) : null });
+    res.json({ success: true, choice: result.choice, standsForSteward: result.standsForSteward, carried: carry.carried, ballot: b ? await serveBallot(b, req, user.id) : null });
   });
 
   /** File an objection on a consent ballot without voting no. */
@@ -23465,7 +23465,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       return refuseWith(res,
         result.alreadyClosed ? 409 : 400,
         result,
-        { ballot: result.alreadyClosed ? await serveBallot(result.alreadyClosed) : undefined });
+        { ballot: result.alreadyClosed ? { ...(await serveBallot(result.alreadyClosed, req)), docMarkdown: "" } : undefined }); // its text is read at its own address, which says who may
     }
     /*
      * THE QUORUM FALLBACK ASKED AGAIN (0334). Nothing was decided, so nothing
@@ -23484,7 +23484,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         applied: [],
         held: null,
         rerunBallotId: result.quorumRerun?.id ?? null,
-        ballot: await serveBallot(result.ballot, user.id),
+        ballot: await serveBallot(result.ballot, req, user.id),
       });
     }
     /*
@@ -23540,7 +23540,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       tallies: result.tallies,
       applied,
       held,
-      ballot: await serveBallot(result.ballot, user.id),
+      ballot: await serveBallot(result.ballot, req, user.id),
     });
   });
 
@@ -23588,7 +23588,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       return refuseWith(res,
         result.alreadyClosed ? 409 : 400,
         result,
-        { ballot: result.alreadyClosed ? await serveBallot(result.alreadyClosed) : undefined });
+        { ballot: result.alreadyClosed ? { ...(await serveBallot(result.alreadyClosed, req)), docMarkdown: "" } : undefined }); // its text is read at its own address, which says who may
     }
     /*
      * The subject goes back exactly where it stood before the ballot opened,
@@ -23619,7 +23619,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     res.json({
       success: true,
       votesDiscarded: result.votesDiscarded,
-      ballot: await serveBallot(result.ballot, user.id),
+      ballot: await serveBallot(result.ballot, req, user.id),
     });
   });
 
@@ -23764,7 +23764,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: electorate.map((e) => e.userId), words: { key: "vote.advisoryOpen", params: { question, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   /**
@@ -24020,7 +24020,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: electorate.map((e) => e.userId), words: { key: "vote.powerTakeOn", params: { title: entry.title, roleName: role.name ?? roleId, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   /**
@@ -24284,7 +24284,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: electorate.map((e) => e.userId),
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   /**
@@ -24439,7 +24439,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: electorate.map((e) => e.userId), words: { key: "vote.powerHandBack", params: { title: entry.title, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   /*
@@ -24650,7 +24650,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: setup.electorate.map((e) => e.userId), words: { key: "vote.roleDeclared", params: { name, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   // The seat vote itself is server/routes/powerHands.ts. It registers HERE, below the
@@ -24779,7 +24779,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: setup.electorate.map((e) => e.userId), words: { key: "vote.roleKept", params: { name: firstName(member.name), who, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   // The weight surface and the wizard surfaces, each registered at exactly
