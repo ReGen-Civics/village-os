@@ -39,7 +39,7 @@ import {
   type GuestView,
 } from "../../shared/camp";
 import { emailKeyOf } from "../../shared/comms/address";
-import { forgetCommsPerson } from "../repos/commsPeople";
+import { hasAccountAt } from "../repos/portalEntries";
 import * as repo from "../repos/camp";
 import type { CampRow, PersonRow } from "../repos/camp";
 
@@ -289,19 +289,21 @@ export async function removeGuest(pool: Pool, p: Pick<PersonRow, "id" | "campId"
   return gone;
 }
 
-/** The camp's emails to an address nobody on any list has now. */
+/**
+ * The village's record of the camp's emails to an address nobody on any list has now. Only the camp's own emails lose who
+ * they went to. The address-book entry goes when the camp made it and nothing else in the village holds on to it.
+ */
 export async function forgetMailTo(pool: Pool, email: string): Promise<void> {
   const key = emailKeyOf(email);
   if (!key || (await repo.rowsAt(pool, key)).length > 0) return;
-  // Somebody the village knows only through the camp leaves its address book whole; anybody else loses the camp's emails alone.
-  if (await repo.onlyTheCampKnows(pool, key)) await forgetCommsPerson(pool, { emailKeys: [key] });
-  else await repo.blankCampMail(pool, key);
+  await repo.blankCampMail(pool, key);
+  if (!(await hasAccountAt(pool, key))) await repo.dropCampContact(pool, key);
 }
 
 /**
- * A member's account is erased, or an address asks to be forgotten. `emailKey` is an address the person has PROVED is
- * theirs: an account can be opened at anybody's address, and must not take that person off a list. Their row on any
- * camp's list goes, with every answer on it. For a member, the votes they gave go too and their name comes off what
+ * A member's account is erased, or an address asks to be forgotten. `emailKey` is an address the person has
+ * PROVED is theirs. Their row on any camp's list goes, with every answer on it, and so does their address where a camp
+ * asked for replies at it. For a member, the votes they gave go too and their name comes off what
  * they decided or sent. Safe to run twice.
  */
 export async function forgetCampPerson(pool: Pool, who: { userId?: string | null; emailKey?: string | null }): Promise<number> {
@@ -310,6 +312,7 @@ export async function forgetCampPerson(pool: Pool, who: { userId?: string | null
     await removeGuest(pool, p);
     await repo.bump(pool, p.campId);
   }
+  if (who.emailKey) await repo.forgetReplyAddress(pool, who.emailKey);
   if (who.userId) await repo.forgetStaff(pool, who.userId);
   return mine.length;
 }
@@ -319,6 +322,7 @@ async function clearCamp(pool: Pool, id: string): Promise<number> {
   const people = await repo.peopleOf(pool, id);
   for (const p of people) await removeGuest(pool, p);
   await repo.clearLeftovers(pool, id);
+  await repo.clearHostDetails(pool, id);
   await repo.bump(pool, id);
   return people.length;
 }
@@ -333,6 +337,7 @@ export async function exportCampPerson(pool: Pool, emailKey: string | null): Pro
 /** The day job: practical answers go `CAMP_FORGET_DAYS` after a camp's last day, and the guest list and words to the hosts `CAMP_CLEAR_DAYS` after it (the lead, 25 Dec 2026). */
 export async function sweepCamp(pool: Pool): Promise<number> {
   let n = 0;
+  await repo.dropSpentCodes(pool);
   for (const id of await repo.campsToTidy(pool, CAMP_FORGET_DAYS)) n += await repo.tidyCamp(pool, id);
   for (const id of await repo.campsToClear(pool, CAMP_CLEAR_DAYS)) n += await clearCamp(pool, id);
   return n;

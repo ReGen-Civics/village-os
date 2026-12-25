@@ -279,6 +279,44 @@ describe.skipIf(!DB)("the camp's routes", () => {
     await host("DELETE /api/camp/desk/people/:id", {}, { id });
   });
 
+  it("takes only the camp's own emails out of the record, and only for that exact address", async () => {
+    const accented = "jos\u00e9@ex\u00e1mple.test";
+    const q = (sql: string, args: unknown[] = []) => pool.query<any[]>(sql, args); // module-review-ok: rows of the mail record, written and read back in the scratch schema this suite provisioned
+    const contact = (id: string, key: string) => q("INSERT INTO comms_contacts (id, email_key, email, first_source) VALUES (?, ?, ?, 'camp.invite')", [id, key, key]);
+    const message = (id: string, to: string, contactId: string | null, origin: string, replyTo: string | null = null) =>
+      q("INSERT INTO comms_messages (id, idempotency_key, contact_id, to_email, email_key, kind, origin, subject, reply_to) VALUES (?, ?, ?, ?, ?, 'essential', ?, ?, ?)", [id, id, contactId, to, to, origin, `About ${id}`, replyTo]);
+    const plain = await add({ name: "Jose Plain", email: "jose@example.test", decision: "invite" });
+    await contact("ct-jose", "jose@example.test");
+    await message("m-jose", "jose@example.test", "ct-jose", "camp.invite");
+    const other = await add({ name: "Jose Accent", email: accented, decision: "invite" });
+    await message("m-accent", accented, null, "camp.invite");
+    // Somebody else's inbox holds an email that would be answered to the guest being removed.
+    await message("m-steward", "steward@example.test", null, "housing.request", accented);
+    await host("DELETE /api/camp/desk/people/:id", {}, { id: other });
+    const read = async (id: string) => (await q("SELECT to_email, subject, reply_to FROM comms_messages WHERE id = ?", [id]))[0][0];
+    expect(await read("m-jose")).toMatchObject({ to_email: "jose@example.test", subject: "About m-jose" });
+    expect((await q("SELECT id FROM comms_contacts WHERE id = 'ct-jose'"))[0]).toHaveLength(1);
+    expect(await read("m-steward")).toMatchObject({ subject: "About m-steward", reply_to: accented });
+    expect(await read("m-accent")).toMatchObject({ to_email: "[removed]", reply_to: null });
+    // Somebody the village also writes to for another reason keeps their place in the address book.
+    await message("m-jose-2", "jose@example.test", "ct-jose", "gathering.reminder");
+    await host("DELETE /api/camp/desk/people/:id", {}, { id: plain });
+    expect(await read("m-jose")).toMatchObject({ to_email: "[removed]" });
+    expect(await read("m-jose-2")).toMatchObject({ to_email: "jose@example.test", subject: "About m-jose-2" });
+    expect((await q("SELECT id FROM comms_contacts WHERE id = 'ct-jose'"))[0]).toHaveLength(1);
+  });
+
+  it("says an address is mistyped, and never empties a good one because of it", async () => {
+    await host("PUT /api/camp/desk/settings", { desk: { replyTo: "hosts@example.test" } });
+    for (const replyTo of ["nia@example", "a@x.co,y.com"]) expect((await host("PUT /api/camp/desk/settings", { desk: { replyTo } })).body, replyTo).toMatchObject({ code: "camp.badAddress" });
+    expect((await call("GET /api/camp/desk", { as: HOST })).body.desk.replyTo).toBe("hosts@example.test");
+    expect((await host("PATCH /api/camp/desk/people/:id", { email: "finn@example" }, { id: finn })).body).toMatchObject({ code: "camp.badAddress" });
+    expect((await host("GET /api/camp/desk/private")).body.people.find((p: any) => p.id === finn).email).toBe("finn@example.test");
+    // The host whose inbox it was leaves the village.
+    await forgetCampPerson(pool, { emailKey: "hosts@example.test" });
+    expect((await call("GET /api/camp/desk", { as: HOST })).body.desk.replyTo).toBe("");
+  });
+
   it("refuses a second camp while this one stands, and a day mistyped far ahead", async () => {
     const next = { title: "Another", startsOn: DAYS[0], endsOn: DAYS[4] };
     expect((await host("POST /api/camp/desk/start", next)).body).toMatchObject({ code: "camp.running" });
@@ -453,10 +491,8 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect(mail.map((m) => m.to)).toEqual([["finn@example.test"]]);
   });
 
-  it("sends a guest's reply where the hosts read it, and keeps only an address there", async () => {
+  it("sends a guest's reply where the hosts read it", async () => {
     mail.length = 0;
-    await host("PUT /api/camp/desk/settings", { desk: { replyTo: "not an address" } });
-    expect((await call("GET /api/camp/desk", { as: HOST })).body.desk.replyTo).toBe("");
     await host("PUT /api/camp/desk/settings", { desk: { replyTo: " Hosts@Example.test " } });
     await pool.query("UPDATE camp_people SET emailed_at = DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 HOUR) WHERE id = ?", [finn]); // module-review-ok: ageing a row in the scratch schema this suite provisioned
     expect((await host("POST /api/camp/desk/people/:id/send", { again: true }, { id: finn })).status).toBe(200);
@@ -565,6 +601,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
     await call("POST /api/camp/feedback", { jar, body: { text: "For everyone", open: true } });
     await call("POST /api/camp/offers", { jar, body: { title: "Bread at dawn" } });
     const endedDaysAgo = (n: number) => pool.query("UPDATE camps SET starts_on = DATE_SUB(CURRENT_DATE, INTERVAL ? DAY), ends_on = DATE_SUB(CURRENT_DATE, INTERVAL ? DAY) WHERE id = ?", [n + 4, n, camp.id]); // module-review-ok: moving a camp into the past in the scratch schema this suite provisioned
+    await repo.updateCamp(pool, camp.id, { ...camp, desk: { ...camp.desk, replyTo: "hosts@example.test", leads: ["Nia"] }, words: { ...camp.words, contact: "Nia, +000" } });
     await endedDaysAgo(90);
     await sweepCamp(pool);
     expect(await repo.personById(pool, camp.id, id), "day 90 itself is still kept").not.toBeNull();
@@ -573,12 +610,23 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect(await repo.peopleOf(pool, camp.id)).toEqual([]);
     expect(await repo.votesOf(pool, camp.id)).toEqual([]);
     expect((await call("GET /api/camp/me", { jar })).status, "their device is out with them").toBe(401);
+    const after = (await repo.currentCamp(pool))!;
+    expect([after.desk.replyTo, after.desk.leads, after.words.contact], "and the hosts' own details").toEqual(["", [], ""]);
     const left = (await call("GET /api/camp/desk", { as: HOST })).body;
     expect(left.feedback.map((f: any) => f.text)).toContain("For everyone");
     expect(JSON.stringify(left)).not.toMatch(/For the hosts alone|Last Guest|A note/);
     expect(left.offers.find((o: any) => o.title === "Bread at dawn")).toMatchObject({ by: "" });
     expect(await sweepCamp(pool), "once is enough").toBe(0);
     await repo.updateCamp(pool, camp.id, camp);
+  });
+
+  it("starts one camp, however many press at once, once the last has ended", async () => {
+    const camp = (await repo.currentCamp(pool))!;
+    await repo.updateCamp(pool, camp.id, { ...camp, startsOn: inDays(-9), endsOn: inDays(-5) });
+    const next = { title: "Next Camp", startsOn: DAYS[0], endsOn: DAYS[4] };
+    const both = await Promise.all([1, 2, 3].map(() => host("POST /api/camp/desk/start", next)));
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409, 409]);
+    expect((await call("GET /api/camp/desk", { as: HOST })).body).toMatchObject({ title: "Next Camp", people: [] });
   });
 
   it("is mounted behind its module's gate", () => {

@@ -6,8 +6,7 @@
  * member given `camp.host` by a badge starts a camp and brings a list in; an invitation goes to one guest, and its link
  * lets them in with no account; a guest who lost it types their address and gets a code; the entrance gate does not
  * stand in front of either; guests answer, offer and are placed; a member given `camp.desk` can plan and not decide;
- * a stranger's account at a guest's address
- * changes nothing; taking a yes back closes the page; and removing a guest leaves nothing in the record of emails.
+ * an address counts only once it is proved; taking a yes back closes the page; and removing a guest leaves nothing in the record of emails.
  *
  * Run `pnpm build` first: this boots the BUILT server. Skips loudly without TEST_DATABASE_URL. The cases run IN ORDER
  * and build on each other. Every person here is invented.
@@ -229,8 +228,8 @@ describe.skipIf(!DB_CONFIGURED)("the camp, through the built server", () => {
     expect((await host("GET", "/private")).text).toContain("No nuts");
   });
 
-  it("a stranger who opens an account at a guest's address, and closes it, takes nobody off the list", async () => {
-    const reg = await call("POST", "/api/auth/register", { body: { name: "Not Gale", email: "gale@example.test", password: PASSWORD, paths: ["resident"] } });
+  it("an account whose address was never proved changes nothing for the guest at that address", async () => {
+    const reg = await call("POST", "/api/auth/register", { body: { name: "Unproved Person", email: "gale@example.test", password: PASSWORD, paths: ["resident"] } });
     expect(reg.status, JSON.stringify(reg.json)).toBe(200);
     expect((await call("GET", "/api/camp/me", { token: reg.json.token })).status, "an address nobody proved opens nothing").toBe(401);
     const gone = await call("POST", "/api/profile/delete-account", { token: reg.json.token, body: { password: PASSWORD } });

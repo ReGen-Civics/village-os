@@ -822,8 +822,8 @@ msgstr "Se empezó a enviar un correo y nunca se confirmó. Pregúntele a la per
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
-msgid "An inbox somebody reads. Leave it empty and replies go to the address the village sends from."
-msgstr "Un buzón que alguien lea. Si lo deja vacío, las respuestas llegan a la dirección desde la que escribe la aldea."
+msgid "An inbox somebody reads. The planning team can see it. Leave it empty and replies go to the address the village sends from."
+msgstr "Un buzón que alguien lea. El equipo de planificación puede verlo. Si lo deja vacío, las respuestas llegan a la dirección desde la que escribe la aldea."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"

@@ -972,9 +972,8 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
     {
       /*
        * The camp (0477), their place on a guest list: the row goes, with every answer on it and the camp's emails to
-       * them. What they offered or said to everyone stays with nobody's name on it. Found by address, and only when
-       * the account PROVED the address: anybody can open an account at somebody else's, close it, and would otherwise
-       * take that person off the list. BEFORE THE TOMBSTONE, because the proof goes with it.
+       * them. What they offered or said to everyone stays with nobody's name on it. Found by address, and only once
+       * the account proved it. BEFORE THE TOMBSTONE, because the proof goes with it.
        */
       name: "camp-guest-list",
       run: async () => {

@@ -33,8 +33,19 @@ export default function Camp() {
   const { user, loading: signingIn } = useAuth();
   const modules = useModules();
   const on = modules.modules.some((m) => m.id === CAMP_MODULE);
-  const [linkKey] = useState(readKey);
-  const key = useRef(linkKey);
+  const [linkKey, setLinkKey] = useState(readKey);
+  // A private link opened in a tab that is already here changes only what follows the #, and draws no new page.
+  useEffect(() => {
+    const opened = () => {
+      const now = readKey();
+      if (!now) return;
+      setLinkKey(now);
+      window.history.replaceState(null, "", CAMP_PATH);
+    };
+    window.addEventListener("hashchange", opened);
+    return () => window.removeEventListener("hashchange", opened);
+  }, []);
+  const used = useRef("");
   const [door, setDoor] = useState<DoorView | null>(null);
   const [view, setView] = useState<GuestView | null>(null);
   const [notice, setNotice] = useState("");
@@ -58,8 +69,8 @@ export default function Camp() {
 
   useEffect(() => {
     if (!on || signingIn) return;
-    const mine = key.current;
-    key.current = "";
+    const mine = linkKey === used.current ? "" : linkKey;
+    used.current = linkKey;
     void (async () => {
       if (mine) {
         try {
@@ -70,7 +81,7 @@ export default function Camp() {
       }
       await load();
     })();
-  }, [on, signingIn, userId, load]);
+  }, [on, signingIn, userId, linkKey, load]);
 
   const reload = useCallback(() => {
     campCall<GuestView>("GET", "/me").then(setView, () => undefined);

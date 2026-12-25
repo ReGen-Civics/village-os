@@ -672,7 +672,7 @@ export function readImport(raw: string, all: readonly Day[]): ImportRow[] {
 /** An address worth writing to, lower-cased, or empty. */
 export function cleanAddress(v: unknown): string {
   const s = typeof v === "string" ? v.trim() : "";
-  return s.length <= 254 && /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(s) ? s.toLowerCase() : "";
+  return s.length <= 254 && /^[^\s@<>",;:()[\]\\]+@[^\s@<>",;:()[\]\\]+\.[^\s@<>",;:()[\]\\]+$/.test(s) ? s.toLowerCase() : "";
 }
 
 /** What a camp file carries beside its people: words, the shape of the week, answers and a first schedule. */

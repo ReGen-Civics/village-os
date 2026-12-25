@@ -243,6 +243,12 @@ export function register(app: Express, deps: Deps): void {
       text: [...mail.lines, link, mail.ignore].join("\n\n"),
       html: `${mail.lines.map((w) => `<p>${escapeHtml(w)}</p>`).join("")}<p><a href="${escapeHtml(link)}">${escapeHtml(camp.title)}</a></p><p>${escapeHtml(mail.ignore)}</p>`,
     });
+    await leftMeanwhile(camp, p);
+  }
+  /** Somebody removed, or whose address was corrected, while an email was on its way: its record goes after them. */
+  async function leftMeanwhile(camp: CampRow, p: PersonRow): Promise<void> {
+    const still = await repo.personById(pool(), camp.id, p.id);
+    if (still?.email !== p.email) await forgetMailTo(pool(), p.email);
   }
 
   app.post("/api/camp/code/check", async (req, res) => {
@@ -482,6 +488,9 @@ export function register(app: Express, deps: Deps): void {
 
   /** The village's own day, and whether a day is further ahead than a camp may be set. */
   const today = (): Day => new Intl.DateTimeFormat("en-CA", { timeZone: deps.timezone() || "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now()));
+  /** An address typed wrong is said so, and never quietly emptied. */
+  const mistyped = (v: unknown): boolean => typeof v === "string" && v.trim() !== "" && cleanAddress(v) === "";
+  const badReply = (desk: unknown): boolean => !!desk && typeof desk === "object" && mistyped((desk as Record<string, unknown>).replyTo);
   const tooFar = (day: Day): boolean => day > addDays(today(), CAMP_AHEAD_DAYS);
 
   /** The first camp, or the next one. The newest is the one the page shows. */
@@ -494,11 +503,17 @@ export function register(app: Express, deps: Deps): void {
     if (tooFar(b.endsOn)) return refuse(res, 400, "camp.tooFar", "Choose days within the next two years.");
     // The pages show one camp. The next one waits for this one to end, so a guest list is out of the desk's reach for
     // the ninety days before it is cleared, and never longer.
-    const running = await repo.currentCamp(pool());
-    if (running && running.endsOn >= today()) return refuse(res, 409, "camp.running", "There is a camp already. Start the next one after its last day.");
+    if (badReply(b.desk)) return refuse(res, 400, "camp.badAddress", "That email address does not look right.");
     const user = await authedUser(req);
     const id = newId("camp");
-    await repo.insertCamp(pool(), { id, title, startsOn: b.startsOn, endsOn: b.endsOn, words: mergeWords(EMPTY_WORDS, b.words), desk: mergeWords(EMPTY_DESK_WORDS, b.desk), by: String(user?.id ?? "") });
+    const [startsOn, endsOn] = [b.startsOn, b.endsOn];
+    const made = await repo.startAlone(pool(), async () => {
+      const running = await repo.currentCamp(pool());
+      if (running && running.endsOn >= today()) return false;
+      await repo.insertCamp(pool(), { id, title, startsOn, endsOn, words: mergeWords(EMPTY_WORDS, b.words), desk: mergeWords(EMPTY_DESK_WORDS, b.desk), by: String(user?.id ?? "") });
+      return true;
+    });
+    if (!made) return refuse(res, 409, "camp.running", "There is a camp already. Start the next one after its last day.");
     res.json({ ok: true, id });
   });
 
@@ -509,6 +524,7 @@ export function register(app: Express, deps: Deps): void {
     const all = daysOf(startsOn, endsOn);
     if (all.length === 0 || all.at(-1) !== endsOn) return refuse(res, 400, "camp.campDates", "Choose a first and last day, two weeks apart at most.");
     if (tooFar(endsOn)) return refuse(res, 400, "camp.tooFar", "Choose days within the next two years.");
+    if (badReply(b.desk)) return refuse(res, 400, "camp.badAddress", "That email address does not look right.");
     const core = "coreFrom" in b ? (typeof b.coreFrom === "string" && b.coreFrom ? b.coreFrom : null) : camp.coreFrom;
     if (core && !all.slice(0, Math.max(1, all.length - 2)).includes(core)) return refuse(res, 400, "camp.coreDays", "The core days have to fit inside the camp.");
     await repo.updateCamp(pool(), camp.id, { title: line(b.title, 160) || camp.title, startsOn, endsOn, coreFrom: core, words: mergeWords(camp.words, b.words), desk: mergeWords(camp.desk, b.desk) });
@@ -591,6 +607,7 @@ export function register(app: Express, deps: Deps): void {
     const p = patchOf(body(req), daysOf(camp.startsOn, camp.endsOn), host, userId);
     if (!p) return refuse(res, 403, "camp.hostsOnly", "Deciding, and changing somebody's email, is for the people who host the camp.");
     if (!p.name) return refuse(res, 400, "camp.noName", "Who is it?");
+    if (host && mistyped(body(req).email)) return refuse(res, 400, "camp.badAddress", "That email address does not look right.");
     if (await taken(camp, p)) return refuse(res, 409, "camp.addressTaken", "Somebody else on the list has that email.");
     const all = await repo.peopleOf(pool(), camp.id);
     if (all.length >= LIMITS.people) return refuse(res, 409, "camp.listFull", "A camp holds {count} names.", { count: LIMITS.people });
@@ -605,6 +622,7 @@ export function register(app: Express, deps: Deps): void {
     const p = patchOf(body(req), daysOf(camp.startsOn, camp.endsOn), await isHost(req), userId, before);
     if (!p) return refuse(res, 403, "camp.hostsOnly", "Deciding, and changing somebody's email, is for the people who host the camp.");
     if ("name" in p && !p.name) return refuse(res, 400, "camp.noName", "Who is it?");
+    if ("email" in p && mistyped(body(req).email)) return refuse(res, 400, "camp.badAddress", "That email address does not look right.");
     if (await taken(camp, p, before.id)) return refuse(res, 409, "camp.addressTaken", "Somebody else on the list has that email.");
     await repo.updatePerson(pool(), camp.id, before.id, p);
     // The address was wrong, or is somebody else's now: whoever was written to at the old one is let out and forgotten.
@@ -686,6 +704,7 @@ export function register(app: Express, deps: Deps): void {
     const sent = await deps.sendEmail({ to: [p.email], origin: "camp.invite", subject: camp.desk.subject, text, html, ...(camp.desk.replyTo ? { replyTo: camp.desk.replyTo } : {}) }).catch(() => ({ sent: false }));
     // Sent, or refused by the mail door: either way it is known now. Only a server that stopped in between leaves it open.
     await repo.updatePerson(pool(), camp.id, p.id, sent.sent ? { emailed: true, emailedBy: userId, emailedAt: true, emailTryAt: false } : { emailTryAt: false });
+    await leftMeanwhile(camp, p);
     if (!sent.sent) return refuse(res, 502, "camp.notSent", "The email did not go out. Try again in a minute.");
     return done(res, camp);
   }));

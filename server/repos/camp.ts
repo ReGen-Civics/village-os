@@ -378,10 +378,50 @@ export async function campsToClear(db: Db, days: number): Promise<string[]> {
   ).map((r) => str(r.id));
 }
 
-/** What can outlast the people of a cleared camp: a vote or a code written while its person was being removed, and words to the hosts only. */
+/** What can outlast the people of a cleared camp: a vote written while its person was being removed, and words to the hosts only. */
 export async function clearLeftovers(db: Db, id: string): Promise<void> {
   await run(db, "DELETE FROM camp_votes WHERE camp_id = ?", [id]);
   await run(db, "DELETE FROM camp_feedback WHERE camp_id = ? AND open_to_all = 0", [id]);
+}
+
+/** Codes long past their minutes. Each is a hash and opens nothing; it need not be kept. */
+export async function dropSpentCodes(db: Db): Promise<void> {
+  await run(db, "DELETE FROM camp_codes WHERE expires_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 DAY)");
+}
+
+const setWords = (db: Db, id: string, words: CampWords, desk: CampDeskWords) => run(db, "UPDATE camps SET words = ?, desk_words = ? WHERE id = ?", [JSON.stringify(words), JSON.stringify(desk), id]);
+
+/** The hosts' own details go with the guest list: where replies went, who reached out, and who to call. */
+export async function clearHostDetails(db: Db, id: string): Promise<void> {
+  const r = (await rows(db, "SELECT words, desk_words FROM camps WHERE id = ?", [id]))[0];
+  if (r) await setWords(db, id, { ...EMPTY_WORDS, ...(doc(r.words) as Partial<CampWords>), contact: "" }, { ...EMPTY_DESK_WORDS, ...(doc(r.desk_words) as Partial<CampDeskWords>), replyTo: "", leads: [] });
+}
+
+/** Somebody who leaves the village stops getting guests' replies, on every camp that sent them there. */
+export async function forgetReplyAddress(db: Db, emailKey: string): Promise<void> {
+  for (const r of await rows(db, "SELECT id, words, desk_words FROM camps")) {
+    const desk = { ...EMPTY_DESK_WORDS, ...(doc(r.desk_words) as Partial<CampDeskWords>) };
+    if (!desk.replyTo || emailKeyOf(desk.replyTo) !== emailKey) continue;
+    await setWords(db, str(r.id), { ...EMPTY_WORDS, ...(doc(r.words) as Partial<CampWords>) }, { ...desk, replyTo: "" });
+    await bump(db, str(r.id));
+  }
+}
+
+/** One start at a time in a village: the look for a camp that stands and the writing of a new one happen under one lock. */
+export async function startAlone<T>(pool: Pool, work: () => Promise<T>): Promise<T | null> {
+  const conn = await pool.getConnection();
+  const name = "LEFT(CONCAT('camp-start:', COALESCE(DATABASE(), '')), 64)";
+  try {
+    const got = await rows(conn, `SELECT GET_LOCK(${name}, 10) AS got`);
+    if (Number(got[0]?.got) !== 1) return null;
+    try {
+      return await work();
+    } finally {
+      await conn.query(`SELECT RELEASE_LOCK(${name})`);
+    }
+  } finally {
+    conn.release();
+  }
 }
 
 // ── Votes ───────────────────────────────────────────────────────────────────
@@ -665,26 +705,30 @@ export async function wordsOf(db: Db, personId: string): Promise<{ offers: strin
 const CAMP_ORIGINS = ["camp.code", "camp.invite"];
 const VILLAGE = "local";
 
-/** Whether the village knows this address through the camp and nothing else: no account, no choice about email, no other email, letter, journey or gathering. */
-export async function onlyTheCampKnows(db: Db, emailKey: string): Promise<boolean> {
-  const r = await rows(
-    db,
-    "SELECT c.id FROM comms_contacts c WHERE c.village_id = ? AND c.email_key = ? AND c.user_id IS NULL AND c.first_source IN (?) " +
-      "AND NOT EXISTS (SELECT 1 FROM comms_messages m WHERE m.village_id = c.village_id AND m.email_key = c.email_key AND m.origin NOT IN (?)) " +
-      "AND NOT EXISTS (SELECT 1 FROM comms_suppressions s WHERE s.village_id = c.village_id AND s.email_key = c.email_key) " +
-      "AND NOT EXISTS (SELECT 1 FROM comms_permissions x WHERE x.contact_id = c.id) " +
-      "AND NOT EXISTS (SELECT 1 FROM comms_enrollments x WHERE x.contact_id = c.id) " +
-      "AND NOT EXISTS (SELECT 1 FROM comms_letter_recipients x WHERE x.contact_id = c.id) " +
-      "AND NOT EXISTS (SELECT 1 FROM path_enrollments x WHERE x.contact_id = c.id) " +
-      "AND NOT EXISTS (SELECT 1 FROM event_guest_requests x WHERE x.contact_id = c.id)",
-    [VILLAGE, emailKey, CAMP_ORIGINS, CAMP_ORIGINS],
-  );
-  return r.length > 0;
-}
+/** The ids whose stored key is truly this address: the database compares letters without their accents (`exactly`, above). */
+const idsAt = (emailKey: string, found: RowDataPacket[]): string[] => found.filter((r) => str(r.email_key) === emailKey).map((r) => str(r.id));
 
 /** The camp's emails to one address keep their row, which counts what was sent, and lose who it was and what it said. */
 export async function blankCampMail(db: Db, emailKey: string): Promise<void> {
-  const mine = "village_id = ? AND email_key = ? AND origin IN (?)";
-  await run(db, `DELETE FROM comms_provider_events WHERE message_id IN (SELECT id FROM comms_messages WHERE ${mine})`, [VILLAGE, emailKey, CAMP_ORIGINS]);
-  await run(db, `UPDATE comms_messages SET to_email = ?, email_key = ?, subject = ?, contact_id = NULL, reply_to = NULL, updated_at = CURRENT_TIMESTAMP WHERE ${mine}`, [ERASED_ADDRESS, ERASED_ADDRESS, ERASED_SUBJECT, VILLAGE, emailKey, CAMP_ORIGINS]);
+  const ids = idsAt(emailKey, await rows(db, "SELECT id, email_key FROM comms_messages WHERE village_id = ? AND email_key = ? AND origin IN (?)", [VILLAGE, emailKey, CAMP_ORIGINS]));
+  if (ids.length === 0) return;
+  const sent = (await rows(db, "SELECT provider_message_id FROM comms_messages WHERE id IN (?) AND provider_message_id IS NOT NULL", [ids])).map((r) => str(r.provider_message_id));
+  await run(db, "DELETE FROM comms_provider_events WHERE message_id IN (?)", [ids]);
+  if (sent.length > 0) await run(db, "DELETE FROM comms_provider_events WHERE provider_message_id IN (?)", [sent]);
+  await run(db, "UPDATE comms_messages SET to_email = ?, email_key = ?, subject = ?, contact_id = NULL, reply_to = NULL, updated_at = CURRENT_TIMESTAMP WHERE id IN (?)", [ERASED_ADDRESS, ERASED_ADDRESS, ERASED_SUBJECT, ids]);
+}
+
+/** An address-book entry the camp made, when nothing else holds on to it: no account, no other email, no choice about email, no letter, journey or gathering. */
+export async function dropCampContact(db: Db, emailKey: string): Promise<void> {
+  const mine = idsAt(emailKey, await rows(db, "SELECT id, email_key FROM comms_contacts WHERE village_id = ? AND email_key = ? AND user_id IS NULL AND first_source IN (?)", [VILLAGE, emailKey, CAMP_ORIGINS]));
+  for (const id of mine) {
+    const held = await rows(
+      db,
+      "SELECT 1 FROM comms_messages WHERE contact_id = ? UNION ALL SELECT 1 FROM comms_permissions WHERE contact_id = ? UNION ALL SELECT 1 FROM comms_enrollments WHERE contact_id = ? " +
+        "UNION ALL SELECT 1 FROM comms_letter_recipients WHERE contact_id = ? UNION ALL SELECT 1 FROM path_enrollments WHERE contact_id = ? UNION ALL SELECT 1 FROM event_guest_requests WHERE contact_id = ? " +
+        "UNION ALL SELECT 1 FROM comms_suppressions WHERE village_id = ? AND email_key = ? LIMIT 1",
+      [id, id, id, id, id, id, VILLAGE, emailKey],
+    );
+    if (held.length === 0) await run(db, "DELETE FROM comms_contacts WHERE id = ?", [id]);
+  }
 }
