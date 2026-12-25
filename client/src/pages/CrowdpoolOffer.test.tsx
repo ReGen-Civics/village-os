@@ -69,13 +69,10 @@ function view(statusToken?: string) {
 let campaignIsTest = false;
 /** K47: a door that answers ENGINE's "gone" (404 `{ error }` only), or none. */
 let goneOn: { door: "create" | "save"; code: "CAMPAIGN_GONE" | "OFFER_GONE" } | null = null;
-/** K53 point 7: the next save answers 503 BUSY (its lock was not granted within 5 s; nothing was written), once. */
-let busyOnce = false;
 beforeEach(() => {
   AUTOSAVE.delayMs = 0;
   campaignIsTest = false;
   goneOn = null;
-  busyOnce = false;
   stored = null;
   submitAnswer = null;
   shown = null;
@@ -101,10 +98,6 @@ beforeEach(() => {
       }
       if (url === "/api/crowdpool/offers/o-9" && method === "PUT") {
         if (goneOn?.door === "save") return json({ error: goneOn.code }, 404);
-        if (busyOnce) {
-          busyOnce = false;
-          return json({ error: "BUSY" }, 503);
-        }
         stored = { body: JSON.parse(String(init?.body)), state: stored?.state ?? "draft" };
         return json(view());
       }
@@ -354,6 +347,39 @@ describe("K46: the builder of a TEST campaign says so across the centre", () => 
   });
 });
 
+describe("K53 point 7: a save the village was too busy to take (503 BUSY, ENGINE wt/crowdpool-locks)", () => {
+  const yearsStored = () => (stored?.body.parts.find((p) => p.kind === "role") as { years?: number } | undefined)?.years;
+
+  it("says the draft is not saved and offers to try again, keeps the form and the offer, and the next change saves", async () => {
+    await build();
+    expect(yearsStored()).toBe(4);
+    // The next save is answered as ENGINE answers a press whose lock was not granted within 5 s: 503, nothing written.
+    let busy = true;
+    const server = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (busy && String(url) === "/api/crowdpool/offers/o-9" && init?.method === "PUT") {
+        busy = false;
+        return json({ error: "BUSY" }, 503);
+      }
+      return server(url, init);
+    });
+    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "3" } });
+    await waitFor(() => expect(q('[data-save-state="failed"]')).not.toBeNull());
+    const line = q('[data-save-state="failed"]')!;
+    expect(line.textContent).toContain("Not saved.");
+    expect(line.textContent).toContain("Try again");
+    // Nothing was written, and nothing is forgotten: the form stays, and so does the offer this browser keeps.
+    expect(yearsStored()).toBe(4);
+    expect(q("[data-builder]")).not.toBeNull();
+    expect(q("[data-offer-gone]")).toBeNull();
+    expect(window.localStorage.getItem("crowdpool-offer:test-campaign")).toBe("o-9");
+    // The next change saves.
+    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "2" } });
+    await waitFor(() => expect(q('[data-save-state="saved"]')).not.toBeNull());
+    expect(yearsStored()).toBe(2);
+  });
+});
+
 describe("K47: the campaign or the offer removed while a press waited (ENGINE 6957d758)", () => {
   const pointer = () => window.localStorage.getItem("crowdpool-offer:test-campaign");
 
@@ -392,29 +418,5 @@ describe("K47: the campaign or the offer removed while a press waited (ENGINE 69
     expect(q("[data-builder]")).toBeNull();
     expect(pointer()).toBeNull();
     expect(stored).toBeNull();
-  });
-});
-
-describe("K53 point 7: a save the village was too busy to take (503 BUSY, ENGINE wt/crowdpool-locks)", () => {
-  const yearsStored = () => (stored?.body.parts.find((p) => p.kind === "role") as { years?: number } | undefined)?.years;
-
-  it("says the draft is not saved and offers to try again, keeps the form and the offer, and the next change saves", async () => {
-    await build();
-    expect(yearsStored()).toBe(4);
-    busyOnce = true;
-    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "3" } });
-    await waitFor(() => expect(q('[data-save-state="failed"]')).not.toBeNull());
-    const line = q('[data-save-state="failed"]')!;
-    expect(line.textContent).toContain("Not saved.");
-    expect(line.textContent).toContain("Try again");
-    // Nothing was written, and nothing is forgotten: the form stays, and so does the offer this browser keeps.
-    expect(yearsStored()).toBe(4);
-    expect(q("[data-builder]")).not.toBeNull();
-    expect(q("[data-offer-gone]")).toBeNull();
-    expect(window.localStorage.getItem("crowdpool-offer:test-campaign")).toBe("o-9");
-    // The next change saves, the one before it with it.
-    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "2" } });
-    await waitFor(() => expect(q('[data-save-state="saved"]')).not.toBeNull());
-    expect(yearsStored()).toBe(2);
   });
 });
