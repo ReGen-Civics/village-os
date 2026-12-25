@@ -272,6 +272,18 @@ describe("the one address a village's pages are named at", () => {
     expect(html).toContain('<link rel="canonical" href="https://village.example/visit" />');
   });
 
+  it("leaves the village's share card on the address that was asked", () => {
+    arrived();
+    const meta = sitePageMeta("/visit", "https://provider.example", config, null, false, () => "0123456789ab");
+    expect(meta.url).toBe("https://village.example/visit");
+    expect(meta.image).toBe("https://provider.example/api/share-card.jpg?v=0123456789ab");
+    // A page's own card is the same route, on the same address.
+    const content = { "page-site": { share: { pages: [{ path: "/visit", image: "/api/uploads/visit.webp" }] } } };
+    const own = sitePageMeta("/visit", "https://provider.example", config, content, false, () => "0123456789ab");
+    expect(own.url).toBe("https://village.example/visit");
+    expect(own.image).toBe("https://provider.example/api/share-card.jpg?v=0123456789ab&page=%2Fvisit");
+  });
+
   it("keeps the address asked while the village has set none (control)", () => {
     expect(sitePageMeta("/visit", "https://willow.example", config, null).url).toBe("https://willow.example/visit");
   });
