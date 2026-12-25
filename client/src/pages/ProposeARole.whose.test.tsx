@@ -4,7 +4,7 @@
  * form offers each reader their own, says how to have the rest back, and gives a way out over words that are not theirs.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { OPEN_WORDS } from "@shared/openProposals";
 import { IKIGAI_KEY } from "@shared/roleDiscover";
 import { draftKey, toDraft, type ApplyDraft } from "@/components/fireflyPath/applyDraft";
@@ -76,6 +76,7 @@ const open = async (address: string) => {
 const formFor = async (id: string) => {
   const page = await open(`/propose-a-role?role=${id}`);
   await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
+  await act(async () => {}); // the heading is drawn a moment before what the form opens on
   return page;
 };
 const value = (label: string | RegExp) => (screen.getByLabelText(label) as HTMLInputElement).value;
