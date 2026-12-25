@@ -19,7 +19,7 @@ import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/
 import { register } from "../routes/launchContributions";
 import { exportContributionsOf, forgetContributionsOf } from "../repos/launchContributions";
 import { sendAndTell } from "./launchContributionNotices";
-import { anonymizeMember, type ErasureDeps } from "./erasure";
+import { anonymizeMember, backfillFinishedErasure, sweepStepNames, type ErasureDeps } from "./erasure";
 import { usersRepo } from "../repos/users";
 import { forgetLaunchListLinesOf } from "./ballotErasure";
 import { openBallot } from "./ballots";
@@ -52,6 +52,8 @@ import { balanceOf, checkLedgerInvariants, loadTokenRegistry, memberAccount, pos
 import { readCycleIssuance } from "./mintCap";
 
 const TOKEN = "credits";
+/** A second token, because a person may be listed in more than one. No migration seeds one the list can carry. */
+const VOICE = "test-voice";
 let db: TestDb;
 let pool: mysql.Pool;
 let server: Server;
@@ -100,12 +102,12 @@ async function carry(ballotId: string): Promise<void> {
   await recordLaunchCarried(pool, { ballotId, closedBy: "f1" });
 }
 
-/** The real erasure, with nothing of this list's own stood in for. */
-async function eraseForReal(id: string): Promise<void> {
+/** What the real erasure is run with, nothing of this list's own stood in for. */
+async function withErasure<T>(run: (d: ErasureDeps) => Promise<T>): Promise<T> {
   const real = usersRepo(pool);
   const uploadsDir = fs.mkdtempSync(path.join(os.tmpdir(), "village-erasure-contributions-"));
   try {
-    await anonymizeMember(pool, await real.byId(id), "a1", {
+    return await run({
       members: { byId: (m: string) => real.byId(m), update: (m: string, fn: (u: any) => void, opts?: { erasure?: boolean }) => real.update(m, fn, opts) },
       submissionsRepo: { all: () => [], replaceAll: async () => undefined },
       roleHoldersRepo: { remove: async () => undefined },
@@ -118,6 +120,7 @@ async function eraseForReal(id: string): Promise<void> {
     fs.rmSync(uploadsDir, { recursive: true, force: true });
   }
 }
+const eraseForReal = (id: string) => withErasure(async (d) => anonymizeMember(pool, await usersRepo(pool).byId(id), "a1", d));
 /** Who each vote keeps its lines for, by ballot. */
 const whoIsListed = async (): Promise<Record<string, string[]>> =>
   Object.fromEntries((await q("SELECT value FROM app_config WHERE config_key LIKE 'launch-list:%'")).map((r: any) => (typeof r.value === "string" ? JSON.parse(r.value) : r.value)).map((d: any) => [d.ballotId, d.people]));
@@ -134,6 +137,7 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
   beforeAll(async () => {
     db = await provisionTestDb();
     pool = testPool(db);
+    await q("INSERT INTO tokens (slug, name, kind, governance, transferable, decimals, active, sort_order) VALUES (?, 'Voice', 'credit', 'platform', 0, 2, 1, 90)", [VOICE]);
     await loadTokenRegistry(pool);
     const app = express();
     app.use(express.json());
@@ -189,11 +193,9 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
 
   it("names each person in the document with what the launch sends them, and keeps the summary and every reason out of it", async () => {
     await q("UPDATE users SET name = 'Ann Smith', handle = CONCAT('ann-', id) WHERE id IN ('m1', 'm2')");
-    await addLine(deps(), "f1", line("m1", 100, { given: 5 }));
-    await addLine(deps(), "f1", line("m1", 30.25, { kind: "cash", reason: "Lent money for the roof." }));
-    await addLine(deps(), "f1", line("m1", 7, { tokenSlug: "village-voice" }));
-    await addLine(deps(), "f1", line("m2", 12));
-    await addLine(deps(), "f1", line("f2", 1000));
+    for (const l of [line("m1", 100, { given: 5 }), line("m1", 30.25, { kind: "cash", reason: "Lent money for the roof." }), line("m1", 7, { tokenSlug: VOICE }), line("m2", 12), line("f2", 1000)]) {
+      expect(await addLine(deps(), "f1", l)).toHaveProperty("id");
+    }
     const list = await contributionsForVote(deps());
     const [credits, voice] = list.summary.totals.map((t) => t.tokenName);
     const ballotId = await openVote(list);
@@ -213,6 +215,7 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     await carry(ballotId);
     await sendLaunchContributions(deps());
     expect([await held("m1"), await held("m2"), await held("f2")]).toEqual([units(125.25), units(12), units(1000)]);
+    expect(await balanceOf(pool, memberAccount("m1"), VOICE)).toBe(toLedgerUnits(VOICE, 7));
   });
 
   it("takes an erased person's name off every launch document that lists them: a vote that missed, one withdrawn and the one that carried", async () => {
@@ -282,22 +285,25 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
   it("leaves no name on a vote that was opening while somebody on its list was being erased", async () => {
     await addLine(deps(), "f1", line("m1", 5));
     await addLine(deps(), "f1", line("m2", 6));
-    // Written while they were still here, and standing only once the erasure has come as far as their lines, which it waits for.
+    // The document is written while they are still here. Then their account goes, and the erasure has come as far as their lines.
     const read = await contributionsForVote(deps());
+    const step = "launch-contributions-after-tombstone";
+    await q("UPDATE users SET name = 'A departed member', handle = NULL, password_hash = '', email = 'deleted-m1@anonymized.invalid' WHERE id = 'm1'");
+    await q("INSERT INTO member_erasures (user_id, started_at, finished_at, attempts, last_attempt_at, steps_done) VALUES ('m1', NOW(), NOW(), 1, NOW(), ?)", [
+      JSON.stringify(sweepStepNames().filter((s) => s !== step)),
+    ]);
+    // The vote holds the lines it stamps until it stands, so the step that takes them off waits for it.
     let stamped!: () => void;
     let stand!: () => void;
     const isStamped = new Promise<void>((done) => (stamped = done));
     const mayStand = new Promise<void>((done) => (stand = done));
     const opening = openVote(read, () => (stamped(), mayStand));
     await isStamped;
-    const erasing = eraseForReal("m1");
-    const reached = async () => String((await q("SELECT steps_done FROM member_erasures WHERE user_id = 'm1'"))[0]?.steps_done ?? "").includes("budget-attribution-after-tombstone");
-    for (let i = 0; i < 200 && !(await reached()); i++) await new Promise((done) => setTimeout(done, 100));
-    expect(await reached()).toBe(true);
-    await new Promise((done) => setTimeout(done, 200));
+    const erasing = withErasure((d) => backfillFinishedErasure(pool, "m1", d));
+    await new Promise((done) => setTimeout(done, 500));
     stand();
     const ballotId = await opening;
-    await erasing;
+    expect(await erasing).toEqual([step]);
     const token = read.summary.totals[0].tokenName;
     expect(listIn(await docOf(ballotId)).people).toEqual([`- A departed member: 5 ${token}`, `- Person m2: 6 ${token}`]);
   });

@@ -58,6 +58,7 @@ import { catalystRoster } from "../repos/users";
 import { refusalWords } from "./refuse";
 import { PUBLISH_STRIP } from "../../shared/crowdpool/plainText";
 import type { ContributionSummary } from "../../shared/launchContributions";
+import { isAgentAccount } from "../repos/agentAccounts";
 import { cameThroughAnAgent } from "./adminUncapped";
 import { readsAsPlainMember } from "./readAsMember";
 
@@ -296,9 +297,8 @@ export function launchProposalDoc(input: LaunchProposalDocInput): string {
  *   contributionSection   writes it
  *   renameOnTheList       takes the name off one line, for somebody who was
  *                         erased (server/lib/ballotErasure.ts)
- *   ballotTextFor         what a request that comes through an agent reads in
- *                         its place: money is never read by an agent
- *                         (READ_FLOOR, shared/agentAdmin.ts)
+ *   ballotTextFor         what an agent reads in its place: money is never
+ *                         read by an agent (READ_FLOOR, shared/agentAdmin.ts)
  */
 export const LIST_HEADING = "## What people gave before the Game began";
 /** Between the totals and the people. */
@@ -394,7 +394,7 @@ function contributionSection(input: LaunchProposalDocInput): string[] {
  * in the order of the lines, no name and no amount. An erasure finds the line to change by this and by nothing else: a
  * name may have changed since, two people may share one, and the rows the list was written from may be gone.
  */
-export const LAUNCH_LIST_KEY_PREFIX = "launch-list:";
+const LAUNCH_LIST_KEY_PREFIX = "launch-list:";
 
 /** Written in the transaction that opens the ballot, from the same people as the document. */
 export async function keepWhoIsListed(conn: Pool | PoolConnection, ballotId: string, each: readonly ListedPerson[]): Promise<void> {
@@ -430,19 +430,20 @@ export function renameOnTheList(doc: string, place: number, of: number, as: stri
   return lines.join("\n");
 }
 
-/** Whether a request comes through an agent: the connector's own mark, or the one its open reads carry. */
-export const comesThroughAnAgent = (req: unknown): boolean => readsAsPlainMember(req) || cameThroughAnAgent(req);
+/** Whether an agent asks: through the connector, by the mark its open reads carry, or signed in to an agent's own account. */
+export async function askedByAnAgent(req: unknown, pool: Pool, userId?: string): Promise<boolean> {
+  return readsAsPlainMember(req) || cameThroughAnAgent(req) || (!!userId && (await isAgentAccount(pool, userId)));
+}
 
 /**
- * A ballot's text as this request may read it. A person reads it whole. One that comes through an agent reads the
- * launch vote without the section above, totals and names alike, from its heading to the next, and can still help its
- * person with the rest. A text without the section is every other ballot's, and passes as it is.
+ * A ballot's text as whoever asks may read it. A person reads it whole. An agent reads the launch vote without the
+ * section above, totals and names alike, from its heading to the next, and can still help its person with the rest. A
+ * text without the section is every other ballot's, and passes as it is.
  */
-export function ballotTextFor(req: unknown, doc: string): string {
-  if (!comesThroughAnAgent(req)) return doc;
+export async function ballotTextFor(doc: string, req: unknown, pool: Pool, viewerId?: string): Promise<string> {
   const lines = doc.split("\n");
   const heading = lines.indexOf(LIST_HEADING);
-  if (heading < 0) return doc;
+  if (heading < 0 || !(await askedByAnAgent(req, pool, viewerId))) return doc;
   const next = lines.findIndex((l, i) => i > heading && /^#{1,6} /.test(l));
   return [...lines.slice(0, heading), LIST_FOR_PEOPLE, "", ...(next < 0 ? [] : lines.slice(next))].join("\n");
 }

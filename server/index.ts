@@ -22714,7 +22714,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // BEFORE they vote, never after.
       binding: ballotBinds(b.subjectType),
       title: b.title,
-      docMarkdown: ballotTextFor(req, b.docMarkdown), // a request that comes through an agent reads a launch vote without its list
+      docMarkdown: await ballotTextFor(b.docMarkdown, req, pool, viewerId ?? (await authedUser(req))?.id), // an agent reads a launch vote without its list
       method: b.method,
       weightMode: b.weightMode,
       weightToken: b.weightToken,

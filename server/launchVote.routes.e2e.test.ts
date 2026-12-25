@@ -730,16 +730,33 @@ describe.skipIf(!DB_CONFIGURED)("the third founder arrives and the vote can be a
       expect(heldBy(castByAgent.json)).toEqual([]);
       expect(castByAgent.json?.ballot?.docMarkdown).toBe(without);
     }
+    // An account that is an agent's own, signed in like anybody. Tam's is one for a moment.
+    const isAgent = (flag: 0 | 1) => pool.query("UPDATE users SET is_agent = ? WHERE id = ?", [flag, tamId]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    await isAgent(1);
+    try {
+      expect((await call("GET", at, { token: tamToken })).json?.docMarkdown).toBe(without);
+    } finally {
+      await isAgent(0);
+    }
     // What the launch changes gives the total to a founder, and to an agent the token without its amount.
     const changes = async (headers?: Record<string, string>) => String((await call("GET", "/api/admin/launch/carry-changes", { headers })).json?.changes?.find((c: any) => c.id === "given-before")?.after);
     expect(await changes()).toContain(`8 people receive what is listed: ${LISTED_TOTAL} `);
     expect(await changes({ "x-village-connector": "1" })).toMatch(/^8 people receive what is listed: [^\d]+\. It cannot be taken back\.$/);
 
-    // Nobody signed in, and Una, who is on the list herself and holds no vote yet.
-    for (const token of [null, unaToken]) {
-      const stranger = await call("GET", at, { token });
-      expect(stranger.json?.docMarkdown).toBe("");
-      expect(heldBy(stranger.json)).toEqual([]);
+    // Nobody signed in, and Una, who is on the list herself and holds no vote yet: no text, not even where the village shows
+    // its votes to everybody. While they are for members, a visitor is not answered at all.
+    expect((await call("GET", at, { token: null })).status).toBe(401);
+    const showVotesTo = async (lifecycle: string) => expect((await call("PUT", "/api/admin/modules/governance/lifecycle", { body: { lifecycle, examples: false } })).status).toBe(200);
+    await showVotesTo("public");
+    try {
+      for (const token of [null, unaToken]) {
+        const stranger = await call("GET", at, { token });
+        expect(stranger.status).toBe(200);
+        expect(stranger.json?.docMarkdown).toBe("");
+        expect(heldBy(stranger.json)).toEqual([]);
+      }
+    } finally {
+      await showVotesTo("members");
     }
   });
 

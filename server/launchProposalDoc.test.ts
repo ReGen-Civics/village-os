@@ -340,19 +340,22 @@ describe("what people gave before the Game began, in the frozen document", () =>
     list.each.forEach((p, place) => expect(renameOnTheList(doc, place, 300, "X")!.split("\n")).toContain(`- X: ${p.amounts[0].amount} Credits`));
   });
 
-  it("gives an agent the vote without the list, totals and names alike, and every other text as it is", () => {
+  it("gives an agent the vote without the list, totals and names alike, and every other text as it is", async () => {
+    /** Answers the one question asked of it: whether this account is an agent's own. */
+    const accounts = { query: async (_sql: string, [id]: unknown[]) => [[{ is_agent: id === "u-agent" ? 1 : null }]] } as never;
     const list = listOf([somebody("Ann Smith", [credits(1234.5)], { founder: true }), somebody("Ben Ode", [voice(678)])], { weighted: ["voice"] });
     const doc = read(list);
-    for (const headers of [asPlainMemberHeaders(), { "x-village-connector": "1" }]) {
-      const text = ballotTextFor({ headers }, doc);
+    const agents: Array<[object, string?]> = [[{ headers: asPlainMemberHeaders() }], [{ headers: { "x-village-connector": "1" } }], [{ headers: {} }, "u-agent"]];
+    for (const [req, viewer] of agents) {
+      const text = await ballotTextFor(doc, req, accounts, viewer);
       expect(text).toBe(doc.replace(section(doc), "Who receives what is for people to read, on this vote's page.\n\n"));
       expect(text).not.toMatch(/Ann Smith|Ben Ode|1,?234|678/);
       expect(text).toContain("## What this vote asks");
       const other = "# Another vote\n\n- Ann Smith: 45 Credits\n";
-      expect(ballotTextFor({ headers }, other)).toBe(other);
-      expect(ballotTextFor({ headers }, launchProposalDoc(BASE))).toBe(launchProposalDoc(BASE));
+      expect(await ballotTextFor(other, req, accounts, viewer)).toBe(other);
+      expect(await ballotTextFor(launchProposalDoc(BASE), req, accounts, viewer)).toBe(launchProposalDoc(BASE));
     }
-    expect(ballotTextFor({ headers: {} }, doc), "a person reads it whole").toBe(doc);
+    for (const viewer of ["u-person", undefined]) expect(await ballotTextFor(doc, { headers: {} }, accounts, viewer), "a person reads it whole").toBe(doc);
   });
 
   it("says a line changes voting weight for whatever token the village weighs by", () => {

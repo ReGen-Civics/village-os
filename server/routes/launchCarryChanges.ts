@@ -46,7 +46,7 @@ import {
   type Person,
 } from "../lib/launchCarryChanges";
 import { powerInPlainWords, selectionForLaunch } from "../lib/launchHandover";
-import { comesThroughAnAgent } from "../lib/launchProposal";
+import { askedByAnAgent } from "../lib/launchProposal";
 import { ratifyStanding } from "../lib/launchRatify";
 import type { LaunchRoll } from "../lib/launchRoll";
 import { seasonTurnAtLaunch, type TurnSeason } from "../lib/launchSeasonTurn";
@@ -190,6 +190,8 @@ export async function carryFacts(deps: Deps, now: Date = new Date()): Promise<Ca
 export function register(app: Express, deps: Deps): void {
   app.get("/api/admin/launch/carry-changes", async (req, res) => {
     if (!(await deps.isAdmin(req))) return res.status(401).json({ error: "auth_required" });
-    res.json(launchCarryChanges({ ...(await carryFacts(deps)), forAnAgent: comesThroughAnAgent(req) }, carryLangFrom(req.query.lang)));
+    // `isAdmin` leaves the account it let through on the request.
+    const forAnAgent = await askedByAnAgent(req, deps.getPool(), (req as { adminUser?: { id?: string } }).adminUser?.id);
+    res.json(launchCarryChanges({ ...(await carryFacts(deps)), forAnAgent }, carryLangFrom(req.query.lang)));
   });
 }
