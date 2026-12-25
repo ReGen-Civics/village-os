@@ -409,15 +409,31 @@ export class CampaignBusyError extends Error {
  * the pool. One whose setting could not be put back is destroyed, never handed to anybody else. A lock wait that ran out
  * throws `CampaignBusyError`. MySQL 8 and MariaDB both read the session variable.
  */
+/**
+ * K53 point 7, K56 point 5: a press's lock wait, on its own connection. `keepLockWait` keeps the connection's own value,
+ * `capLockWait` caps it at `PRESS_LOCK_WAIT_SECONDS` for the transaction, and `putBackLockWait` puts the kept value
+ * back before the connection returns to the pool. Every crowdpool transaction runs between them (this file's and the
+ * deliveries'), so one that cannot put it back destroys its connection.
+ */
+export async function keepLockWait(conn: Db): Promise<void> {
+  await conn.query("SET @crowdpool_lock_wait = @@SESSION.innodb_lock_wait_timeout");
+}
+export async function capLockWait(conn: Db): Promise<void> {
+  await conn.query(`SET SESSION innodb_lock_wait_timeout = ${PRESS_LOCK_WAIT_SECONDS}`);
+}
+export async function putBackLockWait(conn: Db): Promise<void> {
+  await conn.query("SET SESSION innodb_lock_wait_timeout = @crowdpool_lock_wait");
+}
+
 export async function inTransaction<T>(pool: Pool, fn: (conn: PoolConnection) => Promise<T>): Promise<T> {
   const conn = await pool.getConnection();
   let capped = false;
   let clean = true;
   namedLocked.delete(conn);
   try {
-    await conn.query("SET @crowdpool_lock_wait = @@SESSION.innodb_lock_wait_timeout");
+    await keepLockWait(conn);
     capped = true;
-    await conn.query(`SET SESSION innodb_lock_wait_timeout = ${PRESS_LOCK_WAIT_SECONDS}`);
+    await capLockWait(conn);
     await conn.beginTransaction();
     const out = await fn(conn);
     await conn.commit();
@@ -438,7 +454,7 @@ export async function inTransaction<T>(pool: Pool, fn: (conn: PoolConnection) =>
     }
     if (capped) {
       try {
-        await conn.query("SET SESSION innodb_lock_wait_timeout = @crowdpool_lock_wait");
+        await putBackLockWait(conn);
       } catch {
         clean = false;
       }

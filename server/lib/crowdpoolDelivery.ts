@@ -88,7 +88,7 @@ import {
 } from "../../shared/crowdpool";
 import { minorDigits } from "../../shared/crowdpool/digits";
 import { lostConcurrencyRace } from "../db/concurrency";
-import { CampaignBusyError, PRESS_LOCK_WAIT_SECONDS } from "../repos/crowdpool";
+import { CampaignBusyError, capLockWait, keepLockWait, putBackLockWait } from "../repos/crowdpool";
 
 /**
  * K5: a confirmed role period is WORK, posted under the contract's `CROWDPOOL_ROLE_SOURCE` (`crowdpool_role`, which
@@ -724,18 +724,18 @@ async function deliveryTransaction<T>(deps: Pick<DeliveryDeps, "pool" | "store">
 }
 
 /**
- * K56 point 5 (A5): a delivery's transaction waits at most `PRESS_LOCK_WAIT_SECONDS` for a lock, as a campaign's does, and
- * puts the connection's own wait back before it returns to the pool (one it cannot put back is destroyed). A wait that ran
- * out is `CampaignBusyError`: the press answers busy once, never "already confirmed".
+ * K56 point 5 (A5): a delivery's transaction waits at most `PRESS_LOCK_WAIT_SECONDS` for a lock, as a campaign's does
+ * (`capLockWait`), and puts the connection's own wait back before it returns to the pool (one it cannot put back is
+ * destroyed). A wait that ran out is `CampaignBusyError`: the press answers busy once, never "already confirmed".
  */
 async function inTransaction<T>(pool: Pool, fn: (conn: PoolConnection) => Promise<T | { rollback: T }>): Promise<T> {
   const conn = await pool.getConnection();
   let capped = false;
   let clean = true;
   try {
-    await conn.query("SET @crowdpool_lock_wait = @@SESSION.innodb_lock_wait_timeout");
+    await keepLockWait(conn);
     capped = true;
-    await conn.query(`SET SESSION innodb_lock_wait_timeout = ${PRESS_LOCK_WAIT_SECONDS}`);
+    await capLockWait(conn);
     await conn.beginTransaction();
     const r = await fn(conn);
     if (r && typeof r === "object" && "rollback" in (r as object)) {
@@ -755,7 +755,7 @@ async function inTransaction<T>(pool: Pool, fn: (conn: PoolConnection) => Promis
   } finally {
     if (capped) {
       try {
-        await conn.query("SET SESSION innodb_lock_wait_timeout = @crowdpool_lock_wait");
+        await putBackLockWait(conn);
       } catch {
         clean = false;
       }
