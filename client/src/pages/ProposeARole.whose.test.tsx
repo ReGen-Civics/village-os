@@ -47,12 +47,15 @@ const keep = (id: string, by = "", over: Partial<ApplyDraft> = {}) => window.loc
 
 /** The page read again, with the address it had at that moment. */
 const reload = vi.fn();
+/** Another address opened. */
+const assign = vi.fn();
 const real = window.location;
 beforeEach(() => {
   auth.now = { user: null };
   reload.mockClear();
+  assign.mockClear();
   const at = (k: string | symbol) => { const v = (real as any)[k]; return typeof v === "function" ? v.bind(real) : v; };
-  Object.defineProperty(window, "location", { configurable: true, value: new Proxy({} as Location, { get: (_t, k) => (k === "reload" ? () => reload(real.pathname + real.search + real.hash) : at(k)) }) });
+  Object.defineProperty(window, "location", { configurable: true, value: new Proxy({} as Location, { get: (_t, k) => (k === "reload" ? () => reload(real.pathname + real.search + real.hash) : k === "assign" ? assign : at(k)) }) });
   vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(String(url).startsWith("/api/membership-letter") ? { version: "lv-1", title: "", body: "", intent: "", parts: {} } : String(url).startsWith("/api/profile/alignments") ? { alignments: [] } : FORM), { headers: { "content-type": "application/json" } })));
 });
 afterEach(() => {
@@ -200,11 +203,97 @@ describe("another person on the same browser", () => {
     await formFor("r-gate");
     await new Promise((r) => setTimeout(r, 60));
     expect(page()).not.toContain(SIGN_IN);
+    // And they leave the browser, not only the page.
+    await waitFor(() => expect(window.localStorage.getItem(draftKey("r-gate", "", ANA.email))).toBeNull());
+  });
+
+  it("forgetting on this device takes the reader's own words and files, and leaves the other person's", async () => {
+    keep("r-gate", ANA.email);
+    keep("r-host", BEN.email, { why: "Ben's own words.", name: BEN.name, email: BEN.email });
+    const [hers, his] = [draftKey("r-gate", "", ANA.email), draftKey("r-host", "", BEN.email)];
+    for (const k of [hers, his]) db.kept.set(k, { savedAt: Date.now(), files: [new File(["x"], "cv.pdf")], photo: null });
+    auth.now = { user: BEN };
+    await formFor("r-host");
+    await waitFor(() => expect(value(OPEN_WORDS.whyLabel)).toBe("Ben's own words."));
+    press("Forget my answers on this device");
+    expect(Object.keys(window.localStorage).filter((k) => k.startsWith("apply-draft"))).toEqual([hers]);
+    await waitFor(() => expect(Array.from(db.kept.keys())).toEqual([hers]));
+  });
+});
+
+describe("words written here before we knew the reader", () => {
+  const SHOW = "Show what was written";
+  const own = draftKey("r-gate", "", ANA.email);
+  const before = (over: Partial<ApplyDraft> = {}) => keep("r-gate", "", { why: "Begun before signing in.", name: "", email: "", roleName: "Gate Keeper", ...over });
+
+  it("are shown when asked for, and the one pressed is theirs from then on, files and all", async () => {
+    before({ attached: ["plan.pdf"] });
+    db.kept.set(draftKey("r-gate", ""), { savedAt: Date.now(), files: [new File(["x"], "plan.pdf")], photo: null });
+    auth.now = { user: ANA };
+    await formFor("r-host");
+    expect(value(OPEN_WORDS.whyLabel)).toBe("");
+    fireEvent.click(await screen.findByRole("button", { name: SHOW }));
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Written here before you signed in"));
+    press(/^Continue: Gate Keeper/);
+    await waitFor(() => expect(assign.mock.calls).toEqual([["/propose-a-role?role=r-gate&early=1"]]));
+    expect(Object.keys(window.localStorage).filter((k) => k.startsWith("apply-draft"))).toEqual([own]);
+    cleanup();
+    await formFor("r-gate");
+    await waitFor(() => expect(value(OPEN_WORDS.whyLabel)).toBe("Begun before signing in."));
+    await waitFor(() => expect(page()).toContain("plan.pdf"));
+    expect(screen.queryByRole("button", { name: SHOW })).toBeNull();
+  });
+
+  it("ask before they take the place of newer words of the reader's own", async () => {
+    before();
+    keep("r-gate", ANA.email, { why: "Newer words." });
+    auth.now = { user: ANA };
+    await open("/propose-a-role");
+    fireEvent.click(await screen.findByRole("button", { name: SHOW }));
+    const ask = "Continue this one, in place of your newer words for this role";
+    press(ask);
+    press("No, keep them");
+    expect(window.localStorage.getItem(own)).toContain("Newer words.");
+    press(ask);
+    press("Yes, continue this one");
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(window.localStorage.getItem(own)).toContain("Begun before signing in.");
+  });
+
+  it("say so when this browser would not keep them under the reader's name, and stay where they are", async () => {
+    before();
+    auth.now = { user: ANA };
+    await formFor("r-host");
+    fireEvent.click(await screen.findByRole("button", { name: SHOW }));
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    press(/^Continue: Gate Keeper/);
+    expect((await screen.findByRole("alert")).textContent).toBe("That did not open. Please try again.");
+    full.mockRestore();
+    expect(assign).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(draftKey("r-gate", ""))).toContain("Begun before signing in.");
+  });
+
+  it("are not offered when they bear the address of somebody else known here, nor to anybody signed out as such", async () => {
+    before({ email: BEN.email });
+    keep("r-host", BEN.email, { email: BEN.email });
+    auth.now = { user: ANA };
+    await formFor("r-gate");
+    await new Promise((r) => setTimeout(r, 60));
+    expect(screen.queryByRole("button", { name: SHOW })).toBeNull();
+    cleanup();
+    window.localStorage.clear();
+    before();
+    auth.now = { user: null };
+    await formFor("r-host");
+    await waitFor(() => expect(value(OPEN_WORDS.whyLabel)).toBe("Begun before signing in."));
+    expect(screen.queryByRole("button", { name: SHOW })).toBeNull();
   });
 });
 
 describe("a way out over words that are not theirs", () => {
-  it("over words brought from another role: asked twice, then both are gone and the page is read again", async () => {
+  it("over words brought from another role: both presses name the proposal that goes, then it is gone and the page is read again", async () => {
     keep("r-gate");
     await formFor("r-host");
     await waitFor(() => expect(value(OPEN_WORDS.whyLabel)).toBe("Ana's own words."));
@@ -212,14 +301,23 @@ describe("a way out over words that are not theirs", () => {
     pressNext();
     fireEvent.change(screen.getByLabelText(OPEN_WORDS.aimLabel), { target: { value: "Greet people." } });
     expect(window.localStorage.getItem(draftKey("r-host", ""))).toContain("Ana's own words.");
-    fireEvent.click(await screen.findByRole("button", { name: "Not yours? Clear them." }));
+    fireEvent.click(await screen.findByRole("button", { name: "Not yours? Remove the proposal for Gate Keeper from this browser" }));
     expect(window.localStorage.getItem(draftKey("r-gate", ""))).not.toBeNull();
-    press("Yes, remove the words, files and photo");
+    press("Yes, remove the proposal for Gate Keeper and empty this page");
     expect(Object.keys(window.localStorage).filter((k) => k.startsWith("apply-"))).toEqual([]);
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
     cleanup();
     await formFor("r-host");
     expect([value(OPEN_WORDS.nameLabel), value(OPEN_WORDS.whyLabel)]).toEqual(["", ""]);
+  });
+
+  it("a reader we know, on words brought from their own other proposal, is not offered to remove it", async () => {
+    keep("r-gate", ANA.email);
+    auth.now = { user: ANA };
+    await formFor("r-host");
+    await waitFor(() => expect(value(OPEN_WORDS.whyLabel)).toBe("Ana's own words."));
+    expect(await screen.findByText(/That proposal is still saved as you left it/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Not yours/ })).toBeNull();
   });
 
   it("on the card over the open roles: asked twice, that one goes, the others stay, and the cursor is on the line that says so", async () => {

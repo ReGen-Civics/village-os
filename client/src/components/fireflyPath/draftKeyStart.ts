@@ -9,6 +9,9 @@ export const DRAFT_DAYS = 30;
 /** How every kept proposal's name in this browser starts. In this small file, so a page can look for one cheaply (`keepsAny`). */
 export const DRAFT_KEY_START = `apply-draft:v${DRAFT_VERSION}:`;
 
+/** The same for what a sent proposal leaves for the next one (applyCarry.ts). */
+export const CARRY_KEY_START = "apply-carried-draft:v1:";
+
 /** A reader we know, by their address however it was typed (useReader.ts); "" for anybody else. */
 export const whose = (email: string | null | undefined): string => (email ?? "").trim().toLowerCase();
 

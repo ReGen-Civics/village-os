@@ -82,9 +82,10 @@ describe("/visitor#applications", () => {
     expect(await screen.findByRole("link", { name: "Sign in with a code" })).toBeTruthy();
   });
 
-  it("deleting their data takes the unsent proposals this browser keeps with it, and only once the server has deleted", async () => {
-    const mine = ["apply-draft:v1:public:r-gate", "apply-draft:v1:by:rowan%40gmail.com:public:r-host", "apply-carried-draft:v1:public", "propose-quest-draft"];
-    for (const k of [...mine, "something-else"]) window.localStorage.setItem(k, "{}");
+  it("deleting their data takes their unsent proposals in this browser with it, from every page, and only once the server has deleted; another person's stay", async () => {
+    const mine = ["apply-draft:v1:public:r-gate", "apply-draft:v1:by:rowan%40gmail.com:public:r-host", "apply-carried-draft:v1:public", "propose-quest-draft", "amora-work-with-us-draft"]; // brand-ok: the work-with-us form's real key
+    const others = ["apply-draft:v1:by:sol%40example.test:public:r-host", "something-else"];
+    for (const k of [...mine, ...others]) window.localStorage.setItem(k, "{}");
     let deleted = 503;
     vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => new Response(JSON.stringify(init?.method === "DELETE" ? { ok: deleted === 200, error: "failed" } : { profile: PROFILE }), { status: init?.method === "DELETE" ? deleted : 200, headers: { "content-type": "application/json" } })));
     render(<VisitorProfile />);
@@ -93,10 +94,10 @@ describe("/visitor#applications", () => {
     fireEvent.submit(form);
     await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(true));
     await new Promise((r) => setTimeout(r, 20));
-    expect(Object.keys(window.localStorage).sort()).toEqual([...mine, "something-else"].sort());
+    expect(Object.keys(window.localStorage).sort()).toEqual([...mine, ...others].sort());
     deleted = 200;
     fireEvent.submit(form);
-    await waitFor(() => expect(Object.keys(window.localStorage)).toEqual(["something-else"]));
+    await waitFor(() => expect(Object.keys(window.localStorage).sort()).toEqual([...others].sort()));
     window.localStorage.clear();
   });
 

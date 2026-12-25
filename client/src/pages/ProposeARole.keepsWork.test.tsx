@@ -271,6 +271,7 @@ describe("a resume link", () => {
     await waitFor(() => expect(value(OPEN_WORDS.whyLabel)).toBe("The first draft."));
     expect(stoneNow()).toBe("about");
     expect(document.querySelector("[data-remember-shared]")?.hasAttribute("hidden")).toBe(false);
+    expect(document.getElementById("propose-remember-hint")?.hasAttribute("hidden")).toBe(true); // said once, on the first step
     // Only read so far, so this browser holds nothing yet. A change is kept.
     expect(window.localStorage.getItem(draftKey("r-gate", ""))).toBeNull();
     type(OPEN_WORDS.whyLabel, "The second draft.");

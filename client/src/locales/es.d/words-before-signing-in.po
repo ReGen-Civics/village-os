@@ -1,0 +1,59 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: what this browser keeps and whose it is, 24 Dec 2026
+msgctxt "founding application, remember on this device"
+msgid "This browser keeps them, with your files and photo, so you can come back later. The team sees nothing until you send."
+msgstr "Este navegador las guarda, con sus archivos y su foto, para que pueda volver después. El equipo no ve nada hasta que envíe."
+
+# needs-native-review: what this browser keeps and whose it is, 24 Dec 2026
+msgctxt "founding application: under words brought from another role"
+msgid "Not yours? Remove the proposal for {other} from this browser"
+msgstr "¿No es suya? Quite de este navegador la propuesta para {other}"
+
+# needs-native-review: what this browser keeps and whose it is, 24 Dec 2026
+msgctxt "founding application: under words brought from another role, the second press"
+msgid "Yes, remove the proposal for {other} and empty this page"
+msgstr "Sí, quitar la propuesta para {other} y vaciar esta página"
+
+# needs-native-review: what this browser keeps and whose it is, 24 Dec 2026
+msgctxt "words this browser keeps from before we knew the reader"
+msgid "Did you write here before you signed in?"
+msgstr "¿Escribió aquí antes de iniciar sesión?"
+
+# needs-native-review: what this browser keeps and whose it is, 24 Dec 2026
+msgctxt "words this browser keeps from before we knew the reader"
+msgid "Show what was written"
+msgstr "Mostrar lo que se escribió"
+
+# needs-native-review: what this browser keeps and whose it is, 24 Dec 2026
+msgctxt "unfinished proposals: the heading over ones from before we knew the reader"
+msgid "Written here before you signed in"
+msgstr "Escrito aquí antes de que iniciara sesión"
+
+# needs-native-review: what this browser keeps and whose it is, 24 Dec 2026
+msgctxt "unfinished proposals: over ones from before we knew the reader"
+msgid "Open the one that is yours. The others stay as they are."
+msgstr "Abra la que sea suya. Las demás quedan como están."
+
+# needs-native-review: what this browser keeps and whose it is, 24 Dec 2026
+msgctxt "unfinished proposals: one from before we knew the reader, who has words of their own for the role"
+msgid "Continue this one, in place of your newer words for this role"
+msgstr "Continuar con esta, en lugar de sus palabras más recientes para este rol"
+
+# needs-native-review: what this browser keeps and whose it is, 24 Dec 2026
+msgctxt "unfinished proposals: one from before we knew the reader, the second press"
+msgid "Yes, continue this one"
+msgstr "Sí, continuar con esta"
+
+# needs-native-review: what this browser keeps and whose it is, 24 Dec 2026
+msgctxt "unfinished proposals: one from before we knew the reader could not be kept under their name"
+msgid "That did not open. Please try again."
+msgstr "No se abrió. Inténtelo de nuevo."
+
+# needs-native-review: what this browser keeps and whose it is, 24 Dec 2026
+msgctxt "visitor profile: what delete does, on this device"
+msgid "Your unsent proposals in this browser go too."
+msgstr "Sus propuestas sin enviar en este navegador también se borran."
