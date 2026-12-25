@@ -28,7 +28,8 @@ import { createOrgRole, expiringSeatings, seatHolder, seatingsChanged } from "..
 import { seatFromApplication } from "../lib/seatApplicationCloser";
 import { restampSeatsToCalendar } from "../lib/seatTermLanding";
 import { runTermWatch, termWatchLookaheadDays } from "../lib/stewardship";
-import { resolveSeatTerm } from "../../shared/seatTerms";
+import { insertApplication } from "../repos/seatApplications";
+import { civilDateInstant, resolveSeatTerm } from "../../shared/seatTerms";
 import { harness, HOLDER, P, PEOPLE, runningSeason } from "../testkit/roleProposalHarness";
 
 const configured = testDbConfigured();
@@ -319,14 +320,31 @@ describe.skipIf(!configured)("carrying a role on, on the mornings a season turns
   });
 
   it("Carry on is taken from somebody who never aligned with their earlier terms, as people who came through the open form begin", async () => {
+    const DOOR = "seat-turn-door";
+    const first = "sa-00000000000000f1";
+    const terms = { seatIds: [DOOR], deliverables: "The door opens on time.", fitStatement: "I like to greet people.", seatSettings: { v: 1, pay: { kind: "honorary" } } };
+    PEOPLE["u-door"] = { id: "u-door", name: "Door keeper" };
+    await createOrgRole(pool, { id: DOOR, name: "Door keeper", seats: 1 });
+    // The open form writes the application for them, and the village says yes before they have aligned with anything.
+    at("2027-08-02T09:00:00Z");
+    await insertApplication(pool, {
+      id: first, candidateUserId: "u-door", proposedBy: "u-door", seatIds: [DOOR], note: null, deliverables: terms.deliverables,
+      settings: { v: 1, pay: { kind: "honorary" } }, settingsHash: "0".repeat(64),
+      termEndsAt: civilDateInstant(CLOSING.endsOn, "UTC")!, termSeasonId: CLOSING.id, termFollowsSeason: true, startsAt: null, status: "awaiting-holder",
+    });
+    await adopt(first);
+    const theirs = "SELECT COUNT(*) AS n FROM alignments a JOIN seat_applications s ON s.text_id = a.text_id WHERE s.id = ?";
+    expect(await q(`${theirs} AND a.user_id = 'u-door'`, [first])).toEqual([{ n: 0 }]);
+    // CONTROL: the village's own yes to the same words is on record, so there are words, and one side is missing.
+    expect(await q(theirs, [first])).toEqual([{ n: 1 }]);
+
     await moveTheEnd();
-    const held = await seatingOf("access");
-    await q("DELETE a FROM alignments a JOIN seat_applications s ON s.text_id = a.text_id WHERE s.id = ? AND a.user_id = ?", [held.application_id, HELD.access.user]);
     at(FIRST);
-    const asked = await carryOn("access");
+    h.as("u-door");
+    const asked = await h.call("POST", "/api/governance/role-applications", { ...terms, seasonId: NEXT.id, supersedesId: first });
     expect(asked.status, asked.text).toBe(201);
     await adopt(asked.body.id);
-    expect((await row("access")).seat).toMatchObject({ lapsed: false, termEndsOn: NEXT.endsOn });
+    expect(await q("SELECT application_id, season_id FROM org_role_assignments WHERE org_role_id = ? AND ended_at IS NULL", [DOOR])).toEqual([{ application_id: asked.body.id, season_id: NEXT.id }]);
   });
 
   describe("two roles on one agreement, and only one of them carried on", () => {
