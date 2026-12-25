@@ -212,6 +212,7 @@ export function useGreenhouseWords() {
       },
       on: t({ message: "On", context: "greenhouse dial card, a switch" }),
       off: t({ message: "Off", context: "greenhouse dial card, a switch" }),
+      range: (min: number, max: number, unit: string) => `${t({ message: `From ${min} to ${max}`, context: "greenhouse dial card, the lowest and the highest number it takes" })}${unit ? ` ${unit}` : ""}.`,
       ownedBy: (names: string) => t({ message: `On the ${names} leaf too.`, context: "greenhouse dial card, the modules that own it" }),
       loading: say(t({ message: "Reading the dials.", context: "greenhouse dials loading" }), t({ message: "Reading.", context: "greenhouse dials loading, brief" })),
       failed: say(t({ message: "The dials didn't load. Reload to try again.", context: "greenhouse dials failed" }), t({ message: "Dials didn't load. Retry.", context: "greenhouse dials failed, brief" })),

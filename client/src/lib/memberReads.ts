@@ -42,7 +42,7 @@ export function mayAskMemberReads(user: MemberReadsView | null | undefined, stag
  * The auth context's hook when the module provides it: a test that mocks the module without it reads as no
  * context, which keeps every component's old behaviour. Read once, so a component calls the same hooks every render.
  */
-const optionalAuth: () => { user?: unknown } | undefined = (() => {
+export const optionalAuth: () => { user?: unknown } | undefined = (() => {
   try {
     return typeof Auth.useOptionalAuth === "function" ? Auth.useOptionalAuth : () => undefined;
   } catch {

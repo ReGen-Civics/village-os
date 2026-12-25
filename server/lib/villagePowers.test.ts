@@ -51,9 +51,30 @@ describe("villagePowerRows: every power, and who holds it today", () => {
     expect(row(villagePowerRows(input({ holdings: [{ roleId: "structure", userId: "ana" }] })), "org.decide").heldToday).toEqual(["Structure (Ana)"]);
   });
 
+  it("says the same holders in parts: each role once with its people, and which of them is a founding group", () => {
+    const founding = [...groups, { id: "steward-circle", name: "Steward Circle", capabilities: ["org.seat"], grantsAdmin: true }];
+    const holdings = [
+      { roleId: "structure", userId: "ana" },
+      { roleId: "structure", userId: "rye" },
+      { roleId: "steward-circle", userId: "ana" },
+      { roleId: "steward-circle", userId: "rye", viaOrgRoleId: "ops-lead" },
+    ];
+    expect(row(villagePowerRows(input({ groups: founding, holdings })), "org.seat").holders).toEqual([
+      { role: "Structure", people: ["Ana", "Rye"], byDefault: false },
+      { role: "Steward Circle", people: ["Ana"], byDefault: true },
+      // Seated in a role of the org chart: that role holds it, by name.
+      { role: "Ops lead", people: ["Rye"], byDefault: false },
+    ]);
+    // Once the village hands it to a group, that group alone, and still by default while the group is a founding one.
+    const taken = (roleId: string, roleName: string) => new Map([["org.seat", { roleId, roleName, movedAt: "x", byBallot: true }]]) as VillagePowerInput["holders"];
+    expect(row(villagePowerRows(input({ groups: founding, holdings, holders: taken("structure", "Structure") })), "org.seat").holders).toEqual([{ role: "Structure", people: ["Ana", "Rye"], byDefault: false }]);
+    expect(row(villagePowerRows(input({ groups: founding, holdings, holders: taken("steward-circle", "Steward Circle") })), "org.seat").holders).toEqual([{ role: "Steward Circle", people: ["Ana", "Rye"], byDefault: true }]);
+  });
+
   it("control: with nobody holding it, nobody is named and a suggestion goes to a vote", () => {
     const r = row(villagePowerRows(input()), "org.seat");
     expect(r.heldToday).toEqual([]);
+    expect(r.holders).toEqual([]);
     expect(r.suggestionsGoTo).toBe("vote");
   });
 

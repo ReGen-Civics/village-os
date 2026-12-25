@@ -33,7 +33,7 @@ const row = { id: "sub-1", type: "contact", data: { name: "Ada", seraTaskId: "ta
 
 describe("Put back to new, in the one status system", () => {
   const draw = (status?: string, onChanged = vi.fn()) => {
-    render(<SubmissionHandling password="tok" submission={{ ...row, status }} onChanged={onChanged} oneSystem />);
+    render(<SubmissionHandling password="tok" submission={{ ...row, status }} onChanged={onChanged} />);
     return onChanged;
   };
   const back = () => screen.queryByRole("button", { name: "Put back to new" });
@@ -61,11 +61,6 @@ describe("Put back to new, in the one status system", () => {
   it("says what it leaves as it is, on a form that was answered", () => {
     draw("accepted");
     expect(screen.getByText(/A message already sent, a membership or a welcome already given stays\./)).toBeTruthy();
-  });
-
-  it("is not in the old admin, which keeps its own picker", () => {
-    render(<SubmissionHandling password="tok" submission={{ ...row, status: "accepted" }} onChanged={vi.fn()} />);
-    expect(back()).toBeNull();
   });
 });
 

@@ -18,7 +18,7 @@ import { i18n } from "@lingui/core";
 import { contrastRatio } from "@shared/brandTokens";
 import { GARDEN_PLACE_KEYS, gardenArtFiles } from "@shared/gardenArt";
 import { GARDEN_FRAME_TWO_COLUMNS_REM } from "./frame";
-import { GARDEN_EXIT } from "./oldAdmin";
+import { GARDEN_EXIT } from "@/components/journey/look";
 import { GARDEN_PLACES, PLACE_NAME_MAX, tidyPlaceName } from "./places";
 
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -26,10 +26,13 @@ const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 const gardenCss = strip(["gardenScope.css", "garden.css"].map((f) => readFileSync(path.resolve(__dirname, f), "utf8")).join("\n"));
 const indexCss = readFileSync(path.resolve(__dirname, "../../../index.css"), "utf8");
 
-/** The `.garden { ... }` block's custom properties, in the order written. */
-function gardenBlock(): Record<string, string> {
-  const open = gardenCss.indexOf(".garden {");
-  if (open < 0) throw new Error("garden.css has no `.garden {` block");
+/** The light look's block, the same names in daylight (../adminLook.ts puts the attribute on). */
+const DAY = ':root[data-admin-look="day"] .garden {';
+
+/** One block's custom properties, in the order written: `.garden { ... }`, or the light look's. */
+function gardenBlock(opens = ".garden {"): Record<string, string> {
+  const open = gardenCss.indexOf(opens);
+  if (open < 0) throw new Error(`garden.css has no \`${opens}\` block`);
   const block = gardenCss.slice(open, gardenCss.indexOf("\n}", open));
   const out: Record<string, string> = {};
   for (const m of block.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/gi)) out[m[1]] = m[2].trim();
@@ -67,10 +70,12 @@ const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 
 const hex = (c: number[]) => `#${c.map((n) => Math.round(n).toString(16).padStart(2, "0")).join("")}`;
 
 const TOKENS = gardenBlock();
+const DAY_TOKENS = gardenBlock(DAY);
 const SCOPE: Record<string, string> = { ...palette(), ...TOKENS };
+const DAY_SCOPE: Record<string, string> = { ...SCOPE, ...DAY_TOKENS };
 
 /** The colour a value paints, for the two forms garden.css allows itself: var(--name, fallback) and color-mix(in srgb, A n%, B). */
-function resolve(value: string, depth = 0): string {
+function resolve(value: string, scope = SCOPE, depth = 0): string {
   if (depth > 12) throw new Error(`"${value}" does not settle`);
   const v = value.trim();
   if (/^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase();
@@ -79,8 +84,8 @@ function resolve(value: string, depth = 0): string {
   const asVar = /^var\(([\s\S]*)\)$/.exec(v);
   if (asVar) {
     const [name, ...fallback] = splitTop(asVar[1]);
-    if (SCOPE[name] !== undefined) return resolve(SCOPE[name], depth + 1);
-    if (fallback.length > 0) return resolve(fallback.join(", "), depth + 1);
+    if (scope[name] !== undefined) return resolve(scope[name], scope, depth + 1);
+    if (fallback.length > 0) return resolve(fallback.join(", "), scope, depth + 1);
     throw new Error(`${name} is set nowhere and has no fallback`);
   }
   const asMix = /^color-mix\(in srgb,([\s\S]*)\)$/.exec(v);
@@ -89,8 +94,8 @@ function resolve(value: string, depth = 0): string {
     const weighted = /^([\s\S]*?)\s+(\d+(?:\.\d+)?)%$/.exec(first);
     if (!weighted || !second) throw new Error(`"${v}" is not "A n%, B"`);
     const share = Number(weighted[2]) / 100;
-    const a = rgb(resolve(weighted[1], depth + 1));
-    const b = rgb(resolve(second, depth + 1));
+    const a = rgb(resolve(weighted[1], scope, depth + 1));
+    const b = rgb(resolve(second, scope, depth + 1));
     return hex(a.map((n, i) => n * share + b[i] * (1 - share)));
   }
   throw new Error(`"${v}" is neither a var() nor a color-mix(in srgb, A n%, B)`);
@@ -101,6 +106,7 @@ const token = (name: string) => {
   if (value === undefined) throw new Error(`garden.css declares no --garden-${name}`);
   return resolve(value);
 };
+const dayToken = (name: string) => resolve(DAY_SCOPE[`--garden-${name}`], DAY_SCOPE);
 
 const TEXT = 4.5;
 const MARK = 3;
@@ -173,6 +179,24 @@ describe("the garden's tokens", () => {
     expect(ratio, `${token(fg)} on ${token(bg)} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(wanted);
   });
 
+  it.each(PAIRS)("in the light look, %s", (_what, fg, bg, wanted) => {
+    const ratio = contrastRatio(dayToken(fg), dayToken(bg));
+    expect(ratio, `${dayToken(fg)} on ${dayToken(bg)} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(wanted);
+  });
+
+  it("the light look sets the garden's own names and no other, each off the day palette, and leaves none of them at night", () => {
+    const names = Object.keys(DAY_TOKENS);
+    expect(names.filter((n) => TOKENS[n] === undefined)).toEqual([]);
+    const night = Object.entries(palette()).filter(([n]) => n.startsWith("--pal-night-")).map(([, v]) => v);
+    for (const n of Object.keys(TOKENS).filter((t) => t.startsWith("--garden-"))) expect(night, n).not.toContain(resolve(DAY_SCOPE[n], DAY_SCOPE));
+    // The land's own band, panel and ink are the day's, unmixed; and it is day, not the night turned inside out.
+    const P = palette();
+    expect(dayToken("ground")).toBe(P["--pal-day-ground"]);
+    expect(dayToken("surface")).toBe(P["--pal-day-panel"]);
+    expect(dayToken("ink")).toBe(P["--pal-day-ink"]);
+    expect(dayToken("gold")).toBe(P["--pal-day-accent"]);
+  });
+
   it("hands the page's own tokens the garden's, so semantic classes draw in its night", () => {
     expect(TOKENS["--background"]).toBe("var(--garden-ground)");
     expect(TOKENS["--foreground"]).toBe("var(--garden-ink)");
@@ -181,6 +205,21 @@ describe("the garden's tokens", () => {
     expect(TOKENS["--muted-foreground"]).toBe("var(--garden-ink-soft)");
     expect(TOKENS["--border"]).toBe("var(--garden-line)");
     expect(TOKENS["--sheet-notice"]).toBe("var(--garden-gold)");
+    // The trail's stones read a name of their own, settled where it is declared: 2.35 to 1 on the stone you stand on until it was said here.
+    expect(TOKENS["--jw-gold"]).toBe("var(--garden-gold)");
+  });
+
+  it("by day a lit lantern is a flame, larger than the hollow one, with the dark edge that keeps it 3:1 off its plaque", () => {
+    const rule = (selector: string) => gardenCss.slice(gardenCss.indexOf(`${selector} {`), gardenCss.indexOf("}", gardenCss.indexOf(`${selector} {`)));
+    const hollow = rule("\n.gd-lantern");
+    const lit = rule(':root[data-admin-look="day"] .gd-lantern[data-lit="true"]');
+    const size = (r: string) => Number(/width: ([\d.]+)rem/.exec(r)![1]);
+    expect(size(lit)).toBeGreaterThanOrEqual(size(hollow) * 1.4);
+    // A drop with its point up, filled, in the flame's own amber: never told from the hollow one by colour alone.
+    expect(lit).toMatch(/border-radius: 6% 56% 56% 56%;\s*transform: rotate\(45deg\);/);
+    expect(lit).toContain("background-color: var(--gd-flame)");
+    // Its edge stays the measured lantern token (the day pairs above hold it to 3:1 on the plaque).
+    expect(lit).not.toMatch(/border-color/);
   });
 
   it("carries no literal colour, so a village's night re-tints all of it", () => {
@@ -307,7 +346,10 @@ describe("what the garden's stylesheet promises a host page", () => {
 
     it("keeps the painting and dims it: darker and duller, so it reads as closed in grey-scale too", () => {
       const closed = rule(".gd-closed");
-      const dim = closed["--gd-sprite-dim"];
+      expect(closed["--gd-sprite-dim"]).toBe("var(--gd-closed-dim)");
+      const [dim, byDay] = Array.from(flat.matchAll(/--gd-closed-dim: ([^;]+);/g), (m) => m[1]);
+      // In daylight a closed place is paler where at night it is darker, and duller in both.
+      expect(byDay).toMatch(/grayscale\(0?\.\d+\).*opacity\(0?\.[6-9]\d*\)/);
       expect(dim).toMatch(/grayscale\(0?\.\d+\)/);
       const bright = Number(/brightness\((0?\.\d+)\)/.exec(dim)?.[1]);
       expect(bright).toBeGreaterThan(0.3); // still the painting, never a silhouette
@@ -315,7 +357,7 @@ describe("what the garden's stylesheet promises a host page", () => {
       // Every rule that draws a building reads the dimming first, so the map, the rows and the small map all dim it.
       const sprites = Array.from(flat.matchAll(/\.gd-sprite \{([^}]*)\}/g)).map((m) => m[1]).filter((b) => /filter:/.test(b));
       expect(sprites.length).toBeGreaterThanOrEqual(3);
-      for (const body of sprites.filter((b) => !/garden-lantern-lit/.test(b))) expect(body).toMatch(/filter: var\(--gd-sprite-dim, \) /);
+      for (const body of sprites.filter((b) => !/--gd-glow/.test(b))) expect(body).toMatch(/filter: var\(--gd-sprite-light, \) var\(--gd-sprite-dim, \) /);
       // Not a picture swapped for a shape: no opacity, no hidden building.
       expect(closed.opacity).toBeUndefined();
       expect(closed.display).toBeUndefined();
@@ -324,6 +366,9 @@ describe("what the garden's stylesheet promises a host page", () => {
     it("says it with an edge and a mark as well as a colour: a dashed edge on the place and on its plaque", () => {
       expect(rule(".gd-closed")["border-style"]).toBe("dashed");
       expect(rule(".gd-closed .gd-plaque")["border-style"]).toBe("dashed");
+      // A long line of who holds it never pushes a closed building's words under its painting (seen at 390, 23 Dec 2026):
+      // the words' basis is the row without the painting's own width and the gap, as those two are written.
+      expect([rule(".gd-place .gd-sprite").width, rule(".gd-place").gap, rule(".gd-closed .gd-plaque")["flex-basis"]]).toEqual(["3.5rem", "0.75rem", "calc(100% - 4.25rem)"]);
       expect(rule(".gd-latch").color).toBe("var(--garden-closed-ink)");
     });
 
@@ -345,9 +390,16 @@ describe("what the garden's stylesheet promises a host page", () => {
       expect(rule(".gd-ask:focus-visible")["outline-offset"]).toBe("1px");
     });
 
-    it("hides the holders line by the hidden attribute, whatever its own display is", () => {
+    it("shows who holds a place in every row, and on the map only while the place is pointed at, focused or tapped", () => {
+      // Where the places are rows (a phone) the line is simply there: nothing outside a map's own block hides it.
       expect(rule(".gd-held").display).toBe("block");
-      expect(rule(".gd-held[hidden]").display).toBe("none");
+      const rows = flat.replace(/@(?:container|media)[^{]*\{[\s\S]*?\n\}\n/g, "");
+      expect(rows).toMatch(/\n\.gd-held \{/);
+      for (const [, body] of rows.matchAll(/\.gd-held[^{,]*\{([^}]*)\}/g)) expect(body).not.toMatch(/visibility: hidden|display: none/);
+      // On the full map it is a plate over the painting, out of sight at rest, and never in the way of a press.
+      const plate = rule('.gd-place[data-lens="grounds"] .gd-held');
+      expect([plate.visibility, plate["pointer-events"]]).toEqual(["hidden", "none"]);
+      expect(flat).toMatch(/:is\(:hover, :focus-visible\) \.gd-held,[^{]*\[data-open="true"\] \.gd-held,[^{]*\{\s*visibility: visible;/);
     });
 
     it("stays still: no motion in its rules, and a closed place never lifts under the hand", () => {
@@ -522,7 +574,8 @@ describe("what the garden's stylesheet promises a host page", () => {
       expect(layer).toMatch(/background-size: cover;\s*background-position: center;/);
       expect(layer).toMatch(/pointer-events: none;/);
       // THE VEIL: the land's own night shows through the picture. One number, in one place.
-      expect(layer).toMatch(/opacity: 0\.58;/);
+      expect(layer).toMatch(/opacity: var\(--gd-veil\);/);
+      expect(Array.from(gardenCss.matchAll(/--gd-veil: ([\d.]+);/g), (m) => m[1])).toEqual(["0.58", "0.94"]); // night, then day, when the picture is the light
       expect(gardenCss.match(/opacity:/g)).toHaveLength(2); // this, and the building under scaffolding
       // A picture that never arrives draws nothing: the layer has no colour of its own to leave behind.
       expect(layer).not.toMatch(/background-color|background:/);
@@ -561,12 +614,11 @@ describe("what the garden's stylesheet promises a host page", () => {
 });
 
 /**
- * THE WAY TO THE OLD ADMIN, AND BACK (./oldAdmin.tsx). The way back is drawn OUTSIDE the garden's night, on the old
- * admin page, so it may read nothing of the garden's. Its words and their underline are the page's own text colour
- * (`text-foreground`), with no fill and no edge of its own. What must hold, then, is each page's own pair: its ink on
- * the surfaces it draws, in both mode palettes. In the band the same class is the garden's ink on the band.
+ * A WAY OUT OF WHAT IS DRAWN (components/journey/look.ts): the member's garden and the road to launch draw it, inside the garden's night
+ * and outside it, so its words and their underline are the page's own text colour (`text-foreground`), with no fill and
+ * no edge of its own. What must hold is each page's own pair: its ink on the surfaces it draws, in both mode palettes.
  */
-describe("the way to the old admin, and back: readable in the band and outside the garden", () => {
+describe("a way out: readable in the band and outside the garden", () => {
   const P = palette();
 
   it("draws from the page's own tokens: its text colour for the words, and nothing only the garden defines", () => {

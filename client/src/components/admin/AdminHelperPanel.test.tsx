@@ -113,7 +113,7 @@ describe("the Admin helper panel", () => {
     const sent = JSON.parse(calls[0].init.body);
     expect(sent.messages).toEqual([{ role: "user", content: "where are the rules?" }]);
     expect(sent.tab).toBe("home");
-    expect(sent.tabs.map((t: any) => `${t.group}/${t.key}`)).toEqual(["Today/home", "What your village runs/variables"]);
+    expect(sent.tabs.map((t: any) => `${t.group}/${t.key}`)).toEqual(["The Fire/home", "The Greenhouse/variables"]); // each page under its building, never the old menu's group
     await userEvent.click(screen.getByRole("button", { name: /Open Game Mechanics/ }));
     expect(onOpenTab).toHaveBeenCalledWith("variables");
   });
@@ -189,7 +189,7 @@ describe("opening the helper", () => {
       const [open, setOpen] = useState(false);
       return (
         <>
-          <AdminHeader villageName="North Wind" siteUrl="" tab="home" userName="Rye" night={false} onNight={vi.fn()} onSignOut={vi.fn()} onHelper={() => setOpen(true)} />
+          <AdminHeader villageName="North Wind" siteUrl="" tab="home" userName="Rye" onSignOut={vi.fn()} onHelper={() => setOpen(true)} />
           <AdminHelperHost open={open} setOpen={setOpen} password="pw" groups={GROUPS} tab="home" onOpenTab={vi.fn()} />
         </>
       );

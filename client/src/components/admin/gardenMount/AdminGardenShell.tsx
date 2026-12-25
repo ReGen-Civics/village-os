@@ -1,10 +1,8 @@
 /**
  * THE GARDEN, MOUNTED ON /admin (the Admin Garden rework, the mount).
  *
- * Admin has one set of pages and two ways to draw the shell around them. This
- * is the second: the garden. It is drawn only when the village's dial
- * `platform.admin_garden` is on, and it is loaded only then, so with the dial
- * off nothing here reaches a browser.
+ * This is the frame every admin page is drawn in, for every village and
+ * every admin (the old dashboard went in December 2026).
  *
  * WHAT IT DRAWS
  *   - HOME, when the address names no tab: the grounds. Through the Grounds
@@ -15,9 +13,8 @@
  *     the place's pages as a row, and then the page itself.
  *
  * WHAT IT DOES NOT DO
- *   - It rewrites no page. `children` is the open tab's page exactly as the
- *     old shell draws it, handed in by Admin, on Admin's own night look. That
- *     is what makes every function reachable here on the first day.
+ *   - It rewrites no page. `children` is the open tab's page handed in by
+ *     Admin, on the look Admin's own rooms are drawn in.
  *   - It decides nothing about who may open anything. The rows behind a door
  *     are the menu's own, already filtered the way the rail filters them
  *     (groundTabs.ts). Every page keeps its own route and its own gate.
@@ -28,22 +25,20 @@
  *     slots they go in. The band carries the lens toggle on the grounds,
  *     where it changes what is drawn.
  *
- * THE WAY OUT AND BACK (the founder, 28 Nov 2026: "yes new one live with the
- * old as a 'return to old' button for now", and "Okay a 'see the old admin
- * dashboard' button"). The band's far end carries "See the old admin
- * dashboard" on every garden page. `ReturnRow`, exported from this same
- * chunk, is what the old shell draws for a person who chose it. Where the
- * choice is kept is useGardenDial.ts, the one reader of "is this person in
- * the garden right now".
- *
  * `?tab=<key>` is still the whole address of a page. Its place is derived, so
  * every link ever sent still lands on its control, now inside its place.
  */
-import { Suspense, useEffect, useId, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, GroundsHome, GroundsBack, useGardenPanelWidth, ReturnToGarden, type NeedsItem, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
+import { BuildingNames, Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, GroundsHome, GroundsBack, useGardenPanelWidth, type NeedsItem, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
+import type { TabBadge } from "@/lib/adminNav";
 import { useLanterns } from "./useLanterns";
+import { usePlaceHolders } from "./usePlaceHolders";
+import { useFirstEvening } from "./useFirstEvening";
+import { YouMenuMore } from "@/components/admin/AdminHeader";
 import { gardenNeeds } from "./needs";
 import { RoomCatch } from "./gardenRead";
 import { publishNeedsBrief, type NeedsBrief } from "./needsBrief";
@@ -52,21 +47,33 @@ import type { InboxSource } from "@shared/reviewInboxSources";
 import { setPlaces, type PlaceFind } from "@/components/admin/search/placeIndex";
 import { firstView, hasView, lazyPart, PLACE_META, servedWhole, usePlaceParts, viewAddress, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
-import { useGuidePresent } from "@/components/admin/dock/guideSeat";
+import { moveGuideSeat, useGuidePresent } from "@/components/admin/dock/guideSeat";
 import { fetchHelperStatus } from "@/components/admin/adminHelperApi";
 // From the kit's own files, never its barrel (the barrel pulls the whole kit into whatever imports it).
-import { KitPage } from "@/components/kit/KitPage";
+import { KIT_ROOM_MIN_PX, KitPage } from "@/components/kit/KitPage";
 import { SidePanel } from "@/components/kit/SidePanel";
 import { FindDoor } from "@/components/admin/search/AdminSearch";
 import { outsidePagesIn } from "@/components/admin/gardenOutside/outsidePagesIn";
+import { outsidePageAt } from "@shared/gardenOutsidePages";
+import { outsideName } from "@/components/admin/gardenOutside/outsideWords";
 // A place's row of outside pages, which Admin hands back in `afterRow`: in this file, so it is never fetched without the garden.
 export { default as OutsideRow } from "@/components/admin/gardenOutside/OutsideRow";
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
 import { DOOR_NEVER_OPENS, GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
+import OldAdminGone from "./OldAdminGone";
 import "./gardenMount.css";
 
 /** The road to launch, the band's one door while the village has not launched. */
 const ROAD = "/journey-to-launch";
+
+/** What the header names: a room by its own name, under its place (the header's own AdminTitle, kept here so this chunk never imports the header). */
+export interface RoomTitle {
+  name: string;
+  help: string;
+  place?: string;
+  tab?: string;
+  lit?: boolean;
+}
 
 export interface AdminGardenShellProps {
   /** Something that tells one person from another in a shared browser: an id, never a name. */
@@ -98,10 +105,13 @@ export interface AdminGardenShellProps {
   onHome: () => void;
   /** An old tab key to the tab that holds it now (adminTabAliases.ts `tabLanding`). Left out: keys are taken as they are. */
   settle?: (key: string) => string;
-  /** "See the old admin dashboard": this person leaves the garden, remembered on this device (useGardenDial.ts). */
-  onSeeOldAdmin: () => void;
-  /** Admin's header as it is today: search, language, night, sign out, the helper. */
-  header: ReactNode | ((place: { name: string; help: string } | null, inline?: ReactNode) => ReactNode);
+  /**
+   * Admin's header as it is today: search, language, night, sign out, the helper. It is handed the room to name, the band
+   * when it folds into the header's row, and on a phone the way back, which is the header's own first control there.
+   */
+  header: ReactNode | ((room: RoomTitle | null, inline?: ReactNode, phone?: { back: ReactNode | null }) => ReactNode);
+  /** What an old tab is called and for, and the door to its filters (AdminHeader's `aboutRoom`), handed in like the table. */
+  about?: (tab: string) => { name: string; help: string; filters: ReactNode | null };
   /** The class Admin's pages draw on (its night look or its light one). */
   pagesClass: string;
   /** The frame lane's two switches, for the band. Left out: the lens toggle, on the grounds. */
@@ -117,6 +127,8 @@ export interface AdminGardenShellProps {
    * or a page's own off-state line in place of a link that would 404. Admin passes it; the shell draws it as given.
    */
   afterRow?: (place: GardenPlaceKey) => ReactNode | null;
+  /** What stands above every room's page, a place's own and an old one alike: a connection that broke. Not in the Spring, which lists them. */
+  aboveRoom?: ReactNode;
   /** The guide's dock. Left out, what you see takes the whole width. */
   dock?: ReactNode;
   /**
@@ -125,7 +137,7 @@ export interface AdminGardenShellProps {
    * the grounds and in every place, so the guide's conversation and a typed search survive a move. A sheet on a phone.
    */
   find?: ReactNode;
-  /** The open tab's page, exactly as the old shell draws it. */
+  /** The open tab's page. */
   children: ReactNode;
 }
 
@@ -138,13 +150,15 @@ export default function AdminGardenShell(props: AdminGardenShellProps) {
 }
 
 /** Inside <Garden>, where the lens and the place names are a person's own. */
-function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = null, onOpenView, token = "", onHome, settle = (k: string) => k, onSeeOldAdmin, header, pagesClass, switches, rowsFor, afterRow, dock, find, children }: AdminGardenShellProps) {
+function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab, view = null, onOpenView, token = "", onHome, settle = (k: string) => k, header, about, pagesClass, switches, rowsFor, afterRow, aboveRoom, dock, find, children }: AdminGardenShellProps) {
   const { t, i18n } = useLingui();
   const { lens } = useGardenLens();
-  // The guide in the frame's own slot (#1896): this person's choice while the village's dock dial is on, shut while off.
-  const guideAt = useGuideInGarden();
   // Whether the village's guide is on (its own dial). Off, the panel shows Find alone and one quiet line, never an empty box.
   const guideOn = useGuidePresent();
+  // A village nobody has begun, the first time this person opens it: she opens wide, with her welcome (useFirstEvening.ts).
+  const firstEvening = useFirstEvening(guideOn && tab === null && !view, token);
+  // The guide in the frame's own slot (#1896): this person's choice while the village's dock dial is on, shut while off.
+  const guideAt = useGuideInGarden({ firstEvening });
   // Her width beside the grounds, dragged by this person and kept in their browser (Rye, 29 Nov 2026), and her full size:
   // her own corner arrows expand her over the whole grounds area and contract her back, and Escape contracts her.
   const panelSize = useGardenPanelWidth();
@@ -178,6 +192,8 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   // only. A read that failed is said at the Hall, never shown as a quiet garden. A server one release behind sends
   // no split: the whole count then lights the Hall, as before.
   const lanterns = useLanterns(ground === null);
+  // Who holds each building, for its line over the painting (usePlaceHolders.ts).
+  const holders = usePlaceHolders(ground === null && !!token, token);
   // The one result the lanterns, the Fire's list and the guide's greeting read (needs.ts): no place counts on its own.
   const needs = gardenNeeds(lanterns);
   // Since when a row waits, in words ("Since 2 Nov"), never the stored time stamp: the strip shows it on hover and says it
@@ -267,7 +283,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     // A place with views of its own opens its first view, even when lit: its own view is where its waiting work lives.
     const ownFirst = onOpenView ? firstView(place) : null;
     const subtitle = PLACE_META[place]?.subtitle;
-    const line = subtitle ? { note: words(subtitle) } : {};
+    const line = { ...(subtitle ? { note: words(subtitle) } : {}), holders: holders?.[place] };
     const lead = GROUND_LEADS[place];
     const count = waitingAt(place);
     // Two states and no number (Rye): the plaque says "Needs you" when lit, from the one result.
@@ -299,7 +315,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
           ...rowsOnGround(tabs, place, groups)
             .filter((r) => !servedWhole(r.key) && !(onOpenView && viewsOf(place).some((v) => words(v.label) === r.label)))
             .map((r) => ({ key: r.key, label: r.label, href: `/admin?tab=${encodeURIComponent(r.key)}` })),
-          ...outsidePagesIn(place, runs).map(({ page, href }) => ({ key: page.path, label: page.label, href })),
+          ...outsidePagesIn(place, runs).map(({ page, href }) => ({ key: page.path, label: outsideName(page), href })),
         ],
       });
     if (ownFirst && onOpenView) {
@@ -315,8 +331,8 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     // Nothing behind this door is open to this person: it is drawn, and it is not a door. While something waits there it
     // is drawn CLOSED (5d: never dark while rows wait), and a closed place shows no lantern and leaks no count (Rye, 28
     // Nov: "the gate light won't be on and they won't be able to click on it").
-    if (count > 0) return { place, closed: true };
-    return { place, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }) };
+    if (count > 0) return { place, closed: true, holders: holders?.[place] };
+    return { place, ...line, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }) };
   });
 
   // Handed to search when what is found changes, and taken back when the garden is no longer drawn.
@@ -326,28 +342,32 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     return () => setPlaces([]);
   }, [foundKey]);
 
-  // ON A SHORT WIDE WINDOW the band folds into the header's own row, so the map keeps its painted size (under about 860
-  // tall the map needs the band's height back: 47 px at 1280 by 800). Its words are whole there, never cut.
-  const folded = useShortWide();
-  // ON A PHONE the band keeps to one line as well (mobile audit, 7 Dec 2026): its sentence wrapped to three lines above
-  // every page, and with the band's two doors the page began some 190 px down. The sentence is read aloud, as folded.
+  // ON A PHONE the band keeps to one line (mobile audit, 7 Dec 2026): its sentence wrapped to three lines above every page,
+  // and with the band's two doors the page began some 190 px down. The sentence is read aloud.
   const phone = useMatch(PHONE);
+  // ON A SHORT WIDE WINDOW it is one line too, and it folds into the header's own row, so the map keeps its painted size
+  // (47 px at 1280 by 800) and a room its height. ONE ROW BESIDE THE PAGE'S NAME, NEITHER OF THEM CUT, OR ITS OWN ROW
+  // UNDER THE HEADER (the Gate lane, 23 Dec 2026: folded over three rows, the header took 235 of 800 px).
+  const short = useShortWide();
+  const [folded, bandRow] = useOneRow(short && typeof header === "function", `${i18n.locale}|${lens}|${typeof window === "undefined" ? "" : window.location.search}|${launch?.short ?? ""}|${!!brief?.first?.door}`);
   const band = (
     <StatusBand
       label={launch ? launch.short : villageName || t({ message: "Admin", context: "admin garden, the band when the village has no name" })}
       sentence={launch ? launch.full : undefined}
-      // Folded into the header's row, the band keeps to one line: the short words show, the sentence is read aloud and on hover.
-      short={(folded || phone) && launch ? launch.short : undefined}
+      // One line: the short words show, the sentence is read aloud.
+      short={(short || phone) && launch ? launch.short : undefined}
       action={launch ? { label: t({ message: "See the road to launch", context: "admin garden, the band's door" }), href: ROAD } : undefined}
       // The band's switch: the Grounds or the Desk. Where the guide stands is moved from her own dock.
       // "Open the next" (FIRE.md: it belongs to the band): the first thing waiting, from the same brief as the guide's
       // first words, so the band and her greeting can never name two different things.
-      switches={<>{switches ?? <GardenSwitches />}{brief?.first?.door ? <OpenTheNext door={brief.first.door} onOpenTab={onOpenTab} /> : null}</>}
-      // On a phone the short line is the road's door and the exit says "Old admin", so the band is one row beside it.
-      compact={phone}
-      exit={<SeeOldAdmin onPress={onSeeOldAdmin} short={phone} />}
+      // In a room on a short window the lens waits on the grounds, as it does on a phone: the room's name needs the width.
+      switches={<>{short && ground ? null : switches ?? <GardenSwitches />}{brief?.first?.door ? <OpenTheNext door={brief.first.door} onOpenTab={onOpenTab} /> : null}</>}
+      // The short line is the road's door, so the band is one row.
+      compact={phone || short}
     />
   );
+  // Where it would hold nothing but the village's name, which the header says already, it is not drawn.
+  const says = !(short && ground) || !!launch || !!brief?.first?.door;
 
   // ON A PHONE a place's rows are one line that scrolls sideways (gardenMount.css, "a place's rows on a phone"): the open page
   // is brought into view in its line, so the row says where you are without a swipe.
@@ -369,7 +389,9 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const viewNames = new Set(views.map((v) => words(v.label)));
   const roomRows = rows.filter((r) => !viewNames.has(r.label));
   const foldedOpen = !openView && tab !== null ? rows.find((r) => r.key === tab && viewNames.has(r.label)) : undefined;
-  const viewLabel = openView ? words(viewsOf(openView.place, true).find((v) => v.key === openView.view)!.label) : "";
+  // A page beside Admin drawn as a place's view goes by the page's own name, never by the view's ("A page").
+  const beside = openView?.params?.page ? outsidePageAt(openView.params.page.replace(/[?#].*$/, ""))?.page : undefined;
+  const viewLabel = openView ? (beside ? outsideName(beside) : words(viewsOf(openView.place, true).find((v) => v.key === openView.view)!.label)) : "";
   const View = openView ? lazyPart<PlaceViewProps>(openView.place, "View") : null; // i18n-ok: key, the name of the export lazyPart loads
   // A place's own Rail and Dock (its panel.tsx), once loaded: a place that exports no Rail gets no rail column at all.
   const parts = usePlaceParts(ground);
@@ -381,8 +403,8 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   useEffect(() => {
     if (!phone || typeof document === "undefined" || typeof window === "undefined") return;
     const centre = () => {
-      for (const here of Array.from(document.querySelectorAll<HTMLElement>(":is([data-garden-place], [data-garden-place-head]) > nav [aria-current='page']"))) {
-        const line = here.closest("nav");
+      for (const here of Array.from(document.querySelectorAll<HTMLElement>("[data-garden-line] [aria-current='page']"))) {
+        const line = here.closest<HTMLElement>("[data-garden-line]");
         if (!line || line.scrollWidth <= line.clientWidth) continue;
         const a = here.getBoundingClientRect();
         const b = line.getBoundingClientRect();
@@ -396,17 +418,28 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
       window.clearTimeout(later);
     };
   }, [navHere, phone, parts]);
+  /** What stands beside the work here, by its own name ("Find", "Needs you"): the button it folds behind on a phone. */
+  const railName = ground && PLACE_META[ground]?.rail ? words(PLACE_META[ground]!.rail!) : undefined;
   // THE WAY BACK holds the top-left corner of every place (the lead, 1 Dec 2026): one row above the place, outside the
   // rail and the work, so a place's rail (the Store's, which a phone draws under the work) can never move it. It is the
   // place's first stop for the keyboard.
-  const back = ground ? (
+  // On a phone it is the header's own first control (AdminHeader's `phone`), the same fill in the same corner, so the
+  // place spends no row on it.
+  const back = ground && !phone ? (
     <div className="p-4 pb-0 sm:p-6 sm:pb-0" data-garden-back-row="">
       <GroundsBack onHome={onHome} />
     </div>
   ) : null;
-  // Inside a place that draws its own views, the header names the place (and the view open), never an old tab.
-  const placeTitle = ground && (ownRow || openView || views.length > 0)
-    ? { name: openView ? `${placeName}: ${viewLabel}` : placeName, help: PLACE_META[ground]?.subtitle ? words(PLACE_META[ground]!.subtitle!) : i18n._(GARDEN_PLACES[ground].holds) }
+  // THE HEADER NAMES THE ROOM, under its place (23 Dec 2026: the Library's nineteen old rooms all read "The Library"). A
+  // view by the view's name; an old tab by the name its own button in the row carries, with that page's own line.
+  const placeLine = ground ? (PLACE_META[ground]?.subtitle ? words(PLACE_META[ground]!.subtitle!) : i18n._(GARDEN_PLACES[ground].holds)) : "";
+  const room = ground && !openView && tab !== null ? about?.(tab) : undefined;
+  const placeTitle: RoomTitle | null = ground
+    ? openView
+      ? { place: placeName, name: viewLabel, help: placeLine, lit: !beside && views.some((v) => v.key === openView.view) }
+      : tab !== null
+        ? { place: placeName, name: rows.find((r) => r.key === tab)?.label ?? room?.name ?? placeName, help: room?.help ?? placeLine, tab, lit: rows.some((r) => r.key === tab) }
+        : { name: placeName, help: placeLine }
     : ground === null && lens === "desk"
       // The Desk lens names itself, never "The grounds".
       ? { name: t({ message: "The Desk", context: "admin header, the Desk lens on the garden's home" }), help: t({ message: "Every place as a list. Open one to work there.", context: "admin header, the Desk lens on the garden's home" }) }
@@ -419,13 +452,17 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   // On a phone the header already names the place and its line, so the name here is kept for a screen reader only.
   const placeHead = ground ? (
     <>
-            <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${placeTitle ? "max-md:sr-only" : ""}`} data-garden-place-name="">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-md:sr-only" data-garden-place-name="">
               <div className="min-w-0">
                 {/* Admin's header holds the page's first heading (the open page's name), so the place is the second. */}
                 <h2 id={`${rowLabel}-name`} className="font-display text-2xl leading-tight text-foreground">{placeName}</h2>
+                {names.isRenamed(ground) && <p className="text-sm text-muted-foreground" data-village-name=""><Trans context="admin garden, under a building's own-name title: the name everybody else sees">{names.villageNameOf(ground)} to everybody else</Trans></p>}
                 <p className="text-sm text-muted-foreground">{PLACE_META[ground]?.subtitle ? words(PLACE_META[ground]!.subtitle!) : i18n._(GARDEN_PLACES[ground].holds)}</p>
               </div>
             </div>
+            {/* ONE LINE ON A PHONE: the rooms, then the pages beside Admin and the rooms that moved, scrolling together
+                (gardenMount.css). Above that the box is not there (`contents`): each row is its own. */}
+            <div className="contents" data-garden-line="">
             {ownRow ?? (views.length > 0 ? (
               // A place with views of its own: its views first, its old tabs behind "More rooms", in one line.
               <nav aria-label={t({ message: `Pages in ${placeName}`, context: "admin garden, a place's pages" })} className="flex flex-wrap items-center gap-2" data-place-views="">
@@ -440,10 +477,11 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
                 })}
                 {/* One of the place's old rooms is open (the Fire at ?tab=home): its rooms stand in this row, as every other
                     place's rooms do, so the row wraps like theirs. "More rooms" folds them only while a view is open. */}
-                {roomRows.length > 0 && !openView && tab !== null && roomRows.map(({ key, label }) => (
+                {roomRows.length > 0 && !openView && tab !== null && roomRows.map(({ key, label, badge }) => (
                   <button key={key} type="button" data-admin-tab={key} aria-current={key === tab ? "page" : undefined} onClick={() => onOpenTab(key)}
-                    className={`inline-flex min-h-[44px] items-center rounded-lg border px-3 text-sm font-medium ${key === tab ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}>
+                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-3 text-sm font-medium ${key === tab ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}>
                     {label}
+                    <StageMark badge={badge} />
                   </button>
                 ))}
                 {roomRows.length > 0 && !(!openView && tab !== null) && (
@@ -472,28 +510,31 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
                     >
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>{label}</span>
-                      {badge && <span className="rounded-full border border-border px-1.5 text-[11px] uppercase tracking-wide">{badge}</span>}
+                      <StageMark badge={badge} />
                     </button>
                   );
                 })}
               </nav>
             ))}
+            {/* The pages beside Admin and the rooms that moved. Empty, the box takes no gap. */}
+            {ground && afterRow && (views.length === 0 || (!openView && tab !== null)) ? (
+              <div className="flex flex-col gap-4 empty:hidden" data-garden-beside="">{afterRow(ground)}</div>
+            ) : null}
+            {/* The header's own "Change the filters" has no room on a phone, so the line carries it. */}
+            {phone ? room?.filters ?? null : null}
+            </div>
             {/* The rooms behind "More rooms", and the pages beside Admin that open from this place, so the place keeps one row. */}
             {!ownRow && views.length > 0 && moreOpen && roomRows.length > 0 && !(!openView && tab !== null) ? (
               <div id={moreId} className="flex flex-wrap gap-2" data-more-rooms-list="">
-                {roomRows.map(({ key, label }) => (
+                {roomRows.map(({ key, label, badge }) => (
                   <button key={key} type="button" data-admin-tab={key} onClick={() => onOpenTab(key)}
-                    className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground">
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground">
                     {label}
+                    <StageMark badge={badge} />
                   </button>
                 ))}
                 {afterRow?.(ground!) ?? null}
               </div>
-            ) : null}
-            {/* The pages beside Admin and the rooms that moved: on a phone they share ONE sideways line under the rooms
-                (gardenMount.css), so the work starts near the top. Empty, the box takes no gap. */}
-            {ground && afterRow && (views.length === 0 || (!openView && tab !== null)) ? (
-              <div className="flex flex-col gap-4 empty:hidden" data-garden-beside="">{afterRow(ground)}</div>
             ) : null}
     </>
   ) : null;
@@ -521,6 +562,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
         ) : (
           <section aria-labelledby={`${rowLabel}-name`} className={`flex flex-col gap-4 ${find ? "px-4 pb-4 sm:px-6 sm:pb-6" : "p-4 sm:p-6"}`} data-garden-place={ground}>
             {find ? null : placeHead}
+            {ground === "spring" ? null : aboveRoom}
             {openView && View ? (
               // The place's own view, on the garden's night surface: no sheet, and none of Admin's chrome above it.
               <div data-place-page={`${openView.place}:${openView.view}`}>
@@ -542,8 +584,12 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
 
   return (
     <div className="min-h-screen" data-admin-garden="">
-      {typeof header === "function" ? header(placeTitle, folded ? band : undefined) : header}
-      <GardenFrame band={folded && typeof header === "function" ? undefined : band} {...(find ? {} : { dock: dock ?? <GuideSlot />, dockState: dock ? "docked" : guideAt })}>
+      <YouMenuMore.Provider value={<BuildingNames key={ground ?? ""} here={ground} />}>
+        {typeof header === "function" ? header(placeTitle, folded && says ? <div ref={bandRow}>{band}</div> : undefined, phone ? { back: ground ? <GroundsBack arrow onHome={onHome} /> : null } : undefined) : header}
+      </YouMenuMore.Provider>
+      <OldAdminGone personKey={personKey} />
+      {/* On a phone the launch strip stands on the grounds alone: in a room it stood over every page it had nothing to do with. */}
+      <GardenFrame band={folded || !says || (phone && ground !== null) ? undefined : band} {...(find ? {} : { dock: dock ?? <GuideSlot />, dockState: dock ? "docked" : guideAt })}>
         {back}
         {find ? (
         // In a place the way back stands over the work, 4.25rem of it, so the side panel starts that much lower on first
@@ -559,11 +605,17 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
           panelName={t({ message: "Find and the guide", context: "admin garden, the side panel's name" })}
           panelWidth={panelSize.width}
           onPanelWidthChange={panelSize.setWidth}
+          // A room reflows, so the panel's edge has a real way to go there; the map keeps the width its paintings need.
+          workMinPx={ground ? KIT_ROOM_MIN_PX : undefined}
+          onPanelPulled={guideOn && !dock ? () => moveGuideSeat("expanded") : undefined}
           panelFull={panelFull}
+          panelRaised={firstEvening}
           barLabel={t({ message: "Find and the guide", context: "admin garden, the side panel's bar on a phone" })}
           // On a phone the field stands in the shut sheet, so the bar carries its own door: every page is two presses away.
           barBeside={<FindDoor className="kit-bar"><Trans context="admin garden, the phone's door to the list of every page">All pages</Trans></FindDoor>}
-          rail={Rail && ground ? <div data-garden-rail=""><RoomCatch part name={t({ message: "Side tools", context: "admin garden, the name of what stands beside a room, when it could not be drawn" })} of={openNow}><Rail tab={tab} view={openView?.view ?? null} params={openView?.params ?? {}} onOpenTab={onOpenTab} onOpenView={(v, p) => onOpenView?.(ground, v, p)} /></RoomCatch></div> : undefined}
+          railName={railName}
+          railOf={navHere}
+          rail={Rail && ground ? <div data-garden-rail=""><RoomCatch part name={railName ?? t({ message: "Side tools", context: "admin garden, the name of what stands beside a room, when it could not be drawn" })} of={openNow}><Rail tab={tab} view={openView?.view ?? null} params={openView?.params ?? {}} onOpenTab={onOpenTab} onOpenView={(v, p) => onOpenView?.(ground, v, p)} /></RoomCatch></div> : undefined}
           dock={PlaceDock ? <RoomCatch part name={placeName} of={openNow}><PlaceDock tab={tab} view={openView?.view ?? null} /></RoomCatch> : undefined}
         >
           {work}
@@ -575,27 +627,48 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   );
 }
 
-/**
- * "Return to the garden", for the OLD shell: drawn above Admin's header for a person who chose the old admin
- * dashboard while the village's garden is on. It sits outside the garden's night, on the old page's own colours
- * (garden/oldAdmin.tsx says why that is safe). Admin loads it lazily, so a village with the garden off never
- * fetches it.
- */
-export function ReturnRow({ personKey, onReturn }: { personKey: string; onReturn: () => void }) {
-  return (
-    <div className="flex justify-end border-b border-border bg-card px-4 sm:px-6" data-garden-return="">
-      <ReturnToGarden personKey={personKey} onPress={onReturn} />
-    </div>
-  );
-}
-
-/** A window at least 1024 wide and at most 860 tall: the band folds into the header's row. */
+/** A window at least 1024 wide and at most 860 tall: the band keeps to one line, in the header's row where it fits. */
 export const SHORT_WIDE = "(min-width: 64rem) and (max-height: 53.75rem)";
 /** A phone: under 768 wide, where the members' tab bar would stand (index.css `--tabbar-h`). gardenMount.css uses the same width. */
 export const PHONE = "(max-width: 47.99rem)";
 
+const STAGE: Record<TabBadge, MessageDescriptor> = {
+  preview: msg({ message: "preview", context: "admin garden, beside a room: who may see its module" }),
+  members: msg({ message: "members", context: "admin garden, beside a room: who may see its module" }),
+  everyone: msg({ message: "everyone", context: "admin garden, beside a room: who may see its module" }),
+};
+
+/** Beside a room of a module: who may see it. The same mark in every building. */
+function StageMark({ badge }: { badge?: TabBadge }) {
+  const { i18n } = useLingui();
+  return badge ? <span className="rounded-full border border-border px-1.5 text-[11px] uppercase tracking-wide" data-stage={badge}>{i18n._(STAGE[badge])}</span> : null;
+}
+
 function useShortWide(): boolean {
   return useMatch(SHORT_WIDE);
+}
+
+/**
+ * Whether the band stands in the header's row: `wanted`, and the row holds it beside the page's name on one line with
+ * neither of them cut. Tried again when the window's width or the words change, and answered before anything is painted,
+ * so nobody sees it try. The ref goes round the band in the header.
+ */
+function useOneRow(wanted: boolean, words: string): [boolean, RefObject<HTMLDivElement | null>] {
+  const band = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(() => (typeof window === "undefined" ? 0 : window.innerWidth));
+  const [refused, setRefused] = useState("");
+  useEffect(() => {
+    const sync = () => setWidth(window.innerWidth);
+    window.addEventListener("resize", sync);
+    return () => window.removeEventListener("resize", sync);
+  }, []);
+  const at = `${width}|${words}`;
+  useLayoutEffect(() => {
+    const row = band.current?.closest("header")?.firstElementChild;
+    const name = row?.querySelector("h1");
+    if (row && (row.scrollWidth > row.clientWidth || (!!name && name.scrollHeight > name.clientHeight + 1))) setRefused(at);
+  });
+  return [wanted && refused !== at, band];
 }
 
 function useMatch(queryText: string): boolean {

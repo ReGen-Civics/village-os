@@ -5,6 +5,7 @@
 import { BTN_SECONDARY, EYEBROW, HINT, TILE } from "@/components/journey/look";
 import { whenOf } from "@/components/admin/comms/commsSettingsApi";
 import type { NeedRow } from "@shared/towerNeeds";
+import { useKitRailCount } from "@/components/kit/KitPage";
 import type { TowerWords } from "./towerWords";
 
 export interface NeedsYouProps {
@@ -17,6 +18,8 @@ export interface NeedsYouProps {
 }
 
 export default function NeedsYou({ rows, words, onOpenTab, onOpenConnection }: NeedsYouProps) {
+  // Folded on a phone, its button still says how many wait (KitPage, `railName`).
+  useKitRailCount(Array.isArray(rows) ? rows.length : 0);
   const line = (r: NeedRow): { text: string; door: string; open: (() => void) | null } => {
     switch (r.kind) {
       case "not-connected":

@@ -103,14 +103,12 @@ describe("the old Setup tab in the garden", () => {
     });
   });
 
-  it("is named for the road before setup, and for settings after; the old admin keeps its name", () => {
-    expect(setupRowLabel(false, true)).toBe("The road to launch");
-    expect(setupRowLabel(false, false)).toBe("Make This Yours");
-    expect(setupRowLabel(true, true)).toBe("Project Settings");
-    const row = (complete: boolean, garden: boolean) => navGroups(complete, garden).flatMap((g) => g.items).find((i) => i.key === "setup")?.label;
-    expect(row(false, true)).toBe("The road to launch");
-    expect(row(true, true)).toBe("Project Settings");
-    expect(row(false, false)).toBe("Make This Yours");
+  it("is named for the road before setup, and for settings after", () => {
+    expect(setupRowLabel(false)).toBe("The road to launch");
+    expect(setupRowLabel(true)).toBe("Project Settings");
+    const row = (complete: boolean) => navGroups(complete).flatMap((g) => g.items).find((i) => i.key === "setup")?.label;
+    expect(row(false)).toBe("The road to launch");
+    expect(row(true)).toBe("Project Settings");
   });
 });
 

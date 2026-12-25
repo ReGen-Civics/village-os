@@ -747,7 +747,8 @@ exactly how the earlier claim was made and how it survived review.
 
 The platform default is blank, and a blank answer displays as the helper's own
 fallback, `CHF`. The Launch Plan (`/journey-to-launch`) asks the founder for
-the village's currency, and Make This Yours has the field that writes it. The
+the village's currency, and the road to launch has the field that writes it,
+on the stone Set the money. The
 currency is the founder's answer: section 0 holds, and you do not make that
 call yourself.
 

@@ -13,7 +13,7 @@
  *
  * "Done" is the handling route's own word (the reason, and Sera told where that is on): it moves nothing by itself.
  * The status moves through the existing status route, which for a request to join answers the request itself, as it
- * always has. Drawn in the garden (SubmissionHandling `oneSystem`); the old admin keeps both until it is retired.
+ * always has. Drawn by SubmissionHandling.
  *
  * Pure.
  */

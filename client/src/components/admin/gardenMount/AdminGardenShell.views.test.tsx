@@ -30,7 +30,7 @@ vi.mock("./placeKit", async (load) => {
   };
 });
 
-import AdminGardenShell, { type AdminGardenShellProps } from "./AdminGardenShell";
+import AdminGardenShell, { PHONE, type AdminGardenShellProps } from "./AdminGardenShell";
 import { navGroups } from "@/components/admin/adminNavGroups";
 import { ADMIN_TABS } from "@shared/adminTabs";
 import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
@@ -38,10 +38,10 @@ import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
 function show(over: Partial<AdminGardenShellProps> = {}) {
   const onOpenTab = vi.fn();
   const onOpenView = vi.fn();
-  const header = vi.fn((title: { name: string; help: string } | null) => <div data-testid="header">{title ? `${title.name} | ${title.help}` : "tab title"}</div>);
+  const header = vi.fn((title: { place?: string; name: string; help: string } | null) => <div data-testid="header">{title ? `${title.place ? `${title.place}: ` : ""}${title.name} | ${title.help}` : "tab title"}</div>);
   const view = render(
     <AdminGardenShell personKey="u1" villageName="Willow Bend" tabs={ADMIN_TABS} launch={null} groups={navGroups(true)} tab={null}
-      onOpenTab={onOpenTab} onOpenView={onOpenView} token="tok" onHome={vi.fn()} onSeeOldAdmin={vi.fn()} header={header} pagesClass="admin-root sheet-night" {...over}>
+      onOpenTab={onOpenTab} onOpenView={onOpenView} token="tok" onHome={vi.fn()} header={header} pagesClass="admin-root sheet-night" {...over}>
       <main data-testid="page">the old page</main>
     </AdminGardenShell>,
   );
@@ -51,12 +51,43 @@ function show(over: Partial<AdminGardenShellProps> = {}) {
 beforeEach(() => {
   localStorage.clear();
   forgetPageCopy();
-  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
+  // A wide screen: it says yes to every question but the phone's, which would make it both at once.
+  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: q !== PHONE, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
   window.matchMedia = globalThis.matchMedia as typeof window.matchMedia;
 });
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+describe("who may see a room's module", () => {
+  /** Every room of the menu, wearing the mark filterNavByModules gives a module that members see. */
+  const marked = () => navGroups(true).map((g) => ({ ...g, items: g.items.map((i) => ({ ...i, badge: "members" as const })) }));
+  const marks = (root: Element) => Array.from(root.querySelectorAll("[data-admin-tab]")).map((b) => b.querySelector("[data-stage]")?.textContent ?? null);
+
+  it("stands beside the room in every building: a place with rooms alone, and a place with pages of its own", () => {
+    for (const place of ["hall", "store"] as const) {
+      const tab = ADMIN_TABS.find((t) => t.place === place)!.key;
+      const { container } = show({ groups: marked(), tab });
+      const got = marks(container.querySelector(`:is([data-garden-place="${place}"], [data-garden-place-head="${place}"])`)!);
+      expect(got.length, place).toBeGreaterThan(0);
+      expect(new Set(got), place).toEqual(new Set(["members"]));
+      cleanup();
+    }
+  });
+
+  it("and behind More rooms, while one of the place's own pages is open", () => {
+    const { container } = show({ groups: marked(), view: { place: "store", view: "now", params: {} } });
+    fireEvent.click(container.querySelector("[data-more-rooms]")!);
+    const got = marks(container.querySelector("[data-more-rooms-list]")!);
+    expect(got.length).toBeGreaterThan(0);
+    expect(new Set(got)).toEqual(new Set(["members"]));
+  });
+
+  it("CONTROL: a room of no module wears none", () => {
+    const { container } = show({ tab: ADMIN_TABS.find((t) => t.place === "store")!.key });
+    expect(container.querySelector("[data-stage]")).toBeNull();
+  });
 });
 
 describe("a place's rail", () => {

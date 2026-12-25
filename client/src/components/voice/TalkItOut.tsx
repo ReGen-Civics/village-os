@@ -133,7 +133,7 @@ export default function TalkItOut({
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t({ message: "A draft for the box", context: "talk it out: draft heading" })}</p>
           <p className="whitespace-pre-wrap text-foreground">{offer}</p>
           {used ? (
-            <p role="status" className="font-medium text-open">{t({ message: "In the box. Change anything you like before you send.", context: "talk it out: draft used" })}</p>
+            <p role="status" className="font-medium text-foreground">{t({ message: "In the box. Change anything you like before you send.", context: "talk it out: draft used" })}</p>
           ) : (
             <div className="flex flex-wrap gap-2">
               <button

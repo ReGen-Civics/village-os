@@ -384,7 +384,7 @@ console.log("");
 console.log(
   "This script never sets your village's name, tagline, colours, logo or\n" +
     "starting content. Those live in the database, not in a file, and you\n" +
-    "set them from Admin, Make This Yours, the first time you log in.",
+    "set them on Admin's road to launch, the first time you log in.",
 );
 console.log(
   DRY

@@ -37,7 +37,7 @@ export default function ConsentCard({
   const [read, setRead] = useState(false);
   const who = joinNames(names);
   return (
-    <div role="group" aria-label={t({ message: "Before this turns on", context: "ConsentCard, aria-label" })} className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
+    <div role="group" aria-label={t({ message: "Before this turns on", context: "ConsentCard, aria-label" })} className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-foreground">
       <p className="flex items-center gap-2 font-semibold">
         <ShieldAlert className="w-5 h-5 text-amber-700" aria-hidden="true" />
         {t({ message: `${who} ${plural(names.length, { one: "touches", other: "touch" })} money`, context: "consent card, heading: which modules touch money" })}

@@ -1,9 +1,9 @@
 {
   "threshold": 1000,
-  "totalLines": 11502,
+  "totalLines": 10496,
   "files": {
-    "client/src/pages/Admin.tsx": 8049,
-    "client/src/pages/GameMechanics.tsx": 1497,
-    "client/src/pages/ProjectHistory.tsx": 1956
+    "client/src/pages/Admin.tsx": 7259,
+    "client/src/pages/GameMechanics.tsx": 1385,
+    "client/src/pages/ProjectHistory.tsx": 1852
   }
 }

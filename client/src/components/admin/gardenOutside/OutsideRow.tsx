@@ -13,6 +13,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
 import { outsidePagesIn } from "./outsidePagesIn";
+import { outsideName } from "./outsideWords";
 import { breadcrumbsIn } from "./breadcrumbs";
 
 export default function OutsideRow({
@@ -51,7 +52,7 @@ export default function OutsideRow({
             data-garden-row={p.door ? "door" : "page"}
             className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-3 text-sm font-medium ${here ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}
           >
-            {p.label}
+            {outsideName(p)}
           </Link>
         );
       })}

@@ -42,7 +42,7 @@ Words in "quotes" attributed to Rye are his exact words. Anything called a propo
 
 - **Village OS** (`ReGen-Civics/village-os` on GitHub) is a white-label village-coordination platform: a React 19 + Vite client in `client/src`, one large Express server (`server/index.ts` plus `server/lib/*`), MySQL with hand-written migrations in `drizzle/` applied at boot. "Amora" is the first village that runs it. The contributors' guide is `CLAUDE.md` at the repository root: read it first, all of it. `docs/ARCHITECTURE.md` is the system map.
 - **Rye** is the founder. He decides. He often dictates by voice, so read his words for meaning and quote them exactly when you pass them on.
-- **The Admin Garden** is his rebuild of the admin and setup pages: places on a painted night map, with a guide named **Scarlet** in a side panel. It is live on `main` and switched ON for every village (`ADMIN_GARDEN_DEFAULT` is "true" since 1.4.16, on Rye's "Yes switch it on for everyone"). A link "See the old admin dashboard" stays until 12 Dec 2026.
+- **The Admin Garden** is his rebuild of the admin and setup pages: places on a painted night map, with a guide named **Scarlet** in a side panel. It is the admin of every village: the old dashboard, the link to it and the village's switch went in December 2026.
 - **The twelve places** (folder under `client/src/components/admin/`):
 
 | Place | Folder | What it holds today |
@@ -110,7 +110,7 @@ Section 6 below changes what the Fire, the Hall and the Gate hold. That is the m
 ## 4. How the garden is built (so you can find things)
 
 - **The address of a view:** `/admin?place=<place>&view=<view>`. Old admin tabs and old addresses must keep resolving.
-- **A place is three files** in `client/src/components/admin/<place>/`: `place.ts` (the declaration `PLACE`: its `views`, with `hidden` for views opened only by address; `first`; `subtitle`, the line on its plaque; optional `serves`, `lights`, `whenOff`), `panel.tsx` (the View, an optional Rail and Dock) and `frame.tsx`. The contract is `client/src/components/admin/gardenMount/placeKit.ts`.
+- **A place is three files** in `client/src/components/admin/<place>/`: `place.ts` (the declaration `PLACE`: its `views`, with `hidden` for views opened only by address; `first`; `subtitle`, the line on its plaque; optional `serves`, `lights`), `panel.tsx` (the View, an optional Rail and Dock) and `frame.tsx`. The contract is `client/src/components/admin/gardenMount/placeKit.ts`.
 - **The shell:** `client/src/components/admin/gardenMount/AdminGardenShell.tsx` mounts the shared kit's page ONCE (`client/src/components/kit/KitPage.tsx`, with `SidePanel.tsx` and the kit's stylesheet beside it), with Find and Scarlet in the one side panel. A place's own nested `KitPage` hands its rail, save bar and dock up into the outer one.
 - **The map and the list of places:** `client/src/components/admin/garden/` (`places.ts`, `Grounds.tsx`, `Place.tsx`, `lens.tsx`, `StatusBand.tsx`, `NeedsStrip.tsx`).
 - **What lights a place (its lantern) and what "needs you":** `shared/gardenInboxPlaces.ts` (which waiting kind belongs to which place), `shared/gardenLanternOf.ts`, and in `client/src/components/admin/gardenMount/` the files `needs.ts`, `useLanterns.ts` and `gardenRead.tsx` (the one garden read with a 15 s timeout and a said failure). A kind is counted in exactly one place; a test holds that.
@@ -358,7 +358,6 @@ Then, from the table: **the journey** (the rooms in the order a person works, fi
 ### 7.1 What is left of the "dial's blockers" (found by QA on 1.4.13; most were cured in train 159)
 
 Re-walk each before building; a later train may have cured it.
-- **P9-4:** with the garden's dial off, `/admin?place=nest&view=did` still downloads 8 garden files before drawing the old Home, and a device whose last answer was "on" draws the garden for about 250 ms after the dial is turned off.
 - **P4-3:** with no mail connected, the panel says "Done. Maya has been told by email"; 0 emails went and the server logged "did not go by email: skipped". A consequence line must say what will really happen.
 - **P4-4 and P4-11** (the shortlist promising a letter it does not send; a founder told "What comes next did not load" when the true answer was "not here for you"): cured in 1.4.19, each with a test and a control (`client/src/components/admin/gate/NextAct.test.tsx`), and on the board in 1.4.20. Not re-walked live.
 - **P4-3 is the next of these to build (about a day).** The letter-sending routes should answer whether the letter was sent, queued or not sent, and the Next act and the board's line after a move should say that answer, never the act's promise. `GateAct.letterAt` in `gateActs.ts` is the start of it.
@@ -387,8 +386,6 @@ Branch `wt/applicant-readers`, head `afba24f9`, OPEN, draft, not merged. Rye ans
 ### 7.5 Smaller items
 
 - The Greenhouse's one Find box: its long placeholder is cut at 390; use a short form at narrow widths (Spanish in `es.d/greenhouse.po`).
-- With the garden's dial off, the old Players tab fetches the kit's files through chunk grouping; decide whether the kit counts as garden for the dial-off rule, then fix the grouping.
-- `gardenOutside/OutsideRow` builds into the lazy Admin chunk with the dial off; `isGardenModule` (`scripts/lib/distSplit.mjs`) and `GARDEN_PIECE` (`vite.config.ts`) miss that folder.
 - An outside page drawn inside its place draws its own hero and tour chips again under the place header (seen on the Store's Treasury).
 - The Library has no Undo after a save, only "Put back the platform's words".
 - `scripts/check-garden-doors.mjs` fails with a second React when `node_modules` is a link to another folder; make it resolve React from its own root.

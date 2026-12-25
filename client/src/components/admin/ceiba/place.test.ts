@@ -3,7 +3,7 @@
  * reach them: the address the road's pages write is the shell's, and an old /admin/road address lands on its view.
  */
 import { describe, expect, it } from "vitest";
-import { viewAddress, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
+import { viewAddress } from "@/components/admin/gardenMount/placeKit";
 import { ceibaFor } from "@/pages/AdminRoad";
 import { BACKUP_DRILL_ROW, CEIBA_ROAD_VIEW, ROAD_STONE_IDS, ceibaViewPath } from "@shared/roadStones";
 import { PLACE } from "./place";
@@ -21,10 +21,6 @@ describe("the Ceiba's views", () => {
   it("are written at the shell's own address", () => {
     for (const view of [CEIBA_ROAD_VIEW, ...ROAD_STONE_IDS]) expect(ceibaViewPath(view)).toBe(viewAddress("ceiba", view));
     expect(ceibaViewPath("host", { item: BACKUP_DRILL_ROW })).toBe(viewAddress("ceiba", "host", { item: BACKUP_DRILL_ROW }));
-  });
-
-  it("open on the road's own page when the garden is off", () => {
-    expect(viewWhenOff("ceiba", "host")).toBe("/admin/road/host");
   });
 });
 

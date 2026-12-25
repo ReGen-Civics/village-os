@@ -68,7 +68,7 @@ The standing lines go in every brief, word for word:
 3. **Merge each piece with `--no-ff`** and a message naming its pull request.
 4. **Spanish:** each piece carries `client/src/locales/es.d/<name>.po`, marked `# needs-native-review`. If the docs bot's fold conflicts later, trim the fragment to the entries `es.po` lacks. A test that reads a fragment breaks once the bot folds it, so tests read `es.po`.
 5. **Measure on the composed tree:** `pnpm build`, `node scripts/check-dist-budget.mjs`, `npx tsc --noEmit -p .`, `npx tsc --noEmit -p tsconfig.tests.json` (PAID: CI typechecks tests, `pnpm check` does not), `node scripts/check-i18n-catalogs.mjs`, then `pnpm verify:local --fast`.
-6. **A full gate is raised only by the measured cost, in its own commit,** never by a round number unless Rye names one. On "Admin can be set to 2222", the allowance went to 2222. `MAX_TOTAL_DIST_KB` is the members' ceiling plus the admin allowance, and `scripts/admin-shell-step-down.json` `allowanceWithShellKb` equals the allowance in the same commit.
+6. **A full gate is raised only by the measured cost, in its own commit,** never by a round number unless Rye names one. On "Admin can be set to 2222", the allowance went to 2222. `MAX_TOTAL_DIST_KB` is the members' ceiling plus the admin allowance.
 7. **Push with the refspec** (`git push origin refs/heads/wt/train-<N>:refs/heads/wt/train-<N>`) and open the pull request at once. Until then it has no run at all.
 
 ## 6. Reading CI and merging

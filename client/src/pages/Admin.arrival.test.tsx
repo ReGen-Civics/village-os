@@ -38,7 +38,6 @@ import { gardenPlaceOf } from "@shared/gardenMounts";
 import { DEFAULT_COMMS_SETTINGS } from "@shared/comms/settings";
 import { ROAD_STONE_IDS } from "@shared/roadStones";
 import { viewAddress, viewsOf } from "@/components/admin/gardenMount/placeKit";
-import { GARDEN_DIAL } from "@/components/admin/gardenMount/useGardenDial";
 
 /**
  * A VILLAGE WITH NOTHING IN IT YET, read by read: what the server answers, for each room that draws straight from its
@@ -163,14 +162,12 @@ beforeEach(() => {
     } finally {
       unanswered -= 1;
     }
-    const shell = u.endsWith("/admin/variables")
-      ? { categories: [{ id: "platform", variables: [{ key: GARDEN_DIAL, value: "true", default: "true" }] }] }
-      : u.endsWith("/admin/modules")
-        ? { modules: [] }
-        : u.endsWith("/admin/helper")
-          // Scarlet is on, with the village's own key: what moved every page.
-          ? { on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true, rules: { wide: true, moneyDials: true } }
-          : null;
+    const shell = u.endsWith("/admin/modules")
+      ? { modules: [] }
+      : u.endsWith("/admin/helper")
+        // Scarlet is on, with the village's own key: what moved every page.
+        ? { on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true, rules: { wide: true, moneyDials: true } }
+        : null;
     const ok = shell !== null || !refusing;
     const body = shell ?? (refusing ? { error: "The server had a problem." } : nothingYet(u));
     return { ok, status: ok ? 200 : 500, headers: new Headers(), json: async () => body, text: async () => JSON.stringify(body) };

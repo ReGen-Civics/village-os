@@ -1,8 +1,9 @@
 /**
  * TWO LENSES, WITH A TOGGLE (Rye, 27 Nov 2026): the Grounds, where the map is
  * the dashboard, and the Desk, a dense working view. A person's last choice is
- * kept in their own browser; with none, a wide screen opens on the Grounds and
- * a narrow one on the Desk.
+ * kept in their own browser; with none, every screen opens on the Grounds. A
+ * phone draws them as a list of the painted places (garden.css), so nobody's
+ * first sight of the garden is the Desk, which is still being rebuilt.
  */
 import { useCallback, useSyncExternalStore } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -14,20 +15,10 @@ export type GardenLens = "grounds" | "desk";
 
 export const GARDEN_LENS_KEY = "garden.lens";
 
-/** Wide enough for the map. */
-export const GARDEN_WIDE_QUERY = "(min-width: 1024px)";
-
 const isLens = (v: unknown): v is GardenLens => v === "grounds" || v === "desk";
 
-/** The lens for a person who has not chosen: the Grounds where there is room for the map. */
-export function defaultGardenLens(): GardenLens {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "grounds";
-  try {
-    return window.matchMedia(GARDEN_WIDE_QUERY).matches ? "grounds" : "desk";
-  } catch {
-    return "grounds";
-  }
-}
+/** The lens for a person who has not chosen. */
+export const DEFAULT_GARDEN_LENS: GardenLens = "grounds";
 
 export interface GardenLensState {
   lens: GardenLens;
@@ -44,7 +35,7 @@ export function useGardenLens(): GardenLensState {
     () => null,
   );
   const setLens = useCallback((lens: GardenLens) => remember(key, lens), [key]);
-  return { lens: isLens(kept) ? kept : defaultGardenLens(), setLens };
+  return { lens: isLens(kept) ? kept : DEFAULT_GARDEN_LENS, setLens };
 }
 
 export interface LensToggleProps {
@@ -60,7 +51,7 @@ const LENS_BUTTON = "jw-btn inline-flex min-h-11 items-center justify-center rou
 export function LensToggle({ lens, onChange, className = "" }: LensToggleProps) {
   const { t } = useLingui();
   return (
-    // Below the map's width (`lg`, the same 1024px as GARDEN_WIDE_QUERY) the Grounds draw as rows, so the two lenses
+    // Below the map's width (`lg`, 1024px) the Grounds draw as rows, so the two lenses
     // are the same list and the toggle steps back. The person's choice is kept for when they are on a wide screen.
     <div role="group" aria-label={t({ message: "How you see the garden", context: "garden lens toggle" })} className={`gd-lens hidden w-fit gap-1 rounded-xl p-1 lg:flex ${className}`.trim()}>
       <button type="button" aria-pressed={lens === "grounds"} onClick={() => onChange("grounds")} className={LENS_BUTTON}>

@@ -399,7 +399,7 @@ export const GO_LIVE_STEPS: readonly GoLiveStep[] = [
     why:
       msg({ message: "Your village's name, tagline, colours, pictures and page copy live in the database, and this wizard is the only place any of it gets set. Nothing in the repository and nothing you typed into Railway carries them.", context: "go live plan, step 9 (brand), why the step exists" }),
     points: [
-      msg({ message: "Admin, Make This Yours. Steps 1 through 5 of this same wizard.", context: "go live plan, step 9 (brand), point 1" }),
+      msg({ message: "Admin, the road to launch. The stone Name it holds the name, the place and the pictures.", context: "go live plan, step 9 (brand), point 1" }),
       msg({ message: "Every field left blank inherits the platform's own default, so a half-finished village shows something sensible and never something wrong.", context: "go live plan, step 9 (brand), point 2" }),
       msg({ message: "The logo, footer mark and browser tab icon apply live, with no deploy.", context: "go live plan, step 9 (brand), point 3" }),
       msg({ message: "Then open the Launch Plan at /journey-to-launch. It lists what is still missing, including your currency and your timezone, which both ship blank.", context: "go live plan, step 9 (brand), point 4" }),

@@ -82,6 +82,13 @@ describe("Admin search", () => {
     await waitFor(() => expect(within(dialog).getAllByRole("option")[0].textContent).toContain("Send me a test email"));
   });
 
+  it("shows no keyboard marks on its button: it is pressed, by hand or by thumb", () => {
+    render(<AdminSearch password="pw" groups={GROUPS} />);
+    const button = document.querySelector("[aria-haspopup='dialog']")!;
+    expect(button.textContent).toBe("Search Admin");
+    expect(document.querySelector("kbd")).toBeNull();
+  });
+
   it("opens on / and on Ctrl K, and not on / typed into a field", async () => {
     render(
       <>

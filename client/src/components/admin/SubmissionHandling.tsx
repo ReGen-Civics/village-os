@@ -1,5 +1,5 @@
 /**
- * Remove, Redirect and Done on one form submission.
+ * What a person may do with one form submission: Accept, Decline, put it off, Redirect or Remove (formActs.ts).
  *
  * Remove and Redirect ask for a reason and an optional note. The reason is
  * kept here, and it is sent to Sera when telling Sera is on and the request
@@ -44,13 +44,11 @@ function feedbackId(): string {
 }
 
 export default function SubmissionHandling({
-  password, submission, onChanged, oneSystem = false,
+  password, submission, onChanged,
 }: {
   password: string;
   submission: Row;
   onChanged: () => void;
-  /** The form's one status system (formActs.ts): each button sets the status. The garden passes it. */
-  oneSystem?: boolean;
 }) {
   const { t } = useLingui();
   const [mode, setMode] = useState<"remove" | "redirect" | null>(null);
@@ -104,7 +102,7 @@ export default function SubmissionHandling({
     return data as { sentence?: string };
   };
 
-  const finish = async (action: "remove" | "redirect" | "done") => {
+  const finish = async (action: "remove" | "redirect") => {
     if (busy) return;
     setBusy(true);
     setProblem(null);
@@ -118,8 +116,7 @@ export default function SubmissionHandling({
           throw new Error(refusal(body, t({ message: "The reason was kept, and the request is still here.", context: "submission handling, reason kept, request still here" })));
         }
       } else {
-        const status = action === "done" ? "accepted" : "in-conversation";
-        const moved = await putSubmissionStatus(password, submission.id, status, submission.type, {}, submission as any);
+        const moved = await putSubmissionStatus(password, submission.id, "in-conversation", submission.type, {}, submission as any);
         if (!moved) throw new Error(t({ message: "The reason was kept, and the request is still here.", context: "submission handling, reason kept, request still here" }));
       }
       rememberHandled();
@@ -176,31 +173,19 @@ export default function SubmissionHandling({
 
   return (
     <div className="border-t border-gray-100 px-4 py-3">
-      {oneSystem ? (
-        <>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={`${TAP} bg-teal-deep text-white`} disabled={busy} onClick={() => holdUndo(t({ message: "Accepting this.", context: "SubmissionHandling, the one status system: the undo line" }), () => { void settle("accept"); }, `submission:${submission.id}`)}><Trans context="SubmissionHandling, the one status system: button">Accept</Trans></button>
-            <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} onClick={() => holdUndo(t({ message: "Declining this.", context: "SubmissionHandling, the one status system: the undo line" }), () => { void settle("decline"); }, `submission:${submission.id}`)}><Trans context="SubmissionHandling, the one status system: button">Decline</Trans></button>
-            <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} onClick={() => void settle("tomorrow")}><Trans context="SubmissionHandling, button">Tomorrow</Trans></button>
-            <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} onClick={() => void settle("next-week")}><Trans context="SubmissionHandling, button">Next week</Trans></button>
-            <button type="button" className={`${TAP} border border-border bg-card text-foreground`} aria-expanded={mode === "redirect"} disabled={busy} onClick={() => { setMode(mode === "redirect" ? null : "redirect"); setReason("better_for_someone_else"); }}><Trans context="SubmissionHandling, button">Redirect</Trans></button>
-            <button type="button" className={`${TAP} border border-border bg-card text-foreground`} aria-expanded={mode === "remove"} disabled={busy} onClick={() => { setMode(mode === "remove" ? null : "remove"); setReason("already_done"); }}><Trans context="SubmissionHandling, button">Remove</Trans></button>
-            {movedOn && <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} data-form-back-to-new="" onClick={() => void settle("back-to-new")}><Trans context="SubmissionHandling, the one status system: button that takes the form back to its first status">Put back to new</Trans></button>}
-          </div>
-          {(submission.status === "accepted" || submission.status === "declined") && (
-            <p className="mt-2 text-sm text-muted-foreground"><Trans context="SubmissionHandling, the one status system: what Put back to new leaves as it is">Put back to new moves only this form. A message already sent, a membership or a welcome already given stays.</Trans></p>
-          )}
-          <p className="mt-2 text-sm text-muted-foreground" data-form-one-system=""><Trans context="SubmissionHandling, the one status system: what the buttons do">Accept and Decline mark it done. Tomorrow and Next week keep it under review.</Trans></p>
-        </>
-      ) : (
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={`${TAP} bg-teal-deep text-white`} disabled={busy} onClick={() => holdUndo(t({ message: "Marking this done.", context: "submission handling, undo line while done waits" }), () => { void finish("done"); }, `submission:${submission.id}`)}><Trans context="SubmissionHandling, button">Done</Trans></button>
-        <button type="button" className={`${TAP} border border-border bg-card text-foreground`} aria-expanded={mode === "remove"} disabled={busy} onClick={() => { setMode(mode === "remove" ? null : "remove"); setReason("already_done"); }}><Trans context="SubmissionHandling, button">Remove</Trans></button>
+        <button type="button" className={`${TAP} bg-teal-deep text-white`} disabled={busy} onClick={() => holdUndo(t({ message: "Accepting this.", context: "SubmissionHandling, the one status system: the undo line" }), () => { void settle("accept"); }, `submission:${submission.id}`)}><Trans context="SubmissionHandling, the one status system: button">Accept</Trans></button>
+        <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} onClick={() => holdUndo(t({ message: "Declining this.", context: "SubmissionHandling, the one status system: the undo line" }), () => { void settle("decline"); }, `submission:${submission.id}`)}><Trans context="SubmissionHandling, the one status system: button">Decline</Trans></button>
+        <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} onClick={() => void settle("tomorrow")}><Trans context="SubmissionHandling, button">Tomorrow</Trans></button>
+        <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} onClick={() => void settle("next-week")}><Trans context="SubmissionHandling, button">Next week</Trans></button>
         <button type="button" className={`${TAP} border border-border bg-card text-foreground`} aria-expanded={mode === "redirect"} disabled={busy} onClick={() => { setMode(mode === "redirect" ? null : "redirect"); setReason("better_for_someone_else"); }}><Trans context="SubmissionHandling, button">Redirect</Trans></button>
-        <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} onClick={() => { snoozeUntil(submission.id, tomorrow()); onChanged(); }}><Trans context="SubmissionHandling, button">Tomorrow</Trans></button>
-        <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} onClick={() => { snoozeUntil(submission.id, nextWeek()); onChanged(); }}><Trans context="SubmissionHandling, button">Next week</Trans></button>
+        <button type="button" className={`${TAP} border border-border bg-card text-foreground`} aria-expanded={mode === "remove"} disabled={busy} onClick={() => { setMode(mode === "remove" ? null : "remove"); setReason("already_done"); }}><Trans context="SubmissionHandling, button">Remove</Trans></button>
+        {movedOn && <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} data-form-back-to-new="" onClick={() => void settle("back-to-new")}><Trans context="SubmissionHandling, the one status system: button that takes the form back to its first status">Put back to new</Trans></button>}
       </div>
+      {(submission.status === "accepted" || submission.status === "declined") && (
+        <p className="mt-2 text-sm text-muted-foreground"><Trans context="SubmissionHandling, the one status system: what Put back to new leaves as it is">Put back to new moves only this form. A message already sent, a membership or a welcome already given stays.</Trans></p>
       )}
+      <p className="mt-2 text-sm text-muted-foreground" data-form-one-system=""><Trans context="SubmissionHandling, the one status system: what the buttons do">Accept and Decline mark it done. Tomorrow and Next week keep it under review.</Trans></p>
       {mode && (
         <div className="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-3 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-50 max-sm:mt-0 max-sm:rounded-b-none max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
           <fieldset>

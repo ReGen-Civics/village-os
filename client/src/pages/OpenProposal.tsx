@@ -45,7 +45,7 @@ import BuddyPicker from "@/components/openProposal/BuddyPicker";
 import TermsWeOffer, { HeldByThem, prefillFromSearch, type ServedDeciderOffer } from "@/components/openProposal/TermsWeOffer";
 import SettleFirst, { leftToSettle, NOTHING_SETTLED, settledBody, WhatWaits, type ServedBeforeAdopt, type Settled } from "@/components/openProposal/SettleFirst";
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { Link, useParams } from "wouter";
+import { Link, useParams, useSearch } from "wouter";
 import { ArrowLeft, Check, Copy, Mail, X } from "lucide-react";
 import { toast } from "sonner";
 import Layout from "@/components/Layout";
@@ -321,6 +321,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   const DW = useDecideWords();
   const when = useWhenWords();
   const { t } = useLingui();
+  const prefill = prefillFromSearch(useSearch()); // the page's own search: inside the garden the bar holds Admin's address
   const { user } = useAuth();
   const modules = useModules();
   const governance = useModule("governance");
@@ -566,7 +567,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
               </ul>
             </section>
             {!p.agent && (
-            <Part id="op-part-terms" title={t({ message: "Cards and terms", context: "open proposal: a part of the page" })} open={!!prefillFromSearch(window.location.search)}>
+            <Part id="op-part-terms" title={t({ message: "Cards and terms", context: "open proposal: a part of the page" })} open={!!prefill}>
             {/* The two cards side by side, gaps named (Rye, 9 Nov 2026; components/openProposal/RoleCardBridge.tsx). */}
             <section aria-labelledby="op-cards" className="grid grid-cols-[minmax(0,1fr)] gap-3">
               <div>
@@ -587,7 +588,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
 
             {/* An agent is offered no pay, allowance or commitment (verify B153, B8): a person's terms never show for one. */}
             {p.you.readsSavedSplit && <HeldByThem applicationRef={p.id} />}
-            {p.offer && <TermsWeOffer offer={p.offer} mayEdit={!!p.you.mayEditTerms} savePath={`${base(p.id)}/terms`} onSaved={reread} prefill={prefillFromSearch(window.location.search)} decided={p.status === "confirmed" || !p.decidedOn ? null : { day: when.day(p.decidedOn), accepted: p.status === "adopted" }} />}
+            {p.offer && <TermsWeOffer offer={p.offer} mayEdit={!!p.you.mayEditTerms} savePath={`${base(p.id)}/terms`} onSaved={reread} prefill={prefill} decided={p.status === "confirmed" || !p.decidedOn ? null : { day: when.day(p.decidedOn), accepted: p.status === "adopted" }} />}
             </Part>
             )}
 

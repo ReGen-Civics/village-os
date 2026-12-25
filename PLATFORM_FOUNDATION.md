@@ -22,10 +22,10 @@ ReGen Civics and hard-won there:
    pulse events, stage ladder, budgets).
 5. **Rhythm over streaks.** Budgets reset monthly; there is no daily-login anxiety.
 
-## The fastest path: the Setup Wizard (`/admin` → "Make This Yours")
+## The fastest path: the road to launch (`/admin` → "See the road to launch")
 
 Most of a new project's identity can be set **live from the browser**, no code
-deploy, via the Setup Wizard, the first item in admin. It writes a brand
+deploy, on the road to launch in Admin. It writes a brand
 overlay into the `brand` row of the `app_config` table, and
 `/api/game/config` merges that over the `gameConfig.ts` defaults, so blank
 fields keep the platform's values as suggestions until a project changes
@@ -63,7 +63,7 @@ Use the wizard first; drop to the files below only for deeper structural changes
 
 | Layer | File(s) | What lives there |
 |---|---|---|
-| **Setup Wizard (live)** | the `brand` row of `app_config`, edited in `/admin` → Make This Yours | Project name, tagline, member name, location, the images, wizard progress. Live-editable, no deploy. Merged over gameConfig by `/api/game/config`. Token names are the token registry's, never this overlay's. |
+| **The road to launch (live)** | the `brand` row of `app_config`, edited in `/admin` → See the road to launch | Project name, tagline, member name, location, the images, wizard progress. Live-editable, no deploy. Merged over gameConfig by `/api/game/config`. Token names are the token registry's, never this overlay's. |
 | **Game config (defaults)** | `shared/gameConfig.ts` | The default identity + images the overlay falls back to, plus the structural bits the wizard doesn't touch: personas/paths, the stage ladder + earning rules, gratitude budget rules, next-best-action rules, default season. |
 | Theme | `client/src/index.css` | Color tokens, fonts |
 | Content seeds | `server/seeds/content-seed.json`, the `quests` section of `server/seeds/examples-seed.json` (starter quests, kept or cleared by a founder), `DEFAULT_*` constants in `server/index.ts` | Page copy, starter quests, FAQs, milestones, training modules, visit config, village dues, brand defaults. (All also editable at runtime in admin.) |
@@ -119,7 +119,7 @@ Stage computation: `computeStage()` interprets the declarative rules in
 
 **The fast path (no code):** run the published image
 (`ghcr.io/regen-civics/village-os:<version>`, pinned to a release; `START_HERE.md`
-walks it), then do everything in `/admin` → "Make This Yours" — identity,
+walks it), then do everything in `/admin` → "See the road to launch": identity,
 images, numbers, and all content. That covers most projects, and needs no
 fork and no access to the repository.
 

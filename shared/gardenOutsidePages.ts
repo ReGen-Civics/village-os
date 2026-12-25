@@ -3,10 +3,9 @@
  * outside pages).
  *
  * Fifty-three of the parity ledger's functions live on pages beside Admin: the review hall, the mint, the
- * Treasury desks, role progress, the module pages, the Village board. With the village's dial
- * `platform.admin_garden` on, a person who may open Admin finds each of these pages inside its place, at its own
- * address, drawn unchanged inside the garden's frame. With the dial off, for a person who chose the old admin, and
- * for anybody who cannot open Admin, the page opens exactly as it does today.
+ * Treasury desks, role progress, the module pages, the Village board. A person who may open Admin finds each of
+ * these pages inside its place, at its own address, drawn unchanged inside the garden's frame. For anybody else the
+ * page opens as itself.
  *
  * ONE ROW PER ROUTE, TYPED ONCE. Each `path` is the route's path exactly as the client router declares it
  * (client/src/App.tsx), `:name` parts included. The router wraps that route in `inGarden` and names nothing else:
@@ -123,8 +122,9 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
   {
     place: "greenhouse",
     pages: [
-      // The Greenhouse's own builder draws the Module Library and each module's panel in place (?tab=modules).
-      { path: "/modules", label: "Module Library", href: "/admin?tab=modules", door: true },
+      // The shelf is the Module Library in place. This door opens what the library's own page has beside it: the starter sets
+      // a founder turns on with one press before launch, "Your plan" for weighing a choice, and the filters.
+      { path: "/modules", label: "Starter sets and your plan", href: "/modules", door: true },
       // One module's page, with its steward's settings and dials: reached from the library, not listed twice.
       { path: "/modules/:id", label: "A module", door: true },
       { path: "/network", label: "Network", href: "/network", module: "network", ledger: "I15" },

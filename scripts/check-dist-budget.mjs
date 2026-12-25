@@ -64,9 +64,6 @@
  * vite.config.ts writes the graph to dist/chunk-graph.json). It prints both
  * sides under the three budget lines, the admin-only files with their sizes,
  * and one line saying whether any member chunk holds the Admin Garden's code.
- * A last line names the old admin shell's chunk and weight: the allowance
- * steps down by that weight the day the shell leaves the build, and the gate
- * fails until it has (scripts/admin-shell-step-down.json says what to do).
  *
  * Two more numbers gate them, read like the other three (the environment, then
  * `.github/workflows/ci.yml`): MAX_MEMBER_DIST_KB, the members' ceiling, and
@@ -101,8 +98,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { BLOCK, GARDEN_DIR, charged, classifyDist, gardenOnDialOffLoad, memberChunksHolding, preloadFilesForMembers, readRoutePreloadTable, routesFromApp, splitTotals, textNames, unreadRoutes } from "./lib/distSplit.mjs";
-import { budgetInWorkflow, stepDownVerdict } from "./lib/adminShellStepDown.mjs";
+import { BLOCK, GARDEN_DIR, budgetInWorkflow, charged, classifyDist, gardenBeforeItIsDrawn, memberChunksHolding, preloadFilesForMembers, readRoutePreloadTable, routesFromApp, splitTotals, textNames, unreadRoutes } from "./lib/distSplit.mjs";
 import { candidateDelta, checkFirstViewsAgainstGuard, checkGraphAgainstFiles, checkPreloadAgainstWalk, leaksOf, splitReportMarkdown } from "./lib/distSplitReport.mjs";
 import { execFileSync } from "node:child_process";
 
@@ -116,8 +112,6 @@ const WORKFLOW = path.join(ROOT, ".github", "workflows", "ci.yml");
 /** The build's chunk graph, written beside dist/public by vite.config.ts (writeChunkGraph). */
 const GRAPH = path.join(ROOT, "dist", "chunk-graph.json");
 const ROUTER = path.join(ROOT, "client", "src", "App.tsx");
-/** The old admin shell and what it weighs, for the day it is retired (scripts/lib/adminShellStepDown.mjs). */
-const STEP_DOWN = path.join(ROOT, "scripts", "admin-shell-step-down.json");
 
 const asJson = args.includes("--json");
 /** du's drift from this model seen on a runner (8 KB on ea9a3a1), plus a block. */
@@ -320,35 +314,14 @@ function measureSplit() {
     split,
     totals: splitTotals(split, scan.dirBytes),
     garden: memberChunksHolding(graph, split, (id) => id.startsWith(GARDEN_DIR)),
-    // What /admin fetches with the garden's dial off (Admin and its home page, statically): no garden module at all.
-    dialOff: gardenOnDialOffLoad(graph),
-    oldShell: oldShellIn(graph),
+    // What /admin fetches before the garden is drawn (a sign-in, a member with no garden): no garden module at all.
+    early: gardenBeforeItIsDrawn(graph),
     // What the split was worked out from, for the written tables (--split-md).
     inputs: { graph, routes, files, indexRefs, textRefs },
     textOf: (file) => texts.find((t) => t.path === file)?.text ?? null,
   };
 }
 
-/**
- * THE STEP DOWN (the ruling's fourth point): the old admin shell, as
- * scripts/admin-shell-step-down.json records it, and whether any built chunk
- * still holds it. Once none does, the admin allowance must have come down by
- * the shell's recorded weight, or the gate fails; with no admin allowance set
- * there is nothing to come down and nothing here can fail. Null when the
- * record is not there, which is how it is once the step down is done.
- */
-function oldShellIn(graph) {
-  if (!fs.existsSync(STEP_DOWN)) return null;
-  let record;
-  try {
-    record = JSON.parse(fs.readFileSync(STEP_DOWN, "utf8"));
-  } catch (err) {
-    return { unreadable: `scripts/admin-shell-step-down.json does not parse (${err.message})` };
-  }
-  const holder = graph.chunks.find((c) => Object.keys(c.modules ?? {}).includes(record.page));
-  const bytes = holder ? (files.find((f) => f.path === holder.file)?.bytes ?? 0) : 0;
-  return { record, chunk: holder?.file ?? null, chargedKb: holder ? kb(charged(bytes)) : null, verdict: stepDownVerdict(record, Boolean(holder), MAX_ADMIN.value) };
-}
 const sm = measureSplit();
 const memberKb = sm.measured ? kb(sm.totals.memberChargedBytes) : null;
 const adminKb = sm.measured ? kb(sm.totals.adminChargedBytes) : null;
@@ -394,7 +367,6 @@ const result = {
         unnamedFiles: sm.split.unnamedFiles,
         notes: sm.split.notes,
         gardenInMemberChunks: sm.garden.map((g) => ({ chunk: g.chunk, modules: g.modules.map((m) => m.id) })),
-        oldShell: sm.oldShell?.record ? { page: sm.oldShell.record.page, chunk: sm.oldShell.chunk, chargedKb: sm.oldShell.chargedKb, recordedKb: sm.oldShell.record.chargedKb, stepDownOk: sm.oldShell.chunk ? true : sm.oldShell.verdict.ok } : null,
       }
     : { measured: false, why: sm.why, gated: splitGated },
 };
@@ -462,18 +434,12 @@ if (!sm.measured) {
     say(`Garden code in member chunks: YES, ${sm.garden.length} chunk(s) a member's page can load hold modules from ${GARDEN_DIR}`);
     for (const g of sm.garden) say(`    ${g.chunk}: ${g.modules.map((m) => m.id).join(" ")}`);
   }
-  if (sm.dialOff.length === 0) {
-    say("Garden code on /admin with the dial off: none. Nothing Admin or its home page can fetch, statically or lazily, holds a garden module outside the garden's own doors");
+  if (sm.early.length === 0) {
+    say("Garden code on /admin before the garden is drawn: none. Nothing Admin or its home page can fetch, statically or lazily, holds a garden module outside the garden's own doors");
   } else {
-    say(`Garden code on /admin with the dial off: YES, ${sm.dialOff.length} chunk(s) every viewer of /admin fetches hold garden modules`);
-    for (const g of sm.dialOff) say(`    ${g.chunk} (from ${g.page}): ${g.modules.join(" ")}`);
+    say(`Garden code on /admin before the garden is drawn: YES, ${sm.early.length} chunk(s) every viewer of /admin fetches hold garden modules`);
+    for (const g of sm.early) say(`    ${g.chunk} (from ${g.page}): ${g.modules.join(" ")}`);
   }
-  const shell = sm.oldShell;
-  if (shell?.unreadable) say(`Old admin shell: ${shell.unreadable}`);
-  else if (shell?.chunk) {
-    const moved = shell.chargedKb === shell.record.chargedKb ? "" : `. The record is out of date: write ${shell.chargedKb} there before the day the shell is retired`;
-    say(`Old admin shell: ${shell.record.page} is in ${shell.chunk}, ${shell.chargedKb} KB block-charged; scripts/admin-shell-step-down.json records ${shell.record.chargedKb} KB, which the admin allowance steps down by when it is retired${moved}`);
-  } else if (shell) say(`Old admin shell: ${shell.record.page} is in no built chunk. ${shell.verdict.message}`);
 }
 say("");
 say("Splitting a chunk lowers main JS and RAISES the block-charged total.");
@@ -604,23 +570,11 @@ if (splitGated && sm.measured) {
   }
 }
 /*
- * THE STEP DOWN. Only when the old shell is in no built chunk, an admin
- * allowance is set and the record carries the allowance it had with the shell:
- * with any of the three missing the verdict is "nothing to step down". While
- * the shell still ships, keeping the record in step with ci.yml is the
- * self-test's to hold (scripts/admin-shell-step-down.test.mjs), never this gate's.
+ * BEFORE THE GARDEN IS DRAWN. Admin and the home page it opens on hold no garden module outside the garden's own doors,
+ * so a person met by the sign-in, and a member who opens /admin with no garden of their own, fetches none of it.
  */
-/*
- * THE DIAL OFF (the founder: "the garden's code is never fetched while the dial is off"). Admin and the home page it
- * opens on load no garden module statically, so a village with the garden off, and every member who opens /admin,
- * fetches none of it.
- */
-if (sm.measured && sm.dialOff.length > 0) {
-  console.error(`::error::/admin fetches garden code with the dial off: ${sm.dialOff.map((g) => `${g.chunk} (${g.modules.join(", ")}) from ${g.page}`).join("; ")}. Import it lazily behind the dial, or keep a value import of the garden out of Admin's static graph.`);
-  fail = 1;
-}
-if (sm.measured && sm.oldShell?.record && !sm.oldShell.chunk && !sm.oldShell.verdict.ok) {
-  console.error(`::error::${sm.oldShell.verdict.message}`);
+if (sm.measured && sm.early.length > 0) {
+  console.error(`::error::/admin fetches garden code before the garden is drawn: ${sm.early.map((g) => `${g.chunk} (${g.modules.join(", ")}) from ${g.page}`).join("; ")}. Import it lazily, behind the garden's own door, or keep a value import of the garden out of Admin's static graph.`);
   fail = 1;
 }
 process.exit(fail);

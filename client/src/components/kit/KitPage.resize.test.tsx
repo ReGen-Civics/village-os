@@ -14,7 +14,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { KIT_PANEL_MIN_PX, KIT_WORK_MIN_PX, KitPage, clampPanelWidth } from "./KitPage";
+import { KIT_PANEL_MIN_PX, KIT_PULL_PX, KIT_ROOM_MIN_PX, KIT_WORK_MIN_PX, KitPage, clampPanelWidth } from "./KitPage";
 
 afterEach(cleanup);
 
@@ -44,6 +44,12 @@ describe("clampPanelWidth", () => {
     expect(clampPanelWidth(5000, 1280, 1248)).toBe(344);
     // A page too narrow for both keeps the panel's own floor.
     expect(clampPanelWidth(5000, 1000, 1000)).toBe(KIT_PANEL_MIN_PX);
+  });
+
+  it("gives the edge a real way to go in a room at 1280, where no map needs the width", () => {
+    const widest = clampPanelWidth(5000, 1280, 1248, KIT_ROOM_MIN_PX);
+    expect(widest).toBe(1248 - KIT_ROOM_MIN_PX - 24);
+    expect(widest - KIT_PANEL_MIN_PX).toBeGreaterThan(200);
   });
 });
 
@@ -94,6 +100,32 @@ describe("the panel's inner edge", () => {
     fireEvent.pointerUp(edge, { clientX: 500, pointerId: 1 });
     expect(told).toHaveBeenCalledTimes(1);
     expect(told).toHaveBeenCalledWith(500);
+  });
+
+  it("asks for the whole area when it is pulled a good way past its widest, or End is pressed again there, and not before", () => {
+    const told = vi.fn();
+    const pulled = vi.fn();
+    const widest = clampPanelWidth(Number.MAX_SAFE_INTEGER, window.innerWidth);
+    render(page({ panelWidth: widest - 10, onPanelWidthChange: told, onPanelPulled: pulled }));
+    const edge = screen.getByRole("separator");
+    const pull = (by: number) => {
+      fireEvent.pointerDown(edge, { button: 0, clientX: 900, pointerId: 1 });
+      fireEvent.pointerMove(edge, { clientX: 900 - by, pointerId: 1 });
+      fireEvent.pointerUp(edge, { clientX: 900 - by, pointerId: 1 });
+    };
+    pull(10 + KIT_PULL_PX);
+    expect(pulled).not.toHaveBeenCalled();
+    expect(told).toHaveBeenLastCalledWith(widest);
+    pull(11 + KIT_PULL_PX);
+    expect(pulled).toHaveBeenCalledTimes(1);
+    expect(told).toHaveBeenCalledTimes(1);
+    // End first goes to the widest; there, it asks for the whole area.
+    fireEvent.keyDown(edge, { key: "End" });
+    expect(pulled).toHaveBeenCalledTimes(1);
+    cleanup();
+    render(page({ panelWidth: widest, onPanelWidthChange: told, onPanelPulled: pulled }));
+    fireEvent.keyDown(screen.getByRole("separator"), { key: "End" });
+    expect(pulled).toHaveBeenCalledTimes(2);
   });
 
   it("is not drawn while the panel is folded or at full size", () => {

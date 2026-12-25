@@ -1,5 +1,8 @@
 /**
- * A word and a shape for each connection, on every admin page.
+ * A word and a shape for each connection, at the Fire's home and at setup;
+ * and in every other room ONE LINE while a connection that worked has stopped
+ * (`full={false}`; the coordinator, 23 Dec 2026). A service nobody connected is
+ * not broken, and when all is well the line is not there at all.
  *
  * Colour is never the only signal. Each row says Working, Needs you, or
  * Broken right now, and the shape matches the word.
@@ -35,11 +38,12 @@ export default function HealthStrip({ password, onOpen, full = true }: { passwor
   }, [password]);
   if (!rows || rows.length === 0) return null;
   if (!full) {
-    const needs = rows.filter((row) => row.state !== "working").length;
-    const line = needs === 0 ? t({ message: "Connections are fine.", context: "HealthStrip, the strip when every connection works" }) : t({ message: plural(needs, { one: "# connection needs you.", other: "# connections need you." }), context: "HealthStrip, the strip when some connections need the admin" });
+    const broken = rows.filter((row) => row.state === "broken").length;
+    if (broken === 0) return null;
     return (
-      <button type="button" onClick={() => onOpen("integrations")} className="mb-4 inline-flex min-h-[44px] items-center rounded-full border border-border bg-card px-3 text-sm text-card-foreground">
-        {line}
+      <button type="button" data-broken-connections={broken} onClick={() => onOpen("integrations")} className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-full border border-destructive bg-card px-3 text-sm font-medium text-card-foreground">
+        <span aria-hidden="true" className={`inline-block h-3 w-3 border-2 border-current ${SHAPE.broken}`} />
+        {t({ message: plural(broken, { one: "# connection needs you.", other: "# connections need you." }), context: "HealthStrip, the strip when some connections need the admin" })}
       </button>
     );
   }

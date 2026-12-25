@@ -2,8 +2,7 @@
 // Nineteen icons left this list when navGroups and CONTENT_SECTIONS moved to
 // client/src/components/admin/: they were the nav's icons, not this file's.
 import CirclePicker from "@/components/circles/CirclePicker";
-import { Circle, Trash2, ChevronDown, ChevronUp, Save, RefreshCw, FileText, Upload, ExternalLink, ArrowUp, ArrowDown, Plus, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { Circle, Trash2, ChevronDown, ChevronUp, Save, RefreshCw, FileText, Upload, ExternalLink, ArrowUp, ArrowDown, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { linesToList, listToLines } from "@/lib/questBoard";
 import QuestsTab from "@/components/admin/QuestsTab";
@@ -18,7 +17,6 @@ import {
   type MessageReport, type ReportStatus,
 } from "@/lib/messageReports";
 import { resolutionLine } from "@/lib/reportFeedback";
-import { storedText, writeStored } from "@/lib/safeStorage";
 import { ALL_CAPABILITIES, isDeniable } from "@shared/capabilities";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { SeatSomebody } from "@/components/power/SeatSomebody";
@@ -36,16 +34,15 @@ import { playMoment } from "@/lib/sound";
 import { useAuth } from "@/contexts/AuthContext";
 import { refreshGameConfig, useGameConfig } from "@/lib/gameApi";
 import { currencySymbol, figureWithCurrency } from "@shared/money";
-import { holdCancelled, swipeIntent } from "@/lib/gestures";
 import { Link, Redirect, useLocation, useSearch } from "wouter";
-import { legacyModulesTabTarget, moduleCardHref } from "@shared/moduleSetupLink";
+import { legacyModulesTabTarget } from "@shared/moduleSetupLink";
 import { BTN_PRIMARY, BTN_SECONDARY, FIELD, LABEL, LINK_DOOR, TICK } from "@/components/journey/look";
-import AdminHeader from "@/components/admin/AdminHeader";
+import AdminHeader, { aboutRoom, type AdminTitle } from "@/components/admin/AdminHeader";
+import { useAdminPageLook } from "@/components/admin/adminLook";
 import AdminHelperHost from "@/components/admin/AdminHelperHost";
 import ProposedChangesLink from "@/components/admin/ProposedChangesLink";
 import AiSetupBanner from "@/components/admin/AiSetupBanner";
 import ConnectorSetupPanel from "@/components/agent/ConnectorSetupPanel";
-import { adminRootClass, readAdminNight, writeAdminNight } from "@/components/admin/adminNight";
 import { AdminSeraChip, SeraAdminHome } from "@/components/admin/AdminSeraLink";
 import { tabFromSearch } from "@/components/admin/adminAreas";
 import { leftAdminTarget, settleTabAddress, tabLanding } from "@/components/admin/adminTabAliases";
@@ -55,26 +52,23 @@ import AdminHelp from "@/components/admin/AdminHelp";
 import UndoBar from "@/components/admin/UndoBar";
 import ReadFailed from "@/components/admin/ReadFailed";
 import { isSnoozed } from "@/components/admin/adminSnooze";
-import { limitNav, simpleNav } from "@/components/admin/adminFeelState";
+import { firstSearch } from "@/components/admin/adminFeelState";
 import { TourCard } from "@/components/admin/AdminFeel";
-
 const HomeBase = lazy(() => import("@/components/admin/HomeBase"));
-// The garden on /admin (gardenMount/AdminGardenShell.tsx): fetched only when the village's dial is on.
+// The garden on /admin (gardenMount/AdminGardenShell.tsx), the frame every admin page is drawn in.
 const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell"));
 // The admin pages beside /admin, drawn inside their place, and each place's row of them (components/admin/gardenOutside/).
 const OutsideInGarden = lazy(() => import("@/components/admin/gardenOutside/OutsideInGarden"));
 const OutsideRow = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell").then((m) => ({ default: m.OutsideRow }))); // in the file of the shell that draws it
-// "Return to the garden" on the old shell, from the garden's own chunk: fetched only for a person who chose the old admin.
 // The garden for a member without an admin sign-in (gardenMount/MemberGarden.tsx): fetched only for that person.
 const MemberGarden = lazy(() => import("@/components/admin/gardenMount/MemberGarden"));
-const GardenReturnRow = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell").then((m) => ({ default: m.ReturnRow })));
 const VoiceTranscriptionPicker = lazy(() => import("@/components/admin/VoiceTranscriptionPicker"));
 const MenuUseTab = lazy(() => import("@/components/admin/MenuUseTab")); // How the menu is used, and below it Compare proposals (the lead, 20 Nov 2026): lazy, the first page never pays for them.
 const CompareTab = lazy(() => import("@/components/admin/CompareTab"));
 const RoleDiscoverTab = lazy(() => import("@/components/admin/RoleDiscoverTab"));
 const ArtLibraryTab = lazy(() => import("@/components/admin/ArtLibraryTab"));
 import { TIER_PILL } from "@shared/moduleCatalog";
-import { adminNavRailClass, filterNavByModules, moduleIsOn, tabModules, type TabBadge } from "@/lib/adminNav";
+import { filterNavByModules, moduleIsOn, tabModules, type TabBadge } from "@/lib/adminNav";
 import { AdminGoLive } from "@/components/modules/GoLiveCard";
 import type { ModuleLifecycle } from "@shared/modules";
 import type { UploadsSweepReport } from "@shared/uploadsSweep";
@@ -88,26 +82,19 @@ import NoticeWordsPanel from "@/components/admin/NoticeWordsPanel";
 import LookPanel from "@/components/LookPanel";
 import IdentityPackPanel from "@/components/IdentityPackPanel";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
-import FeedbackShot from "@/components/admin/FeedbackShot";
-import FeedbackCut from "@/components/admin/FeedbackCut";
 import BrevoListNumber from "@/components/admin/BrevoListNumber";
-import { saveBlob } from "@/lib/notebookCopy";
-import { savedFileName } from "@/components/admin/savedFileName";
-import AdminMobileNav from "@/components/admin/AdminMobileNav";
-import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
+import { saveBlob } from "@/lib/notebookCopy"; import { savedFileName } from "@/components/admin/savedFileName";
 import AdminWait from "@/components/admin/AdminWait";
 import { useRoomStates } from "@/components/admin/useRoomStates";
-import { FeedbackMoved } from "@/components/admin/FeedbackMoved"; // the old Feedback tab's pointer to the garden's board
 import { useMemberGarden } from "@/components/admin/gardenMount/useMemberGarden";
 import { hasAdminAccess } from "@/lib/adminAccess";
 import { authToken } from "@/lib/gameApi";
-import { OUTSIDE_TAB, landingOf, outsideOf, withOutsideTab } from "@/components/admin/gardenOutside/outsideAddress";
+import { OUTSIDE_TAB, landingOf, outsideOf, sharedPage, withOutsideTab } from "@/components/admin/gardenOutside/outsideAddress";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
-import { askedView, hallFromReview, hasView, movedAddress, placeWhenOff, viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
+import { askedView, hallFromReview, hasView, movedAddress, viewAddress, viewForTab, viewFromSearch } from "@/components/admin/gardenMount/placeKit";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
-import { putSubmissionStatus } from "@/components/admin/submissionStatus";
 import SubmissionHandling from "@/components/admin/SubmissionHandling";
 import SubmissionDesk, { Pick } from "@/components/admin/SubmissionDesk";
 import { useSubmissionFilter } from "@/components/admin/savedViews";
@@ -134,7 +121,7 @@ import { StepListEditor, stalePolicyTerms } from "@/components/admin/exitPolicyE
 import { ConflictDoorFields } from "@/components/admin/ConflictDoorFields";
 import { RestorativeInAgreement } from "@/components/admin/RestorativeInAgreement";
 import ClosingPolicyEditor from "@/components/admin/ClosingPolicyEditor";
-import { CONNECTIONS_GROUP_TITLE, navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
+import { CONNECTIONS_GROUP_TITLE, navGroups } from "@/components/admin/adminNavGroups";
 import { IDENTITY_WIZARD_FIELDS, SETUP_CONTENT_EDITORS, SETUP_STEPS, contentEditorHint, measureSetup, setupIsComplete, useWizardFacts } from "@/components/admin/setupProgress";
 import TokenNamingLink from "@/components/admin/TokenNamingLink";
 import TokensTab from "@/components/admin/TokensTab";
@@ -147,7 +134,6 @@ import FailuresTab from "@/components/admin/FailuresTab";
 import PortalVisitorsTab from "@/components/admin/PortalVisitorsTab";
 import SecretsKeyBanner, { SealedSaveButton } from "@/components/admin/SecretsKeyBanner";
 import SigningKeyCard from "@/components/admin/SigningKeyCard";
-import VariablesTab from "@/components/admin/VariablesTab";
 import VotingWeightsPanel from "@/components/admin/VotingWeightsPanel";
 import NeedsPanel, { NeedsSetupStep } from "@/components/admin/NeedsPanel";
 import GuideSetupStep, { useSetupObservations } from "@/components/admin/GuideSetupStep";
@@ -467,237 +453,6 @@ export function ReportsTab({ password, forum = true, messages = true }: { passwo
   );
 }
 
-/**
- * The nav rail.
- *
- * Thirty-odd items at a fixed 224px ate more than half a phone screen and
- * left the actual settings in a column too narrow to read — the reason this
- * exists. Collapsed it is a 56px strip of icons that still navigate in one
- * tap, so narrowing costs nothing.
- *
- * Expanded, it sits in the layout and pushes the content across. Below the
- * laptop width this rail is hidden: the phone uses the bottom sheet, and a
- * backdrop here would cover that page with nothing behind it to open.
- */
-function AdminNav({
-  groups, activeTab, onSelect, open, setOpen,
-}: {
-  groups: NavGroup[];
-  activeTab: string;
-  onSelect: (key: string) => void;
-  open: boolean;
-  setOpen: (v: boolean) => void;
-}) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
-  const choose = (key: string) => {
-    onSelect(key);
-    // Only the floating drawer gets out of the way; a docked rail stays put.
-    if (open && window.innerWidth < 1024) setOpen(false);
-  };
-
-  /**
-   * TWO WAYS TO LEARN AN ICON, NEITHER OF WHICH IS `title`.
-   *
-   * `title` is a hover tooltip, and a touch screen has no hover — on a phone
-   * the collapsed rail was thirty unlabelled glyphs with no way to ask what
-   * any of them meant. So:
-   *
-   *   press and hold  → that one icon says its name
-   *   swipe right     → the whole rail slides open and they all do
-   *
-   * A hold is a question, not an answer, so the click it would otherwise
-   * fire on release is swallowed: asking "what is this?" must never navigate
-   * somewhere you did not choose.
-   */
-  const HOLD_MS = 350;
-  const [tip, setTip] = useState<{ label: string; top: number; left: number } | null>(null);
-  const holdTimer = useRef<number | null>(null);
-  const swallowClick = useRef(false);
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
-
-  const clearHold = () => {
-    if (holdTimer.current !== null) {
-      window.clearTimeout(holdTimer.current);
-      holdTimer.current = null;
-    }
-  };
-  const startHold = (e: React.TouchEvent<HTMLButtonElement>, label: string) => {
-    swallowClick.current = false;
-    const t = e.touches[0];
-    touchStart.current = { x: t.clientX, y: t.clientY };
-    // Read the rect NOW: the nav scrolls on its own axis, so by the time the
-    // timer fires the button may have moved under the finger.
-    const r = e.currentTarget.getBoundingClientRect();
-    clearHold();
-    holdTimer.current = window.setTimeout(() => {
-      swallowClick.current = true;
-      setTip({ label, top: r.top + r.height / 2, left: r.right + 8 });
-    }, HOLD_MS);
-  };
-  const moveHold = (e: React.TouchEvent) => {
-    const s = touchStart.current;
-    if (!s) return;
-    const t = e.touches[0];
-    // A finger that travels is scrolling or swiping, not asking.
-    if (holdCancelled(t.clientX - s.x, t.clientY - s.y)) clearHold();
-  };
-  const endHold = () => {
-    clearHold();
-    // Linger, so a label that appeared under the fingertip is still there to
-    // read once the finger lifts off it.
-    if (tip) window.setTimeout(() => setTip(null), 900);
-  };
-
-  // Swipe anywhere on the rail: right opens, left closes.
-  const swipeStart = (e: React.TouchEvent) => {
-    // Every touch clears the flag, so a swallow can only ever apply to the
-    // click of the gesture that set it. Without this, a swipe-to-open would
-    // arm the flag and the next honest tap would silently do nothing.
-    swallowClick.current = false;
-    const t = e.touches[0];
-    touchStart.current = { x: t.clientX, y: t.clientY };
-  };
-  const swipeEnd = (e: React.TouchEvent) => {
-    const s = touchStart.current;
-    touchStart.current = null;
-    if (!s) return;
-    const t = e.changedTouches[0];
-    const intent = swipeIntent(t.clientX - s.x, t.clientY - s.y);
-    if (!intent) return;
-    clearHold();
-    swallowClick.current = true;
-    setTip(null);
-    setOpen(intent === "open");
-  };
-
-  /**
-   * Neither gesture announces itself, so say it once.
-   *
-   * Only on a touch screen (a mouse has hover and does not swipe), only
-   * while the rail is actually collapsed, and only until it is dismissed or
-   * eight seconds pass. Then never again.
-   */
-  const [hint, setHint] = useState(
-    () => !open
-      && typeof window !== "undefined"
-      && window.matchMedia("(hover: none)").matches
-      && !storedText("local", "admin.navHintSeen"),
-  );
-  const dismissHint = useCallback(() => {
-    setHint(false);
-    writeStored("local", "admin.navHintSeen", "1");
-  }, []);
-  useEffect(() => {
-    if (!hint) return;
-    const t = window.setTimeout(dismissHint, 8000);
-    return () => window.clearTimeout(t);
-  }, [hint, dismissHint]);
-  useEffect(() => {
-    if (open && hint) dismissHint(); // they found it; stop explaining
-  }, [open, hint, dismissHint]);
-
-  return (
-    <>
-      {hint && (
-        <button
-          onClick={dismissHint}
-          className="fixed z-50 left-16 bottom-6 hidden max-w-[15rem] rounded-xl bg-gray-900 px-3 py-2.5 text-left text-xs leading-relaxed text-white shadow-xl lg:block"
-        >
-          <Trans context="Admin, button">Hold an icon to see its name, or swipe right to slide the whole menu
-          out.
-          <span className="mt-1 block text-white/60">Tap to dismiss</span></Trans>
-        </button>
-      )}
-      {tip && (
-        // Fixed, not absolute: the rail scrolls vertically, which clips its
-        // own overflow, so a label parked inside it would be cut off at 56px.
-        <div
-          role="tooltip"
-          style={{ top: tip.top, left: tip.left }}
-          className="fixed z-50 -translate-y-1/2 pointer-events-none rounded-lg bg-gray-900 px-2.5 py-1.5 text-xs font-medium text-white shadow-lg"
-        >
-          {tip.label}
-        </div>
-      )}
-      <nav
-        onTouchStart={swipeStart}
-        onTouchEnd={swipeEnd}
-        className={adminNavRailClass(open)}
-      >
-        <button
-          onClick={() => {
-            // A swipe that started on this button already did the toggling.
-            if (swallowClick.current) { swallowClick.current = false; return; }
-            setOpen(!open);
-          }}
-          aria-expanded={open}
-          aria-label={open ? t({ message: "Collapse menu", context: "Admin, aria-label" }) : t({ message: "Expand menu", context: "Admin, aria-label" })}
-          title={open ? t({ message: "Collapse menu", context: "Admin, title" }) : t({ message: "Expand menu", context: "Admin, title" })}
-          className={`flex items-center gap-2 mb-2 py-2.5 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-teal-deep transition-colors ${
-            open ? "w-full px-4" : "w-full justify-center px-0"
-          }`}
-        >
-          {open ? <PanelLeftClose className="w-5 h-5" /> : <PanelLeftOpen className="w-5 h-5" />}
-          {open && <span><Trans context="Admin, span">Menu</Trans></span>}
-        </button>
-
-        {groups.map((group) => (
-          <div key={group.title}>
-            {open ? (
-              <div className="px-4 mt-5 mb-2">
-                {/* gray-600, not gray-400: at 12px on the rail's white these
-                    labels measured 2.60:1, and they are the only thing that
-                    tells thirty menu items apart. */}
-                <p className="text-xs font-semibold text-gray-600 uppercase tracking-widest">{group.title}</p>
-              </div>
-            ) : (
-              // Collapsed, a group title has nowhere to go, but the grouping
-              // is still what makes thirty icons findable — so it becomes a
-              // rule instead of disappearing.
-              <div className="mx-3 my-2 border-t border-gray-100" />
-            )}
-            {group.items.map(({ key, label, icon: Icon, badge }) => {
-              const active = activeTab === key;
-              return (
-                <button
-                  key={`${group.title}:${key}`}
-                  onClick={() => {
-                    if (swallowClick.current) { swallowClick.current = false; return; }
-                    choose(key);
-                  }}
-                  onTouchStart={open ? undefined : (e) => startHold(e, label)}
-                  onTouchMove={open ? undefined : moveHold}
-                  onTouchEnd={open ? undefined : endHold}
-                  onTouchCancel={open ? undefined : endHold}
-                  title={label} data-admin-tab={key}
-                  aria-label={label}
-                  aria-current={active ? "page" : undefined}
-                  className={`w-full flex items-center text-sm font-medium transition-colors ${
-                    open ? "gap-3 px-4 py-2.5" : "justify-center px-0 py-3"
-                  } ${
-                    active
-                      ? "bg-teal-deep/10 text-teal-deep border-r-2 border-teal-deep"
-                      : "text-gray-600 hover:bg-gray-50"
-                  }`}
-                >
-                  <Icon className={open ? "w-4 h-4 flex-shrink-0" : "w-5 h-5"} />
-                  {open && <span className="truncate">{label}</span>}
-                  {/* The lifecycle badge (L1): where this tab's module stands,
-                      so a founder never opens the library just to check. */}
-                  {open && badge && (
-                    <span className="ml-auto text-[9px] px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-600 uppercase tracking-wide flex-shrink-0">
-                      {badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
-    </>
-  );
-}
-
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface Submission {
@@ -711,7 +466,6 @@ interface Submission {
   rewarded?: boolean;
 }
 
-const SUBMISSION_STATUSES = ["new", "reviewing", "in-conversation", "accepted", "declined"];
 const STATUS_STYLE: Record<string, string> = {
   new: "bg-blue-100 text-blue-700",
   reviewing: "bg-amber-100 text-amber-800",
@@ -725,7 +479,7 @@ function prettyType(t: string) {
 
 // ── Submissions Tab ───────────────────────────────────────────────────────────
 
-export function SubmissionsTab({ password, oneSystem = false }: { password: string; oneSystem?: boolean }) { const { t, i18n } = useLingui(); // one line: Admin.tsx's length is ratcheted
+export function SubmissionsTab({ password }: { password: string }) { const { t, i18n } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [filter, setFilter] = useSubmissionFilter();
   const [loading, setLoading] = useState(true);
@@ -737,10 +491,10 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
     window.addEventListener("admin:snooze", on);
     return () => window.removeEventListener("admin:snooze", on);
   }, []);
-  // In the garden the forms put off for later on this device can be shown again, so a wrong Tomorrow is never out of reach.
+  // The forms put off for later on this device can be shown again, so a wrong Tomorrow is never out of reach.
   const [showLater, setShowLater] = useState(false);
   const later = submissions.filter((s) => snoozeTick >= 0 && isSnoozed(s.id)).length;
-  const visible = submissions.filter((s) => snoozeTick >= 0 && ((oneSystem && showLater) || !isSnoozed(s.id)));
+  const visible = submissions.filter((s) => snoozeTick >= 0 && (showLater || !isSnoozed(s.id)));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -752,13 +506,10 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
 
   useEffect(() => { load(); }, [load]);
 
-  // Moved to submissionStatus.ts, so the proposal cash control shares its sentences (0285).
-  const setStatus = async (id: string, status: string, type = "", row?: any) => { if (await putSubmissionStatus(password, id, status, type, {}, row)) load(); };
-
   return (
     <SubmissionDesk password={password} filter={filter} onFilter={setFilter} rows={visible} onChanged={load}>
       <OpenProposalsPanel password={password} />
-      {oneSystem && later > 0 && <button type="button" data-forms-later={later} aria-pressed={showLater} onClick={() => setShowLater((v) => !v)} className="mb-3 inline-flex min-h-[44px] items-center rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground">{showLater ? t({ message: "Hide what you put off", context: "Admin, submissions: hides the forms put off for later" }) : t({ message: plural(later, { one: "Show # form you put off", other: "Show # forms you put off" }), context: "Admin, submissions: shows the forms put off for later" })}</button>}
+      {later > 0 && <button type="button" data-forms-later={later} aria-pressed={showLater} onClick={() => setShowLater((v) => !v)} className="mb-3 inline-flex min-h-[44px] items-center rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground">{showLater ? t({ message: "Hide what you put off", context: "Admin, submissions: hides the forms put off for later" }) : t({ message: plural(later, { one: "Show # form you put off", other: "Show # forms you put off" }), context: "Admin, submissions: shows the forms put off for later" })}</button>}
       {loading ? (
         <div className="text-center py-12 text-muted-foreground"><Trans context="Admin, div">Loading...</Trans></div>
       ) : problem ? (
@@ -797,21 +548,13 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
                   {expanded === s.id ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
                 </div>
               </button>
-              <SubmissionHandling password={password} submission={s} onChanged={load} oneSystem={oneSystem} />
+              <SubmissionHandling password={password} submission={s} onChanged={load} />
 
               {expanded === s.id && (
                 <div className="px-5 py-4 border-t border-gray-100 bg-gray-50">
                   <div className="flex flex-wrap items-center gap-3 mb-4">
                     <label className="text-xs font-medium text-gray-500"><Trans context="Admin, label">Status</Trans></label>
-                    {oneSystem ? <span className="text-sm text-gray-900" data-form-status="">{prettyType(s.status ?? "new")}</span> : <select
-                      value={s.status ?? "new"}
-                      onChange={(e) => setStatus(s.id, e.target.value, s.type, s)}
-                      className="text-sm border border-gray-200 rounded-lg px-2 py-1.5 bg-white"
-                    >
-                      {SUBMISSION_STATUSES.map((st) => (
-                        <option key={st} value={st}>{prettyType(st)}</option>
-                      ))}
-                    </select>}
+                    <span className="text-sm text-gray-900" data-form-status="">{prettyType(s.status ?? "new")}</span>
                     {s.userId && (
                       <span className="text-xs text-emerald-600">
                         <Trans context="Admin, span">Signed-in member{s.userName ? ` · ${s.userName}` : ""}{s.rewarded ? " · welcomed into the game ✓" : ""}</Trans>
@@ -3502,7 +3245,7 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
 
   return (
     <div>
-      <div className="mb-6 flex items-start justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-gray-900"><Trans context="Admin, h2">Tools</Trans></h2>
           <p className="text-sm text-gray-500 mt-1">
@@ -3511,7 +3254,7 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
           </Trans></p>
         </div>
         <button onClick={checkLinks} disabled={checking}
-          className="text-xs border border-gray-200 rounded-lg px-3 py-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-40">
+          className="min-h-11 shrink-0 text-sm border border-gray-200 rounded-lg px-3 py-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-40">
           {checking ? t({ message: "Checking…", context: "Admin, tools hub, link check button while it runs" }) : t({ message: "Check links now", context: "Admin, tools hub, link check button" })}
         </button>
       </div>
@@ -5876,7 +5619,7 @@ function CallsAdminTab({ password }: { password: string }) { const { t } = useLi
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2"><Trans context="Admin, p">Decisions the call reached</Trans></p>
                       <ul className="space-y-1.5">
                         {asArray(detail.synthesis.decisions).map((d: any, i: number) => (
-                          <li key={i} className="rounded-lg border border-purple-100 bg-purple-50 px-3 py-2 text-sm text-purple-900">
+                          <li key={i} className="rounded-lg border border-border bg-muted px-3 py-2 text-sm text-foreground">
                             {typeof d === "string" ? d : d?.text ?? ""}
                           </li>
                         ))}
@@ -7124,115 +6867,6 @@ function ProductsAdminTab({ password }: { password: string }) { const { t } = us
 }
 
 /**
- * S66: the village's own feedback queue. Everything submitted through the guide's panel (once
- * /feedback) lands here, whatever the relay is set to — the relay only
- * controls whether the platform team ALSO sees a copy (content, never
- * names). Status is a five-state pipeline, same vocabulary as submissions.
- */
-export function FeedbackAdminTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false); // a read that failed is said, never drawn as an empty list (C4)
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE}/admin/feedback`, { headers: authHeaders(password) });
-      const body = res.ok ? await res.json() : null;
-      setData(body); setFailed(!Array.isArray(body?.items));
-    } catch { setData(null); setFailed(true); }
-    setLoading(false);
-  }, [password]);
-  useEffect(() => { load(); }, [load]);
-
-  const setStatus = async (id: string, status: string) => {
-    const res = await fetch(`${API_BASE}/admin/feedback/${id}`, {
-      method: "PUT",
-      headers: authHeaders(password, { "Content-Type": "application/json" }),
-      body: JSON.stringify({ status }),
-    });
-    if (!res.ok) return toast.error(t({ message: "Could not update", context: "Admin, toast" }));
-    // A member who reported something now hears about the move. Items from
-    // the public form carry no account, so those stay quiet, and the founder
-    // can see which happened.
-    const data = await res.json().catch(() => ({}));
-    if (data?.notified) toast.success(t({ message: "Saved. The member who reported it has been told.", context: "Admin, toast" }));
-    load();
-  };
-
-  const STATUSES = ["new", "seen", "planned", "done", "declined"];
-  const badge = (s: string) =>
-    s === "new" ? "bg-amber-50 text-amber-700 border-amber-200"
-    : s === "done" ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-    : s === "declined" ? "bg-gray-100 text-gray-700 border-gray-200"
-    : "bg-blue-50 text-blue-700 border-blue-200";
-
-  return (
-    <div>
-      <FeedbackMoved />
-      <div className="mb-6">
-        <h2 className="text-xl font-bold text-gray-900"><Trans context="Admin, h2">Feedback</Trans></h2>
-        <p className="text-sm text-gray-500 mt-1">
-          <Trans context="Admin, feedback, line under the heading">Bugs and ideas from your members.</Trans>{" "}
-          {data?.relayOn
-            ? t({ message: "The platform relay is ON: a copy of each item (content only, never who) also reaches the team who maintain this software, so a fix can ship to every village.", context: "Admin, feedback, relay status when the relay is on" })
-            : data?.relayDialOn && data?.hubConfigured === false
-            ? t({ message: "The platform relay is switched on and this server has no hub address, so nothing is being sent. Everything stays local to this village until FEEDBACK_HUB_URL is set.", context: "Admin, feedback, relay status when it is on but no hub address is set" })
-            : t({ message: "The platform relay is OFF: everything stays local to this village.", context: "Admin, feedback, relay status when the relay is off" })}{" "}
-          <Trans context="Admin, feedback, where the relay switch lives">The switch lives in Game Mechanics → platform.feedback_relay.</Trans>
-        </p>
-      </div>
-      {loading && !data ? (
-        <div className="text-center py-12 text-muted-foreground"><Trans context="Admin, div">Loading…</Trans></div>
-      ) : failed ? (
-        <ReadFailed onRetry={load}><Trans context="Admin, feedback read failed">The feedback list didn't load. Try again.</Trans></ReadFailed>
-      ) : (data?.items ?? []).length === 0 ? (
-        <p className="text-sm text-muted-foreground py-8"><Trans context="Admin, p">Nothing yet. Members send it from the guide's panel in the corner (Share feedback), or from the footer's Report a Bug link.</Trans></p>
-      ) : (
-        <div className="space-y-3 max-w-3xl">
-          <FeedbackCut shown={(data?.items ?? []).length} total={data?.totals?.all} />
-          {(data?.items ?? []).map((f: any) => (
-            <div key={f.id} className="bg-white border border-gray-100 rounded-xl p-4">
-              <div className="flex items-start justify-between gap-3 flex-wrap">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-gray-900">
-                    <span className={`inline-block text-xs font-semibold uppercase tracking-wide rounded-full border px-2 py-0.5 mr-2 ${f.kind === "bug" ? "bg-red-50 text-red-700 border-red-200" : "bg-violet-50 text-violet-700 border-violet-200"}`}>
-                      {f.kind}
-                    </span>
-                    {f.title}
-                  </p>
-                  <p className="text-xs text-gray-500 mt-1 whitespace-pre-wrap">{f.detail}</p>{f.screenshot_file ? <FeedbackShot id={String(f.id)} password={password} /> : null}
-                  <p className="text-xs text-muted-foreground mt-1.5">
-                    {new Date(f.created_at).toLocaleString()}
-                    {f.submitter_name && ` · from ${f.submitter_name}`}
-                    {f.page_url && ` · at ${f.page_url}`}
-                    {f.relayed_at ? " · relayed to the platform" : data?.relayOn ? " · queued for relay" : " · local only"}
-                  </p>
-                </div>
-                <span className={`text-xs font-medium rounded-full border px-2.5 py-1 ${badge(f.status)}`}>{f.status}</span>
-              </div>
-              <div className="flex gap-1.5 mt-3 flex-wrap">
-                {STATUSES.filter((s) => s !== f.status).map((s) => (
-                  <button key={s} onClick={() => setStatus(f.id, s)}
-                    className="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1 hover:bg-gray-100">
-                    → {s}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/**
- * S64: a persistent strip above the admin header, gone the day the launch
- * checklist becomes a record. Its rule and words are components/admin/launchBanner.ts,
- * which reads the launch facts and shares the journey's one read of the checklist.
- */
-/**
  * The launch strip's two lines, for the garden's band. Read HERE, in Admin's own chunk, and handed to the garden:
  * imported by the garden's chunk too, the strip's read had two importers and the build moved it into a chunk
  * members download.
@@ -7241,51 +6875,24 @@ function WithLaunchLines({ password, children }: { password: string; children: (
   return <>{children(useLaunchBanner(password))}</>;
 }
 
-function LaunchBanner({ password }: { password: string }) {
-  const lines = useLaunchBanner(password);
-  if (!lines) return null;
-  return (
-    <a
-      href="/journey-to-launch"
-      className="flex items-center gap-2 bg-amber-400 px-3 py-2 text-sm font-medium text-teal-950 hover:bg-amber-300 sm:px-6"
-    >
-      <span className="min-w-0 flex-1 truncate">
-        <span className="sm:hidden">{lines.short}</span>
-        <span className="hidden sm:inline">{lines.full}</span>
-      </span>
-      <span className="shrink-0" aria-hidden="true">→</span>
-    </a>
-  );
-}
-
 /**
- * WHAT STANDS ABOVE AN OLD ROOM'S OWN WORK (phone pass, 7 Dec 2026). Outside the garden: the connections strip, the
- * help block and the two questions only this village can answer, on every tab, exactly as before. In the garden the
- * three stood above every room and pushed its own work 600 to 1000px down a phone, saying the same thing in each, so
- * the strip and the questions are drawn at the Fire's home and at setup only, and the help is one quiet line (none on
- * a page beside Admin, which has its own words).
+ * WHAT STANDS ABOVE A ROOM'S OWN WORK (phone pass, 7 Dec 2026). The connections strip and the two questions only this
+ * village can answer are drawn at the Fire's home and at setup only: above every room they pushed its own work 600 to
+ * 1000px down a phone, saying the same thing in each. The help is one quiet line (none on a page beside Admin, which
+ * has its own words).
  */
-export function aboveRoom(garden: boolean, tab: string, outside = false): { health: boolean; answers: boolean; help: "block" | "line" | null } {
-  if (!garden) return { health: true, answers: true, help: "block" };
+export function aboveRoom(tab: string, outside = false): { health: boolean; answers: boolean; help: boolean } {
   const home = tab === "home" || tab === "setup";
-  return { health: home, answers: home, help: outside ? null : "line" };
+  return { health: home, answers: home, help: !outside };
 }
 
-/** Whether the pages are drawn inside the garden, for the few words that point somewhere different there. */
-export const InGarden = createContext(false);
-
-/**
- * A room whose module is off: one sentence and the door to its switch. In the garden the door opens the module's leaf
- * in the Greenhouse; outside it, the module's own card in the library.
- */
+/** A room whose module is off: one sentence and the door to its switch, the module's leaf in the Greenhouse. */
 export function ModuleOff({ module, heading, children }: { module: string; heading?: ReactNode; children: ReactNode }) {
-  const garden = useContext(InGarden);
-  const href = garden ? viewAddress("greenhouse", "module", { module }) : moduleCardHref(module);
   return (
     <div>
       {heading && <h2 className="mb-2 text-xl font-bold text-foreground">{heading}</h2>}
       <p className="text-sm text-muted-foreground">{children}</p>
-      <a href={href} className={LINK_DOOR}><Trans context="Admin, a room whose module is off: the door to the module's switch">Turn it on</Trans></a>
+      <a href={viewAddress("greenhouse", "module", { module })} className={LINK_DOOR}><Trans context="Admin, a room whose module is off: the door to the module's switch">Turn it on</Trans></a>
     </div>
   );
 }
@@ -7293,8 +6900,9 @@ export function ModuleOff({ module, heading, children }: { module: string; headi
 // ── Main Admin Page ───────────────────────────────────────────────────────────
 
 export default function Admin() {
+  useAdminPageLook();
   const [password, setPassword] = useState<string | null>(null);
-  const { user, logout } = useAuth(); const { i18n: _words } = useLingui(); // joined to a line: Admin.tsx's length is ratcheted; navGroups() says its words when called, so a language switch re-renders this page
+  const { user, loading } = useAuth(); const { i18n: _words } = useLingui(); // joined to a line: Admin.tsx's length is ratcheted; navGroups() says its words when called, so a language switch re-renders this page
   // Live config, same hook the rest of the app already reads its identity
   // from. The panel header used to hardcode "Amora Admin" over
   // "game.amora.cr" — the first screen a founder on a fresh instance opens,
@@ -7315,11 +6923,10 @@ export default function Admin() {
   // Whether the address names a tab. The garden reads it: with none named, the grounds are home.
   const [tabNamed, setTabNamed] = useState<boolean>(() => !!new URLSearchParams(window.location.search).get("tab"));
   // A place's own view (`?place=<place>&view=<view>`, gardenMount/placeKit.ts): the garden draws it; it names no tab.
-  const [viewNamed, setViewNamed] = useState(() => viewFromSearch(window.location.search));
-  useEffect(() => { settleTabAddress(); }, []);
+  const [viewNamed, setViewNamed] = useState(() => viewFromSearch(firstSearch()));
+  useEffect(() => { if (firstSearch() !== window.location.search) window.history.replaceState(window.history.state, "", `/admin${firstSearch()}`); settleTabAddress(); }, []);
   const tabNow = useRef(activeTab);
-  const tabHref = useRef(window.location.href);
-  useEffect(() => { tabNow.current = activeTab; tabHref.current = window.location.href; }, [activeTab]);
+  useEffect(() => { tabNow.current = activeTab; }, [activeTab]);
   const setActiveTab = useCallback((asked: string) => {
     // A folded tab's key still works from any button that names it: it opens where its control lives now.
     const { tab, params } = tabLanding(asked);
@@ -7347,12 +6954,13 @@ export default function Admin() {
   }, []);
   useEffect(() => {
     const onPop = () => {
-      const next = tabFromSearch(settleTabAddress());
-      // Back to another tab with edits waiting: ask, and stay put on a no.
-      if (next !== tabNow.current && !confirmLeave()) { window.history.pushState({}, "", tabHref.current); return; }
+      const search = settleTabAddress();
+      const [next, named, view] = [tabFromSearch(search), !!new URLSearchParams(search).get("tab"), viewFromSearch(search)];
+      // To anything but what is drawn (another tab, a place's own page, the map) with edits waiting: ask, and stay put on a no.
+      if (drawnKey(next, named, view) !== drawn.current && !confirmLeave()) { window.history.pushState({}, "", drawnHref.current); return; }
       setActiveTabState(next);
-      setTabNamed(!!new URLSearchParams(window.location.search).get("tab"));
-      setViewNamed(viewFromSearch(window.location.search));
+      setTabNamed(named);
+      setViewNamed(view);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -7393,34 +7001,17 @@ export default function Admin() {
   const [setupComplete, setSetupComplete] = useState(false);
 
   // The honest nav (L1): which module tabs render follows which modules are
-  // on. AdminGoLive below reads /api/admin/modules above an old room and hands
-  // the lifecycle map up here; until it arrives this stays null and the rail's
-  // filter passes everything through, so a slow link never flashes an empty
-  // rail. The garden, which draws no old room on its grounds, asks for itself
+  // on. AdminGoLive below reads /api/admin/modules above a room and hands the
+  // lifecycle map up here; the grounds, which draw no room, ask for themselves
   // (useRoomStates.ts).
   const [moduleLifecycles, setModuleLifecycles] = useState<Record<string, ModuleLifecycle> | null>(null);
 
   // The needs scope, so this rail and the wizard agree about "finished".
   const needsSetup = useSetupObservations(password);
-  // The nav rail's width, remembered. Phones and small tablets start
-  // collapsed — 224px of menu on a 390px screen left the settings themselves
-  // in a column too narrow to read — and anything laptop-sized starts open,
-  // where there is room for both. A stored choice beats both defaults.
   // The Admin helper panel (AdminHelperHost): the header menu and Ctrl+/ open it.
   const [helperOpen, setHelperOpen] = useState(false);
-  const [navOpen, setNavOpen] = useState<boolean>(() => {
-    const saved = storedText("local", "admin.navOpen");
-    if (saved !== null) return saved === "1";
-    return window.innerWidth >= 1024;
-  });
-  useEffect(() => { writeStored("local", "admin.navOpen", navOpen ? "1" : "0"); }, [navOpen]);
-  const [night, setNight] = useState<boolean>(() => readAdminNight());
-  // Whether this person is in the garden: the village's dial is on and they have not chosen the old admin.
-  // Off, unknown or unreadable: the shell below, exactly as it is today.
   const personKey = String(user?.id ?? "");
-  const gardenNow = useInGarden(password, personKey);
-  const garden = gardenNow.inGarden;
-  const roomStates = useRoomStates(password, garden, moduleLifecycles, setModuleLifecycles);
+  const roomStates = useRoomStates(password, moduleLifecycles, setModuleLifecycles);
   // A signed-in person without admin access, while no admin sign-in has happened: the village may draw them the garden,
   // every place closed but those their own keys open (Rye, 28 Nov 2026). Asked only for them; nobody else waits on it.
   const memberGarden = useMemberGarden(!password && !!user && !hasAdminAccess(user));
@@ -7436,9 +7027,9 @@ export default function Admin() {
     if (JSON.stringify(viewFromSearch(window.location.search)) !== JSON.stringify(seen)) return;
     if (seen && JSON.stringify(seen) !== JSON.stringify(viewNamed)) { setViewNamed(seen); setTabNamed(false); }
   }, [adminSearch]); // eslint-disable-line react-hooks/exhaustive-deps
-  // In the garden an outside page lands on its place's own view: the review list on the Hall's, any page whose place
+  // An outside page lands on its place's own view: the review list on the Hall's, any page whose place
   // has a `page` view on that view (its old address, ?tab=outside, keeps working).
-  const movesTo = garden && activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
+  const movesTo = (password || hasAdminAccess(user)) && activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
   useEffect(() => {
     if (!movesTo) return;
     const to = movesTo.path === "/admin/review" ? hallFromReview(movesTo.search ? `?${movesTo.search}` : "") : landingOf(movesTo, window.location.hash);
@@ -7447,7 +7038,7 @@ export default function Admin() {
     setViewNamed(viewFromSearch(to.split("#")[0].slice("/admin".length)));
     setTabNamed(false);
   }, [movesTo?.href]); // eslint-disable-line react-hooks/exhaustive-deps
-  // The garden's way home: the address names no tab. Unsaved edits on the open page ask first, as a tab change does.
+  // The way home to the grounds: the address names no tab. Unsaved edits on the open page ask first, as a tab change does.
   const goGrounds = useCallback(() => {
     if (!confirmLeave()) return;
     window.history.pushState({}, "", window.location.pathname);
@@ -7463,41 +7054,23 @@ export default function Admin() {
     setTabNamed(false);
     window.scrollTo({ top: 0 });
   }, []);
-  // In the garden an old tab a place now draws as a view takes that view's own address, in place (no new history
-  // entry), so a link copied from the address bar is the new one. Only once the dial has answered: a device that saw the
-  // garden on draws it before the answer, and a rewrite then would leave the old address on a view the garden-off rule
-  // below turns into the place's first old tab (the Module Library's address landed on another tab, not the library).
+  // An old tab a place now draws as a view takes that view's own address, in place (no new history entry), so a link
+  // copied from the address bar is the new one. Only once an admin is signed in: a member's address is left as typed.
   useEffect(() => {
-    if (!garden || !gardenNow.known || viewNamed || !tabNamed) return;
+    if (!password || viewNamed || !tabNamed) return;
     const served = viewForTab(activeTab, window.location.search);
     if (!served) return;
     window.history.replaceState({}, "", viewAddress(served.place, served.view, served.params));
     setViewNamed(served);
     setTabNamed(false);
-  }, [garden, gardenNow.known, viewNamed, tabNamed, activeTab]);
-  // In the garden a view named by its OLD home (6B's regroup, shared/gardenHomes.ts) takes its new address, in place,
+  }, [password, viewNamed, tabNamed, activeTab]);
+  // A view named by its OLD home (6B's regroup, shared/gardenHomes.ts) takes its new address, in place,
   // so a link copied from the bar is the new one. viewFromSearch has already opened the new home; this is the bar only.
   useEffect(() => {
-    if (!garden || !gardenNow.known || !viewNamed) return;
+    if (!password || !viewNamed) return;
     const to = movedAddress(window.location.search);
     if (to) window.history.replaceState(window.history.state, "", to);
-  }, [garden, gardenNow.known, viewNamed]);
-  // Outside the garden (its switch off, or this person on the old admin), a view's address opens that place's first
-  // old tab, in place, so a shared link still lands where the person can work.
-  useEffect(() => {
-    if (!password || !viewNamed || garden || !gardenNow.known) return;
-    // A place that names its own page for this (the Ceiba's road) sends the person there.
-    const away = viewWhenOff(viewNamed.place, viewNamed.view, viewNamed.params);
-    if (away) { window.location.replace(away); return; }
-    const offPlace = placeWhenOff(viewNamed.place, viewNamed.view);
-    const first = TAB_TABLE.find((t) => t.place === offPlace && !t.sameAs && t.key !== "modules")?.key;
-    if (!first) return;
-    window.history.replaceState({}, "", `${window.location.pathname}?tab=${first}`);
-    setActiveTabState(first);
-    setTabNamed(true);
-    setViewNamed(null);
-  }, [password, viewNamed, garden, gardenNow.known]);
-  useEffect(() => { writeAdminNight(night); }, [night]);
+  }, [password, viewNamed]);
 
   useEffect(() => {
     if (!password) return;
@@ -7510,26 +7083,25 @@ export default function Admin() {
       .catch(() => { /* leave as incomplete; the wizard just stays pinned */ });
   }, [password, activeTab, needsSetup.observations]);
 
-  // The retired Module Library tab, and every old link to it, land on the
-  // library itself. Before the gate: the library is public.
-  const shownGroups = limitNav(filterNavByModules(navGroups(setupComplete, garden), roomStates), simpleNav(user?.role));
-  // In the garden the Greenhouse draws the Module Library in place; on a device that has seen the garden on, the old
-  // address waits for the sign-in and the dial (useGardenDial.ts). Everywhere else it leaves for the library, as today.
-  if (activeTab === "modules" && new URLSearchParams(window.location.search).get("module") !== "saberra" && !(modulesTabWaitsForGarden() && (!password || garden))) {
+  const shownGroups = filterNavByModules(navGroups(setupComplete), roomStates);
+  // The retired Module Library tab. An admin gets it in the Greenhouse, which draws it in place. The library is public,
+  // so everybody else following an old link lands on the library itself, before the gate and with no sign-in asked.
+  if (activeTab === "modules" && !password && !loading && !hasAdminAccess(user) && new URLSearchParams(window.location.search).get("module") !== "saberra") {
     return <Redirect to={legacyModulesTabTarget(window.location.search) ?? "/modules"} replace />;
   }
+  // An address copied from Admin opens the page itself for anybody without Admin; a place open to them draws it in their garden.
+  const shared = password || loading || hasAdminAccess(user) || adminSignIn ? null : sharedPage(adminSearch);
+  if (shared && !(memberGarden.phase === "ready" && memberGarden.answer.places.includes(shared.place as GardenPlaceKey))) return user && memberGarden.phase !== "ready" ? null : <Redirect to={`${shared.href}${window.location.hash}`} replace />;
   // A folded tab whose control lives on a page outside Admin (the review list, the Treasury) lands there.
-  // A page beside Admin, inside its place (gardenOutside/outsideAddress.ts): outside the garden, the page itself; the
-  // review list is the Hall's own page.
+  // A page beside Admin, inside its place (gardenOutside/outsideAddress.ts); the review list is the Hall's own page.
   const outside = activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
-  if (activeTab === OUTSIDE_TAB && !garden) return <Redirect to={outside ? `${outside.href}${window.location.hash}` : "/admin"} replace />;
   if (outside && (outside.path === "/admin/review" || landingOf(outside))) return null;
   const left = leftAdminTarget(activeTab);
   if (left) return <Redirect to={left} replace />;
   if (!password) {
     if (!adminSignIn && memberGarden.phase === "loading") return null;
     // Only a person with at least one place open to them has a garden: a member with no power, or an agent, has none.
-    if (!adminSignIn && memberGarden.phase === "ready" && memberGarden.answer.on && memberGarden.answer.member && memberGarden.answer.places.length > 0) {
+    if (!adminSignIn && memberGarden.phase === "ready" && memberGarden.answer.member && memberGarden.answer.places.length > 0) {
       // Any view of a place open to them is drawn (the Gate's "Coming in" and, from its rows, "One application"); each
       // view's reads keep their own gates. A place not theirs draws the grounds.
       // A view that moved to a place this person cannot open (the Hall's review views, now the Fire's) is drawn where it
@@ -7545,38 +7117,27 @@ export default function Admin() {
     return <AdminGate onAuth={setPassword} />;
   }
 
-  // The village's switch is not known on this device: say so, never the old frame while waiting or when the read fails.
-  if (gardenNow.phase !== "ready") {
-    return <AdminWait key={gardenNow.phase} failed={gardenNow.phase !== "reading"} refused={gardenNow.phase === "refused"} onRetry={gardenNow.retry} onSignIn={() => { logout(); setPassword(null); }} />;
-  }
-
-  // The header, the helper and the pages are named once, so today's shell and the garden's draw the very same
-  // elements (gardenMount/AdminGardenShell.tsx). No page is rewritten for the garden.
-  const adminFind = <AdminSearch password={password} groups={shownGroups} onHelper={() => setHelperOpen(true)} field={garden} />;
-  const headerFor = (title: { name: string; help: string } | null = null, inline?: ReactNode) => (
+  // The header, the helper and the pages, handed to the garden's shell (gardenMount/AdminGardenShell.tsx).
+  const adminFind = <AdminSearch password={password} groups={shownGroups} onHelper={() => setHelperOpen(true)} field />;
+  const headerFor = (title: AdminTitle | null = null, inline?: ReactNode, phone?: { back: ReactNode | null }) => (
     <AdminHeader
-      inline={inline}
+      inline={inline} phone={phone}
       villageName={villageName}
       siteUrl={siteUrl}
       tab={activeTab}
-      // On the garden's grounds no page is open, so the header names the grounds, never the last page opened.
-      grounds={garden && !tabNamed && !viewNamed}
+      // On the grounds no page is open, so the header names the grounds, never the last page opened.
+      grounds={!tabNamed && !viewNamed}
       title={title}
       userName={user?.name ?? ""}
-      // In the garden the look is night and is not switched: its light look is not built yet.
-      night={garden || night}
-      onNight={garden ? undefined : setNight}
       onSignOut={() => setPassword(null)}
       extra={<AdminSeraChip password={password} />}
       defaultLocale={cfg?.defaultLocale ?? null}
       onHelper={() => setHelperOpen(true)}
-      // In the garden Find anything sits at the top of the side panel, so the header carries none of its own.
-      search={garden ? undefined : adminFind}
     />
   );
   const helper = (
     <AdminHelperHost
-      garden={garden}
+      garden
       open={helperOpen}
       setOpen={setHelperOpen}
       password={password}
@@ -7585,26 +7146,22 @@ export default function Admin() {
       onOpenTab={setActiveTab}
     />
   );
-  // min-w-0 lets a flex child actually shrink — without it a wide
-  // table inside sets the floor and the page scrolls sideways. The
-  // padding steps down on small screens, where 32px a side was a
-  // tenth of the width.
-  const above = aboveRoom(garden, activeTab, !!outside);
+  // min-w-0 lets a flex child shrink: without it a wide table sets the floor and the page scrolls sideways. The padding
+  // steps down on small screens, where 32px a side was a tenth of the width.
+  const above = aboveRoom(activeTab, !!outside);
   const pages = (
-    <main className="admin-fit min-w-0 w-full max-w-5xl flex-1 p-4 sm:p-6 lg:p-8"><InGarden.Provider value={garden}>
+    <main className="admin-fit min-w-0 w-full max-w-5xl flex-1 p-4 sm:p-6 lg:p-8">
       {/* No AI connected yet: asked first, at the very top of Home and Make This Yours (Rye, 2026-11-09). */}
       {(activeTab === "home" || activeTab === "setup") && (
         <AiSetupBanner password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />
       )}
-      {/* The Go-live card (L1): mounts once, above whichever panel is
-          open, keyed by the open tab's module. It also feeds the nav
-          filter, so the rail and the card ride one fetch. */}
-      {/* In the garden the old tour speaks only at the Fire (Home): its steps name Today, so on any other page it talks about the wrong place. */}
-      {(!garden || activeTab === "home") && <TourCard wait={activeTab === "home"} />}
+      {/* The Go-live card (L1): once, above whichever panel is open, keyed by its module. It feeds the nav filter too, on one fetch. */}
+      {/* The tour speaks only at the Fire (Home): its steps name Today, so on any other page it talks about the wrong place. */}
+      {activeTab === "home" && <TourCard wait />}
       <ProposedChangesLink password={password} always={activeTab === "home"} />
-      {above.health && <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />}
-      {above.help && <AdminHelp tab={activeTab} quiet={above.help === "line"} />}
-      {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} garden={garden} /></Suspense>}
+      {above.health && <HealthStrip password={password} onOpen={setActiveTab} />}
+      {above.help && <AdminHelp tab={activeTab} />}
+      {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} /></Suspense>}
       {activeTab === "modules" && <SeraAdminHome />}
       <AdminGoLive token={password} moduleIds={tabModules(activeTab)}
         onLifecycles={(m) => setModuleLifecycles(m as Record<string, ModuleLifecycle>)} />
@@ -7613,7 +7170,7 @@ export default function Admin() {
       {activeTab === "setup" && <SetupWizard password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />}
       {activeTab === "events-admin" && <EventsAdminPanel password={password} />}
       {outside && <Suspense fallback={null}><OutsideInGarden open={outside} /></Suspense>}
-      {activeTab === "submissions" && <SubmissionsTab password={password} oneSystem={garden} />}
+      {activeTab === "submissions" && <SubmissionsTab password={password} />}
       {CONTENT_SECTIONS.map(({ key, label }) => (activeTab === key ? <ContentEditorTab key={key} password={password} sectionKey={key} sectionLabel={label} /> : null))}
       {activeTab === "comms-settings" && <CommsSettings password={password} openIntegrations={() => setActiveTab("integrations")} />}
       {activeTab === "comms-overview" && <CommsOverview password={password} />}
@@ -7623,7 +7180,6 @@ export default function Admin() {
       {activeTab === "comms-letters" && <CommsLetters password={password} />}
       {activeTab === "comms-sent" && <CommsSentMail password={password} />}
       {activeTab === "integrations" && <IntegrationsTab password={password} />}
-      {activeTab === "feedback" && <FeedbackAdminTab password={password} />}
       {activeTab === "reports" && <ReportsTab password={password} forum={moduleIsOn(moduleLifecycles, "forum")} messages={moduleIsOn(moduleLifecycles, "messaging")} />}
       {activeTab === "products" && <ProductsAdminTab password={password} />}
       {activeTab === "investor-vault" && <InvestorVaultTab password={password} />}
@@ -7663,77 +7219,41 @@ export default function Admin() {
       {activeTab === "ledger" && <LedgerTab password={password} />}
       {activeTab === "cash-payouts" && <CashPayoutsTab password={password} />}
       {activeTab === "cycles" && <CyclesTab password={password} />}
-      {activeTab === "variables" && <VariablesTab password={password} />}
       {activeTab === "season" && <SeasonTab password={password} />}
       {activeTab === "settings" && <SettingsTab password={password} />}
       {activeTab === "work-with-us" && <WorkWithUsTab password={password} />}
       {activeTab === "faqs" && <FaqAdminTab password={password} />}
       {activeTab === "milestones" && <MilestonesAdminTab password={password} />}
       {activeTab === "investor-summary" && <InvestorSummaryAdminTab password={password} />}
-    </InGarden.Provider></main>
+    </main>
   );
 
-  if (garden) {
-    return (
-      <Suspense fallback={<AdminWait onRetry={() => window.location.reload()} />}>
-        <WithLaunchLines password={password}>{(launch) => (
-        <AdminGardenShell
-          personKey={personKey}
-          villageName={villageName}
-          tabs={withOutsideTab(TAB_TABLE, outside)}
-          afterRow={(place) => <Suspense fallback={null}><OutsideRow place={place} current={outside?.found?.page.path ?? null} onOpenTab={setActiveTab} canOpen={(k) => shownGroups.some((g) => g.items.some((i) => i.key === k))} /></Suspense>}
-          launch={launch}
-          groups={shownGroups}
-          tab={tabNamed ? activeTab : null}
-          // An old tab a place now draws as one of its views opens that view, the rest of its address handed over.
-          view={viewNamed ?? (tabNamed ? viewForTab(activeTab, window.location.search) : null)}
-          onOpenView={openView}
-          token={password}
-          onOpenTab={setActiveTab}
-          onHome={goGrounds}
-          onSeeOldAdmin={gardenNow.seeOldAdmin}
-          find={adminFind}
-          settle={(key) => tabLanding(key).tab}
-          pagesClass="admin-root sheet-night bg-gray-50"
-          header={(title, inline) => <>{headerFor(outside?.found ? { name: outside.found.page.label, help: "" } : title, inline)}{helper}<UndoBar /></>}
-        >
-          {pages}
-        </AdminGardenShell>
-        )}</WithLaunchLines>
-      </Suspense>
-    );
-  }
-
   return (
-    <div className={adminRootClass(night)}>
-      {/* S64: the journey banner. Every admin sees the road to launch at the
-          top of every admin visit until a founder marks the village launched —
-          then it retires itself. */}
-      {gardenNow.switchOn && gardenNow.oldChosen && (
-        <Suspense fallback={null}><GardenReturnRow personKey={personKey} onReturn={gardenNow.returnToGarden} /></Suspense>
-      )}
-      <LaunchBanner password={password} />
-      {headerFor()}
-      {helper}
-
-      <div className="flex w-full">
-        <AdminNav
-          groups={shownGroups}
-          activeTab={activeTab}
-          onSelect={setActiveTab}
-          open={navOpen}
-          setOpen={setNavOpen}
-        />
-        <UndoBar />
-        <AdminMobileNav
-          groups={shownGroups}
-          activeTab={activeTab}
-          onSelect={setActiveTab}
-          onSignOut={() => setPassword(null)}
-        />
-
+    <Suspense fallback={<AdminWait onRetry={() => window.location.reload()} />}>
+      <WithLaunchLines password={password}>{(launch) => (
+      <AdminGardenShell
+        personKey={personKey}
+        villageName={villageName}
+        tabs={withOutsideTab(TAB_TABLE, outside)}
+        afterRow={(place) => <Suspense fallback={null}><OutsideRow place={place} current={outside?.found?.page.path ?? null} onOpenTab={setActiveTab} canOpen={(k) => shownGroups.some((g) => g.items.some((i) => i.key === k))} /></Suspense>}
+        launch={launch}
+        aboveRoom={tabNamed && above.health ? null : <HealthStrip password={password} full={false} onOpen={setActiveTab} />}
+        groups={shownGroups}
+        tab={tabNamed ? activeTab : null}
+        // An old tab a place now draws as one of its views opens that view, the rest of its address handed over.
+        view={viewNamed ?? (tabNamed ? viewForTab(activeTab, window.location.search) : null)}
+        onOpenView={openView}
+        token={password}
+        onOpenTab={setActiveTab}
+        onHome={goGrounds}
+        find={adminFind}
+        settle={(key) => tabLanding(key).tab}
+        pagesClass="admin-root sheet-night bg-gray-50"
+        about={aboutRoom} header={(title, inline, phone) => <>{headerFor(outside?.found ? { place: title?.place, name: outside.found.page.label, help: "" } : title, inline, phone)}{helper}<UndoBar /></>}
+      >
         {pages}
-      </div>
-    </div>
+      </AdminGardenShell>
+      )}</WithLaunchLines>
+    </Suspense>
   );
 }

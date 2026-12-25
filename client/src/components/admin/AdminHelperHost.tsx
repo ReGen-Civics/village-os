@@ -40,7 +40,7 @@ import type { HelperProposal, HelperStatus } from "@shared/adminHelper";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
 import type { NavGroup } from "./adminNavGroups";
 import { applyProposal, fetchHelperStatus, readDockHint, rememberDockHint } from "./adminHelperApi";
-import { askForGuide, moveGuideSeat, setGuidePresent, useGuideSeatState, useGuideSlot } from "./dock/guideSeat";
+import { askForGuide, moveGuideSeat, setGuidePresent, useFirstMeeting, useGuideSeatState, useGuideSlot } from "./dock/guideSeat";
 // What waits on this person, from the garden's one result (gardenMount/needsBrief.ts): the guide's first words.
 import { useNeedsBrief } from "./gardenMount/needsBrief";
 
@@ -83,7 +83,7 @@ function headerBottom(): number {
 
 /**
  * How much of the window's foot is covered: the phone's bottom bar
- * (AdminMobileNav), or the one save bar while it shows, whichever reaches
+ * (KitPage), or the one save bar while it shows, whichever reaches
  * higher; 0 where neither is drawn. The panel stops above it, so the save bar
  * never sits on the guide's question box. The save bar is measured by its own
  * box and lift, never its on-screen rectangle, so its slide-in does not move
@@ -92,7 +92,7 @@ function headerBottom(): number {
 export function footCovered(): number {
   if (typeof document === "undefined") return 0;
   let h = 0;
-  const nav = document.querySelector<HTMLElement>("[data-admin-bottom-bar]");
+  const nav = document.querySelector<HTMLElement>("[data-kit-foot]");
   if (nav) {
     const r = nav.getBoundingClientRect();
     if (r.height > 0 && r.top < window.innerHeight) h = Math.round(window.innerHeight - r.top);
@@ -184,6 +184,7 @@ export default function AdminHelperHost({
    */
   const seat = useGuideSeatState();
   const slot = useGuideSlot();
+  const firstMeeting = useFirstMeeting();
   const seated = garden && dockOn;
   const seatNow = useRef({ seated, seat });
   seatNow.current = { seated, seat };
@@ -284,6 +285,7 @@ export default function AdminHelperHost({
                   onStatus={heardByDock}
                   oneThing={brief?.first ?? null}
                   nothingWaits={brief?.nothingWaits ?? false}
+                  firstMeeting={firstMeeting}
                 />
               </Suspense>,
               slot,

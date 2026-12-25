@@ -7,8 +7,8 @@
  *
  *  1. The admin <main> carries `admin-fit`, the scope of the CSS rule.
  *  2. The rule itself: form fields lose their intrinsic min-width, long strings wrap.
- *  3. Every rail button names its tab (`data-admin-tab`), which is how
- *     scripts/qa/admin-overflow.mjs finds every tab to measure.
+ *  3. scripts/qa/admin-overflow.mjs opens every room there is, from the one
+ *     table of them, and every button to a room names its tab (`data-admin-tab`).
  *  4. No admin file sets a fixed width wider than a 320px phone's content area
  *     unless an `overflow-x-auto` wrapper sits just above it. This is a textual
  *     heuristic (it looks a few lines up for the wrapper), stated as one.
@@ -19,6 +19,9 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
+import { ADMIN_TABS } from "@shared/adminTabs";
 
 const root = path.resolve(__dirname, "..", "..", "..");
 const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8").replace(/\r\n/g, "\n");
@@ -75,8 +78,22 @@ describe("every admin tab fits a phone", () => {
     expect(wrap[1].split(/,\s*/)).not.toContain("button");
   });
 
-  it("every rail button names its tab, so the browser sweep can find all of them", () => {
-    expect(admin).toMatch(/title=\{label\} data-admin-tab=\{key\}/);
+  it("the browser sweep opens every room, from the one table of them", () => {
+    // The sweep's own line, run by node as the sweep runs it (its reader is a script with a shebang, which vitest does not
+    // load), then held to the table.
+    const line = /const tabs = (gardenPlaceKeys\(\)\.flatMap\(.*\));/.exec(read("scripts/qa/admin-overflow.mjs"))?.[1];
+    expect(line, "the sweep reads its rooms from the table").toBeTruthy();
+    const reader = pathToFileURL(path.join(root, "scripts/browser-smoke.mjs")).href;
+    const out = execFileSync(process.execPath, ["--input-type=module", "-e", `import { gardenPlaceKeys, gardenRoomsOf } from ${JSON.stringify(reader)}; console.log(JSON.stringify(${line}));`], { encoding: "utf8" });
+    expect((JSON.parse(out) as string[]).sort()).toEqual(ADMIN_TABS.map((t) => t.key).sort());
+  });
+
+  it("every button to a room names its tab", () => {
+    const shell = read("client/src/components/admin/gardenMount/AdminGardenShell.tsx");
+    // The rooms of a place, the ones its page holds, and the ones under More rooms: each opens a tab, and says which.
+    const opens = shell.match(/onOpenTab\(key\)/g) ?? [];
+    expect(opens.length).toBeGreaterThan(0);
+    expect(shell.match(/data-admin-tab=\{key\}/g) ?? []).toHaveLength(opens.length);
   });
 
   it(`no admin file fixes a width over ${WIDEST_FIXED_PX}px outside a scrolling wrapper`, () => {

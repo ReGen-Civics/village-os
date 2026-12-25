@@ -204,8 +204,8 @@ above the size of a gathering, not to the size of one person's usage.
   overlay and `shared/gameConfig.ts`). Rename the NAME only: the slug is what
   every ledger row and balance is written against, so the API refuses a slug
   edit and says why.
-- The `brand` row of the `app_config` table, via the admin Setup Wizard
-  ("Make This Yours"): identity, images (uploaded, sharp-compressed), dues,
+- The `brand` row of the `app_config` table, on Admin's road to launch:
+  identity, images (uploaded, sharp-compressed), dues,
   personas.
 - Game variables: only CHANGED values are stored; platform defaults inherit.
 - Finished erasures, given the steps they predate (no migration, no env var):
@@ -239,7 +239,7 @@ mode), **per-deployment data** in DB rows and seeds. A fork edits the last
 two from the admin panel and almost never touches the first.
 
 - **The overlay:** the `brand` row of the `app_config` table, edited by the
-  admin Setup Wizard ("Make This Yours"), is merged OVER `gameConfig.ts` by
+  steps on Admin's road to launch, is merged OVER `gameConfig.ts` by
   `mergedConfig()` and served at `/api/game/config`. A blank field inherits
   the platform default, so a fork overrides only what differs.
 
@@ -297,8 +297,8 @@ two from the admin panel and almost never touches the first.
   adds it in its own fork where those values are actually true.
 - **Fonts:** the platform self-hosts an all-OFL catalogue (@fontsource, latin
   subset, bundled with content hashes — no request ever leaves the origin for
-  a typeface; offerings in `shared/fontCatalog.ts`). Admin → Make This Yours →
-  Typography picks heading/body/accent faces with live previews, or uploads
+  a typeface; offerings in `shared/fontCatalog.ts`). Admin, the Library, Look and
+  names, picks heading/body/accent faces with live previews, or uploads
   the village's own font file (.woff2 best; magic-byte-verified, stored in the
   uploads volume, served immutable) behind a **web-embedding licence
   acknowledgment** that gates the server and is recorded with who/when —
@@ -1772,7 +1772,7 @@ it. Four new files now sit beside it:
   (a Stripe account, a verified Resend domain) this script cannot perform.
   It does not touch `shared/gameConfig.ts` or any client file, because
   nothing about a village is a per-instance file to edit: identity lives in
-  the database, set from Admin, Make This Yours, exactly as the Brand
+  the database, set on Admin's road to launch, exactly as the Brand
   overlay section above already describes.
 - `docs/PROVISIONING.md` is the ordered, imperative walkthrough distilled
   from this document, covering both the self-host and ReGen-hosted paths
@@ -2296,7 +2296,7 @@ Admin, Integrations has two new cards, `railway_project_token` (one Railway proj
 
 ## The release smoke presses every painting in the garden (2026-11-30)
 
-- No env var on the server, no migration. The release smoke (`scripts/browser-smoke.mjs`) gains a garden step, with its own three inputs: `SMOKE_GARDEN_EMAIL` and `SMOKE_GARDEN_PASSWORD`, an admin of a village whose dial `platform.admin_garden` is on, and `SMOKE_REQUIRE_GARDEN=1` (or `--require-garden`) to fail rather than skip without them. CI's `browser-smoke` job sets all three for its scratch village (`scripts/browser-smoke-local.mjs`). Against a staging deploy, give them only with a staging admin; neither belongs on a host.
+- No env var on the server, no migration. The release smoke (`scripts/browser-smoke.mjs`) gains a garden step, with its own three inputs: `SMOKE_GARDEN_EMAIL` and `SMOKE_GARDEN_PASSWORD`, an admin of the village, and `SMOKE_REQUIRE_GARDEN=1` (or `--require-garden`) to fail rather than skip without them. CI's `browser-smoke` job sets all three for its scratch village (`scripts/browser-smoke-local.mjs`). Against a staging deploy, give them only with a staging admin; neither belongs on a host.
 
 ## Seeing that a release reached a village (2026-11-30)
 

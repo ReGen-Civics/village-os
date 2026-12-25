@@ -75,7 +75,7 @@ export const DIAL_ROUTE = "/api/admin/variables/:key";
 
 /**
  * WHERE A DIAL IS DRAWN, when that is not Game Mechanics (the Admin Garden overseer's Greenhouse design, D4,
- * 28 Nov 2026). Game Mechanics lists only the dials no module owns (client/src/components/admin/VariablesTab.tsx);
+ * 28 Nov 2026). Game Mechanics listed only the dials no module owns;
  * a module's dial is edited on its card, `/modules/<id>#setting-<key>`, which focuses it on arrival. A core module's
  * card draws no settings (ModuleStewardPanel returns nothing for one), so a dial owned only by core modules is found
  * where the village proposes it: the dials of How we work together, opened at that dial (`dialLink`). Undefined

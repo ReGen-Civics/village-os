@@ -51,9 +51,9 @@ export interface StatusBandProps {
    */
   switches?: ReactNode;
   /**
-   * The way out, for now: the door to the old admin dashboard (SeeOldAdmin, ./oldAdmin.tsx). Drawn at the far end of
-   * the band, after the switches and the band's own door, and under them when the band is narrow. Unlike the lens
-   * toggle it is drawn at every width: a person on a phone must be able to reach the old admin too.
+   * A way out of what is drawn (the member's garden: the admin sign-in). Drawn at the far end of the band, after the
+   * switches and the band's own door, and under them when the band is narrow. Unlike the lens toggle it is drawn at
+   * every width.
    */
   exit?: ReactNode;
   /**
@@ -137,7 +137,7 @@ export default function StatusBand({ label, sentence, short, action, season, moo
         )
       ) : null}
       {exit ? (
-        // Last in the band and last in the document. No rule hides it at any width: it is the one way to the old admin.
+        // Last in the band and last in the document. No rule hides it at any width.
         <div className="flex items-center" data-testid="garden-band-exit">
           {exit}
         </div>

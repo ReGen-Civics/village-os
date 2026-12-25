@@ -60,7 +60,7 @@ export function register(app: Express, deps: Deps): void {
   const isAgent = deps.isAgent ?? ((id: string) => isAgentAccount(getPool(), id));
   const storeOpens =
     deps.storeOpens ??
-    (async (req: Request, user: any) => gardenFor(user.role, await capabilityCtx(user), readsAsPlainMember(req), true).places.includes("store"));
+    (async (req: Request, user: any) => gardenFor(user.role, await capabilityCtx(user), readsAsPlainMember(req)).places.includes("store"));
   const doc = deps.doc ?? {
     read: () => readConfigDocument(getPool(), CAPITAL_PLANS_DOC),
     write: (d: CapitalPlansDoc) => writeConfigDocument(getPool(), CAPITAL_PLANS_DOC, d as unknown as Record<string, unknown>),

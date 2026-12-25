@@ -3,7 +3,7 @@
  * a weekly line, and the switches for all of them.
  */
 import { useEffect, useState } from "react";
-import { TOUR_STEPS, tourStepWords, bumpWeek, feelOn, setFeel, showEverything, simpleNav, weekCount, type FeelKey } from "./adminFeelState";
+import { TOUR_STEPS, tourStepWords, bumpWeek, feelOn, opensOnTheFire, setFeel, setOpensOnTheFire, weekCount, type FeelKey } from "./adminFeelState";
 import { readHandledCount } from "./handledToday";
 import { Trans, useLingui } from "@lingui/react/macro";
 
@@ -85,35 +85,41 @@ export function WeekRecap() {
   return <p className="mt-2 text-sm text-gray-700"><Trans context="AdminFeel, p">This week on this device: {count} handled.</Trans></p>;
 }
 
-export function FeelSettings({ role, onChanged }: { role: string | undefined; onChanged: () => void }) {
+export function FeelSettings() {
   const { t } = useLingui();
-  const [tick, setTick] = useState(0);
-  const flip = (key: FeelKey, on: boolean) => { setFeel(key, on); setTick((n) => n + 1); };
-  const limited = simpleNav(role);
+  const [, redraw] = useState(0);
+  const tick = (set: () => void) => { set(); redraw((n) => n + 1); };
+  const row = (id: string, checked: boolean, set: (on: boolean) => void, label: string) => (
+    <li key={id}>
+      <label className="flex min-h-11 w-full cursor-pointer items-center gap-3 py-2 text-sm text-foreground">
+        <input type="checkbox" className="h-6 w-6 shrink-0" checked={checked} onChange={(e) => { const on = e.target.checked; tick(() => set(on)); }} />
+        {label}
+      </label>
+    </li>
+  );
+  const feel = (key: FeelKey, label: string) => row(key, feelOn(key), (on) => setFeel(key, on), label);
   return (
-    <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4" aria-label={t({ message: "On this device", context: "AdminFeel, aria-label" })}>
-      <h3 className="text-base font-semibold text-gray-900"><Trans context="AdminFeel, h3">On this device</Trans></h3>
+    <section className="mt-6 rounded-xl border border-border bg-card p-4" aria-label={t({ message: "On this device", context: "AdminFeel, aria-label" })}>
+      <h3 className="text-base font-semibold text-foreground"><Trans context="AdminFeel, h3">On this device</Trans></h3>
       <ul className="mt-2 space-y-1">
-        {(["tour", "quests", "clear", "recap"] as FeelKey[]).map((key) => (
-          <li key={key}>
-            <label className="flex min-h-11 w-full cursor-pointer items-center gap-3 py-2 text-sm text-gray-900">
-              <input type="checkbox" className="h-6 w-6 shrink-0" checked={feelOn(key)} onChange={(e) => flip(key, e.target.checked)} />
-              {key === "tour" ? t({ message: "Tour", context: "AdminFeel, switch for the tour card" }) : key === "quests" ? t({ message: "Gentle quests", context: "AdminFeel, switch for the gentle quests" }) : key === "clear" ? t({ message: "All clear line", context: "AdminFeel, switch for the all-clear line" }) : t({ message: "Weekly recap", context: "AdminFeel, switch for the weekly recap" })}
-            </label>
-          </li>
-        ))}
+        {row("fire", opensOnTheFire(), setOpensOnTheFire, t({ message: "Open on the Fire instead of the grounds", context: "AdminFeel, switch for where Admin opens on this device" }))}
+        {feel("tour", t({ message: "Tour", context: "AdminFeel, switch for the tour card" }))}
+        {feel("quests", t({ message: "Gentle quests", context: "AdminFeel, switch for the gentle quests" }))}
+        {feel("clear", t({ message: "All clear line", context: "AdminFeel, switch for the all-clear line" }))}
+        {feel("recap", t({ message: "Weekly recap", context: "AdminFeel, switch for the weekly recap" }))}
       </ul>
-      {role !== "admin" && role !== "founder" && (
-        <button type="button" className="mt-2 inline-flex min-h-[44px] items-center text-sm font-medium text-teal-deep underline" onClick={() => { showEverything(); onChanged(); }}>
-          {limited ? t({ message: "Show everything", context: "AdminFeel, button that lifts the simple menu" }) : t({ message: "Showing everything", context: "AdminFeel, button label when everything already shows" })}
-        </button>
-      )}
-      <span className="sr-only">{tick}</span>
+      {/* The tour stands at the head of this page, so the press goes to it. */}
+      <button type="button" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 text-sm font-medium text-foreground" onClick={() => tick(replayTour)}>
+        <Trans context="AdminFeel, button that shows the tour again from its first step">Replay the short tour</Trans>
+      </button>
     </section>
   );
 }
 
+/** The tour again, from its first step, where it is drawn: the head of the Fire's home. */
 export function replayTour(): void {
+  setFeel("tour", true);
   try { window.localStorage.removeItem("admin.tourSeen"); } catch { /* replay still fires the event */ }
   window.dispatchEvent(new CustomEvent("admin:tour"));
+  window.scrollTo({ top: 0 });
 }

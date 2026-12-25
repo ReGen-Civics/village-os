@@ -62,9 +62,9 @@ Never, whatever you are asked:
   listens.** There is no migrate step. A first boot on an empty database takes
   between a minute and four minutes. That is normal, not a hang.
 - A village's name, words, colours, pictures and modules live in its database
-  and are set after the first sign-in: the words, colours and pictures in
-  Admin, Make This Yours (`/admin?tab=setup`), and the modules in Admin,
-  Module Library. No file holds them.
+  and are set after the first sign-in: the name and pictures on Admin's road
+  to launch (`/admin?tab=setup`), the words and colours in its Library, and
+  the modules in its Greenhouse. No file holds them.
 - Four core modules are always on (quests, gratitude, progression,
   profiles). Every other module ships OFF until the founder turns it on.
   `docs/MODULES.md` lists every one, generated from the code; never quote a count from memory.
@@ -107,7 +107,7 @@ Follow `START_HERE.md`. In outline:
    `ADMIN_PASSWORD` they read from `.env` themselves. The page hands them a
    link to set their own password. After that, the shared password stops
    working for everybody except `BREAK_GLASS_ADMIN_EMAIL`.
-6. **Make it theirs.** Admin, Make This Yours. Then the Launch Plan
+6. **Make it theirs.** Admin, See the road to launch. Then the Launch Plan
    (`/journey-to-launch`), which lists what is still missing, including the
    currency, which ships blank on purpose, and the timezone, which starts on
    UTC and must be chosen or confirmed before the launch vote.

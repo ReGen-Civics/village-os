@@ -11,9 +11,8 @@
  *               `Dock` (the kit's KitPage rail and dock). Any of the three may be left out.
  *
  * A view has an address a person can bookmark and share: `/admin?place=<place>&view=<view>`, plus any parameters of
- * its own (one application, one module, one dial: `&id=...`), which the view reads as `params`. In the garden it opens
- * that view; with the garden off, or for a place that does not declare that view, Admin opens the place's first old
- * tab instead (Admin.tsx), so the link still lands where that person can work.
+ * its own (one application, one module, one dial: `&id=...`), which the view reads as `params`. It opens that
+ * view; a view the place does not declare opens the place's first one, so the link still lands where that person works.
  *
  * Nothing here decides who may open anything: a view draws inside Admin, behind Admin's own sign-in, and every route
  * it calls keeps its own gate.
@@ -24,12 +23,12 @@ import type { GardenPlaceKey } from "@shared/gardenArt";
 
 /**
  * The places, by key, for the address checks below. Kept here, held equal to `GARDEN_PLACE_KEYS` by
- * placeKit.keys.test.ts, because Admin imports this file's address helpers with the dial off: a value import of
- * @shared/gardenArt put the garden's art chunk on every /admin load, the dial off and the viewer a member.
+ * placeKit.keys.test.ts, because Admin imports this file's address helpers before the garden is drawn: a value import
+ * of @shared/gardenArt put the garden's art chunk on every /admin load, the viewer a member with no garden.
  */
 export const PLACE_KEYS: readonly GardenPlaceKey[] = ["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba", "nest", "watchtower"];
 import type { InboxSource } from "@shared/reviewInboxSources";
-import { formerHomeOfView, homeOfView } from "@shared/gardenHomes";
+import { homeOfView } from "@shared/gardenHomes";
 
 /** Words a place gives: plain text, or a message descriptor the shell translates. */
 export type PlaceWords = string | MessageDescriptor;
@@ -65,6 +64,11 @@ export interface PlaceMeta {
   /** The plaque's line under the place's name. Left out: what the place holds. */
   subtitle?: PlaceWords;
   /**
+   * What the place's rail is, in a word or two: the button it folds behind on a phone (KitPage's `railName`). Left out,
+   * the rail stands open there (the Ceiba's trail, which is one line on a phone already).
+   */
+  rail?: PlaceWords;
+  /**
    * Old Admin tabs this place now draws as one of its views, tab key to view key: `{ modules: "shelf" }`. In the
    * garden an old address (`?tab=modules&module=x`) opens that view, the rest of its address handed over as params,
    * so every link ever sent lands in the new page. Outside the garden the tab opens as it always did.
@@ -76,12 +80,6 @@ export interface PlaceMeta {
    * all read the one result built from this (gardenMount/needs.ts), so they never disagree.
    */
   lights?: readonly (InboxSource | `form:${string}`)[];
-  /**
-   * Where one of this place's views opens when the garden is not drawn (its switch off, or this person on the old
-   * admin), as an address with `{view}` standing for the view's key: `"/admin/road/{view}"`. Left out: the place's
-   * first old Admin tab. A place with no old tab of its own (the Ceiba) names its own page here.
-   */
-  whenOff?: string;
 }
 
 /** What a place's panel.tsx may export, all optional. */
@@ -317,32 +315,6 @@ export function viewForTab(tab: string, search: string): OpenView | null {
   // A view that holds only some kinds of what the tab lists opens only for an address naming one of them.
   if (served.types && !served.types.includes(q.get("type") ?? "")) return null;
   return { place: served.place, view: served.view, params: { ...restOf(q, ["tab"]), ...(served.params ?? {}) } };
-}
-
-/**
- * The place whose old tabs a view falls back to when the garden is not drawn and no page is named for it: the place
- * that held the view before it moved (shared/gardenHomes.ts), so a person on the old admin lands where they did.
- */
-export function placeWhenOff(place: GardenPlaceKey, view: string): GardenPlaceKey {
-  const former = formerHomeOfView(place, view);
-  return former && (PLACE_KEYS as readonly string[]).includes(former.place) ? (former.place as GardenPlaceKey) : place;
-}
-
-/** The address a place's view opens at when the garden is not drawn, or null when the place names none. Same-site only. */
-export function viewWhenOff(place: GardenPlaceKey, view: string, params: Readonly<Record<string, string>> = {}): string | null {
-  // A view that moved here and that this place names no page for lands where its old home sent it (the Hall's review
-  // views on /admin/review once the Fire draws them), so a link still lands on the same work with the garden off.
-  const former = PLACE_META[place]?.whenOff ? null : formerHomeOfView(place, view);
-  if (former && (PLACE_KEYS as readonly string[]).includes(former.place)) return viewWhenOff(former.place as GardenPlaceKey, former.view, params);
-  const at = PLACE_META[place]?.whenOff;
-  if (!at || !at.startsWith("/") || at.startsWith("//")) return null;
-  const base = at.split("{view}").join(encodeURIComponent(view));
-  // The view's own parameters ride along, so a link keeps its filter (kind, find, tags) on the page it opens.
-  const [path, query = ""] = base.split("?");
-  const q = new URLSearchParams(query);
-  for (const [k, v] of Object.entries(params)) if (!q.has(k)) q.set(k, v);
-  const rest = q.toString();
-  return rest ? `${path}?${rest}` : path;
 }
 
 /**

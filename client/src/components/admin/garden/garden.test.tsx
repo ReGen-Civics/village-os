@@ -34,9 +34,7 @@ import {
   Lantern,
   LensToggle,
   Place,
-  ReturnToGarden,
   SeedOfLife,
-  SeeOldAdmin,
   StatusBand,
   SteppingStones,
   useGardenDock,
@@ -951,8 +949,6 @@ describe("the speaking dial, and the garden's own lines in both forms", () => {
       <div>
         <p data-testid="setting">{dial.speaking}</p>
         <p data-testid="band">{words.band({ village, needing })}</p>
-        <p data-testid="legend">{words.legend}</p>
-        <p data-testid="unbuilt">{words.unbuilt}</p>
         <button type="button" aria-pressed={dial.quiet} onClick={() => dial.setQuiet(!dial.quiet)}>
           Brief and quiet
         </button>
@@ -976,8 +972,6 @@ describe("the speaking dial, and the garden's own lines in both forms", () => {
   it("WARM AND PLAIN: the band names the village, the part of the day and how many places need the person", () => {
     show(<Probe />);
     expect(text("band")).toBe("North Wind tonight: four places need you.");
-    expect(text("legend")).toBe("A lit lantern marks a place that needs you.");
-    expect(text("unbuilt")).toBe("A place under scaffolding is not set up yet.");
   });
 
   it("takes the part of the day from the clock: morning from five, afternoon from noon, evening from five", () => {
@@ -1018,8 +1012,6 @@ describe("the speaking dial, and the garden's own lines in both forms", () => {
     expect(text("setting")).toBe("quiet");
     expect(screen.getByRole("button", { name: "Brief and quiet" }).getAttribute("aria-pressed")).toBe("true");
     expect(text("band")).toBe("4 places need you.");
-    expect(text("legend")).toBe("Lit: needs you.");
-    expect(text("unbuilt")).toBe("Scaffolding: not set up.");
     toggle();
     expect(text("setting")).toBe("decisions");
     expect(text("band")).toBe("North Wind tonight: four places need you.");
@@ -1481,8 +1473,8 @@ describe("a real lantern is never mistaken for a painted one", () => {
       expect(lantern.className.trim(), String(waiting)).toBe("gd-lantern");
       page.unmount();
     }
-    // The stylesheet draws those two and no third: the lantern, and the lantern lit.
-    expect(GARDEN_RULES.filter((r) => r.selector.includes(".gd-lantern")).map((r) => r.selector)).toEqual([".gd-lantern", '.gd-lantern[data-lit="true"]']);
+    // The stylesheet draws those two and no third: the lantern, the lantern lit, and the lit one's flame by day.
+    expect(GARDEN_RULES.filter((r) => r.selector.includes(".gd-lantern")).map((r) => r.selector)).toEqual([".gd-lantern", '.gd-lantern[data-lit="true"]', ':root[data-admin-look="day"] .gd-lantern[data-lit="true"]']);
   });
 
   it("says its state in words: lit in the place's name, dark in its description", () => {
@@ -1524,126 +1516,30 @@ describe("a real lantern is never mistaken for a painted one", () => {
   });
 });
 
-/**
- * A WAY TO THE OLD ADMIN DASHBOARD, AND BACK (the founder, 28 Nov 2026: "yes new one live with the old as a 'return to
- * old' button for now", and "Okay a 'see the old admin dashboard' button"). An exit in the band, and the way back for
- * the old admin page. Neither holds anything: the page that mounts the garden owns where the choice is kept.
- */
-describe("the way to the old admin dashboard, and back", () => {
-  const nothing = () => undefined;
-  const exitButton = (name: string) => screen.getByRole("button", { name });
-  /** The way back as the old admin page draws it: no <Garden> above it. */
-  const onTheOldPage = (ui: ReactElement) =>
-    render(
-      <I18nProvider i18n={i18n}>
-        <main data-testid="old-admin">{ui}</main>
-      </I18nProvider>,
-    );
-
-  it("says each line warm and plain, and in its brief form when the person asked for brief and quiet", () => {
-    show(
-      <>
-        <SeeOldAdmin onPress={nothing} />
-        <ReturnToGarden onPress={nothing} />
-        <QuietSwitch />
-      </>,
-    );
-    expect(exitButton("See the old admin dashboard")).toBeTruthy();
-    expect(exitButton("Return to the garden")).toBeTruthy();
-    fireEvent.click(exitButton("brief and quiet"));
-    expect(exitButton("Old admin")).toBeTruthy();
-    expect(exitButton("The garden")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "See the old admin dashboard" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Return to the garden" })).toBeNull();
-    fireEvent.click(exitButton("brief and quiet"));
-    expect(exitButton("See the old admin dashboard")).toBeTruthy();
-    expect(exitButton("Return to the garden")).toBeTruthy();
-  });
-
-  it("is a real button a finger tall, and quieter than a switch: words with an underline, never a marked side's fill", () => {
-    show(
-      <>
-        <SeeOldAdmin onPress={nothing} />
-        <ReturnToGarden onPress={nothing} />
-      </>,
-    );
-    for (const button of [exitButton("See the old admin dashboard"), exitButton("Return to the garden")]) {
-      expect(button.tagName).toBe("BUTTON");
-      expect(button.getAttribute("type")).toBe("button");
-      const classes = button.className.split(/\s+/);
-      expect(classes).toEqual(GARDEN_EXIT.split(" "));
-      expect(classes).toEqual(expect.arrayContaining(["jw-btn", "min-h-11", "underline", "text-foreground"]));
-      // An exit, never one side of a choice: nothing is marked, nothing is filled, nothing is edged.
-      expect(button.hasAttribute("aria-pressed")).toBe(false);
-      expect(classes.filter((c) => /^(?:hover:|focus:)?(?:bg-|border)/.test(c))).toEqual([]);
-      expect(button.closest(".gd-lens")).toBeNull();
-    }
-  });
-
-  it("does what the page gave it, once a press, and itself keeps nothing, remembers nothing and asks for nothing", () => {
-    const toTheOld = vi.fn();
-    const back = vi.fn();
-    const fetchSpy = vi.fn();
-    vi.stubGlobal("fetch", fetchSpy);
-    show(
-      <>
-        <SeeOldAdmin onPress={toTheOld} />
-        <ReturnToGarden onPress={back} />
-      </>,
-    );
-    fireEvent.click(exitButton("See the old admin dashboard"));
-    expect(toTheOld).toHaveBeenCalledTimes(1);
-    expect(toTheOld).toHaveBeenCalledWith();
-    expect(back).not.toHaveBeenCalled();
-    fireEvent.click(exitButton("Return to the garden"));
-    expect(back).toHaveBeenCalledTimes(1);
-    expect(back).toHaveBeenCalledWith();
-    expect(toTheOld).toHaveBeenCalledTimes(1);
-    // Both are still there, saying the same thing: a press changed nothing of their own.
-    expect(exitButton("See the old admin dashboard")).toBeTruthy();
-    expect(exitButton("Return to the garden")).toBeTruthy();
-    // Nothing kept in the browser, nothing sent: where the choice is kept is the page's own business.
-    expect(localStorage.length).toBe(0);
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
+/** The band's far end: a way out of what is drawn, whatever the caller gives it (the member's garden: the admin sign-in). */
+describe("the band's exit", () => {
+  const Exit = () => <button type="button" className={GARDEN_EXIT}>Admin sign-in</button>;
 
   it("stands in the band's own slot: after the switches and the band's own door, last in the band", () => {
     function Band() {
       const lens = useGardenLens();
       const switches = <LensToggle lens={lens.lens} onChange={lens.setLens} />;
-      return <StatusBand label="The Game is running" switches={switches} action={{ label: "See the road to launch", href: "/admin?tab=launch" }} exit={<SeeOldAdmin onPress={nothing} />} />;
+      return <StatusBand label="The Game is running" switches={switches} action={{ label: "See the road to launch", href: "/admin?tab=launch" }} exit={<Exit />} />;
     }
     show(<Band />);
     const band = screen.getByRole("region", { name: "Where the village stands" });
-    const slot = screen.getByTestId("garden-band-exit");
-    const button = within(slot).getByRole("button", { name: "See the old admin dashboard" });
-    // The far end: the last thing in the band, in the document as on the page.
-    expect(band.lastElementChild).toBe(slot);
-    for (const earlier of [screen.getByRole("group", { name: "How you see the garden" }), within(band).getByRole("link", { name: "See the road to launch" })]) {
-      expect(earlier.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    }
-    // So Tab meets it after the lens toggle and the band's door.
+    expect(band.lastElementChild).toBe(screen.getByTestId("garden-band-exit"));
     const stops = Array.from(band.querySelectorAll("a[href], button")).map((el) => el.textContent);
-    expect(stops[stops.length - 1]).toBe("See the old admin dashboard");
-    expect(stops).toEqual(["The Grounds", "The Desk", "See the road to launch", "See the old admin dashboard"]);
+    expect(stops).toEqual(["The Grounds", "The Desk", "See the road to launch", "Admin sign-in"]);
   });
 
   it("is drawn at every width, a phone's too: nothing steps it back, and it wraps under the switches when the band is narrow", () => {
-    show(<StatusBand label="The Game is running" exit={<SeeOldAdmin onPress={nothing} />} />);
+    show(<StatusBand label="The Game is running" exit={<Exit />} />);
     const band = screen.getByRole("region", { name: "Where the village stands" });
     const slot = screen.getByTestId("garden-band-exit");
-    const button = within(slot).getByRole("button", { name: "See the old admin dashboard" });
-    for (const el of [slot, button]) {
-      const classes = el.className.split(/\s+/);
-      // No class that hides it, at any width: the lens toggle steps back with `hidden lg:flex`.
-      expect(classes).not.toContain("hidden");
-      expect(classes.filter((c) => /^(?:sm|md|lg|xl|2xl|max-[a-z0-9]+):/.test(c))).toEqual([]);
-      expect(classes.filter((c) => c.startsWith("gd-"))).toEqual([]);
-      expect(el.hasAttribute("hidden")).toBe(false);
-    }
-    // No rule in the garden's stylesheet names the slot or the exit, so no container rule can hide it either.
-    expect(GARDEN_RULES.some((r) => /garden-band-exit|gd-exit|old-admin/i.test(r.selector))).toBe(false);
-    // The band wraps its items, so on a narrow band the exit goes to a row of its own under the switches.
+    // No class that hides it, at any width: the lens toggle steps back with `hidden lg:flex`.
+    expect(slot.className).not.toMatch(/\bhidden\b|(?:sm|md|lg|xl|max-[a-z0-9]+):/);
+    expect(GARDEN_RULES.some((r) => /garden-band-exit|gd-exit/i.test(r.selector))).toBe(false);
     expect(band.className.split(/\s+/)).toEqual(expect.arrayContaining(["flex", "flex-wrap"]));
     expect(slot.parentElement).toBe(band);
   });
@@ -1652,39 +1548,54 @@ describe("the way to the old admin dashboard, and back", () => {
     show(<StatusBand label="The Game is running" />);
     expect(screen.queryByTestId("garden-band-exit")).toBeNull();
   });
+});
 
-  it("the way back draws outside the garden's night, from the page's own tokens and nothing of the garden's", () => {
-    const back = vi.fn();
-    onTheOldPage(<ReturnToGarden onPress={back} />);
-    const button = exitButton("Return to the garden");
-    expect(button.closest(".garden")).toBeNull();
-    expect(screen.getByTestId("old-admin").contains(button)).toBe(true);
-    const classes = button.className.split(/\s+/);
-    // Its words and their underline are the page's own text colour, on whatever the page has drawn: no fill of its own.
-    expect(classes).toContain("text-foreground");
-    expect(classes).toContain("underline");
-    expect(classes.filter((c) => /bg-|border/.test(c))).toEqual([]);
-    // Nothing that only the garden defines: none of its classes, none of its tokens, none of its gold.
-    expect(classes.filter((c) => /^gd-|garden|notice|gold/.test(c))).toEqual([]);
-    expect(GARDEN_EXIT).not.toMatch(/--garden|gd-|var\(/);
-    // The focus ring is the page's own too: `jw-btn` draws it from --ring (client/src/index.css).
-    expect(classes).toContain("jw-btn");
-    fireEvent.click(button);
-    expect(back).toHaveBeenCalledTimes(1);
+/**
+ * WHO HOLDS EACH BUILDING (Rye, 28 Nov 2026: "name the roles (and the people in parentheses next to the role name) over
+ * every building when we hover over it or click on it in mobile so we can 1. see who's holding things but also 2. see
+ * what gaps there"). An open place says it too, and it stays the door it was.
+ */
+describe("who holds an open place", () => {
+  const treasury = { roles: [{ role: "Treasury", people: ["Rick"] }], byDefaultOnly: false };
+  const line = (el: Element) => el.querySelector<HTMLElement>(".gd-held");
+
+  it("names its roles with their people, heard with its description, and is still the one door it was", () => {
+    const onOpen = vi.fn();
+    show(<Place place="store" onOpen={onOpen} holders={treasury} />);
+    const door = screen.getByRole("button", { name: "The Store" });
+    expect(line(door)?.textContent).toBe("Held by Treasury (Rick).");
+    expect(describedBy(door)).toContain(line(door));
+    // It is part of the door: a press on it, like a press on the painting, opens the place at once.
+    fireEvent.click(line(door)!);
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
-  it("outside a garden it reads the brief and quiet setting of the person the page names", () => {
-    localStorage.setItem(`${GARDEN_SPEAKING_KEY}:ana`, "quiet");
-    forgetPageCopy();
-    const ana = onTheOldPage(<ReturnToGarden onPress={nothing} personKey="ana" />);
-    expect(exitButton("The garden")).toBeTruthy();
-    ana.unmount();
-    const ben = onTheOldPage(<ReturnToGarden onPress={nothing} personKey="ben" />);
-    expect(exitButton("Return to the garden")).toBeTruthy();
-    ben.unmount();
-    // With nobody named it speaks warm and plain.
-    onTheOldPage(<ReturnToGarden onPress={nothing} />);
-    expect(exitButton("Return to the garden")).toBeTruthy();
+  it("says the gap: what no role holds by name yet, whole or in part", () => {
+    show(
+      <>
+        <Place place="hall" href="/h" holders={{ roles: [{ role: "Steward Circle", people: ["Sam"], byDefault: true }], byDefaultOnly: true }} />
+        <Place place="store" href="/s" holders={{ roles: [{ role: "Treasury", people: ["Rick"], byDefault: false }, { role: "Steward Circle", people: ["Sam"], byDefault: true }], byDefaultOnly: false }} />
+        <Place place="nest" href="/n" holders={{ roles: [], byDefaultOnly: false }} />
+      </>,
+    );
+    expect(line(screen.getByRole("link", { name: "The Hall" }))?.textContent).toBe("Held by default: Steward Circle (Sam). Nobody holds this place by name yet.");
+    expect(line(screen.getByRole("link", { name: "The Store" }))?.textContent).toBe("Held by Treasury (Rick). The rest is with Steward Circle (Sam) until it is handed on.");
+    expect(line(screen.getByRole("link", { name: "The Macaw Nest" }))?.textContent).toBe("Nobody holds this place yet.");
+  });
+
+  it("says nothing where the answer was not read, never that nobody holds it", () => {
+    show(<Place place="store" href="/s" />);
+    expect(line(document.body)).toBeNull();
+  });
+
+  it("stands over the building on the map, out of sight until the place is pointed at, and lets a press through", () => {
+    const rule = (selector: string) => GARDEN_RULES.filter((r) => r.selector === selector).map((r) => r.body).join(";");
+    const plate = rule('.gd-place[data-lens="grounds"] .gd-held');
+    expect(plate).toMatch(/position:\s*absolute/);
+    expect(plate).toMatch(/pointer-events:\s*none/);
+    expect(plate).toMatch(/visibility:\s*hidden/);
+    // Where the places are rows (a phone, the Desk) it is simply there: nothing hides it and no tap is spent on it.
+    expect(rule(".gd-held")).not.toMatch(/visibility|display:\s*none|position/);
   });
 });
 
@@ -1734,30 +1645,28 @@ describe("a place closed to you", () => {
     const line = heldLine(place)!;
     expect(line.textContent).toBe("Held by Treasurer (Rick) and Archivist (Jess and Sam).");
     expect(describedBy(place)).toEqual([line]);
-    expect(line.hidden).toBe(true);
+    expect(place.getAttribute("data-open")).toBe("false");
     fireEvent.focus(place);
-    expect(line.hidden).toBe(false);
+    expect(place.getAttribute("data-open")).toBe("true");
     fireEvent.blur(place);
-    expect(line.hidden).toBe(true);
+    expect(place.getAttribute("data-open")).toBe("false");
   });
 
   it("shows the line on hover and on a tap, and Escape hides it", () => {
     show(<Place place="store" closed holders={byName} />);
     const place = closedPlace();
-    const line = heldLine(place)!;
     fireEvent.mouseEnter(place);
-    expect(line.hidden).toBe(false);
+    expect(place.getAttribute("data-open")).toBe("true");
     fireEvent.mouseLeave(place);
-    expect(line.hidden).toBe(true);
+    expect(place.getAttribute("data-open")).toBe("false");
     fireEvent.click(place);
-    expect(line.hidden).toBe(false);
     expect(place.getAttribute("data-open")).toBe("true");
     fireEvent.keyDown(place, { key: "Escape" });
-    expect(line.hidden).toBe(true);
+    expect(place.getAttribute("data-open")).toBe("false");
     fireEvent.click(place);
-    expect(line.hidden).toBe(false);
+    expect(place.getAttribute("data-open")).toBe("true");
     fireEvent.click(place);
-    expect(line.hidden).toBe(true);
+    expect(place.getAttribute("data-open")).toBe("false");
   });
 
   it("says the gap where only founders or stewards hold it by default", () => {
@@ -1792,6 +1701,15 @@ describe("a place closed to you", () => {
     expect(heldLine(screen.getByRole("group", { name: "The Hall, closed to you" }))?.textContent).toBe("Holders: Treasurer (Rick).");
   });
 
+  it("opens to its Ask button on hover, focus and a tap even where the shell knows nobody to name", () => {
+    show(<Place place="store" closed onAsk={() => {}} />);
+    const place = closedPlace();
+    expect(heldLine(place)).toBeNull();
+    expect(place.getAttribute("data-open")).toBe("false");
+    fireEvent.focus(place);
+    expect(place.getAttribute("data-open")).toBe("true");
+  });
+
   it("carries the Ask button only when the shell passes onAsk, and pressing it neither opens nor hides the line", () => {
     const onAsk = vi.fn();
     const { rerender } = show(<Place place="store" closed holders={byName} />);
@@ -1806,18 +1724,19 @@ describe("a place closed to you", () => {
     const ask = screen.getByRole("button", { name: "Ask to hold this" });
     fireEvent.click(ask);
     expect(onAsk).toHaveBeenCalledTimes(1);
-    expect(heldLine(closedPlace())?.hidden).toBe(true);
+    expect(closedPlace().getAttribute("data-open")).toBe("false");
     // Focus moving from the place onto its own button keeps the line showing.
     fireEvent.focus(closedPlace());
     fireEvent.blur(closedPlace(), { relatedTarget: ask });
-    expect(heldLine(closedPlace())?.hidden).toBe(false);
+    expect(closedPlace().getAttribute("data-open")).toBe("true");
   });
 
   it("never carries the Ask button on an open place", () => {
     show(<Place place="store" href="/admin/cash" onAsk={() => {}} holders={byName} />);
-    expect(screen.getByRole("link", { name: "The Store" })).toBeTruthy();
+    const link = screen.getByRole("link", { name: "The Store" });
     expect(screen.queryByRole("button", { name: "Ask to hold this" })).toBeNull();
-    expect(document.querySelector(".gd-held")).toBeNull();
+    // Who holds it is said on an open place as well: part of the link, so a press on it opens the place.
+    expect(heldLine(link)?.textContent).toBe("Held by Treasurer (Rick).");
   });
 
   it("leaves an open place exactly as it was", () => {

@@ -294,8 +294,6 @@ export default function AdminSearch({
   };
 
   const optionId = (i: number) => `${listId}-opt-${i}`;
-  // i18n-ok: keyboard shortcut, printed as the key is
-  const shortcut = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform ?? "") ? "⌘K" : "Ctrl K";
 
   return (
     <>
@@ -314,10 +312,6 @@ export default function AdminSearch({
       >
         <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className={field ? "inline" : "hidden sm:inline"}><Trans context="admin search, field placeholder">Search Admin</Trans></span>
-        <span className="ml-auto hidden items-center gap-1 sm:inline-flex" aria-hidden="true">
-          <kbd className="rounded border border-border px-1.5 text-xs">/</kbd>
-          <kbd className="rounded border border-border px-1.5 text-xs">{shortcut}</kbd>
-        </span>
       </button>
 
       {open && inPage(
@@ -327,6 +321,9 @@ export default function AdminSearch({
             ref={dialog}
             role="dialog"
             aria-modal="true"
+            // A place, not a box of words: a whole page on a phone. `data-scene` keeps it in the look around it, where a
+            // plain dialog turns to sand at night (client/src/index.css, "DIALOGUE IS SAND").
+            data-scene=""
             tabIndex={-1}
             onKeyDown={(e) => { if (e.target === dialog.current) onKeyDown(e); }}
             aria-label={t({ message: "Search Admin", context: "admin search, dialog name" })}
@@ -354,7 +351,7 @@ export default function AdminSearch({
                 aria-autocomplete="list"
                 aria-label={t({ message: "Search Admin", context: "admin search, input name" })}
                 placeholder={t({ message: "Search settings, pages and buttons", context: "admin search, input placeholder" })}
-                className="min-h-11 w-full bg-transparent text-base text-foreground placeholder:text-muted-foreground focus:outline-none"
+                className="min-h-11 w-full rounded-lg bg-transparent px-2 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
               <button
                 type="button"
@@ -426,7 +423,7 @@ export default function AdminSearch({
 
               {query.trim() && ranked.length === 0 && (
                 <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
-                  <Trans context="admin search, no results">Nothing in Admin matches “{query}”. Try another word, or open the menu for every area.</Trans>
+                  <Trans context="admin search, no results">Nothing in Admin matches “{query}”. Try another word, or clear the words to see every page.</Trans>
                 </p>
               )}
             </div>

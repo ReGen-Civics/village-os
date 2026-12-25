@@ -90,21 +90,21 @@ describe("GET /api/me/garden: the garden for a member, from their own keys", () 
   const onRung = (over: Partial<CapabilityCtx> = {}) => ctx({ stageIndex: 3, stageIndexOf: (id: string) => (id === "member" ? 2 : 0), ...over });
 
   it("a member with no power (no seat, no badge) opens the Fire alone, its door Today (the lead, 30 Nov 2026: \"Anyone should be able to open the fire\")", () => {
-    const g = gardenFor("member", onRung(), false, true);
+    const g = gardenFor("member", onRung(), false);
     expect(g.member).toBe(true);
     expect(g.places).toEqual(["fire"]);
     expect(g.doors).toEqual({ fire: "/admin?place=fire&view=today" });
   });
 
   it("THE WELCOMING ROLE'S PEOPLE see the Gate, its door the Gate's own board, beside the Fire every member opens", () => {
-    const g = gardenFor("member", onRung(), false, true, { agent: false, welcoming: true });
+    const g = gardenFor("member", onRung(), false, { agent: false, welcoming: true });
     // The Fire opens to every member (30 Nov 2026); the Gate is the welcoming role's own.
     expect(g.places).toEqual(["fire", "gate"]);
     expect(g.doors).toEqual({ fire: "/admin?place=fire&view=today", gate: "/admin?place=gate&view=board" });
   });
 
   it("a holder of the Gate's power sees the Gate, and only the places their powers reach", () => {
-    const g = gardenFor("member", onRung({ roleCapabilities: ["intake.moderate"] }), false, true);
+    const g = gardenFor("member", onRung({ roleCapabilities: ["intake.moderate"] }), false);
     expect(g.places).toContain("gate");
     expect(g.doors.gate).toBe("/admin?place=gate&view=board");
     const held = new Set<string>(["intake.moderate"]);
@@ -114,24 +114,24 @@ describe("GET /api/me/garden: the garden for a member, from their own keys", () 
 
   it("Q12 (Rye, 30 Nov 2026: \"Go with the rest of your suggestions\"): each holder of the placing and people powers sees the Fire, its door Today", () => {
     for (const power of ["org.seat", "power.assign", "operator.accounts", "intake.moderate", "org.decide", "operator.config"]) {
-      const g = gardenFor("member", onRung({ roleCapabilities: [power] }), false, true);
+      const g = gardenFor("member", onRung({ roleCapabilities: [power] }), false);
       expect(g.places, power).toContain("fire");
       expect(g.doors.fire, power).toBe("/admin?place=fire&view=today");
     }
     // Since the lead's answer of 30 Nov ("Anyone should be able to open the fire"), any member opens it; an agent
     // account holding them never does.
-    expect(gardenFor("member", onRung({ roleCapabilities: ["cash.pay"] }), false, true).places).toContain("fire");
-    expect(gardenFor("member", onRung({ roleCapabilities: ["org.seat", "intake.moderate"] }), false, true, { agent: true, welcoming: false }).places).toEqual([]);
+    expect(gardenFor("member", onRung({ roleCapabilities: ["cash.pay"] }), false).places).toContain("fire");
+    expect(gardenFor("member", onRung({ roleCapabilities: ["org.seat", "intake.moderate"] }), false, { agent: true, welcoming: false }).places).toEqual([]);
   });
 
   it("AGENTS NEVER: an agent account seated in a role, or one of the welcoming role's people, gets no garden", () => {
     for (const who of [{ agent: true, welcoming: false }, { agent: true, welcoming: true }]) {
-      expect(gardenFor("member", onRung({ roleCapabilities: ["intake.moderate", "cash.pay"] }), false, true, who)).toEqual({ on: true, member: false, places: [], doors: {} });
+      expect(gardenFor("member", onRung({ roleCapabilities: ["intake.moderate", "cash.pay"] }), false, who)).toEqual({ member: false, places: [], doors: {} });
     }
   });
 
   it("a seat's key opens its places, each with a door a person without an admin sign-in can open", () => {
-    const pay = gardenFor("member", onRung({ roleCapabilities: ["cash.pay"] }), false, true);
+    const pay = gardenFor("member", onRung({ roleCapabilities: ["cash.pay"] }), false);
     expect(pay.places).toContain("store");
     // The Fire opens to every member through its own view inside /admin (shared/gardenOpensTo.ts); the rest through a page.
     for (const place of pay.places.filter((p) => p !== "fire")) expect(memberCanOpen(pay.doors[place]!), place).toBe(true);
@@ -144,14 +144,13 @@ describe("GET /api/me/garden: the garden for a member, from their own keys", () 
   });
 
   it("an admin's places are the registry's, with Admin's own tabs as doors; the live view reads as a plain member", () => {
-    expect(gardenFor("admin", onRung({ isAdmin: true }), false, true).places).toEqual(placesFor({ isAdmin: true, isFounder: false, passes: () => true }));
+    expect(gardenFor("admin", onRung({ isAdmin: true }), false).places).toEqual(placesFor({ isAdmin: true, isFounder: false, passes: () => true }));
     // Read as a plain member, a founder with no seat opens the Fire alone, as every member does (30 Nov 2026).
-    expect(gardenFor("founder", onRung({ isAdmin: true, isFounder: true }), true, true).places).toEqual(["fire"]);
+    expect(gardenFor("founder", onRung({ isAdmin: true, isFounder: true }), true).places).toEqual(["fire"]);
   });
 
-  it("below the member rung says only that, and the switch is the village's", () => {
-    expect(gardenFor("member", ctx({ stageIndex: 1, stageIndexOf: (id: string) => (id === "member" ? 2 : 0) }), false, true)).toEqual({ on: true, member: false, places: [], doors: {} });
-    expect(gardenFor("member", onRung(), false, false).on).toBe(false);
+  it("below the member rung says only that", () => {
+    expect(gardenFor("member", ctx({ stageIndex: 1, stageIndexOf: (id: string) => (id === "member" ? 2 : 0) }), false)).toEqual({ member: false, places: [], doors: {} });
   });
 
   it("a page a non-admin can open is one outside /admin or one of the three /admin pages they open today", () => {
