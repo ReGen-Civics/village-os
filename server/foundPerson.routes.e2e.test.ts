@@ -19,7 +19,7 @@ if (!DB_CONFIGURED) console.warn("[foundPerson.routes] TEST_DATABASE_URL not set
 
 const DIST = path.resolve(process.cwd(), "dist/index.js");
 // Its window is checked by scripts/check-e2e-ports.mjs, never claimed by hand here.
-const PORT = 20710 + (process.pid % 10);
+const PORT = 19860 + (process.pid % 10);
 const BASE = `http://localhost:${PORT}`;
 const ADMIN = "found-admin";
 const PASSWORD = "FoundPerson123!";
