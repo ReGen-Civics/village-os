@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { checkOffer, type Offer } from "@shared/crowdpool";
 import { CAT_A, FIXTURE_ROLES, fixtureEngineCampaign, fixtureEngineOffer, fixtureSettings } from "@/components/crowdpool/api.fixtures";
 import { AUTOSAVE } from "@/components/roleProposal/useAutosave";
+import { PATIENCE } from "@/components/crowdpool/api";
 import { GATE_WORDS_VERSION } from "@/components/crowdpool/words";
 
 const navigate = vi.fn();
@@ -45,8 +46,11 @@ let submitAnswer: { status: number; body: unknown } | null = null;
 /** What the next save of a made offer answers, when a test asks for a refusal. */
 let saveAnswer: { status: number; body: unknown } | null = null;
 let shown: unknown = null;
-/** Presses the village takes whose answer never reaches the page ("lost"), or that never reach the village ("down"), by door. */
-const signal: Partial<Record<"create" | "save" | "submit" | "show-name" | "read" | "mine", "lost" | "down" | "broken">> = {};
+/**
+ * Presses the village takes whose answer never reaches the page ("lost"), or that never reach the village ("down"), by door.
+ * "hangs": taken, and never answered. "cut": taken, and the yes arrives with half its words.
+ */
+const signal: Partial<Record<"create" | "save" | "submit" | "show-name" | "read" | "mine", "lost" | "down" | "broken" | "hangs" | "cut">> = {};
 /** How many offers were made. */
 let made = 0;
 const weak = (door: keyof typeof signal, when: "lost" | "down") => {
@@ -54,6 +58,8 @@ const weak = (door: keyof typeof signal, when: "lost" | "down") => {
   delete signal[door];
   throw new TypeError("Failed to fetch");
 };
+/** A request nobody answers: it ends when the page stops waiting, as a browser ends it. */
+const never = (init?: RequestInit) => new Promise<Response>((_, end) => init?.signal?.addEventListener("abort", () => end(new DOMException("Aborted", "AbortError"))));
 /** K16: the people named who have confirmed their address, as the stand-in server holds it. */
 const confirmed = new Set<string>();
 const calls: string[] = [];
@@ -85,6 +91,7 @@ let campaignIsTest = false;
 let goneOn: { door: "create" | "save"; code: "CAMPAIGN_GONE" | "OFFER_GONE" } | null = null;
 beforeEach(() => {
   AUTOSAVE.delayMs = 0;
+  PATIENCE.ms = 20_000;
   campaignIsTest = false;
   goneOn = null;
   stored = null;
@@ -137,6 +144,10 @@ beforeEach(() => {
         if (stored!.state !== "draft") return json({ error: "NOT_A_MOVE", code: "NOT_A_MOVE", state: stored!.state }, 409);
         stored!.state = "submitted";
         weak("submit", "lost");
+        const met = signal.submit;
+        delete signal.submit;
+        if (met === "hangs") return never(init);
+        if (met === "cut") return new Response('{"offer":{"id":"o-', { status: 200 });
         return json(view("tok-abcdefghijklmnopqrstuvwxyz"));
       }
       if (url === "/api/crowdpool/offers/o-9/show-name") {
@@ -509,6 +520,11 @@ describe("K47: the campaign or the offer removed while a press waited (ENGINE 69
     expect(q("[data-offer-gone-next]")?.getAttribute("href")).toBe("/crowdpool/test-campaign");
     expect(q("[data-builder]")).toBeNull();
     expect(pointer()).toBeNull();
+    // Leaving the page sends nothing: the words of an offer that is gone never make another one.
+    calls.length = 0;
+    cleanup();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(calls).toEqual([]);
   });
 
   it("Send answered CAMPAIGN_GONE: says so, shows no form, and leads to the campaigns", async () => {
@@ -744,6 +760,19 @@ describe("a weak signal (24 Dec 2026)", () => {
     fireEvent.click(q("[data-send]") as HTMLElement);
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/crowdpool/offer/o-9?sent=1"));
     expect(q("[data-server-route]")).toBeNull();
+  });
+
+  it.each(["hangs", "cut"] as const)("a Send taken whose answer %s says so once the page stops waiting, and the next press opens the sent offer", async (how) => {
+    await build();
+    PATIENCE.ms = 60;
+    signal.submit = how;
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(q("[data-send-failed]")?.textContent).toBe(FAILED));
+    expect(stored?.state).toBe("submitted");
+    PATIENCE.ms = 20_000;
+    await waitFor(() => expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/crowdpool/offer/o-9?sent=1"));
   });
 
   it("changes to a sent offer that never reached the village say so and stay on the page", async () => {

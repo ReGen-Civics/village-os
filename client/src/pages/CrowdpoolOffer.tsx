@@ -160,10 +160,11 @@ export default function CrowdpoolOffer() {
     };
   }, [read, slug, i18n.locale]);
 
-  /** K47: no offer to build any more; this browser forgets its pointer, so a return starts afresh. */
+  /** K47: no offer to build any more; this browser forgets its pointer and its words, so nothing makes it again on the way out and a return starts afresh. */
   const forget = useCallback(
     (code: GoneCode) => {
       idRef.current = null;
+      draftRef.current = null;
       writePointer(slug, null);
       setGone(code);
     },

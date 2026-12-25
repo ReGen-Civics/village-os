@@ -573,25 +573,34 @@ function headers(json: boolean): Record<string, string> {
   return h;
 }
 
+/** How long one request may take before the page stops waiting: long enough for a weak signal. Tests set it lower. */
+export const PATIENCE = { ms: 20_000 };
+
 /**
  * One request. No connection is an answer too, status 0 with no reason, and never a throw: a press that threw left its page
- * silent, with the button simply back (Confirm, Withdraw, Send and the gate's tick, found 24 Dec 2026).
+ * silent, with the button simply back (Confirm, Withdraw, Send and the gate's tick, found 24 Dec 2026). So is a request
+ * that takes longer than `PATIENCE`, which a browser holds open for minutes, and a yes whose words were cut off on the way:
+ * the page cannot know what was kept, so it never reads either as done.
  */
 async function call<T>(path: string, init: { method?: string; body?: unknown; ask?: HeadersInit } = {}): Promise<ApiResult<T>> {
-  let res: Response;
+  const stop = new AbortController();
+  const clock = setTimeout(() => stop.abort(), PATIENCE.ms);
   try {
-    res = await fetch(path.startsWith("/api/") ? path : `${BASE}${path}`, {
+    const res = await fetch(path.startsWith("/api/") ? path : `${BASE}${path}`, {
       method: init.method ?? "GET",
       headers: { ...headers(init.body !== undefined), ...(init.ask as Record<string, string> | undefined) },
       credentials: "same-origin",
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      signal: stop.signal,
     });
+    if (res.ok) return { ok: true, data: (await res.json()) as T };
+    const refusal = (await res.json().catch(() => null)) as ServerRefusal | null;
+    return { ok: false, status: res.status, refusal };
   } catch {
     return { ok: false, status: 0, refusal: null };
+  } finally {
+    clearTimeout(clock);
   }
-  const body = (await res.json().catch(() => null)) as unknown;
-  if (!res.ok) return { ok: false, status: res.status, refusal: (body as ServerRefusal | null) ?? null };
-  return { ok: true, data: body as T };
 }
 
 /** The village answered: it went through, or it was refused. No connection (0) and a broken answer (500 and up) say neither. */
