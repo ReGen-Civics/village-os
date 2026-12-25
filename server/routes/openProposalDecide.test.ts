@@ -1431,7 +1431,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
         const shown = (await page(id, FOUNDER.id)).body.proposal.beforeAdopt.renewal;
         expect(shown).toMatchObject({ name: "Rowan", roles: ["Spring Keeper"], today: false, endsOn: "2037-01-01" });
         const asked = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
-        expect([asked.status, asked.body.error, asked.body.message], JSON.stringify(asked.body)).toEqual([409, "renewal_leaves_days_off", renewalQuestion(shown)]);
+        expect([asked.status, asked.body.error, asked.body.message], JSON.stringify(asked.body)).toEqual([409, "renewal_leaves_days_off", `${renewalQuestion(shown)} Reload this page to accept anyway.`]);
         expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
         expect(await q("SELECT id FROM seat_applications WHERE candidate_user_id = ? AND id <> ?", [HAS.id, made.app.row.id])).toEqual([]);
         const on = await call("POST", `/api/governance/open-proposals/${id}/adopt`, { confirmRenewal: true }, FOUNDER.id);

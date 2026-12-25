@@ -3130,7 +3130,8 @@ export interface MyMoonResponse {
   moon: MoonRef;
   /**
    * For somebody in their first days of holding any role here: the day their first recap opens, which is the walkthrough
-   * day of the first moon that asks them (`recapAsks`, shared/yourPath.ts). Null for everybody else, renewed or in a new role.
+   * day of the first moon that asks them (`recapAsks`, shared/yourPath.ts, and any moon they have paid days in). Null for
+   * everybody else, renewed or in a new role.
    */
   firstRecapOn?: string | null;
   moons: Array<{ cycleId: string; periodWords: string; status: RecapStatus | null; statusWords: string }>;

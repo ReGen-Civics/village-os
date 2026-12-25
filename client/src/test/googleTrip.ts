@@ -56,8 +56,9 @@ export function backFromGoogle(said: "yes" | "cancelled" | "not_linked" | "has_p
   return window.location.pathname + window.location.search + window.location.hash;
 }
 
-/** The Back button, on a browser that kept the page as it was. */
-export function broughtOutAgain(): void {
+/** The Back button, on a browser that kept the page as it was. The page stood there before they left, so it listens by now. */
+export async function broughtOutAgain(): Promise<void> {
+  await settle();
   window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
 }
 

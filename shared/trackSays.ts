@@ -99,7 +99,7 @@ const ES: TrackSays = {
   circle: (name) => name ?? "El círculo ancla",
   circleIn: (name) => name ?? "el círculo ancla",
   unheld: (t, role) =>
-    `Nadie ocupa ${role ?? "el rol con el que es esta conversación"} en este momento, así que nadie puede tener ${TALK_ES[t]}. Asigne a alguien a ese rol, o avance la solicitud, hecho fuera de línea, desde su tarjeta.`,
+    `Nadie ocupa ${role ?? "el rol con el que es esta conversación"} en este momento, así que nadie puede tener ${TALK_ES[t]}. Asigne a alguien a ese rol, o avance la propuesta, hecho fuera de línea, desde su tarjeta.`,
   writes: (t, through) =>
     `La persona solicitante espera horarios para conversar, porque ${TALK_ES[t]} no tiene enlace para reservar. ${through ? `Dé sus horarios a ${through}, que puede escribirle,` : "Escríbale con horarios desde su tarjeta en el Portal,"} o agregue su enlace de reservas en los ajustes de su perfil para que elija uno. Después converse con la persona y ${WRITE_UP_ES}.`,
   opens: (t) => `No se reserva nada antes de que abra la revisión de este rol. Entonces sigue ${TALK_ES[t]}: converse con la persona y ${WRITE_UP_ES}.`,
@@ -116,12 +116,12 @@ const ES: TrackSays = {
   },
   nothingLeft: "No queda nada por hacer aquí.",
   notShortlisted: "No quedó en la preselección. Envíe la respuesta negativa con su carta, o vuelva a abrirla después de conversarlo con el equipo.",
-  review: "Lea la solicitud y luego invite a la persona a las conversaciones, o envíe la carta de no invitación.",
+  review: "Lea la propuesta y luego invite a la persona a las conversaciones, o envíe la carta de no invitación.",
   firstReply: "Envíe una primera respuesta a la persona solicitante.",
   notOpenYet: (next) => `La revisión de este rol todavía no ha abierto, y no se reserva nada antes de que abra. ${next}`,
-  shortlistInvited: "Preseleccione esta solicitud, o indique que no queda en la preselección. Al preseleccionarla empieza Referencias y propuesta.",
-  shortlist: "Preseleccione esta solicitud, o indique que no queda en la preselección. Al preseleccionarla se puede reservar la primera conversación.",
-  readyForFinal: "Las referencias tienen seguimiento y las conversaciones están escritas. Cuando la persona solicitante esté lista, avance la solicitud a la conversación final. Mientras tanto sigue afinando su propuesta.",
+  shortlistInvited: "Preseleccione esta propuesta, o indique que no queda en la preselección. Al preseleccionarla empieza Referencias y propuesta.",
+  shortlist: "Preseleccione esta propuesta, o indique que no queda en la preselección. Al preseleccionarla se puede reservar la primera conversación.",
+  readyForFinal: "Las referencias tienen seguimiento y las conversaciones están escritas. Cuando la persona solicitante esté lista, avance su propuesta a la conversación final. Mientras tanto, la persona la sigue afinando.",
   finalNoRole: "Ningún rol está nombrado para la decisión final. Una persona fundadora lo nombra en los ajustes de la aldea.",
   askReferences: (andBook) => `Pida referencias a la persona solicitante. La carta va en su idioma. Mientras tanto afina su propuesta${andBook ? " y reserva la siguiente conversación" : ""}.`,
   addReferences: (andBook) => `La persona solicitante agrega sus referencias${andBook ? ", afina su propuesta y reserva la siguiente conversación" : " y afina su propuesta"}, desde su página de estado.`,
@@ -139,7 +139,7 @@ const ES: TrackSays = {
   noOtherHolders: "No hay nadie más en el círculo a quien preguntar. Acepte la propuesta, haga una contraoferta o declínela.",
   circleReads: (circle) =>
     `${circle} acepta la propuesta tal como está, o hace una contraoferta. Se responde con contraofertas hasta que ambas partes estén de acuerdo, y entonces se acepta. Quien asigna personas a roles presiona aceptar o contraofertar en nombre del círculo.`,
-  memberAdds: "El miembro agrega sus referencias en la página de su solicitud.",
+  memberAdds: "El miembro agrega sus referencias en la página de su propuesta.",
   memberAsk: "Pida referencias al miembro. Este es su primer rol de largo plazo.",
   memberDecide: "Lea las notas de seguimiento, y luego acepte o decline la propuesta en esta página.",
 };

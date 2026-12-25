@@ -165,8 +165,8 @@ msgstr "Enviando al círculo la propuesta de {who}."
 
 # needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
 msgctxt "your next step on an application: our review, for a role that names no conversations"
-msgid "Read the application, then send it to the circle or send the not-invited letter"
-msgstr "Lea la solicitud y luego envíela al círculo o envíe la carta de no invitación"
+msgid "Read the proposal, then send it to the circle or send the not-invited letter"
+msgstr "Lea la propuesta y luego envíela al círculo o envíe la carta de no invitación"
 
 # needs-native-review: the application page, the person first and one clear step, 23 Dec 2026
 msgctxt "your next step on an application: the circle asked this reader"

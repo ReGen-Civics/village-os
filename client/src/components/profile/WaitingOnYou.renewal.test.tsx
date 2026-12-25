@@ -28,7 +28,7 @@ describe("the list of what waits on a holder (23 Dec 2026)", () => {
     render(<I18nProvider i18n={i18n}><WaitingOnYou /></I18nProvider>);
     const links = await screen.findAllByRole("link");
     const [asked, usual] = ["sa-1", "sa-2"].map((id) => links.find((l) => l.getAttribute("href") === `/role-applications/${id}`)!);
-    expect(asked.textContent).toContain("Ana holds this role now. Wait until Ana's invoice is in (due by 4 April), then accept by 7 April.");
+    expect(asked.textContent).toContain("Ana holds this role now. Wait until Ana's invoice is in and approved (due by 4 April), then accept by 7 April.");
     expect(asked.textContent).not.toContain(WAITING_COPY.applicationAction);
     expect(usual.textContent).toContain(WAITING_COPY.applicationAction);
   });

@@ -79,6 +79,8 @@ export interface MyCycleResponse {
   today: string;
   /** Null while the moon review module is off. */
   moon: (CycleMoon & {
+    /** False for somebody so new that the next moon is the first to ask them, as My moon says (`firstRecapOn`). Absent from an older server. */
+    asks?: boolean;
     /** The member's review of this moon: none yet, or its status. */
     review: { status: string | null; statusWords: string };
     /** Shown only when the member's terms carry money. */

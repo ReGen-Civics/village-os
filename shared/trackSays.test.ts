@@ -54,6 +54,8 @@ describe("what the track says", () => {
     for (const name of Object.values(roles).concat("Kitchen Steward")) if (name && en.next.includes(name)) expect(es.next, name).toContain(name);
     expect(`${es.who} ${es.next}`.replace(/Kitchen Steward|Source Steward|Welcome Steward|People Steward|Anchor Circle/g, "")).not.toMatch(NOT_THIS);
     expect(es.next).not.toMatch(/ a el |undefined|null/);
+    // One name for the thing on the page: "propuesta".
+    expect(es.next).not.toMatch(/solicitud(?!\p{L})|postulaci/iu);
   });
 
   it("a member's first role, too", () => {

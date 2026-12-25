@@ -5,7 +5,8 @@
  * (`seatInTransaction`, server/lib/seatApplicationCloser.ts). An invoice counts the agreements in force on the day it is SENT
  * (`loadFrame`, server/lib/moonRecap.ts), so every day before the change falls off an invoice that is not in yet. No day of the
  * calendar is safe by itself: on the next moon's first day, a last invoice still missing drops to nothing. It is safe between two
- * edges: once that invoice is in, and no later than the next moon's first day, so that the new agreement covers a whole moon.
+ * edges: once that invoice is in and approved (one sent back is counted afresh when it is sent again), and no later than the next
+ * moon's first day, so that the new agreement covers a whole moon.
  *
  * So whoever accepts is asked once, and decides knowing. The server holds the question (server/lib/renewalPay.ts): a door answers 409
  * with these facts until it is sent `confirmRenewal: true`. Nothing is refused for good.
@@ -29,7 +30,7 @@ export interface RenewalRisk {
   days: number;
   /** The day that invoice is due. */
   dueOn: string;
-  /** The last day it can be accepted with no day lost once that invoice is in. Null when another one is missing too. */
+  /** The last day it can be accepted with no day lost once that invoice is in and approved. Null when another one is missing too. */
   acceptBy: string | null;
 }
 
@@ -102,7 +103,7 @@ const listed = (names: readonly string[]): string => (names.length < 2 ? (names[
 const holds = (r: RenewalRisk): string => (r.only ? `${r.name} holds this role now.` : `${r.name} holds ${listed(r.roles)} now.`);
 /** When it is safe. Before a vote, and with two invoices missing, only the first edge can be named. */
 const wait = (r: RenewalRisk): string =>
-  `Wait until that invoice is in (due by ${renewalDay(r.dueOn)})${r.acceptBy && !r.vote ? `, then accept by ${renewalDay(r.acceptBy)}, when the next moon begins, and no day is lost.` : "."}`;
+  `Wait until that invoice is in and approved (due by ${renewalDay(r.dueOn)})${r.acceptBy && !r.vote ? `, then accept by ${renewalDay(r.acceptBy)}, when the next moon begins, and no day is lost.` : "."}`;
 
 /** The question, whole: who holds the role, what would be lost, and when it is safe. */
 export function renewalQuestion(r: RenewalRisk): string {

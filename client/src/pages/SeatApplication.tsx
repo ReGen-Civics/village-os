@@ -72,7 +72,7 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FEATURED, EYEBROW, H1, H2, WORLD
 import AlignButton from "@/components/alignment/AlignButton";
 import AlignmentCard from "@/components/alignment/AlignmentCard";
 import { call as alignCall, type Answer } from "@/components/alignment/alignmentsApi";
-import { meetQuestion, useRenewalAsk } from "@/lib/renewalWords";
+import { meetQuestion, useRenewalAsk, useRenewalWords } from "@/lib/renewalWords";
 import type { RenewalRisk } from "@shared/renewalPay";
 
 import { ApplicantGeneKeys } from "@/components/geneKeys/ProfileGeneKeys";
@@ -276,6 +276,7 @@ function SeatApplication() {
   const [knowsOpenTalks, setKnowsOpenTalks] = useState(false);
   const [aboveLimit, setAboveLimit] = useState(false);
   const renewal = useRenewalAsk();
+  const renewalWords = useRenewalWords();
   /** Raised each time the application has been read: the pieces below that ask the server themselves ask again on it. */
   const [version, setVersion] = useState(0);
 
@@ -411,6 +412,8 @@ function SeatApplication() {
                 <span className="font-semibold">{`${WHOSE_MOVE}: `}</span>
                 {whoseMove(app.status as ApplicationStatus, app.you)}
               </p>
+              {/* And when it is safe, as their row in Tasks says it. */}
+              {app.renewal && <p className="mt-2 text-foreground" data-renewal-line="">{renewalWords.line(app.renewal)}</p>}
               <p className="mt-2 text-muted-foreground leading-relaxed">
                 {app.term.followsSeason
                   ? t({ message: `Until the season ends on ${civilDayWords(app.term.endsOn)}.`, context: "role application page, how long the terms run" })
@@ -571,6 +574,7 @@ function SeatApplication() {
                     <AlignButton
                       label={record ?? ALIGN_WORDS.forTheVillage}
                       sentence={intentSentence(app.seats.map((x) => x.name), true)}
+                      asksAfter={!!app.renewal}
                       disabled={busy || (!!app.offer?.openTalks.length && !knowsOpenTalks) || (!!(app as { overLimit?: ServedOverLimit }).overLimit?.roles.length && !aboveLimit)}
                       onAlign={() => press("adopt", { ...(knowsOpenTalks ? { confirmOpenTalks: true } : {}), ...(aboveLimit ? { confirmOverLimit: true } : {}) })}
                       onDone={(data) => {

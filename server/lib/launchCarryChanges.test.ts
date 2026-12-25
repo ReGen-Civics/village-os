@@ -116,7 +116,7 @@ describe("the first village, before its ratifying vote is opened", () => {
       after: "Season of Rooting begins that day, taking over from Season of Foundations. Nothing else on the calendar moves, and every role keeps the end date it was given.",
     });
     expect(change(out, "stewards").after).toBe(
-      "Whoever the proposal names and who accepts holds the steward role, with every power the village has to give, until 2027-04-15. The founder who opens the vote picks the names from the launch roll.",
+      "Whoever the proposal names and who accepts holds the steward role, until 2027-04-15, with every power the village has to give. The power to stop a decision before it lands ends with the role. Every other power stays theirs until they pass it on. The founder who opens the vote picks the names from the launch roll.",
     );
     expect(change(out, "moon-one").standing).toBe("flips");
   });
@@ -171,7 +171,7 @@ describe("with the vote open", () => {
 
   it("whoever was named and has accepted keeps every door, and everybody else is named as losing it", () => {
     expect(change(out, "stewards").holds).toEqual([{ id: "ren", name: "Ren Fenn" }]);
-    expect(change(out, "stewards").after).toContain("Named: Ren Fenn and Sera Vale. Accepted so far: Ren Fenn.");
+    expect(change(out, "stewards").after).toContain("Every other power stays theirs until they pass it on. Named: Ren Fenn and Sera Vale. Accepted so far: Ren Fenn.");
     expect(ids(change(out, "module-switch").loses)).toEqual(["ana", "bo", "qa", "sera"]);
     expect(ids(change(out, "module-switch").holds)).toEqual(["ren"]);
   });
@@ -347,6 +347,8 @@ describe("in Spanish", () => {
     expect(es.attention.map((a) => a.id)).toEqual(en.attention.map((a) => a.id));
     for (let i = 0; i < en.attention.length; i++) expect(es.attention[i].text).not.toBe(en.attention[i].text);
     expect(change(es, "module-switch").title).toBe("Activar un módulo");
+    // How long a steward holds what: the day belongs to the role alone, in both languages.
+    expect(change(es, "stewards").after).toMatch(/^Quien la propuesta nombre y acepte ocupa el rol de custodia, hasta el 2027-04-15, con todos los poderes que la aldea puede dar\. .* termina con el rol\. Cada uno de los demás sigue siendo suyo hasta que lo traspase\. /);
     expect(es.attention.find((a) => a.id === "test-founder")?.text).toBe(
       "Integration QA tiene el rol de fundación y parece una cuenta de prueba: su nombre lleva una palabra de prueba. Está en la lista del lanzamiento, así que su respuesta cuenta para los 3 síes que el lanzamiento necesita.",
     );

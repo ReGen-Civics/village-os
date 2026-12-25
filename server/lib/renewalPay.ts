@@ -120,5 +120,12 @@ export async function renewalRiskOf(pool: Pool, ask: RenewalAsk, ctx: { now: Dat
   return (await renewalRisks(pool, [ask], ctx)).get(ask.id) ?? null;
 }
 
-/** What a door answers, 409, until the person says to go on: the question in English, and its facts for a page to ask it with. */
-export const renewalRefusal = (renewal: RenewalRisk) => ({ error: "renewal_leaves_days_off", message: renewalQuestion(renewal), renewal });
+/**
+ * What a door answers, 409, until the person says to go on: the question in English, and its facts for a page to ask it with. A page
+ * opened before it could ask draws the message alone, so the message ends with the way on.
+ */
+export const renewalRefusal = (renewal: RenewalRisk) => ({
+  error: "renewal_leaves_days_off",
+  message: `${renewalQuestion(renewal)} Reload this page to ${renewal.vote ? "put it to the village" : "accept"} anyway.`,
+  renewal,
+});

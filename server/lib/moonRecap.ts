@@ -717,8 +717,9 @@ export async function myMoon(pool: Pool, userId: string, moon: Moon, deps: MyMoo
   const lastGoals = await store.goalsFor(pool, userId, moon.bounds.id);
   const nextBounds = deps.clock.boundsFor(new Date(moon.bounds.endsAt.getTime() + 1000));
   const rhythm = await rhythmDoc(pool);
-  // Somebody in their first days here is asked by the first moon whose walkthrough they hold a role before.
-  const asksFirst = !inFirstDays(frame.heldFrom, today) ? null : recapAsks(frame.heldFrom ?? null, moon.ref.endOfMoonFriday) ? moon : moonOf(nextBounds, deps.timeZone, rhythm);
+  // Somebody in their first days here is asked by the first moon whose walkthrough they hold a role before. A moon with paid
+  // days of theirs asks whatever day they came: its invoice is sent from here, and no later one counts those days.
+  const asksFirst = !inFirstDays(frame.heldFrom, today) ? null : invoiceNeeded || recapAsks(frame.heldFrom ?? null, moon.ref.endOfMoonFriday) ? moon : moonOf(nextBounds, deps.timeZone, rhythm);
   const nextGoals = await store.goalsFor(pool, userId, nextBounds.id);
   const flag = <G extends { carryCount: number }>(g: G) => ({ ...g, flagged: carriedTooOften(g) });
   // A Treasurer's proposal on a voided revision shows on the draft, so the member reads it before re-sending.

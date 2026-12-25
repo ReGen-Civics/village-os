@@ -51,7 +51,7 @@ export function useNotSaved(): (res: Response | null) => Promise<SaveAnswer> {
   const { t } = useLingui();
   const why = (status: unknown, code: unknown): string => {
     if (status === 401) return t({ message: "You are signed out, so this did not save. Copy your words first, then sign in again and paste them.", context: "a long note or comment: the save was refused because the sign-in ran out" });
-    if (code === "decided") return t({ message: "This application has been decided, so it takes no new notes. Your words are still in the box, to copy.", context: "a long note or comment: the save was refused" });
+    if (code === "decided") return t({ message: "This proposal has been decided, so it takes no new notes. Your words are still in the box, to copy.", context: "a long note or comment: the save was refused" });
     if (code === "not_open") return t({ message: "This conversation has not opened yet, so it takes no notes. Your words are still in the box.", context: "a long note or comment: the save was refused" });
     if (status === 429) return t({ message: "That is a lot in a short while, so this did not save. Your words are still in the box. Try again in a few minutes.", context: "a long note or comment: the save was refused" });
     return t({ message: "This did not save. Every word is still in the box. Try again.", context: "a long note or comment: the save failed" });

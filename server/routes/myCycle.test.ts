@@ -14,7 +14,9 @@ vi.mock("../lib/modules", async (orig) => ({
 
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { LUNAR_CLOCK } from "../../shared/cycleClock";
+import { MOON_ROUTES, type MyMoonResponse } from "../../shared/moonRecap";
 import { MY_CYCLE_ROUTE, type MyCycleResponse } from "../../shared/myCycle";
+import { insertApplication } from "../repos/seatApplications";
 import { register } from "./moonRecaps";
 import { moonOf } from "../lib/moonRecap";
 
@@ -41,10 +43,10 @@ function mount(pool: any, who: () => string | null) {
     keyHolders: async () => [],
     mayAct: async () => ({ ok: false, reachedPast: false, villageHolds: true, source: "test", message: "No." }) as any,
   } as any);
-  return async () => {
+  return async (path: string = MY_CYCLE_ROUTE) => {
     const out: { status: number; body: any } = { status: 200, body: undefined };
     const res: any = { status(c: number) { out.status = c; return res; }, json(b: unknown) { out.body = b; return res; } };
-    await handlers.get(`GET ${MY_CYCLE_ROUTE}`)!({ params: {}, query: {}, body: {} }, res);
+    await handlers.get(`GET ${path}`)!({ params: {}, query: {}, body: {} }, res);
     return out;
   };
 }
@@ -96,5 +98,35 @@ describe.skipIf(!testDbConfigured())("GET /api/me/cycle against a real schema", 
     expect(moon.review.status).toBeNull();
     // No role's terms carry money for this member, so there is no invoice date to keep.
     expect(moon.invoice).toBeNull();
+  });
+
+  /** The moon of 10 October to 8 November 2026 is walked through on the 6th, and the one after it on 4 December. */
+  it("somebody who starts once the walkthrough has come: a moon with paid days of theirs asks them, and without pay the next one does; My moon and the popover say the same", async () => {
+    lifecycle.moonReview = "members";
+    const read = mount(pool, () => "m-wren");
+    const { sendBy } = moonOf(LUNAR_CLOCK.boundsFor(new Date("2026-10-20T12:00:00Z")), TZ).ref;
+    await pool.query("INSERT INTO `org_roles` (`id`, `name`, `accountabilities`) VALUES ('r-water', 'Water keeper', '[]')"); // module-review-ok: fixture SQL against the S5 scratch schema
+    await pool.query("INSERT INTO `org_role_assignments` (`id`, `org_role_id`, `holder_kind`, `user_id`, `holder_key`, `started_at`) VALUES ('a-wren', 'r-water', 'member', 'm-wren', 'm-wren', '2026-11-07 15:00:00')"); // module-review-ok: fixture SQL against the S5 scratch schema
+    await insertApplication(pool, {
+      id: "sa-00000000000000c1", candidateUserId: "m-wren", proposedBy: "m-wren", seatIds: ["r-water"], note: null, deliverables: null,
+      settings: { v: 1, pay: { kind: "fixed", currency: "XTS", amountMinor: 300000, per: "moon" } } as any, settingsHash: "0".repeat(64),
+      termEndsAt: new Date("2027-03-20T06:00:00Z"), termSeasonId: "s1", termFollowsSeason: true, startsAt: null, status: "adopted",
+    });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-11-07T18:00:00Z"));
+      const both = async () => {
+        const page = (await read(MOON_ROUTES.myMoon)).body as MyMoonResponse;
+        const moon = ((await read()).body as MyCycleResponse).moon!;
+        expect(moon.cycleId, "one moon, in both").toBe(page.moon.cycleId);
+        return { firstRecapOn: page.firstRecapOn, paidDays: page.invoice?.lines.map((l) => l.daysHeld) ?? null, asks: moon.asks, invoiceDue: moon.invoice?.dueOn ?? null };
+      };
+      expect(await both(), "no pay").toEqual({ firstRecapOn: "2026-12-04", paidDays: null, asks: false, invoiceDue: null });
+      await pool.query("UPDATE `org_role_assignments` SET `application_id` = 'sa-00000000000000c1' WHERE `id` = 'a-wren'"); // module-review-ok: fixture SQL against the S5 scratch schema
+      // The 7th and the 8th are on this moon's invoice, and on no later one.
+      expect(await both(), "paid").toEqual({ firstRecapOn: "2026-11-06", paidDays: [2], asks: true, invoiceDue: sendBy });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

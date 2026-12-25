@@ -54,14 +54,14 @@ describe("the question, in words", () => {
   it("today, in this moon", () => {
     expect(says({})).toBe(
       "Ana holds this role now. Accepting ends the present agreement today, and Ana's invoice for this moon has not been sent, so the 15 days before today would not be on it. " +
-        "Wait until that invoice is in (due by 4 April), then accept by 7 April, when the next moon begins, and no day is lost.",
+        "Wait until that invoice is in and approved (due by 4 April), then accept by 7 April, when the next moon begins, and no day is lost.",
     );
   });
 
   it("ahead of its first day, before a vote, and with last moon's invoice missing", () => {
     expect(says({ begins: "2037-04-04" })).toMatch(/on 4 April, and Ana's invoice for the moon from 8 March to 6 April has not been sent\. If it is not in before then, the 27 days before 4 April would not be on it\./);
-    expect(says({ begins: "2037-04-02", vote: true })).toMatch(/^Ana holds this role now\. If the village says yes, the present agreement ends on 2 April at the earliest, .* Wait until that invoice is in \(due by 4 April\)\.$/);
-    expect(says({ today: "2037-04-09", moons: [PAST, OPEN] })).toMatch(/for the moon from 8 March to 6 April has not been sent, so none of those days would be on it\. Wait until that invoice is in \(due by 4 April\)\.$/);
+    expect(says({ begins: "2037-04-02", vote: true })).toMatch(/^Ana holds this role now\. If the village says yes, the present agreement ends on 2 April at the earliest, .* Wait until that invoice is in and approved \(due by 4 April\)\.$/);
+    expect(says({ today: "2037-04-09", moons: [PAST, OPEN] })).toMatch(/for the moon from 8 March to 6 April has not been sent, so none of those days would be on it\. Wait until that invoice is in and approved \(due by 4 April\)\.$/);
   });
 
   it("names the roles when the application names more than the one they hold, and says one day as one", () => {

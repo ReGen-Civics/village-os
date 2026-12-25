@@ -820,8 +820,8 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
           // The team's notes are the Gate card's comments (server/routes/gateCards.ts): the welcoming role and
           // `intake.moderate` read them, nobody else. An interviewer without either asked and was refused 403 on every
           // load (rehearsal finding 10); the page now asks only when this is true. Whether interviewers should read
-          // them is the lead's call, and this keeps today's answer.
-          readsTeamNotes: !p.body.agent && ((await welcomesPeople(req, pool, viewer)) || (await moderates(req))),
+          // them is the lead's call, and this keeps today's answer. Never on the reader's own, as the cards answer it.
+          readsTeamNotes: !p.body.agent && !(await isTheApplicant(p, viewerId, may.own)) && ((await welcomesPeople(req, pool, viewer)) || (await moderates(req))),
         },
       },
     });

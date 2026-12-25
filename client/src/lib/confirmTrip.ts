@@ -32,7 +32,7 @@ interface Trip {
   came?: string;
 }
 
-/** Google said yes, beside the button they left for. `last` is false while something else on the page still holds that button back. */
+/** Google said yes, beside the button they left for. `last` is false while something else on the page still holds that button back, or a question follows the press. */
 export const itsYou = (last = true): string =>
   last
     ? t({ message: "It's you. One press left.", context: "confirm with Google, back on the page, beside the button they left for" })

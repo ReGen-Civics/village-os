@@ -422,6 +422,9 @@ describe("a dated season running with none queued after it", () => {
   it("counts the roles to re-choose only in a launch that turns the season", () => {
     const turning = seasonTurnLines(FIRST_VILLAGE, "2026-12-20", 2);
     expect(turning.join(" ")).toContain("2 roles on the org chart read ready to be re-chosen");
+    // Ready to be re-chosen ends nobody's role.
+    expect(turning.join(" ")).toContain("Whoever holds one goes on holding it, until its own end date.");
+    expect(seasonTurnLines(FIRST_VILLAGE, "2026-12-20", 1).join(" ")).toContain("Whoever holds it goes on holding it, until its own end date.");
     expect(seasonTurnLines(ALONE, "2027-01-07", 2).join(" ")).not.toContain("re-chosen");
   });
 });

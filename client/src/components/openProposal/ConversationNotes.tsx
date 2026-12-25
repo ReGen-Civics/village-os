@@ -73,7 +73,7 @@ export default function ConversationNotes({
       />
       {closed ? (
         <p className={`mt-2 ${HINT}`}>
-          {t({ message: "This application is decided. Its notes stay for the people who decided it.", context: "conversation notes: in place of the button that adds one, once the application is decided" })}
+          {t({ message: "This proposal is decided. Its notes stay for the people who decided it.", context: "conversation notes: in place of the button that adds one, once the application is decided" })}
         </p>
       ) : null}
       {guide && (closed ? guide.notes : guide.items).length > 0 && (
@@ -211,7 +211,7 @@ function Conversation({ base, c, onSaved }: { base: string; c: ConversationNotes
             onSave={saveText}
             wayOut={t({ message: "Keep it whole as a transcript file, or put the rest in a second note.", context: "conversation notes: what to do with a text past the limit" })}
             asFile={saveAsFile}
-            foot={closed ? <p className={LOOK.over}>{t({ message: "This application has been decided, so it takes no new notes. Your words are still in the box, to copy.", context: "a long note or comment: the save was refused" })}</p> : undefined}
+            foot={closed ? <p className={LOOK.over}>{t({ message: "This proposal has been decided, so it takes no new notes. Your words are still in the box, to copy.", context: "a long note or comment: the save was refused" })}</p> : undefined}
           />
 
           {closed ? null : (

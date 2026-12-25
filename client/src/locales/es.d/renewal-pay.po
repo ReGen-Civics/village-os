@@ -24,20 +24,20 @@ msgid "If the village says yes, the present agreement ends on {on} at the earlie
 msgstr "Si la aldea dice que sí, el acuerdo actual terminaría el {on} como pronto, y la factura de {name} por la luna del {from} al {to} todavía no se ha enviado. Si no llega antes, le {days, plural, one {faltaría el día anterior} other {faltarían los # días anteriores}} al {on}."
 
 # needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
-msgid "Wait until that invoice is in (due by {due}), then accept by {by}, when the next moon begins, and no day is lost."
-msgstr "Espere a que llegue esa factura (vence el {due}), y después acepte a más tardar el {by}, cuando empieza la próxima luna, y así no se pierde ningún día."
+msgid "Wait until that invoice is in and approved (due by {due}), then accept by {by}, when the next moon begins, and no day is lost."
+msgstr "Espere a que esa factura llegue y se apruebe (vence el {due}), y después acepte a más tardar el {by}, cuando empieza la próxima luna, y así no se pierde ningún día."
 
 # needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
-msgid "Wait until that invoice is in (due by {due})."
-msgstr "Espere a que llegue esa factura (vence el {due})."
+msgid "Wait until that invoice is in and approved (due by {due})."
+msgstr "Espere a que esa factura llegue y se apruebe (vence el {due})."
 
 # needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
-msgid "Wait until {name}'s invoice is in (due by {due}), then accept by {by}."
-msgstr "Espere a que llegue la factura de {name} (vence el {due}), y después acepte a más tardar el {by}."
+msgid "Wait until {name}'s invoice is in and approved (due by {due}), then accept by {by}."
+msgstr "Espere a que la factura de {name} llegue y se apruebe (vence el {due}), y después acepte a más tardar el {by}."
 
 # needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
-msgid "Wait until {name}'s invoice is in (due by {due})."
-msgstr "Espere a que llegue la factura de {name} (vence el {due})."
+msgid "Wait until {name}'s invoice is in and approved (due by {due})."
+msgstr "Espere a que la factura de {name} llegue y se apruebe (vence el {due})."
 
 # needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
 msgctxt "renewal: the button that changes nothing"
@@ -55,10 +55,10 @@ msgstr "Llevarla a la aldea de todos modos"
 
 # needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
 msgctxt "notice waiting, title"
-msgid "Wait for the invoice from {name} before you accept"
-msgstr "Espere la factura de {name} antes de aceptar"
+msgid "Wait for the invoice from {name} to be approved before you accept"
+msgstr "Espere a que se apruebe la factura de {name} antes de aceptar"
 
 # needs-native-review: the question before a renewal, and what waits on a holder, 23 Dec 2026
 msgctxt "notice waiting, body"
-msgid "They hold the role now, and that invoice, due by {dueOn}, is not in yet. Accepting sooner would leave days of pay off it. Tasks on your profile says when to accept."
-msgstr "Esta persona ocupa el rol ahora, y esa factura (vence el {dueOn}) todavía no ha llegado. Si acepta antes, le faltarían días de pago. En Tareas, en su perfil, se indica cuándo aceptar."
+msgid "They hold the role now, and that invoice, due by {dueOn}, is not in yet. Accepting before it is approved could leave days of pay off it. Tasks on your profile says when to accept."
+msgstr "Esta persona ocupa el rol ahora, y esa factura (vence el {dueOn}) todavía no ha llegado. Si acepta antes de que se apruebe, podrían faltarle días de pago. En Tareas, en su perfil, se indica cuándo aceptar."
