@@ -49,9 +49,13 @@
  * ── REDACTION ─────────────────────────────────────────────────────────────
  * Every tool result passes through `redactToolResult`, which drops any key
  * with a word matching the moon pack's forbidden list (`PACK_FORBIDDEN_KEY`,
- * read word by word: `NOT_MONEY_WORDS`) or naming a
- * pay route, a legal name or an address, at any depth. It runs for every
- * holder, a `cash.pay` holder included.
+ * read word by word: `NOT_MONEY_WORDS`), any key naming a pay route, a legal
+ * name or an address, and the whole names on `CONNECTOR_REDACTED_NAMES`,
+ * whose values say an amount in words, at any depth. An invoice block comes
+ * as where it stands and its two days (`INVOICE_KEPT`), and nothing else of
+ * it. A record of one field's change loses what was proposed and accepted
+ * when the field it names says pay or another amount (`namesAmountField`).
+ * It runs for every holder, a `cash.pay` holder included.
  */
 import { isShippedAgentRead, leadApprovalSubject, leadApprovedBodyProblem, leadSeatTarget, readLeadApproval, stripContactData, withoutApproval, type AgentAdminPathsDoc, type LeadApprovalSubject, type LeadApprovedKind, type LeadSeatFacts, type SeatPowerFacts } from "../../shared/agentAdmin";
 import { FULL_ACCESS_KEPT, READS_OPEN_KEPT, fullAccessBodyProblem, fullAccessDecision, fullAccessEmailSend, recipientsProblem, type FullAccessRecipients, type FullAccessSendKind } from "../../shared/agentFullAccess";
@@ -91,6 +95,27 @@ export const RPC = {
 export const CONNECTOR_REDACTED_KEY = /route|legal_?name|address|private_?detail/i;
 
 /**
+ * NAMES A CONNECTOR RESULT NEVER CARRIES WHOLE, each read as a whole key, word for word: `basisLine` and `basis_line`
+ * are one name, and a longer key such as `invoiceNeeded` is another name and stays.
+ *
+ *   invoice          the invoice block of a moon and of a review queue row. A result keeps where it stands and its two
+ *                    days (`INVOICE_KEPT`) and nothing else of it: no line, no arithmetic in words, nothing of what
+ *                    was agreed beside what was delivered, no payer's block, no work summary, and no key the block
+ *                    gains later
+ *   basis line       one invoice line's arithmetic, in words
+ *   authority note   what a payer may pay, in words, with its monthly ceiling
+ *   returned note    the note on a returned recap, which carries the figure Finance set or a Treasurer proposed
+ *
+ * A member reads each of these in the app. server/lib/agentMcp.amounts.test.ts walks every tool with a paid member's
+ * bodies and fails on a figure with a currency or a token in any value or key, so a sentence in those bodies that
+ * belongs on this list is found whatever its key is called.
+ */
+export const CONNECTOR_REDACTED_NAMES: ReadonlySet<string> = new Set(["invoice", "basis line", "authority note", "returned note"]);
+
+/** What a result keeps of an invoice block: its status, its status line, the day it is expected and the day it was paid. */
+export const INVOICE_KEPT: ReadonlySet<string> = new Set(["status", "statusLine", "expectedOn", "paidOn"]);
+
+/**
  * WORDS THAT ONLY LOOK LIKE MONEY (the coordinator, 8 Dec 2026). The money rule used to test the whole key as one
  * string, so "pay" hid `payload` (an org draft's change, hidden from the person asked to say Yes to it), "fee" hid
  * `feedback` and "tax" hid `syntax`. The rule now reads a key word by word (camelCase, snake_case and kebab-case
@@ -114,10 +139,53 @@ export function keyWords(key: string): string[] {
     .filter(Boolean);
 }
 
-/** True when a key is one no connector result may carry. */
+/** True when a key is one no connector result may carry whole. */
 export function isRedactedKey(key: string): boolean {
   if (CONNECTOR_REDACTED_KEY.test(key)) return true;
-  return keyWords(key).some((w) => !NOT_MONEY_WORDS.has(w) && PACK_FORBIDDEN_KEY.test(w));
+  const words = keyWords(key);
+  if (CONNECTOR_REDACTED_NAMES.has(words.join(" "))) return true;
+  return words.some((w) => !NOT_MONEY_WORDS.has(w) && PACK_FORBIDDEN_KEY.test(w));
+}
+
+/**
+ * An invoice block as a result carries it: the keys on `INVOICE_KEPT` whose value is words or nothing. A block that
+ * is null stays null, and a value under the name that is no block is left out.
+ */
+function invoiceAsKept(value: unknown): Record<string, string | null> | null | undefined {
+  if (value === null) return null;
+  if (typeof value !== "object" || Array.isArray(value)) return undefined;
+  const out: Record<string, string | null> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (INVOICE_KEPT.has(k) && (typeof v === "string" || v === null)) out[k] = v;
+  }
+  return out;
+}
+
+/** The two keys that hold a change record's values: what was proposed, and what a person accepted. */
+const CHANGE_VALUE_KEYS: ReadonlySet<string> = new Set(["proposed", "accepted"]);
+
+/** The moon pack's money words, each as a whole word: pay, amount, minor, currency and the rest of `PACK_FORBIDDEN_KEY`. */
+export const MONEY_WORDS: ReadonlySet<string> = new Set(PACK_FORBIDDEN_KEY.source.split("|"));
+
+/** A whole name that says pay and holds no money word: a role's value in tokens, which the role routes' own pay list names. */
+const AMOUNT_FIELD_NAMES: ReadonlySet<string> = new Set(["value tokens"]);
+
+/**
+ * A RECORD OF ONE FIELD'S CHANGE NAMES THE FIELD IN A VALUE: `{ field: "pay.amountMinor", proposed, accepted }` is how
+ * a lesson says what a person changed before accepting (`fieldDiffs`, shared/proposedChanges.ts). True when that dotted
+ * name says pay or another amount: one of its parts is a name on `CONNECTOR_REDACTED_NAMES` or `AMOUNT_FIELD_NAMES`, or
+ * has a money word as a whole word, one or many (`pay`, `payCeiling`, `amountMinor`, `fees`). Such a record keeps the
+ * name and loses the two values. A name that only holds a money word inside another word (`strategyLine`, `feeling`,
+ * `payerNote`) is no amount, and its record keeps both.
+ */
+export function namesAmountField(field: unknown): boolean {
+  if (typeof field !== "string") return false;
+  const money = (w: string) => MONEY_WORDS.has(w) || (w.endsWith("s") && MONEY_WORDS.has(w.slice(0, -1)));
+  return field.split(".").some((part) => {
+    const words = keyWords(part);
+    const name = words.join(" ");
+    return CONNECTOR_REDACTED_NAMES.has(name) || AMOUNT_FIELD_NAMES.has(name) || words.some(money);
+  });
 }
 
 /** The value with every redacted key removed, at any depth. Arrays keep their order. */
@@ -125,9 +193,17 @@ export function redactToolResult(value: unknown, depth = 0): unknown {
   if (depth > 40) return null;
   if (Array.isArray(value)) return value.map((v) => redactToolResult(v, depth + 1));
   if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    const hideValues = namesAmountField(record.field);
     const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    for (const [k, v] of Object.entries(record)) {
+      if (keyWords(k).join(" ") === "invoice") {
+        const kept = invoiceAsKept(v);
+        if (kept !== undefined) out[k] = kept;
+        continue;
+      }
       if (isRedactedKey(k)) continue;
+      if (hideValues && CHANGE_VALUE_KEYS.has(k)) continue;
       out[k] = redactToolResult(v, depth + 1);
     }
     return out;
@@ -909,7 +985,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     scope: "moon.review",
     kind: "read",
     title: "Role signals",
-    description: "For a member who reviews recaps: which empty roles members keep covering, ready to bring to the circle. Read only.",
+    description: "For a member who reviews recaps: role signals. This server carries no role signals, so the tool answers that it is not open here. Read only.",
     inputSchema: { type: "object", properties: { cycleId: { type: "string" } }, additionalProperties: false },
     routes: ["GET /api/moon-review/signals"],
     async run(args, ctx) {
@@ -1323,7 +1399,7 @@ const rpcError = (id: string | number | null, code: number, message: string, dat
 });
 
 const INSTRUCTIONS =
-  "This connector reads the member's own moon, roles and task board, and presses their own board for them. Every write asks first: call it without confirmToken, show the member what it would do, and call again with the token after their yes. It never sends money or recaps, approves, issues or pays anything, and it never shows an amount or a pay route.";
+  "This connector reads the member's own moon, roles and task board, and presses their own board for them. Every write asks first: call it without confirmToken, show the member what it would do, and call again with the token after their yes. It never sends money or recaps, approves, issues or pays anything. Every result passes a filter on field names: a field named for pay, an amount, a currency, a pay route, a legal name or an address is left out, and an invoice comes as where it stands and its two days.";
 
 /** Answer one JSON-RPC message. Never throws: a tool's failure is a result with isError. */
 export async function handleMcpMessage(message: unknown, call: McpCall): Promise<McpReply> {

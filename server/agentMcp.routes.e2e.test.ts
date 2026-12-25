@@ -15,8 +15,11 @@
  *
  * Order-dependent: run the whole file, never a -t slice.
  */
+import { DEFAULT_AGENT_ADMIN_PATHS, SHIPPED_AGENT_READS } from "../shared/agentAdmin";
 import { AI_APPROVAL_DOC } from "../shared/agentProposals";
+import { MCP_TOOLS } from "./lib/agentMcp";
 import { openStaged } from "./repos/suggestionStaging";
+import { amountDetector, amountsIn, digitsOf, figuresIn, isReadCall, sampleArgs, type AmountHit } from "./testkit/amountWords";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -52,6 +55,14 @@ let anaReadVat = "";
 let benVat = "";
 let calendarVat = "";
 let taskId = "";
+let wren = { token: "", id: "" };
+let wrenVat = "";
+let wrenCircle = "no-circle";
+const sql = (text: string, params: unknown[] = []) => pool.query(text, params); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+/** US$731,904.62 a moon: a figure nothing else in this file holds. */
+const PAY_MINOR = 73_190_462;
+let detectAmount = amountDetector();
+const readCalls = MCP_TOOLS.map((t) => ({ tool: t, args: sampleArgs(t) })).filter((c) => isReadCall(c.tool, c.args));
 
 async function call(method: string, route: string, body?: unknown, token = founderToken): Promise<{ status: number; json: any; text: string }> {
   const res = await fetch(BASE + route, { // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
@@ -83,6 +94,35 @@ async function mint(token: string, scopes: string[]): Promise<string> {
   expect(v.startsWith("vat_")).toBe(true);
   return v;
 }
+
+/**
+ * Every read tool, and every GET the connector has in every village (the shipped list and the reads it always has),
+ * with `vat`. Fails on a figure with a currency in any value or key, and on the pay's digits however they are grouped.
+ * A figure beside a token's name is handed back with its place: a member's own count of tokens is words they typed,
+ * so it is printed for a person to read.
+ */
+async function walkReads(vat: string): Promise<{ called: number; tokenHits: AmountHit[] }> {
+  const listed = [...DEFAULT_AGENT_ADMIN_PATHS.paths, ...SHIPPED_AGENT_READS].filter((e) => e.method === "GET").map((e) => e.path.replace(":circleId", wrenCircle).replace(":id", "r-paid-water"));
+  const calls = [...readCalls.map((c) => ({ name: c.tool.name, args: c.args })), ...listed.map((path) => ({ name: "admin_request", args: { method: "GET", path } as Record<string, unknown> }))];
+  const tokenHits: AmountHit[] = [];
+  for (const c of calls) {
+    const what = c.name === "admin_request" ? `admin_request ${String(c.args.path)}` : c.name;
+    const r = await tool(vat, c.name, c.args);
+    expect(r.status, `${what}: ${r.text.slice(0, 200)}`).toBe(200);
+    const result = r.json.result;
+    for (const copy of [result.structuredContent, JSON.parse(result.content[0].text)]) {
+      const hits = amountsIn(copy, detectAmount);
+      expect(hits.filter((h) => h.kind === "currency"), what).toEqual([]);
+      expect(figuresIn(copy, [PAY_MINOR]), `${what} answers the pay's digits`).toEqual([]);
+      tokenHits.push(...hits.filter((h) => h.kind === "token").map((h) => ({ ...h, at: `${what}: ${h.at}` })));
+    }
+  }
+  return { called: calls.length, tokenHits };
+}
+const sayTokenHits = (hits: AmountHit[]) => {
+  // eslint-disable-next-line no-console
+  if (hits.length) console.warn(`[agentMcp.routes] a figure beside a token's name, for a person to read:\n${hits.map((h) => `  ${h.at}: ${h.text}`).join("\n")}`);
+};
 
 beforeAll(async () => {
   if (!DB_CONFIGURED) return;
@@ -545,5 +585,54 @@ describe.skipIf(!DB_CONFIGURED)("the connector's transport guards", () => {
     const narrow = await raw(body, { Authorization: `Bearer ${calendarVat}` });
     expect(narrow.status).toBe(403);
     expect(narrow.headers.get("www-authenticate")).toContain('error="insufficient_scope"');
+  });
+});
+
+describe.skipIf(!DB_CONFIGURED)("a member whose terms carry pay, through every read", () => {
+  it("is seated with paid terms while the moon review is on, and reads the figure on their own page", async () => {
+    const on = await call("PUT", "/api/admin/modules/moon-review/lifecycle", { lifecycle: "members", examples: false });
+    expect(on.status, on.text).toBe(200);
+    // The detector also reads this village's own names for its tokens, as its registry holds them.
+    const [tokens] = await sql("SELECT `name` FROM `tokens`");
+    detectAmount = amountDetector((tokens as unknown as Array<{ name: unknown }>).map((r) => String(r.name ?? "")));
+    wren = await register("Wren Alder", "wren-paid");
+    expect((await call("PUT", `/api/admin/players/${wren.id}/stage`, { stageId: "member" })).status).toBe(200);
+    // An admin, so one token can hold every scope a read tool asks for.
+    expect((await call("PUT", `/api/admin/users/${wren.id}/role`, { role: "admin", addressUnprovedOk: true })).status).toBe(200);
+    const login = await call("POST", "/api/auth/login", { email: `wren-paid-${PORT}@example.test`, password: "AgentTest123!" }, "");
+    expect(login.status, login.text).toBe(200);
+    wren.token = String(login.json?.token ?? "");
+    // The three rows server/lib/moonReview.test.ts gives a paid member: a role, an adopted application whose terms carry
+    // pay, and the seating that names it. Dates are counted from today, so the seating covers the open moon.
+    await sql("INSERT INTO `org_roles` (`id`, `name`, `accountabilities`) VALUES ('r-paid-water', 'Water keeper', ?)", [JSON.stringify(["Keep the water clean"])]);
+    await sql(
+      "INSERT INTO `seat_applications` (`id`, `candidate_user_id`, `proposed_by`, `seat_ids`, `settings_json`, `settings_hash`, `term_ends_at`, `status`) VALUES ('app-paid-wren', ?, ?, ?, ?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 180 DAY), 'adopted')",
+      [wren.id, wren.id, JSON.stringify(["a-paid-wren"]), JSON.stringify({ v: 1, pay: { kind: "fixed", currency: "USD", amountMinor: PAY_MINOR, per: "moon" } }), "0".repeat(64)],
+    );
+    await sql(
+      "INSERT INTO `org_role_assignments` (`id`, `org_role_id`, `holder_kind`, `user_id`, `holder_key`, `started_at`, `application_id`) VALUES ('a-paid-wren', 'r-paid-water', 'member', ?, ?, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 90 DAY), 'app-paid-wren')",
+      [wren.id, wren.id],
+    );
+    // The member's own page does read the figure, in words and as a number, so the walk below has something to find.
+    const web = await call("GET", "/api/me/moon", undefined, wren.token);
+    expect(web.status, web.text).toBe(200);
+    expect(web.json.invoiceNeeded).toBe(true);
+    expect(digitsOf(PAY_MINOR).test(web.text)).toBe(true);
+    expect(amountsIn(web.json, detectAmount).filter((h) => h.kind === "currency").length).toBeGreaterThan(0);
+    expect(figuresIn(web.json, [PAY_MINOR]).length).toBeGreaterThan(0);
+    wrenCircle = String((await call("GET", "/api/sessions", undefined, wren.token)).json?.circles?.[0]?.id ?? "no-circle");
+    wrenVat = await mint(wren.token, Array.from(new Set(readCalls.map((c) => c.tool.scope))));
+  });
+
+  it("answers no figure with a currency in any value or key, and none of the pay's digits", async () => {
+    expect(readCalls.length).toBeGreaterThanOrEqual(14);
+    const walked = await walkReads(wrenVat);
+    // The read tools, and the three shipped GETs and four standing reads every village's agent has.
+    expect(walked.called).toBeGreaterThanOrEqual(readCalls.length + 7);
+    sayTokenHits(walked.tokenHits);
+    // The moon did come back, with what is no amount: the invoice as where it stands and its two days.
+    const moon = (await tool(wrenVat, "get_my_moon")).json.result.structuredContent.moon;
+    expect(moon).toMatchObject({ invoiceNeeded: true, invoice: { status: "draft", expectedOn: null, paidOn: null } });
+    expect(Object.keys(moon.invoice).sort()).toEqual(["expectedOn", "paidOn", "status", "statusLine"]);
   });
 });

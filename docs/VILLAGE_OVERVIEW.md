@@ -366,7 +366,12 @@ These cases work another way.
   or tax. Words that only look like money, such as payload and feedback, are
   on a second list and stay. The filter also leaves out a field whose name
   contains route, legal name, address or private detail. The rule is
-  `isRedactedKey` in `server/lib/agentMcp.ts`.
+  `isRedactedKey` in `server/lib/agentMcp.ts`. In the same file,
+  `redactToolResult` leaves out three whole names as well (an invoice line's
+  arithmetic, a payer's authority note and the overall note on a returned
+  recap), keeps four keys of an invoice block (its status, its status line,
+  the day it is expected and the day it was paid), and takes both values out
+  of a record of a field's change when the field says pay or another amount.
 
 ### 6.3 The shape to follow if you build on this
 
