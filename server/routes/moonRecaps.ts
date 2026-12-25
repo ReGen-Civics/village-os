@@ -172,6 +172,8 @@ export function register(app: Express, deps: Deps): void {
         const here = mine.moons.find((x) => x.cycleId === open.ref.cycleId);
         out.moon = {
           ...ref(open),
+          // Where My moon names a later moon's walkthrough as their first, the review below is not theirs to send.
+          asks: !mine.firstRecapOn || mine.firstRecapOn === open.ref.endOfMoonFriday,
           review: { status: mine.recap?.status ?? null, statusWords: here?.statusWords ?? "" },
           invoice: mine.invoiceNeeded
             ? { dueOn: invoiceDueOn(open.ref.sendBy, numberVar(INVOICE_DUE_DIAL)), status: mine.invoice?.status ?? null, statusLine: mine.invoice?.statusLine ?? null }
