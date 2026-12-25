@@ -348,6 +348,27 @@ describe("the inbound tabs: Questions, Joining and Investors (the lead, 30 Nov 2
     await waitFor(() => expect(Array.from(again.container.querySelectorAll("[data-gate-tab]")).map((b) => b.getAttribute("data-gate-tab"))).toEqual(["roles", "ventures", "questions", "investors", "joining"]));
   });
 
+  it("says we replied on the card for every reader, above its acts, and offers the box only to whoever opens the form", async () => {
+    const replied = { at: "2026-12-24T12:00:00Z", by: "Wren", letter: "sent" };
+    const [ask, partner] = INBOUND.questions;
+    const draw = async (mayOpen: boolean) => {
+      answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: { ...INBOUND, questions: [{ ...ask, replied }, partner] }, mayMove: true, mayOpen });
+      answers["/api/admin/submissions/letters"] = () => json({ mayWrite: [ask.id], replies: { [ask.id]: replied } });
+      const { container } = render(<Board token="t" />);
+      await screen.findByText("Cy Late");
+      fireEvent.click(await waitFor(() => container.querySelector('[data-gate-tab="questions"]') as HTMLElement));
+      return container.querySelector(`[data-gate-card="${ask.ref}"]`) as HTMLElement;
+    };
+    const card = await draw(true);
+    await waitFor(() => expect(card.querySelector("[data-form-write]")).toBeTruthy());
+    expect(Array.from(card.querySelectorAll("[data-form-replied]")).map((l) => l.textContent)).toEqual(["We replied on Dec 24. Wren wrote."]);
+    expect(card.querySelector(".gate-card-row [data-form-replied]")).toBeNull();
+    cleanup();
+    const closed = await draw(false);
+    expect(closed.querySelector("[data-form-replied]")).toBeTruthy();
+    expect(closed.querySelector("[data-form-write]")).toBeNull();
+  });
+
   it("opens a tab on Ranked, with the same tools on every card, and moves a form one step after one confirm", async () => {
     answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND, mayMove: true, mayOpen: true });
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "sub-1764000000005-qeeee": { rank: 1, mine: "none", comments: 0 } } });

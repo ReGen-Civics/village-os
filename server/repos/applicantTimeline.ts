@@ -3,6 +3,7 @@
  * the review already records; nothing is written. Raw SQL only. Each read returns times and who, never a score, a level,
  * a reference's contact or notes, a note's words or a reason: the timeline says that something happened, not its content.
  */
+import { formIdOf } from "../../shared/gateInbound";
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 
 type Db = Pool | PoolConnection;
@@ -86,10 +87,11 @@ export async function openInvitationUsedBy(db: Db, userId: string, prefix: strin
  * `op-` id of hex characters, so it carries no LIKE wildcard). Its key, status and time. Never its address or words.
  */
 export async function lettersFor(db: Db, ref: string): Promise<Array<{ key: string; status: string; reason: string | null; at: Date }>> {
-  if (!/^op-[0-9a-f]{20}$/.test(ref)) return [];
+  // A form's card (`sub-`) has the letters people wrote to whoever sent it, under a prefix of its own (shared/formLetter.ts).
+  if (!/^op-[0-9a-f]{20}$/.test(ref) && !formIdOf(ref)) return [];
   const [rows] = await db.query<RowDataPacket[]>(
     "SELECT idempotency_key, status, skip_reason, created_at FROM comms_messages WHERE idempotency_key LIKE ? ORDER BY created_at, id",
-    [`open-proposal:${ref}:%`],
+    [`${formIdOf(ref) ? "form" : "open-proposal"}:${ref.replace(/_/g, "\\_")}:%`],
   );
   return rows.map((r) => ({ key: String(r.idempotency_key), status: String(r.status), reason: r.skip_reason ?? null, at: new Date(r.created_at) }));
 }

@@ -84,9 +84,12 @@ export async function commentCounts(db: Db): Promise<Map<string, number>> {
   return new Map(rows.map((r) => [String(r.application_ref), Number(r.n)]));
 }
 
-/** When each application's review last took a step: its ref and the time. Only times; no step's kind or detail. */
+/**
+ * When each application's review last took a step: its ref and the time. Only times; no step's kind or detail. A form's
+ * record of a letter (`sub-`, shared/formLetter.ts) is left out: which forms exist is for each tab's own readers.
+ */
 export async function lastStepTimes(db: Db): Promise<Map<string, Date>> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT application_ref, MAX(stamped_at) AS at FROM application_steps GROUP BY application_ref");
+  const [rows] = await db.query<RowDataPacket[]>("SELECT application_ref, MAX(stamped_at) AS at FROM application_steps WHERE application_ref NOT LIKE 'sub-%' GROUP BY application_ref");
   return new Map(rows.map((r) => [String(r.application_ref), new Date(r.at)]));
 }
 

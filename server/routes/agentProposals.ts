@@ -27,7 +27,8 @@ import { recordEvent } from "../lib/events";
 import { readConfigDocument, writeConfigDocument } from "../repos/appConfigDocs";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { APPLICANT_DOOR_WORDS } from "../lib/applicantDoorGuard";
-import { mayNameApplication } from "../lib/letterApplicationReader";
+import { isFormRef } from "../../shared/formLetter";
+import { mayNameApplication, mayNameForm } from "../lib/letterApplicationReader";
 import type { CapabilityCtx } from "../../shared/capabilities";
 import { addProposal, conversationsWaitingOn, listWaiting, liveRoleById, proposalById, resolveProposal, seatingAlreadyWaiting, waitingCount } from "../repos/agentProposals";
 import {
@@ -41,7 +42,7 @@ type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin" | "overLimit" | "
 };
 
 /** The answer for a letter naming an application the person does not deal with, the same as for one that is not there. */
-export const LETTER_APPLICATION_WORDS = "Name an application you deal with at the Gate: one waiting at the desk you read, never your own.";
+export const LETTER_APPLICATION_WORDS = "Name an application you deal with at the Gate, one waiting at the desk you read, or a form you can open and answer. Never your own.";
 
 const ORG_DECIDE = "org.decide";
 const ORG_SEAT = "org.seat";
@@ -208,7 +209,10 @@ export function register(app: Express, deps: Deps): void {
     const parsed = parseLetter((req.body ?? {}) as Record<string, unknown>);
     if (!parsed.ok) return res.status(400).json({ error: "bad_request", message: parsed.error });
     // Only an application this person deals with, by the Gate desk's reader rule (server/lib/letterApplicationReader.ts).
-    if (!(await mayNameApplication({ getPool, capabilityCtx, members }, user, parsed.value.applicationRef))) {
+    // A form is named only by whoever could write to its sender themselves (shared/formLetter.ts).
+    const reader = { getPool, capabilityCtx, members, isAdmin };
+    const ref = parsed.value.applicationRef;
+    if (!(isFormRef(ref) ? await mayNameForm(reader, req, user, ref) : await mayNameApplication(reader, user, ref))) {
       return res.status(404).json({ error: "no_such_application", message: LETTER_APPLICATION_WORDS });
     }
     const pool = getPool();

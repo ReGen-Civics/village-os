@@ -1497,8 +1497,8 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
    */
   // React, React DOM, the scheduler and the small packages between them and the shell's own joined in headroom pass 3: see FIRST_PAGE above.
   if (/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:motion-dom|tailwind-merge|sonner|wouter|@lingui\/core|react|react-dom|scheduler|use-sync-external-store|regexparam|motion-utils)\//.test(id)) return "shell-libs";
-  // The garden's scope and what it remembers on this device: under 400 bytes each, and a 4 KB block each on their own.
-  if (/components\/admin\/garden\/(?:Garden\.tsx|gardenMemory\.ts)$/.test(id)) return "garden-scope";
+  // The garden's scope, what it remembers on this device, and where its art stands: under 1 KB each, and a 4 KB block each on their own.
+  if (/components\/admin\/garden\/(?:Garden\.tsx|gardenMemory\.ts)$/.test(id) || /shared\/gardenArt\.ts$/.test(id)) return "garden-scope";
   // The launch journey's five shared pieces, one file: see client/src/lib/launchPieces.ts.
   if (isLaunchPiece(id)) return LAUNCH_PIECES_CHUNK;
   /*
