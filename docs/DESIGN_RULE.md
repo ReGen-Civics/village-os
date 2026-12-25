@@ -217,8 +217,8 @@ How the nature kit does it:
   widens at `sm` and `lg`). `FernUnfurl detail="auto"` grows one more generation of leaflets at
   1024px and up. Hovering a seed circle names its step; hovering the moon names its phase, and
   `showName` prints it for a phone, which has no hover.
-- `RootStrip`: one slim line on a phone, with the whole strip as the target; on a desktop the root
-  reaches further with more hyphae and the `detail` line shows beside the sentence.
+- `RootStrip`: one slim line on a phone, with the whole strip as the target; on a desktop the
+  `detail` line shows under the sentence. The seed is its only drawing.
 
 | Use | Not | Why |
 |---|---|---|

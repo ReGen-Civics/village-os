@@ -93,7 +93,7 @@ describe("the three questions on every proposal (the lead, 30 Nov 2026)", () => 
   it("asks where you live, your years and whether you'd live here; holds Send until each is answered; sends them in About you", async () => {
     await applyFor("r-gate");
     await fillRest();
-    fireEvent.click(screen.getByLabelText(/agree to the background check/i));
+    fireEvent.click(await screen.findByLabelText(/agree to the background check/i));
     fillGoals();
     // Nothing answered: Review names each of the three, and nothing is posted.
     const q = (name: string) => document.querySelector(`[data-place-question="${name}"]`) as HTMLElement;
@@ -157,7 +157,7 @@ describe("About you, on the open form", () => {
     await applyFor("r-gate");
     expect(screen.getByText(/The people who decide never see it/)).toBeTruthy();
     await fillRest();
-    fireEvent.click(screen.getByLabelText(/agree to the background check/i));
+    fireEvent.click(await screen.findByLabelText(/agree to the background check/i));
     fireEvent.change(screen.getByLabelText(/Your Human Design, Gene Keys, or other ways of working/), { target: { value: "Projector, 4/6" } });
     fillGoals();
     sendNow();
@@ -207,7 +207,7 @@ describe("About you, on the open form", () => {
     await applyFor("r-gate");
     await fillRest();
     ref(1, "Ines Vargas", "We built a fence together", "ines@example.org");
-    fireEvent.click(screen.getByLabelText(/agree to the background check/i));
+    fireEvent.click(await screen.findByLabelText(/agree to the background check/i));
     fillGoals();
     sendNow();
     expect((await screen.findByRole("alert")).textContent).toContain("Give at least two references. We prefer three.");
@@ -245,7 +245,7 @@ describe("About you, on the open form", () => {
     fireEvent.click(within(document.querySelector("[data-problems]") as HTMLElement).getByRole("link", { name: /Tick the box/ }));
     await waitFor(() => expect(document.activeElement?.id).toBe("propose-about-consent"));
     expect(posted).toHaveLength(0);
-    fireEvent.click(screen.getByLabelText(/agree to the background check/i));
+    fireEvent.click(await screen.findByLabelText(/agree to the background check/i));
     fillGoals();
     sendNow();
     await waitFor(() => expect(posted).toHaveLength(1));

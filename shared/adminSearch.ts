@@ -162,19 +162,19 @@ export const CONTROL_ENTRIES: readonly AdminSearchEntry[] = [
     synonyms: ["resend key", "email key", "api key", "mail key"],
   },
   {
-    id: "comms.domain", kind: "control", tab: "comms-settings", capability: "comms.manage",
+    id: "comms.domain", kind: "control", tab: "comms-settings", capability: "operator.secrets",
     title: "Sending domain",
     help: "The domain the village's email comes from, and whether it is verified.",
     synonyms: ["domain", "dns", "verify domain", "email domain"],
   },
   {
-    id: "comms.sender", kind: "control", tab: "comms-settings", capability: "comms.manage",
+    id: "comms.sender", kind: "control", tab: "comms-settings", capability: "operator.secrets",
     title: "Sender name and address",
     help: "The name and address the village's email goes out as.",
     synonyms: ["from address", "sender", "from name", "reply from"],
   },
   {
-    id: "comms.delivery-reports", kind: "control", tab: "comms-settings", capability: "comms.manage",
+    id: "comms.delivery-reports", kind: "control", tab: "comms-settings", capability: "operator.secrets",
     title: "Delivery reports",
     help: "Whether the mail service reports back what arrived and what bounced.",
     synonyms: ["webhook", "bounces", "delivery reports"],

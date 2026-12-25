@@ -130,7 +130,8 @@ import { createInviteOn, inviteById, reissueInviteOn, revokeInvite } from "../re
 import crypto from "node:crypto";
 import * as store from "../repos/openProposals";
 import { asksFor, type StoredAsk } from "../repos/roleProposals";
-import { PROPOSAL_FILE_ID, PROPOSAL_FILE_TYPES, proposalFileHref } from "../../shared/proposalAttachments";
+import { PROPOSAL_FILE_ID, proposalFileHref } from "../../shared/proposalAttachments";
+import { PROPOSAL_FILE_TYPES } from "../../shared/proposalFileKinds";
 import { readApplicantPhoto, readProposalFile, readVoiceNote } from "../lib/proposalFiles";
 import { APPLICANT_PHOTO_TYPES, proposalPhotoHref } from "../../shared/applicantPhoto";
 import { VOICE_NOTE_ID, VOICE_NOTE_TYPES, servedClips, voiceNoteHref } from "../../shared/voiceNotes";

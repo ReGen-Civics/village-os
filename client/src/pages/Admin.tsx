@@ -63,7 +63,7 @@ const HomeBase = lazy(() => import("@/components/admin/HomeBase"));
 const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell"));
 // The admin pages beside /admin, drawn inside their place, and each place's row of them (components/admin/gardenOutside/).
 const OutsideInGarden = lazy(() => import("@/components/admin/gardenOutside/OutsideInGarden"));
-const OutsideRow = lazy(() => import("@/components/admin/gardenOutside/OutsideRow"));
+const OutsideRow = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell").then((m) => ({ default: m.OutsideRow }))); // in the file of the shell that draws it
 // "Return to the garden" on the old shell, from the garden's own chunk: fetched only for a person who chose the old admin.
 // The garden for a member without an admin sign-in (gardenMount/MemberGarden.tsx): fetched only for that person.
 const MemberGarden = lazy(() => import("@/components/admin/gardenMount/MemberGarden"));
@@ -92,6 +92,7 @@ import FeedbackShot from "@/components/admin/FeedbackShot";
 import FeedbackCut from "@/components/admin/FeedbackCut";
 import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
+import { savedFileName } from "@/components/admin/savedFileName";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import AdminWait from "@/components/admin/AdminWait";
@@ -840,11 +841,11 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
                                     toast.error(t({ message: "That file could not be opened. It may have been removed.", context: "Admin, toast" }));
                                     return;
                                   }
-                                  saveBlob(String(s.data.attachmentName || v), await r.blob());
+                                  saveBlob(savedFileName(String(v), s.data.attachmentName), await r.blob());
                                 }}
                                 className="text-teal-deep underline"
                               >
-                                {s.data.attachmentName || String(v)}
+                                {savedFileName(String(v), s.data.attachmentName)}
                               </button>
                             ) : Array.isArray(v) ? (
                               v.join(", ")
