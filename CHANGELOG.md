@@ -43,6 +43,24 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.6.5 (2026-12-25)
+
+### What changed for your village
+
+- **Your own agent can send the letters you approve to the applicants you name.** Give it the list and the words in one message. It shows every letter whole first, says who cannot be written to and why, who the village writes to in Spanish, and where replies will land. A letter with a name left blank is refused. Only after your yes does each person get one letter, and the same letter never goes twice. It can also close an application with your own words in place of the standard no. This first version writes to people who applied for a role from outside; members' applications and the other forms come later.
+- **What stays as it was.** Only somebody who could write to an applicant, or say no to them, can have their agent do it. The agent never chooses who gets a no, and never sees an address. An agent's own account still reads and answers no application. The words your agent quotes as your yes are kept in the record.
+- **Two locks and a switch.** It works only once your village has recorded its approval of AI agents, and only for a person who has given their agent this permission. Admin, Game mechanics, has a switch that turns it off for everybody.
+
+### What you must do
+
+Nothing. To use it, connect your agent again and tick the new permission for letters to applicants.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
 ## 1.6.4 (2026-12-24)
 
 ### What changed for your village
