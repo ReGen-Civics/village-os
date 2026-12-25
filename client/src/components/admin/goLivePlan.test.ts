@@ -151,7 +151,11 @@ describe("the plan matches the repository it describes", () => {
     expect(html).not.toMatch(/property\s*=\s*"og:image"/);
     expect(html).not.toMatch(/name\s*=\s*"twitter:image"/);
     expect(html).toContain("NEUTRAL BY CONSTRUCTION");
+    // The step says where the picture is set and who writes it into the page, and its points name no file to edit.
     const step = GO_LIVE_STEPS.find((s) => s.id === "metadata");
-    expect(step?.points.map(w).join(" ")).toContain("carries no og:image");
+    const points = step?.points.map(w).join(" ") ?? "";
+    expect(points).toContain("is set in Make it yours, Pages, Whole site");
+    expect(points).toContain("The server writes them into every page it sends");
+    expect(points).not.toContain("index.html");
   });
 });

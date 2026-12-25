@@ -1,0 +1,9 @@
+# needs-native-review: the go live plan says where a shared link's sentence and picture are set, 24 Dec 2026
+msgctxt "go live plan, step 12 (metadata), point 2"
+msgid "What a shared link shows, its sentence and picture, is set in Make it yours, Pages, Whole site."
+msgstr "Lo que muestra un enlace compartido, su frase y su imagen, se fija en Hágala suya, Páginas, Todo el sitio."
+
+# needs-native-review: the go live plan says where a shared link's sentence and picture are set, 24 Dec 2026
+msgctxt "go live plan, step 12 (metadata), point 3"
+msgid "The server writes them into every page it sends, with the page's own address, so search engines and chat apps read them with no deploy."
+msgstr "El servidor las escribe en cada página que envía, con la dirección de la página, así que los buscadores y las aplicaciones de chat las leen sin publicar de nuevo."

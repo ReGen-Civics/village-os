@@ -293,8 +293,13 @@ two from the admin panel and almost never touches the first.
   than a dead one. `client/index.html` is deliberately NEUTRAL — no village
   name, no canonical URL, no og:image — because it is served byte-for-byte
   to every deployment; the client repaints title and favicon from live
-  config. A fork that wants crawler-visible metadata (og:image, canonical)
-  adds it in its own fork where those values are actually true.
+  config. What a crawler or a link preview reads (title, description,
+  og:image, canonical) is written by the server into each page as it is
+  sent (`server/lib/pageMeta.ts`), from the village's own settings. The
+  share picture and sentence are set in Admin, Pages, Whole site, and a
+  page's own address is `FRONTEND_URL` when that is an https address (its
+  row above), or else the address the page was asked on. No fork edits
+  this file for them.
 - **Fonts:** the platform self-hosts an all-OFL catalogue (@fontsource, latin
   subset, bundled with content hashes — no request ever leaves the origin for
   a typeface; offerings in `shared/fontCatalog.ts`). Admin → Make This Yours →
