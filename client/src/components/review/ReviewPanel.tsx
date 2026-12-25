@@ -9,6 +9,7 @@
  * ROLE, never the person. The applicant never reaches this panel: the door
  * answers 404 and the panel renders nothing.
  */
+import { meetQuestion, useRenewalAsk, type RenewalAsked } from "@/lib/renewalWords";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
@@ -300,10 +301,24 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
   );
 }
 
+/** Before somebody who holds the role now is accepted for it again (shared/renewalPay.ts): on this page, and at its other door below. */
+export function RenewalQuestion({ asked }: { asked: RenewalAsked }) {
+  return (
+    <div ref={meetQuestion} tabIndex={-1} role="group" aria-labelledby="op-renewal" className="mt-4 rounded-xl border-2 border-notice/60 bg-card p-4 focus:outline-none" data-renewal-ask="">
+      <p id="op-renewal" className="text-foreground">{asked.text}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" className={PRIMARY} onClick={() => asked.answer(false)} data-renewal-wait="">{asked.wait}</button>
+        <button type="button" className={SECONDARY} onClick={() => asked.answer(true)} data-renewal-anyway="">{asked.anyway}</button>
+      </div>
+    </div>
+  );
+}
+
 function MoonDoor({ applicationRef, onChanged }: { applicationRef: string; onChanged?: () => void }) {
   const PW = usePanelWords();
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState<string | null>(null);
+  const renewal = useRenewalAsk();
   return (
     <div>
       <button
@@ -312,7 +327,13 @@ function MoonDoor({ applicationRef, onChanged }: { applicationRef: string; onCha
         className={SECONDARY}
         onClick={async () => {
           setBusy(true);
-          const a = await call(`/api/governance/open-proposals/${encodeURIComponent(applicationRef)}/adopt`, "POST", { forCurrentMoon: true });
+          const url = `/api/governance/open-proposals/${encodeURIComponent(applicationRef)}/adopt`;
+          let a = await call(url, "POST", { forCurrentMoon: true });
+          // Somebody who holds the role now: the server asks first (shared/renewalPay.ts).
+          if (!a.ok && a.data?.renewal) {
+            if (!(await renewal.ask(a.data.renewal))) return setBusy(false);
+            a = await call(url, "POST", { forCurrentMoon: true, confirmRenewal: true });
+          }
           // What really became of the letter, for the Gate's Next act (QA P4-3).
           if (a.ok) noteLetterAnswer(applicationRef, a.data);
           setBusy(false);
@@ -322,6 +343,7 @@ function MoonDoor({ applicationRef, onChanged }: { applicationRef: string; onCha
       >
         {PW.adoptThisMoon}
       </button>
+      {renewal.asked && <RenewalQuestion asked={renewal.asked} />}
       {text && <p className="mt-2 text-sm text-foreground">{text}</p>}
     </div>
   );

@@ -43,6 +43,7 @@ import DecideDock from "@/components/openProposal/DecideDock";
 import PersonPicture from "@/components/openProposal/PersonPicture";
 import BuddyPicker from "@/components/openProposal/BuddyPicker";
 import TermsWeOffer, { HeldByThem, prefillFromSearch, type ServedDeciderOffer } from "@/components/openProposal/TermsWeOffer";
+import { useRenewalAsk } from "@/lib/renewalWords";
 import SettleFirst, { leftToSettle, NOTHING_SETTLED, settledBody, WhatWaits, type ServedBeforeAdopt, type Settled } from "@/components/openProposal/SettleFirst";
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { Link, useParams } from "wouter";
@@ -63,7 +64,7 @@ const TURN_WORDS = {
   consent: msg({ message: "Go to the circle's answer", context: "open proposal, the lit door for a holder the circle asked" }),
   consentLine: msg({ message: "The circle asked you, and your answer is still open.", context: "open proposal, the line under the lit door" }),
 } as const;
-import ReviewPanel from "@/components/review/ReviewPanel";
+import ReviewPanel, { RenewalQuestion } from "@/components/review/ReviewPanel";
 import Walkthrough from "@/components/openProposal/Walkthrough";
 import { WayInNote } from "@/components/openProposal/WayInNote";
 import type { ConsentAnswerOut, ConsentOut } from "@/components/roleProposal/proposalApi";
@@ -351,6 +352,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   const [goodbyeLang, setGoodbyeLang] = useState<ApplicantLanguage | null>(null);
   // The deliberate ticks Accept can wait for, never a default: open terms, steps not done, every place taken, above the limit.
   const [settled, setSettled] = useState<Settled>(NOTHING_SETTLED);
+  const renewal = useRenewalAsk();
   // The newcomer's buddy, when the adopter picks one (the lead, 27 Nov 2026); empty is the welcoming role's holder.
   const [buddy, setBuddy] = useState("");
   // Accept and Decline wait for Undo before anything is sent (components/openProposal/decideHold.ts).
@@ -830,16 +832,22 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                         float={stage == null || stage === "agreement"}
                         label={decision}
                       >
+                      {/* One question at a time: the row steps aside, and is there again, with the focus, after "Wait". */}
+                      {renewal.asked && <RenewalQuestion asked={renewal.asked} />}
                       <WhatWaits left={waits} id="op-adopt-waits" />
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap gap-2" hidden={!!renewal.asked}>
                         {p.you.mayAdopt && (
                           <button
                             type="button"
                             disabled={busy || waits.length > 0}
                             aria-describedby={waits.length ? "op-adopt-waits" : undefined}
                             onClick={() => {
-                              const body = { ...settledBody(settled), ...(buddy ? { buddyUserId: buddy } : {}) };
-                              decideHeld("adopt", () => void act(`${base(p.id)}/adopt`, body, true));
+                              // Somebody who holds the role now: what their invoice would lose is asked first, before the ten seconds of Undo.
+                              const holds = p.beforeAdopt?.renewal;
+                              const body = { ...settledBody(settled), ...(holds ? { confirmRenewal: true } : {}), ...(buddy ? { buddyUserId: buddy } : {}) };
+                              const go = () => decideHeld("adopt", () => void act(`${base(p.id)}/adopt`, body, true));
+                              if (holds) void renewal.ask(holds).then((yes) => void (yes && go()));
+                              else go();
                             }}
                             // One gold act on the page (QA round 2): before Agreement, adopting is not the act, so it stays plain.
                             className={stage == null || stage === "agreement" ? PRIMARY : SECONDARY}

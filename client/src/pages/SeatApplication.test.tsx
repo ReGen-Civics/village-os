@@ -20,6 +20,7 @@ import type { ReactNode } from "react";
 import { i18n } from "@lingui/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renewalQuestion, type RenewalRisk } from "@shared/renewalPay";
 
 const ID = "sa-0011223344556677";
 let signedIn: { id: string } | null = { id: "u-hal" };
@@ -94,19 +95,34 @@ const json = (body: unknown, status = 200) =>
 
 let answer: () => Response;
 const asked: string[] = [];
+/** What each decision was sent with, and what the village answers it. */
+const decided: Array<Record<string, unknown>> = [];
+let decide: (body: Record<string, unknown>) => Response;
+
+/** Somebody who holds the role now, and whose invoice for this moon is not in (shared/renewalPay.ts). */
+const RENEWAL: RenewalRisk = {
+  name: "Ana", roles: ["Lead steward"], only: true, endsOn: "2037-03-23", today: true, vote: false,
+  moon: { firstDay: "2037-03-08", lastDay: "2037-04-06", running: true }, days: 15, dueOn: "2037-04-04", acceptBy: "2037-04-07",
+};
 
 beforeEach(() => {
   signedIn = { id: "u-hal" };
   asked.length = 0;
+  decided.length = 0;
+  decide = () => json({ status: "adopted" });
   answer = () => json({ application: SERVED });
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string, init?: { method?: string }) => {
+    vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
       asked.push(`${init?.method ?? "GET"} ${url}`);
       if (url === `/api/governance/role-applications/${ID}`) return answer();
       if (url === "/api/org") return json(ORG);
       if (url === "/api/seat-presets") return json({ presets: [] });
-      if (url.endsWith("/adopt")) return json({ status: "adopted" });
+      if (/\/(adopt|put-to-village)$/.test(url)) {
+        const body = JSON.parse(init?.body ?? "{}");
+        decided.push(body);
+        return decide(body);
+      }
       return json({});
     }),
   );
@@ -195,6 +211,60 @@ describe("a member reading one", () => {
     fireEvent.click(align);
     await waitFor(() => expect(asked).toContain(`POST /api/governance/role-applications/${ID}/adopt`));
     await waitFor(() => expect(asked.filter((a) => a === `GET /api/governance/role-applications/${ID}`)).toHaveLength(2));
+  });
+
+  it("SOMEBODY WHO HOLDS THE ROLE NOW: the press asks once, where it was; Wait changes nothing, Accept anyway goes on (23 Dec 2026)", async () => {
+    render(<SeatApplication />);
+    const align = await screen.findByRole("button", { name: "Align for the village" });
+    decide = (body) => (body.confirmRenewal ? json({ status: "adopted" }) : json({ error: "renewal_leaves_days_off", message: renewalQuestion(RENEWAL), renewal: RENEWAL }, 409));
+    fireEvent.click(align);
+    const question = await waitFor(() => document.querySelector<HTMLElement>("[data-renewal-ask]") ?? Promise.reject(new Error("no question yet")));
+    expect(question.textContent).toContain("so the 15 days before today would not be on it. Wait until that invoice is in (due by 4 April), then accept by 7 April");
+    expect(document.activeElement).toBe(question);
+    // The answer that costs nothing is the plain one.
+    expect(screen.getByRole("button", { name: "Wait" }).className).toMatch(/\bbg-notice\b/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Wait" }));
+    await waitFor(() => expect(document.querySelector("[data-renewal-ask]")).toBeNull());
+    expect([decided, screen.queryByRole("alert")]).toEqual([[{}], null]);
+
+    await waitFor(() => expect((align as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(align);
+    fireEvent.click(await screen.findByRole("button", { name: "Accept anyway" }));
+    await waitFor(() => expect(decided).toEqual([{}, {}, { confirmRenewal: true }]));
+    await waitFor(() => expect(asked.filter((a) => a === `GET /api/governance/role-applications/${ID}`)).toHaveLength(2));
+  });
+
+  it("before a vote the same question names the vote", async () => {
+    render(<SeatApplication />);
+    const put = await screen.findByRole("button", { name: "Put it to the village" });
+    const vote = { ...RENEWAL, today: false, vote: true, endsOn: "2037-04-02" };
+    decide = (body) => (body.confirmRenewal ? json({ status: "voting" }) : json({ error: "renewal_leaves_days_off", message: renewalQuestion(vote), renewal: vote }, 409));
+    fireEvent.click(put);
+    expect((await screen.findByText(/If the village says yes, the present agreement ends on 2 April at the earliest/)).textContent).toMatch(/Wait until that invoice is in \(due by 4 April\)\.$/);
+    fireEvent.click(screen.getByRole("button", { name: "Put it to the village anyway" }));
+    await waitFor(() => expect(decided).toEqual([{}, { confirmRenewal: true }]));
+  });
+
+  it("pressing the other button while the question stands asks about that one, and Wait gives both buttons back", async () => {
+    render(<SeatApplication />);
+    const align = (await screen.findByRole("button", { name: "Align for the village" })) as HTMLButtonElement;
+    const put = screen.getByRole("button", { name: "Put it to the village" }) as HTMLButtonElement;
+    const vote = { ...RENEWAL, today: false, vote: true, endsOn: "2037-04-02" };
+    // The answers come in the order of the presses: about today first, then about the vote.
+    const risks = [RENEWAL, vote];
+    decide = () => {
+      const renewal = risks.shift()!;
+      return json({ error: "renewal_leaves_days_off", message: renewalQuestion(renewal), renewal }, 409);
+    };
+    fireEvent.click(align);
+    await screen.findByRole("button", { name: "Accept anyway" });
+    fireEvent.click(put);
+    await screen.findByRole("button", { name: "Put it to the village anyway" });
+    expect(document.querySelectorAll("[data-renewal-ask]")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Wait" }));
+    await waitFor(() => expect([align.disabled, put.disabled, document.querySelector("[data-renewal-ask]")]).toEqual([false, false, null]));
+    expect(decided).toEqual([{}, {}]);
   });
 
   it("tells a holder who is the candidate that their own terms go to the village, with no adopt button", async () => {
