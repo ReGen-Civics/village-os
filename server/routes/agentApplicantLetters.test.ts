@@ -62,6 +62,7 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
     open: true,
     provider: "ok" as "ok" | "refuses",
     ready: true,
+    sender: SENDER,
     mail: [] as TransportMessage[],
     notices: [] as Array<{ userId: string; type: string; title: string }>,
     /** Every answer any route or the tool gave, to be read for an address. */
@@ -77,11 +78,11 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
   };
 
   /** One outside application, confirmed two days ago. */
-  async function applied(o: { email?: string | null; name?: string; reviewFirst?: boolean; status?: string } = {}): Promise<string> {
+  async function applied(o: { email?: string | null; name?: string; locale?: string | null; reviewFirst?: boolean; status?: string } = {}): Promise<string> {
     const ref = `op-${(++n).toString(16).padStart(20, "0")}`;
     const email = o.email === undefined ? `rowan${n}@applicant.test` : o.email;
     const at = new Date(Date.now() - 2 * 86_400_000);
-    await insertOpenProposal(pool, { id: ref, name: o.name ?? "Rowan Field", email, emailKey: email ? emailKeyOf(email) : null, targetSeasonId: null, body: { roles: [{ roleId: gate, note: "" }], why: "I like gates.", locale: "en" } as any, confirmHash: `h${n}`, linkId: null, now: at });
+    await insertOpenProposal(pool, { id: ref, name: o.name ?? "Rowan Field", email, emailKey: email ? emailKeyOf(email) : null, targetSeasonId: null, body: { roles: [{ roleId: gate, note: "" }], why: "I like gates.", ...(o.locale === null ? {} : { locale: o.locale ?? "en" }) } as any, confirmHash: `h${n}`, linkId: null, now: at });
     await q("UPDATE open_role_proposals SET status = ? WHERE id = ?", [o.status ?? "confirmed", ref]);
     await stampStep(pool, { ref, kind: "confirmed", at, detail: { roleIds: [gate], reviewFirst: o.reviewFirst === true } });
     return ref;
@@ -158,7 +159,7 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
       commsPostOffice: {
         getPool: () => pool,
         origin: () => "https://village.example.test",
-        sender: () => SENDER,
+        sender: () => state.sender,
         hasApiKey: () => state.ready,
         lifecycle: () => "public",
         transport: {
@@ -199,7 +200,7 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
   });
 
   beforeEach(async () => {
-    Object.assign(state, { viewer: FERN.id, open: true, provider: "ok", ready: true, mail: [], notices: [], answers: [], writes: [] });
+    Object.assign(state, { viewer: FERN.id, open: true, provider: "ok", ready: true, sender: SENDER, mail: [], notices: [], answers: [], writes: [] });
     await setVar("agents.send_applicant_letters", "true");
   });
 
@@ -209,10 +210,10 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
       const b = await applied({ name: "Sky Reed" });
       const rows = [reply(a), reply(b, { body: "Hello Sky,\n\nThank you." })];
       const first = await send({ rows, ...APPROVAL });
-      expect(first.result).toMatchObject({ confirmRequired: true, sent: false, repliesTo: SENDER, going: { reply: 2, close: 0 }, notGoing: 0 });
+      expect(first.result).toMatchObject({ confirmRequired: true, sent: false, mail: { from: SENDER, repliesTo: "hello@village.example.test", says: `Each letter comes from ${SENDER}. An answer goes to hello@village.example.test.` }, going: { reply: 2, close: 0 }, notGoing: 0 });
       expect(first.result.rows).toEqual([
-        { row: 1, ref: a, first: "Rowan", act: "reply", ...LETTER, goes: true },
-        { row: 2, ref: b, first: "Sky", act: "reply", subject: LETTER.subject, body: "Hello Sky,\n\nThank you.", goes: true },
+        { row: 1, ref: a, first: "Rowan", act: "reply", language: "English", ...LETTER, goes: true },
+        { row: 2, ref: b, first: "Sky", act: "reply", language: "English", subject: LETTER.subject, body: "Hello Sky,\n\nThank you.", goes: true },
       ]);
       expect([state.mail.length, state.writes.length]).toEqual([0, 0]);
       expect(await kindsOf(a)).toEqual(["confirmed"]);
@@ -475,6 +476,59 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
       expect((await send({ rows: [reply(await applied())], ...APPROVAL })).result.rows[0].why).toBe(AGENT_LETTER_BLOCK_WORDS.mail_not_ready);
     });
 
+    it("refuses a letter with a slot nobody filled in, naming the row and the slot, at the tool on both calls and at the route", async () => {
+      const [a, b] = [await applied(), await applied()];
+      for (const [slot, over] of [
+        ["{first name}", { body: "Hi {first name}, thank you." }],
+        ["{{name}}", { subject: "For {{name}}" }],
+        ["{ nombre }", { body: "Hola { nombre }:" }],
+        ["{", { body: "Hi { Rowan" }],
+        ["[first name]", { body: "Hi [first name]," }],
+        ["[Name]", { body: "Hi [Name]," }],
+        ["[role]", { subject: "The [role] role" }],
+        ["[nombre]", { body: "Hola [nombre]:" }],
+        ["[primer nombre]", { body: "Hola [primer nombre]:" }],
+        ["[su rol]", { body: "Para [su rol]." }],
+      ] as const) {
+        const rows = [reply(a), reply(b, over)];
+        for (const token of [{}, { confirmToken: "any.token" }]) {
+          const out = await send({ rows, ...APPROVAL, ...token });
+          expect([out.ok, out.error], slot).toEqual([false, `Row 2: ${AGENT_LETTER_WORDS.placeholder(slot)}`]);
+        }
+        const direct = await http_("POST", `/api/governance/applications/${b}/agent-letter`, { act: "reply", ...LETTER, ...over, ...APPROVAL, shown: "x" });
+        expect([direct.status, (direct.body as any).message], slot).toEqual([400, AGENT_LETTER_WORDS.placeholder(slot)]);
+      }
+      // CONTROL: brackets in an ordinary sentence pass.
+      const plain = await send({ rows: [reply(a, { body: "We meet on Friday [or Saturday, if it rains]. Names [three so far] and roles are on the page [1]." })], ...APPROVAL });
+      expect(plain.result.rows[0].goes).toBe(true);
+      expect(state.mail).toEqual([]);
+    });
+
+    it("says once who the letters come from and where answers land, and says so when no sender is set", async () => {
+      const ref = await applied();
+      state.sender = "plain@village.example.test";
+      const plain = await send({ rows: [reply(ref)], ...APPROVAL });
+      expect(plain.result.mail).toEqual({ from: "plain@village.example.test", repliesTo: "plain@village.example.test", says: "Each letter comes from plain@village.example.test. An answer goes to plain@village.example.test." });
+      // The letter itself carries that sender and no other reply address.
+      await send({ rows: [reply(ref)], ...APPROVAL, confirmToken: plain.result.confirmToken });
+      expect([state.mail[0]!.from, state.mail[0]!.replyTo ?? null]).toEqual(["plain@village.example.test", null]);
+      state.sender = "";
+      const none = await send({ rows: [reply(await applied())], ...APPROVAL });
+      expect(none.result.mail).toEqual({ from: null, repliesTo: null, says: expect.stringContaining("no sender") });
+      expect(none.result.rows[0]).toMatchObject({ goes: false, why: AGENT_LETTER_BLOCK_WORDS.mail_not_ready });
+    });
+
+    it("says the language kept on each application, and flags Spanish and a missing first name", async () => {
+      const rows = [reply(await applied({ locale: "es" })), reply(await applied()), reply(await applied({ locale: null })), reply(await applied({ name: "" }))];
+      const { result } = await send({ rows, ...APPROVAL });
+      expect(result.rows.map((r: any) => [r.first, r.language, r.flags ?? []])).toEqual([
+        ["Rowan", "Spanish", [AGENT_LETTER_FLAG_WORDS.writes_in_spanish]],
+        ["Rowan", "English", []],
+        ["Rowan", "not kept on the application", []],
+        [null, "English", [AGENT_LETTER_FLAG_WORDS.no_first_name]],
+      ]);
+    });
+
     it("says when two rows go to one person, and when somebody was written to in the last day", async () => {
       const rows = [reply(await applied({ email: "same@applicant.test" })), reply(await applied({ email: "Same+two@applicant.test" })), reply(await applied())];
       const { first, second } = await sendAll(rows);
@@ -493,8 +547,6 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
         [[reply(ref), reply(ref)], "Row 2"],
         [[reply("sub-123")], "sub-"],
         [[reply("sa-0123456789abcdef")], "sa-"],
-        [[reply(ref, { body: "Hello {first name}," })], "brace"],
-        [[reply(ref, { subject: "For {{name}}" })], "brace"],
         [[reply(ref, { subject: "" })], "Row 1"],
         [[reply(ref, { body: "x".repeat(5001) })], "Row 1"],
         [[{ ref, act: "invite", ...LETTER }], "act is"],
@@ -518,7 +570,7 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
       await send({ rows: [reply(await applied()), close(await applied())], ...APPROVAL });
     }
     expect(state.answers.length).toBeGreaterThan(20);
-    expect(state.answers.filter((a) => /@|applicant\.test|%40/.test(a.split(SENDER).join("")))).toEqual([]);
+    expect(state.answers.filter((a) => /@|applicant\.test|%40/.test(a.split("hello@village.example.test").join("")))).toEqual([]);
     // Nor does the audit keep one.
     expect((await q("SELECT text FROM health_events WHERE kind = 'application.letter_by_agent'")).filter((r: any) => r.text.includes("@"))).toEqual([]);
     // CONTROL: the letters really did go to addresses.

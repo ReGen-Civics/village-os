@@ -41,6 +41,18 @@ export function isLetterRef(ref: unknown): boolean {
   return kindOfRef(ref) === "open";
 }
 
+/** A slot named in square brackets, in English or Spanish. Any other use of square brackets is an ordinary sentence. */
+const SQUARE_SLOT = /\[\s*(?:(?:your|the|their|applicant'?s?|su|tu|el|la)\s+)?(?:(?:first|last|full|given|family|role)[\s_-]*name|name|surname|role|(?:primer|segundo)\s+nombre|nombre(?:\s+(?:completo|del\s+rol|de\s+pila))?|apellidos?|rol)\s*\]/i;
+
+/**
+ * A slot nobody filled in, as it stands in the words, or null: anything in braces, a stray brace, or a square bracket
+ * around a name or a role. A letter goes word for word, so the applicant would read "Hi {first name},". PURE.
+ */
+export function unfilledSlot(words: string): string | null {
+  const found = /\{+[^{}]*\}+/.exec(words) ?? /[{}]/.exec(words) ?? SQUARE_SLOT.exec(words);
+  return found ? found[0].replace(/\s+/g, " ").slice(0, 60) : null;
+}
+
 /** Read one row, or say what is wrong with it. PURE. */
 export function readLetterRow(raw: unknown): { ok: true; value: AgentLetterRow } | { ok: false; error: string } {
   const r = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
@@ -51,8 +63,8 @@ export function readLetterRow(raw: unknown): { ok: true; value: AgentLetterRow }
   const body = typeof r.body === "string" ? r.body.replace(/\r\n?/g, "\n").trim() : "";
   if (!subject || subject.length > APPLICANT_LETTER_LIMITS.subject) return { ok: false, error: APPLICANT_LETTER_WORDS.subject };
   if (!body || body.length > APPLICANT_LETTER_LIMITS.body) return { ok: false, error: APPLICANT_LETTER_WORDS.body };
-  // The letter goes word for word, so a "{first name}" nobody filled in would be read by the applicant.
-  if (/[{}]/.test(subject + body)) return { ok: false, error: AGENT_LETTER_WORDS.placeholder };
+  const slot = unfilledSlot(subject) ?? unfilledSlot(body);
+  if (slot) return { ok: false, error: AGENT_LETTER_WORDS.placeholder(slot) };
   return { ok: true, value: { ref, act: r.act as AgentLetterAct, subject, body } };
 }
 
@@ -61,7 +73,7 @@ export const AGENT_LETTER_BLOCKS = ["no_address", "suppressed", "decided", "mail
 export type AgentLetterBlock = (typeof AGENT_LETTER_BLOCKS)[number];
 
 /** What the person should know before their yes, on a row that can go. */
-export const AGENT_LETTER_FLAGS = ["same_mailbox", "written_last_day", "replied_before"] as const;
+export const AGENT_LETTER_FLAGS = ["no_first_name", "writes_in_spanish", "same_mailbox", "written_last_day", "replied_before"] as const;
 export type AgentLetterFlag = (typeof AGENT_LETTER_FLAGS)[number];
 
 /** Which answer a close gives now: our review's not-invited while it waits, the decision's own no after it. */
@@ -75,10 +87,13 @@ export interface AgentLetterView {
   /** A keyed fingerprint of where the letter goes. Never the address, and never passed on to the agent. */
   mailbox: string | null;
   closesAs: AgentCloseAs | null;
-  /** Where an answer to the letter goes: the village's own sender, or null when none is set. */
-  repliesTo: string | null;
+  /** The sender line the post office uses now, or null when none is set. A letter carries no other reply address. */
+  sender: string | null;
+  /** The language kept on the application, or null when none is. It is the site's language they applied in, or what the
+   * village knew of them then, or its default: the record does not say which, so nothing here says that they asked. */
+  language: "en" | "es" | null;
   blocked: AgentLetterBlock | null;
-  flags: Exclude<AgentLetterFlag, "same_mailbox">[];
+  flags: Exclude<AgentLetterFlag, "same_mailbox" | "no_first_name" | "writes_in_spanish">[];
 }
 
 /**
@@ -95,11 +110,19 @@ export const agentLetterEchoOf = (v: AgentLetterView, row: AgentLetterRow): Reco
   first: v.first,
   mailbox: v.mailbox,
   closesAs: v.closesAs,
-  repliesTo: v.repliesTo,
+  sender: v.sender,
+  language: v.language,
   blocked: v.blocked === "already_sent" || v.blocked === "tried_before" ? null : v.blocked,
   subject: row.subject,
   body: row.body,
 });
+
+/** The kept language as a person reads it. */
+export const agentLetterLanguageWords = (l: AgentLetterView["language"]): string => (l === "es" ? "Spanish" : l === "en" ? "English" : "not kept on the application");
+
+/** Who every letter comes from and where an answer lands, once for the batch. `address` is the sender's own. */
+export const agentLetterMailWords = (from: string | null, address: string): string =>
+  from ? `Each letter comes from ${from}. An answer goes to ${address || from}.` : "This village has set no sender, so no letter can go. An admin sets one in Admin, Email config.";
 
 /** What became of one row once the person said yes. */
 export const AGENT_LETTER_OUTCOMES = ["sent", "closed_and_sent", "closed_not_sent", "failed", "skipped", "not_tried", "unknown"] as const;
@@ -115,6 +138,8 @@ export const AGENT_LETTER_BLOCK_WORDS: Record<AgentLetterBlock, string> = {
 };
 
 export const AGENT_LETTER_FLAG_WORDS: Record<AgentLetterFlag, string> = {
+  no_first_name: "This application holds no first name, so check how the letter greets them.",
+  writes_in_spanish: "The village writes to this person in Spanish.",
   same_mailbox: "Another row here goes to the same person.",
   written_last_day: "The village wrote to this person in the last 24 hours.",
   replied_before: "This application was already marked replied. The letter still goes.",
@@ -123,7 +148,7 @@ export const AGENT_LETTER_FLAG_WORDS: Record<AgentLetterFlag, string> = {
 export const AGENT_LETTER_WORDS = {
   ref: "ref is an outside application's reference: op- and twenty characters. Members' applications (sa-) and submitted forms (sub-) are not open to this tool yet.",
   act: "act is reply or close.",
-  placeholder: "The letter still holds a brace, { or }. It goes word for word, so write each name in full and take the braces out.",
+  placeholder: (found: string) => `The letter still holds ${found}. It goes word for word, so write the name or the role in full.`,
   off: "This village has switched off letters to applicants sent by a person's own agent.",
   connectorOnly: "This door is for a person's own agent. Write to them, or decide, from the application's card.",
   notAllowed: "The person who holds this agent could not do this themselves, so their agent cannot.",

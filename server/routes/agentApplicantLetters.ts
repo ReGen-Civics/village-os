@@ -29,6 +29,7 @@ import { AGENT_LETTER_ACTS, AGENT_LETTER_BLOCK_WORDS, AGENT_LETTER_WORDS, AGENT_
 import { createHmac, randomBytes } from "node:crypto";
 import { applicantLetterKey } from "../../shared/applicantLetter";
 import { emailKeyOf } from "../../shared/comms/address";
+import { isApplicantLanguage } from "../../shared/applicantWords";
 import { greetingName } from "../../shared/openProposalDecide";
 import { identityKey } from "../../shared/openProposals";
 import { APPLICANT_DOOR_PREFIXES, APPLICANT_DOOR_WORDS, applicantDoorGuard, quotedApproval } from "../lib/applicantDoorGuard";
@@ -137,7 +138,7 @@ export function registerAgentApplicantLetters(app: Express, deps: AgentLetterDep
       if (await isSuppressed(pool, p.email)) return "suppressed";
       return deps.mailReady && !deps.mailReady() ? "mail_not_ready" : null;
     };
-    const view: AgentLetterView = { ref, act: row.act, first: greetingName(p.name), mailbox: p.email ? mailboxPrint(p.email) : null, closesAs, repliesTo: deps.mailSender?.() || null, blocked: await blocked(), flags: [] };
+    const view: AgentLetterView = { ref, act: row.act, first: greetingName(p.name), mailbox: p.email ? mailboxPrint(p.email) : null, closesAs, sender: deps.mailSender?.() || null, language: isApplicantLanguage(p.body.locale) ? p.body.locale : null, blocked: await blocked(), flags: [] };
     if (!view.blocked) {
       if (await applicantLetterInLastDay(pool, emailKeyOf(p.email!))) view.flags.push("written_last_day");
       if (row.act === "reply" && steps.some((s) => s.kind === "first_reply")) view.flags.push("replied_before");
