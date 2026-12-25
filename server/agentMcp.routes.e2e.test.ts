@@ -144,6 +144,8 @@ afterAll(async () => {
 describe.skipIf(!DB_CONFIGURED)("the village connector", () => {
   it("counts a whole batch of letters as one write, and answers no letter without its rows' own gates", async () => {
     const REF = "op-00000000000000000abc";
+    const on = await call("PUT", "/api/admin/modules/governance/lifecycle", { lifecycle: "members" });
+    expect(on.status, on.text).toBe(200);
     await pool.query("INSERT INTO app_config (config_key, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [AI_APPROVAL_DOC, JSON.stringify({ approved: true, by: { userId: "u-anchor", name: "Anchor" }, at: "2026-12-01T00:00:00.000Z" })]); // module-review-ok: fixture SQL on the scratch schema
     await pool.query("INSERT INTO open_role_proposals (id, name, email, email_key, status, body_json, confirm_hash, created_at) VALUES (?, 'Rowan Field', 'rowan@applicant.test', 'rowan@applicant.test', 'confirmed', ?, 'h', NOW())", [REF, JSON.stringify({ roles: [], why: "x", locale: "en" })]); // module-review-ok: fixture SQL on the scratch schema
     const rows = [REF, "op-00000000000000000abd", "op-00000000000000000abe"].map((ref) => ({ ref, act: "reply", subject: "Hello", body: "Thank you." }));
@@ -163,6 +165,7 @@ describe.skipIf(!DB_CONFIGURED)("the village connector", () => {
     // Ben could press none of it.
     const his = await tool(await mint(ben.token, ["applications.letters"]), "send_applicant_letters", args);
     expect(his.json.result.structuredContent.rows[0]).toMatchObject({ first: null, goes: false });
+    expect((await call("PUT", "/api/admin/modules/governance/lifecycle", { lifecycle: "off" })).status).toBe(200);
   });
 
   it("refuses a token with no connector scope, and answers GET with 405", async () => {
