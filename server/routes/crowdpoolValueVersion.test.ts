@@ -101,6 +101,16 @@ const conn = {
       p.addOn = answer;
       return [{ affectedRows: 1 }, []];
     }
+    if (/^UPDATE `crowdpool_offers` o SET o\.`assigned_lot_id` = NULL/.test(sql)) {
+      // K53 point 4, as the store's WHERE answers: a lot held of a category the offer is no longer in, or gone, is cleared.
+      const rec = mem.offers.get(args[1] as string);
+      const held = rec?.offer.place.kind === "lot" ? rec.offer.place.assignedLotId : null;
+      if (!held) return [{ affectedRows: 0 }, []];
+      const lot = mem.campaigns.get(rec.offer.campaignId)?.settings.lots.find((l: { id: string; categoryId: string }) => l.id === held);
+      if (lot && lot.categoryId === rec.offer.place.categoryId) return [{ affectedRows: 0 }, []];
+      rec.offer.place.assignedLotId = null;
+      return [{ affectedRows: 1 }, []];
+    }
     throw new Error(`the stand-in connection was not told about: ${sql}`);
   },
 };

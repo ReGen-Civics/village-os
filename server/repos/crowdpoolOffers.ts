@@ -208,7 +208,18 @@ export interface NewOffer {
  * K47: the row a person's write found gone once its locks were granted. K53 point 7: or `busy`, a lock not granted
  * within `PRESS_LOCK_WAIT_SECONDS`; nothing was written either way.
  */
-export type GoneRow = "campaign" | "offer" | "busy";
+export type GoneRow = "campaign" | "offer" | "busy" | PressRefused;
+
+/**
+ * K53 point 2: a press's own check, run again inside its transaction, refused it. Thrown inside `underCampaignLock`'s
+ * `fn`, it rolls the transaction back, and the lock answers it as the row that was gone: `{ ok: false, gone }`.
+ */
+export class PressRefused extends Error {
+  constructor(readonly refusal: { status: number; code: string; extra: Record<string, unknown> }) {
+    super(refusal.code);
+    this.name = "PressRefused";
+  }
+}
 
 /**
  * K47: a person's write to a campaign's rows, in ONE transaction that takes the campaign row's shared lock first and
@@ -248,6 +259,8 @@ export async function underCampaignLock<T>(
     } catch (err) {
       // K53 point 7: a lock wait that ran out already waited its 5 s; it is busy, never asked again.
       if (err instanceof CampaignBusyError) return { ok: false, gone: "busy" };
+      // K53 point 2: the press's own check refused it inside; everything it wrote was rolled back.
+      if (err instanceof PressRefused) return { ok: false, gone: err };
       if (attempt >= CAMPAIGN_LOCK_TRIES || !lostConcurrencyRace(err)) throw err;
     }
   }
@@ -677,6 +690,19 @@ export async function moveOfferIf<R, C = null>(
 }
 
 /** A steward assigns (or clears) a lot without moving the offer, only while it is in `state`. */
+/**
+ * K53 point 4: clears the lot an offer holds once the offer is no longer in that lot's category (a person's save moved
+ * it, or it asks for no lot now), or the lot is no longer in the table. True when it cleared one.
+ */
+export async function clearLotOutsideCategory(db: Db, offerId: string, now: Date = new Date()): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offers` o SET o.`assigned_lot_id` = NULL, o.`updated_at` = ? WHERE o.`id` = ? AND o.`assigned_lot_id` IS NOT NULL " +
+      "AND (o.`place_kind` <> 'lot' OR NOT EXISTS (SELECT 1 FROM `crowdpool_lots` l WHERE l.`campaign_id` = o.`campaign_id` AND l.`id` = o.`assigned_lot_id` AND l.`category_id` = o.`category_id`))",
+    [now, offerId],
+  );
+  return r.affectedRows > 0;
+}
+
 export async function assignLot(db: Db, offerId: string, state: OfferState, lotId: string | null, now: Date = new Date()): Promise<boolean> {
   const [r] = await db.query<ResultSetHeader>(
     "UPDATE `crowdpool_offers` SET `assigned_lot_id` = ?, `updated_at` = ? WHERE `id` = ? AND `state` = ? AND `place_kind` = 'lot'",

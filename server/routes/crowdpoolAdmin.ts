@@ -149,7 +149,7 @@ import {
   type MoveStamps,
   type OfferRecord,
 } from "../repos/crowdpoolOffers";
-import { underCampaignLock, type GoneRow } from "../repos/crowdpoolOffers";
+import { PressRefused, underCampaignLock, type GoneRow } from "../repos/crowdpoolOffers";
 
 export { CROWDPOOL_ADMIN_CODES, type CrowdpoolAdminCode } from "../../shared/crowdpoolRoutes";
 
@@ -799,8 +799,13 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
    * before the removal (and is removed with the rest), or finds the campaign or the offer gone and writes nothing.
    */
   const gone = (res: Response, what: GoneRow) =>
-    // K53 point 7: a lock not granted within 5 s is busy, and nothing was written.
-    what === "busy" ? no(res, 503, "BUSY") : no(res, 404, what === "campaign" ? "CAMPAIGN_GONE" : "OFFER_GONE");
+    // K53 point 7: a lock not granted within 5 s is busy, and nothing was written. (A steward's press refuses inside
+    // `stewardPress` and never throws `PressRefused`; one that did is answered as it says.)
+    what instanceof PressRefused
+      ? no(res, what.refusal.status, what.refusal.code as CrowdpoolAdminCode, what.refusal.extra)
+      : what === "busy"
+        ? no(res, 503, "BUSY")
+        : no(res, 404, what === "campaign" ? "CAMPAIGN_GONE" : "OFFER_GONE");
   /** K48: the steward's view after a write, read once it committed; an offer removed in between answers 404 with what is gone, never a 500. */
   const viewAfter = async (res: Response, campaign: CampaignRecord, offerId: string, extra: Record<string, unknown> = {}, status = 200): Promise<void> => {
     const fresh = await offerById(pool(), offerId);

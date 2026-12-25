@@ -85,7 +85,6 @@ import {
   type OfferHolder,
   type OfferPart,
   type OfferPlace,
-  type OfferState,
   type RolePart,
   type ShareCategory,
   type ShareDocShared,
@@ -121,7 +120,8 @@ import {
 import {
   addOnPart,
   appendOfferEvent,
-  assignLot,
+  clearLotOutsideCategory,
+  PressRefused,
   confirmHolderByToken,
   contractHolderOf,
   deliveriesOfOffer,
@@ -574,8 +574,13 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
   const no = (res: Response, status: number, code: CrowdpoolRouteCode, extra: Record<string, unknown> = {}) => res.status(status).json({ error: code, ...extra });
   /** K47: a write that found its campaign or offer removed while it waited wrote nothing, and says which is gone. */
   const gone = (res: Response, what: GoneRow) =>
-    // K53 point 7: a lock not granted within 5 s is busy, and nothing was written.
-    what === "busy" ? no(res, 503, "BUSY") : no(res, 404, what === "campaign" ? "CAMPAIGN_GONE" : "OFFER_GONE");
+    // K53 point 2: the press's own check refused it inside its lock; nothing was kept.
+    what instanceof PressRefused
+      ? no(res, what.refusal.status, what.refusal.code as CrowdpoolRouteCode, what.refusal.extra)
+      : // K53 point 7: a lock not granted within 5 s is busy, and nothing was written.
+        what === "busy"
+        ? no(res, 503, "BUSY")
+        : no(res, 404, what === "campaign" ? "CAMPAIGN_GONE" : "OFFER_GONE");
 
   /** K53 point 2: a press's refusal, as its check finds it before the lock or inside it. */
   type Refusal = { status: number; code: CrowdpoolRouteCode; extra: Record<string, unknown> };
@@ -602,6 +607,28 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     });
   }
   const refuse = (res: Response, r: Refusal) => no(res, r.status, r.code, r.extra);
+
+  /**
+   * K53 point 2 (the review's N3): the save's whole check, run again inside its transaction after the write and before
+   * the commit, on the offer and its campaign as they stand under the lock. A draft saved in a second tab while the offer
+   * was sent is judged as sent (cash of 0, the contract's rules); a refusal throws `PressRefused`, so nothing of the save
+   * is kept. K53 point 4: a lot the offer holds of a category it is no longer in is cleared, with its `lot-cleared`
+   * event. True when one was cleared.
+   */
+  async function saveJudgedInside(conn: import("../repos/crowdpool").Db, offerId: string, campaignId: string, body: OfferBody, now: Date): Promise<boolean> {
+    const c = (await campaignById(conn, campaignId))!;
+    const r = (await offerById(conn, offerId))!;
+    if (r.offer.state !== "draft") {
+      // K44 a: a sent offer never takes cash of 0.
+      const zero = cashAtZero(body.parts);
+      if (zero.length > 0) throw new PressRefused({ status: 422, code: "CASH_AMOUNT_ZERO", extra: { parts: zero } });
+      const verdict = checkOffer({ ...body, holders: holdersAsKept(body.holders, r.holders), heldUnits: r.offer.heldUnits }, c.settings, c.table, deps.today());
+      if (!verdict.ok) throw new PressRefused({ status: 422, code: "OFFER_REFUSED", extra: { codes: verdict.refusals.map((x) => x.code), check: verdict } });
+    }
+    if (!(await clearLotOutsideCategory(conn, offerId, now))) return false;
+    await appendOfferEvent(conn, { offerId, kind: "lot-cleared", actorRole: "the person", note: null }, now);
+    return true;
+  }
   /**
    * K47: the maker's view after a write, read once the write committed. A TEST campaign removed in between leaves no
    * offer to show: the answer is 404 with what is gone, never a 500 on a missing row.
@@ -845,47 +872,34 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!(await acknowledged(maker, campaign, res))) return;
     const read = await readOfferBody(req.body, maker, deps.roleCards, deps.now());
     if (!read.ok) return no(res, 400, read.code, { field: read.field });
-    const body = read.body;
-    const now = deps.now();
-    /**
-     * K53 point 2 (the review's N3): the save's whole check, on the offer and its campaign as they stand; inside the lock
-     * again, so a draft saved in a second tab while the offer was sent is judged as a sent offer (cash of 0, the rules).
-     * K53 point 4: a save that moves the offer out of the category of the lot it holds clears that lot.
-     */
-    const check = ({ campaign: c, rec: r }: { campaign: CampaignRecord; rec: OfferRecord }): Checked<{ state: OfferState; committedAt: string | null | undefined; clearLot: boolean }> => {
-      if (!canEditCore(r.offer.state)) return refused(409, "NOT_EDITABLE", { state: r.offer.state });
-      let committedAt: string | null | undefined;
-      if (r.offer.state !== "draft") {
-        // K44 a: a sent offer never takes cash of 0.
-        const zero = cashAtZero(body.parts);
-        if (zero.length > 0) return refused(422, "CASH_AMOUNT_ZERO", { parts: zero });
-        const verdict = checkOffer({ ...body, holders: holdersAsKept(body.holders, r.holders), heldUnits: r.offer.heldUnits }, c.settings, c.table, deps.today());
-        if (!verdict.ok) return refused(422, "OFFER_REFUSED", { codes: verdict.refusals.map((x) => x.code), check: verdict });
-        // R42: a move into a dearer category, or back into one, takes a new place in line.
-        committedAt = placeInLineAfterEdit(r, body.place, c.settings, !verdict.refusals.some((x) => x.code === "VALUE_BELOW_MINIMUM"), now.toISOString());
-      }
-      const held = r.offer.place.kind === "lot" ? r.offer.place.assignedLotId ?? null : null;
-      const clearLot = held !== null && !(body.place.kind === "lot" && r.offer.place.kind === "lot" && body.place.categoryId === r.offer.place.categoryId);
-      return { ok: true, plan: { state: r.offer.state, committedAt, clearLot } };
-    };
+    let committedAt: string | null | undefined;
+    if (rec.offer.state !== "draft") {
+      // K44 a: a sent offer never takes cash of 0.
+      const zero = cashAtZero(read.body.parts);
+      if (zero.length > 0) return no(res, 422, "CASH_AMOUNT_ZERO", { parts: zero });
+      const check = checkOffer({ ...read.body, holders: holdersAsKept(read.body.holders, rec.holders), heldUnits: rec.offer.heldUnits }, campaign.settings, campaign.table, deps.today());
+      if (!check.ok) return no(res, 422, "OFFER_REFUSED", { codes: check.refusals.map((r) => r.code), check });
+      // R42: a move into a dearer category, or back into one, takes a new place in line.
+      committedAt = placeInLineAfterEdit(rec, read.body.place, campaign.settings, !check.refusals.some((r) => r.code === "VALUE_BELOW_MINIMUM"), deps.now().toISOString());
+    }
+    // K53 point 4: set once this save cleared a lot of a category the offer is no longer in.
+    let clearedLot = false;
     // K47: the edit and its event in one transaction, under the campaign's lock and then the offer's.
-    const saved = await personPress(own, check, async (conn, plan) => {
-      if (plan.clearLot) {
-        // K53 point 4: first, while the offer is still a lot offer; with its `lot-cleared` event.
-        await assignLot(conn, rec.offer.id, plan.state, null, now);
-        await appendOfferEvent(conn, { offerId: rec.offer.id, kind: "lot-cleared", actorRole: "the person", note: null }, now);
-      }
-      if (!(await replaceOfferBody(conn, rec.offer.id, body, now, { committedAt: plan.committedAt }))) return null;
+    const now = deps.now();
+    const saved = await underCampaignLock(pool(), campaign.id, rec.offer.id, async (conn) => {
+      if (!(await replaceOfferBody(conn, rec.offer.id, read.body, now, { committedAt }))) return false;
       await appendOfferEvent(conn, { offerId: rec.offer.id, kind: "edited", actorRole: "the person" }, now);
-      return plan;
+      // K53 points 2 and 4, in this transaction before it commits: the save judged again on the offer and its campaign
+      // as they stand under the lock (a refusal rolls all of it back), and a lot it held of another category cleared.
+      clearedLot = await saveJudgedInside(conn, rec.offer.id, campaign.id, read.body, now);
+      return true;
     });
     if (!saved.ok) return gone(res, saved.gone);
-    if ("refused" in saved.value) return refuse(res, saved.value.refused);
-    const done = saved.value.done;
-    if (done === null) return no(res, 409, "NOT_EDITABLE");
-    if (done.clearLot) await endLeases(rec.offer.id, rec.userId ?? "the person");
+    if (!saved.value) return no(res, 409, "NOT_EDITABLE");
+    // K53 point 4: the leases of a lot cleared end with it.
+    if (clearedLot) await endLeases(rec.offer.id, rec.userId ?? "the person");
     // K16 timing: a sent offer may take a new holder before shortlisting, and the new holder gets a link.
-    if (done.state !== "draft") await askHolders(campaign, rec.offer.id, maker);
+    if (rec.offer.state !== "draft") await askHolders(campaign, rec.offer.id, maker);
     const view = await viewAfterWrite(res, campaign, rec.offer.id);
     if (view) res.json(view);
   });
