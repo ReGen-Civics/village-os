@@ -91,7 +91,7 @@ export const AGENT_SCOPE_WORDS: Readonly<Record<string, string>> = {
   admin: "Calls the admin paths the village has opened to agents",
   "sera.undoable": "Links people, suggests tasks and moon items, drafts agenda items and switches boards, each one undoable for 30 days",
   "moon.write": "Drafts its own moon recap, after a yes",
-  "moon.review": "Reads the review queue and the role signals, never with amounts",
+  "moon.review": "Reads the review queue and the role signals, never an amount the site writes itself",
   "roles.read": "Reads the chart",
   "roles.propose": "Proposes a role change or a seating that waits for a person",
   "letters.draft": "Drafts a letter that waits for a person to send it",

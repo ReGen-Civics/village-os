@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: an assistant never reads an amount the site writes itself, 25 Dec 2026
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "for a reviewer: read the review queue and the role signals, never an amount the site writes itself"
+msgstr "para quien revisa: leer la cola de revisión y las señales de los roles, nunca un monto que el sitio escribe por sí mismo"
+
+# needs-native-review: an assistant never reads an amount the site writes itself, 25 Dec 2026
+msgctxt "agent sign-in page, what a tool may do, one line per permission"
+msgid "If you review recaps: read the review queue and the role signals, never an amount the site writes itself"
+msgstr "Si usted revisa resúmenes: leer la cola de revisión y las señales de los roles, nunca un monto que el sitio escribe por sí mismo"
+
+# needs-native-review: an assistant never reads an amount the site writes itself, 25 Dec 2026
+msgctxt "OAuthAuthorize, p"
+msgid "It never sends money or recaps, approves or pays anything, and it never sees an amount the site writes itself or a pay route. You can end it any time in the Macaw Nest."
+msgstr "Nunca envía dinero ni resúmenes, no aprueba ni paga nada, y nunca ve un monto que el sitio escribe por sí mismo ni una forma de pago. Puede terminarlo cuando quiera en el Nido de la Guacamaya."
