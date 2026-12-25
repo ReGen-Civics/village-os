@@ -54,7 +54,7 @@ function Reach({ p, desk, act }: { p: CampPerson; desk: Desk; act: Act }) {
       {view.host ? null : <p className={`${HINT} mt-2`}><Trans context="camp desk">A host can copy their private link and send the email. The texts here open the page where they type their email.</Trans></p>}
       {asking ? (
         <div role="alertdialog" aria-label={t({ message: "Send the email", context: "camp desk" })} className="mt-3 rounded-xl border-2 border-notice/60 p-4">
-          <p className="text-foreground"><Trans context="camp desk">This sends "{subject}" to {name} now, with their own link in it. Nobody else gets it.</Trans></p>
+          <p className="text-foreground"><Trans context="camp desk">This sends "{subject}" to {name} now, with their own link in it. Nobody else gets it.</Trans> {view.desk.replyTo ? <Trans context="camp desk">Replies go to {view.desk.replyTo}.</Trans> : <Trans context="camp desk">Replies go to the address the village sends from.</Trans>}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={BTN_PRIMARY} onClick={async () => { setAsking(false); await act(() => campCall("POST", `/desk/people/${p.id}/send`, { again: p.emailed }), t({ message: `Sent to ${name}.`, context: "camp desk" })); }}><Trans context="camp desk">Yes, send it</Trans></button>
             <button type="button" className={BTN_SECONDARY} onClick={() => setAsking(false)}><Trans context="camp desk">Not yet</Trans></button>

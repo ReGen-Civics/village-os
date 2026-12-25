@@ -822,6 +822,11 @@ msgstr "Se empezó a enviar un correo y nunca se confirmó. Pregúntele a la per
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
+msgid "An inbox somebody reads. Leave it empty and replies go to the address the village sends from."
+msgstr "Un buzón que alguien lea. Si lo deja vacío, las respuestas llegan a la dirección desde la que escribe la aldea."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
 msgid "Anyone can read this one. Leave out dates, places and names."
 msgstr "Esta la puede leer cualquiera. No ponga fechas, lugares ni nombres."
 
@@ -1389,6 +1394,16 @@ msgstr "Reemplazar su enlace"
 msgctxt "camp desk"
 msgid "Replaced. Copy their new link to hand it over."
 msgstr "Reemplazado. Copie el enlace nuevo para entregarlo."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Replies go to the address the village sends from."
+msgstr "Las respuestas llegan a la dirección desde la que escribe la aldea."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Replies go to {0}."
+msgstr "Las respuestas llegan a {0}."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
@@ -2019,6 +2034,11 @@ msgstr "vienen"
 msgctxt "camp desk, people with a yes and no invite yet"
 msgid "to invite"
 msgstr "por invitar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, the address a guest's reply to the invitation lands at"
+msgid "Where replies go"
+msgstr "Adónde llegan las respuestas"
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk, the camp's name"

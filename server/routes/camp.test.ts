@@ -32,7 +32,7 @@ const MEMBER: Who = { id: "u-mem", name: "Mo Member", email: "mo@example.test", 
 const UNPROVED: Who = { id: "u-un", name: "Uma", email: "gale@example.test", emailVerifiedAt: null, caps: [] };
 const ALL = [HOST, PLANNER, MEMBER, UNPROVED];
 
-const mail: { to: string[]; subject: string; html: string; text?: string }[] = [];
+const mail: { to: string[]; subject: string; html: string; text?: string; replyTo?: string }[] = [];
 let mailReady = true;
 let mailFails = false;
 let mailSlow = 0;
@@ -342,6 +342,16 @@ describe.skipIf(!DB)("the camp's routes", () => {
     mailSlow = 0;
     expect(both.map((r) => r.status).sort()).toEqual([200, 409, 409]);
     expect(mail.map((m) => m.to)).toEqual([["finn@example.test"]]);
+  });
+
+  it("sends a guest's reply where the hosts read it, and keeps only an address there", async () => {
+    mail.length = 0;
+    await host("PUT /api/camp/desk/settings", { desk: { replyTo: "not an address" } });
+    expect((await call("GET /api/camp/desk", { as: HOST })).body.desk.replyTo).toBe("");
+    await host("PUT /api/camp/desk/settings", { desk: { replyTo: " Hosts@Example.test " } });
+    await pool.query("UPDATE camp_people SET emailed_at = DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 HOUR) WHERE id = ?", [finn]); // module-review-ok: ageing a row in the scratch schema this suite provisioned
+    expect((await host("POST /api/camp/desk/people/:id/send", { again: true }, { id: finn })).status).toBe(200);
+    expect(mail[0]).toMatchObject({ to: ["finn@example.test"], replyTo: "hosts@example.test" });
   });
 
   it("says it does not know when a send was started and never confirmed, and lets a host send again", async () => {

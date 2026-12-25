@@ -81,7 +81,7 @@ type Deps = Pick<AppDeps, "authedUser" | "getPool" | "mayAct" | "guardCapability
   origin(): string;
   escapeHtml(s: string): string;
   mailReady(): boolean;
-  sendEmail(o: { to: string[]; subject: string; html: string; text?: string; origin?: string }): Promise<{ sent: boolean; reason?: string }>;
+  sendEmail(o: { to: string[]; subject: string; html: string; text?: string; origin?: string; replyTo?: string }): Promise<{ sent: boolean; reason?: string }>;
   now?(): number;
 };
 
@@ -646,7 +646,7 @@ export function register(app: Express, deps: Deps): void {
       .join("");
     // Claimed before it goes, so a second press while this one is on its way sends nothing.
     if (!(await repo.claimInvitation(pool(), camp.id, p.id, body(req).again === true))) return refuse(res, 409, "camp.alreadySent", "They have had this email. Press send again to send it once more.");
-    const sent = await deps.sendEmail({ to: [p.email], origin: "camp.invite", subject: camp.desk.subject, text, html }).catch(() => ({ sent: false }));
+    const sent = await deps.sendEmail({ to: [p.email], origin: "camp.invite", subject: camp.desk.subject, text, html, ...(camp.desk.replyTo ? { replyTo: camp.desk.replyTo } : {}) }).catch(() => ({ sent: false }));
     // Sent, or refused by the mail door: either way it is known now. Only a server that stopped in between leaves it open.
     await repo.updatePerson(pool(), camp.id, p.id, sent.sent ? { emailed: true, emailedBy: userId, emailedAt: true, emailTryAt: false } : { emailTryAt: false });
     if (!sent.sent) return refuse(res, 502, "camp.notSent", "The email did not go out. Try again in a minute.");

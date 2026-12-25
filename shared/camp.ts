@@ -327,10 +327,12 @@ export interface CampDeskWords {
   subject: string;
   message: string;
   shortText: string;
+  /** Where a guest's reply to the invitation lands. Empty is the village's own sending address. */
+  replyTo: string;
 }
 
 export const EMPTY_WORDS: CampWords = { doorLine: "", purpose: "", purposeEs: "", about: "", aboutEs: "", expect: "", expectEs: "", host: "", hostEs: "", contact: "", place: "" };
-export const EMPTY_DESK_WORDS: CampDeskWords = { notice: "", stepVote: "", stepDecide: "", stepInvite: "", stepReply: "", leads: [], subject: "", message: "", shortText: "" };
+export const EMPTY_DESK_WORDS: CampDeskWords = { notice: "", stepVote: "", stepDecide: "", stepInvite: "", stepReply: "", leads: [], subject: "", message: "", shortText: "", replyTo: "" };
 
 const LONG_WORDS: ReadonlySet<string> = new Set(["purpose", "purposeEs", "about", "aboutEs", "expect", "expectEs", "message"]);
 
@@ -347,6 +349,10 @@ export function mergeWords<T extends CampWords | CampDeskWords>(base: T, patch: 
     if (!(k in p)) continue;
     if (k === "leads") {
       out[k] = Array.isArray(p[k]) ? Array.from(new Set((p[k] as unknown[]).map((x) => line(x, 40)).filter(Boolean))).slice(0, 12) : out[k];
+      continue;
+    }
+    if (k === "replyTo") {
+      out[k] = cleanAddress(p[k]);
       continue;
     }
     out[k] = LONG_WORDS.has(k) || k === "shortText" || k === "notice" ? prose(p[k], LONG_WORDS.has(k) ? LIMITS.long : LIMITS.text) : line(p[k], LIMITS.short);
