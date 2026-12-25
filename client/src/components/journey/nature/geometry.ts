@@ -346,14 +346,3 @@ export function vesica(cx: number, cy: number, r: number, gap = r): VesicaShape 
     lens: `M ${top} A ${fx(r)} ${fx(r)} 0 0 1 ${bottom} A ${fx(r)} ${fx(r)} 0 0 1 ${top} Z`,
   };
 }
-
-/* ---------------- The seeded generator ---------------- */
-
-/** A small seeded generator (Park-Miller), so a drawing is the same drawing on every render. */
-export function seeded(seed: number): () => number {
-  let s = Math.abs(Math.floor(seed)) % 2147483647 || 1;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-}
