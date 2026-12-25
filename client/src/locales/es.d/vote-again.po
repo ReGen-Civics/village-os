@@ -87,3 +87,13 @@ msgstr "El rol de custodio dura una temporada, y la temporada que sigue a esta t
 msgctxt "server message: power hands"
 msgid "{firstName} is voted in until {endsOn} already. A steward role lasts one season at a time, so open this vote once that season has begun."
 msgstr "La aldea ya votó por {firstName} hasta el {endsOn}. El rol de custodio dura una temporada a la vez, así que abra esta votación cuando esa temporada haya empezado."
+
+# needs-native-review: a vote to seat somebody again, 24 Dec 2026
+msgctxt "proposal wizard"
+msgid "Publishing opens the vote to the whole roll. If it carries, the member sits in the role from the day it takes effect until the end date, holding every power the role carries, and the village can vote the role back at any time."
+msgstr "Publicar abre la votación a todo el padrón. Si se aprueba, el miembro ocupa el rol desde el día en que entra en vigor hasta la fecha de término, con cada poder que el rol lleva, y la aldea puede votar para recuperar el rol en cualquier momento."
+
+# needs-native-review: a vote to seat somebody again, 24 Dec 2026
+msgctxt "proposal wizard"
+msgid "Whoever sits in this role can do everything it carries from the day the vote takes effect."
+msgstr "Quien ocupe este rol puede hacer todo lo que lleva desde el día en que la votación entra en vigor."

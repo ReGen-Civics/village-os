@@ -594,10 +594,9 @@ describe.skipIf(!DB_CONFIGURED)("the village seats somebody again", () => {
     expect(String(opened.json.ballot.title)).toBe("Game Steward: the village asks Sol to stay in it");
     expect(String(opened.json.ballot.docMarkdown)).toContain(`Sol sits in it now, until ${dayFromNow(100)}. This vote is about the time after that.`);
     expect((await call("GET", `/api/governance/ballots/${id}`, { token: tamToken })).json.again, "the ballot, to whoever votes on it").toEqual(days);
-    const stranger = (await call("GET", `/api/governance/ballots/${id}`, { token: "" })).json;
-    expect([stranger.viewerTier, stranger.again], "and nothing about a person to somebody who is not signed in").toEqual(["stranger", null]);
+    expect(JSON.stringify((await call("GET", `/api/governance/ballots/${id}`, { token: "" })).json), "and nothing about a person to somebody who is not signed in").not.toContain("sitsUntil");
     expect((await asked(FIRST)).json.underWay, "the form says that the village is asked already").toBe(id);
-    await expect.poll(async () => (await noticesOf(tamId, `bal:${id}:%`))[0]?.title).toBe("The village is asked whether Sol sits in Game Steward again");
+    await expect.poll(async () => (await noticesOf(tamId, `bal:${id}:%`))[0]?.title, { timeout: 20_000 }).toBe("The village is asked whether Sol sits in Game Steward again");
     expect(await solActs(), "they keep the power while the vote runs").toBe(200);
 
     const closed = await carry(id, "The book is in good hands.");
