@@ -38,7 +38,7 @@ export const RP_MIRROR: WordMirror<typeof RP_WORDS> = {
     return title ? msg({ message: `For ${title}, which began on ${began}.`, context: "role proposal: forSeason, once the season has begun" }) : msg({ message: `For this season, which began on ${began}.`, context: "role proposal: forSeason, once the season has begun, no season named" });
   },
   signIn: msg({ message: "Sign in to propose your roles.", context: "role proposal: signIn" }),
-  signInLine: msg({ message: "Propose the roles you will hold next season, and share the draft for feedback before you submit it.", context: "role proposal: signInLine" }),
+  signInLine: msg({ message: "Propose the roles you will hold, and share the draft for feedback before you submit it.", context: "role proposal: signInLine" }),
   membersOnly: msg({ message: "Proposing roles opens at the member rung.", context: "role proposal: membersOnly" }),
   starting: msg({ message: "Starting from your current card", context: "role proposal: starting" }),
   reading: msg({ message: "Reading your proposal", context: "role proposal: reading" }),

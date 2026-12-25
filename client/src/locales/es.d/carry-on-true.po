@@ -187,3 +187,23 @@ msgstr "Los términos con los que usted tiene estos roles los cubren juntos, y s
 msgctxt "a proposal for a season whose last day is not set"
 msgid "This season has no end day yet. Write your proposal now, and send it once the village sets one, or once your terms name their own."
 msgstr "Esta temporada todavía no tiene fecha de fin. Escriba su propuesta ahora, y envíela cuando la aldea fije una o cuando sus términos indiquen una propia."
+
+# needs-native-review: carrying a role on into a season, 2026-12-24
+msgctxt "the bell: why a notice of this kind matters, kind role_proposal_window_open"
+msgid "Planning is open. Propose the roles you will hold."
+msgstr "La planificación está abierta. Proponga los roles que va a asumir."
+
+# needs-native-review: carrying a role on into a season, 2026-12-24
+msgctxt "the bell: why a notice of this kind matters, kind role_proposal_review_due"
+msgid "One of your roles is due its review. Propose how you will hold it."
+msgstr "A uno de sus roles le toca revisión. Proponga cómo lo va a llevar."
+
+# needs-native-review: carrying a role on into a season, 2026-12-24
+msgctxt "role proposal: signInLine"
+msgid "Propose the roles you will hold, and share the draft for feedback before you submit it."
+msgstr "Proponga los roles que ocupará, y comparta el borrador para recibir comentarios antes de enviarlo."
+
+# needs-native-review: carrying a role on into a season, 2026-12-24
+msgctxt "role proposals page, why the page is closed when governance is off"
+msgid "Each member's proposal for the roles they will hold, shared for feedback before it goes to the circle."
+msgstr "La propuesta de cada miembro para los roles que tendrá, compartida para recibir comentarios antes de pasar al círculo."

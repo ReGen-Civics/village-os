@@ -54,7 +54,7 @@ export const RP_WORDS = {
   forSeason: (name: string, starts: string) => seasonHeading(name, starts),
   forSeasonNow: (name: string, began: string) => `For ${name.trim() || "this season"}, which began on ${began}.`, // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   signIn: "Sign in to propose your roles.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
-  signInLine: "Propose the roles you will hold next season, and share the draft for feedback before you submit it.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
+  signInLine: "Propose the roles you will hold, and share the draft for feedback before you submit it.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   membersOnly: "Proposing roles opens at the member rung.", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   starting: "Starting from your current card", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)
   reading: "Reading your proposal", // i18n-ok: English source, drawn in the reader's language by proposalWordsMirror.ts (state headings: consentWords.ts)

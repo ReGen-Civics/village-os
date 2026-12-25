@@ -268,7 +268,7 @@ export const NUDGE_WORDS = {
   } satisfies Record<NudgeReason, string>,
   body: {
     "window-open": "Planning is open. Propose the roles you will hold.",
-    "review-due": "One of your roles is due its review. Propose how you will hold it next season.",
+    "review-due": "One of your roles is due its review. Propose how you will hold it.",
     "window-closing": "Your role proposal is still a draft, and the window closes in 2 business days.",
   } satisfies Record<NudgeReason, string>,
   link: "Propose my roles",

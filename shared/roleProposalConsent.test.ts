@@ -27,6 +27,7 @@ import {
   tallyWords,
   type AskIn,
 } from "./roleProposalConsent";
+import { NOTIFICATION_KIND_WORDS } from "./notificationKindWords";
 
 const at = (iso: string) => new Date(iso);
 
@@ -175,6 +176,14 @@ describe("which nudge is due", () => {
   it("puts the most pressing first", () => {
     const out = dueNudges({ ...base, now: at("2026-11-27T09:00:00Z"), proposals: [{ status: "draft", targetSeasonId: "s-next" }], reviewDays: [{ roleId: "role-a", reviewOn: "2026-11-20" }] });
     expect(out.map((n) => n.reason)).toEqual(["window-closing", "review-due"]);
+  });
+});
+
+describe("a nudge read after the season has begun", () => {
+  it("names no season in its text or in its line in the bell: its title says which, and 'next season' under 'this season' says both", () => {
+    const bell = Object.entries(NOTIFICATION_KIND_WORDS).filter(([kind]) => /^role_proposal_(window_open|review_due|window_closing)$/.test(kind)).map(([, w]) => w.blurb);
+    expect(bell).toHaveLength(3);
+    for (const said of [...Object.values(NUDGE_WORDS.body), ...bell]) expect(said).not.toMatch(/next season/i);
   });
 });
 

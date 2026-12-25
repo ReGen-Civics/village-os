@@ -40,7 +40,7 @@ import { openProposalHref } from "@shared/openProposals";
 import { BTN_PRIMARY, CARD, DOOR, EYEBROW, HINT } from "@/components/journey/look";
 import { useProposalWords } from "@/components/roleProposal/proposalWordsMirror";
 
-const GATE_LINE = msg({ message: "Each member's proposal for the roles they will hold next season, shared for feedback before it goes to the circle.", context: "role proposals page, why the page is closed when governance is off" });
+const GATE_LINE = msg({ message: "Each member's proposal for the roles they will hold, shared for feedback before it goes to the circle.", context: "role proposals page, why the page is closed when governance is off" });
 
 function Page({ children }: { children: ReactNode }) {
   return (
@@ -112,9 +112,9 @@ export function NewRoleProposal() {
 /**
  * THIS MOON OR NEXT SEASON (B7, verify 11 Nov 2026). A village that takes
  * proposals for this moon offers its open roles on the open form; the member
- * door used to offer the season only. When the open form is taking this
+ * door used to offer next season only. When the open form is taking this
  * moon's roles, the door asks which first. `?season=1`, or a role the moon
- * does not offer, goes straight to the season as before.
+ * does not offer, goes straight to next season as before.
  */
 type MoonOffer = { from: string; to: string; roles: Array<{ id: string; name: string }> };
 
