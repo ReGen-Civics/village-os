@@ -1402,7 +1402,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
     });
 
     it("somebody who holds the role now on paid terms is asked about, on the page and at the door, before anything is written (23 Dec 2026)", async () => {
-      await q("INSERT INTO module_settings (module_id, lifecycle) VALUES ('moon-review', 'members')");
+      await q("INSERT INTO module_settings (module_id, lifecycle) VALUES ('moon-review', 'members')"); // module-review-ok: switching End of Moon on and off in the scratch schema this suite provisioned
       await loadModuleSettings(pool);
       try {
         const spring = await createOrgRole(pool, { id: "opd-role-spring", name: "Spring Keeper", seats: 4, circleId: "c-land" });
@@ -1429,7 +1429,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
         const on = await call("POST", `/api/governance/open-proposals/${id}/adopt`, { confirmRenewal: true }, FOUNDER.id);
         expect([on.status, on.body.status], JSON.stringify(on.body)).toEqual([200, "adopted"]);
       } finally {
-        await q("DELETE FROM module_settings WHERE module_id = 'moon-review'");
+        await q("DELETE FROM module_settings WHERE module_id = 'moon-review'"); // module-review-ok: switching End of Moon on and off in the scratch schema this suite provisioned
         await loadModuleSettings(pool);
         // The tests below count what Rowan has.
         await q("DELETE FROM org_role_assignments WHERE org_role_id = 'opd-role-spring'");

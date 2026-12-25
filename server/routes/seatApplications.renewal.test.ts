@@ -94,7 +94,7 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
   });
 
   const endOfMoon = async (lifecycle: "members" | "off") => {
-    await q("INSERT INTO module_settings (module_id, lifecycle) VALUES ('moon-review', ?) ON DUPLICATE KEY UPDATE lifecycle = VALUES(lifecycle)", [lifecycle]);
+    await q("INSERT INTO module_settings (module_id, lifecycle) VALUES ('moon-review', ?) ON DUPLICATE KEY UPDATE lifecycle = VALUES(lifecycle)", [lifecycle]); // module-review-ok: switching End of Moon on and off in the scratch schema this suite provisioned
     await loadModuleSettings(pool);
   };
   beforeEach(async () => {
