@@ -508,7 +508,7 @@ pool (section 5).
 A quest and a role each carry three columns. `value_minor` and `value_currency` are what
 the work is worth, in minor units of the village's own currency at the moment it was set;
 NULL is "nobody has set a value". `value_tokens` is the list of token amounts the platform
-pays for it: once at consent for a quest, to each seat every cycle for a role. NULL means
+pays for it: once at consent for a quest, once every cycle to each person in a role. NULL means
 the work has no list of its own; an empty list means it pays no tokens. The value is shown
 and never paid. The tokens are how the platform pays it, and a role's cash is stated from
 its terms and never paid either.
@@ -564,6 +564,16 @@ villages from the next cycle), so it pays only what a quest, role or proposal na
 `payLineProblem` refuses any piece of work that names it until the village has written what it
 is a share of. A blank Earned Equity rule no role names is the ordinary state and is not
 reported as a rule that paid nobody.
+
+**A role's own tokens are paid once for each person, role, moon and token, whatever number of
+seatings that moon holds (24 Dec 2026).** A renewal ends one seating and opens another, a seat filled
+again by hand does the same, and the settlement's key names the seating. So before `runSettlement`
+pays a seating a token it asks the ledger, inside the posting and under the lock on that person's
+account, whether another seating of theirs in the same role carries this moon's key for that token
+(`onceForRoleMoon`, `server/lib/economy.ts`), and passes over it when one does. The key is spelled as
+it always was, so a moon paid before this rule is recognised. When the role's list changes between two
+seatings the first amount stands, and a token the list has gained since is paid once. The approval of
+an invoice, below, is untouched: it reads which seating was paid, as before.
 
 **One seat-moon is paid its Earned Equity and Credits once (security audit, S1, 2026-11-15).**
 An approved End of Moon invoice shares each pay line's total reward into cash, Earned Equity and
@@ -4251,8 +4261,9 @@ cycle `lunar-000330`.
 
 Wren's role, the hearth, names 50 Voice and 25 Credits in its own list: since 2026-11-01 a seat
 is paid its role's own list and never a flat amount ("What a quest and a role pay"). The seeded `role.cycle`
-gratitude rule of 20 is `enabled: false`, so it writes nothing. Two seats would be two thanks, and the same seat next moon is another,
-because the key carries the cycle, the seat and the holder.
+gratitude rule of 20 is `enabled: false`, so it writes nothing. Two roles would be two thanks, and the same role next moon is another,
+because the key carries the cycle, the seat and the holder. If Wren is renewed in the hearth inside this
+cycle, the new seating is paid nothing more: the settlement finds the other seating's key first.
 
 A re-run is a no-op and a resumed partial run finishes, both for the same reason:
 the ledger itself remembers what was paid. There is no "has this cycle run" flag
