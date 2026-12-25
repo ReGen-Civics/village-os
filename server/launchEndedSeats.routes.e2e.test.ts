@@ -25,7 +25,7 @@ if (!DB_CONFIGURED) console.warn("[launchEndedSeats.routes] TEST_DATABASE_URL no
 
 const DIST = path.resolve(process.cwd(), "dist/index.js");
 /** This suite's port window. `scripts/check-e2e-ports.mjs` holds it apart from every other file's. */
-const PORT = 20726 + (process.pid % 10);
+const PORT = 19870 + (process.pid % 10);
 const BASE = `http://localhost:${PORT}`;
 const ADMIN = "launchended-admin";
 const PASSWORD = "LaunchEnded123!";
