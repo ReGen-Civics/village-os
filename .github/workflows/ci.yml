@@ -461,6 +461,11 @@ jobs:
         # warm local run can report an error that is already fixed and can miss
         # one that is not. Delete node_modules/typescript/tsbuildinfo before
         # trusting a local result.
+        #
+        # It needs more than the 4 GB Node takes for itself: on 25 Dec 2026 a
+        # tree that was right ended here with "heap out of memory" (exit 134).
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: npx tsc -p tsconfig.tests.json --noEmit
 
       - name: Typecheck the build config
