@@ -283,7 +283,7 @@ describe("the corner, drawn", () => {
 
   it("keeps the companions at every width", async () => {
     const { container } = await renderAt();
-    expect(container.querySelector("[data-mobile-fab]:not([data-fixes-corner])")!.className).not.toMatch(/\bmd:hidden\b/);
+    expect(container.querySelector("[data-mobile-fab]")!.className).not.toMatch(/\bmd:hidden\b/);
   });
 
   it("closes on Escape and hands focus back to the trigger, and the arrows walk the rows", async () => {
@@ -413,7 +413,7 @@ describe("the Fixes & features row (Rye, 7 Dec 2026: woven into the companions' 
     session.user = { id: "u1", name: "Ana" };
     await renderAt("/quests");
     expect(screen.queryByRole("button", { name: "Fixes & features" })).toBeNull();
-    expect(document.querySelector("[data-fixes-corner]")).toBeNull();
+    expect(document.querySelector("[data-admin-corner]")).toBeNull();
   });
 
   it("is drawn nowhere the corner is not: a founding page, a bare page, the portal entrance", async () => {
