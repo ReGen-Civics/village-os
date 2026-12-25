@@ -94,6 +94,9 @@ export const ROLE_NOTICE_WORDS = {
     title: msg({ message: "The village started its Game, and you hold the {roleName} role", context: "notice role, title" }),
     body: msg({ message: "The launch proposal named you for this role, you accepted, and the village started its Game, so you hold it. You can stop a decision the village has already carried, inside the window before it lands, and you have to say why. The role also holds every power this village has to give, apart from any the stewards chose to hand to the village at launch, until it hands them on. The role ends on {endsOn}, with the season, and after that the village votes on who holds it.", context: "notice role, body" }),
   },
+  "role.villageVotedBack": {
+    title: msg({ message: "The village voted you back into the {who}, until {endsOn}", context: "notice role, title" }),
+  },
   "role.villageVotedInto": {
     title: msg({ message: "The village voted you into the {who}", context: "notice role, title" }),
   },

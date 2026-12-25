@@ -1,8 +1,9 @@
 /**
  * IDS ARE COMPARED AFTER THE LOOKUP.
  *
- * A payment, a seat and a title go to the person who was found (server/lib/foundPerson.ts). This reads every file under
- * server/routes and server/lib with the TypeScript parser and fails on a comparison that comes before the lookup:
+ * A payment, a seat and a title go to the person who was found (server/lib/foundPerson.ts). This reads server/index.ts and
+ * every file under server/routes and server/lib with the TypeScript parser and fails on a comparison that comes before
+ * the lookup:
  *
  *   - an id the request names (req.body, req.params, req.query, whatever variable it has gone through, or handed to a
  *     function of the same file) against the id of whoever asks (what a call that is handed the request answers with);
@@ -174,7 +175,7 @@ function sources(dir: string): string[] {
 
 describe("ids are compared after the lookup", () => {
   it("in every route and every library file", () => {
-    const files = [...sources("server/routes"), ...sources("server/lib")];
+    const files = ["server/index.ts", ...sources("server/routes"), ...sources("server/lib")];
     expect(files.length, "control: the files are really read").toBeGreaterThan(500);
     const early = files.flatMap((f) => comparedTooEarly(f, fs.readFileSync(path.join(ROOT, f), "utf8")).map((x) => ({ at: `${f}:${x.line}`, key: `${f}: ${x.words}` })));
     expect(

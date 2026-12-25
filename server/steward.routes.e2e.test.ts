@@ -37,8 +37,11 @@ import path from "path";
 import mysql from "mysql2/promise";
 import { spawn, type ChildProcess } from "child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { civilDayWords } from "../shared/civilDay";
+import { LUNAR_CLOCK } from "../shared/cycleClock";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb, waitForPortFree } from "./db/testDb";
 import { waitForHealth } from "./db/e2eBoot";
+import { runTermWatch } from "./lib/stewardship";
 
 const DB_CONFIGURED = testDbConfigured();
 if (!DB_CONFIGURED) {
@@ -194,7 +197,7 @@ async function land(ballotId: string): Promise<void> {
 
 const ROLE_ID = "game-steward";
 
-async function startServer(): Promise<void> {
+async function startServer(scheduler: "0" | "1" = "0"): Promise<void> {
   // Refuse a port a stranger is already holding, and wait out the previous
   // suite's server if it has not let go yet. The boot poll below breaks on ANY
   // 200 on this port, so without this an orphan answers it and the whole
@@ -211,8 +214,8 @@ async function startServer(): Promise<void> {
       // file in the suite outlives 15 seconds of server uptime under load and none
       // under it alone, which is an unrecorded wall-clock deadline on 40 suites.
       // server/synthesisBatch.routes.e2e.test.ts leaves it armed, because the tick
-      // is its subject.
-      SCHEDULER_ENABLED: "0",
+      // is its subject, and one boot below arms it for the daily term watch.
+      SCHEDULER_ENABLED: scheduler,
       DATA_DIR: dataDir,
       DATABASE_URL: testDb!.url,
       ADMIN_PASSWORD: ADMIN,
@@ -526,25 +529,28 @@ describe.skipIf(!DB_CONFIGURED)("the village gives it a power, and seats somebod
 });
 
 /*
- * THE VILLAGE SEATS SOMEBODY AGAIN (the lead, 23 Dec 2026). The notice a holder gets a moon before their place ends says
- * that the village can vote to seat them again before the date, and after it. Both were refused while the row stood, and
- * a vote that carried wrote nothing. The rule is an appointment's (server/lib/appointToGroup.ts): a place that still runs
- * gets the later end the village decided, one that has ended is given again, and there is one row all the while.
+ * THE VILLAGE SEATS SOMEBODY AGAIN (the lead, 23 and 24 Dec 2026). The notice a holder gets before their place ends says
+ * that the village can vote to seat them again, and by which day. Both were refused while the row stood, and a vote that
+ * carried wrote nothing. The rule is an appointment's (server/lib/appointToGroup.ts): a place that still runs gets the
+ * later end the village decided, one that has ended is given again, and there is one row all the while.
+ *
+ * The ends are set by hand, far from or close to today, so that no test depends on the season or the moon it runs in: a
+ * vote opened now takes effect in ten days at the earliest and in some forty at the latest.
  */
 describe.skipIf(!DB_CONFIGURED)("the village seats somebody again", () => {
-  const dayFromNow = (days: number) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
-  // Past any landing: a seat vote lands at a new moon, so never more than some weeks from now.
-  const FIRST = dayFromNow(200);
-  const SECOND = dayFromNow(300);
+  const START = Date.now();
+  const dayFromNow = (days: number) => new Date(START + days * 864e5).toISOString().slice(0, 10);
+  /** Noon UTC falls on the same day in the village's zone, whichever it keeps. */
+  const noonIn = (days: number) => new Date(`${dayFromNow(days)}T12:00:00Z`);
+  const [FIRST, SECOND, THIRD] = [dayFromNow(200), dayFromNow(300), dayFromNow(400)];
   const reason = "Sol has carried the lending book through two seasons, and nobody has had to ask twice.";
 
   const askFor = (termEndsOn: string) => call("POST", "/api/governance/role-seats", { token: rhodaToken, body: { userId: solId, roleId: ROLE_ID, reason, termEndsOn } });
+  /** What the form says before the vote is opened. */
+  const asked = (termEndsOn: string, token = rhodaToken) => call("GET", `/api/governance/role-seats/asked?${new URLSearchParams({ userId: solId, roleId: ROLE_ID, termEndsOn })}`, { token });
+  const sitsUntil = async () => (await asked("")).json?.again?.sitsUntil;
   /** The power itself, used by the one who sits there. */
   const solActs = async () => (await call("POST", "/api/admin/library/adjust", { token: solToken, body: { userId: tamId, credits: 1 } })).status;
-  const sitsUntil = async (): Promise<string | null | undefined> => {
-    const roles = (await call("GET", "/api/roles")).json as any[];
-    return roles.find((r) => r.id === ROLE_ID)?.holders?.find((h: any) => h.userId === solId)?.endsOn;
-  };
   const terms = async (): Promise<Array<{ closed: boolean; by: string | null }>> => {
     const [rows] = await pool.query<any[]>( // module-review-ok: a readback on the scratch schema this suite provisioned
       "SELECT ended_at, ended_by FROM role_holder_terms WHERE role_id = ? AND user_id = ? ORDER BY term_started_at, id",
@@ -552,20 +558,56 @@ describe.skipIf(!DB_CONFIGURED)("the village seats somebody again", () => {
     );
     return rows.map((r) => ({ closed: r.ended_at !== null, by: r.ended_by === null ? null : String(r.ended_by) }));
   };
+  const noticesOf = async (userId: string, key: string): Promise<Array<{ title: string; body: string | null; link: string | null; words: any }>> => {
+    const [rows] = await pool.query<any[]>("SELECT title, body, link, words FROM notifications WHERE user_id = ? AND dedupe_key LIKE ? ORDER BY created_at, id", [userId, key]); // module-review-ok: a readback on the scratch schema this suite provisioned
+    return rows.map((r) => ({ title: r.title, body: r.body, link: r.link, words: typeof r.words === "string" ? JSON.parse(r.words) : r.words }));
+  };
+  /** The day of an end comes, or the calendar moves: their place gets another end while the server is down, which reads it as it boots. */
+  const placeEnds = async (at: Date, scheduler: "0" | "1" = "0", capabilities = ["library.keep"]) => {
+    await new Promise((gone) => { child!.once("exit", gone); child!.kill(); });
+    await pool.query("UPDATE role_holders SET term_ends_at = ? WHERE role_id = ? AND user_id = ?", [at, ROLE_ID, solId]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    await pool.query("UPDATE roles SET capabilities = ? WHERE id = ?", [JSON.stringify(capabilities), ROLE_ID]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    await startServer(scheduler);
+  };
+  /** The daily watch over this village's own tables, for somebody only a vote can carry on, with what it would send. */
+  const warned = async (): Promise<string[]> => {
+    const said: string[] = [];
+    await runTermWatch({
+      pool, clock: LUNAR_CLOCK, season: { current: { id: "s" } }, seatings: [],
+      notify: async (n) => { if (n.userId === solId) said.push(n.dedupeKey); return { fresh: false }; },
+      notifyAdmins: async () => {},
+      seatVotes: { timezone: "UTC", mayOpen: () => true, onlyByVote: () => true, landsAt: (at) => new Date(at.getTime() + 20 * 864e5) },
+    });
+    return said;
+  };
+  it("while their place runs: the form, the ballot and everybody's bell say so, and the vote gives them the later day", async () => {
+    await placeEnds(noonIn(100));
+    const days = { name: "Sol", roleName: "Game Steward", sitsUntil: dayFromNow(100), endedOn: null, from: dayFromNow(100), until: FIRST, gap: false };
+    expect((await asked(FIRST)).json).toEqual({ again: days, underWay: null, problem: null });
+    expect((await asked(FIRST, tamToken)).status, "who may not open such a vote is told nothing").toBe(403);
+    expect((await asked(FIRST, "")).status).toBe(401);
+    expect((await call("GET", `/api/governance/role-seats/asked?${new URLSearchParams({ userId: tamId, roleId: ROLE_ID, termEndsOn: "" })}`, { token: rhodaToken })).json, "somebody who never sat there").toMatchObject({ again: null, underWay: null });
 
-  it("before their place ends: the vote gives them the later day, and no power is missing meanwhile", async () => {
     const opened = await askFor(FIRST);
     expect(opened.status, JSON.stringify(opened.json)).toBe(200);
+    const id = String(opened.json.ballot.id);
     expect(String(opened.json.ballot.title)).toBe("Game Steward: the village asks Sol to stay in it");
-    expect(String(opened.json.ballot.docMarkdown)).toMatch(/Sol sits in it now, until \d{4}-\d{2}-\d{2}\. This vote is about the time after that\./);
+    expect(String(opened.json.ballot.docMarkdown)).toContain(`Sol sits in it now, until ${dayFromNow(100)}. This vote is about the time after that.`);
+    expect((await call("GET", `/api/governance/ballots/${id}`, { token: tamToken })).json.again, "the ballot, to whoever votes on it").toEqual(days);
+    const stranger = (await call("GET", `/api/governance/ballots/${id}`, { token: "" })).json;
+    expect([stranger.viewerTier, stranger.again], "and nothing about a person to somebody who is not signed in").toEqual(["stranger", null]);
+    expect((await asked(FIRST)).json.underWay, "the form says that the village is asked already").toBe(id);
+    await expect.poll(async () => (await noticesOf(tamId, `bal:${id}:%`))[0]?.title).toBe("The village is asked whether Sol sits in Game Steward again");
     expect(await solActs(), "they keep the power while the vote runs").toBe(200);
 
-    const closed = await carry(String(opened.json.ballot.id), "The book is in good hands.");
+    const closed = await carry(id, "The book is in good hands.");
     expect(closed.json?.outcome, JSON.stringify(closed.json)).toBe("passed");
     expect(await sitsUntil()).toBe(FIRST);
-    expect(await seatedIn(ROLE_ID), "one row, held now by this vote").toEqual([{ userId: solId, grantedBy: String(opened.json.ballot.id) }]);
+    expect(await seatedIn(ROLE_ID), "one row, held now by this vote").toEqual([{ userId: solId, grantedBy: id }]);
     expect(await solActs()).toBe(200);
-    expect(await terms(), "the first term gave way to this vote's, which is open").toEqual([{ closed: true, by: String(opened.json.ballot.id) }, { closed: false, by: null }]);
+    expect(await terms(), "the first term gave way to this vote's, which is open").toEqual([{ closed: true, by: id }, { closed: false, by: null }]);
+    expect((await call("GET", `/api/governance/ballots/${id}`, { token: tamToken })).json.again, "once it has taken effect there is nothing to wait for").toBeNull();
+    expect((await noticesOf(solId, "role:%")).map((n) => n.title)).toContain(`The village voted you back into the Game Steward, until ${civilDayWords(FIRST)}`);
   });
 
   it("a day that is no later leaves the village nothing to decide, and the refusal names the day they have", async () => {
@@ -578,29 +620,67 @@ describe.skipIf(!DB_CONFIGURED)("the village seats somebody again", () => {
     expect(await sitsUntil()).toBe(FIRST);
   });
 
-  it("after their place has ended: the power is gone, and the vote brings it back", async () => {
-    await new Promise((gone) => { child!.once("exit", gone); child!.kill(); });
-    await pool.query( // module-review-ok: the clock passes the end of a place, on the scratch schema this suite provisioned
-      "UPDATE role_holders SET term_ends_at = ? WHERE role_id = ? AND user_id = ?",
-      [new Date(Date.now() - 864e5), ROLE_ID, solId],
-    );
-    await startServer();
-    expect(await solActs(), "control: past its end the place gives nothing").toBe(401);
-    expect(await sitsUntil(), "and nobody is shown in it").toBeUndefined();
+  it("the daily watch tells a steward whose day has passed from when a vote would carry them on", async () => {
+    // The group carries the steward's veto for this one boot, so nobody but the village can seat anybody in it.
+    await placeEnds(noonIn(3), "1", ["library.keep", "steward.veto"]);
+    await expect.poll(async () => (await noticesOf(solId, "perm-term-%")).length, { timeout: 150_000, interval: 1000 }).toBeGreaterThan(0);
+    const told = await noticesOf(solId, "perm-term-%");
+    expect(told).toHaveLength(1);
+    expect(told[0]).toMatchObject({ title: `Your term as Game Steward ends on ${civilDayWords(dayFromNow(3))}`, link: "/propose?type=role_seat&role=game-steward&member=me" });
+    const words = /^Only a vote of the village can carry this on\. A vote opened now takes effect on (.+)\. From (.+) until then nobody holds this place\.$/.exec(String(told[0].body));
+    expect(words?.[2]).toBe(civilDayWords(dayFromNow(3)));
+    expect(told[0].words, "with its key and its instants, for the bell in Spanish").toMatchObject({ key: "term.voteTooLate", params: { roleName: "Game Steward", endsOn: noonIn(3).toISOString() } });
+    expect(new Date(told[0].words.params.landsOn).getTime(), "a vote lasts seven days here, and waits three more at the least").toBeGreaterThan(noonIn(9).getTime());
+  }, 240_000);
+
+  it("their place ends before the vote takes effect: everybody reads that nobody holds it in between, and the vote brings it back", async () => {
+    await placeEnds(noonIn(3));
+    const form = (await asked(SECOND)).json.again;
+    expect(form).toMatchObject({ sitsUntil: dayFromNow(3), endedOn: null, until: SECOND, gap: true });
+    expect(form.from >= dayFromNow(9), form.from).toBe(true);
+    expect(await warned(), "nobody has asked the village yet").toEqual([`perm-term-gap:${(await placeId())}:${dayFromNow(3)}`]);
 
     const opened = await askFor(SECOND);
     expect(opened.status, JSON.stringify(opened.json)).toBe(200);
-    expect(String(opened.json.ballot.title)).toBe("Game Steward: the village asks Sol to sit in it");
-    expect(String(opened.json.ballot.docMarkdown)).not.toContain("sits in it now");
-    const closed = await carry(String(opened.json.ballot.id), "Sol goes on.");
-    expect(closed.json?.outcome, JSON.stringify(closed.json)).toBe("passed");
+    const id = String(opened.json.ballot.id);
+    expect(String(opened.json.ballot.docMarkdown)).toMatch(new RegExp(`Sol sits in it now, until ${dayFromNow(3)}\\. If this carries it takes effect on \\d{4}-\\d{2}-\\d{2}, and in between nobody holds this place\\.`));
+    expect(await warned(), "and once somebody has, there is nothing to warn about").toEqual([]);
 
+    await placeEnds(noonIn(-1));
+    expect(await solActs(), "the day comes while the vote runs, and the place gives nothing any more").toBe(401);
+    expect((await call("GET", `/api/governance/ballots/${id}`, { token: tamToken })).json.again).toMatchObject({ sitsUntil: null, endedOn: dayFromNow(-1), until: SECOND, gap: false });
+    const closed = await carry(id, "Sol goes on.");
+    expect(closed.json?.outcome, JSON.stringify(closed.json)).toBe("passed");
     expect(await solActs(), "seated again, the power really works").toBe(200);
     expect(await sitsUntil()).toBe(SECOND);
-    expect(await seatedIn(ROLE_ID)).toEqual([{ userId: solId, grantedBy: String(opened.json.ballot.id) }]);
-    expect((await terms()).map((t) => t.closed), "each term is kept, and only the last is open").toEqual([true, true, false]);
-    expect((await terms())[1].by, "its day ended the second term, and nobody did").toBeNull();
-  });
+    expect(await seatedIn(ROLE_ID)).toEqual([{ userId: solId, grantedBy: id }]);
+  }, 120_000);
+
+  it("after their place has ended: the vote is asked again by its own name, and brings the power back", async () => {
+    await placeEnds(noonIn(-1));
+    expect(await solActs(), "control: past its end the place gives nothing").toBe(401);
+    expect((await asked(THIRD)).json.again).toMatchObject({ sitsUntil: null, endedOn: dayFromNow(-1), until: THIRD, gap: false });
+
+    const opened = await askFor(THIRD);
+    expect(opened.status, JSON.stringify(opened.json)).toBe(200);
+    const id = String(opened.json.ballot.id);
+    expect(String(opened.json.ballot.title)).toBe("Game Steward: the village asks Sol to sit in it again");
+    expect(String(opened.json.ballot.docMarkdown)).toContain(`Sol sat in it until ${dayFromNow(-1)}. If this carries it takes effect on `);
+    const closed = await carry(id, "Sol goes on once more.");
+    expect(closed.json?.outcome, JSON.stringify(closed.json)).toBe("passed");
+
+    expect(await solActs()).toBe(200);
+    expect(await sitsUntil()).toBe(THIRD);
+    expect(await seatedIn(ROLE_ID)).toEqual([{ userId: solId, grantedBy: id }]);
+    const kept = await terms();
+    expect(kept.map((x) => x.closed), "each term is kept, and only the last is open").toEqual([true, true, true, false]);
+    expect(kept.slice(1).map((x) => x.by), "their day ended the second and the third, and nobody did").toEqual([null, null, null]);
+  }, 120_000);
+
+  async function placeId(): Promise<string> {
+    const [rows] = await pool.query<any[]>("SELECT id FROM role_holders WHERE role_id = ? AND user_id = ?", [ROLE_ID, solId]); // module-review-ok: a readback on the scratch schema this suite provisioned
+    return String(rows[0]?.id);
+  }
 });
 
 describe.skipIf(!DB_CONFIGURED)("voted in means voteable out", () => {
@@ -628,10 +708,11 @@ describe.skipIf(!DB_CONFIGURED)("voted in means voteable out", () => {
     expect(closed.json?.outcome).toBe("passed");
     expect(await seatedIn(ROLE_ID)).toEqual([]);
     const [terms] = await pool.query<any[]>( // module-review-ok: a readback on the scratch schema this suite provisioned
-      "SELECT ended_by, ended_at IS NOT NULL AS closed FROM role_holder_terms WHERE role_id = ? AND user_id = ?",
+      "SELECT ended_by, ended_at IS NOT NULL AS closed FROM role_holder_terms WHERE role_id = ? AND user_id = ? ORDER BY term_started_at, id",
       [ROLE_ID, solId],
     );
-    expect(terms.map((t) => [Number(t.closed), t.ended_by]), "the history of terms says that this vote ended it").toEqual([[1, String(opened.json.ballot.id)]]);
+    expect(terms.map((t) => [Number(t.closed), t.ended_by]).at(-1), "the history of terms says that this vote ended the last one").toEqual([1, String(opened.json.ballot.id)]);
+    expect(terms.every((t) => Number(t.closed) === 1), "and none reads as running").toBe(true);
     // The pulse line records who it names, as the seating's line does.
     const [line] = await pool.query<any[]>( // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
       "SELECT entity_type, entity_ref FROM health_events WHERE audience = 'public' AND text LIKE '% no longer sits in Game Steward, by a vote of the whole village.'",

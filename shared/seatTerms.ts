@@ -43,7 +43,7 @@
  *
  * Pure. The caller hands in the calendar and the clock.
  */
-import { cycleBoundsFor, cycleStartMs, zonedTimeToUtc } from "./lunar";
+import { civilDateKey, cycleBoundsFor, cycleStartMs, zonedTimeToUtc } from "./lunar";
 
 /** Past this many seasons of the village's schedule, a seat carries a caution. */
 export const CAUTION_SEASONS = 4;
@@ -118,6 +118,9 @@ export interface SeatTermAsk {
   /**
    * The earliest the seat can actually start. A vote lands days after it
    * opens, and a seat that would end before it lands is a seat nobody sits in.
+   * For somebody who sits there already and is asked for again it is the end
+   * of the place they have (server/lib/seatDays.ts), so no sentence below says
+   * that it is the vote that starts then.
    */
   startsNoEarlierThan?: Date | null;
 }
@@ -246,8 +249,8 @@ export function resolveSeatTerm(ask: SeatTermAsk): SeatTerm {
         ok: false,
         code: "no_next_season",
         error: capAtSeasonEnd
-          ? "A steward role ends with the season at the latest, and this season ends before the vote could land with no next season set. Add the next season in Admin first."
-          : "This season ends before the vote could land, and no next season is set, so there is no season end for this role to end with. Add the next season in Admin, or give the role its own end date.",
+          ? "A steward role ends with the season at the latest. This one would start after the season that is running, and no next season is set. Add the next season in Admin first."
+          : "This role would start after the season that is running, and no next season is set, so there is no season end for it to end with. Add the next season in Admin, or give the role its own end date.",
       };
     }
     if (!current) {
@@ -300,7 +303,7 @@ export function resolveSeatTerm(ask: SeatTermAsk): SeatTerm {
     return {
       ok: false,
       code: "ends_before_it_starts",
-      error: `This role would end on ${endsOn}, before the vote could seat anybody (the earliest it can land is ${starts.toISOString().slice(0, 10)}). Pick a later end date.`,
+      error: `This role would end on ${endsOn}, and the earliest it can start is ${civilDateKey(starts, tz)}. Pick a later end date.`,
     };
   }
 

@@ -152,7 +152,7 @@ import { adminOrRouteHolder, routePower } from "./lib/operatorRoutes";
 import { giveOnlyWhatYouHold, makePowerAssignGate, register as registerSeatPowerGroupRoutes, registerSeatGrantFreshness } from "./routes/seatPowerGroups";
 import { SeatGrantCache, bridgedHoldings, effectiveHoldings, isBridged, readSeatGrantSnapshot } from "./lib/seatGrants";
 import { isMemberReadable } from "./lib/memberReadable";
-import { appointToGroup, lastDayOf, seatByVote } from "./lib/appointToGroup";
+import { appointToGroup, seatByVote } from "./lib/appointToGroup";
 import { accountsWithReach, adminAccessBeyondSeater, adminGroupsOf, ADMIN_ACCESS_NOT_HELD, LAST_ADMIN_REFUSAL } from "./lib/groupAdmin";
 import { register as registerOrgSeatingRoutes } from "./routes/orgSeatings";
 import { register as registerRoleRenewalRoutes } from "./routes/roleRenewal";
@@ -240,6 +240,8 @@ import { insertSlate } from "./repos/stewardSlate";
 import { freezeSeatTerm } from "./repos/ballotSeatTerms";
 import { roleHoldersNow } from "./repos/pathLadders";
 import { roleVoteDays, seatVoteLandsAt, termForCarriedSeat } from "./lib/seatTermLanding";
+import { seatAgainOnBallot } from "./lib/seatDays";
+import { seatVoteWatch } from "./lib/seatVoteWatch";
 import { raisedHandTerm } from "./lib/raisedHandTerm";
 import type { SeatCalendar } from "../shared/seatTerms";
 import { decideRoleCapabilities, liveHolderCount, rolesCarryingCapability, stewardSeatRefusal } from "./lib/roleGrants";
@@ -5613,6 +5615,10 @@ async function startServer() {
       notifyAdmins,
       seatings: await expiringSeatings(getPool(), lapseContext(), termWatchLookaheadDays()),
       season: seasonState(),
+      seatVotes: await seatVoteWatch({
+        governanceOn: () => effectiveLifecycle("governance") !== "off", landing: landingDeps(), timezone: seatCalendar().timezone, roles: loadRoles,
+        villageHeld: () => villageHeldCapabilities(getPool()), liveHoldersOf, isAdminAccount: async (id) => adminReaches((await members.byId(id))?.role),
+      }),
     });
     if (r.holdersTold > 0) console.log(`[org] ${r.holdersTold} holder(s) told their term is ending or has ended`);
     // LOUD, both halves. Nothing queues for a steward any more, so what is
@@ -21964,11 +21970,11 @@ Send an empty drafts array when you are still listening. A role payload is {name
         await notify({
           userId: member.id,
           type: "role_appointed",
-          title: `The village voted you into the ${who}`,
+          title: seated.again ? `The village voted you back into the ${who}, until ${deadlineInVillage(term.endsAt)}` : `The village voted you into the ${who}`,
           body: role.description ? String(role.description).slice(0, 140) : null,
           link: "/roles",
           actorUserId: actorId,
-          dedupeKey: `role:${seatedRowId}`, words: { key: "role.villageVotedInto", params: { who } },
+          dedupeKey: `role:${seatedRowId}`, words: seated.again ? { key: "role.villageVotedBack", params: { who, endsOn: term.endsAt } } : { key: "role.villageVotedInto", params: { who } },
         });
       }
       await addActivity("governance", `${firstName(member.name)} sits in ${who}, by a vote of the whole village.`, {
@@ -22727,6 +22733,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // this and nothing else, so it cannot render a sentence the server did
       // not state (lane G-C).
       transfer: await transferFactsOf(b),
+      // Somebody the village is asked to seat again: from which day to which (server/lib/seatDays.ts). Null on every other ballot.
+      again: await seatAgainOnBallot({ getPool, places: loadRoleHolders, roles: loadRoles, members, firstName, calendar: seatCalendar, landing: landingDeps }, b),
       objections: await Promise.all(
         objections.map(async (o) => ({
           id: o.id,
@@ -24890,7 +24898,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
             // terms out. Departures' intake picker shows it (plan 6.2 frame 2).
             liveHolderCount: liveHolderCount(holders, r.id),
             holders: maySeePeople
-              ? seated.map((h) => ({ userId: h.userId, name: nameOf(h.userId), endsOn: lastDayOf(h, seatCalendar().timezone) }))
+              ? seated.map((h) => ({ userId: h.userId, name: nameOf(h.userId) }))
               : [],
           };
         }),

@@ -19,6 +19,8 @@ export const TERM_NOTICE_KEYS = {
   "term.movedRole": { type: "term_expiring", values: { roleName: "text", endsOn: "day", wasOn: "day" } },
   "term.powersEndSoon": { type: "term_expiring", values: { roleName: "text", daysLeft: "count" } },
   "term.powersEnded": { type: "term_expiring", values: { roleName: "text" } },
+  "term.voteBy": { type: "term_expiring", values: { roleName: "text", endsOn: "moment", openBy: "moment" } },
+  "term.voteTooLate": { type: "term_expiring", values: { roleName: "text", endsOn: "moment", landsOn: "moment" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const TERM_NOTICE_MESSAGES = {
@@ -57,5 +59,13 @@ export const TERM_NOTICE_MESSAGES = {
   "term.powersEnded": {
     title: { message: "Your term as {roleName} has ended", context: "notice term, title" },
     body: { message: "The role has ended, and the powers that came with it have ended with it. Nothing was taken from you by anybody; the term simply reached its date. The village seats you again if it wants you to carry on.", context: "notice term, body" },
+  },
+  "term.voteBy": {
+    title: { message: "Your term as {roleName} ends on {endsOn}", context: "notice term, title" },
+    body: { message: "Only a vote of the village can carry this on, and a vote needs time to take effect. Open it by {openBy} and there is no gap.", context: "notice term, body" },
+  },
+  "term.voteTooLate": {
+    title: { message: "Your term as {roleName} ends on {endsOn}", context: "notice term, title" },
+    body: { message: "Only a vote of the village can carry this on. A vote opened now takes effect on {landsOn}. From {endsOn} until then nobody holds this place.", context: "notice term, body" },
   },
 } as const satisfies Readonly<Record<keyof typeof TERM_NOTICE_KEYS, NoticeKeyMessages>>;

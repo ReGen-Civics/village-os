@@ -12,6 +12,7 @@ import type { TERM_NOTICE_KEYS } from "@shared/noticeAreas/term";
 
 // Said by more than one key: written once, because every member's bell carries this file.
 const NOW_ENDS = msg({ message: "Your term as {roleName} now ends on {endsOn}", context: "notice term, title" });
+const ENDS = msg({ message: "Your term as {roleName} ends on {endsOn}", context: "notice term, title" });
 const WITH_THE_SEASON = msg({ message: "This role ends with the season, and the season's end date moved, so the role moved with it. It used to end on {wasOn}.", context: "notice term, body" });
 const NUDGE = msg({ message: "This is the nudge to say whether you want to carry on, while there is a whole cycle left to arrange it. Nothing renews on its own, and there is no limit on terms, so the village can seat you again.", context: "notice term, body" });
 
@@ -51,5 +52,13 @@ export const TERM_NOTICE_WORDS = {
   "term.powersEnded": {
     title: msg({ message: "Your term as {roleName} has ended", context: "notice term, title" }),
     body: msg({ message: "The role has ended, and the powers that came with it have ended with it. Nothing was taken from you by anybody; the term simply reached its date. The village seats you again if it wants you to carry on.", context: "notice term, body" }),
+  },
+  "term.voteBy": {
+    title: ENDS,
+    body: msg({ message: "Only a vote of the village can carry this on, and a vote needs time to take effect. Open it by {openBy} and there is no gap.", context: "notice term, body" }),
+  },
+  "term.voteTooLate": {
+    title: ENDS,
+    body: msg({ message: "Only a vote of the village can carry this on. A vote opened now takes effect on {landsOn}. From {endsOn} until then nobody holds this place.", context: "notice term, body" }),
   },
 } as const satisfies Readonly<Record<keyof typeof TERM_NOTICE_KEYS, { title: MessageDescriptor; body?: MessageDescriptor }>>;

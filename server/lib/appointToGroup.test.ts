@@ -220,21 +220,22 @@ describe("the act, with its store", () => {
       for (const rows of [[], [endedPlace()]]) {
         const v = village(rows);
         const seated = await seatByVote(v.deps, vote(inDays(40)));
-        expect(seated).toMatchObject({ endsOn: inDays(40), wrote: { userId: "u-ana", grantedBy: "bal-1" } });
+        expect(seated).toMatchObject({ again: rows.length > 0, endsOn: inDays(40), wrote: { userId: "u-ana", grantedBy: "bal-1" } });
         expect(v.rows(), "one row for each person and group").toEqual([seated.wrote]);
       }
     });
 
     it("gives a place that still runs the later end, and it is the vote's from then on", async () => {
       const v = village([running(10)]);
-      expect(await seatByVote(v.deps, vote(inDays(40)))).toMatchObject({ endsOn: inDays(40), wrote: { grantedBy: "bal-1", grantedAt: place(null).grantedAt } });
+      expect(await seatByVote(v.deps, vote(inDays(40)))).toMatchObject({ again: true, endsOn: inDays(40), wrote: { grantedBy: "bal-1", grantedAt: place(null).grantedAt } });
       expect(v.rows()).toHaveLength(1);
+      expect(v.rows()[0].id, "an end of its own is warned about under an id of its own").not.toBe(place(null).id);
     });
 
     it("never makes a place shorter, and answers the day they really sit until", async () => {
       for (const [row, until] of [[running(90), inDays(90)], [running(40), inDays(40)], [place(null), null]] as const) {
         const v = village([row]);
-        expect(await seatByVote(v.deps, vote(inDays(40)))).toEqual({ wrote: null, endsOn: until });
+        expect(await seatByVote(v.deps, vote(inDays(40)))).toEqual({ wrote: null, again: true, endsOn: until });
         expect(v.rows()).toEqual([row]);
         expect(v.deps.pool.query, "and writes no term either").not.toHaveBeenCalled();
       }

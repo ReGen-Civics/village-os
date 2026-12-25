@@ -37,7 +37,7 @@ import { useEffect, useId, useState } from "react";
 import { Plus, X } from "lucide-react";
 import InfoTip from "@/components/InfoTip";
 import type { FieldSpec } from "./wizardConfig";
-import { isSearchSource, loadPickOptions, searchMembers, type PickOption } from "./pickSources";
+import { isSearchSource, loadPickOptions, memberName, searchMembers, type PickOption } from "./pickSources";
 import { SeatTermForRole, type SeatTermLook } from "@/components/power/SeatTermField";
 import SeatSettingsEditor from "./SeatSettingsEditor";
 import SeatPicksField from "./SeatPicksField";
@@ -90,6 +90,8 @@ export default function WizardField({
   answers,
   /** Sets another answer: the drafts from Sera keep their marks under their own key (seraDraftAnswers.ts). */
   setAnswer,
+  /** The day the picked person's place ends, when they sit in the picked role already (SeatAgainCard.tsx). */
+  sitsUntil,
 }: {
   field: FieldSpec;
   value: unknown;
@@ -98,6 +100,7 @@ export default function WizardField({
   dials?: MechanicsVariableLite[];
   answers?: Record<string, unknown>;
   setAnswer?: (key: string, value: unknown) => void;
+  sitsUntil?: string | null;
 }) {
   const ww = useWizardWords();
   const { t } = useLingui();
@@ -231,7 +234,7 @@ export default function WizardField({
         <div>
           <SeatTermForRole
             roleId={field.roleKey ? String(answers?.[field.roleKey] ?? "") : ""}
-            userId={String(answers?.userId ?? "")}
+            sitsUntil={sitsUntil}
             value={String(value ?? "")}
             onChange={onChange}
             inputId={id}
@@ -409,9 +412,16 @@ function PickField({
   }, [query, searched]);
 
   if (searched) {
+    // Whoever is picked stays in sight when the search has moved on, or was never typed into (a form opened with them picked).
+    const picked = (options ?? []).some((o) => o.value === String(value ?? "")) ? undefined : memberName(value);
     return (
       <div>
         {labelNode}
+        {picked && (
+          <p className="mt-1 flex min-h-[44px] items-center rounded-lg border border-notice bg-notice/10 px-3 text-sm font-semibold text-foreground" data-picked="">
+            {picked}
+          </p>
+        )}
         <MicInput
           id={inputId}
           type="search"

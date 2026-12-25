@@ -80,7 +80,7 @@ const instantOf = (at: string | Date | null | undefined): Date | null => {
 const endOf = (term: Extract<SeatTerm, { ok: true }>) => ({ termEndsAt: term.endsAt.toISOString(), seasonId: term.seasonId, termFollowsSeason: term.followsSeason });
 
 /** The day a place ends, as the village's calendar writes it, or null for a place with no end. */
-export const lastDayOf = (row: PlaceRow, timezone: string): string | null => {
+const lastDayOf = (row: PlaceRow, timezone: string): string | null => {
   const ends = instantOf(row.termEndsAt);
   return ends ? civilDateKey(ends, timezone || "UTC") : null;
 };

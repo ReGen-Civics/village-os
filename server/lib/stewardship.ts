@@ -181,10 +181,16 @@ import {
 } from "../repos/stewardshipBallots";
 import { catalystUserIds } from "../repos/users";
 import { slateFor } from "../repos/stewardSlate";
+import { seatVotesUnderWay } from "../repos/ballotLandings";
+import { noticesSent } from "../repos/noticesSent";
 import { capabilityHoldings, moveCapabilityToVillage, STEWARD_ROLE_ID } from "./capabilityHolding";
 import { owedLaunchBallotId, readLaunchCrossing, selectionForLaunch, writeLaunchCrossing } from "./launchHandover";
 import { boolVar, stringVar } from "./variables";
 import { refusalWords } from "./refuse";
+import { deadlineInVillage } from "./villageReaders";
+import { OPEN_BY_NOTICE_DAYS, SEAT_VOTE_REACH_DAYS, seatVoteWarning, type SeatVoteWarning } from "./seatVoteWarning";
+import type { SeatVoteWatch } from "./seatVoteWatch";
+import { seatAgainLink } from "../../shared/seatAgain";
 import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 /**
@@ -2279,6 +2285,11 @@ export interface TermWatchDeps {
    * other is "this sweep could not tell", which is louder.
    */
   season?: { current: unknown | null; openEnded?: boolean };
+  /**
+   * How a vote to seat somebody runs here, and whom only a vote can carry on (server/lib/seatVoteWatch.ts). Null, or left
+   * out: the village holds no votes, and everybody reads the words of a place somebody can give again.
+   */
+  seatVotes?: SeatVoteWatch | null;
   now?: Date;
 }
 
@@ -2426,12 +2437,59 @@ export async function runTermWatch(deps: TermWatchDeps): Promise<TermWatchReport
   // Plane two: permission holdings. Here a term really does end the powers,
   // so the copy says it plainly. The founder: "If they're not voted back in
   // then they expire when they expire!"
-  for (const h of await expiringHoldings(deps.pool, termWatchHorizon(now, clock), now)) {
-    if (!h.ended && !due(h.termEndsAt)) continue;
+  /*
+   * A PLACE ONLY A VOTE CAN CARRY ON is told the last good day to open that vote (server/lib/seatVoteWarning.ts), at the
+   * usual time or a week before that day, whichever comes first. Once the day has passed with no vote it is told, once,
+   * from when a vote opened now would take effect. Nobody is warned about a place the village has already been asked to
+   * give them again, and nobody reads the usual words after either of these two about the same end.
+   */
+  const votes = deps.seatVotes ?? null;
+  const horizon = termWatchHorizon(now, clock);
+  const holdings = await expiringHoldings(deps.pool, votes ? new Date(Math.max(horizon.getTime(), now.getTime() + SEAT_VOTE_REACH_DAYS * 86400000)) : horizon, now);
+  const asked = await seatVotesUnderWay(deps.pool);
+  // One of each for each end: an end that moves is an end of its own.
+  const openByKey = (h: ExpiringHolding) => `perm-term-open-by:${h.id}:${h.termEndsAt.slice(0, 10)}`;
+  const gapKey = (h: ExpiringHolding) => `perm-term-gap:${h.id}:${h.termEndsAt.slice(0, 10)}`;
+  const said = votes ? await noticesSent(deps.pool, holdings.filter((h) => !h.ended).flatMap((h) => [openByKey(h), gapKey(h)])) : new Set<string>();
+  // Places that end together share their days, and finding those takes a step for each day until the end.
+  const byEnd = new Map<string, SeatVoteWarning | null>();
+  /** What somebody whose place still runs is told today, if anything. */
+  const warningOf = (h: ExpiringHolding): SeatVoteWarning | null => {
+    if (asked.has(`${h.userId}@${h.roleId}`)) return null;
+    const usual: SeatVoteWarning | null = due(h.termEndsAt) && !said.has(openByKey(h)) && !said.has(gapKey(h)) ? { say: "usual" } : null;
+    if (!votes?.onlyByVote(h)) return usual;
+    if (!byEnd.has(h.termEndsAt)) byEnd.set(h.termEndsAt, seatVoteWarning(new Date(h.termEndsAt), votes, now));
+    const w = byEnd.get(h.termEndsAt) ?? null;
+    if (w?.say === "openBy" && !due(h.termEndsAt) && now.getTime() < w.openBy.getTime() - OPEN_BY_NOTICE_DAYS * 86400000) return null;
+    return w?.say === "usual" ? usual : w;
+  };
+  for (const h of holdings) {
+    const w = h.ended ? null : warningOf(h);
+    if (!h.ended && !w) continue;
     if (h.ended) report.lapsed += 1;
-    // One key for each way the sentence reads: ended, and ending.
+    // One key for each way the sentence reads: ended, open the vote by a day, too late for that, and ending.
     let r: Awaited<ReturnType<typeof deps.notify>>;
-    if (h.ended) {
+    if (w?.say === "openBy") {
+      r = await deps.notify({
+        userId: h.userId,
+        type: "term_expiring",
+        title: `Your term as ${h.roleName} ends on ${deadlineInVillage(h.termEndsAt)}`,
+        body: `Only a vote of the village can carry this on, and a vote needs time to take effect. Open it by ${deadlineInVillage(w.openBy)} and there is no gap.`,
+        link: seatAgainLink(h.roleId),
+        dedupeKey: openByKey(h),
+        words: { key: "term.voteBy", params: { roleName: h.roleName, endsOn: h.termEndsAt, openBy: w.openBy } },
+      });
+    } else if (w?.say === "gap") {
+      r = await deps.notify({
+        userId: h.userId,
+        type: "term_expiring",
+        title: `Your term as ${h.roleName} ends on ${deadlineInVillage(h.termEndsAt)}`,
+        body: `Only a vote of the village can carry this on. A vote opened now takes effect on ${deadlineInVillage(w.landsAt)}. From ${deadlineInVillage(h.termEndsAt)} until then nobody holds this place.`,
+        link: seatAgainLink(h.roleId),
+        dedupeKey: gapKey(h),
+        words: { key: "term.voteTooLate", params: { roleName: h.roleName, endsOn: h.termEndsAt, landsOn: w.landsAt } },
+      });
+    } else if (h.ended) {
       r = await deps.notify({
         userId: h.userId,
         type: "term_expiring",

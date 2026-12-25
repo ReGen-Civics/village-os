@@ -78,7 +78,7 @@ export default function SeatTermField({
    * season payload forecasts. Every other form seats somebody now.
    */
   byVote?: boolean;
-  /** The day the place they have there now ends, for somebody the vote seats again: the new term starts then. */
+  /** The day their place there ends, for somebody who sits there and is asked for again: the new term starts then. */
   sitsUntil?: string | null;
 }) {
   const { t } = useLingui();
@@ -134,20 +134,18 @@ export default function SeatTermField({
   );
 }
 
-type ListedRole = { id: string; capabilities?: unknown; holders?: Array<{ userId: string; endsOn?: string | null }> };
-let rolesCache: Promise<ListedRole[] | null> | null = null;
+let rolesCache: Promise<Array<{ id: string; capabilities?: unknown }> | null> | null = null;
 
 /**
- * A permission role as the same public `/api/roles` lists it that the wizard's
- * role picker reads: whether it carries the steward veto, and until when
- * somebody sits in it. Null until it loads, and for a role it cannot find: the
- * route applies the cap and measures the term either way.
+ * Whether a permission role carries the steward veto, read from the same
+ * public `/api/roles` the wizard's role picker lists. False until it loads,
+ * and false for a role it cannot find: the route applies the cap either way.
  */
-function useListedRole(roleId: string | null | undefined): ListedRole | null {
-  const [role, setRole] = useState<ListedRole | null>(null);
+export function useStewardSeat(roleId: string | null | undefined): boolean {
+  const [steward, setSteward] = useState(false);
   useEffect(() => {
     if (!roleId) {
-      setRole(null);
+      setSteward(false);
       return;
     }
     let alive = true;
@@ -157,21 +155,20 @@ function useListedRole(roleId: string | null | undefined): ListedRole | null {
         .catch(() => null);
     }
     rolesCache.then((roles) => {
-      if (alive) setRole((roles ?? []).find((r) => r.id === roleId) ?? null);
+      if (alive) setSteward(carriesStewardVeto((roles ?? []).find((r) => r.id === roleId)?.capabilities));
     });
     return () => {
       alive = false;
     };
   }, [roleId]);
-  return role;
+  return steward;
 }
 
 /** The field for a form that names a permission role by id. */
 export function SeatTermForRole({
   roleId,
-  userId,
   ...rest
-}: Omit<Parameters<typeof SeatTermField>[0], "capAtSeasonEnd" | "sitsUntil"> & { roleId: string | null | undefined; /** Who would sit there. */ userId?: string }) {
-  const role = useListedRole(roleId);
-  return <SeatTermField {...rest} capAtSeasonEnd={carriesStewardVeto(role?.capabilities)} sitsUntil={role?.holders?.find((h) => h.userId === userId)?.endsOn} />;
+}: Omit<Parameters<typeof SeatTermField>[0], "capAtSeasonEnd"> & { roleId: string | null | undefined }) {
+  const steward = useStewardSeat(roleId);
+  return <SeatTermField {...rest} capAtSeasonEnd={steward} />;
 }

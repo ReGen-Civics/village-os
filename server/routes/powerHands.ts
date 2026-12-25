@@ -95,18 +95,21 @@ import type { DbCollection } from "../repos/store-db";
 import type { Request, Response } from "express";
 import type { CapabilityCtx } from "../../shared/capabilities";
 import { stageIndex } from "../../shared/gameConfig";
-import { civilDateKey } from "../../shared/lunar";
 import { stageName } from "../lib/villagePaths";
 import type { BallotMethod } from "../../shared/governanceEngine";
-import { resolveSeatTerm, type SeatCalendar } from "../../shared/seatTerms";
+import type { SeatAsked } from "../../shared/seatAgain";
+import { civilDateInstant, resolveSeatTerm, type SeatCalendar } from "../../shared/seatTerms";
 import type { LandingDeps } from "../lib/applyDue";
 import type { RollNotice } from "../lib/ballotNotices";
 import { openBallot, type BallotRow } from "../lib/ballots";
 import { EXAMPLE_REFUSAL_BODY, isExampleUser } from "../lib/examples";
+import { findPerson } from "../lib/foundPerson";
 import { isTombstone } from "../lib/oauthAccounts";
 import type { WeightModeSnapshot } from "../lib/governanceWeights";
-import { seatVoteLandsAt } from "../lib/seatTermLanding";
-import { holdingHasLapsed, STEWARD_VETO } from "../lib/stewardship";
+import { roleVoteDays, seatVoteLandsAt } from "../lib/seatTermLanding";
+import { seatAgain, seatDays } from "../lib/seatDays";
+import { STEWARD_VETO } from "../lib/stewardship";
+import { seatVotesUnderWay } from "../repos/ballotLandings";
 import { freezeSeatTerm } from "../repos/ballotSeatTerms";
 import { deadlineInVillage } from "../lib/villageReaders"; // R134: a deadline in the village's own zone
 import { refusalWords } from "../lib/refuse";
@@ -556,6 +559,36 @@ export function registerSeatVote(app: Express, deps: SeatVoteDeps): OpenSeatVote
   } = deps;
 
   /**
+   * SOMEBODY WHO SITS THERE ALREADY can be asked for again, before the day their place ends or after it: the notice they
+   * get ahead of that day says so (server/lib/stewardship.ts), and after the launch a vote is the ordinary way. The
+   * village then decides on the time AFTER that day, so the term is measured from there (server/lib/seatDays.ts). The
+   * door and the form below read the same days, the same term and the same refusal.
+   *
+   * `cannot` is the refusal no end date would mend. A place with no end leaves the village nothing to decide. And a
+   * steward is voted in for one season at a time (the founder, 14 Sep 2026: "this includes stewards where all seats are
+   * reset each season at a max"), so nobody can be asked for beyond the season that comes next.
+   */
+  function askedTerm(member: { id: string; name: string }, role: any, requestedEndsOn: unknown, durationDays: number) {
+    const sits = loadRoleHolders().find((h) => h.roleId === role.id && h.userId === member.id);
+    const calendar = seatCalendar();
+    const steward = ((role.capabilities ?? []) as string[]).includes(STEWARD_VETO);
+    const days = seatDays(sits, seatVoteLandsAt(landingDeps(), durationDays), calendar.timezone);
+    const term = resolveSeatTerm({ requestedEndsOn, calendar, capAtSeasonEnd: steward, now: new Date(), startsNoEarlierThan: days.startsAt });
+    const name = firstName(member.name);
+    const turns = civilDateInstant(calendar.seasons.find((s) => s.id === calendar.currentSeasonId)?.endsOn, calendar.timezone);
+    const cannot = sits && !sits.termEndsAt
+      ? refusalWords("power.alreadySitsThereNothingVillage", "{firstName} already sits in {roleName}. There is nothing for the village to decide here.", { firstName: name, roleName: role.name ?? role.id })
+      : steward && days.goesOn && days.sitsUntil && turns && days.startsAt.getTime() > turns.getTime()
+        ? refusalWords("power.stewardVotedInAlready", "{firstName} is voted in until {endsOn} already. A steward role lasts one season at a time, so open this vote once that season has begun.", { firstName: name, endsOn: days.sitsUntil })
+        : steward && !term.ok && term.code === "no_next_season"
+          ? refusalWords("power.stewardNextSeasonNotSet", "A steward role lasts one season, and the season after this one is not set yet. Add it in Admin first, then open this vote.")
+          : steward && !term.ok && (term.code === "no_season" || term.code === "open_ended_season")
+            ? { error: term.error, code: term.code }
+            : null;
+    return { days, term, cannot };
+  }
+
+  /**
    * ── SEAT SOMEBODY IN A ROLE ────────────────────────────────────────────────
    *
    * WHY THIS ONE REFUSES THE TWO KEYS THAT MAKE AN ELECTORATE, and the reason
@@ -604,7 +637,7 @@ export function registerSeatVote(app: Express, deps: SeatVoteDeps): OpenSeatVote
    * rather than being sent from here.
    */
   async function openSeatVote(ask: SeatVoteAsk): Promise<SeatVoteOpened> {
-    const { userId, roleId, reason } = ask;
+    const { roleId, reason } = ask;
     const user = ask.openedBy;
     const no = (status: number, body: Record<string, unknown>): SeatVoteOpened => ({ ok: false, status, body });
 
@@ -623,23 +656,15 @@ export function registerSeatVote(app: Express, deps: SeatVoteDeps): OpenSeatVote
           "Who votes here is a rule of the game, and the village changes it the way it changes any rule: open a rule change on the rung that decides who is on the roll, and the whole roll decides it.",
       });
     }
-    const member = await members.byId(userId);
+    // From here on the person is the one who was found, and the vote names that id.
+    const member = await findPerson(members, ask.userId);
     // A member who has left is a tombstone row, and a vote to seat one would
     // carry and seat "A departed member", whom every count of the role's
     // holders would then count.
     if (!member || isTombstone({ email: String(member.email ?? "") })) return no(404, { ...refusalWords("power.thereNoMemberId", "There is no member by that id.") });
     if (isExampleUser(member)) return no(409, EXAMPLE_REFUSAL_BODY);
-    /*
-     * SOMEBODY WHO SITS THERE ALREADY can be asked for again, before the day their place ends or after it: the notice
-     * they get a moon ahead says so (server/lib/stewardship.ts), and after the launch a vote is the ordinary way. The
-     * village then decides on the time AFTER that day, so nothing is refused but a place with no end, which leaves
-     * nothing to decide, and a day that is no later than the one they have (below, where the term is measured).
-     */
-    const sits = loadRoleHolders().find((h) => h.roleId === roleId && h.userId === userId);
-    const sitsUntil = sits?.termEndsAt && !holdingHasLapsed(sits) ? new Date(sits.termEndsAt) : null;
-    if (sits && !sits.termEndsAt) {
-      return no(409, { ...refusalWords("power.alreadySitsThereNothingVillage", "{firstName} already sits in {roleName}. There is nothing for the village to decide here.", { firstName: firstName(member.name), roleName: role.name ?? roleId }) });
-    }
+    const { days, term, cannot } = askedTerm(member, role, ask.termEndsOn, roleVoteDays());
+    if (cannot) return no(409, { ...cannot });
     // A role can require a minimum stage, and an appointment made by the whole
     // village respects the ladder the same way an admin's does. Asked again at
     // close, because a member can slip below it while the vote runs.
@@ -652,10 +677,10 @@ export function registerSeatVote(app: Express, deps: SeatVoteDeps): OpenSeatVote
         });
       }
     }
-    if (userId.includes("@") || roleId.includes("@")) {
+    if (member.id.includes("@") || roleId.includes("@")) {
       return no(400, { ...refusalWords("power.memberRoleBothNamedWithout", "A member and a role are both named without an @ in them.") });
     }
-    const subjectRef = `${userId}@${roleId}`;
+    const subjectRef = `${member.id}@${roleId}`;
     if (subjectRef.length > 64) {
       return no(409, { ...refusalWords("power.roleSNameTooLong", "That role's name is too long for the record to hold beside the member. Shorten the role id first.") });
     }
@@ -666,18 +691,14 @@ export function registerSeatVote(app: Express, deps: SeatVoteDeps): OpenSeatVote
     const setup = await roleBallotSetup();
     if (setup.tokenProblem) return no(409, { error: setup.tokenProblem });
 
-    // The term starts when the vote lands, or, for somebody who sits there longer than that, when the one they have ends.
-    const calendar = seatCalendar();
-    const landsAt = seatVoteLandsAt(landingDeps(), setup.durationDays);
-    const after = sitsUntil && sitsUntil.getTime() > landsAt.getTime() ? civilDateKey(sitsUntil, calendar.timezone || "UTC") : null;
-    const term = resolveSeatTerm({ requestedEndsOn: ask.termEndsOn, calendar, capAtSeasonEnd: ((role.capabilities ?? []) as string[]).includes(STEWARD_VETO), now: new Date(), startsNoEarlierThan: after ? sitsUntil : landsAt });
-    if (!term.ok && after && term.code === "ends_before_it_starts") {
-      return no(409, { ...refusalWords("power.sitsUntilNameLaterEnd", "{firstName} sits in {roleName} until {endsOn}. Name an end date later than that, and the village decides on the time after it.", { firstName: firstName(member.name), roleName: role.name ?? roleId, endsOn: after }), endsOn: after });
+    if (!term.ok && days.goesOn && days.sitsUntil && term.code === "ends_before_it_starts") {
+      return no(409, { ...refusalWords("power.sitsUntilNameLaterEnd", "{firstName} sits in {roleName} until {endsOn}. Name an end date later than that, and the village decides on the time after it.", { firstName: firstName(member.name), roleName: role.name ?? roleId, endsOn: days.sitsUntil }), endsOn: days.sitsUntil });
     }
     if (!term.ok) return no(409, { error: term.error, code: term.code });
     const can = roleConsequences(role);
     const who = role.name ?? roleId;
-    const title = `${who}: the village asks ${firstName(member.name)} to ${sitsUntil ? "stay" : "sit"} in it`;
+    // The erasure reads the name back off this title (`nameInTitle`, server/lib/ballotErasure.ts), so a new wording goes there too.
+    const title = `${who}: the village asks ${firstName(member.name)} to ${days.sitsUntil ? "stay in it" : days.endedOn ? "sit in it again" : "sit in it"}`;
     const doc = [
       `# ${title}`,
       "",
@@ -696,7 +717,13 @@ export function registerSeatVote(app: Express, deps: SeatVoteDeps): OpenSeatVote
       reason,
       "",
       `## How long`, "",
-      ...(sitsUntil ? [`${firstName(member.name)} sits in it now, until ${civilDateKey(sitsUntil, calendar.timezone || "UTC")}. This vote is about the time after that.`, ""] : []),
+      ...(days.goesOn
+        ? [`${firstName(member.name)} sits in it now, until ${days.sitsUntil}. This vote is about the time after that.`, ""]
+        : days.sitsUntil
+          ? [`${firstName(member.name)} sits in it now, until ${days.sitsUntil}. If this carries it takes effect on ${days.landsOn}, and in between nobody holds this place.`, ""]
+          : days.endedOn
+            ? [`${firstName(member.name)} sat in it until ${days.endedOn}. If this carries it takes effect on ${days.landsOn}.`, ""]
+            : []),
       `${term.followsSeason ? `Until the season ends on ${term.endsOn}, and if the season's end date moves, this role moves with it.` : `Until ${term.endsOn}.`} When the term ends the role ends, and the village can seat them again.`, ...(term.caution ? ["", term.caution] : []), "",
       `## Taking it back`,
       "",
@@ -730,17 +757,37 @@ export function registerSeatVote(app: Express, deps: SeatVoteDeps): OpenSeatVote
       entityType: "ballot",
       entityRef: result.ballot.id,
     });
+    const again = !!(days.sitsUntil || days.endedOn);
     void notifyRoll(result.ballot, {
       type: "ballot_opened",
-      title: `The village is asked whether ${firstName(member.name)} sits in ${who}`,
+      title: again ? `The village is asked whether ${firstName(member.name)} sits in ${who} again` : `The village is asked whether ${firstName(member.name)} sits in ${who}`,
       body: `Voting is open until ${deadlineInVillage(result.ballot.closesAt)}.`,
       keySuffix: "open",
       except: [user.id],
       roll: setup.electorate.map((e) => e.userId),
-      words: { key: "vote.memberSits", params: { name: firstName(member.name), who, closes: result.ballot.closesAt } },
+      words: again ? { key: "vote.memberSitsAgain", params: { name: firstName(member.name), who, closes: result.ballot.closesAt } } : { key: "vote.memberSits", params: { name: firstName(member.name), who, closes: result.ballot.closesAt } },
     });
     return { ok: true, ballot: result.ballot };
   }
+
+  /**
+   * WHAT THE FORM SAYS BEFORE THE VOTE IS OPENED, to whoever may open one: whether this person is asked for again, from
+   * which day to which, and whether the village is deciding on this very place already. The same reading as the door's.
+   */
+  app.get("/api/governance/role-seats/asked", async (req, res) => {
+    const user = await authedUser(req);
+    if (!user) return res.status(401).json({ error: "auth_required" });
+    if (await refuseUnlessMemberMayOpen(req, res, await capabilityCtx(user), "Seating somebody in a role")) return;
+    const role = rolesRepo.all().find((r: any) => r.id === String(req.query.roleId ?? "").trim()) as any;
+    const member = role ? await findPerson(members, req.query.userId) : null;
+    if (!role || !member) return res.json({ again: null, underWay: null, problem: null } satisfies SeatAsked);
+    const { days, term, cannot } = askedTerm(member, role, req.query.termEndsOn, roleVoteDays());
+    res.json({
+      again: seatAgain(days, { name: firstName(member.name), roleName: role.name ?? role.id }, term.ok ? term.endsOn : null),
+      underWay: (await seatVotesUnderWay(getPool())).get(`${member.id}@${role.id}`) ?? null,
+      problem: cannot,
+    } satisfies SeatAsked);
+  });
 
   app.post("/api/governance/role-seats", async (req, res) => {
     const user = await authedUser(req);
