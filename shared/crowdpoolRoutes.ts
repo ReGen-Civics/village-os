@@ -78,6 +78,8 @@ export const CROWDPOOL_ADMIN_CODES = [
   // it (point 1); nothing was written.
   "BUSY",
   "VALUE_MOVED",
+  // K55: a press on one offer whose mark (`basedOn`) is not the offer's now: it changed since the page showed it.
+  "OFFER_CHANGED",
   "HOLDER_UNVERIFIED",
   "VALUE_NOT_AGREED",
   "VALUE_BELOW_MINIMUM",

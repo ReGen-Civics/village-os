@@ -2037,6 +2037,75 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await offerById(pool, id))!.offer.state).toBe("submitted");
   }, 60_000);
 
+  // ── K55: a steward's press names what its page showed ──────────────────────────────────────────────────────────────
+
+  /** K55 point 1: the offer's mark as the steward's page read it (the one offer's read; the board carries the same). */
+  const markShown = async (offerId: string) => {
+    const read = await call("GET", `/api/admin/crowdpool/offers/${offerId}`, { user: "u-steward" });
+    expect(read.body.mark, JSON.stringify(read.body)).toMatch(/^[0-9a-f]{32}$/);
+    return read.body.mark as string;
+  };
+  const CHANGED = { error: "OFFER_CHANGED", field: "basedOn" };
+
+  it("K55 point 2 (the answer): a decline from a page that showed the offer submitted, after a colleague shortlisted it, writes nothing", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()]));
+    const shown = await markShown(id);
+    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/move`, { user: "u-other", body: { to: "shortlisted" } })).status).toBe(200);
+    const r = await steward("declined", id, { reason: "x", basedOn: shown });
+    expect([r.status, r.body]).toEqual([409, CHANGED]);
+    expect((await offerById(pool, id))!.offer.state).toBe("shortlisted");
+  });
+
+  it("K55 point 2 (hold a lot): a lot held from a page that showed none, after a colleague held another, writes nothing", async () => {
+    const x = await lotOffer("lots", "u-wren");
+    const shown = await markShown(x);
+    expect((await call("POST", `/api/admin/crowdpool/offers/${x}/lot`, { user: "u-other", body: { lotId: "a1" } })).status).toBe(200);
+    const r = await call("POST", `/api/admin/crowdpool/offers/${x}/lot`, { user: "u-steward", body: { lotId: "a2", basedOn: shown } });
+    expect([r.status, r.body]).toEqual([409, CHANGED]);
+    expect((await offerById(pool, x))!.offer.place).toMatchObject({ assignedLotId: "a1" });
+  });
+
+  it("K55 point 2 (a value): a value agreed on words the person has since changed writes nothing", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(8_000_00)]));
+    const shown = await markShown(id);
+    expect((await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: bodyOf([roleIn(), goodsIn(7_500_00, { unit: "a newer tractor" })]) })).status).toBe(200);
+    const r = await call("POST", `/api/admin/crowdpool/offers/${id}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 7_000_00, basedOn: shown } });
+    expect([r.status, r.body]).toEqual([409, CHANGED]);
+    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "g1")?.agreedValueMinor ?? null).toBe(null);
+  });
+
+  it("K55 point 2 (a freed place): a place offered from a page that showed no lot held, after a colleague held one, writes nothing", async () => {
+    const w = await lotOffer("lots", "u-wren");
+    expect((await steward("waitlisted", w, { reason: "waiting" })).status).toBe(200);
+    const shown = await markShown(w);
+    expect((await call("POST", `/api/admin/crowdpool/offers/${w}/lot`, { user: "u-other", body: { lotId: "a1" } })).status).toBe(200);
+    const r = await call("POST", `/api/admin/crowdpool/offers/${w}/offer-place`, { user: "u-steward", body: { lotId: "a2", basedOn: shown } });
+    expect([r.status, r.body]).toEqual([409, CHANGED]);
+    expect((await offerById(pool, w))!.offer.state).toBe("waitlisted");
+  });
+
+  it("K55 point 4: a steward's own second press, with the mark the first one answered, lands", async () => {
+    const x = await lotOffer("lots", "u-wren");
+    const first = await steward("shortlisted", x, { basedOn: await markShown(x) });
+    expect(first.status, JSON.stringify(first.body)).toBe(200);
+    expect(first.body.mark).toMatch(/^[0-9a-f]{32}$/);
+    const second = await call("POST", `/api/admin/crowdpool/offers/${x}/lot`, { user: "u-steward", body: { lotId: "a1", basedOn: first.body.mark } });
+    expect(second.status, JSON.stringify(second.body)).toBe(200);
+    expect(await holdersOf(ids.lots, "a1")).toEqual([x]);
+  });
+
+  it("K55 point 2: the mark is judged again inside the lock: the person's edit while the press waited refuses it", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(8_000_00)]));
+    const shown = await markShown(id);
+    const r = await paused(CAMPAIGN_LOCK, () => steward("declined", id, { reason: "x", basedOn: shown }), async () => {
+      // The state and the lot stay as they were (K53 point 1 sees nothing); what the person wrote moved.
+      const edited = await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: bodyOf([roleIn(), goodsIn(7_500_00)]) });
+      expect(edited.status, JSON.stringify(edited.body)).toBe(200);
+    });
+    expect([r.status, r.body]).toEqual([409, CHANGED]);
+    expect((await offerById(pool, id))!.offer.state).toBe("submitted");
+  });
+
   it("K41 a: a core part is never agreed at 0, and an add-on valued 0 while it waits is never accepted", async () => {
     const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(10_000_00)]));
     const agree = (part: string, body: Record<string, unknown>) => call("POST", `/api/admin/crowdpool/offers/${id}/parts/${part}/agree`, { user: "u-steward", body });

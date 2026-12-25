@@ -202,7 +202,7 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
 const { offerValueVersion } = await import("../repos/crowdpoolOffers");
 // The store's own locked writes, never the stand-ins the routes are handed above.
 const { moveOfferIf, acceptAddOnIf, agreePartValue, agreePartValueIf, secondKeyPartValue, secondKeyPartValueIf, VALUE_CLEARABLE, VALUE_NONZERO_CORE } = await vi.importActual<typeof import("../repos/crowdpoolOffers")>("../repos/crowdpoolOffers");
-const { addOnAcceptRefusal, valueChangedEventOf, valueMoveBeforeConfirm, valueRequiredAfterAccept, valueWriteRefusal, register: registerAdmin } = await import("./crowdpoolAdmin");
+const { addOnAcceptRefusal, stewardMark, valueChangedEventOf, valueMoveBeforeConfirm, valueRequiredAfterAccept, valueWriteRefusal, register: registerAdmin } = await import("./crowdpoolAdmin");
 const { cashAtZero, confirmCheckOf, confirmRefusal, register: registerVillage } = await import("./crowdpoolVillage");
 const { onCrowdpoolEvent } = await import("./crowdpoolEvents");
 const { lockCampaignShared } = await import("../repos/crowdpool");
@@ -1142,5 +1142,49 @@ describe("K47: a person's door finds its campaign or offer gone under its locks,
         expect([r.status, r.body], `${d.name}, the campaign ${campaignToo ? "gone too" : "kept"}`).toEqual([404, { error: code }]);
       }
     }
+  });
+});
+
+describe("K55 through the routes: a value press names the offer as its page showed it", () => {
+  const markNow = () => stewardMark(mem.offers.get(OFFER_ID));
+
+  it("with the mark its page showed it lands, its answer carries the new mark, and a second press with that one lands too", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer()));
+    const first = await call("POST", AGREE("g1"), "u-steward", { valueMinor: 700000, basedOn: markNow() });
+    expect([first.status, g1Now()], JSON.stringify(first.body)).toEqual([200, 700000]);
+    expect(first.body.mark).toBe(markNow());
+    const second = await call("POST", AGREE("g1"), "u-steward", { valueMinor: 600000, basedOn: first.body.mark });
+    expect([second.status, g1Now()], JSON.stringify(second.body)).toEqual([200, 600000]);
+  });
+
+  it("from a page that showed the offer before another value moved, it is refused (OFFER_CHANGED) and writes nothing", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer()));
+    const shown = markNow();
+    // Another steward's value lands after this page was read.
+    mem.offers.get(OFFER_ID).offer.parts.find((p: OfferPart) => p.id === "g1").agreedValueMinor = 500000;
+    const r = await call("POST", AGREE("g1"), "u-steward", { valueMinor: 700000, basedOn: shown });
+    expect([r.status, r.body]).toEqual([409, { error: "OFFER_CHANGED", field: "basedOn" }]);
+    expect(g1Now()).toBe(500000);
+    expect(mem.logged).toEqual([]);
+  });
+
+  it("is judged again inside the lock: an answer that lands between the read and the lock refuses it (OFFER_CHANGED)", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer({ state: "confirmed" }, [goods(2000, { id: "g2", holderRef: "self", addOn: "pending" })])));
+    const shown = markNow();
+    // The add-on is declined by another steward once this press has read the offer, before it takes its lock.
+    mem.onOfferRead = () => {
+      mem.onOfferRead = null;
+      mem.offers.get(OFFER_ID).offer.parts.find((p: OfferPart) => p.id === "g2").addOn = "declined";
+    };
+    const r = await call("POST", AGREE("g2"), "u-steward", { valueMinor: 150000, basedOn: shown });
+    expect([r.status, r.body]).toEqual([409, { error: "OFFER_CHANGED", field: "basedOn" }]);
+    expect(mem.offers.get(OFFER_ID).offer.parts.find((p: OfferPart) => p.id === "g2").agreedValueMinor ?? null).toBe(null);
+  });
+
+  it("works as before with no mark, and refuses one that is no mark (BAD_BODY)", async () => {
+    mem.offers.set(OFFER_ID, recOf(theOffer()));
+    expect((await call("POST", AGREE("g1"), "u-steward", { valueMinor: 700000 })).status).toBe(200);
+    expect(await call("POST", AGREE("g1"), "u-steward", { valueMinor: 600000, basedOn: "not a mark" })).toEqual({ status: 400, body: { error: "BAD_BODY", field: "basedOn" } });
+    expect(g1Now()).toBe(700000);
   });
 });

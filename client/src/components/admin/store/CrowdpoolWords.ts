@@ -386,7 +386,9 @@ export function useCrowdpoolWords(currency: string) {
       CHANNEL_INVALID: t({ message: "The way the money came in could not be read. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
       USER_ID_INVALID: t({ message: "The person named for the lease could not be read. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
       VALUE_NOT_AGREED: t({ message: "Agree the value of each part awaiting valuation first.", context: "the Store, Crowdpool: a press refused (K19)" }),
-      OFFER_CHANGED: t({ message: "A value on this offer changed after it was read, so that yes was refused and nothing was confirmed. The offer is read again, as it stands now, before anyone says yes to it.", context: "the Store, Crowdpool: a press refused (K35)" }),
+      // K55: a steward's press on an offer that changed since the page showed it (its `basedOn`). The person's yes answers the
+      // same code on their own page (K35), where their own words say it.
+      OFFER_CHANGED: t({ message: "This offer changed since this page showed it, so nothing was done. It is shown again as it stands now, and what you typed is kept.", context: "the Store, Crowdpool: a press on an offer that changed since the page showed it (K55)" }),
       VALUE_ABOVE_STATED: t({ message: "That is above what the person stated for this part. To go higher, the person edits their own offer.", context: "the Store, Crowdpool: a press refused (K18)" }),
       NOTICE_REQUIRED: t({ message: "Everyone who holds the power is named on this offer, so its keys wait for the village's notice.", context: "the Store, Crowdpool: a press refused" }),
       ALREADY_CONFIRMED: t({ message: "It was already confirmed. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),

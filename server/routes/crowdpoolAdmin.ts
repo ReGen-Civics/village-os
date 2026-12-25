@@ -92,6 +92,7 @@ import {
 import type { Capability } from "../../shared/capabilities";
 import { emitCrowdpoolEvent, type CrowdpoolEvent } from "./crowdpoolEvents";
 import { ackWordsOf } from "./crowdpoolAck";
+import { offerBodyMark } from "./crowdpoolVillage";
 import type { CrowdpoolAdminCode } from "../../shared/crowdpoolRoutes";
 import { emailKeyOf } from "../../shared/comms/address";
 import {
@@ -583,6 +584,18 @@ async function stewardOffer(pool: Pool, campaign: CampaignRecord, rec: OfferReco
  * K50 finding 1 (c): accept all found its set changed under the lock, or (K52 point 1) its check refused it there; the
  * transaction rolls back and nothing is written.
  */
+/**
+ * K55 point 1: one mark for an offer as a steward's page shows it: its state, the lot it holds, what its person wrote
+ * (`offerBodyMark`), and each part's agreed value, proposed value and add-on answer. Opaque to the page, which sends it
+ * back as `basedOn` with a press on that offer; any of them moved since makes another mark (`OFFER_CHANGED`).
+ */
+export function stewardMark(rec: Pick<OfferRecord, "offer" | "holders" | "partLinks">): string {
+  const o = rec.offer;
+  const parts = o.parts.map((p) => [p.id, p.agreedValueMinor ?? null, rec.partLinks?.[p.id]?.pendingValueMinor ?? null, p.addOn ?? null]);
+  const lot = o.place.kind === "lot" ? o.place.assignedLotId ?? null : null;
+  return crypto.createHash("sha256").update(JSON.stringify([o.state, lot, offerBodyMark(rec), parts])).digest("hex").slice(0, 32);
+}
+
 /** K53 point 5: an offer in accept all's set came to name the steward while the press waited; nothing was written. */
 class AcceptAllOwn extends Error {
   constructor(readonly offers: OfferRecord[]) {
@@ -634,7 +647,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       const u = deps.userById ? await deps.userById(id) : null;
       found.set(id, { name: u && typeof u.name === "string" ? u.name : null, email: u && typeof u.email === "string" ? u.email : null });
     }
-    return stewardOffer(pool(), campaign, rec, deps.today(), stewardNamesOf(rec, (id) => found.get(id) ?? null));
+    // K55 point 1: the board, the one offer and every press's answer carry the offer's mark.
+    return { ...(await stewardOffer(pool(), campaign, rec, deps.today(), stewardNamesOf(rec, (id) => found.get(id) ?? null))), mark: stewardMark(rec) };
   };
   const actorId = async (req: Request): Promise<string | null> => (await actorOf(req))?.id ?? null;
   /** The person pressing, by account and by the address they signed in with (K6 matches both). */
@@ -670,7 +684,18 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     return { rec, campaign, actor, who };
   }
 
-  type Owned = { rec: OfferRecord; campaign: CampaignRecord; actor: string | null; who: { id: string; emailKey: string | null } | null };
+  /** K55 point 2: `basedOn` is the offer's mark as the steward's page showed it (`stewardMark`); absent, the press works as before. */
+  type Owned = { rec: OfferRecord; campaign: CampaignRecord; actor: string | null; who: { id: string; emailKey: string | null } | null; basedOn?: string | null };
+  /** K55 point 2: the mark a press names, from its body: none, one, or a bad body (answered here, `false`). */
+  const basedOnOf = (res: Response, body: unknown): string | null | false => {
+    const v = (body as { basedOn?: unknown } | null)?.basedOn;
+    if (v === undefined || v === null) return null;
+    if (typeof v === "string" && /^[0-9a-f]{32}$/.test(v)) return v;
+    no(res, 400, "BAD_BODY", { field: "basedOn" });
+    return false;
+  };
+  /** K55 point 2: the offer moved since the steward's page showed it; nothing was written, and the page reads it again. */
+  const changedSince: Refusal = { status: 409, code: "OFFER_CHANGED", extra: { field: "basedOn" } };
   type Locked<V> = { ok: true; value: V } | { ok: false; gone: GoneRow };
   /** K53 point 1: the lot an offer holds, or none. */
   const heldLotOf = (r: OfferRecord): string | null => (r.offer.place.kind === "lot" ? r.offer.place.assignedLotId ?? null : null);
@@ -690,6 +715,9 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     check: (v: PressView) => Checked<P>,
     write: (conn: import("../repos/crowdpool").Db, plan: P, v: PressView) => Promise<T>,
   ): Promise<Locked<{ refused: Refusal } | { own: OfferRecord } | { done: T }>> {
+    // K55 point 2: a press that names the offer as its page showed it is held to that, before the lock and inside it.
+    const basedOn = o.basedOn ?? null;
+    if (basedOn !== null && stewardMark(o.rec) !== basedOn) return { ok: true, value: { refused: changedSince } };
     const before = check({ campaign: o.campaign, rec: o.rec, offers: await offersOfCampaign(pool(), o.campaign.id, { withDrafts: false }) });
     if (!before.ok) return { ok: true, value: { refused: before.refusal } };
     return underCampaignLock(
@@ -701,6 +729,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
         const rec = (await offerById(conn, o.rec.offer.id))!;
         // K53 point 5 (the review's N8): whose offer it is, judged again here; one that came to name the steward is theirs.
         if (o.who !== null && isMine(rec, o.who)) return { own: rec };
+        if (basedOn !== null && stewardMark(rec) !== basedOn) return { refused: changedSince };
         // K53 point 1 (N1): the press is held to what its steward read. Another state, or another lot held, writes nothing.
         if (rec.offer.state !== o.rec.offer.state || heldLotOf(rec) !== heldLotOf(o.rec)) {
           return { refused: { status: 409, code: "NOT_A_MOVE", extra: { code: "NOT_A_MOVE", from: rec.offer.state } } };
@@ -1211,8 +1240,12 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   // `accepted` goes only through accept all or a place offered in waitlist order.
   app.post("/api/admin/crowdpool/offers/:id/move", async (req, res) => {
     if (!(await guardCapability(req, res, MANAGE))) return;
-    const o = await offerOf(req, res);
-    if (!o) return;
+    const own = await offerOf(req, res);
+    if (!own) return;
+    // K55 point 2: the offer's mark as the page showed it.
+    const basedOn = basedOnOf(res, req.body);
+    if (basedOn === false) return;
+    const o: Owned = { ...own, basedOn };
     const { rec, campaign } = o;
     const to = req.body?.to as OfferState;
     if (!(OFFER_STATES as readonly string[]).includes(to)) return no(res, 400, "BAD_BODY", { field: "to" });
@@ -1269,8 +1302,12 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
 
   app.post("/api/admin/crowdpool/offers/:id/lot", async (req, res) => {
     if (!(await guardCapability(req, res, MANAGE))) return;
-    const o = await offerOf(req, res);
-    if (!o) return;
+    const own = await offerOf(req, res);
+    if (!own) return;
+    // K55 point 2: the offer's mark as the page showed it.
+    const basedOn = basedOnOf(res, req.body);
+    if (basedOn === false) return;
+    const o: Owned = { ...own, basedOn };
     const { rec, campaign } = o;
     const lotId = req.body?.lotId === null ? null : typeof req.body?.lotId === "string" ? req.body.lotId : undefined;
     if (lotId === undefined) return no(res, 400, "BAD_BODY", { field: "lotId" });
@@ -1303,8 +1340,12 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   // answer to an add-on (REC-18).
   app.post("/api/admin/crowdpool/offers/:id/parts/:partId/agree", async (req, res) => {
     if (!(await guardCapability(req, res, MANAGE))) return;
-    const o = await offerOf(req, res);
-    if (!o) return;
+    const own = await offerOf(req, res);
+    if (!own) return;
+    // K55 point 2: the offer's mark as the page showed it.
+    const basedOn = basedOnOf(res, req.body);
+    if (basedOn === false) return;
+    const o: Owned = { ...own, basedOn };
     const { rec, campaign } = o;
     const partId = String(req.params.partId ?? "");
     const part = rec.offer.parts.find((p) => p.id === partId);
@@ -1508,8 +1549,12 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   // it must meet its minimum on the place it gets, and the place must be free.
   app.post("/api/admin/crowdpool/offers/:id/offer-place", async (req, res) => {
     if (!(await guardCapability(req, res, MANAGE))) return;
-    const o = await offerOf(req, res);
-    if (!o) return;
+    const own = await offerOf(req, res);
+    if (!own) return;
+    // K55 point 2: the offer's mark as the page showed it.
+    const basedOn = basedOnOf(res, req.body);
+    if (basedOn === false) return;
+    const o: Owned = { ...own, basedOn };
     const { rec, campaign } = o;
     const lotBody = typeof req.body?.lotId === "string" ? (req.body.lotId as string) : null;
     const now = deps.now();

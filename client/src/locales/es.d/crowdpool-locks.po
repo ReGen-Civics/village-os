@@ -27,3 +27,8 @@ msgstr "Otro custodio cambió este valor mientras la acción esperaba, así que 
 msgctxt "crowdpool: server answer, a press whose lock was not granted in time, K53"
 msgid "The village was busy with this offer just then, so nothing changed. Try again in a moment."
 msgstr "La aldea estaba ocupada con esta oferta en ese momento, así que no cambió nada. Inténtelo de nuevo en un momento."
+
+# needs-native-review: a press on an offer that changed since the page showed it (K55), usted, 24 Dec 2026
+msgctxt "the Store, Crowdpool: a press on an offer that changed since the page showed it (K55)"
+msgid "This offer changed since this page showed it, so nothing was done. It is shown again as it stands now, and what you typed is kept."
+msgstr "Esta oferta cambió desde que esta página la mostró, así que no se hizo nada. Se muestra de nuevo tal como está ahora, y lo que usted escribió se conserva."

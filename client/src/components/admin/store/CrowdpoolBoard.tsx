@@ -23,7 +23,7 @@ import { isCountedKind, type Offer, type OfferPart, type OfferState } from "@sha
 import { canMove, MOVES } from "@shared/crowdpool/states";
 import { canPlace, shortlistCheck, type ShortlistVerdict } from "@shared/crowdpool/checks";
 import { needsValuation, partValue, roleTakesFigure, subtotalsByHolder, WHOLE_OFFER } from "@shared/crowdpool/value";
-import { acceptAllNow, CROWDPOOL_ROUTES, dayIn, getJson, holdLot, isOfferWithLog, leaseStateOf, moveOffer, offerPlace, type BoardRead, type Got, type OfferEvent } from "./CrowdpoolApi";
+import { acceptAllNow, CROWDPOOL_ROUTES, dayIn, getJson, holdLot, isOfferWithLog, leaseStateOf, markOf, moveOffer, offerPlace, type BoardRead, type Got, type OfferEvent } from "./CrowdpoolApi";
 import { floorGap, queueOf } from "./CrowdpoolFigures";
 import { ValueAgreement } from "./CrowdpoolValue";
 import { RoleSeats } from "./CrowdpoolRoles";
@@ -480,7 +480,7 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
     if (!to || !ready) return;
     setBusy(true);
     setSaid(null);
-    const r = await moveOffer(token, offer.id, { to, reason: reason.trim() || null, alternative: to === "declined" ? alternative.trim() : null, ...(choosesLot && lotId ? { lotId } : {}) });
+    const r = await moveOffer(token, offer.id, { to, reason: reason.trim() || null, alternative: to === "declined" ? alternative.trim() : null, ...(choosesLot && lotId ? { lotId } : {}), basedOn: markOf(board, offer.id) });
     setBusy(false);
     if (r.ok) {
       setSaid({ text: t({ message: `Done: ${w.state[to]}.`, context: "the Store, Crowdpool: an answer went through" }) });
@@ -488,7 +488,11 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
       setReason("");
       setAlternative("");
       reload();
-    } else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
+    } else {
+      setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
+      // K55 point 3: the offer changed since this page showed it: it is read again, and what was typed stays.
+      if (r.code === "OFFER_CHANGED") reload();
+    }
   };
   return (
     <div className="space-y-3 border-t border-border pt-3" data-crowdpool-answer={offer.id}>
@@ -749,10 +753,14 @@ function HoldLots({ token, board, w, reload }: { token: string; board: BoardRead
     if (!lotId) return;
     setBusy(true);
     setSaid(null);
-    const r = await holdLot(token, offerId, lotId);
+    const r = await holdLot(token, offerId, lotId, markOf(board, offerId));
     setBusy(false);
     if (r.ok) reload();
-    else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
+    else {
+      setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
+      // K55 point 3: read again; the lot picked stays.
+      if (r.code === "OFFER_CHANGED") reload();
+    }
   };
   return (
     <div className={`${CARD} space-y-3`} data-crowdpool-hold-lots={waiting.length}>
@@ -816,12 +824,16 @@ export function ConfirmPart({ token, board, fig, w, reload }: PartProps) {
   const offer = async (id: string, lotId: string | null) => {
     setBusy(true);
     setSaid(null);
-    const r = await offerPlace(token, id, lotId);
+    const r = await offerPlace(token, id, lotId, markOf(board, id));
     setBusy(false);
     if (r.ok) {
       setSaid({ text: t({ message: "Done. The place was offered.", context: "the Store, Crowdpool: a place offered from the waitlist" }) });
       reload();
-    } else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
+    } else {
+      setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
+      // K55 point 3: read again.
+      if (r.code === "OFFER_CHANGED") reload();
+    }
   };
   return (
     <section className="space-y-6" aria-labelledby="cp-confirm-h" data-crowdpool-confirm="">

@@ -379,6 +379,44 @@ describe("a blank figure is said once, never drawn as zeros", () => {
   });
 });
 
+describe("K55: a press names the offer as its page showed it, and a page that changed reads it again", () => {
+  const MARK = "0123456789abcdef0123456789abcdef";
+  const marked = (id: string): BoardRead => {
+    const b = fixtureBoard();
+    return { ...b, facts: b.facts.map((f) => (f.offerId === id ? { ...f, mark: MARK } : f)) };
+  };
+  it("the answer sends the offer's mark; OFFER_CHANGED says why, reads the room again, and keeps the reason typed", async () => {
+    const reload = vi.fn();
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      const u = String(url);
+      calls.push({ url: u, method: init?.method ?? "GET", body: typeof init?.body === "string" ? JSON.parse(init.body) : null });
+      return new Response(JSON.stringify({ error: "OFFER_CHANGED", field: "basedOn" }), { status: 409 });
+    });
+    render(<BoardReady token="tok" board={marked("o3")} reload={reload} firstPart="offers" />);
+    fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
+    const card = document.querySelector('[data-crowdpool-offer="o3"]') as HTMLElement;
+    fireEvent.click(within(card).getByText("Waitlist"));
+    fireEvent.change(card.querySelector("[data-crowdpool-answer-reason]")!, { target: { value: "Category A is full for now" } });
+    fireEvent.click(card.querySelector('[data-crowdpool-answer-send="waitlisted"]')!);
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(posts()[0]!.body).toEqual({ to: "waitlisted", reason: "Category A is full for now", alternative: null, basedOn: MARK });
+    expect(within(card).getByText("This offer changed since this page showed it, so nothing was done. It is shown again as it stands now, and what you typed is kept.")).toBeTruthy();
+    expect((card.querySelector("[data-crowdpool-answer-reason]") as HTMLTextAreaElement).value).toBe("Category A is full for now");
+  });
+  it("another refusal reads nothing again", async () => {
+    const reload = vi.fn();
+    vi.mocked(fetch).mockImplementation(async () => new Response(JSON.stringify({ error: "NOT_A_MOVE", code: "NOT_A_MOVE" }), { status: 409 }));
+    render(<BoardReady token="tok" board={marked("o3")} reload={reload} firstPart="offers" />);
+    fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
+    const card = document.querySelector('[data-crowdpool-offer="o3"]') as HTMLElement;
+    fireEvent.click(within(card).getByText("Waitlist"));
+    fireEvent.change(card.querySelector("[data-crowdpool-answer-reason]")!, { target: { value: "Full" } });
+    fireEvent.click(card.querySelector('[data-crowdpool-answer-send="waitlisted"]')!);
+    await waitFor(() => expect(within(card).getByText("That answer is not open from the offer's state.")).toBeTruthy());
+    expect(reload).not.toHaveBeenCalled();
+  });
+});
+
 describe("ROOM-4: answers carry a reason, a decline an alternative, and the log names roles", () => {
   const openCard = (id: string, b: BoardRead = fixtureBoard()) => {
     room(b, "offers");
@@ -1312,7 +1350,8 @@ describe("K35 (fix wave 4): what a steward reads when a record or a value moved"
 
   it("K35 a: OFFER_CHANGED reads in words; before the confirm, a value that changes says the person is emailed and reads the offer again", () => {
     const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
-    expect(w.pressRefused("OFFER_CHANGED", null)).toBe("A value on this offer changed after it was read, so that yes was refused and nothing was confirmed. The offer is read again, as it stands now, before anyone says yes to it.");
+    // K55: in the room OFFER_CHANGED answers a steward's own press on an offer that changed since the page showed it.
+    expect(w.pressRefused("OFFER_CHANGED", null)).toBe("This offer changed since this page showed it, so nothing was done. It is shown again as it stands now, and what you typed is kept.");
     expect(beforeConfirm("accepted")).toBe(true);
     expect(beforeConfirm("confirmed")).toBe(false);
     const box = offerCard("o3").querySelector('[data-crowdpool-part-value="o3-goods"]')!;
