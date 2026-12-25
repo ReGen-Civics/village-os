@@ -5,16 +5,25 @@
  */
 import { describe, expect, it } from "vitest";
 import { CAMPAIGN_LOCK_TRIES, underCampaignLock } from "./crowdpoolOffers";
-import { CampaignGoneError, replaceNeeds, withCampaignWrite } from "./crowdpool";
+import { CAMPAIGN_WRITE_TRIES, CampaignBusyError, CampaignGoneError, PRESS_LOCK_WAIT_SECONDS, replaceNeeds, withCampaignWrite } from "./crowdpool";
 import { deliveryStore } from "./flowStore";
 import { setDeliveryPaused } from "../lib/crowdpoolDelivery";
 
-/** A pool whose every connection records its statements and answers each lock with its row. */
-function fakePool() {
+/**
+ * A pool whose every connection records its statements and answers each lock with its row. K53 point 7: a press's own
+ * lock-wait statements are kept apart (`session`), and how the connection went back (`released`, `destroyed`).
+ */
+function fakePool(o: { restoreFails?: boolean } = {}) {
   const sql: string[] = [];
-  const tx = { begun: 0, committed: 0, rolledBack: 0 };
+  const session: string[] = [];
+  const tx = { begun: 0, committed: 0, rolledBack: 0, released: 0, destroyed: 0 };
   const conn = {
     async query(q: string, args: unknown[] = []) {
+      if (/innodb_lock_wait_timeout/.test(q)) {
+        session.push(q);
+        if (o.restoreFails && /= @crowdpool_lock_wait$/.test(q)) throw new Error("connection lost");
+        return [{ affectedRows: 0 }, []];
+      }
       sql.push(q);
       return [[{ id: args[0] }], []];
     },
@@ -27,9 +36,14 @@ function fakePool() {
     async rollback() {
       tx.rolledBack++;
     },
-    release() {},
+    release() {
+      tx.released++;
+    },
+    destroy() {
+      tx.destroyed++;
+    },
   };
-  return { pool: { getConnection: async () => conn, query: conn.query } as any, sql, tx };
+  return { pool: { getConnection: async () => conn, query: conn.query } as any, sql, session, tx };
 }
 const race = (code: string) => Object.assign(new Error(code), { code });
 
@@ -43,7 +57,7 @@ describe("underCampaignLock on a pool", () => {
       return "landed";
     });
     expect([out, runs, CAMPAIGN_LOCK_TRIES]).toEqual([{ ok: true, value: "landed" }, 3, 3]);
-    expect(tx).toEqual({ begun: 3, committed: 1, rolledBack: 2 });
+    expect(tx).toEqual({ begun: 3, committed: 1, rolledBack: 2, released: 3, destroyed: 0 });
   });
 
   it("gives up after three lost races, with the race's own error", async () => {
@@ -52,10 +66,20 @@ describe("underCampaignLock on a pool", () => {
     await expect(
       underCampaignLock(pool, "camp", null, async () => {
         runs++;
-        throw race("ER_LOCK_WAIT_TIMEOUT");
+        throw race("ER_LOCK_DEADLOCK");
       }),
-    ).rejects.toMatchObject({ code: "ER_LOCK_WAIT_TIMEOUT" });
+    ).rejects.toMatchObject({ code: "ER_LOCK_DEADLOCK" });
     expect([runs, tx.committed]).toEqual([3, 0]);
+  });
+
+  it("K53 point 7: a lock wait that ran out is busy at once, never asked again (it already waited its 5 s)", async () => {
+    const { pool, tx } = fakePool();
+    let runs = 0;
+    const out = await underCampaignLock(pool, "camp", "o1", async () => {
+      runs++;
+      throw race("ER_LOCK_WAIT_TIMEOUT");
+    });
+    expect([out, runs, tx.committed, tx.rolledBack]).toEqual([{ ok: false, gone: "busy" }, 1, 0, 1]);
   });
 
   it("never runs again after an error that is no race", async () => {
@@ -82,12 +106,53 @@ describe("underCampaignLock on a pool", () => {
   });
 });
 
+describe("K53 points 6 and 7: a campaign write asks a lost race again, and every press caps its lock wait", () => {
+  it("withCampaignWrite runs the whole transaction again after a lost race, three tries in all", async () => {
+    const { pool, tx } = fakePool();
+    let runs = 0;
+    const out = await withCampaignWrite(pool, "camp", async () => {
+      runs++;
+      if (runs < CAMPAIGN_WRITE_TRIES) throw race(runs === 1 ? "ER_LOCK_DEADLOCK" : "ER_CHECKREAD");
+      return "landed";
+    });
+    expect([out, runs, CAMPAIGN_WRITE_TRIES]).toEqual(["landed", 3, 3]);
+    expect([tx.begun, tx.committed, tx.rolledBack]).toEqual([3, 1, 2]);
+    // The last loss throws the race's own error.
+    let lost = 0;
+    await expect(withCampaignWrite(pool, "camp", async () => (lost++, Promise.reject(race("ER_LOCK_DEADLOCK"))))).rejects.toMatchObject({ code: "ER_LOCK_DEADLOCK" });
+    expect(lost).toBe(3);
+  });
+
+  it("withCampaignWrite answers a lock wait that ran out as busy at once, never asked again", async () => {
+    const { pool } = fakePool();
+    let runs = 0;
+    await expect(withCampaignWrite(pool, "camp", async () => (runs++, Promise.reject(race("ER_LOCK_WAIT_TIMEOUT"))))).rejects.toBeInstanceOf(CampaignBusyError);
+    expect(runs).toBe(1);
+  });
+
+  it("caps the lock wait for the transaction and puts it back before the connection is released; one it cannot put back is destroyed", async () => {
+    const kept = fakePool();
+    await underCampaignLock(kept.pool, "camp", "o1", async () => "x");
+    expect(kept.session).toEqual([
+      "SET @crowdpool_lock_wait = @@SESSION.innodb_lock_wait_timeout",
+      `SET SESSION innodb_lock_wait_timeout = ${PRESS_LOCK_WAIT_SECONDS}`,
+      "SET SESSION innodb_lock_wait_timeout = @crowdpool_lock_wait",
+    ]);
+    expect([PRESS_LOCK_WAIT_SECONDS, kept.tx.released, kept.tx.destroyed]).toEqual([5, 1, 0]);
+    const lost = fakePool({ restoreFails: true });
+    await withCampaignWrite(lost.pool, "camp", async () => "x");
+    expect([lost.tx.committed, lost.tx.released, lost.tx.destroyed]).toEqual([1, 0, 1]);
+  });
+});
+
 describe("K50 finding 4: a campaign write on a campaign a TEST removal took", () => {
   /** A pool whose campaign row is gone: its exclusive lock finds nothing. */
   const gonePool = () => {
     const sql: string[] = [];
     const conn = {
       async query(q: string) {
+        // K53 point 7: a press's own lock-wait statements, tested on their own above.
+        if (/innodb_lock_wait_timeout/.test(q)) return [{ affectedRows: 0 }, []];
         sql.push(q.replace(/\s+/g, " "));
         return /^SELECT/.test(q) ? [[], []] : [{ affectedRows: 1, insertId: 0 }, []];
       },

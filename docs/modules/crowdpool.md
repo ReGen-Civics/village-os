@@ -159,6 +159,21 @@ share, lots, categories, needs, guides, the agreement, an update, approvals, the
 campaign row and find it still there (`CampaignGoneError`, 404 `CAMPAIGN_GONE`), or write nothing; the read after a
 write answers `CAMPAIGN_GONE` too, never a 500.
 
+**A press is held to what it read, and waits at most 5 seconds (K53, the third review of the locks).** A steward's press
+answers `NOT_A_MOVE` and writes nothing when the offer it read is in another state, or holds another lot, once the
+lock is granted. A value press answers `VALUE_MOVED` when the part's value moved since it was read; it never
+overwrites a colleague's. Whose offer it is is judged inside the lock too, so an offer that came to name the steward
+meanwhile is their own (`OWN_OFFER`), in accept all as at each offer. Every press by the person (send, save, add-on,
+withdraw, the yes with its agreement and its window) runs its whole check again inside its lock, on the campaign and the
+offer read there (`personPress`). The lot table keeps every lot a live offer holds, submitted and waitlisted ones too.
+The lot an offer already holds is judged at every shortlist and freed place like one just chosen, so one that is gone
+or of another category asks for a lot (`LOT_UNASSIGNED`). A person's save that moves the offer out of its lot's
+category clears that lot, with its `lot-cleared` event. `withCampaignWrite` asks a lost race again, and two campaigns
+with one slug answer `SLUG_TAKEN`. Each transaction caps its lock wait at `PRESS_LOCK_WAIT_SECONDS` (5), then answers
+503 `BUSY` with nothing written, and puts the connection's own setting back before the pool hands it on; one it cannot
+put back is destroyed. Accept all that drops its connection as it commits has accepted everybody and sent no letter; the
+`crowdpool-reminders` job writes to them from day 7 (K53 point 8, accepted as it stands).
+
 **No cash of 0 (K44 a).** A person cannot send cash of 0: sending an offer that carries one, editing a sent offer so it
 carries one, or adding one as an add-on answers 422 `CASH_AMOUNT_ZERO` with the parts (`cashAtZero`,
 server/routes/crowdpoolVillage.ts). Confirmed, it would count 0 with nothing to schedule. A draft may hold one while it

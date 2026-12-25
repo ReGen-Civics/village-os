@@ -12,3 +12,18 @@ msgstr "Esta campaña se eliminó mientras la acción esperaba, así que no camb
 msgctxt "the Store, Crowdpool: a press on an offer removed meanwhile (K48)"
 msgid "This offer was removed while the press waited, so nothing changed. Read the room again."
 msgstr "Esta oferta se eliminó mientras la acción esperaba, así que no cambió nada. Vuelva a leer la sala."
+
+# needs-native-review: a steward's press whose lock was not granted in time (K53), usted, 24 Dec 2026
+msgctxt "the Store, Crowdpool: a press whose lock was not granted in time (K53)"
+msgid "The village was busy with this just then, so nothing changed. Press again."
+msgstr "La aldea estaba ocupada con esto en ese momento, así que no cambió nada. Vuelva a pulsar."
+
+# needs-native-review: a value another steward moved meanwhile (K53), usted, 24 Dec 2026
+msgctxt "the Store, Crowdpool: a value moved since the steward read it (K53)"
+msgid "Another steward changed this value while the press waited, so nothing changed. Read the offer again."
+msgstr "Otro custodio cambió este valor mientras la acción esperaba, así que no cambió nada. Vuelva a leer la oferta."
+
+# needs-native-review: a person's press whose lock was not granted in time (K53), usted, 24 Dec 2026
+msgctxt "crowdpool: server answer, a press whose lock was not granted in time, K53"
+msgid "The village was busy with this offer just then, so nothing changed. Try again in a moment."
+msgstr "La aldea estaba ocupada con esta oferta en ese momento, así que no cambió nada. Inténtelo de nuevo en un momento."

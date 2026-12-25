@@ -48,7 +48,7 @@ import {
   partValue,
 } from "../../shared/crowdpool";
 import type { PayCeiling } from "../../shared/crowdpool";
-import { inTransaction, jsonOf, newCrowdpoolId, type Db } from "./crowdpool";
+import { CampaignBusyError, inTransaction, jsonOf, newCrowdpoolId, type Db } from "./crowdpool";
 import { lostConcurrencyRace } from "../db/concurrency";
 
 /** Someone on the offer who may hold a role, with what only the maker and the stewards read. */
@@ -204,8 +204,11 @@ export interface NewOffer {
   body: OfferBody;
 }
 
-/** K47: the row a person's write found gone once its locks were granted. */
-export type GoneRow = "campaign" | "offer";
+/**
+ * K47: the row a person's write found gone once its locks were granted. K53 point 7: or `busy`, a lock not granted
+ * within `PRESS_LOCK_WAIT_SECONDS`; nothing was written either way.
+ */
+export type GoneRow = "campaign" | "offer" | "busy";
 
 /**
  * K47: a person's write to a campaign's rows, in ONE transaction that takes the campaign row's shared lock first and
@@ -237,12 +240,14 @@ export async function underCampaignLock<T>(
     return { ok: true, value: await fn(conn) };
   };
   if (typeof (db as Pool).getConnection !== "function") return run(db);
-  // K50 finding 1 (a): on a pool, a lost race (a deadlock with a removal scanning its table, a lock wait, MariaDB's
-  // ER_CHECKREAD) is asked again here, the whole transaction, so no door answers a 503 alone. Bounded: the last loss throws.
+  // K50 finding 1 (a): on a pool, a lost race (a deadlock with a removal scanning its table, MariaDB's ER_CHECKREAD) is
+  // asked again here, the whole transaction, so no door answers a 503 alone. Bounded: the last loss throws.
   for (let attempt = 1; ; attempt++) {
     try {
       return await inTransaction(db as Pool, run);
     } catch (err) {
+      // K53 point 7: a lock wait that ran out already waited its 5 s; it is busy, never asked again.
+      if (err instanceof CampaignBusyError) return { ok: false, gone: "busy" };
       if (attempt >= CAMPAIGN_LOCK_TRIES || !lostConcurrencyRace(err)) throw err;
     }
   }
@@ -271,6 +276,8 @@ export async function insertOffer(db: Db, n: NewOffer, now: Date = new Date(), a
     await writeChildren(conn, id, n.body, now);
     if (also) await also(conn, id);
   });
+  // K53 point 7: a lock not granted in time is busy, never a campaign gone.
+  if (!made.ok && made.gone === "busy") throw new CampaignBusyError();
   return made.ok ? id : null;
 }
 

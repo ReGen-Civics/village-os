@@ -380,6 +380,7 @@ export function routeCodeWords(i18n: I18n, code: RouteCode): string {
     WINDOW_PASSED: msg({ message: "The time to confirm has passed, so the place goes to the next person on the waitlist.", context: "crowdpool: server answer, confirm window passed" }),
     NAME_NOT_PUBLISHABLE: msg({ message: "That name cannot be shown publicly. Try a shorter name with letters and spaces.", context: "crowdpool: server answer, a name that cannot be published" }),
     NO_ROLE_LIBRARY: msg({ message: "The village's roles are not open here yet, so an offer cannot be built. Come back soon.", context: "crowdpool: server answer, the role library is not served" }),
+    BUSY: msg({ message: "The village was busy with this offer just then, so nothing changed. Try again in a moment.", context: "crowdpool: server answer, a press whose lock was not granted in time, K53" }),
   };
   return i18n._(words[code]);
 }

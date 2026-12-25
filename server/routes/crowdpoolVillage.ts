@@ -85,6 +85,7 @@ import {
   type OfferHolder,
   type OfferPart,
   type OfferPlace,
+  type OfferState,
   type RolePart,
   type ShareCategory,
   type ShareDocShared,
@@ -107,6 +108,7 @@ import {
   acknowledgementOf,
   ackVersionOf,
   addInterest,
+  CampaignBusyError,
   campaignById,
   campaignBySlug,
   currentAgreement,
@@ -119,6 +121,7 @@ import {
 import {
   addOnPart,
   appendOfferEvent,
+  assignLot,
   confirmHolderByToken,
   contractHolderOf,
   deliveriesOfOffer,
@@ -570,7 +573,35 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
   const pool = () => deps.getPool();
   const no = (res: Response, status: number, code: CrowdpoolRouteCode, extra: Record<string, unknown> = {}) => res.status(status).json({ error: code, ...extra });
   /** K47: a write that found its campaign or offer removed while it waited wrote nothing, and says which is gone. */
-  const gone = (res: Response, what: GoneRow) => no(res, 404, what === "campaign" ? "CAMPAIGN_GONE" : "OFFER_GONE");
+  const gone = (res: Response, what: GoneRow) =>
+    // K53 point 7: a lock not granted within 5 s is busy, and nothing was written.
+    what === "busy" ? no(res, 503, "BUSY") : no(res, 404, what === "campaign" ? "CAMPAIGN_GONE" : "OFFER_GONE");
+
+  /** K53 point 2: a press's refusal, as its check finds it before the lock or inside it. */
+  type Refusal = { status: number; code: CrowdpoolRouteCode; extra: Record<string, unknown> };
+  type Checked<P> = { ok: true; plan: P } | { ok: false; refusal: Refusal };
+  const refused = (status: number, code: CrowdpoolRouteCode, extra: Record<string, unknown> = {}): { ok: false; refusal: Refusal } => ({ ok: false, refusal: { status, code, extra } });
+  /**
+   * K53 point 2: ONE press by the person. `check` is the press's whole check on the campaign and the offer; it runs before
+   * the lock for the quick answer, and again INSIDE the campaign row's shared lock and the offer's, on both read there,
+   * and only then does `write` run on what the inside check planned. A press never writes on what it read before its lock.
+   */
+  async function personPress<P, T>(
+    own: { rec: OfferRecord; campaign: CampaignRecord },
+    check: (v: { campaign: CampaignRecord; rec: OfferRecord }) => Checked<P>,
+    write: (conn: import("../repos/crowdpool").Db, plan: P, v: { campaign: CampaignRecord; rec: OfferRecord }) => Promise<T>,
+  ): Promise<{ ok: true; value: { refused: Refusal } | { done: T } } | { ok: false; gone: GoneRow }> {
+    const before = check({ campaign: own.campaign, rec: own.rec });
+    if (!before.ok) return { ok: true, value: { refused: before.refusal } };
+    return underCampaignLock(pool(), own.campaign.id, own.rec.offer.id, async (conn): Promise<{ refused: Refusal } | { done: T }> => {
+      const campaign = (await campaignById(conn, own.campaign.id))!;
+      const rec = (await offerById(conn, own.rec.offer.id))!;
+      const inside = check({ campaign, rec });
+      if (!inside.ok) return { refused: inside.refusal };
+      return { done: await write(conn, inside.plan, { campaign, rec }) };
+    });
+  }
+  const refuse = (res: Response, r: Refusal) => no(res, r.status, r.code, r.extra);
   /**
    * K47: the maker's view after a write, read once the write committed. A TEST campaign removed in between leaves no
    * offer to show: the answer is 404 with what is gone, never a 500 on a missing row.
@@ -783,9 +814,16 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!read.ok) return no(res, 400, read.code, { field: read.field });
     // K47: the offer and its "created" event in one transaction under the campaign's lock; none in a campaign removed meanwhile.
     const now = deps.now();
-    const id = await insertOffer(pool(), { campaignId: campaign.id, userId: maker.userId, emailKey: maker.emailKey, body: read.body }, now, (conn, offerId) =>
-      appendOfferEvent(conn, { offerId, kind: "created", toState: "draft", actorRole: "the person" }, now),
-    );
+    let id: string | null;
+    try {
+      id = await insertOffer(pool(), { campaignId: campaign.id, userId: maker.userId, emailKey: maker.emailKey, body: read.body }, now, (conn, offerId) =>
+        appendOfferEvent(conn, { offerId, kind: "created", toState: "draft", actorRole: "the person" }, now),
+      );
+    } catch (err) {
+      // K53 point 7: the campaign row was not granted within 5 s; nothing was made.
+      if (err instanceof CampaignBusyError) return gone(res, "busy");
+      throw err;
+    }
     if (id === null) return gone(res, "campaign");
     const view = await viewAfterWrite(res, campaign, id);
     if (view) res.status(201).json(view);
@@ -807,27 +845,47 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!(await acknowledged(maker, campaign, res))) return;
     const read = await readOfferBody(req.body, maker, deps.roleCards, deps.now());
     if (!read.ok) return no(res, 400, read.code, { field: read.field });
-    let committedAt: string | null | undefined;
-    if (rec.offer.state !== "draft") {
-      // K44 a: a sent offer never takes cash of 0.
-      const zero = cashAtZero(read.body.parts);
-      if (zero.length > 0) return no(res, 422, "CASH_AMOUNT_ZERO", { parts: zero });
-      const check = checkOffer({ ...read.body, holders: holdersAsKept(read.body.holders, rec.holders), heldUnits: rec.offer.heldUnits }, campaign.settings, campaign.table, deps.today());
-      if (!check.ok) return no(res, 422, "OFFER_REFUSED", { codes: check.refusals.map((r) => r.code), check });
-      // R42: a move into a dearer category, or back into one, takes a new place in line.
-      committedAt = placeInLineAfterEdit(rec, read.body.place, campaign.settings, !check.refusals.some((r) => r.code === "VALUE_BELOW_MINIMUM"), deps.now().toISOString());
-    }
-    // K47: the edit and its event in one transaction, under the campaign's lock and then the offer's.
+    const body = read.body;
     const now = deps.now();
-    const saved = await underCampaignLock(pool(), campaign.id, rec.offer.id, async (conn) => {
-      if (!(await replaceOfferBody(conn, rec.offer.id, read.body, now, { committedAt }))) return false;
+    /**
+     * K53 point 2 (the review's N3): the save's whole check, on the offer and its campaign as they stand; inside the lock
+     * again, so a draft saved in a second tab while the offer was sent is judged as a sent offer (cash of 0, the rules).
+     * K53 point 4: a save that moves the offer out of the category of the lot it holds clears that lot.
+     */
+    const check = ({ campaign: c, rec: r }: { campaign: CampaignRecord; rec: OfferRecord }): Checked<{ state: OfferState; committedAt: string | null | undefined; clearLot: boolean }> => {
+      if (!canEditCore(r.offer.state)) return refused(409, "NOT_EDITABLE", { state: r.offer.state });
+      let committedAt: string | null | undefined;
+      if (r.offer.state !== "draft") {
+        // K44 a: a sent offer never takes cash of 0.
+        const zero = cashAtZero(body.parts);
+        if (zero.length > 0) return refused(422, "CASH_AMOUNT_ZERO", { parts: zero });
+        const verdict = checkOffer({ ...body, holders: holdersAsKept(body.holders, r.holders), heldUnits: r.offer.heldUnits }, c.settings, c.table, deps.today());
+        if (!verdict.ok) return refused(422, "OFFER_REFUSED", { codes: verdict.refusals.map((x) => x.code), check: verdict });
+        // R42: a move into a dearer category, or back into one, takes a new place in line.
+        committedAt = placeInLineAfterEdit(r, body.place, c.settings, !verdict.refusals.some((x) => x.code === "VALUE_BELOW_MINIMUM"), now.toISOString());
+      }
+      const held = r.offer.place.kind === "lot" ? r.offer.place.assignedLotId ?? null : null;
+      const clearLot = held !== null && !(body.place.kind === "lot" && r.offer.place.kind === "lot" && body.place.categoryId === r.offer.place.categoryId);
+      return { ok: true, plan: { state: r.offer.state, committedAt, clearLot } };
+    };
+    // K47: the edit and its event in one transaction, under the campaign's lock and then the offer's.
+    const saved = await personPress(own, check, async (conn, plan) => {
+      if (plan.clearLot) {
+        // K53 point 4: first, while the offer is still a lot offer; with its `lot-cleared` event.
+        await assignLot(conn, rec.offer.id, plan.state, null, now);
+        await appendOfferEvent(conn, { offerId: rec.offer.id, kind: "lot-cleared", actorRole: "the person", note: null }, now);
+      }
+      if (!(await replaceOfferBody(conn, rec.offer.id, body, now, { committedAt: plan.committedAt }))) return null;
       await appendOfferEvent(conn, { offerId: rec.offer.id, kind: "edited", actorRole: "the person" }, now);
-      return true;
+      return plan;
     });
     if (!saved.ok) return gone(res, saved.gone);
-    if (!saved.value) return no(res, 409, "NOT_EDITABLE");
+    if ("refused" in saved.value) return refuse(res, saved.value.refused);
+    const done = saved.value.done;
+    if (done === null) return no(res, 409, "NOT_EDITABLE");
+    if (done.clearLot) await endLeases(rec.offer.id, rec.userId ?? "the person");
     // K16 timing: a sent offer may take a new holder before shortlisting, and the new holder gets a link.
-    if (rec.offer.state !== "draft") await askHolders(campaign, rec.offer.id, maker);
+    if (done.state !== "draft") await askHolders(campaign, rec.offer.id, maker);
     const view = await viewAfterWrite(res, campaign, rec.offer.id);
     if (view) res.json(view);
   });
@@ -838,24 +896,30 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const own = await ownOffer(req, res);
     if (!own) return;
     const { maker, rec, campaign } = own;
-    const move = canMove(rec.offer.state, "submitted", "person");
-    if (!move.ok) return no(res, 409, "NOT_A_MOVE", { code: move.code, state: rec.offer.state });
-    const closed = openRefusal(campaign);
-    if (closed) return no(res, 409, closed);
     if (!(await acknowledged(maker, campaign, res))) return;
-    // K44 a: no offer is sent with cash of 0.
-    const zero = cashAtZero(rec.offer.parts);
-    if (zero.length > 0) return no(res, 422, "CASH_AMOUNT_ZERO", { parts: zero });
     // R25: village equity the holders already have counts toward the minimum, snapshot as it is sent.
     const heldUnits = await heldSnapshot(rec);
-    const offer = { ...rec.offer, heldUnits };
-    const check = checkOffer(offer, campaign.settings, campaign.table, deps.today());
-    if (!check.ok) return no(res, 422, "OFFER_REFUSED", { codes: check.refusals.map((r) => r.code), check });
     const now = deps.now();
+    /**
+     * K53 point 2 (the review's N3): Send's whole check, before the lock and again inside it on the campaign and the offer
+     * read there, so a campaign closed, a currency changed or a minimum raised while the press waited is seen.
+     */
+    const check = ({ campaign: c, rec: r }: { campaign: CampaignRecord; rec: OfferRecord }): Checked<null> => {
+      const move = canMove(r.offer.state, "submitted", "person");
+      if (!move.ok) return refused(409, "NOT_A_MOVE", { code: move.code, state: r.offer.state });
+      const closed = openRefusal(c);
+      if (closed) return refused(409, closed);
+      // K44 a: no offer is sent with cash of 0.
+      const zero = cashAtZero(r.offer.parts);
+      if (zero.length > 0) return refused(422, "CASH_AMOUNT_ZERO", { parts: zero });
+      const verdict = checkOffer({ ...r.offer, heldUnits }, c.settings, c.table, deps.today());
+      if (!verdict.ok) return refused(422, "OFFER_REFUSED", { codes: verdict.refusals.map((x) => x.code), check: verdict });
+      return { ok: true, plan: null };
+    };
     const token = crypto.randomBytes(24).toString("base64url");
     // K47: the move, its snapshot, its link's hash and its event in one transaction, under the campaign's lock and then
     // the offer's. The move goes first, so a move that does not land writes nothing.
-    const sent = await underCampaignLock(pool(), campaign.id, rec.offer.id, async (conn) => {
+    const sent = await personPress(own, check, async (conn) => {
       if (!(await moveOffer(conn, rec.offer.id, rec.offer.state, "submitted", { submittedAt: now, committedAt: now, completedAt: now }, now))) return false;
       await setHeld(conn, rec.offer.id, heldUnits);
       await setStatusTokenHash(conn, rec.offer.id, statusTokenHash(token));
@@ -863,7 +927,8 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       return true;
     });
     if (!sent.ok) return gone(res, sent.gone);
-    if (!sent.value) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
+    if ("refused" in sent.value) return refuse(res, sent.value.refused);
+    if (!sent.value.done) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
     await emitCrowdpoolEvent({ kind: "offer-submitted", campaignId: campaign.id, offerId: rec.offer.id, statusToken: token });
     await askHolders(campaign, rec.offer.id, maker);
     const view = await viewAfterWrite(res, campaign, rec.offer.id);
@@ -875,17 +940,21 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const own = await ownOffer(req, res);
     if (!own) return;
     const { rec, campaign } = own;
-    const move = canMove(rec.offer.state, "withdrawn", "person");
-    if (!move.ok) return no(res, 409, "NOT_A_MOVE", { code: move.code, state: rec.offer.state });
+    // K53 point 2: the move judged before the lock and again inside it.
+    const check = ({ rec: r }: { rec: OfferRecord }): Checked<null> => {
+      const move = canMove(r.offer.state, "withdrawn", "person");
+      return move.ok ? { ok: true, plan: null } : refused(409, "NOT_A_MOVE", { code: move.code, state: r.offer.state });
+    };
     // K48: the move and its event in one transaction under the campaign's lock and then the offer's.
     const now = deps.now();
-    const withdrawn = await underCampaignLock(pool(), campaign.id, rec.offer.id, async (conn) => {
+    const withdrawn = await personPress(own, check, async (conn) => {
       if (!(await moveOffer(conn, rec.offer.id, rec.offer.state, "withdrawn", {}, now))) return false;
       await appendOfferEvent(conn, { offerId: rec.offer.id, kind: "moved", fromState: rec.offer.state, toState: "withdrawn", actorRole: "the person" }, now);
       return true;
     });
     if (!withdrawn.ok) return gone(res, withdrawn.gone);
-    if (!withdrawn.value) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
+    if ("refused" in withdrawn.value) return refuse(res, withdrawn.value.refused);
+    if (!withdrawn.value.done) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
     await endLeases(rec.offer.id, rec.userId ?? "the person");
     await emitCrowdpoolEvent({ kind: "offer-withdrawn", campaignId: campaign.id, offerId: rec.offer.id });
     const view = await viewAfterWrite(res, campaign, rec.offer.id);
@@ -897,23 +966,31 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const own = await ownOffer(req, res);
     if (!own) return;
     const { maker, rec, campaign } = own;
-    if (!["accepted", "confirmed", "delivering"].includes(rec.offer.state)) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE", state: rec.offer.state });
     if (!(await acknowledged(maker, campaign, res))) return;
     const read = await readOfferBody({ seatKind: rec.offer.seatKind, holders: rec.holders.map((h) => ({ ref: h.ref })), place: { kind: "none" }, parts: [req.body?.part] }, maker, deps.roleCards, deps.now());
     if (!read.ok) return no(res, 400, read.code, { field: read.field });
     const part = read.body.parts[0];
-    if (part.kind === "role" && !rec.holders.some((h) => h.ref === part.holderRef)) return no(res, 400, "BAD_BODY", { field: `parts.${part.id}.holderRef` });
-    // K44 a: an add-on of cash 0 is never sent (accepted at 0 it would count nothing, K41 a).
-    if (cashAtZero([part]).length > 0) return no(res, 422, "CASH_AMOUNT_ZERO", { parts: [part.id] });
+    /**
+     * K53 point 2 (the review's N3): the add-on's whole check, before the lock and again inside it, so an offer withdrawn
+     * while the press waited takes no add-on.
+     */
+    const check = ({ rec: r }: { rec: OfferRecord }): Checked<null> => {
+      if (!["accepted", "confirmed", "delivering"].includes(r.offer.state)) return refused(409, "NOT_A_MOVE", { code: "NOT_A_MOVE", state: r.offer.state });
+      if (part.kind === "role" && !r.holders.some((h) => h.ref === part.holderRef)) return refused(400, "BAD_BODY", { field: `parts.${part.id}.holderRef` });
+      // K44 a: an add-on of cash 0 is never sent (accepted at 0 it would count nothing, K41 a).
+      if (cashAtZero([part]).length > 0) return refused(422, "CASH_AMOUNT_ZERO", { parts: [part.id] });
+      return { ok: true, plan: null };
+    };
     // K47: the part and its event in one transaction, under the campaign's lock and then the offer's.
     const now = deps.now();
-    const added = await underCampaignLock(pool(), campaign.id, rec.offer.id, async (conn) => {
+    const added = await personPress(own, check, async (conn) => {
       if (!(await addOnPart(conn, rec.offer.id, part, now))) return false;
       await appendOfferEvent(conn, { offerId: rec.offer.id, partId: part.id, kind: "add-on", actorRole: "the person" }, now);
       return true;
     });
     if (!added.ok) return gone(res, added.gone);
-    if (!added.value) return no(res, 400, "BAD_BODY", { field: "part.id" });
+    if ("refused" in added.value) return refuse(res, added.value.refused);
+    if (!added.value.done) return no(res, 400, "BAD_BODY", { field: "part.id" });
     await emitCrowdpoolEvent({ kind: "add-on-sent", campaignId: campaign.id, offerId: rec.offer.id, partId: part.id });
     const view = await viewAfterWrite(res, campaign, rec.offer.id);
     if (view) res.status(201).json(view);
@@ -1046,12 +1123,22 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     // K50 finding 1 (b): the move and its event in ONE transaction, under the campaign's lock and the offer's, asked
     // again on a lost race; so a press that answers is never confirmed without its event, and a removal meanwhile is gone.
     const locked = await underCampaignLock(pool(), campaign.id, rec.offer.id, async (conn) => {
-      const out = await moveOfferIf<NonNullable<ReturnType<typeof confirmRefusal>> | { code: "NO_CAMPAIGN"; extra: Record<string, unknown> }, CampaignRecord | null>(
+      // K53 point 2: the agreement in force, read under the campaign's lock (a steward's new version takes it exclusively).
+      const agreementNow = await currentAgreement(conn, campaign.id);
+      const out = await moveOfferIf<NonNullable<ReturnType<typeof confirmRefusal>> | { code: "NO_CAMPAIGN" | "WINDOW_PASSED" | "AGREEMENT_CHANGED"; extra: Record<string, unknown> }, CampaignRecord | null>(
         conn,
         rec.offer.id,
         "accepted",
         "confirmed",
-        (fresh, held) => (held ? confirmRefusal(fresh.offer, held.settings, held.table, shown) : { code: "NO_CAMPAIGN", extra: {} }),
+        // K53 point 2: its window, on the offer as it stands, and its agreement, as it stands under the campaign's lock.
+        (fresh, held) =>
+          !held
+            ? { code: "NO_CAMPAIGN", extra: {} }
+            : fresh.acceptedAt && lapseDue(new Date(fresh.acceptedAt), held.settings.confirmWindowDays, now)
+              ? { code: "WINDOW_PASSED", extra: {} }
+              : agreementNow === null || agreementNow.id !== agreement.id || agreementNow.contentHash !== agreement.contentHash
+                ? { code: "AGREEMENT_CHANGED", extra: agreementNow ? { agreement: { id: agreementNow.id, version: agreementNow.version, hash: agreementNow.contentHash } } : {} }
+                : confirmRefusal(fresh.offer, held.settings, held.table, shown),
         { confirmedAt: now, agreementTextId: agreement.id, agreementTextHash: agreement.contentHash },
         now,
         offerById,
@@ -1246,6 +1333,8 @@ export function registerCrowdpoolHolderConfirm(app: Express, deps: HolderConfirm
           return d;
         })
       : null;
+    // K53 point 7: a lock not granted within 5 s is busy; the link can be pressed again.
+    if (done && !done.ok && done.gone === "busy") return res.status(503).json({ error: "BUSY" });
     if (!done || !done.ok || !done.value) return res.status(404).json({ error: "NO_OFFER" });
     // K46: the confirm page has no campaign read of its own, so the answer names the campaign and its TEST mark (for
     // the banner). The campaign only, never a person: the holder's link answers nothing that names anyone.

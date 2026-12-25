@@ -39,6 +39,8 @@ export const ROUTE_CODES = [
   "WINDOW_PASSED",
   "NAME_NOT_PUBLISHABLE",
   "NO_ROLE_LIBRARY",
+  // K53 point 7 (ENGINE, wt/crowdpool-locks): a press whose lock was not granted within 5 s; nothing was saved.
+  "BUSY",
 ] as const;
 export type RouteCode = (typeof ROUTE_CODES)[number];
 

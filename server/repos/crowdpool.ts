@@ -28,6 +28,7 @@
 import crypto from "node:crypto";
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { optionalNumberVar } from "../lib/variables";
+import { lostConcurrencyRace } from "../db/concurrency";
 import {
   APPRAISED_KINDS,
   defaultCampaignSettings,
@@ -382,19 +383,58 @@ export async function slugTaken(db: Db, slug: string, exceptId: string | null = 
 
 // ── Categories, lots and guides (written whole, inside one transaction) ─────
 
-/** Runs `fn` on one connection inside a transaction; rolls back on a throw. */
+/**
+ * K53 point 7: how long a crowdpool press waits for a lock, in seconds, before it says it is busy and writes nothing. The
+ * village's pool holds 8 connections; at the server's own 50 s, eight presses waiting on one stuck holder filled it
+ * and an unrelated read waited too (the third review of the locks).
+ */
+export const PRESS_LOCK_WAIT_SECONDS = 5;
+
+/**
+ * K53 point 7: a press whose lock was not granted within `PRESS_LOCK_WAIT_SECONDS`. The transaction was rolled back and
+ * nothing was written; the route answers 503 `BUSY`. It keeps the engine's code, so a caller that already reads
+ * `ER_LOCK_WAIT_TIMEOUT` (the TEST removal's own busy answer) still does.
+ */
+export class CampaignBusyError extends Error {
+  readonly code = "ER_LOCK_WAIT_TIMEOUT";
+  constructor() {
+    super("a crowdpool press waited too long for a lock");
+    this.name = "CampaignBusyError";
+  }
+}
+
+/**
+ * Runs `fn` on one connection inside a transaction; rolls back on a throw. K53 point 7: the connection's lock waits are
+ * capped at `PRESS_LOCK_WAIT_SECONDS` for the transaction and put back as they were before the connection returns to
+ * the pool. One whose setting could not be put back is destroyed, never handed to anybody else. A lock wait that ran out
+ * throws `CampaignBusyError`. MySQL 8 and MariaDB both read the session variable.
+ */
 export async function inTransaction<T>(pool: Pool, fn: (conn: PoolConnection) => Promise<T>): Promise<T> {
   const conn = await pool.getConnection();
+  let capped = false;
+  let clean = true;
   try {
+    await conn.query("SET @crowdpool_lock_wait = @@SESSION.innodb_lock_wait_timeout");
+    capped = true;
+    await conn.query(`SET SESSION innodb_lock_wait_timeout = ${PRESS_LOCK_WAIT_SECONDS}`);
     await conn.beginTransaction();
     const out = await fn(conn);
     await conn.commit();
     return out;
   } catch (e) {
     await conn.rollback().catch(() => undefined);
+    if ((e as { code?: unknown } | null)?.code === "ER_LOCK_WAIT_TIMEOUT" && !(e instanceof CampaignBusyError)) throw new CampaignBusyError();
     throw e;
   } finally {
-    conn.release();
+    if (capped) {
+      try {
+        await conn.query("SET SESSION innodb_lock_wait_timeout = @crowdpool_lock_wait");
+      } catch {
+        clean = false;
+      }
+    }
+    if (clean) conn.release();
+    else conn.destroy();
   }
 }
 
@@ -430,13 +470,26 @@ async function lockCampaignForWrite(conn: Db, id: string): Promise<void> {
   if (rows.length === 0) throw new CampaignGoneError(id);
 }
 
-/** K50 finding 4: one campaign write in its own transaction, under the campaign row's exclusive lock (`CampaignGoneError` when it went). */
+/**
+ * K50 finding 4: one campaign write in its own transaction, under the campaign row's exclusive lock (`CampaignGoneError`
+ * when it went). K53 point 6: a lost race (a deadlock, MariaDB's `ER_CHECKREAD`) is asked again, the whole transaction,
+ * as `underCampaignLock` asks it, three tries in all; a lock wait that ran out is busy (point 7) and never asked again.
+ */
 export async function withCampaignWrite<T>(pool: Pool, campaignId: string, fn: (conn: PoolConnection) => Promise<T>): Promise<T> {
-  return inTransaction(pool, async (conn) => {
-    await lockCampaignForWrite(conn, campaignId);
-    return fn(conn);
-  });
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await inTransaction(pool, async (conn) => {
+        await lockCampaignForWrite(conn, campaignId);
+        return fn(conn);
+      });
+    } catch (err) {
+      if (err instanceof CampaignBusyError || attempt >= CAMPAIGN_WRITE_TRIES || !lostConcurrencyRace(err)) throw err;
+    }
+  }
 }
+
+/** K53 point 6: how many times `withCampaignWrite` runs a transaction that lost a race. */
+export const CAMPAIGN_WRITE_TRIES = 3;
 
 // ── K46: a TEST campaign ────────────────────────────────────────────────────
 

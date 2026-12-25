@@ -93,6 +93,8 @@ function standIn(o: StandIn) {
     },
     release() {},
     async query(sql: string) {
+      // K53 point 7: a press's own lock-wait cap and its restore, tested on their own in crowdpoolLockRetry.test.ts.
+      if (/innodb_lock_wait_timeout/.test(sql)) return [{ affectedRows: 0 }, []];
       const q = sql.replace(/\s+/g, " ").trim();
       said.push(q);
       // The campaign row, with or without a lock, so a control that drops a lock fails on the order, never on a throw.

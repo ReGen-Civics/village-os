@@ -370,6 +370,8 @@ export function useCrowdpoolWords(currency: string) {
       OWN_OFFER_NO_OTHER_HOLDER: t({ message: "You are named on this offer and nobody else holds the power to answer it. It waits for a village vote on who runs the crowdpool.", context: "the Store, Crowdpool: a press refused" }),
       CAMPAIGN_GONE: t({ message: "This campaign was removed while the press waited, so nothing changed. Read the room again.", context: "the Store, Crowdpool: a press on a campaign removed meanwhile (K48)" }),
       OFFER_GONE: t({ message: "This offer was removed while the press waited, so nothing changed. Read the room again.", context: "the Store, Crowdpool: a press on an offer removed meanwhile (K48)" }),
+      BUSY: t({ message: "The village was busy with this just then, so nothing changed. Press again.", context: "the Store, Crowdpool: a press whose lock was not granted in time (K53)" }),
+      VALUE_MOVED: t({ message: "Another steward changed this value while the press waited, so nothing changed. Read the offer again.", context: "the Store, Crowdpool: a value moved since the steward read it (K53)" }),
       LOT_OUT_OF_REACH: t({ message: "The offer does not reach that lot's own minimum, so that lot cannot be held for it.", context: "the Store, Crowdpool: a press refused" }),
       LOTS_REFUSED: t({ message: "The file has problems, so no lot was kept. Read its dry run again.", context: "the Store, Crowdpool: a press refused" }),
       VALUE_OVER_CAP: t({ message: "That value is above what this part may be agreed at.", context: "the Store, Crowdpool: a press refused" }),
