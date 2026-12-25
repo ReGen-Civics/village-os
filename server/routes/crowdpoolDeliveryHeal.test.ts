@@ -283,9 +283,12 @@ describe.skipIf(!configured)("K58: a delivery left without its record id, healed
     // Money_in out of reach at the first key.
     const unreachable = await delivery("c1", 500_00);
     await leftWithoutItsId(unreachable, "unreachable", "cash");
-    // The heal reads money_in, finds no record, and never guesses a channel: nothing is asked or made.
+    // The heal reads money_in, finds no record, and never guesses a channel: nothing is asked, made or written.
+    const holdsBefore = [await holdsOf(deadEnd), await holdsOf(unreachable)];
     await runRecordSweep(jobDeps());
     for (const id of [deadEnd, unreachable]) expect([(await rowOf(id)).money_in_id, (await recordsFor(id)).length], id).toEqual([null, 0]);
+    expect([await holdsOf(deadEnd), await holdsOf(unreachable)]).toEqual(holdsBefore);
+    expect(holdsBefore).toEqual([["refused"], ["awaiting-money-in"]]);
     // The room's "Record it again" is the first key with the day and how it arrived.
     const before = await balance();
     for (const [id, channel] of [[deadEnd, "card"], [unreachable, "zeffy"]] as const) {
