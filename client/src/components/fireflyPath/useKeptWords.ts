@@ -7,6 +7,7 @@
  *   - Its own words are kept in this browser while "Remember my answers" is ticked, dated by their last change, and held on
  *     this page as long as it is open, so looking at another role never loses them.
  *   - Each role's files and photo wait on this page beside its words, so no role is ever handed another's.
+ *   - Nothing at all is kept once the reader it was written by is gone (useReader.ts `useFreshPageFor`).
  */
 import { useEffect, useRef, useState } from "react";
 import { readStored, writeStoredJson } from "@/lib/safeStorage";
@@ -47,14 +48,14 @@ export function useKeptWords(h: WordsHold) {
   /** The words each role's saved copy holds. */
   const copied = useRef(new Map<string, string>());
   const files = useRef(new Map<string, Pick<WordsHold, "files" | "photo">>());
-  useFreshPageFor(reader);
+  const left = useFreshPageFor(reader);
 
   const words = wordsOf(draft);
   // A draft names its files and never its photo, and a second file may bear the first one's name.
   const seenFiles = [...h.files, h.photo].map((f) => f && `${f.name}:${f.size}:${f.lastModified}`).join();
   const step = `${draft.step}/${draft.reached}`;
   const dated = (): ApplyDraft => ({ ...draft, savedAt: open.current.at || draft.savedAt });
-  const keep = (id: string, d: ApplyDraft) => setRefused(writeStoredJson("local", draftKey(id, link, reader), d).status !== "saved");
+  const keep = (id: string, d: ApplyDraft) => left || setRefused(writeStoredJson("local", draftKey(id, link, reader), d).status !== "saved");
   const ownNow = () => !!role && isOwn(open.current, changed);
 
   useEffect(() => {
@@ -71,6 +72,7 @@ export function useKeptWords(h: WordsHold) {
   }, [role, h.off, words, seenFiles, step, filled, remember, changed]);
 
   return {
+    left,
     remember,
     refused,
     words,
