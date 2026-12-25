@@ -246,10 +246,12 @@ async function walk(pool) {
 
   say("\nWhat people gave before the Game began, listed by a founder and carried by the vote:\n");
   const held = async (id) => Number((await row("SELECT COALESCE(SUM(balance), 0) AS n FROM token_balances WHERE account_id = ? AND token_type = 'credits'", [`mem:${id}`]))[0]?.n ?? 0);
-  const before2 = [await held(tam.id), await held(wren.id)];
+  const before2 = [await held(tam.id), await held(wren.id), await held(ida.id)];
   const one = await call("POST", "/api/launch/contributions", { body: { userId: tam.id, tokenSlug: "credits", total: 40, given: 5, reason: "Built the water line." } });
-  const two = await call("POST", "/api/launch/contributions", { body: { userId: wren.id, tokenSlug: "credits", total: 10, reason: "Lent the tractor." } });
-  check("a founder lists two lines", one.status === 200 && two.status === 200, String(one.json?.error ?? two.json?.error ?? ""));
+  const two = await call("POST", "/api/launch/contributions", { body: { userId: wren.id, tokenSlug: "credits", total: 10.25, reason: "Lent the tractor." } });
+  // Three people, so the document prints a total, and one amount carries cents: what it prints is compared with what arrives.
+  const three = await call("POST", "/api/launch/contributions", { body: { userId: ida.id, tokenSlug: "credits", total: 7, reason: "Planted the windbreak." } });
+  check("a founder lists three lines", one.status === 200 && two.status === 200 && three.status === 200, String(one.json?.error ?? two.json?.error ?? three.json?.error ?? ""));
   const asTam = await call("POST", "/api/launch/contributions", { token: tam.token, body: { userId: tam.id, tokenSlug: "credits", total: 1, reason: "No." } });
   check("a member who is no founder cannot write a line", asTam.status === 403);
   check("listing a line moves nothing", (await held(tam.id)) === before2[0] && (await held(wren.id)) === before2[1]);
@@ -269,7 +271,7 @@ async function walk(pool) {
   );
   check("the document carries no sentence of the other kind", FIRST ? !text.includes("What was already running") : !text.includes("Token issuance turns on"));
   if (!FIRST) check("the document says the day it carries is the Game's birthday", text.includes("the day it carries is the Game's birthday"));
-  check("the document carries the head count, and no amount or name of a line where only two people have one", text.includes("## What people gave before the Game began") && text.includes("2 people receive tokens for what they gave") && !/\b45\b|water line/.test(text));
+  check("the document carries the head count and the total for three people, and no name or reason of a line", text.includes("## What people gave before the Game began") && text.includes("3 people receive tokens for what they gave") && /- 52\.25 [^\n]*, to 3 people\./.test(text) && !/water line|tractor|windbreak/.test(text));
   const shut = await call("POST", "/api/launch/contributions", { body: { userId: mara.id, tokenSlug: "credits", total: 1, reason: "Too late." } });
   check("the list is shut while the vote is open", shut.status === 409, String(shut.json?.error ?? ""));
   check("the document says which season the carry begins", text.includes("Season of Rooting begins that day, taking over from Season of Foundations."));
@@ -345,7 +347,8 @@ async function walk(pool) {
   check("the list now says the launch has carried, with nothing left to change", done?.kind === "carried" && (done?.changes ?? []).length === 0, String(done?.summary ?? ""));
   const scale = Number((await row("SELECT decimals FROM tokens WHERE slug = 'credits'"))[0]?.decimals ?? 0);
   const whole = (n) => n * 10 ** scale;
-  check("each line reached its wallet once, less what was already given", (await held(tam.id)) - before2[0] === whole(35) && (await held(wren.id)) - before2[1] === whole(10), `${await held(tam.id)} and ${await held(wren.id)}`);
+  check("each line reached its wallet once, less what was already given", (await held(tam.id)) - before2[0] === whole(35) && (await held(wren.id)) - before2[1] === whole(10.25) && (await held(ida.id)) - before2[2] === whole(7), `${await held(tam.id)}, ${await held(wren.id)} and ${await held(ida.id)}`);
+  check("what arrived adds up to the total the document printed", (await held(tam.id)) + (await held(wren.id)) + (await held(ida.id)) - before2[0] - before2[1] - before2[2] === Math.round(52.25 * 10 ** scale));
   const own = (await call("GET", "/api/launch/contributions/mine", { token: tam.token })).json;
   check("a member reads their own line as sent, and no other", own?.lines?.length === 1 && own.lines[0].state === "sent" && own.lines[0].amount === 35);
   const again = await call("POST", "/api/admin/launch/propose", { body: { slate: [mara.id] } });
@@ -364,7 +367,7 @@ async function runTheCloserAgain(pool) {
   }
 }
 
-/** With the scheduler on, the job that finishes a half sent list runs, and the ledger still holds two launch rows. */
+/** With the scheduler on, the job that finishes a half sent list runs, and the ledger still holds three launch rows. */
 async function secondStart(pool) {
   heading("The server starts again, with its jobs running");
   let ran = null;
@@ -375,7 +378,7 @@ async function secondStart(pool) {
   }
   check("the job for what was given before ran", String(ran ?? "").startsWith("ok"), String(ran ?? "it did not run"));
   const [launchRows] = await pool.query("SELECT COUNT(*) AS n FROM token_ledger WHERE source LIKE 'launch\\_contribution%'");
-  check("the ledger still holds exactly two launch rows", Number(launchRows[0].n) === 2, `${launchRows[0].n}`);
+  check("the ledger still holds exactly three launch rows", Number(launchRows[0].n) === 3, `${launchRows[0].n}`);
 }
 
 // ── Boot, walk, tear down ───────────────────────────────────────────────────

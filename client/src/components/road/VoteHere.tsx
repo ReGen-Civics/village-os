@@ -37,7 +37,23 @@ export default function VoteHere({ token, isFounder, carried, onChanged }: { tok
   const [slate, setSlate] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState("");
+  const [listed, setListed] = useState("");
   const spanish = i18n.locale.toLowerCase().startsWith("es");
+
+  // What the founders' list sends, so the question before the vote opens can say the total.
+  useEffect(() => {
+    if (!isFounder || carried) return;
+    let live = true;
+    void fetch(`${API_BASE}/launch/contributions`, { headers: authHeaders(token) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (live) setListed((d?.summary?.totals ?? []).map((x: { amount: number; tokenName: string }) => `${x.amount} ${x.tokenName}`).join(", "));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [token, isFounder, carried]);
 
   const load = useCallback(() => {
     fetch(`${API_BASE}/admin/launch`, { headers: authHeaders(token) })
@@ -66,7 +82,8 @@ export default function VoteHere({ token, isFounder, carried, onChanged }: { tok
     const question = ratifying
       ? t({ message: "Open the vote on starting the Game? Issuance is already open and does not restart: the day this carries is the Game's birthday. It carries the moment enough of its roll have said yes, unless somebody on it has said no.", context: "JourneyToLaunch, confirm before opening the launch vote of a village already issuing" })
       : t({ message: "Open the vote on starting the Game? It carries the moment enough of its roll have said yes, unless somebody on it has said no. It does not wait for its window to end.", context: "JourneyToLaunch, confirm before opening the launch vote" });
-    if (!window.confirm(question)) return;
+    const sends = listed ? ` ${t({ message: `When it carries, the list of what people gave before is sent: ${listed}. What is sent cannot be taken back.`, context: "road to launch, confirm before opening the launch vote" })}` : "";
+    if (!window.confirm(question + sends)) return;
     setBusy(true);
     setRefusal("");
     fetch(`${API_BASE}/admin/launch/propose`, { method: "POST", headers: authHeaders(token, { "Content-Type": "application/json" }), body: JSON.stringify({ slate }) })

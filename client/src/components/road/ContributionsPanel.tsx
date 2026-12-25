@@ -15,6 +15,7 @@ import type { ContributionLine, FounderList } from "@shared/launchContributions"
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, HINT, LABEL, LINK_DOOR, TILE } from "@/components/journey/look";
 import MicInput from "@/components/form/MicInput";
 import { gameFetch } from "@/lib/gameApi";
+import { STATE_WORDS } from "./launchListWords";
 
 const INPUT = "w-full min-h-11 rounded-lg border border-border bg-card px-3 py-2 text-sm text-card-foreground";
 
@@ -344,13 +345,6 @@ function SheetReader({ onSaved }: { onSaved: () => void }) {
 
 /* ── The panel ────────────────────────────────────────────────────────────── */
 
-const STATE_WORDS: Record<ContributionLine["state"], MessageDescriptor | null> = {
-  before: null,
-  sending: msg({ message: "On its way", context: "launch contributions panel" }),
-  sent: msg({ message: "Sent", context: "launch contributions panel" }),
-  held: msg({ message: "Could not be sent", context: "launch contributions panel" }),
-};
-
 export default function ContributionsPanel({ onChanged }: { onChanged: () => void }) {
   const { t } = useLingui();
   const [list, setList] = useState<(FounderList & { none?: boolean }) | null>(null);
@@ -471,7 +465,7 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
                   <span className="text-sm font-medium text-foreground">
                     {i18n._(state)}
                     {l.state === "held" && l.why ? `. ${l.why}` : ""}
-                    {l.state === "held" ? ` ${t({ message: "If it is still owed, send it with an ordinary mint request.", context: "launch contributions panel" })}` : ""}
+                    {l.mintCanHelp ? ` ${t({ message: "If it is still owed, send it with an ordinary mint request.", context: "launch contributions panel" })}` : ""}
                   </span>
                 ) : null}
                 {open ? (

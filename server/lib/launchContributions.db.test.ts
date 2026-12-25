@@ -14,6 +14,7 @@ import { LAUNCH_SUBJECT_REF, VILLAGE_LAUNCH } from "../../shared/ballotSubjects"
 import { LAUNCH_CONTRIBUTION_SOURCE } from "../../shared/launchContributions";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { register } from "../routes/launchContributions";
+import { exportContributionsOf, forgetContributionsOf } from "../repos/launchContributions";
 import { sendAndTell } from "./launchContributionNotices";
 import { usersRepo } from "../repos/users";
 import { openBallot } from "./ballots";
@@ -143,6 +144,24 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     // One notice per member however often it runs: the dedupe key is the line.
     expect(new Set(notices.map((n) => n.dedupeKey)).size).toBe(2);
     expect(await checkLedgerInvariants(pool)).toMatchObject({ ok: true });
+  });
+
+  it("tells each founder once, in counts, when nothing is owed, and hands a member their line in their export", async () => {
+    await addLine(deps(), "f1", line("m1", 40));
+    await addLine(deps(), "f1", line("m2", 10));
+    await carry(await openVote());
+    await sendAndTell(deps() as any);
+    const done = notices.filter((n) => n.words?.key === "governance.launchContributionsDone");
+    expect(done.map((n) => n.userId).sort()).toEqual(["f1", "f2", "f3"]);
+    expect(done[0].words.params).toEqual({ done: "2", not: "0" });
+    await sendAndTell(deps() as any);
+    const keys = notices.filter((n) => n.words?.key === "governance.launchContributionsDone").map((n) => n.dedupeKey);
+    expect(new Set(keys).size).toBe(3);
+
+    expect(await exportContributionsOf(pool, "m1")).toEqual([expect.objectContaining({ token: TOKEN, totalUnits: units(40), reason: "Built the water line." })]);
+    await forgetContributionsOf(pool, "m1");
+    expect(await q("SELECT description FROM quest_owed_postings WHERE to_user_id = 'm1'")).toEqual([{ description: "" }]);
+    expect(await exportContributionsOf(pool, "m1")).toEqual([]);
   });
 
   it("finishes a run that stopped with one line recorded and unsent", async () => {

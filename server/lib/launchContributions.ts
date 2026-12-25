@@ -467,7 +467,7 @@ export async function importSheet(deps: Deps, by: string, input: { rows?: unknow
 const tokenName = (slug: string): string => tokenDef(slug)?.name ?? slug;
 
 /** The whole list, for a founder, with everything the page needs to fill it and to read where each line stands. */
-export async function founderView(deps: Deps): Promise<FounderList> {
+export async function founderView(deps: Deps, viewerId = ""): Promise<FounderList> {
   const pool = deps.getPool();
   const [rows, everyone, shut, waiting, carried, running] = await Promise.all([
     contributionRows(pool),
@@ -504,9 +504,14 @@ export async function founderView(deps: Deps): Promise<FounderList> {
       why: owed?.lastError ?? null,
       waitingMoon: fromLedgerUnits(r.tokenSlug, waiting.moon.get(key) ?? 0),
       waitingMint: waiting.mint.get(key) ?? 0,
+      mine: r.userId === viewerId,
+      founder: byId.get(r.userId)?.role === "founder",
+      mintCanHelp: false,
     });
   }
   const present = await withoutFormerMembers(pool, everyone.filter((m) => !mintRecipientRefusal(m)));
+  const here = new Set(present.map((m) => String(m.id)));
+  for (const line of lines) line.mintCanHelp = line.state === "held" && here.has(line.userId) && !tokenRefusal(line.tokenSlug);
   return {
     lines,
     revision: listRevision(rows),
@@ -615,6 +620,8 @@ export interface Sent {
   refused: number;
   /** Lines still owed after this run: not sent, and tried again. */
   waiting: number;
+  /** The vote that carried, once there is one and it took a line. */
+  ballotId?: string;
 }
 
 /** A line settled longer ago than this is never spoken of again: the notice sweep may forget what was said. */
@@ -688,6 +695,7 @@ export async function sendLaunchContributions(deps: Deps): Promise<Sent> {
     settledAt: o.settledAt,
   }));
   out.waiting = out.lines.filter((l) => l.state === "owed").length;
+  out.ballotId = ballotId;
   return out;
 }
 

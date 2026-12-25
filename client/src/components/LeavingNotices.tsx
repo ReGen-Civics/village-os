@@ -56,17 +56,27 @@ export function useLeavingNotices(enabled: boolean, path: "delete" | "exit" = "d
 /** The notices before leaving, or nothing when there are none. */
 export default function LeavingNotices({ notices }: { notices: readonly LeavingNotice[] | null }) {
   if (!notices || notices.length === 0) return null;
+  const payments = notices.filter((n) => n.domain !== "given-before");
   return (
+    <>
+    {payments.length < notices.length ? (
+      <p data-leaving-given-before="" className="mt-3 rounded-lg border border-border bg-background/60 p-3 text-xs text-foreground">
+        <Trans context="LeavingNotices, p">A line for what you gave before the Game has not been sent to you yet. If you go, it is not sent.</Trans>
+      </p>
+    ) : null}
+    {payments.length ? (
     <div data-leaving-notices="" className="mt-3 rounded-lg border border-border bg-background/60 p-3">
       <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
         <Trans context="LeavingNotices, p"><Repeat className="size-3.5 text-notice" aria-hidden="true" />
         Recurring payments
       </Trans></p>
       <ul className="mt-1 list-disc pl-5 text-xs text-foreground">
-        {notices.map((n) => (
+        {payments.map((n) => (
           <li key={n.domain}>{n.description}.</li>
         ))}
       </ul>
     </div>
+    ) : null}
+    </>
   );
 }

@@ -74,8 +74,8 @@ export function register(app: Express, deps: Deps): void {
     res.json({ lines: await ownLines(deps, String(user.id)) });
   });
   app.get("/api/launch/contributions", async (req, res) => {
-    if (!(await founder(req, res))) return;
-    res.json(await founderView(deps));
+    const by = await founder(req, res);
+    if (by) res.json(await founderView(deps, by));
   });
   app.put("/api/launch/contributions/none", async (req, res) => {
     const by = await writer(req, res);

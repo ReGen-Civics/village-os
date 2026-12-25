@@ -1,4 +1,5 @@
 import { anonymizeMember, backfillFinishedErasures, erasureBackfillJob } from "./lib/erasure";
+import { exportContributionsOf } from "./repos/launchContributions";
 import { circlesForReader } from "./lib/circleWords";
 import { seatsForReader } from "./lib/roleWords";
 import { readsAsPlainMember } from "./lib/readAsMember";
@@ -25978,6 +25979,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
        * partial export announces itself instead of looking complete.
        */
       externalStores: await exportMemberEverywhere(getPool(), user.id),
+      givenBeforeTheGame: await exportContributionsOf(pool, user.id), // what founders listed as given by them before the Game began (server/repos/launchContributions.ts)
       comms: await exportCommsForMember(pool, user), // Village Comms: the address book, answers, emails, journeys, paths and guest rows (server/repos/commsPeople.ts)
     };
     res.setHeader("Content-Disposition", `attachment; filename="my-data-${user.id}.json"`);

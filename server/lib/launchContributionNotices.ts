@@ -40,6 +40,23 @@ export async function sendAndTell(deps: TellDeps): Promise<string> {
       console.error(`[launch] the notice about line ${line.rowId} could not be written`, e);
     }
   }
+  // Once, when nothing is owed any more: how many went and how many could not. Counts only, and only while the run is fresh.
+  const fresh = sent.lines.some((l) => l.settledAt !== null && now - l.settledAt < RECENT_SECONDS);
+  if (sent.ballotId && sent.waiting === 0 && fresh) {
+    const done = String(sent.lines.filter((l) => l.state === "posted").length);
+    const not = String(sent.lines.filter((l) => l.state === "refused").length);
+    for (const f of await foundersOf(deps)) {
+      await deps.notify({
+        userId: f,
+        type: "governance",
+        title: "The list of what people gave before has been sent",
+        body: `Lines sent: ${done}. Lines that could not be sent: ${not}.`,
+        link: "/journey-to-launch",
+        dedupeKey: `launch-contribution-done:${sent.ballotId}:${f}`,
+        words: { key: "governance.launchContributionsDone", params: { done, not } },
+      });
+    }
+  }
   // A line that stays owed has to reach somebody: the job fails while any is left, so the admins are told and the
   // failures report carries it. No name and no amount in it.
   if (sent.waiting > 0) throw new Error(`${sent.waiting} line(s) of the launch list have not been sent yet and are tried again`);

@@ -23,6 +23,7 @@
  * WHO MAY READ IT: whoever `isAdmin` lets read the launch page, which is the
  * same door `GET /api/admin/launch` uses.
  */
+import { contributionsForVote } from "../lib/launchContributions";
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { ADMIN_BEFORE_LAUNCH, ADMIN_NO_STEWARD } from "../../shared/budgets";
@@ -173,6 +174,7 @@ export async function carryFacts(deps: Deps, now: Date = new Date()): Promise<Ca
     slate,
     handover: selection.map((c) => powerInPlainWords(c).title),
     season,
+    given: (await contributionsForVote({ getPool: () => pool, members: { all: () => everyone as never, byId: async () => null } })).summary,
     stewardTerm: term.ok ? { endsOn: term.endsOn, problem: null } : { endsOn: null, problem: term.error },
     tokenMint: { alreadyHeld: held.includes("token.mint"), rolesWithSomebody: inMintRoles.length > 0, treasury },
     adminSources,

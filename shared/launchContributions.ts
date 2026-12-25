@@ -42,6 +42,11 @@ export interface ContributionLine {
   /** What else is already on its way to them in this token: a moon share, a mint waiting for a second signer. */
   waitingMoon: number;
   waitingMint: number;
+  /** The line is the reader's own, or it is for a founder. */
+  mine: boolean;
+  founder: boolean;
+  /** A line that could not be sent, to somebody still here in a token that still takes a mint. */
+  mintCanHelp: boolean;
 }
 
 export interface FounderList {
