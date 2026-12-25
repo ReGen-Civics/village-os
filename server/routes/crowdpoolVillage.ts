@@ -1406,6 +1406,8 @@ export function equityHeldFrom(getPool: () => Pool): NonNullable<CrowdpoolVillag
 
 export interface CrowdpoolMountDeps {
   getPool(): Pool;
+  /** K60 G3: money_in's refusal of cash in a currency, for the steward's settings. */
+  cashRefusal?(currency: string): Promise<string | null>;
   authedUser(req: Request): Promise<any | null>;
   guardCapability(req: Request, res: Response, cap: Capability): Promise<boolean>;
   overLimit(bucket: string, max: number, windowMs: number): Promise<boolean>;
@@ -1504,5 +1506,5 @@ export function registerCrowdpoolVillage(app: Express, d: CrowdpoolMountDeps): v
   const now = () => new Date();
   const today = () => todayIn(d.timezone(), now());
   register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool, d.markedForCrowdpool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
-  registerAdmin(app, { getPool: d.getPool, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, today, now });
+  registerAdmin(app, { getPool: d.getPool, cashRefusal: d.cashRefusal, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, today, now });
 }

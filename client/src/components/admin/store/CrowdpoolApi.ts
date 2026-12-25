@@ -150,6 +150,8 @@ export interface CampaignRead {
   today?: string;
   /** R32: the version of the acknowledgement words now in force. */
   ackVersion?: string;
+  /** K60 G3: money in's own words when it takes no cash in this campaign's currency, or null. */
+  cashRefusal?: string | null;
   /** R33: every approvals record, newest first. */
   approvalsLog?: CampaignApprovals[];
 }
@@ -273,6 +275,11 @@ export interface DeliveryRow {
    * K41 c: the money-in records this delivery had before, ended declined or disowned, oldest first, so a delivery recorded
    * again keeps its earlier record in view. As the room asked FLOW for it; absent until FLOW serves it.
    */
+  /**
+   * K60 G1, G2: what a confirmed delivery that waits for a steward's press still waits for, read now (FLOW's `waitsNow`):
+   * empty when a press settles it. Absent on every other delivery.
+   */
+  waitsNow?: string[];
   earlierMoneyIn?: Array<{ id: string; status: string; recordedBy?: string | null }> | null;
   /**
    * K35 d, as FLOW serves it: when money in answered this delivery's ask with its FIRST record as a duplicate, the
@@ -509,6 +516,7 @@ export interface CampaignHead {
   firstSharedAt: string | null;
   agreement: AgreementVersion | null;
   ackVersion: string | null;
+  cashRefusal: string | null;
   approvalsLog: CampaignApprovals[] | null;
 }
 
@@ -625,6 +633,7 @@ export function roomReadOf(
       firstSharedAt: rec.firstSharedAt,
       agreement: read.agreement,
       ackVersion: read.ackVersion ?? null,
+      cashRefusal: read.cashRefusal ?? null,
       approvalsLog: read.approvalsLog ?? null,
     },
     settings: rec.settings,

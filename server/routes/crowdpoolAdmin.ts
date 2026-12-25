@@ -162,6 +162,8 @@ export const PUBLIC_FLOOR_MIN = 3;
 
 export interface CrowdpoolAdminDeps {
   getPool(): Pool;
+  /** K60 G3: money_in's refusal, in its own words, of cash in a currency (ECON's `cashCurrencyRefusal`); absent, none is said. */
+  cashRefusal?(currency: string): Promise<string | null>;
   guardCapability(req: Request, res: Response, cap: Capability): Promise<boolean>;
   /** The member behind the request, for the conflict rule and the record. Asked only after the gate passed. */
   authedUser(req: Request): Promise<any | null>;
@@ -956,6 +958,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       timeZone: deps.timezone?.() ?? null,
       today: deps.today(),
       ackVersion: ackWordsOf(c).version,
+      // K60 G3: money_in's own words when it takes no cash in this currency, said while the campaign is set up.
+      cashRefusal: deps.cashRefusal && /^[A-Z]{3}$/.test(c.settings.currency) ? await deps.cashRefusal(c.settings.currency) : null,
     });
   });
 

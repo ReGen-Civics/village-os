@@ -295,6 +295,7 @@ export function bodyOf(d: Draft, board: BoardRead): CampaignBody {
 export function SettingsPart(props: PartProps) {
   const { token, board, fig, w, reload, go } = props;
   const { t } = useLingui();
+  const cashRefusal = board.campaign.cashRefusal;
   const [d, setD] = useState<Draft>(() => draftOf(board));
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
@@ -398,6 +399,12 @@ export function SettingsPart(props: PartProps) {
               ? t({ message: "Three letters, as banks write it. Every figure is in this currency. It is settled when the campaign opens.", context: "the Store, Crowdpool: under the currency, a draft campaign (K56)" })
               : t({ message: "Settled when the campaign opened: every figure is in this currency. A campaign in another currency is a new campaign.", context: "the Store, Crowdpool: under the currency, settled (K56)" })}
           </span>
+          {/* K60 G3: said while the campaign is set up, since the currency is settled when it opens. No bar to opening. */}
+          {cashRefusal ? (
+            <span className={HINT} data-crowdpool-cash-refused="">
+              {t({ message: `Money in takes no cash in this currency yet: ${cashRefusal}`, context: "the Store, Crowdpool: under the currency, money in's own reason (K60)" })}
+            </span>
+          ) : null}
         </label>
         {d.mode === "seats" ? (
           <>
