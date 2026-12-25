@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: anyone seated in a role reads the Gate, 2026-12-14
+msgctxt "game variable gate.role_holders_read, label"
+msgid "Anyone seated in a role reads the Gate, votes and comments"
+msgstr "Cualquier persona con un rol lee la Puerta, vota y comenta"
+
+# needs-native-review: anyone seated in a role reads the Gate, 2026-12-15
+msgctxt "game variable gate.role_holders_read, description"
+msgid "On, every person seated in a live role opens the Gate: they see the board, each application and the Questions and Joining cards, read an application's answers, hear its voice notes, see the photo and links the applicant gave, vote up or down, for each role on an application, and write comments, removing only their own. They never move a step or a form, decide, book or score a conversation, write to an applicant, open a form's own page or the Investors tab, export, see an applicant's email or read the factual AI note. Nobody votes or comments on their own application or form, and an agent never reads through this. Off, the Gate opens only to the people it opened to before."
+msgstr "Encendido, toda persona que ocupa un rol vigente abre la Puerta: ve el tablero, cada solicitud y las tarjetas de Preguntas y de Unirse, lee las respuestas de una solicitud, escucha sus notas de voz, ve la foto y los enlaces que dio la persona solicitante, vota a favor o en contra, para cada rol en una solicitud, y escribe comentarios, y quita solo los suyos. Nunca avanza un paso ni un formulario, decide, agenda ni califica una conversación, escribe a una persona solicitante, abre la página propia de un formulario ni la pestaña de Inversionistas, exporta, ve el correo de una persona solicitante ni lee la nota factual de IA. Nadie vota ni comenta en su propia solicitud o formulario, y un agente nunca lee por esta vía. Apagado, la Puerta se abre solo a quienes se abría antes."
+
+# needs-native-review: anyone seated in a role reads the Gate, 2026-12-14
+msgctxt "admin gate board, the second lede for a reader who holds a role and no other power here: what they can do"
+msgid "The kanban shows every card in the column of its step. Here you read each application, hear its voice notes, vote and comment. The people who take applications through the steps move the cards."
+msgstr "El kanban muestra cada tarjeta en la columna de su paso. Aquí usted lee cada solicitud, escucha sus notas de voz, vota y comenta. Quienes llevan las solicitudes por los pasos mueven las tarjetas."

@@ -16,6 +16,11 @@ export interface PlaceOpening {
   powers: readonly string[];
   /** A role whose people the place opens to: "onboarding" is the village's welcoming role (`org.onboarding_role`). */
   role?: "onboarding";
+  /**
+   * Opens to every person seated in a live role while the village lets them read it (the lead, 14 Dec 2026; the server's
+   * one rule, server/lib/gateSeatReaders.ts, answers it and it is OFF until a village turns it on).
+   */
+  seated?: true;
   /** Opens to every admitted member, power or none (never an agent account: `gardenFor` refuses those first). */
   everyone?: true;
   /** Where its door leads: the place's own view, inside /admin. */
@@ -29,7 +34,7 @@ export interface PlaceOpening {
 }
 
 export const PLACE_OPENS_TO: Partial<Record<AdminPlace, PlaceOpening>> = {
-  gate: { powers: ["intake.moderate"], role: "onboarding", door: "/admin?place=gate&view=board" },
+  gate: { powers: ["intake.moderate"], role: "onboarding", seated: true, door: "/admin?place=gate&view=board" },
   // THE FIRE, for every member (the lead, 30 Nov 2026: "Anyone should be able to open the fire and the 'for you' would be
   // based on what powers they have and what's actually for them (which could be nothing). Then there could be a 'apply
   // for admin or other powers if you want more to do here'"). Its door is Today, read from the review list's one read,

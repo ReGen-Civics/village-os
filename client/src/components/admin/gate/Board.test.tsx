@@ -2266,3 +2266,31 @@ describe("the kanban: compact cards, and dragging to any column", () => {
     expect(c.querySelector("[data-gate-offline-panel], [data-gate-move-panel]")).toBeNull();
   });
 });
+
+describe("A READER IN BY THEIR SEAT ALONE (the lead, 14 Dec 2026: read, vote and comment, nothing else)", () => {
+  it("draws every card with its votes, comments and timeline, and no letter, no move and no drag", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    answers["/api/admin/open-proposals"] = () => json({ ...DESK, readsOnly: true, links: [] });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const card = container.querySelector('[data-gate-card="op-p3"]') as HTMLElement;
+    expect(card.querySelector("[data-gate-comments]")).not.toBeNull();
+    expect(card.querySelector("[data-gate-vote-role], [data-gate-vote]")).not.toBeNull();
+    expect(container.querySelector("[data-gate-write]")).toBeNull();
+    expect(container.querySelector("[data-gate-move], [data-gate-move-to], [data-gate-move-offline]")).toBeNull();
+    // The desk's links are its keepers' tool, and the help says what this reader does, never to drag or move.
+    expect(container.querySelector("[data-gate-links]")).toBeNull();
+    expect(container.querySelector("[data-gate-reads-only]")?.textContent).toContain("read each application");
+    expect(Array.from(container.querySelectorAll("[data-gate-card]")).some((c) => c.getAttribute("draggable") === "true")).toBe(false);
+    kanban(container);
+    expect(container.querySelector("[data-gate-write], [data-gate-move]")).toBeNull();
+    expect(Array.from(container.querySelectorAll("[data-gate-card]")).some((c) => c.getAttribute("draggable") === "true")).toBe(false);
+  });
+
+  it("CONTROL: the same desk without the flag offers the letter, as it always did", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    expect(container.querySelector('[data-gate-card="op-p3"] [data-gate-write]')).not.toBeNull();
+  });
+});

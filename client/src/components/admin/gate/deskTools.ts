@@ -40,6 +40,11 @@ export interface DeskTools {
   transcribeOn: boolean;
   /** Whether the neutral AI note is on for this reader (the server says so to a person reviewing alone; CardNote.tsx). */
   aiNote: boolean;
+  /**
+   * A reader in by their seat alone (the lead, 14 Dec 2026; server/lib/gateSeatReaders.ts): they read, vote and comment,
+   * and the board offers them no move, no letter and no decision, which the server would refuse.
+   */
+  readsOnly?: boolean;
 }
 
 const isLink = (l: unknown): l is DeskLink => {
@@ -66,7 +71,7 @@ export function deskToolsOf(body: unknown): DeskTools {
     const voice: ServedVoice = { notes: Array.isArray(v.notes) ? v.notes : [], transcript: "", clips: Array.isArray(v.clips) ? v.clips : [], written: v.written && typeof v.written === "object" ? v.written : {} };
     if (recordingsOf(voice).length) voices.set(row.id, { voice, adopted: row.adopted === true });
   }
-  return { links, voices, transcribeOn: b.transcribeOn === true, aiNote: b.aiNote === true };
+  return { links, voices, transcribeOn: b.transcribeOn === true, aiNote: b.aiNote === true, readsOnly: b.readsOnly === true };
 }
 
 /** Recordings with no AI transcript yet, on proposals still waiting for a decision: the desk's own count. */

@@ -82,6 +82,7 @@ import type { PoolConnection } from "mysql2/promise";
 import { hasCapability, isVillageHeld, type Capability } from "../../shared/capabilities";
 import { whoMayPutHandToVillage, type HandOpenerRule } from "../../shared/powerHands";
 import { readsApplicants, writesAsInterviewer } from "../lib/applicantReaders";
+import { readsTheGateBySeat } from "../lib/gateSeatReaders";
 import { walkthroughFor } from "../lib/applicantOnboarding";
 import type { ReviewDeps } from "../lib/applicationReview";
 import { applicantDeciderPeople, communityPeople, communityRoleId, deciderAuthority, onboardingPeople, onboardingRoleId, welcomesPeopleToRead, withOnboardingPeople } from "../lib/onboardingRole";
@@ -913,8 +914,9 @@ export function register(app: Express, deps: Deps): void {
     const candidate = typeof rawCandidate === "string" ? rawCandidate.trim() : null;
     const rule = await adoptionRule(viewer);
     const pool = getPool();
-    // The welcome guide reads every application's substance here, read only (server/lib/applicantReaders.ts).
-    const readsAll = await readsApplicants(req, deps);
+    // The welcome guide reads every application's substance here, read only (server/lib/applicantReaders.ts), and so
+    // does anyone seated in a role while the village's dial is on (server/lib/gateSeatReaders.ts).
+    const readsAll = (await readsApplicants(req, deps)) || (await readsTheGateBySeat(req, deps));
     const all = candidate ? await applicationsOfCandidates(pool, [candidate]) : await listApplications(pool);
     const isSelf = candidate !== null && candidate === String(viewer.id);
     const held = isSelf ? await pastSeatingsWithoutApplication(pool, [candidate]) : [];
@@ -1062,7 +1064,10 @@ export function register(app: Express, deps: Deps): void {
       whoAdopts = whoAdoptsWords({ ...(await adopterFacts(viewer, a.candidateUserId, changes)), changesRoles: changes });
     }
     // The welcome guide reads its substance, read only (server/lib/applicantReaders.ts); the acts stay with the rule.
-    const readsAll = await readsApplicants(req, deps);
+    // Anyone seated in a role reads it too while the village's dial is on (server/lib/gateSeatReaders.ts), and never
+    // the walkthrough, which is the guide's alone.
+    const guide = await readsApplicants(req, deps);
+    const readsAll = guide || (await readsTheGateBySeat(req, deps));
     const application = await served(a, String(viewer.id), await adoptionRule(viewer), undefined, whoAdopts, readsAll);
     // Above the role's commitment limit (the lead, 20 Nov 2026): the confirm step, for whoever may adopt it only.
     let overLimit: { ask: string; roles: Array<OverLimitRole & { words: string }> } | null = null;
@@ -1081,7 +1086,7 @@ export function register(app: Express, deps: Deps): void {
     const viewerId = String(viewer.id);
     const readsWalkthrough =
       viewerId !== a.candidateUserId &&
-      (await walkthroughFor(work, a.id, viewerId, { guide: readsAll, interviewer: await writesAsInterviewer(req, { getPool, authedUser, mayAct: deps.mayAct }) })) !== null;
+      (await walkthroughFor(work, a.id, viewerId, { guide, interviewer: await writesAsInterviewer(req, { getPool, authedUser, mayAct: deps.mayAct }) })) !== null;
     res.json({ application: { ...application, ...(overLimit ? { overLimit } : {}), readsSavedSplit, readsWalkthrough } });
   });
 

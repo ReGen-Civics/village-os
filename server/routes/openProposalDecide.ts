@@ -66,6 +66,7 @@ import { publicTermsOf } from "../../shared/seatTermsOffer";
 import { listOrgRoles } from "../lib/orgChart";
 import { deciderAuthority, isOnboardingPerson, onboardingRoleId, welcomesPeople, welcomesPeopleToRead } from "../lib/onboardingRole";
 import { readsApplicants } from "../lib/applicantReaders";
+import { readsTheGateBySeat } from "../lib/gateSeatReaders";
 import { commitmentReviewFor } from "../lib/commitmentReview";
 import { membershipAlignedFor } from "../lib/applicationMembership";
 import { identityKey, OPEN_NAME_MAX, OPEN_WORDS } from "../../shared/openProposals";
@@ -384,6 +385,13 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
    * `applicants.read` (server/lib/applicantReaders.ts). Never the applicant. Asked by the reads alone: no write
    * door here asks it, so a guide decides, offers terms and transcribes nothing.
    */
+  /**
+   * The readers of an application's substance who need not decide it: the welcome guide (`applicants.read`), and
+   * anyone seated in a role while the village's dial is on (server/lib/gateSeatReaders.ts, a person, never through the
+   * connector). One answer for the page, its files, its photo and its voice, so no read door asks a different rule.
+   */
+  const readsSubstance = async (req: any): Promise<boolean> => (await readsApplicants(req, deps)) || (await readsTheGateBySeat(req, deps));
+
   function readsIt(may: Awaited<ReturnType<typeof deciding>>, asks: readonly StoredAsk[], viewerId: string, guide: boolean): boolean {
     if (may.own === viewerId || (!may.ok && may.body.error === "own_proposal")) return false;
     return guide || decidesIt(may, asks, viewerId);
@@ -612,7 +620,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const askRoles = await askRolesFor(pool, asks);
     const may = await deciding(p, viewerId);
     // The welcome guide's read (server/lib/applicantReaders.ts): the substance, never an act.
-    const sees = readsIt(may, asks, viewerId, await readsApplicants(req, deps));
+    const sees = readsIt(may, asks, viewerId, await readsSubstance(req));
     // The reasons for the circle asked and the applicant only (the lead, 27 Nov 2026); the count for everybody.
     const whole = consentView(asks, at, tz(), viewerId, askRoles);
     const view = mayReadObjectionReasons(asks, viewerId, askRoles, await isTheApplicant(p, viewerId, may.own)) ? whole : withoutObjectionReasons(whole);
@@ -797,7 +805,9 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
           // `intake.moderate` read them, nobody else. An interviewer without either asked and was refused 403 on every
           // load (rehearsal finding 10); the page now asks only when this is true. Whether interviewers should read
           // them is the lead's call, and this keeps today's answer.
-          readsTeamNotes: !p.body.agent && ((await welcomesPeople(req, pool, viewer)) || (await moderates(req))),
+          // Anyone seated in a role reads and writes them too while the village's dial is on (server/lib/gateSeatReaders.ts),
+          // as the card's comments answer them.
+          readsTeamNotes: !p.body.agent && ((await welcomesPeople(req, pool, viewer)) || (await moderates(req)) || (await readsTheGateBySeat(req, deps))),
         },
       },
     });
@@ -824,7 +834,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const fileId = String(req.params.fileId ?? "");
     const file = PROPOSAL_FILE_ID.test(fileId) ? (p.body.files ?? []).find((f) => f.id === fileId) : undefined;
     const asks = (await asksFor(getPool(), [p.id])).get(p.id) ?? [];
-    if (!file || !deps.proposalFileDir || !readsIt(await deciding(p, viewerId), asks, viewerId, await readsApplicants(req, deps))) return res.status(404).json(MISSING);
+    if (!file || !deps.proposalFileDir || !readsIt(await deciding(p, viewerId), asks, viewerId, await readsSubstance(req))) return res.status(404).json(MISSING);
     const bytes = await readProposalFile(deps.proposalFileDir, p.id, file);
     if (!bytes) return res.status(404).json(MISSING);
     res.setHeader("Content-Type", PROPOSAL_FILE_TYPES[file.kind]);
@@ -850,7 +860,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const p = await found(req, res);
     if (!p) return;
     const asks = (await asksFor(getPool(), [p.id])).get(p.id) ?? [];
-    if (!p.body.photo || !deps.proposalFileDir || !readsIt(await deciding(p, viewerId), asks, viewerId, await readsApplicants(req, deps))) return res.status(404).json(MISSING);
+    if (!p.body.photo || !deps.proposalFileDir || !readsIt(await deciding(p, viewerId), asks, viewerId, await readsSubstance(req))) return res.status(404).json(MISSING);
     if ((await voiceViewerOf(req, getPool(), viewer)).agent) return res.status(404).json(MISSING);
     const bytes = await readApplicantPhoto(deps.proposalFileDir, p.id, p.body.photo);
     if (!bytes) return res.status(404).json(MISSING);
@@ -882,7 +892,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const noteId = String(req.params.noteId ?? "");
     const note = VOICE_NOTE_ID.test(noteId) ? [...(p.body.voice?.notes ?? []), ...(p.body.voice?.clips ?? [])].find((n) => n.id === noteId) : undefined;
     const asks = (await asksFor(getPool(), [p.id])).get(p.id) ?? [];
-    if (!note || !deps.proposalFileDir || !readsIt(await deciding(p, viewerId), asks, viewerId, await readsApplicants(req, deps))) return res.status(404).json(MISSING);
+    if (!note || !deps.proposalFileDir || !readsIt(await deciding(p, viewerId), asks, viewerId, await readsSubstance(req))) return res.status(404).json(MISSING);
     // A person's ears only: never an agent's (server/lib/voiceForViewer.ts).
     if ((await voiceViewerOf(req, getPool(), viewer)).agent) return res.status(404).json(MISSING);
     const bytes = await readVoiceNote(deps.proposalFileDir, p.id, note);

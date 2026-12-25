@@ -103,6 +103,17 @@ describe("GET /api/me/garden: the garden for a member, from their own keys", () 
     expect(g.doors).toEqual({ fire: "/admin?place=fire&view=today", gate: "/admin?place=gate&view=board" });
   });
 
+  it("ANYONE SEATED IN A ROLE (the lead, 14 Dec 2026): the Gate opens to them only when the seat rule says so, never to an agent", () => {
+    // `seated` is the server's one rule (server/lib/gateSeatReaders.ts): the village's dial on, a person in a live seat.
+    const g = gardenFor("member", onRung({ roleCapabilities: ["cash.pay"] }), false, true, { agent: false, welcoming: false, seated: true });
+    expect(g.places).toContain("gate");
+    expect(g.doors.gate).toBe("/admin?place=gate&view=board");
+    // CONTROL: the same seat with the rule saying no (the dial off) opens no Gate.
+    expect(gardenFor("member", onRung({ roleCapabilities: ["cash.pay"] }), false, true, { agent: false, welcoming: false, seated: false }).places).not.toContain("gate");
+    // An agent account never, whatever the rule said.
+    expect(gardenFor("member", onRung(), false, true, { agent: true, welcoming: false, seated: true }).places).toEqual([]);
+  });
+
   it("a holder of the Gate's power sees the Gate, and only the places their powers reach", () => {
     const g = gardenFor("member", onRung({ roleCapabilities: ["intake.moderate"] }), false, true);
     expect(g.places).toContain("gate");

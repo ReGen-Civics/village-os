@@ -145,6 +145,7 @@ import { framedLetter, statusPathFor } from "../lib/applicantUpdates";
 import * as reviewRepo from "../repos/applicationReview";
 import { onboardingRoleId, welcomesPeople as welcomesPeopleNow, welcomesPeopleToRead } from "../lib/onboardingRole";
 import { readsApplicants } from "../lib/applicantReaders";
+import { readsTheGateBySeat } from "../lib/gateSeatReaders";
 import { recordEvent } from "../lib/events";
 import { sendClosedLetters, stampQuietClose, type ClosingDeps } from "../lib/applicantFollowups";
 import { loadEmailVillage } from "../lib/comms/render";
@@ -1381,14 +1382,26 @@ export function register(app: Express, deps: Deps): void {
     // The welcome guide reads the desk too, read only (Rye, 29 Nov 2026; `applicants.read`, server/lib/applicantReaders.ts):
     // the list and its recordings, never the settings, the links' acts or a transcription.
     const guide = !welcomer && (await readsApplicants(req, deps, { connector: true }));
-    if (!welcomer && !guide && !(await guardCapability(req, res, "intake.moderate", notTheTeam(!!(await authedUser(req).catch(() => null)))))) return;
+    // ANYONE SEATED IN A ROLE, with the village's dial on (server/lib/gateSeatReaders.ts): the list, its recordings and
+    // the photo and links, read only; never the desk's links, an applicant's email or the factual note. Asked only of a
+    // reader `intake.moderate` does not already let in, so a moderator who also holds a seat keeps the whole desk.
+    let seatOnly = false;
+    if (!welcomer && !guide) {
+      const quiet = { status: () => quiet, json: () => quiet } as unknown as Response;
+      if (!(await guardCapability(req, quiet, "intake.moderate", notTheTeam(true)))) {
+        seatOnly = await readsTheGateBySeat(req, deps);
+        if (!seatOnly && !(await guardCapability(req, res, "intake.moderate", notTheTeam(!!(await authedUser(req).catch(() => null)))))) return;
+      }
+    }
     const pool = getPool();
     // Their voice plays here for the village's admins, the welcoming role's people and the welcome guide, never an
     // agent account (server/lib/voiceForViewer.ts; `welcomesPeople` and `readsApplicants` refuse agent accounts).
     const hearer = await voiceViewerOf(req, pool, await authedUser(req));
     // The recordings reach the person's own agent through the connector as far as the person hears them (the lead, 30 Nov
     // 2026: "Recordings CAN go through the connector"); an agent ACCOUNT is refused before this by the applicant door.
-    const hears = hearer.admin || welcomer || guide;
+    const hears = hearer.admin || welcomer || guide || seatOnly;
+    // The people reviewing, as before the seat rule: the factual note keeps their rule alone.
+    const reviews = hearer.admin || welcomer || guide;
     // Their photo and social links (the lead, 8 Dec 2026) are for people's eyes alone: never to an agent account and
     // never through the connector, whoever's agent it is (shared/applicantPhoto.ts).
     const seesFaces = hears && !hearer.agent && !cameThroughAnAgent(req);
@@ -1424,14 +1437,18 @@ export function register(app: Express, deps: Deps): void {
       publicLink: s.publicLink,
       term: s.term,
       publicPath: "/propose-a-role",
-      links: links.map((l) => ({ id: l.id, label: l.label, createdAt: l.createdAt, on: !l.revokedAt })),
+      // The desk's own links are its keepers' tools, never a seat reader's.
+      links: seatOnly ? [] : links.map((l) => ({ id: l.id, label: l.label, createdAt: l.createdAt, on: !l.revokedAt })),
+      // A reader in by their seat alone reads, votes and comments, and is offered no other act (the board hides them).
+      ...(seatOnly ? { readsOnly: true } : {}),
       proposals: ordered.map((p) => ({
         id: p.id,
         // In its first week after adoption (`inFirstWeek` above): shown under Start, never counted as waiting for a decision.
         ...(p.status === "adopted" ? { adopted: true } : {}),
         stage: stageOut(p.id),
         name: p.name,
-        email: p.email,
+        // An applicant's email is for the people who write to them, never a seat reader (server/lib/gateSeatReaders.ts).
+        ...(seatOnly ? {} : { email: p.email }),
         seasonId: p.targetSeasonId,
         via: p.linkId ? (linkLabel.get(p.linkId) ?? null) : null,
         roles: p.body.roles.map((r) => ({ roleId: r.roleId, name: roleName.get(r.roleId) ?? null, circle: roleCircle.get(r.roleId) ?? null, circleId: roleCircleId.get(r.roleId) ?? null, note: r.note, ...(r.early ? { early: true } : {}), ...(ventures.has(r.roleId) ? { futureVenture: true } : {}) })),
@@ -1470,7 +1487,7 @@ confirmedAt: p.confirmedAt,
       ...(hearer.admin ? { noCeiling: roles.filter((r) => r.paid && !r.payCeiling && !r.futureVenture).map((r) => ({ roleId: r.id, name: roleName.get(r.id) as string })) } : {}),
       // The neutral AI note (shared/applicantNote.ts): on only where the village turned it on, and only for a person
       // reviewing, never through an agent or the connector, so the board draws its box.
-      ...(deps.boolVar?.("gate.ai_note") === true && hears && !hearer.agent && !cameThroughAnAgent(req) ? { aiNote: true } : {}),
+      ...(deps.boolVar?.("gate.ai_note") === true && reviews && !hearer.agent && !cameThroughAnAgent(req) ? { aiNote: true } : {}),
       // Whether a recording can be written down now, so the panel draws its buttons (shared/voiceTranscribe.ts).
       transcribeOn: hearer.admin ? (await (deps.storedTranscribe?.providers ?? (() => providersNow(pool)))()).length > 0 : false,
     });
@@ -1582,7 +1599,8 @@ confirmedAt: p.confirmedAt,
     const me = await authedUser(req);
     const viewer = await voiceViewerOf(req, getPool(), me);
     if (viewer.agent) return res.status(404).json({ error: "not_found" });
-    const sees = (await welcomesPeople(req)) || (await readsApplicants(req, deps));
+    // The board's readers, and anyone seated in a role with the village's dial on (server/lib/gateSeatReaders.ts).
+    const sees = (await welcomesPeople(req)) || (await readsApplicants(req, deps)) || (await readsTheGateBySeat(req, deps));
     if (!sees && !(await guardCapability(req, res, "intake.moderate"))) return;
     if (!sees && !viewer.admin) return res.status(404).json({ error: "not_found" });
     if (await overLimit(`open-proposal-photo:${String(me?.id ?? "")}`, 600, 60 * 60_000)) return res.status(429).json({ error: "too_many_asks" });
@@ -1702,7 +1720,8 @@ confirmedAt: p.confirmedAt,
     // The person's own agent through the connector hears what the person hears (the lead, 30 Nov 2026).
     const welcomer = cameThroughAnAgent(req) ? await welcomesPeopleReading(req) : await welcomesPeople(req);
     // The welcome guide hears them too, a read (server/lib/applicantReaders.ts refuses agent accounts).
-    const listens = welcomer || (await readsApplicants(req, deps));
+    // And anyone seated in a role with the village's dial on, a person (server/lib/gateSeatReaders.ts).
+    const listens = welcomer || (await readsApplicants(req, deps)) || (await readsTheGateBySeat(req, deps));
     if (!listens && !(await guardCapability(req, res, "intake.moderate"))) return;
     if (!listens && !(await voiceViewerOf(req, getPool(), await authedUser(req))).admin) return res.status(404).json({ error: "not_found" });
     const id = String(req.params.id ?? "");
