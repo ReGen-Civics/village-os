@@ -1,7 +1,7 @@
 /**
  * WHAT A CRAWLER ASKS FOR FIRST: robots.txt and sitemap.xml.
  *
- *   GET /robots.txt    what every crawler is asked to leave alone, the two pictures under /api/ it may fetch, and where the sitemap is
+ *   GET /robots.txt    what every crawler is asked to leave alone, the three pictures under /api/ it may fetch, and where the sitemap is
  *   GET /sitemap.xml   the public pages this village serves
  *
  * Both are written for each request. The shell and everything beside it goes
@@ -35,20 +35,23 @@ export interface SearchEngineDeps {
 const KEPT_AN_HOUR = "public, max-age=3600";
 
 /**
- * Two pictures a link preview draws are made by the server and served under
- * /api/: the village's share card (SHARE_CARD_PATH, server/routes/shareCard.ts)
- * and a quest's poster (/api/og/quest/:id, server/routes/quests.ts). A page's
- * head names the card as og:image for any picture a card can be made from,
- * and a quest's page names its poster. A crawler that keeps to robots.txt
- * fetches a picture only where the file lets it, so these two addresses are
- * open. A picture with no card keeps its own address (server/lib/pageMeta.ts),
- * and an upload's own address stays closed with the rest of /api/.
+ * Three pictures a page's head names are made by the server and served under
+ * /api/: the village's share card (SHARE_CARD_PATH, server/routes/shareCard.ts),
+ * a quest's poster (/api/og/quest/:id, server/routes/quests.ts) and the touch
+ * icon (TOUCH_ICON_PATH, server/routes/touchIcon.ts). A page's head names the
+ * card as og:image for any picture a card can be made from, a quest's page
+ * names its poster, and the shell names the touch icon on every page. A
+ * crawler that keeps to robots.txt fetches a picture only where the file lets
+ * it, so these three addresses are open. A picture with no card keeps its own
+ * address (server/lib/pageMeta.ts), and an upload's own address stays closed
+ * with the rest of /api/.
  *
  * Each Allow is longer than the Disallow it sits inside, which is how the
  * standard (RFC 9309) chooses between two rules that match, and each stands
  * first for a crawler that takes the first rule that matches.
  */
-const SHARE_PICTURE_RULES: readonly string[] = [`Allow: ${SHARE_CARD_PATH}`, "Allow: /api/og/quest/"];
+const TOUCH_ICON_PATH = "/api/brand/touch-icon.png";
+const SHARE_PICTURE_RULES: readonly string[] = [`Allow: ${SHARE_CARD_PATH}`, "Allow: /api/og/quest/", `Allow: ${TOUCH_ICON_PATH}`];
 
 /**
  * The rules every crawler is given on every village. After the share pictures,

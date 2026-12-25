@@ -372,6 +372,11 @@ describe.skipIf(!DB_CONFIGURED)("a crew gets its room when the village has rooms
       const address = new URL(image).pathname + new URL(image).search;
       expect(mayFetch(robots, address, "*", "longest"), `${address}, by the longest rule`).toBe(true);
       expect(mayFetch(robots, address, "*", "first"), `${address}, by the first rule`).toBe(true);
+      // The touch icon the shell names on every page is read off the same page.
+      const icon = html.match(/rel="apple-touch-icon" href="([^"]+)"/)?.[1] ?? "";
+      expect(icon, `${page} names a touch icon under /api/`).toMatch(/^\/api\//);
+      expect(mayFetch(robots, icon, "*", "longest"), `${icon}, by the longest rule`).toBe(true);
+      expect(mayFetch(robots, icon, "*", "first"), `${icon}, by the first rule`).toBe(true);
     }
     for (const address of ["/api/made-up/thing", `/api/quests/${QUEST_ID}/crews`, "/api/uploads/site-card-e2e.webp"]) {
       expect(mayFetch(robots, address, "*", "longest"), `${address}, by the longest rule`).toBe(false);

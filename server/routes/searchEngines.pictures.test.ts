@@ -158,9 +158,19 @@ describe("a link preview's picture, under the village's robots.txt", () => {
     }
   });
 
-  it("nothing else under /api/ may be fetched, an upload's own address and the touch icon included", async () => {
+  it("the touch icon the shell names on every page may be fetched, at the address the server serves it", async () => {
     const robots = await village().get("/robots.txt");
-    for (const address of ["/api/made-up/thing", "/api/roles", "/api/game/config", "/api/uploads/site-card.webp", "/api/brand/touch-icon.png", "/api/og", "/api/og/made-up/1", "/api/share"]) {
+    const root = path.resolve(__dirname, "..", "..");
+    // The shell every page is written into names it (client/index.html), so its address is read from there.
+    const icon = /<link rel="apple-touch-icon" href="([^"]+)"/.exec(fs.readFileSync(path.join(root, "client", "index.html"), "utf8"))?.[1] ?? "";
+    expect(icon).toBe("/api/brand/touch-icon.png");
+    expect(deriveGetRoutes(root).routes.map((r) => r.path)).toContain(icon);
+    expectOpen(robots, icon, true);
+  });
+
+  it("nothing else under /api/ may be fetched, an upload's own address and the rest of /api/brand/ included", async () => {
+    const robots = await village().get("/robots.txt");
+    for (const address of ["/api/made-up/thing", "/api/roles", "/api/game/config", "/api/uploads/site-card.webp", "/api/brand", "/api/brand/theme.css", "/api/brand/touch-icon", "/api/og", "/api/og/made-up/1", "/api/share"]) {
       expectOpen(robots, address, false);
     }
   });
@@ -177,5 +187,6 @@ describe("a link preview's picture, under the village's robots.txt", () => {
     const closed = "User-agent: *\nDisallow: /api/\n";
     for (const page of ["/visit", "/roles", "/roles/garden-steward"]) expectOpen(closed, await v.picture(page), false);
     expectOpen(closed, "/api/og/quest/ex-quest-welcome", false);
+    expectOpen(closed, "/api/brand/touch-icon.png", false);
   });
 });

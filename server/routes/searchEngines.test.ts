@@ -49,6 +49,7 @@ const STANDING_ROBOTS = [
   "User-agent: *",
   "Allow: /api/share-card.jpg",
   "Allow: /api/og/quest/",
+  "Allow: /api/brand/touch-icon.png",
   "Disallow: /api/",
   "Disallow: /admin",
   "Disallow: /profile",
