@@ -637,7 +637,8 @@ export function launchCarryChanges(facts: CarryFacts, lang: CarryLang = "en"): C
   // What the founders listed. No name, and no amount where a total would be one person's (the launch document's own rule).
   const given = facts.given;
   if (given && given.people > 0) {
-    const totals = given.totals.map((x) => (x.people >= PEOPLE_TO_SHOW_A_TOTAL ? `${x.amount} ${x.tokenName}` : x.tokenName));
+    const written = (n: number) => n.toLocaleString(lang === "es" ? "es-CR" : "en-US", { maximumFractionDigits: 8 });
+    const totals = given.totals.map((x) => (x.people >= PEOPLE_TO_SHOW_A_TOTAL ? `${written(x.amount)} ${x.tokenName}` : x.tokenName));
     add("given-before", "flips", w.given.today(given.people), w.given.after(given.people, list(totals, w.and, w.nobody)));
   }
 

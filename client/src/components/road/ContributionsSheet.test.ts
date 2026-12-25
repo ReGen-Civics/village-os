@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ContributionLine } from "@shared/launchContributions";
-import { readSheet, writeSheet } from "./ContributionsPanel";
+import { readSheetRows, writeSheet } from "./ContributionsSheet";
+
+const readSheet = (text: string) => readSheetRows(text).map((r) => r.cells);
 
 const line = (over: Partial<ContributionLine>): ContributionLine => ({
   id: "1", userId: "u", name: "Ana", handle: "ana", tokenSlug: "credits", tokenName: "Credits", kind: "other",
@@ -19,6 +21,26 @@ describe("the sheet of what people gave before", () => {
     for (const sep of [";", "\t"]) {
       expect(readSheet(["member", "token", "amount"].join(sep) + "\n" + ["ana", "credits", "1250,50"].join(sep))).toEqual([expect.objectContaining({ member: "ana", amount: "1250,50" })]);
     }
+  });
+
+  it("knows a row by the number a spreadsheet shows beside it, an empty line and a line break inside a cell counted as it counts them", () => {
+    const text = '\uFEFFMember,Token,Amount,Reason\r\nana,credits,1,"Dug the well,\nand lined it"\r\n\r\nbo,credits,2,Cooked.\r\n';
+    expect(readSheetRows(text)).toEqual([
+      { at: 2, cells: { member: "ana", token: "credits", amount: "1", reason: "Dug the well,\nand lined it" } },
+      { at: 4, cells: { member: "bo", token: "credits", amount: "2", reason: "Cooked." } },
+    ]);
+    expect(readSheetRows("")).toEqual([]);
+    expect(readSheetRows("member;token\n;\n")).toEqual([]);
+  });
+
+  it("saves a sheet with nothing but its column names while nobody is listed, to be filled in", () => {
+    expect(writeSheet([])).toBe("member,token,amount,given,kind,reason");
+  });
+
+  it("reads a reason that starts like a formula back as it was written, so saving a sheet changes no line", () => {
+    const reason = "- dug the well";
+    expect(writeSheet([line({ reason })])).toContain("'- dug the well");
+    expect(readSheet(writeSheet([line({ reason })]))[0].reason).toBe(reason);
   });
 
   it("never saves a cell a spreadsheet would run as a formula", () => {

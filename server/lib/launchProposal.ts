@@ -287,7 +287,7 @@ function contributionSection(input: LaunchProposalDocInput): string[] {
   // A total over one or two people is one person's amount, or one subtraction away from it.
   const lines = c.totals.map((t) =>
     t.people >= PEOPLE_TO_SHOW_A_TOTAL
-      ? `- ${t.amount} ${t.tokenName}, to ${t.people} people.`
+      ? `- ${t.amount.toLocaleString("en-US", { maximumFractionDigits: 8 })} ${t.tokenName}, to ${t.people} people.`
       : `- ${t.tokenName}: the village gives this token to one or two people for what they gave. Until the vote carries, only they and the founding members see how much.`,
   );
   const own = c.founderLines === 1 ? "One line on the list is for a founding member." : `${c.founderLines} lines on the list are for founding members.`;

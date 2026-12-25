@@ -523,8 +523,10 @@ export async function founderView(deps: Deps, viewerId = ""): Promise<FounderLis
       mintCanHelp: false,
     });
   }
-  // By name, as a founder looks for somebody: the ids are random, so a new line would land anywhere.
-  lines.sort((a, b) => a.name.localeCompare(b.name) || a.tokenName.localeCompare(b.tokenName) || a.kind.localeCompare(b.kind));
+  // By name, as a founder looks for somebody: the ids are random, so a new line would land anywhere. Once the vote has
+  // carried, what has not been sent comes before what has.
+  const done = (l: ContributionLine) => Number(l.state === "sent");
+  lines.sort((a, b) => done(a) - done(b) || a.name.localeCompare(b.name) || a.tokenName.localeCompare(b.tokenName) || a.kind.localeCompare(b.kind));
   const present = await withoutFormerMembers(pool, everyone.filter((m) => !mintRecipientRefusal(m)));
   const here = new Set(present.map((m) => String(m.id)));
   for (const line of lines) line.mintCanHelp = line.state === "held" && here.has(line.userId) && !tokenRefusal(line.tokenSlug);

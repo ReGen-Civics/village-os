@@ -58,9 +58,11 @@ describe("the list on the launch vote's own page", () => {
     calls.fetch.mockImplementation(() => answer(list));
     const { rerender } = render(<LaunchListOnVote ballotId="bal" status="open" />);
     await waitFor(() => expect(says()).toMatch(/^Each line is sent when this vote carries/));
-    list = listOf([line({ id: "a", state: "sent" }), line({ id: "b", state: "held", why: "left" })], { code: "carried", ballotId: "bal" });
+    list = listOf([line({ id: "mine", mine: true, state: "sent" }), line({ id: "a", state: "sent" }), line({ id: "b", state: "held", why: "left" })], { code: "carried", ballotId: "bal" });
     rerender(<LaunchListOnVote ballotId="bal" status="passed" />);
-    await waitFor(() => expect(says()).toMatch(/^Every line must read Sent\. 1 of 2 do\./));
+    await waitFor(() => expect(says()).toMatch(/^Every line must read Sent\. 2 of 3 do\./));
+    // The one that needs somebody stands before every line that does not, the reader's own included.
+    expect(Array.from(document.querySelectorAll("[data-launch-line]")).map((n) => n.getAttribute("data-launch-line"))).toEqual(["b", "mine", "a"]);
     expect(document.querySelector('[data-launch-line="b"]')!.textContent).toMatch(/Could not be sent: they had left the village\./);
     // What a founder is told to watch for while the vote is open is over with it.
     expect(document.querySelector("[data-launch-list-know]")).toBeNull();
