@@ -35,7 +35,6 @@ import { ownStatusPath, stepsFrom } from "./sentNote";
 export { confirmedFrom } from "./sentNote";
 import { Notice, prefersStill } from "./Notice";
 export { Notice, prefersStill };
-import { AnotherRoleDoor } from "./RestoredNote";
 import { applyWordT } from "./applyWordsT";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 
@@ -587,5 +586,19 @@ function CheckEmailThreshold({ sent, roles, onFixAddress, onAnother }: { sent: S
         </aside>
       </div>
     </Shell>
+  );
+}
+
+/** On the sent screen: apply for another role, starting from what they just wrote. */
+function AnotherRoleDoor({ onChoose }: { onChoose: () => void }) {
+  const { t } = useLingui();
+  return (
+    <div className="grid gap-1" data-another-role="">
+      <button type="button" className={`${BTN_SECONDARY} justify-self-start`} onClick={onChoose}>
+        {t({ message: "Make a proposal for another role too", context: "open proposal sent" })}
+        <ArrowRight className="size-4" aria-hidden="true" />
+      </button>
+      <p className="text-sm text-muted-foreground">{t({ message: "Your name, contact and what you wrote about yourself come with you, so you only add what is new for that role.", context: "open proposal sent" })}</p>
+    </div>
   );
 }

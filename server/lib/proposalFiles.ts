@@ -22,13 +22,11 @@ import {
   ATTACHMENT_WORDS,
   PROPOSAL_FILES_MAX,
   PROPOSAL_FILE_MAX_BYTES,
-  nameFitsKind,
-  proposalFileKind,
   safeFileName,
-  sniffProposalFile,
   type ProposalFile,
   type ProposalFileKind,
 } from "../../shared/proposalAttachments";
+import { PROPOSAL_FILE_HEAD_BYTES, proposalFileKind, readsAs } from "../../shared/proposalFileKinds";
 import { VOICE_CLIP_MAX_BYTES, VOICE_NOTES_MAX, VOICE_NOTE_ID, VOICE_NOTE_MAX_BYTES, VOICE_WORDS, voiceNoteKind, type SentClip, type VoiceClip, type VoiceNote, type VoiceNoteKind } from "../../shared/voiceNotes";
 import { APPLICANT_PHOTO_MAX_BYTES, PHOTO_WORDS, sniffApplicantPhoto, type ApplicantPhoto, type ApplicantPhotoKind } from "../../shared/applicantPhoto";
 import { uploadedFilePath } from "./uploadDisk";
@@ -79,11 +77,10 @@ async function fileHasAscii(file: string, needle: string): Promise<boolean> {
 /** A proposal file's kind when its bytes and its name agree, else null, as `proposalFileKind` reads it. */
 async function kindOfFile(f: UploadedFile): Promise<ProposalFileKind | null> {
   if (!onDisk(f)) return proposalFileKind(f.originalname, f.buffer);
-  const head = await headOf(f, 64);
-  // A zip is a .docx only with the Word part in it, which can sit anywhere in the file.
-  const zip = head.length >= 4 && head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04;
-  const kind = zip ? ((await fileHasAscii(f.path, "word/document.xml")) ? "docx" : null) : sniffProposalFile(head);
-  return kind && nameFitsKind(f.originalname, kind) ? kind : null;
+  const read = readsAs(f.originalname, await headOf(f, PROPOSAL_FILE_HEAD_BYTES));
+  // An Office file is a zip with its own part in it, which can sit anywhere in the file.
+  if (!read || (read.holds && !(await fileHasAscii(f.path, read.holds)))) return null;
+  return read.kind;
 }
 
 /** Copy a part to `target` (through a temp name and a rename), returning its size and SHA-256. */
@@ -130,7 +127,7 @@ export async function checkProposalFiles(files: readonly UploadedFile[]): Promis
     if (!size) return { ok: false, ...refusalWords("common.couldntReadOneThoseFiles", ATTACHMENT_WORDS.fileUnreadable) };
     if (size > PROPOSAL_FILE_MAX_BYTES) return { ok: false, ...refusalWords("proposal.eachFileMbLess", ATTACHMENT_WORDS.fileTooBig) };
     const kind = await kindOfFile(f).catch(() => null);
-    if (!kind) return { ok: false, ...refusalWords("proposal.attachPdfWordDocxPng", ATTACHMENT_WORDS.fileWrongType) };
+    if (!kind) return { ok: false, ...refusalWords("proposal.fileKindNotTaken", ATTACHMENT_WORDS.fileWrongType) };
     kinds.push(kind);
   }
   return { ok: true, kinds };
@@ -316,7 +313,7 @@ export async function removeVoiceNotes(root: string, proposalId: string): Promis
 export async function removeKeptParts(root: string, proposalId: string, parts: ReadonlyArray<{ id: string; kind: string }>): Promise<void> {
   if (!PROPOSAL_DIR.test(proposalId)) return;
   for (const part of parts) {
-    if (!/^(pf|pv|ph)-[0-9a-f]{16}$/.test(part.id) || !/^[a-z0-9]{2,5}$/.test(part.kind)) continue;
+    if (!/^(pf|pv|ph)-[0-9a-f]{16}$/.test(part.id) || !/^[a-z0-9]{2,7}$/.test(part.kind)) continue;
     await fs.promises.rm(path.join(root, proposalId, `${part.id}.${part.kind}`), { force: true });
   }
 }

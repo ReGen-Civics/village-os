@@ -13,6 +13,10 @@
  * Forms are on that list now, so they are in the count. Role applications
  * are listed below and never counted. A count that did not load says so and
  * is never read as nothing waiting.
+ *
+ * ALL CLEAR IS A FACT, NEVER A SENTENCE MATCHED. The line and the card's mark
+ * read the count, the opening's blockers, the connections and the role
+ * proposals themselves. A read that did not load is not clear.
  */
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
@@ -21,12 +25,12 @@ import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { ADMIN_AREAS, tabsInArea, type AreaId } from "./adminAreas";
 import { connectionRows, glanceSentence, readLastGlance, rememberGlance, sinceLastVisit, type ConnectionRow } from "./todayGlance";
 import { useOptionalAuth } from "@/contexts/AuthContext";
-import { useReviewInbox } from "@/components/reviewInbox/useReviewInbox";
+import { useReviewInbox, type InboxCounts } from "@/components/reviewInbox/useReviewInbox";
 import DecisionsLine from "@/components/reviewInbox/DecisionsLine";
 import UnifiedInbox from "./UnifiedInbox";
 import RoleApplicationsList from "./RoleApplicationsList";
 import NeedsYouNow from "./NeedsYouNow";
-import { fetchWaitingRoleApplications, type RoleApplicationRow } from "./roleApplicationsWaiting";
+import { fetchWaitingRoleApplications, NO_ROLE_APPLICATIONS_READ, type RoleApplicationsRead } from "./roleApplicationsWaiting";
 import { AllClear, FeelSettings, GentleQuests, WeekRecap } from "./AdminFeel";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg, plural } from "@lingui/core/macro";
@@ -35,28 +39,36 @@ import { i18n } from "@lingui/core";
 interface Needs {
   /** Said only when the review list holds nothing for this person; otherwise the card says the one count. */
   sentence: string;
-  shape: "tick" | "dot" | "cross";
-  word: string;
+  /** Null draws no mark: nothing waits on this person, and all is not clear either. */
+  mark: { shape: "tick" | "dot" | "cross"; word: string } | null;
 }
 
 /**
  * The card's mark and its quiet sentence. THE NUMBER IS NEVER WORKED OUT HERE:
- * `listed` is how many rows the review list holds for this person, or null
- * when the list did not load, which is never read as nothing waiting. Role
- * applications are listed under the card and are no longer counted (the plan
- * of 27 Nov 2026, which replaces the ruling of 16 Nov that counted them).
+ * `counts` is the server's one count, or null when the list did not load,
+ * which is never read as nothing waiting. "Waiting" is said of decisions only,
+ * so it never stands over "0 decisions" (FIRE.md X7): a blocked row needs a
+ * hand first, so its word is "Needs you", and applications, listed under the
+ * card and never counted (the plan of 27 Nov 2026), draw no mark at all.
+ * `blocking` is null when the launch read did not load.
  */
-function needsFrom(listed: number | null, blocking: number): Needs {
-  if (listed === null || listed > 0) return { sentence: "", shape: "dot", word: i18n._(msg({ message: "Waiting", context: "Home, the card's mark word when something waits" })) };
-  if (blocking > 0) {
-    return { sentence: i18n._(msg({ message: plural(blocking, { one: "# thing needs you before the village can open.", other: "# things need you before the village can open." }), context: "Home, the card's sentence when something blocks the opening" })), shape: "cross", word: i18n._(msg({ message: "Needs you", context: "Home, the card's mark word when something blocks the opening" })) };
+function needsFrom(counts: InboxCounts | null, blocking: number | null, quiet: boolean): Needs {
+  const needsYou = { shape: "cross", word: i18n._(msg({ message: "Needs you", context: "Home, the card's mark word when something blocks the opening" })) } as const;
+  if (!counts || counts.decisions > 0 || counts.unknown.length > 0) return { sentence: "", mark: { shape: "dot", word: i18n._(msg({ message: "Waiting", context: "Home, the card's mark word when something waits" })) } };
+  if (counts.blocked > 0) return { sentence: "", mark: needsYou };
+  if (blocking) {
+    return { sentence: i18n._(msg({ message: plural(blocking, { one: "# thing needs you before the village can open.", other: "# things need you before the village can open." }), context: "Home, the card's sentence when something blocks the opening" })), mark: needsYou };
   }
-  return { sentence: i18n._(msg({ message: "Nothing is waiting on you.", context: "Home, the card's sentence when nothing waits" })), shape: "tick", word: i18n._(msg({ message: "All clear", context: "Home, the card's mark word when nothing waits" })) };
+  if (counts.applications > 0) return { sentence: "", mark: null };
+  return {
+    sentence: i18n._(msg({ message: "Nothing is waiting on you.", context: "Home, the card's sentence when nothing waits" })),
+    mark: quiet ? { shape: "tick", word: i18n._(msg({ message: "All clear", context: "Home, the card's mark word when nothing waits" })) } : null,
+  };
 }
 
 const MARK = "inline-block h-3 w-3 border-2 border-current";
 
-function Mark({ shape }: { shape: Needs["shape"] }) {
+function Mark({ shape }: { shape: NonNullable<Needs["mark"]>["shape"] }) {
   const form = shape === "tick" ? "rounded-sm" : shape === "dot" ? "rounded-full" : "rounded-sm rotate-45";
   return <span aria-hidden="true" className={`${MARK} ${form}`} />;
 }
@@ -75,13 +87,13 @@ export default function HomeBase({
   // THE ONE READ of everything waiting on this person, for the whole of Home: the count in the card, the sentence at
   // the top and the list below. One read per visit, because the read is limited per person.
   const inbox = useReviewInbox(true);
-  const [facts, setFacts] = useState<{ blocking: number; rows: ConnectionRow[] } | null>(null);
+  const [facts, setFacts] = useState<{ blocking: number | null; rows: ConnectionRow[] } | null>(null);
   const [since, setSince] = useState<string | null>(null);
   const looked = useRef(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [updated, setUpdated] = useState<string | null>(null);
   const [area, setArea] = useState<AreaId>("today");
-  const [roleApps, setRoleApps] = useState<RoleApplicationRow[]>([]);
+  const [roleApps, setRoleApps] = useState<RoleApplicationsRead>({ rows: [], unread: 0 });
   const allowed = new Set(groups.flatMap((group) => group.items.map((item) => item.key)));
 
   const load = () => {
@@ -90,11 +102,12 @@ export default function HomeBase({
     Promise.all([
       fetch(`${API_BASE}/admin/launch`, { headers: authHeaders(password), signal }).then((r) => (r.ok ? r.json() : null)),
       fetch(`${API_BASE}/admin/integrations`, { headers: authHeaders(password), signal }).then((r) => (r.ok ? r.json() : {})),
-      fetchWaitingRoleApplications(password, signal).catch((): RoleApplicationRow[] => []),
+      fetchWaitingRoleApplications(password, signal).catch(() => NO_ROLE_APPLICATIONS_READ),
     ]).then(([launch, integrations, apps]) => {
-      const blocking = Number(launch?.blockingOpen ?? 0);
+      // A launch read that did not load leaves the blockers unknown (null), never none.
+      const blocking = typeof launch?.blockingOpen === "number" && Number.isFinite(launch.blockingOpen) ? launch.blockingOpen : null;
       setRoleApps(apps);
-      setFacts({ blocking: Number.isFinite(blocking) ? blocking : 0, rows: connectionRows(integrations ?? {}) });
+      setFacts({ blocking, rows: connectionRows(integrations ?? {}) });
       setUpdated(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
       window.dispatchEvent(new Event("admin:today-ready"));
     }).catch(() => {
@@ -112,7 +125,10 @@ export default function HomeBase({
   // What the list holds beside the count: with any of it, Home does not say nothing is waiting.
   const beside = counted ? counted.blocked + counted.applications + counted.unknown.length : 0;
   const glance = settled ? glanceSentence(decisions, facts.rows, beside, counted ? counted.unknown.length : 0) : null;
-  const needs = settled ? needsFrom(counted ? counted.waiting + counted.unknown.length : null, facts.blocking) : null;
+  // Nothing waits, nothing blocks the opening, no role proposal is listed, and every one of those reads loaded.
+  const quiet = settled && decisions === 0 && beside === 0 && facts.blocking === 0 && roleApps.unread === 0 && roleApps.rows.length === 0;
+  const allClear = quiet && facts.rows.every((row) => row.state === "working");
+  const needs = settled ? needsFrom(counted, facts.blocking, quiet) : null;
 
   // What changed since THIS person last looked on this device, said once a visit. The look is kept with whose it
   // was, so a count is never carried from one person to the next on a shared device.
@@ -130,7 +146,7 @@ export default function HomeBase({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-xl font-semibold text-gray-900"><Trans context="HomeBase, h2">Today</Trans></h2>
         {glance && <p className="w-full text-base text-gray-900">{glance}</p>}
-        <AllClear show={glance === "Nothing is waiting, and every connection is fine."} />
+        <AllClear show={allClear} />
         <WeekRecap />
         {since && <p className="w-full text-sm text-gray-700">{since}</p>}
         {updated && <p className="text-sm text-gray-600"><Trans context="HomeBase, p">Updated {updated}</Trans></p>}
@@ -142,7 +158,7 @@ export default function HomeBase({
         </div>
       ) : needs ? (
         <section className="rounded-xl border border-gray-200 bg-white p-4" aria-label={t({ message: "What needs you now", context: "HomeBase, aria-label" })}>
-          <p className="flex items-center gap-2 text-sm font-medium text-gray-900"><Mark shape={needs.shape} />{needs.word}</p>
+          {needs.mark && <p className="flex items-center gap-2 text-sm font-medium text-gray-900"><Mark shape={needs.mark.shape} />{needs.mark.word}</p>}
           <p className="mt-1 text-lg text-gray-900" data-home-count="">
             {!counted ? (
               <Trans context="HomeBase, the one count did not load">The count of what is waiting on you did not load.</Trans>
@@ -159,7 +175,7 @@ export default function HomeBase({
       ) : (
         <p className="text-base text-gray-600"><Trans context="HomeBase, p">Reading what is waiting...</Trans></p>
       )}
-      {!problem && needs && <RoleApplicationsList rows={roleApps} heading={t({ message: "Role proposals waiting", context: "Home, heading of the waiting role applications list" })} />}
+      {!problem && needs && <RoleApplicationsList rows={roleApps.rows} unread={roleApps.unread} onRetry={load} heading={t({ message: "Role proposals waiting", context: "Home, heading of the waiting role applications list" })} />}
       {/* How roles are going, its own page (the lead, 27 Nov 2026: "add this to admin here as a button to see this
           information"). Always offered, whether or not an application waits. */}
       <p>
