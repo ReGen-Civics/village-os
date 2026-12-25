@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react/macro";
 import { CAMP_KEY_PARAM, CAMP_MODULE, CAMP_PATH, type GuestView } from "@shared/camp";
 import Layout from "@/components/Layout";
 import BreathingLoader from "@/components/natural/BreathingLoader";
@@ -17,11 +17,11 @@ import Practical from "@/components/camp/Practical";
 import Schedule from "@/components/camp/Schedule";
 import Talk from "@/components/camp/Talk";
 import YourDays from "@/components/camp/YourDays";
-import { campCall, CampRefused, type DoorView } from "@/components/camp/campApi";
+import { campCall, CampRefused, whyNot, type DoorView } from "@/components/camp/campApi";
 import { dayList, span } from "@/components/camp/campDates";
-import { Said, type Act } from "@/components/camp/parts";
+import { Btn, Panel, Said, type Act } from "@/components/camp/parts";
 import { useLive } from "@/components/camp/useLive";
-import { BTN_SECONDARY, CARD, DOOR, EYEBROW, H1, H2, HINT, LEDE, NOTE, WORLD } from "@/components/journey/look";
+import { DOOR, EYEBROW, H1, HINT, NOTE, WORLD } from "@/components/journey/look";
 import { useAuth } from "@/contexts/AuthContext";
 import { useModules } from "@/modules/ModuleProvider";
 
@@ -33,19 +33,18 @@ export default function Camp() {
   const { user, loading: signingIn } = useAuth();
   const modules = useModules();
   const on = modules.modules.some((m) => m.id === CAMP_MODULE);
-  const [linkKey, setLinkKey] = useState(readKey);
+  /** The private link this page was opened with. Opening one is a new try each time, the same link included. */
+  const [link, setLink] = useState(() => ({ key: readKey() }));
   // A private link opened in a tab that is already here changes only what follows the #, and draws no new page.
   useEffect(() => {
     const opened = () => {
-      const now = readKey();
-      if (!now) return;
-      setLinkKey(now);
-      window.history.replaceState(null, "", CAMP_PATH);
+      const key = readKey();
+      if (key) setLink({ key });
     };
     window.addEventListener("hashchange", opened);
     return () => window.removeEventListener("hashchange", opened);
   }, []);
-  const used = useRef("");
+  const used = useRef<unknown>(null);
   const [door, setDoor] = useState<DoorView | null>(null);
   const [view, setView] = useState<GuestView | null>(null);
   const [notice, setNotice] = useState("");
@@ -64,13 +63,13 @@ export default function Camp() {
   }, []);
 
   useEffect(() => {
-    if (linkKey) window.history.replaceState(null, "", CAMP_PATH);
-  }, [linkKey]);
+    if (link.key) window.history.replaceState(null, "", CAMP_PATH);
+  }, [link]);
 
   useEffect(() => {
     if (!on || signingIn) return;
-    const mine = linkKey === used.current ? "" : linkKey;
-    used.current = linkKey;
+    const mine = link === used.current ? "" : link.key;
+    used.current = link;
     void (async () => {
       if (mine) {
         try {
@@ -81,7 +80,7 @@ export default function Camp() {
       }
       await load();
     })();
-  }, [on, signingIn, userId, linkKey, load]);
+  }, [on, signingIn, userId, link, load]);
 
   const reload = useCallback(() => {
     campCall<GuestView>("GET", "/me").then(setView, () => undefined);
@@ -96,7 +95,7 @@ export default function Camp() {
       return true;
     } catch (e) {
       if (e instanceof CampRefused && e.status === 401) await load();
-      toast.error(e instanceof CampRefused ? e.message : t({ message: "That did not work. Try again in a moment.", context: "camp" }));
+      toast.error(whyNot(e));
       return false;
     }
   };
@@ -112,7 +111,7 @@ export default function Camp() {
   if (!view) {
     return (
       <Layout>
-        <div className={WORLD}><div className="container"><CampDoorPanel door={door} notice={notice} signedIn={!!user} onIn={() => { setNotice(""); void load(); }} /></div></div>
+        <div className={WORLD}><div className="container"><CampDoorPanel door={door} notice={notice} onNotice={setNotice} signedIn={!!user} onIn={() => void load()} /></div></div>
       </Layout>
     );
   }
@@ -127,13 +126,13 @@ export default function Camp() {
             <p className={EYEBROW}>{span(view.startsOn, view.endsOn, (a, b) => t({ message: `${a} to ${b}`, context: "camp, its first and last day" }))}</p>
             <h1 className={`${H1} mt-2`}>{view.title}</h1>
             {w.place ? <p className={`${NOTE} mt-2`}>{w.place}</p> : null}
-            <Said en={w.purpose} es={w.purposeEs} className={`${LEDE} mt-4 text-lg text-foreground`} />
-            <Said en={w.host} es={w.hostEs} className={`${NOTE} mt-3`} />
+            <Said en={w.purpose} es={w.purposeEs} x="mt-4 max-w-2xl text-lg leading-relaxed" />
+            <Said en={w.host} es={w.hostEs} quiet x="mt-3" />
           </header>
           {view.desk ? (
             <div className="mt-6 max-w-3xl">
-              <Link href="/camp/admin" className={DOOR}><span><Trans context="camp">Open the planning desk</Trans></span><span aria-hidden="true">→</span></Link>
-              {view.host ? <p className={`${HINT} mt-2`}><Trans context="camp">You host this camp, so you can change the schedule and place offers right here. Guests don't see those buttons.</Trans></p> : null}
+              <Link href="/camp/admin" className={DOOR}><span>{t({ message: "Open the planning desk", context: "camp" })}</span><span aria-hidden="true">→</span></Link>
+              {view.host ? <p className={`${HINT} mt-2`}>{t({ message: "You host this camp, so you can change the schedule and place offers right here. Guests don't see those buttons.", context: "camp" })}</p> : null}
             </div>
           ) : null}
 
@@ -142,11 +141,10 @@ export default function Camp() {
               {view.onList ? <YourDays view={view} act={act} /> : null}
               {view.onList && coming ? <Practical view={view} act={act} /> : null}
               {w.about || w.expect ? (
-                <section className={CARD} aria-labelledby="camp-about">
-                  <h2 id="camp-about" className={H2}><Trans context="camp">What to expect</Trans></h2>
-                  <Said en={w.about} es={w.aboutEs} className="mt-3 text-foreground" />
-                  <Said en={w.expect} es={w.expectEs} className="mt-3 text-foreground" />
-                </section>
+                <Panel id="about" title={t({ message: "What to expect", context: "camp" })}>
+                  <Said en={w.about} es={w.aboutEs} x="mt-3" />
+                  <Said en={w.expect} es={w.expectEs} x="mt-3" />
+                </Panel>
               ) : null}
               <Schedule view={view} act={act} />
               <Board view={view} act={act} />
@@ -154,35 +152,30 @@ export default function Camp() {
             </div>
             <aside className="grid min-w-0 gap-6 lg:sticky lg:top-24">
               {view.answers.length ? (
-                <section className={CARD} aria-labelledby="camp-answers">
-                  <h2 id="camp-answers" className={H2}><Trans context="camp">Good to know</Trans></h2>
+                <Panel id="know" title={t({ message: "Good to know", context: "camp" })}>
                   <dl className="mt-3 grid gap-4">
                     {view.answers.map((a) => (
                       <div key={a.id}>
                         <dt className="font-semibold text-foreground"><Said en={a.text} es={a.textEs} /></dt>
-                        <dd><Said en={a.answer} es={a.answerEs} className={NOTE} /></dd>
+                        <dd><Said en={a.answer} es={a.answerEs} quiet /></dd>
                       </div>
                     ))}
                   </dl>
-                </section>
+                </Panel>
               ) : null}
-              <section className={CARD} aria-labelledby="camp-who">
-                <h2 id="camp-who" className={H2}><Trans context="camp">Who's coming</Trans></h2>
+              <Panel id="who" title={t({ message: "Who's coming", context: "camp" })}>
                 {view.guests.length ? (
                   <ul className="mt-3 grid gap-2">
                     {view.guests.map((g, i) => <li key={`${g.name}-${i}`} className="text-foreground"><span className="font-semibold">{g.name}</span>{g.days.length ? <span className={HINT}> {dayList(g.days)}</span> : null}</li>)}
                   </ul>
                 ) : null}
-                <p className={`${HINT} mt-3`}><Trans context="camp">Only people who chose to share their name are shown.</Trans></p>
-              </section>
+                <p className={`${HINT} mt-3`}>{t({ message: "Only people who chose to share their name are shown.", context: "camp" })}</p>
+              </Panel>
               {w.contact ? (
-                <section className={CARD} aria-labelledby="camp-contact">
-                  <h2 id="camp-contact" className={H2}><Trans context="camp">Talk to a person</Trans></h2>
-                  <p className="mt-3 break-words text-foreground">{w.contact}</p>
-                </section>
+                <Panel id="contact" title={t({ message: "Talk to a person", context: "camp" })}><Said en={w.contact} x="mt-3" /></Panel>
               ) : null}
               {view.onList && !user ? (
-                <button type="button" className={`${BTN_SECONDARY} justify-self-start`} onClick={() => void campCall("POST", "/leave").then(load, () => undefined)}><Trans context="camp">Close the camp on this device</Trans></button>
+                <Btn x="justify-self-start" onClick={() => void campCall("POST", "/leave").then(load, () => undefined)}>{t({ message: "Close the camp on this device", context: "camp" })}</Btn>
               ) : null}
             </aside>
           </div>

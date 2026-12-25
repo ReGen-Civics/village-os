@@ -507,12 +507,13 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     const id = newId("camp");
     const [startsOn, endsOn] = [b.startsOn, b.endsOn];
-    const made = await repo.startAlone(pool(), async () => {
-      const running = await repo.currentCamp(pool());
+    const made = await repo.startAlone(pool(), async (db) => {
+      const running = await repo.currentCamp(db);
       if (running && running.endsOn >= today()) return false;
-      await repo.insertCamp(pool(), { id, title, startsOn, endsOn, words: mergeWords(EMPTY_WORDS, b.words), desk: mergeWords(EMPTY_DESK_WORDS, b.desk), by: String(user?.id ?? "") });
+      await repo.insertCamp(db, { id, title, startsOn, endsOn, words: mergeWords(EMPTY_WORDS, b.words), desk: mergeWords(EMPTY_DESK_WORDS, b.desk), by: String(user?.id ?? "") });
       return true;
     });
+    if (made === null) return refuse(res, 429, "camp.slowDown", "That's a lot at once. Try again in a little while.");
     if (!made) return refuse(res, 409, "camp.running", "There is a camp already. Start the next one after its last day.");
     res.json({ ok: true, id });
   });

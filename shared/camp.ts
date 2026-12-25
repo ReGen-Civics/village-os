@@ -593,6 +593,10 @@ export interface DeskView {
   words: CampWords;
   desk: CampDeskWords;
   people: CampPerson[];
+  /** The people, added up: who is coming, how many can make each day, and each three days in a row. */
+  totals: Totals;
+  perDay: Record<Day, number>;
+  runs: Run[];
   /** Every vote, by person and then by the member who gave it. */
   votes: Record<string, Record<string, CampVote>>;
   names: Record<string, string>;

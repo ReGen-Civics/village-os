@@ -912,11 +912,6 @@ msgstr "No puede venir"
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
-msgid "Cancel"
-msgstr "Cancelar"
-
-# needs-native-review: the camp, 2026-12-25
-msgctxt "camp desk"
 msgid "Choose none to ask for the whole camp."
 msgstr "No elija ninguno para invitar a todo el campamento."
 
@@ -1004,11 +999,6 @@ msgstr "Decisión sobre {name}"
 msgctxt "camp desk"
 msgid "Details saved."
 msgstr "Datos guardados."
-
-# needs-native-review: the camp, 2026-12-25
-msgctxt "camp desk"
-msgid "Edit"
-msgstr "Editar"
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
@@ -1362,16 +1352,6 @@ msgstr "Por WhatsApp"
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
-msgid "Remove"
-msgstr "Quitar"
-
-# needs-native-review: the camp, 2026-12-25
-msgctxt "camp desk"
-msgid "Remove it"
-msgstr "Quitarlo"
-
-# needs-native-review: the camp, 2026-12-25
-msgctxt "camp desk"
 msgid "Remove this question and its answer?"
 msgstr "¿Quitar esta pregunta y su respuesta?"
 
@@ -1407,8 +1387,8 @@ msgstr "Las respuestas llegan a la dirección desde la que escribe la aldea."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
-msgid "Replies go to {0}."
-msgstr "Las respuestas llegan a {0}."
+msgid "Replies go to {replyTo}."
+msgstr "Las respuestas llegan a {replyTo}."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
@@ -1434,16 +1414,6 @@ msgstr "Rol por confirmar"
 msgctxt "camp desk"
 msgid "Role we are exploring"
 msgstr "Rol que estamos explorando"
-
-# needs-native-review: the camp, 2026-12-25
-msgctxt "camp desk"
-msgid "Save"
-msgstr "Guardar"
-
-# needs-native-review: the camp, 2026-12-25
-msgctxt "camp desk"
-msgid "Saved."
-msgstr "Guardado."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"

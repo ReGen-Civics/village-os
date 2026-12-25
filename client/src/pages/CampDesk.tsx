@@ -3,7 +3,7 @@
  * decision, who reaches out, what was sent, the shape of the week, and what everybody tells guests. The server asks
  * the gate for `camp.desk`, and for `camp.host` on what only a host may do.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -12,7 +12,7 @@ import Layout from "@/components/Layout";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import ModuleGate, { SignInToSee } from "@/components/modules/ModuleGate";
 import MicInput from "@/components/form/MicInput";
-import { campCall, CampRefused } from "@/components/camp/campApi";
+import { campCall, CampRefused, whyNot } from "@/components/camp/campApi";
 import { span, villageNow } from "@/components/camp/campDates";
 import DeskHead from "@/components/camp/desk/DeskHead";
 import ForHosts from "@/components/camp/desk/ForHosts";
@@ -23,13 +23,15 @@ import Walk from "@/components/camp/desk/Walk";
 import { Answers, WeekShape } from "@/components/camp/desk/WeekAndAnswers";
 import type { Desk } from "@/components/camp/desk/deskParts";
 import { GROUP_ORDER, PROPOSAL_WORDS, STEP_WORDS, say } from "@/components/camp/desk/deskWords";
-import type { Act } from "@/components/camp/parts";
+import { Btn, ROW, type Act } from "@/components/camp/parts";
 import { useLive } from "@/components/camp/useLive";
-import { BTN_PRIMARY, BTN_SECONDARY, CARD, EYEBROW, FIELD, H1, HINT, LINK, NOTE, TAB, TAB_ON, WORLD } from "@/components/journey/look";
+import { BTN_SECONDARY, CARD, EYEBROW, FIELD, H1, HINT, LINK, NOTE, TAB, TAB_ON, WORLD } from "@/components/journey/look";
 import { useAuth } from "@/contexts/AuthContext";
 import { useModules } from "@/modules/ModuleProvider";
 
-type Panel = "" | "add" | "edit" | "settings" | "import" | "next";
+type Open = "" | "add" | "edit" | "settings" | "import" | "next";
+
+const World = ({ children }: { children: ReactNode }) => <Layout><div className={WORLD}><div className="container grid gap-6 py-10 sm:py-14">{children}</div></div></Layout>;
 
 export default function CampDesk() {
   const { t } = useLingui();
@@ -41,7 +43,7 @@ export default function CampDesk() {
   const [step, setStep] = useState<DeskStep>("all");
   const [find, setFind] = useState("");
   const [filter, setFilter] = useState("*");
-  const [panel, setPanel] = useState<Panel>("");
+  const [panel, setPanel] = useState<Open>("");
   const [walking, setWalking] = useState<{ ids: string[]; id: string } | null>(null);
   const [email, setEmail] = useState("");
   /** Who was here when this step was opened: a name stays in view after its own act moves it on. */
@@ -73,7 +75,7 @@ export default function CampDesk() {
         await load();
         return true;
       } catch (e) {
-        toast.error(e instanceof CampRefused ? e.message : t({ message: "That did not work. Try again in a moment.", context: "camp" }));
+        toast.error(whyNot(e));
         return false;
       }
     },
@@ -92,7 +94,7 @@ export default function CampDesk() {
         return true;
       } catch (e) {
         setView((v) => v && { ...v, people: v.people.map((x) => (x.id === p.id ? { ...x, ...before } : x)) });
-        toast.error(e instanceof CampRefused ? e.message : t({ message: "That did not work. Try again in a moment.", context: "camp" }));
+        toast.error(whyNot(e));
         return false;
       }
     };
@@ -122,13 +124,11 @@ export default function CampDesk() {
     setWalking(null);
   };
 
-  const openPerson = async (id: string, mode: Panel) => {
-    setEmail("");
-    if (view?.host && mode === "edit") {
-      const all = await campCall<{ people: CampPrivate[] }>("GET", "/desk/private").catch(() => null);
-      setEmail(all?.people.find((x) => x.id === id)?.email ?? "");
-    }
-    setPanel(mode);
+  /** The form for one person. A host's has their address in it, which only a host may read. */
+  const edit = async (id: string) => {
+    const all = view?.host ? await campCall<{ people: CampPrivate[] }>("GET", "/desk/private").catch(() => null) : null;
+    setEmail(all?.people.find((x) => x.id === id)?.email ?? "");
+    setPanel("edit");
   };
 
   const title = t({ message: "Camp desk", context: "camp desk, the page's name" });
@@ -136,23 +136,13 @@ export default function CampDesk() {
   if (modules.loaded && !signingIn && !user) return <SignInToSee moduleId="camp" name={title} />;
   if (closed) {
     return (
-      <Layout>
-        <div className={WORLD}>
-          <div className="container py-10 sm:py-14">
-            <h1 className={H1}>{title}</h1>
-            {closed.start ? <div className="mt-6 max-w-4xl"><SettingsForm act={act} /></div> : <p className={`${NOTE} mt-4 max-w-xl`}>{closed.words || <Trans context="camp desk">This desk is for the people planning the camp.</Trans>}</p>}
-          </div>
-        </div>
-      </Layout>
+      <World>
+        <h1 className={H1}>{title}</h1>
+        {closed.start ? <SettingsForm act={act} /> : <p className={NOTE}>{closed.words || t({ message: "This desk is for the people planning the camp.", context: "camp desk" })}</p>}
+      </World>
     );
   }
-  if (!view || !desk) {
-    return (
-      <Layout>
-        <div className={WORLD}><div className="flex min-h-[50vh] items-center justify-center"><BreathingLoader label={t({ message: "Opening the camp desk", context: "camp desk" })} /></div></div>
-      </Layout>
-    );
-  }
+  if (!view || !desk) return <World><BreathingLoader label={t({ message: "Opening the camp desk", context: "camp desk" })} /></World>;
 
   /** The camp has ended, on the village's own clock, so a host may start the next one. */
   const over = view.host && villageNow(view.timezone).day > view.endsOn;
@@ -166,71 +156,70 @@ export default function CampDesk() {
     if (first) setWalking({ ids: ids.includes(first) ? ids : people.map((p) => p.id), id: first });
     setPanel("");
   };
+  const close = () => setPanel("");
+  /** A button that opens its form under the head, and closes it again. */
+  const door = (to: Open, words: ReactNode) => <Btn aria-expanded={panel === to} onClick={() => { setPanel(panel === to ? "" : to); if (to === "add") setWalking(null); }}>{words}</Btn>;
   return (
-    <Layout>
-      <div className={WORLD}>
-        <div className="container grid gap-6 py-10 sm:py-14">
-          <header>
-            <p className={EYEBROW}>{span(view.startsOn, view.endsOn, (a, b) => t({ message: `${a} to ${b}`, context: "camp, its first and last day" }))}</p>
-            <h1 className={`${H1} mt-2`}>{view.title}</h1>
-            <p className={`${NOTE} mt-2`}><Trans context="camp desk">Who we invite, who has been invited, and who is coming. Only the planning team sees this page.</Trans></p>
-            {view.desk.notice ? <p className="mt-4 max-w-3xl whitespace-pre-line rounded-xl border-2 border-notice/60 p-4 text-foreground">{view.desk.notice}</p> : null}
-            {view.guestsCanOpen ? null : <p className="mt-4 max-w-3xl rounded-xl border border-destructive/60 p-4 text-foreground"><Trans context="camp desk">Guests without an account can't open the camp yet. An admin makes the Camp module public in <Link href="/admin?place=greenhouse&view=shelf&module=camp" className={LINK}>the Greenhouse</Link> when you are ready.</Trans></p>}
-            <div className="mt-5 flex flex-wrap gap-2">
-              <button type="button" className={BTN_PRIMARY} disabled={!shown.length} onClick={() => walk()}><Trans context="camp desk">Walk the list</Trans></button>
-              <button type="button" className={BTN_SECONDARY} onClick={() => { setWalking(null); setPanel(panel === "add" ? "" : "add"); }}><Trans context="camp desk">Add a person</Trans></button>
-              {view.host ? <button type="button" className={BTN_SECONDARY} onClick={() => setPanel(panel === "import" ? "" : "import")}><Trans context="camp desk">Bring in a list</Trans></button> : null}
-              {view.host ? <button type="button" className={BTN_SECONDARY} onClick={() => setPanel(panel === "settings" ? "" : "settings")}><Trans context="camp desk">Camp settings</Trans></button> : null}
-              {over ? <button type="button" className={BTN_SECONDARY} onClick={() => setPanel(panel === "next" ? "" : "next")}><Trans context="camp desk">Start the next camp</Trans></button> : null}
-              <Link href={CAMP_PATH} className={BTN_SECONDARY}><Trans context="camp desk">See the guests' page</Trans></Link>
-            </div>
-          </header>
+    <World>
+      <header>
+        <p className={EYEBROW}>{span(view.startsOn, view.endsOn, (a, b) => t({ message: `${a} to ${b}`, context: "camp, its first and last day" }))}</p>
+        <h1 className={`${H1} mt-2`}>{view.title}</h1>
+        <p className={`${NOTE} mt-2`}>{t({ message: "Who we invite, who has been invited, and who is coming. Only the planning team sees this page.", context: "camp desk" })}</p>
+        {view.desk.notice ? <p className="mt-4 max-w-3xl whitespace-pre-line rounded-xl border-2 border-notice/60 p-4 text-foreground">{view.desk.notice}</p> : null}
+        {view.guestsCanOpen ? null : <p className="mt-4 max-w-3xl rounded-xl border border-destructive/60 p-4 text-foreground"><Trans context="camp desk">Guests without an account can't open the camp yet. An admin makes the Camp module public in <Link href="/admin?place=greenhouse&view=shelf&module=camp" className={LINK}>the Greenhouse</Link> when you are ready.</Trans></p>}
+        <div className={`${ROW} mt-5`}>
+          <Btn k="main" disabled={!shown.length} onClick={() => walk()}>{t({ message: "Walk the list", context: "camp desk" })}</Btn>
+          {door("add", t({ message: "Add a person", context: "camp desk" }))}
+          {view.host ? door("import", t({ message: "Bring in a list", context: "camp desk" })) : null}
+          {view.host ? door("settings", t({ message: "Camp settings", context: "camp desk" })) : null}
+          {over ? door("next", t({ message: "Start the next camp", context: "camp desk" })) : null}
+          <Link href={CAMP_PATH} className={BTN_SECONDARY}>{t({ message: "See the guests' page", context: "camp desk" })}</Link>
+        </div>
+      </header>
 
-          {panel === "add" ? <PersonForm view={view} act={act} onDone={() => setPanel("")} /> : null}
-          {panel === "import" ? <BringIn act={act} onDone={() => setPanel("")} /> : null}
-          {panel === "next" ? <div className="grid gap-3"><p className={NOTE}><Trans context="camp desk">Starting the next camp takes this one off both pages. Copy its harvest first.</Trans></p><SettingsForm act={act} onDone={() => setPanel("")} /></div> : null}
-          {panel === "settings" ? <SettingsForm view={view} act={act} onDone={() => setPanel("")} /> : null}
+      {panel === "add" ? <PersonForm view={view} act={act} onDone={close} /> : null}
+      {panel === "import" ? <BringIn act={act} onDone={close} /> : null}
+      {panel === "next" ? <div className="grid gap-3"><p className={NOTE}>{t({ message: "Starting the next camp takes this one off both pages. Copy its harvest first.", context: "camp desk" })}</p><SettingsForm act={act} onDone={close} /></div> : null}
+      {panel === "settings" ? <SettingsForm view={view} act={act} onDone={close} /> : null}
 
-          <DeskHead view={view} />
+      <DeskHead view={view} />
 
-          <div>
-            <div className="flex flex-wrap gap-1 rounded-xl border border-border p-1" role="group" aria-label={t({ message: "Steps", context: "camp desk" })}>
-              {DESK_STEPS.map((s) => <button key={s} type="button" aria-pressed={s === step} className={s === step ? TAB_ON : TAB} onClick={() => openStep(s)}>{say(STEP_WORDS[s].name)} <span className="tabular-nums">{inThis(s).length}</span></button>)}
-            </div>
-            <div className="mt-4 grid gap-3 lg:grid-cols-[1fr_auto] lg:items-start">
-              <p className={NOTE}>{who ? <strong className="text-foreground">{who}. </strong> : null}{say(STEP_WORDS[step].how)}</p>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <select className={FIELD} aria-label={t({ message: "Show by role proposal or by who reaches out", context: "camp desk" })} value={filter} onChange={(e) => { setFilter(e.target.value); setWalking(null); }}>
-                  <option value="*">{t({ message: "Show all", context: "camp desk" })}</option>
-                  <optgroup label={t({ message: "Who reaches out", context: "camp desk" })}>
-                    {leads.map((l) => <option key={l} value={`lead:${l}`}>{l}</option>)}
-                    <option value="lead:">{t({ message: "Nobody set yet", context: "camp desk, who reaches out" })}</option>
-                  </optgroup>
-                  <optgroup label={t({ message: "Role proposal", context: "camp desk" })}>{PROPOSALS.map((p) => <option key={p} value={`proposal:${p}`}>{say(PROPOSAL_WORDS[p])}</option>)}</optgroup>
-                </select>
-                <MicInput type="search" className={FIELD} placeholder={t({ message: "Name or role", context: "camp desk" })} aria-label={t({ message: "Find a name or role", context: "camp desk" })} value={find} onChange={(e) => { setFind(e.target.value); setWalking(null); }} />
-              </div>
-            </div>
+      <div>
+        <div className="flex flex-wrap gap-1 rounded-xl border border-border p-1" role="group" aria-label={t({ message: "Steps", context: "camp desk" })}>
+          {DESK_STEPS.map((s) => <button key={s} type="button" aria-pressed={s === step} className={s === step ? TAB_ON : TAB} onClick={() => openStep(s)}>{say(STEP_WORDS[s].name)} <span className="tabular-nums">{inThis(s).length}</span></button>)}
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+          <p className={NOTE}>{who ? <strong className="text-foreground">{who}. </strong> : null}{say(STEP_WORDS[step].how)}</p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <select className={FIELD} aria-label={t({ message: "Show by role proposal or by who reaches out", context: "camp desk" })} value={filter} onChange={(e) => { setFilter(e.target.value); setWalking(null); }}>
+              <option value="*">{t({ message: "Show all", context: "camp desk" })}</option>
+              <optgroup label={t({ message: "Who reaches out", context: "camp desk" })}>
+                {leads.map((l) => <option key={l} value={`lead:${l}`}>{l}</option>)}
+                <option value="lead:">{t({ message: "Nobody set yet", context: "camp desk, who reaches out" })}</option>
+              </optgroup>
+              <optgroup label={t({ message: "Role proposal", context: "camp desk" })}>{PROPOSALS.map((p) => <option key={p} value={`proposal:${p}`}>{say(PROPOSAL_WORDS[p])}</option>)}</optgroup>
+            </select>
+            <MicInput type="search" className={FIELD} placeholder={t({ message: "Name or role", context: "camp desk" })} aria-label={t({ message: "Find a name or role", context: "camp desk" })} value={find} onChange={(e) => { setFind(e.target.value); setWalking(null); }} />
           </div>
-
-          {person && walking ? (
-            panel === "edit" ? (
-              <PersonForm key={person.id} view={view} person={person} email={email} act={act} onDone={(removed) => { setPanel(""); if (removed) setWalking(null); }} />
-            ) : (
-              <Walk p={person} at={at} of={walking.ids.length} desk={desk} act={act} onBack={() => setWalking(null)} onEdit={() => void openPerson(person.id, "edit")} onMove={(by) => { const id = walking.ids[at + by]; if (id) setWalking({ ...walking, id }); }} />
-            )
-          ) : shown.length ? (
-            <PeopleList people={shown} step={step} desk={desk} onOpen={(id) => walk(id)} />
-          ) : (
-            <p className={CARD}>{find || filter !== "*" ? <Trans context="camp desk">Nobody matches that.</Trans> : say(STEP_WORDS[step].empty)}</p>
-          )}
-
-          <WeekShape view={view} act={act} />
-          <Answers view={view} act={act} />
-          {view.host ? <ForHosts view={view} /> : null}
-          <p className={HINT}><Trans context="camp desk">Practical answers are cleared {CAMP_FORGET_DAYS} days after the last day. The guest list, its votes and notes, and words to the hosts only are cleared {CAMP_CLEAR_DAYS} days after it.</Trans></p>
         </div>
       </div>
-    </Layout>
+
+      {person && walking ? (
+        panel === "edit" ? (
+          <PersonForm key={person.id} view={view} person={person} email={email} act={act} onDone={(removed) => { setPanel(""); if (removed) setWalking(null); }} />
+        ) : (
+          <Walk p={person} at={at} of={walking.ids.length} desk={desk} act={act} onBack={() => setWalking(null)} onEdit={() => void edit(person.id)} onMove={(by) => { const id = walking.ids[at + by]; if (id) setWalking({ ...walking, id }); }} />
+        )
+      ) : shown.length ? (
+        <PeopleList people={shown} step={step} desk={desk} onOpen={(id) => walk(id)} />
+      ) : (
+        <p className={CARD}>{find || filter !== "*" ? t({ message: "Nobody matches that.", context: "camp desk" }) : say(STEP_WORDS[step].empty)}</p>
+      )}
+
+      <WeekShape view={view} act={act} />
+      <Answers view={view} act={act} />
+      {view.host ? <ForHosts view={view} /> : null}
+      <p className={HINT}>{t({ message: `Practical answers are cleared ${CAMP_FORGET_DAYS} days after the last day. The guest list, its votes and notes, and words to the hosts only are cleared ${CAMP_CLEAR_DAYS} days after it.`, context: "camp desk" })}</p>
+    </World>
   );
 }

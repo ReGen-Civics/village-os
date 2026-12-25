@@ -629,6 +629,24 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect((await call("GET /api/camp/desk", { as: HOST })).body).toMatchObject({ title: "Next Camp", people: [] });
   });
 
+  it("starts it on the one connection that holds the turn, so nobody waiting can stall the village", async () => {
+    const one = testPool(testDb!, { connectionLimit: 1 });
+    try {
+      expect(await repo.startAlone(one, async (db) => !!(await repo.currentCamp(db)))).toBe(true);
+    } finally {
+      await one.end();
+    }
+  });
+
+  it("clears the hosts' details at the ninety days when nobody is left on the list", async () => {
+    const camp = (await repo.currentCamp(pool))!;
+    await repo.updateCamp(pool, camp.id, { ...camp, startsOn: inDays(-104), endsOn: inDays(-100), desk: { ...camp.desk, replyTo: "hosts@example.test", leads: ["Nia"] }, words: { ...camp.words, contact: "Nia, +000", purpose: "To plan." } });
+    await sweepCamp(pool);
+    const after = (await repo.currentCamp(pool))!;
+    expect([after.desk.replyTo, after.desk.leads, after.words.contact, after.words.purpose]).toEqual(["", [], "", "To plan."]);
+    expect(await repo.campsToClear(pool, 90), "and there is nothing left to clear").toEqual([]);
+  });
+
   it("is mounted behind its module's gate", () => {
     const mounts: string[] = [];
     register({ get: () => 0, post: () => 0, put: () => 0, patch: () => 0, delete: () => 0, use: (p: string) => mounts.push(p) } as any, {} as any);

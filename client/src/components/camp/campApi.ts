@@ -15,6 +15,9 @@ export class CampRefused extends Error {
   }
 }
 
+/** What a reader is told when an act did not go through: the village's own words, or the plain sentence. */
+export const whyNot = (e?: unknown): string => (e instanceof CampRefused ? e.message : t({ message: "That did not work. Try again in a moment.", context: "camp" }));
+
 export async function campCall<T = { ok: true }>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
@@ -23,6 +26,6 @@ export async function campCall<T = { ok: true }>(method: "GET" | "POST" | "PUT" 
     throw new CampRefused(t({ message: "That did not reach the village. Check your connection and try again.", context: "camp" }), 0, "offline");
   }
   const b = (await res.json().catch(() => ({}))) as T & { error?: string; code?: string; host?: boolean };
-  if (!res.ok) throw new CampRefused(b.error || t({ message: "That did not work. Try again in a moment.", context: "camp" }), res.status, b.code ?? "", b.host === true);
+  if (!res.ok) throw new CampRefused(b.error || whyNot(), res.status, b.code ?? "", b.host === true);
   return b;
 }

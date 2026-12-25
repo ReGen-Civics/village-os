@@ -48,3 +48,10 @@ export function blockTime(b: Pick<CampBlock, "start" | "end">): string {
   const to = clock(b.end);
   return t({ message: `${from} to ${to}`, context: "camp, a time on the schedule" });
 }
+
+/** Days in a row by their first and last: "Tuesday to Thursday", or "Tue to Thu". */
+export function runName(r: { days: readonly Day[] }, name: (d: Day) => string): string {
+  const a = name(r.days[0]);
+  const b = name(r.days[r.days.length - 1]);
+  return t({ message: `${a} to ${b}`, context: "camp desk, three days in a row" });
+}

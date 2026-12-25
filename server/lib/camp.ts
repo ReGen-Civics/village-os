@@ -27,6 +27,7 @@ import {
   mayEnter,
   perDay,
   runsOf,
+  totalsOf,
   type CampFeedback,
   type CampHarvest,
   type CampOffer,
@@ -244,6 +245,7 @@ export async function deskView(
   const all = daysOf(camp.startsOn, camp.endsOn);
   const people = await repo.peopleOf(pool, camp.id);
   const [votes, plan, blocks, answers, said] = await Promise.all([repo.votesOf(pool, camp.id), repo.dayPlans(pool, camp.id), repo.blocksOf(pool, camp.id), repo.answersOf(pool, camp.id), spoken(pool, camp, people, reader)]);
+  const coming = comingOf(people);
   const byPerson: Record<string, Record<string, CampVote>> = {};
   const ids = new Set<string>();
   for (const v of votes) {
@@ -263,6 +265,9 @@ export async function deskView(
     words: camp.words,
     desk: camp.desk,
     people: people.map(deskPerson),
+    totals: totalsOf(people),
+    perDay: perDay(all, coming),
+    runs: runsOf(all, coming),
     votes: byPerson,
     names: await x.nameOf(Array.from(ids)),
     me: reader.userId,

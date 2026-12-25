@@ -372,7 +372,8 @@ export async function campsToClear(db: Db, days: number): Promise<string[]> {
   return (
     await rows(
       db,
-      "SELECT id FROM camps WHERE ends_on < DATE_SUB(CURRENT_DATE, INTERVAL ? DAY) AND (EXISTS (SELECT 1 FROM camp_people p WHERE p.camp_id = camps.id) OR EXISTS (SELECT 1 FROM camp_votes v WHERE v.camp_id = camps.id) OR EXISTS (SELECT 1 FROM camp_feedback f WHERE f.camp_id = camps.id AND f.open_to_all = 0))",
+      "SELECT id FROM camps WHERE ends_on < DATE_SUB(CURRENT_DATE, INTERVAL ? DAY) AND (EXISTS (SELECT 1 FROM camp_people p WHERE p.camp_id = camps.id) OR EXISTS (SELECT 1 FROM camp_votes v WHERE v.camp_id = camps.id) OR EXISTS (SELECT 1 FROM camp_feedback f WHERE f.camp_id = camps.id AND f.open_to_all = 0) " +
+        "OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(words, '$.contact')), '') <> '' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(desk_words, '$.replyTo')), '') <> '' OR COALESCE(JSON_LENGTH(JSON_EXTRACT(desk_words, '$.leads')), 0) > 0)",
       [days],
     )
   ).map((r) => str(r.id));
@@ -407,15 +408,18 @@ export async function forgetReplyAddress(db: Db, emailKey: string): Promise<void
   }
 }
 
-/** One start at a time in a village: the look for a camp that stands and the writing of a new one happen under one lock. */
-export async function startAlone<T>(pool: Pool, work: () => Promise<T>): Promise<T | null> {
+/**
+ * One start at a time in a village: the look for a camp that stands and the writing of a new one happen under one lock,
+ * on the one connection that holds it, so nobody waiting can keep the holder from finishing. Null when the wait ran out.
+ */
+export async function startAlone<T>(pool: Pool, work: (db: Db) => Promise<T>): Promise<T | null> {
   const conn = await pool.getConnection();
   const name = "LEFT(CONCAT('camp-start:', COALESCE(DATABASE(), '')), 64)";
   try {
-    const got = await rows(conn, `SELECT GET_LOCK(${name}, 10) AS got`);
+    const got = await rows(conn, `SELECT GET_LOCK(${name}, 2) AS got`);
     if (Number(got[0]?.got) !== 1) return null;
     try {
-      return await work();
+      return await work(conn);
     } finally {
       await conn.query(`SELECT RELEASE_LOCK(${name})`);
     }
