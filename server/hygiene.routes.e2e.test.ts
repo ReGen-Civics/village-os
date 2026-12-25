@@ -110,6 +110,8 @@ beforeAll(async () => {
       AUTH_TOKEN_SECRET: "hygiene-token-secret",
       RESEND_API_KEY: "",
       ANTHROPIC_API_KEY: "",
+      // The sitemap case below is about a village with no site address, so each file names the address that was asked.
+      FRONTEND_URL: "",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });

@@ -14,6 +14,7 @@ import { resolvePage, resolvePageRaw } from "../../shared/pageContent/resolve";
 import { pageSectionKey } from "../../shared/pageContent/types";
 import { withPathNames, type PathWordsShown } from "../../shared/pageContent/pathNames";
 import { villagePaths } from "./villagePaths";
+import { pageOrigin } from "./pageAddress";
 
 /*
  * The village's share card (server/lib/shareCard.ts makes it). Declared here,
@@ -159,7 +160,9 @@ export function chosenSharePicture(config: SiteConfig, content: Record<string, u
 /**
  * The share card for an ordinary page: the page's own name, the village's
  * share sentence (Admin, Pages, Whole site) or its Tagline, and its share
- * picture or homepage picture.
+ * picture or homepage picture. The page's own address is written on the
+ * village's site address (server/lib/pageAddress.ts), and the picture stays
+ * on the address that was asked.
  *
  * `hidden` is a story page this village does not serve (shared/brochure.ts):
  * its route is the not-found page, so its card must not advertise it. It reads
@@ -193,12 +196,13 @@ export function sitePageMeta(
   const picture = own?.image || sharePicture(site.image, config);
   const version = origin && shareCard ? shareCard(picture, origin) : null;
   const cardPage = own?.image ? `&page=${encodeURIComponent(sharePagePath(path))}` : "";
+  const namedAt = pageOrigin(origin);
   return {
     title: hidden ? village : own?.title || documentTitle(path, village, { commitment: config.project.commitmentName }),
     description: trimTo((own?.description || site.description || config.project.tagline || "").trim()),
     image: version ? `${origin}${SHARE_CARD_PATH}?v=${encodeURIComponent(version)}${cardPage}` : absolute(picture, origin),
     ...(version ? { imageSize: { width: SHARE_CARD_WIDTH, height: SHARE_CARD_HEIGHT }, imageType: "image/jpeg" } : {}),
-    url: origin && !hidden ? origin + path : "",
+    url: namedAt && !hidden ? namedAt + path : "",
     siteName: village,
     type: "website",
     ...(hidden ? { noindex: true } : {}),

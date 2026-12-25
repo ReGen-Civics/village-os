@@ -4,14 +4,19 @@
  * A bare Express app with the module registered and read over HTTP, so each case holds what leaves the
  * process: the status, the type, the cache rule and the bytes.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import express from "express";
 import type { AddressInfo } from "node:net";
 import http from "node:http";
+import { namePagesAt } from "../lib/pageAddress";
 import { register } from "./searchEngines";
 
 const servers: Array<ReturnType<express.Express["listen"]>> = [];
+// Every case here is a village with no site address, whatever the machine's own environment holds.
+beforeEach(() => vi.stubEnv("FRONTEND_URL", ""));
 afterEach(() => {
+  vi.unstubAllEnvs();
+  namePagesAt(null);
   for (const s of servers.splice(0)) s.close();
 });
 

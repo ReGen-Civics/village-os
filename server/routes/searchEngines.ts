@@ -6,7 +6,11 @@
  *
  * Both are written for each request. The shell and everything beside it goes
  * byte for byte to every deployment, so no village's address can be written
- * into a file ahead of time: each answer takes its address from the request.
+ * into a file ahead of time. Each answer is written on the village's one site
+ * address once the village has one that requests arrive on, and until then on
+ * the address its own request came in on (server/lib/pageAddress.ts). This
+ * module hands that rule the site address at boot, so the pages name the same
+ * address these two files do.
  *
  * Registered in server/index.ts where robots.txt always was, because Express
  * matches in registration order.
@@ -15,12 +19,15 @@ import type { Express, Request } from "express";
 import { brochurePageServed } from "../lib/brochurePages";
 import { escapeHtml } from "../lib/comms/mailer";
 import { effectiveLifecycle } from "../lib/modules";
+import { namePagesAt, pageAddressNote, pageAddressOrigin, pageOrigin } from "../lib/pageAddress";
 import { boolVar } from "../lib/variables";
 import { pageBehindEntrance } from "../../shared/entrance";
 
 export interface SearchEngineDeps {
   /** The address this request came in on: its Host header, never X-Forwarded-Host (server/index.ts, requestOrigin). */
   origin(req: Request): string;
+  /** Where this module's log lines go. server/index.ts passes none, and they go to the console. */
+  say?: (line: string) => void;
 }
 
 /** How long a cache may keep either file. */
@@ -81,8 +88,14 @@ export function sitemapXml(origin: string): string {
 }
 
 export function register(app: Express, deps: SearchEngineDeps): void {
+  // The site address is read once, here, and the host's log says what was taken.
+  const say = deps.say ?? ((line: string) => console.log(line));
+  namePagesAt(pageAddressOrigin(), say);
+  const note = pageAddressNote();
+  if (note) say(note);
+
   /** The address both files are written on. */
-  const address = (req: Request): string => deps.origin(req);
+  const address = (req: Request): string => pageOrigin(deps.origin(req));
 
   app.get("/robots.txt", (req, res) => {
     res.type("text/plain").set("Cache-Control", KEPT_AN_HOUR).send(standingRobots(address(req)));

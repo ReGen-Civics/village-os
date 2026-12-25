@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { namePagesAt, pageOrigin } from "./pageAddress";
 import { chosenSharePicture, sharePagePath, sitePageMeta, spliceHeroPreload, spliceMeta, type ShareCardLookup } from "./pageMeta";
 import { documentTitle } from "../../shared/pageTitles";
 
@@ -243,5 +244,52 @@ describe("a page's own card (Admin, Pages, Whole site, A page's own card)", () =
     expect(["/roles", "/roles/", "/roles?x=1", "/roles#top", "https://willow.example/roles"].map(sharePagePath)).toEqual(Array(5).fill("/roles"));
     expect(["/", "https://willow.example/", ""].map(sharePagePath)).toEqual(["/", "/", ""]);
     expect(["roles", "//evil.example/roles", "mailto:a@b.example", "#roles"].map(sharePagePath)).toEqual(["", "", "", ""]);
+  });
+});
+
+describe("the one address a village's pages are named at", () => {
+  afterEach(() => namePagesAt(null));
+
+  /** A village whose site address is set, and on which a request has already arrived. */
+  const arrived = () => {
+    namePagesAt("https://village.example");
+    pageOrigin("https://village.example");
+  };
+
+  it("names the page at the village's site address, whichever address asked, and leaves the picture where it was asked", () => {
+    arrived();
+    const asked: Array<[string, string]> = [];
+    const lookup: ShareCardLookup = (picture, origin) => {
+      asked.push([picture, origin]);
+      return null;
+    };
+    const meta = sitePageMeta("/visit", "https://provider.example", config, null, false, lookup);
+    expect(meta.url).toBe("https://village.example/visit");
+    expect(meta.image).toBe("https://provider.example/uploads/hero.webp");
+    expect(asked).toEqual([["/uploads/hero.webp", "https://provider.example"]]);
+    const html = spliceMeta(SHELL, meta);
+    expect(html).toContain('<meta property="og:url" content="https://village.example/visit" />');
+    expect(html).toContain('<link rel="canonical" href="https://village.example/visit" />');
+  });
+
+  it("keeps the address asked while the village has set none (control)", () => {
+    expect(sitePageMeta("/visit", "https://willow.example", config, null).url).toBe("https://willow.example/visit");
+  });
+
+  it("keeps the address asked while no request has arrived on the site address", () => {
+    namePagesAt("https://village.example");
+    expect(sitePageMeta("/visit", "https://provider.example", config, null).url).toBe("https://provider.example/visit");
+  });
+
+  it("still names no address for a story page this village does not serve", () => {
+    arrived();
+    expect(sitePageMeta("/visit", "https://provider.example", config, null, true).url).toBe("");
+  });
+
+  it("names the page when the request carried no address of its own", () => {
+    arrived();
+    const meta = sitePageMeta("/visit", "", config, null);
+    expect(meta.url).toBe("https://village.example/visit");
+    expect(meta.image).toBe("");
   });
 });
