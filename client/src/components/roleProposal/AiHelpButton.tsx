@@ -41,7 +41,8 @@ export default function AiHelpButton({
 
   useEffect(() => onBroughtIn(step, setDocument), [step]);
   useEffect(() => {
-    setRoleId(here.current?.closest("[data-words-role]")?.getAttribute("data-words-role") ?? null);
+    const next = here.current?.closest("[data-words-role]")?.getAttribute("data-words-role") ?? null;
+    if (next !== roleId) setRoleId(next); // only when it moved, never behind every draw (form/fieldName.ts)
   });
 
   if (!id) return null;

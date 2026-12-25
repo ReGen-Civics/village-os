@@ -59,6 +59,8 @@ import { KitPage } from "@/components/kit/KitPage";
 import { SidePanel } from "@/components/kit/SidePanel";
 import { FindDoor } from "@/components/admin/search/AdminSearch";
 import { outsidePagesIn } from "@/components/admin/gardenOutside/outsidePagesIn";
+// A place's row of outside pages, which Admin hands back in `afterRow`: in this file, so it is never fetched without the garden.
+export { default as OutsideRow } from "@/components/admin/gardenOutside/OutsideRow";
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
 import { DOOR_NEVER_OPENS, GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
 import "./gardenMount.css";

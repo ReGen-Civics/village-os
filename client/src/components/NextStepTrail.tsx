@@ -80,7 +80,7 @@ export function holdsStripSpace(path: string, signedIn: boolean): boolean {
 export function RootStripSlot() {
   return (
     <div aria-hidden="true" className="sheet-night" data-root-slot="">
-      <div className="h-[76px] border-b border-border bg-card lg:h-[93px]" />
+      <div className="h-[64px] border-b border-border bg-card lg:h-[81px]" />
     </div>
   );
 }

@@ -164,8 +164,10 @@ export const CONTROL_ROUTES: Readonly<Record<string, Adopted>> = {
     moves: { sources: [] },
   },
   "comms.api-key": { place: "tower", power: "admin", holder: "operator.secrets", route: PUT(SECRET_ROUTE, { key: "resend_api_key" }), fields: [secret("value", "Sending key (Resend)")] },
-  "comms.sender": { place: "tower", route: PUT("/api/admin/comms/settings/sender"), fields: [text("name", "Sender name"), text("address", "Sender address")] },
-  "comms.domain": { place: "tower", route: POST("/api/admin/comms/settings/domain"), fields: [text("name", "Sending domain")] },
+  "comms.sender": { place: "tower", power: "admin", holder: "operator.secrets", route: PUT("/api/admin/comms/settings/sender"), fields: [text("name", "Sender name"), text("address", "Sender address")] },
+  "comms.domain": { place: "tower", power: "admin", holder: "operator.secrets", route: POST("/api/admin/comms/settings/domain"), fields: [text("name", "Sending domain")] },
+  // Delivery reports and their signing secret: the provider's setup, as the key itself (the lead, 23 Dec 2026).
+  "comms.delivery-reports": { place: "tower", power: "admin", holder: "operator.secrets" },
   "comms.path-contacts": { place: "tower", route: PUT("/api/admin/comms/settings"), fields: [{ key: "pathContacts", label: "Who writes back for each path", kind: "list" }] },
   "season.timezone": { place: "spring", power: "admin", holder: "dial.set", route: PUT("/api/admin/seasons"), fields: [text("timezone", "The village's timezone")] },
   "project.fiatCurrency": { place: "spring", power: "admin", holder: "story.tell", route: PUT("/api/admin/brand"), fields: [text("currency", "The village's currency")] },
