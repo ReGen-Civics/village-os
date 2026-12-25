@@ -61,6 +61,7 @@ import { proposeQuest, type ProposeQuestResult } from "./questProposals";
 import { stampIntake } from "../../shared/proposalIntake";
 import { alignSigning, judgeSigning, sealLetter, type SigningAlignment, type SigningRefusal } from "./membershipLetter";
 import { refusalWords } from "./refuse";
+import { attachmentName } from "./submissionAttachments";
 
 export { ideasProposedBy } from "../repos/questProposals";
 
@@ -141,6 +142,8 @@ export function rationaleFrom(data: FormData): string | null {
     const value = text(data[key], ANSWER_WIDTH);
     return value ? `${label}: ${value}` : null;
   }).filter((line): line is string => line !== null);
+  // The file itself opens only from the inbox, to an admin, so the queue says it is there and names nothing.
+  if (attachmentName(data.attachment)) lines.push("Attached: one file. Open it from this idea in the inbox.");
   return lines.length ? lines.join("\n") : null;
 }
 

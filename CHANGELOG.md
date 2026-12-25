@@ -44,6 +44,28 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.6.4 (2026-12-24)
+
+### What changed for your village
+
+- **A role proposal keeps its work.** Somebody who looks at another role and comes back finds their words, files and photo as they left them, after a reload too. "Pick up where you left off" waits on the list of roles and on their profile, and what they wrote can start a proposal for a second role.
+- **What somebody wrote is offered only to them.** On a browser several people use, each person signed in sees their own unsent proposals. Every one has a way to remove it from that browser, and "Delete my data" on the visitor's profile takes them too.
+- **The form says truly what is kept.** "Saved on this device" is said only of a proposal this browser holds. Otherwise the page says so, and asks before it closes.
+- **Proposals take most kinds of file:** PDF, Word, Excel, PowerPoint, text, pictures, sound, video or a zip. Propose a Quest and Work With Us take one file, up to 10 MB. A file that cannot be taken is named, with what to do. Open a zip from somebody you do not know with care.
+- **Each role has its own private link.** "Save and finish later" mails one for each role saved, and a saved copy changes only when somebody saves again.
+- **Propose a Quest keeps its words** for thirty days, and says so when they come back.
+- **On a phone, the guide holds the corner in Admin.** Fixes & features is inside her list, and the separate round button is gone.
+
+### What you must do
+
+Nothing. The new Spanish lines would gain from a native reader.
+
+### Does it touch your data
+
+No. Going back one release is safe. Proposals already sent keep every file. The older release does not take the new kinds of file.
+
+---
+
 ## 1.6.3 (2026-12-23)
 
 ### What changed for your village
