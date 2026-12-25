@@ -62,7 +62,14 @@ export function useRenewalAsk() {
   const W = useRenewalWords();
   const [open, setOpen] = useState<{ risk: RenewalRisk; from: Element | null; go: (yes: boolean) => void } | null>(null);
   return {
-    ask: (risk: RenewalRisk) => new Promise<boolean>((go) => setOpen({ risk, from: document.activeElement, go })),
+    ask: (risk: RenewalRisk) =>
+      new Promise<boolean>((go) =>
+        setOpen((was) => {
+          // Another button was pressed meanwhile: the question before is left as "Wait", so its own button comes back.
+          was?.go(false);
+          return { risk, from: document.activeElement, go };
+        }),
+      ),
     asked: open && {
       text: W.question(open.risk),
       wait: W.wait,

@@ -305,9 +305,9 @@ export function RenewalQuestion({ asked }: { asked: RenewalAsked }) {
 }
 
 function MoonDoor({ applicationRef, onChanged }: { applicationRef: string; onChanged?: () => void }) {
-  const renewal = useRenewalAsk();
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState<string | null>(null);
+  const renewal = useRenewalAsk();
   return (
     <div>
       <button

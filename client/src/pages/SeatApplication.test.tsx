@@ -224,6 +224,27 @@ describe("a member reading one", () => {
     await waitFor(() => expect(decided).toEqual([{}, { confirmRenewal: true }]));
   });
 
+  it("pressing the other button while the question stands asks about that one, and Wait gives both buttons back", async () => {
+    render(<SeatApplication />);
+    const align = (await screen.findByRole("button", { name: "Align for the village" })) as HTMLButtonElement;
+    const put = screen.getByRole("button", { name: "Put it to the village" }) as HTMLButtonElement;
+    const vote = { ...RENEWAL, today: false, vote: true, endsOn: "2037-04-02" };
+    // The answers come in the order of the presses: about today first, then about the vote.
+    const risks = [RENEWAL, vote];
+    decide = () => {
+      const renewal = risks.shift()!;
+      return json({ error: "renewal_leaves_days_off", message: renewalQuestion(renewal), renewal }, 409);
+    };
+    fireEvent.click(align);
+    await screen.findByRole("button", { name: "Accept anyway" });
+    fireEvent.click(put);
+    await screen.findByRole("button", { name: "Put it to the village anyway" });
+    expect(document.querySelectorAll("[data-renewal-ask]")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Wait" }));
+    await waitFor(() => expect([align.disabled, put.disabled, document.querySelector("[data-renewal-ask]")]).toEqual([false, false, null]));
+    expect(decided).toEqual([{}, {}]);
+  });
+
   it("tells a holder who is the candidate that their own terms go to the village, with no adopt button", async () => {
     answer = () =>
       json({ application: { ...SERVED, you: { isCandidate: true, mayAdopt: false, mayPutToVillage: true, mayWithdraw: true, holdsThePower: true } } });
