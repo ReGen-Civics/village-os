@@ -622,6 +622,12 @@ describe("walk 3, fix wave 5: the builder (W12, W13, W14, W15)", () => {
     const card = q(`[data-category-option="${CAT_A}"]`) as HTMLElement;
     expect(card.classList.contains("flex-wrap")).toBe(true);
     expect((card.querySelector("[data-category-minimum]") as HTMLElement).classList.contains("basis-full")).toBe(true);
+    // A payment date's row can shrink, and its date takes a whole line there.
+    fireEvent.click(q('[data-add-part="cash"]') as HTMLElement);
+    fireEvent.click(screen.getByText("Add a payment date"));
+    const row = q("[data-instalment]") as HTMLElement;
+    expect(row.classList.contains("grid-cols-[minmax(0,1fr)_auto]")).toBe(true);
+    expect(row.firstElementChild?.classList.contains("col-span-2")).toBe(true);
   });
 
   it("W13: the cash guidance gives the share in whole units, as the campaign page does", () => {

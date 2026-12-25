@@ -52,6 +52,8 @@
 import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
 import type { Pool } from "mysql2/promise";
+import { noSharedCache, readerLocale } from "../lib/contentTranslationRead";
+import { seatsInLanguage } from "../lib/roleWords";
 import {
   buildShareDoc,
   canEditCore,
@@ -723,14 +725,16 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     res.json({ needed: false, version: words.version });
   });
 
-  // Lane ROLES' library of roles a co-founder may take (ROLES-3), served as it comes.
+  // Lane ROLES' library of roles a co-founder may take (ROLES-3), served as it comes, named in the reader's language
+  // when the read asks for one (`X-Village-Locale`), as /api/org names them.
   app.get("/api/crowdpool/village/:slug/roles", async (req, res) => {
     const campaign = await bySlug(req, res);
     if (!campaign) return;
     if (!deps.roleLibrary) return no(res, 503, "NO_ROLE_LIBRARY");
     const library = (await deps.roleLibrary(campaign)) as Array<{ roleId: string; band?: unknown; bandHidden?: boolean }>;
     const cards = await deps.roleCards(library.map((r) => r.roleId).filter((id) => typeof id === "string"));
-    res.json({ roles: withCrowdpoolBands(library, cards) });
+    noSharedCache(res);
+    res.json({ roles: await libraryInLanguage(pool(), withCrowdpoolBands(library, cards), readerLocale(req)) });
   });
 
   app.get("/api/crowdpool/village/:slug/agreement", async (req, res) => {
@@ -1146,6 +1150,17 @@ export function roleCardsFrom(getPool: () => Pool, markedForCrowdpool?: () => Pr
  * village's site-wide `show_pay_ranges` says: marking a role for the crowdpool publishes that value, and a co-founder
  * cannot meet a place's minimum blind. Pure.
  */
+/**
+ * The library's role names and aims in the reader's language: the village's accepted, current translations, by the
+ * rules `/api/org` keeps (server/lib/roleWords.ts). A Spanish offer form named all 21 of Amora's roles in English
+ * while /roles named them in Spanish (walk of the live QA fixes, 24 Dec 2026).
+ */
+export async function libraryInLanguage<L extends { roleId: string; name?: unknown; aim?: unknown }>(db: Pool, roles: L[], locale: string | null): Promise<L[]> {
+  if (!locale || roles.length === 0) return roles;
+  const words = await seatsInLanguage(db, roles.map((r) => ({ id: r.roleId, name: r.name, aim: r.aim })), locale);
+  return roles.map((r, i) => ({ ...r, name: words[i].name, aim: words[i].aim }));
+}
+
 export function withCrowdpoolBands<L extends { roleId: string; band?: unknown; bandHidden?: boolean }>(library: readonly L[], cards: ReadonlyMap<string, RoleCardTerms>): L[] {
   const out: L[] = [];
   for (const role of library) {

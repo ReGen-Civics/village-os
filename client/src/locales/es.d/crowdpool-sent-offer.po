@@ -5,8 +5,8 @@ msgstr "Cambie su oferta"
 
 # needs-native-review: changing a crowdpool offer already sent, usted, 23 Dec 2026
 msgctxt "crowdpool builder: lede, an offer already sent"
-msgid "Your offer is sent. Change what you need, then save your changes at the end. Until you do, the stewards see your offer as it was."
-msgstr "Su oferta está enviada. Cambie lo que necesite y guarde los cambios al final. Hasta entonces, los custodios ven su oferta como estaba."
+msgid "Your offer is sent. Change what you need, then save your changes at the end. Until you do, the stewards see your offer as it was. A move to a category with a higher minimum starts your place in line again."
+msgstr "Su oferta está enviada. Cambie lo que necesite y guarde los cambios al final. Hasta entonces, los custodios ven su oferta como estaba. Si pasa a una categoría con un mínimo más alto, su lugar en la fila empieza de nuevo."
 
 # needs-native-review: changing a crowdpool offer already sent, usted, 23 Dec 2026
 msgctxt "crowdpool builder: a category pressed on the campaign page while an offer stands in another"

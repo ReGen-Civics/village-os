@@ -9,7 +9,7 @@
  * names in, `makerView` out, `{ error, codes }` on a refusal).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { checkOffer, type Offer } from "@shared/crowdpool";
 import { CAT_A, FIXTURE_ROLES, fixtureEngineCampaign, fixtureEngineOffer, fixtureSettings } from "@/components/crowdpool/api.fixtures";
@@ -175,6 +175,28 @@ describe("save to finish later (research REC-19)", () => {
   });
 });
 
+describe("the roles in the reader's language (walk, 24 Dec 2026)", () => {
+  it("asks for them again when the language changes, and keeps what is typed and not saved", async () => {
+    const asked: Array<string | undefined> = [];
+    const served = globalThis.fetch;
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+      if (url.endsWith("/roles")) asked.push((init?.headers as Record<string, string>)["X-Village-Locale"]);
+      return served(url, init);
+    });
+    await build();
+    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "2" } });
+    const { i18n } = await import("@lingui/core");
+    const was = i18n.locale;
+    try {
+      act(() => i18n.loadAndActivate({ locale: "es", messages: {} }));
+      await waitFor(() => expect(asked).toEqual([undefined, "es"]));
+      expect((q("[data-role-years]") as HTMLSelectElement).value).toBe("2");
+    } finally {
+      act(() => i18n.activate(was));
+    }
+  });
+});
+
 describe("a draft's save says what is true (live QA, 23 Dec 2026)", () => {
   const worth = () => q('[data-part-kind="equipment"] input[inputmode="decimal"]') as HTMLInputElement;
   const storedWorth = () => (stored?.body.parts.find((p) => p.kind === "equipment") as { statedValueMinor: number } | undefined)?.statedValueMinor;
@@ -206,6 +228,25 @@ describe("a draft's save says what is true (live QA, 23 Dec 2026)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove: Equipment" }));
     await waitFor(() => expect(stored?.body.parts.some((p) => p.kind === "equipment")).toBe(false));
     await waitFor(() => expect(q('[data-save-state="saved"]')).not.toBeNull());
+  });
+
+  it("a payment date not finished yet stays on the page, holds Send, and never holds up the save (walk, 24 Dec 2026)", async () => {
+    await build("5");
+    const cash = () => stored?.body.parts.find((p) => p.kind === "cash") as { amountMinor: number; instalments?: unknown } | undefined;
+    fireEvent.click(q('[data-add-part="cash"]') as HTMLElement);
+    fireEvent.change(q('[data-part-kind="cash"] input[inputmode="decimal"]') as HTMLInputElement, { target: { value: "5000" } });
+    await waitFor(() => expect(cash()?.amountMinor).toBe(500_000));
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByText("Add a payment date"));
+    fireEvent.change(q("[data-instalment] input[type=date]") as HTMLInputElement, { target: { value: "2027-06-01" } });
+    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "4" } });
+    await waitFor(() => expect((stored?.body.parts.find((p) => p.kind === "role") as { years: number }).years).toBe(4));
+    expect(cash()).not.toHaveProperty("instalments");
+    expect(q("[data-instalment]")).not.toBeNull();
+    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "5" } });
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(q('[data-instalment] input[inputmode="decimal"]') as HTMLInputElement, { target: { value: "5000" } });
+    await waitFor(() => expect(cash()?.instalments).toEqual([{ dueOn: "2027-06-01", amountMinor: 500_000 }]));
   });
 
   it("a refused save gives the reason beside Not saved", async () => {
@@ -492,6 +533,8 @@ describe("changing an offer already sent (live QA, 23 Dec 2026)", () => {
   it("says it is sent, and offers nothing to save until something changes", async () => {
     await openSent();
     expect(q("[data-builder-lede]")?.dataset.builderLede).toBe("sent");
+    // R42 takes a new place in line for a move to a dearer category: the page says so before it happens (walk, 24 Dec 2026).
+    expect(q("[data-builder-lede]")?.textContent).toContain("starts your place in line again");
     expect(save().disabled).toBe(true);
     expect(save().textContent).toBe("No changes to save");
     expect(q("[data-show-name]")).toBeNull();

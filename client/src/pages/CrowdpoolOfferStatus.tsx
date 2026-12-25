@@ -148,13 +148,13 @@ export default function CrowdpoolOfferStatus() {
     if (!slug) return;
     let live = true;
     crowdpoolApi
-      .roles(slug)
+      .roles(slug, i18n.locale)
       .then((r) => live && r.ok && setRoleTitles(Object.fromEntries(r.data.roles.map((x) => [x.roleId, x.name]))))
       .catch(() => undefined);
     return () => {
       live = false;
     };
-  }, [slug]);
+  }, [slug, i18n.locale]);
 
   if (modules.loaded && !open) return <ModuleGate moduleId="crowdpool" name="Crowdpool" />;
 

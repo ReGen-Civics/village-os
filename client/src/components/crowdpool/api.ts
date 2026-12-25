@@ -48,6 +48,7 @@ import {
 } from "@shared/crowdpool";
 import type { PayCeiling } from "@shared/roleCardSections";
 import { authToken } from "@/lib/gameApi";
+import { readerLanguage } from "@/lib/readerLanguage";
 
 // ── What ENGINE sends (server/routes/crowdpoolVillage.ts) ────────────────────
 
@@ -507,8 +508,20 @@ export function offerBody(d: OfferDraft) {
     holders: d.holders.map((h) => (h.ref === "self" ? { ref: h.ref, name: d.holderLabels[h.ref]?.trim() || null } : { ref: h.ref, name: d.holderLabels[h.ref]?.trim() || null, email: sendableEmail(d.holderEmails[h.ref]) })),
     place: d.place,
     // Walk 3 W12: a role part waiting for its role is kept on the page and saved once a role is chosen.
-    parts: d.parts.filter((p) => !(p.kind === "role" && p.roleId === "")),
+    parts: d.parts.filter((p) => !(p.kind === "role" && p.roleId === "")).map(finishedDates),
   };
+}
+
+/**
+ * A payment date not finished yet (no day, or no amount) stays on the page and is saved once it is: sent as it stood, the
+ * server could not read it and refused the whole draft, so nothing typed after "Add a payment date" was saved (walk of the
+ * live QA fixes, 24 Dec 2026). The contract's own check still holds Send while a row is unfinished.
+ */
+function finishedDates(p: OfferPart): OfferPart {
+  if (p.kind !== "cash" || p.instalments === undefined) return p;
+  const { instalments, ...cash } = p;
+  const whole = instalments.filter((i) => i.dueOn !== "" && i.amountMinor > 0);
+  return whole.length > 0 ? { ...cash, instalments: whole } : cash;
 }
 
 export function draftFromEngine(v: EngineOffer): OfferDraft {
@@ -560,10 +573,10 @@ function headers(json: boolean): Record<string, string> {
   return h;
 }
 
-async function call<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<ApiResult<T>> {
+async function call<T>(path: string, init: { method?: string; body?: unknown; ask?: HeadersInit } = {}): Promise<ApiResult<T>> {
   const res = await fetch(path.startsWith("/api/") ? path : `${BASE}${path}`, {
     method: init.method ?? "GET",
-    headers: headers(init.body !== undefined),
+    headers: { ...headers(init.body !== undefined), ...(init.ask as Record<string, string> | undefined) },
     credentials: "same-origin",
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   });
@@ -674,7 +687,7 @@ export const crowdpoolApi = {
   campaigns: () => call<{ campaigns: CampaignListItem[] }>(`/village`),
   campaign: campaignRead,
   /** The crowdpool role library (lane ROLES, ROLES-3). */
-  roles: (slug: string) => call<{ roles: CrowdpoolRole[] }>(`/village/${enc(slug)}/roles`),
+  roles: (slug: string, locale = "en") => call<{ roles: CrowdpoolRole[] }>(`/village/${enc(slug)}/roles`, { ask: readerLanguage(locale).headers }),
   /** The reader's own offers in this campaign. */
   mine: async (slug: string): Promise<ApiResult<OfferDraft & { id: string; state: OfferState; bodyMark: string | null }>[]> => {
     const r = await call<{ offers: EngineOffer[] }>(`/village/${enc(slug)}/mine`);

@@ -89,7 +89,7 @@ export default function CrowdpoolOffer() {
     let live = true;
     setFailed(null);
     (async () => {
-      const [c, r] = await Promise.all([crowdpoolApi.campaign(slug), crowdpoolApi.roles(slug)]);
+      const [c, r] = await Promise.all([crowdpoolApi.campaign(slug), crowdpoolApi.roles(slug, i18n.locale)]);
       if (!live) return;
       if (!c.ok) {
         setFailed(c.status === 404 ? "missing" : "error");
@@ -135,6 +135,22 @@ export default function CrowdpoolOffer() {
       live = false;
     };
   }, [crowdpool?.id, slug, attempt]);
+
+  // The roles alone are read again when the reader's language changes (or arrives after the page did): reading the
+  // offer again would drop what is typed and not saved.
+  const rolesIn = useRef(i18n.locale);
+  useEffect(() => {
+    if (!read || rolesIn.current === i18n.locale) return;
+    rolesIn.current = i18n.locale;
+    let live = true;
+    crowdpoolApi
+      .roles(slug, i18n.locale)
+      .then((r) => live && r.ok && setRoles(r.data.roles))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [read, slug, i18n.locale]);
 
   /** K47: no offer to build any more; this browser forgets its pointer, so a return starts afresh. */
   const forget = useCallback(
@@ -298,7 +314,7 @@ export default function CrowdpoolOffer() {
             </h1>
             <p className={LEDE} data-builder-lede={sent ? "sent" : "draft"}>
               {sent
-                ? t({ message: "Your offer is sent. Change what you need, then save your changes at the end. Until you do, the stewards see your offer as it was.", context: "crowdpool builder: lede, an offer already sent" })
+                ? t({ message: "Your offer is sent. Change what you need, then save your changes at the end. Until you do, the stewards see your offer as it was. A move to a category with a higher minimum starts your place in line again.", context: "crowdpool builder: lede, an offer already sent" })
                 : t({ message: "Start with your place, then the role you take, then anything else you bring. Your offer saves itself as you go.", context: "crowdpool builder: lede" })}
             </p>
           </header>

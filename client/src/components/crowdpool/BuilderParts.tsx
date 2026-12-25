@@ -346,8 +346,10 @@ function CashBlock({ part, read, draft, onChange }: { part: CashPart; read: Camp
         <p className={LABEL}>{t({ message: "Payment dates (optional)", context: "crowdpool builder: proposed cash dates, clarify Q21" })}</p>
         <p className={HINT}>{t({ message: "Propose when you would pay. Nothing falls due before the village accepts the offers, and the dates add up to the cash above.", context: "crowdpool builder: what proposed dates mean, clarify Q21" })}</p>
         {instalments.map((i, n) => (
-          <div key={n} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2" data-instalment={n}>
-            <div className="grid gap-1">
+          // On a phone the date takes its own line: three across could not shrink, so the amount had 60 px and the section ran
+          // past the screen's edge (walk of the live QA fixes, 24 Dec 2026).
+          <div key={n} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" data-instalment={n}>
+            <div className="col-span-2 grid min-w-0 gap-1 sm:col-span-1">
               <label htmlFor={`${ids}-due-${n}`} className={LABEL}>{t({ message: "Date", context: "crowdpool builder: an instalment's date" })}</label>
               <input id={`${ids}-due-${n}`} type="date" className={FIELD} value={i.dueOn} onChange={(e) => set({ instalments: instalments.map((x, k) => (k === n ? { ...x, dueOn: e.target.value } : x)) })} />
             </div>
