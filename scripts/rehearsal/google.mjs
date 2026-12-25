@@ -221,13 +221,11 @@ export async function googleSteward(w, ctx) {
   });
   await w.step("the act asks who they are", async () => {
     await open(w, ctx, page, `/role-applications/${id}`);
-    // Not of this change, written down only: does the page's own way to the card bring it into view?
-    const way = page.getByText("Go to the village's card").locator("visible=true").first();
-    if (await way.count()) {
-      await way.click();
-      await page.waitForTimeout(1500);
-      console.log(`[google-steward] ${w.vp}: after "Go to the village's card" the button stands at ${JSON.stringify(await page.evaluate(() => { const b = document.querySelector("#sa-holder-card [data-align-button] button")?.getBoundingClientRect(); return b && { top: Math.round(b.top), high: innerHeight, y: Math.round(scrollY) }; }))}`);
-    }
+    // The page's own way to the card brings it into view, on a laptop too.
+    await page.getByText("Go to the village's card").locator("visible=true").first().click();
+    await page.waitForTimeout(1200);
+    const card = await page.evaluate(() => { const b = document.querySelector("#sa-holder-card [data-align-button] button").getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), high: innerHeight }; });
+    if (card.top < 90 || card.bottom > card.high) throw new Error(`"Go to the village's card" leaves the button at ${JSON.stringify(card)}`);
     await page.getByRole("button", { name: act }).first().click();
     await page.locator(LINK).first().waitFor();
     from = at(page);

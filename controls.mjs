@@ -20,7 +20,7 @@ const C = [
   ["a no from Google closes the way to confirm", "client/src/components/alignment/AlignButton.tsx", "  const [asking, setAsking] = useState(trip.refused);", "  const [asking, setAsking] = useState(false);", ["client/src/components/alignment/AlignButton.google.test.tsx", "client/src/pages/SeatApplication.test.tsx"]],
   ["a kept page offers the act after it has gone", "client/src/components/auth/ConfirmWithGoogle.tsx", "      if (!why) return window.location.reload();\n", "      if (!why) return;\n", ["client/src/components/alignment/AlignButton.google.test.tsx"]],
   ["the arrival is pushed out of sight as the page fills", "client/src/lib/confirmTrip.ts", "    if (it && document.body.scrollHeight !== high) {", "    if (it && high === -1) {", ["client/src/lib/confirmTrip.test.ts"]],
-  ["one go, in a column that stays put", "client/src/lib/confirmTrip.ts", "i < 40 && !seen(it)", "i < 0 && !seen(it)", ["client/src/lib/confirmTrip.test.ts"]],
+  ["the deciding column stays put and does not scroll", "client/src/pages/SeatApplication.tsx", " lg:overflow-y-auto\"", "\"", ["client/src/pages/SeatApplication.test.tsx"]],
   ["the page fights a reader who has taken it", "client/src/lib/confirmTrip.ts", "  for (const e of TAKEN) window.addEventListener(e, stop, true);\n", "", ["client/src/lib/confirmTrip.test.ts"]],
   ["the deletion says its reason twice", "client/src/components/NotifyPrefsPanel.tsx", "{error && !confirming && <p", "{error && <p", ["client/src/pages/ProfileSettings.google.test.tsx"]],
   ["the deletion does not say what it does", "client/src/components/NotifyPrefsPanel.tsx", "              {identity.confirmed && (\n", "              {identity.confirmed && !identity && (\n", ["client/src/pages/ProfileSettings.google.test.tsx"]],

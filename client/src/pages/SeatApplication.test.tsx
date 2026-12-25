@@ -320,6 +320,16 @@ describe("the words every party aligns with (PR5)", () => {
   });
 });
 
+/** jsdom lays nothing out, so this holds the two halves together; the way to the card was walked in a browser. */
+it("the deciding column that stays put on a laptop also scrolls inside itself, so its last card can be reached", async () => {
+  render(<SeatApplication />);
+  await screen.findByRole("button", { name: "Align for the village" });
+  const side = document.querySelector("[data-the-round-side]")!.classList;
+  expect(side.contains("lg:sticky")).toBe(true);
+  expect(side.contains("lg:overflow-y-auto")).toBe(true);
+  expect([...side].some((c) => c.startsWith("lg:max-h-"))).toBe(true);
+});
+
 describe("a steward who signs in with Google aligns a paid proposal for the village", () => {
   const LABEL = "Align for the village";
   const CONFIRM = "POST /api/profile/alignments/confirm";
