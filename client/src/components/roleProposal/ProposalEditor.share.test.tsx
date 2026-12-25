@@ -161,7 +161,8 @@ describe("step 6, submit", () => {
     fireEvent.click(within(confirm).getByRole("button", { name: RP_WORDS.confirm }));
     expect(await screen.findByText(STATE_HEADINGS.open)).toBeTruthy();
     expect(called("POST", "/submit")[0].body).toEqual({ alignedWords: "I hold Kitchen keeper on these terms." });
-    expect(screen.getByText("The circle is asked to consent or object by 6 November 2026.")).toBeTruthy();
+    // The heading says who reads it next and by when, so the panel under it does not say the same day again.
+    expect(screen.getAllByText(/6 November 2026/).map((e) => e.textContent)).toEqual([RP_WORDS.sentCircle("6 November 2026")]);
     expect(screen.getByRole("link", { name: RP_WORDS.seeApplication }).getAttribute("href")).toBe("/role-applications/sa-00000000000000b1");
   });
 
