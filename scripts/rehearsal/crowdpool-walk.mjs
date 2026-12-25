@@ -2935,7 +2935,10 @@ async function journeyN(ctx) {
       const cat = [...(view.json?.categories ?? [])].sort((a, b) => (a.minimumMinor ?? 0) - (b.minimumMinor ?? 0))[0];
       const role = bandedRole(ctx, 0) ?? bandedRole(ctx, 1);
       expect(cat?.id && role, "no category or role on the campaign with no rate to write an offer with", { categories: (view.json?.categories ?? []).length, status: view.status });
-      const body = offerBody({ place: lotPlace(cat.id, lotsOf(view, cat.id).slice(0, 3).map((l) => l.id)), parts: [rolePart("r1", role.roleId, role.commitmentMin ?? 30, 1), cashPart("c1", 12_000_000, 1)] });
+      // The role alone reaches the lot's minimum, as journey A's does; the cash comes on top of it.
+      const maxYears = ctx.v.settings?.maxYears ?? 7;
+      const pct = Math.max(role.commitmentMin ?? 10, commitmentToReach(role.ceiling.amount, cat.minimumMinor, maxYears) ?? 100);
+      const body = offerBody({ place: lotPlace(cat.id, lotsOf(view, cat.id).slice(0, 3).map((l) => l.id)), parts: [rolePart("r1", role.roleId, pct, maxYears), cashPart("c1", 12_000_000, 1)] });
       const r = await makeOffer(nctx, who, body);
       n.offer = r.id;
       expect(r.id && (await stateOf(ctx, who, r.id)) === "submitted", "Rio could not send an offer on the campaign with no rate", { status: r.create?.status, codes: codesOf(r.create ?? {}) });
@@ -3046,8 +3049,9 @@ async function journeyN(ctx) {
         await how.waitFor({ state: "visible", timeout: 5_000 }).catch(() => {});
         expect(asksDay === 0 && (await how.count()) > 0, "the second press asks for another day, or not how the cash arrived", { asksDay, asksHow: await how.count() });
         await how.selectOption("bank");
-        await cash.locator("[data-kit-slip-press]").first().click();
-        await cash.locator("[data-kit-slip-confirm] button").first().click();
+        // On a phone the slip's press stands in the bar at the foot of the page, outside the row (KitSlip's dock).
+        await page.locator("[data-kit-slip-press]").first().click();
+        await page.locator("[data-kit-slip-confirm] button").first().click();
         let row = null;
         for (const until = Date.now() + 15_000; Date.now() < until; await new Promise((r) => setTimeout(r, 300))) {
           row = await rowNow(n.cash.id);
