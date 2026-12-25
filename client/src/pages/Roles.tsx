@@ -26,6 +26,7 @@ import { m, AnimatePresence } from "framer-motion";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { WovenBasket } from "@/components/sacred/living";
 import { iconFor } from "@/lib/circleIcons";
+import { keepsAny } from "@/components/fireflyPath/draftKeyStart";
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { GROUP_BREAK, GROUP_H2 } from "@/components/roleCard/groupLook";
 import { AnchorCircleTip } from "@/components/roleCard/CardTips";
@@ -70,6 +71,7 @@ import { useRootsFilter } from "@/components/roots/useRootsFilter";
 
 // The org chart door beside the roster (Rye, 16 Nov 2026) loads after the first view: it sits below the open roles.
 const OrgPreview = lazy(() => import("@/components/roleCard/OrgPreview"));
+const UnfinishedProposals = lazy(() => import("@/components/fireflyPath/UnfinishedProposals")); // the way back to a proposal begun here and not sent, fetched only where this browser keeps one
 // Who asked to hear when a coming-soon role opens: admins only, loaded only for them.
 const WaitlistAdmin = lazy(() => import("@/components/roleCard/WaitlistAdmin"));
 // A role row's opened body and the conflict steps at the foot of the page load when they are drawn, off the
@@ -323,6 +325,7 @@ export default function Roles() {
   // An old link to one role, read once on arrival; it lands on that role's own page once the roles load.
   const [, navigate] = useLocation();
   const [link] = useState(oldLink);
+  const [unsent] = useState(keepsAny);
   const [expandedRole, setExpandedRole] = useState<string | null>(null);
   const [linkMissed, setLinkMissed] = useState(false);
   // The page holds the view: on the team sheet it draws the roles held now below its groups.
@@ -700,6 +703,7 @@ export default function Roles() {
               </div>
             )}
           </div>
+          {unsent && <Suspense fallback={null}><UnfinishedProposals className="mx-auto mb-10 max-w-4xl" /></Suspense>}
           {/* FOUR WAYS TO BUILD (the lead, 23 Nov 2026), at the top. Join the team scrolls down to the founding team and Start a
               venture to the open ventures, on this page; with no founding team leading, neither section is drawn, so they go to
               the role board and the venture form. */}

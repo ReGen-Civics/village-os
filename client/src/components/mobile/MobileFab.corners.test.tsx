@@ -152,7 +152,7 @@ describe("on a phone: the companions on the left, Fixes & features inside them",
     expect(phone(fabBox())).toContain("bottom-[var(--fab-bottom)]");
     expect(remOf(fabBox().style.getPropertyValue("--fab-bottom"))).toBe(3.5);
     expect(corners()).toHaveLength(1);
-    expect(document.querySelector("[data-fixes-corner]")).toBeNull();
+    expect(document.querySelector("[data-admin-corner]")).toBeNull();
   });
 
   it("opens Fixes & features from the companions' menu, its row nearest the button, wearing the wrench and spark", () => {
