@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * APPOINTING SOMEBODY WHO HOLDS THE GROUP ALREADY (the lead, 23 Dec 2026): the form keeps the server's sentence, stays
+ * APPOINTING SOMEBODY WHO HOLDS THE GROUP ALREADY (23 Dec 2026): the form keeps the server's sentence, stays
  * filled, and offers the other end date as one press. The yes carries the end it was asked about, so a form left open
  * while somebody else moved it is told again instead of moving it back.
  */

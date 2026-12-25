@@ -276,7 +276,7 @@ describe("the watch itself, both planes", () => {
 });
 
 /*
- * A PLACE ONLY A VOTE OF THE VILLAGE CAN CARRY ON (the lead, 24 Dec 2026). The watch runs once a day over a whole season's
+ * A PLACE ONLY A VOTE OF THE VILLAGE CAN CARRY ON (24 Dec 2026). The watch runs once a day over a whole season's
  * end, with a table of what was sent, the way the bell keeps one. The village lives in Costa Rica, keeps the moon, and
  * the place ends on 21 March 2027, so the last good day is 28 February (server/lib/seatVoteWarning.test.ts works it out).
  */

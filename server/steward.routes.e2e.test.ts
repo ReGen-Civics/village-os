@@ -529,7 +529,7 @@ describe.skipIf(!DB_CONFIGURED)("the village gives it a power, and seats somebod
 });
 
 /*
- * THE VILLAGE SEATS SOMEBODY AGAIN (the lead, 23 and 24 Dec 2026). The notice a holder gets before their place ends says
+ * THE VILLAGE SEATS SOMEBODY AGAIN (23 and 24 Dec 2026). The notice a holder gets before their place ends says
  * that the village can vote to seat them again, and by which day. Both were refused while the row stood, and a vote that
  * carried wrote nothing. The rule is an appointment's (server/lib/appointToGroup.ts): a place that still runs gets the
  * later end the village decided, one that has ended is given again, and there is one row all the while.

@@ -1,5 +1,5 @@
 /**
- * APPOINTING SOMEBODY TO A POWER GROUP WHO MAY ALREADY HAVE A PLACE IN IT (the lead, 23 Dec 2026).
+ * APPOINTING SOMEBODY TO A POWER GROUP WHO MAY ALREADY HAVE A PLACE IN IT (23 Dec 2026).
  *
  * `role_holders` holds one row for each person and group, and a place that has ended keeps its row. Appointing the same
  * person again found that row, wrote nothing and answered success: the page said "Appointed" and every power stayed shut.

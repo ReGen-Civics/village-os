@@ -1,5 +1,5 @@
 /**
- * WHICH DAYS A VOTE TO SEAT SOMEBODY IS ABOUT (the lead, 23 and 24 Dec 2026).
+ * WHICH DAYS A VOTE TO SEAT SOMEBODY IS ABOUT (23 and 24 Dec 2026).
  *
  * Somebody who sits there already, or did until their place ended, can be asked for again. The village then decides on
  * the time AFTER the day they have. The days are read here, once, for everybody who says them: the door that opens the

@@ -1,5 +1,5 @@
 /**
- * THE WARNING TO SOMEBODY WHOSE PLACE ONLY A VOTE OF THE VILLAGE CAN CARRY ON (the lead, 24 Dec 2026).
+ * THE WARNING TO SOMEBODY WHOSE PLACE ONLY A VOTE OF THE VILLAGE CAN CARRY ON (24 Dec 2026).
  *
  * The founder, 31 Aug 2026 (docs/GOVERNANCE.md, rulings 2 and 5): "just like every role resets every season - this role
  * too needs to be voted back in to be maintained", and "If they're not voted back in then they expire when they expire!".

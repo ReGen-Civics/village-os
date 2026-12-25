@@ -7,7 +7,7 @@
  * sent, and a role carrying the steward veto can end no later than that, so
  * the picker says which before the founder presses Appoint.
  *
- * SOMEBODY WHO HOLDS IT ALREADY can be picked too (the lead, 23 Dec 2026). The server then changes nothing and says until
+ * SOMEBODY WHO HOLDS IT ALREADY can be picked too (23 Dec 2026). The server then changes nothing and says until
  * when, in the reader's language (lib/serverWords); its sentence stays here, beside the date that would change it, and
  * whoever may move that end does it with one press more. A sooner day says first what nobody would hold from then on, as
  * taking somebody out does.

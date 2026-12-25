@@ -1,5 +1,5 @@
 /**
- * ASKED FOR AGAIN: from which day to which, and that nothing changes until the vote carries (the lead, 24 Dec 2026).
+ * ASKED FOR AGAIN: from which day to which, and that nothing changes until the vote carries (24 Dec 2026).
  *
  * A vote can seat somebody who sits there already, or did until their place ended. The one thing a tired reader has to
  * see is which days it is about, so those stand large, and one card says it on the form and on the ballot.

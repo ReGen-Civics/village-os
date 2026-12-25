@@ -1,5 +1,5 @@
 /**
- * WHAT THE DAILY TERM WATCH KNOWS ABOUT VOTES TO SEAT SOMEBODY, read once for each sweep (the lead, 24 Dec 2026).
+ * WHAT THE DAILY TERM WATCH KNOWS ABOUT VOTES TO SEAT SOMEBODY, read once for each sweep (24 Dec 2026).
  *
  * Two things: how such a vote runs here (`SeatVoteRun`), read from the dials a real one is opened and stamped with, and
  * WHO ONLY A VOTE CAN CARRY ON.

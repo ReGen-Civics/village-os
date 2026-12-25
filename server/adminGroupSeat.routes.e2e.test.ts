@@ -12,7 +12,7 @@
  * loads them. `ags-deciders` carries `proposal.decide`; `ags-panel` carries
  * nothing and opens the panel; `ags-plain` carries nothing and opens nothing.
  *
- * APPOINTING SOMEBODY WHO HAS A PLACE THERE ALREADY (the lead, 23 Dec 2026) is the
+ * APPOINTING SOMEBODY WHO HAS A PLACE THERE ALREADY (23 Dec 2026) is the
  * second half: the same door, once the end of a place has passed. The clock
  * moves while the server is down, and the power is asked for by using it.
  *
