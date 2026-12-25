@@ -271,7 +271,14 @@ async function walk(pool) {
   );
   check("the document carries no sentence of the other kind", FIRST ? !text.includes("What was already running") : !text.includes("Token issuance turns on"));
   if (!FIRST) check("the document says the day it carries is the Game's birthday", text.includes("the day it carries is the Game's birthday"));
-  check("the document carries the head count and the total for three people, and no line's own amount or reason", text.includes("## What people gave before the Game began") && text.includes("3 people receive tokens for what they gave") && /- 52\.25 [^\n]*, to 3 people\./.test(text) && !/10\.25|water line|tractor|windbreak/.test(text));
+  check(
+    "the document gives the total and a line for each person with what they are sent, and nobody's reason",
+    text.includes("## What people gave before the Game began") &&
+      text.includes("3 people receive tokens for what they gave") &&
+      /\n- 52\.25 [^\n]*, to 3 people\.\n/.test(text) &&
+      /\n- Ida Kestrel \(founding member\): 7 [^\n]*\n- Tam Reyes: 35 [^\n]*\n- Wren Ashby \(founding member\): 10\.25 [^\n]*\n/.test(text) &&
+      !/water line|tractor|windbreak/.test(text),
+  );
   const shut = await call("POST", "/api/launch/contributions", { body: { userId: mara.id, tokenSlug: "credits", total: 1, reason: "Too late." } });
   check("the list is shut while the vote is open", shut.status === 409, String(shut.json?.error ?? ""));
   check("the document says which season the carry begins", text.includes("Season of Rooting begins that day, taking over from Season of Foundations."));

@@ -762,9 +762,9 @@ Two sources carry it. `launch_contribution` is classed with work, as the hand mi
 marked as cash given posts `launch_contribution_cash`, classed with money, so a cap on weight that came from
 cash sees it. A count of work-earned Voice reads `sys:voice-mint` only (`server/lib/voiceProvenance.ts`), so it
 sees neither these lines nor a hand mint. **These two sources alone are left out of the moon's issuance count**, because the village voted the
-amounts in with the launch. The launch document states a token's total only where three or more people
-have a line in it. Every other way of issuing still
-counts.
+amounts in with the launch. The launch document names each person with what the launch sends
+them, under every token's total; why they receive it is read by them and the founding members only. Every other way
+of issuing still counts.
 
 ## 5. The gratitude cycle
 

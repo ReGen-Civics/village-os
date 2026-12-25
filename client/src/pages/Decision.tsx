@@ -759,7 +759,7 @@ function Decision() {
               </button>
               )}
               {showDoc && (
-                <pre className="mt-3 max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-lg bg-muted p-4 text-sm leading-relaxed text-foreground">
+                <pre className="mt-3 max-h-[28rem] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted p-4 text-sm leading-relaxed text-foreground">
                   {ballot.docMarkdown}
                 </pre>
               )}

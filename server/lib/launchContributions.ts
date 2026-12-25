@@ -13,8 +13,12 @@
  * asks that AFTER it holds the gate, on the gate's own connection, and the send takes only a line
  * whose revision is the one the vote stamped.
  *
- * A FOUNDER'S OWN LINE IS ALLOWED (the lead, 27 Nov 2026), on every roll. The launch document says
- * how many lines are for founders, so each voter knows.
+ * A FOUNDER'S OWN LINE IS ALLOWED (the lead, 27 Nov 2026), on every roll. The launch document names
+ * each person with what they receive and marks who is a founding member, so each voter knows.
+ *
+ * The transaction that opens the ballot also keeps who each of those lines is for (`keepWhoIsListed`),
+ * because the rows here cannot say it later: somebody who leaves takes theirs along, and the next vote
+ * stamps the rest for itself, while the document of a vote that missed stays to be read.
  */
 import crypto from "node:crypto";
 import type { Pool, PoolConnection } from "mysql2/promise";
@@ -51,6 +55,7 @@ import {
 } from "../repos/launchContributions";
 import { landingRowOf } from "../repos/ballotLandings";
 import { owedPostingsFor, recordOwed, refuseOwed, settleOwedPosting, type OwedPostingRow } from "../repos/questOwedPostings";
+import { DEPARTED_OPENS_A_SENTENCE } from "./ballotErasure";
 import { openBallotFor, ballotsFor } from "./ballots";
 import { EARNED_EQUITY, fromLedgerUnits, HEARTS, toLedgerUnits, type OwedPosting } from "./economy";
 import { recordEvent } from "./events";
@@ -59,6 +64,7 @@ import { readGameStart } from "./gameStart";
 import { DEPARTED_RECIPIENT, departedRecipient } from "./departed";
 import { mintRecipientRefusal } from "./gratitude";
 import { launchedByBallotIdOf } from "./launch";
+import { inOrderOfName, keepWhoIsListed, type ListedPerson } from "./launchProposal";
 import { launchHeldOf } from "./launchSeasonFrozen";
 import { refusalWords } from "./refuse";
 import { allTokens, memberAccount, tokenDef } from "./ledger";
@@ -537,7 +543,7 @@ export async function founderView(deps: Deps, viewerId = ""): Promise<FounderLis
   return {
     lines,
     revision: listRevision(rows),
-    summary: await summaryOf(pool, rows, everyone),
+    summary: await summaryOf(pool, rows),
     shut:
       shut === null
         ? null
@@ -551,11 +557,11 @@ export async function founderView(deps: Deps, viewerId = ""): Promise<FounderLis
   };
 }
 
-/** Totals, head counts per token, and how many lines are for founders. Never a name. */
-export async function summaryOf(pool: Pool, rows: ContributionRow[], everyone: Member[]): Promise<ContributionSummary> {
+/** What these rows send of each token, in whole tokens, in one order everywhere: the totals and each person's line read it. */
+function sentByToken(rows: ContributionRow[]): Array<{ tokenSlug: string; tokenName: string; amount: number; people: number }> {
   const byToken = new Map<string, ContributionRow[]>();
   for (const r of rows) byToken.set(r.tokenSlug, [...(byToken.get(r.tokenSlug) ?? []), r]);
-  const totals = Array.from(byToken)
+  return Array.from(byToken)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([slug, of]) => ({
       tokenSlug: slug,
@@ -563,13 +569,29 @@ export async function summaryOf(pool: Pool, rows: ContributionRow[], everyone: M
       amount: fromLedgerUnits(slug, of.reduce((n, r) => n + r.totalUnits - r.givenUnits, 0)),
       people: new Set(of.map((r) => r.userId)).size,
     }));
-  const founders = new Set(everyone.filter((m) => m.role === "founder").map((m) => String(m.id)));
+}
+
+/** Totals and head counts for each token. Never a name. */
+export async function summaryOf(pool: Pool, rows: ContributionRow[]): Promise<ContributionSummary> {
   return {
-    totals,
+    totals: sentByToken(rows),
     people: new Set(rows.map((r) => r.userId)).size,
-    founderLines: rows.filter((r) => founders.has(r.userId)).length,
     none: rows.length === 0 && (await readNone(pool)) !== null,
   };
+}
+
+/** Each person these rows are for, as the launch document names them. An account already erased has neither name nor handle left to show. */
+function eachPerson(rows: ContributionRow[], everyone: Member[]): ListedPerson[] {
+  const byId = new Map(everyone.map((m) => [String(m.id), m]));
+  const theirs = new Map<string, ContributionRow[]>();
+  for (const r of rows) theirs.set(r.userId, [...(theirs.get(r.userId) ?? []), r]);
+  return inOrderOfName(
+    Array.from(theirs, ([userId, lines]) => {
+      const member = byId.get(userId);
+      const gone = !member || departedRecipient(member);
+      return { userId, name: gone ? DEPARTED_OPENS_A_SENTENCE : member.name, handle: gone ? "" : member.handle, founder: !gone && member.role === "founder", amounts: sentByToken(lines) };
+    }),
+  );
 }
 
 /** One member's own lines, and nothing that shows another exists. */
@@ -607,22 +629,30 @@ export class ContributionsMoved extends Error {
   }
 }
 
-/** Read before the launch document is written. */
-export async function contributionsForVote(deps: Deps): Promise<{ summary: ContributionSummary; fingerprint: string }> {
+/** The list as one vote takes it: the nameless summary, who receives what beside it, and what tells whether it has moved since. */
+export interface ListForVote {
+  summary: ContributionSummary;
+  each: ListedPerson[];
+  fingerprint: string;
+}
+
+/** Read once, before the launch document is written: its totals, its people and what the vote stamps are this one read. */
+export async function contributionsForVote(deps: Deps): Promise<ListForVote> {
   const pool = deps.getPool();
   await ensureGate(pool);
   const rows = await contributionRows(pool);
-  return { summary: await summaryOf(pool, rows, await deps.members.all()), fingerprint: fingerprint(rows) };
+  return { summary: await summaryOf(pool, rows), each: eachPerson(rows, await deps.members.all()), fingerprint: fingerprint(rows) };
 }
 
-/** Inside the transaction that opens the ballot: stamp exactly what the document counted, or open nothing. */
-export async function stampForVote(conn: PoolConnection, ballotId: string, expected: string): Promise<void> {
+/** Inside the transaction that opens the ballot: stamp exactly what the document says and keep who its lines are for, or open nothing. */
+export async function stampForVote(conn: PoolConnection, ballotId: string, list: Pick<ListForVote, "each" | "fingerprint">): Promise<void> {
   await lockGate(conn);
   // A second vote stamped over one that carried would take its lines from it, and nobody would be sent anything.
   const earlier = (await passedMayStillLand(conn, ballotId)) ?? ((await carriedBallot(conn)) ? STILL_LANDING : null);
   if (earlier) throw new ContributionsMoved(earlier);
-  if (fingerprint(await contributionRows(conn, true)) !== expected) throw new ContributionsMoved();
+  if (fingerprint(await contributionRows(conn, true)) !== list.fingerprint) throw new ContributionsMoved();
   await stampContributions(conn, ballotId);
+  await keepWhoIsListed(conn, ballotId, list.each);
 }
 
 /* ── The send ─────────────────────────────────────────────────────────── */

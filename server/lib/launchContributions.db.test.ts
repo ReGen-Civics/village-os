@@ -21,10 +21,12 @@ import { exportContributionsOf, forgetContributionsOf } from "../repos/launchCon
 import { sendAndTell } from "./launchContributionNotices";
 import { anonymizeMember, type ErasureDeps } from "./erasure";
 import { usersRepo } from "../repos/users";
+import { forgetLaunchListLinesOf } from "./ballotErasure";
 import { openBallot } from "./ballots";
 import { toLedgerUnits } from "./economy";
 import { recordGameStart } from "./gameStart";
 import { recordLaunchCarried } from "./launch";
+import { launchProposalDoc } from "./launchProposal";
 import {
   addLine,
   answerNone,
@@ -44,6 +46,7 @@ import {
   sendLaunchContributions,
   stampForVote,
   type Deps,
+  type ListForVote,
 } from "./launchContributions";
 import { balanceOf, checkLedgerInvariants, loadTokenRegistry, memberAccount, postTransfer } from "./ledger";
 import { readCycleIssuance } from "./mintCap";
@@ -66,14 +69,14 @@ const units = (n: number) => toLedgerUnits(TOKEN, n);
 const line = (userId: string, total: number, extra: Record<string, unknown> = {}) => ({ userId, tokenSlug: TOKEN, total, reason: "Built the water line.", ...extra });
 const q = async (sql: string, p: unknown[] = []) => (await pool.query<any[]>(sql, p))[0]; // module-review-ok: seeding and reading back the scratch schema this suite provisioned
 
-/** Open the launch vote the way the propose route does: count, then stamp inside the ballot's transaction. */
-async function openVote(counted?: string): Promise<string> {
-  const c = await contributionsForVote(deps());
+/** Open the launch vote the way the propose route does: read the list once, write the document from it, then stamp inside the ballot's transaction. */
+async function openVote(read?: ListForVote, beforeItStands?: () => Promise<void>): Promise<string> {
+  const list = read ?? (await contributionsForVote(deps()));
   const r = await openBallot(pool, {
     subjectType: VILLAGE_LAUNCH,
     subjectRef: LAUNCH_SUBJECT_REF,
     title: "Start the Game",
-    docMarkdown: "doc",
+    docMarkdown: launchProposalDoc({ villageName: "Wealden", quorumPct: 100, unityPct: 100, onTheRoll: 3, weightNote: "", openedBy: "Rowan", openedOn: "2026-10-05", slate: [], handover: [], contributions: { ...list.summary, each: list.each } }),
     method: "majority",
     weightMode: "equal",
     weightToken: null,
@@ -82,12 +85,15 @@ async function openVote(counted?: string): Promise<string> {
     durationDays: 7,
     openedBy: "f1",
     electorate: ["f1", "f2", "f3"].map((userId) => ({ userId, weight: 1 })),
-    onOpen: (conn, ballotId) => stampForVote(conn, ballotId, counted ?? c.fingerprint),
+    onOpen: async (conn, ballotId) => {
+      await stampForVote(conn, ballotId, list);
+      await beforeItStands?.();
+    },
   });
   if (!r.ok) throw new Error(r.error);
   return r.ballot.id;
 }
-const closeVote = (id: string, status: "passed" | "failed") => q("UPDATE ballots SET status = ?, open_key = CONCAT(open_key, ':', id) WHERE id = ?", [status, id]);
+const closeVote = (id: string, status: "passed" | "failed" | "withdrawn") => q("UPDATE ballots SET status = ?, open_key = CONCAT(open_key, ':', id) WHERE id = ?", [status, id]);
 async function carry(ballotId: string): Promise<void> {
   await closeVote(ballotId, "passed");
   await recordGameStart(pool, { ballotId, startedBy: "f1", note: "test" });
@@ -112,6 +118,16 @@ async function eraseForReal(id: string): Promise<void> {
     fs.rmSync(uploadsDir, { recursive: true, force: true });
   }
 }
+/** Who each vote keeps its lines for, by ballot. */
+const whoIsListed = async (): Promise<Record<string, string[]>> =>
+  Object.fromEntries((await q("SELECT value FROM app_config WHERE config_key LIKE 'launch-list:%'")).map((r: any) => (typeof r.value === "string" ? JSON.parse(r.value) : r.value)).map((d: any) => [d.ballotId, d.people]));
+const docOf = async (ballotId: string): Promise<string> => String((await q("SELECT doc_markdown FROM ballots WHERE id = ?", [ballotId]))[0].doc_markdown);
+/** The lines of a vote's document: every total, then each person. */
+const listIn = (doc: string) => {
+  const [totals, people] = doc.slice(doc.indexOf("## What people gave before"), doc.indexOf("## What this vote asks")).split("Each person, and what they receive:");
+  const lines = (part: string) => part.split("\n").filter((l) => l.startsWith("- "));
+  return { totals: lines(totals), people: lines(people ?? "") };
+};
 const fellEvents = async () => (await q("SELECT entity_ref, actor_user_id FROM health_events WHERE text LIKE 'contributions:fell:%' ORDER BY entity_ref")).map((e: any) => [e.entity_ref, e.actor_user_id]);
 
 describe.skipIf(!testDbConfigured())("what people gave before the Game began", () => {
@@ -144,7 +160,7 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
   beforeEach(async () => {
     notices = [];
     for (const t of ["health_events", "member_erasures", "launch_contributions", "quest_owed_postings", "ballot_electorate", "ballots", "token_ledger", "token_balances", "users"]) await q(`DELETE FROM ${t}`);
-    await q("DELETE FROM app_config WHERE config_key IN ('launch-contributions', 'launch-state', 'game-start')");
+    await q("DELETE FROM app_config WHERE config_key IN ('launch-contributions', 'launch-state', 'game-start') OR config_key LIKE 'launch-list:%'");
     for (const [id, role] of [["f1", "founder"], ["f2", "founder"], ["f3", "founder"], ["a1", "admin"], ["m1", "member"], ["m2", "member"]]) {
       await usersRepo(pool).add({ id, name: `Person ${id}`, email: `${id}@example.test`, passwordHash: "x", paths: [] } as any);
       await q("UPDATE users SET role = ? WHERE id = ?", [role, id]);
@@ -169,6 +185,128 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     // One notice per member however often it runs: the dedupe key is the line.
     expect(new Set(notices.filter((n) => n.type === "wallet").map((n) => n.dedupeKey)).size).toBe(2);
     expect(await checkLedgerInvariants(pool)).toMatchObject({ ok: true });
+  });
+
+  it("names each person in the document with what the launch sends them, and keeps the summary and every reason out of it", async () => {
+    await q("UPDATE users SET name = 'Ann Smith', handle = CONCAT('ann-', id) WHERE id IN ('m1', 'm2')");
+    await addLine(deps(), "f1", line("m1", 100, { given: 5 }));
+    await addLine(deps(), "f1", line("m1", 30.25, { kind: "cash", reason: "Lent money for the roof." }));
+    await addLine(deps(), "f1", line("m1", 7, { tokenSlug: "village-voice" }));
+    await addLine(deps(), "f1", line("m2", 12));
+    await addLine(deps(), "f1", line("f2", 1000));
+    const list = await contributionsForVote(deps());
+    const [credits, voice] = list.summary.totals.map((t) => t.tokenName);
+    const ballotId = await openVote(list);
+    const doc = await docOf(ballotId);
+    expect(listIn(doc)).toEqual({
+      totals: [`- 1,137.25 ${credits}, to 3 people.`, `- 7 ${voice}, to one person.`],
+      people: [`- Ann Smith @ann-m1: 125.25 ${credits}, 7 ${voice}`, `- Ann Smith @ann-m2: 12 ${credits}`, `- Person f2 (founding member): 1,000 ${credits}`],
+    });
+    expect(doc).not.toMatch(/water line|Lent money/);
+    expect(JSON.stringify(list.summary)).not.toMatch(/Ann Smith|Person|ann-m/);
+    // The lines add up to the totals in the ledger's own units, and are what then arrives.
+    for (const t of list.summary.totals) {
+      const inUnits = list.each.flatMap((p) => p.amounts).filter((a) => a.tokenName === t.tokenName).map((a) => toLedgerUnits(t.tokenSlug, a.amount));
+      expect(inUnits.reduce((n, u) => n + u, 0), t.tokenSlug).toBe(toLedgerUnits(t.tokenSlug, t.amount));
+    }
+    expect(await whoIsListed()).toEqual({ [ballotId]: ["m1", "m2", "f2"] });
+    await carry(ballotId);
+    await sendLaunchContributions(deps());
+    expect([await held("m1"), await held("m2"), await held("f2")]).toEqual([units(125.25), units(12), units(1000)]);
+  });
+
+  it("takes an erased person's name off every launch document that lists them: a vote that missed, one withdrawn and the one that carried", async () => {
+    await q("UPDATE users SET name = 'Ann Smith', handle = CONCAT('ann-', id) WHERE id IN ('m1', 'm2')");
+    const theirs = (await addLine(deps(), "f1", line("m1", 40, { given: 5 }))) as { id: string };
+    await addLine(deps(), "f1", line("m2", 10));
+    await addLine(deps(), "f1", line("f2", 3));
+    const token = (await contributionsForVote(deps())).summary.totals[0].tokenName;
+    const missed = await openVote();
+    await closeVote(missed, "failed");
+    // A name they had then and changed since stands in the older document, and nowhere on their account.
+    await q("UPDATE users SET name = 'Annabel: 9,000 Stone' WHERE id = 'm1'");
+    await editLine(deps(), "f1", theirs.id, 1, line("m1", 50));
+    const withdrawn = await openVote();
+    await closeVote(withdrawn, "withdrawn");
+    const carried = await openVote();
+    await carry(carried);
+    await sendLaunchContributions(deps());
+    const votes = [missed, withdrawn, carried];
+    const read = async () => Promise.all(votes.map(async (id) => listIn(await docOf(id))));
+    const others = [`- Ann Smith @ann-m2: 10 ${token}`, `- Person f2 (founding member): 3 ${token}`];
+    const before = await read();
+    expect(before.map((d) => d.people)).toEqual([
+      [`- Ann Smith @ann-m1: 35 ${token}`, ...others],
+      [others[0].replace(" @ann-m2", ""), `- "Annabel: 9,000 Stone": 50 ${token}`, others[1]],
+      [others[0].replace(" @ann-m2", ""), `- "Annabel: 9,000 Stone": 50 ${token}`, others[1]],
+    ]);
+
+    await eraseForReal("m1");
+
+    const after = await read();
+    expect(after.map((d) => d.people)).toEqual([
+      [`- A departed member: 35 ${token}`, ...others],
+      [others[0].replace(" @ann-m2", ""), `- A departed member: 50 ${token}`, others[1]],
+      [others[0].replace(" @ann-m2", ""), `- A departed member: 50 ${token}`, others[1]],
+    ]);
+    expect(after.map((d) => d.totals), "the totals the village voted on stand").toEqual(before.map((d) => d.totals));
+    expect(await q("SELECT id FROM ballots WHERE CONCAT_WS(' ', title, doc_markdown, outcome_note) REGEXP 'Annabel|ann-m1'")).toEqual([]);
+    const settled = await Promise.all(votes.map(docOf));
+    await eraseForReal("m1");
+    expect(await Promise.all(votes.map(docOf)), "asked twice").toEqual(settled);
+    expect(await forgetLaunchListLinesOf(pool, "m1")).toEqual({ lines: 0, left: 0 });
+  });
+
+  it("finds the line of somebody whose rows went before their account did, and leaves a document it cannot read", async () => {
+    await addLine(deps(), "f1", line("m1", 5));
+    await addLine(deps(), "f1", line("m2", 6));
+    const ballotId = await openVote();
+    const token = (await contributionsForVote(deps())).summary.totals[0].tokenName;
+    await q("INSERT INTO `exits` (`id`, `user_id`, `status`, `opened_by`) VALUES ('x-m1', 'm1', 'resolved', 'm1')");
+    try {
+      await sendAndTell(deps() as any);
+      expect((await q("SELECT to_user_id FROM launch_contributions")).map((r: any) => r.to_user_id)).toEqual(["m2"]);
+      expect(listIn(await docOf(ballotId)).people, "leaving is no erasure").toEqual([`- Person m1: 5 ${token}`, `- Person m2: 6 ${token}`]);
+      await eraseForReal("m1");
+    } finally {
+      await q("DELETE FROM `exits` WHERE `id` = 'x-m1'");
+    }
+    expect(listIn(await docOf(ballotId)).people).toEqual([`- A departed member: 5 ${token}`, `- Person m2: 6 ${token}`]);
+    // A line somebody took out of the stored text by hand: which one is m2's can no longer be told, so none is touched.
+    const cut = (await docOf(ballotId)).replace(`- A departed member: 5 ${token}\n`, "");
+    await q("UPDATE ballots SET doc_markdown = ? WHERE id = ?", [cut, ballotId]);
+    expect(await forgetLaunchListLinesOf(pool, "m2")).toEqual({ lines: 0, left: 1 });
+    expect(await docOf(ballotId)).toBe(cut);
+  });
+
+  it("leaves no name on a vote that was opening while somebody on its list was being erased", async () => {
+    await addLine(deps(), "f1", line("m1", 5));
+    await addLine(deps(), "f1", line("m2", 6));
+    // Written while they were still here, and standing only once the erasure has come as far as their lines, which it waits for.
+    const read = await contributionsForVote(deps());
+    let stamped!: () => void;
+    let stand!: () => void;
+    const isStamped = new Promise<void>((done) => (stamped = done));
+    const mayStand = new Promise<void>((done) => (stand = done));
+    const opening = openVote(read, () => (stamped(), mayStand));
+    await isStamped;
+    const erasing = eraseForReal("m1");
+    const reached = async () => String((await q("SELECT steps_done FROM member_erasures WHERE user_id = 'm1'"))[0]?.steps_done ?? "").includes("budget-attribution-after-tombstone");
+    for (let i = 0; i < 200 && !(await reached()); i++) await new Promise((done) => setTimeout(done, 100));
+    expect(await reached()).toBe(true);
+    await new Promise((done) => setTimeout(done, 200));
+    stand();
+    const ballotId = await opening;
+    await erasing;
+    const token = read.summary.totals[0].tokenName;
+    expect(listIn(await docOf(ballotId)).people).toEqual([`- A departed member: 5 ${token}`, `- Person m2: 6 ${token}`]);
+  });
+
+  it("shows neither name, handle nor mark for an account that was erased and still stands on the list", async () => {
+    await addLine(deps(), "f1", line("f2", 5));
+    await q("UPDATE users SET name = 'A departed member', handle = 'departed-9', password_hash = '', email = 'deleted-f2@anonymized.invalid' WHERE id = 'f2'");
+    const { each, summary } = await contributionsForVote(deps());
+    expect(each).toEqual([{ userId: "f2", name: "A departed member", founder: false, amounts: [expect.objectContaining({ tokenName: summary.totals[0].tokenName, amount: 5 })] }]);
   });
 
   it("tells each founder once, in counts, when nothing is owed, and hands a member their line in their export", async () => {
@@ -257,10 +395,11 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
 
   it("opens no vote when the list moved after the document counted it", async () => {
     await addLine(deps(), "f1", line("m1", 5));
-    const counted = (await contributionsForVote(deps())).fingerprint;
+    const read = await contributionsForVote(deps());
     await addLine(deps(), "f2", line("m2", 5));
-    await expect(openVote(counted)).rejects.toThrow(ContributionsMoved);
+    await expect(openVote(read)).rejects.toThrow(ContributionsMoved);
     expect(await q("SELECT id FROM ballots")).toHaveLength(0);
+    expect(await whoIsListed(), "and nobody is kept as listed on a vote that never opened").toEqual({});
   });
 
   it("never loses one founder's change to another's, and reads a sheet against the list it previewed", async () => {

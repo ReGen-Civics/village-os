@@ -30,7 +30,6 @@ const listOf = (lines: ContributionLine[], over: Partial<FounderList> = {}): Fou
   summary: {
     totals: lines.length ? [{ tokenSlug: "credits", tokenName: "Credits", amount: lines.reduce((n, l) => n + l.amount, 0), people: lines.length }] : [],
     people: lines.length,
-    founderLines: 0,
     none: false,
   },
   shut: null,
@@ -80,6 +79,22 @@ describe("reaching the total and the way in", () => {
     expect(near("top")!.querySelector("form")).toBeNull();
     // While it is open no other button can take a half-written line away.
     expect(screen.queryByRole("button", { name: /^(Take off|Change):/ })).toBeNull();
+  });
+
+  it("says who will see each name and amount before the first button, whatever the vote is doing", async () => {
+    const who = "In the launch vote, everyone who can vote in this village sees each person's name and what they receive. Only that person and the founding members can read why.";
+    draw();
+    const said = await screen.findByText(who);
+    expect(said.compareDocumentPosition(screen.getByRole("button", { name: "Add a person" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const code of ["open", "landing", "carried"] as const) {
+      cleanup();
+      held = [line({})];
+      shut = { code, ballotId: "bal" };
+      draw();
+      expect(await screen.findAllByText(who), code).toHaveLength(1);
+      // And nothing may say that a line is read by that person and the founders alone.
+      expect(document.body.textContent).not.toMatch(/reads their own line/);
+    }
   });
 
   it("has them once on a short list", async () => {

@@ -100,11 +100,6 @@ msgstr "No se pudo enviar: este token cambió después de la votación."
 
 # needs-native-review: the pages of what people gave before the Game, 2026-12-24
 msgctxt "launch contributions panel"
-msgid "Every founding member reads this whole list. Each person reads their own line."
-msgstr "Cada miembro fundador lee la lista completa. Cada persona lee su propia línea."
-
-# needs-native-review: the pages of what people gave before the Game, 2026-12-24
-msgctxt "launch contributions panel"
 msgid "Every line must read Sent. {sent} of {all} do."
 msgstr "Cada línea debe decir Enviado. {sent} de {all} ya lo dicen."
 
@@ -474,11 +469,6 @@ msgid "{people, plural, one {When it carries, the list of what people gave befor
 msgstr "{people, plural, one {Cuando se apruebe, lo que está en la lista de aportes de antes se envía a # persona: {totals}. Lo enviado no se puede deshacer.} other {Cuando se apruebe, lo que está en la lista de aportes de antes se envía a # personas: {totals}. Lo enviado no se puede deshacer.}}"
 
 # needs-native-review: the pages of what people gave before the Game, 2026-12-24
-msgctxt "road to launch, somebody who is no founder on the Honour what came before stone"
-msgid "Only a founder can see and change this list. Nothing on this stone holds the vote back."
-msgstr "Solo una persona fundadora puede ver y cambiar esta lista. Nada en esta piedra detiene la votación."
-
-# needs-native-review: the pages of what people gave before the Game, 2026-12-24
 msgctxt "road to launch, the founder's stance on the Honour what came before stone"
 msgid "This list is yours to fill until the launch vote opens. Once the vote has carried, nothing can be added to it."
 msgstr "Usted puede llenar esta lista hasta que se abra la votación de lanzamiento. Cuando la votación se haya aprobado, ya no se le puede agregar nada."
@@ -512,16 +502,6 @@ msgstr "Ir a su respuesta"
 msgctxt "the list of contributions on the launch vote page"
 msgid "If somebody leaves while the vote is open, their line falls away, and less is sent than the launch document says."
 msgstr "Si alguien se va mientras la votación está abierta, su línea se quita y se envía menos de lo que dice el documento de lanzamiento."
-
-# needs-native-review: the pages of what people gave before the Game, 2026-12-24
-msgctxt "the list of contributions on the launch vote page"
-msgid "If the vote is opened a second time, somebody who compares the two documents may work out one person's amount."
-msgstr "Si la votación se abre por segunda vez, quien compare los dos documentos podría deducir la cantidad de una persona."
-
-# needs-native-review: the pages of what people gave before the Game, 2026-12-24
-msgctxt "the list of contributions on the launch vote page"
-msgid "Only founding members see this list."
-msgstr "Solo los miembros fundadores ven esta lista."
 
 # needs-native-review: the pages of what people gave before the Game, 2026-12-24
 msgctxt "the list of contributions on the launch vote page"
@@ -582,11 +562,6 @@ msgstr "La votación de lanzamiento ya se aprobó. Esto va en camino hacia usted
 msgctxt "your own line for what you gave before"
 msgid "This could not be sent. A founding member can tell you why."
 msgstr "Esto no se pudo enviar. Un miembro fundador puede decirle por qué."
-
-# needs-native-review: the pages of what people gave before the Game, 2026-12-24
-msgctxt "your own line for what you gave before"
-msgid "Until then, only you and the founding members can read this."
-msgstr "Hasta entonces, solo usted y los miembros fundadores pueden leer esto."
 
 # needs-native-review: the pages of what people gave before the Game, 2026-12-24
 msgctxt "your own line for what you gave before"

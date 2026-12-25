@@ -351,7 +351,7 @@ describe("the launch vote's gates, said on the card before anybody asks", () => 
     answer({
       "/api/admin/launch": { status: 200, body: ready({ governanceOn: true }) },
       ...candidates,
-      "/api/launch/contributions": { status: 200, body: { lines: [], summary: { people: 20, none: false, founderLines: 0, totals: [{ tokenSlug: "credits", tokenName: "Credits", amount: 1285, people: 20 }] } } },
+      "/api/launch/contributions": { status: 200, body: { lines: [], summary: { people: 20, none: false, totals: [{ tokenSlug: "credits", tokenName: "Credits", amount: 1285, people: 20 }] } } },
     });
     const asked = vi.spyOn(window, "confirm").mockReturnValue(false);
     draw();

@@ -26,7 +26,6 @@ const listOf = (lines: ContributionLine[], shut: FounderList["shut"], none = fal
   summary: {
     totals: lines.length ? [{ tokenSlug: "credits", tokenName: "Credits", amount: lines.reduce((n, l) => n + l.amount, 0), people: lines.length }] : [],
     people: lines.length,
-    founderLines: 0,
     none,
   },
   shut,
@@ -49,7 +48,12 @@ describe("the list on the launch vote's own page", () => {
     await waitFor(() => expect(document.querySelector("[data-launch-line]")).toBeTruthy());
     expect(Array.from(document.querySelectorAll("[data-launch-line]")).map((n) => n.getAttribute("data-launch-line"))).toEqual(["c", "b", "a", "d", "e", "f"]);
     expect(Array.from(document.querySelectorAll("[data-whose]")).map((n) => n.textContent)).toEqual(["Your line", "A founder"]);
-    expect(says()).toMatch(/^Each line is sent when this vote carries, and what is sent cannot be taken back\./);
+    expect(says()).toBe(
+      "Each line is sent when this vote carries, and what is sent cannot be taken back. In the launch vote, everyone who can vote in this village sees each person's name and what they receive. Only that person and the founding members can read why.",
+    );
+    // Nothing on the page may still speak of an amount somebody could work out: every one of them stands in the document.
+    expect(document.querySelectorAll("[data-launch-list-know] li")).toHaveLength(2);
+    expect(document.body.textContent).not.toMatch(/work out|Only founding members see/);
     expect(screen.getByRole("link", { name: "Go to your answer" }).getAttribute("href")).toBe("#your-answer");
   });
 
@@ -150,8 +154,16 @@ describe("a member's own line on their own profile", () => {
     fireEvent.click(box);
     expect((await screen.findByRole("alert")).textContent).toBe("That did not save. Try again.");
     expect(box.checked).toBe(true);
-    // Who can read it is said while it is a promise. Once it is sent, it is in the ledger like any other.
-    expect(document.body.textContent).not.toMatch(/only you and the founding members/);
+  });
+
+  it("says who sees their name and what they receive, and who can read why, before the vote and long after it", async () => {
+    for (const state of ["before", "sending", "sent", "held"] as const) {
+      calls.fetch.mockImplementation((url: string) => (url.endsWith("/mine") ? answer({ lines: [{ ...mine, state }] }) : answer({ privacy: { showHearts: true } })));
+      const { unmount } = render(<GivenBeforeLine />);
+      expect(await screen.findByText("In the launch vote, everyone who can vote in this village sees your name and what you receive. Only you and the founding members can read why."), state).toBeTruthy();
+      expect(document.body.textContent).not.toMatch(/Until then/);
+      unmount();
+    }
   });
 
   it("shows nothing to a member who has no line", async () => {

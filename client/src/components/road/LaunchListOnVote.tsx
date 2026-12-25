@@ -15,7 +15,7 @@ import type { FounderList } from "@shared/launchContributions";
 import { roadStonePath } from "@shared/roadStones";
 import { CHIP_SOFT, HINT, LINK_DOOR, TILE } from "@/components/journey/look";
 import { send } from "./contributionCalls";
-import { amountOf, sentSentence, standingOf, totalSentence } from "./launchListWords";
+import { amountOf, sentSentence, standingOf, totalSentence, whoReadsIt } from "./launchListWords";
 import WhoAndAmount from "./WhoAndAmount";
 
 /** Past this many lines the vote itself is off the screen, so the list offers the way down to it. */
@@ -79,7 +79,7 @@ export default function LaunchListOnVote({ ballotId, status }: { ballotId: strin
           : stage === "landing"
             ? t({ message: "This vote has passed and has not taken effect yet. Each line is sent when it does.", context: "the list of contributions on the launch vote page" })
             : t({ message: "Each line is sent when this vote carries, and what is sent cannot be taken back.", context: "the list of contributions on the launch vote page" })}{" "}
-        <Trans context="the list of contributions on the launch vote page">Only founding members see this list.</Trans>
+        {whoReadsIt()}
       </p>
       {/* On a phone the page keeps its own door to the answer under the thumb (YourTurn). */}
       {open && lines.length > LONG ? (
@@ -110,7 +110,6 @@ export default function LaunchListOnVote({ ballotId, status }: { ballotId: strin
         <ul className={`${HINT} m-0 flex list-disc flex-col gap-1 border-t border-border pl-5 pt-2`} data-launch-list-know="">
           <li><Trans context="the list of contributions on the launch vote page">Tokens minted by hand are not on this list.</Trans></li>
           <li><Trans context="the list of contributions on the launch vote page">If somebody leaves while the vote is open, their line falls away, and less is sent than the launch document says.</Trans></li>
-          <li><Trans context="the list of contributions on the launch vote page">If the vote is opened a second time, somebody who compares the two documents may work out one person's amount.</Trans></li>
         </ul>
       ) : null}
     </section>

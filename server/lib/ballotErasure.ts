@@ -50,12 +50,14 @@ import {
   ballotWordsOpenedBy,
   ballotWordsOpenedOf,
   forgetPublicLinesOn,
+  rewriteBallotDocument,
   rewriteBallotWords,
   slatesHolding,
   type BallotWords,
 } from "../repos/ballotWords";
 import { SUBJECT_FOR_ITEM_KIND, VILLAGE_LAUNCH } from "../../shared/ballotSubjects";
 import { HAND_NOTE_OPENS, HAND_RAISED_LINE, SEAT_VOTE_REASON_HEADING } from "../../shared/powerHands";
+import { listsNaming, renameOnTheList } from "./launchProposal";
 import { isTombstone } from "./oauthAccounts";
 
 /** What the member's name reads as inside a ballot's words. */
@@ -380,6 +382,49 @@ export async function forgetProposalBallotWordsOf(
       continue;
     }
     if (await save(ballot, out.doc)) counts.slateLines += out.changed;
+  }
+  return counts;
+}
+
+/*
+ * A LAUNCH VOTE'S LIST OF WHO RECEIVES WHAT (25 December 2026). Its document
+ * names each person with the amount the launch sends them, on a line each, and
+ * the line of somebody who was erased reads "- A departed member: 400 Credits".
+ * The amount stays, so the lines still add up to the totals the village voted
+ * on.
+ *
+ * NOTHING IS MATCHED BY NAME HERE, unlike the slate above. The transaction that
+ * opened the vote kept who each line is for (`keepWhoIsListed`,
+ * server/lib/launchProposal.ts), so a living namesake keeps their line, a
+ * person renamed since still loses theirs, and it makes no difference that the
+ * rows the list came from are gone: a person who left before the vote carried
+ * took theirs along, and a later vote stamped the rest for itself. One record
+ * for each vote, so a vote that carried, one that missed and one that was
+ * withdrawn are each found. A document whose lines and record disagree is left
+ * as it is and counted.
+ *
+ * CALLED AFTER THE PERSON'S OWN ROWS ARE DELETED, in the same step
+ * ("launch-contributions-after-tombstone", server/lib/erasure.ts). A vote that
+ * is opening in that moment, over a document that was written before the
+ * tombstone, holds those rows locked until it stands: either it finds them
+ * gone and opens nothing, or it stands with its record before this looks.
+ */
+
+export interface LaunchListErasureCounts {
+  /** Lines that now read "- A departed member". */
+  lines: number;
+  /** Launch documents that name them on a list that could not be read, left as they were. */
+  left: number;
+}
+
+/** Take an erased person's name off their line in every launch document that lists them. */
+export async function forgetLaunchListLinesOf(pool: Pool, userId: string): Promise<LaunchListErasureCounts> {
+  const counts: LaunchListErasureCounts = { lines: 0, left: 0 };
+  if (!userId) return counts;
+  for (const { ballotId, place, of } of await listsNaming(pool, userId)) {
+    const done = await rewriteBallotDocument(pool, ballotId, (doc) => renameOnTheList(doc, place, of, DEPARTED_OPENS_A_SENTENCE));
+    if (done === "changed") counts.lines += 1;
+    if (done === "unread") counts.left += 1;
   }
   return counts;
 }
