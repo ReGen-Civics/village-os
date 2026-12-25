@@ -83,15 +83,15 @@ export async function openInvitationUsedBy(db: Db, userId: string, prefix: strin
 }
 
 /**
- * Every letter the post office recorded for this application, by its key (`open-proposal:<id>:...`; the ref is an
- * `op-` id of hex characters, so it carries no LIKE wildcard). Its key, status and time. Never its address or words.
+ * Every letter the post office recorded for this application, by its key (`open-proposal:<id>:...`; an
+ * `op-` id is hex characters; a form's may hold `_`, so every character LIKE reads is escaped). Its key, status and time. Never its address or words.
  */
 export async function lettersFor(db: Db, ref: string): Promise<Array<{ key: string; status: string; reason: string | null; at: Date }>> {
   // A form's card (`sub-`) has the letters people wrote to whoever sent it, under a prefix of its own (shared/formLetter.ts).
   if (!/^op-[0-9a-f]{20}$/.test(ref) && !formIdOf(ref)) return [];
   const [rows] = await db.query<RowDataPacket[]>(
     "SELECT idempotency_key, status, skip_reason, created_at FROM comms_messages WHERE idempotency_key LIKE ? ORDER BY created_at, id",
-    [`${formIdOf(ref) ? "form" : "open-proposal"}:${ref.replace(/_/g, "\\_")}:%`],
+    [`${formIdOf(ref) ? "form" : "open-proposal"}:${ref.replace(/[\\%_]/g, "\\$&")}:%`],
   );
   return rows.map((r) => ({ key: String(r.idempotency_key), status: String(r.status), reason: r.skip_reason ?? null, at: new Date(r.created_at) }));
 }
