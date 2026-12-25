@@ -160,6 +160,8 @@ export type DecideRouteDeps = Pick<
   "authedUser" | "guardCapability" | "getPool" | "notify" | "notifyAdmins" | "overLimit" | "members" | "stageOf" | "recordStageEvent" | "deploymentOrigin" | "projectName" | "escapeHtml" | "seasonState"
 > & {
   liveHoldersOf(capability: string): Promise<string[]>;
+  /** An accepted applicant's photo, offered to their profile once they are a member (server/lib/applicationPhotoToProfile.ts). */
+  photoToProfile?: (memberId: string) => Promise<unknown>;
   /** The one gate's verdict, for the welcome guide's read (`applicants.read`, server/lib/applicantReaders.ts). Absent: nobody reads through it. */
   mayAct?: AppDeps["mayAct"];
   /** The permission roles carrying a power, for the authority a holder adopts under. */
@@ -1182,6 +1184,9 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         return res.status(409).json({ error: placed.code === "pending" ? DECIDE_WORDS.pending : placed.error, ...(placed.code === "pending" ? { applicationId: placed.applicationId } : {}) });
       }
       await keepBuddy();
+      // An existing member's account: their application photo becomes their profile picture if they have none (the lead,
+      // 14 Dec 2026). It asks nothing of them and never fails the decision.
+      if (deps.photoToProfile) await deps.photoToProfile(may.own);
       const start = await startOfLetter(p, at);
       const why = await sent(
         p.email
