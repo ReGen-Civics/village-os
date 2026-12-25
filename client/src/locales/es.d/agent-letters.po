@@ -27,3 +27,13 @@ msgstr "rows lleva una fila por cada solicitud que la persona nombró, de 1 a {m
 msgctxt "server message: agent mcp letters"
 msgid "This village has switched off letters to applicants sent by a person's own agent."
 msgstr "Esta aldea desactivó las cartas a quienes postulan enviadas por el agente de una persona."
+
+# needs-native-review: letters to applicants through a person's own agent, 2026-12-25
+msgctxt "game variable agents.send_applicant_letters, label"
+msgid "A person's agent may send the letters they approve to applicants"
+msgstr "El agente de una persona puede enviar a quienes postulan las cartas que esa persona aprueba"
+
+# needs-native-review: letters to applicants through a person's own agent, 2026-12-25
+msgctxt "game variable agents.send_applicant_letters, description"
+msgid "When on, a person's own agent may send letters to the applicants that person names, or close an application with the person's own letter. It shows every letter whole first and acts only on the person's yes, quoted from the chat, and only where the person could do it themselves. It works only once the Anchor has recorded its approval of AI agents and the person has given their agent this permission. Off, no agent sends a letter to an applicant."
+msgstr "Si está activado, el propio agente de una persona puede enviar cartas a quienes postulan y que esa persona nombre, o cerrar una solicitud con la carta de esa persona. Primero muestra cada carta completa y solo actúa con el sí de la persona, citado del chat, y solo donde la persona podría hacerlo por sí misma. Funciona solo cuando el Anchor registró su aprobación de los agentes de IA y la persona le dio este permiso a su agente. Si está desactivado, ningún agente envía una carta a quien postula."

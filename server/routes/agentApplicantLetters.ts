@@ -178,10 +178,10 @@ export function registerAgentApplicantLetters(app: Express, deps: AgentLetterDep
     if (echoHash(agentLetterEchoOf(seen.view, row)) !== shown) return res.status(409).json({ error: "shown_changed", message: AGENT_LETTER_WORDS.shownChanged });
 
     const pool = getPool();
-    const about = { actorUserId: userId, actorKind: "agent" as const, entityType: "open_proposal", entityRef: ref, audience: "admin" as const };
+    const about = { actorUserId: userId, actorKind: "agent" as const, entityType: "open_proposal", entityRef: ref };
     // Stored first, and thrown when it cannot be: nothing goes without the quoted words beside it.
-    await recordEvent(pool, { kind: "application.letter_by_agent", text: agentLetterAuditText(ref, act, approval.approvedBy, approval.approvalNote), ...about }, { throwOnFailure: true });
-    const didNotGo = () => recordEvent(pool, { kind: "application.letter_by_agent", text: agentLetterNotSentText(ref), ...about });
+    await recordEvent(pool, { kind: "application.letter_by_agent", text: agentLetterAuditText(ref, act, approval.approvedBy, approval.approvalNote), ...about, audience: "admin" }, { throwOnFailure: true });
+    const didNotGo = () => recordEvent(pool, { kind: "application.letter_by_agent", text: agentLetterNotSentText(ref), ...about, audience: "admin" });
     const agent = { approvedBy: approval.approvedBy, approvalNote: approval.approvalNote };
 
     const { p } = seen;
