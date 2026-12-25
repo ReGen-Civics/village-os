@@ -36,7 +36,7 @@
  */
 import type { Express, Request, Response } from "express";
 import type { AppDeps } from "../lib/appDeps";
-import { MOON_API_PREFIXES, MOON_REVIEW_MODULE, MOON_ROUTES, type GatherResponse, type SendInvoiceResponse } from "../../shared/moonRecap";
+import { MOON_API_PREFIXES, MOON_REVIEW_MODULE, MOON_ROUTES, termsCarryMoney, type GatherResponse, type SendInvoiceResponse } from "../../shared/moonRecap";
 import { civilDateKey } from "../../shared/lunar";
 import { requireModule, effectiveLifecycle } from "../lib/modules";
 import { providePathFacts } from "../lib/pathFacts";
@@ -56,6 +56,7 @@ import {
 } from "../lib/moonRecap";
 import { numberVar } from "../lib/variables";
 import { INVOICE_DUE_DIAL, MY_CYCLE_ROUTE, SEASON_REVIEW_DIAL, invoiceDueOn, moonDeepLink, seasonReviewWindow, type CycleMoon, type MyCycleResponse } from "../../shared/myCycle";
+import { moonAsks } from "../../shared/yourPath";
 import * as store from "../repos/moonRecaps";
 import { exportMoonReviews, forgetMoonReviews } from "../repos/moonRecaps";
 import { refuseWith } from "../lib/refuse";
@@ -129,14 +130,17 @@ export function register(app: Express, deps: Deps): void {
 
   // The path's moon: the open moon's walkthrough and send-by days and where the holder's recap stands (server/lib/pathFacts.ts).
   // An older moon still in Draft or Returned speaks first, the way the member's own page opens on it.
-  providePathFacts("moon", async (uid) => {
+  providePathFacts("moon", async (uid, _now, held) => {
     if (effectiveLifecycle(MOON_REVIEW_MODULE) === "off") return { moon: null };
     const pool = getPool();
     const rhythm = await rhythmDoc(pool).catch(() => undefined);
     const moon = resolveMoon(activeClock(), defaultCycleId(activeClock(), await store.recapsOf(pool, uid), new Date(), timeZone()), timeZone(), new Date(), rhythm);
     if (!moon) return { moon: null };
     const recap = await store.recapFor(pool, uid, moon.ref.cycleId);
-    return { moon: { today: today(), walkthroughDay: moon.ref.endOfMoonFriday, sendBy: moon.ref.sendBy, recap: recap?.status ?? "none", returnedNote: recap?.status === "returned" } };
+    const asks = { today: today(), walkthroughDay: moon.ref.endOfMoonFriday, sendBy: moon.ref.sendBy, recap: recap?.status ?? ("none" as const), returnedNote: recap?.status === "returned" };
+    // Read only for somebody who came once the walkthrough had come, since this runs on every page: it asks everybody else already.
+    const paid = held.some((s) => !s.lapsed) && !moonAsks({ moon: asks, seatings: held }) && termsCarryMoney((await loadFrame(pool, uid, moon, frameDeps())).terms);
+    return { moon: { ...asks, ...(paid ? { paid } : {}) } };
   });
 
   /*

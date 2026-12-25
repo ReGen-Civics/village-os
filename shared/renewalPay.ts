@@ -5,8 +5,11 @@
  * (`seatInTransaction`, server/lib/seatApplicationCloser.ts). An invoice counts the agreements in force on the day it is SENT
  * (`loadFrame`, server/lib/moonRecap.ts), so every day before the change falls off an invoice that is not in yet. No day of the
  * calendar is safe by itself: on the next moon's first day, a last invoice still missing drops to nothing. It is safe between two
- * edges: once that invoice is in and approved (one sent back is counted afresh when it is sent again), and no later than the next
- * moon's first day, so that the new agreement covers a whole moon.
+ * edges: once that invoice is in and approved, and no later than the next moon's first day, so that the new agreement covers a whole
+ * moon.
+ *
+ * SENT IS NOT APPROVED (24 Dec 2026): until the village approves an invoice it can be sent back, and it is counted afresh on the day it
+ * is sent again. So one still waiting is asked about too, in words of its own: its days are lost only if it is sent back.
  *
  * So whoever accepts is asked once, and decides knowing. The server holds the question (server/lib/renewalPay.ts): a door answers 409
  * with these facts until it is sent `confirmRenewal: true`. Nothing is refused for good.
@@ -24,23 +27,30 @@ export interface RenewalRisk {
   today: boolean;
   /** Asked before a vote is opened: `endsOn` is the earliest day it can take effect. */
   vote: boolean;
-  /** The moon whose invoice is missing, the earlier one when two are. `running`: the moon open today. */
+  /** The moon whose invoice is missing, the earlier one when two are. With none missing, the one still waiting. `running`: the moon open today. */
   moon: { firstDay: string; lastDay: string; running: boolean };
+  /** Its invoice is sent and not approved yet: its days are lost only if it is sent back. */
+  sent?: boolean;
   /** How many of its days would fall off. */
   days: number;
-  /** The day that invoice is due. */
+  /** The day that invoice is due, or its approval once it is sent. */
   dueOn: string;
-  /** The last day it can be accepted with no day lost once that invoice is in and approved. Null when another one is missing too. */
+  /** The last day it can be accepted with no day lost once that invoice, and the one in `also`, is in and approved. Null when another is missing too. */
   acceptBy: string | null;
+  /** The other moon's invoice waits for its approval: this moon's (`running`) or the last one's, and how many of its days would fall off if it is sent back. */
+  also?: { running: boolean; days: number };
 }
 
 export interface RenewalMoon {
   firstDay: string;
   lastDay: string;
+  /** The day its invoice is due, or its approval once it is `sent`. */
   dueOn: string;
   running: boolean;
-  /** Its invoice is with the village: sent, approved or paid. */
+  /** Its invoice is approved or paid, or nobody waits for one: nothing can fall off it. */
   invoiceIn: boolean;
+  /** Its invoice is with the village and not approved, so it can still be sent back. */
+  sent?: boolean;
 }
 
 export interface RenewalFacts {
@@ -67,11 +77,13 @@ export function renewalRisk(f: RenewalFacts): RenewalRisk | null {
     const to = m.lastDay < endsOn ? m.lastDay : addDays(endsOn, -1);
     return to < from ? 0 : daysInclusive(from, to);
   };
-  // Accepted ahead of its first day: an invoice due before that day is expected to be in by then.
+  // Accepted ahead of its first day: an invoice, or an approval, due before that day is expected to be there by then.
   const expected = (m: RenewalMoon): boolean => endsOn > f.today && m.dueOn >= f.today && m.dueOn < endsOn;
-  const missing = f.moons.filter((m) => lost(m) > 0 && !expected(m));
-  if (!missing.length) return null;
-  const [first] = missing;
+  const atStake = f.moons.filter((m) => lost(m) > 0 && !expected(m));
+  if (!atStake.length) return null;
+  // An invoice not sent loses its days for certain, so it is the one asked about. With both sent it is the later one.
+  const first = atStake.find((m) => !m.sent) ?? atStake[atStake.length - 1];
+  const other = atStake.find((m) => m !== first);
   const now = f.moons[1];
   // A change on a moon's own first day costs that moon nothing; any later one does, until the next moon opens.
   const opensOne = endsOn === now.firstDay && !now.invoiceIn;
@@ -83,9 +95,11 @@ export function renewalRisk(f: RenewalFacts): RenewalRisk | null {
     today: endsOn === f.today && !f.vote,
     vote: !!f.vote,
     moon: { firstDay: first.firstDay, lastDay: first.lastDay, running: first.running },
+    ...(first.sent ? { sent: true } : {}),
     days: lost(first),
     dueOn: first.dueOn,
-    acceptBy: missing.length > 1 ? null : opensOne ? endsOn : addDays(now.lastDay, 1),
+    acceptBy: other && !other.sent ? null : opensOne ? endsOn : addDays(now.lastDay, 1),
+    ...(other?.sent ? { also: { running: other.running, days: lost(other) } } : {}),
   };
 }
 
@@ -102,16 +116,29 @@ const listed = (names: readonly string[]): string => (names.length < 2 ? (names[
 /** Who holds the role, and what accepting them now would cost. */
 const holds = (r: RenewalRisk): string => (r.only ? `${r.name} holds this role now.` : `${r.name} holds ${listed(r.roles)} now.`);
 /** When it is safe. Before a vote, and with two invoices missing, only the first edge can be named. */
-const wait = (r: RenewalRisk): string =>
-  `Wait until that invoice is in and approved (due by ${renewalDay(r.dueOn)})${r.acceptBy && !r.vote ? `, then accept by ${renewalDay(r.acceptBy)}, when the next moon begins, and no day is lost.` : "."}`;
+const wait = (r: RenewalRisk): string => {
+  const by = r.acceptBy && !r.vote ? renewalDay(r.acceptBy) : "";
+  if (r.also || r.sent) return `Wait until ${r.also ? "both are" : "it is"} approved${by ? `, then accept by ${by}, and no day is lost.` : "."}`;
+  return `Wait until that invoice is in and approved (due by ${renewalDay(r.dueOn)})${by ? `, then accept by ${by}, when the next moon begins, and no day is lost.` : "."}`;
+};
+/** The other invoice at stake, in a breath: the question is read on a phone. */
+const beside = (r: RenewalRisk): string =>
+  r.also ? ` ${r.also.running ? "This" : "Last"} moon's is sent and not approved yet: if it is sent back, ${r.also.days === 1 ? "one day" : `${r.also.days} days`} could not be on it again.` : "";
 
 /** The question, whole: who holds the role, what would be lost, and when it is safe. */
 export function renewalQuestion(r: RenewalRisk): string {
-  const invoice = `${r.name}'s invoice for ${r.today && r.moon.running ? "this moon" : `the moon from ${renewalDay(r.moon.firstDay)} to ${renewalDay(r.moon.lastDay)}`} has not been sent`;
+  const moon = r.today && r.moon.running ? "this moon" : `the moon from ${renewalDay(r.moon.firstDay)} to ${renewalDay(r.moon.lastDay)}`;
   const before = r.days === 1 ? "the day" : `the ${r.days} days`;
   const day = renewalDay(r.endsOn);
-  const loses = r.today
-    ? `Accepting ends the present agreement today, and ${invoice}, so ${r.moon.running ? `${before} before today would not be on it` : "none of those days would be on it"}.`
-    : `${r.vote ? `If the village says yes, the present agreement ends on ${day} at the earliest` : `Accepting ends the present agreement on ${day}`}, and ${invoice}. If it is not in before then, ${before} before ${day} would not be on it.`;
-  return `${holds(r)} ${loses} ${wait(r)}`;
+  const ends = r.today ? "Accepting ends the present agreement today" : r.vote ? `If the village says yes, the present agreement ends on ${day} at the earliest` : `Accepting ends the present agreement on ${day}`;
+  const sent = `${r.name}'s invoice for ${moon} is sent and not approved yet. ${ends}`;
+  const unsent = `${ends}, and ${r.name}'s invoice for ${moon} has not been sent`;
+  const loses = r.sent
+    ? r.today
+      ? `${sent}, and if that invoice is sent back, ${r.moon.running ? `${before} before today could not be on it again` : "none of those days could be on it again"}.`
+      : `${sent}. If that invoice is not approved before then and is sent back, ${before} before ${day} could not be on it again.`
+    : r.today
+      ? `${unsent}, so ${r.moon.running ? `${before} before today would not be on it` : "none of those days would be on it"}.`
+      : `${unsent}. If it is not in before then, ${before} before ${day} would not be on it.`;
+  return `${holds(r)} ${loses}${beside(r)} ${wait(r)}`;
 }

@@ -360,6 +360,17 @@ describe("yourPath: words", () => {
     expect(recapAsks(null, "2027-01-01")).toBe(true);
   });
 
+  it("a moon with paid days of theirs asks whoever came after its walkthrough too, as My moon does (24 Dec 2026)", () => {
+    const states = (over: Partial<NonNullable<PathFacts["moon"]>>, seat: Partial<SeatingFacts> = {}) =>
+      yourPathAll(account({ seatings: [seating({ startedOn: "2027-01-03", termEndsOn: null, ...seat })], moon: { today: "2027-01-03", walkthroughDay: "2027-01-01", sendBy: "2027-01-04", recap: "none", returnedNote: false, ...over } })).map((a) => a.state);
+    expect(states({})).not.toEqual(expect.arrayContaining(["recap-due"]));
+    expect(states({ paid: true })[0]).toBe("recap-due");
+    expect(states({ paid: true })).toContain("holder-moon");
+    // Sent, it is not asked for again; and a moon asks nobody whose role has run out.
+    expect(states({ paid: true, recap: "waiting" })).not.toContain("recap-due");
+    expect(states({ paid: true }, { lapsed: true })).not.toContain("recap-due");
+  });
+
   it("promises a walkthrough day only while it is still to come", () => {
     const f = (today: string) => yourPath(account({ seatings: [seating()], moon: { ...moon, today, recap: "waiting" as const } }));
     expect(sayPath(f("2026-12-04"), "en").after).toBe("We walk through it together on Friday 4 December.");

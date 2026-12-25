@@ -243,6 +243,15 @@ describe("a member reading one", () => {
     const line = await waitFor(() => document.querySelector<HTMLElement>("[data-renewal-line]") ?? Promise.reject(new Error("no line yet")));
     expect(line.textContent).toBe("Ana holds this role now. Wait until Ana's invoice is in and approved (due by 4 April), then accept by 7 April.");
     expect(line.previousElementSibling?.hasAttribute("data-whose-move")).toBe(true);
+    // Sent and not approved yet (24 Dec 2026): the approval is what is waited for, and the press asks in those words.
+    cleanup();
+    const sent = { ...RENEWAL, sent: true };
+    answer = () => json({ application: { ...SERVED, renewal: sent } });
+    decide = () => json({ error: "renewal_leaves_days_off", message: renewalQuestion(sent), renewal: sent }, 409);
+    render(<SeatApplication />);
+    await waitFor(() => expect(document.querySelector("[data-renewal-line]")?.textContent).toBe("Ana holds this role now. Wait until Ana's invoice is approved, then accept by 7 April."));
+    fireEvent.click(screen.getByRole("button", { name: "Align for the village" }));
+    expect((await screen.findByText(/^Ana holds this role now\. Ana's invoice for this moon is sent and not approved yet\./)).textContent).toBe(renewalQuestion(sent));
     // CONTROL: nothing would be asked, and the page says whose move it is alone.
     cleanup();
     answer = () => json({ application: SERVED });

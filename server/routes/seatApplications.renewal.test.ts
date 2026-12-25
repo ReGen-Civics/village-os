@@ -4,9 +4,12 @@
  * What is pinned:
  *   - WHAT THE QUESTION SAYS IS WHAT THE INVOICE LOSES: the invoice's own reader (`loadFrame`) counts the moon before and after an
  *     accepted renewal, and the difference is the number of days the question named, on whatever day of a moon this runs;
+ *   - the same for an invoice SENT AND NOT APPROVED (24 Dec 2026) that is sent back after the change and sent again: sent, returned and
+ *     sent again by the functions My moon and the review queue call, and read off the invoice itself;
  *   - the accept door asks once, with nothing written, and goes on only when it is told to; the vote's door asks as well;
- *   - nobody new to a role is ever asked about, nor somebody whose invoices are in, whose role is not paid, whose pay route never
+ *   - nobody new to a role is ever asked about, nor somebody whose invoices are approved, whose role is not paid, whose pay route never
  *     carries an invoice, or whose agreement goes on with another role; nor anybody where End of Moon is off;
+ *   - nobody is told to wait for an approval that would never come;
  *   - the row on a holder's board, the application's own page and the one reminder name the day while accepting would cost days, and say
  *     the usual once it would not.
  */
@@ -16,18 +19,19 @@ import type mysql from "mysql2/promise";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { hasCapability, type CapabilityCtx } from "../../shared/capabilities";
 import { LUNAR_CLOCK } from "../../shared/cycleClock";
-import { INVOICING_ROUTES, termsCarryMoney } from "../../shared/moonRecap";
+import { INVOICING_ROUTES, SEND_REFUSALS, termsCarryMoney } from "../../shared/moonRecap";
 import type { RenewalRisk } from "../../shared/renewalPay";
 import type { SeatCalendar } from "../../shared/seatTerms";
 import { WAITING_COPY, WAITING_URL, type WaitingPayload } from "../../shared/waitingOnYou";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import type { LandingDeps, SubjectCloser } from "../lib/applyDue";
 import { loadModuleSettings } from "../lib/modules";
-import { loadFrame, moonOf } from "../lib/moonRecap";
+import { loadFrame, moonOf, sendRecap, type Moon } from "../lib/moonRecap";
+import { returnToMember, sendInvoice } from "../lib/moonReview";
 import { createOrgRole } from "../lib/orgChart";
 import type { NotifyInput } from "../lib/notify";
 import { remindWaitingHolders } from "../lib/seatApplicationWaiting";
-import { ensureRecap, insertInvoice } from "../repos/moonRecaps";
+import { ensureRecap, insertInvoice, setInvoiceStatus } from "../repos/moonRecaps";
 import { register } from "./seatApplications";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -38,6 +42,18 @@ const PEOPLE: Record<string, { id: string; name: string }> = { [A]: { id: A, nam
 const PAID = { v: 1, pay: { kind: "fixed", currency: "XTS", amountMinor: 4321000, per: "moon" } };
 const UNPAID = { v: 1, pay: { kind: "honorary" } };
 const CALENDAR: SeatCalendar = { seasons: [{ id: "s-now", startsOn: "2026-01-01", endsOn: "2029-12-31" }], currentSeasonId: "s-now", timezone: "UTC" };
+/** Who this village pays through and what it asks beside an invoice, all invented. */
+const PAYERS = {
+  payers: [{
+    key: "holding", legalName: "Example Holding Company", address: "1 Example Road", taxId: null, country: "US", currencies: ["XTS"],
+    invoiceTo: "invoices@example.test", invoiceCc: [], invoicing: true, routes: ["abroad"],
+    authority: { kind: "none", date: null, routes: [], monthlyCeilingMinor: null, ceilingCurrency: null, filedWhere: null }, queueNote: null,
+  }],
+};
+const REVIEW = { hostCountry: { code: "XX", name: "Hostland" }, pilotAck: { text: "This is a pilot.", version: "v1" }, taxForms: [], taxFormRoutes: [], holds: [] };
+const ATTEST = { workCountries: ["US"], daysInHostCountry: 0, statusUnchanged: true, servedAbroad: null, visitorEntryWork: false };
+/** The four keys an invoice is approved with (`approvalDecision`, shared/moonRecap.ts). */
+const REVIEW_KEYS = ["moon.approve", "cash.pay", "moon.approve_alone", "moon.approve_own"];
 
 const configured = testDbConfigured();
 if (!configured) console.warn("[seatApplications.renewal] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
@@ -49,6 +65,9 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
   let base = "";
   let viewer = A;
   let n = 0;
+  /** Who holds each of the review's keys, where a test says so. Ben holds every key otherwise. */
+  let reviewers: Record<string, string[]> | null = null;
+  const holdersOf = async (key: string) => (reviewers && REVIEW_KEYS.includes(key) ? reviewers[key] ?? [] : [B]);
   const notices: NotifyInput[] = [];
   const presses = new Map<string, number>();
   const closers: Record<string, SubjectCloser> = {};
@@ -75,7 +94,7 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
       },
       members: { byId: async (id: string) => PEOPLE[id] ?? null, all: async () => Object.values(PEOPLE) } as any,
       firstName: (x: string) => String(x ?? "").split(" ")[0] ?? "",
-      liveHoldersOf: async () => [B],
+      liveHoldersOf: holdersOf,
       rolesCarrying: () => [{ id: "role-stewards", name: "Stewards" }],
       loadRoleHolders: () => [{ roleId: "role-stewards", userId: B }],
       roleBallotSetup: async () => ({ method: "majority", dials: { unityPct: 50, quorumPct: 0 }, snapshot: { mode: "equal", token: null }, tokenProblem: null, electorate: [A, B].map((userId) => ({ userId, weight: 1 })), durationDays: 7 }),
@@ -100,8 +119,8 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
   };
   beforeEach(async () => {
     await endOfMoon("members");
-    await q("DELETE FROM moon_invoices");
-    await q("DELETE FROM member_pay_routes");
+    for (const table of ["moon_invoices", "moon_recap_items", "moon_recaps", "member_pay_routes"]) await q(`DELETE FROM \`${table}\``);
+    reviewers = null;
     notices.length = 0;
     presses.clear();
   });
@@ -137,21 +156,26 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
     const open = LUNAR_CLOCK.boundsFor(new Date(new Date().toISOString().slice(0, 10) + "T23:59:00Z"));
     return { open: moonOf(open, "UTC"), before: moonOf(LUNAR_CLOCK.boundsFor(new Date(open.startsAt.getTime() - 1000)), "UTC") };
   };
-  /** Ana's invoice for a moon is with the village. */
-  const sendInvoice = async (cycleId: string, userId = A) => {
+  /** Somebody's invoice for a moon is with the village: `waiting` for its approval, or approved. */
+  const invoice = async (cycleId: string, status: "waiting" | "approved", userId = A): Promise<string> => {
     const recap = await ensureRecap(pool, { id: `mr-${String(n += 1).padStart(16, "0")}`, userId, cycleId, seasonId: null });
+    const id = `mv-${String(n += 1).padStart(16, "0")}`;
     await insertInvoice(pool, {
-      id: `mv-${String(n += 1).padStart(16, "0")}`, recapId: recap.id, userId, cycleId, payerKey: "test", revision: 1, billRefSeq: n, memberNumber: `T-${n}`,
+      id, recapId: recap.id, userId, cycleId, payerKey: "test", revision: 1, billRefSeq: n, memberNumber: `T-${n}`,
       currency: "XTS", totalMinor: 1, linesJson: "[]", fromJson: "{}", attestationJson: "{}", externalInvoiceKey: null, voidOf: null,
     });
+    // The database stamps a send by its own clock, and one test below stands in another year.
+    await q("UPDATE moon_invoices SET sent_at = ? WHERE id = ?", [new Date(), id]);
+    if (status === "approved") await setInvoiceStatus(pool, id, ["waiting"], "approved");
+    return id;
   };
 
   it("WHAT THE QUESTION SAYS IS WHAT THE INVOICE LOSES", async () => {
     const role = await seat("Orchard Keeper");
     await holds([role]);
     const { open, before } = moons();
-    // Last moon's invoice is in, so only this moon is at stake.
-    await sendInvoice(before.bounds.id);
+    // Last moon's invoice is approved, so only this moon is at stake.
+    await invoice(before.bounds.id, "approved");
     const counted = async () => (await loadFrame(pool, A, open, { timeZone: "UTC", seasons: [] })).terms.filter((t) => t.roleIds.includes(role) && termsCarryMoney([t])).reduce((sum, t) => sum + t.daysHeld, 0);
     const whole = await counted();
     expect(whole).toBe(open.days.days);
@@ -163,6 +187,84 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
     expect(await liveOn(id)).toBe(1);
     // On the first day of a moon nothing is lost and nothing is asked; on every other day the two agree.
     expect(whole - (await counted())).toBe(named);
+  });
+
+  /**
+   * Ana's End of Moon by the functions My moon and the review queue call. `send` answers how many paid days of the role are on the
+   * invoice the village then holds; `sendBack` is Ben's note on it.
+   */
+  const endOfMoonOf = async (role: string) => {
+    await q("INSERT INTO app_config (config_key, value) VALUES ('payers', ?), ('moon-review-settings', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [JSON.stringify(PAYERS), JSON.stringify(REVIEW)]); // module-review-ok: who this village pays through, in the scratch schema this suite provisioned
+    await q("INSERT INTO member_pay_routes (user_id, route, payer_key, legal_name, address, tax_form_kind, invoice_seq, confirmed_at, confirmed_by) VALUES (?, 'abroad', 'holding', 'Ana Quillfeather', '2 Example Lane', 'none', 0, UTC_TIMESTAMP(), ?)", [A, B]);
+    const recapOf = new Map<Moon, string>();
+    const frame = (moon: Moon) => loadFrame(pool, A, moon, { timeZone: "UTC", seasons: [] });
+    return {
+      send: async (moon: Moon): Promise<number> => {
+        const recap = await sendRecap(pool, A, moon, await frame(moon), {}, { tensionDeps: {} as never, recordEvent: async () => undefined });
+        if (!recap.ok) throw new Error(recap.error);
+        recapOf.set(moon, recap.value.recap.id);
+        const sent = await sendInvoice(pool, A, moon, await frame(moon), { attestation: ATTEST, pilotAckVersion: "v1", memberNumber: `OWN-${(n += 1)}` }, { notify: async () => undefined, keyHolders: holdersOf });
+        if (!sent.ok) {
+          // With no paid day left on it there is no invoice to send at all.
+          expect(sent.error).toBe(SEND_REFUSALS.noPayableLine);
+          return 0;
+        }
+        return sent.value.invoice.lines.filter((l) => l.kind === "pay" && l.roleIds.includes(role)).reduce((days, l) => days + l.daysHeld, 0);
+      },
+      sendBack: async (moon: Moon) =>
+        expect(await returnToMember(pool, B, recapOf.get(moon)!, { stage: "work", note: "Say which trees were pruned." }, { keyHolders: holdersOf, notify: async () => undefined })).toMatchObject({ ok: true }),
+    };
+  };
+  const firstDayOfAMoon = () => moons().open.days.firstDay === new Date().toISOString().slice(0, 10);
+
+  it.each(["last moon's", "this moon's"])("WHAT IT SAYS OF AN INVOICE SENT AND NOT APPROVED IS WHAT THAT INVOICE LOSES WHEN IT COMES BACK AFTER THE CHANGE: %s", async (which) => {
+    const role = await seat(`Well Keeper of ${which}`);
+    await holds([role]);
+    const { open, before } = moons();
+    const [moon, other]: [Moon, Moon] = which === "last moon's" ? [before, open] : [open, before];
+    // The other moon's is approved, so only this one is at stake.
+    await invoice(other.bounds.id, "approved");
+    const ana = await endOfMoonOf(role);
+    const whole = await ana.send(moon);
+    expect(whole).toBe(moon.days.days);
+    // CONTROL: sent back while the present agreement stands, it has every one of its days again.
+    await ana.sendBack(moon);
+    expect(await ana.send(moon)).toBe(whole);
+
+    const id = await apply([role]);
+    const asked = await accept(id);
+    const risk = asked.body.renewal as RenewalRisk | undefined;
+    // Last moon is over, so it is asked about on any day. This moon has nothing to lose on its own first day alone.
+    expect(!!risk, asked.text).toBe(which === "last moon's" || !firstDayOfAMoon());
+    if (risk) {
+      expect([asked.status, risk.sent, risk.moon.firstDay, risk.also]).toEqual([409, true, moon.days.firstDay, undefined]);
+      expect(asked.body.message).toMatch(/ is sent and not approved yet\. Accepting ends the present agreement today, and if that invoice is sent back, .* could(?: not)? be on it again\. Wait until it is approved, then accept by \d+ \w+, and no day is lost\. Reload this page to accept anyway\.$/);
+      expect((await accept(id, { confirmRenewal: true })).status).toBe(200);
+    }
+    expect(await liveOn(id)).toBe(1);
+
+    await ana.sendBack(moon);
+    expect(whole - (await ana.send(moon))).toBe(risk?.days ?? 0);
+  });
+
+  it("AND WITH THIS MOON'S NOT SENT EITHER, the usual days after a new moon, it says both, and both are what is lost", async () => {
+    const role = await seat("Spring Keeper");
+    await holds([role]);
+    const { open, before } = moons();
+    const ana = await endOfMoonOf(role);
+    expect(await ana.send(before)).toBe(before.days.days);
+    const id = await apply([role]);
+    const asked = await accept(id);
+    const risk = asked.body.renewal as RenewalRisk;
+    // This moon's days are lost for certain and last moon's stand beside them. On a moon's first day it has none to lose yet.
+    expect(risk).toMatchObject(firstDayOfAMoon() ? { sent: true, moon: { firstDay: before.days.firstDay } } : { moon: { firstDay: open.days.firstDay }, also: { running: false } });
+    expect(asked.body.message).toMatch(firstDayOfAMoon() ? / is sent and not approved yet\. / : / Last moon's is sent and not approved yet: .* Wait until both are approved, then accept by /);
+    const [thisMoon, lastMoon] = risk.also ? [risk.days, risk.also.days] : [0, risk.days];
+    expect((await accept(id, { confirmRenewal: true })).status).toBe(200);
+
+    await ana.sendBack(before);
+    expect(before.days.days - (await ana.send(before))).toBe(lastMoon);
+    expect(open.days.days - (await ana.send(open))).toBe(thisMoon);
   });
 
   it("asks before anything is written, once, and goes on when the holder says so", async () => {
@@ -182,7 +284,7 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
     expect([await liveOn(old), await liveOn(id)]).toEqual([0, 1]);
   });
 
-  it("is never about somebody new to the role, an unpaid one, invoices already in, a route with none, or a village without End of Moon", async () => {
+  it("is never about somebody new to the role, an unpaid one, invoices approved, a route with none, or a village without End of Moon", async () => {
     // New to the role: accepted at once.
     expect((await accept(await apply([await seat("Water Keeper")]))).status).toBe(200);
 
@@ -206,10 +308,63 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
     expect((await board())?.renewal, "End of Moon is off").toBeUndefined();
     await endOfMoon("members");
     const { open, before } = moons();
-    await sendInvoice(before.bounds.id);
-    await sendInvoice(open.bounds.id);
+    await invoice(before.bounds.id, "approved");
+    await invoice(open.bounds.id, "approved");
     const done = await accept(id);
     expect([done.status, done.body.status], done.text).toEqual([200, "adopted"]);
+  });
+
+  it("NOBODY IS TOLD TO WAIT FOR AN APPROVAL THAT WOULD NEVER COME", async () => {
+    const role = await seat("Bell Keeper");
+    await holds([role]);
+    const id = await apply([role]);
+    const { before } = moons();
+    const sent = await invoice(before.bounds.id, "waiting");
+    /** Whether the row says that an invoice sent waits for its approval: asked about, or beside this moon's, which is not sent. */
+    const waits = async () => {
+      const r = ((await call(B, "GET", WAITING_URL)).body as WaitingPayload).applications.find((a) => a.id === id)?.renewal;
+      return !!(r?.sent || r?.also);
+    };
+    const C = "u-cam";
+    expect(await waits(), "Ben may give both approvals, and confirm the route").toBe(true);
+
+    // Whether anybody may approve it is `approvalDecision`'s to say, and nobody approves or confirms their own.
+    const held = (keys: Record<string, string[]>) => {
+      reviewers = keys;
+      return waits();
+    };
+    expect(await held({ "moon.approve": [B], "cash.pay": [C] }), "two people").toBe(true);
+    expect(await held({}), "nobody holds a key").toBe(false);
+    expect(await held({ "moon.approve": [B], "cash.pay": [B] }), "one person, who may not give both").toBe(false);
+    expect(await held({ "moon.approve": [B], "cash.pay": [A] }), "Ana alone pays").toBe(false);
+    expect(await held({ "moon.approve_alone": [B] }), "nobody confirms her pay route").toBe(false);
+    await q("INSERT INTO member_pay_routes (user_id, route, confirmed_at, confirmed_by) VALUES (?, 'abroad', UTC_TIMESTAMP(), ?)", [A, C]);
+    expect(await waits(), "confirmed already").toBe(true);
+    // Its work is approved by Ben: only somebody else may still approve the invoice.
+    await q("UPDATE moon_recaps SET work_approved_at = UTC_TIMESTAMP(), work_approved_by = ? WHERE user_id = ? AND cycle_id = ?", [B, A, before.bounds.id]);
+    expect(await held({ "moon.approve": [B, C], "cash.pay": [B] }), "Ben gave the first").toBe(false);
+    expect(await held({ "moon.approve": [B], "cash.pay": [B, C] }), "Cam may give the second").toBe(true);
+    // Paid through payroll, whatever was sent before.
+    await q("UPDATE member_pay_routes SET route = 'local_employee' WHERE user_id = ?", [A]);
+    expect(await waits(), "an employee").toBe(false);
+    await q("DELETE FROM member_pay_routes");
+    reviewers = null;
+
+    // A village that pays by hand and answers none: the first left waiting past a fortnight says so, for every one after it.
+    const old = await invoice(moonOf(LUNAR_CLOCK.boundsFor(new Date(before.bounds.startsAt.getTime() - 40 * DAY)), "UTC").bounds.id, "waiting", B);
+    expect(await waits(), "sent today").toBe(true);
+    await q("UPDATE moon_invoices SET sent_at = ? WHERE id = ?", [new Date(Date.now() - 15 * DAY), old]);
+    expect(await waits(), "nobody answers here").toBe(false);
+    await setInvoiceStatus(pool, old, ["waiting"], "returned");
+    await q("UPDATE moon_invoices SET sent_at = ? WHERE id = ?", [new Date(Date.now() - 15 * DAY), sent]);
+    expect(await waits(), "somebody here sends them back, however late").toBe(true);
+
+    // Approved, it waits for nothing. Sent back, it is one not sent, as before.
+    await setInvoiceStatus(pool, sent, ["waiting"], "returned");
+    expect(await waits(), "with Ana again").toBe(false);
+    expect((await accept(id)).body.message).toMatch(/ has not been sent/);
+    await setInvoiceStatus(pool, sent, ["returned"], "approved");
+    expect(await waits(), "approved").toBe(false);
   });
 
   it("a whole season's renewals fit in one sitting: ten presses on each application, never ten for all of them", async () => {
@@ -240,6 +395,12 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
     expect([asked.status, asked.body.renewal?.vote], asked.text).toEqual([409, true]);
     expect(asked.body.message).toMatch(/If the village says yes, the present agreement ends on \d+ \w+ at the earliest.*Wait until that invoice is in and approved \(due by \d+ \w+\)\. Reload this page to put it to the village anyway\.$/);
     expect(await statusOf(id)).toBe("awaiting-holder");
+    // Sent and not approved yet, the same door asks in the words for that.
+    await invoice(open.id, "waiting");
+    await invoice(LUNAR_CLOCK.boundsFor(new Date(open.startsAt.getTime() - 1000)).id, "waiting");
+    const sent = await toVillage({});
+    expect([sent.status, sent.body.renewal?.vote, sent.body.renewal?.sent], sent.text).toEqual([409, true, true]);
+    expect(sent.body.message).toMatch(/ is sent and not approved yet\. If the village says yes, the present agreement ends on \d+ \w+ at the earliest\. If that invoice is not approved before then and is sent back, the \d+ days before \d+ \w+ could not be on it again\. Last moon's is sent and not approved yet: if it is sent back, \d+ days could not be on it again\. Wait until both are approved\. Reload this page to put it to the village anyway\.$/);
     const on = await toVillage({ confirmRenewal: true });
     expect([on.status, on.body.status], on.text).toEqual([200, "voting"]);
   });
@@ -258,7 +419,7 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
     await q("UPDATE seat_applications SET created_at = created_at - INTERVAL 60 HOUR WHERE id = ?", [id]);
     const remind = async () => {
       notices.length = 0;
-      await remindWaitingHolders({ pool, notify: async (i) => void notices.push(i), liveHoldersOf: async () => [B], calendar: () => CALENDAR });
+      await remindWaitingHolders({ pool, notify: async (i) => void notices.push(i), liveHoldersOf: holdersOf, calendar: () => CALENDAR });
       return notices.filter((x) => x.link === `/role-applications/${id}`);
     };
     const [wait, ...more] = await remind();
@@ -267,10 +428,18 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
     expect(wait.body).toContain(`due by ${risk!.dueOn}`);
     expect(wait.body).not.toMatch(/align for the village/);
 
-    // Her invoices are in: nothing is at stake, and both say the usual. The key is the same, so whoever was told to wait hears nothing more.
+    // Her invoices are sent: what is waited for now is their approval, in the row, on the page and in the reminder.
     const { open, before } = moons();
-    await sendInvoice(before.bounds.id);
-    await sendInvoice(open.bounds.id);
+    const sent = [await invoice(before.bounds.id, "waiting"), await invoice(open.bounds.id, "waiting")];
+    const waiting = (await rows()).find((a) => a.id === id)?.renewal;
+    expect(waiting).toMatchObject({ name: "Ana", sent: true });
+    expect([await onPage(B), await onPage(A)]).toEqual([waiting, undefined]);
+    const [approval] = await remind();
+    expect([approval.dedupeKey, approval.title, approval.words]).toEqual([wait.dedupeKey, wait.title, { key: "waiting.renewalSent", params: { name: "Ana" } }]);
+    expect(approval.body).toBe("They hold the role now, and that invoice is sent and not approved yet. Accepting before it is approved could leave days of pay off it. Tasks on your profile says when to accept.");
+
+    // Approved: nothing is at stake, and both say the usual. The key is the same, so whoever was told to wait hears nothing more.
+    for (const one of sent) await setInvoiceStatus(pool, one, ["waiting"], "approved");
     expect([(await rows()).find((a) => a.id === id)?.renewal, await onPage(B)]).toEqual([undefined, undefined]);
     const [usual] = await remind();
     expect([usual.dedupeKey, usual.body]).toEqual([wait.dedupeKey, WAITING_COPY.reminderBody]);

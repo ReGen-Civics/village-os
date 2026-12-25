@@ -24,12 +24,15 @@ afterEach(() => {
 
 describe("the list of what waits on a holder (23 Dec 2026)", () => {
   it("names both edges for a renewal, and keeps its usual words for everybody else", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(String(url).endsWith(WAITING_URL) ? { applications: [row("sa-1", { renewal }), row("sa-2")], drafts: [] } : {}), { status: 200, headers: { "Content-Type": "application/json" } })));
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(String(url).endsWith(WAITING_URL) ? { applications: [row("sa-1", { renewal }), row("sa-2"), row("sa-3", { renewal: { ...renewal, sent: true } })], drafts: [] } : {}), { status: 200, headers: { "Content-Type": "application/json" } })));
     render(<I18nProvider i18n={i18n}><WaitingOnYou /></I18nProvider>);
     const links = await screen.findAllByRole("link");
-    const [asked, usual] = ["sa-1", "sa-2"].map((id) => links.find((l) => l.getAttribute("href") === `/role-applications/${id}`)!);
+    const [asked, usual, sent] = ["sa-1", "sa-2", "sa-3"].map((id) => links.find((l) => l.getAttribute("href") === `/role-applications/${id}`)!);
     expect(asked.textContent).toContain("Ana holds this role now. Wait until Ana's invoice is in and approved (due by 4 April), then accept by 7 April.");
     expect(asked.textContent).not.toContain(WAITING_COPY.applicationAction);
     expect(usual.textContent).toContain(WAITING_COPY.applicationAction);
+    // Her invoice is sent and not approved yet: it is the approval that is waited for.
+    expect(sent.textContent).toContain("Ana holds this role now. Wait until Ana's invoice is approved, then accept by 7 April.");
+    expect(sent.textContent).not.toContain(WAITING_COPY.applicationAction);
   });
 });

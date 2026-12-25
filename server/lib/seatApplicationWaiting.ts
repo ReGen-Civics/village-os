@@ -47,6 +47,7 @@ import { batchIdsOf } from "../repos/externalProposals";
 import { villageHeldCapabilities } from "./capabilityHolding";
 import { listDrafts } from "./orgDrafts";
 import type { NotifyInput } from "./notify";
+import type { KeyHolders } from "./moonReview";
 import { renewalRisks } from "./renewalPay";
 import { firstDayOf } from "./seatApplicationCloser";
 import type { SeatCalendar } from "../../shared/seatTerms";
@@ -55,8 +56,8 @@ import type { SeatCalendar } from "../../shared/seatTerms";
  * SOMEBODY WHO HOLDS THE ROLE NOW IS NEVER URGED ON (23 Dec 2026): accepting them before their invoice is in and approved could leave days off it
  * (shared/renewalPay.ts), so the row and the reminder name the days when it is safe. One read for the whole list.
  */
-const renewalsAmong = (pool: Pool, apps: readonly StoredApplication[], calendar: () => SeatCalendar) =>
-  renewalRisks(pool, apps.map((a) => ({ ...a, begins: firstDayOf(a, calendar()) })), { now: new Date(), timeZone: calendar().timezone || "UTC" });
+const renewalsAmong = (pool: Pool, apps: readonly StoredApplication[], calendar: () => SeatCalendar, keyHolders: KeyHolders) =>
+  renewalRisks(pool, apps.map((a) => ({ ...a, begins: firstDayOf(a, calendar()) })), { now: new Date(), timeZone: calendar().timezone || "UTC", keyHolders });
 
 /** The live holders who may adopt this application: every holder `adoptRefusal` lets through. */
 export function waitsOn(rule: HandOpenerRule, a: Pick<StoredApplication, "candidateUserId">): string[] {
@@ -72,6 +73,8 @@ export interface WaitingReadDeps {
   timezone: string;
   /** The village's seasons, for the day each application begins. */
   calendar: () => SeatCalendar;
+  /** Who may approve an invoice somebody's renewal waits for. */
+  liveHoldersOf(capability: string): Promise<string[]>;
 }
 
 /** The applications waiting on `viewerId`, oldest first, in a fixed number of reads. */
@@ -83,7 +86,7 @@ export async function applicationsWaitingOn(deps: WaitingReadDeps, rule: HandOpe
   const seats = await seatsWithCircles(deps.pool, Array.from(new Set(mine.flatMap((a) => a.seatIds))));
   const byId = new Map(seats.map((s) => [s.id, s]));
   const people = new Map((await deps.allMembers()).map((m) => [String(m.id), String(m.name ?? "")]));
-  const renewals = await renewalsAmong(deps.pool, mine, deps.calendar);
+  const renewals = await renewalsAmong(deps.pool, mine, deps.calendar, deps.liveHoldersOf);
   return mine.map((a) => {
     const renewal = renewals.get(a.id);
     const here = a.seatIds.map((id) => byId.get(id));
@@ -133,13 +136,26 @@ export async function remindWaitingHolders(deps: ReminderDeps): Promise<number> 
   );
   const seats = await seatsWithCircles(deps.pool, Array.from(new Set(aged.flatMap((a) => a.seatIds))));
   const nameOf = new Map(seats.map((s) => [s.id, s.name]));
-  const renewals = await renewalsAmong(deps.pool, aged, deps.calendar);
+  const renewals = await renewalsAmong(deps.pool, aged, deps.calendar, deps.liveHoldersOf);
   let asked = 0;
   for (const a of aged) {
     const renewal = renewals.get(a.id);
     for (const holder of waitsOn(rule, a)) {
       asked += 1;
-      // The same key as below: a holder hears once, whichever of the two it is.
+      // The same key as below: a holder hears once, whichever of the three it is.
+      if (renewal?.sent) {
+        await deps.notify({
+          userId: holder,
+          type: "seat_application_reminder",
+          title: `Wait for the invoice from ${renewal.name} to be approved before you accept`,
+          body: "They hold the role now, and that invoice is sent and not approved yet. Accepting before it is approved could leave days of pay off it. Tasks on your profile says when to accept.",
+          link: applicationHref(a.id),
+          actorUserId: null,
+          dedupeKey: `sa:${a.id}:remind:${holder}`,
+          words: { key: "waiting.renewalSent", params: { name: renewal.name } },
+        });
+        continue;
+      }
       if (renewal) {
         await deps.notify({
           userId: holder,

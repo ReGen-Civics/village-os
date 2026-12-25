@@ -316,7 +316,7 @@ export function register(app: Express, deps: Deps): void {
   registerJob(REMIND_JOB, REMIND_EVERY_MS, async () => `${await remindWaitingHolders({ pool: getPool(), notify, liveHoldersOf, calendar: seatCalendar })} reminder(s) asked`);
 
   /** Today, for the question about somebody who holds the role now (server/lib/renewalPay.ts). */
-  const renewalCtx = () => ({ now: new Date(), timeZone: seatCalendar().timezone || "UTC" });
+  const renewalCtx = () => ({ now: new Date(), timeZone: seatCalendar().timezone || "UTC", keyHolders: liveHoldersOf });
 
   /**
    * Who adopts seats today, and why: the raised-hand door's one rule over `org.seat`, with the people holding the
@@ -1056,7 +1056,7 @@ export function register(app: Express, deps: Deps): void {
     const pool = getPool();
     const rule = await adoptionRule(viewer, ctx);
     // An application whose role proposal changes roles waits on `org.seat` alone, never on the welcoming role.
-    const waitingApps = await applicationsWaitingOn({ pool, allMembers: () => members.all(), firstName, timezone: seatCalendar().timezone || "UTC", calendar: seatCalendar }, rule, viewerId);
+    const waitingApps = await applicationsWaitingOn({ pool, allMembers: () => members.all(), firstName, timezone: seatCalendar().timezone || "UTC", calendar: seatCalendar, liveHoldersOf }, rule, viewerId);
     const holdsSeat = rule.seatAlone.who === "live-holders" && rule.seatAlone.holders.includes(viewerId);
     const changing = holdsSeat || !waitingApps.length ? new Map() : await proposalsForApplications(pool, waitingApps.map((w) => w.id));
     const payload: WaitingPayload = {
