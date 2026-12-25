@@ -169,10 +169,10 @@ export async function markAgentActionUndone(db: Db, id: string, byUserId: string
 
 /** How many roles this account holds now. An account is marked an agent's only while it holds none. */
 export async function liveRoleCount(db: Db, userId: string): Promise<number> {
-  // Both planes: the org chart's seatings, and the permission roles that carry powers.
+  // Both planes: the org chart's seatings, and the permission roles that carry powers. A place there whose term is over is no role held.
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT (SELECT COUNT(*) FROM `org_role_assignments` WHERE `user_id` = ? AND `ended_at` IS NULL) + (SELECT COUNT(*) FROM `role_holders` WHERE `user_id` = ?) AS n",
-    [userId, userId],
+    "SELECT (SELECT COUNT(*) FROM `org_role_assignments` WHERE `user_id` = ? AND `ended_at` IS NULL) + (SELECT COUNT(*) FROM `role_holders` WHERE `user_id` = ? AND (`term_ends_at` IS NULL OR `term_ends_at` > ?)) AS n",
+    [userId, userId, new Date()],
   );
   return Number(rows[0]?.n ?? 0);
 }
