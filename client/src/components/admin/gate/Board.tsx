@@ -58,7 +58,7 @@ type BoardTab = (typeof BOARD_TABS)[number];
 const isDeskTab = (t: BoardTab): t is DeskTab => t === "roles" || t === "ventures";
 type InboundRead = { tabs: Partial<Record<InboundTab, InboundCard[]>>; mayMove: boolean; mayOpen: boolean };
 import { byArrival, comingInOf, memberYoursOf, type Chip, type ComingIn, type DeskApplication, type DeskMember, type MemberChip } from "./comingInModel";
-import { rankedByVotes, waitsOnMeLonger, type GateCardsRead } from "@shared/gateCards";
+import { rankedByVotes, votedOnAll, waitsOnMeLonger, type GateCardsRead } from "@shared/gateCards";
 import { filtersOn, keepsCard, LOCATION_CHOICES, NO_FILTERS, WOULD_LIVE_CHOICES, type GateCardFacts, type GateFilters } from "@shared/gateFilters";
 import ComingInPage from "./ComingIn";
 import BoardFilters from "./BoardFilters";
@@ -402,7 +402,7 @@ export default function Board({
   const nowMs = Date.now();
   const factsOf = (c: Chip | MemberChip): GateCardFacts => {
     const served = read.votes?.cards[c.ref];
-    return { ...(read.desk.get(c.ref) ?? NO_FACTS), stage: c.kind === "outside" ? c.stage : null, arrived: c.arrived, votedByMe: !!served && served.mine !== "none", comments: served?.comments ?? 0 };
+    return { ...(read.desk.get(c.ref) ?? NO_FACTS), stage: c.kind === "outside" ? c.stage : null, arrived: c.arrived, votedByMe: votedOnAll(served, c.roleIds), comments: served?.comments ?? 0 };
   };
   const on = filtersOn(filters);
   const filtering = waiting !== null || on > 0;

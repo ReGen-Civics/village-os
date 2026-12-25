@@ -152,6 +152,38 @@ export function votesForRole(card: CardVotes | undefined, roleId: string): RoleV
   return card.roles?.[roleId] ?? { rank: card.rank, mine: card.mine, ...(card.up !== undefined ? { up: card.up, down: card.down } : {}) };
 }
 
+/**
+ * One application's votes added up over the roles it is for. A vote on a role counts for that role, so one person who
+ * votes on two roles counts twice; a vote from before counts ONCE, while it still stands for at least one of the roles
+ * (its giver has not voted on every one). PURE.
+ */
+export function sumOfVotes(roleIds: readonly string[], before: ReadonlyMap<string, number> | undefined, byRole: ReadonlyArray<{ roleId: string; userId: string; vote: number }>): { up: number; down: number } {
+  const own = byRole.filter((v) => roleIds.includes(v.roleId));
+  const counted = new Map<string, number>(own.map((v) => [roleVoteKey(v.userId, v.roleId), v.vote]));
+  for (const [userId, vote] of Array.from(before ?? [])) {
+    if (roleIds.some((r) => !counted.has(roleVoteKey(userId, r)))) counted.set(roleVoteKey(userId, ""), vote);
+  }
+  return tallyOf(counted);
+}
+
+/**
+ * A card's votes where it stands once, over every role it is for: the counts added up (0 for a reader they are not
+ * served to), and this reader's own vote, or null when their votes on the roles differ. A vote from before is counted
+ * once: with votes by role beside it the server sends the sum, and with none it is the card's own. PURE.
+ */
+export function votesAcross(card: CardVotes | undefined, roleIds: readonly string[]): { up: number; down: number; mine: VoteChoice | null } {
+  const each = (roleIds.length ? roleIds : [""]).map((r) => votesForRole(card, r));
+  const own = each.map((v) => v?.mine ?? "none");
+  const mine = own.every((m) => m === own[0]) ? own[0] : null;
+  const byRole = roleIds.some((r) => card?.roles?.[r]);
+  const parts = card?.sum ? [card.sum] : byRole ? each : each.slice(0, 1);
+  return { up: parts.reduce((n, v) => n + (v?.up ?? 0), 0), down: parts.reduce((n, v) => n + (v?.down ?? 0), 0), mine };
+}
+
+/** Whether this reader has voted on every role the card is for, by role or from before: what "Not yet voted by me" hides. PURE. */
+export const votedOnAll = (card: CardVotes | undefined, roleIds: readonly string[]): boolean =>
+  (roleIds.length ? roleIds : [""]).every((r) => (votesForRole(card, r)?.mine ?? "none") !== "none");
+
 /** One card's votes, as served to one reader. `up` and `down` only when they may see totals. */
 export interface CardVotes {
   /** The order alone (`ranksOf`): higher goes first; 0 for a card nobody has voted ahead or behind. */
@@ -164,6 +196,8 @@ export interface CardVotes {
   comments: number;
   /** Each role application someone has voted on by role (`votesForRole` reads the rest from the card itself). */
   roles?: Record<string, RoleVotes>;
+  /** The votes over all its roles (`sumOfVotes`), sent with totals and only where votes from before and votes by role both stand. */
+  sum?: { up: number; down: number };
 }
 
 export interface GateCardsRead {
