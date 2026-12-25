@@ -60,6 +60,8 @@ import { moonAsks } from "../../shared/yourPath";
 import * as store from "../repos/moonRecaps";
 import { exportMoonReviews, forgetMoonReviews } from "../repos/moonRecaps";
 import { refuseWith } from "../lib/refuse";
+import { PAY_REPLY_PRESS_WORDS, RECAP_PRESS_WORDS } from "../lib/agentPersonPresses";
+import { personPressRefused } from "../lib/personPressDoors";
 
 /** The member's data export and the erasure sweep read these through this module. */
 export { exportMoonReviews, forgetMoonReviews };
@@ -329,7 +331,10 @@ export function register(app: Express, deps: Deps): void {
 
   const audit = (e: Parameters<typeof recordEvent>[1]) => recordEvent(getPool(), e);
 
+  // Sending a recap and taking one back are a person's presses (server/lib/agentPersonPresses.ts). A request that
+  // came through an agent is answered at the first line of each door, before the door asks who it is.
   app.post(MOON_ROUTES.sendRecap, async (req, res) => {
+    if (personPressRefused(req, res, RECAP_PRESS_WORDS)) return;
     const uid = await writer(req, res);
     if (!uid) return;
     const moon = await moonFor(req.params.cycle, res);
@@ -346,6 +351,7 @@ export function register(app: Express, deps: Deps): void {
   });
 
   app.post(MOON_ROUTES.takeBack, async (req, res) => {
+    if (personPressRefused(req, res, RECAP_PRESS_WORDS)) return;
     const uid = await writer(req, res);
     if (!uid) return;
     const moon = await moonFor(req.params.cycle, res);
@@ -399,7 +405,9 @@ export function register(app: Express, deps: Deps): void {
     if (!uid) return;
     res.json(await myRewards(getPool(), uid, { nameOf, keyHolders: deps.keyHolders }));
   });
+  // The member's own answer is a person's press as well, held the same way.
   app.post(PAY_BOARD_ROUTES.reply, async (req, res) => {
+    if (personPressRefused(req, res, PAY_REPLY_PRESS_WORDS)) return;
     const uid = await writer(req, res);
     if (!uid) return;
     const out = await replyToReward(getPool(), uid, req.body, { notify: deps.notify });

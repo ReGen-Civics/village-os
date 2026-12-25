@@ -30,7 +30,8 @@ import { findPerson } from "../lib/foundPerson";
 import { AGENT_STOP_REASON_MAX, AGENT_STOP_WORDS } from "../../shared/agentStop";
 import { readConfigDocument, writeConfigDocument } from "../repos/appConfigDocs";
 import { undoSeraAction } from "../lib/seraAgent";
-import { AGENT_ADMIN_PATHS_DOC, ALWAYS_A_PERSON, DEFAULT_AGENT_ADMIN_PATHS, effectiveAgentAdminPaths, LEAD_APPROVED_WRITES, LEAD_APPROVED_WRITES_VARIABLE, parseAgentAdminPaths } from "../../shared/agentAdmin";
+import { AGENT_ADMIN_PATHS_DOC, ALWAYS_A_PERSON, DEFAULT_AGENT_ADMIN_PATHS, LEAD_APPROVED_WRITES, LEAD_APPROVED_WRITES_VARIABLE } from "../../shared/agentAdmin";
+import { agentAdminPathsAsRead, parseAgentAdminPathsForSave, PERSON_PRESSES } from "../lib/agentPersonPresses";
 import { boolVar } from "../lib/variables";
 import { recentApprovedWrites } from "../lib/agentLeadApproval";
 import { orgRoleForFullAccess } from "../repos/agentAccounts";
@@ -155,10 +156,10 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const stored = await readConfigDocument(getPool(), AGENT_ADMIN_PATHS_DOC);
     res.json({
-      document: effectiveAgentAdminPaths(stored),
+      document: agentAdminPathsAsRead(stored),
       shipped: DEFAULT_AGENT_ADMIN_PATHS,
       edited: stored !== null,
-      alwaysAPerson: ALWAYS_A_PERSON.map((r) => ({ key: r.key, words: r.words })),
+      alwaysAPerson: [...ALWAYS_A_PERSON, ...PERSON_PRESSES].map((r) => ({ key: r.key, words: r.words })),
       // The lead-approved writes (shared/agentAdmin.ts): whether this village has them on, and which routes they reach.
       leadApprovedWrites: { on: boolVar(LEAD_APPROVED_WRITES_VARIABLE), routes: LEAD_APPROVED_WRITES.map((e) => ({ kind: e.kind, method: e.method, path: e.path })) },
     });
@@ -168,7 +169,7 @@ export function register(app: Express, deps: Deps): void {
     const actor = await person(req, res);
     if (!actor) return;
     // With the village's opt-in on, a lead-approved write may be saved on the list (shared/agentAdmin.ts).
-    const parsed = parseAgentAdminPaths((req.body as { document?: unknown } | undefined)?.document ?? req.body, { leadApprovedWrites: boolVar(LEAD_APPROVED_WRITES_VARIABLE) });
+    const parsed = parseAgentAdminPathsForSave((req.body as { document?: unknown } | undefined)?.document ?? req.body, { leadApprovedWrites: boolVar(LEAD_APPROVED_WRITES_VARIABLE) });
     if (!parsed.ok) return refuseWith(res, 400, parsed);
     await writeConfigDocument(getPool(), AGENT_ADMIN_PATHS_DOC, parsed.value as unknown as Record<string, unknown>);
     await recordEvent(getPool(), {

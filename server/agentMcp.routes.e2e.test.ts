@@ -17,6 +17,7 @@
  */
 import { DEFAULT_AGENT_ADMIN_PATHS, SHIPPED_AGENT_READS } from "../shared/agentAdmin";
 import { AI_APPROVAL_DOC } from "../shared/agentProposals";
+import { PAY_BOARD_ROUTES, REWARD_REVIEW_REFUSALS } from "../shared/moonRewardReview";
 import { MCP_TOOLS } from "./lib/agentMcp";
 import { openStaged } from "./repos/suggestionStaging";
 import { amountDetector, amountsIn, digitsOf, figuresIn, isReadCall, sampleArgs, type AmountHit } from "./testkit/amountWords";
@@ -634,5 +635,101 @@ describe.skipIf(!DB_CONFIGURED)("a member whose terms carry pay, through every r
     const moon = (await tool(wrenVat, "get_my_moon")).json.result.structuredContent.moon;
     expect(moon).toMatchObject({ invoiceNeeded: true, invoice: { status: "draft", expectedOn: null, paidOn: null } });
     expect(Object.keys(moon.invoice).sort()).toEqual(["expectedOn", "paidOn", "status", "statusLine"]);
+  });
+});
+
+describe.skipIf(!DB_CONFIGURED)("the presses that are a person's, through a village's list, the connector and the doors", () => {
+  const WORDS = "Sending a recap and taking one back are always a person's act.";
+  const REPLY_WORDS = "A member's answer to a change in their token pay is always a person's act.";
+  /** Each press as a caller names it, with the sentence an agent is told. */
+  const DOORS = [
+    { path: "/api/me/moon/open/send-recap", words: WORDS },
+    { path: "/api/me/moon/open/take-back", words: WORDS },
+    { path: PAY_BOARD_ROUTES.reply, words: REPLY_WORDS },
+  ];
+  /** A press with the member's own session and the mark the connector's loopback carries, which any caller may send. */
+  const marked = (door: string) =>
+    fetch(`${BASE}${door}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${wren.token}`, "x-village-connector": "1" }, body: "{}" }); // module-review-ok: the test client dialling the built server on localhost, with the connector's own mark
+  const recapStatus = async () => (await call("GET", "/api/me/moon", undefined, wren.token)).json.recap?.status ?? null;
+
+  it("refuses a person's save that names a press, or a pattern that would open one, with the sentence", async () => {
+    const asked = [
+      { path: "/api/me/moon/:cycle/send-recap", words: WORDS },
+      { path: "/api/me/moon/open/take-back", words: WORDS },
+      { path: "/api/me/moon/:cycle/:act", words: WORDS },
+      { path: PAY_BOARD_ROUTES.reply, words: REPLY_WORDS },
+    ];
+    for (const { path: listed, words } of asked) {
+      const saved = await call("PUT", "/api/admin/agent-admin-paths", { document: { paths: [{ method: "POST", path: listed, confirm: "agent", label: "A person's press" }] } });
+      expect(saved.status, `${listed}: ${saved.text}`).toBe(400);
+      expect(saved.json.error, listed).toBe(`Path 1: ${words}`);
+    }
+  });
+
+  it("reads a stored list that holds them without them, keeps its other path, and refuses each call", async () => {
+    const stored = {
+      paths: [
+        { method: "GET", path: "/api/admin/member-tasks/access", confirm: "agent", label: "Who has a task board" },
+        { method: "POST", path: "/api/me/moon/:cycle/send-recap", confirm: "agent", label: "A person's press" },
+        { method: "POST", path: "/api/me/moon/:cycle/take-back", confirm: "agent", label: "A person's press" },
+        { method: "POST", path: PAY_BOARD_ROUTES.reply, confirm: "agent", label: "A person's press" },
+      ],
+    };
+    await sql("INSERT INTO `app_config` (`config_key`, `value`) VALUES ('agent-admin-paths', ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)", [JSON.stringify(stored)]);
+    const read = await call("GET", "/api/admin/agent-admin-paths");
+    expect(read.json.document.paths.map((e: any) => `${e.method} ${e.path}`)).toEqual(["GET /api/admin/member-tasks/access"]);
+    const told = read.json.alwaysAPerson.map((r: any) => r.words);
+    for (const words of [WORDS, REPLY_WORDS]) expect(told).toContain(words);
+
+    const before = await recapStatus();
+    for (const door of DOORS) {
+      const asked = await tool(wrenVat, "admin_request", { method: "POST", path: door.path, summary: "Make this press for the member.", body: {} });
+      expect(asked.json.result.isError, door.path).toBe(true);
+      expect(asked.json.result.structuredContent, door.path).toEqual({ error: door.words, detail: { code: "always_a_person" } });
+    }
+    expect(await recapStatus()).toBe(before);
+
+    // The list reads as this village saved it: its own path answers, and a shipped path it does not hold stays closed.
+    const own = await tool(wrenVat, "admin_request", { method: "GET", path: "/api/admin/member-tasks/access" });
+    expect(own.json.result.isError, own.text).toBe(false);
+    const shipped = await tool(wrenVat, "admin_request", { method: "GET", path: "/api/moon-review/rhythm" });
+    expect(shipped.json.result.structuredContent.detail.code).toBe("not_allowed");
+    await sql("DELETE FROM `app_config` WHERE `config_key` = 'agent-admin-paths'");
+  });
+
+  it("each door refuses a request that carries the connector's mark, and an agent token on the door itself", async () => {
+    const before = await recapStatus();
+    for (const door of DOORS) {
+      const r = await marked(door.path);
+      expect(r.status, door.path).toBe(403);
+      expect(await r.json(), door.path).toEqual({ error: "person_only", message: door.words });
+      const byToken = await call("POST", door.path, {}, wrenVat);
+      expect(byToken.status, door.path).toBe(401);
+      expect(byToken.json.error, door.path).toBe("agent_token_scope");
+    }
+    // Nothing was sent.
+    expect(await recapStatus()).toBe(before);
+  });
+
+  it("the member's own press sends the recap and takes it back, and the reads in between answer no figure", async () => {
+    const sent = await call("POST", "/api/me/moon/open/send-recap", {}, wren.token);
+    expect(sent.status, sent.text).toBe(200);
+    expect(sent.json.recap.status).toBe("waiting");
+    // The same walk as before, with the recap waiting and its row in the review queue.
+    const walked = await walkReads(wrenVat);
+    expect(walked.called).toBeGreaterThanOrEqual(readCalls.length + 7);
+    sayTokenHits(walked.tokenHits);
+    const moon = (await tool(wrenVat, "get_my_moon")).json.result.structuredContent.moon;
+    expect(moon.recap).toMatchObject({ status: "waiting", waitingOn: "work" });
+    const back = await call("POST", "/api/me/moon/open/take-back", {}, wren.token);
+    expect(back.status, back.text).toBe(200);
+    expect(back.json.recap.status).toBe("draft");
+  });
+
+  it("the member's own answer reaches the pay board's door, and the door gives its own first answer", async () => {
+    // No token line carries this key, so the door answers that, as it answers any member.
+    const reply = await call("POST", PAY_BOARD_ROUTES.reply, { key: "no-such-line", text: "My own words." }, wren.token);
+    expect(reply.status, reply.text).toBe(404);
+    expect(reply.json.error).toBe(REWARD_REVIEW_REFUSALS.notFound);
   });
 });

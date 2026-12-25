@@ -42,7 +42,8 @@ import { effectiveLifecycle } from "../lib/modules";
 import { recordEvent } from "../lib/events";
 import { recordAgentAction } from "../repos/agentAccounts";
 import { readConfigDocument } from "../repos/appConfigDocs";
-import { AGENT_ADMIN_PATHS_DOC, effectiveAgentAdminPaths, LEAD_APPROVED_WRITES_VARIABLE } from "../../shared/agentAdmin";
+import { AGENT_ADMIN_PATHS_DOC, LEAD_APPROVED_WRITES_VARIABLE } from "../../shared/agentAdmin";
+import { agentAdminPathsAsRead } from "../lib/agentPersonPresses";
 import { boolVar } from "../lib/variables";
 import { readLeadSeatFacts, recordLeadApproval, settleLeadApproval, type PowerGroupFacts } from "../lib/agentLeadApproval";
 import { PLATFORM_VERSION } from "../lib/identity";
@@ -207,7 +208,7 @@ export function register(app: Express, deps: Deps): void {
             return out.ok ? out : { ok: false, error: out.error };
           },
         },
-        adminPaths: async () => effectiveAgentAdminPaths(await readConfigDocument(getPool(), AGENT_ADMIN_PATHS_DOC)),
+        adminPaths: async () => agentAdminPathsAsRead(await readConfigDocument(getPool(), AGENT_ADMIN_PATHS_DOC)),
         applicantDataOpen: async () => parseAiApproval(await readConfigDocument(getPool(), AI_APPROVAL_DOC)).approved,
         // The lead's ruling of 10 and 11 Nov 2026 (shared/agentAdmin.ts): on by default since 2026-11-11, off when the village turns the variable off.
         // Without the power groups or the notice wired, the opt-in reads as off, so nothing opens half-built.
