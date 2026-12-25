@@ -474,6 +474,20 @@ export const MODULE_CATALOG: Record<string, ModuleCatalogEntry> = {
     hue: 160,
     emblem: "Sparkles",
   },
+  camp: {
+    promise: "One private page where invited guests choose their days and help shape the schedule.",
+    benefits: [
+      "Guests come in by a private link or a code sent to their email, with no account to make",
+      "The page finds the three days most people can make",
+      "Guests offer sessions for open times, say what they would come to, and see the schedule change as it is made",
+      "The team votes, decides, invites and follows up from one desk that guests never see",
+    ],
+    forWhom: "Villages bringing a chosen group together for a few days, on the land or away from it.",
+    setupSummary: "Seat somebody who holds the camp, then start it at /camp/admin: its dates, its words and its guest list. Make the module public when guests without an account should reach it.",
+    dataSummary: "The guest list with each person's email, the team's votes and decisions, and what each guest answered: their days, sleeping, rides, food and a phone number. The practical answers are cleared 30 days after the last day.",
+    hue: 30,
+    emblem: "Circle",
+  },
   rites: {
     promise: "A newcomer goes from an invitation to a member through rites the village names, each witnessed by somebody already in.",
     benefits: [

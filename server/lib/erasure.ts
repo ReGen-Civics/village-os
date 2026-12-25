@@ -174,6 +174,7 @@ import { eraseIntentsForMember } from "./intents";
 import { forgetMemberNeeds } from "./needs";
 import { forgetMemberJournal } from "./journal";
 import { forgetMemberHiddenMap, hiddenMapDir } from "./hiddenMap";
+import { forgetCampPerson } from "./camp";
 import { villageId as currentVillageId } from "./economy";
 import { forgetMemberGeneKeys } from "./geneKeys";
 import { forgetMemberRites } from "../repos/rites";
@@ -1227,6 +1228,18 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       name: "hidden-map-after-tombstone",
       run: async () => {
         await forgetMemberHiddenMap(pool, currentVillageId(), target.id, hiddenMapDir(deps.uploadsDir));
+      },
+    },
+    {
+      /*
+       * The camp (0476): the member's row on any guest list goes, found by address, with every answer
+       * on it. What they offered, said openly or wrote down stays for the camp with nobody's name on it; what
+       * they told only the hosts is deleted. The votes they gave go, and their name comes off what they decided
+       * or sent, found by the user id. AFTER THE TOMBSTONE for the reason the step above gives.
+       */
+      name: "camp-after-tombstone",
+      run: async () => {
+        await forgetCampPerson(pool, { userId: target.id, emailKey: realEmailKey(target) || null });
       },
     },
     {
@@ -2576,6 +2589,7 @@ export const BACKFILL_BY_ID: ReadonlySet<string> = new Set([
   "journal-after-tombstone",
   "invites-after-tombstone",
   "hidden-map-after-tombstone",
+  "camp-after-tombstone",
   "saberra-bridge-after-tombstone",
   "seat-application-words-after-tombstone",
   "meet-me-windows-after-tombstone",

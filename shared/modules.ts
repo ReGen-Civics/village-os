@@ -1516,6 +1516,41 @@ export const MODULES: ModuleDef[] = [
     // surface; saved results stay in their table and return when it is on.
   },
   {
+    id: "camp",
+    guild: [],
+    setupNeeds: [
+      {
+        id: "camp-host",
+        kind: "hands",
+        ref: "camp.host",
+        title: "Seat somebody who holds the camp, so its dates, words and guest list can be written",
+        scope: "village",
+        phase: "before-enable",
+        need: "recommended",
+        fixAt: "/admin?tab=circles-map",
+        since: "1.6.5",
+        certainty: "verified",
+        source: "docs/modules/camp.md Setup",
+      },
+    ],
+    tier: "included",
+    // Names, addresses, who was considered and what guests told the hosts (drizzle/0476_camp.sql). The guests' page is
+    // built from an allow-list, and the practical answers are cleared 30 days after the last day.
+    dataClass: "member-pii",
+    group: "coordinate",
+    setup: "none",
+    name: "Camp",
+    description:
+      "An invited gathering of several days that its guests shape together. Guests open one private page to say which days they can come, see the schedule grow, offer sessions and write to the hosts. The team plans who to invite on a desk of its own.",
+    requires: [],
+    // The code and the invitation go out through the village's own mail door.
+    recommends: ["comms"],
+    capabilities: ["camp.desk", "camp.host"],
+    variableKeys: [],
+    apiPrefixes: ["/api/camp"],
+    // No openStateCheck: nothing here is owed to anybody. Off hides the page and the desk; the list stays in its tables.
+  },
+  {
     id: "rites",
     guild: [],
     tier: "included",

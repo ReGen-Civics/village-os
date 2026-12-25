@@ -1,0 +1,67 @@
+# Module: Camp (0476): a gathering its guests shape
+
+Provenance: platform
+
+**An invited gathering of several days. Guests open one private page, `/camp`, to say which days they
+can come, see the schedule grow, offer sessions and write to the hosts. The team plans who to invite at
+`/camp/admin`.**
+
+Where this file and the code disagree, the code wins and this file is stale. The contract is
+`shared/camp.ts`, the SQL `server/repos/camp.ts`, the views and the pass `server/lib/camp.ts`, the routes
+`server/routes/camp.ts`.
+
+## Setup
+
+1. Seat somebody who holds `camp.host` through a role or a badge. They carry `camp.desk` too. Give the
+   people who plan beside them `camp.desk`.
+2. Open `/camp/admin` and start the camp: its name, its first and last day, its words.
+3. Bring in the guest list: one person a line, as `name, email`, or add them one by one.
+4. Make the module **public** when guests without an account should reach the page. At `members` only
+   somebody signed in can. At `preview` only an admin can, which is how to look it over first.
+
+A village needs its email sender set up for codes and invitations. Without it a host can still copy each
+guest's private link.
+
+## How a guest comes in
+
+- **Their private link**, `/camp?k=…`, signed, good for 120 days. A host can replace it, and the old one
+  and every device let in under it stop working at once.
+- **A code.** They type the address they were invited at and get an email with a 6-digit code and their
+  link. The door answers the same words for any address, so it tells nobody who is invited.
+- **Signed in**, when the address on the row is one their account has proved.
+
+They must still have a yes. Taking it back closes the page to them on their next click.
+
+## What a guest never sees
+
+The votes, the decisions, who else was considered, the role anybody is being asked about, anybody's
+address, and anything a guest told only the hosts. `guestView` names every field it sends, and
+`server/routes/camp.test.ts` checks the keys of the whole answer.
+
+A guest's name is shown to other guests only when they say so.
+
+## The schedule
+
+`held` blocks are fixed by the hosts, `meal` is a meal, and `open` waits for its guests. A guest offers a
+session or asks for one, with an open time in mind or without. Others say they would come. The number
+sits beside the offer and orders nothing. A host places it in an open time, joins two that belong
+together, or gives the time back. The page asks for the camp's `rev` every few seconds and reads the rest
+only when it moved.
+
+Each session can leave a harvest: what was learned, what is needed, who carries it on.
+
+## The core days
+
+A guest names every day they can come. The page counts how many can be there for each three days running,
+and a host chooses which three are the core. All the camp's days stay open.
+
+## What is kept, and for how long
+
+Sleeping, rides, food, who comes along and a phone number are cleared 30 days after the last day by the
+`camp-tidy` job, and at any time by the guest. A member's erasure and a visitor's "forget my address"
+take their row off every list; what they offered or wrote down for everybody stays with no name on it.
+
+## Nothing is sent by itself
+
+A code goes when somebody asks for one. An invitation goes to one person when a host presses send for
+them. No job writes to anybody.

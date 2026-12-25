@@ -167,6 +167,8 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   "/welcome": "Welcome",
   "/aboard": "Join",
   "/aboard/welcome": "You're in",
+  "/camp": "Camp",
+  "/camp/admin": "Camp desk",
   "/rites": "Rites",
   "/rites/packet": "Your printed code",
   "/card": "Your card",

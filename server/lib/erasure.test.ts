@@ -513,6 +513,7 @@ describe.skipIf(!configured)("an erasure that stops part way", () => {
       "journal-after-tombstone",
       "invites-after-tombstone",
       "hidden-map-after-tombstone",
+      "camp-after-tombstone",
       "saberra-bridge-after-tombstone",
       "seat-application-words-after-tombstone",
       "meet-me-windows-after-tombstone",

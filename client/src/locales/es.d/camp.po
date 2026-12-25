@@ -1,0 +1,2506 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es\n"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "A few words about it"
+msgstr "Unas palabras sobre ella"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "A suggestion, a question, something that felt off or went well. Write it before the camp or while we're in it."
+msgstr "Una sugerencia, una pregunta, algo que se sintió raro o que salió bien. Escríbalo antes del campamento o mientras estamos en él."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Add a time to {0}"
+msgstr "Agregar un espacio al {0}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Add an open time to the schedule first."
+msgstr "Primero agregue un espacio abierto al horario."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Add the Spanish"
+msgstr "Agregar el español"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Allergies, and what you don't eat."
+msgstr "Alergias, y lo que no come."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Already a member? <0>Sign in</0> and the camp opens by itself."
+msgstr "¿Ya es miembro? <0>Inicie sesión</0> y el campamento se abre solo."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Answer"
+msgstr "Responder"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Answered."
+msgstr "Respondido."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Any open time"
+msgstr "Cualquier espacio abierto"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Anything else for the hosts"
+msgstr "Algo más para el equipo anfitrión"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Bringing anyone?"
+msgstr "¿Viene con alguien?"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Camp"
+msgstr "Campamento"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Can you join us, {name}?"
+msgstr "¿Puede acompañarnos, {name}?"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Cancel"
+msgstr "Cancelar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Change the answer"
+msgstr "Cambiar la respuesta"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Choose a day"
+msgstr "Elija un día"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Choose every day you could make. The three days in a row that most people can make become the core."
+msgstr "Elija todos los días en que podría venir. Los tres días seguidos en que más gente pueda serán los días centrales."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Choose one"
+msgstr "Elija una"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Clear everything you told the hosts here?"
+msgstr "¿Borrar todo lo que le contó aquí al equipo anfitrión?"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Clear it"
+msgstr "Borrarlo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Clear what I wrote"
+msgstr "Borrar lo que escribí"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Cleared. Your days are kept."
+msgstr "Borrado. Sus días se conservan."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Close the camp on this device"
+msgstr "Cerrar el campamento en este dispositivo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Day"
+msgstr "Día"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Edit"
+msgstr "Editar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Ends"
+msgstr "Termina"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Everyone here"
+msgstr "Todo el grupo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Everyone who would come goes with it."
+msgstr "Quienes irían se van con ella."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Food we should know about"
+msgstr "Comida que debamos tener en cuenta"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "For invited guests"
+msgstr "Para personas invitadas"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "For news on the day. Leave it empty if you'd like email only."
+msgstr "Para avisos del día. Déjelo vacío si prefiere solo correo."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "From {0}"
+msgstr "De {0}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Getting there"
+msgstr "Cómo llegar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Give it a name"
+msgstr "Póngale un nombre"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Good to know"
+msgstr "Bueno saberlo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Guests see it straight away."
+msgstr "Las personas invitadas lo ven de inmediato."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Held by {0}"
+msgstr "A cargo de {0}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Help us make it better"
+msgstr "Ayúdenos a mejorarlo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Hoping for {0}"
+msgstr "Ojalá para {0}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Hosts only"
+msgstr "Solo anfitriones"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "How long"
+msgstr "Cuánto dura"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "I can come every day"
+msgstr "Puedo ir todos los días"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "I can give a ride"
+msgstr "Puedo llevar gente"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "I can offer this"
+msgstr "Puedo ofrecer esto"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "I can't make it this time"
+msgstr "Esta vez no puedo ir"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "I could use a ride"
+msgstr "Me serviría que me lleven"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "I have a place nearby"
+msgstr "Tengo dónde quedarme cerca"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "I need a tent from you"
+msgstr "Necesito que me presten una tienda de campaña"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "I'd come"
+msgstr "Yo iría"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "I'd come to {0}"
+msgstr "Yo iría a {0}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "I'd love somebody to offer this"
+msgstr "Me encantaría que alguien lo ofreciera"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "If things change, choose your days and save."
+msgstr "Si algo cambia, elija sus días y guarde."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "If {email} is on the guest list, an email is on its way with a code and your own link."
+msgstr "Si {email} está en la lista, ya va en camino un correo con un código y su propio enlace."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "It's on the board."
+msgstr "Ya está en el tablero."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Join it with another"
+msgstr "Unirla con otra"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Joined with {0}"
+msgstr "Unida con {0}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Joined."
+msgstr "Unidas."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Keep it"
+msgstr "Conservarlo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Kept. Thank you."
+msgstr "Quedó guardado. Gracias."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "My own tent"
+msgstr "Mi propia tienda de campaña"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Name in Spanish"
+msgstr "Nombre en español"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Needs: {0}"
+msgstr "Necesita: {0}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "No times set for {0} yet. Offer something, and it can take shape around you."
+msgstr "Todavía no hay espacios para el {0}. Ofrezca algo, y puede tomar forma alrededor de usted."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Not saved yet."
+msgstr "Todavía sin guardar."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Nothing here yet. Yours can be the first."
+msgstr "Todavía no hay nada. La suya puede ser la primera."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Offer or ask for something"
+msgstr "Ofrecer o pedir algo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Offer something here"
+msgstr "Ofrecer algo aquí"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Offered for this time: {0}"
+msgstr "Ofrecido para este espacio: {0}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Offers and asks"
+msgstr "Lo que se ofrece y lo que se busca"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Only people who chose to share their name are shown."
+msgstr "Aquí aparece solo quien quiso compartir su nombre."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Only the hosts"
+msgstr "Solo el equipo anfitrión"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Only the people hosting the camp read this. It is cleared {CAMP_FORGET_DAYS} days after the last day."
+msgstr "Solo lo lee el equipo anfitrión. Se borra {CAMP_FORGET_DAYS} días después del último día."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Open the camp"
+msgstr "Abrir el campamento"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Open the planning desk"
+msgstr "Abrir la mesa de planificación"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Opening the camp"
+msgstr "Abriendo el campamento"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Photos of you"
+msgstr "Fotos suyas"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Place it in an open time"
+msgstr "Acomodarla en un espacio abierto"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Place or join"
+msgstr "Acomodar o unir"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Places in your car"
+msgstr "Espacios en su carro"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Plans change. You can change your days here any time."
+msgstr "Los planes cambian. Puede cambiar sus días aquí cuando quiera."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Put it on the board"
+msgstr "Ponerlo en el tablero"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Remove"
+msgstr "Quitar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Remove it"
+msgstr "Quitarlo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Remove this time from the schedule?"
+msgstr "¿Quitar este espacio del horario?"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Save"
+msgstr "Guardar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Save for the hosts"
+msgstr "Guardar para el equipo anfitrión"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Save my changes"
+msgstr "Guardar mis cambios"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Save my days"
+msgstr "Guardar mis días"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Saved."
+msgstr "Guardado."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Saved. Thank you."
+msgstr "Guardado. Gracias."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Saved. The hosts can see it now."
+msgstr "Guardado. El equipo anfitrión ya puede verlo."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Send it"
+msgstr "Enviar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Send it again"
+msgstr "Enviarlo otra vez"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Send me my way in"
+msgstr "Enviarme mi entrada"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Sent again. Use the newest email."
+msgstr "Enviado otra vez. Use el correo más reciente."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Sent to the hosts. Thank you."
+msgstr "Enviado al equipo anfitrión. Gracias."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Shared with everyone. Thank you."
+msgstr "Compartido con todo el grupo. Gracias."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Show my first name and my days to the other guests"
+msgstr "Mostrar mi nombre y mis días a las demás personas invitadas"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Sleeping, food and getting there"
+msgstr "Dormir, comer y llegar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "So far it is close between a few sets of three days. Your answer helps."
+msgstr "Por ahora hay casi un empate entre varios grupos de tres días. Su respuesta ayuda."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "So far most people can make {0} to {1}."
+msgstr "Por ahora, la mayoría puede de {0} a {1}."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Something else is in {0} at this time."
+msgstr "Hay otra cosa en {0} a esta hora."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Start here"
+msgstr "Empiece aquí"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Starts"
+msgstr "Empieza"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Take down"
+msgstr "Retirar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Take down \"{0}\"?"
+msgstr "¿Retirar \"{0}\"?"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Take it down"
+msgstr "Retirarla"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Taken down."
+msgstr "Retirado."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Talk to a person"
+msgstr "Hablar con una persona"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Thank you for telling us, {name}. You'll be missed."
+msgstr "Gracias por avisarnos, {name}. Nos hará falta."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Thank you for telling us."
+msgstr "Gracias por avisarnos."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "That did not reach the village. Check your connection and try again."
+msgstr "Eso no llegó a la aldea. Revise su conexión e intente de nuevo."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "That did not work. Try again in a moment."
+msgstr "No funcionó. Intente de nuevo en un momento."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "The code works for {CAMP_CODE_MINUTES} minutes. Nothing there? Look in spam, or check the address with whoever invited you."
+msgstr "El código sirve por {CAMP_CODE_MINUTES} minutos. ¿No llegó nada? Busque en correo no deseado, o revise la dirección con quien le invitó."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "The core days hold the main work. Come for as many days as you can."
+msgstr "Los días centrales llevan el trabajo principal. Venga todos los días que pueda."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "The email you were invited at"
+msgstr "El correo donde recibió la invitación"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "The end has to come after the start."
+msgstr "El final tiene que ir después del inicio."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "The hosts:"
+msgstr "El equipo anfitrión:"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "The schedule has changed."
+msgstr "El horario cambió."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "The week"
+msgstr "La semana"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "There is no camp to show yet."
+msgstr "Todavía no hay un campamento que mostrar."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "This changes as people offer things. What you see is how it stands now."
+msgstr "Esto cambia conforme la gente ofrece cosas. Lo que ve es como está ahora."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Use another address"
+msgstr "Usar otra dirección"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "We'll email you a code and your own link. No account needed."
+msgstr "Le enviaremos un código y su propio enlace. No necesita una cuenta."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "What could you bring to the group, and what would you love to ask of it? Put it here now or on the day. The hosts place sessions in the open times."
+msgstr "¿Qué podría traer al grupo, y qué le gustaría pedirle? Póngalo aquí ahora o el mismo día. El equipo anfitrión acomoda las sesiones en los espacios abiertos."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "What did we learn?"
+msgstr "¿Qué aprendimos?"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "What happens"
+msgstr "Qué pasa"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "What happens, in Spanish"
+msgstr "Qué pasa, en español"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "What is it?"
+msgstr "¿Qué es?"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "What is needed next?"
+msgstr "¿Qué hace falta ahora?"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "What kind of time"
+msgstr "Qué tipo de espacio"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "What to expect"
+msgstr "Qué esperar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "What you'd need"
+msgstr "Lo que necesitaría"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "When"
+msgstr "Cuándo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Where"
+msgstr "Dónde"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Where will you sleep?"
+msgstr "¿Dónde va a dormir?"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Which days can you come, {name}?"
+msgstr "¿Qué días puede venir, {name}?"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Who can read it"
+msgstr "Quién puede leerlo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Who carries it on?"
+msgstr "¿Quién le da seguimiento?"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Who's coming"
+msgstr "Quiénes vienen"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Who, and the ages of any children"
+msgstr "Quiénes, y las edades de niñas y niños"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Write what came out of it"
+msgstr "Escribir lo que salió de aquí"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Written by you"
+msgstr "Escrito por usted"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Written by {0}"
+msgstr "Escrito por {0}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "You host this camp, so you can change the schedule and place offers right here. Guests don't see those buttons."
+msgstr "Usted es parte del equipo anfitrión, así que puede cambiar el horario y acomodar las ofertas aquí mismo. Las personas invitadas no ven esos botones."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "You're holding this one"
+msgstr "Esta la lleva usted"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "You're in, {name}. See you {list}."
+msgstr "Le esperamos, {name}. Nos vemos {list}."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Your 6-digit code"
+msgstr "Su código de 6 dígitos"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Your WhatsApp number"
+msgstr "Su número de WhatsApp"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Your answer"
+msgstr "Su respuesta"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Your days"
+msgstr "Sus días"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Your way in"
+msgstr "Su entrada"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp"
+msgid "Your words"
+msgstr "Sus palabras"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "A camp file works here too. It fills in the words, days and answers that are still empty, and changes nothing you have written."
+msgstr "También sirve un archivo del campamento. Completa las palabras, los días y las respuestas que siguen vacías, y no cambia nada de lo que usted escribió."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "A host can copy their private link and send the email. The texts here open the page where they type their email."
+msgstr "Alguien del equipo anfitrión puede copiar su enlace privado y enviar el correo. Estos textos abren la página donde la persona escribe su correo."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Add a person"
+msgstr "Agregar una persona"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Add a question"
+msgstr "Agregar una pregunta"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "All"
+msgstr "Todos"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Anyone can read this one. Leave out dates, places and names."
+msgstr "Esta la puede leer cualquiera. No ponga fechas, lugares ni nombres."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Around the campfire: {coming} coming, {waiting} invited, {toInvite} to invite"
+msgstr "Alrededor de la fogata: {coming} vienen, {waiting} con invitación, {toInvite} por invitar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Ask before a photo"
+msgstr "Preguntar antes de una foto"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Back to the list"
+msgstr "Volver a la lista"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Best core days so far: {0}"
+msgstr "Mejores días centrales por ahora: {0}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Bring in a list"
+msgstr "Traer una lista"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Bring somebody"
+msgstr "Vienen con alguien"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Bring their own tent"
+msgstr "Traen su propia tienda de campaña"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Bring them in"
+msgstr "Traerlas"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Camp settings"
+msgstr "Ajustes del campamento"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Can come any day"
+msgstr "Puede venir cualquier día"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Can come for all the core days"
+msgstr "Puede venir todos los días centrales"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Can come for {n} of the {total} core days"
+msgstr "Puede venir {n} de los {total} días centrales"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Can come {0}"
+msgstr "Puede venir {0}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Can give a ride"
+msgstr "Pueden llevar gente"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Can't come"
+msgstr "No puede venir"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Cancel"
+msgstr "Cancelar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Choose none to ask for the whole camp."
+msgstr "No elija ninguno para invitar a todo el campamento."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Close"
+msgstr "Cerrar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Coming, on other days than the core"
+msgstr "Viene, en días distintos a los centrales"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Coming. Days to confirm."
+msgstr "Viene. Días por confirmar."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Copied. Nothing has been sent."
+msgstr "Copiado. No se ha enviado nada."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Copy a short text"
+msgstr "Copiar un texto corto"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Copy the email"
+msgstr "Copiar el correo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Copy the harvest"
+msgstr "Copiar la cosecha"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Copy the text shown below. Nothing has been sent."
+msgstr "Copie el texto de abajo. No se ha enviado nada."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Copy their link"
+msgstr "Copiar su enlace"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Core team, place held"
+msgstr "Equipo central, lugar reservado"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Days they are asked for"
+msgstr "Días para los que se le invita"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Days they can come"
+msgstr "Días en que puede venir"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Days {name} can come"
+msgstr "Días en que {name} puede venir"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Decide: who and by when"
+msgstr "Decidir: quién y para cuándo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Decision"
+msgstr "Decisión"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Decision for {name}"
+msgstr "Decisión sobre {name}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Details saved."
+msgstr "Datos guardados."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Edit"
+msgstr "Editar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Edit details"
+msgstr "Editar datos"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Email sent"
+msgstr "Correo enviado"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Email sent. A personal invite is next."
+msgstr "Correo enviado. Sigue una invitación personal."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Email subject"
+msgstr "Asunto del correo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Every name has a decision."
+msgstr "Cada nombre tiene una decisión."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Everyone coming that day, with whoever they bring."
+msgstr "Todas las personas que vienen ese día, con quienes traigan."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Everyone has answered."
+msgstr "Todas las personas respondieron."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Facts only. Everyone on the planning team can read it, and the person never does."
+msgstr "Solo hechos. Lo puede leer todo el equipo de planificación, y la persona nunca lo ve."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Find a name or role"
+msgstr "Buscar un nombre o rol"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "First day"
+msgstr "Primer día"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Food to know about"
+msgstr "Comida por tener en cuenta"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "For the hosts"
+msgstr "Para el equipo anfitrión"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "For the planning team"
+msgstr "Para el equipo de planificación"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Found along the way. Keep, move or remove."
+msgstr "Aparecieron en el camino. Conserve, mueva o quite."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Give {name} a new link? The old one stops working on every device."
+msgstr "¿Darle un enlace nuevo a {name}? El anterior deja de servir en todos los dispositivos."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Going to the camp?"
+msgstr "¿Va al campamento?"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Guests answer on their own page, and it shows here. Mark a day yourself when somebody tells you another way."
+msgstr "Cada quien responde en su propia página, y aparece aquí. Marque usted un día cuando alguien le avise por otro medio."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Guests see it"
+msgstr "Lo ven las personas invitadas"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Guests without an account can't open the camp yet. An admin makes the Camp module public in <0>the Greenhouse</0> when you are ready."
+msgstr "Las personas sin cuenta todavía no pueden abrir el campamento. Alguien de administración pone público el módulo Campamento en <0>el Invernadero</0> cuando estén listos."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Held for later. Kind reply sent."
+msgstr "Queda para después. Respuesta amable enviada."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Held for later. Owed a kind reply."
+msgstr "Queda para después. Falta una respuesta amable."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Hide the Spanish"
+msgstr "Ocultar el español"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "How many people"
+msgstr "Cuántas personas"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "How the days work"
+msgstr "Cómo funcionan los días"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "How the days work, in Spanish"
+msgstr "Cómo funcionan los días, en español"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Invite"
+msgstr "Invitación"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Invite sent, and no decision recorded yet."
+msgstr "Invitación enviada, y todavía sin decisión anotada."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Invite: who and by when"
+msgstr "Invitar: quién y para cuándo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Invited. Waiting on their days."
+msgstr "Con invitación. Faltan sus días."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Kind reply"
+msgstr "Respuesta amable"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Kind reply sent"
+msgstr "Respuesta amable enviada"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Last day"
+msgstr "Último día"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Leave it empty to use their first name."
+msgstr "Déjelo vacío para usar su primer nombre."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Leave this open until enough people have answered."
+msgstr "Déjelo abierto hasta que haya respondido suficiente gente."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Name or role"
+msgstr "Nombre o rol"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Name to use in the invite"
+msgstr "Nombre para usar en la invitación"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Names with a comma between them."
+msgstr "Nombres separados por comas."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Need a ride"
+msgstr "Necesitan transporte"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Need a tent from us"
+msgstr "Necesitan que les prestemos tienda de campaña"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Next"
+msgstr "Siguiente"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Next: a personal invite"
+msgstr "Sigue: una invitación personal"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Next: votes, then a decision"
+msgstr "Sigue: votos y luego una decisión"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "No email on file. Add one in Edit details, or hand them their link."
+msgstr "No hay correo guardado. Agréguelo en Editar datos, o entréguele su enlace."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "No invites are waiting to go out."
+msgstr "No hay invitaciones por enviar."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "No kind replies are owed."
+msgstr "No falta ninguna respuesta amable."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "No names yet. Add the first person."
+msgstr "Todavía no hay nombres. Agregue a la primera persona."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "No photos"
+msgstr "Sin fotos"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "No replies are waiting."
+msgstr "No hay respuestas pendientes."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "No votes yet."
+msgstr "Todavía no hay votos."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Nobody has told you anything yet."
+msgstr "Todavía nadie les ha contado nada."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Nobody is set to reach out to {name}."
+msgstr "Nadie está a cargo de contactar a {name}."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Nobody matches that."
+msgstr "Nadie coincide con eso."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Not inviting. Kind reply sent."
+msgstr "No se invita. Respuesta amable enviada."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Not inviting. Owed a kind reply."
+msgstr "No se invita. Falta una respuesta amable."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Not yet"
+msgstr "Todavía no"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Notice at the top of the desk"
+msgstr "Aviso en la parte de arriba de la mesa"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "One line at the door"
+msgstr "Una línea en la entrada"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "One person a line: name, email. Somebody already here keeps everything they have, and gets an email only if theirs is missing."
+msgstr "Una persona por línea: nombre, correo. Quien ya está aquí conserva todo lo que tiene, y se le agrega el correo solo si le falta."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Only the hosts see it. It is also how they get in."
+msgstr "Solo lo ve el equipo anfitrión. También es como la persona entra."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Open a name to see one person at a time."
+msgstr "Abra un nombre para ver a una persona a la vez."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Opening the camp desk"
+msgstr "Abriendo la mesa del campamento"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Pay, roles, travel, what is covered."
+msgstr "Pago, roles, viaje, lo que se cubre."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "People from around the village, often asked for one day."
+msgstr "Gente de los alrededores de la aldea, casi siempre invitada por un día."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "People to feed"
+msgstr "Personas por alimentar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "People who can come for all three days."
+msgstr "Personas que pueden venir los tres días."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Personal invite sent"
+msgstr "Invitación personal enviada"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Personal invite sent. The email is next."
+msgstr "Invitación personal enviada. Sigue el correo."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Practical answers from guests are cleared 30 days after the camp."
+msgstr "Las respuestas prácticas de las personas invitadas se borran 30 días después del campamento."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Previous"
+msgstr "Anterior"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Reach them on WhatsApp"
+msgstr "Por WhatsApp"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Remove"
+msgstr "Quitar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Remove it"
+msgstr "Quitarlo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Remove this question and its answer?"
+msgstr "¿Quitar esta pregunta y su respuesta?"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Remove {name} from the camp? Their answers go too."
+msgstr "¿Quitar a {name} del campamento? También se van sus respuestas."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Removed."
+msgstr "Quitado."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Replace it"
+msgstr "Reemplazarlo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Replace their link"
+msgstr "Reemplazar su enlace"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Replaced. Copy their new link to hand it over."
+msgstr "Reemplazado. Copie el enlace nuevo para entregarlo."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Reply: who and by when"
+msgstr "Respuesta: quién y para cuándo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Role proposal"
+msgstr "Propuesta de rol"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Role proposal from {name}"
+msgstr "Propuesta de rol de {name}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Role to confirm"
+msgstr "Rol por confirmar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Role we are exploring"
+msgstr "Rol que estamos explorando"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Save"
+msgstr "Guardar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Saved."
+msgstr "Guardado."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Saving sends nothing."
+msgstr "Guardar no envía nada."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "See the guests' page"
+msgstr "Ver la página de personas invitadas"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Send the email"
+msgstr "Enviar el correo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Send the email again"
+msgstr "Enviar el correo otra vez"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Sent to {name}."
+msgstr "Enviado a {name}."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Settings saved."
+msgstr "Ajustes guardados."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Short text for WhatsApp"
+msgstr "Texto corto para WhatsApp"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Show all"
+msgstr "Mostrar todo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Show by role proposal or by who reaches out"
+msgstr "Mostrar por propuesta de rol o por quién contacta"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Show the Spanish"
+msgstr "Mostrar el español"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Show this on the guests' page"
+msgstr "Mostrar esto en la página de personas invitadas"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Sit out the vote on {name}, {0} so far"
+msgstr "Abstenerse en el voto sobre {name}, {0} hasta ahora"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Sleep somewhere else"
+msgstr "Duermen en otro lugar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Start a camp"
+msgstr "Empezar un campamento"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Start the camp"
+msgstr "Empezar el campamento"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Steps"
+msgstr "Pasos"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Still open"
+msgstr "Todavía sin respuesta"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Team only"
+msgstr "Solo el equipo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "The answer in Spanish"
+msgstr "La respuesta en español"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "The camp is started. Now add people."
+msgstr "El campamento está en marcha. Ahora agregue personas."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "The core days"
+msgstr "Los días centrales"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "The core days are {0}"
+msgstr "Los días centrales son {0}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "The first people to invite."
+msgstr "Las primeras personas por invitar."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "The harvest is copied."
+msgstr "La cosecha está copiada."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "The hosts decide. The votes are there to help."
+msgstr "Decide el equipo anfitrión. Los votos ayudan."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "The hosts' notes could not be read."
+msgstr "No se pudieron leer las notas del equipo anfitrión."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "The invitation"
+msgstr "La invitación"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "The list"
+msgstr "La lista"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "The people who host the camp decide."
+msgstr "Decide el equipo anfitrión del campamento."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "The question in Spanish"
+msgstr "La pregunta en español"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "The shape of the week"
+msgstr "La forma de la semana"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Their own link is added at the end when you leave it out."
+msgstr "Si no lo incluye, su enlace se agrega al final."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "There is nothing to send until they have a yes."
+msgstr "No hay nada que enviar hasta que tenga un sí."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "These people are not being invited this time. Tick each one when a kind reply has gone out."
+msgstr "A estas personas no se les invita esta vez. Marque cada una cuando haya salido una respuesta amable."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "These people have a yes. Each one gets a personal message and the email with their own link."
+msgstr "Estas personas tienen un sí. Cada una recibe un mensaje personal y el correo con su propio enlace."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "They already hold a place, so there is no vote. Each one says which days they can make."
+msgstr "Ya tienen su lugar, así que no hay voto. Cada quien dice qué días puede."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "They have opened the camp's page."
+msgstr "Ya abrió la página del campamento."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "This browser would not copy it."
+msgstr "Este navegador no quiso copiarlo."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "This desk is for the people planning the camp."
+msgstr "Esta mesa es para quienes planifican el campamento."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "This sends \"{subject}\" to {name} now, with their own link in it. Nobody else gets it."
+msgstr "Esto envía \"{subject}\" a {name} ahora, con su propio enlace. Nadie más lo recibe."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Thumbs down for {name}, {0} so far"
+msgstr "En contra de {name}, {0} hasta ahora"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Thumbs up for {name}, {0} so far"
+msgstr "A favor de {name}, {0} hasta ahora"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Tied so far: {0}"
+msgstr "Empate por ahora: {0}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "To explore alongside the first round."
+msgstr "Para explorar junto con la primera ronda."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Undo"
+msgstr "Deshacer"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Vote: who and by when"
+msgstr "Votar: quién y para cuándo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Walk the list"
+msgstr "Recorrer la lista"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "What each day holds, in a few words. Guests read this at the top of the day. Hosts set the times on <0>the guests' page</0>."
+msgstr "Lo que trae cada día, en pocas palabras. Las personas invitadas lo leen al inicio del día. El equipo anfitrión pone las horas en <0>la página de personas invitadas</0>."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "What guests ask"
+msgstr "Lo que preguntan las personas invitadas"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "What guests read"
+msgstr "Lo que leen las personas invitadas"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "What guests told only you. Please keep it between the hosts."
+msgstr "Lo que las personas invitadas le contaron solo a ustedes. Por favor, que quede dentro del equipo anfitrión."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "What the camp is for"
+msgstr "Para qué es el campamento"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "What the camp is for, in Spanish"
+msgstr "Para qué es el campamento, en español"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "What this is and is not yet"
+msgstr "Lo que es y lo que todavía no es"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "What this is and is not yet, in Spanish"
+msgstr "Lo que es y lo que todavía no es, en español"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "What we say"
+msgstr "Lo que decimos"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "What we tell guests"
+msgstr "Lo que decimos a las personas invitadas"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Where it is"
+msgstr "Dónde es"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Which three days can most people make?"
+msgstr "¿En cuáles tres días puede más gente?"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Who holds the camp"
+msgstr "Quién lleva el campamento"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Who holds the camp, in Spanish"
+msgstr "Quién lleva el campamento, en español"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Who is coming"
+msgstr "Quiénes vienen"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Who reaches out"
+msgstr "Quién contacta"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Who reaches out to {name}"
+msgstr "Quién contacta a {name}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Who to call or write to"
+msgstr "A quién llamar o escribir"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Who we invite, who has been invited, and who is coming. Only the planning team sees this page."
+msgstr "A quién invitamos, quién ya recibió invitación y quién viene. Esta página solo la ve el equipo de planificación."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Words for you"
+msgstr "Palabras para ustedes"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Would you welcome this person at the camp? Sit out if you have a stake in the role. The team can see who voted what."
+msgstr "¿Le daría la bienvenida a esta persona en el campamento? Absténgase si tiene un interés propio en el rol. El equipo puede ver quién votó qué."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Write each answer once, so everyone says the same thing. Show the ones guests should read."
+msgstr "Escriba cada respuesta una vez, para que todo el equipo diga lo mismo. Muestre las que deban leer las personas invitadas."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Yes, remove them"
+msgstr "Sí, quitar de la lista"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Yes, send it"
+msgstr "Sí, enviarlo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "You have voted on everyone here."
+msgstr "Ya votó por todas las personas de esta lista."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "Your vote on {name}"
+msgstr "Su voto sobre {name}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "{0, plural, one {# coming with days to confirm.} other {# coming with days to confirm.}}"
+msgstr "{0, plural, one {# viene, con días por confirmar.} other {# vienen, con días por confirmar.}}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "{0, plural, one {# email filled in} other {# emails filled in}}"
+msgstr "{0, plural, one {# correo completado} other {# correos completados}}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "{0, plural, one {# person added} other {# people added}}"
+msgstr "{0, plural, one {# persona agregada} other {# personas agregadas}}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "{0} added."
+msgstr "{0}: agregado a la lista."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "{lead} reaches out to {name}."
+msgstr "{lead} contacta a {name}."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "{n, plural, one {# person} other {# people}}"
+msgstr "{n, plural, one {# persona} other {# personas}}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "{name} removed."
+msgstr "{name}: fuera de la lista."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "{name}, in Spanish"
+msgstr "{name}, en español"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "{name}: days saved."
+msgstr "{name}: días guardados."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
+msgid "{open, plural, one {# still to answer.} other {# still to answer.}}"
+msgstr "{open, plural, one {Falta # respuesta.} other {Faltan # respuestas.}}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a change that was saved"
+msgid "{name}: {word}."
+msgstr "{name}: {word}."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a decision"
+msgid "Invite"
+msgstr "Invitar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a decision"
+msgid "Later"
+msgstr "Después"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a decision"
+msgid "No"
+msgstr "No"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a decision"
+msgid "Not decided"
+msgstr "Sin decidir"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a group of people"
+msgid "Core team"
+msgstr "Equipo central"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a group of people"
+msgid "First round"
+msgstr "Primera ronda"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a group of people"
+msgid "Neighbours"
+msgstr "Vecinas y vecinos"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a group of people"
+msgid "Next round"
+msgstr "Siguiente ronda"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a group of people"
+msgid "Suggested"
+msgstr "Sugeridas"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a person's address"
+msgid "Email"
+msgstr "Correo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a person's name"
+msgid "Name"
+msgstr "Nombre"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a role proposal"
+msgid "Agreed"
+msgstr "Acordada"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a role proposal"
+msgid "None yet"
+msgstr "Todavía ninguna"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a role proposal"
+msgid "Not needed"
+msgstr "No hace falta"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a role proposal"
+msgid "Promised"
+msgstr "Prometida"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a role proposal"
+msgid "Received"
+msgstr "Recibida"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a step"
+msgid "Decide"
+msgstr "Decidir"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a step"
+msgid "Everyone"
+msgstr "Todas"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a step"
+msgid "Invite"
+msgstr "Invitar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a step"
+msgid "Kind reply"
+msgstr "Respuesta amable"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a step"
+msgid "Reply"
+msgstr "Respuesta"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a step"
+msgid "Vote"
+msgstr "Votar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a tick was taken away"
+msgid "unmarked"
+msgstr "sin marcar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, a vote"
+msgid "Sit out"
+msgstr "Abstenerse"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, about a person"
+msgid "Note"
+msgstr "Nota"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, among the names of who voted"
+msgid "somebody"
+msgstr "alguien"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, among the names of who voted"
+msgid "you"
+msgstr "usted"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, how many can come on a day"
+msgid "{n} coming"
+msgstr "{n} vienen"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, how many come with one name"
+msgid "({0} people)"
+msgstr "({0} personas)"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, nobody reaches out yet"
+msgid "Not set"
+msgstr "Sin definir"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, people in total"
+msgid "in total"
+msgstr "en total"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, people who have not answered"
+msgid "invited, waiting"
+msgstr "con invitación, en espera"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, people who said yes"
+msgid "coming"
+msgstr "vienen"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, people with a yes and no invite yet"
+msgid "to invite"
+msgstr "por invitar"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, the camp's name"
+msgid "Its name"
+msgstr "Su nombre"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, the core days"
+msgid "Not chosen yet"
+msgstr "Todavía sin elegir"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, the page's name"
+msgid "Camp desk"
+msgstr "Mesa del campamento"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, the words in curly brackets stay as they are"
+msgid "These fill in for each person: {0}, {1}, {2} and {3}. A line with {4} is left out when no role is being explored."
+msgstr "Estos se completan para cada persona: {0}, {1}, {2} y {3}. Una línea con {4} se omite cuando no se explora ningún rol."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, the words of the invitation"
+msgid "Email"
+msgstr "Correo"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, three days in a row"
+msgid "{a} to {b}"
+msgstr "{a} a {b}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, which group a person is in"
+msgid "Round"
+msgstr "Ronda"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, which person of how many"
+msgid "{0} of {of}"
+msgstr "{0} de {of}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, who marked something"
+msgid "By {who}"
+msgstr "Por {who}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, who marked something and when"
+msgid "By {who}, {day}"
+msgstr "Por {who}, {day}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, who reaches out"
+msgid "Nobody set yet"
+msgstr "Nadie todavía"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, who voted"
+msgid "Down: {0}."
+msgstr "En contra: {0}."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, who voted"
+msgid "Sitting out: {0}."
+msgstr "Se abstienen: {0}."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, who voted"
+msgid "Up: {0}."
+msgstr "A favor: {0}."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk, words and days that came in with a camp file"
+msgid "{0, plural, one {# empty place filled in} other {# empty places filled in}}"
+msgstr "{0, plural, one {# espacio vacío completado} other {# espacios vacíos completados}}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, a core day"
+msgid "Core"
+msgstr "Central"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, a guest who needs no ride"
+msgid "I'm sorted"
+msgstr "Ya lo tengo resuelto"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, a session somebody asks for"
+msgid "Ask"
+msgstr "Se busca"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, a session somebody offers"
+msgid "Offer"
+msgstr "Se ofrece"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, a session with no time yet"
+msgid "Not placed"
+msgstr "Sin espacio todavía"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, a time on the schedule"
+msgid "A meal"
+msgstr "Una comida"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, a time on the schedule"
+msgid "Held by the hosts"
+msgstr "A cargo del equipo anfitrión"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, a time on the schedule"
+msgid "Meal"
+msgstr "Comida"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, a time on the schedule"
+msgid "Open for guests"
+msgstr "Abierto a las personas invitadas"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, a time on the schedule"
+msgid "{from} to {to}"
+msgstr "{from} a {to}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, a time with nothing in it yet"
+msgid "Open"
+msgstr "Abierto"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, an example of what a session needs"
+msgid "A shady spot, a table, two helpers."
+msgstr "Un lugar con sombra, una mesa, dos personas que ayuden."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, an offer the reader made"
+msgid "Yours"
+msgstr "Suya"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, an open time that already holds a session"
+msgid "{0} (now: {taken})"
+msgstr "{0} (ahora: {taken})"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, how long a session takes"
+msgid "Not sure yet"
+msgstr "Todavía no lo sé"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, how long a session takes"
+msgid "{0, plural, one {# minute} other {# minutes}}"
+msgstr "{0, plural, one {# minuto} other {# minutos}}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, how long a session takes"
+msgid "{n, plural, one {# minute} other {# minutes}}"
+msgstr "{n, plural, one {# minuto} other {# minutos}}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, its first and last day"
+msgid "{a} to {b}"
+msgstr "{a} a {b}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, on the schedule"
+msgid "<0>Next:</0> {0}, at {1}"
+msgstr "<0>Sigue:</0> {0}, a las {1}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, on the schedule"
+msgid "<0>Now:</0> {0}, until {1}"
+msgstr "<0>Ahora:</0> {0}, hasta las {1}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, people who can come on a day"
+msgid "{n, plural, one {# can come} other {# can come}}"
+msgstr "{n, plural, one {# puede venir} other {# pueden venir}}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, people who would come to a session"
+msgid "{0, plural, one {# would come} other {# would come}}"
+msgstr "{0, plural, one {# iría} other {# irían}}"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, photos"
+msgid "Ask me first"
+msgstr "Pregúnteme antes"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, photos"
+msgid "Fine by me"
+msgstr "Con gusto"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, photos"
+msgid "Please don't"
+msgstr "Mejor no"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, the name of a time on the schedule"
+msgid "Name"
+msgstr "Nombre"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, what a session left behind"
+msgid "We learned"
+msgstr "Aprendimos"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, what a session left behind"
+msgid "What is needed"
+msgstr "Qué hace falta"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, what a session left behind"
+msgid "Who carries it on"
+msgstr "Quién le da seguimiento"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, what feedback is about"
+msgid "About"
+msgstr "Sobre"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, what feedback is about"
+msgid "The whole camp"
+msgstr "Todo el campamento"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp, where a guest travels from"
+msgid "Coming from"
+msgstr "Vengo de"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "greenhouse leaf door"
+msgid "Open the camp desk"
+msgstr "Abrir la mesa del campamento"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "module camp, benefit 1"
+msgid "Guests come in by a private link or a code sent to their email, with no account to make"
+msgstr "Las personas invitadas entran con un enlace privado o un código que llega a su correo, sin crear una cuenta"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "module camp, benefit 2"
+msgid "The page finds the three days most people can make"
+msgstr "La página encuentra los tres días en que más gente puede venir"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "module camp, benefit 3"
+msgid "Guests offer sessions for open times, say what they would come to, and see the schedule change as it is made"
+msgstr "Las personas invitadas ofrecen sesiones para los espacios abiertos, dicen a cuáles irían y ven el horario cambiar mientras se arma"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "module camp, benefit 4"
+msgid "The team votes, decides, invites and follows up from one desk that guests never see"
+msgstr "El equipo vota, decide, invita y da seguimiento desde una mesa que las personas invitadas nunca ven"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "module camp, data"
+msgid "The guest list with each person's email, the team's votes and decisions, and what each guest answered: their days, sleeping, rides, food and a phone number. The practical answers are cleared 30 days after the last day."
+msgstr "La lista de personas invitadas con el correo de cada una, los votos y decisiones del equipo, y lo que respondió cada quien: sus días, dónde duerme, transporte, comida y un número de teléfono. Las respuestas prácticas se borran 30 días después del último día."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "module camp, description"
+msgid "An invited gathering of several days that its guests shape together. Guests open one private page to say which days they can come, see the schedule grow, offer sessions and write to the hosts. The team plans who to invite on a desk of its own."
+msgstr "Un encuentro de varios días, por invitación, al que las personas invitadas dan forma en conjunto. Abren una página privada para decir qué días pueden venir, ver crecer el horario, ofrecer sesiones y escribirle al equipo anfitrión. El equipo planifica a quién invitar en su propia mesa."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "module camp, for whom"
+msgid "Villages bringing a chosen group together for a few days, on the land or away from it."
+msgstr "Aldeas que reúnen a un grupo elegido por unos días, en su tierra o fuera de ella."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "module camp, name"
+msgid "Camp"
+msgstr "Campamento"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "module camp, promise"
+msgid "One private page where invited guests choose their days and help shape the schedule."
+msgstr "Una página privada donde las personas invitadas eligen sus días y ayudan a dar forma al horario."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "module camp, setup"
+msgid "Seat somebody who holds the camp, then start it at /camp/admin: its dates, its words and its guest list. Make the module public when guests without an account should reach it."
+msgstr "Asigne a quien lleva el campamento y luego empiécelo en /camp/admin: sus fechas, sus palabras y su lista de personas invitadas. Ponga el módulo público cuando deban entrar personas sin cuenta."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "A camp holds {count} names."
+msgstr "En un campamento caben {count} nombres."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Choose a first and last day, two weeks apart at most."
+msgstr "Elija el primer y el último día, con dos semanas entre ellos como máximo."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Choose an open time."
+msgstr "Elija un espacio abierto."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Choose one of the camp's days."
+msgstr "Elija uno de los días del campamento."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Choose two that are both on the board."
+msgstr "Elija dos que estén en el tablero."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Deciding, and changing somebody's email, is for the people who host the camp."
+msgstr "Decidir, y cambiar el correo de alguien, le toca al equipo anfitrión."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Email is not set up here yet."
+msgstr "El correo todavía no está configurado aquí."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Email is not set up here yet. Ask whoever invited you for your private link."
+msgstr "El correo todavía no está configurado aquí. Pida su enlace privado a quien le invitó."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Give it a name, so people know what they are saying yes to."
+msgstr "Póngale un nombre, para que la gente sepa a qué le está diciendo que sí."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Give it a name."
+msgstr "Póngale un nombre."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Give the camp a name."
+msgstr "Póngale nombre al campamento."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Nothing to bring in. Paste one person a line, as name, email."
+msgstr "No hay nada que traer. Pegue una persona por línea: nombre, correo."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Open your private link, or ask for a code with the email you were invited at."
+msgstr "Abra su enlace privado, o pida un código con el correo donde recibió la invitación."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "That code didn't match. Check the newest email, or ask for a new code."
+msgstr "Ese código no coincide. Revise el correo más reciente, o pida un código nuevo."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "That email address does not look right."
+msgstr "Esa dirección de correo no parece correcta."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "That is for the people who host the camp."
+msgstr "Eso le toca al equipo anfitrión del campamento."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "That is not one of the camp's days."
+msgstr "Ese no es uno de los días del campamento."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "That link has run out or was replaced. Type your email below and we'll send you a new one."
+msgstr "Ese enlace venció o fue reemplazado. Escriba su correo abajo y le enviamos uno nuevo."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "That one is already gone."
+msgstr "Eso ya no está."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "That one is no longer on the board."
+msgstr "Esa ya no está en el tablero."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "That time is no longer on the schedule."
+msgstr "Ese espacio ya no está en el horario."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "That's a lot at once. Try again in a little while."
+msgstr "Es mucho de una vez. Intente de nuevo en un rato."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "That's a lot of email in an hour. Try again in a little while."
+msgstr "Es mucho correo para una hora. Intente de nuevo en un rato."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "The code is 6 digits."
+msgstr "El código tiene 6 dígitos."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "The core days have to fit inside the camp."
+msgstr "Los días centrales tienen que caber dentro del campamento."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "The email did not go out. Try again in a minute."
+msgstr "El correo no salió. Intente de nuevo en un minuto."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "The end has to come after the start."
+msgstr "El final tiene que ir después del inicio."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "There is no camp to show yet."
+msgstr "Todavía no hay un campamento que mostrar."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "There is no email for them yet."
+msgstr "Todavía no hay un correo de esa persona."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "They are no longer on the list."
+msgstr "Esa persona ya no está en la lista."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "They have had this email. Press send again to send it once more."
+msgstr "Ya recibió este correo. Pulse enviar otra vez para mandarlo de nuevo."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "They have no yes yet, so there is nothing to open for them."
+msgstr "Todavía no tiene un sí, así que no hay nada que abrirle."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "This desk is for the people planning the camp."
+msgstr "Esta mesa es para quienes planifican el campamento."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Too many tries from this connection. Try again in an hour."
+msgstr "Demasiados intentos desde esta conexión. Intente de nuevo en una hora."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Up, down, or sit out."
+msgstr "A favor, en contra, o abstenerse."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Who is it?"
+msgstr "¿Quién es?"
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Write a few words for the hosts first."
+msgstr "Primero escriba unas palabras para el equipo anfitrión."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Write at least one line."
+msgstr "Escriba al menos una línea."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Write the email first, in Camp settings."
+msgstr "Primero escriba el correo, en Ajustes del campamento."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "Write what guests ask first."
+msgstr "Primero escriba lo que preguntan las personas invitadas."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "You have written a lot already. Take one down to add another."
+msgstr "Ya ha escrito bastante. Retire uno para agregar otro."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "server message: camp"
+msgid "You have {count} on the board. Take one down to add another."
+msgstr "Tiene {count} en el tablero. Retire una para agregar otra."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "sign-in gate, what is behind a module"
+msgid "The camp's page for its guests: what it is for, the days, and the schedule they are shaping together."
+msgstr "La página del campamento para las personas invitadas: para qué es, los días y el horario que arman en conjunto."

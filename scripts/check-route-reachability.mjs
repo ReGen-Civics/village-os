@@ -79,6 +79,11 @@ const ALLOWLIST = {
   "/visitor/characters": "a visitor's roots, reached from About you on their visitor profile, which has no member nav",
   "/visitor/gene-keys": "a visitor's Human Design and Gene Keys, reached from About you on their visitor profile, which has no member nav",
 
+  // An invited gathering (module `camp`, docs/modules/camp.md). A guest arrives by the private link or the code they
+  // were emailed, and a row in the public menu would tell everybody about a gathering they were not asked to. The
+  // planning team reaches it from the camp desk.
+  "/camp": "a private gathering's page: guests come by the link or code they are sent, and the team from /camp/admin",
+
   // The road to launch, behind the village's dial (client/src/pages/AdminRoad.tsx). Every door to it is built from
   // `ROAD_PATH` and `roadStonePath` in shared/roadStones.ts, never a literal: the old launch page and the old setup
   // game send an admin here (shared/roadDoors.ts), every stone links the next, and the road lists all fourteen.
