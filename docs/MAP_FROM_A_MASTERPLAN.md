@@ -53,8 +53,8 @@ step taught:
    village's coordinates" lands that far off unless it uses the frame centre.
 4. **A painted plate, and why it was retired.** `gen_plate.py` sent the masterplan to an image model
    and asked for a painterly world map "keeping the actual geography faithful". It was measured against
-   the satellite (Fix 16 in the original build session's prompt, which is kept in the maintainers'
-   private operations repository): ocean coverage 7 percent against 20, a shoreline displaced a mean of
+   the satellite (Fix 16 in the original build session's prompt): ocean coverage 7 percent against 20,
+   a shoreline displaced a mean of
    252 world units, edge agreement 0.069, and buildings painted where the scene had none. **An image
    model asked to keep geography faithful invents geography.** The painted plate became a deterministic
    filter over the real satellite, and the generated picture survives only as six palette numbers.
@@ -77,7 +77,7 @@ What the first version got wrong, and what this pathway does instead:
 
 | Then | Now |
 |---|---|
-| The plan of the first plan (`LIVING_MAP_PLAN.md` 5.3) pulled the coast, public roads and "generic" neighbouring roofs from open map data, and auto-published the result | Nothing past the plan is drawn by a generator, and nothing is published by anything but a person (Rye's standing ruling: the map may not invent geography) |
+| The plan of the first plan (`LIVING_MAP_PLAN.md` 5.3) pulled the coast, public roads and "generic" neighbouring roofs from open map data, and auto-published the result | Nothing past the plan is drawn by a generator, and nothing is published by anything but a person (the lead's standing ruling: the map may not invent geography) |
 | A model painted the ground from the plan | The ground is a photograph the village owns or open satellite data (`docs/VILLAGE_LAND.md`), and the map draws an honest flat field until it has one |
 | Funding levels, events, origin stories, sample quests and seats were written into the seed scene | A drafted scene leaves every record empty; the village's own pages fill them |
 | Every new village inherited the first village's land as its own | A village with nothing published starts blank (section 7) |
@@ -176,7 +176,7 @@ founder's review.
 - Send the property line. If the plan shows none, send the frame's four corners and tell the founder.
 - Tell the founder what you could not read, and what you guessed.
 
-**Must never** (Rye's standing ruling: the map may not invent geography, and nothing sample is shown at
+**Must never** (the lead's standing ruling: the map may not invent geography, and nothing sample is shown at
 the fidelity of the real thing):
 
 - Never draw what the plan does not show: no coast, river, road, landmark or neighbouring building from
