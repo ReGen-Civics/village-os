@@ -367,7 +367,8 @@ listener that throws is logged and the act stands.
   (`createTaggedOpenProposal`, for the maker with no account or one the member door answers
   `members_only`, from the address they proved). `roleLibrary` is ROLES' `crowdpoolRoleLibrary`.
   Until wired, a confirmed role waits and its log says `role-application-waiting`; the next
-  confirm press makes it. ROLES' season turn asks `commitmentStillLive`
+  confirm press makes it. A role is asked for in the season the person chose (`startSeasonId`); when that
+  season is over by the yes, in the first one after it. ROLES' season turn asks `commitmentStillLive`
   (server/repos/crowdpoolOffers.ts) through its `answerCommitmentLive`.
 - The member pages are lane MEMBER's; the Store's Crowdpool room is lane ROOM's.
 - `forgetCrowdpoolPerson` is written and tested but not yet called by the erasure sweep.

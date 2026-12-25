@@ -340,8 +340,12 @@ export async function readOfferBody(raw: unknown, maker: Maker, cards: Crowdpool
       // only where the band copied off the card below prices nothing.
       const figure = whole(q.statedValueMinor ?? 0);
       if (figure === null) return bad(`parts.${q.id}.statedValueMinor`);
+      // REC-06: the season the person would start in, carried to the role's application. It was dropped here while the form said
+      // "Saved" (24 Dec 2026). Whether the season is still ahead is judged where the application is made.
+      const season = q.startSeasonId === undefined || q.startSeasonId === null || q.startSeasonId === "" ? null : typeof q.startSeasonId === "string" && REF.test(q.startSeasonId) ? q.startSeasonId : false;
+      if (season === false) return bad(`parts.${q.id}.startSeasonId`);
       roleIds.add(q.roleId);
-      parts.push({ ...base, kind: "role", roleId: q.roleId, holderRef: q.holderRef, commitmentPct: pct, band: null, commitmentMin: null, ...(figure > 0 ? { statedValueMinor: figure } : {}) });
+      parts.push({ ...base, kind: "role", roleId: q.roleId, holderRef: q.holderRef, commitmentPct: pct, band: null, commitmentMin: null, ...(figure > 0 ? { statedValueMinor: figure } : {}), ...(season ? { startSeasonId: season } : {}) });
     } else if (q.kind === "cash") {
       const amount = whole(q.amountMinor);
       if (amount === null) return bad(`parts.${q.id}.amountMinor`);
@@ -1107,11 +1111,16 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       let answer: TaggedAnswer | null = null;
       try {
         const candidate = holder?.userId && deps.userById ? await deps.userById(holder.userId) : null;
-        if (candidate && deps.tagRole) answer = await deps.tagRole({ campaign, offer: confirmed, part, candidate, confirmedOn });
-        const belowMembers = answer && !answer.ok && String(answer.body?.error ?? "") === "members_only";
-        if ((!candidate || belowMembers) && deps.tagOpenProposal && holder?.ref === "self" && maker.emailKey) {
-          answer = await deps.tagOpenProposal({ campaign, offer: confirmed, part, holder: { name: holder.name ?? "", email: maker.emailKey, addressProved: true }, confirmedOn });
-        }
+        const ask = async (role: RolePart): Promise<TaggedAnswer | null> => {
+          const byDoor = candidate && deps.tagRole ? await deps.tagRole({ campaign, offer: confirmed, part: role, candidate, confirmedOn }) : null;
+          const belowMembers = byDoor && !byDoor.ok && String(byDoor.body?.error ?? "") === "members_only";
+          if ((candidate && !belowMembers) || !deps.tagOpenProposal || holder?.ref !== "self" || !maker.emailKey) return byDoor;
+          return deps.tagOpenProposal({ campaign, offer: confirmed, part: role, holder: { name: holder.name ?? "", email: maker.emailKey, addressProved: true }, confirmedOn });
+        };
+        answer = await ask(part);
+        // REC-06: the season they chose ended, or left the calendar, before the yes. The offer can no longer be changed, so
+        // the role would wait for good: it is asked for in the form's own default, the first season after the yes.
+        if (part.startSeasonId && answer && !answer.ok && (answer.body?.error === "start_season" || answer.body?.field === "seasonId")) answer = await ask({ ...part, startSeasonId: null });
       } catch (e) {
         console.error(`[crowdpool] tagged application for ${offerId}/${part.id} failed: ${e instanceof Error ? e.message : String(e)}`);
         answer = null;

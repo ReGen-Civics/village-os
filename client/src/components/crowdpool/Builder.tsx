@@ -51,6 +51,8 @@ export interface BuilderProps {
   serverRoute: RouteCode | null;
   /** The field ENGINE named with that answer, when it changes the words (K16's `holders`). */
   serverField?: string | null;
+  /** The last Send, or save of a sent offer, got no answer or one without a reason. */
+  sendFailed?: boolean;
   /** The village's seasons, for a role's first season (research REC-06); empty hides the choice. */
   seasons?: Array<{ id: string; name: string; startsOn: string; endsOn: string }>;
   /** Today in the village's zone, YYYY-MM-DD: seasons already over are not offered. */

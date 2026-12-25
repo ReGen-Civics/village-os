@@ -45,6 +45,15 @@ let submitAnswer: { status: number; body: unknown } | null = null;
 /** What the next save of a made offer answers, when a test asks for a refusal. */
 let saveAnswer: { status: number; body: unknown } | null = null;
 let shown: unknown = null;
+/** Presses the village takes whose answer never reaches the page ("lost"), or that never reach the village ("down"), by door. */
+const signal: Partial<Record<"create" | "save" | "submit" | "show-name" | "read" | "mine", "lost" | "down" | "broken">> = {};
+/** How many offers were made. */
+let made = 0;
+const weak = (door: keyof typeof signal, when: "lost" | "down") => {
+  if (signal[door] !== when) return;
+  delete signal[door];
+  throw new TypeError("Failed to fetch");
+};
 /** K16: the people named who have confirmed their address, as the stand-in server holds it. */
 const confirmed = new Set<string>();
 const calls: string[] = [];
@@ -82,6 +91,8 @@ beforeEach(() => {
   submitAnswer = null;
   saveAnswer = null;
   shown = null;
+  made = 0;
+  for (const door of Object.keys(signal)) delete signal[door as keyof typeof signal];
   confirmed.clear();
   calls.length = 0;
   navigate.mockReset();
@@ -96,27 +107,40 @@ beforeEach(() => {
       calls.push(`${method} ${url}`);
       if (url === "/api/crowdpool/village/test-campaign") return json({ ...fixtureEngineCampaign(), ...(campaignIsTest ? { test: true } : {}) });
       if (url === "/api/crowdpool/village/test-campaign/roles") return json({ roles: FIXTURE_ROLES });
+      if (url.endsWith("/mine") && signal.mine === "broken") return json({ error: "internal" }, 500);
+      if (url.endsWith("/mine")) weak("mine", "down");
+      if (url === "/api/crowdpool/offers/o-9" && method === "GET" && signal.read === "broken") return json({ error: "internal" }, 500);
+      if (url === "/api/crowdpool/offers/o-9" && method === "GET") weak("read", "down");
       if (url === "/api/crowdpool/village/test-campaign/mine") return json({ offers: stored ? [view()] : [] });
       if (url === "/api/crowdpool/village/test-campaign/offers" && method === "POST") {
         if (goneOn?.door === "create") return json({ error: goneOn.code }, 404);
+        weak("create", "down");
         stored = { body: JSON.parse(String(init?.body)), state: "draft" };
+        made += 1;
+        weak("create", "lost");
         return json(view(), 201);
       }
       if (url === "/api/crowdpool/offers/o-9" && method === "PUT") {
         if (goneOn?.door === "save") return json({ error: goneOn.code }, 404);
         if (saveAnswer) return json(saveAnswer.body, saveAnswer.status);
+        weak("save", "down");
         const { basedOn, ...body } = JSON.parse(String(init?.body));
         if (basedOn !== undefined && basedOn !== mark()) return json({ error: "OFFER_CHANGED", field: "basedOn" }, 409);
         stored = { body, state: stored?.state ?? "draft" };
+        weak("save", "lost");
         return json(view());
       }
       if (url === "/api/crowdpool/offers/o-9" && method === "GET" && stored) return json(view());
       if (url === "/api/crowdpool/offers/o-9/submit") {
         if (submitAnswer) return json(submitAnswer.body, submitAnswer.status);
+        weak("submit", "down");
+        if (stored!.state !== "draft") return json({ error: "NOT_A_MOVE", code: "NOT_A_MOVE", state: stored!.state }, 409);
         stored!.state = "submitted";
+        weak("submit", "lost");
         return json(view("tok-abcdefghijklmnopqrstuvwxyz"));
       }
       if (url === "/api/crowdpool/offers/o-9/show-name") {
+        weak("show-name", "down");
         shown = JSON.parse(String(init?.body));
         return json(view());
       }
@@ -630,5 +654,145 @@ describe("an older copy left open in another window (live QA, 23 Dec 2026)", () 
     // And the page saves again from there.
     fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "2" } });
     await waitFor(() => expect(JSON.stringify(stored?.body)).toContain('"years":2'));
+  });
+});
+
+describe("a weak signal (24 Dec 2026)", () => {
+  const years = (value: string) => fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value } });
+  const failed = () => waitFor(() => expect(q('[data-save-state="failed"]')).not.toBeNull());
+  const FAILED = "That did not go through. Try again in a moment.";
+  const LOAD_FAILED = "This page didn't load. Check your connection and try again.";
+
+  it("a save that landed and whose answer was lost is this page's own, never another window's", async () => {
+    await build("5");
+    signal.save = "lost";
+    years("3");
+    await failed();
+    expect(JSON.stringify(stored?.body)).toContain('"years":3');
+    years("2");
+    await waitFor(() => expect(JSON.stringify(stored?.body)).toContain('"years":2'));
+    await waitFor(() => expect(q('[data-save-state="saved"]')).not.toBeNull());
+    expect(q("[data-offer-older]")).toBeNull();
+  });
+
+  it("another window's change after a lost answer is still refused, never written over", async () => {
+    await build("5");
+    signal.save = "lost";
+    years("3");
+    await failed();
+    const other = JSON.parse(JSON.stringify(stored!.body)) as Body;
+    (other.parts[0] as { years: number }).years = 4;
+    stored = { ...stored!, body: other };
+    years("2");
+    await waitFor(() => expect(q("[data-offer-older]")).not.toBeNull());
+    expect(JSON.stringify(stored?.body)).toContain('"years":4');
+  });
+
+  it("a first save whose answer was lost never makes a second offer", async () => {
+    signal.create = "lost";
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-builder]")).not.toBeNull());
+    fireEvent.click(q(`[data-category-option="${CAT_A}"] input`) as HTMLElement);
+    await failed();
+    expect(made).toBe(1);
+    addRole();
+    years("4");
+    await waitFor(() => expect(JSON.stringify(stored?.body)).toContain('"years":4'));
+    expect(made).toBe(1);
+  });
+
+  it("while it is not known whether the first save landed, nothing is made", async () => {
+    signal.create = "lost";
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-builder]")).not.toBeNull());
+    fireEvent.click(q(`[data-category-option="${CAT_A}"] input`) as HTMLElement);
+    await failed();
+    signal.mine = "broken";
+    addRole();
+    years("4");
+    await waitFor(() => expect(calls.filter((c) => c.endsWith("/mine")).length).toBeGreaterThan(1));
+    await failed();
+    expect(made).toBe(1);
+    delete signal.mine;
+    years("3");
+    await waitFor(() => expect(JSON.stringify(stored?.body)).toContain('"years":3'));
+    expect(made).toBe(1);
+  });
+
+  it.each(["down", "broken"] as const)("a saved offer that cannot be read (%s) is never shown as an empty form", async (how) => {
+    await build("5");
+    cleanup();
+    signal.read = how;
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(document.body.textContent).toContain(LOAD_FAILED));
+    expect(q("[data-builder]")).toBeNull();
+    // The same when this browser kept no pointer and the person's own offers cannot be read.
+    cleanup();
+    delete signal.read;
+    window.localStorage.removeItem("crowdpool-offer:test-campaign");
+    signal.mine = how;
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(document.body.textContent).toContain(LOAD_FAILED));
+    expect(q("[data-builder]")).toBeNull();
+    expect(made).toBe(1);
+  });
+
+  it("with no connection at all, Send says so beside the button too", async () => {
+    await build("5");
+    signal.save = "down";
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(q("[data-send-failed]")?.textContent).toBe(FAILED));
+    expect(stored?.state).toBe("draft");
+  });
+
+  it("a first save that never reached the village is made by the next one", async () => {
+    signal.create = "down";
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-builder]")).not.toBeNull());
+    fireEvent.click(q(`[data-category-option="${CAT_A}"] input`) as HTMLElement);
+    await failed();
+    expect(made).toBe(0);
+    addRole();
+    await waitFor(() => expect(made).toBe(1));
+  });
+
+  it("a Send that never reached the village says so, and the next one goes", async () => {
+    await build();
+    signal.submit = "down";
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(q("[data-send-failed]")?.textContent).toBe(FAILED));
+    expect(navigate).not.toHaveBeenCalled();
+    await waitFor(() => expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/crowdpool/offer/o-9?sent=1"));
+  });
+
+  it("a Send that landed and whose answer was lost opens the sent offer at the next press", async () => {
+    await build();
+    signal.submit = "lost";
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(q("[data-send-failed]")).not.toBeNull());
+    expect(stored?.state).toBe("submitted");
+    await waitFor(() => expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/crowdpool/offer/o-9?sent=1"));
+    expect(q("[data-server-route]")).toBeNull();
+  });
+
+  it("changes to a sent offer that never reached the village say so and stay on the page", async () => {
+    await build("5");
+    stored!.state = "submitted";
+    cleanup();
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-role-years]")).not.toBeNull());
+    years("3");
+    signal.save = "down";
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(q("[data-send-failed]")?.textContent).toBe(FAILED));
+    expect((q("[data-role-years]") as HTMLSelectElement).value).toBe("3");
+    expect(JSON.stringify(stored?.body)).toContain('"years":5');
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/crowdpool/offer/o-9?changed=1"));
+    expect(JSON.stringify(stored?.body)).toContain('"years":3');
   });
 });

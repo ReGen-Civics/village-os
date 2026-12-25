@@ -176,8 +176,9 @@ export default function CrowdpoolOfferStatus() {
         setActError(code ? routeWordsFor(i18n, code, field) : t({ message: "That did not go through. Try again in a moment.", context: "crowdpool status: an act failed" }));
         // K35 a: a steward changed a value since this page read the offer, or the read carried no version. Read it
         // again, so the person sees the values as they stand and the next confirm carries their version; the sentence
-        // stays until the next press.
-        if (code === "OFFER_CHANGED" || (code === "BAD_BODY" && field === "valueVersion")) setAttempt((n) => n + 1);
+        // stays until the next press. The same when the press is not open from the offer's state any more: an earlier press
+        // landed and its answer was lost, or a steward moved the offer.
+        if (code === "OFFER_CHANGED" || code === "NOT_A_MOVE" || (code === "BAD_BODY" && field === "valueVersion")) setAttempt((n) => n + 1);
       }
     } finally {
       setBusy(false);
