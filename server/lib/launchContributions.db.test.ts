@@ -261,6 +261,7 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
   });
 
   it("finds the line of somebody whose rows went before their account did, and leaves a document it cannot read", async () => {
+    await q("UPDATE users SET name = 'Elia Prat (Lía)' WHERE id = 'm1'");
     await addLine(deps(), "f1", line("m1", 5));
     await addLine(deps(), "f1", line("m2", 6));
     const ballotId = await openVote();
@@ -269,12 +270,13 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     try {
       await sendAndTell(deps() as any);
       expect((await q("SELECT to_user_id FROM launch_contributions")).map((r: any) => r.to_user_id)).toEqual(["m2"]);
-      expect(listIn(await docOf(ballotId)).people, "leaving is no erasure").toEqual([`- Person m1: 5 ${token}`, `- Person m2: 6 ${token}`]);
+      expect(listIn(await docOf(ballotId)).people, "leaving is no erasure").toEqual([`- Elia Prat (Lía): 5 ${token}`, `- Person m2: 6 ${token}`]);
       await eraseForReal("m1");
     } finally {
       await q("DELETE FROM `exits` WHERE `id` = 'x-m1'");
     }
     expect(listIn(await docOf(ballotId)).people).toEqual([`- A departed member: 5 ${token}`, `- Person m2: 6 ${token}`]);
+    expect(await docOf(ballotId)).not.toMatch(/Elia|Lía/);
     // A line somebody took out of the stored text by hand: which one is m2's can no longer be told, so none is touched.
     const cut = (await docOf(ballotId)).replace(`- A departed member: 5 ${token}\n`, "");
     await q("UPDATE ballots SET doc_markdown = ? WHERE id = ?", [cut, ballotId]);

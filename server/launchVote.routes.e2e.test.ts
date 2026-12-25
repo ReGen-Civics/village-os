@@ -423,7 +423,7 @@ const LISTED = [
   { id: () => "listed-bo", name: "Bo Lindqvist", total: 47.75, given: 0, sends: "47.75" },
   { id: () => "listed-cira", name: "Cira Vance", total: 66.25, given: 0, sends: "66.25" },
   { id: () => "listed-dov", name: "Dov Marsh", total: 83.5, given: 0, sends: "83.5" },
-  { id: () => "listed-elia", name: "Elia Prat", total: 719.25, given: 0, sends: "719.25" },
+  { id: () => "listed-elia", name: "Elia Prat (Lía)", total: 719.25, given: 0, sends: "719.25" },
   { id: () => "listed-fen", name: "Fen Okoro", total: 5120.5, given: 0, sends: "5,120.5" },
 ];
 

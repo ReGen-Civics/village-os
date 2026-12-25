@@ -315,32 +315,39 @@ export interface ListedPerson {
   amounts: ReadonlyArray<{ tokenName: string; amount: number }>;
 }
 
-/** Letters, figures and the marks a name is written with, from a letter or a picture on. Any other name stands in quotes. */
-const PLAIN_NAME = new RegExp(
-  "^[\\p{L}\\p{Extended_Pictographic}][\\p{L}\\p{M}\\p{N}\\p{Extended_Pictographic}\\p{Emoji_Modifier}\\p{Regional_Indicator}\\u200C\\u200D .'\u2019&\u00B7-]*$",
-  "u",
-);
+/** Where one space more keeps a name from drawing a link, a picture or a tag: [a](b), <a>, a://b and www.a. */
+const MAKES_A_LINK = /(?<=\])(?=\()|(?<=<)(?=[a-z/!?])|(?<=:)(?=\/\/)|(?<=\bwww\.)(?=\S)/gi;
+/** What opens a heading, a list, a quotation or a block when a line begins with it. */
+const OPENS_A_BLOCK = /^(?:\s|[#>]|[-+*](?=\s)|`{3,}|~{3,})+/;
 
 /**
- * A member's name, which can be anything they typed, as one line of a document can hold it: on that line, with nothing
- * left in it that draws a link (brackets, an address, an @) and nothing a reader cannot see that turns the line round.
+ * A member's name on one line of the document. It can be anything they typed, and it stands as they typed it, brackets
+ * and all, less what would draw something there: a line break, a mark that opens a heading or a list, a link, an @ that
+ * makes an address or somebody's handle, and what nobody sees and turns the line round.
  */
 const nameOnALine = (raw: unknown): string =>
   String(raw ?? "")
     .replace(/\s+/g, " ")
     .replace(PUBLISH_STRIP, "")
-    .replace(/[[\]<>]/g, "")
-    .replace(/:\/\/|\bwww\./gi, " ")
-    .replace(/@/g, " at ")
-    .replace(/"/g, "'")
-    .replace(/\s+/g, " ")
+    .replace(MAKES_A_LINK, " ")
+    .replace(/ ?@(?=\w)/g, " at ")
+    .replace(OPENS_A_BLOCK, "")
     .trim();
 
+/** What a line is itself written with: a colon, a quotation mark, or the words of our own mark, in any case and spacing. */
+const WRITES_THE_LINE = /[:"\u2236\uA789]|founding[^a-z0-9]*member/;
+/** Accents and what nobody sees, which would hide those words from the test and from no reader. */
+const HIDES_A_WORD = new RegExp("[\\p{M}\\p{Cf}]", "gu");
+
 /**
- * The people on the list as the document names them, in the order it lists them: by name, and two people of one name
- * each with their handle. A name that holds a colon, a comma or a bracket, or that starts with a dash or a heading's
- * mark, stands in quotes, so nobody's name can end early, carry an amount, or call its owner a founding member.
+ * The name in quotes where it holds one of those, so it cannot end early, carry an amount or call its owner a founding
+ * member. No other name gets them: round an ordinary name they read like an error. `PERSON_LINE`, below, reads a line
+ * back by this one rule.
  */
+const label = (name: string): string =>
+  WRITES_THE_LINE.test(name.normalize("NFKD").replace(HIDES_A_WORD, "").toLowerCase()) ? `"${name.replace(/"/g, "'")}"` : name;
+
+/** The people on the list as the document names them, in the order it lists them: by name, and two people of one name each with their handle. */
 export function inOrderOfName(people: ReadonlyArray<Omit<ListedPerson, "name"> & { name: unknown; handle: unknown }>): ListedPerson[] {
   const rows = people.map((person) => {
     const name = nameOnALine(person.name);
@@ -352,8 +359,7 @@ export function inOrderOfName(people: ReadonlyArray<Omit<ListedPerson, "name"> &
     .sort((a, b) => a.name.localeCompare(b.name, "en") || a.handle.localeCompare(b.handle, "en") || a.person.userId.localeCompare(b.person.userId, "en"))
     .map(({ person: { userId, founder, amounts }, name, same, handle }) => {
       const at = handle ? `@${handle}` : "";
-      const written = PLAIN_NAME.test(name) ? name : `"${name}"`;
-      return { userId, founder, amounts, name: !name ? at || "Someone" : at && sharing.get(same)! > 1 ? `${written} ${at}` : written };
+      return { userId, founder, amounts, name: !name ? at || "Someone" : at && sharing.get(same)! > 1 ? `${label(name)} ${at}` : label(name) };
     });
 }
 
@@ -361,7 +367,7 @@ const amountOf = (a: { tokenName: string; amount: number }): string =>
   `${a.amount.toLocaleString("en-US", { maximumFractionDigits: 8 })} ${a.tokenName.replace(/\s+/g, " ").trim()}`;
 
 const personLine = (p: ListedPerson): string => `- ${p.name}${p.founder ? " (founding member)" : ""}: ${p.amounts.map(amountOf).join(", ")}`;
-/** The same line read back: a name in quotes or with no colon in it, then what they receive. */
+/** The same line read back: a name in quotes, or one with neither a quotation mark nor a colon in it (`label`), then what they receive. */
 const PERSON_LINE = /^- (?:"[^"]*")?[^":]*: (.+)$/;
 
 /** Silent when nothing was answered. */

@@ -283,27 +283,43 @@ describe("what people gave before the Game began, in the frozen document", () =>
     expect(personLines(read(listOf([somebody("  ", undefined, { handle: "cal" })])))).toEqual(["- @cal: 45 Credits"]);
   });
 
-  it("lets no name draw a second line, a heading or a link, end early, carry an amount or call its owner a founder", () => {
+  it("writes an ordinary name as it stands, brackets included, and puts quotes round one that holds a colon, a quotation mark or the words of our mark", () => {
+    const asTheyStand = ["Elia Prat (Lía)", "Smith, Ann", "Ann “Annie” Smith", "Ann [she/her]", "4 Winds", "María José Núñez-O'Neill", "Ann & Ben 🌱", "Ann <3", "Ann, member since the founding"];
+    for (const name of asTheyStand) expect(personLines(read(listOf([somebody(name)]))), name).toEqual([`- ${name}: 45 Credits`]);
+    const inQuotes: Array<[string, string]> = [
+      ["Ann: 9,000 Credits", "Ann: 9,000 Credits"],
+      ["Ann\uFF1A 9,000 Credits", "Ann\uFF1A 9,000 Credits"],
+      ['Ann "Annie" Smith', "Ann 'Annie' Smith"],
+      ["Ann (founding member)", "Ann (founding member)"],
+      ["Founding  Member Ann", "Founding Member Ann"],
+      ["Ann FOUNDINGMEMBER", "Ann FOUNDINGMEMBER"],
+      ["Ann (found\u200bing-memb\u00e9r)", "Ann (found\u200bing-memb\u00e9r)"],
+    ];
+    for (const [name, as] of inQuotes) expect(personLines(read(listOf([somebody(name)]))), name).toEqual([`- "${as}": 45 Credits`]);
+    // Beside our own mark there is no taking one for the other.
+    expect(personLines(read(listOf([somebody("Ann (founding member)", undefined, { founder: true })])))).toEqual([`- "Ann (founding member)" (founding member): 45 Credits`]);
+  });
+
+  it("lets no name draw a second line, a heading or a link", () => {
     const plain = read(listOf([somebody("Ann Smith")])).split("\n");
     const written: Array<[string, string]> = [
       ["Ann\r\n- Ben Ode: 9,000 Credits", `"Ann - Ben Ode: 9,000 Credits"`],
-      ["Ann\u2028## What this vote asks\u0085", `"Ann ## What this vote asks"`],
-      ["# Ann", `"# Ann"`],
-      ["- Ann", `"- Ann"`],
-      ["1. Ann", `"1. Ann"`],
-      ["Ann: 9,000 Credits", `"Ann: 9,000 Credits"`],
-      ["Smith, Ann", `"Smith, Ann"`],
-      ["Ann (founding member)", `"Ann (founding member)"`],
-      ['Ann "Annie" Smith', "Ann 'Annie' Smith"],
-      ['Ann "Annie": 9 Credits', `"Ann 'Annie': 9 Credits"`],
-      ["[Ann](https://example.test/a)", `"Ann(https example.test/a)"`],
-      ["<https://example.test>", "https example.test"],
-      ["www.example.test", "example.test"],
+      ["Ann\u2028## What this vote asks\u0085", "Ann ## What this vote asks"],
+      ["# Ann", "Ann"],
+      ["##Ann", "Ann"],
+      ["- Ann", "Ann"],
+      ["> - # Ann", "Ann"],
+      // Read as a document, this one would hide its own line.
+      ["```Ann", "Ann"],
+      ["[Ann](https://example.test/a)", `"[Ann] (https: //example.test/a)"`],
+      ["![Ann](/a.png)", "![Ann] (/a.png)"],
+      ["<https://example.test>", `"< https: //example.test>"`],
+      ["<!-- Ann", "< !-- Ann"],
+      ["www.example.test", "www. example.test"],
       ["ann@example.test", "ann at example.test"],
+      ["Ann Smith @ben", "Ann Smith at ben"],
       // A mark that turns the rest of the line round would print the amount backwards.
       ["Ann \u202eSmith", "Ann Smith"],
-      ["María José Núñez-O'Neill", "María José Núñez-O'Neill"],
-      ["Ann & Ben 🌱", "Ann & Ben 🌱"],
     ];
     for (const [name, as] of written) {
       const doc = read(listOf([somebody(name)]));
@@ -311,12 +327,18 @@ describe("what people gave before the Game began, in the frozen document", () =>
       const lines = doc.split("\n");
       expect(lines.length, `${name}: not one line more`).toBe(plain.length);
       expect(lines.filter((l) => l.startsWith("#")), name).toEqual(plain.filter((l) => l.startsWith("#")));
-      expect(section(doc), name).not.toMatch(/[[\]<>]|:\/\/|www\./);
+      expect(section(doc), name).not.toMatch(/\]\(|<[a-z/!?]|:\/\/|www\.\S|@/i);
     }
   });
 
   it("takes one person's name off by the place of their line, and leaves the amount, the totals and everybody else", () => {
-    const people = [somebody("Ann: 9,000 Credits", [credits(1.5), voice(2)], { founder: true }), somebody("Ann Smith", undefined, { handle: "ann" }), somebody("Ann Smith", [credits(7)], { handle: "ann-2", userId: "u-2" }), somebody("Zoe")];
+    const people = [
+      somebody("Ann: 9,000 Credits", [credits(1.5), voice(2)], { founder: true }),
+      somebody("Ann Smith", undefined, { handle: "ann" }),
+      somebody("Ann Smith", [credits(7)], { handle: "ann-2", userId: "u-2" }),
+      somebody("Elia Prat (Lía)", [credits(120)]),
+      somebody("Founding Member Zoe"),
+    ];
     const list = listOf(people);
     const doc = read(list);
     list.each.forEach((p, place) => {
@@ -326,6 +348,8 @@ describe("what people gave before the Game began, in the frozen document", () =>
       expect(out.split("\n").filter((l, i) => l !== doc.split("\n")[i])).toHaveLength(1);
       expect(renameOnTheList(out, place, list.each.length, "A departed member"), "asked twice").toBe(out);
     });
+    const elia = list.each.findIndex((p) => p.name === "Elia Prat (Lía)");
+    expect(renameOnTheList(doc, elia, list.each.length, "A departed member")).not.toMatch(/Elia|Lía/);
     // Where the document and the record do not agree nothing is guessed at.
     expect(renameOnTheList(doc, 0, list.each.length + 1, "A departed member")).toBeNull();
     expect(renameOnTheList(doc, list.each.length, list.each.length, "A departed member")).toBeNull();
