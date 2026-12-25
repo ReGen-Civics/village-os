@@ -577,7 +577,8 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
 
         {step !== "type" && step !== "review" && (
           <div className="space-y-6">
-            {step === "terms" && <div aria-live="polite">{seatAgain}</div>}
+            {/* Somebody led here by the notice before their place ends sees first what this is about; a member who picks sees it under the picks. */}
+            {(step === "terms" || (step === "subject" && start?.type === "role_seat")) && <div aria-live="polite">{seatAgain}</div>}
             {fieldsFor(type, step, answers).map((field) => (
               // Leaving any control inside the field marks it touched (focusout bubbles in React).
               <div key={field.key} onBlur={() => markTouched(field.key)}>
@@ -593,7 +594,7 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
                 />
               </div>
             ))}
-            {step === "subject" && <div aria-live="polite">{seatAgain}</div>}
+            {step === "subject" && start?.type !== "role_seat" && <div aria-live="polite">{seatAgain}</div>}
             {/* On a phone the preview sits under the question that picked it. */}
             {previewPick && (fieldsFor(type, step, answers).includes(previewPick) || (settingsField && fieldsFor(type, step, answers).includes(settingsField))) && (
               <div className="lg:hidden">{preview("inline")}</div>
@@ -655,7 +656,7 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
                             : String(v ?? "");
                   return (
                     <div key={field.key} className="flex flex-wrap gap-x-4 gap-y-1 p-3">
-                      <dt className="w-40 shrink-0 text-sm font-medium text-muted-foreground">{ww(field.label)}</dt>
+                      <dt className="w-full shrink-0 text-sm font-medium text-muted-foreground sm:w-40">{ww(field.label)}</dt>
                       <dd className="min-w-0 flex-1 whitespace-pre-wrap text-sm text-foreground">
                         {shown || <span className="text-muted-foreground"><Trans context="ProposalWizard, span">Left blank</Trans></span>}
                       </dd>

@@ -53,29 +53,32 @@ export default function SeatAgainCard({ again, running = true, underWay = null, 
     <section className="rounded-xl border-2 border-notice bg-notice/10 p-4 text-foreground" data-seat-again="">
       {again && (
         <>
-          <p className="flex items-center gap-2 text-sm font-bold text-notice">
-            <UserCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <p className="flex items-center gap-2 text-sm font-bold">
+            <UserCheck className="h-4 w-4 shrink-0 text-notice" aria-hidden="true" />
             <Trans context="a vote to seat somebody again, heading">Asked for again</Trans>
           </p>
           {until && <p className="mt-1 text-lg font-bold leading-snug">{t({ message: `From ${from} until ${until}`, context: "a vote to seat somebody again, the days it is about" })}</p>}
           <p className="mt-1.5 text-sm leading-relaxed">
             {endedOn
               ? t({ message: `${name} sat in ${roleName} until ${endedOn}.`, context: "a vote to seat somebody again, their place has ended" })
+              : t({ message: `${name} sits in ${roleName} now, until ${sitsUntil}.`, context: "a vote to seat somebody again, their place still runs" })}{" "}
+            {endedOn || problem
+              ? null
               : again.gap
-                ? t({ message: `${name} sits in ${roleName} now, until ${sitsUntil}. From then until ${from} nobody holds this place, because a vote needs time to take effect.`, context: "a vote to seat somebody again, their place ends before the vote can take effect" })
-                : t({ message: `${name} sits in ${roleName} now, until ${sitsUntil}. This vote is about the time after that.`, context: "a vote to seat somebody again, their place runs until the new time begins" })}
+                ? t({ message: `From then until ${from} nobody holds this place, because a vote needs time to take effect.`, context: "a vote to seat somebody again, after the day their place ends" })
+                : t({ message: "This vote is about the time after that.", context: "a vote to seat somebody again, after the day their place ends" })}
           </p>
           {running && !problem && <p className="mt-1.5 text-sm font-semibold leading-relaxed"><Trans context="a vote to seat somebody again">Nothing changes until the vote carries.</Trans></p>}
         </>
       )}
       {problem && <p className={`${again ? "mt-1.5 " : ""}text-sm font-semibold leading-relaxed`}>{problem}</p>}
       {underWay && (
-        <p className={`${again ? "mt-3 border-t border-notice/40 pt-2 " : ""}text-sm leading-relaxed`}>
-          <Trans context="the form for a vote to seat somebody, a vote about this place is there already">The village has been asked about this already.</Trans>{" "}
-          <Link href={`/governance/decisions/${encodeURIComponent(underWay)}`} className="inline-flex min-h-[44px] items-center font-semibold text-notice underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <div className={`${again ? "mt-3 border-t border-notice/40 pt-3 " : ""}text-sm leading-relaxed`}>
+          <p><Trans context="the form for a vote to seat somebody, a vote about this place is there already">The village has been asked about this already.</Trans></p>
+          <Link href={`/governance/decisions/${encodeURIComponent(underWay)}`} className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Trans context="the form for a vote to seat somebody, link to the vote that is there already">See that vote</Trans>
           </Link>
-        </p>
+        </div>
       )}
     </section>
   );

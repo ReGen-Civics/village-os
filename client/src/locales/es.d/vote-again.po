@@ -49,14 +49,19 @@ msgid "{name} sat in {roleName} until {endedOn}."
 msgstr "{name} ocupó el rol {roleName} hasta el {endedOn}."
 
 # needs-native-review: a vote to seat somebody again, 24 Dec 2026
-msgctxt "a vote to seat somebody again, their place ends before the vote can take effect"
-msgid "{name} sits in {roleName} now, until {sitsUntil}. From then until {from} nobody holds this place, because a vote needs time to take effect."
-msgstr "{name} ocupa ahora el rol {roleName}, hasta el {sitsUntil}. Desde ese día hasta el {from} nadie ocupa este lugar, porque una votación necesita tiempo para entrar en vigor."
+msgctxt "a vote to seat somebody again, their place still runs"
+msgid "{name} sits in {roleName} now, until {sitsUntil}."
+msgstr "{name} ocupa ahora el rol {roleName}, hasta el {sitsUntil}."
 
 # needs-native-review: a vote to seat somebody again, 24 Dec 2026
-msgctxt "a vote to seat somebody again, their place runs until the new time begins"
-msgid "{name} sits in {roleName} now, until {sitsUntil}. This vote is about the time after that."
-msgstr "{name} ocupa ahora el rol {roleName}, hasta el {sitsUntil}. Esta votación decide sobre el tiempo que sigue."
+msgctxt "a vote to seat somebody again, after the day their place ends"
+msgid "From then until {from} nobody holds this place, because a vote needs time to take effect."
+msgstr "Desde ese día hasta el {from} nadie ocupa este lugar, porque una votación necesita tiempo para entrar en vigor."
+
+# needs-native-review: a vote to seat somebody again, 24 Dec 2026
+msgctxt "a vote to seat somebody again, after the day their place ends"
+msgid "This vote is about the time after that."
+msgstr "Esta votación decide sobre el tiempo que sigue."
 
 # needs-native-review: a vote to seat somebody again, 24 Dec 2026
 msgctxt "a vote to seat somebody again"

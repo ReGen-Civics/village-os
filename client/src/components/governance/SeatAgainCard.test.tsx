@@ -66,7 +66,7 @@ describe("the card", () => {
   it("gives the reason when the village cannot be asked now, and draws nothing for anybody new", () => {
     expect(drawn({ again: { ...RUNS, until: null }, problem: "Add the next season in Admin first." })).toEqual([
       "Asked for again",
-      "Sol sits in Game Steward now, until 21 March 2027. This vote is about the time after that.",
+      "Sol sits in Game Steward now, until 21 March 2027.",
       "Add the next season in Admin first.",
     ]);
     cleanup();
@@ -86,7 +86,8 @@ describe("the card", () => {
     cleanup();
     expect(drawn({ again: ENDED }, es)[2]).toBe("Sol ocupó el rol Game Steward hasta el 21 de marzo de 2027.");
     cleanup();
-    expect(drawn({ again: null, underWay: "bal-1" }, es)).toEqual(["Ya se le preguntó a la aldea sobre esto. Ver esa votación"]);
+    expect(drawn({ again: null, underWay: "bal-1" }, es)).toEqual(["Ya se le preguntó a la aldea sobre esto."]);
+    expect(screen.getByRole("link").textContent).toBe("Ver esa votación");
   });
 
 });
@@ -139,6 +140,8 @@ describe("the form, opened from the notice", () => {
     expect((await card()).getByText("From 21 March 2027 until 20 June 2027")).toBeTruthy();
     expect(screen.getByText("Sol Amery"), "the picked member by name").toBeTruthy();
     expect(screen.queryByText(/u-sol/)).toBeNull();
+    const [said, picked] = [screen.getByText("Asked for again"), screen.getByText("Sol Amery")];
+    expect(said.compareDocumentPosition(picked) & Node.DOCUMENT_POSITION_FOLLOWING, "what this is about comes before the fields").toBeTruthy();
     expect(calls).toContain("GET /api/governance/role-seats/asked?userId=u-sol&roleId=game-steward&termEndsOn=");
   });
 
