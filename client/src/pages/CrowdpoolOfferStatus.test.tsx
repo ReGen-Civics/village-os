@@ -408,6 +408,19 @@ describe("the acts open to the person (research REC-18, REC-26)", () => {
     await waitFor(() => expect(q("[data-offer-state]")?.dataset.offerState).toBe("withdrawn"));
   });
 
+  it("says the offer is with the stewards after it was sent, and no longer once they answered", async () => {
+    window.history.replaceState(null, "", "/crowdpool/offer/offer-1?sent=1");
+    try {
+      await open("submitted");
+      expect(q("[data-receipt]")?.textContent).toContain("Your offer is with the stewards.");
+      cleanup();
+      await open("shortlisted");
+      expect(q("[data-receipt]")).toBeNull();
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
   it("says the changes are saved after a sent offer was changed, and only then", async () => {
     window.history.replaceState(null, "", "/crowdpool/offer/offer-1?changed=1");
     await open("submitted");
