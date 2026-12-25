@@ -3,21 +3,23 @@
  * this easier for me going forward"; 15 Dec 2026, item 116: "me telling you here is my permission"). The rules and the
  * words are shared/agentLetters.ts; the route that reads, sends and records is server/routes/agentApplicantLetters.ts.
  *
- *   send_applicant_letters   applications.letters   up to 100 rows the person NAMED, each a reply, a close or a mark
+ *   send_applicant_letters   applications.letters   up to 100 rows the person NAMED, each a reply or a close
  *
  * TWO CALLS, ONE YES. The first reads every row as the holder and changes nothing: the name, the whole letter, what
  * would happen, and what the person should know. The token it answers binds every row as read, the letters word for word
  * and the quoted approval, so any changed row is refused whole. The second reads every row again, checks the token, and
  * goes through the rows in order. A row that cannot go is shown with its reason and left alone.
  *
- * NEVER TWICE. The letter's own key (its application and its words) is the post office's, so a retry, a lost answer or a
- * new token finds the first one. Each tool call is one write against the token's hourly limit, however many rows it has.
+ * NEVER TWICE, AND ONE YES CAN BE FINISHED. The letter's own key is the post office's, and its record says what went, so
+ * a retry, a lost answer or a new token finds the first one. That is why this token, alone among the connector's, may
+ * come back within its ten minutes (`again`): it can only go on with the same rows, and leaves alone every row whose
+ * letter the record holds. Each tool call is one write against the token's hourly limit, however many rows it has.
  *
- * NO ADDRESS. The route answers none; `mailbox`, the fingerprint two rows are compared by, stays in this file.
+ * NO APPLICANT'S ADDRESS. The route answers none; `mailbox`, the fingerprint two rows are compared by, stays in this file.
  */
 import type { RouteAnswer, ToolContext, ToolDef, ToolOutcome } from "./agentMcp";
 import { AGENT_LETTER_ACTS, AGENT_LETTER_BLOCK_WORDS, AGENT_LETTER_FLAG_WORDS, AGENT_LETTER_ROWS_MAX, AGENT_LETTER_WORDS, agentLetterEchoOf, readLetterRow, type AgentLetterFlag, type AgentLetterOutcome, type AgentLetterRow, type AgentLetterView } from "../../shared/agentLetters";
-import { agentLetterNonce } from "./agentLetterKeys";
+import { agentLetterNonce } from "./agentLetterNonce";
 import { QUOTED_APPROVAL_MAX, quotedApproval } from "./applicantDoorGuard";
 import { echoHash } from "./agentTokens";
 import { refusalWords } from "./refuse";
@@ -41,7 +43,7 @@ const codeOf = (a: RouteAnswer): unknown => (a.body as { error?: unknown } | nul
 
 /** One row as the holder may do it. A refusal is that row's; the village's own switch is everybody's. */
 async function readOne(ctx: ToolContext, row: AgentLetterRow): Promise<Read | "off"> {
-  const q = new URLSearchParams({ act: row.act, ...(row.subject !== null && row.body !== null ? { letter: agentLetterNonce(row.subject, row.body) } : {}), ...(row.on ? { on: row.on } : {}) });
+  const q = new URLSearchParams({ act: row.act, letter: agentLetterNonce(row.subject, row.body) });
   const a = await ctx.dispatch("GET", `${doorOf(row.ref)}?${q}`);
   if (a.status === 403 && codeOf(a) === "letters_off") return "off";
   const view = a.status === 200 ? ((a.body as { view?: AgentLetterView } | null)?.view ?? null) : null;
@@ -64,14 +66,15 @@ async function readAll(ctx: ToolContext, rows: readonly AgentLetterRow[]): Promi
 /** The person's own rows, as the agent shows them. Every field is named here: nothing else the route says passes. */
 function shownRow(r: Read, n: number, twice: ReadonlySet<string>): Record<string, unknown> {
   const { row, view } = r;
-  const flags: AgentLetterFlag[] = view && !view.blocked ? [...(view.mailbox && row.act !== "mark_only" && twice.has(view.mailbox) ? (["same_mailbox"] as const) : []), ...view.flags] : [];
+  const flags: AgentLetterFlag[] = view && !view.blocked ? [...(view.mailbox && twice.has(view.mailbox) ? (["same_mailbox"] as const) : []), ...view.flags] : [];
   const why = r.refused ?? (view?.blocked ? AGENT_LETTER_BLOCK_WORDS[view.blocked] : null);
   return {
     row: n + 1,
     ref: row.ref,
     first: view?.first ?? null,
     act: row.act,
-    ...(row.act === "mark_only" ? { on: row.on } : { subject: row.subject, body: row.body }),
+    subject: row.subject,
+    body: row.body,
     goes: why === null,
     ...(why === null ? {} : { why }),
     ...(flags.length ? { flags: flags.map((f) => AGENT_LETTER_FLAG_WORDS[f]) } : {}),
@@ -82,23 +85,24 @@ function shownRow(r: Read, n: number, twice: ReadonlySet<string>): Record<string
 function sharedMailboxes(reads: readonly Read[]): Set<string> {
   const seen = new Set<string>();
   const twice = new Set<string>();
-  for (const { row, view } of reads) {
-    if (!view?.mailbox || view.blocked || row.act === "mark_only") continue;
+  for (const { view } of reads) {
+    if (!view?.mailbox || view.blocked) continue;
     if (seen.has(view.mailbox)) twice.add(view.mailbox);
     seen.add(view.mailbox);
   }
   return twice;
 }
 
-const OUTCOMES: ReadonlySet<string> = new Set<AgentLetterOutcome>(["sent", "marked", "closed_and_sent", "closed_not_sent", "failed"]);
-const DONE: ReadonlySet<AgentLetterOutcome> = new Set<AgentLetterOutcome>(["sent", "marked", "closed_and_sent", "closed_not_sent"]);
+const OUTCOMES: ReadonlySet<string> = new Set<AgentLetterOutcome>(["sent", "closed_and_sent", "closed_not_sent", "failed"]);
+const DONE: ReadonlySet<AgentLetterOutcome> = new Set<AgentLetterOutcome>(["sent", "closed_and_sent", "closed_not_sent"]);
 
 async function actOne(ctx: ToolContext, r: Read, approval: { approvedBy: string; approvalNote: string }): Promise<{ outcome: AgentLetterOutcome; says: string }> {
   const { row, view } = r;
   try {
     const a = await ctx.dispatch("POST", doorOf(row.ref), {
       act: row.act,
-      ...(row.act === "mark_only" ? { on: row.on } : { subject: row.subject, body: row.body }),
+      subject: row.subject,
+      body: row.body,
       ...approval,
       shown: echoHash(agentLetterEchoOf(view!, row)),
     });
@@ -121,9 +125,9 @@ export const LETTER_TOOLS: readonly ToolDef[] = [
     title: "Send letters to applicants",
     description:
       `Sends the letters the person asked for, to the applicants the person NAMED, from the village's own post office. The person names who and what: never choose the applicants yourself, and never choose who gets a no. A LETTER CANNOT BE TAKEN BACK once it goes. ` +
-      `rows holds up to ${AGENT_LETTER_ROWS_MAX}, one per application. act is reply (sends the letter and marks the application replied), close (sends this letter in place of the standard no and closes the application as declined, op- only) or mark_only (sends nothing and records that the person was answered outside the village; on is the day). Each letter goes word for word as given, with no greeting or signature added. ` +
-      `approvedBy and approvalNote are required: who said yes, and their words quoted exactly from this chat. Call it first without confirmToken: nothing is sent or changed, and the answer shows every row, the whole letter, what cannot go and why, and what the person should know, with a confirmToken. Show all of it to the person, and only after their yes call again with exactly the same arguments and the confirmToken. Any changed row is refused. Rows that cannot go are left alone. ` +
-      `The answer says what became of each row. When some were not reached, or an answer was lost, call again without the token: a letter that already went says so and never goes twice. An address is never shown. Applicant data stays closed to agents until the Anchor records its approval of AI agents, and a village can switch this tool off.`,
+      `rows holds up to ${AGENT_LETTER_ROWS_MAX}, one per application. act is reply (sends the letter and marks the application replied) or close (sends this letter in place of the standard no and closes the application as declined). Each letter goes word for word as given, with no greeting or signature added, so write each name in full: a letter holding a brace is refused. ` +
+      `approvedBy and approvalNote are required: who said yes, and their words quoted exactly from this chat. Call it first without confirmToken: nothing is sent or changed, and the answer shows every row, the whole letter, where answers to it go, what cannot go and why, and what the person should know, with a confirmToken. Show all of it to the person, and only after their yes call again with exactly the same arguments and the confirmToken. Any changed row is refused. Rows that cannot go are left alone. ` +
+      `The answer names every row again and ends with the counts: tell the person each row that did not go. When some were not reached, call again with the same arguments and the same confirmToken to go on; when the token has run out, call without it, and the rows that already went say so. No letter goes twice. An applicant's address is never shown. Applicant data stays closed to agents until the Anchor records its approval of AI agents, and a village can switch this tool off.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -135,13 +139,12 @@ export const LETTER_TOOLS: readonly ToolDef[] = [
           items: {
             type: "object",
             properties: {
-              ref: { type: "string", description: "The application's reference (op- or sa-)." },
-              act: { type: "string", enum: [...AGENT_LETTER_ACTS], description: "reply, close or mark_only, as the person said." },
-              subject: { type: "string", description: "For reply and close: the letter's subject, up to 140 characters." },
-              body: { type: "string", description: "For reply and close: the whole letter as it will be read, greeting and signature included, up to 5000 characters." },
-              on: { type: "string", description: "For mark_only: the day they were answered, YYYY-MM-DD." },
+              ref: { type: "string", description: "The application's reference (op- and twenty characters)." },
+              act: { type: "string", enum: [...AGENT_LETTER_ACTS], description: "reply or close, as the person said." },
+              subject: { type: "string", description: "The letter's subject, up to 140 characters." },
+              body: { type: "string", description: "The whole letter as it will be read, greeting and signature included, up to 5000 characters." },
             },
-            required: ["ref", "act"],
+            required: ["ref", "act", "subject", "body"],
             additionalProperties: false,
           },
         },
@@ -173,13 +176,14 @@ export const LETTER_TOOLS: readonly ToolDef[] = [
       const twice = sharedMailboxes(reads);
       const shown = reads.map((r, n) => shownRow(r, n, twice));
       const going = reads.filter((r) => r.view && !r.view.blocked);
-      // Everything shown, the flags included, and where each letter goes: any difference at the second call refuses it whole.
-      const echo = { tool: TOOL, shown, rows: reads.map((r) => (r.view ? agentLetterEchoOf(r.view, r.row) : { ref: r.row.ref, refused: r.refused })), ...approval };
+      const repliesTo = reads.find((r) => r.view)?.view?.repliesTo ?? null;
+      // Every row whole, and where each letter goes: any difference at the second call refuses all of it (`agentLetterEchoOf`).
+      const echo = { tool: TOOL, rows: reads.map((r) => (r.view ? agentLetterEchoOf(r.view, r.row) : { ref: r.row.ref, refused: r.refused })), ...approval };
 
       if (args.confirmToken === undefined) {
-        const counts = { reply: 0, close: 0, mark_only: 0 };
+        const counts = { reply: 0, close: 0 };
         for (const r of going) counts[r.row.act] += 1;
-        const facts = { sent: false, rows: shown, going: counts, notGoing: rows.length - going.length };
+        const facts = { sent: false, repliesTo, rows: shown, going: counts, notGoing: rows.length - going.length };
         if (!going.length) return { ok: true, result: { ...facts, message: "None of these can go, so there is nothing to confirm. Nothing was sent or changed. Tell the person why, row by row." } };
         const { token, expiresAt } = ctx.mintConfirm(TOOL, echo);
         return {
@@ -190,12 +194,12 @@ export const LETTER_TOOLS: readonly ToolDef[] = [
             ...approval,
             confirmToken: token,
             expiresAt,
-            message: "Nothing was sent or changed. Show the person every row with its whole letter, the rows that cannot go, and what is said beside a row. A letter cannot be taken back, and a close is a no. Only after their yes, call send_applicant_letters again with the same arguments and this confirmToken.",
+            message: "Nothing was sent or changed. Show the person every row with its whole letter, where answers go, the rows that cannot go, and what is said beside a row. A letter cannot be taken back, and a close is a no. Only after their yes, call send_applicant_letters again with the same arguments and this confirmToken.",
           },
         };
       }
 
-      const check = ctx.verifyConfirm(TOOL, args.confirmToken, echo);
+      const check = ctx.verifyConfirm(TOOL, args.confirmToken, echo, { again: true });
       if (!check.ok) return { ok: false, error: check.sentence, detail: { reason: check.reason } };
       const done: Array<Record<string, unknown> & { outcome: AgentLetterOutcome }> = [];
       for (let n = 0; n < reads.length; n++) {
@@ -205,11 +209,12 @@ export const LETTER_TOOLS: readonly ToolDef[] = [
         else if (Date.now() - started > LETTERS_BUDGET_MS) done.push({ ...who, outcome: "not_tried", says: AGENT_LETTER_WORDS.notTried });
         else done.push({ ...who, ...(await actOne(ctx, r, approval)) });
       }
-      const became: Partial<Record<AgentLetterOutcome, number>> = {};
-      for (const d of done) became[d.outcome] = (became[d.outcome] ?? 0) + 1;
+      const count = (...of: AgentLetterOutcome[]) => done.filter((d) => of.includes(d.outcome)).length;
+      // Always all of them, zeros included, so nobody reads a missing count as none.
+      const counts = { sent: count("sent", "closed_and_sent"), skipped: count("skipped"), failed: count("failed", "closed_not_sent"), notTried: count("not_tried"), notKnown: count("unknown") };
       // `unknown` counts as written: something may have gone, and the audit line should never say that nothing did.
-      if (done.some((d) => DONE.has(d.outcome) || d.outcome === "unknown")) return { ok: true, result: { written: true, became, rows: done, message: "Tell the person what became of each row, the ones that did not go first." } };
-      return { ok: false, error: "Nothing was sent or changed.", detail: { became, rows: done } };
+      if (done.some((d) => DONE.has(d.outcome) || d.outcome === "unknown")) return { ok: true, result: { written: true, rows: done, message: "Tell the person what became of each row, the ones that did not go first, and then the counts.", counts } };
+      return { ok: false, error: "Nothing was sent or changed.", detail: { rows: done, counts } };
     },
   },
 ];

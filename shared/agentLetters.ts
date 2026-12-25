@@ -8,18 +8,18 @@
  *
  *   reply       sends the letter and marks the application replied
  *   close       sends THIS letter in place of the standard no, and declines the application through the one decision path
- *   mark_only   sends nothing, and records that the person was answered outside the village, and on which day
  *
- * AN ADDRESS IS NEVER HERE. A view carries `mailbox`, a keyed fingerprint made anew by each server process, so two rows
- * to one person can be told apart from two people; the tool drops even that before it answers.
+ * AN APPLICANT'S ADDRESS IS NEVER HERE. A view carries `mailbox`, a keyed fingerprint made anew by each server process,
+ * so two rows to one person can be told apart from two people; the tool drops even that before it answers.
  *
- * WHICH REFERENCES: an outside applicant's (op-) and a member's application (sa-). A submitted form's (sub-) joins when
- * its own letters are built: `letterRefKind` is the one place that says which references a row may name.
+ * WHAT COMES NEXT: only an outside applicant's application (op-) for now. A member's (sa-) and a submitted form's (sub-)
+ * join at `isLetterRef`, the one place that says which references a row may name, and marking somebody as answered
+ * outside the village joins at `AGENT_LETTER_ACTS`.
  */
-import { kindOfRef, type ApplicationKind } from "./applicationReview";
+import { kindOfRef } from "./applicationReview";
 import { APPLICANT_LETTER_LIMITS, APPLICANT_LETTER_WORDS } from "./applicantLetter";
 
-export const AGENT_LETTER_ACTS = ["reply", "close", "mark_only"] as const;
+export const AGENT_LETTER_ACTS = ["reply", "close"] as const;
 export type AgentLetterAct = (typeof AGENT_LETTER_ACTS)[number];
 
 /** The most rows one call takes. */
@@ -28,50 +28,36 @@ export const AGENT_LETTER_ROWS_MAX = 100;
 /** The village's switch for this tool. */
 export const AGENT_LETTERS_VARIABLE = "agents.send_applicant_letters";
 
-/** One row as the person approved it, read and cleaned. `on` is mark_only's day alone; the words are the other two's. */
+/** One row as the person approved it, read and cleaned. */
 export interface AgentLetterRow {
   ref: string;
   act: AgentLetterAct;
-  subject: string | null;
-  body: string | null;
-  on: string | null;
+  subject: string;
+  body: string;
 }
 
-/** The kind of a reference a row may name, or null. A submitted form (sub-) is refused until its letters are built. */
-export function letterRefKind(ref: unknown): ApplicationKind | null {
-  return kindOfRef(ref);
-}
-
-/** A real day written YYYY-MM-DD, or null. */
-export function readLetterDay(v: unknown): string | null {
-  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
-  const d = new Date(`${v}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v ? v : null;
+/** Whether a row may name this reference. */
+export function isLetterRef(ref: unknown): boolean {
+  return kindOfRef(ref) === "open";
 }
 
 /** Read one row, or say what is wrong with it. PURE. */
 export function readLetterRow(raw: unknown): { ok: true; value: AgentLetterRow } | { ok: false; error: string } {
   const r = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   const ref = typeof r.ref === "string" ? r.ref.trim() : "";
-  if (!letterRefKind(ref)) return { ok: false, error: AGENT_LETTER_WORDS.ref };
+  if (!isLetterRef(ref)) return { ok: false, error: AGENT_LETTER_WORDS.ref };
   if (!(AGENT_LETTER_ACTS as readonly unknown[]).includes(r.act)) return { ok: false, error: AGENT_LETTER_WORDS.act };
-  const act = r.act as AgentLetterAct;
-  const given = (v: unknown) => v !== undefined && v !== null && v !== "";
-  if (act === "mark_only") {
-    if (given(r.subject) || given(r.body)) return { ok: false, error: AGENT_LETTER_WORDS.markHasWords };
-    const on = readLetterDay(r.on);
-    return on ? { ok: true, value: { ref, act, subject: null, body: null, on } } : { ok: false, error: AGENT_LETTER_WORDS.on };
-  }
-  if (given(r.on)) return { ok: false, error: AGENT_LETTER_WORDS.onOnlyMark };
   const subject = typeof r.subject === "string" ? r.subject.replace(/\s+/g, " ").trim() : "";
   const body = typeof r.body === "string" ? r.body.replace(/\r\n?/g, "\n").trim() : "";
   if (!subject || subject.length > APPLICANT_LETTER_LIMITS.subject) return { ok: false, error: APPLICANT_LETTER_WORDS.subject };
   if (!body || body.length > APPLICANT_LETTER_LIMITS.body) return { ok: false, error: APPLICANT_LETTER_WORDS.body };
-  return { ok: true, value: { ref, act, subject, body, on: null } };
+  // The letter goes word for word, so a "{first name}" nobody filled in would be read by the applicant.
+  if (/[{}]/.test(subject + body)) return { ok: false, error: AGENT_LETTER_WORDS.placeholder };
+  return { ok: true, value: { ref, act: r.act as AgentLetterAct, subject, body } };
 }
 
 /** Why a row the person may press cannot go as it stands. */
-export const AGENT_LETTER_BLOCKS = ["no_address", "suppressed", "decided", "mail_not_ready", "already_sent", "tried_before", "already_replied", "no_close_here", "no_record_here", "day"] as const;
+export const AGENT_LETTER_BLOCKS = ["no_address", "suppressed", "decided", "mail_not_ready", "already_sent", "tried_before"] as const;
 export type AgentLetterBlock = (typeof AGENT_LETTER_BLOCKS)[number];
 
 /** What the person should know before their yes, on a row that can go. */
@@ -89,13 +75,18 @@ export interface AgentLetterView {
   /** A keyed fingerprint of where the letter goes. Never the address, and never passed on to the agent. */
   mailbox: string | null;
   closesAs: AgentCloseAs | null;
+  /** Where an answer to the letter goes: the village's own sender, or null when none is set. */
+  repliesTo: string | null;
   blocked: AgentLetterBlock | null;
   flags: Exclude<AgentLetterFlag, "same_mailbox">[];
 }
 
 /**
- * What a yes is bound to for one row: who, what is done, where it goes and the whole letter. The flags stay out of it:
- * a letter to somebody with two applications would change the second row's "written to" while the batch is going.
+ * What a yes is bound to for one row: who, what is done, where it goes, where answers go and the whole letter.
+ *
+ * A ROW WHOSE LETTER WAS ALREADY TRIED READS AS IT DID BEFORE, so the same yes can finish a batch that stopped part way:
+ * that row is only ever left alone. The flags stay out for the same reason, because a letter sent by this batch changes
+ * them. Every other difference is a change, and refuses.
  */
 export const agentLetterEchoOf = (v: AgentLetterView, row: AgentLetterRow): Record<string, unknown> => ({
   letter: "agent_letter",
@@ -104,14 +95,14 @@ export const agentLetterEchoOf = (v: AgentLetterView, row: AgentLetterRow): Reco
   first: v.first,
   mailbox: v.mailbox,
   closesAs: v.closesAs,
-  blocked: v.blocked,
+  repliesTo: v.repliesTo,
+  blocked: v.blocked === "already_sent" || v.blocked === "tried_before" ? null : v.blocked,
   subject: row.subject,
   body: row.body,
-  on: row.on,
 });
 
 /** What became of one row once the person said yes. */
-export const AGENT_LETTER_OUTCOMES = ["sent", "marked", "closed_and_sent", "closed_not_sent", "failed", "skipped", "not_tried", "unknown"] as const;
+export const AGENT_LETTER_OUTCOMES = ["sent", "closed_and_sent", "closed_not_sent", "failed", "skipped", "not_tried", "unknown"] as const;
 export type AgentLetterOutcome = (typeof AGENT_LETTER_OUTCOMES)[number];
 
 export const AGENT_LETTER_BLOCK_WORDS: Record<AgentLetterBlock, string> = {
@@ -119,12 +110,8 @@ export const AGENT_LETTER_BLOCK_WORDS: Record<AgentLetterBlock, string> = {
   suppressed: "This person's address is on the list the village does not write to.",
   decided: "This application is already decided.",
   mail_not_ready: "This village cannot send email yet.",
-  already_sent: "This same letter already went to this person, so it does not go again.",
-  tried_before: "This same letter was tried before and did not go. It is not tried again by itself. A person can write to them from the application's card.",
-  already_replied: "This application is already marked replied.",
-  no_close_here: "A member's own application has no decline to press. It ends by an acceptance, a village vote or its own withdrawal.",
-  no_record_here: "This application keeps no record of a reply, so there is nothing to mark.",
-  day: "The day they were answered is between the day they applied and today.",
+  already_sent: "The village's mail record shows that this letter, or this application's closing letter, already went. Nothing more goes.",
+  tried_before: "This letter was tried before and did not go. It is not tried again by itself. A person can write to them from the application's card.",
 };
 
 export const AGENT_LETTER_FLAG_WORDS: Record<AgentLetterFlag, string> = {
@@ -134,11 +121,9 @@ export const AGENT_LETTER_FLAG_WORDS: Record<AgentLetterFlag, string> = {
 };
 
 export const AGENT_LETTER_WORDS = {
-  ref: "ref is one application's reference: op- and twenty characters, or a member's application, sa-. Submitted forms (sub-) are not open to this tool yet.",
-  act: "act is reply, close or mark_only.",
-  on: "mark_only needs on, the day the person was answered, as YYYY-MM-DD.",
-  onOnlyMark: "on belongs to mark_only alone.",
-  markHasWords: "mark_only sends nothing, so it takes no subject and no body.",
+  ref: "ref is an outside application's reference: op- and twenty characters. Members' applications (sa-) and submitted forms (sub-) are not open to this tool yet.",
+  act: "act is reply or close.",
+  placeholder: "The letter still holds a brace, { or }. It goes word for word, so write each name in full and take the braces out.",
   off: "This village has switched off letters to applicants sent by a person's own agent.",
   connectorOnly: "This door is for a person's own agent. Write to them, or decide, from the application's card.",
   notAllowed: "The person who holds this agent could not do this themselves, so their agent cannot.",
@@ -146,22 +131,20 @@ export const AGENT_LETTER_WORDS = {
   shownNeeded: "A letter through the person's agent carries what it showed them. Show it again, and send it with their quoted approval.",
   shownChanged: "This has changed since it was shown, so nothing was done. Show it to the person again as it is now.",
   tooMany: "That is a lot of letters in a few minutes. Wait a little and go on.",
+  sentUnrecorded: "The letter went. Marking the application replied failed, so a person marks it on its card.",
   sent: "The letter went, and the application is marked replied.",
-  sentUnmarked: "The letter went. This application keeps no record of a reply.",
-  marked: "Nothing was sent. The application is marked replied, as answered outside the village.",
   closedAndSent: "The application is closed as declined, and this letter went in place of the standard one.",
   closedNotSent: "The application is closed as declined, and the letter did NOT go. A person can write to them from the application's card.",
   notSent: "The letter did not go, and nothing was marked.",
   unknown: "The village did not answer in time, so it is not known whether this went. Call again without confirmToken: a letter that went says so, and never goes twice.",
-  notTried: "Not reached in this call. Nothing was sent or changed for this person. Call again with the rows that are left.",
+  notTried: "Not reached in this call. Nothing was sent or changed for this person. Call again with the same rows and the same confirmToken to go on.",
 } as const;
 
 /** The audit line each row leaves BEFORE it is done: what is about to be done, and the approval as the agent quoted it. Never a name or an address. */
-export function agentLetterAuditText(ref: string, act: AgentLetterAct, on: string | null, approvedBy: string, approvalNote: string): string {
+export function agentLetterAuditText(ref: string, act: AgentLetterAct, approvedBy: string, approvalNote: string): string {
   const what: Record<AgentLetterAct, string> = {
     reply: `sending the person's letter to ${ref}`,
     close: `closing ${ref} as declined, with the person's own letter in place of the standard one`,
-    mark_only: `marking ${ref} as answered outside the village${on ? ` on ${on}` : ""}, and sending nothing`,
   };
   return `A person's own agent is ${what[act]}, on ${approvedBy}'s word as the agent quoted it: "${approvalNote}"`;
 }

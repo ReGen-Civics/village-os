@@ -152,8 +152,12 @@ export interface ToolContext {
   dispatch: (method: "GET" | "HEAD" | "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: unknown, opts?: { asMember?: boolean }) => Promise<RouteAnswer>;
   /** A confirm token bound to this tool, this holder and this echo. */
   mintConfirm: (tool: string, echo: unknown) => { token: string; expiresAt: string };
-  /** Whether `token` binds this tool, this holder and this echo, and why not. */
-  verifyConfirm: (tool: string, token: unknown, echo: unknown) => { ok: true } | { ok: false; reason: string; sentence: string };
+  /**
+   * Whether `token` binds this tool, this holder and this echo, and why not. It is spent as it verifies. `again` leaves
+   * it unspent within its ten minutes, for the one tool whose every write is held once by its own record
+   * (`send_applicant_letters`, server/lib/agentMcpLetters.ts), so one yes can finish a batch that stopped part way.
+   */
+  verifyConfirm: (tool: string, token: unknown, echo: unknown, opts?: { again?: boolean }) => { ok: true } | { ok: false; reason: string; sentence: string };
   /** The token's holder. `admin_request` refuses any path naming them. */
   holderId?: string;
   /** The village's agent paths list (shared/agentAdmin.ts). Only `admin_request` reads it. */

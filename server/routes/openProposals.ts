@@ -1782,7 +1782,7 @@ confirmedAt: p.confirmedAt,
   // before a press (QA P4-3). A post office that cannot say (a suite's fake) leaves it unknown.
   const office = deps.commsPostOffice as Partial<typeof deps.commsPostOffice> | undefined;
   const mailReady = typeof office?.hasApiKey === "function" && typeof office?.sender === "function" ? () => !!office.hasApiKey!() && !!office.sender!() : undefined;
-  registerOpenProposalDecide(app, { ...deps, postEmail, now, mailReady });
+  registerOpenProposalDecide(app, { ...deps, postEmail, now, mailReady, mailSender: typeof office?.sender === "function" ? () => office.sender!() : undefined });
   // Compare proposals side by side (the lead, 20 Nov 2026): the admin desk's readers, read only.
   registerProposalCompare(app, deps);
   // People's votes and comments on the Gate's cards (Rye, 29 Nov 2026): the desk's readers, and nobody on their own application.

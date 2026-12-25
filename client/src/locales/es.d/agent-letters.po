@@ -27,8 +27,3 @@ msgstr "rows lleva una fila por cada solicitud que la persona nombró, de 1 a {m
 msgctxt "server message: agent mcp letters"
 msgid "This village has switched off letters to applicants sent by a person's own agent."
 msgstr "Esta aldea desactivó las cartas a quienes postulan enviadas por el agente de una persona."
-
-# needs-native-review: letters to applicants through a person's own agent, 2026-12-25
-msgctxt "admin gate story, answered by a person outside the village's own mail"
-msgid "{by} marked {name} answered elsewhere, on {day}."
-msgstr "{by} marcó que a {name} ya se le respondió por otro medio, el {day}."

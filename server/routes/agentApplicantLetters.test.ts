@@ -8,9 +8,10 @@
  *   - a changed row is refused, and so is one that moved under the person since it was shown
  *   - a retry sends nothing twice: the same token, a new token, two at once
  *   - an agent account is refused; a person who could not press the act is refused for that row alone
- *   - no address in any answer, refusals and faults included
+ *   - no applicant's address in any answer, refusals and faults included
  *   - a close leaves the records a person's own no leaves, and sends one letter: this one
- *   - mark_only sends nothing and keeps the day; the village's switch closes the tool
+ *   - a batch that stopped part way goes on with the same token, and the mail record says what went
+ *   - the village's switch closes the tool; a letter still holding a brace is refused
  *   - what stands in the way, and what to know first, is said row by row
  */
 import http from "node:http";
@@ -23,7 +24,6 @@ import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/
 import { redactToolResult, type RouteAnswer, type ToolContext } from "../lib/agentMcp";
 import { LETTER_TOOLS } from "../lib/agentMcpLetters";
 import { createConfirmSpendBook, mintConfirmToken, verifyConfirmToken } from "../lib/agentTokens";
-import { timelineFor } from "../lib/applicantTimeline";
 import { escapeHtml } from "../lib/comms/mailer";
 import { addSuppression } from "../lib/comms/suppressions";
 import type { TransportMessage } from "../lib/comms/transport";
@@ -44,6 +44,7 @@ const WILLOW = person("u-willow", "Willow Ash"); // holds the welcoming role
 const ADMIN = person("u-admin", "Ada Elm"); // an admin with no such role
 const OLLY = person("u-olly", "Olly Out"); // a member who could press none of it
 const ROBOT = person("u-robot", "Robin Bot"); // an agent account, seated in the welcoming role
+const SENDER = "Test Village <hello@village.example.test>";
 const APPROVAL = { approvedBy: "Fern", approvalNote: "Yes, send these letters to the people I named." };
 const LETTER = { subject: "Your application", body: "Hello Rowan,\n\nThank you for writing to us. We read all of it.\n\nFern" };
 
@@ -85,17 +86,6 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
     await stampStep(pool, { ref, kind: "confirmed", at, detail: { roleIds: [gate], reviewFirst: o.reviewFirst === true } });
     return ref;
   }
-  /** A member's own application, waiting. */
-  async function memberApplied(who: { id: string }, review = true): Promise<string> {
-    const ref = `sa-${(++n).toString(16).padStart(16, "0")}`;
-    const cols = await q("SELECT COLUMN_NAME AS c, DATA_TYPE AS t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'seat_applications' AND IS_NULLABLE = 'NO' AND COLUMN_DEFAULT IS NULL AND EXTRA NOT LIKE '%auto_increment%'");
-    const given: Record<string, unknown> = { id: ref, candidate_user_id: who.id, status: "awaiting-holder" };
-    for (const c of cols) if (!(c.c in given)) given[c.c] = c.t === "json" || c.c.endsWith("_json") || c.c === "seat_ids" ? "[]" : /int|decimal/.test(c.t) ? 0 : /time|date/.test(c.t) ? new Date() : who.id;
-    await q(`INSERT INTO seat_applications (${Object.keys(given).map((k) => `\`${k}\``).join(",")}) VALUES (${Object.keys(given).map(() => "?").join(",")})`, Object.values(given));
-    if (review) await stampStep(pool, { ref, kind: "confirmed", at: new Date(Date.now() - 86_400_000), detail: { roleIds: [gate], applicantUserId: who.id } });
-    return ref;
-  }
-
   async function http_(method: string, path: string, body?: unknown, connector = true): Promise<RouteAnswer> {
     if (connector && method !== "GET") state.writes.push(`${method} ${path}`);
     const r = await fetch(`${base}${path}`, { // module-review-ok: a test calling its own local server, never an outside host
@@ -114,10 +104,10 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
     const ctx = {
       dispatch: (method: string, path: string, body?: unknown) => http_(method, path, body),
       mintConfirm: (tool: string, echo: unknown) => mintConfirmToken("test-secret", { action: `mcp:${tool}`, userId: holder, echo }), // module-review-ok: a fixture signing secret
-      verifyConfirm: (tool: string, token: unknown, echo: unknown) => {
+      verifyConfirm: (tool: string, token: unknown, echo: unknown, opts?: { again?: boolean }) => {
         const c = verifyConfirmToken("test-secret", token, { action: `mcp:${tool}`, userId: holder, echo });
         if (!c.ok) return { ok: false, reason: c.reason, sentence: c.reason };
-        return spendBook.spend(String(token)) ? { ok: true } : { ok: false, reason: "spent", sentence: "spent" };
+        return opts?.again === true || spendBook.spend(String(token)) ? { ok: true } : { ok: false, reason: "spent", sentence: "spent" };
       },
       applicantDataOpen: async () => state.open,
       ...patch,
@@ -168,7 +158,7 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
       commsPostOffice: {
         getPool: () => pool,
         origin: () => "https://village.example.test",
-        sender: () => "Test Village <hello@village.example.test>",
+        sender: () => SENDER,
         hasApiKey: () => state.ready,
         lifecycle: () => "public",
         transport: {
@@ -219,7 +209,7 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
       const b = await applied({ name: "Sky Reed" });
       const rows = [reply(a), reply(b, { body: "Hello Sky,\n\nThank you." })];
       const first = await send({ rows, ...APPROVAL });
-      expect(first.result).toMatchObject({ confirmRequired: true, sent: false, going: { reply: 2, close: 0, mark_only: 0 }, notGoing: 0 });
+      expect(first.result).toMatchObject({ confirmRequired: true, sent: false, repliesTo: SENDER, going: { reply: 2, close: 0 }, notGoing: 0 });
       expect(first.result.rows).toEqual([
         { row: 1, ref: a, first: "Rowan", act: "reply", ...LETTER, goes: true },
         { row: 2, ref: b, first: "Sky", act: "reply", subject: LETTER.subject, body: "Hello Sky,\n\nThank you.", goes: true },
@@ -229,7 +219,7 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
       expect(await audits(a)).toEqual([]);
 
       const second = await send({ rows, ...APPROVAL, confirmToken: first.result.confirmToken });
-      expect(second.result).toMatchObject({ written: true, became: { sent: 2 } });
+      expect(second.result).toMatchObject({ written: true, counts: { sent: 2, skipped: 0, failed: 0, notTried: 0, notKnown: 0 } });
       expect(state.mail.map((m) => [m.subject, m.text])).toEqual([[LETTER.subject, LETTER.body], [LETTER.subject, "Hello Sky,\n\nThank you."]]);
       const steps = await stepsOf(pool, a);
       expect(steps.map((s) => [s.kind, s.actorUserId])).toEqual([["confirmed", null], ["wrote", FERN.id], ["first_reply", FERN.id]]);
@@ -272,7 +262,7 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
       expect((await send({ rows, approvedBy: "Fern", approvalNote: "Another yes.", confirmToken: result.confirmToken })).detail.reason).toBe("echo_mismatch");
       expect([state.mail.length, state.writes.length]).toEqual([0, 0]);
       // CONTROL: unchanged, the same token sends.
-      expect((await send({ rows, ...APPROVAL, confirmToken: result.confirmToken })).result.became).toEqual({ sent: 2 });
+      expect((await send({ rows, ...APPROVAL, confirmToken: result.confirmToken })).result.counts.sent).toBe(2);
     });
 
     it("refuses when the application moved since it was shown: another address, or decided", async () => {
@@ -298,7 +288,8 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
       const rows = [reply(ref)];
       const { first } = await sendAll(rows);
       expect(state.mail).toHaveLength(1);
-      expect((await send({ rows, ...APPROVAL, confirmToken: first.confirmToken })).ok).toBe(false);
+      const same = await send({ rows, ...APPROVAL, confirmToken: first.confirmToken });
+      expect(same).toMatchObject({ ok: false, detail: { counts: { sent: 0, skipped: 1 }, rows: [{ ref, outcome: "skipped", says: AGENT_LETTER_BLOCK_WORDS.already_sent }] } });
       const again = await send({ rows, ...APPROVAL });
       expect(again.result.confirmToken).toBeUndefined();
       expect(again.result.rows[0]).toMatchObject({ goes: false, why: AGENT_LETTER_BLOCK_WORDS.already_sent });
@@ -307,7 +298,7 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
       const [x, y] = [await send({ rows: [reply(other)], ...APPROVAL }), await send({ rows: [reply(other)], ...APPROVAL })];
       const both = await Promise.all([x, y].map((s) => send({ rows: [reply(other)], ...APPROVAL, confirmToken: s.result.confirmToken })));
       expect(state.mail).toHaveLength(2);
-      expect(both.filter((o) => o.ok && o.result.became.sent === 1)).toHaveLength(1);
+      expect(both.filter((o) => o.ok && o.result.counts.sent === 1)).toHaveLength(1);
     });
 
     it("a lost answer is said as not known, and asking again finds the letter that went", async () => {
@@ -326,11 +317,42 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
       expect(state.mail).toHaveLength(1);
     });
 
+    it("a batch that stopped part way goes on with the same token: what the mail record holds is left alone, the rest goes", async () => {
+      const refs = [await applied(), await applied({ reviewFirst: true }), await applied(), await applied()];
+      const rows = [reply(refs[0]!), close(refs[1]!), close(refs[2]!), reply(refs[3]!)];
+      const first = await send({ rows, ...APPROVAL });
+      // The first three really happen; then the clock says the client is about to stop waiting.
+      const real = Date.now;
+      let acted = 0;
+      const part = await send({ rows, ...APPROVAL, confirmToken: first.result.confirmToken }, {
+        dispatch: async (method: any, path: string, body?: unknown) => {
+          const r = await http_(method, path, body);
+          if (method === "POST" && ++acted === 3) Date.now = () => real() + 60_000;
+          return r;
+        },
+      }).finally(() => { Date.now = real; });
+      expect(part.result.rows.map((x: any) => x.outcome)).toEqual(["sent", "closed_and_sent", "closed_and_sent", "not_tried"]);
+      expect(part.result.counts).toEqual({ sent: 3, skipped: 0, failed: 0, notTried: 1, notKnown: 0 });
+      expect(state.mail).toHaveLength(3);
+
+      const rest = await send({ rows, ...APPROVAL, confirmToken: first.result.confirmToken });
+      expect(rest.result?.rows.map((x: any) => x.outcome), JSON.stringify(rest)).toEqual(["skipped", "skipped", "skipped", "sent"]);
+      expect(rest.result.rows[1].says).toBe(AGENT_LETTER_BLOCK_WORDS.already_sent);
+      expect(state.mail).toHaveLength(4);
+      // The same yes covers the same rows and nothing else.
+      expect((await send({ rows: [...rows, reply(await applied())], ...APPROVAL, confirmToken: first.result.confirmToken })).detail.reason).toBe("echo_mismatch");
+      // With no token, a new preview marks what went, read from the record: a row taken out of it reads as unsent.
+      const later = await send({ rows, ...APPROVAL });
+      expect(later.result.rows.map((x: any) => x.why)).toEqual(Array(4).fill(AGENT_LETTER_BLOCK_WORDS.already_sent));
+      await q("DELETE FROM comms_messages WHERE idempotency_key LIKE ?", [`open-proposal:${refs[0]}:personal:%`]);
+      expect((await send({ rows, ...APPROVAL })).result.rows[0].goes).toBe(true);
+    });
+
     it("a letter the provider refused marks nothing, says so, and is not tried again by itself", async () => {
       const ref = await applied();
       state.provider = "refuses";
       const { second } = await sendAll([reply(ref)]);
-      expect(second).toMatchObject({ ok: false, detail: { became: { failed: 1 } } });
+      expect(second).toMatchObject({ ok: false, detail: { counts: { failed: 1, sent: 0 } } });
       expect(second.detail.rows[0].says).toBe(AGENT_LETTER_WORDS.notSent);
       expect(await kindsOf(ref)).toEqual(["confirmed"]);
       expect((await audits(ref)).map((l: any) => l.text)[1]).toContain("did not go");
@@ -351,26 +373,25 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
     });
 
     it("asks each row by its own act's rule, and refuses a member who could press none of them", async () => {
-      const [a, b, c] = [await applied(), await applied(), await applied()];
-      const today = new Date().toISOString().slice(0, 10);
-      const rows = [reply(a), close(b), { ref: c, act: "mark_only", on: today }];
+      const [a, b] = [await applied(), await applied()];
+      const rows = [reply(a), close(b)];
       const goes = async (viewer: string) => {
         state.viewer = viewer;
         return (await send({ rows, ...APPROVAL })).result.rows.map((r: any) => r.goes);
       };
-      expect(await goes(OLLY.id)).toEqual([false, false, false]);
-      expect(await goes(FERN.id)).toEqual([true, true, true]);
-      expect(await goes(WILLOW.id)).toEqual([true, true, true]);
-      // An admin sends from the Letters screen, and neither presses the first reply's mark nor decides by being an admin.
-      expect(await goes(ADMIN.id)).toEqual([true, false, false]);
+      expect(await goes(OLLY.id)).toEqual([false, false]);
+      expect(await goes(FERN.id)).toEqual([true, true]);
+      expect(await goes(WILLOW.id)).toEqual([true, true]);
+      // An admin sends from the Letters screen, and decides nothing by being an admin.
+      expect(await goes(ADMIN.id)).toEqual([true, false]);
       const sent = await sendAll(rows);
-      expect(sent.second.result.became).toEqual({ sent: 1, skipped: 2 });
+      expect(sent.second.result.counts).toMatchObject({ sent: 1, skipped: 1 });
       expect((await readOpenProposal(pool, b))!.status).toBe("confirmed");
       expect(state.mail).toHaveLength(1);
     });
 
     it("refuses one's own application, and answers for one that is not there as for a stranger's", async () => {
-      const own = await memberApplied(WILLOW);
+      const own = await applied({ email: WILLOW.email });
       state.viewer = WILLOW.id;
       const out = await send({ rows: [reply(own), reply("op-ffffffffffffffffffff")], ...APPROVAL });
       expect(out.result.rows.map((r: any) => [r.goes, r.first])).toEqual([[false, null], [false, null]]);
@@ -389,7 +410,7 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
       const w = await http_("POST", `/api/governance/applications/${ref}/agent-letter`, { act: "reply", ...LETTER, ...APPROVAL, shown: "x" });
       expect((w.body as any).error).toBe("letters_off");
       await setVar("agents.send_applicant_letters", "true");
-      expect(((await http_("GET", `/api/governance/applications/${ref}/agent-letter?act=mark_only`, undefined, false)).body as any).error).toBe("agent_door");
+      expect(((await http_("GET", `/api/governance/applications/${ref}/agent-letter?act=close`, undefined, false)).body as any).error).toBe("agent_door");
       expect(state.mail).toEqual([]);
     });
   });
@@ -438,40 +459,17 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
       expect((await readOpenProposal(pool, ref))!.status).toBe("declined");
     });
 
-    it("refuses to close a member's application, which has no decline a person can press", async () => {
-      const ref = await memberApplied(OLLY);
-      const out = await send({ rows: [close(ref)], ...APPROVAL });
-      expect(out.result.rows[0]).toMatchObject({ goes: false, why: AGENT_LETTER_BLOCK_WORDS.no_close_here });
-    });
   });
 
   describe("what is said row by row", () => {
-    it("mark_only sends nothing, keeps the day and who said it, and the story says it was answered elsewhere", async () => {
-      const ref = await applied();
-      const on = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-      const { second } = await sendAll([{ ref, act: "mark_only", on }]);
-      expect(second.result.rows[0]).toMatchObject({ outcome: "marked", says: AGENT_LETTER_WORDS.marked });
-      expect(state.mail).toEqual([]);
-      const step = (await stepsOf(pool, ref)).find((s) => s.kind === "first_reply")!;
-      expect([step.actorUserId, step.detail]).toEqual([FERN.id, { outside: true, on, agent: APPROVAL }]);
-      const story = await timelineFor({ getPool: () => pool, nameOf: async () => FERN.name }, ref, { withVotes: false });
-      const told = JSON.parse(JSON.stringify(story)).entries ?? (story as any);
-      expect(JSON.stringify(told)).toContain('"answered_outside"');
-      expect(JSON.stringify(told)).not.toContain('"first_reply"');
-      const again = await send({ rows: [{ ref, act: "mark_only", on }], ...APPROVAL });
-      expect(again.result.rows[0].why).toBe(AGENT_LETTER_BLOCK_WORDS.already_replied);
-      for (const day of ["2001-01-01", new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10)]) {
-        const r = await send({ rows: [{ ref: await applied(), act: "mark_only", on: day }], ...APPROVAL });
-        expect(r.result.rows[0].why, day).toBe(AGENT_LETTER_BLOCK_WORDS.day);
-      }
-    });
-
     it("names what stands in the way, leaves those rows alone and sends the others", async () => {
       await addSuppression(pool, "stop@applicant.test", "manual", "asked to stop");
       const rows = [reply(await applied({ email: null })), reply(await applied({ email: "stop@applicant.test" })), reply(await applied({ status: "declined" })), reply(await applied())];
       const { first, second } = await sendAll(rows);
       expect(first.rows.map((r: any) => r.why ?? null)).toEqual([AGENT_LETTER_BLOCK_WORDS.no_address, AGENT_LETTER_BLOCK_WORDS.suppressed, AGENT_LETTER_BLOCK_WORDS.decided, null]);
-      expect(second.result.became).toEqual({ skipped: 3, sent: 1 });
+      expect(second.result.counts).toMatchObject({ skipped: 3, sent: 1 });
+      // Each row left alone is named again, so nobody believes four went when one did.
+      expect(second.result.rows.map((x: any) => [x.ref, x.outcome])).toEqual(rows.map((x, i) => [x.ref, i < 3 ? "skipped" : "sent"]));
       expect(state.mail).toHaveLength(1);
       state.ready = false;
       expect((await send({ rows: [reply(await applied())], ...APPROVAL })).result.rows[0].why).toBe(AGENT_LETTER_BLOCK_WORDS.mail_not_ready);
@@ -482,17 +480,9 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
       const { first, second } = await sendAll(rows);
       expect(first.rows.map((r: any) => r.flags ?? [])).toEqual([[AGENT_LETTER_FLAG_WORDS.same_mailbox], [AGENT_LETTER_FLAG_WORDS.same_mailbox], []]);
       // Both go: the first letter to them never turns the second one away.
-      expect(second.result.became).toEqual({ sent: 3 });
+      expect(second.result.counts.sent).toBe(3);
       const later = await send({ rows: [reply(rows[2]!.ref, { body: "One more thing." })], ...APPROVAL });
       expect(later.result.rows[0].flags).toEqual([AGENT_LETTER_FLAG_WORDS.written_last_day, AGENT_LETTER_FLAG_WORDS.replied_before]);
-    });
-
-    it("writes to a member about their own application, and marks it only where a reply is kept", async () => {
-      const [kept, plain] = [await memberApplied(OLLY), await memberApplied(OLLY, false)];
-      state.viewer = WILLOW.id;
-      const { second } = await sendAll([reply(kept), reply(plain)]);
-      expect(second.result.rows.map((r: any) => r.says)).toEqual([AGENT_LETTER_WORDS.sent, AGENT_LETTER_WORDS.sentUnmarked]);
-      expect(state.mail).toHaveLength(2);
     });
 
     it("refuses a call it cannot read, naming the row, and calls no route", async () => {
@@ -502,11 +492,12 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
         [Array.from({ length: 101 }, () => reply(ref)), "from 1 to 100"],
         [[reply(ref), reply(ref)], "Row 2"],
         [[reply("sub-123")], "sub-"],
+        [[reply("sa-0123456789abcdef")], "sa-"],
+        [[reply(ref, { body: "Hello {first name}," })], "brace"],
+        [[reply(ref, { subject: "For {{name}}" })], "brace"],
         [[reply(ref, { subject: "" })], "Row 1"],
         [[reply(ref, { body: "x".repeat(5001) })], "Row 1"],
         [[{ ref, act: "invite", ...LETTER }], "act is"],
-        [[{ ref, act: "mark_only", on: "2026-02-31" }], "YYYY-MM-DD"],
-        [[{ ref, act: "mark_only", on: "2026-12-01", body: "hi" }], "sends nothing"],
       ] as const) {
         const out = await send({ rows, ...APPROVAL });
         expect(out.error, says).toContain(says);
@@ -515,9 +506,9 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
     });
   });
 
-  it("puts no address in any answer: shown, sent, closed, refused, failed or not found", async () => {
+  it("puts no applicant's address in any answer: shown, sent, closed, refused, failed or not found", async () => {
     const mine = [await applied(), await applied(), await applied({ email: "stop@applicant.test" }), await applied({ reviewFirst: true })];
-    const rows = [reply(mine[0]!), close(mine[1]!), reply(mine[2]!), close(mine[3]!), reply(await memberApplied(OLLY))];
+    const rows = [reply(mine[0]!), close(mine[1]!), reply(mine[2]!), close(mine[3]!)];
     await sendAll(rows);
     await send({ rows, ...APPROVAL });
     state.provider = "refuses";
@@ -527,7 +518,7 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
       await send({ rows: [reply(await applied()), close(await applied())], ...APPROVAL });
     }
     expect(state.answers.length).toBeGreaterThan(20);
-    expect(state.answers.filter((a) => /@|applicant\.test|%40/.test(a))).toEqual([]);
+    expect(state.answers.filter((a) => /@|applicant\.test|%40/.test(a.split(SENDER).join("")))).toEqual([]);
     // Nor does the audit keep one.
     expect((await q("SELECT text FROM health_events WHERE kind = 'application.letter_by_agent'")).filter((r: any) => r.text.includes("@"))).toEqual([]);
     // CONTROL: the letters really did go to addresses.

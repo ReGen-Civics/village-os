@@ -5685,7 +5685,7 @@ export const VARIABLES: VariableDef[] = [
     category: "Connector",
     label: "A person's agent may send the letters they approve to applicants",
     description:
-      "When on, a person's own agent may send letters to the applicants that person names, close an application with the person's own letter, or mark somebody as answered outside the village. It shows every letter whole first and acts only on the person's yes, quoted from the chat, and only where the person could do it themselves. It works only once the Anchor has recorded its approval of AI agents and the person has given their agent this permission. Off, no agent sends a letter to an applicant.",
+      "When on, a person's own agent may send letters to the applicants that person names, or close an application with the person's own letter. It shows every letter whole first and acts only on the person's yes, quoted from the chat, and only where the person could do it themselves. It works only once the Anchor has recorded its approval of AI agents and the person has given their agent this permission. Off, no agent sends a letter to an applicant.",
     type: "boolean",
     default: "true",
   },

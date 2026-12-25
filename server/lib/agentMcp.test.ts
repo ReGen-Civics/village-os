@@ -182,6 +182,12 @@ describe("no tool sends, approves, issues, pays or touches a pay route (check 32
     }
   });
 
+  it("only the letters' token may come back unspent: every write it covers is held once by the mail record", async () => {
+    const { readdirSync, readFileSync } = await import("node:fs");
+    const files = readdirSync(__dirname).filter((f) => /^agentMcp.*\.ts$/.test(f) && !f.endsWith(".test.ts"));
+    expect(files.filter((f) => /again: true/.test(readFileSync(`${__dirname}/${f}`, "utf8")))).toEqual(["agentMcpLetters.ts"]);
+  });
+
   it("CONTROL: the one named sender is excused its one word and no other, and no other tool is excused it", () => {
     expect(Object.keys(SENDS_BY_NAME)).toEqual(["send_applicant_letters"]);
     expect(MCP_TOOLS.filter((t) => /send/i.test(t.name)).map((t) => t.name)).toEqual(["send_applicant_letters"]);

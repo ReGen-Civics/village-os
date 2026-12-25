@@ -174,6 +174,8 @@ export type DecideRouteDeps = Pick<
   postEmail(email: OutgoingEmail): Promise<PostResult>;
   /** Whether this village can send email at all (a provider key and a sender), said before a press (P4-3). Absent: not known. */
   mailReady?: () => boolean;
+  /** The address this village's letters come from, which is where an answer to one goes. Absent: not known. */
+  mailSender?: () => string;
   /** Whether Live Sessions is on, so an objection has a circle backlog to go to. Defaults to the live lifecycle. */
   sessionsOn?: () => boolean;
   now?: () => Date;
@@ -1561,11 +1563,11 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     members,
     overLimit,
     now,
-    timezone: tz,
     postEmail,
     reader,
     isAdmin: deps.isAdmin,
     mailReady: deps.mailReady,
+    mailSender: deps.mailSender,
     liveHoldersOf: deps.liveHoldersOf,
     closing,
     /** The page's own no, with this letter in place of the standard one. True: the letter went. Null: nothing was closed. */

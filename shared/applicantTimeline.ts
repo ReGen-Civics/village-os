@@ -23,7 +23,6 @@ export const TIMELINE_EVENTS = [
   "submitted",
   "confirmed",
   "first_reply",
-  "answered_outside",
   "invited",
   "not_invited",
   "conversation_opened",
@@ -102,8 +101,6 @@ export interface TimelineEntry {
   role?: string;
   /** A booked conversation's own time (ISO), beside `at`, the time it was recorded. */
   when?: string;
-  /** The day a person was answered outside the village's own mail (YYYY-MM-DD), as it was said. */
-  day?: string;
   /** How many: references given. Never a count of applicants or of votes. */
   count?: number;
   /** A vote's direction (only to the readers who see vote totals). */

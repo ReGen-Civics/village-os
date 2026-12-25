@@ -68,7 +68,7 @@ const READS = new Set(["GET", "HEAD", "OPTIONS"]);
 export const QUOTED_APPROVAL_WRITES: readonly RegExp[] = [
   /^\/api\/governance\/applications\/op-[0-9a-f]{20}\/move-on$/,
   /^\/api\/governance\/applications\/op-[0-9a-f]{20}\/interviews\/[1-9][0-9]{0,9}\/notes$/,
-  /^\/api\/governance\/applications\/(?:op-[0-9a-f]{20}|sa-[A-Za-z0-9_-]{4,60})\/agent-letter$/,
+  /^\/api\/governance\/applications\/op-[0-9a-f]{20}\/agent-letter$/,
 ];
 
 /** How long the quoted approval may be: who said it, and their words. */
