@@ -7,7 +7,8 @@
  *   - the accept door asks once, with nothing written, and goes on only when it is told to; the vote's door asks as well;
  *   - nobody new to a role is ever asked about, nor somebody whose invoices are in, whose role is not paid, whose pay route never
  *     carries an invoice, or whose agreement goes on with another role; nor anybody where End of Moon is off;
- *   - the row on a holder's board and the one reminder name the day while accepting would cost days, and say the usual once it would not.
+ *   - the row on a holder's board, the application's own page and the one reminder name the day while accepting would cost days, and say
+ *     the usual once it would not.
  */
 import http from "node:http";
 import express from "express";
@@ -171,6 +172,8 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
     const asked = await accept(id);
     expect([asked.status, asked.body.error]).toEqual([409, "renewal_leaves_days_off"]);
     expect(asked.body.message).toMatch(/^Ana holds this role now\. Accepting ends the present agreement today, and Ana's invoice for /);
+    // A page opened before it could ask draws this sentence alone, so it ends with the way on.
+    expect(asked.body.message).toMatch(/ Reload this page to accept anyway\.$/);
     expect(asked.body.renewal).toMatchObject({ name: "Ana", roles: ["Gate Keeper"], only: true, today: true, vote: false });
     expect([await statusOf(id), await liveOn(old), await liveOn(id)]).toEqual(["awaiting-holder", 1, 0]);
 
@@ -235,7 +238,7 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
     const toVillage = (body: unknown) => call(B, "POST", `/api/governance/role-applications/${id}/put-to-village`, body);
     const asked = await toVillage({});
     expect([asked.status, asked.body.renewal?.vote], asked.text).toEqual([409, true]);
-    expect(asked.body.message).toMatch(/If the village says yes, the present agreement ends on \d+ \w+ at the earliest.*Wait until that invoice is in \(due by \d+ \w+\)\.$/);
+    expect(asked.body.message).toMatch(/If the village says yes, the present agreement ends on \d+ \w+ at the earliest.*Wait until that invoice is in and approved \(due by \d+ \w+\)\. Reload this page to put it to the village anyway\.$/);
     expect(await statusOf(id)).toBe("awaiting-holder");
     const on = await toVillage({ confirmRenewal: true });
     expect([on.status, on.body.status], on.text).toEqual([200, "voting"]);
@@ -248,6 +251,9 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
     const rows = async () => ((await call(B, "GET", WAITING_URL)).body as WaitingPayload).applications;
     const risk = (await rows()).find((a) => a.id === id)?.renewal;
     expect(risk).toMatchObject({ name: "Ana", only: true });
+    // Its page says the same line, to whoever may accept it and to nobody else.
+    const onPage = async (who: string) => (await call(who, "GET", `/api/governance/role-applications/${id}`)).body.application.renewal;
+    expect([await onPage(B), await onPage(A)]).toEqual([risk, undefined]);
 
     await q("UPDATE seat_applications SET created_at = created_at - INTERVAL 60 HOUR WHERE id = ?", [id]);
     const remind = async () => {
@@ -257,7 +263,7 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
     };
     const [wait, ...more] = await remind();
     expect(more).toEqual([]);
-    expect([wait.dedupeKey, wait.title, wait.words?.key]).toEqual([`sa:${id}:remind:${B}`, "Wait for the invoice from Ana before you accept", "waiting.renewal"]);
+    expect([wait.dedupeKey, wait.title, wait.words?.key]).toEqual([`sa:${id}:remind:${B}`, "Wait for the invoice from Ana to be approved before you accept", "waiting.renewal"]);
     expect(wait.body).toContain(`due by ${risk!.dueOn}`);
     expect(wait.body).not.toMatch(/align for the village/);
 
@@ -265,7 +271,7 @@ describe.skipIf(!configured)("a renewal, on a real schema", () => {
     const { open, before } = moons();
     await sendInvoice(before.bounds.id);
     await sendInvoice(open.bounds.id);
-    expect((await rows()).find((a) => a.id === id)?.renewal).toBeUndefined();
+    expect([(await rows()).find((a) => a.id === id)?.renewal, await onPage(B)]).toEqual([undefined, undefined]);
     const [usual] = await remind();
     expect([usual.dedupeKey, usual.body]).toEqual([wait.dedupeKey, WAITING_COPY.reminderBody]);
   });

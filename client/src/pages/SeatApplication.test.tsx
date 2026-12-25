@@ -221,7 +221,7 @@ describe("a member reading one", () => {
     decide = (body) => (body.confirmRenewal ? json({ status: "adopted" }) : json({ error: "renewal_leaves_days_off", message: renewalQuestion(RENEWAL), renewal: RENEWAL }, 409));
     fireEvent.click(align);
     const question = await waitFor(() => document.querySelector<HTMLElement>("[data-renewal-ask]") ?? Promise.reject(new Error("no question yet")));
-    expect(question.textContent).toContain("so the 15 days before today would not be on it. Wait until that invoice is in (due by 4 April), then accept by 7 April");
+    expect(question.textContent).toContain("so the 15 days before today would not be on it. Wait until that invoice is in and approved (due by 4 April), then accept by 7 April");
     expect(document.activeElement).toBe(question);
     // The answer that costs nothing is the plain one.
     expect(screen.getByRole("button", { name: "Wait" }).className).toMatch(/\bbg-notice\b/);
@@ -237,13 +237,28 @@ describe("a member reading one", () => {
     await waitFor(() => expect(asked.filter((a) => a === `GET /api/governance/role-applications/${ID}`)).toHaveLength(2));
   });
 
+  it("says when it is safe under whose move it is, word for word as their row in Tasks, only while the press would ask", async () => {
+    answer = () => json({ application: { ...SERVED, renewal: RENEWAL } });
+    render(<SeatApplication />);
+    const line = await waitFor(() => document.querySelector<HTMLElement>("[data-renewal-line]") ?? Promise.reject(new Error("no line yet")));
+    expect(line.textContent).toBe("Ana holds this role now. Wait until Ana's invoice is in and approved (due by 4 April), then accept by 7 April.");
+    expect(line.previousElementSibling?.hasAttribute("data-whose-move")).toBe(true);
+    // CONTROL: nothing would be asked, and the page says whose move it is alone.
+    cleanup();
+    answer = () => json({ application: SERVED });
+    render(<SeatApplication />);
+    await screen.findByRole("button", { name: "Align for the village" });
+    expect(document.querySelector("[data-whose-move]")?.textContent).toContain("Yours: read it, then accept the proposal");
+    expect(document.querySelector("[data-renewal-line]")).toBeNull();
+  });
+
   it("before a vote the same question names the vote", async () => {
     render(<SeatApplication />);
     const put = await screen.findByRole("button", { name: "Put it to the village" });
     const vote = { ...RENEWAL, today: false, vote: true, endsOn: "2037-04-02" };
     decide = (body) => (body.confirmRenewal ? json({ status: "voting" }) : json({ error: "renewal_leaves_days_off", message: renewalQuestion(vote), renewal: vote }, 409));
     fireEvent.click(put);
-    expect((await screen.findByText(/If the village says yes, the present agreement ends on 2 April at the earliest/)).textContent).toMatch(/Wait until that invoice is in \(due by 4 April\)\.$/);
+    expect((await screen.findByText(/If the village says yes, the present agreement ends on 2 April at the earliest/)).textContent).toMatch(/Wait until that invoice is in and approved \(due by 4 April\)\.$/);
     fireEvent.click(screen.getByRole("button", { name: "Put it to the village anyway" }));
     await waitFor(() => expect(decided).toEqual([{}, { confirmRenewal: true }]));
   });
@@ -428,9 +443,12 @@ describe("a steward who signs in with Google aligns a paid proposal for the vill
   const PAGE = `/role-applications/${ID}#sa-holder-card`;
   let server: ReturnType<typeof googleServer>;
   let adopted: number;
+  /** What the application is served with beside the usual. */
+  let beside: object;
 
   beforeEach(() => {
     adopted = 0;
+    beside = {};
     server = googleServer();
     // How this member is asked to confirm is read only for somebody signed in.
     localStorage.setItem(TOKEN_KEY, "a-steward");
@@ -441,7 +459,7 @@ describe("a steward who signs in with Google aligns a paid proposal for the vill
         const answered = await server.answer(url, init);
         if (answered) return answered;
         if (url === `/api/governance/role-applications/${ID}`) {
-          return json({ application: adopted ? { ...SERVED, status: "adopted", you: { ...SERVED.you, mayAdopt: false, mayPutToVillage: false } } : SERVED });
+          return json({ application: adopted ? { ...SERVED, status: "adopted", you: { ...SERVED.you, mayAdopt: false, mayPutToVillage: false } } : { ...SERVED, ...beside } });
         }
         if (url === "/api/org") return json(ORG);
         if (url === "/api/seat-presets") return json({ presets: [] });
@@ -492,6 +510,17 @@ describe("a steward who signs in with Google aligns a paid proposal for the vill
     await settle();
     expect(screen.queryByRole("button", { name: LABEL })).toBeNull();
     expect(adopted).toBe(1);
+  });
+
+  it("comes back to somebody who holds the role now: it is you, and no last press is promised, because a question follows it", async () => {
+    beside = { renewal: RENEWAL };
+    await outToGoogle();
+    server.cookie = true;
+    expect(backFromGoogle("yes")).toBe(PAGE);
+    render(<SeatApplication />);
+    await standsReady(LABEL);
+    expect(screen.getByText("It's you.")).toBeTruthy();
+    expect(screen.queryByText(/One press left/)).toBeNull();
   });
 
   it("says so at the proposal when Google did not confirm, with the button still there", async () => {

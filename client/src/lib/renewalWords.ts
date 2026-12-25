@@ -30,12 +30,12 @@ export function useRenewalWords() {
     const by = r.vote || !r.acceptBy ? "" : day(r.acceptBy);
     if (row) {
       return by
-        ? t({ message: `Wait until ${name}'s invoice is in (due by ${due}), then accept by ${by}.`, comment: "renewal: a row in what waits on you" })
-        : t({ message: `Wait until ${name}'s invoice is in (due by ${due}).`, comment: "renewal: a row in what waits on you" });
+        ? t({ message: `Wait until ${name}'s invoice is in and approved (due by ${due}), then accept by ${by}.`, comment: "renewal: a row in what waits on you" })
+        : t({ message: `Wait until ${name}'s invoice is in and approved (due by ${due}).`, comment: "renewal: a row in what waits on you" });
     }
     return by
-      ? t({ message: `Wait until that invoice is in (due by ${due}), then accept by ${by}, when the next moon begins, and no day is lost.`, comment: "renewal: when it is safe" })
-      : t({ message: `Wait until that invoice is in (due by ${due}).`, comment: "renewal: when it is safe" });
+      ? t({ message: `Wait until that invoice is in and approved (due by ${due}), then accept by ${by}, when the next moon begins, and no day is lost.`, comment: "renewal: when it is safe" })
+      : t({ message: `Wait until that invoice is in and approved (due by ${due}).`, comment: "renewal: when it is safe" });
   };
   const loses = (r: RenewalRisk): string => {
     const { name, days } = r;

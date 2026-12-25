@@ -46,7 +46,7 @@ describe("the question before a renewal, in the reader's language (23 Dec 2026)"
 
   it("a row in the list says the same two edges in one breath", () => {
     act(() => i18n.loadAndActivate({ locale: "en", messages: {} }));
-    expect(words().line(RISK)).toBe("Ana holds this role now. Wait until Ana's invoice is in (due by 4 April), then accept by 7 April.");
-    expect(words().line({ ...RISK, moon: LAST, dueOn: "2037-03-05", acceptBy: null })).toBe("Ana holds this role now. Wait until Ana's invoice is in (due by 5 March).");
+    expect(words().line(RISK)).toBe("Ana holds this role now. Wait until Ana's invoice is in and approved (due by 4 April), then accept by 7 April.");
+    expect(words().line({ ...RISK, moon: LAST, dueOn: "2037-03-05", acceptBy: null })).toBe("Ana holds this role now. Wait until Ana's invoice is in and approved (due by 5 March).");
   });
 });

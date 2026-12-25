@@ -161,9 +161,11 @@ export interface AlignButtonProps {
   askFirst?: boolean;
   /** Names this act among others on the page, for the way back from Google. Defaults to the sentence. */
   act?: string;
+  /** The press will be answered with a question first, so back from Google it is not called the last one. */
+  asksAfter?: boolean;
 }
 
-export default function AlignButton({ label = ALIGN_WORDS.align, sentence, alignedAt = null, onAlign, onDone, disabled = false, reconfirmReason, askFirst = false, act = sentence }: AlignButtonProps) {
+export default function AlignButton({ label = ALIGN_WORDS.align, sentence, alignedAt = null, onAlign, onDone, disabled = false, reconfirmReason, askFirst = false, act = sentence, asksAfter = false }: AlignButtonProps) {
   const season = useSeason();
   const trip = useTrip(act);
   const button = useRef<HTMLButtonElement>(null);
@@ -220,7 +222,7 @@ export default function AlignButton({ label = ALIGN_WORDS.align, sentence, align
       </button>
       {trip.ready && (
         <p id={said} role="status" className="mt-2 text-sm text-foreground">
-          {itsYou(!disabled)}
+          {itsYou(!disabled && !asksAfter)}
         </p>
       )}
       {asking && !trip.ready && <ReconfirmPanel

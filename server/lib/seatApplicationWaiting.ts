@@ -52,7 +52,7 @@ import { firstDayOf } from "./seatApplicationCloser";
 import type { SeatCalendar } from "../../shared/seatTerms";
 
 /**
- * SOMEBODY WHO HOLDS THE ROLE NOW IS NEVER URGED ON (23 Dec 2026): accepting them before their invoice is in would leave days off it
+ * SOMEBODY WHO HOLDS THE ROLE NOW IS NEVER URGED ON (23 Dec 2026): accepting them before their invoice is in and approved could leave days off it
  * (shared/renewalPay.ts), so the row and the reminder name the days when it is safe. One read for the whole list.
  */
 const renewalsAmong = (pool: Pool, apps: readonly StoredApplication[], calendar: () => SeatCalendar) =>
@@ -144,8 +144,8 @@ export async function remindWaitingHolders(deps: ReminderDeps): Promise<number> 
         await deps.notify({
           userId: holder,
           type: "seat_application_reminder",
-          title: `Wait for the invoice from ${renewal.name} before you accept`,
-          body: `They hold the role now, and that invoice, due by ${renewal.dueOn}, is not in yet. Accepting sooner would leave days of pay off it. Tasks on your profile says when to accept.`,
+          title: `Wait for the invoice from ${renewal.name} to be approved before you accept`,
+          body: `They hold the role now, and that invoice, due by ${renewal.dueOn}, is not in yet. Accepting before it is approved could leave days of pay off it. Tasks on your profile says when to accept.`,
           link: applicationHref(a.id),
           actorUserId: null,
           dedupeKey: `sa:${a.id}:remind:${holder}`,

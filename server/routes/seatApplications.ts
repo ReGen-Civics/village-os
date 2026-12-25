@@ -121,6 +121,7 @@ import type { LapseContext } from "../lib/orgChart";
 import { seatVoteLandsAt } from "../lib/seatTermLanding";
 import { adoptApplication, firstDayOf, limitInputs, seatApplicationCloser, seatsWithoutRoom, settleDepsOf, tellOutcome } from "../lib/seatApplicationCloser";
 import { renewalRefusal, renewalRiskOf } from "../lib/renewalPay";
+import type { RenewalRisk } from "../../shared/renewalPay";
 import { OVER_LIMIT_WORDS, type OverLimitRole } from "../../shared/commitmentLimit";
 import { auditOverLimit, overLimitRefusal, overLimitRoles } from "../lib/commitmentLimit";
 import { stampApplication } from "../repos/proposalStamps";
@@ -1102,7 +1103,10 @@ export function register(app: Express, deps: Deps): void {
     const application = await served(a, String(viewer.id), await adoptionRule(viewer), undefined, whoAdopts, readsAll);
     // Above the role's commitment limit (the lead, 20 Nov 2026): the confirm step, for whoever may adopt it only.
     let overLimit: { ask: string; roles: Array<OverLimitRole & { words: string }> } | null = null;
+    // They hold the role now, and accepting today would be asked about: the facts of their row in Tasks, to the same readers.
+    let renewal: RenewalRisk | null = null;
     if (a.status === "awaiting-holder" && (application as any)?.you?.mayAdopt) {
+      renewal = await renewalRiskOf(getPool(), { ...a, begins: firstDayOf(a, seatCalendar()) }, renewalCtx());
       const over = overLimitRoles(await seatsWithoutRoom(getPool(), { seatIds: a.seatIds, candidateUserId: a.candidateUserId, at: new Date(), calendar: seatCalendar(), lapse: lapse(), before: a, ...limitInputs(a) }));
       if (over.length) overLimit = { ask: OVER_LIMIT_WORDS.ask, roles: over.map((o) => ({ ...o, words: OVER_LIMIT_WORDS.role(o.name, o.used, o.adding, o.target) })) };
     }
@@ -1118,7 +1122,7 @@ export function register(app: Express, deps: Deps): void {
     const readsWalkthrough =
       viewerId !== a.candidateUserId &&
       (await walkthroughFor(work, a.id, viewerId, { guide: readsAll, interviewer: await writesAsInterviewer(req, { getPool, authedUser, mayAct: deps.mayAct }) })) !== null;
-    res.json({ application: { ...application, ...(overLimit ? { overLimit } : {}), readsSavedSplit, readsWalkthrough } });
+    res.json({ application: { ...application, ...(overLimit ? { overLimit } : {}), ...(renewal ? { renewal } : {}), readsSavedSplit, readsWalkthrough } });
   });
 
   /** The application a holder door acts on, or null after answering. */
