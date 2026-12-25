@@ -6868,7 +6868,7 @@ async function startServer() {
 
   // ── LANE L6 ZONE START: your agent ──────────────────────────────────────────
   //
-  // Every member gets one Profile section, "Your agent". Two shapes under it:
+  // Every member gets one part of the page at /nest, "Your agent". Two shapes under it:
   //
   //   OUTBOUND, "bring your agent". A scoped personal access token (`vat_`,
   //   server/lib/agentTokens.ts) lets the member's OWN agent read what the
@@ -6968,7 +6968,7 @@ async function startServer() {
     ): Promise<{ row: AgentTokenRow; user: any } | null> => {
       const header = req.headers.authorization;
       if (!isAgentBearer(header)) {
-        res.status(401).json({ error: "auth_required", message: "Send Authorization: Bearer vat_... (a personal access token from your profile)" });
+        res.status(401).json({ error: "auth_required", message: "Send Authorization: Bearer vat_... (a personal access token, made at /nest in this village with the button Make your token)" });
         return null;
       }
       const verified = await verifyToken(getPool(), String(header).slice(7));
@@ -7438,8 +7438,8 @@ async function startServer() {
             userId,
             type: "agent_inbox",
             title: "Your agent inbox was switched off",
-            body: `${reason}. Set the URL again in your profile when it is listening.`,
-            link: "/profile",
+            body: `${reason}. Set the URL again at /nest, under Agent inbox, when it is listening.`,
+            link: "/nest",
             dedupeKey: `agent-inbox-disabled:${userId}:${new Date().toISOString().slice(0, 10)}`,
           });
         },

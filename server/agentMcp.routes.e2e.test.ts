@@ -217,6 +217,7 @@ describe.skipIf(!DB_CONFIGURED)("the village connector", () => {
     expect(g.status).toBe(405);
     const none = await mcp("", "tools/list");
     expect(none.status).toBe(401);
+    expect(String(none.json.message)).toContain("/nest");
   });
 
   it("initializes, and lists tools by the token's scopes", async () => {
