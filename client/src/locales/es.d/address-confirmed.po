@@ -1,0 +1,24 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: an address counts once it is confirmed, 2026-12-25
+msgctxt "address not confirmed: before closing an account"
+msgid "You have not confirmed <0>{main}</0> yet. If your account closes now, anything sent from that address without signing in, such as a form, an application, a home request or a guest's place, stays here. Confirm the address first, and those go too."
+msgstr "Usted todavía no ha confirmado <0>{main}</0>. Si su cuenta se cierra ahora, lo que se envió desde esa dirección sin iniciar sesión, como un formulario, una postulación, una solicitud de casa o un lugar de invitado, se queda aquí. Confirme primero la dirección y eso también se elimina."
+
+# needs-native-review: an address counts once it is confirmed, 2026-12-25
+msgctxt "address not confirmed: the letter went"
+msgid "Sent. Open the link in that email, then come back to this page."
+msgstr "Enviado. Abra el enlace de ese correo y luego vuelva a esta página."
+
+# needs-native-review: an address counts once it is confirmed, 2026-12-25
+msgctxt "PlayersTab, toast"
+msgid "Player deleted. They never confirmed their email address, so anything sent from it without signing in is still here."
+msgstr "Persona eliminada. Nunca confirmó su dirección de correo, así que lo que se envió desde ella sin iniciar sesión sigue aquí."
+
+# needs-native-review: an address counts once it is confirmed, 2026-12-25
+msgctxt "server message: comms people"
+msgid "Confirm your email address first. Your profile has the button, under Your email addresses."
+msgstr "Confirme primero su dirección de correo. Su perfil tiene el botón, en Sus direcciones de correo."

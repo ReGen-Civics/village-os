@@ -313,6 +313,7 @@ describe.skipIf(!DB_CONFIGURED)("Village Comms, the address book", () => {
     expect(reg.status, reg.text).toBe(200);
     const memberToken = String(reg.json?.token ?? "");
     const userId = String(reg.json?.user?.id ?? "");
+    await q("UPDATE users SET email_verified_at = CURRENT_TIMESTAMP WHERE id = ?", [userId]); // they opened the letter that confirms their address
 
     const mine = await call("GET", "/api/comms/me", { token: memberToken });
     expect(mine.status, mine.text).toBe(200);
@@ -377,6 +378,7 @@ describe.skipIf(!DB_CONFIGURED)("Village Comms, the address book", () => {
     expect(reg.status, reg.text).toBe(200);
     const wrenToken = String(reg.json?.token ?? "");
     const wrenId = String(reg.json?.user?.id ?? "");
+    await q("UPDATE users SET email_verified_at = CURRENT_TIMESTAMP WHERE id = ?", [wrenId]); // they opened the letter that confirms their address
     const seated = await call("POST", "/api/admin/roles/founders-circle/holders", { body: { userId: wrenId, action: "add" } });
     expect(seated.status, seated.text).toBe(200);
     // Another Wren lives here, so the line can only be found by the subject the
