@@ -60,7 +60,8 @@ beforeAll(async () => {
   if (!DB_CONFIGURED) return;
   if (!fs.existsSync(DIST)) throw new Error(`${DIST} is missing. Run \`pnpm build\` before the found person test.`);
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "village-found-"));
-  testDb = await provisionTestDb();
+  // Before its Game starts a founder gives the steward's title and an admin the weights; the credits below come after.
+  testDb = await provisionTestDb({ gameStarted: false });
   pool = testPool(testDb, { connectionLimit: 4 }); // module-review-ok: the suite's own pool onto the scratch schema it provisioned
   await waitForPortFree(PORT);
   child = spawn(process.execPath, [DIST], {
@@ -137,7 +138,8 @@ describe.skipIf(!DB_CONFIGURED)("what is given goes to the person who was found"
     expect(Object.fromEntries(weights.map((w) => [w.user_id, Number(w.weight)]))).toEqual({ [ana.id]: 3, [ben.id]: 4 });
   });
 
-  it("credits given by hand", async () => {
+  it("credits given by hand, once the Game has started", async () => {
+    await rows("INSERT INTO app_config (config_key, value) VALUES ('game-start', ?)", [JSON.stringify({ startedAt: new Date().toISOString(), ballotId: "e2e", startedBy: "e2e", note: "" })]);
     const r = await call("POST", "/api/admin/library/adjust", { userId: sentAs(ben.id), credits: 2 });
     expect(r.status, r.text).toBe(200);
     const accounts = await rows("SELECT id FROM ledger_accounts WHERE id = ?", [`mem:${ben.id}`]);
