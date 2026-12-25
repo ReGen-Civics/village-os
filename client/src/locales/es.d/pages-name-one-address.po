@@ -7,3 +7,23 @@ msgstr "Lo que muestra un enlace compartido, su frase y su imagen, se fija en H�
 msgctxt "go live plan, step 12 (metadata), point 3"
 msgid "The server writes them into every page it sends, with the page's own address, so search engines and chat apps read them with no deploy."
 msgstr "El servidor las escribe en cada página que envía, con la dirección de la página, así que los buscadores y las aplicaciones de chat las leen sin publicar de nuevo."
+
+# needs-native-review: the page reads "Hágala suya" wherever a sentence names it, as its own label does, 25 Dec 2026
+msgctxt "Admin, p"
+msgid "Set the sentence and picture a shared link shows in Make it yours, Pages, Whole site. The tab icon is in Pictures. Both apply live, with no deploy."
+msgstr "Defina la frase y la imagen que muestra un enlace compartido en Hágala suya, Páginas, Todo el sitio. El ícono de la pestaña está en Imágenes. Ambos se aplican en vivo, sin publicar una nueva versión."
+
+# needs-native-review: the page reads "Hágala suya" wherever a sentence names it, as its own label does, 25 Dec 2026
+msgctxt "game variable redemption.currencies, description"
+msgid "Leave this empty and redemptions are counted in the currency this project counts in, which you set in Make This Yours. Type a comma-separated list of three-letter codes to offer more than one, and a member chooses which one when they ask. A currency this village cannot convert into still works: what it cannot do is follow the exchange's posted price, and the request then carries what the member asked for and no arithmetic."
+msgstr "Déjelo vacío y los canjes se cuentan en la moneda en que cuenta esta aldea, que usted configura en Hágala suya. Escriba una lista separada por comas de códigos de tres letras para ofrecer más de una, y el miembro elige cuál cuando hace la solicitud. Una moneda a la que esta aldea no puede convertir igual funciona: lo que no puede hacer es seguir el precio publicado del Intercambio, y entonces la solicitud lleva lo que el miembro pidió, sin cálculos."
+
+# needs-native-review: the page reads "Hágala suya" wherever a sentence names it, as its own label does, 25 Dec 2026
+msgctxt "road to launch, the Setup Wizard's steps on a stone"
+msgid "Make this yours"
+msgstr "Hágala suya"
+
+# needs-native-review: the page reads "Hágala suya" wherever a sentence names it, as its own label does, 25 Dec 2026
+msgctxt "Admin, p"
+msgid "The logo, footer mark and tab icon apply live, no deploy. Alt text ships with the pictures and is what a screen reader reads aloud in place of the image. What a shared link shows (its sentence and picture) is set in Make it yours, Pages, Whole site, and falls back to your Tagline and homepage picture."
+msgstr "El logo, la marca del pie de página y el ícono de la pestaña se aplican al instante, sin publicar de nuevo. El texto alternativo va con las imágenes y es lo que un lector de pantalla lee en voz alta en lugar de la imagen. Lo que muestra un enlace compartido (su frase y su imagen) se fija en Hágala suya, Páginas, Todo el sitio, y si falta usa su lema y la imagen de la página de inicio."
