@@ -458,7 +458,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
    */
   const renewalFor = async (p: store.StoredOpenProposal, account: string | null | undefined, at: Date): Promise<RenewalRisk | null> =>
     account && !p.body.agent
-      ? renewalRiskOf(getPool(), { id: p.id, candidateUserId: account, seatIds: p.body.roles.map((r) => r.roleId), begins: (await planFor(p, at)).startsAt }, { now: at, timeZone: tz() })
+      ? renewalRiskOf(getPool(), { id: p.id, candidateUserId: account, seatIds: p.body.roles.map((r) => r.roleId), begins: (await planFor(p, at)).startsAt }, { now: at, timeZone: tz(), keyHolders: deps.liveHoldersOf })
       : null;
 
   /** A date with the weekday it falls on ("Monday 21 December 2026"). The weekday is the date's own, never a setting's. */

@@ -7,7 +7,8 @@
  * waits on a holder and its reminder read it as well (server/lib/seatApplicationWaiting.ts).
  *
  * WHO IT IS NEVER ABOUT: somebody new to the role; an agreement with no pay, already ended, or that goes on with another role; a role
- * paid through the crowdpool, which End of Moon writes no pay line for; somebody whose pay route never carries an invoice; a village
+ * paid through the crowdpool, which End of Moon writes no pay line for; somebody whose pay route never carries an invoice; an invoice
+ * that waits where nobody is left who may approve it, or in a village that answers none, since that wait would never end; a village
  * with End of Moon off.
  *
  * A FIXED NUMBER OF READS, however many applications are asked about: the seatings first, and nothing more when nobody renews.
@@ -15,17 +16,21 @@
 import type { Pool } from "mysql2/promise";
 import type { CycleBounds } from "../../shared/cycleClock";
 import { civilDateKey } from "../../shared/lunar";
-import { daysInclusive, ESCALATE_DAYS, INVOICING_ROUTES, MOON_REVIEW_MODULE, moonDayInstant, termsCarryMoney, type InvoiceStatus, type TermsInForce } from "../../shared/moonRecap";
+import {
+  daysInclusive, eligibleApprovers, ESCALATE_DAYS, INVOICING_ROUTES, invoiceDueOn, MOON_REVIEW_MODULE, moonDayInstant, termsCarryMoney, workDueOn,
+  type ApproverPool, type InvoiceStatus, type PayRouteRecord, type TermsInForce,
+} from "../../shared/moonRecap";
 import { renewalQuestion, renewalRisk, type RenewalMoon, type RenewalRisk } from "../../shared/renewalPay";
 import { crowdpoolTaggedAmong } from "../repos/crowdpoolRoles";
 import { roleNamesById } from "../repos/applicationReview";
-import { invoicesForCycle, payRoutesOf } from "../repos/moonRecaps";
+import { invoicesAreAnswered, invoicesForCycle, payRoutesOf, recapsForCycle, type RecapRow } from "../repos/moonRecaps";
 import { firstNames } from "../repos/roleTaskHandoffs";
 import { liveSeatingsOf, readApplications } from "../repos/seatApplications";
 import { activeClock } from "./gratitude-cycles";
 import { heldTermsFor } from "./heldTerms";
 import { effectiveLifecycle } from "./modules";
 import { moonOf, rhythmDoc, type Moon } from "./moonRecap";
+import { approverPool, type KeyHolders } from "./moonReview";
 
 export interface RenewalAsk {
   /** The application, or the open proposal, being decided. */
@@ -36,11 +41,29 @@ export interface RenewalAsk {
   begins: Date | null;
 }
 
-/** An invoice that is with the village: its lines stay as they were sent. A returned one is worked out again. */
-const IN: readonly InvoiceStatus[] = ["waiting", "approved", "paid"];
+export interface RenewalContext {
+  now: Date;
+  timeZone: string;
+  vote?: boolean;
+  /** Who holds a key here (`liveHoldersOf`, server/index.ts): an invoice sent is waited for only where somebody may approve it. */
+  keyHolders: KeyHolders;
+}
+
+/** An invoice that can no longer be sent back: its lines stay as they were sent. A returned one is worked out again. */
+const IN: readonly InvoiceStatus[] = ["approved", "paid"];
+
+/**
+ * Whether anybody is left who may approve an invoice that waits (`approvalDecision`): two people, or one who may give both approvals.
+ * A pay route nobody has confirmed holds it back as well, and nobody confirms their own.
+ */
+function mayStillBeApproved(memberUserId: string, holders: ApproverPool, recap: RecapRow | undefined, route: PayRouteRecord | undefined): boolean {
+  if (!route?.confirmedAt && holders.pay.every((u) => u === memberUserId)) return false;
+  const left = (workApprovedBy: string | null) => eligibleApprovers({ memberUserId, pool: holders, workApprovedBy });
+  return recap?.workApprovedAt ? left(recap.workApprovedBy).invoice.length > 0 : left(null).work.some((u) => left(u).invoice.length > 0);
+}
 
 /** The question for each application that has one, by its id. */
-export async function renewalRisks(pool: Pool, asks: readonly RenewalAsk[], ctx: { now: Date; timeZone: string; vote?: boolean }): Promise<Map<string, RenewalRisk>> {
+export async function renewalRisks(pool: Pool, asks: readonly RenewalAsk[], ctx: RenewalContext): Promise<Map<string, RenewalRisk>> {
   const out = new Map<string, RenewalRisk>();
   if (!asks.length || effectiveLifecycle(MOON_REVIEW_MODULE) === "off") return out;
   const tz = ctx.timeZone || "UTC";
@@ -64,9 +87,9 @@ export async function renewalRisks(pool: Pool, asks: readonly RenewalAsk[], ctx:
   const ends = (applicationId: string | null, seatIds: readonly string[]): boolean =>
     paid.some((a) => a.id === applicationId) && everywhere.every((s) => s.applicationId !== applicationId || seatIds.includes(s.orgRoleId));
   const people = Array.from(new Set(renewing.map((r) => r.ask.candidateUserId)));
-  const routes = new Map((await payRoutesOf(pool, people)).map((r) => [r.userId, r.route]));
+  const routes = new Map((await payRoutesOf(pool, people)).map((r) => [r.userId, r]));
   const invoices = (userId: string) => {
-    const route = routes.get(userId) ?? "pending";
+    const route = routes.get(userId)?.route ?? "pending";
     return route === "pending" || INVOICING_ROUTES.includes(route);
   };
   const due = renewing.map((r) => ({ ...r, old: r.old.filter((s) => ends(s.applicationId, r.ask.seatIds)) })).filter((r) => r.old.length > 0 && invoices(r.ask.candidateUserId));
@@ -75,20 +98,49 @@ export async function renewalRisks(pool: Pool, asks: readonly RenewalAsk[], ctx:
   const clock = activeClock();
   const rhythm = await rhythmDoc(pool);
   const openToday = clock.boundsFor(moonDayInstant(ctx.now, clock.mode, tz)).id;
-  // Each moon's invoices, read once.
-  const sent = new Map<string, { in: Set<string>; any: boolean }>();
+  // Who may approve an invoice, read once and only where one waits. Null in a village that answers none.
+  let approvers: ApproverPool | null | undefined;
+  const approversHere = async () => {
+    if (approvers === undefined) approvers = (await invoicesAreAnswered(pool, new Date(ctx.now.getTime() - ESCALATE_DAYS * 86_400_000))) ? await approverPool(ctx.keyHolders) : null;
+    return approvers;
+  };
+  // Each moon's invoices, read once. `waits`: whose is sent and not approved, with the day its approval is due, or null for a wait with no end.
+  const sent = new Map<string, { in: Set<string>; waits: Map<string, string | null>; any: boolean }>();
   const moonFor = async (bounds: CycleBounds): Promise<{ moon: Moon; of: (userId: string) => RenewalMoon }> => {
     const moon = moonOf(bounds, tz, rhythm);
     if (!sent.has(bounds.id)) {
       const rows = await invoicesForCycle(pool, bounds.id);
-      sent.set(bounds.id, { in: new Set(rows.filter((i) => IN.includes(i.status)).map((i) => i.userId)), any: rows.length > 0 });
+      const waiting = rows.filter((i) => i.status === "waiting" && due.some((d) => d.ask.candidateUserId === i.userId));
+      const waits = new Map<string, string | null>();
+      if (waiting.length) {
+        const holders = await approversHere();
+        const recaps = new Map((await recapsForCycle(pool, bounds.id)).map((r) => [r.userId, r]));
+        const day = (at: string | null) => civilDateKey(at ? new Date(at) : ctx.now, tz);
+        for (const i of waiting) {
+          const recap = recaps.get(i.userId);
+          // The work first, then the invoice, each with its own days.
+          const workBy = recap?.workApprovedAt ? day(recap.workApprovedAt) : workDueOn(day(i.sentAt));
+          waits.set(i.userId, holders && mayStillBeApproved(i.userId, holders, recap, routes.get(i.userId)) ? invoiceDueOn(workBy) : null);
+        }
+      }
+      sent.set(bounds.id, { in: new Set(rows.filter((i) => IN.includes(i.status)).map((i) => i.userId)), waits, any: rows.length > 0 });
     }
     const read = sent.get(bounds.id)!;
     // A moon long past that nobody in the village sent an invoice for here was paid another way, and nobody waits for one.
     const elsewhere = !read.any && moon.ref.sendBy < today && daysInclusive(moon.ref.sendBy, today) - 1 > ESCALATE_DAYS;
     return {
       moon,
-      of: (userId) => ({ firstDay: moon.days.firstDay, lastDay: moon.days.lastDay, dueOn: moon.ref.sendBy, running: bounds.id === openToday, invoiceIn: elsewhere || read.in.has(userId) }),
+      of: (userId) => {
+        const approvalDue = read.waits.get(userId);
+        return {
+          firstDay: moon.days.firstDay,
+          lastDay: moon.days.lastDay,
+          dueOn: approvalDue ?? moon.ref.sendBy,
+          running: bounds.id === openToday,
+          invoiceIn: elsewhere || read.in.has(userId) || approvalDue === null,
+          sent: !!approvalDue,
+        };
+      },
     };
   };
   const names = await firstNames(pool, people);
@@ -116,7 +168,7 @@ export async function renewalRisks(pool: Pool, asks: readonly RenewalAsk[], ctx:
 }
 
 /** The question for one application, or null. */
-export async function renewalRiskOf(pool: Pool, ask: RenewalAsk, ctx: { now: Date; timeZone: string; vote?: boolean }): Promise<RenewalRisk | null> {
+export async function renewalRiskOf(pool: Pool, ask: RenewalAsk, ctx: RenewalContext): Promise<RenewalRisk | null> {
   return (await renewalRisks(pool, [ask], ctx)).get(ask.id) ?? null;
 }
 

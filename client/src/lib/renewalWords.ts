@@ -28,6 +28,12 @@ export function useRenewalWords() {
     const { name } = r;
     const due = day(r.dueOn);
     const by = r.vote || !r.acceptBy ? "" : day(r.acceptBy);
+    if (r.sent) {
+      if (!by) return t({ message: "Wait until it is approved.", comment: "renewal: when it is safe. 'It' is an invoice" });
+      return row
+        ? t({ message: `Wait until ${name}'s invoice is approved, then accept by ${by}.`, comment: "renewal: a row in what waits on you" })
+        : t({ message: `Wait until it is approved, then accept by ${by}, and no day is lost.`, comment: "renewal: when it is safe. 'It' is an invoice" });
+    }
     if (row) {
       return by
         ? t({ message: `Wait until ${name}'s invoice is in and approved (due by ${due}), then accept by ${by}.`, comment: "renewal: a row in what waits on you" })
@@ -37,7 +43,31 @@ export function useRenewalWords() {
       ? t({ message: `Wait until that invoice is in and approved (due by ${due}), then accept by ${by}, when the next moon begins, and no day is lost.`, comment: "renewal: when it is safe" })
       : t({ message: `Wait until that invoice is in and approved (due by ${due}).`, comment: "renewal: when it is safe" });
   };
+  /** An invoice sent and not approved yet, for the moon between these days or for the one open today. */
+  const waiting = (name: string, from?: string, to?: string): string =>
+    from
+      ? t({ message: `${name}'s invoice for the moon from ${from} to ${to} is sent and not approved yet.`, comment: "renewal: an invoice that can still be sent back" })
+      : t({ message: `${name}'s invoice for this moon is sent and not approved yet.`, comment: "renewal: an invoice that can still be sent back" });
+  /** The other invoice at stake, said before the one asked about. */
+  const beside = ({ name, also }: RenewalRisk): string => {
+    if (!also) return "";
+    const { days } = also;
+    return `${waiting(name, day(also.firstDay), day(also.lastDay))} ${t({ message: `If it is sent back once the present agreement has ended, ${plural(days, { one: "one day", other: "# days" })} could not be on it again.`, comment: "renewal: what would be lost. 'It' is an invoice" })} `;
+  };
+  /** What an invoice sent and not approved yet would lose, were it sent back. */
+  const losesIfBack = (r: RenewalRisk): string => {
+    const { name, days } = r;
+    if (r.today && r.moon.running) return `${waiting(name)} ${t({ message: `Accepting ends the present agreement today, and if that invoice is sent back, ${plural(days, { one: "the day", other: "the # days" })} before today could not be on it again.`, comment: "renewal: what would be lost, accepted today" })}`;
+    const sent = waiting(name, day(r.moon.firstDay), day(r.moon.lastDay));
+    if (r.today) return `${sent} ${t({ message: "Accepting ends the present agreement today, and if that invoice is sent back, none of those days could be on it again.", comment: "renewal: what would be lost, accepted today with last moon's invoice not approved" })}`;
+    const on = day(r.endsOn);
+    const ends = r.vote
+      ? t({ message: `If the village says yes, the present agreement ends on ${on} at the earliest.`, comment: "renewal: before a vote is opened" })
+      : t({ message: `Accepting ends the present agreement on ${on}.`, comment: "renewal: accepted ahead of its first day" });
+    return `${sent} ${ends} ${t({ message: `If that invoice is not approved before then and is sent back, ${plural(days, { one: "the day", other: "the # days" })} before ${on} could not be on it again.`, comment: "renewal: what would be lost" })}`;
+  };
   const loses = (r: RenewalRisk): string => {
+    if (r.sent) return losesIfBack(r);
     const { name, days } = r;
     const on = day(r.endsOn);
     const from = day(r.moon.firstDay);
@@ -48,7 +78,7 @@ export function useRenewalWords() {
     return t({ message: `Accepting ends the present agreement today, and ${name}'s invoice for the moon from ${from} to ${to} has not been sent, so none of those days would be on it.`, comment: "renewal: what would be lost, accepted today with last moon's invoice missing" });
   };
   return {
-    question: (r: RenewalRisk): string => `${holds(r)} ${loses(r)} ${wait(r)}`,
+    question: (r: RenewalRisk): string => `${holds(r)} ${beside(r)}${loses(r)} ${wait(r)}`,
     /** The same in one breath, for a row in the list of what waits on somebody. */
     line: (r: RenewalRisk): string => `${holds(r)} ${wait(r, true)}`,
     wait: t({ message: "Wait", context: "renewal: the button that changes nothing" }),

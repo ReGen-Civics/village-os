@@ -48,6 +48,68 @@ describe("what accepting a renewal would leave off an invoice (23 Dec 2026)", ()
   });
 });
 
+describe("an invoice sent and not approved yet can still be sent back (24 Dec 2026)", () => {
+  const sent = (m: RenewalMoon): RenewalMoon => ({ ...m, sent: true });
+  const at = (over: Partial<RenewalFacts>) => {
+    const r = renewalRisk(facts(over));
+    return r && { moon: r.moon.firstDay, sent: r.sent, days: r.days, acceptBy: r.acceptBy, also: r.also };
+  };
+
+  it("is asked about until it is approved, with the same days and the same last day", () => {
+    expect(at({ moons: [FIRST, sent(SECOND)] })).toEqual({ moon: "2037-03-08", sent: true, days: 15, acceptBy: "2037-04-07", also: undefined });
+    // On the next moon's first day, the one day that is safe by the calendar, the whole of the last moon is at stake.
+    expect(at({ today: "2037-04-07", moons: [sent(PAST), OPEN] })).toEqual({ moon: "2037-03-08", sent: true, days: 30, acceptBy: "2037-04-07", also: undefined });
+    // CONTROL: approved, and nothing is asked.
+    expect(at({ today: "2037-04-07", moons: [{ ...PAST, invoiceIn: true }, OPEN] })).toBeNull();
+    // Not sent says nothing of the kind.
+    expect(renewalRisk(facts())).not.toHaveProperty("sent");
+  });
+
+  it("two days later this moon's days are lost for certain, and the last moon's stand beside them", () => {
+    expect(at({ today: "2037-04-09", moons: [sent(PAST), OPEN] })).toEqual({ moon: "2037-04-07", sent: undefined, days: 2, acceptBy: "2037-05-07", also: { firstDay: "2037-03-08", lastDay: "2037-04-06", days: 30 } });
+    // Sent for this moon and not for the last: no single day makes both whole.
+    expect(at({ today: "2037-05-06", moons: [PAST, sent(OPEN)] })).toEqual({ moon: "2037-03-08", sent: undefined, days: 30, acceptBy: null, also: { firstDay: "2037-04-07", lastDay: "2037-05-06", days: 29 } });
+    // Both sent: whoever waits for the later has waited for the earlier.
+    expect(at({ today: "2037-05-06", moons: [sent(PAST), sent(OPEN)] })).toEqual({ moon: "2037-04-07", sent: true, days: 29, acceptBy: "2037-05-07", also: { firstDay: "2037-03-08", lastDay: "2037-04-06", days: 30 } });
+  });
+
+  it("accepted ahead of its first day: an approval due before that day is expected by then, and one overdue is not", () => {
+    const ahead = (approvalDue: string) => at({ today: "2037-03-28", begins: "2037-04-04", moons: [FIRST, { ...sent(SECOND), dueOn: approvalDue }] });
+    expect(ahead("2037-04-03")).toBeNull();
+    expect(ahead("2037-04-04")).toMatchObject({ sent: true, days: 27, acceptBy: "2037-04-07" });
+    expect(ahead("2037-03-27")).toMatchObject({ sent: true, days: 27 });
+  });
+
+  const says = (over: Partial<RenewalFacts>) => renewalQuestion(renewalRisk(facts(over))!);
+  it("in words of its own: today, on the next moon's first day, ahead of its first day, and before a vote", () => {
+    expect(says({ moons: [FIRST, sent(SECOND)] })).toBe(
+      "Ana holds this role now. Ana's invoice for this moon is sent and not approved yet. Accepting ends the present agreement today, and if that invoice is sent back, the 15 days before today could not be on it again. " +
+        "Wait until it is approved, then accept by 7 April, and no day is lost.",
+    );
+    expect(says({ today: "2037-04-07", moons: [sent(PAST), OPEN] })).toBe(
+      "Ana holds this role now. Ana's invoice for the moon from 8 March to 6 April is sent and not approved yet. Accepting ends the present agreement today, and if that invoice is sent back, none of those days could be on it again. " +
+        "Wait until it is approved, then accept by 7 April, and no day is lost.",
+    );
+    expect(says({ begins: "2037-04-04", moons: [FIRST, sent(SECOND)] })).toBe(
+      "Ana holds this role now. Ana's invoice for the moon from 8 March to 6 April is sent and not approved yet. Accepting ends the present agreement on 4 April. If that invoice is not approved before then and is sent back, the 27 days before 4 April could not be on it again. " +
+        "Wait until it is approved, then accept by 7 April, and no day is lost.",
+    );
+    expect(says({ begins: "2037-04-02", vote: true, moons: [FIRST, sent(SECOND)] })).toBe(
+      "Ana holds this role now. Ana's invoice for the moon from 8 March to 6 April is sent and not approved yet. If the village says yes, the present agreement ends on 2 April at the earliest. If that invoice is not approved before then and is sent back, the 25 days before 2 April could not be on it again. " +
+        "Wait until it is approved.",
+    );
+  });
+
+  it("beside an invoice not sent, whose own words stay as they are", () => {
+    const [today, moons] = ["2037-04-09", [sent(PAST), OPEN] as const];
+    const alone = says({ today, moons: [{ ...PAST, invoiceIn: true }, OPEN] });
+    expect(alone).toMatch(/^Ana holds this role now\. Accepting ends the present agreement today, and Ana's invoice for this moon has not been sent, so the 2 days before today would not be on it\. Wait until that invoice is in and approved/);
+    expect(says({ today, moons })).toBe(
+      alone.replace("now. ", "now. Ana's invoice for the moon from 8 March to 6 April is sent and not approved yet. If it is sent back once the present agreement has ended, 30 days could not be on it again. "),
+    );
+  });
+});
+
 describe("the question, in words", () => {
   const says = (over: Partial<RenewalFacts>) => renewalQuestion(renewalRisk(facts(over))!);
 
