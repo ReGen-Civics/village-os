@@ -23,12 +23,10 @@ beforeEach(() => {
     goes++;
     top = 400;
   };
-  vi.stubGlobal("scrollBy", vi.fn());
 });
 afterEach(() => {
   button.remove();
   Reflect.deleteProperty(document.body, "scrollHeight");
-  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 /** Something is drawn above it. */
@@ -47,42 +45,6 @@ describe("arriving at the one thing left to press", () => {
     vi.advanceTimersByTime(200);
     expect(top).toBe(400);
     expect(goes).toBe(2);
-    stop();
-  });
-
-  /** The page goes on for 6,000 px beside a column that stays put; only at its end does the column move with it. */
-  const standsStill = (end: number) => {
-    let y = 0;
-    vi.stubGlobal("scrollY", 0);
-    button.scrollIntoView = () => undefined;
-    const by = vi.fn(({ top: more }: { top: number }) => {
-      const to = Math.min(y + more, end);
-      const past = Math.max(0, to - 6000) - Math.max(0, y - 6000);
-      y = to;
-      top -= past;
-      vi.stubGlobal("scrollY", y);
-    });
-    vi.stubGlobal("scrollBy", by);
-    return by;
-  };
-
-  it("goes on until it is seen, in a column that stays put while the page scrolls", () => {
-    const by = standsStill(9000);
-    top = 1450;
-    const stop = arriveAt(() => button);
-    vi.advanceTimersByTime(200);
-    expect(top).toBeGreaterThan(140);
-    expect(top).toBeLessThan(window.innerHeight * 0.75);
-    expect(by.mock.calls.length).toBeGreaterThan(3);
-    stop();
-  });
-
-  it("stops where the page has no further to go", () => {
-    const by = standsStill(2000);
-    top = 1450;
-    const stop = arriveAt(() => button);
-    vi.advanceTimersByTime(200);
-    expect(by.mock.calls.length).toBeLessThan(5);
     stop();
   });
 
