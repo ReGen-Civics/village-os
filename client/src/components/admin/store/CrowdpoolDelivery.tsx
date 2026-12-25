@@ -13,6 +13,7 @@
  */
 import { useState } from "react";
 import { useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 import { KitAct } from "@/components/kit/KitAct";
 import { KitTextBox } from "@/components/kit/textBox";
 import type { KitSlipProps, SlipRecord } from "@/components/kit/KitSlip";
@@ -26,6 +27,7 @@ import { namesOf } from "./CrowdpoolBoard";
 import { LeasesCard } from "./CrowdpoolLease";
 import { DebtsCard, DeclineMoneyIn, MoneyInActs } from "./CrowdpoolMoneyIn";
 import type { PartProps } from "./CrowdpoolRoom";
+import { Labelled } from "./CrowdpoolLabelled";
 
 type Said = { text: string; alert?: boolean } | null;
 const SaidLine = ({ said }: { said: Said }) =>
@@ -54,6 +56,9 @@ export function DeliveriesPart(props: PartProps) {
   const byOffer = new Map<string, DeliveryFigure[]>();
   for (const d of list) byOffer.set(d.offerId, [...(byOffer.get(d.offerId) ?? []), d]);
   byOffer.forEach((rows) => rows.sort((a, b) => a.row.dueOn.localeCompare(b.row.dueOn)));
+  // K60 G2: how many confirmed deliveries wait for a steward's press, cash and work together.
+  const waiting = list.filter((d) => waitsForPress(d.row)).length;
+  const waitingCount = t({ message: plural(waiting, { one: "# confirmed delivery", other: "# confirmed deliveries" }), context: "the Store, Crowdpool: a count of deliveries waiting for a press (K60)" });
   return (
     <section className="space-y-4" aria-labelledby="cp-deliveries-h" data-crowdpool-deliveries="">
       <h3 id="cp-deliveries-h" tabIndex={-1} className="font-display text-xl text-card-foreground">{t({ message: "Deliveries", context: "the Store, Crowdpool: a section" })}</h3>
@@ -75,6 +80,11 @@ export function DeliveriesPart(props: PartProps) {
             {t({ message: "Set the token rate", context: "the Store, Crowdpool: the door to the token rate" })}
           </button>
         </div>
+      ) : null}
+      {waiting > 0 ? (
+        <p className="text-sm text-foreground" data-crowdpool-deliveries-waiting={waiting}>
+          {t({ message: `Waiting for a steward's press: ${waitingCount}.`, context: "the Store, Crowdpool: deliveries waiting for a press (K60)" })}
+        </p>
       ) : null}
       {fig.deliveries === null ? (
         <p className="text-sm text-foreground" data-crowdpool-deliveries-absent="">{t({ message: "Deliveries are not served by this village's server yet. They show here once they are.", context: "the Store, Crowdpool: deliveries not served yet" })}</p>
@@ -153,6 +163,13 @@ function EarlierMoneyIn({ row, w, you }: { row: DeliveryRow; w: PartProps["w"]; 
 export const issueWaits = (row: Pick<DeliveryRow, "secondKeyBy" | "issuedAt" | "moneyInId" | "moneyInStatus">): boolean =>
   !!row.secondKeyBy && !row.issuedAt && !!row.moneyInId && row.moneyInStatus === "signed_off";
 
+/**
+ * K60 G1, G2: a confirmed delivery that waits for nothing but a steward's press, as the server reads it now: cash money in
+ * holds no record of (recorded again with how it arrived), or work that issued nothing (its first key again pays it,
+ * once). The server names what still waits (the rate, an account, the launch); an empty list is nothing. PURE.
+ */
+export const waitsForPress = (row: Pick<DeliveryRow, "waitsNow">): boolean => row.waitsNow !== undefined && row.waitsNow.length === 0;
+
 function DiffersLine({ row, w }: { row: DeliveryRow; w: PartProps["w"] }) {
   const { t } = useLingui();
   const differs = differsOf(row);
@@ -196,7 +213,11 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   // FLOW's second key is money in's sign-off: only once the first key put the delivery in money in (`moneyInId`).
   const canSecond = waitingSecond && !!row.moneyInId;
   const canPause = !row.confirmed && !row.recordedBy;
-  const [arrived, setArrived] = useState(board.today);
+  // K60 G5: confirmed with no record, the delivery keeps its day: the press opens on it and offers no other.
+  const kept = row.confirmed && !row.moneyInId ? row.receivedOn : null;
+  const [arrived, setArrived] = useState(kept ?? board.today);
+  // K60 G1, G2: what an unpaid delivery waits for, read now, in place of what it waited for when it settled.
+  const holds = row.waitsNow ?? row.holds;
   // K58 point 5 (F23): how cash arrived, chosen by the steward, none chosen for them.
   const cash = d.partKind === "cash";
   const [channel, setChannel] = useState("");
@@ -209,8 +230,11 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   // Its first key, pressed again, records a new money-in record (FLOW's route answers it, never ALREADY_CONFIRMED); the
   // ended record stays in its history. K44 c (FLOW 36987e9b): a reversed record is one of them too, issued or not.
   // K58 point 5 (F23): cash confirmed that money in holds no record of, and none ended, takes the same door.
-  const unrecordedCash = cash && row.confirmed && !row.moneyInId && !row.issuedAt && !ended;
+  // K60 G2: not before the token rate, when recording it again changes nothing.
+  const unrecordedCash = cash && waitsForPress(row);
   const recordAgain = (ended || unrecordedCash) && !blocked && !row.paused;
+  // K60 G1: confirmed work that issued nothing: its first key again pays it, once.
+  const issueNow = !cash && waitsForPress(row);
   const decimals = row.tokenDecimals ?? 0;
   const tokenName = t({ message: "village equity", context: "the Store, Crowdpool: the one token a delivery earns (R18)" });
 
@@ -232,8 +256,8 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
 
   const slipFor = (act: "confirm" | "second-key"): KitSlipProps => {
     const rateBlank = board.table.tokensPerUnit === null;
-    const issuesNow = !rateBlank && row.holds.length === 0 && row.tokenUnits !== null && row.tokenUnits > 0 && (act === "second-key" || !needsSecond);
-    const holdsWords = row.holds.map((h) => w.holdOf(h, !!row.issuedAt)).join(". ");
+    const issuesNow = !rateBlank && holds.length === 0 && row.tokenUnits !== null && row.tokenUnits > 0 && (act === "second-key" || !needsSecond);
+    const holdsWords = holds.map((h) => w.holdOf(h, !!row.issuedAt)).join(". ");
     return {
       title: act === "confirm" ? t({ message: `${kindWord} from ${names}, due ${w.day(row.dueOn)}`, context: "the Store, Crowdpool: the slip's heading" }) : t({ message: `Second key: ${kindWord} from ${names}`, context: "the Store, Crowdpool: the slip's heading" }),
       moves: issuesNow
@@ -243,7 +267,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
               ? t({ message: "No village equity moves now: the village has not set its token rate, so this delivery waits as owed.", context: "the Store, Crowdpool: a delivery with no rate" })
               : act === "confirm" && needsSecond
                 ? t({ message: "No village equity moves yet: a second key from someone else confirms it first.", context: "the Store, Crowdpool: a delivery waiting for its second key" })
-                : row.holds.length
+                : holds.length
                   ? t({ message: `No village equity moves now. It is recorded, and its units wait: ${holdsWords}.`, context: "the Store, Crowdpool: a delivery whose units are held" })
                   : t({ message: "No village equity moves with this press: what it earns is worked out when it is recorded.", context: "the Store, Crowdpool: a delivery whose units are not yet worked out" }),
           },
@@ -265,14 +289,17 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
     };
   };
 
-  /** Asks money in again to issue what the second key signed off (FLOW's second-key route, F3). */
+  /**
+   * Asks money in again to issue what the second key signed off (FLOW's second-key route, F3), or, K60 G1, presses the
+   * first key again on confirmed work that issued nothing, which pays it once.
+   */
   const issueAgain = async () => {
     setBusy(true);
     setSaid(null);
-    const r = await pressDelivery(token, row.id, { act: "second-key" });
+    const r = await pressDelivery(token, row.id, issueNow ? { act: "confirm", receivedOn: null, channel: null } : { act: "second-key" });
     setBusy(false);
     if (r.ok) {
-      setSaid({ text: t({ message: "Money in was asked to issue it. Read below for its village equity.", context: "the Store, Crowdpool: an issue asked again" }) });
+      setSaid({ text: issueNow ? t({ message: "Pressed again. Read below for its village equity.", context: "the Store, Crowdpool: confirmed work pressed again (K60)" }) : t({ message: "Money in was asked to issue it. Read below for its village equity.", context: "the Store, Crowdpool: an issue asked again" }) });
       reload();
     } else if (issueBusy(r)) setSaid({ text: w.issueBusy });
     else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
@@ -313,9 +340,9 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
           {row.secondKeyBy ? ` · ${row.secondKeyBy === you ? t({ message: "second key by you", context: "the Store, Crowdpool: who gave the second key" }) : t({ message: "second key by another steward", context: "the Store, Crowdpool: who gave the second key" })}` : null}
         </p>
       ) : null}
-      {row.holds.length ? (
+      {holds.length ? (
         <ul className="space-y-1">
-          {row.holds.map((h) => (
+          {holds.map((h) => (
             <li key={h} className={HINT} data-crowdpool-hold={h}>{w.holdOf(h, !!row.issuedAt)}</li>
           ))}
         </ul>
@@ -326,7 +353,9 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
       {recordAgain ? (
         <p className={HINT} data-crowdpool-delivery-waits-again="">
           {unrecordedCash
-            ? t({ message: "Money in has no record of this cash yet, so nothing issues. Record it again with the day and how it arrived.", context: "the Store, Crowdpool: cash confirmed that money in never recorded (K58)" })
+            ? kept
+              ? t({ message: "Money in has no record of this cash yet, so nothing issues. Record it again with how it arrived; the day it arrived is kept.", context: "the Store, Crowdpool: cash confirmed that money in never recorded, its day kept (K60)" })
+              : t({ message: "Money in has no record of this cash yet, so nothing issues. Record it again with the day and how it arrived.", context: "the Store, Crowdpool: cash confirmed that money in never recorded (K58)" })
             : t({ message: "Money in ended this record, so the delivery waits for its money again. Record it again when the money is in; the ended record stays in its history.", context: "the Store, Crowdpool: a declined or disowned delivery, waiting for its money again (K41 c)" })}
         </p>
       ) : null}
@@ -409,16 +438,18 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
           </KitAct>
         ) : null}
       </div>
-      {issueWaits(row) && !blocked ? (
+      {(issueWaits(row) || issueNow) && !blocked ? (
         <div className="space-y-2" data-crowdpool-delivery-issue-waits={row.id}>
           <p className="text-sm text-foreground">
-            {t({ message: "The second key is in, and its village equity has not issued yet. Pressing again asks money in to issue it; nothing new is signed.", context: "the Store, Crowdpool: signed off and not issued yet (F3)" })}
+            {issueNow
+              ? t({ message: "Confirmed, and its village equity has not issued yet. Nothing it waited for is missing now: pressing again issues it, once. Nothing new is confirmed.", context: "the Store, Crowdpool: confirmed work not issued yet (K60)" })
+              : t({ message: "The second key is in, and its village equity has not issued yet. Pressing again asks money in to issue it; nothing new is signed.", context: "the Store, Crowdpool: signed off and not issued yet (F3)" })}
           </p>
           <KitAct
             kind="everyday"
-            does={t({ message: "Asks money in to issue the village equity the second key signed off. Nothing new is signed.", context: "the Store, Crowdpool: what asking to issue again does" })}
+            does={issueNow ? t({ message: "Issues the village equity this confirmed delivery earned, once. Nothing new is confirmed.", context: "the Store, Crowdpool: what pressing confirmed work again does (K60)" }) : t({ message: "Asks money in to issue the village equity the second key signed off. Nothing new is signed.", context: "the Store, Crowdpool: what asking to issue again does" })}
             told={t({ message: "Nobody is told by this press.", context: "the Store, Crowdpool: who is told" })}
-            line={t({ message: "Asks money in to issue it. Nobody is told.", context: "the Store, Crowdpool: asking to issue again, one line" })}
+            line={issueNow ? t({ message: "Issues it, once. Nobody is told.", context: "the Store, Crowdpool: pressing confirmed work again, one line (K60)" }) : t({ message: "Asks money in to issue it. Nobody is told.", context: "the Store, Crowdpool: asking to issue again, one line" })}
           >
             <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void issueAgain()} data-crowdpool-delivery-issue-again={row.id}>
               {t({ message: "Issue it now", context: "the Store, Crowdpool: a button" })}
@@ -437,12 +468,12 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
           {t({ message: "You recorded this, so someone other than you gives the second key. Second key: nobody yet.", context: "the Store, Crowdpool: the recorder cannot give the second key" })}
         </p>
       ) : null}
-      {waitingSecond && !row.moneyInId && !unrecordedCash ? (
+      {waitingSecond && !row.moneyInId && !cash ? (
         <p className={HINT} data-crowdpool-second-key-waits="">
           {t({ message: "Its second key waits until it is recorded as money in.", context: "the Store, Crowdpool: a second key with no money-in record yet" })}
         </p>
       ) : null}
-      {open === "confirm" && needsSecond ? (
+      {open === "confirm" && needsSecond && !kept ? (
         <label className="block max-w-xs space-y-1">
           <span className={LABEL}>{t({ message: "The day it arrived", context: "the Store, Crowdpool: a delivery's arrival day (K8)" })}</span>
           <input type="date" className={FIELD} value={arrived} max={board.today} onChange={(e) => setArrived(e.target.value)} data-crowdpool-delivery-arrived={row.id} />
@@ -528,14 +559,12 @@ export function SharePart({ token, board, w, reload }: PartProps) {
             ))}
           </ul>
         ) : null}
-        <label className="block space-y-1">
-          <span className={LABEL}>{t({ message: "Its title", context: "the Store, Crowdpool: an update's title" })}</span>
+        <Labelled label={t({ message: "Its title", context: "the Store, Crowdpool: an update's title" })}>
           <MicInput className={FIELD} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
-        </label>
-        <label className="block space-y-1">
-          <span className={LABEL}>{t({ message: "What happened", context: "the Store, Crowdpool: an update's body" })}</span>
+        </Labelled>
+        <Labelled label={t({ message: "What happened", context: "the Store, Crowdpool: an update's body" })}>
           <KitTextBox className={FIELD} value={body} onChange={(e) => setBody(e.target.value)} maxLength={4000} />
-        </label>
+        </Labelled>
         <KitAct
           kind="sends"
           does={t({ message: "Posts the update on the campaign page, with its date. It stays there for everyone who reads the page.", context: "the Store, Crowdpool: what posting an update does" })}

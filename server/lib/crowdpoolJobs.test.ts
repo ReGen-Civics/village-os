@@ -340,6 +340,17 @@ describe("the daily lease sweep (R19)", () => {
     expect(said.indexOf("record:dv-d")).toBeLessThan(said.indexOf("issued:mi-1"));
   });
 
+  it("K60 G2: the record heal's line counts what waits for a steward's press, a real zero said as zero, and says nothing when no count is wired", async () => {
+    const w = world({});
+    w.deps.store.deliveriesAwaitingRecord = async () => [];
+    w.deps.recordDue = async () => ({ recorded: true });
+    expect(await runRecordSweep(w.deps)).toBe("0 delivery(ies) given their money_in record, 0 skipped");
+    w.deps.pressWaiting = async () => 0;
+    expect(await runRecordSweep(w.deps)).toBe("0 delivery(ies) given their money_in record, 0 wait for a steward's press, 0 skipped");
+    w.deps.pressWaiting = async () => 2;
+    expect(await runRecordSweep(w.deps)).toBe("0 delivery(ies) given their money_in record, 2 wait for a steward's press, 0 skipped");
+  });
+
   it("the daily run is the schedule, the behind chase, then the sweep; a chase that fails never skips the sweep, and still fails the run", async () => {
     const w = world({ deliveries: [delivery()], awaitingLease: ["of-a"], awaitingSchedule: ["of-s"] });
     const asked: string[] = [];

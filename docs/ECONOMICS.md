@@ -947,7 +947,11 @@ the one Make This Yours sets, and with neither, cash is refused; the site's defa
 stands in. Its value is its own amount, or, for cash in another currency, the value the record
 names (`voiceBasisMinor`, the bank's credit or the day's rate; question X6), which must sit
 within 10% of the reference rate dated on or before the day the cash arrived and no more
-than seven days earlier, refused with none, so no named value can multiply the cash. When a
+than seven days earlier, refused with none, so no named value can multiply the cash. Both
+refusals can be read before anything is recorded (`cashCurrencyRefusal`, K60): a crowdpool
+delivery names no value in another currency, so the crowdpool asks it before a steward confirms
+cash and refuses in money in's own words, and a campaign's settings say it while the campaign is
+set up. When a
 model is saved, its `voicePerUnit` and the cash percent are frozen into the record too, and a
 later model never re-prices it. Cash recorded before any model waits (#995) for the first
 model in its own currency; if that model counts in another, two stewards restate the value

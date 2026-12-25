@@ -239,6 +239,11 @@ export interface CrowdpoolJobDeps {
    */
   recordDue?(deliveryId: string): Promise<{ recorded: boolean; setAside?: string }>;
   /**
+   * K60 G2: how many confirmed deliveries wait for nothing but a steward's press (cash to record with how it arrived, work
+   * to pay), as the room counts them (`pressWaits`). Absent: not counted.
+   */
+  pressWaiting?(): Promise<number>;
+  /**
    * money_in's filtered reader (ECON's `issuedMoneyInAmong(pool, ids)`): of the ids given, the records that issued, with
    * when. The heal asks it once per page and keeps only those, oldest issue first. Absent: every candidate is asked, in
    * id order, so nothing starves either way.
@@ -584,7 +589,9 @@ export async function runRecordSweep(deps: CrowdpoolJobDeps): Promise<string> {
       }
     }
   }
-  return `${recorded} delivery(ies) given their money_in record${setAside > 0 ? ` (${setAside} of them set aside, its record ended)` : ""}, ${failed} skipped`;
+  // K60 G2: and what waits for a steward's press, which no job does: cash to record with how it arrived, work to pay.
+  const waiting = deps.pressWaiting ? await deps.pressWaiting() : null;
+  return `${recorded} delivery(ies) given their money_in record${setAside > 0 ? ` (${setAside} of them set aside, its record ended)` : ""}${waiting !== null ? `, ${waiting} wait for a steward's press` : ""}, ${failed} skipped`;
 }
 
 /**
