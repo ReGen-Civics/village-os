@@ -1,7 +1,7 @@
 /**
  * WHAT A CRAWLER ASKS FOR FIRST: robots.txt and sitemap.xml.
  *
- *   GET /robots.txt    what every crawler is asked to leave alone, and where the sitemap is
+ *   GET /robots.txt    what every crawler is asked to leave alone, the pictures it may fetch, and where the sitemap is
  *   GET /sitemap.xml   the public pages this village serves
  *
  * Both are written for each request. The shell and everything beside it goes
@@ -20,6 +20,7 @@ import { brochurePageServed } from "../lib/brochurePages";
 import { escapeHtml } from "../lib/comms/mailer";
 import { effectiveLifecycle } from "../lib/modules";
 import { namePagesAt, pageAddressNote, pageAddressOrigin, pageOrigin } from "../lib/pageAddress";
+import { SHARE_CARD_PATH } from "../lib/pageMeta";
 import { boolVar } from "../lib/variables";
 import { pageBehindEntrance } from "../../shared/entrance";
 
@@ -34,12 +35,28 @@ export interface SearchEngineDeps {
 const KEPT_AN_HOUR = "public, max-age=3600";
 
 /**
- * What no crawler fetches on any village: the API, the member pages, the
- * password doors and the map artifact. The artifact is five megabytes of
- * self-contained page and it is an app, so a search index has no use for it,
- * and each fetch of it is bandwidth on the village's bill.
+ * The pictures a link preview draws are served under /api/: the village's
+ * share card (SHARE_CARD_PATH, server/routes/shareCard.ts) and a quest's
+ * poster (/api/og/quest/:id, server/routes/quests.ts). A page's head names
+ * one of them as og:image, and a crawler that keeps to robots.txt fetches a
+ * picture only where the file lets it. So these two addresses are open, and
+ * nothing else under /api/ is.
+ *
+ * Each Allow is longer than the Disallow it sits inside, which is how the
+ * standard (RFC 9309) chooses between two rules that match, and each stands
+ * first for a crawler that takes the first rule that matches.
+ */
+const SHARE_PICTURE_RULES: readonly string[] = [`Allow: ${SHARE_CARD_PATH}`, "Allow: /api/og/quest/"];
+
+/**
+ * The rules every crawler is given on every village. After the share pictures,
+ * what no crawler fetches: the rest of the API, the member pages, the password
+ * doors and the map artifact. The artifact is five megabytes of self-contained
+ * page and it is an app, so a search index has no use for it, and each fetch
+ * of it is bandwidth on the village's bill.
  */
 const PRIVATE_RULES: readonly string[] = [
+  ...SHARE_PICTURE_RULES,
   "Disallow: /api/",
   "Disallow: /admin",
   "Disallow: /profile",
@@ -52,7 +69,7 @@ const PRIVATE_RULES: readonly string[] = [
   "Disallow: /grounds/",
 ];
 
-/** robots.txt: the private rules for every crawler, and where the sitemap is. */
+/** robots.txt: the same rules for every crawler, and where the sitemap is. */
 export function standingRobots(origin: string): string {
   return ["User-agent: *", ...PRIVATE_RULES, origin ? `Sitemap: ${origin}/sitemap.xml` : ""].filter(Boolean).join("\n") + "\n";
 }

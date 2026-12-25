@@ -47,6 +47,8 @@ function get(path: string, headers: Record<string, string> = {}): Promise<Answer
 
 const STANDING_ROBOTS = [
   "User-agent: *",
+  "Allow: /api/share-card.jpg",
+  "Allow: /api/og/quest/",
   "Disallow: /api/",
   "Disallow: /admin",
   "Disallow: /profile",
