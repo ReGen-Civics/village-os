@@ -983,6 +983,8 @@ describe.skipIf(!DB_CONFIGURED)("a set-password link works once, and never outli
     const unopened = makeSetPasswordToken(TOKEN_SECRET, rowan.id, (await stored(rowan.id)).version);
     const out = await fetch(`${BASE}/api/auth/logout`, { method: "POST", headers: { Authorization: `Bearer ${newSession}` } }); // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
     expect(out.status).toBe(200);
+    // The visit at a village's entrance ends with the session, so whoever sits there next is nobody we know.
+    expect(out.headers.getSetCookie().join()).toMatch(/^vos_portal=; Max-Age=0; Path=\//);
     const after = await setPassword(unopened, "fifth-password-5");
     expect(after.status).toBe(401);
     expect(after.json?.error).toBe(SET_PASSWORD_LINK_REFUSAL.spent);

@@ -120,7 +120,7 @@ import { register as registerShareCardRoutes } from "./routes/shareCard";
 import { register as registerVillagePathsRoutes, loadVillagePaths, servedPathWords, stageName } from "./routes/villagePaths";
 import { register as registerPeopleLock, ballotCardForViewer, ballotForViewer, firstNameOf, hiddenFromStranger, VISITOR_NEUTRAL_NAME } from "./routes/peopleLock";
 import { register as registerInvestorAccess, INVESTOR_ONLY, INVESTOR_SECTION } from "./routes/investorAccess";
-import { register as registerEntrance, BREVO_CARD, ENTRANCE_PASS_CARD, pageBehindEntrance, portalGoogleVisitor, portalVisitorKnown, TURNSTILE_CARD } from "./routes/entrance";
+import { register as registerEntrance, BREVO_CARD, ENTRANCE_PASS_CARD, pageBehindEntrance, portalGoogleVisitor, portalVisitorKnown, TURNSTILE_CARD } from "./routes/entrance"; import { endVisit } from "./lib/entrance";
 import { register as registerBrandRoutes } from "./routes/brand";
 import { register as registerBrandThemeRoutes, shellWithTheme } from "./routes/brandTheme";
 import { register as registerGratitudeVoiceRoutes } from "./routes/gratitudeVoices";
@@ -8478,6 +8478,7 @@ async function startServer() {
    * on a shared machine, is worse.
    */
   app.post("/api/auth/logout", async (req, res) => {
+    endVisit(req, res); // the visit at the entrance ends with the session, whatever is left of the session itself
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     await members.update(user.id, (u: any) => { u.tokenVersion = (u.tokenVersion ?? 0) + 1; });
