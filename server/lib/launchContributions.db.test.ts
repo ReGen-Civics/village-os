@@ -31,6 +31,7 @@ import {
   editLine,
   founderView,
   importSheet,
+  launchStillLanding,
   LOCKED,
   memberNamed,
   readAmount,
@@ -284,6 +285,30 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     await q("UPDATE ballots SET status = 'passed', closed_at = NOW(), open_key = CONCAT(open_key, ':', id) WHERE id = ?", [first]);
     await expect(openVote()).rejects.toMatchObject({ refused: { code: "launch.contributionsStillLanding" } });
     expect((await q("SELECT ballot_id FROM launch_contributions"))[0].ballot_id).toBe(first);
+  });
+
+  it("refuses a second vote for as long as a passed one is waiting to land, however long ago it closed", async () => {
+    await addLine(deps(), "f1", line("m1", 5));
+    const first = await openVote();
+    await q("UPDATE ballots SET status = 'passed', closed_at = DATE_SUB(NOW(), INTERVAL 12 MINUTE), open_key = CONCAT(open_key, ':', id) WHERE id = ?", [first]);
+    for (const [landing, code] of [["pending", "launch.contributionsStillLanding"], ["stalled", "launch.contributionsStalled"]]) {
+      await q("UPDATE ballots SET landing_status = ? WHERE id = ?", [landing, first]);
+      expect(await launchStillLanding(pool)).toMatchObject({ code });
+      await expect(openVote()).rejects.toMatchObject({ refused: { code } });
+    }
+    expect((await q("SELECT ballot_id FROM launch_contributions"))[0].ballot_id).toBe(first);
+    // A landing that was cut off while applying is taken up by nothing, so the founders may ask again.
+    await q("UPDATE ballots SET landing_status = 'applying' WHERE id = ?", [first]);
+    expect(await launchStillLanding(pool)).toBeNull();
+  });
+
+  it("fails its job when the vote that carried did not stamp what is on the list", async () => {
+    await addLine(deps(), "f1", line("m1", 5));
+    const ballotId = await openVote();
+    await q("UPDATE launch_contributions SET ballot_id = 'another-vote'"); // module-review-ok: the state a second vote would leave behind
+    await carry(ballotId);
+    await expect(sendAndTell(deps() as any)).rejects.toThrow("1 line(s) of the launch list were not stamped by the vote that carried");
+    expect(await held("m1")).toBe(0);
   });
 
   it("will not let a sheet add a second line by correcting the cash mark, and says what a line would have sent before", async () => {
