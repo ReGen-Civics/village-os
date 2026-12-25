@@ -228,6 +228,31 @@ describe("what an act did is said where it was pressed, and stays said", () => {
     expect(placesInTheList()).toEqual(["a", "b2", "c"]);
   });
 
+  it("takes a double tap as one, on Take off and on Undo", async () => {
+    const whole = [line({ id: "a" }), line({ id: "b", userId: "u-bo", name: "Bo" })];
+    held = whole;
+    write = (method) => {
+      // What the village answers the second tap: the line it names is gone, or is there again.
+      if ((method === "DELETE") !== held.some((l) => l.id === "b")) return answer({ code: "launch.contributionsChanged" }, 409);
+      held = method === "DELETE" ? [whole[0]] : whole;
+      return answer({ id: "b" });
+    };
+    draw();
+    const off = await screen.findByRole("button", { name: "Take off: Bo" });
+    fireEvent.click(off);
+    fireEvent.click(off);
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    expect(sent("DELETE")).toHaveLength(1);
+    fireEvent.click(undo);
+    fireEvent.click(undo);
+    expect(await screen.findByText("Bo is on the list with 40 Credits.")).toBeTruthy();
+    expect(sent("POST")).toHaveLength(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+    // The guard is for that one press: the line can be taken off again.
+    fireEvent.click(screen.getByRole("button", { name: "Take off: Bo" }));
+    expect(await screen.findByRole("button", { name: "Undo" })).toBeTruthy();
+  });
+
   it("keeps saying why a line could not be taken off, after the list was read again", async () => {
     held = [line({ id: "a" })];
     write = () => answer({ code: "launch.contributionsChanged", error: "Somebody else changed the list." }, 409);
@@ -360,6 +385,32 @@ describe("reading in a sheet", () => {
     await waitFor(() => expect((screen.getByRole("button", { name: "Save 2 lines to the list" }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Save 2 lines to the list" }));
     expect(await screen.findByText("2 lines saved.")).toBeTruthy();
+  });
+
+  it("reads a mended, shorter sheet after one with a row it could not read", async () => {
+    const refused = (row: number) => ({ dryRun: true, revision: "r", added: 0, changed: 0, unchanged: 0, rows: [], refused: [{ row, cell: "member", reason: "launch.contributionsNoSuchMember", message: "" }] });
+    let answered = () => {};
+    write = (_m, _u, body) => (body.rows.length === 2 ? answer(refused(2)) : new Promise((done) => (answered = () => done(answer(refused(1))))));
+    draw();
+    await screen.findByText("Read in a sheet");
+    choose("member,token,amount\nana,credits,1\nnobody,credits,1\n");
+    expect(await screen.findByText("Row 3 (nobody): No member matches that name.")).toBeTruthy();
+    choose("member,token,amount\nnobody,credits,1\n");
+    // The village has not answered yet: the last sheet's rows are gone, and the page still stands.
+    await waitFor(() => expect(sent("POST")).toHaveLength(2));
+    expect(screen.queryByText(/^Row 3/)).toBeNull();
+    answered();
+    expect(await screen.findByText("Row 2 (nobody): No member matches that name.")).toBeTruthy();
+  });
+
+  it("says in one sentence that a file is no sheet of this list, and asks the village nothing", async () => {
+    draw();
+    await screen.findByText("Read in a sheet");
+    for (const text of ["PK\u0003\u0004\u0000,\u0001\n\u0002\n", "nombre;cantidad\nana;5\n"]) {
+      choose(text);
+      expect((await screen.findByRole("alert")).textContent).toMatch(/That file was not read\. It has to be a CSV file whose first row names the columns: member, token/);
+    }
+    expect(sent("POST")).toEqual([]);
   });
 
   it("offers nothing to press where a sheet would change nothing", async () => {

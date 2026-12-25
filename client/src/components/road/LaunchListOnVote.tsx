@@ -54,7 +54,7 @@ export default function LaunchListOnVote({ ballotId, status }: { ballotId: strin
     return list.shut ? null : (
       <div className={`${TILE} flex flex-col gap-1`} data-launch-list="missed">
         <p className="m-0 text-sm text-foreground">
-          <Trans context="the list of contributions on the launch vote page">This vote did not carry, so nothing on the list of what people gave before was sent. The list is open again for the next vote.</Trans>
+          <Trans context="the list of contributions on the launch vote page">This vote did not start the Game, so nothing on the list of what people gave before was sent. The list is open again for the next vote.</Trans>
         </p>
         <Link href={roadStonePath("honour")} className={LINK_DOOR}>
           <Trans context="the list of contributions on the launch vote page">Open the list</Trans>

@@ -64,7 +64,13 @@ export default function ContributionsSheet({ lines, shut, onSaved }: { lines: re
   };
   const read = async (file: File) => {
     tell();
-    const sheet = readSheetRows(await file.text());
+    // What the last sheet would do goes first: its rows are named by where they stood in that sheet.
+    setPreview(null);
+    const sheet = readSheetRows(await file.text().catch(() => ""));
+    // A workbook, or columns under other names: said once, where every row would be refused alike.
+    if (sheet.length && !("member" in sheet[0].cells)) {
+      return tell(t({ message: "That file was not read. It has to be a CSV file whose first row names the columns: member, token, amount, given, kind, reason.", context: "launch contributions panel" }), true);
+    }
     setRows(sheet);
     await look(sheet);
   };

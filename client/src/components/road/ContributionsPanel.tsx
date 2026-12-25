@@ -224,6 +224,8 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
   const [lastToken, setLastToken] = useState("");
   /** The place whose first button takes the focus once it is drawn. */
   const next = useRef("");
+  /** The line an act is under way for. The second tap of a double tap would be told that somebody else changed the list. */
+  const acting = useRef("");
 
   const load = async (): Promise<FounderList | null> => {
     const r = await send("GET");
@@ -271,8 +273,11 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
     say("top", said({ code: CHANGED }), true);
   };
   const takeOff = async (l: ContributionLine) => {
+    if (acting.current === l.id) return;
+    acting.current = l.id;
     say();
     const r = await send("DELETE", `/${l.id}?revision=${l.revision}`);
+    acting.current = "";
     if (r.ok) {
       setUndone(l);
       next.current = "undo";
@@ -282,8 +287,11 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
     if (!r.ok) say(fresh?.lines.some((x) => x.id === l.id) ? l.id : "top", said(r.data), true);
   };
   const putBack = async (l: ContributionLine) => {
+    if (acting.current === l.id) return;
+    acting.current = l.id;
     const r = await send("POST", "", { ...draftOf(l), userId: l.userId });
     await reread();
+    acting.current = "";
     if (!r.ok) return say("undo", said(r.data), true);
     const id = String(r.data?.id ?? "");
     setUndone(null);

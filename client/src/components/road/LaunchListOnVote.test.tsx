@@ -74,7 +74,7 @@ describe("the list on the launch vote's own page", () => {
   it("never says of a vote that missed, or of an older one, that its lines are sent when it carries", async () => {
     calls.fetch.mockImplementation(() => answer(listOf([line({})], null)));
     const { unmount, container } = render(<LaunchListOnVote ballotId="bal" status="failed" />);
-    await screen.findByText(/This vote did not carry, so nothing on the list of what people gave before was sent\./);
+    await screen.findByText(/This vote did not start the Game, so nothing on the list of what people gave before was sent\./);
     expect(screen.getByRole("link", { name: "Open the list" }).getAttribute("href")).toBe("/admin/road/honour");
     expect(container.textContent).not.toMatch(/when this vote carries/);
     unmount();

@@ -250,6 +250,11 @@ msgstr "Eso no llegó a la aldea. Inténtelo de nuevo."
 
 # needs-native-review: the pages of what people gave before the Game, 2026-12-24
 msgctxt "launch contributions panel"
+msgid "That file was not read. It has to be a CSV file whose first row names the columns: member, token, amount, given, kind, reason."
+msgstr "Ese archivo no se leyó. Tiene que ser un archivo CSV cuya primera fila nombre las columnas: member, token, amount, given, kind, reason."
+
+# needs-native-review: the pages of what people gave before the Game, 2026-12-24
+msgctxt "launch contributions panel"
 msgid "That person already has a line in this token. Change that line."
 msgstr "Esa persona ya tiene una línea en este token. Cambie esa línea."
 
@@ -530,8 +535,8 @@ msgstr "No se pudo leer la lista de lo que las personas aportaron antes. Vuelva 
 
 # needs-native-review: the pages of what people gave before the Game, 2026-12-24
 msgctxt "the list of contributions on the launch vote page"
-msgid "This vote did not carry, so nothing on the list of what people gave before was sent. The list is open again for the next vote."
-msgstr "Esta votación no se aprobó, así que no se envió nada de la lista de lo que las personas aportaron antes. La lista está abierta de nuevo para la próxima votación."
+msgid "This vote did not start the Game, so nothing on the list of what people gave before was sent. The list is open again for the next vote."
+msgstr "Esta votación no inició el Juego, así que no se envió nada de la lista de lo que las personas aportaron antes. La lista está abierta de nuevo para la próxima votación."
 
 # needs-native-review: the pages of what people gave before the Game, 2026-12-24
 msgctxt "the list of contributions on the launch vote page"
