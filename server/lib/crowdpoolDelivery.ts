@@ -445,6 +445,11 @@ export type MoneyInIssueAnswer = { ok: true; issued: boolean; issuedAt: string |
 /** The economics lane's `money_in`, once wired (L3, L6). Each one function of money_in's, so switching is one line. */
 export interface MoneyInSeam {
   record(input: MoneyInRecordInput): Promise<MoneyInRecordAnswer>;
+  /**
+   * K58 point 4: every record money_in holds for one delivery, standing or ended, newest first: the person's own records
+   * (ECON's `moneyInFor`) whose receipt is the delivery's. Absent: the record heal asks money_in for nothing.
+   */
+  recordsOf?(input: { deliveryId: string; userId: string }): Promise<Array<{ id: string; status: string; units: number | null }>>;
   /** The person's own yes to that record, by the fingerprint they were shown (E1). */
   personYes(input: { moneyInId: string; userId: string; fingerprint: string }): Promise<{ ok: true } | { ok: false; code: string; error: string }>;
   /** The sign-off (E2). `status` is the record's afterwards (`signed_off`, `held`, `in_notice`, `issued`). */
@@ -477,6 +482,9 @@ const wholeUnits = (v: unknown): number | null => (typeof v === "number" && Numb
  * lane that is not on main yet. The receipt is the delivery itself, so a retried record is `money_in`'s duplicate. A
  * co-founder's money is a CONTRIBUTION, never an investment (R31).
  */
+/** The receipt a delivery's money_in record carries: the delivery itself (ADV round 2, finding 3). */
+const deliveryReceipt = (deliveryId: string): string => `crowdpool:delivery:${deliveryId}`;
+
 export function moneyInSeamFrom(
   pool: Pool,
   econ: {
@@ -486,10 +494,21 @@ export function moneyInSeamFrom(
     issueMoneyIn(pool: Pool, id: string): Promise<{ ok: true; record: { status?: string; issuedAt?: string | null; signedBy?: string | null } } | { ok: false; code: string; error: string }>;
     /** ECON's `moneyInRecord(pool, id)`: K41 (c) reads a record's status through it. Optional, so an older line still builds. */
     moneyInRecord?(pool: Pool, id: string): Promise<{ status?: string } | null>;
+    /** ECON's `moneyInFor(pool, userId)`: one person's records, newest first. K58 point 4 reads a delivery's through it. */
+    moneyInFor?(pool: Pool, userId: string): Promise<Array<{ id: string; receiptRef: string; status: string; units?: number | null }>>;
   },
 ): MoneyInSeam {
   const status = econ.moneyInRecord;
+  const recordsFor = econ.moneyInFor;
   return {
+    ...(recordsFor
+      ? {
+          async recordsOf(i: { deliveryId: string; userId: string }) {
+            const receipt = deliveryReceipt(i.deliveryId);
+            return (await recordsFor(pool, i.userId)).filter((r) => r.receiptRef === receipt).map((r) => ({ id: r.id, status: r.status, units: r.units ?? null }));
+          },
+        }
+      : {}),
     ...(status
       ? {
           async status(i: { moneyInId: string }) {
@@ -508,7 +527,7 @@ export function moneyInSeamFrom(
         amountMinor: i.amountMinor,
         currency: i.currency,
         channel: i.channel,
-        receiptRef: `crowdpool:delivery:${i.deliveryId}`,
+        receiptRef: deliveryReceipt(i.deliveryId),
         // ADV round 2, finding 3 (ECON's field): the delivery itself, so money_in holds ONE record per delivery whatever
         // the channel or receipt (a press raced against the first key, or a crash between money_in's commit and the
         // delivery's write). A second ask for it always answers the FIRST record as a duplicate, naming in `differs` any
@@ -1181,12 +1200,41 @@ async function settleConfirmed(
 }
 
 /**
- * K58 point 1 (D1): the daily heal's step for one delivery that is `unrecorded`, judged again under its row's lock. It
- * settles as the issue press does, then asks money_in with the same receipt key (money_in answers the record it already
- * holds) and writes what it answers. Answers whether money_in answered with a record. A delivery a press recorded meanwhile,
- * or one money_in set aside, is left as it is.
+ * K58 points 1 and 4 (D1): the daily heal's step for one delivery that is `unrecorded`. An ended record frees its key at
+ * money_in, so asking again after a decline, a reversal or a "not mine" would make a NEW record. The heal therefore reads
+ * the person's records for the delivery's receipt first, with no connection held (K30 c), and then:
+ *
+ *   - one stands: it writes THAT record's id and asks money_in for nothing, so a record that ends between the read and
+ *     the write is still that record, and the issued heal sets it aside;
+ *   - none stands and one or more ended: it writes the newest one's id and sets the delivery aside by that ending, as
+ *     the issued heal does;
+ *   - there never was one: it settles as the issue press does and asks money_in, the only road on which it makes a record.
+ *
+ * Every write is under the delivery's row lock, and only while the row still holds no id. The record is the payee's (the
+ * part's holder, or the maker): it cannot change once the first key confirmed the delivery, since holders are rewritten
+ * only while an offer is a draft or submitted. An erasure clears the payee, and then nobody's records are read and
+ * nothing is asked. Answers whether the row got a record id, and the mark it was set aside by.
  */
-export async function healDeliveryRecord(deps: DeliveryDeps, deliveryId: string): Promise<{ recorded: boolean }> {
+export async function healDeliveryRecord(deps: DeliveryDeps, deliveryId: string): Promise<{ recorded: boolean; setAside?: SetAsideMark }> {
+  const seen = await deliveryTransaction<DeliveryFacts | null>(deps, { deliveryId }, async (conn) => ({ rollback: await deps.store.lockForUpdate(conn, deliveryId) }));
+  if (!seen || !unrecorded(seen) || seen.recipientUserId === null || !deps.moneyIn?.recordsOf) return { recorded: false };
+  const records = await deps.moneyIn.recordsOf({ deliveryId, userId: seen.recipientUserId });
+  const ended = (st: string): st is SetAsideMark => st === MONEY_IN_REVERSED || st === MONEY_IN_DECLINED || st === MONEY_IN_DISOWNED;
+  const standing = records.find((r) => !ended(r.status));
+  const newestEnded = records.find((r) => ended(r.status));
+  const known = standing ?? newestEnded;
+  if (known) {
+    const mark = standing ? null : (known.status as SetAsideMark);
+    const wrote = await deliveryTransaction<boolean>(deps, { deliveryId }, async (conn) => {
+      const f = await deps.store.lockForUpdate(conn, deliveryId);
+      if (!f || !unrecorded(f)) return { rollback: false };
+      // K35 (d): money_in's record answers for the delivery, its units included.
+      await deps.store.recordOutcome(conn, f.id, { ...owed(f, known.units, ["awaiting-money-in"]), moneyInId: known.id });
+      if (mark) await deps.store.recordSetAside(conn, f.id, mark);
+      return true;
+    });
+    return wrote ? { recorded: true, ...(mark ? { setAside: mark } : {}) } : { recorded: false };
+  }
   const after: { issued: IssuedFor | null; record: PendingRecord | null } = { issued: null, record: null };
   const settled = await deliveryTransaction<{ ok: boolean; outcome: DeliveryOutcome | null }>(deps, { deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, deliveryId);

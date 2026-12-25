@@ -234,10 +234,10 @@ export interface CrowdpoolJobDeps {
    */
   issuedDue?(moneyInId: string): Promise<{ stamped: boolean; reversed?: boolean; declined?: boolean; disowned?: boolean }>;
   /**
-   * K58 point 1 (D1): give one such delivery its money_in record (`healDeliveryRecord`): money_in is asked with the same
-   * receipt key and its answer written. Absent: the record heal asks nothing.
+   * K58 points 1 and 4 (D1): give one such delivery its money_in record (`healDeliveryRecord`): the record money_in holds
+   * for it, set aside when that one ended; or, when there never was one, a record asked for. Absent: the record heal asks nothing.
    */
-  recordDue?(deliveryId: string): Promise<{ recorded: boolean }>;
+  recordDue?(deliveryId: string): Promise<{ recorded: boolean; setAside?: string }>;
   /**
    * money_in's filtered reader (ECON's `issuedMoneyInAmong(pool, ids)`): of the ids given, the records that issued, with
    * when. The heal asks it once per page and keeps only those, oldest issue first. Absent: every candidate is asked, in
@@ -564,11 +564,14 @@ export async function runRecordSweep(deps: CrowdpoolJobDeps): Promise<string> {
     after = page[page.length - 1] as string;
   }
   let recorded = 0;
+  let setAside = 0;
   let failed = 0;
   for (const deliveryId of due) {
     for (let attempt = 1; ; attempt++) {
       try {
-        if ((await deps.recordDue(deliveryId)).recorded) recorded += 1;
+        const healed = await deps.recordDue(deliveryId);
+        if (healed.recorded) recorded += 1;
+        if (healed.setAside) setAside += 1;
         break;
       } catch (err) {
         if (!(err instanceof CampaignBusyError) && lostConcurrencyRace(err) && attempt < ISSUED_HEAL_TRIES) {
@@ -581,7 +584,7 @@ export async function runRecordSweep(deps: CrowdpoolJobDeps): Promise<string> {
       }
     }
   }
-  return `${recorded} delivery(ies) given their money_in record, ${failed} skipped`;
+  return `${recorded} delivery(ies) given their money_in record${setAside > 0 ? ` (${setAside} of them set aside, its record ended)` : ""}, ${failed} skipped`;
 }
 
 /**
