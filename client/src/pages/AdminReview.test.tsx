@@ -87,7 +87,7 @@ function inboxAnswer(items: { source: string; blocked?: unknown }[], over: Recor
   return { sections, items, counts: { ...counts, decisions: counts.decisions + (waiting - items.length), waiting } };
 }
 
-function stub(opts: { changes?: unknown[]; connector?: "ok" | "refused"; find?: { status: number; body: unknown }; extra?: unknown[]; decide?: Record<string, unknown>; preview?: number; inbox?: (url: string) => unknown; deeper?: unknown[] } = {}) {
+function stub(opts: { changes?: unknown[]; connector?: "ok" | "refused"; find?: { status: number; body: unknown }; extra?: unknown[]; decide?: Record<string, unknown>; preview?: number; inbox?: (url: string) => unknown; deeper?: unknown[]; stopped?: string } = {}) {
   const changes = (opts.changes ?? [OPT_1, OPT_2, PAGE]) as any[];
   const calls: Call[] = [];
   const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -108,7 +108,7 @@ function stub(opts: { changes?: unknown[]; connector?: "ok" | "refused"; find?: 
       // Find looks further back: the same read asked for more decisions (polish after train 148, D4).
       if (url === "/api/admin/proposals?decided=500" && method === "GET") return json(200, { timezone: "UTC", batches: [], changes, decided: opts.deeper ?? [DECIDED] });
       if (url === "/api/admin/proposals/held") return json(200, { held: HELD });
-      if (url === "/api/admin/proposals/check") return json(200, { results: [{ id: JSON.parse(String(init!.body)).items[0].id, ok: true }] });
+      if (url === "/api/admin/proposals/check") return json(200, { results: [{ id: JSON.parse(String(init!.body)).items[0].id, ...(opts.stopped ? { ok: false, error: opts.stopped, field: null } : { ok: true }) }] });
       if (url === "/api/admin/proposals/accept") return json(200, { results: [{ id: JSON.parse(String(init!.body)).items[0].id, ok: true, otherChosen: ["pc_1"] }] });
       if (url.startsWith("/api/admin/proposals/held/")) return json(200, { success: true });
       if (/^\/api\/org\/drafts\/[^/]+\/decide$/.test(url)) return json(200, { status: "open", changes: 2, blocked: 0, blockedLines: [], youMayPublish: false, adminMayPublish: false, youMayPutToVillage: false, ballot: null, ...(opts.decide ?? {}) });
@@ -157,6 +157,15 @@ describe("deciding on /admin/review", () => {
     expect(within(card).getByTestId("conflict-ask-pc_1").textContent).toContain("Discard all 2 options? Nothing goes live.");
     fireEvent.click(within(card).getByTestId("conflict-yes-pc_1"));
     await waitFor(() => expect(calls.find((c) => c.url.endsWith("/discard"))?.body).toEqual({ ids: ["pc_1", "pc_2"] }));
+  });
+
+  // The Batches view draws the same card and answers a press itself. Here nothing else does, so the card's reason is read out.
+  it("a change stopped by the check says why on its own card, read out there", async () => {
+    stub({ changes: [PAGE], stopped: "A headline is needed." });
+    render(<AdminReview />);
+    const card = await screen.findByTestId("proposal-pc_3");
+    fireEvent.click(within(card).getByTestId("accept-pc_3"));
+    expect((await within(card).findByRole("alert")).textContent).toBe("A headline is needed.");
   });
 
   it("a stale change shows See what is live now in place of Accept, and its accept carries what was seen", async () => {
