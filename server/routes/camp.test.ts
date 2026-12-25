@@ -326,6 +326,21 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect(mail.map((m) => m.to)).toEqual([["finn@example.test"]]);
   });
 
+  it("says it does not know when a send was started and never confirmed, and lets a host send again", async () => {
+    mail.length = 0;
+    const row = async () => (await call("GET /api/camp/desk", { as: HOST })).body.people.find((p: any) => p.id === finn);
+    const stopped = () => pool.query("UPDATE camp_people SET emailed = 0, emailed_at = NULL, email_try_at = DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 10 MINUTE) WHERE id = ?", [finn]); // module-review-ok: a server that stopped mid-send, written into the scratch schema this suite provisioned
+    expect(await row(), "a send that finished is known").toMatchObject({ emailed: true, emailUnsure: false });
+    await stopped();
+    expect(await row()).toMatchObject({ emailed: false, emailUnsure: true });
+    expect((await host("POST /api/camp/desk/people/:id/send", {}, { id: finn })).status).toBe(200);
+    expect(mail).toHaveLength(1);
+    expect(await row()).toMatchObject({ emailed: true, emailedBy: "u-host", emailUnsure: false });
+    await stopped();
+    await host("PATCH /api/camp/desk/people/:id", { emailed: true }, { id: finn });
+    expect(await row(), "a host who asked them can say so").toMatchObject({ emailed: true, emailUnsure: false });
+  });
+
   it("brings a list in without writing over what the desk has", async () => {
     const r = await host("POST /api/camp/desk/import", { list: "Gale Winds, other@example.test\nMay Be, may@example.test\nNew Person, new@example.test" });
     expect(r.body).toMatchObject({ added: 1, updated: 1 });

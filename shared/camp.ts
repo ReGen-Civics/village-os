@@ -190,6 +190,8 @@ export interface CampPerson {
   emailed: boolean;
   emailedBy: string | null;
   emailedAt: string | null;
+  /** An email was started for them and never confirmed, so nobody can say whether it went. */
+  emailUnsure: boolean;
   kind: boolean;
   kindBy: string | null;
   kindAt: string | null;

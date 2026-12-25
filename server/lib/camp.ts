@@ -126,6 +126,7 @@ export const deskPerson = (p: PersonRow): CampPerson => ({
   emailed: p.emailed,
   emailedBy: p.emailedBy,
   emailedAt: p.emailedAt,
+  emailUnsure: p.emailUnsure,
   kind: p.kind,
   kindBy: p.kindBy,
   kindAt: p.kindAt,

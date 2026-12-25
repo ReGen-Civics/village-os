@@ -69,6 +69,8 @@ export interface PersonRow {
   emailed: boolean;
   emailedBy: string | null;
   emailedAt: string | null;
+  /** A send was started and never heard back from: it may or may not have gone. */
+  emailUnsure: boolean;
   kind: boolean;
   kindBy: string | null;
   kindAt: string | null;
@@ -173,7 +175,7 @@ export async function bump(db: Db, campId: string): Promise<void> {
 
 const PERSON =
   "id, camp_id, name, greet, role, note, grp, sort, seats, email, decision, decided_by, UNIX_TIMESTAMP(decided_at) AS decided_at, proposal, lead_name, " +
-  "invited, invited_by, UNIX_TIMESTAMP(invited_at) AS invited_at, emailed, emailed_by, UNIX_TIMESTAMP(emailed_at) AS emailed_at, kind_sent, kind_by, UNIX_TIMESTAMP(kind_at) AS kind_at, " +
+  "invited, invited_by, UNIX_TIMESTAMP(invited_at) AS invited_at, emailed, emailed_by, UNIX_TIMESTAMP(emailed_at) AS emailed_at, (email_try_at IS NOT NULL AND email_try_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 2 MINUTE)) AS email_unsure, kind_sent, kind_by, UNIX_TIMESTAMP(kind_at) AS kind_at, " +
   "invited_days, reply, days, share_name, sleeping, ride, ride_seats, ride_from, with_count, with_note, food, photos, whatsapp, for_hosts, pass_version, UNIX_TIMESTAMP(opened_at) AS opened_at";
 
 const toPerson = (r: RowDataPacket): PersonRow => ({
@@ -198,6 +200,7 @@ const toPerson = (r: RowDataPacket): PersonRow => ({
   emailed: Number(r.emailed) === 1,
   emailedBy: orNull(r.emailed_by),
   emailedAt: at(r.emailed_at),
+  emailUnsure: Number(r.email_unsure) === 1,
   kind: Number(r.kind_sent) === 1,
   kindBy: orNull(r.kind_by),
   kindAt: at(r.kind_at),
@@ -256,6 +259,7 @@ const COLS = {
   emailed: "emailed",
   emailedBy: "emailed_by",
   emailedAt: "emailed_at",
+  emailTryAt: "email_try_at",
   kind: "kind_sent",
   kindBy: "kind_by",
   kindAt: "kind_at",
@@ -278,7 +282,7 @@ export type PersonPatch = Partial<Record<keyof typeof COLS, unknown>>;
 
 const JSON_COLS: ReadonlySet<string> = new Set(["invitedDays", "days"]);
 /** Stamped by the database's own clock when a write says true, and cleared when it says false. */
-const STAMPS: ReadonlySet<string> = new Set(["decidedAt", "invitedAt", "emailedAt", "kindAt"]);
+const STAMPS: ReadonlySet<string> = new Set(["decidedAt", "invitedAt", "emailedAt", "emailTryAt", "kindAt"]);
 
 function parts(patch: PersonPatch): { cols: string[]; marks: string[]; args: unknown[] } {
   const cols: string[] = [];
@@ -592,12 +596,14 @@ export async function deleteHarvest(db: Db, campId: string, id: string, personId
 // ── Leaving ─────────────────────────────────────────────────────────────────
 
 /**
- * Takes the right to send one person their invitation, before it is sent, so two presses at once send one email. `again` takes
- * it for a second send, and never within half a minute of the last. False when somebody else just took it.
+ * Takes the right to send one person their invitation, before it is sent, so two presses at once send one email. Nothing says
+ * it was sent until `emailed` is written after the mail door answered: a server that stops in between leaves `email_try_at`
+ * standing, which the desk reads as "not known" (`emailUnsure`). `again` is a second send, never within half a minute of the
+ * last. False when somebody else just took it, or when it was sent and `again` was not asked.
  */
-export async function claimInvitation(db: Db, campId: string, id: string, by: string, again: boolean): Promise<boolean> {
-  const free = again ? "(emailed = 0 OR emailed_at IS NULL OR emailed_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 30 SECOND))" : "emailed = 0";
-  return (await run(db, `UPDATE camp_people SET emailed = 1, emailed_by = ?, emailed_at = CURRENT_TIMESTAMP WHERE camp_id = ? AND id = ? AND ${free}`, [by || null, campId, id])) === 1;
+export async function claimInvitation(db: Db, campId: string, id: string, again: boolean): Promise<boolean> {
+  const rested = (col: string) => `(${col} IS NULL OR ${col} < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 30 SECOND))`;
+  return (await run(db, `UPDATE camp_people SET email_try_at = CURRENT_TIMESTAMP WHERE camp_id = ? AND id = ? AND ${rested("email_try_at")} AND ${again ? `(emailed = 0 OR ${rested("emailed_at")})` : "emailed = 0"}`, [campId, id])) === 1;
 }
 
 /** Every row invited at this address, in any camp. */

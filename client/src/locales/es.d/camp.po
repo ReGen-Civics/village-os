@@ -802,6 +802,11 @@ msgstr "Todos"
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
+msgid "An email was started and never confirmed. Ask them, then tick Email sent or send it again."
+msgstr "Se empezó a enviar un correo y nunca se confirmó. Pregúntele a la persona y luego marque Correo enviado, o envíelo otra vez."
+
+# needs-native-review: the camp, 2026-12-25
+msgctxt "camp desk"
 msgid "Anyone can read this one. Leave out dates, places and names."
 msgstr "Esta la puede leer cualquiera. No ponga fechas, lugares ni nombres."
 

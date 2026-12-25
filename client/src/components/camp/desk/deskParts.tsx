@@ -39,6 +39,7 @@ export function NextLine({ p, view }: { p: CampPerson; view: DeskView }) {
     );
   }
   const w = NEXT_WORDS[step];
+  if (p.emailUnsure) return <p className="mt-1 text-sm font-semibold text-destructive"><Trans context="camp desk">An email was started and never confirmed. Ask them, then tick Email sent or send it again.</Trans></p>;
   return <p className={`mt-1 text-sm font-semibold ${w.tone === "warn" ? "text-destructive" : w.tone === "good" ? "text-open" : "text-muted-foreground"}`}>{say(w.text)}</p>;
 }
 

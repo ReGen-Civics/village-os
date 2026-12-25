@@ -6,7 +6,7 @@ const [MON, TUE, WED, THU, FRI] = DAYS;
 
 const person = (p: Partial<CampPerson> = {}): CampPerson => ({
   id: "cp-1", name: "Ana Rivers", greet: "", role: "Water", note: "", group: "first", sort: 1, seats: 1, decision: "", decidedBy: null, decidedAt: null, proposal: "", lead: "",
-  invited: false, invitedBy: null, invitedAt: null, emailed: false, emailedBy: null, emailedAt: null, kind: false, kindBy: null, kindAt: null, reply: "", days: [], invitedDays: [], hasEmail: false, openedAt: null, ...p,
+  invited: false, invitedBy: null, invitedAt: null, emailed: false, emailedBy: null, emailedAt: null, emailUnsure: false, kind: false, kindBy: null, kindAt: null, reply: "", days: [], invitedDays: [], hasEmail: false, openedAt: null, ...p,
 });
 
 describe("the camp's days", () => {

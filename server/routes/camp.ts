@@ -534,6 +534,7 @@ export function register(app: Express, deps: Deps): void {
       p[k] = b[k];
       p[by] = b[k] ? userId : null;
       p[when] = b[k];
+      if (k === "emailed") p.emailTryAt = false; // somebody has said what happened
     }
     if ("reply" in b || "days" in b) {
       const days = cleanDays(b.days, all);
@@ -642,9 +643,10 @@ export function register(app: Express, deps: Deps): void {
       .map((para) => `<p>${escapeHtml(para).replaceAll("\n", "<br>").replaceAll(escapeHtml(link), `<a href="${escapeHtml(link)}">${escapeHtml(camp.title)}</a>`)}</p>`)
       .join("");
     // Claimed before it goes, so a second press while this one is on its way sends nothing.
-    if (!(await repo.claimInvitation(pool(), camp.id, p.id, userId, body(req).again === true))) return refuse(res, 409, "camp.alreadySent", "They have had this email. Press send again to send it once more.");
+    if (!(await repo.claimInvitation(pool(), camp.id, p.id, body(req).again === true))) return refuse(res, 409, "camp.alreadySent", "They have had this email. Press send again to send it once more.");
     const sent = await deps.sendEmail({ to: [p.email], origin: "camp.invite", subject: camp.desk.subject, text, html }).catch(() => ({ sent: false }));
-    if (!sent.sent && !p.emailed) await repo.updatePerson(pool(), camp.id, p.id, { emailed: false, emailedBy: null, emailedAt: false });
+    // Sent, or refused by the mail door: either way it is known now. Only a server that stopped in between leaves it open.
+    await repo.updatePerson(pool(), camp.id, p.id, sent.sent ? { emailed: true, emailedBy: userId, emailedAt: true, emailTryAt: false } : { emailTryAt: false });
     if (!sent.sent) return refuse(res, 502, "camp.notSent", "The email did not go out. Try again in a minute.");
     return done(res, camp);
   }));

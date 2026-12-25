@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS `camp_people` (
   `emailed` tinyint(1) NOT NULL DEFAULT 0,
   `emailed_by` varchar(64) NULL,
   `emailed_at` timestamp NULL DEFAULT NULL,
+  `email_try_at` timestamp NULL DEFAULT NULL,
   `kind_sent` tinyint(1) NOT NULL DEFAULT 0,
   `kind_by` varchar(64) NULL,
   `kind_at` timestamp NULL DEFAULT NULL,
