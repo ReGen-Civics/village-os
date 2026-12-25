@@ -21,7 +21,7 @@
  *      the hub's own code linking and reading it (crowdpool-hub-link.mjs); with --hub-url (the hub started by
  *      crowdpool-hub-serve.mjs on the same scratch hub schema), the hub's page drawn at 390x844 with its welcome and
  *      cookie banner up, and the numbers never covered (HUB-4).
- *   N  A campaign with no token rate (K60): a role period and cash confirmed before it; the room offers nothing and
+ *   N  A campaign with no token rate (K60): a role period still running refused (K61); once it has ended, it and cash confirmed; the room offers nothing and
  *      says each waits for the rate; the rate set; the room counts two, "Issue it now" pays the role period and "Record
  *      it again" (how it arrived, the day kept) records the cash; each paid once, and pressing again pays nothing.
  *
@@ -2971,6 +2971,35 @@ async function journeyN(ctx) {
       }
       expect(n.role && n.cash, "the confirmed offer has no role period or cash instalment scheduled", { role: n.role?.id ?? null, cash: n.cash?.id ?? null });
       return { evidence: { offer: n.offer, role: n.role.id, cash: n.cash.id } };
+    });
+
+    await j.step("a role period still running cannot be confirmed, by the route or in the room, and nothing changes (K61)", { expected: "the steward's first key on the first role period, before the day it falls due, is refused NOT_DUE; the room offers no 'Confirm it arrived' on it and says from which day; the later periods wait in one fold", route: "POST /api/admin/crowdpool/deliveries/:id/confirm", lane: "ENGINE, ROOM", file: "server/lib/crowdpoolDelivery.ts (confirmStep); CrowdpoolDelivery.tsx (asksFirst, data-crowdpool-delivery-running)" }, async () => {
+      expect(n.role && n.cash, "no role period to press");
+      const early = await call("POST", R.admin.delivery(enc(n.role.id), "confirm"), {}, st.token);
+      expect(early.status === 409 && codesOf(early).includes("NOT_DUE") && (await rowNow(n.role.id))?.confirmed === false, "a role period still running was confirmed, or refused for another reason", { status: early.status, codes: codesOf(early), row: await rowNow(n.role.id) });
+      const seer = journey(ctx, "N", "steward");
+      try {
+        await seer.open();
+        await seer.goto(`${PAGES.room}&part=deliveries`);
+        await seer.page.locator("[data-crowdpool-campaign-pick]").first().selectOption(n.id, { timeout: 15_000 });
+        const row = seer.page.locator(`[data-crowdpool-delivery="${n.role.id}"]`).first();
+        await row.waitFor({ state: "visible", timeout: 15_000 });
+        const seen = {
+          press: await row.locator('[data-crowdpool-delivery-open="confirm"]').count(),
+          says: squash(await row.locator("[data-crowdpool-delivery-running]").innerText().catch(() => "")),
+          drawn: await seer.page.locator("[data-crowdpool-delivery]").count(),
+          rest: Number(await seer.page.locator("[data-crowdpool-deliveries-rest]").first().getAttribute("data-crowdpool-deliveries-rest").catch(() => 0)),
+          pageHeight: await seer.page.evaluate(() => document.documentElement.scrollHeight),
+          all: (await listed()).length,
+        };
+        await seer.page.screenshot({ path: path.join(ctx.shots, "N-steward-00-running.png"), fullPage: true });
+        expect(seen.press === 0 && seen.says !== "" && seen.drawn === 2 && seen.drawn + seen.rest === seen.all, "the room offers the press on a running period, does not say from when, or draws every date at once", seen);
+        // The period ends: its due day comes round to today, in the scratch schema alone.
+        await q(ctx, "UPDATE crowdpool_deliveries SET due_on = ? WHERE id = ?", [civil(Date.now() - DAY), n.role.id]);
+        return { evidence: seen };
+      } finally {
+        await seer.close();
+      }
     });
 
     await j.step("the steward confirms a role period and the first cash instalment before the rate: nothing issues, and each waits for the village's token rate (K60 G1, G2)", { expected: "both first keys land; nothing issues; the stewards' list says each waits for the rate (waitsNow rate-unset); money_in holds no record of the cash yet", route: "POST /api/admin/crowdpool/deliveries/:id/confirm", lane: "ENGINE", file: "server/lib/crowdpoolDelivery.ts (pressDeliveryKey, waitsNow)" }, async () => {

@@ -202,7 +202,13 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
       const deliveries = await deliveriesOfCampaign(deps.getPool(), id, { moneyInOf: deps.moneyInOf });
       // K60 G1, G2: what each confirmed delivery that waits for a press still waits for, read now ([] when nothing does).
       const waits = await pressWaits(deliveryDeps(), id);
-      return res.json({ deliveries: deliveries.map((d) => (waits.has(d.id) ? { ...d, waitsNow: waits.get(d.id) } : d)) });
+      // Its units are the ones a press would earn now, at today's rate (H4), never what an earlier rate made of it.
+      return res.json({
+        deliveries: deliveries.map((d) => {
+          const w = waits.get(d.id);
+          return w ? { ...d, waitsNow: w.waits, tokenUnits: w.units } : d;
+        }),
+      });
     }),
   );
 

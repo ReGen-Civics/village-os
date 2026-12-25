@@ -400,6 +400,7 @@ export function useCrowdpoolWords(currency: string) {
       NOT_THROUGH_MONEY_IN: t({ message: "Only cash and goods take a second key.", context: "the Store, Crowdpool: a press refused" }),
       NOT_RECORDED_IN_MONEY_IN: t({ message: "Money in holds no record of it yet, so its second key waits.", context: "the Store, Crowdpool: a press refused" }),
       MONEY_IN_REFUSED: t({ message: "Money in refused the second key. Nothing issued.", context: "the Store, Crowdpool: a press refused" }),
+      NOT_DUE: t({ message: "This period has not ended yet. It can be confirmed from the day it is due.", context: "the Store, Crowdpool: a press refused, a role period still running (K61)" }),
       RECEIVED_ON_REQUIRED: t({ message: "Cash needs the day it arrived.", context: "the Store, Crowdpool: a press refused" }),
       RECEIVED_ON_INVALID: t({ message: "The day it arrived must be a real day, up to today.", context: "the Store, Crowdpool: a press refused" }),
       NO_ACTOR: t({ message: "Your sign-in could not be read. Sign in again.", context: "the Store, Crowdpool: a press refused" }),

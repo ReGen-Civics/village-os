@@ -279,7 +279,7 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     for (const [id, lotId] of [[lotOffer, "lot-a"], [shortOffer, "lot-b"]]) {
       await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3), `assigned_lot_id` = ? WHERE `id` = ?", [lotId, id]);
     }
-    for (const [id, offer, due] of [["dv-lease-a", lotOffer, "2027-01-31"], ["dv-lease-a2", lotOffer, "2027-02-28"], ["dv-lease-b", shortOffer, "2027-01-31"]] as const) {
+    for (const [id, offer, due] of [["dv-lease-a", lotOffer, "2027-01-31"], ["dv-lease-a2", lotOffer, "2027-02-09"], ["dv-lease-b", shortOffer, "2027-01-31"]] as const) {
       await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`) VALUES (?,?,?,?,?)", [id, offer, "p1", due, 100_000]);
     }
     const dec = tokenDef(EARNED_EQUITY_TOKEN)?.decimals as number;
@@ -357,7 +357,7 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     expect(lease.locks).toHaveLength(locksBefore);
 
     // 4,000 more units arrive by a door that runs no lease step (as money_in's own issue after its notice window does).
-    await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`) VALUES (?,?,?,?,?)", ["dv-lease-b2", shortOffer, "p1", "2027-02-28", 400_000]);
+    await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`) VALUES (?,?,?,?,?)", ["dv-lease-b2", shortOffer, "p1", "2027-02-09", 400_000]);
     const quiet = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T16:00:00Z"), today: () => "2027-02-10" };
     expect(await pressDeliveryKey(quiet, { deliveryId: "dv-lease-b2", by: "st-1", holders: ["st-1", "st-2"] })).toMatchObject({ ok: true, outcome: { holds: [] } });
     expect(await leasesOf(shortOffer)).toEqual([]);

@@ -349,6 +349,9 @@ describe("the daily lease sweep (R19)", () => {
     expect(await runRecordSweep(w.deps)).toBe("0 delivery(ies) given their money_in record, 0 wait for a steward's press, 0 skipped");
     w.deps.pressWaiting = async () => 2;
     expect(await runRecordSweep(w.deps)).toBe("0 delivery(ies) given their money_in record, 2 wait for a steward's press, 0 skipped");
+    // A count that fails leaves the run and its heals standing, and says no number (H5).
+    w.deps.pressWaiting = async () => Promise.reject(new Error("no answer"));
+    expect(await runRecordSweep(w.deps)).toBe("0 delivery(ies) given their money_in record, 0 skipped");
   });
 
   it("the daily run is the schedule, the behind chase, then the sweep; a chase that fails never skips the sweep, and still fails the run", async () => {

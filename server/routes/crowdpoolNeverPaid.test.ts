@@ -43,7 +43,7 @@ import {
   reversedMoneyInAmong,
   signOffMoneyIn,
 } from "../lib/moneyIn";
-import { healDeliveryRecord, healMoneyInIssued, moneyInSeamFrom, pressWaitingCount, type DeliveryDeps, type MoneyInSeam } from "../lib/crowdpoolDelivery";
+import { healDeliveryRecord, healMoneyInIssued, moneyInSeamFrom, pressWaits, pressWaitingCount, type DeliveryDeps, type MoneyInSeam } from "../lib/crowdpoolDelivery";
 import { runIssuedSweep, runRecordSweep, type CrowdpoolJobDeps } from "../lib/crowdpoolJobs";
 import { campaignRate, deliveryStore, jobStore, moneyInOfFrom } from "../repos/flowStore";
 import { insertCampaign, updateCampaignSettings, type CampaignWrite } from "../repos/crowdpool";
@@ -117,10 +117,10 @@ async function campaign(slug: string, currency: string, rate: number | null): Pr
 const setRate = (c: Camp, rate: number) => updateCampaignSettings(pool, c.id, { ...c.write, tokensPerUnit: rate });
 
 let made = 0;
-/** A delivery of one of the offer's parts, scheduled and not yet confirmed. */
-async function delivery(c: Camp, part: "r1" | "c1" | "g1", valueMinor: number): Promise<string> {
+/** A delivery of one of the offer's parts, scheduled and not yet confirmed: due already, unless a test says when. */
+async function delivery(c: Camp, part: "r1" | "c1" | "g1", valueMinor: number, dueOn?: string): Promise<string> {
   const id = `dv-${part}-${++made}`;
-  await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`) VALUES (?,?,?,?,?)", [id, c.offerId, part, day(30 + made), valueMinor]);
+  await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`) VALUES (?,?,?,?,?)", [id, c.offerId, part, dueOn ?? day(-made), valueMinor]);
   return id;
 }
 const rowOf = async (id: string) => ((await q("SELECT `confirmed_at`, `received_on`, `money_in_id`, `issued_at`, `holds_json` FROM `crowdpool_deliveries` WHERE `id` = ?", [id])) as any)[0][0]; // module-review-ok: fixture SQL, the delivery as stored
@@ -144,6 +144,11 @@ async function roomPress(id: string, press: DeliveryPress, who = RECORDER): Prom
     body: JSON.stringify(deliveryBody(press)),
   });
   return { status: res.status, body: await res.json().catch(() => null) };
+}
+/** One delivery on the stewards' list, as the room reads it. */
+async function listRow(c: Camp, id: string): Promise<{ tokenUnits: number | null; waitsNow?: string[] }> {
+  const res = await fetch(`${base}/api/admin/crowdpool/campaigns/${c.id}/deliveries`, { headers: { "x-user": RECORDER } }); // module-review-ok: a test calling its own local server, never an outside host
+  return ((await res.json()).deliveries as any[]).find((d) => d.id === id);
 }
 /** The stewards' list, as the room reads it: what each delivery that waits for a press still waits for. */
 async function waitsOf(c: Camp, id: string): Promise<string[] | undefined> {
@@ -285,6 +290,20 @@ describe.skipIf(!configured)("K60: deliveries that are never paid, with the real
     expect(await pressWaitingCount(deps())).toBe(0);
   }, 120_000);
 
+  it("K61: a role period still running is refused and leaves nothing; from its due day it is confirmed and paid once; goods may arrive early", async () => {
+    const c = await campaign("still-running", "USD", 1);
+    const running = await delivery(c, "r1", 1000_00, day(2));
+    const before = await balance();
+    const refused = await roomPress(running, { act: "confirm", receivedOn: null, channel: null });
+    expect([refused.status, refused.body]).toEqual([409, { error: "NOT_DUE" }]);
+    expect([(await rowOf(running)).confirmed_at, (await balance()) - before, await postingsFor(running)]).toEqual([null, 0, 0]);
+    await q("UPDATE `crowdpool_deliveries` SET `due_on` = ? WHERE `id` = ?", [TODAY, running]);
+    expect((await roomPress(running, { act: "confirm", receivedOn: null, channel: null })).status).toBe(200);
+    expect([(await balance()) - before, await postingsFor(running)]).toEqual([1000, 1]);
+    const goods = await delivery(c, "g1", 200_00, day(60));
+    expect((await roomPress(goods, { act: "confirm", receivedOn: TODAY, channel: null })).status).toBe(200);
+  }, 60_000);
+
   it("G1: two presses of the first key again, together, on confirmed work that issued nothing, pay it once", async () => {
     const c = await campaign("two-presses", "USD", null);
     const role = await delivery(c, "r1", 1000_00);
@@ -295,6 +314,84 @@ describe.skipIf(!configured)("K60: deliveries that are never paid, with the real
     expect(both.map((b) => b.status).sort(), JSON.stringify(both.map((b) => b.body))).toEqual([200, 409]);
     expect([(await balance()) - before, await postingsFor(role)]).toEqual([1000, 1]);
   }, 60_000);
+
+  it("H1 (R30): somebody who left keeps what was confirmed before they left, paid by the same press; nothing new is confirmed for them", async () => {
+    const c = await campaign("left-us", "USD", null);
+    const done = await delivery(c, "r1", 1000_00);
+    const after = await delivery(c, "r1", 700_00);
+    expect((await roomPress(done, { act: "confirm", receivedOn: null, channel: null })).status).toBe(200);
+    await q("UPDATE `crowdpool_offers` SET `state` = 'withdrawn' WHERE `id` = ?", [c.offerId]);
+    await setRate(c, 1);
+    const before = await balance();
+    const late = await roomPress(after, { act: "confirm", receivedOn: null, channel: null });
+    expect([late.status, late.body]).toEqual([409, { error: "OFFER_NOT_CONFIRMED" }]);
+    expect([(await rowOf(after)).confirmed_at, (await balance()) - before]).toEqual([null, 0]);
+    expect(await waitsOf(c, done)).toEqual([]);
+    expect((await roomPress(done, { act: "confirm", receivedOn: null, channel: null })).status).toBe(200);
+    expect([(await balance()) - before, await postingsFor(done)]).toEqual([1000, 1]);
+  }, 60_000);
+
+  it("H2, H4: a press that would be refused is never called ready, and the units said are the ones a press earns now", async () => {
+    const c = await campaign("not-ready", "USD", null);
+    const cash = await delivery(c, "c1", 500_00);
+    const role = await delivery(c, "r1", 1000_00);
+    expect((await roomPress(cash, { act: "confirm", receivedOn: ARRIVED, channel: "bank" })).status).toBe(200);
+    expect((await roomPress(role, { act: "confirm", receivedOn: null, channel: null })).status).toBe(200);
+    // H4: an earlier rate's figure still stands on the row; the list says today's rate's, which the press pays.
+    await q("UPDATE `crowdpool_deliveries` SET `token_units` = 1000 WHERE `id` = ?", [role]);
+    await setRate(c, 2);
+    const ready = (await pressWaits(deps(), c.id));
+    expect([ready.get(cash), ready.get(role)]).toEqual([{ waits: [], units: 1000 }, { waits: [], units: 2000 }]);
+    expect((await listRow(c, role)).tokenUnits).toBe(2000);
+    // The village's own currency changes: money_in refuses this cash, so it is not ready, and the role still is.
+    const count = await pressWaitingCount(deps());
+    await writeConfigDocument(pool, "brand", { project: { fiatCurrency: "EUR" } });
+    try {
+      expect([await waitsOf(c, cash), await waitsOf(c, role)]).toEqual([["refused"], []]);
+      expect(await pressWaitingCount(deps())).toBe(count - 1);
+    } finally {
+      await writeConfigDocument(pool, "brand", { project: { fiatCurrency: "USD" } });
+    }
+    expect(await waitsOf(c, cash)).toEqual([]);
+    // Refused by the ledger itself (more units than a record holds): known once pressed, said from then on.
+    await setRate(c, 100_000_000);
+    expect((await roomPress(cash, { act: "confirm", receivedOn: ARRIVED, channel: "bank" })).status).toBe(200);
+    expect([await holdsOf(cash), await waitsOf(c, cash)]).toEqual([["refused"], ["refused"]]);
+    // Put right, it is pressed again and recorded once.
+    await setRate(c, 1);
+    expect((await roomPress(cash, { act: "confirm", receivedOn: ARRIVED, channel: "bank" })).status).toBe(200);
+    expect(await recordsFor(cash)).toHaveLength(1);
+  }, 60_000);
+
+  it("H3: thirty waiting deliveries are read in as many questions as one, and money_in is asked with no connection held", async () => {
+    const asked = async (n: number) => {
+      const c = await campaign(`many-${n}`, "USD", null);
+      for (let i = 0; i < n; i++) await roomPress(await delivery(c, i % 2 ? "c1" : "r1", 100_00), { act: "confirm", receivedOn: i % 2 ? ARRIVED : null, channel: i % 2 ? "bank" : null });
+      await setRate(c, 1);
+      let queries = 0;
+      let held = 0;
+      const heldWhenAsked: number[] = [];
+      const counting = {
+        getConnection: async () => {
+          const conn = await pool.getConnection();
+          held += 1;
+          return new Proxy(conn, {
+            get(target, key) {
+              if (key === "release") return () => ((held -= 1), target.release());
+              if (key === "query" || key === "execute") return (...args: unknown[]) => ((queries += 1), (target as any)[key](...args));
+              const v = (target as any)[key];
+              return typeof v === "function" ? v.bind(target) : v;
+            },
+          });
+        },
+      } as unknown as mysql.Pool;
+      const asks: MoneyInSeam = { ...seam, cashRefusal: async (currency) => (heldWhenAsked.push(held), seam.cashRefusal!(currency)) };
+      const waits = await pressWaits({ ...deps(), pool: counting, moneyIn: asks }, c.id);
+      expect([waits.size, held, heldWhenAsked]).toEqual([n, 0, n > 1 ? [0] : []]);
+      return queries;
+    };
+    expect(await asked(30)).toBe(await asked(1));
+  }, 120_000);
 
   it("G3: cash in a currency money_in does not take is refused before anything is confirmed, in money_in's own words", async () => {
     const c = await campaign("in-euros", "EUR", 1);

@@ -155,30 +155,41 @@ export function splitHolds(raw: unknown): { holds: string[]; differs: string[]; 
 
 /** ENGINE's `crowdpool_deliveries`, as `DeliveryStore`. Every call runs on the caller's transaction. */
 /**
- * The delivery and what it needs. `lock`: `SELECT ... FOR UPDATE` (the press, the heal); without it, a read that locks
- * nothing (K60's live view of what an unpaid delivery waits for).
+ * The deliveries a condition names and what each needs, in two reads however many there are (H3 of K60's review). `lock`:
+ * `SELECT ... FOR UPDATE` (the press, the heal); without it, reads that lock nothing (K60's live view of what an unpaid
+ * delivery waits for).
  */
-async function deliveryFacts(db: Db, deliveryId: string, lock: boolean): Promise<DeliveryFacts | null> {
+async function deliveryFacts(db: Db, where: string, params: unknown[], lock: boolean): Promise<DeliveryFacts[]> {
   const [rows] = await db.query<RowDataPacket[]>(
     "SELECT d.id, d.offer_id, d.part_id, d.due_on, d.value_minor, d.confirmed_at, d.confirmed_by, d.second_key_by, d.said_at, d.paused_at, d.issued_at, d.money_in_id, d.holds_json, " +
-      "p.kind, p.holder_ref, o.campaign_id, o.user_id AS maker, o.email_key AS maker_email_key, o.confirmed_at AS offer_confirmed_at, h.user_id AS holder_user, d.received_on, " +
+      "p.kind, p.holder_ref, o.campaign_id, o.user_id AS maker, o.email_key AS maker_email_key, o.confirmed_at AS offer_confirmed_at, o.state AS offer_state, h.user_id AS holder_user, d.received_on, " +
       "EXISTS(SELECT 1 FROM crowdpool_offer_parts rp WHERE rp.offer_id = d.offer_id AND rp.kind = 'role' AND (rp.add_on IS NULL OR rp.add_on = 'accepted')) AS has_role " +
       "FROM crowdpool_deliveries d " +
       "JOIN crowdpool_offer_parts p ON p.offer_id = d.offer_id AND p.id = d.part_id " +
       "JOIN crowdpool_offers o ON o.id = d.offer_id " +
       "LEFT JOIN crowdpool_offer_holders h ON h.offer_id = p.offer_id AND h.ref = p.holder_ref " +
-      `WHERE d.id = ?${lock ? " FOR UPDATE" : ""}`,
-    [deliveryId],
+      `WHERE ${where}${lock ? " FOR UPDATE" : " ORDER BY d.id"}`,
+    params,
   );
-  const r = rows[0];
-  if (!r) return null;
-  const [named] = await db.query<RowDataPacket[]>("SELECT user_id, email_key, verified_at FROM crowdpool_offer_holders WHERE offer_id = ?", [r.offer_id]);
+  if (rows.length === 0) return [];
+  const [holders] = await db.query<RowDataPacket[]>("SELECT offer_id, user_id, email_key, verified_at FROM crowdpool_offer_holders WHERE offer_id IN (?)", [Array.from(new Set(rows.map((r) => String(r.offer_id))))]);
+  const byOffer = new Map<string, RowDataPacket[]>();
+  for (const h of holders) byOffer.set(String(h.offer_id), [...(byOffer.get(String(h.offer_id)) ?? []), h]);
+  return rows.map((r) => factsOf(r, byOffer.get(String(r.offer_id)) ?? []));
+}
+
+/** An offer in one of these stands; one withdrawn after its person confirmed it does not. */
+const STANDING_OFFER: readonly string[] = ["confirmed", "delivering", "complete"];
+
+/** One delivery's row and its offer's named holders, as facts. PURE. */
+function factsOf(r: RowDataPacket, named: readonly RowDataPacket[]): DeliveryFacts {
   const people = Array.from(new Set([...(r.maker == null ? [] : [String(r.maker)]), ...named.filter((n) => n.user_id != null).map((n) => String(n.user_id))]));
   // K6, K10 through a household (ENGINE's K16): each holder's address once they VERIFIED it, beside the maker's own.
   const holderKeys = named.filter((n) => n.email_key != null && n.verified_at != null).map((n) => String(n.email_key).trim().toLowerCase());
   // A part named under a holder earns for that holder, and for nobody while they have no account (L10).
   const recipient = r.holder_ref != null ? (r.holder_user == null ? null : String(r.holder_user)) : r.maker == null ? null : String(r.maker);
-  const f: DeliveryFacts = {
+  const kept = splitHolds(r.holds_json);
+  return {
     id: String(r.id),
     partId: String(r.part_id),
     offerId: String(r.offer_id),
@@ -199,10 +210,11 @@ async function deliveryFacts(db: Db, deliveryId: string, lock: boolean): Promise
     pausedAt: at(r.paused_at),
     issuedAt: at(r.issued_at),
     moneyInId: r.money_in_id == null ? null : String(r.money_in_id),
-    endedRecord: endedRecordOf(splitHolds(r.holds_json).holds),
-    earlierMoneyIn: splitHolds(r.holds_json).earlier.map((e) => e.id),
+    endedRecord: endedRecordOf(kept.holds),
+    earlierMoneyIn: kept.earlier.map((e) => e.id),
+    offerStands: STANDING_OFFER.includes(String(r.offer_state)),
+    refusedBefore: kept.holds.includes("refused"),
   };
-  return f;
 }
 
 export const deliveryStore: DeliveryStore = {
@@ -217,26 +229,16 @@ export const deliveryStore: DeliveryStore = {
   async lockOffer(conn, offerId) {
     await conn.query("SELECT id FROM crowdpool_offers WHERE id = ? FOR UPDATE", [offerId]);
   },
-  lockForUpdate: (conn, deliveryId) => deliveryFacts(conn, deliveryId, true),
-  async pressCandidates(conn, campaignId) {
-    // K60 G1, G2: confirmed, no record id, nothing issued, not goods (the heal records goods), not set aside: cash a
-    // steward records again, or work its first key pays. Read without a lock; the press locks it.
-    const [rows] = await conn.query<RowDataPacket[]>(
-      "SELECT d.id FROM crowdpool_deliveries d JOIN crowdpool_offer_parts p ON p.offer_id = d.offer_id AND p.id = d.part_id" +
-        " JOIN crowdpool_offers o ON o.id = d.offer_id" +
-        " WHERE d.confirmed_at IS NOT NULL AND d.money_in_id IS NULL AND d.issued_at IS NULL AND p.kind NOT IN (?)" +
-        ` AND ${notSetAside("d.holds_json")}` +
-        (campaignId === null ? "" : " AND o.campaign_id = ?") +
-        " ORDER BY d.id",
-      campaignId === null ? [[...GOODS_KINDS], ...SET_ASIDE_HOLDS] : [[...GOODS_KINDS], ...SET_ASIDE_HOLDS, campaignId],
-    );
-    const out: DeliveryFacts[] = [];
-    for (const r of rows) {
-      const f = await deliveryFacts(conn, String(r.id), false);
-      if (f) out.push(f);
-    }
-    return out;
-  },
+  lockForUpdate: async (conn, deliveryId) => (await deliveryFacts(conn, "d.id = ?", [deliveryId], true))[0] ?? null,
+  // K60 G1, G2: confirmed, no record id, nothing issued, not goods (the heal records goods), not set aside: cash a steward
+  // records again, or work its first key pays. Read without a lock; the press locks it.
+  pressCandidates: (conn, campaignId) =>
+    deliveryFacts(
+      conn,
+      `d.confirmed_at IS NOT NULL AND d.money_in_id IS NULL AND d.issued_at IS NULL AND p.kind NOT IN (?) AND ${notSetAside("d.holds_json")}${campaignId === null ? "" : " AND o.campaign_id = ?"}`,
+      [[...GOODS_KINDS], ...SET_ASIDE_HOLDS, ...(campaignId === null ? [] : [campaignId])],
+      false,
+    ),
   async recordConfirm(conn, deliveryId, c) {
     await conn.query("UPDATE crowdpool_deliveries SET confirmed_at = ?, confirmed_by = ?, received_on = ? WHERE id = ? AND confirmed_at IS NULL", [c.confirmedAt, c.confirmedBy, c.receivedOn, deliveryId]);
   },

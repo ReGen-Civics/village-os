@@ -590,7 +590,8 @@ export async function runRecordSweep(deps: CrowdpoolJobDeps): Promise<string> {
     }
   }
   // K60 G2: and what waits for a steward's press, which no job does: cash to record with how it arrived, work to pay.
-  const waiting = deps.pressWaiting ? await deps.pressWaiting() : null;
+  // A count that fails is not said, and never undoes the heals already done (H5).
+  const waiting = deps.pressWaiting ? await deps.pressWaiting().catch((err) => (console.warn("[crowdpool] the deliveries waiting for a press could not be counted", err), null)) : null;
   return `${recorded} delivery(ies) given their money_in record${setAside > 0 ? ` (${setAside} of them set aside, its record ended)` : ""}${waiting !== null ? `, ${waiting} wait for a steward's press` : ""}, ${failed} skipped`;
 }
 

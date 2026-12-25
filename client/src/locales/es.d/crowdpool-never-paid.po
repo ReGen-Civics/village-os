@@ -30,8 +30,13 @@ msgstr "Lo emite, una sola vez. No se avisa a nadie."
 
 # needs-native-review: confirmed work paid by its first key again (K60), usted, 25 Dec 2026
 msgctxt "the Store, Crowdpool: confirmed work pressed again (K60)"
-msgid "Pressed again. Read below for its village equity."
-msgstr "Pulsado de nuevo. Lea abajo su patrimonio de la aldea."
+msgid "Pressed again. The lines above say what came of it."
+msgstr "Pulsado de nuevo. Las líneas de arriba dicen qué resultó."
+
+# needs-native-review: confirmed work whose last press was refused (K60), usted, 25 Dec 2026
+msgctxt "the Store, Crowdpool: confirmed work whose last press was refused (K60)"
+msgid "It is confirmed, and its last press was refused. Once that is put right, pressing again issues it, once."
+msgstr "Está confirmada, y la última vez que se pulsó fue rechazada. Cuando eso se corrija, pulsar de nuevo lo emite, una sola vez."
 
 # needs-native-review: cash recorded again on the day it keeps (K60), usted, 25 Dec 2026
 msgctxt "the Store, Crowdpool: cash confirmed that money in never recorded, its day kept (K60)"

@@ -160,6 +160,15 @@ describe("the first key (L5, L7, L11)", () => {
     expect(confirmStep(facts({ offerConfirmed: false }), "u-steward", { today: TODAY })).toEqual({ ok: false, code: "OFFER_NOT_CONFIRMED" });
   });
 
+  it("K61: a role period is confirmed from its due day, which is its end; anything else may arrive early", () => {
+    const next = { dueOn: "2027-12-31" };
+    expect(confirmStep(facts({ kind: "role", ...next }), "u-steward", { today: TODAY })).toEqual({ ok: false, code: "NOT_DUE" });
+    expect(confirmStep(facts({ kind: "role", dueOn: TODAY }), "u-steward", { today: TODAY })).toEqual({ ok: true });
+    for (const kind of ["cash", "equipment", "land", "materials", "knowledge", "connections", "other"] as PartKind[]) expect(confirmStep(facts({ kind, ...next }), "u-steward", { today: TODAY, receivedOn: TODAY, channel: "bank" }), kind).toEqual({ ok: true });
+    // Its own refusals come first, so nobody learns a date from a press that was never theirs.
+    expect(confirmStep(facts({ kind: "role", ...next }), "u-maker", { today: TODAY })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+  });
+
   it("L11: a confirmed delivery cannot be confirmed again, and a paused one waits until it is resumed", () => {
     expect(confirmStep(facts({ confirmedAt: new Date() }), "u-a", { today: TODAY })).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
     expect(confirmStep(facts({ pausedAt: new Date() }), "u-a", { today: TODAY })).toEqual({ ok: false, code: "PAUSED" });

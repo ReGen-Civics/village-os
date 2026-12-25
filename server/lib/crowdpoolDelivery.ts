@@ -137,38 +137,66 @@ export function unpaidWork(f: Pick<DeliveryFacts, "kind" | "confirmedAt" | "issu
   return f.confirmedAt !== null && !throughMoneyIn(f.kind) && f.issuedAt === null;
 }
 
+/** What a campaign says of its deliveries' value: its currency, its rate and whether it is a TEST. */
+type CampaignTerms = Awaited<ReturnType<DeliveryDeps["context"]>>;
+
+/** What a press on a waiting delivery would meet now, and the units it would earn at today's rate (K60). */
+export interface PressWait {
+  waits: OweReason[];
+  units: number | null;
+}
+
 /**
  * K60 G1, G2: what a confirmed delivery that waits for a steward's press still waits for, read now: [] when its first key
  * pressed again pays it (work) or records it (cash, with how it arrived), else what keeps it owed (the village's rate, the
  * person's account, the launch). Null for any other delivery, and for a TEST campaign's, which settles nothing. The same
- * plan the press makes (`issuePlan`), so the room offers the press exactly when it would settle. Reads only.
+ * plan the press makes (`issuePlan`). One whose last press was refused says `refused` (H2): it may be pressed again once
+ * that is put right, and nobody is told that nothing is missing. The units are at today's rate, the one a press pays at
+ * (R13, H4), without the carry, so with cents in it the posting can differ by one. PURE.
  */
-export async function waitsNow(conn: PoolConnection, deps: Pick<DeliveryDeps, "context" | "moneyIn">, f: DeliveryFacts, launched: boolean): Promise<OweReason[] | null> {
-  if (f.confirmedAt === null || f.issuedAt !== null || f.moneyInId !== null || f.endedRecord != null) return null;
+export function waitsNow(f: DeliveryFacts, c: CampaignTerms, moneyInBuilt: boolean, launched: boolean): PressWait | null {
+  if (f.confirmedAt === null || f.issuedAt !== null || f.moneyInId !== null || f.endedRecord != null || c.test === true) return null;
   if (f.kind !== "cash" && throughMoneyIn(f.kind)) return null;
-  const c = await deps.context(conn, f.campaignId);
-  if (c.test === true) return null;
   const decimals = tokenDef(EARNED_EQUITY_TOKEN)?.decimals;
-  if (decimals === undefined || !Number.isInteger(decimals) || decimals < 0) return ["refused"];
-  const plan = issuePlan(f, { currency: c.currency, tokensPerUnit: c.tokensPerUnit, campaignId: f.campaignId, moneyInBuilt: deps.moneyIn !== null }, decimals);
-  if (plan.kind === "owe" && plan.reasons.length > 0) return plan.reasons;
+  if (decimals === undefined || !Number.isInteger(decimals) || decimals < 0) return { waits: ["refused"], units: null };
+  const plan = issuePlan(f, { currency: c.currency, tokensPerUnit: c.tokensPerUnit, campaignId: f.campaignId, moneyInBuilt }, decimals);
+  if (plan.kind === "owe" && plan.reasons.length > 0) return { waits: plan.reasons, units: plan.units };
+  const units = plan.kind === "post" ? plan.posting.units : plan.kind === "nothing" ? 0 : plan.units;
+  if (f.refusedBefore === true) return { waits: ["refused"], units };
   // Cash goes to money_in for its record, which a village that has not launched still takes; work posts, which waits.
-  return f.kind !== "cash" && !launched ? ["not-launched"] : [];
+  return { waits: f.kind !== "cash" && !launched ? ["not-launched"] : [], units };
 }
 
-/** K60 G1, G2: `waitsNow` for each delivery that waits for a press, of one campaign or of all (null), on one connection. */
-export async function pressWaits(deps: Pick<DeliveryDeps, "pool" | "store" | "context" | "moneyIn">, campaignId: string | null): Promise<Map<string, OweReason[]>> {
-  const out = new Map<string, OweReason[]>();
+/**
+ * K60 G1, G2: `waitsNow` for each delivery that waits for a press, of one campaign or of all (null). Everything is read on
+ * one connection, each campaign's rate once (H3); then money_in is asked, with none held and once a currency, whether it
+ * takes that cash at all: a currency it refuses is a press it refuses (H2).
+ */
+export async function pressWaits(deps: Pick<DeliveryDeps, "pool" | "store" | "context" | "moneyIn">, campaignId: string | null): Promise<Map<string, PressWait>> {
+  const out = new Map<string, PressWait>();
   if (!deps.store.pressCandidates) return out;
+  const cash = new Map<string, PressWait[]>();
   const conn = await deps.pool.getConnection();
   try {
+    const facts = await deps.store.pressCandidates(conn, campaignId);
+    if (facts.length === 0) return out;
     const launched = (await issuanceRefusal(conn)) === null;
-    for (const f of await deps.store.pressCandidates(conn, campaignId)) {
-      const waits = await waitsNow(conn, deps, f, launched);
-      if (waits !== null) out.set(f.id, waits);
+    const rates = new Map<string, CampaignTerms>();
+    for (const f of facts) {
+      const c = rates.get(f.campaignId) ?? (await deps.context(conn, f.campaignId));
+      rates.set(f.campaignId, c);
+      const w = waitsNow(f, c, deps.moneyIn !== null, launched);
+      if (w === null) continue;
+      out.set(f.id, w);
+      if (f.kind === "cash" && w.waits.length === 0) cash.set(c.currency, [...(cash.get(c.currency) ?? []), w]);
     }
   } finally {
     conn.release();
+  }
+  if (deps.moneyIn?.cashRefusal) {
+    for (const [currency, waiting] of Array.from(cash.entries())) {
+      if ((await deps.moneyIn.cashRefusal(currency)) !== null) waiting.forEach((w) => w.waits.push("refused"));
+    }
   }
   return out;
 }
@@ -176,8 +204,8 @@ export async function pressWaits(deps: Pick<DeliveryDeps, "pool" | "store" | "co
 /** K60 G2: how many confirmed deliveries, in every campaign, wait for nothing but a steward's press. */
 export async function pressWaitingCount(deps: Pick<DeliveryDeps, "pool" | "store" | "context" | "moneyIn">): Promise<number> {
   let n = 0;
-  (await pressWaits(deps, null)).forEach((waits) => {
-    if (waits.length === 0) n += 1;
+  (await pressWaits(deps, null)).forEach((w) => {
+    if (w.waits.length === 0) n += 1;
   });
   return n;
 }
@@ -227,6 +255,10 @@ export interface DeliveryFacts {
   endedRecord?: EndedRecord | null;
   /** K60 G4: the money_in records this delivery already lists as earlier ones, ended and answered with a new record. */
   earlierMoneyIn?: readonly string[];
+  /** The offer still stands (confirmed, delivering or complete). False: it was withdrawn after its person confirmed it. */
+  offerStands?: boolean;
+  /** Its last press was refused (the `refused` hold it keeps). */
+  refusedBefore?: boolean;
 }
 
 /**
@@ -245,7 +277,7 @@ export function mayRecordAgain(f: Pick<DeliveryFacts, "confirmedAt" | "issuedAt"
   return f.issuedAt === null || f.endedRecord === "reversed";
 }
 
-export type KeyRefusal = "BUSY" | "CHANNEL_INVALID" | "CURRENCY_NOT_TAKEN" | "ALREADY_CONFIRMED" | "OWN_DELIVERY" | "NOTICE_REQUIRED" | "OFFER_NOT_CONFIRMED" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "PAUSED" | "NO_ACTOR";
+export type KeyRefusal = "BUSY" | "NOT_DUE" | "CHANNEL_INVALID" | "CURRENCY_NOT_TAKEN" | "ALREADY_CONFIRMED" | "OWN_DELIVERY" | "NOTICE_REQUIRED" | "OFFER_NOT_CONFIRMED" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "PAUSED" | "NO_ACTOR";
 
 /**
  * K6: what a press by somebody named on the offer gets. With another live holder who is not on the offer, that holder
@@ -279,7 +311,7 @@ const isDay = (s: unknown): s is string =>
 
 /** Whether a steward may give the first key now. Pure. `today` is the village's calendar day. */
 export function confirmStep(
-  f: Pick<DeliveryFacts, "kind" | "recipientUserId" | "offerPeople" | "offerConfirmed" | "confirmedAt" | "pausedAt"> & Partial<Pick<DeliveryFacts, "offerEmailKeys" | "issuedAt" | "moneyInId" | "endedRecord">>,
+  f: Pick<DeliveryFacts, "kind" | "dueOn" | "recipientUserId" | "offerPeople" | "offerConfirmed" | "confirmedAt" | "pausedAt"> & Partial<Pick<DeliveryFacts, "offerEmailKeys" | "issuedAt" | "moneyInId" | "endedRecord" | "offerStands">>,
   by: string,
   input: { receivedOn?: string | null; channel?: string | null; today: string; holders?: readonly string[]; byEmailKeys?: readonly (string | null | undefined)[] },
 ): { ok: true } | { ok: false; code: KeyRefusal } {
@@ -287,7 +319,11 @@ export function confirmStep(
   if (ownOffer(f, by, input.byEmailKeys)) return { ok: false, code: ownOfferAnswer(f, by, input.holders) };
   if (!f.offerConfirmed) return { ok: false, code: "OFFER_NOT_CONFIRMED" };
   if (f.confirmedAt && !mayRecordAgain({ confirmedAt: f.confirmedAt, issuedAt: f.issuedAt ?? null, moneyInId: f.moneyInId ?? null, endedRecord: f.endedRecord ?? null })) return { ok: false, code: "ALREADY_CONFIRMED" };
+  // K60 H1 (R30): somebody who left keeps what was confirmed before they left, and nothing new is confirmed for them.
+  if (f.offerStands === false && f.confirmedAt === null) return { ok: false, code: "OFFER_NOT_CONFIRMED" };
   if (f.pausedAt) return { ok: false, code: "PAUSED" };
+  // K61: a role period falls due at its end, and earns once the work is done: never confirmed before that day.
+  if (f.kind === "role" && f.dueOn > input.today) return { ok: false, code: "NOT_DUE" };
   const day = input.receivedOn ?? null;
   if (f.kind === "cash" && day === null) return { ok: false, code: "RECEIVED_ON_REQUIRED" };
   if (day !== null && (!isDay(day) || day > input.today)) return { ok: false, code: "RECEIVED_ON_INVALID" };

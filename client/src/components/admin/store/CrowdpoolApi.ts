@@ -277,7 +277,8 @@ export interface DeliveryRow {
    */
   /**
    * K60 G1, G2: what a confirmed delivery that waits for a steward's press still waits for, read now (FLOW's `waitsNow`):
-   * empty when a press settles it. Absent on every other delivery.
+   * empty when a press settles it, `refused` when its last press was refused and may be pressed again. Absent on every
+   * other delivery.
    */
   waitsNow?: string[];
   earlierMoneyIn?: Array<{ id: string; status: string; recordedBy?: string | null }> | null;

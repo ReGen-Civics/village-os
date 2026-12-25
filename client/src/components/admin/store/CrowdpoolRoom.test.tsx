@@ -50,6 +50,7 @@ import CrowdpoolRoom, { BoardReady, sharesByCategory, tallyPart, testBannerFontS
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { lastAcceptAll } from "./CrowdpoolBoard";
+import { asksFirst } from "./CrowdpoolDelivery";
 import { boardFigures } from "./CrowdpoolFigures";
 import { PLACE, storeView } from "./place";
 
@@ -517,6 +518,68 @@ describe("K58 point 5 (F23): cash says how it arrived, and cash money in never r
   });
 });
 
+/** Opens an offer's fold of finished and later dates (K61). */
+function openRest(offerId: string): void {
+  const rest = document.querySelector(`[data-crowdpool-delivery-offer="${offerId}"] [data-crowdpool-deliveries-rest]`) as HTMLDetailsElement;
+  rest.open = true;
+  fireEvent(rest, new Event("toggle"));
+}
+
+describe("K61: a role period is confirmed once it has ended, and the list opens on what asks for something", () => {
+  const read = fixtureCampaignRead();
+  const boardOf = (deliveries: DeliveryRow[]): BoardRead => ({
+    ...roomReadOf(read, fixtureEngineBoard(read), { deliveries, youId: "u-other", variables: fixtureVariables(), cashTokens: null, now: new Date(`${FIXTURE_TODAY}T15:00:00.000Z`) }),
+    you: { id: "u-other" },
+  });
+  const rowOf = (id: string) => document.querySelector(`[data-crowdpool-delivery="${id}"]`);
+  const role = fixtureDeliveries().find((r) => r.id === "d7")!;
+  const cash = { ...fixtureDeliveries().find((r) => r.id === "d3")!, confirmed: false, recordedBy: null, moneyInId: null, receivedOn: null, holds: [], tokenUnits: null, offerId: "o9", partId: "o9-cash" };
+
+  it("a period still running offers no first key and says from which day; on its due day it offers it; cash may arrive early", () => {
+    room(boardOf([{ ...role, id: "r1", dueOn: "2026-12-13" }, { ...cash, id: "c1", dueOn: "2027-06-01" }]), "deliveries");
+    expect(rowOf("r1")!.querySelector('[data-crowdpool-delivery-open="confirm"]')).toBeNull();
+    expect(rowOf("r1")!.querySelector("[data-crowdpool-delivery-running]")!.textContent).toBe("Can be confirmed from Dec 13, 2026, when this period ends.");
+    expect(rowOf("c1")!.querySelector('[data-crowdpool-delivery-open="confirm"]')).toBeTruthy();
+    cleanup();
+    room(boardOf([{ ...role, id: "r1", dueOn: FIXTURE_TODAY }]), "deliveries");
+    expect(rowOf("r1")!.querySelector('[data-crowdpool-delivery-open="confirm"]')).toBeTruthy();
+    expect(rowOf("r1")!.querySelector("[data-crowdpool-delivery-running]")).toBeNull();
+  });
+
+  it("a seven-year role draws what asks for something and each part's next date; the rest wait in one fold, counted", () => {
+    const later = Array.from({ length: 84 }, (_, k) => ({ ...role, id: `m${k}`, dueOn: `${2027 + Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, "0")}-01` }));
+    const done = { ...fixtureDeliveries().find((r) => r.id === "d4")!, id: "done" };
+    const behind = { ...role, id: "late", dueOn: "2026-12-01" };
+    room(boardOf([...later, done, behind, { ...cash, id: "c1", dueOn: "2027-06-01" }, { ...cash, id: "c2", dueOn: "2027-07-01" }]), "deliveries");
+    const drawn = () => Array.from(document.querySelectorAll("[data-crowdpool-delivery]")).map((el) => el.getAttribute("data-crowdpool-delivery"));
+    expect(drawn()).toEqual(["late", "m0", "c1"]);
+    expect(document.querySelector("[data-crowdpool-deliveries-rest] summary")!.textContent).toBe("85 more dates, finished or still to come");
+    openRest("o9");
+    expect(drawn()).toHaveLength(88);
+    expect(rowOf("done")).toBeTruthy();
+  });
+
+  it("a row stays in front after its press, so what the press said is still there", () => {
+    const due = { ...role, id: "r1", dueOn: "2026-12-10" };
+    const issued = { ...due, confirmed: true, recordedBy: "u-other", issued: true, issuedAt: "2026-12-12T15:00:00.000Z", tokenUnits: 1_500 };
+    const v = room(boardOf([due]), "deliveries");
+    v.rerender(<BoardReady token="tok" board={boardOf([issued])} reload={() => {}} firstPart="deliveries" />);
+    expect(rowOf("r1")).toBeTruthy();
+    expect(document.querySelector("[data-crowdpool-deliveries-rest]")).toBeNull();
+    // Opened afresh, it is finished and stands in the fold.
+    cleanup();
+    room(boardOf([issued]), "deliveries");
+    expect(rowOf("r1")).toBeNull();
+    expect(document.querySelector("[data-crowdpool-deliveries-rest]")).toBeTruthy();
+  });
+
+  it("money in's reversal of a finished delivery brings it back in front, and so does a second key still to come", () => {
+    const d1 = fixtureDeliveries().find((r) => r.id === "d1")!;
+    const rows = boardFigures(boardOf([d1, { ...d1, id: "back", moneyInStatus: "reversed" }, { ...cash, id: "early", dueOn: "2027-06-01", recordedBy: "u-steward" }, { ...cash, id: "next", dueOn: "2027-05-01" }])).deliveries!;
+    expect(asksFirst(rows)).toEqual(["back", "early", "next"]);
+  });
+});
+
 describe("K60: deliveries that are never paid", () => {
   const cashRow = () => fixtureDeliveries().find((r) => r.id === "d3")!;
   const roleRow = () => fixtureDeliveries().find((r) => r.id === "d5")!;
@@ -528,6 +591,31 @@ describe("K60: deliveries that are never paid", () => {
   const rowOf = (id: string) => document.querySelector(`[data-crowdpool-delivery="${id}"]`) as HTMLElement;
   const confirmedCash = (waitsNow: string[]): DeliveryRow => ({ ...cashRow(), id: "d20", dueOn: "2026-12-08", moneyInId: null, holds: ["rate-unset"], tokenUnits: null, waitsNow });
   const confirmedRole = (waitsNow: string[]): DeliveryRow => ({ ...roleRow(), id: "d21", dueOn: "2026-12-09", confirmed: true, saidDelivered: true, recordedBy: "u-steward", holds: ["rate-unset"], tokenUnits: null, waitsNow });
+
+  it("H1: a person who left keeps the press on what was confirmed before they left; a steward the offer names reads why they have none", () => {
+    const b = boardWith(confirmedRole([]));
+    room({ ...b, offers: b.offers.map((o) => (o.id === "o9" ? { ...o, state: "withdrawn" as const } : o)) }, "deliveries");
+    expect(rowOf("d21").querySelector("[data-crowdpool-delivery-issue-again]")).toBeTruthy();
+    // What was not confirmed before they left is not confirmed now.
+    expect(rowOf("d5").querySelector('[data-crowdpool-delivery-open="confirm"]')).toBeNull();
+    expect(rowOf("d5").querySelector('[data-crowdpool-delivery-blocked="unconfirmed"]')).toBeTruthy();
+    cleanup();
+    const own = boardWith(confirmedRole([]));
+    room({ ...own, you: { id: boardFigures(own).facts.get("o9")!.userIds![0]! } }, "deliveries");
+    expect(rowOf("d21").querySelector("[data-crowdpool-delivery-issue-again]")).toBeNull();
+    expect(rowOf("d21").querySelector('[data-crowdpool-delivery-blocked="own"]')).toBeTruthy();
+  });
+
+  it("H2: one whose last press was refused says so, may be pressed again, and is not counted as ready", () => {
+    room(boardWith(confirmedRole(["refused"]), confirmedCash(["refused"])), "deliveries");
+    expect(rowOf("d21").querySelector('[data-crowdpool-hold="refused"]')).toBeTruthy();
+    expect(rowOf("d21").textContent).toContain("its last press was refused. Once that is put right, pressing again issues it, once.");
+    expect(rowOf("d21").textContent).not.toContain("Nothing it waited for is missing now");
+    expect(rowOf("d21").querySelector("[data-crowdpool-delivery-issue-again]")).toBeTruthy();
+    expect(rowOf("d20").querySelector('[data-crowdpool-hold="refused"]')).toBeTruthy();
+    expect(rowOf("d20").querySelector('[data-crowdpool-delivery-open="record-again"]')).toBeTruthy();
+    expect(document.querySelector("[data-crowdpool-deliveries-waiting]")).toBeNull();
+  });
 
   it("G2: cash confirmed before the rate says it waits for the rate, with no door, and is not counted; once nothing waits, the door shows and it is counted", () => {
     room(boardWith(confirmedCash(["rate-unset"])), "deliveries");
@@ -565,7 +653,7 @@ describe("K60: deliveries that are never paid", () => {
     expect(posts()[0]!.url).toContain("/api/admin/crowdpool/deliveries/d21/confirm");
     // The room's own request: no day, no channel (`deliveryBody` sends neither); the server keeps what it holds.
     expect(posts()[0]!.body).toEqual({});
-    await waitFor(() => expect(rowOf("d21").textContent).toContain("Pressed again. Read below for its village equity."));
+    await waitFor(() => expect(rowOf("d21").textContent).toContain("Pressed again. The lines above say what came of it."));
   });
 
   it("G2: the deliveries count what waits for a steward's press, cash and work together; what still waits for something else is not counted", () => {
@@ -1217,6 +1305,8 @@ describe("ROOM-7: deliveries and their keys", () => {
   it("names village equity, at the registry's decimals, with both dates (K8)", () => {
     room(fixtureBoard(), "deliveries");
     const tokensOf = (id: string) => document.querySelector(`[data-crowdpool-delivery="${id}"] [data-crowdpool-delivery-tokens]`)!.textContent!;
+    // d1 is finished, so it stands in its offer's fold (K61).
+    openRest("o7");
     expect(tokensOf("d1")).toContain("3,000 village equity issued");
     expect(tokensOf("d3")).toContain("30,000 village equity owed: arrived");
   });
