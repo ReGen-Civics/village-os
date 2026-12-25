@@ -85,7 +85,7 @@ export const CARRIED = refusal(409, plain("launch.contributionsCarried", "The la
 export const CHANGED = refusal(409, plain("launch.contributionsChanged", "Somebody else changed the list. Read it again before you save."));
 export const MOVED_AT_OPEN = refusal(409, refusalWords("launch.contributionsMovedAtOpen", "The list of contributions changed while the vote was opening, so no vote opened. Read the list and open the vote again."));
 export const STILL_LANDING = refusal(409, refusalWords("launch.contributionsStillLanding", "The launch vote has carried and is still taking effect. Wait a few minutes."));
-export const STALLED = refusal(409, refusalWords("launch.contributionsStalled", "The launch vote has carried and is waiting, because applying decisions automatically is turned off. Turn it on in Admin, then wait a few minutes."));
+export const STALLED = refusal(409, refusalWords("launch.contributionsStalled", "The launch vote has carried and is waiting, because applying decisions automatically is turned off. Turn it on in Admin. It then takes effect after the stewards' window, three days as shipped."));
 
 export interface Member {
   id: string;
@@ -197,24 +197,30 @@ export async function whyShut(db: Pool | PoolConnection): Promise<Refusal | null
   return (await carriedBallot(db)) ? CARRIED : null;
 }
 
-/** How long a passed launch vote is given to take effect before another may be opened over it. */
+/** How long a passed launch vote that nothing will take up again is given to take effect. */
 const LANDING_MS = 10 * 60 * 1000;
 
-/** Another launch vote that passed, was not held, and closed within that time. */
-async function passedMomentsAgo(db: Pool | PoolConnection, except: string | null = null): Promise<string | null> {
-  const passed = (await ballotsFor(db, VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF)).find((b) => b.status === "passed" && b.id !== except);
-  if (!passed?.closedAt || Date.now() - Date.parse(passed.closedAt) >= LANDING_MS) return null;
-  return (await launchHeldOf(db, passed.id)) ? null : passed.id;
+/**
+ * Another launch vote that passed, was not held, and may still take effect. One waiting to land
+ * ("pending" or "stalled") counts for as long as it waits: the job takes it up again, and lines
+ * stamped by a second vote would then belong to the wrong one. Anything else counts for those minutes
+ * only: a landing cut off by a stop is never taken up again, and the founders have to be able to ask
+ * once more.
+ */
+async function passedMayStillLand(db: Pool | PoolConnection, except: string | null = null): Promise<Refusal | null> {
+  for (const b of await ballotsFor(db, VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF)) {
+    if (b.status !== "passed" || b.id === except || (await launchHeldOf(db, b.id))) continue;
+    const landing = (await landingRowOf(db as Pool, b.id))?.landingStatus;
+    if (landing === "stalled") return STALLED;
+    if (landing === "pending") return STILL_LANDING;
+    if (b.closedAt && Date.now() - Date.parse(b.closedAt) < LANDING_MS) return STILL_LANDING;
+  }
+  return null;
 }
 
-/**
- * A launch vote that carried and may still be taking effect. Only for those minutes: a landing cut
- * off by a stop is never taken up again, and the founders have to be able to ask once more.
- */
+/** Why a second launch vote cannot be opened yet, or null. */
 export async function launchStillLanding(pool: Pool): Promise<Refusal | null> {
-  const passed = await passedMomentsAgo(pool);
-  if (!passed) return null;
-  return (await landingRowOf(pool, passed))?.landingStatus === "stalled" ? STALLED : STILL_LANDING;
+  return passedMayStillLand(pool);
 }
 
 /** Run one write with the gate held and the list open. `work` returns a refusal to roll back. */
@@ -592,7 +598,8 @@ export async function contributionsForVote(deps: Deps): Promise<{ summary: Contr
 export async function stampForVote(conn: PoolConnection, ballotId: string, expected: string): Promise<void> {
   await lockGate(conn);
   // A second vote stamped over one that carried would take its lines from it, and nobody would be sent anything.
-  if ((await carriedBallot(conn)) || (await passedMomentsAgo(conn, ballotId))) throw new ContributionsMoved(STILL_LANDING);
+  const earlier = (await passedMayStillLand(conn, ballotId)) ?? ((await carriedBallot(conn)) ? STILL_LANDING : null);
+  if (earlier) throw new ContributionsMoved(earlier);
   if (fingerprint(await contributionRows(conn, true)) !== expected) throw new ContributionsMoved();
   await stampContributions(conn, ballotId);
 }
@@ -622,6 +629,8 @@ export interface Sent {
   waiting: number;
   /** The vote that carried, once there is one and it took a line. */
   ballotId?: string;
+  /** Lines on the list that the vote that carried did not stamp, so it never sends them. Only when there are any. */
+  unstamped?: number;
 }
 
 /** A line settled longer ago than this is never spoken of again: the notice sweep may forget what was said. */
@@ -636,13 +645,16 @@ export async function sendLaunchContributions(deps: Deps): Promise<Sent> {
   const pool = deps.getPool();
   const ballotId = await carriedBallot(pool);
   if (!ballotId) return nothing;
-  // A line changed since the vote stamped it is not what was voted on, and is not sent.
+  // A line changed since the vote stamped it is not what was voted on, and is not sent. The list is
+  // shut from the moment a vote opens, so a line this vote did not stamp is a fault somebody must hear.
   const rows = (await contributionRowsOfBallot(pool, ballotId)).filter((r) => r.stampedRevision === r.revision);
+  const unstamped = (await contributionRows(pool)).length - rows.length;
+  const fault = unstamped > 0 ? { unstamped } : {};
   const claim = launchClaimId(ballotId);
   let standing = await owedPostingsFor(pool, claim);
   const waiting = () => standing.some((o) => o.state === "owed");
   const recent = () => standing.some((o) => o.settledAt !== null && Date.now() / 1000 - o.settledAt < RECENT_SECONDS);
-  if (standing.length >= rows.length && !waiting() && !recent()) return nothing;
+  if (standing.length >= rows.length && !waiting() && !recent()) return { ...nothing, ...fault };
   const owed: OwedPosting[] = rows.map((r) => ({
     toUserId: r.userId,
     tokenSlug: r.tokenSlug,
@@ -666,7 +678,7 @@ export async function sendLaunchContributions(deps: Deps): Promise<Sent> {
     conn.release();
   }
   standing = await owedPostingsFor(pool, claim);
-  const out: Sent = { lines: [], posted: 0, refused: 0, waiting: 0 };
+  const out: Sent = { lines: [], posted: 0, refused: 0, waiting: 0, ...fault };
   for (const o of standing.filter((x) => x.state === "owed")) {
     try {
       const member = await deps.members.byId(o.toUserId);

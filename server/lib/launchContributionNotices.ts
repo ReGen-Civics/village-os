@@ -59,6 +59,7 @@ export async function sendAndTell(deps: TellDeps): Promise<string> {
   }
   // A line that stays owed has to reach somebody: the job fails while any is left, so the admins are told and the
   // failures report carries it. No name and no amount in it.
+  if (sent.unstamped) throw new Error(`${sent.unstamped} line(s) of the launch list were not stamped by the vote that carried, so they are not sent`);
   if (sent.waiting > 0) throw new Error(`${sent.waiting} line(s) of the launch list have not been sent yet and are tried again`);
   return `${sent.posted} sent, ${sent.refused} could not be sent`;
 }

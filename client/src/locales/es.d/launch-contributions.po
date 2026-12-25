@@ -55,5 +55,5 @@ msgstr "La lista dice qué línea y por qué. Una persona custodia o el rol de T
 
 # needs-native-review: the launch vote carries what was given before, 2026-12-23
 msgctxt "server message: launch contributions"
-msgid "The launch vote has carried and is waiting, because applying decisions automatically is turned off. Turn it on in Admin, then wait a few minutes."
-msgstr "La votación de lanzamiento ya se aprobó y está en espera, porque la aplicación automática de decisiones está apagada. Enciéndala en Admin y espere unos minutos."
+msgid "The launch vote has carried and is waiting, because applying decisions automatically is turned off. Turn it on in Admin. It then takes effect after the stewards' window, three days as shipped."
+msgstr "La votación de lanzamiento ya se aprobó y está en espera, porque la aplicación automática de decisiones está apagada. Enciéndala en Admin. Después entra en vigor cuando pasa el plazo de las personas custodias, tres días como viene configurado."
