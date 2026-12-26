@@ -29,6 +29,7 @@ function fakePool() {
   return {
     async query(sql: string, args: unknown[] = []) {
       if (/SELECT `is_agent` FROM `users` WHERE `id` = \?/.test(sql)) return [[{ is_agent: args[0] === AGENT ? 1 : null }], []];
+      if (/^UPDATE `member_task_outbox`/.test(sql)) return [{ affectedRows: 2 }, []];
       if (/FROM `users` WHERE `is_agent` = 1/.test(sql)) return [[{ id: AGENT, name: "Helper Agent" }], []];
       return [[], []];
     },
@@ -78,6 +79,16 @@ describe("the Agents section's reads", () => {
       expect(approvals.body).toMatchObject({ error: "person_only" });
       expect((await get("/api/admin/agent-actions", AGENT)).status).toBe(200);
       expect((await get("/api/admin/agent-accounts", AGENT)).status).toBe(200);
+    });
+
+    it("lets only a person who is an admin ask for the memory records again", async () => {
+      const press = async (who: string, headers: Record<string, string> = {}) => {
+        const res = await fetch(`${base}/api/admin/agent-approvals/retry`, { method: "POST", headers: { authorization: `Bearer ${who}`, ...headers } }); // module-review-ok: this suite's own loopback server
+        return { status: res.status, body: await res.json() };
+      };
+      expect((await press(MEMBER)).status).toBe(401);
+      expect((await press(AGENT)).body).toMatchObject({ error: "person_only" });
+      expect(await press(PERSON)).toEqual({ status: 200, body: { queued: 2 } });
     });
 
     it("answers a person who is an admin", async () => {
