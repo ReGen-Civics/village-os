@@ -637,7 +637,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
       await repo.insertCamp(pool, { id, title: id, startsOn, endsOn, words, desk, by: "" });
       expect((await repo.currentCamp(pool))!.id).toBe(id);
     }
-    await pool.query("DELETE FROM camps WHERE id IN (?)", [made]);
+    await pool.query("DELETE FROM camps WHERE id IN (?)", [made]); // module-review-ok: clearing three camps from the scratch schema this suite provisioned
     expect((await repo.currentCamp(pool))!.id).toBe(before);
   });
 
