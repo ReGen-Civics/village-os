@@ -55,6 +55,7 @@ import {
 } from "../repos/launchContributions";
 import { landingRowOf } from "../repos/ballotLandings";
 import { owedPostingsFor, recordOwed, refuseOwed, settleOwedPosting, type OwedPostingRow } from "../repos/questOwedPostings";
+import { ownsItsAddress } from "./applicantAccount";
 import { DEPARTED_OPENS_A_SENTENCE } from "./ballotErasure";
 import { openBallotFor, ballotsFor } from "./ballots";
 import { EARNED_EQUITY, fromLedgerUnits, HEARTS, toLedgerUnits, type OwedPosting } from "./economy";
@@ -355,6 +356,21 @@ export function memberNamed(everyone: Member[], who: string): Member | "none" | 
   return found.length === 1 ? found[0] : found.length > 1 ? "several" : "none";
 }
 
+/**
+ * An address names somebody only once it is theirs: confirmed, or an accepted member's (`ownsItsAddress`,
+ * ./applicantAccount.ts). An account that only typed another person's address in would take that person's line, and what
+ * the launch sends cannot be called back. Asked for the addresses a sheet holds, and for no others.
+ */
+export async function withAddressesTheyOwn(everyone: Member[], sheet: ReadonlyArray<Record<string, unknown>>, owns: (m: Member) => Promise<boolean>): Promise<Member[]> {
+  const words = new Set(sheet.map((cells) => String(cells?.member ?? "").trim().toLowerCase()));
+  return Promise.all(
+    everyone.map(async (m) => {
+      const address = String(m.email ?? "").trim().toLowerCase();
+      return address && words.has(address) && !(await owns(m)) ? { ...m, email: "" } : m;
+    }),
+  );
+}
+
 /** A token by its key, or by the name on the screen. */
 function tokenNamed(word: unknown): string {
   const key = String(word ?? "").trim();
@@ -376,7 +392,7 @@ export async function importSheet(deps: Deps, by: string, input: { rows?: unknow
   if (!sheet || sheet.length === 0) return refusal(400, plain("launch.contributionsSheetEmpty", "The sheet has no rows."));
   if (sheet.length > IMPORT_MAX_ROWS) return refusal(400, plain("launch.contributionsSheetLong", "The sheet has too many rows."));
   const dryRun = input.dryRun !== false;
-  const everyone = await deps.members.all();
+  const everyone = await withAddressesTheyOwn(await deps.members.all(), sheet, (m) => ownsItsAddress(m, deps.getPool()));
   const listed = await contributionRows(deps.getPool());
   const good: Array<{ row: number; member: Member; fields: Fields }> = [];
   const refused: SheetRefusal[] = [];

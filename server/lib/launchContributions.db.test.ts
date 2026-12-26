@@ -175,7 +175,7 @@ describe.skipIf(!testDbConfigured())("what people gave before the Game began", (
     for (const t of ["health_events", "member_erasures", "launch_contributions", "quest_owed_postings", "ballot_electorate", "ballots", "token_ledger", "token_balances", "users"]) await q(`DELETE FROM ${t}`);
     await q("DELETE FROM app_config WHERE config_key IN ('launch-contributions', 'launch-state', 'game-start') OR config_key LIKE 'launch-list:%'");
     for (const [id, role] of [["f1", "founder"], ["f2", "founder"], ["f3", "founder"], ["a1", "admin"], ["m1", "member"], ["m2", "member"]]) {
-      await usersRepo(pool).add({ id, name: `Person ${id}`, email: `${id}@example.test`, passwordHash: "x", paths: [] } as any);
+      await usersRepo(pool).add({ id, name: `Person ${id}`, email: `${id}@example.test`, emailVerifiedAt: "2026-12-01T00:00:00.000Z", passwordHash: "x", paths: [] } as any);
       await q("UPDATE users SET role = ? WHERE id = ?", [role, id]);
     }
   });
