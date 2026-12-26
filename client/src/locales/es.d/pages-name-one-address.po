@@ -5,8 +5,8 @@ msgstr "Lo que muestra un enlace compartido, su frase y su imagen, se fija en H�
 
 # needs-native-review: the go live plan says where a shared link's sentence and picture are set, 24 Dec 2026
 msgctxt "go live plan, step 12 (metadata), point 3"
-msgid "The server writes them into every page it sends, with the page's own address, so search engines and chat apps read them with no deploy."
-msgstr "El servidor las escribe en cada página que envía, con la dirección de la página, así que los buscadores y las aplicaciones de chat las leen sin publicar de nuevo."
+msgid "The server writes them into the pages it sends, with each page's own address, so search engines and chat apps read them with no deploy. Quest pages and a role's page carry their own."
+msgstr "El servidor las escribe en las páginas que envía, con la dirección de cada página, así que los buscadores y las aplicaciones de chat las leen sin publicar de nuevo. Las páginas de misiones y la página de un rol llevan las suyas."
 
 # needs-native-review: the page reads "Hágala suya" wherever a sentence names it, as its own label does, 25 Dec 2026
 msgctxt "Admin, p"

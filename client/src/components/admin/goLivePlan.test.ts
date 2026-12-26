@@ -155,7 +155,8 @@ describe("the plan matches the repository it describes", () => {
     const step = GO_LIVE_STEPS.find((s) => s.id === "metadata");
     const points = step?.points.map(w).join(" ") ?? "";
     expect(points).toContain("is set in Make it yours, Pages, Whole site");
-    expect(points).toContain("The server writes them into every page it sends");
+    expect(points).toContain("The server writes them into the pages it sends, with each page's own address");
+    expect(points).toContain("Quest pages and a role's page carry their own.");
     expect(points).not.toContain("index.html");
   });
 });

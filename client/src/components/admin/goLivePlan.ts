@@ -441,7 +441,7 @@ export const GO_LIVE_STEPS: readonly GoLiveStep[] = [
     points: [
       msg({ message: "Your browser tab icon is set in step 2 of this wizard, under Pictures. The page repaints it from your brand record as it loads.", context: "go live plan, step 12 (metadata), point 1" }),
       msg({ message: "What a shared link shows, its sentence and picture, is set in Make it yours, Pages, Whole site.", context: "go live plan, step 12 (metadata), point 2" }),
-      msg({ message: "The server writes them into every page it sends, with the page's own address, so search engines and chat apps read them with no deploy.", context: "go live plan, step 12 (metadata), point 3" }),
+      msg({ message: "The server writes them into the pages it sends, with each page's own address, so search engines and chat apps read them with no deploy. Quest pages and a role's page carry their own.", context: "go live plan, step 12 (metadata), point 3" }),
     ],
   },
 ];
