@@ -116,8 +116,8 @@ draft comes from the plan.
 **World units.** The map draws in a world 2400 units across and 1600 down (`SCENE_WORLD`), x to the east,
 y to the south, north up. Every anchor, path, polygon and boundary point is in these units.
 
-**The frame is the village's land record.** A founder sets a centre and a width in metres
-(`docs/VILLAGE_LAND.md`); the map lays the world over that rectangle with the centre at world (1200, 800)
+**The frame is the village's land record.** A founder sets a centre and a width in metres on the admin
+page Where the land is (`docs/VILLAGE_LAND.md`); the map lays the world over that rectangle with the centre at world (1200, 800)
 and `spanM / 2400` metres per unit. The brief's `ground` block carries `spanM`, `metresPerUnit` and the
 centre when the founder's visibility setting lets it be known (it is null at "hidden"), and
 `seedFrame`, which says whether the village stands on the first village's own rectangle.
@@ -231,8 +231,6 @@ The skill is `docs/skills/village-map/SKILL.md`, served at `/api/agent/v1/skills
 - **District names in the scene.** The map draws district names from the seed and nowhere else, so a
   drafted scene cannot name its own districts yet; it names its zones instead. Reading
   `map_scene.districts` in `restoreScene` and writing it in `buildExportJSON` closes this.
-- **The land screen.** `PUT /api/admin/land` and the imagery fetch exist without an admin screen
-  (`docs/VILLAGE_LAND.md`, section 6), so a founder places the village through the API today.
 - **The first village's words in the map itself.** Maia's welcome and the vitals bar name the first
   village, and the export carries the artifact's sample gatherings and measurements labelled as samples.
   These are the artifact's, and a drafted scene does not carry them.
