@@ -16,7 +16,7 @@ msgstr "Si está activado, el propio agente de una persona puede enviar cartas a
 # needs-native-review: a person's own agent answers a form, 2026-12-26
 msgctxt "agent sign-in page, what a tool may do, one line per permission"
 msgid "Send your replies to the people who sent a form that you name, such as a quest idea or an offer to work with us, after showing you each one whole and on your yes in the chat. A letter cannot be taken back"
-msgstr "Enviar tus respuestas a las personas que enviaron un formulario y que tú nombres, como una idea de misión o una oferta para trabajar con nosotros, después de mostrarte cada una completa y con tu sí en el chat. Una carta no se puede retirar"
+msgstr "Enviar sus respuestas a las personas que enviaron un formulario y que usted nombre, como una idea de misión o una oferta para trabajar con nosotros, después de mostrarle cada una completa y con su sí en el chat. Una carta no se puede retirar"
 
 # needs-native-review: a person's own agent answers a form, 2026-12-26
 msgctxt "your agent, what a token may do, one line per scope"
@@ -32,3 +32,8 @@ msgstr "Las filas de esa vista previa ya no se guardan: pasaron diez minutos, el
 msgctxt "server message: agent mcp letters"
 msgid "The second call says how many letters go and how many of them close an application with a no: letters {letters}, closes {closes}. This call sent nothing. Check the numbers with the person before you call again."
 msgstr "La segunda llamada dice cuántas cartas salen y cuántas de ellas cierran una solicitud con un no: letters {letters}, closes {closes}. Esta llamada no envió nada. Revisa los números con la persona antes de llamar otra vez."
+
+# needs-native-review: the applicants' letters line in usted, as the rest of its page, 2026-12-26
+msgctxt "agent sign-in page, what a tool may do, one line per permission"
+msgid "Send your letters to the applicants you name, a no included, after showing you each one whole and on your yes in the chat. A letter cannot be taken back"
+msgstr "Enviar sus cartas a las personas que postulan y que usted nombre, incluso un no, después de mostrarle cada una completa y con su sí en el chat. Una carta no se puede retirar"
