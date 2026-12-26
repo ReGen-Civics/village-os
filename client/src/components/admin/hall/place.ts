@@ -37,5 +37,4 @@ export const PLACE: PlaceMeta = {
   // The lead, 30 Nov 2026, "YES": the Hall's plaque says "People, roles and powers" (the regroup's second reading, 29 Nov).
   // The same catalogue entry as garden/places.ts.
   subtitle: msg({ message: "People, roles and powers", context: "garden place, what it holds" }),
-  whenOff: "/admin/review?view={view}",
 };

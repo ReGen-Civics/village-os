@@ -40,7 +40,7 @@ export const PLACE: PlaceMeta = {
   ],
   first: "today",
   // The old Feedback tab's address (`/admin?tab=feedback`, and every link to it: the review list's rows, the Hall's
-  // breadcrumb, search) opens the board in the garden. With the garden off the tab opens as it always did.
+  // breadcrumb, search) opens the board.
   serves: { feedback: "fixes" },
   // Rye, 29 Nov 2026, answering the regroup's second reading ("yes"): the Fire's plaque says "What needs you, and what
   // was decided". The same words and catalogue entry as the garden's own table (garden/places.ts).

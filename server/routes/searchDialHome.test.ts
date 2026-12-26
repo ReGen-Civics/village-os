@@ -1,7 +1,7 @@
 /**
  * Ctrl K opens a dial where it is drawn (the Admin Garden overseer's Greenhouse design, D4, 28 Nov 2026).
  *
- * Game Mechanics lists only the dials no module owns (client/src/components/admin/VariablesTab.tsx), so a dial entry
+ * Game Mechanics listed only the dials no module owns, so a dial entry
  * that sent a module's dial there opened the tab at its top with the dial nowhere on it. A module's dial is drawn on
  * its card, `/modules/<id>#setting-<key>`, which focuses it; a core module's card draws no settings, so a dial only
  * core modules own opens on the village's dials, where it is proposed (`dialLink`). Both searches read the registry's

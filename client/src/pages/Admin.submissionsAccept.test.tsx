@@ -7,13 +7,16 @@
  * the invitation to the address the person typed and answers where it went
  * (server/routes/joinAnswers.ts); the desk shows that sentence. A request from
  * somebody signed in names their account: no invitation, and they are told.
- * Every other row, and every other move, keeps the words it had.
+ * Every other row keeps the words it had. The desk answers with one press,
+ * Accept (SubmissionHandling.tsx): the list of statuses it had is gone.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+// A press waits a few seconds under Undo before it goes (components/admin/adminUndo.ts). Here it goes at once.
+vi.mock("@/components/admin/adminUndo", async (real) => ({ ...(await real<object>()), holdUndo: (_line: string, go: () => void) => go() }));
 
 import { SubmissionsTab } from "./Admin";
 import { JOIN_ANSWER_WORDS } from "@shared/joinAnswers";
@@ -47,16 +50,15 @@ function serve(type: string, fromAccount = false) {
   );
 }
 
-async function move(status: string) {
+/** Press Accept on the one row, and hand back what the desk said. */
+async function accept() {
   render(<SubmissionsTab password="secret" />);
-  fireEvent.click(await waitFor(() => screen.getByText("Jo Asker")));
-  const select = await waitFor(() => screen.getByDisplayValue("New"));
-  fireEvent.change(select, { target: { value: status } });
+  fireEvent.click(await waitFor(() => screen.getByRole("button", { name: "Accept" })));
   await waitFor(() => expect(toast.success).toHaveBeenCalled());
   return String((toast.success as any).mock.calls.at(-1)[0]);
 }
 
-describe("moving a submission tells the desk what happened", () => {
+describe("answering a submission tells the desk what happened", () => {
   // Unmount first: a describe's own afterEach runs before setup.ts's cleanup.
   afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
@@ -64,13 +66,9 @@ describe("moving a submission tells the desk what happened", () => {
     beforeEach(() => serve("membership-request"));
 
     it("accepted: goes to the door that emails the invitation, and says where it went (sheet A5)", async () => {
-      const said = await move("accepted");
-      expect(calls).toEqual(["POST /api/admin/join-requests/sub-1/accept"]);
+      const said = await accept();
+      expect(calls.filter((c) => !c.endsWith("/handling"))).toEqual(["POST /api/admin/join-requests/sub-1/accept"]);
       expect(said).toBe(JOIN_ANSWER);
-    });
-
-    it("moved anywhere else: keeps the plain words", async () => {
-      expect(await move("reviewing")).toBe("Status updated");
     });
   });
 
@@ -84,19 +82,21 @@ describe("moving a submission tells the desk what happened", () => {
     beforeEach(() => serve("membership-request", true));
 
     it("accepted: says they were told, and that their account needed no invitation", async () => {
-      const said = await move("accepted");
-      expect(calls).toEqual(["POST /api/admin/join-requests/sub-1/accept"]);
+      const said = await accept();
+      expect(calls.filter((c) => !c.endsWith("/handling"))).toEqual(["POST /api/admin/join-requests/sub-1/accept"]);
       expect(said).toBe(JOIN_ANSWER_WORDS.acceptedAccount);
       expect(said).toContain("they have been told");
-    });
-
-    it("moved anywhere else: says they were told, as every row naming an account does", async () => {
-      expect(await move("reviewing")).toBe("Status updated. The person who sent it has been told.");
     });
   });
 
   it("another form, accepted: keeps the plain words", async () => {
     serve("visit-inquiry");
-    expect(await move("accepted")).toBe("Status updated");
+    expect(await accept()).toBe("Status updated");
+    expect(calls).toContain("PUT /api/admin/submissions/sub-1/status");
+  });
+
+  it("another form from somebody signed in, accepted: says they were told, as every row naming an account does", async () => {
+    serve("visit-inquiry", true);
+    expect(await accept()).toBe("Status updated. The person who sent it has been told.");
   });
 });

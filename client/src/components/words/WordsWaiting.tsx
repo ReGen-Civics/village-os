@@ -1,6 +1,6 @@
 /**
  * WORDS WAITING (docs/EDIT_WORDS_SPEC.md 2.4): one list, drawn in two places. As a sheet it opens from the bar's count on
- * any page (so it works for an admin whose device still uses the old admin); as a view it is the Greenhouse's "Words".
+ * any page; as a view it is the Greenhouse's "Words".
  * The Greenhouse file only mounts it.
  *
  *   Waiting       what goes live at the publish hour, each with Undo; a drafted translation with Yes and a way to change it

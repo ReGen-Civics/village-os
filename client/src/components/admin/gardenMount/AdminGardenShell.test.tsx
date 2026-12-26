@@ -6,7 +6,7 @@
  * These hold what the shell itself does: the ten doors, the two lenses, the
  * place a tab opens in with its row of pages, the way back, and that the page
  * it is handed is drawn as it is. The table of which tab is behind which door
- * is held by groundTabs.test.ts; the dial by useGardenDial.test.ts.
+ * is held by groundTabs.test.ts.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -48,7 +48,6 @@ function wide(on: boolean, short = false) {
 function show(over: Partial<AdminGardenShellProps> = {}) {
   const onOpenTab = vi.fn();
   const onHome = vi.fn();
-  const onSeeOldAdmin = vi.fn();
   const view = render(
     <AdminGardenShell
       personKey="u1"
@@ -59,7 +58,6 @@ function show(over: Partial<AdminGardenShellProps> = {}) {
       tab={null}
       onOpenTab={onOpenTab}
       onHome={onHome}
-      onSeeOldAdmin={onSeeOldAdmin}
       header={<div data-testid="header">header</div>}
       pagesClass="admin-root sheet-night"
       {...over}
@@ -67,7 +65,7 @@ function show(over: Partial<AdminGardenShellProps> = {}) {
       <main data-testid="page">the open page</main>
     </AdminGardenShell>,
   );
-  return { ...view, onOpenTab, onHome, onSeeOldAdmin };
+  return { ...view, onOpenTab, onHome };
 }
 
 beforeEach(() => {
@@ -253,17 +251,13 @@ describe("the band", () => {
     expect(door.getAttribute("href")).toBe("/journey-to-launch");
     expect(door.textContent).toContain("Launch · 2 open");
     expect(within(band).getAllByRole("link")).toHaveLength(1);
-    // The exit shows its brief words and is read by its whole name; it is never hidden.
-    const exit = within(band).getByRole("button", { name: "See the old admin dashboard" });
-    expect(exit.textContent).toBe("Old admin");
-    // CONTROL: on a wide window that is not short, the sentence shows in full, beside a door of its own and the whole exit.
+    // CONTROL: on a wide window that is not short, the sentence shows in full, beside a door of its own.
     cleanup();
     wide(true);
     show();
     const wideBand = screen.getByRole("region", { name: "Where the village stands" });
     expect(wideBand.querySelector(".gd-band-short")).toBeNull();
     expect(within(wideBand).getByRole("link", { name: "See the road to launch" }).textContent).toBe("See the road to launch");
-    expect(within(wideBand).getByRole("button", { name: "See the old admin dashboard" }).textContent).toBe("See the old admin dashboard");
   });
 
   it("on a short wide window, folds into the header's row on one line: the short words show, the sentence is read aloud", () => {
@@ -286,14 +280,11 @@ describe("the band", () => {
   });
 });
 
-describe("the way to the old admin dashboard, and back", () => {
-  it("every garden page carries it at the band's far end, and pressing it asks Admin to show the old one", () => {
+describe("the band's far end", () => {
+  it("holds no way out of the garden on any page: there is no other admin to go to", () => {
     for (const tab of [null, "ledger", "players"]) {
-      const { onSeeOldAdmin } = show({ tab });
-      const exit = screen.getByTestId("garden-band-exit");
-      const button = within(exit).getByRole("button", { name: /old admin/i });
-      fireEvent.click(button);
-      expect(onSeeOldAdmin, String(tab)).toHaveBeenCalledOnce();
+      show({ tab });
+      expect(screen.queryByTestId("garden-band-exit"), String(tab)).toBeNull();
       cleanup();
     }
   });
@@ -301,14 +292,6 @@ describe("the way to the old admin dashboard, and back", () => {
   it("the band's switches carry the lens toggle, the frame lane's GardenSwitches", () => {
     show();
     expect(within(screen.getByTestId("garden-band-switches")).getByRole("button", { name: /Desk/ })).toBeTruthy();
-  });
-
-  it("the old shell's row says Return to the garden and hands the press back", async () => {
-    const { ReturnRow } = await import("./AdminGardenShell");
-    const onReturn = vi.fn();
-    render(<ReturnRow personKey="u1" onReturn={onReturn} />);
-    fireEvent.click(screen.getByRole("button", { name: /garden/i }));
-    expect(onReturn).toHaveBeenCalledOnce();
   });
 });
 
@@ -357,7 +340,7 @@ describe("the quick row: every page of a place one press from the map", () => {
       return wrap ? Array.from(wrap.querySelectorAll<HTMLButtonElement>(".gd-room")) : [];
     };
     expect(roomsOf("hall").map((b) => b.textContent)).toEqual(rowsOnGround("hall", MENU).map((r) => r.label));
-    // The Module Library's tab is a room only while it stays in the garden (GARDEN_DRAWS_MODULES: the Greenhouse draws it).
+    // The Module Library's tab is a room only while it stays in the garden (the Greenhouse draws it).
     const library = MENU.flatMap((g) => g.items).find((i) => i.key === "modules")?.label;
     if (DOOR_NEVER_OPENS.has("modules")) expect(roomsOf("greenhouse").map((b) => b.textContent)).not.toContain(library);
     else expect(roomsOf("greenhouse").map((b) => b.textContent)).toContain(library);

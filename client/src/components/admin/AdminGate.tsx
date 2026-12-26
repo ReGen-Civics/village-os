@@ -52,7 +52,7 @@ export function signInFailure(err: unknown): string {
   return said;
 }
 
-/** The card the sign-in stands on: the sheet's own panel, so it is light or dark with the page and its one act is the page's gold. */
+/** The card the sign-in stands on: the sheet's own panel, so it is night, or the light look, as the garden behind it will be (adminLook.ts). */
 const SIGN_IN_CARD = "w-full max-w-sm rounded-2xl border border-border bg-card shadow-2xl";
 
 export default function AdminGate({ onAuth }: { onAuth: (token: string) => void }) {

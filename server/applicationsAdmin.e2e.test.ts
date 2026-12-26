@@ -180,7 +180,6 @@ describe.skipIf(!DB_CONFIGURED)("the admin side of applications, driven as each 
     // A role that names no conversations: the final conversation is the first one, and the scorecard carries no criteria of its own.
     S.gateRole = await role("Gate Keeper", 20);
     S.hostRole = await role("Welcome Host", 3);
-    await ok("garden", call("PUT", "/api/admin/variables/platform.admin_garden", { value: true }, F));
     await ok("onboarding role", call("PUT", "/api/admin/variables/org.onboarding_role", { value: S.hostRole }, F));
 
     P.host = await register("Test Onboarding Host", "test-host");

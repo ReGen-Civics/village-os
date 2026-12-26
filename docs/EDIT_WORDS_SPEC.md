@@ -69,7 +69,7 @@ Save means: decided by this person, visible at once to everyone who may edit wor
 
 ### 2.4 Words waiting
 
-Opened from the bar's count on any page (a sheet, so it works for an admin whose device still uses the old admin) and as a view **Words** in the Garden's Greenhouse.
+Opened from the bar's count on any page (a sheet) and as a view **Words** in the Garden's Greenhouse.
 
 - **Waiting**: each row has the page it was changed on, the platform's words, the new words, who and when, **Undo** (withdraws it), and for the other language either the drafted words with **Yes** and an edit box, or "Spanish keeps its old words".
 - Above the list: "These go live for everyone at 04:00" (the dial's hour, in the village's timezone) and, for a founder, **Publish now**.

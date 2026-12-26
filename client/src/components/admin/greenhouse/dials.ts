@@ -9,12 +9,26 @@
  *                      owning modules' names added as words, so "how many vouches does joining take" finds the dial
  *                      whose label names vouches, wherever it lives.
  *   BY KIND            the registry's categories, by their exact names and in the order the server sends them, with
- *                      the Connector first as Game Mechanics has it (`orderCategories`); and the modules that own dials.
+ *                      the Connector first (`orderCategories`); and the modules that own dials.
  *
  * Pure: no I/O, no clock.
  */
 import { dialEntry, scoreEntry } from "@shared/adminSearch";
-import { orderCategories } from "@/components/admin/VariablesTab";
+
+/** The categories the list puts first, in this order (the lead, 11 Nov 2026). The rest keep the order the server sent. */
+// i18n-ok: a category key the server sends and the sort compares against; the heading that shows it is drawn from the server's own label
+export const FIRST_CATEGORIES: readonly string[] = ["Connector"];
+
+export function orderCategories<T>(entries: Array<[string, T]>): Array<[string, T]> {
+  const rank = (c: string) => {
+    const i = FIRST_CATEGORIES.indexOf(c);
+    return i === -1 ? FIRST_CATEGORIES.length : i;
+  };
+  return entries
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => rank(a.e[0]) - rank(b.e[0]) || a.i - b.i)
+    .map((x) => x.e);
+}
 
 /** One dial as the variables route sends it. */
 export interface DialRow {

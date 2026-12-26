@@ -235,7 +235,7 @@ const ProposedChanges = lazyPage(() => import("./pages/ProposedChanges"));
 // The deciders' one list, each queue read as the person (docs/REVIEW_INBOX_PLAN.md, lane 4a).
 const AdminReview = lazyPage(() => import("./pages/AdminReview"));
 const RoleProgress = lazyPage(() => import("./pages/RoleProgress"));
-// The road to launch inside the garden's frame, behind the village's dial (client/src/pages/AdminRoad.tsx).
+// The road to launch inside the garden's frame (client/src/pages/AdminRoad.tsx).
 const AdminRoad = lazyPage(() => import("./pages/AdminRoad"));
 const PublicProfile = lazyPage(() => import("./pages/PublicProfile"));
 const Register = lazyPage(() => import("./pages/Register"));

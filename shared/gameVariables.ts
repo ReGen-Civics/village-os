@@ -303,17 +303,6 @@ export const VOICE_WEIGHTING_CHOICES = [
   },
 ] as const;
 
-/**
- * WHETHER THE GARDEN IS ADMIN FOR A VILLAGE THAT NEVER SET IT (`platform.admin_garden`, below).
- *
- * One constant in one place, so whether the garden ships on or off is a one-line change. The founder, 28 Nov
- * 2026: "yes new one live with the old as a 'return to old' button for now". ON since 1.4.14, on the lead's yes
- * (29 Nov 2026) once the live village had used the garden on 1.4.12 and 1.4.13 and three live passes found nothing
- * that blocked it. "See the old admin dashboard" stays until the old admin is reviewed for retirement (12 Dec 2026),
- * and a village that wants the old admin sets this dial off.
- */
-export const ADMIN_GARDEN_DEFAULT: "true" | "false" = "true";
-
 export const VARIABLES: VariableDef[] = [
   // ── Gratitude: the in-site recognition economy ────────────────────────────
   {
@@ -4863,23 +4852,6 @@ export const VARIABLES: VariableDef[] = [
       { value: "true", label: "On" },
       { value: "false", label: "Off" },
     ],
-  },
-  /*
-   * THE GARDEN ON /admin (the Admin Garden rework, the mount). Admin can be
-   * drawn two ways over the same pages: the shell it has today, or the garden,
-   * where the grounds are home and every admin page opens inside its place.
-   * This says which. OFF BY DEFAULT: with it off, Admin is exactly as it is
-   * today. It decides how Admin is DRAWN and nothing about who may do what:
-   * every page inside keeps its own route and its own gate.
-   */
-  {
-    key: "platform.admin_garden",
-    category: "Platform",
-    label: "The garden in Admin",
-    description:
-      "Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what.",
-    type: "boolean",
-    default: ADMIN_GARDEN_DEFAULT,
   },
   /*
    * WHAT THE GUIDE MAY PREPARE ABOUT MONEY (the founder, 27 Nov 2026: she may

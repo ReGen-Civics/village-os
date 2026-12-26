@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
 import { navGroups } from "./adminNavGroups";
-import { ADMIN_TABS, fallbackAdminTab, homeBaseOn, setHomeBaseOn, tabEntry, tabFromSearch } from "./adminAreas";
+import { ADMIN_TABS, tabEntry, tabFromSearch } from "./adminAreas";
 import { i18n } from "@lingui/core";
 i18n.load("en", {});
 i18n.activate("en"); // navGroups() and the admin helpers say their words through Lingui
@@ -35,14 +35,10 @@ describe("admin areas", () => {
     expect(tabFromSearch("?tab=email-settings")).toBe("comms-settings");
   });
 
-  it("opens home unless this device asks for the form list, and an old tab link still wins", () => {
-    expect(homeBaseOn()).toBe(true);
-    expect(fallbackAdminTab()).toBe("home");
+  it("opens home when the address names no tab, and an old tab link still wins", () => {
     expect(tabFromSearch("")).toBe("home");
     expect(tabFromSearch("?tab=players")).toBe("players");
     expect(tabFromSearch("?tab=modules&module=saberra")).toBe("modules");
-    setHomeBaseOn(false);
-    expect(tabFromSearch("")).toBe("submissions");
     expect(tabFromSearch("?tab=feedback")).toBe("feedback");
   });
 });

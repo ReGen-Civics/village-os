@@ -4,7 +4,7 @@
  * garden and on Home outside it, with the thing nowhere in sight).
  *
  * The review list's own `decideAt` is kept wherever it names a page. Only the bare `/admin` is replaced, by the Admin
- * tab that holds that queue today. shared/reviewInbox.ts keeps its doors, so Home with the garden off is unchanged.
+ * tab that holds that queue today. shared/reviewInbox.ts keeps its doors.
  *
  * Pure: no React, no data.
  */

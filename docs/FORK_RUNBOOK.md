@@ -2296,7 +2296,7 @@ Admin, Integrations has two new cards, `railway_project_token` (one Railway proj
 
 ## The release smoke presses every painting in the garden (2026-11-30)
 
-- No env var on the server, no migration. The release smoke (`scripts/browser-smoke.mjs`) gains a garden step, with its own three inputs: `SMOKE_GARDEN_EMAIL` and `SMOKE_GARDEN_PASSWORD`, an admin of a village whose dial `platform.admin_garden` is on, and `SMOKE_REQUIRE_GARDEN=1` (or `--require-garden`) to fail rather than skip without them. CI's `browser-smoke` job sets all three for its scratch village (`scripts/browser-smoke-local.mjs`). Against a staging deploy, give them only with a staging admin; neither belongs on a host.
+- No env var on the server, no migration. The release smoke (`scripts/browser-smoke.mjs`) gains a garden step, with its own three inputs: `SMOKE_GARDEN_EMAIL` and `SMOKE_GARDEN_PASSWORD`, an admin of the village, and `SMOKE_REQUIRE_GARDEN=1` (or `--require-garden`) to fail rather than skip without them. CI's `browser-smoke` job sets all three for its scratch village (`scripts/browser-smoke-local.mjs`). Against a staging deploy, give them only with a staging admin; neither belongs on a host.
 
 ## Seeing that a release reached a village (2026-11-30)
 

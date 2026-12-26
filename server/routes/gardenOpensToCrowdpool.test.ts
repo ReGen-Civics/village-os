@@ -38,7 +38,7 @@ const seated = (roleCapabilities: string[]): CapabilityCtx =>
 
 describe("the Store opens to a crowdpool steward who is not an admin", () => {
   it("a member holding only crowdpool.manage opens the Store, its door the crowdpool room", () => {
-    const g = gardenFor("member", seated(["crowdpool.manage"]), false, true);
+    const g = gardenFor("member", seated(["crowdpool.manage"]), false);
     expect(g.member).toBe(true);
     expect(g.places).toContain("store");
     expect(g.doors.store).toBe(ROOM);
@@ -47,8 +47,8 @@ describe("the Store opens to a crowdpool steward who is not an admin", () => {
   });
 
   it("a member without crowdpool.manage keeps the Store closed, and an agent account gets no garden for holding it", () => {
-    expect(gardenFor("member", seated([]), false, true).places).not.toContain("store");
-    const agent = gardenFor("member", seated(["crowdpool.manage"]), false, true, { agent: true, welcoming: false });
+    expect(gardenFor("member", seated([]), false).places).not.toContain("store");
+    const agent = gardenFor("member", seated(["crowdpool.manage"]), false, { agent: true, welcoming: false });
     expect(agent.places).toEqual([]);
   });
 

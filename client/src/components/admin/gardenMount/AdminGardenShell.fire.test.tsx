@@ -22,7 +22,7 @@ import { needsBriefNow } from "./needsBrief";
 function show(groups = navGroups(true)) {
   return render(
     <AdminGardenShell personKey="u1" villageName="Willow Bend" tabs={ADMIN_TABS} launch={null} groups={groups} tab={null}
-      onOpenTab={vi.fn()} onHome={vi.fn()} onSeeOldAdmin={vi.fn()} header={<div>header</div>} pagesClass="admin-root sheet-night">
+      onOpenTab={vi.fn()} onHome={vi.fn()} header={<div>header</div>} pagesClass="admin-root sheet-night">
       <main>the page</main>
     </AdminGardenShell>,
   );
@@ -71,7 +71,7 @@ describe("5e: the guide's first words", () => {
     const onOpenTab = vi.fn();
     render(
       <AdminGardenShell personKey="u1" villageName="Willow Bend" tabs={ADMIN_TABS} launch={null} groups={navGroups(true)} tab={null}
-        onOpenTab={onOpenTab} onHome={vi.fn()} onSeeOldAdmin={vi.fn()} header={<div>header</div>} pagesClass="admin-root sheet-night">
+        onOpenTab={onOpenTab} onHome={vi.fn()} header={<div>header</div>} pagesClass="admin-root sheet-night">
         <main>the page</main>
       </AdminGardenShell>,
     );

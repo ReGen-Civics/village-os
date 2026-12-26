@@ -88,7 +88,8 @@ export function WeekRecap() {
 export function FeelSettings({ role, onChanged }: { role: string | undefined; onChanged: () => void }) {
   const { t } = useLingui();
   const [tick, setTick] = useState(0);
-  const flip = (key: FeelKey, on: boolean) => { setFeel(key, on); setTick((n) => n + 1); };
+  // Switching the tour on shows it again from its first step.
+  const flip = (key: FeelKey, on: boolean) => { setFeel(key, on); setTick((n) => n + 1); if (key === "tour" && on) replayTour(); };
   const limited = simpleNav(role);
   return (
     <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4" aria-label={t({ message: "On this device", context: "AdminFeel, aria-label" })}>

@@ -59,8 +59,8 @@
  * place; the arrow keys walk its rooms (Home and End too); Enter opens one;
  * Escape puts focus back on the place and folds the row. A screen reader
  * hears the place, then "Rooms in <place>" as a list. Where the places are
- * rows (a phone) no row is drawn: a tap on the place, then a room, is the
- * old shell's two presses. A closed place never shows one.
+ * rows (a phone) no row is drawn: a tap on the place, then a room, is
+ * two presses. A closed place never shows one.
  *
  * ONE LINE, ALWAYS (the coordinator, 28 Nov 2026: four rooms wrapped to two
  * lines and the second covered a neighbour). The row is as wide as its place

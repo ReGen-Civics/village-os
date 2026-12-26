@@ -12,7 +12,6 @@ import { describe, expect, it } from "vitest";
 import { ADMIN_PLACES, ADMIN_TABS } from "@shared/adminTabs";
 import { GARDEN_MOUNTS, LEAVES_ADMIN, gardenPlaceOf } from "@shared/gardenMounts";
 import { leftAdminTarget } from "@/components/admin/adminTabAliases";
-import { GARDEN_DRAWS_MODULES } from "./useGardenDial";
 import { GARDEN_PLACE_KEYS } from "@shared/gardenArt";
 import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
 import { DOOR_NEVER_OPENS, DOOR_PAGE, REGISTERED_FIRST, GROUND_FIRST, GROUND_LEADS, tabOfDoor, firstOnGround, groundOf, groundOfTab, rowsOnGround, tabsOnGround } from "./groundTabs";
@@ -134,7 +133,7 @@ describe("what the garden declares it mounts (shared/gardenMounts.ts) is what th
 
   it("the tabs that leave Admin are the ones Admin sends away", () => {
     // The Module Library's tab opens the library itself (Admin.tsx's redirect), so it is never inside a place.
-    // The Greenhouse draws the Module Library in place (GARDEN_DRAWS_MODULES), so no tab leaves the garden.
+    // The Greenhouse draws the Module Library in place, so no tab leaves the garden.
     expect(LEAVES_ADMIN).toEqual([]);
   });
 });
@@ -199,8 +198,8 @@ describe("a place's builder names its door's page from its own folder (door.ts)"
   });
 });
 
-describe("the Module Library's address and the garden agree", () => {
-  it("the garden draws the Module Library in place exactly when its address no longer leaves Admin", () => {
-    expect(GARDEN_DRAWS_MODULES).toBe(!LEAVES_ADMIN.includes("modules"));
+describe("the Module Library's address", () => {
+  it("stays in the garden: the Greenhouse draws it", () => {
+    expect(LEAVES_ADMIN).not.toContain("modules");
   });
 });

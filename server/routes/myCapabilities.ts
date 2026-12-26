@@ -19,7 +19,6 @@ import type { Express } from "express";
 import { ALL_CAPABILITIES, capabilityDecision, type Capability, type CapabilityCtx } from "../../shared/capabilities";
 import type { AppDeps } from "../lib/appDeps";
 import { readsAsPlainMember } from "../lib/readAsMember";
-import { boolVar } from "../lib/variables";
 import { mayDoAct, placesFor } from "../../shared/gardenPlacesFor";
 import { ADMIN_ACTS } from "../../shared/adminActs";
 import { PLACE_OPENS_TO } from "../../shared/gardenOpensTo";
@@ -51,7 +50,7 @@ export function register(app: Express, deps: Deps): void {
    * can access will be open", and of a person with no power, "They can see it as they can still do #6 and request
    * to hold parts of it."
    *
-   *   GET /api/me/garden   whether this village draws Admin as the garden, whether this viewer is on the member rung,
+   *   GET /api/me/garden   whether this viewer is on the member rung,
    *                        and the places holding an act this viewer may do (shared/gardenPlacesFor.ts)
    *
    * Read from this viewer's own keys, the same read side of the gate as /api/me/capabilities, so it says nothing
@@ -66,7 +65,7 @@ export function register(app: Express, deps: Deps): void {
     const id = String(user.id ?? "");
     const agent = await isAgentAccount(getPool(), id).catch(() => true);
     const welcoming = agent ? false : await isOnboardingPerson(getPool(), id).catch(() => false);
-    res.json(gardenFor(user.role, await deps.capabilityCtx(user), readsAsPlainMember(req), boolVar("platform.admin_garden"), { agent, welcoming }));
+    res.json(gardenFor(user.role, await deps.capabilityCtx(user), readsAsPlainMember(req), { agent, welcoming }));
   });
 }
 
@@ -81,7 +80,6 @@ export function memberCanOpen(path: string): boolean {
 }
 
 export interface GardenAnswer {
-  on: boolean;
   member: boolean;
   /** The places that are open to this viewer, in the grounds' order. */
   places: AdminPlace[];
@@ -90,17 +88,17 @@ export interface GardenAnswer {
 }
 
 /**
- * The garden's answer for one viewer: the village's switch, the member rung, and the places their own keys open.
+ * The garden's answer for one viewer: the member rung, and the places their own keys open.
  *
  * An admin's places are the registry's (placesFor): their doors are Admin's own tabs. For anyone else a place is open
  * only where they may do an act whose page they can open without an admin sign-in, and that page is its door. A place
  * whose acts for them live only in Admin's own tabs stays closed, so an open door never leads to a sign-in wall.
  */
-export function gardenFor(role: unknown, ctx: CapabilityCtx, plain: boolean, on: boolean, who: { agent: boolean; welcoming: boolean } = { agent: false, welcoming: false }): GardenAnswer {
+export function gardenFor(role: unknown, ctx: CapabilityCtx, plain: boolean, who: { agent: boolean; welcoming: boolean } = { agent: false, welcoming: false }): GardenAnswer {
   // Agents never: an agent account (or the connector reading as one) gets no garden through this.
-  if (who.agent) return { on, member: false, places: [], doors: {} };
+  if (who.agent) return { member: false, places: [], doors: {} };
   const member = ctx.stageIndex >= ctx.stageIndexOf("member");
-  if (!member) return { on, member: false, places: [], doors: {} };
+  if (!member) return { member: false, places: [], doors: {} };
   // A power is what a seat or a badge gives (Rye: "a member with no power sees no garden"): what the member stage alone
   // gives every member is not a power here, so a member with no seat and no badge holds none.
   const stageOnly = new Set<string>(heldForReading(role, { ...ctx, roleCapabilities: [], badgeCapabilities: [], badgeVoteCapabilities: [] }, plain));
@@ -108,7 +106,7 @@ export function gardenFor(role: unknown, ctx: CapabilityCtx, plain: boolean, on:
   const isAdminView = !plain && (role === "admin" || role === "founder");
   const held = new Set<string>(isAdminView ? all : all.filter((c) => !stageOnly.has(c)));
   const reader = { isAdmin: !plain && role === "admin", isFounder: !plain && role === "founder", passes: (p: string) => held.has(p) };
-  if (reader.isAdmin) return { on, member: true, places: placesFor(reader), doors: {} };
+  if (reader.isAdmin) return { member: true, places: placesFor(reader), doors: {} };
   const doors: Partial<Record<AdminPlace, string>> = {};
   for (const a of ADMIN_ACTS) {
     if (doors[a.place] || a.tab || !a.path || !memberCanOpen(a.path) || !mayDoAct(a, reader)) continue;
@@ -124,5 +122,5 @@ export function gardenFor(role: unknown, ctx: CapabilityCtx, plain: boolean, on:
   }
   // Only the places this person may open, in the grounds' order. None open: they have no garden.
   const places = ADMIN_PLACES.filter((p) => !!doors[p] && (opened.has(p) || placesFor(reader).includes(p)));
-  return { on, member: true, places, doors: Object.fromEntries(places.map((p) => [p, doors[p]!])) as Partial<Record<AdminPlace, string>> };
+  return { member: true, places, doors: Object.fromEntries(places.map((p) => [p, doors[p]!])) as Partial<Record<AdminPlace, string>> };
 }

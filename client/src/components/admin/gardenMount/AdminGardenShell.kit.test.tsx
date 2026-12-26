@@ -17,7 +17,7 @@ import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
 
 const props = (over: Partial<AdminGardenShellProps> = {}): AdminGardenShellProps => ({
   personKey: "u1", villageName: "Willow Bend", tabs: ADMIN_TABS, launch: null, groups: navGroups(true), tab: null,
-  onOpenTab: vi.fn(), onHome: vi.fn(), onSeeOldAdmin: vi.fn(), header: <div />, pagesClass: "admin-root sheet-night",
+  onOpenTab: vi.fn(), onHome: vi.fn(), header: <div />, pagesClass: "admin-root sheet-night",
   find: <input data-testid="find" aria-label="Search Admin" />, children: <main data-testid="page">the page</main>, ...over,
 });
 

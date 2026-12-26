@@ -420,43 +420,49 @@ export function memberChunksHolding(graph, split, isWanted) {
   return out.sort((a, b) => b.renderedBytes - a.renderedBytes);
 }
 
+/** A budget as CI reads it: `NAME: 123` on a line of the workflow, or null when the workflow sets none. */
+export function budgetInWorkflow(workflowText, name) {
+  const m = workflowText.match(new RegExp(`^\\s*${name}:\\s*(\\d+)\\s*$`, "m"));
+  return m ? Number(m[1]) : null;
+}
+
 /** The folder the Admin Garden's own code lives in. */
 export const GARDEN_DIR = "client/src/components/admin/garden/";
 
 /** The garden's art table: what draws the paintings. Loaded only when the garden draws. */
 export const GARDEN_ART_MODULE = "shared/gardenArt.ts";
 
-/** What /admin loads before any garden choice: Admin itself, and the home page it opens on with the dial off. */
-export const ADMIN_DIAL_OFF_PAGES = ["client/src/pages/Admin.tsx", "client/src/components/admin/HomeBase.tsx"];
+/** What /admin loads before the garden is drawn: Admin itself, and the home page inside it. */
+export const ADMIN_EARLY_PAGES = ["client/src/pages/Admin.tsx", "client/src/components/admin/HomeBase.tsx"];
 
 /** The places' own folders: each one's code is the garden's, loaded when its place is drawn. */
 const PLACE_DIRS = /^client\/src\/components\/admin\/(fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)\//;
-/** What Admin itself needs from gardenMount with the dial off: the view addresses, the tab table, the dial, the brief, and the one read that says whether this person has a garden at all (useMemberGarden: /api/me/garden, no garden import). */
-const MOUNT_ADDRESS = /^client\/src\/components\/admin\/gardenMount\/(placeKit|tabTable|needsBrief|useGardenDial|useMemberGarden)\.ts$/;
+/** What Admin itself needs from gardenMount before the garden is drawn: the view addresses, the tab table, the brief, and the one read that says whether this person has a garden at all (useMemberGarden: /api/me/garden, no garden import). */
+const MOUNT_ADDRESS = /^client\/src\/components\/admin\/gardenMount\/(placeKit|tabTable|needsBrief|useMemberGarden)\.ts$/;
 /** A place's declarations (its views and first page, its door): read eagerly by placeKit, for the addresses Admin keeps. */
 const PLACE_DECLARATION = /^client\/src\/components\/admin\/[a-z]+\/(place|door)\.ts$/;
 /** The admin pages drawn inside their place (OutsideRow, OutsideInGarden): garden code, behind the garden's doors. */
 const GARDEN_OUTSIDE_DIR = "client/src/components/admin/gardenOutside/";
-/** What Admin itself reads from that folder with the dial off: the address of an outside page (a plain .ts, no garden import). */
+/** What Admin itself reads from that folder before the garden is drawn: the address of an outside page (a plain .ts, no garden import). */
 const OUTSIDE_ADDRESS = /^client\/src\/components\/admin\/gardenOutside\/outsideAddress\.ts$/;
 /** A module that is the garden's own code: the art table, the garden's folder, the mount's garden half, a place's folder. */
 export const isGardenModule = (id) =>
   id === GARDEN_ART_MODULE || id.startsWith(GARDEN_DIR) || (PLACE_DIRS.test(id) && !PLACE_DECLARATION.test(id)) || (id.startsWith("client/src/components/admin/gardenMount/") && !MOUNT_ADDRESS.test(id)) || (id.startsWith(GARDEN_OUTSIDE_DIR) && !OUTSIDE_ADDRESS.test(id));
 /**
- * The garden's doors: a chunk entered only when the garden is drawn. The garden's shell (Admin imports it lazily once the
- * dial is on), the member garden (Admin imports it lazily for a person who holds a place's power, the garden on), a place's own panel (placeKit imports it lazily for a place that is open), and the guide's dock (a dial
+ * The garden's doors: a chunk entered only when the garden is drawn. The garden's shell (Admin imports it lazily for a
+ * signed-in admin), the member garden (Admin imports it lazily for a person who holds a place's power), a place's own panel (placeKit imports it lazily for a place that is open), and the guide's dock (a dial
  * of its own, the dock's reach ruled apart). A chunk is a door by its entry module, so a shared group that merely
  * holds a place's piece beside pieces every viewer opens is no door.
  */
 const GARDEN_DOOR = /^client\/src\/components\/admin\/(gardenMount\/AdminGardenShell\.tsx|gardenMount\/MemberGarden\.tsx|gardenOutside\/(OutsideRow|OutsideInGarden)\.tsx|(fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)\/panel\.tsx|dock\/GuideDock\.tsx)$/;
 
 /**
- * THE GARDEN STAYS UNFETCHED WITH ITS DIAL OFF: every garden module that /admin can fetch while the garden is not
+ * THE GARDEN STAYS UNFETCHED UNTIL IT IS DRAWN: every garden module that /admin can fetch while the garden is not
  * drawn, by chunk. From the static load of `pages` (Admin and the home page it opens on), and from every lazy import
  * they reach (a tab's page, the helper panel), statically and lazily, stopping only at the garden's own doors. Empty is
  * the rule. A page the graph does not hold is skipped.
  */
-export function gardenOnDialOffLoad(graph, pages = ADMIN_DIAL_OFF_PAGES) {
+export function gardenBeforeItIsDrawn(graph, pages = ADMIN_EARLY_PAGES) {
   const chunks = new Map(graph.chunks.map((c) => [c.file, c]));
   const isDoor = (file) => GARDEN_DOOR.test(chunks.get(file)?.facade ?? "");
   const out = [];
@@ -542,7 +548,7 @@ export function textNames(text, relPath) {
  * table (client/src/lib/routePreload.ts writes it). It names, for every route
  * that has a page chunk of its own, the files that route's first view needs,
  * and at run time it asks only for the row the address matches. Read as plain
- * text it "names" the old admin shell's stylesheet on every page, and on the
+ * text it "names" the Admin page's stylesheet on every page, and on the
  * first measured build (614b5d16) that put the Admin page's own CSS on the
  * members' side though no member's page can load it. The Admin Garden's
  * stylesheet would have followed it and failed the members' ceiling for

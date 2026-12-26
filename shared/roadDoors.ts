@@ -2,11 +2,9 @@
  * THE OLD DOORS: where each address of the old launch page and the old setup
  * game lands on the road.
  *
- * With the village's dial on (`platform.admin_garden`), `/journey-to-launch`
- * and `/setup-game` send their people to the road. Nothing is deleted: the two
- * pages are still in the build, a village with the dial off sees them exactly
- * as before, and `?old=1` on either address keeps a person on the old page
- * with the dial on, which is the way back while both exist.
+ * `/journey-to-launch` and `/setup-game` send an admin or a founder to the
+ * road. Nothing is deleted: the two pages are still in the build for a member,
+ * and `?old=1` on either address keeps anybody on the old page.
  *
  * Every view the old pages had lands on the stone that now holds it:
  *

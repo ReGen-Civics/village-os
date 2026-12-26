@@ -327,6 +327,9 @@ export default function AdminSearch({
             ref={dialog}
             role="dialog"
             aria-modal="true"
+            // A place, not a box of words: a whole page on a phone. `data-scene` keeps it in the look around it, where a
+            // plain dialog turns to sand at night (client/src/index.css, "DIALOGUE IS SAND").
+            data-scene=""
             tabIndex={-1}
             onKeyDown={(e) => { if (e.target === dialog.current) onKeyDown(e); }}
             aria-label={t({ message: "Search Admin", context: "admin search, dialog name" })}

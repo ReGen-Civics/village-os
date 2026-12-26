@@ -1,8 +1,8 @@
 /**
  * "This opens when <module> is on." with its door (client/src/lib/moduleOff.ts says when an answer means a module is
  * off). The name is the caller's: a garden place looks it up in the Greenhouse's words (store/ModuleOffNote.tsx), and a
- * room Admin.tsx draws (the Tower's mail rooms) passes its own. This file imports nothing from a garden place, so the
- * old admin page, which every viewer of /admin fetches, can draw it without carrying the garden.
+ * room Admin.tsx draws (the Tower's mail rooms) passes its own. This file imports nothing from a garden place, so
+ * Admin.tsx, which every viewer of /admin fetches, can draw it without carrying the garden.
  */
 import { useLingui } from "@lingui/react/macro";
 import { HINT, LINK_DOOR, QUIET } from "@/components/journey/look";
