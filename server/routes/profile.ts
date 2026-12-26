@@ -58,6 +58,7 @@ import { MEMBER_BOOKING_PREF, memberBookingUrl, parseMemberBookingInput } from "
 import { SPEED_CARDS_PREF, parseSpeedCardSlots, readSpeedCards } from "../../shared/speedCards";
 import { HOW_WE_WORK_READ_PREF, parseReadInput, readHowWeWorkRead } from "../../shared/howWeWorkRead";
 import type { AppDeps } from "../lib/appDeps";
+import { ownsItsAddress } from "../lib/applicantAccount";
 import { isTombstone } from "../lib/oauthAccounts";
 import { subscriptionsState } from "../lib/exit";
 import { DEPARTED_HANDLE_REFUSAL, isDepartedHandle } from "../lib/profile";
@@ -201,7 +202,9 @@ export function register(app: Express, deps: Deps): void {
     if (!authed) return res.status(401).json({ error: "auth_required" });
     const path = req.query?.for === "exit" ? "exit" : "delete";
     const subscriptions = await subscriptionsState(getPool(), String(authed.id), path, FORMER_MEMBER_HOLD);
-    res.json({ notices: subscriptions.count > 0 ? [subscriptions] : [] });
+    // The address they would leave behind unconfirmed, for the page to say so first (client/src/components/AddressNotConfirmed.tsx).
+    const addressToConfirm = (await ownsItsAddress(authed, getPool())) ? null : String((authed as any).email ?? "") || null;
+    res.json({ notices: subscriptions.count > 0 ? [subscriptions] : [], addressToConfirm });
   });
 
   /**

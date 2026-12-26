@@ -92,8 +92,9 @@ async function q(sql: string, params: unknown[] = []): Promise<any[]> {
   return rows;
 }
 
+// A member who confirmed their address: what stands there goes with them (provedItsAddress).
 async function person(id: string, name: string, email = `${id}@example.test`): Promise<void> {
-  await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES (?,?,?,'x')", [id, name, email]);
+  await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`, `email_verified_at`) VALUES (?,?,?,'x','2026-01-01 00:00:00')", [id, name, email]);
 }
 
 async function erase(id: string, hook?: () => Promise<void>): Promise<void> {

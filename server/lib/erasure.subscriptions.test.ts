@@ -507,10 +507,11 @@ describe.skipIf(!configured)("a departing member's recurring payments", () => {
       const mine = await call();
       expect(mine.status).toBe(200);
       const desk = (await exitOpenState(pool, kit.id, [], { formerMember: FORMER_MEMBER_HOLD })).find((st) => st.domain === "subscriptions");
-      expect(mine.body).toEqual({ notices: [desk] });
+      expect(mine.body.notices).toEqual([desk]);
+      expect(mine.body.addressToConfirm, "an address nobody confirmed is named before they close the account").toBe(kit.email);
 
       signedIn = await member("subs-self-other", "Other Plain");
-      expect((await call()).body, "a member with none is shown nothing").toEqual({ notices: [] });
+      expect((await call()).body.notices, "a member with none is shown nothing").toEqual([]);
 
       signedIn = null;
       expect((await call()).status).toBe(401);

@@ -91,6 +91,7 @@ import {
   type ValueTable,
 } from "../../shared/crowdpool";
 import { emailKeyOf } from "../../shared/comms/address";
+import { ownsItsAddress } from "../lib/applicantAccount";
 import { ipBucket } from "../../shared/openProposals";
 import { OFFER_WORDS_MAX, PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER, type CrowdpoolRouteCode } from "../../shared/crowdpoolRoutes";
 import type { Capability } from "../../shared/capabilities";
@@ -219,10 +220,13 @@ export interface Maker {
   emailKey: string | null;
 }
 
-/** A member, or a Portal visitor by the address they proved. Null for everybody else. */
+/**
+ * A member, or a Portal visitor by the address they proved. Null for everybody else. A member brings their address
+ * only when they own it (`ownsItsAddress`, server/lib/applicantAccount.ts): until then they are known by account alone.
+ */
 export async function makerOf(deps: Pick<CrowdpoolVillageDeps, "authedUser" | "verifiedAddress">, req: Request): Promise<Maker | null> {
   const user = await deps.authedUser(req);
-  if (user && user.id) return { userId: String(user.id), emailKey: typeof user.email === "string" && user.email ? emailKeyOf(user.email) : null };
+  if (user && user.id) return { userId: String(user.id), emailKey: typeof user.email === "string" && user.email && (await ownsItsAddress(user)) ? emailKeyOf(user.email) : null };
   const key = await deps.verifiedAddress(req);
   return key ? { userId: null, emailKey: key } : null;
 }
@@ -753,12 +757,15 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
   app.post("/api/crowdpool/village/:slug/interest", async (req, res) => {
     const maker = await needMaker(req, res);
     if (!maker) return;
-    if (!maker.emailKey) return no(res, 400, "BAD_BODY", { field: "email" });
-    if (await deps.overLimit(`crowdpool-interest:${maker.emailKey}`, 10, 60 * 60 * 1000)) return no(res, 429, "SLOW_DOWN");
+    // Written with the account, and read back by nobody but the notice this asks for, so an address not confirmed yet will do.
+    const account = maker.emailKey ? null : await deps.authedUser(req);
+    const emailKey = maker.emailKey ?? emailKeyOf(String(account?.email ?? ""));
+    if (!emailKey) return no(res, 400, "BAD_BODY", { field: "email" });
+    if (await deps.overLimit(`crowdpool-interest:${emailKey}`, 10, 60 * 60 * 1000)) return no(res, 429, "SLOW_DOWN");
     const campaign = await bySlug(req, res);
     if (!campaign) return;
     const categoryId = typeof req.body?.categoryId === "string" && campaign.settings.categories.some((c) => c.id === req.body.categoryId) ? req.body.categoryId : null;
-    await addInterest(pool(), { campaignId: campaign.id, emailKey: maker.emailKey, userId: maker.userId, categoryId }, deps.now());
+    await addInterest(pool(), { campaignId: campaign.id, emailKey, userId: maker.userId, categoryId }, deps.now());
     res.json({ ok: true });
   });
 
