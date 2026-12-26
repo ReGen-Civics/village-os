@@ -62,6 +62,7 @@ import { readerLocale } from "../lib/contentTranslationRead";
 import { roleNamesInLanguage } from "../lib/roleWords";
 import { lookAt } from "../repos/visitorLooks";
 import { carryLookToMember } from "../lib/carryVisitorLook";
+import { handToProvedVisitor } from "../lib/unprovedAccount";
 import { forgetVisitorAddress } from "../lib/forgetVisitorAddress";
 
 /** The cookie that holds a sign-in waiting on its code: the entry the code was sent for, signed, short. */
@@ -92,6 +93,9 @@ export interface VisitorContext {
     makeHandle?(name: string): Promise<string>;
     /** A new member arrived: the host records the join and greets, as every door in does. Never rejects. */
     joined?(member: any): void;
+    /** Ends what an agent holds for the account on both sides of the change, and the audit line (server/lib/unprovedAccount.ts). */
+    endReachAround?<T>(userId: string, change: () => Promise<T>): Promise<T>;
+    recordAudit?(text: string, userId: string): void;
   };
   /** The promotion letter, through the one mail door. */
   sendEmail(opts: { to: string[]; subject: string; html: string; text?: string; origin?: string }): Promise<{ sent: boolean; reason?: string }>;
@@ -352,7 +356,7 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
    * PROMOTE: the act of joining, done by somebody the village lets admit members (`member.superVouch`,
    * the same key the super vouch asks). Each visitor's member account is made already verified (the
    * code or Google proved the address), or, when the address already has an account, that account is
-   * the one admitted. Admitted through a super vouch on the promoter's name, then one letter: a link to
+   * the one admitted, once it is theirs (server/lib/unprovedAccount.ts). Admitted through a super vouch on the promoter's name, then one letter: a link to
    * set a password and fill out their profile.
    */
   app.post("/api/admin/visitors/invitations/promote", async (req, res) => {
@@ -393,6 +397,10 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
       };
       await ctx.accounts.add(member);
       ctx.accounts.joined?.(member);
+    } else {
+      // An account that never proved this address passes to the visitor who did, before anybody is admitted on it.
+      member = await handToProvedVisitor(db, { ...ctx.accounts, uploadsDir: ctx.uploadsDir }, member, { name: entry.name, email: entry.email, verifiedAt: entry.verifiedAt });
+      if (!member) return { ok: false, message: "The account at that address changed just now. Try again." };
     }
     const memberId = String(member.id);
     await recordVouch(db, { id: `vch-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`, voucherUserId: actorId, vouchedUserId: memberId, kind: "super", note: "Promoted from a portal visitor's request" });
