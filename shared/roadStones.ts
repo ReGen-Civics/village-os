@@ -262,6 +262,7 @@ export const NEED_STONES: Readonly<Record<string, RoadStoneId>> = {
   "funding-rounds/pot-holder": "seating",
   "places/registry-keeper": "seating",
   "hidden-map/map-keeper": "seating",
+  "camp/camp-host": "seating",
   "moon-review/work-approver": "seating",
   "moon-review/invoice-approver": "seating",
   "comms/who-runs-comms": "seating",

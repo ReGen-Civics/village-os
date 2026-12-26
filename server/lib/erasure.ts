@@ -174,6 +174,7 @@ import { eraseIntentsForMember } from "./intents";
 import { forgetMemberNeeds } from "./needs";
 import { forgetMemberJournal } from "./journal";
 import { forgetMemberHiddenMap, hiddenMapDir } from "./hiddenMap";
+import { extraKeysOf, forgetCampPerson } from "./camp";
 import { villageId as currentVillageId } from "./economy";
 import { forgetMemberGeneKeys } from "./geneKeys";
 import { forgetMemberRites } from "../repos/rites";
@@ -789,9 +790,12 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
     {
       // The extra addresses a member proved (0430) are personal data, and each
       // one is still a way in: a reset typed at it, a Google sign-in at it.
-      // They go with the person, and so does where their mail went.
+      // They go with the person, and so does where their mail went. A camp may
+      // have invited them at one of these (0477), and once the addresses are
+      // gone nothing says so: their place on its list goes first, in this step.
       name: "member-emails",
       run: async () => {
+        for (const emailKey of await extraKeysOf(pool, String(target.id))) await forgetCampPerson(pool, { emailKey });
         await forgetMemberEmails(pool, target.id);
       },
     },
@@ -978,6 +982,18 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
           unlink(deps.uploadsDir, file);
         }
         await forgetPortraitsForMember(pool, target.id);
+      },
+    },
+    {
+      /*
+       * The camp (0477), their place on a guest list: the row goes, with every answer on it and the camp's emails to
+       * them. What they offered or said to everyone stays with nobody's name on it. Found by address, and `asTheyWere`
+       * hands one back only when it is the account's own.
+       */
+      name: "camp-guest-list",
+      run: async () => {
+        const key = realEmailKey(target);
+        if (key) await forgetCampPerson(pool, { emailKey: key });
       },
     },
     {
@@ -1246,6 +1262,17 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       name: "hidden-map-after-tombstone",
       run: async () => {
         await forgetMemberHiddenMap(pool, currentVillageId(), target.id, hiddenMapDir(deps.uploadsDir));
+      },
+    },
+    {
+      /*
+       * The camp (0477), their part in its team: the votes they gave go, and their name comes off what they
+       * decided or sent. AFTER THE TOMBSTONE for the reason the step above gives, and found by the user id, so a
+       * finished erasure that lacks it is given it.
+       */
+      name: "camp-after-tombstone",
+      run: async () => {
+        await forgetCampPerson(pool, { userId: target.id });
       },
     },
     {
@@ -2631,6 +2658,7 @@ export const BACKFILL_BY_ID: ReadonlySet<string> = new Set([
   "journal-after-tombstone",
   "invites-after-tombstone",
   "hidden-map-after-tombstone",
+  "camp-after-tombstone",
   "saberra-bridge-after-tombstone",
   "seat-application-words-after-tombstone",
   "meet-me-windows-after-tombstone",

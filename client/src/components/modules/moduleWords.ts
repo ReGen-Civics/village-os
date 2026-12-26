@@ -390,6 +390,20 @@ export const MODULE_WORDS: Readonly<Record<string, ModuleWordSet>> = {
     setupSummary: msg({ message: "Nothing to set up. Members find their lines from their character page.", context: "module gene-keys, setup" }),
     dataSummary: msg({ message: "Each member's saved result: their lines, keys and type. Birth details are never sent to the village or kept.", context: "module gene-keys, data" }),
   },
+  "camp": {
+    name: msg({ message: "Camp", context: "module camp, name" }),
+    description: msg({ message: "An invited gathering of several days that its guests shape together. Guests open one private page to say which days they can come, see the schedule grow, offer sessions and write to the hosts. The team plans who to invite on a desk of its own.", context: "module camp, description" }),
+    promise: msg({ message: "One private page where invited guests choose their days and help shape the schedule.", context: "module camp, promise" }),
+    benefits: [
+      msg({ message: "Guests come in by a private link or a code sent to their email, with no account to make", context: "module camp, benefit 1" }),
+      msg({ message: "The page finds the three days most people can make", context: "module camp, benefit 2" }),
+      msg({ message: "Guests offer sessions for open times, say what they would come to, and see the schedule change as it is made", context: "module camp, benefit 3" }),
+      msg({ message: "The team votes, decides, invites and follows up from one desk that guests never see", context: "module camp, benefit 4" }),
+    ],
+    forWhom: msg({ message: "Villages bringing a chosen group together for a few days, on the land or away from it.", context: "module camp, for whom" }),
+    setupSummary: msg({ message: "Seat somebody who holds the camp, then start it at /camp/admin: its dates, its words and its guest list. Make the module public when guests without an account should reach it.", context: "module camp, setup" }),
+    dataSummary: msg({ message: "The guest list with each person's email, the team's votes and decisions, and what each guest answered: their days, sleeping, rides, food and a phone number. The practical answers are cleared 30 days after the last day, and the guest list with its votes and notes 90 days after.", context: "module camp, data" }),
+  },
   "rites": {
     name: msg({ message: "Rites", context: "module rites, name" }),
     description: msg({ message: "The steps of passage a village names, stamped on each member's card when another member witnesses them. A spoken rite is held as a ceremony: the newcomer speaks each line from their phone, draws their own mark, and witnesses confirm on theirs, in person or on a live call. One rite can admit a member. Each newcomer is paired with a member who walks beside them, an invitation can carry its maker's own line, each member can print a lasting code that asks to join through them, and a public welcome shows the village's own words and counts with no place attached.", context: "module rites, description" }),

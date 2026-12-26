@@ -1,0 +1,57 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
+import { BringIn } from "./desk/SettingsForm";
+import { AskTwice, Form, useFields } from "./parts";
+
+const sent = vi.hoisted(() => vi.fn(async () => ({ added: 39, updated: 0, filled: 0 })));
+vi.mock("./campApi", () => ({ campCall: sent }));
+
+i18n.load("en", {});
+i18n.activate("en");
+const wrap = (ui: React.ReactElement) => render(<I18nProvider i18n={i18n}>{ui}</I18nProvider>);
+const act = async (run: () => Promise<unknown>) => { await run(); return true; };
+
+describe("the camp's forms", () => {
+  it("takes in a pasted camp file whole, however long it is", async () => {
+    wrap(<BringIn act={act} onDone={() => {}} />);
+    const box = screen.getByRole("textbox") as HTMLTextAreaElement;
+    expect(box.getAttribute("maxlength"), "a limit here cuts the file short and the village refuses it").toBeNull();
+    const file = JSON.stringify({ people: "x".repeat(20_000) });
+    fireEvent.change(box, { target: { value: file } });
+    fireEvent.click(screen.getByRole("button", { name: "Bring them in" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledWith("POST", "/desk/import", { list: file }));
+    expect(await screen.findByText(/39 people added/)).toBeTruthy();
+  });
+
+  it("holds a field to its own limit, keeps a number a number, and marks the Spanish", () => {
+    let held: unknown;
+    const Probe = () => {
+      const { f, line, box } = useFields({ title: "", titleEs: "", seats: 0 });
+      held = f;
+      return <>{line("title", "Name")}{line("titleEs", "Name in Spanish")}{box("seats", "Places", "number")}</>;
+    };
+    wrap(<Probe />);
+    expect(screen.getByLabelText("Name").getAttribute("maxlength")).toBe("140");
+    expect(screen.getByLabelText("Name in Spanish").getAttribute("lang")).toBe("es");
+    expect((screen.getByLabelText("Places") as HTMLInputElement).value, "a nought reads as empty").toBe("");
+    fireEvent.change(screen.getByLabelText("Places"), { target: { value: "3" } });
+    expect(held).toEqual({ title: "", titleEs: "", seats: 3 });
+  });
+
+  it("asks once more before an act, puts the focus on the way back, and stays put when a save is refused", async () => {
+    const go = vi.fn();
+    const done = vi.fn();
+    wrap(<><AskTwice ask="Remove it?" yes="Yes, remove" onYes={go}>Remove</AskTwice><Form act={async () => false} go={async () => {}} onDone={done}><p>Words</p></Form></>);
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(go).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Keep it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, remove" }));
+    expect(go).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(done).not.toHaveBeenCalled();
+  });
+});
