@@ -10,6 +10,7 @@ import { PREFERRED_LOTS_MAX, SEAT_KINDS, lotMinimumMinor, publishableDescription
 import MicInput from "@/components/form/MicInput";
 import { BTN_NOTICE, BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, LABEL, NOTE, QUIET, TICK, TILE } from "@/components/journey/look";
 import { sendableEmail, type CampaignRead, type OfferDraft } from "./api";
+import { IconButton, Labelled } from "./BuilderParts";
 import { moneyNeeded } from "./format";
 import { MAKER_REF, addHolder, setHolderEmail, canRankMore, chooseCategory, choosePlaceKind, moveLot, rankLot, removeHolder, renameHolder, setSeatKind, unrankLot } from "./offerDraft";
 import { categoryAsksMore, lotOwnMinimumMinor, lotRuleWords, rankWord, seatKindWord } from "./words";
@@ -115,15 +116,9 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
                       )}
                     </span>
                     <span className="flex gap-1">
-                      <button type="button" className={BTN_SECONDARY} disabled={i === 0} onClick={() => onChange(moveLot(draft, id, -1))} aria-label={t({ message: `Move ${lot?.label ?? id} up`, context: "crowdpool builder: reorder a ranked lot" })}>
-                        <ArrowUp className="size-4" aria-hidden="true" />
-                      </button>
-                      <button type="button" className={BTN_SECONDARY} disabled={i === place.preferredLotIds.length - 1} onClick={() => onChange(moveLot(draft, id, 1))} aria-label={t({ message: `Move ${lot?.label ?? id} down`, context: "crowdpool builder: reorder a ranked lot" })}>
-                        <ArrowDown className="size-4" aria-hidden="true" />
-                      </button>
-                      <button type="button" className={BTN_SECONDARY} onClick={() => onChange(unrankLot(draft, id))} aria-label={t({ message: `Take ${lot?.label ?? id} off your list`, context: "crowdpool builder: remove a ranked lot" })}>
-                        <X className="size-4" aria-hidden="true" />
-                      </button>
+                      <IconButton icon={ArrowUp} className={BTN_SECONDARY} disabled={i === 0} onClick={() => onChange(moveLot(draft, id, -1))} aria-label={t({ message: `Move ${lot?.label ?? id} up`, context: "crowdpool builder: reorder a ranked lot" })} />
+                      <IconButton icon={ArrowDown} className={BTN_SECONDARY} disabled={i === place.preferredLotIds.length - 1} onClick={() => onChange(moveLot(draft, id, 1))} aria-label={t({ message: `Move ${lot?.label ?? id} down`, context: "crowdpool builder: reorder a ranked lot" })} />
+                      <IconButton icon={X} className={BTN_SECONDARY} onClick={() => onChange(unrankLot(draft, id))} aria-label={t({ message: `Take ${lot?.label ?? id} off your list`, context: "crowdpool builder: remove a ranked lot" })} />
                     </span>
                   </li>
                 );
@@ -152,10 +147,9 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
                         </span>
                       )}
                     </span>
-                    <button type="button" className={BTN_NOTICE} disabled={taken || !canRankMore(place)} onClick={() => onChange(rankLot(draft, l.id))} aria-label={`${addAs}: ${l.label}`}>
-                      <Plus className="size-4" aria-hidden="true" />
+                    <IconButton icon={Plus} className={BTN_NOTICE} disabled={taken || !canRankMore(place)} onClick={() => onChange(rankLot(draft, l.id))} aria-label={`${addAs}: ${l.label}`}>
                       {addAs}
-                    </button>
+                    </IconButton>
                   </li>
                 );
               })}
@@ -221,9 +215,7 @@ export function WhoSection({ draft, onChange, onCheckHolders }: { draft: OfferDr
               <div key={h.ref} className={`${QUIET} grid gap-2`} data-holder={h.ref} data-holder-state={verified ? "confirmed" : sendableEmail(email) ? "waiting" : "no-address"}>
                 <div className="flex items-center gap-2">
                   <MicInput className={FIELD} value={draft.holderLabels[h.ref] ?? ""} onChange={(e) => onChange(renameHolder(draft, h.ref, e.target.value))} aria-label={t({ message: "Name", context: "crowdpool builder: a member's name" })} />
-                  <button type="button" className={BTN_SECONDARY} onClick={() => onChange(removeHolder(draft, h.ref))} aria-label={t({ message: "Remove this person", context: "crowdpool builder: remove a member" })}>
-                    <Trash2 className="size-4" aria-hidden="true" />
-                  </button>
+                  <IconButton icon={Trash2} className={BTN_SECONDARY} onClick={() => onChange(removeHolder(draft, h.ref))} aria-label={t({ message: "Remove this person", context: "crowdpool builder: remove a member" })} />
                 </div>
                 <input
                   type="email"
@@ -264,12 +256,11 @@ export function WhoSection({ draft, onChange, onCheckHolders }: { draft: OfferDr
             </button>
           )}
           <div className="flex items-end gap-2">
-            <div className="grid flex-1 gap-1">
-              <label htmlFor={`${ids}-new`} className={LABEL}>{t({ message: "Add a person", context: "crowdpool builder: add a member" })}</label>
+            <Labelled id={`${ids}-new`} label={t({ message: "Add a person", context: "crowdpool builder: add a member" })} className="grid flex-1 gap-1">
               <MicInput id={`${ids}-new`} className={FIELD} value={newName} onChange={(e) => setNewName(e.target.value)} />
-            </div>
-            <button
-              type="button"
+            </Labelled>
+            <IconButton
+              icon={Plus}
               className={BTN_NOTICE}
               disabled={newName.trim() === ""}
               onClick={() => {
@@ -277,9 +268,8 @@ export function WhoSection({ draft, onChange, onCheckHolders }: { draft: OfferDr
                 setNewName("");
               }}
             >
-              <Plus className="size-4" aria-hidden="true" />
               {t({ message: "Add", context: "crowdpool builder: add a member, button" })}
-            </button>
+            </IconButton>
           </div>
         </div>
       )}

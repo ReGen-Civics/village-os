@@ -45,6 +45,7 @@ import { PROBLEM_FIELD, PROBLEM_PART, whenText } from "./CrowdpoolWords";
 import { openAddress } from "./openAddress";
 import { RolesCard } from "./CrowdpoolRoles";
 import type { PartProps } from "./CrowdpoolRoom";
+import { Labelled } from "./CrowdpoolLabelled";
 
 export type Said = { text: string; alert?: boolean } | null;
 
@@ -89,16 +90,14 @@ export function StartCampaign({ token, onStarted }: { token: string; onStarted: 
       <p className="text-sm text-foreground">
         {t({ message: "Start the village's crowdpool here. It starts as a draft and takes no offers until its settings are whole, its approvals are recorded and it is opened.", context: "the Store, Crowdpool: starting a campaign" })}
       </p>
-      <label className="block space-y-1">
-        <span className={LABEL}>{t({ message: "Its name", context: "the Store, Crowdpool: a campaign's title" })}</span>
+      <Labelled label={t({ message: "Its name", context: "the Store, Crowdpool: a campaign's title" })}>
         <MicInput className={FIELD} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
-      </label>
-      <label className="block space-y-1">
-        <span className={LABEL}>{t({ message: "Its address on the site", context: "the Store, Crowdpool: a campaign's slug" })}</span>
+      </Labelled>
+      <Labelled label={t({ message: "Its address on the site", context: "the Store, Crowdpool: a campaign's slug" })}>
         {/* textbox-ok: a slug, lowercase letters, digits and hyphens; voice has nothing to say here */}
         <input className={FIELD} value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} autoComplete="off" spellCheck={false} maxLength={80} />
         <span className={HINT}>{t({ message: `The campaign page opens at /crowdpool/${slug || "..."}. Lowercase letters, digits and hyphens.`, context: "the Store, Crowdpool: under the slug" })}</span>
-      </label>
+      </Labelled>
       <fieldset className="space-y-2">
         <legend className={LABEL}>{t({ message: "How it runs", context: "the Store, Crowdpool: a setting" })}</legend>
         {CAMPAIGN_MODES.map((m) => (
@@ -295,6 +294,7 @@ export function bodyOf(d: Draft, board: BoardRead): CampaignBody {
 export function SettingsPart(props: PartProps) {
   const { token, board, fig, w, reload, go } = props;
   const { t } = useLingui();
+  const cashRefusal = board.campaign.cashRefusal;
   const [d, setD] = useState<Draft>(() => draftOf(board));
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
@@ -325,18 +325,16 @@ export function SettingsPart(props: PartProps) {
     }
   };
   const money = (k: "valuePerSeat" | "minCash" | "valueTarget" | "cashTarget" | "valueFloor" | "cashFloor", id: string, label: string, hint?: string) => (
-    <label className="block space-y-1">
-      <span className={LABEL}>{label}</span>
+    <Labelled label={label}>
       <input id={id} className={FIELD} inputMode="decimal" value={d[k]} onChange={(e) => set(k, e.target.value)} data-crowdpool-setting={k} />
       {hint ? <span className={HINT}>{hint}</span> : null}
-    </label>
+    </Labelled>
   );
   const whole = (k: "seats" | "confirmDays" | "answerDays" | "publicFloor" | "behindDays" | "commentDays" | "maxYears" | "minRoleYears", id: string, label: string, hint?: string) => (
-    <label className="block space-y-1">
-      <span className={LABEL}>{label}</span>
+    <Labelled label={label}>
       <input id={id} className={FIELD} inputMode="decimal" value={d[k]} onChange={(e) => set(k, e.target.value)} data-crowdpool-setting={k} />
       {hint ? <span className={HINT}>{hint}</span> : null}
-    </label>
+    </Labelled>
   );
   const basisWords: Record<PublicBasis, string> = {
     shortlisted: t({ message: "The shortlist", context: "the Store, Crowdpool: the public basis" }),
@@ -372,14 +370,12 @@ export function SettingsPart(props: PartProps) {
       <MoneySwitches {...props} />
 
       <div className={`${CARD} space-y-4`}>
-        <label className="block space-y-1">
-          <span className={LABEL}>{t({ message: "The campaign's name", context: "the Store, Crowdpool: a setting" })}</span>
+        <Labelled label={t({ message: "The campaign's name", context: "the Store, Crowdpool: a setting" })}>
           <MicInput className={FIELD} value={d.title} onChange={(e) => set("title", e.target.value)} maxLength={200} />
-        </label>
-        <label className="block space-y-1">
-          <span className={LABEL}>{t({ message: "What it is for, in a few lines", context: "the Store, Crowdpool: a setting" })}</span>
+        </Labelled>
+        <Labelled label={t({ message: "What it is for, in a few lines", context: "the Store, Crowdpool: a setting" })}>
           <KitTextBox className={FIELD} value={d.summary} onChange={(e) => set("summary", e.target.value)} maxLength={4000} />
-        </label>
+        </Labelled>
         <fieldset id="cp-field-mode" tabIndex={-1} className="space-y-2">
           <legend className={LABEL}>{t({ message: "How it runs", context: "the Store, Crowdpool: a setting" })}</legend>
           {CAMPAIGN_MODES.map((m) => (
@@ -389,8 +385,7 @@ export function SettingsPart(props: PartProps) {
             </label>
           ))}
         </fieldset>
-        <label className="block space-y-1">
-          <span className={LABEL}>{t({ message: "Currency", context: "the Store, Crowdpool: a setting" })}</span>
+        <Labelled label={t({ message: "Currency", context: "the Store, Crowdpool: a setting" })}>
           {/* K56 point 1: settled when the campaign opens; only a draft campaign changes it. */}
           <input id="cp-field-currency" className={FIELD} value={d.currency} onChange={(e) => set("currency", e.target.value.toUpperCase())} maxLength={3} autoComplete="off" readOnly={board.campaign.status !== "draft"} aria-readonly={board.campaign.status !== "draft"} data-crowdpool-currency-settled={board.campaign.status !== "draft" ? "" : undefined} />
           <span className={HINT}>
@@ -398,7 +393,13 @@ export function SettingsPart(props: PartProps) {
               ? t({ message: "Three letters, as banks write it. Every figure is in this currency. It is settled when the campaign opens.", context: "the Store, Crowdpool: under the currency, a draft campaign (K56)" })
               : t({ message: "Settled when the campaign opened: every figure is in this currency. A campaign in another currency is a new campaign.", context: "the Store, Crowdpool: under the currency, settled (K56)" })}
           </span>
-        </label>
+          {/* K60 G3: said while the campaign is set up, since the currency is settled when it opens. No bar to opening. */}
+          {cashRefusal ? (
+            <span className={HINT} data-crowdpool-cash-refused="">
+              {t({ message: `Money in takes no cash in this currency yet: ${cashRefusal}`, context: "the Store, Crowdpool: under the currency, money in's own reason (K60)" })}
+            </span>
+          ) : null}
+        </Labelled>
         {d.mode === "seats" ? (
           <>
             {money("valuePerSeat", "cp-field-value-per-seat", t({ message: "The value each place brings", context: "the Store, Crowdpool: a setting" }))}
@@ -417,10 +418,9 @@ export function SettingsPart(props: PartProps) {
               ))}
             </fieldset>
             {d.lotAssignment === "steward" ? (
-              <label className="block space-y-1">
-                <span className={LABEL}>{t({ message: "The stewards' criteria, published to everyone offering", context: "the Store, Crowdpool: a setting" })}</span>
+              <Labelled label={t({ message: "The stewards' criteria, published to everyone offering", context: "the Store, Crowdpool: a setting" })}>
                 <KitTextBox className={FIELD} value={d.criteria} onChange={(e) => set("criteria", e.target.value)} maxLength={2000} />
-              </label>
+              </Labelled>
             ) : null}
           </>
         )}
@@ -455,14 +455,12 @@ export function SettingsPart(props: PartProps) {
         {whole("behindDays", "cp-field-behind-days", t({ message: "Days past due before a part reads as behind", context: "the Store, Crowdpool: a setting" }), t({ message: "Behind starts a talk: one task for a steward and one kind note. Nothing else changes.", context: "the Store, Crowdpool: under the behind point" }))}
         {whole("commentDays", "cp-field-comment-days", t({ message: "Days members may comment on the shortlist before accept all", context: "the Store, Crowdpool: a setting" }), t({ message: "Blank: no comment window.", context: "the Store, Crowdpool: under the comment window" }))}
         <div id="cp-field-close-date" tabIndex={-1} className="grid gap-4 sm:grid-cols-2">
-          <label className="block space-y-1">
-            <span className={LABEL}>{t({ message: "Offers close on", context: "the Store, Crowdpool: a setting" })}</span>
+          <Labelled label={t({ message: "Offers close on", context: "the Store, Crowdpool: a setting" })}>
             <input type="date" className={FIELD} value={d.closesOn} onChange={(e) => set("closesOn", e.target.value)} />
-          </label>
-          <label className="block space-y-1">
-            <span className={LABEL}>{t({ message: "One announced extension", context: "the Store, Crowdpool: a setting" })}</span>
+          </Labelled>
+          <Labelled label={t({ message: "One announced extension", context: "the Store, Crowdpool: a setting" })}>
             <input type="date" className={FIELD} value={d.extendedTo} onChange={(e) => set("extendedTo", e.target.value)} />
-          </label>
+          </Labelled>
         </div>
         <fieldset className="space-y-2" data-crowdpool-setting="publicTallies">
           <legend className={LABEL}>{t({ message: "Which tallies anyone may see", context: "the Store, Crowdpool: a setting" })}</legend>
@@ -484,8 +482,7 @@ export function SettingsPart(props: PartProps) {
           ))}
         </fieldset>
         {whole("publicFloor", "cp-field-public-floor", t({ message: "Fewest offers before a tally shows its totals in public", context: "the Store, Crowdpool: a setting" }), t({ message: "Below it the public sees the count alone, so nobody's figures can be read off a total.", context: "the Store, Crowdpool: under the public floor" }))}
-        <label className="block space-y-1">
-          <span className={LABEL}>{t({ message: "Village equity per unit of value delivered", context: "the Store, Crowdpool: a setting" })}</span>
+        <Labelled label={t({ message: "Village equity per unit of value delivered", context: "the Store, Crowdpool: a setting" })}>
           {/* textbox-ok: a token rate, digits with a point, a slash or the word per (16.06, 2/3, 2 per 3); a figure, never words */}
           <input id="cp-field-rate" className={FIELD} autoComplete="off" spellCheck={false} value={d.tokensPerUnit} onChange={(e) => set("tokensPerUnit", e.target.value)} data-crowdpool-setting="tokensPerUnit" />
           {rateRead.ok && rateExact ? (
@@ -501,17 +498,15 @@ export function SettingsPart(props: PartProps) {
             </span>
           ) : null}
           <span className={`${HINT} block`}>{t({ message: "Blank until the village sets it, and nothing issues until then. Village equity comes only on delivery. A fraction is kept exactly, so 2/3 never lands one short.", context: "the Store, Crowdpool: under the token rate" })}</span>
-        </label>
-        <label className="block space-y-1">
-          <span className={LABEL}>{t({ message: "The co-founder line on every crowdpool page", context: "the Store, Crowdpool: a setting" })}</span>
+        </Labelled>
+        <Labelled label={t({ message: "The co-founder line on every crowdpool page", context: "the Store, Crowdpool: a setting" })}>
           <KitTextBox className={FIELD} value={d.disclaimer} onChange={(e) => set("disclaimer", e.target.value)} maxLength={600} />
           <span className={HINT}>{t({ message: "Blank uses the platform's words: crowdpooling is for people joining as co-founders, and anyone investing uses the investor route.", context: "the Store, Crowdpool: under the disclaimer" })}</span>
-        </label>
-        <label className="block space-y-1">
-          <span className={LABEL}>{t({ message: "The words each person acknowledges before the crowdpool page opens", context: "the Store, Crowdpool: a setting (R32)" })}</span>
+        </Labelled>
+        <Labelled label={t({ message: "The words each person acknowledges before the crowdpool page opens", context: "the Store, Crowdpool: a setting (R32)" })}>
           <KitTextBox className={FIELD} value={d.ackText} onChange={(e) => set("ackText", e.target.value)} maxLength={2000} />
           <span className={HINT}>{t({ message: "Blank uses the platform's words. Changing them asks everyone to acknowledge the new version.", context: "the Store, Crowdpool: under the acknowledgement words" })}</span>
-        </label>
+        </Labelled>
       </div>
 
       <div className="space-y-2">
@@ -620,10 +615,9 @@ function LaunchChecklist({ token, board, fig, w, reload, go }: PartProps) {
       {!approvals ? (
         <div className="space-y-2" id="cp-field-approvals" tabIndex={-1} data-crowdpool-approvals="">
           <p className="text-sm text-foreground">{t({ message: "Each village runs counsel before a crowdpooling campaign. Record here that its approvals are in place: your name, now, and a note saying what was approved and by whom.", context: "the Store, Crowdpool: the approvals step (R33)" })}</p>
-          <label className="block space-y-1">
-            <span className={LABEL}>{t({ message: "The note", context: "the Store, Crowdpool: the approvals note" })}</span>
+          <Labelled label={t({ message: "The note", context: "the Store, Crowdpool: the approvals note" })}>
             <KitTextBox className={FIELD} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} data-crowdpool-approvals-note="" />
-          </label>
+          </Labelled>
           <KitAct
             kind="cannot-undo"
             does={t({ message: "Records, in the campaign's log, that the village's approvals are in place: your name, now and this note. Offers can open after it. A later record takes its place; the log keeps every one.", context: "the Store, Crowdpool: what recording approvals does" })}
@@ -762,10 +756,9 @@ function MoneySwitches({ token, board, w, reload }: PartProps) {
             ) : (
               <p className={HINT}>{t({ message: "How many held records it would issue is not served yet.", context: "the Store, Crowdpool: held count not served" })}</p>
             )}
-            <label className="block space-y-1">
-              <span className={LABEL}>{t({ message: "The approvals note for turning it on", context: "the Store, Crowdpool: the switch's note" })}</span>
+            <Labelled label={t({ message: "The approvals note for turning it on", context: "the Store, Crowdpool: the switch's note" })}>
               <KitTextBox className={FIELD} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} data-crowdpool-cash-switch-note="" />
-            </label>
+            </Labelled>
             <KitAct
               kind="cannot-undo"
               does={t({ message: "Records this note in the campaign's approvals log: your name, now and the note. The switch itself is then turned on in the Greenhouse, by whoever holds that dial.", context: "the Store, Crowdpool: what recording the switch's note does (K13)" })}
@@ -826,14 +819,12 @@ function AgreementBox({ token, board, w, reload }: PartProps) {
           ? t({ message: `Version ${current.version}, written ${whenText(current.createdAt, zone, w.locale)}. Everyone who confirms accepts the version in force that day; a new version leaves earlier confirmations as they were.`, context: "the Store, Crowdpool: the agreement in force" })
           : t({ message: "No agreement is written yet. People confirm their place by accepting it.", context: "the Store, Crowdpool: no agreement yet" })}
       </p>
-      <label className="block space-y-1">
-        <span className={LABEL}>{t({ message: "Its title", context: "the Store, Crowdpool: the agreement's title" })}</span>
+      <Labelled label={t({ message: "Its title", context: "the Store, Crowdpool: the agreement's title" })}>
         <MicInput className={FIELD} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
-      </label>
-      <label className="block space-y-1">
-        <span className={LABEL}>{t({ message: "Its words", context: "the Store, Crowdpool: the agreement's words" })}</span>
+      </Labelled>
+      <Labelled label={t({ message: "Its words", context: "the Store, Crowdpool: the agreement's words" })}>
         <KitTextBox className={FIELD} value={body} onChange={(e) => setBody(e.target.value)} maxLength={60000} />
-      </label>
+      </Labelled>
       <KitAct
         kind="cannot-undo"
         does={t({ message: "Keeps these words as a new version of the agreement. Each version is kept for good; people confirming from now on accept this one.", context: "the Store, Crowdpool: what writing the agreement does" })}

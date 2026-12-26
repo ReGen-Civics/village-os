@@ -385,7 +385,7 @@ export function useCrowdpoolWords(currency: string) {
       OFFER_NOT_FOUND: t({ message: "That offer is not on record any more. Read the room again.", context: "the Store, Crowdpool: a press refused" }),
       CATEGORY_MINIMUM_DIFFERS: t({ message: "A category's minimum in the file differs from the one the campaign already has, so no lot was kept.", context: "the Store, Crowdpool: a press refused" }),
       PAUSED_REQUIRED: t({ message: "The press did not say whether to pause or resume. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
-      CHANNEL_INVALID: t({ message: "The way the money came in could not be read. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
+      CHANNEL_INVALID: t({ message: "Choose how the money arrived. Nothing changed.", context: "the Store, Crowdpool: a press refused, no way chosen (K58)" }),
       USER_ID_INVALID: t({ message: "The person named for the lease could not be read. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
       VALUE_NOT_AGREED: t({ message: "Agree the value of each part awaiting valuation first.", context: "the Store, Crowdpool: a press refused (K19)" }),
       // K55: a steward's press on an offer that changed since the page showed it (its `basedOn`). The person's yes answers the
@@ -400,6 +400,7 @@ export function useCrowdpoolWords(currency: string) {
       NOT_THROUGH_MONEY_IN: t({ message: "Only cash and goods take a second key.", context: "the Store, Crowdpool: a press refused" }),
       NOT_RECORDED_IN_MONEY_IN: t({ message: "Money in holds no record of it yet, so its second key waits.", context: "the Store, Crowdpool: a press refused" }),
       MONEY_IN_REFUSED: t({ message: "Money in refused the second key. Nothing issued.", context: "the Store, Crowdpool: a press refused" }),
+      NOT_DUE: t({ message: "This period has not ended yet. It can be confirmed from the day it is due.", context: "the Store, Crowdpool: a press refused, a role period still running (K61)" }),
       RECEIVED_ON_REQUIRED: t({ message: "Cash needs the day it arrived.", context: "the Store, Crowdpool: a press refused" }),
       RECEIVED_ON_INVALID: t({ message: "The day it arrived must be a real day, up to today.", context: "the Store, Crowdpool: a press refused" }),
       NO_ACTOR: t({ message: "Your sign-in could not be read. Sign in again.", context: "the Store, Crowdpool: a press refused" }),

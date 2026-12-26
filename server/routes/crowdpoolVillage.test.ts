@@ -662,6 +662,22 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
 
   // ── The role cards the server copies from ─────────────────────────────────
 
+  it("a member known by a role they hold now brings their address, and one with neither proof nor role is known by account alone", async () => {
+    // 1.6.7: an address counts once it is confirmed, or its account is an accepted member's. A live seat is acceptance too, and only the database knows it.
+    const draft = async () => (await call("POST", "/api/crowdpool/village/seats/offers", { user: "u-bo", body: bodyOf([roleIn()]) })).body.offer.id as string;
+    expect((await offerById(pool, await draft()))!.emailKey).toBeNull();
+    await createOrgRole(pool, { id: "r-seat-proof", name: "Steward of the seat", seats: 1 });
+    try {
+      await pool.query("INSERT INTO `org_role_assignments` (`id`, `org_role_id`, `holder_kind`, `user_id`, `holder_key`) VALUES ('seat-proof', 'r-seat-proof', 'member', 'u-bo', 'u-bo')"); // module-review-ok: fixture SQL, one live seat
+      expect((await offerById(pool, await draft()))!.emailKey).toBe("bo@example.test");
+      await pool.query("UPDATE `org_role_assignments` SET `ended_at` = NOW() WHERE `id` = 'seat-proof'"); // module-review-ok: fixture SQL, one live seat
+      expect((await offerById(pool, await draft()))!.emailKey).toBeNull();
+    } finally {
+      await pool.query("DELETE FROM `org_role_assignments` WHERE `id` = 'seat-proof'"); // module-review-ok: fixture SQL, one live seat
+      await pool.query("DELETE FROM `org_roles` WHERE `id` = 'r-seat-proof'"); // module-review-ok: fixture SQL, one live seat
+    }
+  });
+
   it("a role is offered only from a listed, open card marked for the crowdpool (K29), with its band and least commitment", async () => {
     await createOrgRole(pool, { id: "r-host", name: "Host", seats: 1 });
     await createOrgRole(pool, { id: "r-hidden", name: "Hidden", seats: 1 });

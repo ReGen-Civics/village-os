@@ -235,9 +235,9 @@ export interface Maker {
  * A member, or a Portal visitor by the address they proved. Null for everybody else. A member brings their address
  * only when they own it (`ownsItsAddress`, server/lib/applicantAccount.ts): until then they are known by account alone.
  */
-export async function makerOf(deps: Pick<CrowdpoolVillageDeps, "authedUser" | "verifiedAddress">, req: Request): Promise<Maker | null> {
+export async function makerOf(deps: Pick<CrowdpoolVillageDeps, "authedUser" | "verifiedAddress" | "getPool">, req: Request): Promise<Maker | null> {
   const user = await deps.authedUser(req);
-  if (user && user.id) return { userId: String(user.id), emailKey: typeof user.email === "string" && user.email && (await ownsItsAddress(user)) ? emailKeyOf(user.email) : null };
+  if (user && user.id) return { userId: String(user.id), emailKey: typeof user.email === "string" && user.email && (await ownsItsAddress(user, deps.getPool())) ? emailKeyOf(user.email) : null };
   const key = await deps.verifiedAddress(req);
   return key ? { userId: null, emailKey: key } : null;
 }
@@ -1412,6 +1412,8 @@ export function equityHeldFrom(getPool: () => Pool): NonNullable<CrowdpoolVillag
 
 export interface CrowdpoolMountDeps {
   getPool(): Pool;
+  /** K60 G3: money_in's refusal of cash in a currency, for the steward's settings. */
+  cashRefusal?(currency: string): Promise<string | null>;
   authedUser(req: Request): Promise<any | null>;
   guardCapability(req: Request, res: Response, cap: Capability): Promise<boolean>;
   overLimit(bucket: string, max: number, windowMs: number): Promise<boolean>;
@@ -1510,5 +1512,5 @@ export function registerCrowdpoolVillage(app: Express, d: CrowdpoolMountDeps): v
   const now = () => new Date();
   const today = () => todayIn(d.timezone(), now());
   register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool, d.markedForCrowdpool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
-  registerAdmin(app, { getPool: d.getPool, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, today, now });
+  registerAdmin(app, { getPool: d.getPool, cashRefusal: d.cashRefusal, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, today, now });
 }

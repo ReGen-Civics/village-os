@@ -93,7 +93,14 @@ export function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { rea
   const askedIds = new Set(hideFigures ? [] : draft.parts.filter((p) => figureMissing(p, s, [])).map((p) => p.id));
   const waitingOnStewards = awaitingIds.filter((id) => noFigure.has(id) && !askedIds.has(id)).length;
   const statedAwaiting = awaitingIds.filter((id) => !noFigure.has(id) && !askedIds.has(id)).length;
-  const sub = (parts: OfferPart[]) => offerValue({ parts }, s, read.table).valueMinor;
+  /** What one kind of part comes to, on a line of its own; none for a kind the offer holds none of. */
+  const subtotal = (kind: string, name: string, parts: OfferPart[]) =>
+    parts.length > 0 && (
+      <div className="flex justify-between gap-3" data-subtotal={kind}>
+        <dt className="text-muted-foreground">{name}</dt>
+        <dd className="text-foreground">{moneyMinor(offerValue({ parts }, s, read.table).valueMinor, cur)}</dd>
+      </div>
+    );
   // Each member's share, the contract's own (`subtotalsByHolder`, v1.2.5): the stated value, and of it what still
   // awaits a steward's valuation (K19). The person's own page may show the stated figure; public pages never do.
   const byHolder = subtotalsByHolder(draft, s, read.table);
@@ -113,24 +120,9 @@ export function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { rea
         </p>
       )}
       <dl className="mt-3 grid gap-1 text-sm">
-        {roles.length > 0 && !hideFigures && (
-          <div className="flex justify-between gap-3" data-subtotal="role">
-            <dt className="text-muted-foreground">{t({ message: "Roles", context: "crowdpool builder: subtotal" })}</dt>
-            <dd className="text-foreground">{moneyMinor(sub(roles), cur)}</dd>
-          </div>
-        )}
-        {cash.length > 0 && (
-          <div className="flex justify-between gap-3" data-subtotal="cash">
-            <dt className="text-muted-foreground">{t({ message: "Cash", context: "crowdpool builder: subtotal" })}</dt>
-            <dd className="text-foreground">{moneyMinor(sub(cash), cur)}</dd>
-          </div>
-        )}
-        {things.length > 0 && (
-          <div className="flex justify-between gap-3" data-subtotal="things">
-            <dt className="text-muted-foreground">{t({ message: "Things, land and know-how", context: "crowdpool builder: subtotal" })}</dt>
-            <dd className="text-foreground">{moneyMinor(sub(things), cur)}</dd>
-          </div>
-        )}
+        {!hideFigures && subtotal("role", t({ message: "Roles", context: "crowdpool builder: subtotal" }), roles)}
+        {subtotal("cash", t({ message: "Cash", context: "crowdpool builder: subtotal" }), cash)}
+        {subtotal("things", t({ message: "Things, land and know-how", context: "crowdpool builder: subtotal" }), things)}
         {/* A household: what each member brings, and what all of them bring together (research REC-17). */}
         {draft.holders.length > 1 &&
           !hideFigures &&

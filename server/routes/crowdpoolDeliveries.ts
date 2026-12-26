@@ -37,6 +37,7 @@ import { requireModule } from "../lib/modules";
 import {
   MONEY_IN_BUSY,
   issueConfirmedDelivery,
+  pressWaits,
   personSaysYes,
   pressDeliveryKey,
   saySaidDelivered,
@@ -119,14 +120,17 @@ const STATUS: Record<string, number> = {
   OFFER_GONE: 404,
   // K56 point 5: a press whose lock was not granted within 5 s; nothing was written, and pressing again is safe.
   BUSY: 503,
+  // K58 point 5 (F23): cash names how it arrived; refused before anything is confirmed.
+  CHANNEL_INVALID: 400,
 };
 
-function refusal(res: Response, r: { code: string; moneyInCode?: string; error?: string }): Response {
+function refusal(res: Response, r: { code: string; moneyInCode?: string; error?: string; reason?: string }): Response {
   // Somebody else's delivery answers exactly as a missing one, so the route never says whose a delivery is.
   const code = r.code === "NOT_YOURS" ? "NOT_FOUND" : r.code;
   // money_in lost every race it allows itself (ECON's `busy`): nothing was refused, so the answer is "press again".
   const status = r.moneyInCode === MONEY_IN_BUSY ? 503 : (STATUS[code] ?? 409);
-  return res.status(status).json({ error: code, ...(r.moneyInCode ? { moneyInCode: r.moneyInCode } : {}) });
+  // K60 G3: money_in's own words for a refusal it gave before anything was confirmed.
+  return res.status(status).json({ error: code, ...(r.moneyInCode ? { moneyInCode: r.moneyInCode } : {}), ...(r.reason ? { message: r.reason } : {}) });
 }
 
 export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
@@ -196,7 +200,15 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
       const id = String(req.params.id ?? "");
       if (!ID.test(id)) return res.status(404).json({ error: "NOT_FOUND" });
       const deliveries = await deliveriesOfCampaign(deps.getPool(), id, { moneyInOf: deps.moneyInOf });
-      return res.json({ deliveries });
+      // K60 G1, G2: what each confirmed delivery that waits for a press still waits for, read now ([] when nothing does).
+      const waits = await pressWaits(deliveryDeps(), id);
+      // Its units are the ones a press would earn now, at today's rate (H4), never what an earlier rate made of it.
+      return res.json({
+        deliveries: deliveries.map((d) => {
+          const w = waits.get(d.id);
+          return w ? { ...d, waitsNow: w.waits, tokenUnits: w.units } : d;
+        }),
+      });
     }),
   );
 

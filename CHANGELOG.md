@@ -43,6 +43,29 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.6.9 (2026-12-25)
+
+Only a village that runs its own crowdpool sees these changes.
+
+### What changed for your village
+
+- **Cash asks how it arrived.** Before confirming money from a co-founder, the steward chooses how it came, so the money is recorded and the equity follows. Cash confirmed earlier without that can be recorded again from the crowdpool's room, and a daily check finishes what was left half done.
+- **Work confirmed before the token rate was set can be paid.** The room says how many deliveries wait and what each one waits for. Once nothing is missing it offers "Issue it now", which pays each one once.
+- **A role period is confirmed when it ends.** It can no longer be confirmed, and paid, years early. The row says from which day it can be. Cash, goods and other help may still arrive early.
+- **Cash in another currency is refused before anything is confirmed**, with the reason.
+- **The list of deliveries opens on what asks for something.** Each part shows its next date, and the rest wait in one fold.
+- **Somebody who leaves keeps what was confirmed before they left.** Nothing new is confirmed for them.
+
+### What you must do
+
+Nothing before the upgrade. Afterwards, open the crowdpool's room in Admin and look for deliveries that wait.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
 ## 1.6.8 (2026-12-25)
 
 Only a village that runs its own crowdpool sees these changes.

@@ -10,19 +10,13 @@
  * saved offer; the pages run `checkOffer`, `partValue`, `rolePeriodValueMinor`, `confirmBy` and `deliveryState`
  * themselves. Nothing here adds or splits a figure.
  *
- * WHAT THE SERVER DOES NOT SEND YET (asked of ENGINE through the coordinator, 12 Dec 2026), and what stands in:
- *   - `settings` and `table` beside the campaign read, so the builder's live `checkOffer` runs on the village's own
- *     settings. Until then `settingsFromRead` rebuilds them from the read's terms, categories, lots and targets,
- *     and the server's own `check` on each save is what Send waits on.
- *   - `timezone`: until it is sent, the village's zone comes from /api/season, the same zone ENGINE's "today" uses.
- *   - the list of campaigns (`GET /api/crowdpool/village`) and the role library (`GET .../roles`, ROLES-3).
- *   - deliveries on the maker's view (lane FLOW).
+ * THE CAMPAIGN READ IS WHOLE. Beside the projection the server sends the village's own `settings` and `table`, so the
+ * builder's live `checkOffer` runs on what the server runs it on, and `timezone`, the zone every date here is read in.
+ * The page and the server ship in one image, so nothing here stands in for a field an older server left out.
  *
  * Money is whole minor units of the campaign's currency, as the contract says.
  */
 import {
-  defaultCampaignSettings,
-  emptyValueTable,
   isTestCampaign,
   type CampaignMode,
   type CampaignNeed,
@@ -70,8 +64,8 @@ export interface EngineCampaign {
   tally: PublicTally;
   cashPerOpenPlace: ShareDocShared["cashPerOpenPlace"];
   /**
-   * K34 (v1.2.13): the contract's projection leaves a category's description out, so ENGINE may send it beside each
-   * category; the pages read it from the whole settings when those come, and from here when they do not.
+   * K34 (v1.2.13): the contract's projection leaves a category's description out, so ENGINE sends it beside each
+   * category that has one. The pages read it from `settings`.
    */
   categories: Array<ShareCategory & { description?: string | null }>;
   lots: ShareLot[];
@@ -80,12 +74,13 @@ export interface EngineCampaign {
   disclaimer: { text: string; investorUrl: string | null };
   lotAssignment: { rule: string; criteria: string | null };
   generatedAt: string;
-  /** Asked of ENGINE; used when present. */
-  settings?: CampaignSettings;
+  /** The village's own settings, with what is not the public's taken out (ENGINE's `publicSettings`). */
+  settings: CampaignSettings;
   /** K46: the TEST mark beside the settings; ENGINE serves it always, equal to `settings.test` (93e3faff). */
-  test?: boolean;
-  table?: ValueTable;
-  timezone?: string;
+  test: boolean;
+  table: ValueTable;
+  /** The village's IANA zone. */
+  timezone: string;
   lastUpdateAt?: string | null;
   /** The village's own today, YYYY-MM-DD (ENGINE 49f5b6f9): what every `checkOffer` here is given as `asOf`. */
   today?: string | null;
@@ -269,14 +264,12 @@ export interface CampaignRead {
     /**
      * K46 (under R53): the campaign is marked TEST, so every crowdpool page for it shows the TEST banner. The contract's
      * own `isTestCampaign` on the settings the page runs on (v1.2.14): ENGINE merges `settings.test` on every read
-     * (93e3faff), and a read rebuilt without settings carries the read's own `test`. Only `true` marks it.
+     * (93e3faff). Only `true` marks it.
      */
     test: boolean;
   };
   settings: CampaignSettings;
   table: ValueTable;
-  /** Whether `settings` came from the server whole, or was rebuilt from the read (see the header). */
-  settingsWhole: boolean;
   needs: NeedView[];
   tally: PublicTally;
   cash: CashView;
@@ -418,48 +411,7 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; 
 
 // ── Turning ENGINE's answers into the pages' shapes ──────────────────────────
 
-/**
- * CampaignSettings rebuilt from the campaign read, for the builder's live `checkOffer` while the server does not send
- * its settings. Every figure here is one the server sent; the defaults fill only what `checkOffer` does not read.
- * The close dates come along: since v1.2.2 `checkOffer` measures a part's dates from the last offer day.
- */
-export function settingsFromRead(r: EngineCampaign): CampaignSettings {
-  const base = defaultCampaignSettings();
-  return {
-    ...base,
-    mode: r.campaign.mode,
-    currency: r.campaign.currency,
-    valuePerSeatMinor: r.terms.valuePerSeatMinor ?? 0,
-    // K34: the category's description rides along as sent; the pages show it only through `publishableDescription`.
-    categories: r.categories.map((c) => ({ id: c.id, label: c.label, minimumMinor: c.minimumMinor, ...(typeof c.description === "string" ? { description: c.description } : {}) })),
-    lots: r.lots.map((l) => {
-      const cat = r.categories.find((c) => c.id === l.categoryId);
-      // The read lists live lots only: a draft lot never appears in public (R23).
-      return { id: l.id, label: l.label, categoryId: l.categoryId, minimumMinor: cat && cat.minimumMinor === l.minimumMinor ? null : l.minimumMinor, placeRef: null, source: "hand" as const, confirmed: true };
-    }),
-    minCashPerPlaceMinor: r.terms.minCashPerPlaceMinor,
-    maxYears: r.terms.maxYears,
-    minRoleYears: r.terms.minRoleYears,
-    confirmWindowDays: r.terms.confirmWindowDays,
-    targets: { valueMinor: r.targets.valueMinor, cashMinor: r.targets.cashMinor, seats: r.campaign.mode === "seats" ? r.targets.places : 0 },
-    publicBasis: r.cashPerOpenPlace.basis ?? base.publicBasis,
-    publicTallies: { offered: r.tally.offered !== null, shortlisted: r.tally.shortlisted !== null, confirmed: r.tally.confirmed !== null, delivered: r.tally.delivered !== null },
-    lotAssignment: r.lotAssignment.rule === "steward" ? "steward" : "first-come",
-    assignmentCriteria: r.lotAssignment.criteria,
-    // A campaign takes offers only once its approvals are recorded (R33, K12), so a read that takes offers stands for
-    // that record here; `checkOffer` refuses APPROVALS_MISSING on a campaign that does not take them. The record's own
-    // words stay with the stewards: these stand-ins only satisfy `approvalsValid` and are never shown.
-    approvals: r.takesOffers ? { recordedBy: "server", recordedAt: r.generatedAt, approved: true, note: "takesOffers" } : null,
-    // v1.2.2 reads the last offer day: a part's dates fall within the most years of it (S14).
-    closesOn: r.campaign.closesOn,
-    extendedTo: r.terms.extendedTo,
-    // K46 (v1.2.14): the read's own TEST mark, which ENGINE serves equal to `settings.test` (93e3faff).
-    test: r.test === true,
-  };
-}
-
-export function toCampaignRead(r: EngineCampaign, zone: string): CampaignRead {
-  const settings = r.settings ?? settingsFromRead(r);
+export function toCampaignRead(r: EngineCampaign): CampaignRead {
   return {
     campaign: {
       id: r.campaign.id,
@@ -470,16 +422,15 @@ export function toCampaignRead(r: EngineCampaign, zone: string): CampaignRead {
       takesOffers: r.takesOffers,
       closesOn: r.campaign.closesOn,
       extendedTo: r.terms.extendedTo,
-      timezone: r.timezone ?? zone,
+      timezone: r.timezone,
       today: typeof r.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.today) ? r.today : null,
       answerWithinDays: r.terms.answerWithinDays,
       lastUpdateAt: r.lastUpdateAt ?? null,
       disclaimer: { text: r.disclaimer.text && r.disclaimer.text.trim() ? r.disclaimer.text : null, investorUrl: r.disclaimer.investorUrl },
-      test: isTestCampaign(settings),
+      test: isTestCampaign(r.settings),
     },
-    settings,
-    table: r.table ?? emptyValueTable(),
-    settingsWhole: r.settings !== undefined,
+    settings: r.settings,
+    table: r.table,
     needs: r.needs.map((n) => ({ id: n.id, kind: n.kind, label: n.label, wanted: n.wanted, offered: n.offered, shortlisted: n.shortlisted, confirmed: n.confirmed, delivered: n.delivered })),
     tally: r.tally,
     cash: {
@@ -608,17 +559,9 @@ export const answered = (r: { ok: true } | { ok: false; status: number }): boole
 
 const enc = encodeURIComponent;
 
-/** The village's zone, from the season config, while the campaign read does not carry one. */
-async function villageZone(): Promise<string> {
-  const r = await call<{ timezone?: string }>("/api/season");
-  return r.ok && typeof r.data?.timezone === "string" && r.data.timezone ? r.data.timezone : "UTC";
-}
-
 async function campaignRead(slug: string): Promise<ApiResult<CampaignRead>> {
   const r = await call<EngineCampaign>(`/village/${enc(slug)}`);
-  if (!r.ok) return r;
-  const zone = r.data.timezone ?? (await villageZone());
-  return { ok: true, data: toCampaignRead(r.data, zone) };
+  return r.ok ? { ok: true, data: toCampaignRead(r.data) } : r;
 }
 
 /** The maker's offer with its campaign and, once accepted, the agreement it confirms. */

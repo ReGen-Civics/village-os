@@ -150,6 +150,8 @@ export interface CampaignRead {
   today?: string;
   /** R32: the version of the acknowledgement words now in force. */
   ackVersion?: string;
+  /** K60 G3: money in's own words when it takes no cash in this campaign's currency, or null. */
+  cashRefusal?: string | null;
   /** R33: every approvals record, newest first. */
   approvalsLog?: CampaignApprovals[];
 }
@@ -273,6 +275,12 @@ export interface DeliveryRow {
    * K41 c: the money-in records this delivery had before, ended declined or disowned, oldest first, so a delivery recorded
    * again keeps its earlier record in view. As the room asked FLOW for it; absent until FLOW serves it.
    */
+  /**
+   * K60 G1, G2: what a confirmed delivery that waits for a steward's press still waits for, read now (FLOW's `waitsNow`):
+   * empty when a press settles it, `refused` when its last press was refused and may be pressed again. Absent on every
+   * other delivery.
+   */
+  waitsNow?: string[];
   earlierMoneyIn?: Array<{ id: string; status: string; recordedBy?: string | null }> | null;
   /**
    * K35 d, as FLOW serves it: when money in answered this delivery's ask with its FIRST record as a duplicate, the
@@ -509,6 +517,7 @@ export interface CampaignHead {
   firstSharedAt: string | null;
   agreement: AgreementVersion | null;
   ackVersion: string | null;
+  cashRefusal: string | null;
   approvalsLog: CampaignApprovals[] | null;
 }
 
@@ -625,6 +634,7 @@ export function roomReadOf(
       firstSharedAt: rec.firstSharedAt,
       agreement: read.agreement,
       ackVersion: read.ackVersion ?? null,
+      cashRefusal: read.cashRefusal ?? null,
       approvalsLog: read.approvalsLog ?? null,
     },
     settings: rec.settings,
@@ -853,11 +863,14 @@ export const agreePart = (token: string, offerId: string, partId: string, body: 
 export const acceptAllNow = (token: string, campaignId: string, offerIds: readonly string[], marks?: Record<string, string | undefined>) => send<{ accepted: string[] }>(CROWDPOOL_ROUTES.acceptAll(campaignId), token, "POST", { expect: offerIds, marks });
 /**
  * FLOW's delivery presses (`server/routes/crowdpoolDeliveries.ts`, K15). The first key on cash carries the day it
- * arrived (`receivedOn`, never later than today); pause carries `paused`; the second key carries nothing.
+ * arrived (`receivedOn`, never later than today) and how (`channel`, K58 point 5: money_in records cash only on the
+ * channel it arrived by); pause carries `paused`; the second key carries nothing.
  */
-export type DeliveryPress = { act: "confirm"; receivedOn: string | null } | { act: "second-key" } | { act: "pause"; paused: boolean };
-export const pressDelivery = (token: string, id: string, press: DeliveryPress) =>
-  send<unknown>(CROWDPOOL_ROUTES.delivery(id, press.act), token, "POST", press.act === "confirm" ? (press.receivedOn ? { receivedOn: press.receivedOn } : {}) : press.act === "pause" ? { paused: press.paused } : {});
+export type DeliveryPress = { act: "confirm"; receivedOn: string | null; channel?: string | null } | { act: "second-key" } | { act: "pause"; paused: boolean };
+/** The body the room sends with a delivery press: exported so the server's test sends exactly this (K58 point 5). */
+export const deliveryBody = (press: DeliveryPress): Record<string, unknown> =>
+  press.act === "confirm" ? { ...(press.receivedOn ? { receivedOn: press.receivedOn } : {}), ...(press.channel ? { channel: press.channel } : {}) } : press.act === "pause" ? { paused: press.paused } : {};
+export const pressDelivery = (token: string, id: string, press: DeliveryPress) => send<unknown>(CROWDPOOL_ROUTES.delivery(id, press.act), token, "POST", deliveryBody(press));
 /** Mark or unmark a role for the crowdpool (ROLES, R3): `{ listed }`, answered `{ roleId, listed, inLibrary }`. */
 export const markRole = (token: string, roleId: string, listed: boolean) =>
   send<{ roleId: string; listed: boolean; inLibrary: boolean }>(CROWDPOOL_ROUTES.roleMark(roleId), token, "PUT", { listed });

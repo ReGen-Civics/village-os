@@ -66,6 +66,7 @@
 import type { Pool, PoolConnection } from "mysql2/promise";
 import { EARNED_EQUITY, faucetFor, postOwedOn, type OwedPosting } from "./economy";
 import { tokenDef } from "./ledger";
+import { issuanceRefusal } from "./gameStart";
 import { TEST_CAMPAIGN, TEST_REFUSAL } from "./crowdpoolTestMark";
 import {
   CROWDPOOL_ROLE_SOURCE,
@@ -107,6 +108,108 @@ export const MONEY_IN_KINDS: readonly PartKind[] = ["cash", ...GOODS_KINDS];
 
 export function throughMoneyIn(kind: PartKind): boolean {
   return MONEY_IN_KINDS.includes(kind);
+}
+
+/**
+ * K58 point 5 (F23): how cash may arrive. money_in records cash only on the channel it arrived by ("cash is recorded on
+ * the channel it arrived by"), never "other", and the delivery keeps no channel: so a first key on cash names one of these,
+ * or nothing is confirmed, and nothing here ever asks money_in for cash without one.
+ */
+export const CASH_CHANNELS: readonly string[] = ["bank", "card", "zeffy", "cash"];
+const namesCashChannel = (channel: string | null | undefined): boolean => CASH_CHANNELS.includes(String(channel ?? ""));
+
+/**
+ * K58 (D1): a delivery its first key confirmed, which goes through money_in, whose row holds no record id, has issued
+ * nothing and is not set aside. money_in may hold its record already (a row not granted for 5 s once money_in answered,
+ * or money_in out of reach at that moment): the daily heal and the first key pressed again ask money_in with the same
+ * receipt key and write what it answers. Nothing else finishes such a delivery.
+ */
+export function unrecorded(f: Pick<DeliveryFacts, "kind" | "confirmedAt" | "moneyInId" | "issuedAt"> & { endedRecord?: EndedRecord | null }): boolean {
+  return f.confirmedAt !== null && throughMoneyIn(f.kind) && f.moneyInId === null && f.issuedAt === null && (f.endedRecord ?? null) === null;
+}
+
+/**
+ * K60 G1: confirmed work (a role period, knowledge, connections, other) that issued nothing: the village had no rate, the
+ * tokens were not launched, or the person had no account yet. The first key pressed again settles it, as the issue press
+ * does; its posting has one key a delivery, so it is paid once. A steward's press, never a job: no job releases value.
+ */
+export function unpaidWork(f: Pick<DeliveryFacts, "kind" | "confirmedAt" | "issuedAt">): boolean {
+  return f.confirmedAt !== null && !throughMoneyIn(f.kind) && f.issuedAt === null;
+}
+
+/** What a campaign says of its deliveries' value: its currency, its rate and whether it is a TEST. */
+type CampaignTerms = Awaited<ReturnType<DeliveryDeps["context"]>>;
+
+/** What a press on a waiting delivery would meet now, and the units it would earn at today's rate (K60). */
+export interface PressWait {
+  waits: OweReason[];
+  units: number | null;
+}
+
+/**
+ * K60 G1, G2: what a confirmed delivery that waits for a steward's press still waits for, read now: [] when its first key
+ * pressed again pays it (work) or records it (cash, with how it arrived), else what keeps it owed (the village's rate, the
+ * person's account, the launch). Null for any other delivery, and for a TEST campaign's, which settles nothing. The same
+ * plan the press makes (`issuePlan`). One whose last press was refused says `refused` (H2): it may be pressed again once
+ * that is put right, and nobody is told that nothing is missing. The units are at today's rate, the one a press pays at
+ * (R13, H4), without the carry, so with cents in it the posting can differ by one. PURE.
+ */
+export function waitsNow(f: DeliveryFacts, c: CampaignTerms, moneyInBuilt: boolean, launched: boolean): PressWait | null {
+  if (f.confirmedAt === null || f.issuedAt !== null || f.moneyInId !== null || f.endedRecord != null || c.test === true) return null;
+  if (f.kind !== "cash" && throughMoneyIn(f.kind)) return null;
+  const decimals = tokenDef(EARNED_EQUITY_TOKEN)?.decimals;
+  if (decimals === undefined || !Number.isInteger(decimals) || decimals < 0) return { waits: ["refused"], units: null };
+  const plan = issuePlan(f, { currency: c.currency, tokensPerUnit: c.tokensPerUnit, campaignId: f.campaignId, moneyInBuilt }, decimals);
+  if (plan.kind === "owe" && plan.reasons.length > 0) return { waits: plan.reasons, units: plan.units };
+  const units = plan.kind === "post" ? plan.posting.units : plan.kind === "nothing" ? 0 : plan.units;
+  if (f.refusedBefore === true) return { waits: ["refused"], units };
+  // Cash goes to money_in for its record, which a village that has not launched still takes; work posts, which waits.
+  return { waits: f.kind !== "cash" && !launched ? ["not-launched"] : [], units };
+}
+
+/**
+ * K60 G1, G2: `waitsNow` for each delivery that waits for a press, of one campaign or of all (null). Everything is read on
+ * one connection, each campaign's rate once (H3); then money_in is asked, with none held and once a currency, whether it
+ * takes that cash at all: a currency it refuses is a press it refuses (H2).
+ */
+export async function pressWaits(deps: Pick<DeliveryDeps, "pool" | "store" | "context" | "moneyIn">, campaignId: string | null): Promise<Map<string, PressWait>> {
+  const out = new Map<string, PressWait>();
+  if (!deps.store.pressCandidates) return out;
+  const cash = new Map<string, PressWait[]>();
+  const conn = await deps.pool.getConnection();
+  try {
+    const facts = await deps.store.pressCandidates(conn, campaignId);
+    if (facts.length === 0) return out;
+    const launched = (await issuanceRefusal(conn)) === null;
+    const rates = new Map<string, CampaignTerms>();
+    for (const f of facts) {
+      const c = rates.get(f.campaignId) ?? (await deps.context(conn, f.campaignId));
+      rates.set(f.campaignId, c);
+      const w = waitsNow(f, c, deps.moneyIn !== null, launched);
+      if (w === null) continue;
+      out.set(f.id, w);
+      if (f.kind === "cash" && w.waits.length === 0) cash.set(c.currency, [...(cash.get(c.currency) ?? []), w]);
+    }
+  } finally {
+    conn.release();
+  }
+  if (deps.moneyIn?.cashRefusal) {
+    for (const [currency, waiting] of Array.from(cash.entries())) {
+      // A question that fails says nothing of these rows, and never takes the whole list down (J3).
+      const refusal = await deps.moneyIn.cashRefusal(currency).catch((err) => (console.warn("[crowdpool] money_in could not say whether it takes this cash", err), null));
+      if (refusal !== null) waiting.forEach((w) => w.waits.push("refused"));
+    }
+  }
+  return out;
+}
+
+/** K60 G2: how many confirmed deliveries, in every campaign, wait for nothing but a steward's press. */
+export async function pressWaitingCount(deps: Pick<DeliveryDeps, "pool" | "store" | "context" | "moneyIn">): Promise<number> {
+  let n = 0;
+  (await pressWaits(deps, null)).forEach((w) => {
+    if (w.waits.length === 0) n += 1;
+  });
+  return n;
 }
 
 /** One scheduled delivery, as the store reads it under lock. */
@@ -152,6 +255,12 @@ export interface DeliveryFacts {
    * null: it was not.
    */
   endedRecord?: EndedRecord | null;
+  /** K60 G4: the money_in records this delivery already lists as earlier ones, ended and answered with a new record. */
+  earlierMoneyIn?: readonly string[];
+  /** The offer still stands (confirmed, delivering or complete). False: it was withdrawn after its person confirmed it. */
+  offerStands?: boolean;
+  /** Its last press was refused (the `refused` hold it keeps). */
+  refusedBefore?: boolean;
 }
 
 /**
@@ -170,7 +279,7 @@ export function mayRecordAgain(f: Pick<DeliveryFacts, "confirmedAt" | "issuedAt"
   return f.issuedAt === null || f.endedRecord === "reversed";
 }
 
-export type KeyRefusal = "BUSY" | "ALREADY_CONFIRMED" | "OWN_DELIVERY" | "NOTICE_REQUIRED" | "OFFER_NOT_CONFIRMED" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "PAUSED" | "NO_ACTOR";
+export type KeyRefusal = "BUSY" | "NOT_DUE" | "CHANNEL_INVALID" | "CURRENCY_NOT_TAKEN" | "ALREADY_CONFIRMED" | "OWN_DELIVERY" | "NOTICE_REQUIRED" | "OFFER_NOT_CONFIRMED" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "PAUSED" | "NO_ACTOR";
 
 /**
  * K6: what a press by somebody named on the offer gets. With another live holder who is not on the offer, that holder
@@ -204,18 +313,25 @@ const isDay = (s: unknown): s is string =>
 
 /** Whether a steward may give the first key now. Pure. `today` is the village's calendar day. */
 export function confirmStep(
-  f: Pick<DeliveryFacts, "kind" | "recipientUserId" | "offerPeople" | "offerConfirmed" | "confirmedAt" | "pausedAt"> & Partial<Pick<DeliveryFacts, "offerEmailKeys" | "issuedAt" | "moneyInId" | "endedRecord">>,
+  f: Pick<DeliveryFacts, "kind" | "dueOn" | "recipientUserId" | "offerPeople" | "offerConfirmed" | "confirmedAt" | "pausedAt"> & Partial<Pick<DeliveryFacts, "offerEmailKeys" | "issuedAt" | "moneyInId" | "endedRecord" | "offerStands">>,
   by: string,
-  input: { receivedOn?: string | null; today: string; holders?: readonly string[]; byEmailKeys?: readonly (string | null | undefined)[] },
+  input: { receivedOn?: string | null; channel?: string | null; today: string; holders?: readonly string[]; byEmailKeys?: readonly (string | null | undefined)[] },
 ): { ok: true } | { ok: false; code: KeyRefusal } {
   if (!by) return { ok: false, code: "NO_ACTOR" };
   if (ownOffer(f, by, input.byEmailKeys)) return { ok: false, code: ownOfferAnswer(f, by, input.holders) };
   if (!f.offerConfirmed) return { ok: false, code: "OFFER_NOT_CONFIRMED" };
   if (f.confirmedAt && !mayRecordAgain({ confirmedAt: f.confirmedAt, issuedAt: f.issuedAt ?? null, moneyInId: f.moneyInId ?? null, endedRecord: f.endedRecord ?? null })) return { ok: false, code: "ALREADY_CONFIRMED" };
+  // K60 H1 (R30): somebody who left keeps what was confirmed before they left (above), and nothing new is confirmed for
+  // them: neither a delivery still open nor money that was declined and would be recorded afresh (J2).
+  if (f.offerStands === false) return { ok: false, code: "OFFER_NOT_CONFIRMED" };
   if (f.pausedAt) return { ok: false, code: "PAUSED" };
+  // K61: a role period falls due at its end, and earns once the work is done: never confirmed before that day.
+  if (f.kind === "role" && f.dueOn > input.today) return { ok: false, code: "NOT_DUE" };
   const day = input.receivedOn ?? null;
   if (f.kind === "cash" && day === null) return { ok: false, code: "RECEIVED_ON_REQUIRED" };
   if (day !== null && (!isDay(day) || day > input.today)) return { ok: false, code: "RECEIVED_ON_INVALID" };
+  // K58 point 5 (F23): cash says how it arrived, before anything is confirmed.
+  if (f.kind === "cash" && !namesCashChannel(input.channel)) return { ok: false, code: "CHANNEL_INVALID" };
   return { ok: true };
 }
 
@@ -356,6 +472,11 @@ export interface DeliveryStore {
   /** The delivery and what it needs, `SELECT ... FOR UPDATE`. Null when there is none. */
   lockForUpdate(conn: PoolConnection, deliveryId: string): Promise<DeliveryFacts | null>;
   /**
+   * K60 G1, G2: every confirmed delivery with no record id, nothing issued, not goods and not set aside (of one campaign,
+   * or of all when null), read without a lock. Absent: nothing is read as waiting for a press.
+   */
+  pressCandidates?(conn: PoolConnection, campaignId: string | null): Promise<DeliveryFacts[]>;
+  /**
    * K50 finding 3: the delivery's offer, read on the POOL before a press's transaction opens (a delivery's offer never
    * changes), so the transaction can lock the offer first (`lockOffer`) and no read view precedes a lock. Optional: a
    * store without it locks in the order `lockForUpdate` takes.
@@ -435,6 +556,16 @@ export type MoneyInIssueAnswer = { ok: true; issued: boolean; issuedAt: string |
 /** The economics lane's `money_in`, once wired (L3, L6). Each one function of money_in's, so switching is one line. */
 export interface MoneyInSeam {
   record(input: MoneyInRecordInput): Promise<MoneyInRecordAnswer>;
+  /**
+   * K58 point 4: every record money_in holds for one delivery, standing or ended, newest first: the person's own records
+   * (ECON's `moneyInFor`) whose receipt is the delivery's. Absent: the record heal asks money_in for nothing.
+   */
+  recordsOf?(input: { deliveryId: string; userId: string }): Promise<Array<{ id: string; status: string; units: number | null }>>;
+  /**
+   * K60 G3: money_in's refusal, in its own words, of cash in `currency` that names no value in the village's currency (a
+   * delivery names none), or null when it takes it. Absent: nothing is asked before the first key.
+   */
+  cashRefusal?(currency: string): Promise<string | null>;
   /** The person's own yes to that record, by the fingerprint they were shown (E1). */
   personYes(input: { moneyInId: string; userId: string; fingerprint: string }): Promise<{ ok: true } | { ok: false; code: string; error: string }>;
   /** The sign-off (E2). `status` is the record's afterwards (`signed_off`, `held`, `in_notice`, `issued`). */
@@ -467,6 +598,9 @@ const wholeUnits = (v: unknown): number | null => (typeof v === "number" && Numb
  * lane that is not on main yet. The receipt is the delivery itself, so a retried record is `money_in`'s duplicate. A
  * co-founder's money is a CONTRIBUTION, never an investment (R31).
  */
+/** The receipt a delivery's money_in record carries: the delivery itself (ADV round 2, finding 3). */
+const deliveryReceipt = (deliveryId: string): string => `crowdpool:delivery:${deliveryId}`;
+
 export function moneyInSeamFrom(
   pool: Pool,
   econ: {
@@ -476,10 +610,25 @@ export function moneyInSeamFrom(
     issueMoneyIn(pool: Pool, id: string): Promise<{ ok: true; record: { status?: string; issuedAt?: string | null; signedBy?: string | null } } | { ok: false; code: string; error: string }>;
     /** ECON's `moneyInRecord(pool, id)`: K41 (c) reads a record's status through it. Optional, so an older line still builds. */
     moneyInRecord?(pool: Pool, id: string): Promise<{ status?: string } | null>;
+    /** ECON's `moneyInFor(pool, userId)`: one person's records, newest first. K58 point 4 reads a delivery's through it. */
+    moneyInFor?(pool: Pool, userId: string): Promise<Array<{ id: string; receiptRef: string; status: string; units?: number | null }>>;
+    /** ECON's `cashCurrencyRefusal(pool, currency)`: K60 G3 asks it before a first key on cash. */
+    cashCurrencyRefusal?(pool: Pool, currency: string): Promise<string | null>;
   },
 ): MoneyInSeam {
   const status = econ.moneyInRecord;
+  const recordsFor = econ.moneyInFor;
+  const cashRefusal = econ.cashCurrencyRefusal;
   return {
+    ...(cashRefusal ? { cashRefusal: (currency: string) => cashRefusal(pool, currency) } : {}),
+    ...(recordsFor
+      ? {
+          async recordsOf(i: { deliveryId: string; userId: string }) {
+            const receipt = deliveryReceipt(i.deliveryId);
+            return (await recordsFor(pool, i.userId)).filter((r) => r.receiptRef === receipt).map((r) => ({ id: r.id, status: r.status, units: r.units ?? null }));
+          },
+        }
+      : {}),
     ...(status
       ? {
           async status(i: { moneyInId: string }) {
@@ -498,7 +647,7 @@ export function moneyInSeamFrom(
         amountMinor: i.amountMinor,
         currency: i.currency,
         channel: i.channel,
-        receiptRef: `crowdpool:delivery:${i.deliveryId}`,
+        receiptRef: deliveryReceipt(i.deliveryId),
         // ADV round 2, finding 3 (ECON's field): the delivery itself, so money_in holds ONE record per delivery whatever
         // the channel or receipt (a press raced against the first key, or a crash between money_in's commit and the
         // delivery's write). A second ask for it always answers the FIRST record as a duplicate, naming in `differs` any
@@ -678,18 +827,20 @@ async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFac
 /**
  * money_in's record for a settled cash or goods delivery, asked with no connection held (K30 c), then written onto the
  * delivery under its row lock. A delivery another press recorded meanwhile keeps that record (money_in's receipt key
- * made it the same one). If money_in cannot be reached, the delivery stays awaiting it and the issue press asks again.
+ * made it the same one). If money_in cannot be reached, the delivery stays awaiting it, and the daily heal or the first
+ * key pressed again asks again (K58).
  */
 async function recordAfterCommit(deps: DeliveryDeps, p: PendingRecord, settled: DeliveryOutcome | null): Promise<DeliveryOutcome | null> {
   let r: Awaited<ReturnType<MoneyInSeam["record"]>>;
   try {
     r = await (deps.moneyIn as MoneyInSeam).record(p.input);
   } catch (err) {
-    console.warn("[crowdpool] money_in could not be asked for a delivery's record; the issue press asks again", err);
+    console.warn("[crowdpool] money_in could not be asked for a delivery's record; the daily heal or the first key pressed again asks again", err);
     return settled;
   }
   // K57 C7: money_in has answered. A row not granted now never says the press did not get through: it answers what stands,
-  // and the issue press asks money_in again (its receipt key gives the same record) and writes it on the delivery.
+  // and the daily heal or the first key pressed again asks money_in again (its receipt key gives the same record) and
+  // writes it on the delivery (K58).
   const standing = (): DeliveryOutcome | null => (settled && r.ok ? { ...settled, holds: ["awaiting-money-in"], moneyInId: r.moneyInId, refusal: null } : settled);
   return whenGranted(standing, "a first key's record", () => deliveryTransaction<DeliveryOutcome | null>(deps, { deliveryId: p.deliveryId }, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, p.deliveryId);
@@ -715,8 +866,9 @@ async function recordAfterCommit(deps: DeliveryDeps, p: PendingRecord, settled: 
 
 /**
  * K57 C7: a delivery's own write after money_in has answered. Its row is waited for 5 s like any press's; one not granted
- * leaves money_in's answer standing, so the press answers that (`standing`) and the delivery catches up on the next press,
- * the issue press or the daily heal, which read money_in again. Nothing is asked of money_in twice here.
+ * leaves money_in's answer standing, so the press answers that (`standing`) and the delivery catches up: the second key's
+ * next press or the issued heal for a sign-off, the first key pressed again or the daily heal for a record (K58). Nothing
+ * is asked of money_in twice here.
  */
 async function whenGranted<T>(standing: () => T, what: string, write: () => Promise<T>): Promise<T> {
   try {
@@ -783,7 +935,7 @@ async function inTransaction<T>(pool: Pool, fn: (conn: PoolConnection) => Promis
   }
 }
 
-export type PressResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: false; code: KeyRefusal | "NOT_FOUND" };
+export type PressResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: false; code: KeyRefusal | "NOT_FOUND"; reason?: string };
 
 /**
  * A steward gives the first key on one delivery (with the arrival day for cash), and it settles in the same
@@ -792,6 +944,25 @@ export type PressResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: 
  */
 export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: string; by: string; byEmailKeys?: readonly (string | null | undefined)[]; receivedOn?: string | null; channel?: string | null; holders?: readonly string[] }): Promise<PressResult> {
   const after: { issued: IssuedFor | null; record: PendingRecord | null; refusedRecord: string | null } = { issued: null, record: null, refusedRecord: null };
+  // K60 G3: cash in a currency money_in does not take is refused BEFORE anything is confirmed, in money_in's own words. The
+  // campaign's currency is read first, then money_in is asked with no connection held (K30 c).
+  let cashRefused: string | null = null;
+  if (deps.moneyIn?.cashRefusal) {
+    let currency: string | null;
+    try {
+      currency = await askAgainOnARace(() =>
+        deliveryTransaction<string | null>(deps, { deliveryId: input.deliveryId }, async (conn) => {
+          const f = await deps.store.lockForUpdate(conn, input.deliveryId);
+          return { rollback: f && f.kind === "cash" ? (await deps.context(conn, f.campaignId)).currency : null };
+        }),
+      );
+    } catch (err) {
+      // Nothing was confirmed: busy, and pressing again is safe (K56 point 5).
+      if (err instanceof CampaignBusyError || lostConcurrencyRace(err)) return { ok: false, code: "BUSY" };
+      throw err;
+    }
+    if (currency !== null) cashRefused = await deps.moneyIn.cashRefusal(currency);
+  }
   const pressOnce = () =>
     deliveryTransaction<PressResult>(deps, { deliveryId: input.deliveryId }, async (conn) => {
       after.issued = null;
@@ -799,7 +970,19 @@ export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: 
       after.refusedRecord = null;
       const f = await deps.store.lockForUpdate(conn, input.deliveryId);
       if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
-      const step = confirmStep(f, input.by, { receivedOn: input.receivedOn ?? null, today: deps.today(), holders: input.holders, byEmailKeys: input.byEmailKeys });
+      const step = confirmStep(f, input.by, { receivedOn: input.receivedOn ?? null, channel: input.channel ?? null, today: deps.today(), holders: input.holders, byEmailKeys: input.byEmailKeys });
+      // K60 G3: a first key on cash money_in would refuse confirms and settles nothing, in money_in's own words.
+      if (f.kind === "cash" && cashRefused !== null && (step.ok || (step.code === "ALREADY_CONFIRMED" && unrecorded(f)))) return { rollback: { ok: false, code: "CURRENCY_NOT_TAKEN", reason: cashRefused } };
+      // K58 point 2 (D1): confirmed, and its row holds no record id: the first key again settles what it still owes, as
+      // the daily heal does, so money_in is asked with the same receipt key once this commits. Never "already confirmed".
+      // K60 G1: so does confirmed work that issued nothing, paid once by its posting's one key.
+      if (!step.ok && step.code === "ALREADY_CONFIRMED" && (unrecorded(f) || unpaidWork(f))) {
+        const s = await settleConfirmed(conn, deps, f, { receivedOn: input.receivedOn ?? null, channel: input.channel ?? null });
+        if (!s.ok) return { rollback: { ok: false, code: s.code } };
+        after.issued = issuedFor(f, s.outcome);
+        after.record = s.record;
+        return { ok: true, outcome: s.outcome };
+      }
       if (!step.ok) {
         after.refusedRecord = step.code === "ALREADY_CONFIRMED" ? f.moneyInId : null;
         return { rollback: { ok: false, code: step.code } };
@@ -1110,7 +1293,7 @@ export async function saySaidDelivered(deps: DeliveryDeps, input: { deliveryId: 
   });
 }
 
-export type IssueResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: false; code: "NOT_FOUND" | "NOT_CONFIRMED" | "OWN_DELIVERY" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" };
+export type IssueResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: false; code: "NOT_FOUND" | "NOT_CONFIRMED" | "OWN_DELIVERY" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "CHANNEL_INVALID" };
 
 /**
  * Settle what a confirmed delivery still owes, on a steward's press: after the village writes its rate, after launch,
@@ -1127,20 +1310,97 @@ export async function issueConfirmedDelivery(deps: DeliveryDeps, deliveryId: str
     // A press by a person (the route's) names who pressed: nobody the offer names settles it, since a cash arrival day is theirs to give (K6).
     if (opts.by && ownOffer(f, opts.by, opts.byEmailKeys)) return { rollback: { ok: false, code: "OWN_DELIVERY" } };
     if (!f.confirmedAt) return { rollback: { ok: false, code: "NOT_CONFIRMED" } };
-    const receivedOn = f.receivedOn ?? opts.receivedOn ?? null;
-    if (receivedOn !== null && (!isDay(receivedOn) || receivedOn > deps.today())) return { rollback: { ok: false, code: "RECEIVED_ON_INVALID" } };
-    if (f.kind === "cash" && receivedOn === null && !f.issuedAt && !f.moneyInId) return { rollback: { ok: false, code: "RECEIVED_ON_REQUIRED" } };
-    const { outcome, record } = await settleOn(conn, deps, { ...f, receivedOn }, opts.channel || "other");
-    // L5: the arrival day this press was handed dated what it settled, so the row says it too (K8's "Arrived").
-    if (outcome !== null && f.receivedOn === null && receivedOn !== null) await deps.store.recordReceivedOn(conn, f.id, receivedOn);
-    after.issued = issuedFor(f, outcome);
-    after.record = record;
-    return { ok: true, outcome };
+    const s = await settleConfirmed(conn, deps, f, opts);
+    if (!s.ok) return { rollback: { ok: false, code: s.code } };
+    after.issued = issuedFor(f, s.outcome);
+    after.record = s.record;
+    return { ok: true, outcome: s.outcome };
   });
   if (!result.ok) return result;
   const outcome = after.record ? await recordAfterCommit(deps, after.record, result.outcome) : result.outcome;
   await afterCommit(deps, after.issued);
   return { ok: true, outcome };
+}
+
+/**
+ * What a confirmed delivery still owes, settled on the caller's transaction: the issue press, the first key pressed again
+ * (K58 point 2) and the daily heal (K58 point 1). A cash arrival day is the row's, or the one the press was handed (L5).
+ */
+async function settleConfirmed(
+  conn: PoolConnection,
+  deps: DeliveryDeps,
+  f: DeliveryFacts,
+  opts: { receivedOn?: string | null; channel?: string | null },
+): Promise<({ ok: true } & Settled) | { ok: false; code: "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "CHANNEL_INVALID" }> {
+  const receivedOn = f.receivedOn ?? opts.receivedOn ?? null;
+  if (receivedOn !== null && (!isDay(receivedOn) || receivedOn > deps.today())) return { ok: false, code: "RECEIVED_ON_INVALID" };
+  if (f.kind === "cash" && receivedOn === null && !f.issuedAt && !f.moneyInId) return { ok: false, code: "RECEIVED_ON_REQUIRED" };
+  // K58 point 5 (F23): cash money_in has no record of is asked for one only on the channel it arrived by.
+  if (f.kind === "cash" && !f.issuedAt && !f.moneyInId && !namesCashChannel(opts.channel)) return { ok: false, code: "CHANNEL_INVALID" };
+  const { outcome, record } = await settleOn(conn, deps, { ...f, receivedOn }, opts.channel || "other");
+  // L5: the arrival day this press was handed dated what it settled, so the row says it too (K8's "Arrived").
+  if (outcome !== null && f.receivedOn === null && receivedOn !== null) await deps.store.recordReceivedOn(conn, f.id, receivedOn);
+  return { ok: true, outcome, record };
+}
+
+/**
+ * K58 points 1 and 4 (D1): the daily heal's step for one delivery that is `unrecorded`. An ended record frees its key at
+ * money_in, so asking again after a decline, a reversal or a "not mine" would make a NEW record. The heal therefore reads
+ * the person's records for the delivery's receipt first, with no connection held (K30 c), and then:
+ *
+ *   - one stands: it writes THAT record's id and asks money_in for nothing, so a record that ends between the read and
+ *     the write is still that record, and the issued heal sets it aside;
+ *   - none stands and one or more ended: it writes the newest one's id and sets the delivery aside by that ending, as
+ *     the issued heal does;
+ *   - there never was one: it settles as the issue press does and asks money_in, the only road on which it makes a record.
+ *     Never for cash (K58 point 5): the delivery keeps no channel, so cash money_in never recorded waits for the room's
+ *     "Record it again", whose first key names how it arrived.
+ *
+ * Every write is under the delivery's row lock, and only while the row still holds no id. The record is the payee's (the
+ * part's holder, or the maker): it cannot change once the first key confirmed the delivery, since holders are rewritten
+ * only while an offer is a draft or submitted. An erasure clears the payee, and then nobody's records are read and
+ * nothing is asked. Answers whether the row got a record id, and the mark it was set aside by.
+ */
+export async function healDeliveryRecord(deps: DeliveryDeps, deliveryId: string): Promise<{ recorded: boolean; setAside?: SetAsideMark }> {
+  const seen = await deliveryTransaction<DeliveryFacts | null>(deps, { deliveryId }, async (conn) => ({ rollback: await deps.store.lockForUpdate(conn, deliveryId) }));
+  if (!seen || !unrecorded(seen) || seen.recipientUserId === null || !deps.moneyIn?.recordsOf) return { recorded: false };
+  // K60 G4: a record the delivery already lists as an earlier one (a steward answered its ending with a new record) is
+  // never written back: it is not "the newest ended one".
+  const earlier = new Set(seen.earlierMoneyIn ?? []);
+  const records = (await deps.moneyIn.recordsOf({ deliveryId, userId: seen.recipientUserId })).filter((r) => !earlier.has(r.id));
+  const ended = (st: string): st is SetAsideMark => st === MONEY_IN_REVERSED || st === MONEY_IN_DECLINED || st === MONEY_IN_DISOWNED;
+  const standing = records.find((r) => !ended(r.status));
+  const newestEnded = records.find((r) => ended(r.status));
+  const known = standing ?? newestEnded;
+  if (known) {
+    const mark = standing ? null : (known.status as SetAsideMark);
+    const wrote = await deliveryTransaction<boolean>(deps, { deliveryId }, async (conn) => {
+      const f = await deps.store.lockForUpdate(conn, deliveryId);
+      if (!f || !unrecorded(f)) return { rollback: false };
+      // K35 (d): money_in's record answers for the delivery, its units included.
+      await deps.store.recordOutcome(conn, f.id, { ...owed(f, known.units, ["awaiting-money-in"]), moneyInId: known.id });
+      if (mark) await deps.store.recordSetAside(conn, f.id, mark);
+      return true;
+    });
+    return wrote ? { recorded: true, ...(mark ? { setAside: mark } : {}) } : { recorded: false };
+  }
+  // K58 point 5 (F23): cash money_in never recorded is left alone. The delivery keeps no channel and the heal never
+  // guesses one; the room shows "Record it again", whose slip asks the day and how it arrived.
+  if (seen.kind === "cash") return { recorded: false };
+  const after: { issued: IssuedFor | null; record: PendingRecord | null } = { issued: null, record: null };
+  const settled = await deliveryTransaction<{ ok: boolean; outcome: DeliveryOutcome | null }>(deps, { deliveryId }, async (conn) => {
+    const f = await deps.store.lockForUpdate(conn, deliveryId);
+    if (!f || !unrecorded(f)) return { rollback: { ok: false, outcome: null } };
+    const s = await settleConfirmed(conn, deps, f, {});
+    if (!s.ok) return { rollback: { ok: false, outcome: null } };
+    after.issued = issuedFor(f, s.outcome);
+    after.record = s.record;
+    return { ok: true, outcome: s.outcome };
+  });
+  if (!settled.ok) return { recorded: false };
+  const outcome = after.record ? await recordAfterCommit(deps, after.record, settled.outcome) : settled.outcome;
+  await afterCommit(deps, after.issued);
+  return { recorded: typeof outcome?.moneyInId === "string" };
 }
 
 /**
