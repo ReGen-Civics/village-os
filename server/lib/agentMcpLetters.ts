@@ -229,7 +229,7 @@ export const LETTER_TOOLS: readonly ToolDef[] = [
 
       const check = ctx.verifyConfirm(TOOL, args.confirmToken, echoWith({ letters: args.letters ?? null, closes: args.closes ?? null }), { again: true });
       // Only the numbers are wrong when the token holds for the right ones: then the answer says them, and nothing goes.
-      if (!check.ok && ctx.verifyConfirm(TOOL, args.confirmToken, echoWith(numbers), { again: true }).ok) return { ok: false, ...refusalWords("agent.letterCounts", "The second call says how many letters go and how many of them close an application with a no: letters {letters}, closes {closes}. This call sent nothing. Check the numbers with the person before you call again.", numbers), detail: { code: "counts", ...numbers } };
+      if (!check.ok && ctx.verifyConfirm(TOOL, args.confirmToken, echoWith(numbers), { again: true }).ok) return { ok: false, ...refusalWords("agent.letterCounts", "The second call says how many letters go and how many of them close an application with a no: letters {letters}, closes {closes}. This call sent nothing. Check the numbers with the person before you call again.", { letters: numbers.letters, closes: numbers.closes }), detail: { code: "counts", ...numbers } };
       if (!check.ok) return { ok: false, error: check.sentence, detail: { reason: check.reason } };
       const done: Array<Record<string, unknown> & { outcome: AgentLetterOutcome }> = [];
       for (let n = 0; n < reads.length; n++) {
