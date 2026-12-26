@@ -171,8 +171,8 @@ describe.skipIf(!configured)("a letter to somebody who sent a form, on a real sc
   it("is refused to whoever cannot open the form, or cannot answer it, or sent it, and tells them nothing", async () => {
     expect((await write(WORK, null)).status).toBe(401);
     for (const who of [MEMBER, MOD, READER]) expect((await write(WORK, who.id)).body, who.name).toMatchObject({ code: "form.letterNotAllowed" });
-    // Somebody the desk does not open for cannot learn which forms exist.
-    expect((await write("1700000000000-nope1", MEMBER.id)).status).toBe(403);
+    // Whoever lacks either power cannot learn which forms exist.
+    for (const who of [MEMBER, MOD, READER]) expect((await write("1700000000000-nope1", who.id)).status, who.name).toBe(403);
     expect((await write(MINE, ADMIN.id)).body).toMatchObject({ code: "form.letterOwn" });
     expect((await write(BLANK, ADMIN.id)).body).toMatchObject({ code: "form.letterNoAddress" });
     expect((await letters(MEMBER.id)).status).toBe(401);
