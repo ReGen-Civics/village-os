@@ -301,8 +301,9 @@ export function peopleLockMiddleware(deps: PeopleLockDeps) {
 export function strangerBallot<T extends Record<string, any>>(b: T): T {
   return {
     ...b,
-    // The subject's ref can hold a member's id (a seat vote's is `<user>@<role>`).
+    // The subject's ref can hold a member's id (a seat vote's is `<user>@<role>`), and so do the days of somebody asked for again.
     subjectRef: "",
+    ...(b.again ? { again: null } : {}),
     // Frozen words the members read: the document, the proposer's purpose line,
     // the closing note. Each can name a person, and none is a count.
     docMarkdown: "",

@@ -89,7 +89,7 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
     await variable("org.final_call_role", roleFinal);
 
     const app = express();
-    // As server/index.ts mounts it: a transcript from a person's agent is up to 150,000 characters.
+    // As server/index.ts mounts it: a transcript from a person's agent is up to 200,000 characters.
     app.use(express.json({ limit: "1mb" }));
     register(app, {
       getPool: () => pool,
@@ -679,8 +679,8 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
       expect((await viaConnector("POST", `${app(id)}/interviews/${await interviewOf(other)}/notes`, { kind: "notes", body: "x", ...APPROVAL }, IA.id)).status).toBe(404);
       // A kind the agent does not send, and bodies past their limits.
       expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "recording", body: "x", ...APPROVAL }, IA.id)).status).toBe(400);
-      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "notes", body: "x".repeat(18_001), ...APPROVAL }, IA.id)).status).toBe(400);
-      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "transcript", body: "x".repeat(150_001), ...APPROVAL }, IA.id)).status).toBe(400);
+      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "notes", body: "x".repeat(198_001), ...APPROVAL }, IA.id)).status).toBe(400);
+      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "transcript", body: "x".repeat(200_001), ...APPROVAL }, IA.id)).status).toBe(400);
       // A decided application takes no note.
       await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, detail_json) VALUES (?, 'decided', '', NOW(), ?)", [id, JSON.stringify({ how: "declined" })]);
       expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "notes", body: "x", ...APPROVAL }, IA.id)).status).toBe(409);

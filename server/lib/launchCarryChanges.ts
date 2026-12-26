@@ -57,6 +57,8 @@
  * Every sentence is written in English and in Spanish here, so the screens
  * that come later show the server's words and never a second copy of them.
  */
+import { runsToItsEnd } from "./launchSeasonTurn";
+import type { ContributionSummary } from "../../shared/launchContributions";
 import type { LaunchTurn } from "./launchSeasonTurn";
 
 export interface Person {
@@ -72,6 +74,7 @@ export type CarryStanding = "flips" | "already" | "nothing";
 
 export type CarryChangeId =
   | "issuance"
+  | "given-before"
   | "founder-powers"
   | "vote-rules"
   | "stewards"
@@ -119,6 +122,8 @@ export interface CarryFacts {
   /** The powers the launch hands to the village, by the title the admin list shows. */
   handover: string[];
   season: LaunchTurn;
+  /** Org-chart roles that will read ready to be re-chosen once the turned season runs. */
+  reChosen?: number;
   /** The civil date a steward seated by the carry would hold until, or why none can be seated. */
   stewardTerm: { endsOn: string | null; problem: string | null };
   tokenMint: { alreadyHeld: boolean; rolesWithSomebody: boolean; treasury: Person[] };
@@ -128,6 +133,10 @@ export interface CarryFacts {
   /** Whether Moon 1 is set by hand (`village.first_moon_at`). */
   moonSetByHand: boolean;
   nameOf(id: string): string;
+  /** The list of what people gave before the Game began: every total, and no name. */
+  given?: ContributionSummary;
+  /** The answer goes to an agent, which reads what a launch changes and no amount of money (READ_FLOOR, shared/agentAdmin.ts). */
+  forAnAgent?: boolean;
 }
 
 export interface CarryChange {
@@ -210,11 +219,21 @@ const list = (names: readonly string[], and: string, none: string): string => {
   return `${names.slice(0, -1).join(", ")} ${and} ${names[names.length - 1]}`;
 };
 
+/**
+ * How long a steward this vote seats holds what (server/lib/launchSeating.ts): the role, and with it the veto, ends with its
+ * season; the title that carries every other power has no end date (server/lib/stewardTitle.ts).
+ */
+export const STEWARD_POWERS_LAST: Record<CarryLang, string> = {
+  en: "The power to stop a decision before it lands ends with the role. Every other power stays theirs until they pass it on.",
+  es: "El poder de detener una decisión antes de que entre en vigor termina con el rol. Cada uno de los demás sigue siendo suyo hasta que lo traspase.",
+};
+
 interface Words {
   and: string;
   nobody: string;
   summary: Record<CarryKind, (day: string) => string>;
   title: Record<CarryChangeId, string>;
+  given: { today: (people: number) => string; after: (people: number, totals: string) => string };
   nothingChanges: string;
   issuance: { todayFirst: string; afterFirst: string; todayIssuing(day: string): string };
   founderPowers: { todayFirst: string; afterFirst: string; todayIssuing: string; afterIssuing: string };
@@ -233,6 +252,8 @@ interface Words {
     turned(to: string, from: string | null): string;
     beganToday(name: string): string;
     noNext: string;
+    runsOn(name: string, endsOn: string): string;
+    reChosen(n: number): string;
   };
   moon: { today: string; todayByHand: string; after: string; afterByHand: string };
   moduleSwitch: { today: string; after: string };
@@ -268,8 +289,13 @@ const EN: Words = {
         : "This village was issuing before the launch vote existed and has never held its Start the Game vote. The day the vote carries is the Game's birthday, and the village's powers pass that day. Issuance was already open and does not restart.",
     carried: (day) => (day ? `The launch carried on ${day}. Nothing is left to change.` : "The launch has carried. Nothing is left to change."),
   },
+  given: {
+    today: (people) => `Listed for ${people === 1 ? "1 person" : `${people} people`}. Nothing moves until the vote carries.`,
+    after: (people, totals) => `${people === 1 ? "1 person receives" : `${people} people receive`} what is listed: ${totals}. It cannot be taken back.`,
+  },
   title: {
     issuance: "Token issuance",
+    "given-before": "What people gave before the Game",
     "founder-powers": "What only a founder can do",
     "vote-rules": "The village's voting rules",
     stewards: "Who holds the steward role",
@@ -306,9 +332,9 @@ const EN: Words = {
     todayNone: "Nobody holds the steward role.",
     today: (names, n) => `${names} ${n === 1 ? "holds" : "hold"} the steward role today.`,
     afterOpen: (named, accepted, until) =>
-      `Whoever the open vote named and who accepts holds the steward role, with every power the village has to give${until}. Named: ${named}. Accepted so far: ${accepted}.`,
+      `Whoever the open vote named and who accepts holds the steward role${until}, with every power the village has to give. ${STEWARD_POWERS_LAST.en} Named: ${named}. Accepted so far: ${accepted}.`,
     afterNoVote: (until) =>
-      `Whoever the proposal names and who accepts holds the steward role, with every power the village has to give${until}. The founder who opens the vote picks the names from the launch roll.`,
+      `Whoever the proposal names and who accepts holds the steward role${until}, with every power the village has to give. ${STEWARD_POWERS_LAST.en} The founder who opens the vote picks the names from the launch roll.`,
     until: (day) => `, until ${day}`,
     noTerm: (problem) => `Nobody can be seated as a steward on today's calendar. ${problem}`,
   },
@@ -321,6 +347,11 @@ const EN: Words = {
         : `${to} begins that day. Nothing else on the calendar moves, and every role keeps the end date it was given.`,
     beganToday: (name) => `${name} began today, so a carry today begins nothing new. A carry on a later day begins the season after it.`,
     noNext: "No next season is on the calendar, so the season does not turn.",
+    runsOn: (name, endsOn) => `${name} is running until ${endsOn}, so this vote turns no season. The next season can wait until after the vote.`,
+    reChosen: (n) =>
+      n === 1
+        ? "From that day 1 role on the org chart reads ready to be re-chosen, because this village re-chooses roles at each season."
+        : `From that day ${n} roles on the org chart read ready to be re-chosen, because this village re-chooses roles at each season.`,
   },
   moon: {
     today: "The village has no moon count yet.",
@@ -414,8 +445,13 @@ const ES: Words = {
         : "Esta aldea ya emitía antes de que existiera la votación de lanzamiento y nunca ha celebrado su votación para iniciar el Juego. El día en que la votación se apruebe es el cumpleaños del Juego, y los poderes de la aldea se traspasan ese día. La emisión ya estaba abierta y no se reinicia.",
     carried: (day) => (day ? `El lanzamiento se aprobó el ${day}. No queda nada por cambiar.` : "El lanzamiento ya se aprobó. No queda nada por cambiar."),
   },
+  given: {
+    today: (people) => `Hay una lista para ${people === 1 ? "1 persona" : `${people} personas`}. Nada se mueve hasta que se apruebe la votación.`,
+    after: (people, totals) => `${people === 1 ? "1 persona recibe" : `${people} personas reciben`} lo que está en la lista: ${totals}. No se puede deshacer.`,
+  },
   title: {
     issuance: "Emisión de tokens",
+    "given-before": "Lo que se aportó antes del Juego",
     "founder-powers": "Lo que solo puede hacer una persona fundadora",
     "vote-rules": "Las reglas de votación de la aldea",
     stewards: "Quién ocupa el rol de custodia",
@@ -452,9 +488,9 @@ const ES: Words = {
     todayNone: "Nadie ocupa el rol de custodia.",
     today: (names, n) => `${names} ${n === 1 ? "ocupa" : "ocupan"} hoy el rol de custodia.`,
     afterOpen: (named, accepted, until) =>
-      `Quien fue nombrado en la votación abierta y acepta ocupa el rol de custodia, con todos los poderes que la aldea puede dar${until}. Nombrados: ${named}. Han aceptado hasta ahora: ${accepted}.`,
+      `Quien fue nombrado en la votación abierta y acepta ocupa el rol de custodia${until}, con todos los poderes que la aldea puede dar. ${STEWARD_POWERS_LAST.es} Nombrados: ${named}. Han aceptado hasta ahora: ${accepted}.`,
     afterNoVote: (until) =>
-      `Quien la propuesta nombre y acepte ocupa el rol de custodia, con todos los poderes que la aldea puede dar${until}. La persona fundadora que abre la votación elige los nombres de la lista del lanzamiento.`,
+      `Quien la propuesta nombre y acepte ocupa el rol de custodia${until}, con todos los poderes que la aldea puede dar. ${STEWARD_POWERS_LAST.es} La persona fundadora que abre la votación elige los nombres de la lista del lanzamiento.`,
     until: (day) => `, hasta el ${day}`,
     noTerm: (problem) => `Con el calendario de hoy nadie puede ocupar el rol de custodia. ${problem}`,
   },
@@ -467,6 +503,11 @@ const ES: Words = {
         : `${to} empieza ese día. Nada más se mueve en el calendario, y cada rol conserva la fecha de fin que se le dio.`,
     beganToday: (name) => `${name} empezó hoy, así que una aprobación hoy no inicia nada nuevo. Una aprobación en un día posterior inicia la temporada siguiente.`,
     noNext: "No hay una temporada siguiente en el calendario, así que la temporada no cambia.",
+    runsOn: (name, endsOn) => `${name} está en curso hasta el ${endsOn}, así que esta votación no cambia de temporada. La temporada siguiente puede esperar hasta después de la votación.`,
+    reChosen: (n) =>
+      n === 1
+        ? "Desde ese día 1 rol del organigrama se muestra listo para volver a elegirse, porque esta aldea vuelve a elegir los roles cada temporada."
+        : `Desde ese día ${n} roles del organigrama se muestran listos para volver a elegirse, porque esta aldea vuelve a elegir los roles cada temporada.`,
   },
   moon: {
     today: "La aldea aún no cuenta sus lunas.",
@@ -619,14 +660,24 @@ export function launchCarryChanges(facts: CarryFacts, lang: CarryLang = "en"): C
       : w.stewards.afterNoVote(until);
   add("stewards", facts.stewardTerm.problem ? "nothing" : "flips", stewardsToday, stewardsAfter, people(expectedStewards));
 
+  // What the founders listed: every total, and no name. Who receives what stands in the launch document.
+  const given = facts.given;
+  if (given && given.people > 0) {
+    const written = (n: number) => n.toLocaleString(lang === "es" ? "es-CR" : "en-US", { maximumFractionDigits: 8 });
+    const totals = given.totals.map((x) => (facts.forAnAgent ? x.tokenName : `${written(x.amount)} ${x.tokenName}`));
+    add("given-before", "flips", w.given.today(given.people), w.given.after(given.people, list(totals, w.and, w.nobody)));
+  }
+
   // ── The season and the moon ──
   const turn = facts.season;
   if (turn.turned) {
-    add("season", "flips", turn.from ? w.season.today(turn.from.name) : w.season.todayNone, w.season.turned(turn.to.name, turn.from?.name ?? null));
+    const turned = w.season.turned(turn.to.name, turn.from?.name ?? null);
+    add("season", "flips", turn.from ? w.season.today(turn.from.name) : w.season.todayNone, facts.reChosen ? `${turned} ${w.season.reChosen(facts.reChosen)}` : turned);
   } else if (turn.reason === "began_that_day") {
     add("season", "nothing", w.season.today(turn.running?.name ?? ""), w.season.beganToday(turn.running?.name ?? ""));
   } else {
-    add("season", "nothing", turn.running ? w.season.today(turn.running.name) : w.season.todayNone, w.season.noNext);
+    const running = facts.stewardTerm.problem ? null : runsToItsEnd(turn);
+    add("season", "nothing", turn.running ? w.season.today(turn.running.name) : w.season.todayNone, running ? w.season.runsOn(running.name, running.endsOn) : w.season.noNext);
   }
   add("moon-one", facts.moonSetByHand ? "nothing" : "flips", facts.moonSetByHand ? w.moon.todayByHand : w.moon.today, facts.moonSetByHand ? w.moon.afterByHand : w.moon.after);
 
@@ -715,7 +766,8 @@ export function launchCarryChanges(facts: CarryFacts, lang: CarryLang = "en"): C
     const leftOut = byRole.filter((a) => !named.has(a.id) && !facts.holders.pay.includes(a.id)).map((a) => ({ id: a.id, name: a.name }));
     if (leftOut.length) attention.push({ id: "pay-left-out", text: w.attention.payLeftOut(leftOut.length, names(leftOut)), accounts: leftOut });
   }
-  if (!turn.turned && turn.reason === "no_next_season") {
+  // Nothing is asked for while a dated season runs: a next one added now would begin on the launch day.
+  if (!turn.turned && turn.reason === "no_next_season" && !(runsToItsEnd(turn) && !facts.stewardTerm.problem)) {
     attention.push({ id: "season", text: w.attention.seasonNoNext, accounts: [] });
   } else if (turn.turned && !turn.to.endsOn) {
     attention.push({ id: "season", text: w.attention.seasonNoEnd(turn.to.name), accounts: [] });

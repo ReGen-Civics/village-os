@@ -122,7 +122,7 @@ describe.skipIf(!configured)("a person's comms rows, exported, erased and swept"
     uploadsDir = fs.mkdtempSync(path.join(os.tmpdir(), "village-comms-erasure-"));
     clearMemberDrivers();
 
-    await usersRepo(pool).add({ id: MEMBER, name: "Wren Halloway", email: EMAIL, passwordHash: "x", paths: ["resident"] });
+    await usersRepo(pool).add({ id: MEMBER, name: "Wren Halloway", email: EMAIL, emailVerifiedAt: "2026-01-01T00:00:00.000Z", passwordHash: "x", paths: ["resident"] });
     const c = { getPool: () => pool };
     current = (await ensureContact(c, { email: EMAIL, userId: MEMBER, name: "Wren Halloway", source: "account" }))!.id;
     // An address they used as a guest before they joined: linked to them, filed under another key.
@@ -156,7 +156,7 @@ describe.skipIf(!configured)("a person's comms rows, exported, erased and swept"
   });
 
   it("exports everything the comms tables hold about the member, and nothing about anybody else", async () => {
-    const doc = await exportCommsForMember(pool, { id: MEMBER, email: EMAIL });
+    const doc = await exportCommsForMember(pool, { id: MEMBER, email: EMAIL, emailVerifiedAt: "2026-01-01T00:00:00.000Z" });
     const count = (k: string) => (doc[k] as unknown[]).length;
     expect(count("contacts")).toBe(2);
     expect(count("permissions")).toBe(1);

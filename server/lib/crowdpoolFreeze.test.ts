@@ -84,7 +84,7 @@ describe.skipIf(!configured)("K30 (c): twelve at once on a pool of eight, throug
 
   it("F1: twelve first keys on cash at once all settle, and each delivery holds its money_in record", async () => {
     const ids = await twelveInstalments("fz-cash");
-    const got = await within(Promise.all(ids.map((id) => pressDeliveryKey(deps(seam), { deliveryId: id, by: "st-1", receivedOn: "2027-03-05", holders: ["st-1", "st-2"] }))));
+    const got = await within(Promise.all(ids.map((id) => pressDeliveryKey(deps(seam), { deliveryId: id, by: "st-1", receivedOn: "2027-03-05", channel: "bank", holders: ["st-1", "st-2"] }))));
     expect(got).not.toBe("frozen");
     expect((got as Array<{ ok: boolean }>).every((r) => r.ok)).toBe(true);
     expect(await moneyInIdsOf(ids)).toEqual(recordedFor(ids));
@@ -92,13 +92,13 @@ describe.skipIf(!configured)("K30 (c): twelve at once on a pool of eight, throug
 
   it("F1b: twelve issue presses at once, on cash confirmed while money_in was unwired, all settle and record", async () => {
     const ids = await twelveInstalments("fz-later");
-    for (const id of ids) expect(await pressDeliveryKey(deps(null), { deliveryId: id, by: "st-1", receivedOn: "2027-03-05", holders: ["st-1", "st-2"] })).toMatchObject({ ok: true, outcome: { holds: ["money-in-unbuilt"] } });
-    const got = await within(Promise.all(ids.map((id) => issueConfirmedDelivery(deps(seam), id))));
+    for (const id of ids) expect(await pressDeliveryKey(deps(null), { deliveryId: id, by: "st-1", receivedOn: "2027-03-05", channel: "bank", holders: ["st-1", "st-2"] })).toMatchObject({ ok: true, outcome: { holds: ["money-in-unbuilt"] } });
+    const got = await within(Promise.all(ids.map((id) => issueConfirmedDelivery(deps(seam), id, { channel: "bank" }))));
     expect(got).not.toBe("frozen");
     expect(await moneyInIdsOf(ids)).toEqual(recordedFor(ids));
   }, 60_000);
 
-  it("K44 d (ADV round 8, finding 1): twelve first keys at once on a declined delivery: one records it again, every other steward gets the plain answer", async () => {
+  it("K44 d (ADV round 8, finding 1), K58 point 2: twelve first keys at once on a declined delivery: it is recorded again once, and no press throws", async () => {
     const [id] = await twelveInstalments("fz-again");
     await q("UPDATE `crowdpool_deliveries` SET `confirmed_at` = NOW(3), `confirmed_by` = 'st-0', `received_on` = '2027-03-01', `money_in_id` = 'mi-declined', `holds_json` = ? WHERE `id` = ?", [JSON.stringify(["awaiting-money-in"]), id]);
     let recorded = 0;
@@ -107,14 +107,17 @@ describe.skipIf(!configured)("K30 (c): twelve at once on a pool of eight, throug
       async status({ moneyInId }) { return moneyInId === "mi-declined" ? "declined" : "awaiting_holder_yes"; },
       async record() { recorded += 1; return { ok: true, moneyInId: "mi-recorded-again" }; },
     };
-    const got = await within(Promise.all(TWELVE.map(() => pressDeliveryKey(deps(again), { deliveryId: id as string, by: "st-1", receivedOn: "2027-03-05", holders: ["st-1", "st-2"] }).catch((err) => ({ threw: String(err?.code ?? err) })))));
+    const got = await within(Promise.all(TWELVE.map(() => pressDeliveryKey(deps(again), { deliveryId: id as string, by: "st-1", receivedOn: "2027-03-05", channel: "bank", holders: ["st-1", "st-2"] }).catch((err) => ({ threw: String(err?.code ?? err) })))));
     expect(got).not.toBe("frozen");
     const answers = got as Array<{ ok?: boolean; code?: string; threw?: string }>;
     expect(answers.filter((a) => a.threw)).toEqual([]);
-    expect(answers.filter((a) => a.ok === true)).toHaveLength(1);
+    // K58 point 2: a press that lands while the winner's record is still being written finds the delivery confirmed with
+    // no record id, and asks money_in for it at once. money_in keys a record by its delivery, so it answers the same one
+    // (as this stand-in does): every such press is ok on that record, and any later one gets the plain answer.
+    expect(answers.filter((a) => a.ok === true).length).toBeGreaterThanOrEqual(1);
     expect(answers.filter((a) => a.ok === false).every((a) => a.code === "ALREADY_CONFIRMED")).toBe(true);
     expect(await moneyInIdsOf([id as string])).toEqual({ [id as string]: "mi-recorded-again" });
-    expect(recorded).toBe(1);
+    expect(recorded).toBe(answers.filter((a) => a.ok === true).length);
   }, 60_000);
 
   describe("the lease", () => {

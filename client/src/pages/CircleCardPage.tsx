@@ -6,7 +6,7 @@
  * draws it with `CircleCardView`, placed around the hearth:
  *
  *   - the roles as stones round a warm fire (a Seed of Life in embers), with
- *     mycelial threads to the circles this one is linked to (`Hearth`);
+ *     plain lines to the circles this one is linked to (`Hearth`);
  *   - "We meet", the next meeting with "I'll be there" filling a Seed, the
  *     page's one lit act;
  *   - what we tend (the circle's open work as plants), who holds what, and

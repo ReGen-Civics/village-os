@@ -35,7 +35,6 @@ import { ownStatusPath, stepsFrom } from "./sentNote";
 export { confirmedFrom } from "./sentNote";
 import { Notice, prefersStill } from "./Notice";
 export { Notice, prefersStill };
-import { AnotherRoleDoor } from "./RestoredNote";
 import { applyWordT } from "./applyWordsT";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 
@@ -247,7 +246,7 @@ type Confirmed = { statusPath: string | null; replyMoons: number | null; steps: 
  * `unread`: nothing was learned, so nothing is claimed. `over`: the proposal was withdrawn or cleared. `here`: the link ran
  * out, and the proposal is with us all the same (server/routes/openProposals.ts `nothingLeftToConfirm`).
  */
-type Pressed = { kind: "asking" } | { kind: "unread"; crowded: boolean } | { kind: "gone"; what: "link" | "over" | "here"; message: string } | ({ kind: "confirmed" } & Confirmed);
+type Pressed = { kind: "asking" } | { kind: "unread"; crowded: boolean; offline: boolean } | { kind: "gone"; what: "link" | "over" | "here"; message: string } | ({ kind: "confirmed" } & Confirmed);
 
 /**
  * The link in the confirmation email: a threshold, where you and the village meet.
@@ -286,7 +285,7 @@ export function ConfirmProposal() {
       setSaid({ kind: "gone", what: over ? "over" : data?.code === "apply.confirmLate" ? "here" : "link", message: typeof data?.error === "string" ? applyWordT(data.error) : gone });
     } else {
       if (again) await new Promise((r) => window.setTimeout(r, TRY_SHOWS_MS - (Date.now() - began)));
-      setSaid({ kind: "unread", crowded: got?.status === 429 });
+      setSaid({ kind: "unread", crowded: got?.status === 429, offline: navigator.onLine === false });
     }
     waiting.current = false;
     setTrying(false);
@@ -299,6 +298,8 @@ export function ConfirmProposal() {
   useEffect(() => {
     if (said.kind !== "unread") return;
     const back = () => void press(true);
+    // It came back in the moment before this page listens: the event has gone by, and the page has said it tries by itself.
+    if (said.offline && navigator.onLine) return back();
     window.addEventListener("online", back);
     return () => window.removeEventListener("online", back);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -587,5 +588,19 @@ function CheckEmailThreshold({ sent, roles, onFixAddress, onAnother }: { sent: S
         </aside>
       </div>
     </Shell>
+  );
+}
+
+/** On the sent screen: apply for another role, starting from what they just wrote. */
+function AnotherRoleDoor({ onChoose }: { onChoose: () => void }) {
+  const { t } = useLingui();
+  return (
+    <div className="grid gap-1" data-another-role="">
+      <button type="button" className={`${BTN_SECONDARY} justify-self-start`} onClick={onChoose}>
+        {t({ message: "Make a proposal for another role too", context: "open proposal sent" })}
+        <ArrowRight className="size-4" aria-hidden="true" />
+      </button>
+      <p className="text-sm text-muted-foreground">{t({ message: "Your name, contact and what you wrote about yourself come with you, so you only add what is new for that role.", context: "open proposal sent" })}</p>
+    </div>
   );
 }

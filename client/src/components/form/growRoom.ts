@@ -177,7 +177,7 @@ export function findPanel(el: HTMLElement): HTMLElement | null {
  */
 export function panelRoom(panel: HTMLElement, visible: number): number {
   const max = parseFloat(getComputedStyle(panel).maxHeight);
-  return Number.isFinite(max) && max > 0 ? Math.min(max, visible) : visible;
+  return max > 0 ? Math.min(max, visible) : visible;
 }
 
 /** Room left under a box's row, so it never sits flush on the tab bar or the keyboard (0.5rem). */
@@ -195,9 +195,12 @@ function insideFixed(el: HTMLElement): boolean {
  * Bring a box's row, its Send or Save included, into sight above the keyboard and the tab bar, by exactly as much as
  * it is hidden. The nearest box that scrolls moves (a sheet, a panel's body); the page moves only where the page itself
  * is what scrolls it, and never behind a pinned panel (QA round 1 on #1885).
+ *
+ * A page that draws its Save in a row of its own under the box marks what holds both `data-text-whole`, and the foot of
+ * that is brought into sight instead.
  */
 export function keepSendInView(row: HTMLElement): void {
-  const over = row.getBoundingClientRect().bottom - (visibleRoom(row).bottom - SEND_MARGIN);
+  const over = (row.closest("[data-text-whole]") ?? row).getBoundingClientRect().bottom - (visibleRoom(row).bottom - SEND_MARGIN);
   if (over <= 0) return;
   const box = scrollBox(row);
   if (box) box.scrollTop += over;

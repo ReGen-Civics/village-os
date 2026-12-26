@@ -183,6 +183,40 @@ describe("dates that cannot be a term", () => {
     expect(early.ok && early.endsOn).toBe("2026-12-21");
   });
 
+  it("on a day between two seasons, a seat that starts in the next one is measured against it", () => {
+    // Autumn ends as the 21st begins and winter opens on the 22nd: the 21st belongs to no season.
+    const gap: SeatCalendar = { ...SOLAR, currentSeasonId: null, seasons: SOLAR.seasons.map((s) => (s.id === "winter-2026" ? { ...s, startsOn: "2026-12-22" } : s)) };
+    const between = new Date("2026-12-21T15:00:00Z");
+    const t = resolveSeatTerm({ calendar: gap, capAtSeasonEnd: false, now: between, startsNoEarlierThan: new Date("2026-12-22T00:00:00Z") });
+    expect(t).toMatchObject({ ok: true, seasonId: "winter-2026", endsOn: "2027-03-20", followsSeason: true });
+    // CONTROL: a seat asked for that day, starting that day, still has no season to end with.
+    const today = resolveSeatTerm({ calendar: gap, capAtSeasonEnd: false, now: between });
+    expect(today.ok || today.code).toBe("no_season");
+    // CONTROL: nothing is scheduled after it, so no season runs and none is named as next.
+    const last = resolveSeatTerm({ calendar: { ...gap, seasons: gap.seasons.slice(0, 2) }, capAtSeasonEnd: false, now: between, startsNoEarlierThan: new Date("2026-12-22T00:00:00Z") });
+    expect(last.ok || last.code).toBe("no_season");
+  });
+
+  it("a seat that starts on the next season's first day belongs to it, though the closing season's end was moved past that day", () => {
+    // The village lets autumn run on to spring, beside the winter that begins on its own day.
+    const both: SeatCalendar = { ...SOLAR, seasons: SOLAR.seasons.map((s) => (s.id === "autumn-2026" ? { ...s, endsOn: "2027-03-20" } : s)) };
+    const before = new Date("2026-12-18T12:00:00Z");
+    const winter = new Date("2026-12-21T00:00:00Z");
+    for (const starts of [winter, new Date("2027-01-15T00:00:00Z")]) {
+      const t = resolveSeatTerm({ calendar: both, capAtSeasonEnd: false, now: before, startsNoEarlierThan: starts });
+      expect(t).toMatchObject({ ok: true, seasonId: "winter-2026", endsOn: "2027-03-20", followsSeason: true });
+      // With an end day of its own it is the winter's seat just the same, or the turn would open it again at once.
+      const own = resolveSeatTerm({ requestedEndsOn: "2027-02-10", calendar: both, capAtSeasonEnd: false, now: before, startsNoEarlierThan: starts });
+      expect(own).toMatchObject({ ok: true, seasonId: "winter-2026", endsOn: "2027-02-10", followsSeason: false });
+    }
+    // CONTROL: a seat that starts before the winter begins is still the autumn's.
+    const now = resolveSeatTerm({ calendar: both, capAtSeasonEnd: false, now: before, startsNoEarlierThan: new Date("2026-12-20T00:00:00Z") });
+    expect(now).toMatchObject({ ok: true, seasonId: "autumn-2026" });
+    // CONTROL: once the winter runs, an older season that also holds the day never takes it back.
+    const later = resolveSeatTerm({ calendar: { ...both, currentSeasonId: "winter-2026" }, capAtSeasonEnd: false, now: winter, startsNoEarlierThan: new Date("2027-01-15T00:00:00Z") });
+    expect(later).toMatchObject({ ok: true, seasonId: "winter-2026" });
+  });
+
   it("refuses in words when the season turns before the vote lands and no next season is set", () => {
     const lastScheduled: SeatCalendar = { ...SOLAR, seasons: SOLAR.seasons.slice(0, 2) };
     const late = new Date("2026-12-18T12:00:00Z");

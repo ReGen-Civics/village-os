@@ -42,6 +42,10 @@ export function useApplicantFaces(kept?: { socials: string[]; photo: boolean } |
   return {
     /** The photo to send as a part ahead of the application, already shrunk. */
     photo,
+    setPhoto,
+    /** The social links as typed, for the draft; `openSocials` puts a draft's back. */
+    socials,
+    openSocials: setSocials,
     /** What the application's own body carries: the filled social links, or nothing. */
     body: editing ? (kept ? { socials: sent, ...(photoOff && !photo ? { removePhoto: true } : {}) } : {}) : sent.length ? { socials: sent } : {},
     /** The fields, marked when the server refused one of them. */

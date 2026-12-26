@@ -57,6 +57,17 @@ describe("the notice before the delete", () => {
     expect(container.innerHTML).toBe("");
   });
 
+  it("says apart from the payments that a line for what they gave before falls away", () => {
+    const before = { domain: "given-before", count: 1, description: "the server's own words" };
+    const { container, rerender } = render(<LeavingNotices notices={[before]} />);
+    expect(container.querySelector("[data-leaving-given-before]")!.textContent).toBe("A line for what you gave before the Game has not been sent to you yet. If you go, it is not sent.");
+    // It is no recurring payment, and nothing here says it is.
+    expect(container.querySelector("[data-leaving-notices]")).toBeNull();
+    rerender(<LeavingNotices notices={[{ domain: "subscriptions", count: 1, description: SENTENCE }, before]} />);
+    expect(container.querySelectorAll("[data-leaving-notices] li")).toHaveLength(1);
+    expect(container.querySelector("[data-leaving-given-before]")).toBeTruthy();
+  });
+
   it("CONTROL: a member with nothing to cancel sees nothing", () => {
     const { container } = render(<LeavingNotices notices={[]} />);
     expect(container.innerHTML).toBe("");

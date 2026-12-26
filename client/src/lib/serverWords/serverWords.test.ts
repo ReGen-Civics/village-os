@@ -6,7 +6,7 @@ import { ACCOUNT_WORDS } from "../../../../shared/accountRules";
 import { OPEN_WORDS } from "../../../../shared/openProposals";
 import { makeResolver } from "../../../../scripts/lib/refuseConstants.mjs";
 import { worded } from "./install";
-import { SERVER_FAMILIES, SERVER_WORDS, serverWord } from "./words";
+import { plainValues, SERVER_FAMILIES, SERVER_WORDS, serverWord } from "./words";
 
 /**
  * THE TWO SIDES OF A REFUSAL STAY HONEST (phase 2a of the no-hard-coded-English effort; docs/I18N.md).
@@ -187,6 +187,10 @@ describe("the server's refusals and the client's words say the same thing (phase
     }
     expect([...byCode].filter(([, e]) => e.size > 1).map(([code]) => code)).toEqual([]);
     expect([...byEnglish].filter(([, c]) => c.size > 1).map(([english, c]) => `${english} -> ${[...c].join(", ")}`)).toEqual([]);
+  });
+
+  it("a day in a sentence is read in words, and nothing else is touched", () => {
+    expect(plainValues({ name: "Garden 2030-01", endsOn: "2030-01-03", n: 3, list: ["2030-01-03"] })).toEqual({ name: "Garden 2030-01", endsOn: "3 January 2030", n: 3 });
   });
 
   it("every {value} in a sentence is passed by each call that sends it", () => {

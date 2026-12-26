@@ -23,14 +23,12 @@ export function appendSpoken(text: string, chunk: string): string {
  * A spoken phrase added to the text, whole. A field's limit is shown and held at send, never applied by cutting
  * what was said (the ops request of 19 Nov 2026); `_maxLength` is read no more and kept for the callers' shape.
  */
-export function spokenInto(value: string, chunk: string, _maxLength?: number): string {
-  return appendSpoken(value, chunk);
-}
+export const spokenInto: (value: string, chunk: string, _maxLength?: number) => string = appendSpoken;
 
 /** A spoken phrase put in at the caret (`start` to `end`, a selection kept), and where the caret goes after it. */
 export function insertSpoken(text: string, chunk: string, start: number, end: number): { text: string; caret: number } {
   const said = chunk.trim();
-  const at = Math.min(Math.max(0, Math.max(start, end)), text.length);
+  const at = Math.min(Math.max(0, start, end), text.length);
   if (!said) return { text, caret: at };
   const before = text.slice(0, at);
   const after = text.slice(at);

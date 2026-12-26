@@ -58,7 +58,9 @@ export interface FeedRow {
   /**
    * Show the second line whole, never cut to two lines. True for a kind whose
    * words are read in the app alone (a restorative intake): its email leaves
-   * the words out, so this row is the one place its recipient reads them.
+   * the words out, so this row is the one place its recipient reads them. True
+   * for the end of a term too: what can still be done about it, and by which
+   * day, stands at the end of that line, and a daily email lists titles alone.
    */
   whole: boolean;
   /** Null on a batched row: it opens instead of navigating. */
@@ -147,7 +149,7 @@ export function batchRows(items: FeedItem[], blurbFor: BlurbFor = platformBlurb,
         // The kind's blurb fills in only where the row carries no body, which
         // is where a reader most needs to be told why the line matters.
         detail: it.body ? String(it.body) : blurbOf(words, blurbFor, it.type),
-        whole: wordsInAppOnly(it.type),
+        whole: wordsInAppOnly(it.type) || it.type === "term_expiring",
         link: it.link ?? null,
         unread: it.isRead ? 0 : 1,
         at: it.at,

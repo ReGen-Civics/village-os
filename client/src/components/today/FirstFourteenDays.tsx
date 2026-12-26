@@ -25,7 +25,8 @@ import { Check } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { FernUnfurl } from "@/components/journey/nature";
 import { BTN_SECONDARY, H2, HINT, TILE } from "@/components/journey/look";
-import { FIRST_DAYS, fourteenDays, moveDay, type StripPath, type StripStep } from "./fourteenDays";
+import { firstDaysLine, sayPathLine } from "@shared/yourPath";
+import { FIRST_DAYS, dateOfDay, fourteenDays, moveDay, type StripPath, type StripStep } from "./fourteenDays";
 
 /** A step's link: a page of this site opens in place, an https address in a new tab that is never handed this page. */
 export function StepLink({ link }: { link: { label: string; href: string } }) {
@@ -47,9 +48,6 @@ const fmt = (iso: string, locale: string, opts: Intl.DateTimeFormatOptions) => {
   const d = new Date(`${iso}T00:00:00Z`);
   return Number.isFinite(d.getTime()) ? d.toLocaleDateString(locale, { ...opts, timeZone: "UTC" }) : iso;
 };
-
-/** "A welcome from the Welcome Steward" names who it is with already, so "With Welcome Steward" would say it twice. */
-const saysWho = (title: string, who: string) => title.toLocaleLowerCase().includes(who.toLocaleLowerCase());
 
 export default function FirstFourteenDays({
   path,
@@ -77,7 +75,13 @@ export default function FirstFourteenDays({
   };
 
   const next = strip.next;
-  const nextDate = next ? fmt(strip.days[Math.min(total, Math.max(1, next.dueDay)) - 1].date, locale, { weekday: "long", day: "numeric", month: "long" }) : "";
+  // Who it is with and when, in the path card's own words (shared/yourPath.ts), so the two read as one voice.
+  const nextLine = next
+    ? sayPathLine(
+        firstDaysLine({ title: next.title, dueOn: dateOfDay(path.openedOn, Math.max(1, next.dueDay)), day: next.dueDay, ...(next.mayTick ? {} : { with: next.ownerName }) }, dateOfDay(path.openedOn, path.day)),
+        locale,
+      )
+    : "";
 
   return (
     <div data-first-fourteen="" data-day={path.day} className="flex flex-col gap-5">
@@ -87,11 +91,7 @@ export default function FirstFourteenDays({
         {strip.whole ? null : next ? (
           <p className="max-w-xl text-foreground" data-next-step={next.key}>
             <span className="font-semibold">{t({ message: `Next: ${next.title}`, context: "first fourteen days strip, the next step" })}</span>{" "}
-            <span className="text-muted-foreground">
-              {next.ownerName && !saysWho(next.title, next.ownerName)
-                ? t({ message: `With ${next.ownerName}, by ${nextDate}.`, context: "first fourteen days strip, who the next step is with and when" })
-                : t({ message: `By ${nextDate}.`, context: "first fourteen days strip, when the next step is due" })}
-            </span>
+            <span className="text-muted-foreground">{nextLine}</span>
           </p>
         ) : null}
       </div>
@@ -174,7 +174,7 @@ export default function FirstFourteenDays({
                       <span>
                         {s.title}
                         <span className="block text-sm font-normal text-muted-foreground">
-                          {s.ownerName && !saysWho(s.title, s.ownerName) ? t({ message: `With ${s.ownerName}. Done when: ${s.doneWhen}`, context: "first fourteen days strip, who a step is with and when it is done" }) : t({ message: `Done when: ${s.doneWhen}`, context: "first fourteen days strip, when a step is done" })}
+                          {s.ownerName ? t({ message: `With ${s.ownerName}. Done when: ${s.doneWhen}`, context: "first fourteen days strip, who a step is with and when it is done" }) : t({ message: `Done when: ${s.doneWhen}`, context: "first fourteen days strip, when a step is done" })}
                         </span>
                         {s.doneAt ? (s.doneVersion ? <span className="block text-sm font-normal text-muted-foreground" data-step-version="">{t({ message: `You read version ${s.doneVersion}.`, context: "first fourteen days strip, the version of the document a done step was read at" })}</span> : null) : s.version ? <span className="block text-sm font-normal text-muted-foreground" data-step-version="">{t({ message: `Version: ${s.version}`, context: "first fourteen days strip, the version of the document a step links to" })}</span> : null}
                       </span>

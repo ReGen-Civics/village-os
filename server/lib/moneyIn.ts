@@ -583,7 +583,7 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
   if (input.form === "cash") {
     const scale = await villageVoiceScale(pool);
     if (!scale) {
-      return refuse("currency_unset", "the village has not said what currency it counts in (Make This Yours, or a saved valuation model), so no cash is recorded until it does");
+      return refuse("currency_unset", CASH_CURRENCY_UNSET);
     }
     voiceCurrency = scale.currency;
     if (scale.currency === currency) {
@@ -591,7 +591,7 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
     } else {
       const named = Number(input.voiceBasisMinor);
       if (input.voiceBasisMinor === null || input.voiceBasisMinor === undefined || !Number.isSafeInteger(named) || named <= 0) {
-        return refuse("invalid", `cash in ${currency} names its value in ${scale.currency}, the currency the village's Voice is counted in (the amount the bank credited, or the day's rate)`);
+        return refuse("invalid", cashNamesItsValue(currency, scale.currency));
       }
       const checked = await x6Reference(pool, { amountMinor, cashCurrency: currency, basisMinor: named, basisCurrency: scale.currency, receivedOn: input.receivedOn });
       if (!checked.ok) return refuse("invalid", checked.error);
@@ -1167,6 +1167,24 @@ export async function issuePendingMoneyIn(pool: Pool, now: Date = new Date()): P
 }
 
 // ── Voice for cash (crowdpool ruling R36) ───────────────────────────────────
+
+/** Why money_in takes no cash while the village names no currency (K25), in its own words. */
+const CASH_CURRENCY_UNSET = "the village has not said what currency it counts in (Make This Yours, or a saved valuation model), so no cash is recorded until it does";
+/** Why money_in takes cash in another currency only with its value named in the village's (X6), in its own words. */
+const cashNamesItsValue = (currency: string, village: string): string =>
+  `cash in ${currency} names its value in ${village}, the currency the village's Voice is counted in (the amount the bank credited, or the day's rate)`;
+
+/**
+ * Crowdpool K60 (G3): money_in's answer, before it records anything, for cash in `currency` that names no value in the
+ * village's own currency (a crowdpool delivery names none): its refusal in the words `recordMoneyIn` refuses with, or
+ * null when it takes such cash. Reads only; asked with no connection held.
+ */
+export async function cashCurrencyRefusal(pool: Pool, currency: string): Promise<string | null> {
+  const code = String(currency ?? "").trim().toUpperCase();
+  const scale = await villageVoiceScale(pool);
+  if (!scale) return CASH_CURRENCY_UNSET;
+  return scale.currency === code ? null : cashNamesItsValue(code, scale.currency);
+}
 
 /**
  * THE VILLAGE'S VOICE CURRENCY (K25): the saved model's when the village has

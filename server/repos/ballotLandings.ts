@@ -538,6 +538,21 @@ export async function openBallotIdsOfSubjects(pool: Pool, subjectTypes: readonly
 }
 
 /**
+ * Whom the village has been asked to seat and has not seated yet, by `userId@roleId`, with the ballot's id: every
+ * `role_seat` ballot that is open, or that carried and waits to take effect (a landing that is switched off or stuck
+ * still waits). The daily term watch warns nobody about a place somebody has been asked for again already
+ * (server/lib/stewardship.ts), and the form for such a vote says that one is running.
+ */
+export async function seatVotesUnderWay(pool: Pool): Promise<Map<string, string>> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT id, subject_ref FROM ballots WHERE subject_type = ? AND (status = 'open' OR " +
+      "(status = 'passed' AND vetoed_at IS NULL AND landing_status IN ('pending','applying','stalled')))",
+    ["role_seat"],
+  );
+  return new Map(rows.map((r) => [String(r.subject_ref), String(r.id)] as [string, string]));
+}
+
+/**
  * Two counts over every ballot ever held on one mechanics proposal.
  *
  * One statement rather than two, because the question they answer together is

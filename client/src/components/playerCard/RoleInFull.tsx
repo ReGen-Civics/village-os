@@ -19,11 +19,13 @@
  * Each heading carries its CCOS term on hover or tap, the design's dotted
  * underline, where the village shows the terms (`org.ccos_terms`).
  *
- * NOTHING EXTRA FOR A ROLE THAT HAS NONE OF THE CCOS WORDS. Each draws only
- * once it is written, so no empty box appears. In "Edit my card" an unwritten
- * one draws with its "Not written yet" and its edit control, so the owner can
- * propose words for it. Role words change by consent: saving one opens a
- * proposed change, and a role proposal's changed words are framed in gold.
+ * A PART NOBODY HAS WRITTEN IS NOT DRAWN. Each box appears once it has words
+ * to show, so a live card never holds a heading over nothing: a role taken up
+ * an hour ago drew six of them in a row. In "Edit my card" an unwritten part
+ * draws with its "Not written yet" and its edit control, so the owner can
+ * propose words for it, and a proposal still draws every part, saying what is
+ * open. Role words change by consent: saving one opens a proposed change, and
+ * a role proposal's changed words are framed in gold.
  *
  * Phone first: the design's own breakpoints, one column at 375px, every
  * control at least 44px, long words wrap, nothing wider than the screen.
@@ -42,7 +44,8 @@ import { TASK_BOARD_PATH } from "@shared/sessionTasks";
 import RaiseTension from "@/components/roleTension/RaiseTension";
 import DecideDoors, { type DecideDoorWords } from "@/components/review/DecideDoors";
 import { ROLE_PROPOSAL_WORDS } from "@shared/playerCardProposals";
-import { CardEditContext, ChangedContext, ChangedMark, EditInPlace, Eyebrow, GOLD_FRAME, isChanged, ListSlot, PendingNote, SlotView, useChanged } from "./cardParts";
+import { FirstDaysContext } from "./CardLower";
+import { CardEditContext, ChangedContext, ChangedMark, EditInPlace, Eyebrow, GOLD_FRAME, isChanged, ListSlot, PendingNote, SlotView, useChanged, useShows } from "./cardParts";
 import { CardTerm } from "./CcosTerm";
 import InfoTip from "@/components/InfoTip";
 import { useRootCast } from "@/components/roots/rootCast";
@@ -179,6 +182,51 @@ function PlaysChips({ plays }: { plays: NonNullable<RoleOut["plays"]> }) {
 }
 
 /**
+ * How ready the role is to hand over, as four checks. Handing over is not what somebody does on their first day with a
+ * role, so in their first days it is one quiet line that opens on a press.
+ */
+function Handover({ handover }: { handover: RoleOut["handover"] }) {
+  const { t } = useLingui();
+  const firstDays = useContext(FirstDaysContext);
+  const checks = (
+    <ul className="pc-checks" data-handover-checks>
+      {handover.checks.map((c) => (
+        <li key={c.key} data-check={c.key} data-ready={c.state === "ready" ? "true" : "false"}>
+          <span aria-hidden="true" className={c.state === "ready" ? "pc-tick" : "pc-open"}>
+            {c.state === "ready" ? "✓" : "○"}
+          </span>
+          <span>
+            <b>{c.label}:</b> <span className={c.state === "ready" ? undefined : "pc-dim"}>{c.words}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+  if (firstDays) {
+    const { heading } = handover;
+    const ready = handover.ready.n;
+    const of = handover.of.n;
+    return (
+      <details data-role-handover="folded">
+        <summary className="pc-dim pc-f14 cursor-pointer py-3">
+          {t({ message: `${heading}: ${ready} of ${of}`, context: "player card, how ready a role is to hand over, as one folded line in its holder's first days" })}
+        </summary>
+        {checks}
+      </details>
+    );
+  }
+  return (
+    <div className="pc-box" data-role-handover>
+      <div className="pc-handhead">
+        <Eyebrow>{handover.heading}</Eyebrow>
+        <strong>{handover.summary}</strong>
+      </div>
+      {checks}
+    </div>
+  );
+}
+
+/**
  * `mark` and `lead` are the profile's My roles (MyRoleCards.tsx): `mark` is the role's art beside its
  * title, the tile's gold line icon, and `lead` follows the role's chips and health with what its "Your
  * roles" list said about it (the member's part of their commitment and the role's own page on /roles),
@@ -190,6 +238,9 @@ export function RoleInFull({ role, health = null, mark = null, lead = null }: { 
   const { editing } = useContext(CardEditContext);
   /** A CCOS section draws once it is written, or in edit mode so the owner can propose words for it. */
   const draws = (slot: Slot<unknown>): boolean => slot.kind === "shown" || (slot.kind === "empty" && editing);
+  const shows = useShows();
+  /** Every other part draws when its words would show, or while a change to them waits for consent, which the box says. */
+  const has = (k: RoleEditKey, slot: Slot<unknown>): boolean => shows(slot) || (slot.kind !== "unread" && role.pending.includes(k));
   const headingId = `${role.anchor}-h`;
   const time = role.time.text;
   // A role whose card states a commitment shows that (in the parameters block below), and its legacy time chip stays quiet (audit M2).
@@ -292,58 +343,68 @@ export function RoleInFull({ role, health = null, mark = null, lead = null }: { 
         </p>
       ) : null}
 
-      <div className="pc-why" data-role-section="purpose">
-        <Eyebrow gold term={role.purpose.term}>
-          {role.purpose.heading}
-        </Eyebrow>
-        <ChangedMark k="purpose" />
-        <SlotView slot={role.purpose.text}>{(t) => <q>{t}</q>}</SlotView>
-        {role.purpose.why ? <p className="pc-dim pc-f14">{role.purpose.why}</p> : null}
-        <PendingNote show={role.pending.includes("purpose")} />
-        <EditInPlace target={{ kind: "role", key: "purpose", roleId: role.id }} label={`${role.purpose.heading}, ${role.title}`} initial={asText(role.purpose.text)} />
-        {draws(exists) ? (
-          <div data-role-section="existsWhile">
-            <p className="pc-while">
-              <span className="pc-ccos-lead">
-                <CardTerm term={role.existsWhile.term}>{role.existsWhile.heading}</CardTerm>
-              </span>
-              {exists.kind === "shown" ? ` ${exists.value}` : exists.kind === "empty" ? `: ${exists.words}` : null}
-            </p>
-            <ChangedMark k="existsWhile" />
-            <PendingNote show={role.pending.includes("existsWhile")} />
-            <EditInPlace
-              target={{ kind: "role", key: "existsWhile", roleId: role.id }}
-              label={`${role.existsWhile.heading}, ${role.title}`}
-              initial={asText(exists)}
-              hint={ROLE_CCOS_WORDS.existsWhileHint}
-              multiline={false}
-            />
-          </div>
-        ) : null}
-      </div>
+      {has("purpose", role.purpose.text) || draws(exists) ? (
+        <div className="pc-why" data-role-section="purpose">
+          {has("purpose", role.purpose.text) ? (
+            <>
+              <Eyebrow gold term={role.purpose.term}>
+                {role.purpose.heading}
+              </Eyebrow>
+              <ChangedMark k="purpose" />
+              <SlotView slot={role.purpose.text}>{(t) => <q>{t}</q>}</SlotView>
+              {role.purpose.why ? <p className="pc-dim pc-f14">{role.purpose.why}</p> : null}
+              <PendingNote show={role.pending.includes("purpose")} />
+              <EditInPlace target={{ kind: "role", key: "purpose", roleId: role.id }} label={`${role.purpose.heading}, ${role.title}`} initial={asText(role.purpose.text)} />
+            </>
+          ) : null}
+          {draws(exists) ? (
+            <div data-role-section="existsWhile">
+              <p className="pc-while">
+                <span className="pc-ccos-lead">
+                  <CardTerm term={role.existsWhile.term}>{role.existsWhile.heading}</CardTerm>
+                </span>
+                {exists.kind === "shown" ? ` ${exists.value}` : exists.kind === "empty" ? `: ${exists.words}` : null}
+              </p>
+              <ChangedMark k="existsWhile" />
+              <PendingNote show={role.pending.includes("existsWhile")} />
+              <EditInPlace
+                target={{ kind: "role", key: "existsWhile", roleId: role.id }}
+                label={`${role.existsWhile.heading}, ${role.title}`}
+                initial={asText(exists)}
+                hint={ROLE_CCOS_WORDS.existsWhileHint}
+                multiline={false}
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       <Pair>
         {[
-          <div key="decide" className={`pc-box${ch("decide") || ch("authorities") ? ` ${GOLD_FRAME}` : ""}`} data-role-section="decide">
-            <Part role={role} k="decide" heading={role.decide.heading} term={role.decide.term} initial={asText(role.decide.text)}>
-              <SlotView slot={role.decide.text}>{(t) => <p>{t}</p>}</SlotView>
-            </Part>
-            {draws(role.authorities.items) ? (
-              <div className="pc-stack pc-authorities" data-role-section="authorities">
-                <Part
-                  role={role}
-                  k="authorities"
-                  heading={role.authorities.heading}
-                  term={role.authorities.term}
-                  initial={asText(role.authorities.items)}
-                  hint={ROLE_CCOS_WORDS.authoritiesHint}
-                >
-                  <ListSlot slot={role.authorities.items} />
+          has("decide", role.decide.text) || draws(role.authorities.items) ? (
+            <div key="decide" className={`pc-box${ch("decide") || ch("authorities") ? ` ${GOLD_FRAME}` : ""}`} data-role-section="decide">
+              {has("decide", role.decide.text) ? (
+                <Part role={role} k="decide" heading={role.decide.heading} term={role.decide.term} initial={asText(role.decide.text)}>
+                  <SlotView slot={role.decide.text}>{(t) => <p>{t}</p>}</SlotView>
                 </Part>
-              </div>
-            ) : null}
-          </div>,
-          role.bringMe.items.kind !== "unread" ? (
+              ) : null}
+              {draws(role.authorities.items) ? (
+                <div className="pc-stack pc-authorities" data-role-section="authorities">
+                  <Part
+                    role={role}
+                    k="authorities"
+                    heading={role.authorities.heading}
+                    term={role.authorities.term}
+                    initial={asText(role.authorities.items)}
+                    hint={ROLE_CCOS_WORDS.authoritiesHint}
+                  >
+                    <ListSlot slot={role.authorities.items} />
+                  </Part>
+                </div>
+              ) : null}
+            </div>
+          ) : null,
+          has("bringMe", role.bringMe.items) ? (
             <RoleWord key="bring" role={role} k="bringMe" heading={role.bringMe.heading} initial={asText(role.bringMe.items)} hint={ROLE_HANDOVER_WORDS.bringMeHint}>
               <ListSlot slot={role.bringMe.items} />
             </RoleWord>
@@ -351,9 +412,11 @@ export function RoleInFull({ role, health = null, mark = null, lead = null }: { 
         ]}
       </Pair>
 
-      <RoleWord role={role} k="countOnMe" heading={role.countOnMe.heading} term={role.countOnMe.term} initial={asText(role.countOnMe.items)}>
-        <ListSlot slot={role.countOnMe.items} />
-      </RoleWord>
+      {has("countOnMe", role.countOnMe.items) ? (
+        <RoleWord role={role} k="countOnMe" heading={role.countOnMe.heading} term={role.countOnMe.term} initial={asText(role.countOnMe.items)}>
+          <ListSlot slot={role.countOnMe.items} />
+        </RoleWord>
+      ) : null}
 
       {draws(role.responsibilities.items) ? (
         <RoleWord
@@ -370,7 +433,7 @@ export function RoleInFull({ role, health = null, mark = null, lead = null }: { 
 
       <Pair>
         {[
-          role.working.items.kind !== "unread" ? (
+          shows(role.working.items) ? (
             <div key="working" className="pc-box" data-role-section="working">
               <Eyebrow term={role.working.term}>{role.working.heading}</Eyebrow>
               <SlotView slot={role.working.items}>
@@ -384,7 +447,7 @@ export function RoleInFull({ role, health = null, mark = null, lead = null }: { 
               </SlotView>
             </div>
           ) : null,
-          role.worksWith.items.kind !== "unread" ? (
+          shows(role.worksWith.items) ? (
             <div key="with" className="pc-box" data-role-section="worksWith">
               <Eyebrow>{role.worksWith.heading}</Eyebrow>
               <ListSlot slot={role.worksWith.items} />
@@ -417,7 +480,7 @@ export function RoleInFull({ role, health = null, mark = null, lead = null }: { 
         </div>
       ) : null}
 
-      {role.notMine.items.kind !== "unread" && (
+      {has("notMine", role.notMine.items) && (
         <RoleWord
           role={role}
           k="notMine"
@@ -430,7 +493,7 @@ export function RoleInFull({ role, health = null, mark = null, lead = null }: { 
         </RoleWord>
       )}
 
-      {role.runbook.text.kind !== "unread" && (
+      {has("runbook", role.runbook.text) && (
         <RoleWord role={role} k="runbook" heading={role.runbook.heading} initial={asText(role.runbook.text)} hint={ROLE_HANDOVER_WORDS.runbookHint}>
           <SlotView slot={role.runbook.text}>
             {(t) =>
@@ -448,7 +511,7 @@ export function RoleInFull({ role, health = null, mark = null, lead = null }: { 
         </RoleWord>
       )}
 
-      {role.tensions.kind !== "unread" && (
+      {(shows(role.tensions) || (role.tensions.kind !== "unread" && role.tensionDoor)) && (
         <div className="pc-box" data-role-tensions={role.id}>
           <Eyebrow>{W.tensions}</Eyebrow>
           <SlotView slot={role.tensions}>
@@ -488,33 +551,7 @@ export function RoleInFull({ role, health = null, mark = null, lead = null }: { 
         </div>
       )}
 
-      <div className="pc-box" data-role-handover>
-        <div className="pc-handhead">
-          <Eyebrow>{role.handover.heading}</Eyebrow>
-          <strong>{role.handover.summary}</strong>
-        </div>
-        <ul className="pc-checks" data-handover-checks>
-          {role.handover.checks.map((c) => (
-            <li key={c.key} data-check={c.key} data-ready={c.state === "ready" ? "true" : "false"}>
-              <span aria-hidden="true" className={c.state === "ready" ? "pc-tick" : "pc-open"}>
-                {c.state === "ready" ? "✓" : "○"}
-              </span>
-              <span>
-                <b>{c.label}:</b> <span className={c.state === "ready" ? undefined : "pc-dim"}>{c.words}</span>
-                {c.parts ? (
-                  <ul data-handover-parts>
-                    {c.parts.map((p) => (
-                      <li key={p.key} data-done={p.done ? "true" : "false"}>
-                        {p.words}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <Handover handover={role.handover} />
     </article>
   );
 }

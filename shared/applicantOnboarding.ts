@@ -43,6 +43,7 @@
  */
 import { APPLY_COUNTS, APPLY_TEXT } from "./applyLimits";
 import type { ConsentState } from "./roleProposalConsent";
+import { TRACK_SAYS, type Talk, type TrackLang, type TrackSays } from "./trackSays";
 
 // ── The settings ────────────────────────────────────────────────────────────
 
@@ -536,31 +537,11 @@ export function readyForFinalOf(f: TrackFacts): boolean {
   return f.shortlist === "yes" && talks.every((i) => done(i.state)) && followedUp && !f.interviews.some((i) => i.final && i.state !== "waiting");
 }
 
-const WRITE_UP = "write the notes and the scorecard";
-
-/**
- * WHAT HAPPENS NEXT WITH THE CONVERSATION IN PLAY, one sentence for each turn, said to whoever acts. `which` names it:
- * the first (part of our review), the next (beside the references) or the final one.
- */
-function talkNext(which: "first" | "next" | "final", turn: TalkTurn, role: string | null, welcome: string | null): string {
-  const it = `the ${which} conversation`;
-  switch (turn) {
-    case "unheld":
-      return `Nobody holds ${role ?? "the role this conversation is with"} right now, so nobody can hold ${it}. Seat somebody in it, or move the application on, done offline, from its card.`;
-    case "writes": {
-      // Only the role that welcomes people and the people who accept proposals can write to an applicant from here.
-      const how = welcome && welcome !== role ? `Give your times to ${welcome}, who can write to them,` : "Write to them with times from their card at the Gate,";
-      return `The applicant is waiting for times to talk, because ${it} has no booking link. ${how} or add your booking link in your profile settings so they can pick one. Then hold it, and ${WRITE_UP}.`;
-    }
-    case "opens":
-      return `Nothing is booked before this role's review opens. The ${which} conversation follows then: hold it, and ${WRITE_UP}.`;
-    case "ahead":
-      return `The ${which} conversation is booked. Hold it, then ${WRITE_UP}.`;
-    case "held":
-      return `The time booked for ${it} has passed. Write the notes and the scorecard, or set a new time if you have not talked yet.`;
-    case "books":
-      return `The applicant books ${it}${which === "first" ? ", which is part of our review" : which === "final" ? ", a chance for them to connect with the source of this village" : ""}. Hold it, then ${WRITE_UP}.`;
-  }
+/** What happens next with the conversation in play, by whose turn it is, said to whoever acts (shared/trackSays.ts). */
+function talkNext(S: TrackSays, which: Talk, turn: TalkTurn, role: string | null, welcome: string | null): string {
+  // Only the role that welcomes people and the people who accept proposals can write to an applicant from here.
+  if (turn === "writes") return S.writes(which, welcome && welcome !== role ? welcome : null);
+  return turn === "unheld" ? S.unheld(which, role) : S[turn](which);
 }
 
 /** Who a conversation's turn waits on. */
@@ -571,38 +552,39 @@ const TURN_WAITS: Record<TalkTurn, WaitsOn> = { unheld: "team", opens: "day", bo
  * reference follow-ups, the applicant's refining of their proposal and the community conversation run side by side in
  * one stage: none waits for the others.
  */
-export function trackOf(f: TrackFacts, roles: TrackRoles): Track {
+export function trackOf(f: TrackFacts, roles: TrackRoles, lang: TrackLang = "en"): Track {
+  const S = TRACK_SAYS[lang];
   // The waits line names the role (the lead, 30 Nov 2026): the roles that place people, by name, when the server knows them.
-  const placing = roles.placing?.trim() || PLACING_POWER_WORDS;
+  const placing = roles.placing?.trim() || S.placers;
   const deciders = roles.finalCall ?? placing;
   const { state, now } = trackStates(f);
   const stages = TRACK.map((key) => ({ key, label: TRACK_WORDS[key], state: state[key] }));
   const talks = f.interviews.filter((i) => !i.final);
   const finals = f.interviews.filter((i) => i.final);
   const no = f.shortlist === "no" || f.reviewStage === "not_invited";
-  const anchor = roles.anchorCircle ? `The ${roles.anchorCircle}` : "The anchor circle";
+  const anchor = S.circle(roles.anchorCircle ?? null);
   const at = (who: string, next: string, primary: PrimaryAction, waits: WaitsOn = "team"): Track => ({ stages, now, who, next, primary, waits, turn: null, talk: null });
   /** The conversation as the stage's own act: who acts on it follows its turn. `known`: the sentence when no turn is known. */
-  const talking = (which: "first" | "next" | "final", talk: TrackFacts["interviews"][number] | undefined, primary: PrimaryAction, holder: string, known: string): Track => {
+  const talking = (which: Talk, talk: TrackFacts["interviews"][number] | undefined, primary: PrimaryAction, holder: string, known: string): Track => {
     const turn = talk?.turn ?? null;
-    const who = turn === "books" ? "The applicant" : turn === "unheld" ? placing : holder;
-    return { ...at(who, turn ? talkNext(which, turn, talk?.role ?? null, roles.welcome) : known, primary, turn ? TURN_WAITS[turn] : "team"), turn, talk: turn === "unheld" ? placing : (talk?.role ?? null) };
+    const who = turn === "books" ? S.applicant : turn === "unheld" ? placing : holder;
+    return { ...at(who, turn ? talkNext(S, which, turn, talk?.role ?? null, roles.welcome) : known, primary, turn ? TURN_WAITS[turn] : "team"), turn, talk: turn === "unheld" ? placing : (talk?.role ?? null) };
   };
 
   if (f.decided === "adopted")
     // Start (QA pass 2: "says nobody acts"): the welcoming role welcomes them and is their buddy unless another was picked.
-    return at(roles.welcome ?? placing, "Welcome them on their start day and be their buddy for the first week, unless the adoption named another buddy. Their first-week steps are on their profile.", "welcome");
-  if (f.decided) return at("Nobody. The decision is made.", "Nothing is left to do here.", "none");
+    return at(roles.welcome ?? placing, S.welcome, "welcome");
+  if (f.decided) return at(S.nobody, S.nothingLeft, "none");
   switch (now) {
     case "review": {
-      if (no) return at(deciders, "Not shortlisted. Send the decline with its letter, or reopen by talking it through with the team.", "decide");
+      if (no) return at(deciders, S.notShortlisted, "decide");
       // BEFORE ITS ROLE'S REVIEW OPENS NOTHING WAITS ON THE TEAM (ruling 17: "we review 1-2 weeks after the application
       // deadline"), the rule the reminders already keep. The act stays theirs to take early; it is not due.
-      const ours = (who: string, next: string, primary: PrimaryAction): Track => (f.opensAt ? at(who, `This role's review has not opened yet, and nothing is booked before it does. ${next}`, primary, "day") : at(who, next, primary));
-      if (f.reviewStage === "review") return ours(placing, "Read the application, then invite the applicant to the conversations or send the not-invited letter.", "review");
+      const ours = (who: string, next: string, primary: PrimaryAction): Track => (f.opensAt ? at(who, S.notOpenYet(next), primary, "day") : at(who, next, primary));
+      if (f.reviewStage === "review") return ours(placing, S.review, "review");
       // D1 (the Gate's overseer, 28 Nov 2026): the first reply is its own act. It was "review", a link to a panel that
       // holds only Adopt and Decline, so on the default path the shortlist below was never reached.
-      if (f.reviewStage === null && !f.firstReplied) return ours(roles.welcome ?? placing, "Send the applicant a first reply.", "first_reply");
+      if (f.reviewStage === null && !f.firstReplied) return ours(roles.welcome ?? placing, S.firstReply, "first_reply");
       // REVIEW-FIRST IN STEP WITH THE SIX STAGES (QA pass 2): the invitation opened the first conversation, which is
       // part of Our review, exactly as the applicant's page says. It is held first, then the shortlist answers.
       const first = talks[0];
@@ -610,44 +592,44 @@ export function trackOf(f: TrackFacts, roles: TrackRoles): Track {
       if (!talkFirst)
         return ours(
           placing,
-          f.reviewStage === "invited" ? "Shortlist this application, or say it is not shortlisted. Shortlisting begins References and proposal." : "Shortlist this application, or say it is not shortlisted. Shortlisting opens the first conversation to book.",
+          f.reviewStage === "invited" ? S.shortlistInvited : S.shortlist,
           "shortlist",
         );
-      return talking("first", first, "conversation", first?.role || placing, `The applicant books the first conversation, which is part of our review. Hold it, then ${WRITE_UP}.`);
+      return talking("first", first, "conversation", first?.role || placing, S.books("first"));
     }
     case "references": {
       if (readyForFinalOf(f)) {
-        const ready = "The references are followed up and the conversations written up. When the applicant is ready, move the application to the final conversation. They keep refining their proposal.";
         // The move needs a role for the final call, unless the role's own list already holds a final (the door's own
         // rule, server/lib/applicantOnboarding.ts `addFinalConversation`). Without one nobody may press it, so the page
         // says why here, before anyone presses, instead of a dead end that names no reason.
         const blocked = !roles.finalCall && !finals.some((i) => i.state === "waiting");
-        return at(deciders, blocked ? `${ready} ${ONBOARDING_WORDS.finalNoRole}` : ready, "add_final");
+        return at(deciders, blocked ? `${S.readyForFinal} ${S.finalNoRole}` : S.readyForFinal, "add_final");
       }
       // THE NEXT CONVERSATION RUNS BESIDE THE REFERENCES, and its turn is said beside theirs: where the team owes the
       // applicant a time or a write-up, the stage waits on the team as well.
       const talk = talks.find((i) => i.state === "open");
       const turn = talk?.turn ?? null;
-      const beside = turn && turn !== "books" ? ` ${talkNext("next", turn, talk?.role ?? null, roles.welcome)}` : "";
+      const beside = turn && turn !== "books" ? ` ${talkNext(S, "next", turn, talk?.role ?? null, roles.welcome)}` : "";
       const owed = turn !== null && TURN_WAITS[turn] === "team";
       const withTalk = (t: Track): Track => ({ ...t, turn, talk: turn === "unheld" ? placing : (talk?.role ?? null) });
       if (!f.refsAsked)
-        return withTalk(at(placing, `Ask the applicant for references. The letter goes in their language. They refine their proposal ${talk && !beside ? "and book the next conversation meanwhile" : "meanwhile"}.${beside}`, "ask_references"));
+        return withTalk(at(placing, `${S.askReferences(!!talk && !beside)}${beside}`, "ask_references"));
       if (!f.refsGiven)
         return withTalk(
           at(
-            owed ? `The applicant, and ${turn === "unheld" ? placing : (talk?.role ?? placing)}` : "The applicant",
-            `The applicant adds their references${talk && !beside ? ", refines their proposal and books the next conversation" : " and refines their proposal"}, from their status page.${beside}`,
+            owed ? S.applicantAnd(turn === "unheld" ? placing : (talk?.role ?? placing)) : S.applicant,
+            `${S.addReferences(!!talk && !beside)}${beside}`,
             "wait_applicant",
             owed ? "team" : "applicant",
           ),
         );
       // Every reference followed up and a conversation still to write up: that conversation is all that is left.
-      if (talk && f.references.every((r) => r.followedUp)) return talking("next", talk, "conversation", talk.role ?? placing, `The applicant books the next conversation. Hold it, then ${WRITE_UP}.`);
+      if (talk && f.references.every((r) => r.followedUp)) return talking("next", talk, "conversation", talk.role ?? placing, S.books("next"));
+      const owners = roles.followup ? S.ownersBeside(roles.followup) : S.owners;
       return withTalk(
         at(
-          `${roles.followup ? `${roles.followup} and the other follow-up owners` : "The follow-up owners"}${talk ? ", and the conversation roles" : ""}`,
-          `Each owner follows up with their reference and writes notes.${!talk ? "" : beside || (turn === "books" ? " The applicant books the next conversation meanwhile." : " The next conversation goes on alongside.")}`,
+          talk ? S.andTalks(owners) : owners,
+          `${S.followUp}${!talk ? "" : beside || ` ${turn === "books" ? S.booksMeanwhile : S.goesAlongside}`}`,
           "follow_up",
         ),
       );
@@ -655,32 +637,32 @@ export function trackOf(f: TrackFacts, roles: TrackRoles): Track {
     case "final_interview": {
       if (mayGoToCircle(f))
         return at(
-          "The applicant",
-          `The final conversation is written up. The applicant refines their proposal, then sends it to ${anchor.replace(/^The /, "the ")}. ${roles.welcome ?? "Ops"} or ${deciders} may send it on from here. It is fixed from that moment.`,
+          S.applicant,
+          S.sendToCircle(S.circleIn(roles.anchorCircle ?? null), roles.welcome, deciders),
           "send_to_circle",
           "applicant",
         );
       const final = finals.find((i) => i.state === "open");
-      return talking("final", final, "final_conversation", deciders, `Hold the final conversation, a chance for the applicant to connect with the source of this village, then ${WRITE_UP}. The applicant keeps refining their proposal.`);
+      return talking("final", final, "final_conversation", deciders, S.holdFinal);
     }
     case "agreement":
     default:
       // Moved here offline: the circle's step was done offline too, so the decision is the deciders' own press.
-      if (f.jumpedTo === "agreement" && !(f.sentToCircle ?? false)) return at(deciders, "The steps before were done offline. Accept or decline the proposal on its page; the decision letter goes as always.", "decide");
-      if (f.offerWaits) return at("The applicant", `The applicant answers our counter-offer on their page. ${anchor} reads their answers next.`, "wait_applicant", "applicant");
+      if (f.jumpedTo === "agreement" && !(f.sentToCircle ?? false)) return at(deciders, S.offline, "decide");
+      if (f.offerWaits) return at(S.applicant, S.offerWaits(anchor), "wait_applicant", "applicant");
       // THE CIRCLE'S ROUND IS OVER, so the decision is the deciders' to press. While it is open, the circle reads.
       switch (f.round ?? "open") {
         case "consented":
-          return at(placing, "The circle consented. Accept the proposal, and the letter with their next steps goes to them.", "decide");
+          return at(placing, S.consented, "decide");
         case "objected":
-          return at(placing, "Somebody in the circle objected. Read why on the proposal's page, then counter the proposal or talk it through before you decide.", "decide");
+          return at(placing, S.objected, "decide");
         case "lapsed":
-          return at(placing, "The circle's two business days passed with no answer. Accept the proposal, counter it, or talk it through with the circle first.", "decide");
+          return at(placing, S.lapsed, "decide");
         case "no-other-holders":
-          return at(placing, "There is nobody else in the circle to ask. Accept the proposal, counter it or decline it.", "decide");
+          return at(placing, S.noOtherHolders, "decide");
         default:
           // The anchor circle reviews the proposal (QA pass 2: the Visionary was named here).
-          return at(anchor, `${anchor} accepts the proposal as it is, or counters it. Counter until both sides agree, then accept it. A placer presses accept or counter on the circle's behalf.`, "decide", "circle");
+          return at(anchor, S.circleReads(anchor), "decide", "circle");
       }
   }
 }
@@ -699,8 +681,9 @@ export const MEMBER_TRACK: readonly TrackStage[] = ["received", "references", "a
  * WHERE A MEMBER'S FIRST-ROLE APPLICATION STANDS on its references: asked, given, followed up, then the agreement on
  * the application's own page. Who acts is said as a role, never a person, never a score.
  */
-export function memberTrackOf(f: MemberTrackFacts, placingRoles: string | null = null): Track {
-  const placing = placingRoles?.trim() || PLACING_POWER_WORDS;
+export function memberTrackOf(f: MemberTrackFacts, placingRoles: string | null = null, lang: TrackLang = "en"): Track {
+  const S = TRACK_SAYS[lang];
+  const placing = placingRoles?.trim() || S.placers;
   const followedUp = f.refsGiven && f.references.every((r) => r.followedUp);
   const state: Record<TrackStage, TrackState> = {
     received: "done",
@@ -717,14 +700,14 @@ export function memberTrackOf(f: MemberTrackFacts, placingRoles: string | null =
   }
   const stages = MEMBER_TRACK.map((key) => ({ key, label: TRACK_WORDS[key], state: state[key] }));
   const at = (now: TrackStage, who: string, next: string, primary: PrimaryAction, waits: WaitsOn = "team"): Track => ({ stages, now, who, next, primary, waits, turn: null, talk: null });
-  if (f.decided) return at(f.decided === "adopted" ? "start" : "agreement", "Nobody. The decision is made.", "Nothing is left to do here.", "none");
+  if (f.decided) return at(f.decided === "adopted" ? "start" : "agreement", S.nobody, S.nothingLeft, "none");
   if (!f.refsGiven) {
     return f.refsAsked
-      ? at("references", "The applicant", "The member adds their references on their application's page.", "wait_applicant", "applicant")
-      : at("references", placing, "Ask the member for references. This is their first long-term role.", "ask_references");
+      ? at("references", S.applicant, S.memberAdds, "wait_applicant", "applicant")
+      : at("references", placing, S.memberAsk, "ask_references");
   }
-  if (!followedUp) return at("references", "The follow-up owners", "Each owner follows up with their reference and writes notes.", "follow_up");
-  return at("agreement", "The people who accept this proposal", "Read the follow-up notes, then accept or decline the proposal on this page.", "decide");
+  if (!followedUp) return at("references", S.owners, S.followUp, "follow_up");
+  return at("agreement", S.accepters, S.memberDecide, "decide");
 }
 
 /** The order of the admin list: by stage, then by the day the application arrived. Never by anything about the person. */
@@ -779,7 +762,7 @@ export const ONBOARDING_WORDS = {
     failed: "That did not go through. Try again.",
   },
   startNow: {
-    button: "Start now",
+    button: "Start them the day they are accepted",
     ask: "Start them the day they are accepted, not on the next season's first all-hands day? Ops decides this.",
     yes: "Start now",
     keep: "Not now",

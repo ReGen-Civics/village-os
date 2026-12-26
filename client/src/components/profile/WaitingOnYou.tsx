@@ -64,6 +64,7 @@ import HandoffRespondRow from "@/components/profile/HandoffRespondRow";
 import { readWaitingHandoffsNow } from "@/components/yourList/handoffApi";
 import MicInput from "@/components/form/MicInput";
 import { useMemberReads } from "@/lib/memberReads";
+import { useRenewalWords } from "@/lib/renewalWords";
 
 const ROW =
   "group block rounded-2xl border border-border bg-muted px-4 py-3.5 text-foreground hover:border-notice/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -176,6 +177,7 @@ export function AcceptRow({ task, onAccepted }: { task: WaitingAcceptance; onAcc
 /** `onShown` hears whether the group draws anything: rows, or the failed line. */
 export default function WaitingOnYou({ onShown }: { onShown?: (shown: boolean) => void }) {
   const { t } = useLingui();
+  const RW = useRenewalWords();
   const [data, setData] = useState<WaitingPayload | null>(null);
   const [handoffs, setHandoffs] = useState<WaitingHandoff[]>([]);
   const [failed, setFailed] = useState(false);
@@ -269,7 +271,8 @@ export default function WaitingOnYou({ onShown }: { onShown?: (shown: boolean) =
                 <p className="font-semibold leading-snug">{WAITING_COPY.applicationLine(a.applicant, a.seats)}</p>
                 <p className={`${HINT} mt-0.5`}>{where}</p>
                 <span className={ROW_ACTION}>
-                  {WAITING_COPY.applicationAction}
+                  {/* They hold the role now: when accepting them costs no day of pay, and never a word that urges it. */}
+                  {a.renewal ? RW.line(a.renewal) : WAITING_COPY.applicationAction}
                   <ArrowRight className={ROW_ARROW} aria-hidden="true" />
                 </span>
               </Link>

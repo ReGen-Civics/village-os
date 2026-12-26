@@ -388,6 +388,18 @@ export async function liveHoldersOfRole(db: Db, roleId: string): Promise<string[
   return rows.map((r: any) => String(r.user_id));
 }
 
+/** The same members, for several roles at once, each with their first name, in the order they were seated. */
+export async function holdersByRole(db: Db, roleIds: readonly string[]): Promise<Array<{ roleId: string; userId: string; name: string }>> {
+  if (!roleIds.length) return [];
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT a.org_role_id, a.user_id, MAX(u.name) AS name, MIN(a.started_at) AS seated FROM org_role_assignments a JOIN users u ON u.id = a.user_id " +
+      "WHERE a.org_role_id IN (?) AND a.ended_at IS NULL AND a.holder_kind = 'member' AND a.is_example = 0 AND (u.is_agent IS NULL OR u.is_agent <> 1) " +
+      "GROUP BY a.org_role_id, a.user_id ORDER BY seated, a.user_id",
+    [[...roleIds]],
+  );
+  return rows.map((r: any) => ({ roleId: String(r.org_role_id), userId: String(r.user_id), name: holderFirstName(r.name) })).filter((h) => !!h.name);
+}
+
 /** The role ids a person holds now. None for an agent account, for the reason `liveHoldersOfRole` gives. */
 export async function rolesHeldBy(db: Db, userId: string): Promise<string[]> {
   const [rows] = await db.query<RowDataPacket[]>(
