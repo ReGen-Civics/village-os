@@ -1753,7 +1753,7 @@ function chunkOf(id: string, info: GetModuleInfo): string | null {
       smallBytes: SMALL_SHARED_BYTES,
       keyPages: moduleIdList.filter((m) => KEY_ROUTE_PAGES.includes(m.split("?")[0].replace(/\\/g, "/")) || adminRootIds.has(m)),
       mayShare: (small, into) => [...small, ...into].every(freePiece) && alike(small, into, (m) => !!adminOnlyIds?.has(m)) && alike(small, into, garden),
-      pool: (m) => !!adminOnlyIds?.has(m),
+      pool: () => true,
     });
   }
   return sharedPlan.get(id) ?? null;

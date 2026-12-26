@@ -271,9 +271,9 @@ export function sharedChunkPlan(input: SharedPlanInput): Map<string, string> {
   }
 
   /*
-   * AND WHAT IS LEFT OF THE SMALL ADMIN-ONLY FILES SHARE ONE WITH EACH OTHER (`pool`), up to twice `smallBytes`. Here a page
-   * may gain a neighbour it does not draw, a few hundred bytes of it, so no key page's own loads change and members' files
-   * are left alone.
+   * AND WHAT IS LEFT OF THE SMALL FILES SHARE ONE WITH EACH OTHER (`pool`), up to twice `smallBytes`. Here a page may gain a
+   * neighbour it does not draw, a few KB of it at most. No key page's own loads change, and `mayShare` still keeps admin-only
+   * code, the garden's, the microphone and the companion to files of their own.
    */
   const small = Array.from(shared.keys()).filter((name) => {
     const of = shared.get(name)!;
