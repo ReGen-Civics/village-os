@@ -13,6 +13,7 @@
     "GET /api/admin/agent-admin-paths": [401, 401, 401, 200, 200, 200],
     "PUT /api/admin/agent-admin-paths": [401, 401, 401, 400, 400, 400],
     "GET /api/admin/agent-approvals": [401, 401, 401, 200, 200, 200],
+    "POST /api/admin/agent-approvals/retry": [401, 401, 401, 200, 200, 200],
     "GET /api/admin/ai-agents-approval": [401, 401, 401, 200, 200, 200],
     "PUT /api/admin/ai-agents-approval": [401, 401, 401, 400, 400, 400],
     "GET /api/admin/applicants-export": [401, 403, 403, 200, 200, 200],

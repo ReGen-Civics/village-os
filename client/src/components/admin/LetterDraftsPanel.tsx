@@ -10,7 +10,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { API_BASE, authHeaders, refusal } from "./adminApi";
+import { API_BASE, authHeaders, refusal, sendJson } from "./adminApi";
+import { agentRowId, LETTERS_DOOR } from "./agentDoor";
 
 interface Letter {
   id: string;
@@ -57,11 +58,7 @@ export default function LetterDraftsPanel({ password }: { password: string }) {
       const id = encodeURIComponent(l.id);
       // Sending reads what the person sees: any edit is saved first, so the letter that goes is the one on screen.
       if (what === "save" || (what === "send" && (e.subject !== l.subject || e.body !== l.body))) {
-        const s = await fetch(`${API_BASE}/admin/letter-drafts/${id}`, {
-          method: "PUT",
-          headers: authHeaders(password, { "Content-Type": "application/json" }),
-          body: JSON.stringify({ subject: e.subject, body: e.body }),
-        });
+        const s = await sendJson(`${API_BASE}/admin/letter-drafts/${id}`, password, { subject: e.subject, body: e.body });
         if (!s.ok) {
           toast.error(refusal(await s.json().catch(() => ({})), t`That could not be saved`));
           return;
@@ -100,7 +97,7 @@ export default function LetterDraftsPanel({ password }: { password: string }) {
   if (!letters) return null;
 
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-white p-4" aria-label={t({ message: `Drafted letters`, context: "drafted letters" })}>
+    <div id={agentRowId(LETTERS_DOOR)} tabIndex={-1} className="space-y-3 rounded-xl border border-border bg-white p-4 outline-none" aria-label={t({ message: `Drafted letters`, context: "drafted letters" })}>
       <p className="text-sm font-semibold text-foreground">
         <Trans context="drafted letters">Drafted letters</Trans>
       </p>

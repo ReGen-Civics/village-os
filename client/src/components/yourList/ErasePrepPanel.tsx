@@ -6,7 +6,7 @@
  * erasure itself, which forgets the member's link to Sera.
  */
 import { useState } from "react";
-import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
+import { API_BASE, authHeaders, refusal, sendJson } from "@/components/admin/adminApi";
 import { BTN_PRIMARY, BTN_SECONDARY, HINT, LABEL_CAPS } from "@/components/sessions/roomUi";
 import type { PanelPerson } from "./PersonalListsPanel";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -52,11 +52,7 @@ export default function ErasePrepPanel({ password, players, initialUserId = "", 
     setBusy(true);
     setMsg(null);
     try {
-      const res = await fetch(`${API_BASE}/admin/member-tasks/${encodeURIComponent(userId)}/sera-hard-delete`, {
-        method: "POST",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify(confirm && dry ? { confirm: true, code: dry.code } : {}),
-      });
+      const res = await sendJson(`${API_BASE}/admin/member-tasks/${encodeURIComponent(userId)}/sera-hard-delete`, password, confirm && dry ? { confirm: true, code: dry.code } : {}, "POST");
       const data = await res.json().catch(() => ({}));
       if (!res.ok) setMsg(refusal(data, t({ message: "Sera did not answer.", context: "erase preparation panel (steward): Sera gave no answer to the removal" })));
       else if (data.dryRun) setDry({ userId, count: Number(data.count ?? 0), code: String(data.code ?? "") });
