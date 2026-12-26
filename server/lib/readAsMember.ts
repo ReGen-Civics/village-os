@@ -9,6 +9,7 @@
  *                      admin-only route refuses
  *   the editor's door  closed (server/routes/roleEdit.ts `door`)
  *   canReadTerms       false (server/routes/orgDraftDecide.ts), so a role card's pay terms stay out of the answer
+ *   the launch list    a launch vote's text comes without who receives what (`ballotTextFor`, server/lib/launchProposal.ts)
  *
  * WHY A PLAIN HEADER IS SAFE: the mark only ever takes power away. A client that sends it itself only answers itself
  * as a member, which it could do by signing in as one. Nothing reads it as a grant, and nothing may: a check that

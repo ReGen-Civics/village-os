@@ -22,6 +22,7 @@ import { saveDials } from "./dialSave";
 import DialCard, { dialAnchor } from "./DialCard";
 import { goView, paramOf, useGreenhouseSearch } from "./greenhouseNav";
 import type { GreenhouseWords } from "./greenhouseWords";
+import { useNarrow } from "./useNarrow";
 
 /**
  * Admin's own header is sticky at the top, so Find a dial sticks just under it (`--gh-header`, greenhouse.css): measured,
@@ -113,6 +114,7 @@ const chip = (on: boolean) => `${CHIP} ${on ? "border-notice bg-card text-foregr
 
 export default function DialsView({ password, words, launched, onOpenView }: { password: string; words: GreenhouseWords; launched: boolean | null; onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void }) {
   const w = words.dials;
+  const narrow = useNarrow();
   const state = useDials(password);
   const search = useGreenhouseSearch();
   const kind = paramOf(search, "kind");
@@ -150,7 +152,11 @@ export default function DialsView({ password, words, launched, onOpenView }: { p
   const firstFound = found[0]?.key ?? null;
   // The first answer is open already, so there is no pick to press.
   useEffect(() => {
-    if (query.trim()) setOpenKey(firstFound);
+    // Set only when it moved: the same answer set again on every keystroke is a draw queued behind each one, which a
+    // held key can pile up until React stops the page (components/form/fieldName.ts tells the story).
+    if (query.trim() && openKey !== firstFound) setOpenKey(firstFound);
+    // `openKey` is read, never followed: a card the person closed stays closed until the words change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, firstFound]);
 
   // A deep link to one dial: opened and brought into view once the list is drawn.
@@ -192,7 +198,7 @@ export default function DialsView({ password, words, launched, onOpenView }: { p
           onKeyDown={(e) => {
             if (e.key === "Enter") e.preventDefault();
           }}
-          placeholder={w.placeholder}
+          placeholder={narrow ? w.placeholderNarrow : w.placeholder}
           autoComplete="off"
         />
         <p role="status" className={HINT} data-greenhouse-match="">

@@ -50,7 +50,7 @@ export default function Lantern({ moment, toName, after }: LanternProps) {
         {/* The thread it becomes: drawn once it has arrived. */}
         {arrived && (
           <m.path
-            d="M40 126 Q150 92 260 126"
+            d="M40 112 L260 112"
             fill="none"
             stroke="currentColor"
             strokeWidth={2}

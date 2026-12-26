@@ -131,10 +131,16 @@ export async function seatingFacts(pool: Pool, assignmentId: string) {
   };
 }
 
+/** The live seatings that end with their season, by id. They are asked for again for a season, never moon by moon (`runsByMoon`). */
+export async function seatingsEndingWithSeason(pool: Pool): Promise<Set<string>> {
+  const [rows] = await pool.query<RowDataPacket[]>("SELECT id FROM org_role_assignments WHERE ended_at IS NULL AND term_follows_season = 1");
+  return new Set(rows.map((r) => String(r.id)));
+}
+
 /** A member's live seatings, for the carry-on card. */
 export async function liveSeatingsOfUser(pool: Pool, userId: string) {
   const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT a.id, a.org_role_id, a.started_at, a.term_ends_at, r.name AS role_name FROM org_role_assignments a LEFT JOIN org_roles r ON r.id = a.org_role_id WHERE a.user_id = ? AND a.holder_kind = 'member' AND a.ended_at IS NULL AND a.term_ends_at IS NOT NULL",
+    "SELECT a.id, a.org_role_id, a.started_at, a.term_ends_at, a.term_follows_season, r.name AS role_name FROM org_role_assignments a LEFT JOIN org_roles r ON r.id = a.org_role_id WHERE a.user_id = ? AND a.holder_kind = 'member' AND a.ended_at IS NULL AND a.term_ends_at IS NOT NULL",
     [userId],
   );
   return rows.map((r: any) => ({
@@ -142,6 +148,7 @@ export async function liveSeatingsOfUser(pool: Pool, userId: string) {
     orgRoleId: String(r.org_role_id),
     startedAt: new Date(r.started_at),
     termEndsAt: new Date(r.term_ends_at),
+    followsSeason: Number(r.term_follows_season ?? 0) === 1,
     roleName: String(r.role_name ?? r.org_role_id),
   }));
 }
@@ -198,9 +205,14 @@ export async function renewalFor(pool: Pool, assignmentId: string, forTermEndsAt
   return rows[0] ? toRenewal(rows[0]) : null;
 }
 
+/**
+ * What is filed for one more moon. One filed on a role that ends with its season is left out: it was offered by mistake
+ * until 24 Dec 2026, and that role is asked for again with a proposal (shared/moonRenewal.ts `runsByMoon`).
+ */
 export async function filedRenewals(pool: Pool): Promise<RenewalRow[]> {
   const [rows] = await pool.query<RowDataPacket[]>(
-    `SELECT ${RCOLS} FROM role_moon_renewals WHERE status = 'filed' ORDER BY filed_at LIMIT 500`,
+    `SELECT ${RCOLS} FROM role_moon_renewals r WHERE status = 'filed' ` +
+      "AND NOT EXISTS (SELECT 1 FROM org_role_assignments a WHERE a.id = r.assignment_id AND a.term_follows_season = 1) ORDER BY filed_at LIMIT 500",
   );
   return rows.map(toRenewal);
 }
@@ -208,11 +220,12 @@ export async function filedRenewals(pool: Pool): Promise<RenewalRow[]> {
 /**
  * Write the next moon's term on a live seating, once. The term it was filed
  * for must still be the seating's term, so a second press, or a term changed
- * in between, writes nothing.
+ * in between, writes nothing. Nor on a role that ends with its season: one more
+ * moon would take it out of the season, and the season's end would then move past it.
  */
 export async function renewSeating(pool: Pool, r: RenewalRow, nextEnds: Date, by: string): Promise<boolean> {
   const [u]: any = await pool.query(
-    "UPDATE org_role_assignments SET term_ends_at = ?, season_id = NULL WHERE id = ? AND ended_at IS NULL AND term_ends_at = ?",
+    "UPDATE org_role_assignments SET term_ends_at = ?, season_id = NULL WHERE id = ? AND ended_at IS NULL AND term_follows_season = 0 AND term_ends_at = ?",
     [nextEnds, r.assignmentId, r.forTermEndsAt],
   );
   if (!u?.affectedRows) return false;
@@ -226,6 +239,35 @@ export async function renewSeating(pool: Pool, r: RenewalRow, nextEnds: Date, by
 }
 
 type Db = { query: Pool["query"] };
+
+/**
+ * The village adopted a renewal, so an ask to take that holder's access back is withdrawn, unless somebody has acted on
+ * it. Taken away whole: should the renewal fall through after all, the daily watch asks again. Inside the caller's transaction.
+ */
+export async function withdrawRevokes(db: Db, userId: string, orgRoleIds: readonly string[]): Promise<void> {
+  if (!orgRoleIds.length) return;
+  await db.query("DELETE FROM role_access_tasks WHERE holder_user_id = ? AND org_role_id IN (?) AND kind = 'revoke' AND state = 'open'", [userId, [...orgRoleIds]]);
+}
+
+/**
+ * A ROLE CARRIED ON KEEPS ITS ACCESS. An adopted renewal seats its holder afresh, so what was given moves to the new
+ * seating: it had none on record, and its own end asked for nothing back. What somebody took back while the role
+ * waited opens again, to be given again. Inside the caller's transaction.
+ */
+export async function carryAccessOver(db: Db, fromAssignmentId: string, toAssignmentId: string): Promise<void> {
+  await db.query(
+    "UPDATE role_access_tasks g LEFT JOIN role_access_tasks r ON r.assignment_id = g.assignment_id AND r.item_key = g.item_key AND r.kind = 'revoke' AND r.state = 'done' " +
+      "SET g.assignment_id = ?, g.state = IF(r.id IS NULL, g.state, 'open'), g.done_at = IF(r.id IS NULL, g.done_at, NULL), g.done_by = IF(r.id IS NULL, g.done_by, NULL) " +
+      "WHERE g.assignment_id = ? AND g.kind = 'grant'",
+    [toAssignmentId, fromAssignmentId],
+  );
+}
+
+/** The roles that carry a Power group (0322): what their holders are told when a term or a season is over includes it. */
+export async function rolesCarryingPower(db: Db): Promise<Set<string>> {
+  const [rows]: any = await (db as Pool).query("SELECT DISTINCT org_role_id FROM org_role_power_groups");
+  return new Set((rows as any[]).map((r) => String(r.org_role_id)));
+}
 
 /** Live seatings of a member, by id. */
 export async function liveAssignmentIdsOfUser(db: Db, userId: string): Promise<string[]> {

@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
-import { DECIDE_WORDS } from "@shared/openProposalDecide";
+import { DECIDE_WORDS, TALK_FIRST_WORDS, TO_CIRCLE_WORDS } from "@shared/openProposalDecide";
 import { expectMirrorMatches } from "@/i18n/wordTableTesting";
-import { DECIDE_MIRROR } from "./decideWords";
+import { DECIDE_MIRROR, NO_TALKS_MIRROR } from "./decideWords";
 
 const WHY = [["not_set_up"], ["bad_address"], ["no_address"], ["failed"]] as const;
 
@@ -51,5 +51,9 @@ describe("the door's words in the reader's language (lane ES-A)", () => {
       "review.invitedNotEmailed": WHY,
       "review.notInvitedNotEmailed": WHY,
     });
+  });
+
+  it("holds the answers to a yes that opens no conversation the same way", () => {
+    expectMirrorMatches({ toCircle: TO_CIRCLE_WORDS, talkFirst: TALK_FIRST_WORDS }, NO_TALKS_MIRROR, { "toCircle.notEmailed": WHY, "talkFirst.notEmailed": WHY });
   });
 });

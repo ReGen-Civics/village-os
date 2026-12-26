@@ -612,7 +612,7 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
     listIfYes,
     brevo: deps.brevo,
     roleNames: () => (deps.roleNames ? deps.roleNames() : Promise.resolve(new Map())),
-    accounts: { byEmail: deps.accounts.byEmail, update: deps.accounts.update, add: deps.accounts.add, makeHandle: deps.accounts.makeHandle, joined: deps.accounts.joined },
+    accounts: { byEmail: deps.accounts.byEmail, update: deps.accounts.update, add: deps.accounts.add, makeHandle: deps.accounts.makeHandle, joined: deps.accounts.joined, endReachAround: deps.accounts.endReachAround, recordAudit: deps.accounts.recordAudit },
     sendEmail: deps.mail.sendEmail,
     escapeHtml: deps.mail.escapeHtml,
     projectName: deps.mail.projectName,

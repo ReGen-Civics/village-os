@@ -1,0 +1,344 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: savedReturn"
+msgid "Saved. Come back any time from your profile."
+msgstr "Guardado. Vuelva cuando quiera desde su perfil."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: welcomeLede"
+msgid "Answer three short questions first, or go straight to the seven steps. It saves as you go, so you can stop and come back."
+msgstr "Responda primero tres preguntas breves, o vaya directo a los siete pasos. Se guarda a medida que avanza, así que puede parar y volver."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: onProposal, the names of the roles the member holds"
+msgid "Already on this proposal: {roles}."
+msgstr "Ya en esta propuesta: {roles}."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: keepLine"
+msgid "To carry on as you are, write your aim and one goal for the season, then send it."
+msgstr "Para seguir como está, escriba su propósito y una meta para la temporada, y luego envíela."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: keepRole"
+msgid "Keep my role as it is"
+msgstr "Mantener mi rol como está"
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: keepRole, several"
+msgid "Keep my roles as they are"
+msgstr "Mantener mis roles como están"
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: askedFor"
+msgid "You already asked for {role}."
+msgstr "Usted ya pidió {role}."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: askedTakeOff"
+msgid "You already asked for {role}, so this proposal cannot ask again. Take it off to send the rest."
+msgstr "Usted ya pidió {role}, así que esta propuesta no puede volver a pedirlo. Quítelo para enviar lo demás."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: startQuestions"
+msgid "Start with three questions"
+msgstr "Empezar con tres preguntas"
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: straightToSteps"
+msgid "Go straight to the steps"
+msgstr "Ir directo a los pasos"
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: needed, beside a part that must be written before it can be sent"
+msgid "Needed to submit"
+msgstr "Necesario para enviar"
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: writeAim, the button that leads to the aim"
+msgid "Write my aim"
+msgstr "Escribir mi propósito"
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: confirmYou"
+msgid "Your terms carry money, so the village asks you to confirm it is you before you send them."
+msgstr "Sus términos incluyen dinero, así que la aldea le pide confirmar que es usted antes de enviarlos."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: draftLine, nothing yet"
+msgid "Nothing written yet"
+msgstr "Todavía no hay nada escrito"
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: draftLine"
+msgid "{done} of {of} parts written"
+msgstr "{done} de {of} partes escritas"
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: draftReady"
+msgid "Ready to submit. It is not sent yet."
+msgstr "Lista para enviar. Todavía no se ha enviado."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, after a screen: saved"
+msgid "You started."
+msgstr "Ya empezó."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, after a screen: next"
+msgid "Three questions, in your own words."
+msgstr "Tres preguntas, en sus propias palabras."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, after a screen: saved"
+msgid "Your words, kept as you wrote them."
+msgstr "Sus palabras, tal como las escribió."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, after a screen: next"
+msgid "Pick the roles, or propose a new one."
+msgstr "Elija los roles, o proponga uno nuevo."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, after a screen: saved"
+msgid "The roles you picked are saved."
+msgstr "Los roles que eligió están guardados."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, after a screen: next"
+msgid "Beyond the role comes next, and it is optional."
+msgstr "Sigue «Más allá del rol», y es opcional."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, after a screen: saved"
+msgid "Your words beyond the role are kept as you wrote them."
+msgstr "Sus palabras más allá del rol quedan tal como las escribió."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, after a screen: next"
+msgid "Each role's words come next."
+msgstr "Siguen las palabras de cada rol."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, after a screen: saved"
+msgid "The words on your roles are saved."
+msgstr "Las palabras de sus roles están guardadas."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, after a screen: next"
+msgid "Your aim for the season comes next."
+msgstr "Sigue su propósito para la temporada."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, after a screen: saved"
+msgid "What you wrote for the season is saved."
+msgstr "Lo que escribió para la temporada está guardado."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, after a screen: next"
+msgid "Terms and review dates come next."
+msgstr "Siguen los términos y las fechas de revisión."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, after a screen: saved"
+msgid "Your terms are saved."
+msgstr "Sus términos están guardados."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, after a screen: next"
+msgid "A preview of your card comes next."
+msgstr "Sigue una vista previa de su tarjeta."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, after a screen: saved"
+msgid "You looked over your card."
+msgstr "Ya revisó su tarjeta."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, after a screen: next"
+msgid "Share it first if you like, then submit it."
+msgstr "Compártala primero si quiere, y luego envíela."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, why it cannot be submitted yet"
+msgid "Next season's dates aren't set yet. Submit once they are."
+msgstr "Las fechas de la próxima temporada aún no están fijadas. Envíela cuando lo estén."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, why it cannot be submitted yet"
+msgid "The season this draft is for has already ended. Start a new draft for the next one."
+msgstr "La temporada de este borrador ya terminó. Empiece un borrador nuevo para la próxima."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, why it cannot be submitted yet"
+msgid "Pick at least one role, one the village has or a new one."
+msgstr "Elija al menos un rol, uno que la aldea ya tiene o uno nuevo."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, why it cannot be submitted yet"
+msgid "One proposal holds at most {max} roles. Propose the rest in a second one."
+msgstr "Una propuesta lleva como máximo {max} roles. Proponga los demás en una segunda."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, why it cannot be submitted yet"
+msgid "Write your aim and at least one goal for the season, then submit."
+msgstr "Escriba su propósito y al menos una meta para la temporada, y luego envíela."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, why it cannot be submitted yet"
+msgid "Write your aim for the season, then submit."
+msgstr "Escriba su propósito para la temporada, y luego envíela."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal, why it cannot be submitted yet"
+msgid "Write at least one seasonal goal, then submit."
+msgstr "Escriba al menos una meta de temporada, y luego envíela."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "season, the planning window: not open yet"
+msgid "Planning opens on {from}."
+msgstr "La planificación se abre el {from}."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "season, the planning window: open now"
+msgid "Planning is open until {to}."
+msgstr "La planificación está abierta hasta el {to}."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "season, the planning window: closed, and a late plan is still taken"
+msgid "Planning closed on {to}. You can still file."
+msgstr "La planificación se cerró el {to}. Todavía puede presentar su plan."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: gettingReady, on the button while the confirmation is fetched"
+msgid "One moment…"
+msgstr "Un momento…"
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: sending, on the button while the proposal is sent"
+msgid "Sending…"
+msgstr "Enviando…"
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: stillSending, when it takes long"
+msgid "Still sending. What you wrote is saved."
+msgstr "Todavía se está enviando. Lo que escribió está guardado."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: notSent"
+msgid "It was not sent. What you wrote is saved. Try again."
+msgstr "No se envió. Lo que escribió está guardado. Intente de nuevo."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: sentUnknown, when the page cannot reach the server to ask"
+msgid "No answer came, so we cannot say if it was sent. What you wrote is saved. Try again: it is never sent twice."
+msgstr "No llegó respuesta, así que no podemos decir si se envió. Lo que escribió está guardado. Intente de nuevo: nunca se envía dos veces."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "AlignButton, the button beside the password"
+msgid "Confirm it is you"
+msgstr "Confirmar que es usted"
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: sentCircle, the heading right after it is sent"
+msgid "Sent. The circle reads it next, and is asked to answer by {by}."
+msgstr "Enviada. Ahora la lee el círculo, que tiene hasta el {by} para responder."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: sentCircleNoDay, the heading right after it is sent"
+msgid "Sent. The circle reads it next."
+msgstr "Enviada. Ahora la lee el círculo."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: sentPower, the heading right after it is sent, when nobody else holds a role in the circle"
+msgid "Sent. Whoever may place people in roles reads it next."
+msgstr "Enviada. Ahora la lee quien puede asignar los roles."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: sentPlain, the heading right after it is sent"
+msgid "Sent."
+msgstr "Enviada."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: hearCircle, under the heading right after it is sent"
+msgid "You get a notice when it is accepted, or if somebody objects."
+msgstr "Usted recibe un aviso cuando la acepten, o si alguien objeta."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: hearPower, under the heading right after it is sent"
+msgid "You get a notice when it is accepted."
+msgstr "Usted recibe un aviso cuando la acepten."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: makeLinkFor, the role that helps fill the terms"
+msgid "Make a link for {who}"
+msgstr "Crear un enlace para {who}"
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: linkForOps"
+msgid "The link is on. Copy it and share it with {who}. Your proposal is not sent yet."
+msgstr "El enlace está activo. Cópielo y compártalo con {who}. Su propuesta todavía no se ha enviado."
+
+# needs-native-review: proposing roles for next season, 2026-12-23
+msgctxt "role proposal: who helps fill an open line, in a village with no role by that name; it stands inside a sentence"
+msgid "the village's operations role"
+msgstr "el rol de operaciones de la aldea"
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: alsoHeld, the names of roles that go in a proposal of their own"
+msgid "You also hold {roles}, on no proposal yet."
+msgstr "Usted también tiene {roles}, todavía sin propuesta."
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: startNext, for the other roles they hold"
+msgid "Start the next proposal"
+msgstr "Empezar la siguiente propuesta"
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: the front door, the roles they hold on other terms"
+msgid "You also hold {also}. One proposal carries one set of terms, so send this one first, then start the next."
+msgstr "Usted también tiene {also}. Cada propuesta lleva un solo conjunto de términos: envíe esta primero y luego empiece la siguiente."
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: roles held under two agreements are on one proposal"
+msgid "You hold these roles on different terms now, and one proposal puts the same terms on all of them. To keep each as it is, propose them one after the other."
+msgstr "Usted tiene estos roles con términos distintos, y una propuesta pone los mismos términos en todos. Para mantener cada uno como está, propóngalos uno después del otro."
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: adding a new role without its circle"
+msgid "Pick the circle it sits in."
+msgstr "Elija el círculo al que pertenece."
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: adding a new role without its name"
+msgid "Give the new role a name."
+msgstr "Póngale un nombre al rol nuevo."
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "season plan form, season goals: done when is written and the goal is not"
+msgid "Write the goal too: this line is only kept with one."
+msgstr "Escriba también la meta: esta línea solo se guarda con una."
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: the front door"
+msgid "Throw this draft away"
+msgstr "Desechar este borrador"
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: the front door, before a draft is thrown away"
+msgid "What you wrote on this draft goes for good."
+msgstr "Lo que escribió en este borrador se pierde para siempre."
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: the front door"
+msgid "Throw it away and start again"
+msgstr "Desecharlo y empezar de nuevo"
+
+# needs-native-review: proposing roles for next season, 2026-12-24
+msgctxt "role proposal: the front door, a draft"
+msgid "Keep it"
+msgstr "Conservarlo"

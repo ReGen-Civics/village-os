@@ -13,11 +13,12 @@
  * and its words; the three facts behind the dot are drawn with the role in
  * full.
  */
-import { useState, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import FramelessImg from "@/components/FramelessImg";
 import { type HeaderOut, type PlayerCard } from "@shared/playerCard";
 import { RoleIconSvg } from "./roleIcons";
 import { useCardWords } from "./cardWords";
+import { FirstDaysContext } from "./CardLower";
 
 function Portrait({ header }: { header: HeaderOut }) {
   const W = useCardWords();
@@ -40,12 +41,13 @@ function Portrait({ header }: { header: HeaderOut }) {
 }
 
 export function CardHero({ header, actions }: { header: HeaderOut; actions?: ReactNode }) {
+  const firstDays = useContext(FirstDaysContext);
   return (
     <section className="pc-hero" aria-labelledby="pc-who">
       <div className="pc-pwrap">
         <Portrait header={header} />
         <span className="pc-ringpill" data-moon-pill>
-          {header.moon.words}
+          {firstDays ? header.moon.name : header.moon.words}
         </span>
       </div>
       <div className="pc-herotext">

@@ -27,6 +27,7 @@
  * or token (a number that may carry decimals), never minor units; the callers
  * convert at their own edge.
  */
+import { LAUNCH_CONTRIBUTION_CASH_SOURCE, LAUNCH_CONTRIBUTION_SOURCE } from "./launchContributions";
 import { VOICE_DECIMALS, minorPerWhole } from "./tokenScale";
 
 /** Ledger source of Voice a donation earned. */
@@ -62,6 +63,8 @@ export const INVESTMENT_RATE_PCT_DEFAULT = 10;
  *
  * `admin_mint` is the hand mint and approved mint requests. It counts as work
  * because it exists to honour work done before the platform (clarify C7).
+ * `launch_contribution` is what a member gave before the Game began, carried by the launch vote: the same act the
+ * hand mint did for work done before the platform. One marked as cash posts `launch_contribution_cash` and is money.
  * `fix_thanks` is the same hand-mint door thanking a person for a fix they reported (server/lib/fixThanks.ts, 4 Dec
  * 2026): helping evolve the village's app is work, so Voice it mints counts as work. A thanks in Gratitude posts
  * `gratitude_received`, never Voice.
@@ -70,7 +73,7 @@ export const INVESTMENT_RATE_PCT_DEFAULT = 10;
  * connections and other help (`crowdpool_delivery`) are on neither list until
  * Rye names them (S3).
  */
-export const WORK_VOICE_SOURCES: readonly string[] = ["quest_consent", "role_cycle", "proposal_accepted", "admin_mint", "fix_thanks", CROWDPOOL_ROLE_SOURCE];
+export const WORK_VOICE_SOURCES: readonly string[] = ["quest_consent", "role_cycle", "proposal_accepted", "admin_mint", "fix_thanks", CROWDPOOL_ROLE_SOURCE, LAUNCH_CONTRIBUTION_SOURCE];
 
 /**
  * THE SOURCES THAT ARE MONEY. `dues_dividend` is here because dues are money
@@ -85,7 +88,7 @@ export const WORK_VOICE_SOURCES: readonly string[] = ["quest_consent", "role_cyc
  * Money, so the per-source cash cap on voting weight (shared/voiceSourceCaps.ts)
  * reads it as cash, exactly as it reads investment Voice.
  */
-export const MONEY_VOICE_SOURCES: readonly string[] = [DONATION_VOICE_SOURCE, INVESTMENT_VOICE_SOURCE, "dues_dividend", "admin_mint_cash", CROWDPOOL_CASH_VOICE_SOURCE];
+export const MONEY_VOICE_SOURCES: readonly string[] = [DONATION_VOICE_SOURCE, INVESTMENT_VOICE_SOURCE, "dues_dividend", "admin_mint_cash", CROWDPOOL_CASH_VOICE_SOURCE, LAUNCH_CONTRIBUTION_CASH_SOURCE];
 
 export type VoiceSourceKind = "work" | "money" | "unclassified";
 
