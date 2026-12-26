@@ -90,11 +90,6 @@ msgstr "En espera de envío. El próximo envío es en menos de 15 minutos."
 
 # needs-native-review: why an approved write has no copy in the memory, 2026-12-25
 msgctxt "approved writes"
-msgid "Waiting to send, once the memory is connected."
-msgstr "En espera de envío, cuando la memoria esté conectada."
-
-# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
-msgctxt "approved writes"
 msgid "That did not work. Nothing changed. Try once more."
 msgstr "No funcionó. Nada cambió. Inténtelo una vez más."
 

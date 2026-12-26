@@ -135,7 +135,6 @@ export default function ApprovedWritesPanel({ password }: { password: string }) 
       )}
       <p role="status" className="text-sm text-foreground empty:hidden">
         {asked === "queued" && link === "on" && <Trans context="approved writes">Waiting to send. The next send is within 15 minutes.</Trans>}
-        {asked === "queued" && link !== "on" && <Trans context="approved writes">Waiting to send, once the memory is connected.</Trans>}
         {asked === "failed" && <Trans context="approved writes">That did not work. Nothing changed. Try once more.</Trans>}
       </p>
       {writes.length === 0 ? (
