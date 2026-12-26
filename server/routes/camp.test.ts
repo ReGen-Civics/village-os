@@ -629,6 +629,18 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect((await call("GET /api/camp/desk", { as: HOST })).body).toMatchObject({ title: "Next Camp", people: [] });
   });
 
+  it("knows the newest camp among several made in one second", async () => {
+    const { words, desk, startsOn, endsOn } = (await repo.currentCamp(pool))!;
+    const before = (await repo.currentCamp(pool))!.id;
+    const made = ["zz", "mm", "aa"].map((n) => `camp-${n}-one-second`);
+    for (const id of made) {
+      await repo.insertCamp(pool, { id, title: id, startsOn, endsOn, words, desk, by: "" });
+      expect((await repo.currentCamp(pool))!.id).toBe(id);
+    }
+    await pool.query("DELETE FROM camps WHERE id IN (?)", [made]);
+    expect((await repo.currentCamp(pool))!.id).toBe(before);
+  });
+
   it("starts it on the one connection that holds the turn, so nobody waiting can stall the village", async () => {
     const one = testPool(testDb!, { connectionLimit: 1 });
     try {
