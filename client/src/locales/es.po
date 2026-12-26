@@ -26108,6 +26108,12 @@ msgctxt "garden lens toggle"
 msgid "How you see the garden"
 msgstr "Cómo ve el jardín"
 
+# needs-native-review: an address counts once it is confirmed, 2026-12-25
+#: client/src/lib/serverWords/families/comms.ts
+msgctxt "server message: comms people"
+msgid "Confirm your email address first. Your profile has the button, under Your email addresses."
+msgstr "Confirme primero su dirección de correo. Su perfil tiene el botón, en Sus direcciones de correo."
+
 # needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
 #: client/src/lib/noticeAreas/application.ts
 msgctxt "notice application, title"
@@ -53164,6 +53170,7 @@ msgstr "Su avance"
 
 # needs-native-review: account email addresses, 24 Nov 2026
 #: client/src/components/AccountEmailsPanel.tsx
+#: client/src/components/AddressNotConfirmed.tsx
 msgctxt "account emails: button"
 msgid "Send a confirmation email"
 msgstr "Enviar un correo de confirmación"
@@ -75392,6 +75399,12 @@ msgctxt "canvas suggestion form, submit button"
 msgid "Send this suggestion"
 msgstr "Enviar esta sugerencia"
 
+# needs-native-review: an address counts once it is confirmed, 2026-12-25
+#: client/src/components/AddressNotConfirmed.tsx
+msgctxt "address not confirmed: the letter went"
+msgid "Sent. Open the link in that email, then come back to this page."
+msgstr "Enviado. Abra el enlace de ese correo y luego vuelva a esta página."
+
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/village.ts
 msgctxt "server message: village documents"
@@ -95734,6 +95747,12 @@ msgctxt "rites"
 msgid "Copy the link"
 msgstr "Copiar el enlace"
 
+# needs-native-review: an address counts once it is confirmed, 2026-12-25
+#: client/src/components/AddressNotConfirmed.tsx
+msgctxt "address not confirmed: before closing an account"
+msgid "You have not confirmed <0>{main}</0> yet. If your account closes now, anything sent from that address without signing in, such as a form, an application, a home request or a guest's place, stays here. Confirm the address first, and those go too."
+msgstr "Usted todavía no ha confirmado <0>{main}</0>. Si su cuenta se cierra ahora, lo que se envió desde esa dirección sin iniciar sesión, como un formulario, una postulación, una solicitud de casa o un lugar de invitado, se queda aquí. Confirme primero la dirección y eso también se elimina."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: numbers.days
 #: client/src/components/admin/comms/CommsOverview.tsx
@@ -105752,6 +105771,7 @@ msgstr "Lo definiremos juntos: {togetherNames}."
 
 # needs-native-review: account email addresses, 24 Nov 2026
 #: client/src/components/AccountEmailsPanel.tsx
+#: client/src/components/AddressNotConfirmed.tsx
 msgctxt "account emails: proof not sent"
 msgid "The village could not send the email just now. Try again later."
 msgstr "La aldea no pudo enviar el correo en este momento. Intenta más tarde."
@@ -173637,6 +173657,12 @@ msgstr "Devolverla"
 msgctxt "masterplan card, kind and pixel size of the uploaded picture"
 msgid "picture, {0} by {1}"
 msgstr "imagen, {0} por {1}"
+
+# needs-native-review: an address counts once it is confirmed, 2026-12-25
+#: client/src/components/admin/PlayersTab.tsx
+msgctxt "PlayersTab, toast"
+msgid "Player deleted. They never confirmed their email address, so anything sent from it without signing in is still here."
+msgstr "Persona eliminada. Nunca confirmó su dirección de correo, así que lo que se envió desde ella sin iniciar sesión sigue aquí."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: c.chatEngine
