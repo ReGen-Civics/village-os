@@ -85,7 +85,7 @@ export default function PracticePicker({
           {(Object.keys(DEPTH_TEXT) as JournalDepth[]).map((d) => (
             <label
               key={d}
-              className={`flex min-h-11 cursor-pointer flex-col justify-center rounded-xl border px-4 py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-deep ${
+              className={`flex min-h-11 cursor-pointer flex-col justify-center rounded-xl border px-4 py-2 by-keys:ring-2 by-keys:ring-teal-deep ${
                 depth === d ? "border-teal-deep bg-teal-deep/5" : "border-border bg-card"
               }`}
             >

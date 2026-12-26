@@ -95,7 +95,7 @@ export default function AgreementDocumentUpload({ password }: { password: string
           </p>
           {/* The browser's own picker ("Choose File, no file selected") hidden for the eye and kept for the hand: the
               label around it is the 44px button, and it names the chosen file (mobile pass, 7 Dec 2026). */}
-          <label className={`${BTN_SECONDARY} w-full cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring`}>
+          <label className={`${BTN_SECONDARY} w-full cursor-pointer by-keys:ring-2 by-keys:ring-ring`}>
             <Upload className="size-4 shrink-0" aria-hidden="true" />
             <span className="min-w-0 truncate">{file ? file.name : t({ message: "Choose a PDF", context: "admin confidentiality section, the file picker's button" })}</span>
             <input

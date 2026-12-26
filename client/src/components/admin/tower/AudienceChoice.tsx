@@ -115,7 +115,7 @@ const AudienceChoice = forwardRef<HTMLButtonElement, AudienceChoiceProps>(functi
               <fieldset key={s.key} className="space-y-2" data-tower-audience-section={s.key}>
                 <legend className={`${EYEBROW} mb-2`}>{s.title}</legend>
                 {s.options.map((o) => (
-                  <label key={o.value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-border bg-muted px-4 py-3 has-[:checked]:border-notice">
+                  <label key={o.value} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border bg-muted px-4 py-3 ${value === o.value ? "border-notice" : "border-border"}`}>
                     <input type="radio" name="tower-audience" value={o.value} checked={value === o.value} disabled={locked} onChange={() => onChange(o.value)} className={TICK} />
                     <span className="min-w-0 flex-1 break-words text-foreground">{o.label}</span>
                     {o.size && <span className={`${HINT} shrink-0`}>{o.size}</span>}
