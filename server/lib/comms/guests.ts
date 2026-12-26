@@ -57,7 +57,7 @@
  */
 import crypto from "node:crypto";
 import type { Pool } from "mysql2/promise";
-import { addressProblem } from "../../../shared/comms/address";
+import { addressProblem, emailKeyOf } from "../../../shared/comms/address";
 import {
   GUEST_LINK_DAYS,
   GUEST_REFUSAL_WORDS,
@@ -80,6 +80,7 @@ import {
   type GuestRequestRow,
 } from "../../repos/eventGuests";
 import { getCalendarRow } from "../calendar";
+import { ownsItsAddress } from "../applicantAccount";
 import { joinWaitlist, leaveWaitlist } from "../calendarCommunity";
 import { rsvp, withdrawRsvp } from "../gatherings";
 import { boolVar } from "../variables";
@@ -307,7 +308,8 @@ export async function standingOf(
 /** The person key a confirming address answers as: the member who owns it, or a guest. */
 export async function personKeyForContact(deps: GuestDeps, contact: ContactRow): Promise<{ key: string; member: boolean }> {
   const m = await memberOf({ getPool: deps.getPool, members: deps.members, suppressions: suppressionsPortFor(deps.getPool) }, contact);
-  return m ? { key: String(m.id), member: true } : { key: guestPersonKey(contact.id), member: false };
+  // The press proves the mailbox, so it answers as an account only when that account owns the address too (server/lib/applicantAccount.ts).
+  return m && (!(m.email && emailKeyOf(String(m.email)) === contact.emailKey) || (await ownsItsAddress(m, deps.getPool()))) ? { key: String(m.id), member: true } : { key: guestPersonKey(contact.id), member: false };
 }
 
 // ── The confirmation, from the email ────────────────────────────────────────
