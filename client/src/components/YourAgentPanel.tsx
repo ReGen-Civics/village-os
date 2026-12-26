@@ -72,7 +72,7 @@ export const SCOPE_WORDS: Record<string, MessageDescriptor> = {
   admin: msg({ message: "call the admin paths the village has opened to agents, as you, with your own admin checks (admins only)", context: "your agent, what a token may do, one line per scope" }),
   "sera.undoable": msg({ message: "for Sera's agent account only: link people, suggest tasks and moon items, draft agenda items and switch boards, each one undoable for 30 days", context: "your agent, what a token may do, one line per scope" }),
   "moon.write": msg({ message: "draft your own moon: import a moon pack, change an item, set next moon's goals, each after your yes", context: "your agent, what a token may do, one line per scope" }),
-  "moon.review": msg({ message: "for a reviewer: read the review queue and the role signals, never with amounts", context: "your agent, what a token may do, one line per scope" }),
+  "moon.review": msg({ message: "for a reviewer: read the review queue, never an amount the site writes itself", context: "your agent, what a token may do, one line per scope" }),
   "sessions.write": msg({ message: "add items to the agenda library for a circle's sessions, after your yes", context: "your agent, what a token may do, one line per scope" }),
   "roles.read": msg({ message: "read the village's chart of roles: circles, open places and holders' first names, never pay or contact details", context: "your agent, what a token may do, one line per scope" }),
   "roles.propose": msg({ message: "draft a change to a role's card, or propose seating someone in a role, for a person to decide, each after your yes", context: "your agent, what a token may do, one line per scope" }),

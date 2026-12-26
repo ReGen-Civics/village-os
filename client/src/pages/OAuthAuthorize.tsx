@@ -38,7 +38,7 @@ export const SCOPE_WORDS: Record<OfferedScope, MessageDescriptor> = {
   "moon.read": msg({ message: "Read your moon, your roles, the season and your task board", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "moon.write": msg({ message: "Draft your own moon: import a moon pack, change an item, set next moon's goals, each after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "tasks.write": msg({ message: "Mark your own board tasks Done, Let go or Undo, and hand a task to a role, each one after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
-  "moon.review": msg({ message: "If you review recaps: read the review queue and the role signals, never with amounts", context: "agent sign-in page, what a tool may do, one line per permission" }),
+  "moon.review": msg({ message: "If you review recaps: read the review queue, never an amount the site writes itself", context: "agent sign-in page, what a tool may do, one line per permission" }),
   admin: msg({ message: "As you, an admin: call the admin paths this village opened to agents, each write after a confirm. Erasure, powers, money and secrets stay with people", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "sera.undoable": msg({ message: "Sera's tools for this agent account: links, suggestions and drafts, each one undoable for 30 days", context: "agent sign-in page, what a tool may do, one line per permission" }),
   // The lead's words, 7 Dec 2026. Ticked by default (OAUTH_DEFAULT_SCOPES); each item still asks for your yes.
@@ -151,7 +151,7 @@ export default function OAuthAuthorize() {
             ))}
           </fieldset>
           <p className={HINT}>
-            <Trans context="OAuthAuthorize, p">It never sends money or recaps, approves or pays anything, and it never sees an amount or a pay route. You can end it any time in the Macaw Nest.
+            <Trans context="OAuthAuthorize, p">It never sends money or recaps, approves or pays anything. Fields for pay, amounts and pay routes are left out of what it reads. The text of a notice or a vote comes as it was written. You can end it any time in the Macaw Nest.
           </Trans></p>
           <div className="flex flex-wrap gap-3">
             <button type="button" disabled={busy || picked.length === 0} onClick={() => void decide("allow")} className={BTN_PRIMARY}><Trans context="OAuthAuthorize, button">Allow</Trans></button>

@@ -6,8 +6,8 @@
  *   LIVE_QA_URL=https://your-village.example LIVE_QA_TOKEN=... \
  *     node scripts/live-qa-session.mjs / /roles /circles --out ./live-qa
  *
- * WHAT IT NEEDS. Your own `live.view` token (Profile, Your agent, Mint a token,
- * offered only while your seat carries the live view for QA). Keep it in your
+ * WHAT IT NEEDS. Your own `live.view` token (/nest, Make your token, Mint a token,
+ * offered only while your role carries the live view for QA). Keep it in your
  * own secrets store and let it reach this script as LIVE_QA_TOKEN, for example
  * `infisical run -- node scripts/live-qa-session.mjs /roles`. The script
  * refuses to run without it, never prints it, and never writes it to a file.
@@ -125,7 +125,7 @@ export function startProblem(opts, env = process.env) {
     return null;
   }
   const token = String(env.LIVE_QA_TOKEN ?? "").trim();
-  if (!token) return "LIVE_QA_TOKEN is not set. Mint a live.view token on your own profile (Your agent), keep it in your own secrets store, and run this through it, for example `infisical run -- node scripts/live-qa-session.mjs`.";
+  if (!token) return "LIVE_QA_TOKEN is not set. Mint a live.view token at /nest in your village (the button Make your token), keep it in your own secrets store, and run this through it, for example `infisical run -- node scripts/live-qa-session.mjs`.";
   if (!token.startsWith("vat_")) return "LIVE_QA_TOKEN does not look like a personal token (they start vat_). Check you copied the whole value.";
   if (!/^https?:\/\/[^/]+$/.test(opts.url)) return "Say which village to look at: --url https://your-village.example, or LIVE_QA_URL.";
   return null;

@@ -53,8 +53,8 @@ step taught:
    village's coordinates" lands that far off unless it uses the frame centre.
 4. **A painted plate, and why it was retired.** `gen_plate.py` sent the masterplan to an image model
    and asked for a painterly world map "keeping the actual geography faithful". It was measured against
-   the satellite (Fix 16 in the original build session's prompt, which is kept in the maintainers'
-   private operations repository): ocean coverage 7 percent against 20, a shoreline displaced a mean of
+   the satellite (Fix 16 in the original build session's prompt): ocean coverage 7 percent against 20,
+   a shoreline displaced a mean of
    252 world units, edge agreement 0.069, and buildings painted where the scene had none. **An image
    model asked to keep geography faithful invents geography.** The painted plate became a deterministic
    filter over the real satellite, and the generated picture survives only as six palette numbers.
@@ -77,7 +77,7 @@ What the first version got wrong, and what this pathway does instead:
 
 | Then | Now |
 |---|---|
-| The plan of the first plan (`LIVING_MAP_PLAN.md` 5.3) pulled the coast, public roads and "generic" neighbouring roofs from open map data, and auto-published the result | Nothing past the plan is drawn by a generator, and nothing is published by anything but a person (Rye's standing ruling: the map may not invent geography) |
+| The plan of the first plan (`LIVING_MAP_PLAN.md` 5.3) pulled the coast, public roads and "generic" neighbouring roofs from open map data, and auto-published the result | Nothing past the plan is drawn by a generator, and nothing is published by anything but a person (the lead's standing ruling: the map may not invent geography) |
 | A model painted the ground from the plan | The ground is a photograph the village owns or open satellite data (`docs/VILLAGE_LAND.md`), and the map draws an honest flat field until it has one |
 | Funding levels, events, origin stories, sample quests and seats were written into the seed scene | A drafted scene leaves every record empty; the village's own pages fill them |
 | Every new village inherited the first village's land as its own | A village with nothing published starts blank (section 7) |
@@ -116,8 +116,8 @@ draft comes from the plan.
 **World units.** The map draws in a world 2400 units across and 1600 down (`SCENE_WORLD`), x to the east,
 y to the south, north up. Every anchor, path, polygon and boundary point is in these units.
 
-**The frame is the village's land record.** A founder sets a centre and a width in metres
-(`docs/VILLAGE_LAND.md`); the map lays the world over that rectangle with the centre at world (1200, 800)
+**The frame is the village's land record.** A founder sets a centre and a width in metres on the admin
+page Where the land is (`docs/VILLAGE_LAND.md`); the map lays the world over that rectangle with the centre at world (1200, 800)
 and `spanM / 2400` metres per unit. The brief's `ground` block carries `spanM`, `metresPerUnit` and the
 centre when the founder's visibility setting lets it be known (it is null at "hidden"), and
 `seedFrame`, which says whether the village stands on the first village's own rectangle.
@@ -176,7 +176,7 @@ founder's review.
 - Send the property line. If the plan shows none, send the frame's four corners and tell the founder.
 - Tell the founder what you could not read, and what you guessed.
 
-**Must never** (Rye's standing ruling: the map may not invent geography, and nothing sample is shown at
+**Must never** (the lead's standing ruling: the map may not invent geography, and nothing sample is shown at
 the fidelity of the real thing):
 
 - Never draw what the plan does not show: no coast, river, road, landmark or neighbouring building from
@@ -231,8 +231,6 @@ The skill is `docs/skills/village-map/SKILL.md`, served at `/api/agent/v1/skills
 - **District names in the scene.** The map draws district names from the seed and nowhere else, so a
   drafted scene cannot name its own districts yet; it names its zones instead. Reading
   `map_scene.districts` in `restoreScene` and writing it in `buildExportJSON` closes this.
-- **The land screen.** `PUT /api/admin/land` and the imagery fetch exist without an admin screen
-  (`docs/VILLAGE_LAND.md`, section 6), so a founder places the village through the API today.
 - **The first village's words in the map itself.** Maia's welcome and the vitals bar name the first
   village, and the export carries the artifact's sample gatherings and measurements labelled as samples.
   These are the artifact's, and a drafted scene does not carry them.
