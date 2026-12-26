@@ -206,6 +206,7 @@ const MODULES: { key: keyof typeof APPLICANT_DOOR_PREFIXES; load: () => Promise<
   { key: "applicantOnboarding", load: async () => (await import("../routes/applicantOnboarding")).registerApplicantOnboarding },
   { key: "seatApplications", load: async () => (await import("../routes/seatApplications")).register },
   { key: "applicationCard", load: async () => (await import("../routes/applicationCard")).register },
+  { key: "submissions", load: async () => (await import("../routes/formLetters")).register as any },
   { key: "investorAccess", load: async () => (await import("../routes/investorAccess")).register as any },
 ];
 
