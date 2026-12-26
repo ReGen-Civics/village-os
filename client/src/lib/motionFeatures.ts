@@ -14,8 +14,8 @@
  * hover and tap. Nothing in the app uses layout or drag; a component that
  * needs them would load `domMax` the same way, never import `motion`.
  *
- * The engine itself lives in the package motion-dom, and vite.config.ts leaves
- * that package to rollup: named into "shell-libs", all of it rode the first page
+ * The engine itself lives in the package motion-dom, and no group rule in
+ * vite.config.ts names that package: named into "shell-libs", all of it rode the first page
  * (about 22 KB gzipped) while this file's own chunk held 4 KB of it.
  */
 import { domAnimation } from "framer-motion";

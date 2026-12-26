@@ -1,13 +1,12 @@
 /**
  * Small files that always load together are one file (./ridesTogether.ts). This reads the source, so it needs no build: the
- * table names real files, once each, and keeps the garden's apart from the members'; a small module every page loads joins the
- * rest by itself; and a stylesheet that loads with the whole garden speaks only of its own room.
+ * table names real files, once each, and keeps the garden's apart from the members'; and a stylesheet that loads with the whole garden speaks only of its own room.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { GARDEN_PLACE_KEYS } from "@shared/gardenArt";
-import { KEEPS_ITS_OWN_SHEET, RIDES_TOGETHER, builtName, everyViewChunk, ridesWith, type Rider } from "./ridesTogether";
+import { KEEPS_ITS_OWN_SHEET, RIDES_TOGETHER, builtName, ridesWith } from "./ridesTogether";
 
 const ROOT = process.cwd();
 const ADMIN = "client/src/components/admin";
@@ -34,40 +33,6 @@ describe("the table of small files that load together", () => {
 
   it("is asked last by the build, after every group rule", () => {
     expect(read("vite.config.ts")).toMatch(/baseChunkOf\([^)]*\) \?\? keySetPlan\([^)]*\)\.get\(id\) \?\? ridesWith\(id\);/);
-  });
-});
-
-describe("what every front door loads is one file, and what the strip adds is another", () => {
-  // Each module with who imports it. The moon reads a table of its own; the strip's own part is imported through an index.
-  const code = "const x = 1; export { x };";
-  const modules: Record<string, Rider & { set?: string }> = {
-    moon: { set: "Doors", importers: ["home", "roles", "strip"], code },
-    moonTable: { set: "Doors", importers: ["moon"], code },
-    path: { set: "Strip", importers: ["strip", "profile"], code: 'import { a } from "./a"; export { b } from "./b"; export const c = a;' },
-    pathWords: { set: "Strip", importers: ["path"], code },
-    styles: { set: "Strip", importers: ["path", "stripPart"], code: "" },
-    index: { set: "Strip", importers: ["strip", "roles"], code: 'export { default as Moon, moonFor } from "./Moon";\n// and the shapes\nexport * from "./shapes";\n' },
-    printedIndex: { set: "Strip", importers: ["strip", "roles"], code: 'export{default as Moon}from"./Moon";export*from"./shapes";' },
-    stripPart: { set: "Strip", importers: ["index"], code },
-    strip: { set: "Strip", importers: [], code },
-    twoPages: { importers: ["home", "roles"], code },
-  };
-  const chunkOf = (id: string): string | undefined => everyViewChunk(id, (m) => modules[m]?.set, (m) => modules[m] ?? null, chunkOf);
-
-  it("takes a shared module and what only it imports, never the strip's own part or an index that ships nothing", () => {
-    const placed = Object.fromEntries(Object.keys(modules).flatMap((id) => (chunkOf(id) ? [[id, chunkOf(id)]] : [])));
-    expect(placed).toEqual({ moon: "keyset-Doors", moonTable: "keyset-Doors", path: "keyset-Strip", pathWords: "keyset-Strip", styles: "keyset-Strip" });
-  });
-
-  it("takes the tenth small module as it took the first, with no line written for it", () => {
-    for (let n = 1; n <= 10; n++) modules[`small${n}`] = { set: "Doors", importers: ["home", "roles"], code };
-    expect(Object.keys(modules).filter((id) => id.startsWith("small") && chunkOf(id) === "keyset-Doors")).toHaveLength(10);
-  });
-
-  it("keeps the two apart, because a visitor at the front door is shown no strip", () => {
-    // The day this changes, the two files can be one; while it holds, one file is 10 KB gzipped more for that visitor.
-    expect(read("client/src/components/NextStepTrail.tsx")).toContain('export const VISITOR_QUIET = new Set(["/"]);');
-    expect(read("vite.config.ts")).toContain("doors === EVERY_DOOR ||");
   });
 });
 
