@@ -80,7 +80,7 @@ Six stages, derived on every read from the steps the application has (`shared/ap
 | Any stage | | Decline | `org.seat`, not while our review waits | "Your proposal to {village}", with other ways in (`org.decline_next_steps_*`) |
 | After 90 quiet days | | the hourly tidy, the one move without a person | none | "Your application to {village}" (`routes/openProposals.ts:1233-1285`); a warning bell to `org.seat` holders at 75 days |
 
-The clock also sends "A gentle reminder: your conversation with {role}" after 5 days unbooked (`server/lib/applicantNudges.ts:42-121`), and bells the team after 3 days on a step, which is the founder's "review 1 to 2 weeks after the deadline, then 3 day nudges" (`REVIEW_WINDOW_DAYS = 7`, `server/repos/applicationReview.ts:468-505`).
+The clock also sends "A gentle reminder: your conversation with {role}" once they have had their booking link for 3 days and not booked (`server/lib/applicantNudges.ts`), and bells the team after 3 days on a step, which is the founder's "review 1 to 2 weeks after the deadline, then 3 day nudges" (`REVIEW_WINDOW_DAYS = 7`, `server/repos/applicationReview.ts:468-505`).
 
 ### 1.3 The eight tasks today
 

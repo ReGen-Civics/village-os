@@ -3219,7 +3219,7 @@ export const VARIABLES: VariableDef[] = [
     label: "Days before an applicant is reminded to book a conversation",
     description: "A conversation still open this many days after the applicant could first book it sends them one gentle reminder, with its link. Once per conversation. A reminder never moves the application.",
     type: "integer",
-    default: "5",
+    default: "3",
     min: 1,
     max: 60,
     unit: "days",

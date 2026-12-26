@@ -104,12 +104,12 @@ describe("the team nudges, in these words", () => {
   };
 
   it("says nothing to the role until the conversation is theirs, and then says which thing is", async () => {
-    // The applicant books: they are reminded on the fifth day, and the role is asked only once they have been silent three more.
-    expect(await said({ open: 4 })).toEqual([]);
+    // The applicant books: they are reminded on the third day, and the role is asked only once they have been silent three more.
+    expect(await said({ open: 2 })).toEqual([]);
     expect(reminded).toEqual([]);
-    expect(await said({ open: 7 })).toEqual([]);
+    expect(await said({ open: 5 })).toEqual([]);
     expect(reminded).toEqual([7]);
-    expect(await said({ open: 8 })).toEqual(["books"]);
+    expect(await said({ open: 6 })).toEqual(["books"]);
     // Nobody can book it: the role was to write with times, so that is what it hears again, and never "write it up".
     expect(await said({ links: false, open: 2 })).toEqual([]);
     expect(await said({ links: false, open: 3 })).toEqual(["again"]);
@@ -124,18 +124,18 @@ describe("the team nudges, in these words", () => {
   });
 
   it("counts the role's days from a person's yes: the conversation opened long before anybody could book it", async () => {
-    expect(await said({ open: 60, yes: 7 })).toEqual([]);
+    expect(await said({ open: 60, yes: 5 })).toEqual([]);
     // CONTROL: one day later it is theirs.
-    expect(await said({ open: 60, yes: 8 })).toEqual(["books"]);
+    expect(await said({ open: 60, yes: 6 })).toEqual(["books"]);
   });
 
   it("counts the applicant's days from the yes too: their one reminder never goes within the hour of the booking letter", async () => {
     await said({ open: 60, yes: 0 });
     expect(reminded).toEqual([]);
-    await said({ open: 60, yes: 4 });
+    await said({ open: 60, yes: 2 });
     expect(reminded).toEqual([]);
-    // CONTROL: five days after the letter that gave them the link, it goes.
-    await said({ open: 60, yes: 5 });
+    // CONTROL: three days after the letter that gave them the link, it goes (the lead, 25 Dec 2026).
+    await said({ open: 60, yes: 3 });
     expect(reminded).toEqual([7]);
   });
 

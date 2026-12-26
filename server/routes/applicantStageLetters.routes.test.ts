@@ -733,10 +733,10 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     };
     deps.tellApplicant = makeApplicantTeller({ getPool: () => pool, members: usersRepo(pool), notify: deps.notify, postEmail, projectName: () => "Test Village", siteUrl: () => ORIGIN });
     const id = await confirmed("nudge@example.test");
-    await shortlisted(id, 6);
+    await shortlisted(id, 4);
     const [first] = await ivs(id);
-    // Open six days (past the five), and the application seventy-six days old (past the seventy-five).
-    await q("UPDATE application_interviews SET state = 'open', opened_at = ? WHERE id = ?", [new Date(Date.now() - 6 * 86_400_000), first.id]);
+    // Open four days (past the three), and the application seventy-six days old (past the seventy-five).
+    await q("UPDATE application_interviews SET state = 'open', opened_at = ? WHERE id = ?", [new Date(Date.now() - 4 * 86_400_000), first.id]);
     await q("UPDATE application_steps SET stamped_at = ? WHERE application_ref = ? AND kind = 'confirmed'", [new Date(Date.now() - 76 * 86_400_000), id]);
     const steps = async () => (await q("SELECT kind FROM application_steps WHERE application_ref = ? ORDER BY id", [id])).map((r: any) => r.kind);
     const before = await steps();
@@ -898,8 +898,8 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
       const opened = state.fresh.filter((m) => m.idempotencyKey.startsWith(`open-proposal:${id}:update:conversation:window`));
       expect(opened).toHaveLength(1);
       expect(opened[0].text).toContain(LINK.ops);
-      // The 5-day reminder counts from the opening: the conversation has been open four days, the window far longer,
-      // and no reminder goes before five days from the window's opening... which is past here, so exactly one may go.
+      // The reminder counts from the opening: no reminder goes before three days from it, which is past here, so
+      // exactly one may go.
       expect(state.fresh.filter((m) => m.idempotencyKey.startsWith(`open-proposal:${id}:nudge:book`)).length).toBeLessThanOrEqual(1);
 
       // Applied after the deadline: said plainly (QA round 5: "after 10 September 2026" to a late applicant).

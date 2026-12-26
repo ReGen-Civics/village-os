@@ -2,7 +2,7 @@
  * GENTLE NUDGES (the lead, 27 Nov 2026: "yes" to nudges). Reminders only: a nudge never moves an application, writes
  * no step, and decides nothing. Each goes once, under a stable key.
  *
- *   - the applicant: one reminder when a conversation is still open `org.nudge_book_days` (default 5) after they could
+ *   - the applicant: one reminder when a conversation is still open `org.nudge_book_days` (default 3) after they could
  *     first book it, with that conversation's booking link. Booking happens on the role's own calendar, so the platform knows
  *     only what somebody said with "I've booked it" (shared/callBooked.ts): once said, no reminder goes. Without it,
  *     the letter says "if you've booked already, thank you";
@@ -48,7 +48,7 @@ async function rolesOf(pool: Pool, steps: readonly repo.StoredStep[]): Promise<s
 export async function nudgeTick(deps: ReviewDeps): Promise<{ applicant: number; team: number; warned: number }> {
   const pool = deps.getPool();
   const now = deps.now();
-  const bookDays = daysOf(NUDGE_VARIABLES.book, 5);
+  const bookDays = daysOf(NUDGE_VARIABLES.book, 3);
   const stepDays = daysOf(NUDGE_VARIABLES.step, 3);
   const warnDays = daysOf(NUDGE_VARIABLES.warn, 75);
   const closeDays = daysOf(APPLICATION_CLOSE_DAYS_VARIABLE, 90);
