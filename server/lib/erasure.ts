@@ -174,7 +174,7 @@ import { eraseIntentsForMember } from "./intents";
 import { forgetMemberNeeds } from "./needs";
 import { forgetMemberJournal } from "./journal";
 import { forgetMemberHiddenMap, hiddenMapDir } from "./hiddenMap";
-import { forgetCampPerson } from "./camp";
+import { extraKeysOf, forgetCampPerson } from "./camp";
 import { villageId as currentVillageId } from "./economy";
 import { forgetMemberGeneKeys } from "./geneKeys";
 import { forgetMemberRites } from "../repos/rites";
@@ -783,9 +783,12 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
     {
       // The extra addresses a member proved (0430) are personal data, and each
       // one is still a way in: a reset typed at it, a Google sign-in at it.
-      // They go with the person, and so does where their mail went.
+      // They go with the person, and so does where their mail went. A camp may
+      // have invited them at one of these (0477), and once the addresses are
+      // gone nothing says so: their place on its list goes first, in this step.
       name: "member-emails",
       run: async () => {
+        for (const emailKey of await extraKeysOf(pool, String(target.id))) await forgetCampPerson(pool, { emailKey });
         await forgetMemberEmails(pool, target.id);
       },
     },

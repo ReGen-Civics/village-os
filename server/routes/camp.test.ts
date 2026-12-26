@@ -273,7 +273,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect((await host("PATCH /api/camp/desk/people/:id", { email: "jose@example.test", role: "Same as before" }, { id })).status).toBe(200);
     const accented = "jos\u00e9@ex\u00e1mple.test";
     expect((await call("GET /api/camp/me", { as: { ...MEMBER, email: accented } })).status).toBe(401);
-    expect(await exportCampPerson(pool, accented)).toEqual([]);
+    expect(await exportCampPerson(pool, { id: "u-none", email: accented, emailVerifiedAt: "2026-01-01" })).toEqual([]);
     expect(await forgetCampPerson(pool, { emailKey: accented })).toBe(0);
     expect(await repo.personById(pool, (await repo.currentCamp(pool))!.id, id)).not.toBeNull();
     await host("DELETE /api/camp/desk/people/:id", {}, { id });
@@ -578,7 +578,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
   });
 
   it("forgets a person and keeps what they gave the camp, with no name on it", async () => {
-    const mine = await exportCampPerson(pool, "gale@example.test");
+    const mine = await exportCampPerson(pool, { id: "u-none", email: "gale@example.test", emailVerifiedAt: "2026-01-01" });
     expect(mine[0]).toMatchObject({ name: "Gale Winds", offers: ["Seed swap"] });
     expect(JSON.stringify(mine)).not.toMatch(/SECRET|decision/);
     expect(await forgetCampPerson(pool, { emailKey: "gale@example.test" })).toBe(1);

@@ -237,6 +237,16 @@ describe.skipIf(!DB_CONFIGURED)("the camp, through the built server", () => {
     expect((await call("GET", "/api/camp/me", { jar: gale })).json.me.rsvp.days).toEqual(DAYS.slice(1, 4));
   });
 
+  it("a member invited at a second address they confirmed opens the camp by signing in, and leaves its list with their account", async () => {
+    const id = (await host("POST", "/people", { name: "Nell Reed", email: "nell.second@example.test", decision: "invite" })).json.id;
+    const reg = await call("POST", "/api/auth/register", { body: { name: "Nell Reed", email: "nell@example.test", password: PASSWORD, paths: ["resident"] } });
+    expect((await call("GET", "/api/camp/me", { token: reg.json.token })).status, "the control: nothing links them yet").toBe(401);
+    await pool!.query("INSERT INTO member_emails (email, user_id, verified_at) SELECT 'nell.second@example.test', id, NOW(3) FROM users WHERE email = 'nell@example.test'"); // module-review-ok: a confirmed extra address, set in the scratch schema this suite provisioned
+    expect((await call("GET", "/api/camp/me", { token: reg.json.token })).json.me.name).toBe("Nell");
+    expect((await call("POST", "/api/profile/delete-account", { token: reg.json.token, body: { password: PASSWORD } })).status).toBe(200);
+    expect((await host("GET", "")).json.people.some((p: any) => p.id === id)).toBe(false);
+  });
+
   it("removing a guest leaves nothing of theirs in the village's record of its emails", async () => {
     const id = (await host("POST", "/people", { name: "Ivy Brook", email: "ivy@example.test", decision: "invite" })).json.id;
     expect((await host("POST", `/people/${id}/send`)).status).toBe(200);

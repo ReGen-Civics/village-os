@@ -29,7 +29,7 @@ guest's private link.
   and every device let in under it stop working at once.
 - **A code.** They type the address they were invited at and get an email with a 6-digit code and their
   link. The door answers the same words for any address, so it tells nobody who is invited.
-- **Signed in**, when the address on the row is one their account has proved.
+- **Signed in**, when the address on the row is one their account has proved: the main one, or an extra one they confirmed.
 
 They must still have a yes. Taking it back closes the page to them on their next click.
 
@@ -70,7 +70,7 @@ it said, and somebody the village knew only through the camp leaves its address 
 removes one person or corrects an address. Offers, words to everyone and the harvest stay with no name on them.
 
 A member's erasure takes their row off every list when the address is their account's own (the one rule the whole
-erasure follows, `ownsItsAddress` in `server/lib/applicantAccount.ts`), and so does a visitor's "forget my address"; what they offered or wrote down for everybody stays with no name on it.
+erasure follows, `ownsItsAddress` in `server/lib/applicantAccount.ts`) or an extra one they confirmed, and so does a visitor's "forget my address"; what they offered or wrote down for everybody stays with no name on it.
 
 ## Nothing is sent by itself
 

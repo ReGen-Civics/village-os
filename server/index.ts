@@ -25943,7 +25943,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       gratitudeDistributions: await distributionsForMember(pool, user.id),
       seasonPlans: await seasonPlansForMember(pool, user.id), // every version of their season plans, words and seats handed back (server/repos/seasonPlans.ts)
       aligned: await alignmentsForExport(pool, user.id, async (id) => (await members.byId(id))?.name ?? null), // texts they are party to, their own alignment rows and receipts; counterparties as name and capacity only (server/routes/alignments.ts)
-      camp: await exportCampPerson(pool, user.emailVerifiedAt ? emailKeyOf(user.email) : null), // their own answers to a camp and what they wrote there; never the desk's votes or notes (server/lib/camp.ts)
+      camp: await exportCampPerson(pool, user), // their own answers to a camp and what they wrote there; never the desk's votes or notes (server/lib/camp.ts)
       hiddenMap: await exportMemberHiddenMap(pool, villageId(), user.id), // their own pins (exact, theirs), their visits, and how many photos they added; never anybody else's pin (server/lib/hiddenMap.ts)
       journal: await exportMemberJournal(pool, user.id), // entries, pulse, the feedback yes, sent feedback, and received feedback with no author at any depth (server/lib/journal.ts)
       sessions: await exportMemberSessions(pool, user.id), // live sessions they joined, entries they wrote or hold, and their own answers; arrival words are already erased from closed ones (server/lib/liveSessions.ts)

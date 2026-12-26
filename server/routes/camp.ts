@@ -66,7 +66,7 @@ import { emailKeyOf } from "../../shared/comms/address";
 import { cleanCode } from "../../shared/entrance";
 import { ipBucket } from "../../shared/openProposals";
 import type { AppDeps } from "../lib/appDeps";
-import { codeMatches, cookieHeader, daysFor, deskView, firstName, forgetMailTo, guestView, hashCode, makeCode, newId, passCookie, privateOf, readPass, removeGuest, rsvpOf, signPass } from "../lib/camp";
+import { extraKeysOf, codeMatches, cookieHeader, daysFor, deskView, firstName, forgetMailTo, guestView, hashCode, makeCode, newId, passCookie, privateOf, readPass, removeGuest, rsvpOf, signPass } from "../lib/camp";
 import { signLink, verifyLink } from "../lib/comms/links";
 import { cookieValue } from "../lib/entrance";
 import { effectiveLifecycle, requireModule } from "../lib/modules";
@@ -138,10 +138,12 @@ export function register(app: Express, deps: Deps): void {
     }
     const user = await authedUser(req);
     if (!user) return null;
-    // An address opens a row only once the account has proved it holds that address.
-    if (!user.email || !user.emailVerifiedAt) return null;
-    const at = (await repo.peopleAt(pool(), camp.id, emailKeyOf(String(user.email)))).filter(mayEnter);
-    return at.length === 1 ? at[0] : null;
+    // An address opens a row only once the account has proved it holds that address: the main one first, then an extra.
+    const openAt = async (key: string) => (await repo.peopleAt(pool(), camp.id, key)).filter(mayEnter);
+    const main = user.email && user.emailVerifiedAt ? await openAt(emailKeyOf(String(user.email))) : [];
+    if (main.length > 0) return main.length === 1 ? main[0] : null;
+    const extra = (await Promise.all((await extraKeysOf(pool(), String(user.id))).map(openAt))).flat();
+    return extra.length === 1 ? extra[0] : null;
   }
   const guestOf = async (req: Request, camp: CampRow): Promise<PersonRow | null> => {
     const p = await rowOf(req, camp);

@@ -40,6 +40,7 @@ import {
   type GuestView,
 } from "../../shared/camp";
 import { emailKeyOf } from "../../shared/comms/address";
+import { extrasFor } from "../repos/memberEmails";
 import { hasAccountAt } from "../repos/portalEntries";
 import * as repo from "../repos/camp";
 import type { CampRow, PersonRow } from "../repos/camp";
@@ -332,10 +333,21 @@ async function clearCamp(pool: Pool, id: string): Promise<number> {
   return people.length;
 }
 
+/** The extra addresses a member confirmed (0430), as match keys: a camp may have invited them at one of those. */
+export async function extraKeysOf(pool: Pool, userId: string): Promise<string[]> {
+  return (await extrasFor(pool, userId)).filter((x) => x.verifiedAt).map((x) => emailKeyOf(x.email)).filter(Boolean);
+}
+
+/** Every address an account has proved it reads: its main one, and each extra. */
+async function provedKeysOf(pool: Pool, user: { id: unknown; email?: unknown; emailVerifiedAt?: unknown }): Promise<string[]> {
+  const main = user.emailVerifiedAt ? emailKeyOf(String(user.email ?? "")) : "";
+  return Array.from(new Set([main, ...(await extraKeysOf(pool, String(user.id)))])).filter(Boolean);
+}
+
 /** What the camp holds about a member, for their own export: never the votes or the desk's notes about them. */
-export async function exportCampPerson(pool: Pool, emailKey: string | null): Promise<Record<string, unknown>[]> {
+export async function exportCampPerson(pool: Pool, user: { id: unknown; email?: unknown; emailVerifiedAt?: unknown }): Promise<Record<string, unknown>[]> {
   const out: Record<string, unknown>[] = [];
-  for (const p of emailKey ? await repo.rowsAt(pool, emailKey) : []) out.push({ name: p.name, email: p.email || null, answer: rsvpOf(p), firstOpenedAt: p.openedAt, ...(await repo.wordsOf(pool, p.id)) });
+  for (const key of await provedKeysOf(pool, user)) for (const p of await repo.rowsAt(pool, key)) out.push({ name: p.name, email: p.email || null, answer: rsvpOf(p), firstOpenedAt: p.openedAt, ...(await repo.wordsOf(pool, p.id)) });
   return out;
 }
 
