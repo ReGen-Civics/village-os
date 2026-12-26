@@ -94,7 +94,7 @@ check("a held module is named, reported, and never sent: session-card waits on i
   // Pinned by hand on purpose: holding a module back, or letting one go, is a
   // decision this list should have to be edited for.
   assert.deepStrictEqual(plan.held.map((h) => h.id), [
-    "rites",
+    "camp", "rites",
     "session-card",
     "moon-review",
     "canvas",
