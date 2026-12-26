@@ -15,11 +15,13 @@ export default function Practical({ view, act }: { view: GuestView; act: Act }) 
   const { t } = useLingui();
   const saved = pick(view.me.rsvp);
   const key = JSON.stringify(saved);
-  const { f, setF, put, line, long, box } = useFields<Mine>(saved);
+  const { f, put, line, long, box } = useFields<Mine>(saved);
   const [open, setOpen] = useState(!told(saved));
   useEffect(() => {
-    setF(JSON.parse(key) as Mine);
-  }, [key, setF]);
+    put(JSON.parse(key) as Mine);
+    // The saved answer, by its value: a page redrawn with the same answer leaves what is being typed alone.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   const changed = JSON.stringify(f) !== key;
   const clear = async () => {
     await act(() => campCall("DELETE", "/me/practical"), t({ message: "Cleared. Your days are kept.", context: "camp" }));

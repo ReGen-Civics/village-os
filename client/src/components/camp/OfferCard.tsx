@@ -12,7 +12,6 @@ import { AskTwice, Btn, Choice, Pick, ROW, Said, type Act } from "./parts";
 
 export function Interest({ offer, act, canAct }: { offer: CampOffer; act: Act; canAct: boolean }) {
   const { t } = useLingui();
-  const [busy, setBusy] = useState(false);
   const Mark = offer.interested ? Check : Plus;
   return (
     <div className={ROW}>
@@ -20,12 +19,7 @@ export function Interest({ offer, act, canAct }: { offer: CampOffer; act: Act; c
         <Choice
           aria-pressed={offer.interested}
           aria-label={t({ message: `I'd come to ${offer.title}`, context: "camp" })}
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            await act(() => campCall("POST", `/offers/${offer.id}/interest`, { on: !offer.interested }));
-            setBusy(false);
-          }}
+          onClick={() => void act(() => campCall("POST", `/offers/${offer.id}/interest`, { on: !offer.interested }))}
         >
           <Mark aria-hidden="true" className="size-4" />
           {t({ message: "I'd come", context: "camp" })}

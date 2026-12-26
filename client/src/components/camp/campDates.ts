@@ -21,7 +21,7 @@ export function span(from: Day, to: Day, join: (a: string, b: string) => string)
 
 /** Days in a row as "Tue, Wed, Thu", in the reader's own list. */
 export function dayList(days: readonly Day[]): string {
-  return new Intl.ListFormat(displayLocale(), { style: "long", type: "conjunction" }).format(days.map(weekday));
+  return new Intl.ListFormat(displayLocale()).format(days.map(weekday));
 }
 
 /** "09:00", as a time field wants it. */
@@ -29,17 +29,14 @@ export const field = (min: number): string => clock(min).padStart(5, "0");
 
 /** The village's own day and minute now, for the "happening now" line. */
 export function villageNow(timezone: string, at = new Date()): { day: Day; min: number } {
-  let parts: Record<string, string> = {};
+  let now = at.toISOString().slice(0, 16);
   try {
-    parts = Object.fromEntries(
-      new Intl.DateTimeFormat("en-CA", { timeZone: timezone || "UTC", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
-        .formatToParts(at)
-        .map((p) => [p.type, p.value]),
-    );
+    // Sweden writes a time as "2027-01-25 14:05", which is the shape a day and a minute are read from.
+    now = new Intl.DateTimeFormat("sv-SE", { timeZone: timezone || "UTC", dateStyle: "short", timeStyle: "short" }).format(at);
   } catch {
-    return { day: at.toISOString().slice(0, 10), min: at.getUTCHours() * 60 + at.getUTCMinutes() };
+    /* A zone this browser does not know: the hour in UTC. */
   }
-  return { day: `${parts.year}-${parts.month}-${parts.day}`, min: Number(parts.hour) * 60 + Number(parts.minute) };
+  return { day: now.slice(0, 10), min: Number(now.slice(11, 13)) * 60 + Number(now.slice(14, 16)) };
 }
 
 /** "9:00 to 12:00" */

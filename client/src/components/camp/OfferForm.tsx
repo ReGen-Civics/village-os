@@ -13,12 +13,12 @@ const EMPTY = { title: "", text: "", minutes: 0, needs: "", kind: "offer" as Off
 export default function OfferForm({ open, offer, forBlock = "", act, onDone }: { open: readonly CampBlock[]; offer?: CampOffer; forBlock?: string; act: Act; onDone(): void }) {
   const { t, i18n } = useLingui();
   const { f, put, line, long, pick } = useFields({ ...EMPTY, forBlock: forBlock as string | null, ...offer });
-  const { title, text, minutes, needs, kind } = f;
+  const { title, minutes, kind } = f;
   return (
     <Form
       x={`${TILE} mt-4`}
       act={act}
-      go={() => campCall(offer ? "PATCH" : "POST", `/offers${offer ? `/${offer.id}` : ""}`, { title, text, minutes, needs, kind, forBlock: f.forBlock || null })}
+      go={() => campCall(offer ? "PATCH" : "POST", `/offers${offer ? `/${offer.id}` : ""}`, { ...f, forBlock: f.forBlock || null })}
       said={offer ? t({ message: "Saved.", context: "camp" }) : t({ message: "It's on the board.", context: "camp" })}
       off={!title.trim()}
       save={offer ? undefined : t({ message: "Put it on the board", context: "camp" })}

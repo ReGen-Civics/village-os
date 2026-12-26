@@ -15,7 +15,7 @@ export function useLive(rev: number | null, reload: () => void, closed: () => vo
     if (!on) return;
     let gone = false;
     const ask = async () => {
-      if (document.visibilityState !== "visible") return;
+      if (document.hidden) return;
       try {
         const r = await campCall<{ rev: number }>("GET", "/rev");
         if (!gone && r.rev !== now.current.rev) now.current.reload();
@@ -23,12 +23,12 @@ export function useLive(rev: number | null, reload: () => void, closed: () => vo
         if (!gone && e instanceof CampRefused && (e.status === 401 || e.status === 404)) now.current.closed();
       }
     };
-    const every = window.setInterval(() => void ask(), CAMP_POLL_MS);
+    const every = setInterval(() => void ask(), CAMP_POLL_MS);
     const back = () => void ask();
     document.addEventListener("visibilitychange", back);
     return () => {
       gone = true;
-      window.clearInterval(every);
+      clearInterval(every);
       document.removeEventListener("visibilitychange", back);
     };
   }, [on]);

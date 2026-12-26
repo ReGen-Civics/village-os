@@ -1,5 +1,5 @@
 /** Small pieces both camp pages draw with. The look is the sheet's (components/journey/look.ts). */
-import { cloneElement, useId, useState, type ButtonHTMLAttributes, type ComponentProps, type InputHTMLAttributes, type ReactElement, type ReactNode, type SelectHTMLAttributes } from "react";
+import { cloneElement, useId, useState, type ButtonHTMLAttributes, type ComponentProps, type ComponentType, type ElementType, type InputHTMLAttributes, type ReactElement, type ReactNode, type SelectHTMLAttributes } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { LIMITS, inLocale, type CampBlock, type CampOffer } from "@shared/camp";
 import GrowingTextField from "@/components/form/GrowingTextField";
@@ -59,15 +59,18 @@ export function Field({ label, hint, children }: Told & { children: ReactElement
 }
 
 type Typed<P> = Told & Omit<P, "onChange" | "className"> & { onText(v: string): void };
-/** One line of words, a longer box, a plain input (a day, a time, an address, a number) and a list to pick from, each with its label. */
-export const Line = ({ label, hint, onText, ...p }: Typed<MicInputProps>) => <Field label={label} hint={hint}><MicInput className={FIELD} maxLength={LIMITS.short} {...p} onChange={(e) => onText(e.target.value)} /></Field>;
-export const Long = ({ label, hint, onText, ...p }: Typed<ComponentProps<typeof GrowingTextField>>) => <Field label={label} hint={hint}><GrowingTextField className={FIELD} rows={2} maxLength={LIMITS.text} {...p} onChange={(e) => onText(e.target.value)} /></Field>;
-export const Box = ({ label, hint, onText, ...p }: Typed<InputHTMLAttributes<HTMLInputElement>>) => <Field label={label} hint={hint}><input className={FIELD} {...p} onChange={(e) => onText(e.target.value)} /></Field>; // textbox-ok: days, times, numbers, addresses and the entry code, never words
-export const Pick = ({ label, hint, onText, options, ...p }: Typed<SelectHTMLAttributes<HTMLSelectElement>> & { options: readonly (readonly [string | number, string])[] }) => (
-  <Field label={label} hint={hint}>
-    <select className={FIELD} {...p} onChange={(e) => onText(e.target.value)}>{options.map(([v, words]) => <option key={v} value={v}>{words}</option>)}</select>
-  </Field>
-);
+/** A field of one kind, with its label over it and its help under it. */
+const typed = <P extends object>(Kind: ElementType, base?: Partial<P>) =>
+  function Typing({ label, hint, onText, ...p }: Typed<P>) {
+    return <Field label={label} hint={hint}><Kind className={FIELD} {...base} {...p} onChange={(e: { target: { value: string } }) => onText(e.target.value)} /></Field>;
+  };
+/** One line of words, a longer box, a plain input (a day, a time, an address, a number, never words) and a list to pick from. */
+export const Line = typed<MicInputProps>(MicInput, { maxLength: LIMITS.short });
+export const Long = typed<ComponentProps<typeof GrowingTextField>>(GrowingTextField, { rows: 2, maxLength: LIMITS.text });
+export const Box = typed<InputHTMLAttributes<HTMLInputElement>>("input");
+type Options = readonly (readonly [string | number, string])[];
+type PickProps = SelectHTMLAttributes<HTMLSelectElement> & { options: Options };
+export const Pick = typed<PickProps>(({ options, ...p }: PickProps) => <select {...p}>{options.map(([v, words]) => <option key={v} value={v}>{words}</option>)}</select>);
 
 const MOST: Record<string, number> = { ...LIMITS, titleEs: LIMITS.title };
 /**
@@ -84,15 +87,17 @@ export function useFields<F extends object>(first: F) {
     value: (f[k] || "") as string | number,
     onText: (v: string) => put({ [k]: typeof first[k] === "number" ? Number(v) : v } as Partial<F>),
   });
+  type Name = keyof F & string;
   type More<P> = Partial<Omit<P, "value" | "label" | "onText">>;
+  const draw = <P extends object>(Kind: ComponentType<P>) => (k: Name, label: string, more?: More<P>) => <Kind {...({ ...of(k, label), ...more } as unknown as P)} />;
+  const [box, pick] = [draw(Box), draw(Pick)];
   return {
     f,
-    setF,
     put,
-    line: (k: keyof F & string, label: string, more?: More<ComponentProps<typeof Line>>) => <Line {...of(k, label)} {...more} />,
-    long: (k: keyof F & string, label: string, more?: More<ComponentProps<typeof Long>>) => <Long {...(of(k, label) as ComponentProps<typeof Long>)} {...more} />,
-    box: (k: keyof F & string, label: string, type: string, more?: More<ComponentProps<typeof Box>>) => <Box {...of(k, label)} type={type} {...more} />,
-    pick: (k: keyof F & string, label: string, options: ComponentProps<typeof Pick>["options"], more?: More<ComponentProps<typeof Pick>>) => <Pick {...of(k, label)} options={options} {...more} />,
+    line: draw(Line),
+    long: draw(Long),
+    box: (k: Name, label: string, type: string, more?: Parameters<typeof box>[2]) => box(k, label, { type, ...more }),
+    pick: (k: Name, label: string, options: Options, more?: Parameters<typeof pick>[2]) => pick(k, label, { options, ...more }),
   };
 }
 

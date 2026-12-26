@@ -23,7 +23,7 @@ export async function campCall<T = { ok: true }>(method: "GET" | "POST" | "PUT" 
   try {
     res = await gameFetch(`/api/camp${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   } catch {
-    throw new CampRefused(t({ message: "That did not reach the village. Check your connection and try again.", context: "camp" }), 0, "offline");
+    throw new CampRefused(t({ message: "That did not reach the village. Check your connection and try again.", context: "camp" }), 0, "");
   }
   const b = (await res.json().catch(() => ({}))) as T & { error?: string; code?: string; host?: boolean };
   if (!res.ok) throw new CampRefused(b.error || whyNot(), res.status, b.code ?? "", b.host === true);
