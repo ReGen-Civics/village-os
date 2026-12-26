@@ -11,8 +11,7 @@
  * (server/testkit/fakeResend.ts), and boots the BUILT dist/index.js with
  * SMOKE_TEST_TOKEN set. It then sets the village up the way the pilot runs,
  * just enough for the apply flow (a founder, a season, this moon's proposals,
- * one circle and one role with a card as full as a founding role's) and switches the garden's dial on
- * (`platform.admin_garden`, which ships off), runs scripts/browser-smoke.mjs against it with --require-apply and
+ * one circle and one role with a card as full as a founding role's), runs scripts/browser-smoke.mjs against it with --require-apply and
  * --require-garden (the founder's sign-in is handed over, so the smoke can press every painting in the garden), and finally fails if the fake provider received a single
  * email while the smoke ran: a TEST application must never be mailed.
  *
@@ -142,9 +141,6 @@ async function seed() {
   // A video behind the entrance, so the first screen of video and its Come in are drawn and measured on the phone.
   // The file need not exist: the first screen is laid out from the setting, and a missing video only leaves it dark.
   must(await call("PUT", "/api/admin/variables/entrance.background_video", { value: "/smoke-entrance-video.mp4" }, F), "entrance video");
-  // The garden's dial ON, so /admin draws the grounds for the founder and the smoke can press every painting
-  // ("every painting opens its place"). The variable ships off (ADMIN_GARDEN_DEFAULT in shared/gameVariables.ts).
-  must(await call("PUT", "/api/admin/variables/platform.admin_garden", { value: true }, F), "garden dial on");
   return { roleId: String(role.json.id), founderToken: F };
 }
 

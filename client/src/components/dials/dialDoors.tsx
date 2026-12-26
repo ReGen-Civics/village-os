@@ -1,6 +1,6 @@
 /**
  * WHERE A DIAL IS CHANGED, and THE DOOR A REFUSED SAVE OPENS (the Admin Garden overseer's Greenhouse design, D2 and
- * D5, 28 Nov 2026). Two small answers the dial editors share, Game Mechanics (VariablesTab.tsx) and a module's card
+ * D5, 28 Nov 2026). Two small answers the dial editors share, the Greenhouse's list (greenhouse/DialsView.tsx) and a module's card
  * (ModuleSettingsSection.tsx).
  *
  * `dialHomeOf` is the client's copy of `dialHome` in shared/adminActs/derived.ts, read from what

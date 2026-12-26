@@ -189,7 +189,7 @@ describe("opening the helper", () => {
       const [open, setOpen] = useState(false);
       return (
         <>
-          <AdminHeader villageName="North Wind" siteUrl="" tab="home" userName="Rye" night={false} onNight={vi.fn()} onSignOut={vi.fn()} onHelper={() => setOpen(true)} />
+          <AdminHeader villageName="North Wind" siteUrl="" tab="home" userName="Rye" onSignOut={vi.fn()} onHelper={() => setOpen(true)} />
           <AdminHelperHost open={open} setOpen={setOpen} password="pw" groups={GROUPS} tab="home" onOpenTab={vi.fn()} />
         </>
       );

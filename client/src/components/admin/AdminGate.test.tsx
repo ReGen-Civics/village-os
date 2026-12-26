@@ -76,11 +76,11 @@ describe("signInFailure", () => {
 });
 
 describe("AdminGate", () => {
-  it("reads in the dark as in the light: every word, and its one act a filled button that is found at a glance", () => {
+  it("is drawn in the look of the garden behind it: every word reads at night, and its one act is a filled button", () => {
     village.methods = { password: true, google: false, inviteOnly: false };
     const { container } = render(<AdminGate onAuth={vi.fn()} />);
     expect(describeFailures(measureText(container, "light", nightOverlay()))).toEqual([]);
-    // The card stands on the sheet, so the page's own light or dark dresses it. Nothing here is a fixed colour.
+    // The card stands on the sheet, so Admin's light look dresses it by day (adminLook.ts). Nothing here is a fixed colour.
     expect(container.querySelector(".sheet-night")).toBeTruthy();
     expect(container.innerHTML).not.toMatch(/\b(?:bg-white|(?:bg|text|border)-(?:gray|teal|red)-)/);
     // At night the old teal fill was a dark slab on a dark card: 1.2 to 1. The gold is found at a glance.

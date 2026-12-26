@@ -1,8 +1,7 @@
 /**
  * Where every admin tab lives, in six plain areas.
  *
- * Home is the start page unless this device has turned it off. An old
- * `?tab=` link still opens that tab. The names and the one-line help are
+ * An old `?tab=` link still opens that tab. The names and the one-line help are
  * the words a new steward reads.
  *
  * A tab is listed here once. A tab that was folded into another keeps its
@@ -12,10 +11,7 @@
 import { i18n } from "@lingui/core";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { storedText, writeStored } from "@/lib/safeStorage";
 import { tabLanding } from "./adminTabAliases";
-
-export const HOME_SWITCH_KEY = "admin.homeBase";
 
 import type { AreaId } from "@shared/adminTabs";
 
@@ -75,24 +71,11 @@ export const ADMIN_AREAS: AdminArea[] = (["today", "inbox", "people", "village",
 // The tab table lives in shared/adminTabs.ts, so the server and the registry of acts read the same rows.
 export { ADMIN_TABS, tabEntry, tabsInArea, type AdminTabEntry } from "@shared/adminTabs";
 
-export function homeBaseOn(): boolean {
-  return storedText("local", HOME_SWITCH_KEY) !== "0";
-}
-
-export function setHomeBaseOn(on: boolean): void {
-  writeStored("local", HOME_SWITCH_KEY, on ? "1" : "0");
-}
-
-/** The tab to open when the address does not name one. */
-export function fallbackAdminTab(): string {
-  return homeBaseOn() ? "home" : "submissions";
-}
-
 /**
- * An explicit `?tab=` wins. A bare /admin uses the device's start page. A tab
+ * An explicit `?tab=` wins. A bare /admin is Home. A tab
  * that was folded into another opens the one that holds its control now.
  */
 export function tabFromSearch(search: string): string {
   const named = new URLSearchParams(search).get("tab");
-  return named && named.trim() ? tabLanding(named).tab : fallbackAdminTab();
+  return named && named.trim() ? tabLanding(named).tab : "home";
 }

@@ -13,7 +13,8 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Suspense, useEffect, useState } from "react";
-import { GARDEN_EXIT, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, GroundsBack, StatusBand, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
+import { GARDEN_EXIT, GARDEN_PLACE_KEYS, Garden, GardenFrame, GroundsBack, GroundsHome, StatusBand, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
+import { setAdminLook, useAdminLook } from "@/components/admin/adminLook";
 import { VIEW_HOMES } from "@shared/gardenHomes";
 import { memberMayOpenView } from "@shared/gardenOpensTo";
 import type { AdminPlace } from "@shared/adminTabs";
@@ -120,6 +121,7 @@ export function useGateMoves(enabled: boolean, token: string): number | null {
 
 export default function MemberGarden({ personKey, villageName, places, doors, onSignIn, onAsk, view: asked = null, token = "" }: MemberGardenProps) {
   const { t, i18n } = useLingui();
+  const day = useAdminLook() === "day";
   const view = memberViewOf(asked, doors);
   const open = new Set(places);
   const ask = onAsk ?? (() => window.location.assign(ASK_TO_HOLD));
@@ -143,9 +145,14 @@ export default function MemberGarden({ personKey, villageName, places, doors, on
           : t({ message: "Every place of the village, open where you can act.", context: "member garden, the band's line" })
       }
       exit={
-        <button type="button" onClick={onSignIn} className={GARDEN_EXIT}>
-          <Trans context="member garden, the admin sign-in from the band">Admin sign-in</Trans>
-        </button>
+        <span className="flex flex-wrap items-center gap-x-4">
+          <button type="button" onClick={() => setAdminLook(day ? "night" : "day")} className={GARDEN_EXIT}>
+            {day ? <Trans context="member garden, the band's button to the night colours">Night look</Trans> : <Trans context="member garden, the band's button to the light colours">Light look</Trans>}
+          </button>
+          <button type="button" onClick={onSignIn} className={GARDEN_EXIT}>
+            <Trans context="member garden, the admin sign-in from the band">Admin sign-in</Trans>
+          </button>
+        </span>
       }
     />
   );
@@ -165,8 +172,11 @@ export default function MemberGarden({ personKey, villageName, places, doors, on
               </RoomCatch>
             </section>
           ) : (
-            <section aria-label={t({ message: "The grounds", context: "member garden, home" })} className="block p-4 sm:p-6" style={{ ["--gd-grounds-above" as string]: "9rem" }}>
-              <Grounds className="w-full" places={states} />
+            // THE FOUNDER'S OWN MAP (23 Dec 2026): three even rows, where no sign can meet another building or its sign. The
+            // map this drew before stood each place on its own spot, and with twelve of them the Sun Watchtower's sign lay
+            // over the Fire and the Macaw Nest's over the Store's. The band above it and this section's gutter are 5.5rem.
+            <section aria-label={t({ message: "The grounds", context: "member garden, home" })} className="block p-4 sm:p-6" style={{ ["--kit-panel-top" as string]: "5.5rem" }}>
+              <GroundsHome grounds={{ places: states }} />
             </section>
           )}
         </GardenFrame>

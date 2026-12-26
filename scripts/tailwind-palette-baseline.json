@@ -1,5 +1,5 @@
 {
-  "totalLiterals": 5864,
+  "totalLiterals": 5827,
   "files": {
     "client/src/components/BreakGlass.tsx": 9,
     "client/src/components/BuildProgress.tsx": 30,
@@ -32,7 +32,6 @@
     "client/src/components/WalkEditorPanel.tsx": 19,
     "client/src/components/admin/AdminFeel.tsx": 11,
     "client/src/components/admin/AdminGate.tsx": 8,
-    "client/src/components/admin/AdminMobileNav.tsx": 9,
     "client/src/components/admin/AdminQueueState.tsx": 3,
     "client/src/components/admin/AdminSeraLink.tsx": 3,
     "client/src/components/admin/AgeBandCorrection.tsx": 4,
@@ -103,7 +102,6 @@
     "client/src/components/admin/TokensTab.tsx": 51,
     "client/src/components/admin/UndrawnSeatAsks.tsx": 5,
     "client/src/components/admin/UnifiedInbox.tsx": 8,
-    "client/src/components/admin/VariablesTab.tsx": 28,
     "client/src/components/admin/VillageAnswers.tsx": 5,
     "client/src/components/admin/VillageCurrencyField.tsx": 9,
     "client/src/components/admin/VillagePresetsEditor.tsx": 19,

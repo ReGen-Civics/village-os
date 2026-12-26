@@ -27,7 +27,7 @@ import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
 const show = () =>
   render(
     <AdminGardenShell personKey="u1" villageName="Willow Bend" tabs={ADMIN_TABS} launch={null} groups={navGroups(true)} tab={null} token="tok"
-      onOpenTab={vi.fn()} onHome={vi.fn()} onSeeOldAdmin={vi.fn()} header={<div />} pagesClass="admin-root sheet-night" find={<input aria-label="Search Admin" />}>
+      onOpenTab={vi.fn()} onHome={vi.fn()} header={<div />} pagesClass="admin-root sheet-night" find={<input aria-label="Search Admin" />}>
       <main>the page</main>
     </AdminGardenShell>,
   );

@@ -8,8 +8,7 @@
  *   RoleOpened     level two: the way back, then the role's own heading; the applicant cards go inside it
  *
  * The cards are counted from the board as the filters leave it, so a filter narrows both levels alike. The role that is
- * open is kept in the address (`rolecard=`), so a link opens it directly; the old admin's garden link keeps it as it
- * keeps `place` and `view`. Nothing here orders, scores or hides a person: each role's applicants stand inside it in
+ * open is kept in the address (`rolecard=`), so a link opens it directly. Nothing here orders, scores or hides a person: each role's applicants stand inside it in
  * people's vote order, exactly as the section did before.
  */
 import "./gate.css";

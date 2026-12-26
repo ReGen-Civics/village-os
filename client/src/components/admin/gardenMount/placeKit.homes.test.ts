@@ -3,7 +3,7 @@
  *
  * This file draws the garden as it will stand after steps 4 and 6: the Fire declaring the Hall's review views, and the
  * Gate declaring Investors, while the Hall and the Stage still declare theirs. Every old address must open the new home,
- * the address bar must be offered the new address, and with the garden off the old page must still be where it lands.
+ * and the address bar must be offered the new address.
  * placeKit.homesToday.test.ts holds the garden as it is on main: no alias is followed yet.
  */
 import { describe, expect, it, vi } from "vitest";
@@ -53,12 +53,5 @@ describe("a view that moved opens where it lives now", () => {
     expect(kit.movedAddress("?place=fire&view=decided")).toBeNull();
     expect(kit.movedAddress("?place=gate")).toBeNull();
     expect(kit.movedAddress("?tab=players")).toBeNull();
-  });
-
-  it("with the garden off, a moved view lands where its old home sent it", () => {
-    expect(kit.viewWhenOff("fire", "decided", { find: "B-71" })).toBe("/admin/review?view=decided&find=B-71");
-    expect(kit.viewWhenOff("fire", "today")).toBeNull();
-    expect(kit.placeWhenOff("gate", "investors")).toBe("stage");
-    expect(kit.placeWhenOff("gate", "board")).toBe("gate");
   });
 });

@@ -9,12 +9,18 @@
  * Right, together: the Sera board shortcut for a steward, Edit words for an
  * admin who may edit words (words/EditWordsHeaderButton.tsx), the language
  * selector at every width (spec i18n US2), and one "you" menu holding the
- * per-device Night look, today's handled count, and sign out (Rye,
- * 2026-11-09: "put these settings neatly in the corner").
+ * per-device Light look (adminLook.ts; night is how Admin opens), today's
+ * handled count, and sign out (Rye, 2026-11-09: "put these settings neatly
+ * in the corner").
  *
- * The header paints with the sheet tokens, so it stays light by ruling and
- * follows the profile's night sheet when Night look is on. The count never
- * leaves the browser, and Night look is remembered on this device only.
+ * The count never leaves the browser, and the look is remembered on this
+ * device only.
+ *
+ * ON A PHONE IT IS ONE ROW (`phone`; 23 Dec 2026). The page's name, its line
+ * and the village's address took up to 131 px of every room, over a strip and
+ * a row for the way back. Now: the way back, the room's own name under its
+ * place's, the language and the You menu, a finger tall. The room's line is
+ * read aloud and said on the page itself; Edit words is a row of the You menu.
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, LogOut, MessageCircle } from "lucide-react";
@@ -25,7 +31,43 @@ import { HANDLED_EVENT, readHandledCount } from "./handledToday";
 import { whatIsThis } from "./adminWords";
 import { ADMIN_FILTERS_ID, focusAdminFilters, tabHasFilters } from "./adminFilters";
 import { ADMIN_HEADER_ID } from "./AdminHelperHost";
+import { setAdminLook, useAdminLook } from "./adminLook";
 import "./adminNight.css";
+
+/** What the header names: a room by its own name, and the place it is in. */
+export interface AdminTitle {
+  name: string;
+  help: string;
+  /** The place the room is in ("The Library"). Left out: the name stands alone (the grounds, the Desk, a place itself). */
+  place?: string;
+  /** The page of the tab table the room is, when it is one, so its own filters can be offered. */
+  tab?: string;
+  /** The room has a button of its own in the place's line, lit while it is open: a phone's header then names the place alone. */
+  lit?: boolean;
+}
+
+/** The door to the open page's own filters. */
+function FiltersLink({ className }: { className: string }) {
+  return (
+    <a
+      href={`#${ADMIN_FILTERS_ID}`}
+      onClick={(e) => {
+        if (focusAdminFilters()) e.preventDefault();
+      }}
+      className={className}
+    >
+      <Trans context="admin header, jumps to the page's own filters">Change the filters</Trans>
+    </a>
+  );
+}
+
+/**
+ * What a page of the tab table is called and for, handed to the garden's shell (which never imports the table), with the
+ * door to its filters for a phone, whose header has one row and no room for it.
+ */
+export function aboutRoom(tab: string): { name: string; help: string; filters: ReactNode | null } {
+  return { ...whatIsThis(tab), filters: tabHasFilters(tab) ? <FiltersLink className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground" /> : null };
+}
 
 export default function AdminHeader({
   villageName,
@@ -34,14 +76,13 @@ export default function AdminHeader({
   grounds = false,
   title,
   userName = "",
-  night,
-  onNight,
   onSignOut,
   extra,
   defaultLocale = null,
   onHelper,
   search,
   inline,
+  phone,
 }: {
   villageName: string;
   siteUrl: string;
@@ -50,11 +91,8 @@ export default function AdminHeader({
   /** True on the garden's grounds, where no page is open: the header names the grounds, never the last page opened. */
   grounds?: boolean;
   /** Inside a place that draws its own views: the place's name and what it holds, in place of the open tab's. */
-  title?: { name: string; help: string } | null;
+  title?: AdminTitle | null;
   userName?: string;
-  night: boolean;
-  /** Left out where the look is not the person's to switch: the garden, which is drawn at night until its light look is built. */
-  onNight?: (next: boolean) => void;
   onSignOut: () => void;
   extra?: ReactNode;
   /** The village default language, for the selector's ordering (dial `village.default_locale`). */
@@ -65,11 +103,13 @@ export default function AdminHeader({
   search?: ReactNode;
   /** The garden's band, folded into this row on a short window so the map keeps its height. */
   inline?: ReactNode;
+  /** On a phone: one row, with the way back to the grounds in its corner (null on the grounds themselves). */
+  phone?: { back: ReactNode | null };
 }) {
   const { t } = useLingui();
   const host = siteUrl.replace(/^https?:\/\//, "");
   // A title the garden hands in wins (a place, or the Desk lens on the grounds); else the grounds, else the tab.
-  const page = title ?? (grounds
+  const page: AdminTitle = title ?? (grounds
     ? {
         name: t({ message: "The grounds", context: "admin header, on the garden's grounds" }),
         help: t({ message: "Every admin page lives in a place here. Open one to work there.", context: "admin header, on the garden's grounds" }),
@@ -79,6 +119,37 @@ export default function AdminHeader({
   const eyebrow = village
     ? t({ message: `${village} admin`, context: "admin header" })
     : t({ message: "Admin", context: "admin header" });
+
+  const helpId = useId();
+
+  if (phone) {
+    // THE BUILDING'S NAME, WHOLE (the coordinator, 23 Dec 2026): the room is named by the lit button right under this row,
+    // so the two together were cut for nothing. A page with no button there (one proposal, one draft) is named here, under
+    // the building it is in; a long name takes the smaller size and two lines, never cut and never a third.
+    const alone = !!page.place && page.lit === true;
+    const shown = alone ? page.place! : page.name;
+    const long = shown.length > 18;
+    return (
+      <header id={ADMIN_HEADER_ID} data-header-phone="" className="sticky top-0 z-30 border-b border-border bg-card text-card-foreground">
+        <div className="flex items-center gap-2 px-3 py-1.5">
+          {phone.back}
+          <div className="min-w-0 flex-1">
+            {alone ? null : <p className="truncate text-xs leading-tight text-muted-foreground">{page.place ?? eyebrow}</p>}
+            <h1 aria-describedby={page.help ? helpId : undefined} className={`line-clamp-2 break-words font-display font-semibold leading-tight text-foreground ${long ? "text-sm" : "text-lg"}`}>
+              {shown}
+              {alone ? <span className="sr-only">: {page.name}</span> : null}
+            </h1>
+            {page.help ? <p id={helpId} className="sr-only">{page.help}</p> : null}
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {search}
+            <LanguagePicker tone="onSheet" villageDefault={defaultLocale} />
+            <YouMenu userName={userName} onSignOut={onSignOut} onHelper={onHelper} words={<EditWordsHeaderButton row />} />
+          </div>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header id={ADMIN_HEADER_ID} className="sticky top-0 z-30 border-b border-border bg-card text-card-foreground">
@@ -96,19 +167,11 @@ export default function AdminHeader({
           </p>
           {/* On a phone the page's name and its line may take two lines each: one line cut them both mid-word ("The Store:
               Comma…"). From 768 they keep to one line, whole on hover. */}
-          <h1 className="line-clamp-2 break-words font-display text-xl font-semibold leading-tight text-foreground sm:text-2xl md:line-clamp-1">{page.name}</h1>
+          <h1 className="line-clamp-2 break-words font-display text-xl font-semibold leading-tight text-foreground sm:text-2xl md:line-clamp-1">{page.place ? `${page.place}: ${page.name}` : page.name}</h1>
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
             <p className="line-clamp-2 min-w-0 max-w-full text-muted-foreground md:line-clamp-1" title={page.help}>{page.help}</p>
-            {!grounds && !title && tabHasFilters(tab) && (
-              <a
-                href={`#${ADMIN_FILTERS_ID}`}
-                onClick={(e) => {
-                  if (focusAdminFilters()) e.preventDefault();
-                }}
-                className="-my-3 inline-flex min-h-11 shrink-0 items-center whitespace-nowrap font-medium text-foreground underline underline-offset-2"
-              >
-                <Trans context="admin header, jumps to the page's own filters">Change the filters</Trans>
-              </a>
+            {!grounds && tabHasFilters(title ? title.tab ?? "" : tab) && (
+              <FiltersLink className="-my-3 inline-flex min-h-11 shrink-0 items-center whitespace-nowrap font-medium text-foreground underline underline-offset-2" />
             )}
           </div>
         </div>
@@ -118,7 +181,7 @@ export default function AdminHeader({
           <div className="hidden sm:contents">{extra}</div>
           <EditWordsHeaderButton />
           <LanguagePicker tone="onSheet" villageDefault={defaultLocale} />
-          <YouMenu userName={userName} night={night} onNight={onNight} onSignOut={onSignOut} onHelper={onHelper} />
+          <YouMenu userName={userName} onSignOut={onSignOut} onHelper={onHelper} />
         </div>
       </div>
     </header>
@@ -152,21 +215,20 @@ function useHandledToday(): number {
 /** One button in the corner; the personal and device settings open under it. */
 function YouMenu({
   userName,
-  night,
-  onNight,
   onSignOut,
   onHelper,
+  words,
 }: {
   userName: string;
-  night: boolean;
-  /** Left out where the look is not the person's to switch: the garden, which is drawn at night until its light look is built. */
-  onNight?: (next: boolean) => void;
   onSignOut: () => void;
   onHelper?: () => void;
+  /** Edit words, as a row of this menu: on a phone, whose header has one row. */
+  words?: ReactNode;
 }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const handled = useHandledToday();
+  const day = useAdminLook() === "day";
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -225,6 +287,7 @@ function YouMenu({
               <p className="text-xs text-muted-foreground"><Trans context="admin header">Signed in to admin</Trans></p>
             </div>
           )}
+          {words ? <div className="border-t border-border py-1 empty:hidden" data-you-words="">{words}</div> : null}
           {onHelper && (
             <div className="border-t border-border py-1">
               <button
@@ -237,31 +300,27 @@ function YouMenu({
               >
                 <MessageCircle className="h-4 w-4" aria-hidden="true" />
                 <span className="flex-1"><Trans context="admin header, opens the village guide's helper panel">Ask your guide</Trans></span>
-                <kbd className="rounded border border-border px-1.5 text-xs text-muted-foreground">{t({ message: "Ctrl /", context: "admin header, keyboard shortcut for the helper" })}</kbd>
               </button>
             </div>
           )}
           <div className="border-t border-border px-3 py-3">
-            {!onNight ? (
-              <p className="text-xs text-muted-foreground" data-night-fixed=""><Trans context="admin header, the garden has no light look yet">The garden is night only for now. For the light look, see the old admin dashboard.</Trans></p>
-            ) : (
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p id={`${panelId}-night`} className="text-sm font-medium text-foreground"><Trans context="admin header, per-device dark colours">Night look</Trans></p>
-                <p className="text-xs text-muted-foreground"><Trans>This device only. Admin stays light for everyone else.</Trans></p>
+                <p id={`${panelId}-look`} className="text-sm font-medium text-foreground"><Trans context="admin header, per-device light colours">Light look</Trans></p>
+                <p id={`${panelId}-look-help`} className="text-xs text-muted-foreground"><Trans context="admin header, under the light look's switch">Admin in daylight, on this device only. Off, it is night.</Trans></p>
               </div>
               <button
                 type="button"
                 role="switch"
-                aria-checked={night}
-                aria-labelledby={`${panelId}-night`}
-                onClick={() => onNight(!night)}
-                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${night ? "border-teal-deep bg-teal-deep" : "border-border bg-muted"}`}
+                aria-checked={day}
+                aria-labelledby={`${panelId}-look`}
+                aria-describedby={`${panelId}-look-help`}
+                onClick={() => setAdminLook(day ? "night" : "day")}
+                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${day ? "border-teal-deep bg-teal-deep" : "border-border bg-muted"}`}
               >
-                <span aria-hidden="true" className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${night ? "translate-x-6" : "translate-x-1"}`} />
+                <span aria-hidden="true" className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${day ? "translate-x-6" : "translate-x-1"}`} />
               </button>
             </div>
-            )}
             <p className="mt-3 text-xs text-muted-foreground" aria-live="polite">
               <Trans>Handled today on this device: {handled}</Trans>
             </p>

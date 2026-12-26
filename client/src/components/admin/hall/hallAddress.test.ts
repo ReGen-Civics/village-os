@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PLACE } from "./place";
 import { PLACE as FIRE } from "../fire/place";
-import { askedView, firstView, hallFromReview, movedAddress, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
+import { askedView, firstView, hallFromReview, movedAddress, viewFromSearch } from "@/components/admin/gardenMount/placeKit";
 
 const REVIEW_VIEWS = ["waiting", "decided", "batches", "approvals", "decisions"];
 /** The Held room retired into the approvals desk (the lead, 8 Dec 2026): every Held address lands on the desk. */
@@ -44,15 +44,5 @@ describe("the Hall's addresses, once the Fire holds the review views (6B step 4)
     expect(askedView("?place=hall&view=held&find=B-71")).toEqual({ place: "hall", view: "held", params: { find: "B-71" } });
     expect(askedView("?place=hall")).toEqual({ place: "hall", view: "waiting", params: {} });
     expect(askedView("?place=fire&view=nonsense")).toBeNull();
-  });
-
-  it("with the garden off, every review view still lands on the review list's own page", () => {
-    expect(viewWhenOff("fire", "waiting", { kind: "claim" })).toBe("/admin/review?view=waiting&kind=claim");
-    // The Hall's old Held address still reaches the review list, which sends it on to the desk (AdminReview, HELD_ON_THE_DESK).
-    expect(viewWhenOff("hall", "held")).toBe("/admin/review?view=held");
-    // The Fire no longer declares Held, so with the garden off it has no address of its own.
-    expect(viewWhenOff("fire", "held")).toBeNull();
-    // The desk's own former home is still the Hall's Approvals, never Held: the Held rows sit after it (Night QA 2).
-    expect(viewWhenOff("fire", "approvals")).toBe("/admin/review?view=approvals");
   });
 });

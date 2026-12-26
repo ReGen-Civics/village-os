@@ -3,14 +3,12 @@
  * THE GREENHOUSE DOOR AND ITS ADDRESSES STAY IN THE GARDEN (design GREENHOUSE.md, D1; Release 2's place views).
  *
  * The door opens the place's own first view, the shelf. Every old address the Greenhouse serves lands on the matching
- * view in the garden, with its words, and the view's address can be shared. With the garden off, Admin draws today's
- * page for the old addresses (the shell's `serves` applies in the garden only).
+ * view in the garden, with its words, and the view's address can be shared.
  */
 import { describe, expect, it } from "vitest";
 import { ADMIN_TABS } from "@shared/adminTabs";
 import { LEAVES_ADMIN } from "@shared/gardenMounts";
 import { firstView, hasView, viewAddress, viewForTab, viewFromSearch, viewsOf } from "@/components/admin/gardenMount/placeKit";
-import { GARDEN_DRAWS_MODULES } from "@/components/admin/gardenMount/useGardenDial";
 import { goView, paramOf, viewOf, viewSearch } from "./greenhouseNav";
 import { PLACE } from "./place";
 import { DOOR_FIRST } from "./door";
@@ -67,7 +65,6 @@ describe("every old address lands on its view in the garden (the shell's `serves
   });
 
   it("the old address still waits for the garden instead of leaving for /modules, where the device has seen it", () => {
-    expect(GARDEN_DRAWS_MODULES).toBe(true);
     expect(LEAVES_ADMIN).not.toContain("modules");
   });
 });

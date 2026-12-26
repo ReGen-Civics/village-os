@@ -1,7 +1,7 @@
 /**
  * THE GARDEN FOR A SIGNED-IN MEMBER WHO HAS NO ADMIN SIGN-IN: one read of `GET /api/me/garden`.
  *
- * It answers whether the village draws Admin as the garden, whether this person is on the member rung, and which
+ * It answers whether this person is on the member rung, and which
  * places are open to them with each one's door (server/routes/myCapabilities.ts `gardenFor`). Read from the person's
  * own keys; it holds no admin data and grants nothing. Kept small and free of the garden's look, so Admin can ask it
  * before deciding what to draw.
@@ -11,7 +11,6 @@ import { authToken } from "@/lib/gameApi";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 
 export interface MemberGardenAnswer {
-  on: boolean;
   member: boolean;
   places: GardenPlaceKey[];
   doors: Partial<Record<GardenPlaceKey, string>>;
@@ -25,7 +24,7 @@ export function memberGardenFrom(body: unknown): MemberGardenAnswer {
   const doors: Partial<Record<GardenPlaceKey, string>> = {};
   if (b.doors && typeof b.doors === "object") for (const [k, v] of Object.entries(b.doors)) if (typeof v === "string" && v.startsWith("/") && !v.startsWith("//")) doors[k as GardenPlaceKey] = v;
   const places = Array.isArray(b.places) ? b.places.filter((p): p is GardenPlaceKey => typeof p === "string" && !!doors[p as GardenPlaceKey]) : [];
-  return { on: b.on === true, member: b.member === true, places, doors };
+  return { member: b.member === true, places, doors };
 }
 
 /** Asked only when `enabled` (a signed-in person without an admin sign-in); otherwise "off" at once. */

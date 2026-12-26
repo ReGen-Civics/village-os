@@ -29,6 +29,14 @@ export interface KitPageProps {
   /** A narrow rail on the work's left (Find within the place, ways in, filters), where the place has one. */
   rail?: ReactNode;
   /**
+   * What the rail is, in a word or two ("Find", "Needs you"). Given, the rail folds behind one button with these words
+   * under 1024 px, beside the head's own row, so on a phone the page is the page (23 Dec 2026: the Hall's page had 5% of
+   * the first screen and the Tower's 12%). Left out, the rail stands open above the work there, as it did.
+   */
+  railName?: string;
+  /** The page the rail stands beside, as a key: when it changes the folded rail shuts, so a new room opens on itself. */
+  railOf?: string;
+  /**
    * The place's head: its name and its row of rooms. Beside a rail it heads the reading column; on a phone, where the work
    * is one column, it stands above the rail, so a place reads name, then its Find and filters, then the work.
    */
@@ -118,6 +126,18 @@ export const KitPageContext = createContext<KitPageContextValue | null>(null);
 /** The thumb dock's element on a phone, for a press that belongs there (the slip's). Null outside a KitPage. */
 const DockContext = createContext<HTMLElement | null>(null);
 export const useKitDock = (): HTMLElement | null => useContext(DockContext);
+
+/** Tells the page how many things in the rail wait on a person, so the button it folds behind can say so. */
+const RailCountContext = createContext<((n: number) => void) | null>(null);
+/** For a rail that holds what waits ("Needs you"): the number shows on its button while it is folded. */
+export function useKitRailCount(n: number): void {
+  const tell = useContext(RailCountContext);
+  useEffect(() => {
+    if (!tell) return;
+    tell(n);
+    return () => tell(0);
+  }, [tell, n]);
+}
 
 /** Whether the page is wide enough for the panel to stand beside the work (1280). */
 export const WIDE_QUERY = "(min-width: 80rem)";
@@ -274,7 +294,7 @@ function PanelEdge({ label, width, windowPx, pagePx, onLive, onDone }: { label: 
   );
 }
 
-function OuterKitPage({ children, head, rail: ownRail, panel, panelName, barLabel, barBeside, dock: ownDock, saveBar: ownSaveBar, folded = false, onFoldChange, panelWidth = null, onPanelWidthChange, panelFull = false, className = "" }: KitPageProps) {
+function OuterKitPage({ children, head, rail: ownRail, railName, railOf, panel, panelName, barLabel, barBeside, dock: ownDock, saveBar: ownSaveBar, folded = false, onFoldChange, panelWidth = null, onPanelWidthChange, panelFull = false, className = "" }: KitPageProps) {
   const { t } = useLingui();
   // How many inner pages hold each slot. A held slot is drawn empty here, and the inner page portals into it.
   const [held, setHeld] = useState<Record<KitSlot, number>>({ rail: 0, save: 0, dock: 0 });
@@ -285,6 +305,11 @@ function OuterKitPage({ children, head, rail: ownRail, panel, panelName, barLabe
   const hasRail = innerRail || present(ownRail);
   const hasSave = innerSave || present(ownSaveBar);
   const [railEl, setRailEl] = useState<HTMLElement | null>(null);
+  const [railOpen, setRailOpen] = useState(false);
+  const [railCount, setRailCount] = useState(0);
+  const railId = useId();
+  const folds = hasRail && !!railName;
+  useEffect(() => setRailOpen(false), [railOf]);
   const [open, setOpen] = useState(false);
   const [dockEl, setDockEl] = useState<HTMLElement | null>(null);
   const sheetId = useId();
@@ -356,12 +381,21 @@ function OuterKitPage({ children, head, rail: ownRail, panel, panelName, barLabe
 
   return (
     <KitPageContext.Provider value={nested}>
+    {/* Round everything, the work too: a place that draws its rail from inside its own page (the Tower) keeps its own tree. */}
+    <RailCountContext.Provider value={setRailCount}>
     <DockContext.Provider value={dockEl}>
       <div ref={setPageEl} data-kit-page="" data-folded={isFolded ? "" : undefined} data-no-panel={hasPanel ? undefined : ""} data-panel-w={sized === null ? undefined : ""} data-panel-full={full ? "" : undefined} className={`kit-page ${className}`} style={stack}>
-        <div data-kit-work="" data-rail={hasRail ? "" : undefined} data-head={present(head) ? "" : undefined} className="kit-work">
+        <div data-kit-work="" data-rail={hasRail ? "" : undefined} data-head={present(head) ? "" : undefined} data-rail-folds={folds ? "" : undefined} className="kit-work">
           {present(head) ? <div data-kit-head="" className="kit-head">{head}</div> : null}
+          {folds ? (
+            <button type="button" data-kit-rail-toggle="" aria-expanded={railOpen} aria-controls={railId} onClick={() => setRailOpen((was) => !was)} className="kit-control kit-rail-toggle">
+              {railName}
+              {railCount > 0 ? <span className="kit-rail-count">{railCount}</span> : null}
+              <Chevron dir="down" />
+            </button>
+          ) : null}
           {hasRail ? (
-            <aside ref={setRailEl} data-kit-rail="" className="kit-rail">
+            <aside ref={setRailEl} id={railId} data-kit-rail="" data-open={railOpen ? "" : undefined} className="kit-rail">
               {innerRail ? null : ownRail}
             </aside>
           ) : null}
@@ -385,6 +419,8 @@ function OuterKitPage({ children, head, rail: ownRail, panel, panelName, barLabe
           data-open={open ? "" : undefined}
           role={open ? "dialog" : undefined}
           aria-modal={open ? true : undefined}
+          // The page's own panel raised on a phone, never a box of words: it keeps the page's look (index.css, "DIALOGUE IS SAND").
+          data-scene=""
           className="kit-panel"
         >
           {canSize ? (
@@ -439,6 +475,7 @@ function OuterKitPage({ children, head, rail: ownRail, panel, panelName, barLabe
         </div>
       </div>
     </DockContext.Provider>
+    </RailCountContext.Provider>
     </KitPageContext.Provider>
   );
 }

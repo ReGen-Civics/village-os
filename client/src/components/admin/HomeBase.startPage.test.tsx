@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Two broken things on Admin Home (the running garden, 27 Nov 2026):
- *   - the start-page box never showed the saved choice;
- *   - "Mail settings" was listed twice.
+ * Home offers no start page (/admin opens the grounds), and lists "Mail settings" once (27 Nov 2026).
  * A file of its own, so it holds whatever else Home's own suite is testing.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,28 +24,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("home: the start page box, and Mail settings listed once", () => {
-  it("shows the start page this device saved: the box is ticked when the form list is the start page", async () => {
-    // It drew unticked whatever was saved, so a person who had chosen the form list was shown the opposite.
+describe("home: no start page to choose, and Mail settings listed once", () => {
+  it("offers no start page to choose: /admin opens the grounds, whatever a browser saved before", () => {
     localStorage.setItem("admin.homeBase", "0");
     render(<HomeBase password="tok" onOpenTab={vi.fn()} groups={groups} />);
-    const box = screen.getByRole("checkbox", { name: "Start on the form list instead" }) as HTMLInputElement;
-    expect(box.checked).toBe(true);
-    await userEvent.click(box);
-    expect(box.checked).toBe(false);
-    expect(localStorage.getItem("admin.homeBase")).toBe("1");
-  });
-
-  it("draws the box unticked when Home is the start page, and ticked once it is chosen", async () => {
-    render(<HomeBase password="tok" onOpenTab={vi.fn()} groups={groups} />);
-    const box = screen.getByRole("checkbox", { name: "Start on the form list instead" }) as HTMLInputElement;
-    expect(box.checked).toBe(false);
-    await userEvent.click(box);
-    expect(box.checked).toBe(true);
-  });
-
-  it("draws no box in the garden, where /admin opens the grounds whatever was saved", () => {
-    render(<HomeBase password="tok" onOpenTab={vi.fn()} groups={groups} garden />);
     expect(screen.queryByRole("checkbox", { name: "Start on the form list instead" })).toBeNull();
   });
 

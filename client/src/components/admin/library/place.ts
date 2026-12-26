@@ -17,10 +17,9 @@ import type { PlaceMeta } from "@/components/admin/gardenMount/placeKit";
  * LOOK AND NAMES, ITS PARTS (the Library's `look` view): one key per panel, in the order the page lists them, and the
  * settings an address names them by. Read at once by the shell: no React, no words. The panels are SetupWizard.tsx's,
  * the words libraryWords.ts's. In this file and no other: a place's declaration is the one file of the garden Admin reads
- * with the garden off (scripts/lib/distSplit.mjs).
+ * before the garden is drawn (scripts/lib/distSplit.mjs).
  *
- * AN ADDRESS NAMES A PANEL BY ITS SETTING: `/admin?tab=setup&setting=look.menu`. The old Setup tab still opens for a
- * person on the old admin, and in the garden the same link opens this page on that panel, as
+ * AN ADDRESS NAMES A PANEL BY ITS SETTING: `/admin?tab=setup&setting=look.menu`. The link opens this page on that panel, as
  * `/admin?place=library&view=look&part=menu`. `look` alone opens the list of parts.
  */
 export const LOOK_GROUPS = {
@@ -59,6 +58,7 @@ export const PLACE: PlaceMeta = {
   // link to that tab is the road to launch's (./../ceiba/place.ts).
   serves: { setup: { view: "look", settings: LOOK_SETTINGS } },
   subtitle: msg({ message: "Words, documents, pictures, and what the guide is told", context: "the Library, the line under its name" }),
+  rail: msg({ message: "Find", context: "admin garden, a phone: the button that opens a place's own finder and side tools" }),
 };
 
 export type LibraryView = "words" | "word" | "look";

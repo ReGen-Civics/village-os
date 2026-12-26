@@ -52,16 +52,16 @@ export type NavItem = { key: string; label: string; icon: LucideIcon; badge?: Ta
 export type NavGroup = { title: string; items: NavItem[] };
 
 /**
- * The Setup tab's row. In the garden that address opens the road to launch (the lead, 2 Dec 2026, item 40: Make this
- * yours folds into the road), so before launch the row is named for the road; with the garden off it opens the wizard
- * as it always did, under its old name. After setup it is "Project Settings" either way.
+ * The Setup tab's row. That address opens the road to launch (the lead, 2 Dec 2026, item 40: Make this yours folds into
+ * the road), so before launch the row is named for the road. After setup it is "Project Settings".
  */
-export function setupRowLabel(setupComplete: boolean, garden: boolean): string {
-  if (setupComplete) return t({ message: "Project Settings", context: "admin menu, page row for the setup tab once setup is done" });
-  return garden ? t({ message: "The road to launch", context: "admin menu, page row for the setup tab before launch, garden on" }) : t({ message: "Make This Yours", context: "admin menu, page row for the setup tab before launch, garden off" });
+export function setupRowLabel(setupComplete: boolean): string {
+  return setupComplete
+    ? t({ message: "Project Settings", context: "admin menu, page row for the setup tab once setup is done" })
+    : t({ message: "The road to launch", context: "admin menu, page row for the setup tab before launch, garden on" });
 }
 
-export function navGroups(setupComplete: boolean, garden = false): NavGroup[] {
+export function navGroups(setupComplete: boolean): NavGroup[] {
   return [
     {
       title: t({ message: "Today", context: "admin menu, group heading" }),
@@ -69,7 +69,7 @@ export function navGroups(setupComplete: boolean, garden = false): NavGroup[] {
     },
     ...(setupComplete ? [] : [{
       title: t({ message: "Start here", context: "admin menu, group heading" }),
-      items: [{ key: "setup", label: setupRowLabel(false, garden), icon: Sparkles }],
+      items: [{ key: "setup", label: setupRowLabel(false), icon: Sparkles }],
     }]),
     {
       // FIRST, because the two BLOCKING items at the top of the launch
@@ -237,7 +237,7 @@ export function navGroups(setupComplete: boolean, garden = false): NavGroup[] {
     },
     ...(setupComplete ? [{
       title: t({ message: "Settings", context: "admin menu, group heading shown after setup is done" }),
-      items: [{ key: "setup", label: setupRowLabel(true, garden), icon: Sparkles }],
+      items: [{ key: "setup", label: setupRowLabel(true), icon: Sparkles }],
     }] : []),
   ];
 }

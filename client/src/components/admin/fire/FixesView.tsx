@@ -12,7 +12,7 @@
  * (`GET /api/admin/feedback`), the relay's three states and where its switch lives, a read that failed said with Try
  * again, the empty line, the notice when the list stops at 300 (FeedbackCut), and on each card the kind, the title, the
  * words, the picture on a press (FeedbackShot), when and from whom, the page, the relay's line, the status and every
- * other status one press away. The old tab stays as it was for the old admin, which is dropped on 12 Dec.
+ * other status one press away.
  *
  * Every column is listed in full; nothing is ranked by software beyond the spec's order for Waiting on you (red first,
  * then how many reported it, then the oldest: fixesModel.ts).

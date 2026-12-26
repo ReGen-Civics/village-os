@@ -22,9 +22,6 @@ rule is `scripts/lib/distSplit.mjs`, held by `scripts/check-dist-budget.test.mjs
 `node scripts/measure-dist-split.mjs` builds, measures and writes the split's tables as Markdown
 (the two sides, the admin-only files, admin code found on the members' side, three checks of the
 chunk graph, and the arithmetic for the two numbers): run it on the tree a number is set from.
-The allowance steps DOWN when the old admin shell is retired: `scripts/admin-shell-step-down.json`
-records that page and its weight, its header says what to do on the day, and
-`scripts/admin-shell-step-down.test.mjs` fails until the allowance has fallen by that much.
 
 ## The numbers set (28 Nov 2026)
 
@@ -44,5 +41,5 @@ Measured on `b2b14cf0` (1.4.9 with its regenerated docs), merged into this branc
 | `MAX_TOTAL_DIST_KB` | 7,777 + 1,628 | 9,405 |
 
 On 28 Nov 2026 the lead raised the members' ceiling: "Also we can raise our limits to 7777 so we can fit in all the new beauty we're making." The admin allowance still moves only by a stack's measured admin-only cost, in its own commit, and the total stays the two added together. The first-view guards are unchanged by that sentence.
-The admin allowance steps down by the old shell's measured weight when the old admin is retired (review set for
-12 Dec 2026; `scripts/admin-shell-step-down.json`).
+The old admin frame left the build in December 2026. Its page, `Admin.tsx`, stays: it holds the rooms the garden draws,
+so the record that priced the whole page as "the old shell" went with the frame.

@@ -1,0 +1,24 @@
+# needs-native-review: the garden on a phone, 23 Dec 2026
+msgctxt "admin garden, a phone: the button that opens a place's own finder and side tools"
+msgid "Find"
+msgstr "Buscar"
+
+# needs-native-review: the garden on a phone, 23 Dec 2026
+msgctxt "admin garden, a phone: the button that opens what waits in the Tower"
+msgid "Needs you"
+msgstr "Le necesita"
+
+# needs-native-review: the garden on a phone, 23 Dec 2026
+msgctxt "admin garden, a phone: the button that opens the Nest's filters"
+msgid "Filters"
+msgstr "Filtros"
+
+# needs-native-review: whose account signs in, 23 Dec 2026
+msgctxt "AdminGate, p"
+msgid "Sign in with your own account."
+msgstr "Inicie sesión con su propia cuenta."
+
+# needs-native-review: whose account signs in, 23 Dec 2026
+msgctxt "Mint, p"
+msgid "Sign in with your own account to open the Mint."
+msgstr "Inicie sesión con su propia cuenta para abrir la Casa de Emisión."

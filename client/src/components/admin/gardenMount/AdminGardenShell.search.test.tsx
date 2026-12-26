@@ -22,7 +22,7 @@ import { firstView, servedWhole, viewsOf, viewAddress } from "./placeKit";
 function show() {
   return render(
     <AdminGardenShell personKey="u1" villageName="Willow Bend" tabs={ADMIN_TABS} launch={null} groups={navGroups(true)} tab={null}
-      onOpenTab={vi.fn()} onOpenView={vi.fn()} token="tok" onHome={vi.fn()} onSeeOldAdmin={vi.fn()} header={() => <div />} pagesClass="admin-root sheet-night"
+      onOpenTab={vi.fn()} onOpenView={vi.fn()} token="tok" onHome={vi.fn()} header={() => <div />} pagesClass="admin-root sheet-night"
       find={<AdminSearch password="pw" groups={navGroups(true)} />}>
       <main>the old page</main>
     </AdminGardenShell>,

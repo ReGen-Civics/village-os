@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstView, hasView, movedAddress, placeWhenOff, viewForTab, viewFromSearch, viewsOf } from "@/components/admin/gardenMount/placeKit";
+import { firstView, hasView, movedAddress, viewForTab, viewFromSearch, viewsOf } from "@/components/admin/gardenMount/placeKit";
 
 describe("the Gate declares itself from its own folder", () => {
   it("is one place: the board is its one page (the lead, 30 Nov 2026), and none of the old rail's keys", () => {
@@ -20,7 +20,6 @@ describe("the Gate declares itself from its own folder", () => {
     expect(viewFromSearch("?place=gate&view=coming-in")).toEqual({ place: "gate", view: "board", params: {} });
     expect(movedAddress("?place=gate&view=coming-in")).toBe("/admin?place=gate&view=board");
     expect(movedAddress("?place=gate&view=board")).toBeNull();
-    expect(placeWhenOff("gate", "board")).toBe("gate");
   });
 
   it("opens the board for a forms-desk link naming a kind it holds, and leaves every other forms-desk link on the desk (ruling 4 (b))", () => {

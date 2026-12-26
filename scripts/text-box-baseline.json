@@ -5,8 +5,8 @@
       "inputs": 0
     },
     "admin": {
-      "textareas": 76,
-      "inputs": 226
+      "textareas": 72,
+      "inputs": 222
     }
   },
   "member": {
@@ -31,7 +31,6 @@
       "client/src/components/admin/NoticeWordsPanel.tsx": 1,
       "client/src/components/admin/OnboardingPathEditor.tsx": 1,
       "client/src/components/admin/OrgChartTab.tsx": 4,
-      "client/src/components/admin/PathsStagesEditor.tsx": 1,
       "client/src/components/admin/ProfileImport.tsx": 1,
       "client/src/components/admin/ProtocolsEditor.tsx": 3,
       "client/src/components/admin/PurposeStatementPanel.tsx": 1,
@@ -44,16 +43,13 @@
       "client/src/components/admin/SubmissionHandling.tsx": 1,
       "client/src/components/admin/TermsWordsEditor.tsx": 1,
       "client/src/components/admin/TokenMeaningField.tsx": 1,
-      "client/src/components/admin/VariablesTab.tsx": 1,
       "client/src/components/admin/WorkWithUsTab.tsx": 3,
       "client/src/components/admin/comms/CommsPeople.tsx": 1,
       "client/src/components/admin/comms/CommsSetupWords.tsx": 2,
       "client/src/components/admin/comms/LetterComposer.tsx": 1,
       "client/src/components/admin/comms/WordsEditor.tsx": 1,
-      "client/src/components/admin/exitPolicyEditing.tsx": 1,
       "client/src/components/admin/moonReview/PayersEditor.tsx": 1,
       "client/src/components/admin/moonReview/VillageSettingsEditor.tsx": 1,
-      "client/src/components/admin/pages/PagesEditor.tsx": 1,
       "client/src/components/admin/pages/VisitProgramEditor.tsx": 1,
       "client/src/components/commandCentre/PlanEditor.tsx": 1,
       "client/src/components/myMoon/InvoicesDesk.tsx": 1,
@@ -105,7 +101,6 @@
       "client/src/components/admin/SigningKeyCard.tsx": 1,
       "client/src/components/admin/SubmissionDesk.tsx": 1,
       "client/src/components/admin/TokensTab.tsx": 3,
-      "client/src/components/admin/VariablesTab.tsx": 2,
       "client/src/components/admin/VillagePresetsEditor.tsx": 2,
       "client/src/components/admin/VillageTokensWordField.tsx": 1,
       "client/src/components/admin/VocabularyPanel.tsx": 2,
@@ -127,11 +122,10 @@
       "client/src/components/admin/search/AdminSearch.tsx": 1,
       "client/src/components/commandCentre/PlanEditor.tsx": 2,
       "client/src/components/power/ResourcesAdminPanel.tsx": 11,
-      "client/src/components/power/SeatSomebody.tsx": 1,
       "client/src/components/ui/input.tsx": 1,
       "client/src/components/yourList/LibraryImportPanel.tsx": 2,
       "client/src/components/yourList/PersonalListsPanel.tsx": 1,
-      "client/src/pages/Admin.tsx": 59,
+      "client/src/pages/Admin.tsx": 58,
       "client/src/pages/AdminReview.tsx": 1
     }
   }

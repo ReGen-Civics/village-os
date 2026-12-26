@@ -11,7 +11,7 @@
  * map's height with the fold can be measured before the shell has it.
  *
  * It renders the real Grounds as the shell will: the garden's scope, a stand-in for Admin's header, the real status
- * band (its short line, the lens toggle, the road's door and the old admin's door), and under them the shared kit's
+ * band (its short line, the lens toggle and the road's door), and under them the shared kit's
  * page skeleton (KitPage) with the real SidePanel as its panel and the real GroundsHome (the wide map over the "Needs
  * you" strip) as its work. So the map has the width the work two thirds really has beside the side panel. Every place
  * is open, with an `href` and a quick row of rooms (`--rooms N` stand-ins, default 4). It drives the page with
@@ -73,7 +73,6 @@ import Garden from "/client/src/components/admin/garden/Garden.tsx";
 import GroundsHome from "/client/src/components/admin/garden/GroundsHome.tsx";
 import StatusBand, { useLaunchShortLine } from "/client/src/components/admin/garden/StatusBand.tsx";
 import { LensToggle } from "/client/src/components/admin/garden/lens.tsx";
-import { SeeOldAdmin } from "/client/src/components/admin/garden/oldAdmin.tsx";
 import { GARDEN_PLACES } from "/client/src/components/admin/garden/places.ts";
 import { KitPage } from "/client/src/components/kit/KitPage.tsx";
 import { SidePanel } from "/client/src/components/kit/SidePanel.tsx";
@@ -147,7 +146,6 @@ function Page() {
           short: short(10, 11),
           action: { label: "See the road to launch", href: "/journey-to-launch" },
           switches: h(LensToggle, { lens, onChange: setLens }),
-          exit: h(SeeOldAdmin, { onPress: () => {} }),
           className: "doors-folded-band",
         })) : null),
       FOLD ? null : h(StatusBand, {
@@ -156,7 +154,6 @@ function Page() {
         short: short(10, 11),
         action: { label: "See the road to launch", href: "/journey-to-launch" },
         switches: h(LensToggle, { lens, onChange: setLens }),
-        exit: h(SeeOldAdmin, { onPress: () => {} }),
       })),
     h("div", { style: { padding: "1rem", ...vars } },
       h(KitPage, {

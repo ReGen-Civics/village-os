@@ -30,7 +30,7 @@ vi.mock("./placeKit", async (load) => {
   };
 });
 
-import AdminGardenShell, { type AdminGardenShellProps } from "./AdminGardenShell";
+import AdminGardenShell, { PHONE, type AdminGardenShellProps } from "./AdminGardenShell";
 import { navGroups } from "@/components/admin/adminNavGroups";
 import { ADMIN_TABS } from "@shared/adminTabs";
 import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
@@ -38,10 +38,10 @@ import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
 function show(over: Partial<AdminGardenShellProps> = {}) {
   const onOpenTab = vi.fn();
   const onOpenView = vi.fn();
-  const header = vi.fn((title: { name: string; help: string } | null) => <div data-testid="header">{title ? `${title.name} | ${title.help}` : "tab title"}</div>);
+  const header = vi.fn((title: { place?: string; name: string; help: string } | null) => <div data-testid="header">{title ? `${title.place ? `${title.place}: ` : ""}${title.name} | ${title.help}` : "tab title"}</div>);
   const view = render(
     <AdminGardenShell personKey="u1" villageName="Willow Bend" tabs={ADMIN_TABS} launch={null} groups={navGroups(true)} tab={null}
-      onOpenTab={onOpenTab} onOpenView={onOpenView} token="tok" onHome={vi.fn()} onSeeOldAdmin={vi.fn()} header={header} pagesClass="admin-root sheet-night" {...over}>
+      onOpenTab={onOpenTab} onOpenView={onOpenView} token="tok" onHome={vi.fn()} header={header} pagesClass="admin-root sheet-night" {...over}>
       <main data-testid="page">the old page</main>
     </AdminGardenShell>,
   );
@@ -51,7 +51,8 @@ function show(over: Partial<AdminGardenShellProps> = {}) {
 beforeEach(() => {
   localStorage.clear();
   forgetPageCopy();
-  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
+  // A wide screen: it says yes to every question but the phone's, which would make it both at once.
+  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: q !== PHONE, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
   window.matchMedia = globalThis.matchMedia as typeof window.matchMedia;
 });
 afterEach(() => {

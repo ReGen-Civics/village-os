@@ -254,7 +254,6 @@ export function splitReportMarkdown(m) {
   const byOwner = new Map();
   for (const f of s.adminOnly) for (const o of f.owners) byOwner.set(o, (byOwner.get(o) ?? 0) + f.chargedKb);
   say(`By owning route: ${Array.from(byOwner, ([o, n]) => `\`${o}\` ${n} KB`).join(", ")}. A file two admin routes both reach is counted under each.`);
-  if (s.oldShell) say(`The old admin shell (\`${s.oldShell.page}\`) is ${s.oldShell.chunk ? `in \`${short(s.oldShell.chunk)}\`, **${s.oldShell.chargedKb} KB block-charged**; scripts/admin-shell-step-down.json records ${s.oldShell.recordedKb} KB` : "in no built chunk"}.`);
   say(`Garden code in member chunks: ${s.gardenInMemberChunks.length ? `**YES**, in ${s.gardenInMemberChunks.map((x) => `\`${short(x.chunk)}\``).join(", ")}` : "none"}.`);
   say();
   say("## Leaks: admin code the walk found on the members' side");
@@ -313,7 +312,6 @@ export function splitReportMarkdown(m) {
   else say(`- **Admin allowance = admin-only + room measured for what is about to land behind the admin routes.** ${s.adminKb} + ${m.roomKb} = **${s.adminKb + m.roomKb} KB**.`);
   const allowance = s.adminKb + (m.roomKb ?? 0);
   say(`- **MAX_TOTAL_DIST_KB = the two added together**, because du gates the whole tree and cannot tell the sides apart: ${ceiling} + ${allowance}${m.roomKb === null ? " + room" : ""} = ${ceiling + allowance} KB${m.roomKb === null ? " + room" : ""}.`);
-  if (s.oldShell?.chunk) say(`- **On the day the old admin shell is retired, the allowance comes down by the shell's weight:** ${s.oldShell.chargedKb} KB on this build, to ${allowance - s.oldShell.chargedKb} KB${m.roomKb === null ? " + room" : ""}, and the total by the same.`);
-  say("- **Where they go:** `MAX_MEMBER_DIST_KB` and `MAX_ADMIN_DIST_KB` beside the other three in the \"Bundle budget\" step of `.github/workflows/ci.yml`, `MAX_TOTAL_DIST_KB` there set to their sum, and the admin number again as `allowanceWithShellKb` in `scripts/admin-shell-step-down.json`.");
+  say("- **Where they go:** `MAX_MEMBER_DIST_KB` and `MAX_ADMIN_DIST_KB` beside the other three in the \"Bundle budget\" step of `.github/workflows/ci.yml`, and `MAX_TOTAL_DIST_KB` there set to their sum.");
   return `${out.join("\n")}\n`;
 }
