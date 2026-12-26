@@ -55,8 +55,8 @@ export function register(app: Express, deps: Deps): void {
     if (await overLimit(`form-write:${String(user.id)}`, LETTERS_PER_WINDOW, WINDOW_MS)) return refuse(res, 429, "form.letterTooMany", "That is a lot of letters in a few minutes. Wait a little, then send this one.");
     const form = await readInbound(getPool(), String(req.params.id ?? ""));
     const who = await formWriterOf(writer, req, user);
-    // Whoever may not open the forms learns nothing about which exist.
-    if (!who.opens) return refuse(res, 403, "form.letterNotAllowed", FORM_LETTER_WORDS.notAllowed);
+    // Both powers are asked before the form is looked for, so whoever lacks one learns nothing about which forms exist.
+    if (!who.opens || !who.answers) return refuse(res, 403, "form.letterNotAllowed", FORM_LETTER_WORDS.notAllowed);
     if (!form) return refuse(res, 404, "common.notFound", "Not found");
     if (form.userId === who.userId) return refuse(res, 403, "form.letterOwn", FORM_LETTER_WORDS.own);
     if (!mayWriteToForm(who, form)) return refuse(res, 403, "form.letterNotAllowed", FORM_LETTER_WORDS.notAllowed);
