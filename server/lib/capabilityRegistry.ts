@@ -417,6 +417,31 @@ export const POWERS: readonly PowerEntry[] = [
       "/api/governance/applications/:ref/interviews/:id/score",
     ],
   },
+  /* The camp (module `camp`). Every door is in server/routes/camp.ts and asks `guardCapability`. Held back until Rye's word. */
+  {
+    capability: "camp.desk",
+    title: "The camp's planning desk",
+    surface: "Reading the camp's guest list and its votes, voting, adding somebody, marking who reached out and what was sent, and keeping the week's plan and the answers guests are given",
+    routes: ["/api/camp/desk", "/api/camp/desk/people", "/api/camp/desk/people/:id", "/api/camp/desk/people/:id/vote", "/api/camp/desk/days/:day", "/api/camp/desk/answers", "/api/camp/desk/answers/:id"],
+  },
+  {
+    capability: "camp.host",
+    title: "Holding the camp",
+    surface: "Starting a camp, deciding who is invited, writing its page and dates, shaping the schedule, answering guests, reading what they told only the hosts, making private links and sending the invitation to one person at a time",
+    routes: [
+      "/api/camp/desk/start",
+      "/api/camp/desk/settings",
+      "/api/camp/desk/blocks",
+      "/api/camp/desk/blocks/:id",
+      "/api/camp/desk/offers/:id/place",
+      "/api/camp/desk/offers/:id/merge",
+      "/api/camp/desk/feedback/:id/answer",
+      "/api/camp/desk/private",
+      "/api/camp/desk/people/:id/link",
+      "/api/camp/desk/people/:id/send",
+      "/api/camp/desk/import",
+    ],
+  },
   /*
    * The crowdpool steward (crowdpool program C9). Every door is in server/routes/crowdpoolAdmin.ts
    * and asks `guardCapability` for this key. Held back from the village until Rye's word (S4).
@@ -551,6 +576,12 @@ export const WIRED_BUT_HELD_BACK: Readonly<Record<string, string>> = {
     "It answers people who offer to co-found the village, and a power that new can pass to the village " +
     "only once the founder has said so. Until then a role holds it, administrators pass as the gate " +
     "says, and with nobody holding it a village vote takes the act.",
+  "camp.desk":
+    "It plans one gathering for the weeks around it, and a new power can pass to the village only once the founder " +
+    "has said so. Until then a role or a badge holds it, and administrators pass as the gate says.",
+  "camp.host":
+    "It holds one gathering for the weeks around it, and a new power can pass to the village only once the founder " +
+    "has said so. Until then a role or a badge holds it, and administrators pass as the gate says.",
   "applicants.read":
     "It is a way of looking, given to a welcome guide or an interviewer by a badge or a role. Every " +
     "door it opens already lets in the people it let in before, administrators among them, so " +

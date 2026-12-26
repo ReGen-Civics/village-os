@@ -66,7 +66,7 @@ export default function StartChecklist({
           const aim = agendaAimFor(c.aim);
           return (
             <li key={c.id}>
-              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-border bg-muted px-3 py-2.5 text-sm has-[:checked]:border-notice">
+              <label className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border bg-muted px-3 py-2.5 text-sm ${picked.includes(c.id) ? "border-notice" : "border-border"}`}>
                 <input
                   type="checkbox"
                   className="mt-0.5 size-5 shrink-0 accent-notice"

@@ -15,6 +15,8 @@
  * PURE: no I/O. The server reads the rows (server/repos/gateInbound.ts); the board draws them.
  */
 
+import type { LetterState } from "./letterAnswer";
+
 export const INBOUND_TABS = ["questions", "joining", "investors"] as const;
 export type InboundTab = (typeof INBOUND_TABS)[number];
 
@@ -97,6 +99,8 @@ export interface InboundCard {
   /** The form's task id in Sera, when it is one of Sera's tasks (shared/submissionHandling.ts): a reason kept on Remove,
    *  Redirect or a decision is told to Sera only then, as on the forms desk. An id, never the form's words. */
   seraTaskId?: string;
+  /** The last letter somebody here wrote back (shared/formLetter.ts): when, their first name and what became of it. */
+  replied?: { at: string; by: string | null; letter: LetterState };
 }
 
 /** How an investor reached the village: by their account, from an address the entrance proved, or one nobody proved. */

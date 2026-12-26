@@ -44,6 +44,7 @@ import { recordAgentAction } from "../repos/agentAccounts";
 import { readConfigDocument } from "../repos/appConfigDocs";
 import { AGENT_ADMIN_PATHS_DOC, effectiveAgentAdminPaths, LEAD_APPROVED_WRITES_VARIABLE } from "../../shared/agentAdmin";
 import { boolVar } from "../lib/variables";
+import { createKeptLetterRows } from "../lib/agentLetterRows";
 import { readLeadSeatFacts, recordLeadApproval, settleLeadApproval, type PowerGroupFacts } from "../lib/agentLeadApproval";
 import { PLATFORM_VERSION } from "../lib/identity";
 import { AI_APPROVAL_DOC, parseAiApproval } from "../../shared/agentProposals";
@@ -148,6 +149,7 @@ async function asHolder(
 export function register(app: Express, deps: Deps): void {
   const { resolveAgent, confirmSecret, getPool, villageName, port, listDefault, today, clientIp, isAdmin, notifyAdmins, powerGroups, notify } = deps;
   const spendBook = createConfirmSpendBook();
+  const letterRows = createKeptLetterRows();
 
   app.get("/api/agent/v1/mcp", (_req, res) => {
     refuse(res.set("Allow", "POST"), 405, "agent.connectorOpensNoStreamSend", "This connector opens no stream. Send each message with POST.");
@@ -190,6 +192,8 @@ export function register(app: Express, deps: Deps): void {
         dispatch: (method, path, body, opts) => asHolder(port(), session, forwardedFor, method, path, body, opts),
         mintConfirm: (tool, echo) => mintConfirmToken(confirmSecret, { action: `mcp:${tool}`, userId, echo }),
         holderId: userId,
+        scopes: row.scopes,
+        letterRows: { keep: (t, rows) => letterRows.keep(userId, t, rows), take: (t) => letterRows.take(userId, t), drop: (t) => letterRows.drop(userId, t) },
         // The scope was checked when the token was minted; the account is checked again on every call,
         // so a token outlives neither an agent flag taken off nor an admin flag put on.
         sera: {

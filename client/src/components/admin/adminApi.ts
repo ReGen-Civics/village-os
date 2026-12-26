@@ -18,6 +18,11 @@ export function authHeaders(password: string, extra: Record<string, string> = {}
   return { Authorization: `Bearer ${password}`, ...extra };
 }
 
+/** Send JSON to an admin route: a PUT unless said otherwise. The answer is the caller's to read. */
+export function sendJson(url: string, password: string, body: unknown, method: "PUT" | "POST" = "PUT"): Promise<Response> {
+  return fetch(url, { method, headers: authHeaders(password, { "Content-Type": "application/json" }), body: JSON.stringify(body) });
+}
+
 /**
  * A refusal, in English.
  *
