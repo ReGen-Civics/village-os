@@ -206,7 +206,7 @@ export interface ToolContext {
      */
     powerFacts?: (groupId: string, userId: string | null) => Promise<PowerDoorFacts | null>;
     /** After a door write was made: one record queued for the organisational memory, with the quoted permission. Never throws. */
-    remember?: (a: { writeKey: string; what: string; target: string; changed: string[]; approvedBy: string; approvalNote: string; summary: string; method: string }) => Promise<void>;
+    remember?: (a: { writeKey: string; what: string; target: string; changed: string[]; approvedBy: string; approvalNote: string; summary: string; method: string; confirmedInAppAt?: string | null }) => Promise<void>;
   };
   /**
    * A PERSON'S YES, PRESSED IN THE APP (shared/agentWriteConfirm.ts): ask the holder for it on one write, read the
@@ -1209,6 +1209,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
               approvalNote: approval.approvalNote,
               summary,
               method,
+              confirmedInAppAt: confirmed?.at ?? null,
             })
             .catch(() => undefined);
         }

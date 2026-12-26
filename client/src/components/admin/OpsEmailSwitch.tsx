@@ -12,7 +12,7 @@
 import { useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
-import { API_BASE, authHeaders, refusal } from "./adminApi";
+import { API_BASE, refusal, sendJson } from "./adminApi";
 
 export type OpsEmail = "daily" | "off";
 
@@ -25,11 +25,7 @@ export default function OpsEmailSwitch({ userId, initial, password }: { userId: 
   const change = async (): Promise<SaveResult> => {
     const next = value;
     try {
-      const res = await fetch(`${API_BASE}/admin/players/${encodeURIComponent(userId)}/ops-email`, {
-        method: "PUT",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify({ opsEmail: next }),
-      });
+      const res = await sendJson(`${API_BASE}/admin/players/${encodeURIComponent(userId)}/ops-email`, password, { opsEmail: next });
       const d = await res.json().catch(() => null);
       if (!res.ok) return { ok: false, reason: refusal(d, t({ message: "That did not save. Try again.", context: "admin ops report email" })) };
       const stored: OpsEmail = d?.opsEmail === "off" ? "off" : "daily";

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { API_BASE, authHeaders } from "./adminApi";
+import { API_BASE, sendJson } from "./adminApi";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
 import { TICK } from "@/components/journey/look";
@@ -87,11 +87,7 @@ export function BulkStageGrant({
     let landed = 0;
     for (const id of ids) {
       try {
-        const res = await fetch(`${API_BASE}/admin/players/${id}/stage`, {
-          method: "PUT",
-          headers: authHeaders(password, { "Content-Type": "application/json" }),
-          body: JSON.stringify({ stageId: floor }),
-        });
+        const res = await sendJson(`${API_BASE}/admin/players/${id}/stage`, password, { stageId: floor });
         if (res.ok) landed++;
       } catch {
         // counted below as not updated
