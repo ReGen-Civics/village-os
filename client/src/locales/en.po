@@ -895,6 +895,11 @@ msgctxt "Admin, badges, toast after earned badges are evaluated"
 msgid "{0} new tier(s) across {1} earned badge(s)"
 msgstr "{0} new tier(s) across {1} earned badge(s)"
 
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: how cash arrived (K58)"
+msgid "Cash in hand"
+msgstr "Cash in hand"
+
 #: client/src/components/QuestCard.tsx
 #: client/src/pages/QuestDetail.tsx
 msgctxt "open work card: people carrying this quest now"
@@ -8389,6 +8394,11 @@ msgstr "Session cards welcome you by name and leave your lines out."
 msgctxt "CrowdpoolCampaign, p"
 msgid "An example route, shown to explain how this works. It takes no money."
 msgstr "An example route, shown to explain how this works. It takes no money."
+
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: how cash arrived (K58)"
+msgid "Card"
+msgstr "Card"
 
 #: client/src/components/profile/TheVessel.tsx
 msgctxt "TheVessel, aria-label"
@@ -27136,6 +27146,12 @@ msgctxt "new role from a card"
 msgid "Make the role"
 msgstr "Make the role"
 
+#. placeholder {0}: w.day(row.dueOn)
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: a role period still running (K61)"
+msgid "Can be confirmed from {0}, when this period ends."
+msgstr "Can be confirmed from {0}, when this period ends."
+
 #: client/src/components/governance/wizardWords.ts
 msgctxt "proposal wizard"
 msgid "Publishing opens the vote to the whole roll. If it carries, the statement reads the new way from that day and every proposal opened afterwards answers to it. Nothing already decided is reopened."
@@ -28288,6 +28304,11 @@ msgstr "Set password"
 msgctxt "JourneyOutcomes, th"
 msgid "Took the first step"
 msgstr "Took the first step"
+
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: the deliveries that ask for nothing now, folded (K61)"
+msgid "{count, plural, one {# more date, finished or still to come} other {# more dates, finished or still to come}}"
+msgstr "{count, plural, one {# more date, finished or still to come} other {# more dates, finished or still to come}}"
 
 #: client/src/components/playerCard/roleSignMessages.ts
 msgctxt "role sign sheet, a decision recorded"
@@ -33043,6 +33064,11 @@ msgctxt "applicant status page, social links"
 msgid "Add my links"
 msgstr "Add my links"
 
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused, a role period still running (K61)"
+msgid "This period has not ended yet. It can be confirmed from the day it is due."
+msgstr "This period has not ended yet. It can be confirmed from the day it is due."
+
 #: client/src/pages/nestActWords.ts
 msgctxt "the Macaw Nest: how an agent's act ended"
 msgid "done"
@@ -33401,6 +33427,11 @@ msgstr "Built by {0}"
 msgctxt "the Store, Crowdpool: a press refused"
 msgid "That value is above what this part may be agreed at."
 msgstr "That value is above what this part may be agreed at."
+
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: confirmed work whose last press was refused (K60)"
+msgid "It is confirmed, and its last press was refused. Once that is put right, pressing again issues it, once."
+msgstr "It is confirmed, and its last press was refused. Once that is put right, pressing again issues it, once."
 
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: feedbackSent"
@@ -44356,6 +44387,11 @@ msgstr "Only an admin removes a test campaign."
 #~ msgid "The role holds {0} at once and {1} hold it now, so there is room for {2} more."
 #~ msgstr "The role holds {0} at once and {1} hold it now, so there is room for {2} more."
 
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: a count of deliveries waiting for a press (K60)"
+msgid "{waiting, plural, one {# confirmed delivery} other {# confirmed deliveries}}"
+msgstr "{waiting, plural, one {# confirmed delivery} other {# confirmed deliveries}}"
+
 #: client/src/components/profile/ProgressionPowers.tsx
 msgctxt "progression: a kind of power"
 msgid "Places and gatherings"
@@ -53401,6 +53437,11 @@ msgctxt "Admin, a room whose module is off"
 msgid "The How Power Is Held module is off."
 msgstr "The How Power Is Held module is off."
 
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: under the currency, money in's own reason (K60)"
+msgid "Money in takes no cash in this currency yet: {cashRefusal}"
+msgstr "Money in takes no cash in this currency yet: {cashRefusal}"
+
 #: client/src/components/tasks/taskWords.ts
 msgctxt "task board: empty"
 msgid "Nothing in your hands right now. Tasks you take on in a live session land here."
@@ -56734,9 +56775,9 @@ msgid "{howMany} member(s) now weigh {weightNow}"
 msgstr "{howMany} member(s) now weigh {weightNow}"
 
 #: client/src/components/admin/store/CrowdpoolWords.ts
-msgctxt "the Store, Crowdpool: a press refused"
-msgid "The way the money came in could not be read. Nothing changed."
-msgstr "The way the money came in could not be read. Nothing changed."
+#~ msgctxt "the Store, Crowdpool: a press refused"
+#~ msgid "The way the money came in could not be read. Nothing changed."
+#~ msgstr "The way the money came in could not be read. Nothing changed."
 
 #: client/src/components/crowdpool/PoolPieces.tsx
 msgctxt "crowdpool need card, what an item need is called"
@@ -57394,6 +57435,11 @@ msgstr "Account"
 #~ msgctxt "Review, h2"
 #~ msgid "{0} left, and this village is not finished on their behalf"
 #~ msgstr "{0} left, and this village is not finished on their behalf"
+
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: how cash arrived (K58)"
+msgid "How it arrived"
+msgstr "How it arrived"
 
 #: client/src/components/admin/PowerGroupDialogs.tsx
 msgctxt "how a stage is reached, said to an admin"
@@ -83760,9 +83806,9 @@ msgid "A write is always refused. A read waits for the Anchor's approval of AI a
 msgstr "A write is always refused. A read waits for the Anchor's approval of AI agents."
 
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
-msgctxt "the Store, Crowdpool: an issue asked again"
-msgid "Money in was asked to issue it. Read below for its village equity."
-msgstr "Money in was asked to issue it. Read below for its village equity."
+#~ msgctxt "the Store, Crowdpool: an issue asked again"
+#~ msgid "Money in was asked to issue it. Read below for its village equity."
+#~ msgstr "Money in was asked to issue it. Read below for its village equity."
 
 #: client/src/components/playerCard/playerCardProposalMessages.ts
 msgctxt "player card role proposal, put done"
@@ -86855,6 +86901,11 @@ msgstr "You suggested {suggestionCount} changes to the role. If they change the 
 msgctxt "the bell: a section heading"
 msgid "Work"
 msgstr "Work"
+
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: how cash arrived (K58)"
+msgid "Bank transfer"
+msgstr "Bank transfer"
 
 #: client/src/components/calendar/CalendarFeedCard.tsx
 msgctxt "CalendarFeedCard, p"
@@ -91279,6 +91330,11 @@ msgstr "On"
 msgctxt "circle hearth, the drawing"
 msgid "The {circleName} hearth: {0} roles around the fire, {held} held. Threads reach to {1} linked circles."
 msgstr "The {circleName} hearth: {0} roles around the fire, {held} held. Threads reach to {1} linked circles."
+
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: confirmed work pressed again (K60)"
+msgid "Pressed again. The lines above say what came of it."
+msgstr "Pressed again. The lines above say what came of it."
 
 #: client/src/components/calendar/CommunityCalendarCard.tsx
 msgctxt "community calendar card, meet-me button"
@@ -112026,6 +112082,11 @@ msgctxt "role progress, circle filter"
 msgid "Every circle"
 msgstr "Every circle"
 
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: deliveries waiting for a press (K60)"
+msgid "Waiting for a steward's press: {waitingCount}."
+msgstr "Waiting for a steward's press: {waitingCount}."
+
 #: client/src/pages/StructureReview.tsx
 msgctxt "structure review, the button that leaves everything out of the change"
 msgid "Leave all out"
@@ -128461,6 +128522,11 @@ msgctxt "the bell: several notices of one kind batched into a line, kind consent
 msgid "{n} proposals ask your circle to consent."
 msgstr "{n} proposals ask your circle to consent."
 
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: cash confirmed that money in never recorded, its day kept (K60)"
+msgid "Money in has no record of this cash yet, so nothing issues. Record it again with how it arrived; the day it arrived is kept."
+msgstr "Money in has no record of this cash yet, so nothing issues. Record it again with how it arrived; the day it arrived is kept."
+
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the connection line, live, brief"
 msgid "Live. Last test {lastTest}."
@@ -131797,6 +131863,11 @@ msgstr "Nothing here is written until you press Yes. Only you see these."
 msgctxt "WalkEditorPanel, p"
 msgid "This is your draft running on the real map. Nothing is saved until you press Save welcome and walk."
 msgstr "This is your draft running on the real map. Nothing is saved until you press Save welcome and walk."
+
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: confirmed work not issued yet (K60)"
+msgid "Confirmed, and its village equity has not issued yet. Nothing it waited for is missing now: pressing again issues it, once. Nothing new is confirmed."
+msgstr "Confirmed, and its village equity has not issued yet. Nothing it waited for is missing now: pressing again issues it, once. Nothing new is confirmed."
 
 #: client/src/components/calendar/YearWheel.tsx
 msgctxt "year wheel, where the year's first moon follows from"
@@ -152641,6 +152712,11 @@ msgctxt "gene keys share choices, line under the private option"
 msgid "Only you see them. Nobody else, anywhere."
 msgstr "Only you see them. Nobody else, anywhere."
 
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: what pressing confirmed work again does (K60)"
+msgid "Issues the village equity this confirmed delivery earned, once. Nothing new is confirmed."
+msgstr "Issues the village equity this confirmed delivery earned, once. Nothing new is confirmed."
+
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module saberra, benefit 1"
 msgid "A service that keeps your organisational record proposes circles and roles"
@@ -158430,6 +158506,11 @@ msgctxt "the Spring, Now: a well line"
 msgid "Email, payments, the calendar and Sera are working."
 msgstr "Email, payments, the calendar and Sera are working."
 
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: no way chosen yet (K58)"
+msgid "Choose one"
+msgstr "Choose one"
+
 #: client/src/pages/Entrance.tsx
 msgctxt "portal entrance: a hidden field only bots fill"
 msgid "Leave this empty"
@@ -160359,6 +160440,11 @@ msgctxt "FailuresTab, p"
 msgid "It said: {0}"
 msgstr "It said: {0}"
 
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused, no way chosen (K58)"
+msgid "Choose how the money arrived. Nothing changed."
+msgstr "Choose how the money arrived. Nothing changed."
+
 #: client/src/pages/rites/RitesHub.tsx
 msgctxt "rites"
 msgid "Make an invitation"
@@ -160794,6 +160880,11 @@ msgctxt "crowdpool offer: refusal, a role under the least commitment any role ta
 msgid "A role takes at least {MIN_ROLE_COMMITMENT_PCT}% of your time and attention."
 msgstr "A role takes at least {MIN_ROLE_COMMITMENT_PCT}% of your time and attention."
 
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: cash confirmed that money in never recorded (K58)"
+msgid "Money in has no record of this cash yet, so nothing issues. Record it again with the day and how it arrived."
+msgstr "Money in has no record of this cash yet, so nothing issues. Record it again with the day and how it arrived."
+
 #: client/src/components/openProposal/RoleCardBridge.tsx
 #~ msgid "No first task for {roleName}"
 #~ msgstr "No first task for {roleName}"
@@ -161135,6 +161226,11 @@ msgstr "{name} didn't load. Nothing was changed."
 msgctxt "admin compare"
 msgid "Counter-offer sent"
 msgstr "Counter-offer sent"
+
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: pressing confirmed work again, one line (K60)"
+msgid "Issues it, once. Nobody is told."
+msgstr "Issues it, once. Nobody is told."
 
 #: client/src/components/profileSheet/sheetIndex.ts
 msgctxt "sheet search: a place on the profile"
@@ -163913,6 +164009,11 @@ msgstr "Who can see it"
 msgctxt "Introductions, placeholder"
 msgid "Why it matters to you (optional)"
 msgstr "Why it matters to you (optional)"
+
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: an issue asked again"
+msgid "Money in was asked to issue it. The lines above say when it has."
+msgstr "Money in was asked to issue it. The lines above say when it has."
 
 #: client/src/components/review/StructureDraft.tsx
 msgctxt "structure draft, tag on a circle the draft creates"

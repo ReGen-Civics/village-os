@@ -1064,6 +1064,12 @@ msgctxt "Admin, badges, toast after earned badges are evaluated"
 msgid "{0} new tier(s) across {1} earned badge(s)"
 msgstr "{0} nivel(es) nuevo(s) entre {1} insignia(s) ganada(s)"
 
+# needs-native-review: how cash arrived (K58, F23), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: how cash arrived (K58)"
+msgid "Cash in hand"
+msgstr "Efectivo en mano"
+
 #: client/src/components/QuestCard.tsx
 #: client/src/pages/QuestDetail.tsx
 msgctxt "open work card: people carrying this quest now"
@@ -9973,6 +9979,12 @@ msgstr "Las tarjetas de sesión le dan la bienvenida por su nombre y dejan sus l
 msgctxt "CrowdpoolCampaign, p"
 msgid "An example route, shown to explain how this works. It takes no money."
 msgstr "Una ruta de ejemplo, que se muestra para explicar cómo funciona. No recibe dinero."
+
+# needs-native-review: how cash arrived (K58, F23), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: how cash arrived (K58)"
+msgid "Card"
+msgstr "Tarjeta"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/profile/TheVessel.tsx
@@ -32168,6 +32180,13 @@ msgctxt "new role from a card"
 msgid "Make the role"
 msgstr "Crear el rol"
 
+# needs-native-review: a role period is confirmed once it has ended (K61), usted, 25 Dec 2026
+#. placeholder {0}: w.day(row.dueOn)
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: a role period still running (K61)"
+msgid "Can be confirmed from {0}, when this period ends."
+msgstr "Se puede confirmar desde el {0}, cuando termina este período."
+
 # needs-native-review: the proposal wizard, 26 Nov 2026
 #: client/src/components/governance/wizardWords.ts
 msgctxt "proposal wizard"
@@ -33531,6 +33550,12 @@ msgstr "Definir contraseña"
 msgctxt "JourneyOutcomes, th"
 msgid "Took the first step"
 msgstr "Dio el primer paso"
+
+# needs-native-review: a role period is confirmed once it has ended (K61), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: the deliveries that ask for nothing now, folded (K61)"
+msgid "{count, plural, one {# more date, finished or still to come} other {# more dates, finished or still to come}}"
+msgstr "{count, plural, one {# fecha más, terminada o por venir} other {# fechas más, terminadas o por venir}}"
 
 # needs-native-review: player card signs, 26 Nov 2026
 #: client/src/components/playerCard/roleSignMessages.ts
@@ -39177,6 +39202,12 @@ msgctxt "applicant status page, social links"
 msgid "Add my links"
 msgstr "Agregar mis enlaces"
 
+# needs-native-review: a role period is confirmed once it has ended (K61), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused, a role period still running (K61)"
+msgid "This period has not ended yet. It can be confirmed from the day it is due."
+msgstr "Este período aún no ha terminado. Se puede confirmar desde el día en que vence."
+
 # needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
 #: client/src/pages/nestActWords.ts
 msgctxt "the Macaw Nest: how an agent's act ended"
@@ -39608,6 +39639,12 @@ msgstr "Hecho por {0}"
 msgctxt "the Store, Crowdpool: a press refused"
 msgid "That value is above what this part may be agreed at."
 msgstr "Ese valor supera lo que se puede acordar para esta parte."
+
+# needs-native-review: confirmed work whose last press was refused (K60), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: confirmed work whose last press was refused (K60)"
+msgid "It is confirmed, and its last press was refused. Once that is put right, pressing again issues it, once."
+msgstr "Está confirmada, y la última vez que se pulsó fue rechazada. Cuando eso se corrija, pulsar de nuevo lo emite, una sola vez."
 
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/roleProposal/proposalWordsMirror.ts
@@ -52582,6 +52619,12 @@ msgstr "Solo un administrador quita una campaña de prueba."
 #~ msgid "The role holds {0} at once and {1} hold it now, so there is room for {2} more."
 #~ msgstr "El rol admite {0} a la vez y {1} lo tienen ahora, así que hay espacio para {2} más."
 
+# needs-native-review: deliveries that wait for a steward's press (K60), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: a count of deliveries waiting for a press (K60)"
+msgid "{waiting, plural, one {# confirmed delivery} other {# confirmed deliveries}}"
+msgstr "{waiting, plural, one {# entrega confirmada} other {# entregas confirmadas}}"
+
 #: client/src/components/profile/ProgressionPowers.tsx
 msgctxt "progression: a kind of power"
 msgid "Places and gatherings"
@@ -63307,6 +63350,12 @@ msgctxt "Admin, a room whose module is off"
 msgid "The How Power Is Held module is off."
 msgstr "El módulo Cómo se sostiene el poder está apagado."
 
+# needs-native-review: cash money in does not take, said while the campaign is set up (K60), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: under the currency, money in's own reason (K60)"
+msgid "Money in takes no cash in this currency yet: {cashRefusal}"
+msgstr "El registro de dinero que entra aún no acepta efectivo en esta moneda: {cashRefusal}"
+
 # needs-native-review: the task board, 26 Nov 2026
 #: client/src/components/tasks/taskWords.ts
 msgctxt "task board: empty"
@@ -67264,9 +67313,9 @@ msgstr "{howMany} miembro(s) ahora pesan {weightNow}"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
-msgctxt "the Store, Crowdpool: a press refused"
-msgid "The way the money came in could not be read. Nothing changed."
-msgstr "No se pudo leer la forma en que entró el dinero. Nada cambió."
+#~ msgctxt "the Store, Crowdpool: a press refused"
+#~ msgid "The way the money came in could not be read. Nothing changed."
+#~ msgstr "No se pudo leer la forma en que entró el dinero. Nada cambió."
 
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/crowdpool/PoolPieces.tsx
@@ -68049,6 +68098,12 @@ msgstr "Cuenta"
 #~ msgctxt "Review, h2"
 #~ msgid "{0} left, and this village is not finished on their behalf"
 #~ msgstr "Faltan {0}, y esta aldea no se da por terminada en su nombre"
+
+# needs-native-review: how cash arrived (K58, F23), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: how cash arrived (K58)"
+msgid "How it arrived"
+msgstr "Cómo llegó"
 
 # needs-native-review: hard-coded English made translatable (a02), 7 Dec 2026
 #: client/src/components/admin/PowerGroupDialogs.tsx
@@ -99321,9 +99376,9 @@ msgstr ""
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
-msgctxt "the Store, Crowdpool: an issue asked again"
-msgid "Money in was asked to issue it. Read below for its village equity."
-msgstr "Se pidió al registro de dinero que entra que lo emita. Lea abajo su patrimonio de la aldea."
+#~ msgctxt "the Store, Crowdpool: an issue asked again"
+#~ msgid "Money in was asked to issue it. Read below for its village equity."
+#~ msgstr "Se pidió al registro de dinero que entra que lo emita. Lea abajo su patrimonio de la aldea."
 
 # needs-native-review: player card role proposal, 26 Nov 2026
 #: client/src/components/playerCard/playerCardProposalMessages.ts
@@ -102996,6 +103051,12 @@ msgstr "Sugirió {suggestionCount} cambios al rol. Si cambian el trabajo, diga c
 msgctxt "the bell: a section heading"
 msgid "Work"
 msgstr "Trabajo"
+
+# needs-native-review: how cash arrived (K58, F23), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: how cash arrived (K58)"
+msgid "Bank transfer"
+msgstr "Transferencia bancaria"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/calendar/CalendarFeedCard.tsx
@@ -108230,6 +108291,12 @@ msgstr ""
 msgctxt "circle hearth, the drawing"
 msgid "The {circleName} hearth: {0} roles around the fire, {held} held. Threads reach to {1} linked circles."
 msgstr "El fogón de {circleName}: {0} roles alrededor del fuego, {held} ocupados. Los hilos llegan a {1} círculos vinculados."
+
+# needs-native-review: confirmed work paid by its first key again (K60), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: confirmed work pressed again (K60)"
+msgid "Pressed again. The lines above say what came of it."
+msgstr "Pulsado de nuevo. Las líneas de arriba dicen qué resultó."
 
 # needs-native-review: hard-coded English made translatable (m02), 7 Dec 2026
 #: client/src/components/calendar/CommunityCalendarCard.tsx
@@ -132877,6 +132944,12 @@ msgctxt "role progress, circle filter"
 msgid "Every circle"
 msgstr "Todos los círculos"
 
+# needs-native-review: deliveries that wait for a steward's press (K60), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: deliveries waiting for a press (K60)"
+msgid "Waiting for a steward's press: {waitingCount}."
+msgstr "Esperan que un custodio pulse: {waitingCount}."
+
 # needs-native-review: hard-coded English made translatable (a11), 7 Dec 2026
 #: client/src/pages/StructureReview.tsx
 msgctxt "structure review, the button that leaves everything out of the change"
@@ -152377,6 +152450,12 @@ msgctxt "the bell: several notices of one kind batched into a line, kind consent
 msgid "{n} proposals ask your circle to consent."
 msgstr "{n} propuestas piden el consentimiento de su círculo."
 
+# needs-native-review: cash recorded again on the day it keeps (K60), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: cash confirmed that money in never recorded, its day kept (K60)"
+msgid "Money in has no record of this cash yet, so nothing issues. Record it again with how it arrived; the day it arrived is kept."
+msgstr "El registro de dinero que entra aún no tiene este efectivo, así que no se emite nada. Regístrelo de nuevo con la forma en que llegó; el día en que llegó se conserva."
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the connection line, live, brief"
@@ -156349,6 +156428,12 @@ msgstr "Nada de esto se escribe hasta que pulses Sí. Solo tú lo ves."
 msgctxt "WalkEditorPanel, p"
 msgid "This is your draft running on the real map. Nothing is saved until you press Save welcome and walk."
 msgstr "Este es su borrador funcionando en el mapa real. Nada se guarda hasta que presione Guardar bienvenida y recorrido."
+
+# needs-native-review: confirmed work paid by its first key again (K60), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: confirmed work not issued yet (K60)"
+msgid "Confirmed, and its village equity has not issued yet. Nothing it waited for is missing now: pressing again issues it, once. Nothing new is confirmed."
+msgstr "Confirmada, y su patrimonio de la aldea todavía no se ha emitido. Ya no falta nada de lo que esperaba: pulsar de nuevo lo emite, una sola vez. No se confirma nada nuevo."
 
 # needs-native-review: hard-coded English made translatable (m02), 7 Dec 2026
 #: client/src/components/calendar/YearWheel.tsx
@@ -181039,6 +181124,12 @@ msgctxt "gene keys share choices, line under the private option"
 msgid "Only you see them. Nobody else, anywhere."
 msgstr "Solo usted las ve. Nadie más, en ningún lugar."
 
+# needs-native-review: confirmed work paid by its first key again (K60), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: what pressing confirmed work again does (K60)"
+msgid "Issues the village equity this confirmed delivery earned, once. Nothing new is confirmed."
+msgstr "Emite el patrimonio de la aldea que ganó esta entrega confirmada, una sola vez. No se confirma nada nuevo."
+
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module saberra, benefit 1"
@@ -187882,6 +187973,12 @@ msgctxt "the Spring, Now: a well line"
 msgid "Email, payments, the calendar and Sera are working."
 msgstr ""
 
+# needs-native-review: how cash arrived (K58, F23), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: no way chosen yet (K58)"
+msgid "Choose one"
+msgstr "Elija una"
+
 #: client/src/pages/Entrance.tsx
 msgctxt "portal entrance: a hidden field only bots fill"
 msgid "Leave this empty"
@@ -190170,6 +190267,12 @@ msgctxt "FailuresTab, p"
 msgid "It said: {0}"
 msgstr "Dijo: {0}"
 
+# needs-native-review: how cash arrived (K58, F23), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused, no way chosen (K58)"
+msgid "Choose how the money arrived. Nothing changed."
+msgstr "Elija cómo llegó el dinero. No cambió nada."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/rites/RitesHub.tsx
 msgctxt "rites"
@@ -190687,6 +190790,12 @@ msgctxt "crowdpool offer: refusal, a role under the least commitment any role ta
 msgid "A role takes at least {MIN_ROLE_COMMITMENT_PCT}% of your time and attention."
 msgstr "Un rol toma al menos el {MIN_ROLE_COMMITMENT_PCT}% de su tiempo y atención."
 
+# needs-native-review: how cash arrived (K58, F23), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: cash confirmed that money in never recorded (K58)"
+msgid "Money in has no record of this cash yet, so nothing issues. Record it again with the day and how it arrived."
+msgstr "El registro de dinero que entra aún no tiene este efectivo, así que no se emite nada. Regístrelo de nuevo con el día y la forma en que llegó."
+
 #: client/src/components/openProposal/RoleCardBridge.tsx
 #~ msgid "No first task for {roleName}"
 #~ msgstr ""
@@ -191091,6 +191200,12 @@ msgstr "{name}: no se cargó. No cambió nada."
 msgctxt "admin compare"
 msgid "Counter-offer sent"
 msgstr "Contraoferta enviada"
+
+# needs-native-review: confirmed work paid by its first key again (K60), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: pressing confirmed work again, one line (K60)"
+msgid "Issues it, once. Nobody is told."
+msgstr "Lo emite, una sola vez. No se avisa a nadie."
 
 # needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
 #: client/src/components/profileSheet/sheetIndex.ts
@@ -194389,6 +194504,12 @@ msgstr ""
 msgctxt "Introductions, placeholder"
 msgid "Why it matters to you (optional)"
 msgstr "Por qué le importa (opcional)"
+
+# needs-native-review: a role period is confirmed once it has ended (K61), usted, 25 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: an issue asked again"
+msgid "Money in was asked to issue it. The lines above say when it has."
+msgstr "Se pidió al registro de dinero que entra que lo emita. Las líneas de arriba dicen cuándo se ha emitido."
 
 # needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
 #: client/src/components/review/StructureDraft.tsx
