@@ -126,7 +126,12 @@ export default function PlayersTab({ password }: { password: string }) {
         headers: authHeaders(password),
       });
       if (!res.ok) throw new Error();
-      toast.success(t({ message: "Player deleted", context: "PlayersTab, toast" }));
+      const done = await res.json().catch(() => null);
+      toast.success(
+        done?.external?.addressKept
+          ? t({ message: "Player deleted. They never confirmed their email address, so anything sent from it without signing in is still here.", context: "PlayersTab, toast" })
+          : t({ message: "Player deleted", context: "PlayersTab, toast" }),
+      );
       load();
     } catch { toast.error(t({ message: "Delete failed", context: "PlayersTab, toast" })); }
   };

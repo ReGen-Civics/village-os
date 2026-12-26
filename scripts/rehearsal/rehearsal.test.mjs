@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { answerLine, sends } from "./answers.mjs";
 import { assertLocalBase, assertScratchDb, isLoopbackUrl } from "./guard.mjs";
 import { Walk } from "./page.mjs";
 import { decodePng, diffImages, encodePng } from "./png.mjs";
@@ -135,6 +136,33 @@ test("a control too small to press fails the run, and is named; an overlap is on
   assert.equal(run([{ kind: "tap-overlap", detail: "1", samples: [tapLine({ what: "a", over: "b" })] }]).ok, true);
   assert.equal(run([]).ok, true);
   assert.match(run([], { name: "act", ok: false, error: "no" }).md, /someone was stopped/);
+});
+
+test("an answer out of sight is named with how far away it stands, and never fails the run", async () => {
+  const far = { said: [{ words: "Your proposal is in", top: -1134, bottom: -1100 }], inSight: false, foot: 779 };
+  assert.equal(answerLine(far), '"Your proposal is in" stands 1134px above the screen');
+  assert.equal(answerLine({ ...far, said: [{ words: "Saved", top: 900, bottom: 920 }] }), '"Saved" stands 121px below the screen');
+  assert.equal(answerLine({ ...far, inSight: true }), null);
+  assert.equal(answerLine({ said: [], inSight: false, foot: 779 }), "nothing on the page changed");
+  // A page that loaded afresh has nothing to say about the press before it.
+  assert.equal(answerLine(null), null);
+
+  // The act stands, and the finding is told beside the page's others.
+  const w = new Walk({ persona: "member", vp: "phone" });
+  w.page = { evaluate: async () => far, waitForTimeout: () => new Promise((r) => setTimeout(r, 200)) };
+  await w.step("submit it", () => w.sent.push("POST /api/role-proposals/submit"));
+  await w.step("read on", () => {});
+  const s = buildSummary({ walks: [await w.finish()], emails: [], aiCalls: [], visual: { changed: [], added: [], removed: [], compared: 0 }, meta: { startedAt: "", seconds: 1 } });
+  assert.equal(s.ok, true);
+  assert.match(summaryMarkdown(s), /member at 390, after "submit it": answer-out-of-sight, "Your proposal is in" stands 1134px above the screen \(POST \/api\/role-proposals\/submit\)/);
+  assert.equal(s.totals.findings, 1);
+  // How many answers were read at all, so a rule gone blind shows as none.
+  assert.match(summaryMarkdown(s), /Answers on the screen 0 of 1\./);
+});
+
+test("what a page writes by itself is not an act that sends", () => {
+  for (const [method, at] of [["POST", "/api/role-proposals/x/submit"], ["PUT", "/api/me/profile"], ["DELETE", "/api/letters/x"]]) assert.ok(sends(method, at), at);
+  for (const [method, at] of [["GET", "/api/org"], ["POST", "/api/entrance/view"], ["PATCH", "/api/open-proposals/drafts/x"], ["POST", "/api/notifications/seen"], ["POST", "/assets/x"]]) assert.ok(!sends(method, at), at);
 });
 
 test("each target let off by name says why", () => {

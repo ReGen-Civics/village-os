@@ -14,6 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import { answerAfter, answerLine, sends, watchForAnswers } from "./answers.mjs";
 import { isLoopbackUrl } from "./guard.mjs";
 import { measureTapTargets, tapLine } from "./tapTargets.mjs";
 
@@ -51,6 +52,10 @@ export class Walk {
     this.console = [];
     this.failedRequests = [];
     this.blockedExternal = [];
+    /** Acts that sent something and stayed on their page (answers.mjs): how many, and the ones answered where nobody was looking. */
+    this.answers = 0;
+    this.unseenAnswers = [];
+    this.sent = [];
     this.stopped = false;
     /** The act or the look this walk is on, for the summary when it stands still. */
     this.doing = "open the browser";
@@ -103,6 +108,7 @@ export class Walk {
         } catch {}
       }, this.token);
     }
+    await ctx.addInitScript(watchForAnswers);
     ctx.on("page", (p) => this.wire(p));
     this.ctx = ctx;
     this.page = await ctx.newPage();
@@ -125,6 +131,10 @@ export class Walk {
       if (m.type() === "error") this.console.push(`${where()} :: ${m.text().slice(0, 240)}`);
     });
     page.on("pageerror", (e) => this.console.push(`${where()} :: page error ${String(e).slice(0, 240)}`));
+    page.on("request", (r) => {
+      const at = new URL(r.url()).pathname;
+      if (sends(r.method(), at)) this.sent.push(`${r.method()} ${at}`);
+    });
     page.on("response", (r) => {
       if (r.status() >= 400 && !r.url().includes("favicon")) this.failedRequests.push(`${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`);
     });
@@ -152,8 +162,10 @@ export class Walk {
     }
     this.doing = name;
     const started = Date.now();
+    this.sent = [];
     try {
       const value = await fn(this.page);
+      if (this.sent.length) await this.readTheAnswer(name);
       this.steps.push({ name, ok: true, ms: Date.now() - started });
       return value;
     } catch (e) {
@@ -172,6 +184,14 @@ export class Walk {
     this.cdp ??= await this.ctx.newCDPSession(this.page);
     await this.cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
     await this.cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+  }
+
+  /** After an act that sent something: is what the page says about it on the screen? Reported, and never this act's failure. */
+  async readTheAnswer(name) {
+    const answer = await answerAfter(this.page).catch(() => null);
+    if (answer) this.answers++;
+    const line = answerLine(answer);
+    if (line) this.unseenAnswers.push({ page: `after "${name}"`, kind: "answer-out-of-sight", detail: line, samples: [...new Set(this.sent)].slice(0, 3) });
   }
 
   /** The screenshot name: persona, viewport, then the look's own name. */
@@ -262,6 +282,8 @@ export class Walk {
       width: VIEWPORTS[this.vp].width,
       steps: this.steps,
       pages: this.pages,
+      answers: this.answers,
+      unseenAnswers: this.unseenAnswers,
       console: this.console,
       failedRequests: this.failedRequests,
       blockedExternal: [...new Set(this.blockedExternal)],

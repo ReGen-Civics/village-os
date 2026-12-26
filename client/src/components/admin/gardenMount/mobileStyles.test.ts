@@ -40,17 +40,9 @@ describe("the Gate's board, on a phone", () => {
   it("holds its one column to the box, so a long role name in the Role filter cannot widen the board", () => {
     expect(gate).toMatch(/\.gate-coming \{[^}]*grid-template-columns: minmax\(0, 1fr\);/);
     expect(gate).toMatch(/\.gate-filter-block \{[^}]*grid-template-columns: minmax\(0, 1fr\);/);
-    expect(gate).toMatch(/\.gate-filter select \{[^}]*max-width: 100%;[^}]*min-width: 0;/);
-  });
-
-  it("keeps the filter chip's rules to the chip row, off the card face's small chips", () => {
-    expect(gate).toMatch(/\.gate-chips > \.gate-chip \{[^}]*padding: 0 0 0 0\.75rem;/);
-    // CONTROL: no bare `.gate-chip { padding: 0 0 0 ...` that would reach the face's chips again.
-    expect(gate).not.toMatch(/(^|\n)\.gate-chip \{[^}]*padding: 0 0 0/);
-  });
-
-  it("keeps a chip's label on one line while its select gives way: \"Role\" broke into \"Ro\" and \"le\" at 390 px", () => {
-    expect(gate).toMatch(/\.gate-chips > \.gate-chip > span \{[^}]*flex: none;[^}]*white-space: nowrap;/);
+    // Each filter's name stands over its choices, and the choices are as wide as their own cell, never as their longest word.
+    expect(gate).toMatch(/\.gate-filter-grid \{[^}]*repeat\(auto-fill, minmax\(min\(100%, 8\.5rem\), 1fr\)\);/);
+    expect(gate).toMatch(/\.gate-input \{[^}]*width: 100%;/);
   });
 });
 

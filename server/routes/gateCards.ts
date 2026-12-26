@@ -3,7 +3,8 @@
  *
  *   GET    /api/admin/gate-cards                         every card's order (and totals, for the onboarding team)
  *   POST   /api/admin/gate-cards/:ref/vote                { vote: "up" | "down" | "none", role: the role id, or "" for a card that names none }
- *   GET    /api/admin/gate-cards/:ref/comments            the card's comments
+ *   GET    /api/admin/gate-cards/:ref/comments            the card's comments, a long one as its opening (shared/wholeCall.ts)
+ *   GET    /api/admin/gate-cards/:ref/comments/:id        every word of one comment, on the press that opens it
  *   POST   /api/admin/gate-cards/:ref/comments            { body }
  *   DELETE /api/admin/gate-cards/:ref/comments/:id        the writer removes their own
  *   GET    /api/admin/gate-cards/inbound                  the forms on the Questions, Joining and Investors tabs
@@ -27,7 +28,7 @@ import type { Pool } from "mysql2/promise";
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard, notTheTeam } from "../lib/applicantDoorGuard";
 import { applicationDeciders, welcomesPeople } from "../lib/onboardingRole";
 import { kindOfRef } from "../../shared/applicationReview";
-import { cleanComment, parseVote, parseVoteRole, ranksOf, roleVoteKey, roleVotesOf, seesVoteTotals, tallyOf, voteChoice, voteValue, wholeVotes, type CardVotes, type GateCardsRead, type GateComment, type RoleVotes } from "../../shared/gateCards";
+import { cleanComment, parseVote, parseVoteRole, ranksOf, roleVoteKey, roleVotesOf, seesVoteTotals, sumOfVotes, tallyOf, voteChoice, voteValue, wholeVotes, type CardVotes, type GateCardsRead, type GateComment, type RoleVotes } from "../../shared/gateCards";
 import * as repo from "../repos/gateCards";
 import { readOpenProposal } from "../repos/openProposals";
 import { readApplication } from "../repos/seatApplications";
@@ -46,6 +47,8 @@ import * as board from "../repos/gateBoard";
 import { archiveRefsOf, letterStateOf, type DecidedCard, type DecidedRead, type LatestStep } from "../../shared/gateBoard";
 import { decideRule } from "../lib/openProposalDecide";
 import { adoptRefusal } from "../../shared/seatApplications";
+import { COMMENT_MAX, commentOver } from "../../shared/gateCards";
+import { charactersOver, servedText } from "../../shared/wholeCall";
 
 export interface GateCardsDeps {
   getPool(): Pool;
@@ -63,6 +66,8 @@ export interface GateCardsDeps {
 }
 
 const BASE = "/api/admin/gate-cards";
+/** The door that serves the whole of one long comment, asking who the reader is again. */
+const commentHref = (ref: string, id: number): string => `${BASE}/${encodeURIComponent(ref)}/comments/${id}`;
 const NOT_HERE = { error: "not_found", message: "That card is not here." };
 const MINUTE = 60_000;
 
@@ -70,7 +75,9 @@ export const GATE_CARD_WORDS = {
   own: "Your own application is decided by others: you do not vote or comment on it.",
   vote: "Say up, down or none.",
   role: "Say which of the roles this application is for the vote is about.",
-  comment: "Write a comment of up to 2000 characters.",
+  comment: "Write a few words first.",
+  commentTooLong: (over: number) =>
+    `That is ${charactersOver(over)} more than one comment holds (${COMMENT_MAX.toLocaleString("en")}, about three hours of talk). Nothing was saved and nothing was cut. Put the rest in a second comment.`,
   archiveRefs: "Say which decided cards, up to 100.",
   archiveWho: "Removing a card from the board is for the people who accept or decline proposals.",
   archiveOpen: "Only a decided card can be removed from the board. This one is still in review.",
@@ -116,6 +123,13 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     if (kindOfRef(ref) === "open") return !!(await readOpenProposal(pool, ref));
     if (kindOfRef(ref) === "member") return !!((await readApplication(pool, ref)) ?? (await readApplication(pool, ref.slice(3))));
     return false;
+  }
+
+  /** Whether this card is the reader's own application or form, by every spelling of its reference, as `writable` asks. */
+  async function isOwnCard(ref: string, userId: string): Promise<boolean> {
+    const form = await formOf(ref);
+    if (form) return form.userId === userId;
+    return (await deps.isApplicant(ref, userId)) || (kindOfRef(ref) === "member" && kindOfRef(ref.slice(3)) === "member" && (await deps.isApplicant(ref.slice(3), userId)));
   }
 
   /** The roles an application is for: a proposal's roles, a member's seats; none for a form or a conversation. */
@@ -177,6 +191,10 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     }
     const mine = new Map(Array.from(whole, ([ref, v]) => [ref, v.get(who.id)] as [string, number | undefined]).filter(([, v]) => v !== undefined));
     const cards: Record<string, CardVotes> = {};
+    // A vote from before stands for every role its giver has not voted on, so beside votes by role only the people behind
+    // the votes can say how many there are (shared/gateCards.ts `sumOfVotes`). Few cards hold both, so few are read.
+    const old = wholeVotes(kept.before);
+    const sums = new Map(await Promise.all(Array.from(rolesOfRef.keys()).filter((ref) => totals && old.has(ref)).map(async (ref) => [ref, sumOfVotes(await rolesOf(ref), old.get(ref), kept.byRole.filter((v) => v.ref === ref))] as const)));
     // An investor's card is for admins and founders only: nobody else is told it has votes or comments.
     const hidden = who.admin ? new Set<string>() : new Set((await listInbound(pool, INBOUND_TYPES.investors)).map((r) => formRefOf(r.id)));
     for (const ref of Array.from(new Set([...Array.from(tallies.keys()), ...Array.from(rolesOfRef.keys()), ...Array.from(comments.keys())]))) {
@@ -195,6 +213,7 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
         comments: comments.get(ref) ?? 0,
         ...(totals && t ? { up: t.up, down: t.down } : {}),
         ...(Object.keys(roles).length ? { roles } : {}),
+        ...(sums.has(ref) ? { sum: sums.get(ref) } : {}),
       };
     }
     const lastStep: Record<string, string> = {};
@@ -348,22 +367,41 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     const who = await reader(req, res);
     if (!who) return;
     const ref = String(req.params.ref ?? "");
-    if (!(await sees(who, ref))) return res.status(404).json(NOT_HERE);
+    // Asked as the door to one comment asks it, below.
+    if (!(await sees(who, ref)) || (await isOwnCard(ref, who.id))) return res.status(404).json(NOT_HERE);
     const pool = deps.getPool();
-    const stored = await repo.commentsOf(pool, ref);
+    // A page is sent a long comment's opening; `?text=whole` is the guide's own read, as this same reader (guideComments.ts).
+    const whole = req.query?.text === "whole";
+    const stored = await repo.commentsOf(pool, ref, whole);
     const first = new Map<string, string>();
     for (const id of Array.from(new Set(stored.map((c) => c.authorUserId)))) first.set(id, String((await deps.nameOf(id)) ?? "").trim().split(/\s+/)[0] ?? "");
     // The step each note was written at ("at Our review", 4b), read from the stamps already kept: no column, no guess.
     const facts = await stageFactsOf(pool, ref).catch(() => null);
-    const comments: GateComment[] = stored.map((c) => ({ id: c.id, by: first.get(c.authorUserId) || "A member", body: c.body, at: c.createdAt.toISOString(), mine: c.authorUserId === who.id, stage: facts ? stageAt(facts, c.createdAt.getTime()) : null }));
+    const comments: GateComment[] = stored.map((c) => ({ id: c.id, by: first.get(c.authorUserId) || "A member", ...(whole ? { body: c.body } : servedText(c.body, c.chars, commentHref(ref, c.id))), at: c.createdAt.toISOString(), mine: c.authorUserId === who.id, stage: facts ? stageAt(facts, c.createdAt.getTime()) : null }));
     res.set("Cache-Control", "private, no-store").json({ comments });
+  });
+
+  /** The whole of one comment. Its card's readers are asked again; the applicant and anybody else learn nothing. */
+  app.get(`${BASE}/:ref/comments/:id`, async (req, res) => {
+    const who = await reader(req, res);
+    if (!who) return;
+    if (await deps.overLimit(`gate-cards-comment-text:${who.id}`, 120, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    const ref = String(req.params.ref ?? "");
+    const id = Number(req.params.id);
+    const may = Number.isInteger(id) && id > 0 && (await sees(who, ref)) && !(await isOwnCard(ref, who.id));
+    const comment = may ? await repo.commentById(deps.getPool(), ref, id) : null;
+    if (!comment) return res.status(404).json(NOT_HERE);
+    res.set("Cache-Control", "private, no-store").json({ body: comment.body });
   });
 
   app.post(`${BASE}/:ref/comments`, async (req, res) => {
     const w = await writable(req, res, "comment");
     if (!w) return;
     const body = cleanComment(req.body?.body);
-    if (!body) return res.status(400).json({ error: "comment", message: GATE_CARD_WORDS.comment });
+    if (!body) {
+      const over = commentOver(req.body?.body);
+      return res.status(400).json(over ? { error: "too_long", message: GATE_CARD_WORDS.commentTooLong(over) } : { error: "comment", message: GATE_CARD_WORDS.comment });
+    }
     // A person's note for the people who see the cards. It is never sent to the applicant: nothing here posts mail.
     const id = await repo.addComment(deps.getPool(), { ref: w.ref, userId: w.userId, body, at: now() });
     res.json({ success: true, id });

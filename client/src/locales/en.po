@@ -2753,6 +2753,11 @@ msgctxt "library, the words read was refused"
 msgid "Opens to people who hold the village's story. Ask whoever looks after its words to pass it on to you."
 msgstr "Opens to people who hold the village's story. Ask whoever looks after its words to pass it on to you."
 
+#: client/src/components/crowdpool/Builder.tsx
+msgctxt "crowdpool builder: changes to an offer already sent"
+msgid "Your changes are not saved yet. The button at the end saves them."
+msgstr "Your changes are not saved yet. The button at the end saves them."
+
 #: client/src/pages/Home.tsx
 msgctxt "landing, the ways in heading when the paths are hidden"
 msgid "Ways in"
@@ -6839,6 +6844,11 @@ msgstr "What does it ask from the pot, in {unit}?"
 msgctxt "shared kit, the side panel's foot: the guide waits for the village's own AI key"
 msgid "The guide is off until the village adds its own AI key."
 msgstr "The guide is off until the village adds its own AI key."
+
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a settings save refused, the currency settled at opening (K56)"
+msgid "The currency was settled when the campaign opened, so it stays. A campaign in another currency is a new campaign."
+msgstr "The currency was settled when the campaign opened, so it stays. A campaign in another currency is a new campaign."
 
 #. placeholder {0}: r.tokenName
 #: client/src/pages/Mint.tsx
@@ -15574,6 +15584,11 @@ msgctxt "budget suggestion error"
 msgid "The suggestion was not sent. Try again in a moment."
 msgstr "The suggestion was not sent. Try again in a moment."
 
+#: client/src/pages/CrowdpoolOffer.tsx
+msgctxt "crowdpool builder: lede, an offer already sent"
+msgid "Your offer is sent. Change what you need, then save your changes at the end. Until you do, the stewards see your offer as it was. A move to a category with a higher minimum starts your place in line again."
+msgstr "Your offer is sent. Change what you need, then save your changes at the end. Until you do, the stewards see your offer as it was. A move to a category with a higher minimum starts your place in line again."
+
 #: client/src/components/profileDash/YourCompanions.tsx
 msgctxt "companions, a draft's editable field: the first step"
 msgid "First step"
@@ -22028,6 +22043,11 @@ msgctxt "garden lens toggle"
 msgid "How you see the garden"
 msgstr "How you see the garden"
 
+#: client/src/lib/serverWords/families/comms.ts
+msgctxt "server message: comms people"
+msgid "Confirm your email address first. Your profile has the button, under Your email addresses."
+msgstr "Confirm your email address first. Your profile has the button, under Your email addresses."
+
 #: client/src/lib/noticeAreas/application.ts
 msgctxt "notice application, title"
 msgid "A proposal arrived for {roles}"
@@ -24847,6 +24867,11 @@ msgctxt "server message: companions"
 msgid "An answer holds up to {MAX_ANSWER} characters."
 msgstr "An answer holds up to {MAX_ANSWER} characters."
 
+#: client/src/pages/CrowdpoolOffer.tsx
+msgctxt "crowdpool builder: asked before a category is applied"
+msgid "Your offer is for {from}. Changing it clears the lots you chose there."
+msgstr "Your offer is for {from}. Changing it clears the lots you chose there."
+
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
 msgid "Photo at the top of a run (optional)"
@@ -25349,9 +25374,9 @@ msgid "A shortlisted offer fails its own checks. Its card says which."
 msgstr "A shortlisted offer fails its own checks. Its card says which."
 
 #: client/src/components/admin/store/CrowdpoolWords.ts
-msgctxt "the Store, Crowdpool: a press refused (K35)"
-msgid "A value on this offer changed after it was read, so that yes was refused and nothing was confirmed. The offer is read again, as it stands now, before anyone says yes to it."
-msgstr "A value on this offer changed after it was read, so that yes was refused and nothing was confirmed. The offer is read again, as it stands now, before anyone says yes to it."
+#~ msgctxt "the Store, Crowdpool: a press refused (K35)"
+#~ msgid "A value on this offer changed after it was read, so that yes was refused and nothing was confirmed. The offer is read again, as it stands now, before anyone says yes to it."
+#~ msgstr "A value on this offer changed after it was read, so that yes was refused and nothing was confirmed. The offer is read again, as it stands now, before anyone says yes to it."
 
 #: client/src/components/admin/dock/dockWords.tsx
 msgctxt "guide dock, a drafted change was sent to review, brief"
@@ -27879,6 +27904,7 @@ msgid "I have prepared nothing here, and nothing has changed. If you agree, you 
 msgstr "I have prepared nothing here, and nothing has changed. If you agree, you make this change yourself."
 
 #: client/src/components/crowdpool/Builder.tsx
+#: client/src/components/crowdpool/BuilderSend.tsx
 msgctxt "crowdpool builder: autosave"
 msgid "Saving"
 msgstr "Saving"
@@ -35530,6 +35556,11 @@ msgctxt "Admin, toast"
 msgid "Title and type are required"
 msgstr "Title and type are required"
 
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a currency with other decimals while amounts are stored (K57)"
+msgid "Amounts here are in the old currency. Take them out first, or start a new campaign."
+msgstr "Amounts here are in the old currency. Take them out first, or start a new campaign."
+
 #: client/src/lib/serverWords/families/assistant.ts
 msgctxt "server message: assistant"
 msgid "conversation too long"
@@ -37770,9 +37801,9 @@ msgid "The all-hands meeting's video link"
 msgstr "The all-hands meeting's video link"
 
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
-msgctxt "the Store, Crowdpool: under the currency"
-msgid "Three letters, as banks write it. Every figure is in this currency. It holds once an offer has been sent."
-msgstr "Three letters, as banks write it. Every figure is in this currency. It holds once an offer has been sent."
+#~ msgctxt "the Store, Crowdpool: under the currency"
+#~ msgid "Three letters, as banks write it. Every figure is in this currency. It holds once an offer has been sent."
+#~ msgstr "Three letters, as banks write it. Every figure is in this currency. It holds once an offer has been sent."
 
 #. placeholder {0}: (c.totals ?? []).length
 #: client/src/pages/Admin.tsx
@@ -39759,6 +39790,11 @@ msgctxt "Admin, h3"
 msgid "These stay"
 msgstr "These stay"
 
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: under the currency, settled (K56)"
+msgid "Settled when the campaign opened: every figure is in this currency. A campaign in another currency is a new campaign."
+msgstr "Settled when the campaign opened: every figure is in this currency. A campaign in another currency is a new campaign."
+
 #: client/src/components/admin/VoiceTranscriptionPicker.tsx
 msgctxt "voice transcription choice"
 msgid "Automatic (recommended)"
@@ -40125,9 +40161,9 @@ msgstr "Members proposing, no role named"
 
 #. placeholder {0}: s.maxYears
 #: client/src/components/crowdpool/CampaignPieces.tsx
-msgctxt "crowdpool campaign: the role-required line, research section 13"
-msgid "Every co-founder takes a role. It counts toward your place at the role's pay, for the years you offer, up to {0}."
-msgstr "Every co-founder takes a role. It counts toward your place at the role's pay, for the years you offer, up to {0}."
+#~ msgctxt "crowdpool campaign: the role-required line, research section 13"
+#~ msgid "Every co-founder takes a role. It counts toward your place at the role's pay, for the years you offer, up to {0}."
+#~ msgstr "Every co-founder takes a role. It counts toward your place at the role's pay, for the years you offer, up to {0}."
 
 #: client/src/components/admin/PlayerCard.tsx
 msgctxt "PlayerCard, span"
@@ -40540,6 +40576,11 @@ msgstr "Meeting rhythm: not set yet"
 msgctxt "server message: fix thanks"
 msgid "You have pressed this many times this hour. Wait a little, then press again."
 msgstr "You have pressed this many times this hour. Wait a little, then press again."
+
+#: client/src/pages/CrowdpoolOfferStatus.tsx
+msgctxt "crowdpool status: after changing an offer already sent"
+msgid "Your changes are saved. The stewards now see your offer as it reads below."
+msgstr "Your changes are saved. The stewards now see your offer as it reads below."
 
 #: client/src/components/admin/OrgAccountsPanel.tsx
 msgctxt "admin venture accounts"
@@ -44847,6 +44888,7 @@ msgid "Your progress"
 msgstr "Your progress"
 
 #: client/src/components/AccountEmailsPanel.tsx
+#: client/src/components/AddressNotConfirmed.tsx
 msgctxt "account emails: button"
 msgid "Send a confirmation email"
 msgstr "Send a confirmation email"
@@ -46276,6 +46318,7 @@ msgctxt "quest log: nothing asked of you"
 msgid "Nobody has asked anything of you."
 msgstr "Nobody has asked anything of you."
 
+#: client/src/components/crowdpool/BuilderSend.tsx
 #: client/src/components/crowdpool/Cofounder.tsx
 #: client/src/components/crowdpool/NamedOffers.tsx
 #: client/src/components/crowdpool/NotMineDoor.tsx
@@ -46492,6 +46535,11 @@ msgstr "Everyone here consents."
 msgctxt "Command Centre, decision log: label of the box for the reasons"
 msgid "Notes / rationale"
 msgstr "Notes / rationale"
+
+#: client/src/components/crowdpool/BuilderSend.tsx
+msgctxt "crowdpool builder: an offer already sent, nothing changed yet"
+msgid "No changes to save"
+msgstr "No changes to save"
 
 #: client/src/components/map/sceneRelay.ts
 msgctxt "map scene relay, request failed to connect"
@@ -49124,6 +49172,11 @@ msgstr "Every action leaves with a person or a role on it, claimed here and now.
 msgctxt "game mechanics, category row, how many dials the village has tuned"
 msgid "{tuned} village-tuned"
 msgstr "{tuned} village-tuned"
+
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press on an offer that changed since the page showed it (K55)"
+msgid "This offer changed since this page showed it, so nothing was done. It is shown again as it stands now, and what you typed is kept."
+msgstr "This offer changed since this page showed it, so nothing was done. It is shown again as it stands now, and what you typed is kept."
 
 #: client/src/components/fireflyPath/EditSaved.tsx
 msgctxt "application edit: saved"
@@ -56550,6 +56603,11 @@ msgctxt "notice agent, body"
 msgid "That role's agent is back to the paths a person lists for agents, and the changes the village approved one by one."
 msgstr "That role's agent is back to the paths a person lists for agents, and the changes the village approved one by one."
 
+#: client/src/components/crowdpool/Builder.tsx
+msgctxt "crowdpool builder: autosave waits while a money field does not read as a number"
+msgid "Not saved yet. One amount is not a number: write it like 18000, and saving goes on."
+msgstr "Not saved yet. One amount is not a number: write it like 18000, and saving goes on."
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, reports queue, toast after a report is dismissed"
 msgid "Dismissed"
@@ -60508,6 +60566,11 @@ msgctxt "the Store, Crowdpool: the masterplan read failed"
 msgid "The masterplan could not be read just now."
 msgstr "The masterplan could not be read just now."
 
+#: client/src/pages/CrowdpoolOffer.tsx
+msgctxt "crowdpool builder: a category pressed on the campaign page while an offer stands in another"
+msgid "Change your offer to {to}?"
+msgstr "Change your offer to {to}?"
+
 #: client/src/pages/VisitorProfile.tsx
 msgctxt "visitor profile: change an application in place"
 msgid "Change your application"
@@ -61478,6 +61541,11 @@ msgstr "Send me a test"
 #: client/src/components/admin/LetterDraftsPanel.tsx
 msgid "That could not be sent"
 msgstr "That could not be sent"
+
+#: client/src/components/crowdpool/BuilderSend.tsx
+msgctxt "crowdpool builder: step heading, an offer already sent"
+msgid "5. Check and save"
+msgstr "5. Check and save"
 
 #: client/src/components/canvas/CanvasSuggestionForm.tsx
 msgctxt "canvas suggestion form, refused save"
@@ -62878,6 +62946,11 @@ msgctxt "the Sun Watchtower, a tile's door: the building it opens"
 msgid "Open {place}"
 msgstr "Open {place}"
 
+#: client/src/components/admin/store/CrowdpoolBoard.tsx
+msgctxt "the Store, Crowdpool: accept all went through"
+msgid "{accepted, plural, one {Done. # person was emailed to confirm.} other {Done. # people were emailed to confirm.}}"
+msgstr "{accepted, plural, one {Done. # person was emailed to confirm.} other {Done. # people were emailed to confirm.}}"
+
 #: client/src/pages/Decision.tsx
 msgctxt "Decision, dt"
 msgid "Agreement needed"
@@ -63581,6 +63654,11 @@ msgstr "core"
 msgctxt "canvas suggestion form, submit button"
 msgid "Send this suggestion"
 msgstr "Send this suggestion"
+
+#: client/src/components/AddressNotConfirmed.tsx
+msgctxt "address not confirmed: the letter went"
+msgid "Sent. Open the link in that email, then come back to this page."
+msgstr "Sent. Open the link in that email, then come back to this page."
 
 #: client/src/lib/serverWords/families/village.ts
 msgctxt "server message: village documents"
@@ -71538,6 +71616,11 @@ msgctxt "forum, button that opens a reply box under a reply"
 msgid "Reply"
 msgstr "Reply"
 
+#: client/src/pages/CrowdpoolOffer.tsx
+msgctxt "crowdpool builder: a partner's offer, asked before a category is applied"
+msgid "Your offer takes no lot now."
+msgstr "Your offer takes no lot now."
+
 #: client/src/components/admin/dock/dockWords.tsx
 msgctxt "guide dock, the guide cannot answer"
 msgid "The guide can't answer right now. Add a key under Integrations, or try again tomorrow."
@@ -74655,6 +74738,11 @@ msgstr "Write down my words"
 msgctxt "stage floor picker, bulk button when no floor is picked"
 msgid "Remove their grants"
 msgstr "Remove their grants"
+
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press on a campaign removed meanwhile (K48)"
+msgid "This campaign was removed while the press waited, so nothing changed. Read the room again."
+msgstr "This campaign was removed while the press waited, so nothing changed. Read the room again."
 
 #: client/src/components/map/MapSlate.tsx
 msgctxt "map masterplan card, upload failed to connect"
@@ -80731,6 +80819,11 @@ msgctxt "rites"
 msgid "Copy the link"
 msgstr "Copy the link"
 
+#: client/src/components/AddressNotConfirmed.tsx
+msgctxt "address not confirmed: before closing an account"
+msgid "You have not confirmed <0>{main}</0> yet. If your account closes now, anything sent from that address without signing in, such as a form, an application, a home request or a guest's place, stays here. Confirm the address first, and those go too."
+msgstr "You have not confirmed <0>{main}</0> yet. If your account closes now, anything sent from that address without signing in, such as a form, an application, a home request or a guest's place, stays here. Confirm the address first, and those go too."
+
 #. placeholder {0}: numbers.days
 #: client/src/components/admin/comms/CommsOverview.tsx
 msgctxt "CommsOverview, p"
@@ -85772,6 +85865,11 @@ msgctxt "Admin, land and money, hint inside the figure box"
 msgid "what it came to"
 msgstr "what it came to"
 
+#: client/src/pages/CrowdpoolOffer.tsx
+msgctxt "crowdpool builder: heading, an offer already sent"
+msgid "Change your offer"
+msgstr "Change your offer"
+
 #: client/src/components/QuestCrews.tsx
 msgctxt "quest crews, after following an invite to a crew you are in"
 msgid "You are already in this crew."
@@ -86973,6 +87071,11 @@ msgstr "This season"
 msgctxt "circle consent: noOtherHolders"
 msgid "Nobody else holds a role in this circle, so the circle cannot consent. It is adopted by a holder of the power to place people in roles."
 msgstr "Nobody else holds a role in this circle, so the circle cannot consent. It is adopted by a holder of the power to place people in roles."
+
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press whose lock was not granted in time (K53)"
+msgid "The village was busy with this just then, so nothing changed. Press again."
+msgstr "The village was busy with this just then, so nothing changed. Press again."
 
 #: client/src/components/fireflyPath/applyBackup.ts
 msgctxt "application backup file"
@@ -89065,6 +89168,11 @@ msgctxt "Quests, h2"
 msgid "<0/>Recently completed"
 msgstr "<0/>Recently completed"
 
+#: client/src/components/crowdpool/BuilderSend.tsx
+msgctxt "crowdpool builder: what saving a change to a sent offer does"
+msgid "Your offer stays sent. Once you save, the stewards see it with your changes."
+msgstr "Your offer stays sent. Once you save, the stewards see it with your changes."
+
 #: client/src/pages/LivingMap.tsx
 msgctxt "LivingMap, p"
 msgid "The village's circles and roles are on the <0>org view</0>, which needs no artifact."
@@ -89188,6 +89296,7 @@ msgid "We'll set this together: {togetherNames}."
 msgstr "We'll set this together: {togetherNames}."
 
 #: client/src/components/AccountEmailsPanel.tsx
+#: client/src/components/AddressNotConfirmed.tsx
 msgctxt "account emails: proof not sent"
 msgid "The village could not send the email just now. Try again later."
 msgstr "The village could not send the email just now. Try again later."
@@ -97806,6 +97915,11 @@ msgstr "The grounds"
 msgctxt "crowdpool campaign status"
 msgid "Closed"
 msgstr "Closed"
+
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: under the currency, a draft campaign (K56)"
+msgid "Three letters, as banks write it. Every figure is in this currency. It is settled when the campaign opens."
+msgstr "Three letters, as banks write it. Every figure is in this currency. It is settled when the campaign opens."
 
 #. placeholder {0}: h.name
 #. placeholder {1}: r.name
@@ -109270,6 +109384,11 @@ msgstr "Earlier approvals records"
 msgctxt "quest goal thread editor: button while saving"
 msgid "Saving"
 msgstr "Saving"
+
+#: client/src/components/crowdpool/words.ts
+msgctxt "crowdpool: server answer, a press whose lock was not granted in time, K53"
+msgid "The village was busy with this offer just then, so nothing changed. Try again in a moment."
+msgstr "The village was busy with this offer just then, so nothing changed. Try again in a moment."
 
 #: client/src/components/admin/store/CrowdpoolRoom.tsx
 msgctxt "the Store, Crowdpool: a part of the room"
@@ -127372,6 +127491,12 @@ msgctxt "module builder journey"
 msgid "A shared ritual: live sessions"
 msgstr "A shared ritual: live sessions"
 
+#. placeholder {0}: partKindWord(i18n, part.kind)
+#: client/src/components/crowdpool/BuilderParts.tsx
+msgctxt "crowdpool builder: remove a part, for screen readers, which heard the same word on every part"
+msgid "Remove: {0}"
+msgstr "Remove: {0}"
+
 #: client/src/components/alignment/AlignmentReview.tsx
 msgctxt "role application review, line under the heading"
 msgid "Proposing records that you align with these words, from your own account. Nobody types a name."
@@ -135495,6 +135620,11 @@ msgctxt "the Store, Crowdpool: what turning sharing off does"
 msgid "Withdraws the public document. The hub takes the campaign down on its next read."
 msgstr "Withdraws the public document. The hub takes the campaign down on its next read."
 
+#: client/src/pages/CrowdpoolOffer.tsx
+msgctxt "crowdpool builder: take the category pressed on the campaign page"
+msgid "Change to {to}"
+msgstr "Change to {to}"
+
 #: client/src/components/openProposal/ApplicantFaces.tsx
 msgctxt "open proposal social links"
 msgid "Add a social link"
@@ -138894,6 +139024,11 @@ msgctxt "submission desk: an investor interest form accepted"
 msgid "Accepted. They can read the investor page now."
 msgstr "Accepted. They can read the investor page now."
 
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press on an offer removed meanwhile (K48)"
+msgid "This offer was removed while the press waited, so nothing changed. Read the room again."
+msgstr "This offer was removed while the press waited, so nothing changed. Read the room again."
+
 #: client/src/pages/Modules.tsx
 msgctxt "module library, builder card heading, before the token name"
 msgid "Build one, get paid in"
@@ -139914,6 +140049,12 @@ msgstr "Move {first} on and send the letter"
 msgctxt "WorkWithUsTab, toast"
 msgid "Save failed"
 msgstr "Save failed"
+
+#. placeholder {0}: s.maxYears
+#: client/src/components/crowdpool/CampaignPieces.tsx
+msgctxt "crowdpool campaign: the role-required line, research section 13"
+msgid "Every co-founder takes a role. What it is worth over the years you offer, up to {0}, counts toward your place."
+msgstr "Every co-founder takes a role. What it is worth over the years you offer, up to {0}, counts toward your place."
 
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: forSeason"
@@ -142282,6 +142423,11 @@ msgstr "Proposals close {whenLong}"
 msgctxt "game variable gratitude.require_message, label"
 msgid "Require a message with every acknowledgment"
 msgstr "Require a message with every acknowledgment"
+
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a value moved since the steward read it (K53)"
+msgid "Another steward changed this value while the press waited, so nothing changed. Read the offer again."
+msgstr "Another steward changed this value while the press waited, so nothing changed. Read the offer again."
 
 #: client/src/lib/sound.ts
 msgctxt "sounds panel, the moment a sound belongs to"
@@ -146396,6 +146542,11 @@ msgctxt "masterplan card, kind and pixel size of the uploaded picture"
 msgid "picture, {0} by {1}"
 msgstr "picture, {0} by {1}"
 
+#: client/src/components/admin/PlayersTab.tsx
+msgctxt "PlayersTab, toast"
+msgid "Player deleted. They never confirmed their email address, so anything sent from it without signing in is still here."
+msgstr "Player deleted. They never confirmed their email address, so anything sent from it without signing in is still here."
+
 #. placeholder {0}: c.chatEngine
 #: client/src/components/profileDash/YourCompanions.tsx
 msgctxt "YourCompanions, p"
@@ -146596,6 +146747,11 @@ msgstr "Only place {n}"
 msgctxt "hidden map settings, save bar"
 msgid "the map's words and quests"
 msgstr "the map's words and quests"
+
+#: client/src/components/crowdpool/BuilderSend.tsx
+msgctxt "crowdpool builder: why a change to a sent offer cannot be saved yet"
+msgid "Your changes can be saved once this is done: {lockedBy}"
+msgstr "Your changes can be saved once this is done: {lockedBy}"
 
 #: client/src/lib/serverWords/families/my.ts
 msgctxt "server message: my card"
@@ -148045,6 +148201,7 @@ msgctxt "governance canvas, suggestion box: aim at a matrix row"
 msgid "A row of the Decision Matrix"
 msgstr "A row of the Decision Matrix"
 
+#: client/src/pages/CrowdpoolOffer.tsx
 #: client/src/pages/CrowdpoolOfferStatus.tsx
 msgctxt "crowdpool status: keep the offer"
 msgid "Keep my offer"
@@ -151286,6 +151443,11 @@ msgctxt "server message: agent accounts"
 msgid "Which account?"
 msgstr "Which account?"
 
+#: client/src/components/crowdpool/BuilderSend.tsx
+msgctxt "crowdpool builder: save the changes to an offer already sent"
+msgid "Save my changes"
+msgstr "Save my changes"
+
 #: client/src/components/ContributorRoutes.tsx
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "four ways to build: a venture"
@@ -151854,6 +152016,11 @@ msgstr "It expires in an hour and works once. If it expires, come back to this p
 msgctxt "offer trail: link to the page where the applicant answers"
 msgid "Answer on your application's page"
 msgstr "Answer on your application's page"
+
+#: client/src/components/crowdpool/words.ts
+msgctxt "crowdpool builder: server answer, this page held an older copy of the offer"
+msgid "Your offer was changed in another window or on another device after you opened it here, so this change is not saved. Open the newest version to go on."
+msgstr "Your offer was changed in another window or on another device after you opened it here, so this change is not saved. Open the newest version to go on."
 
 #: client/src/components/admin/watchtower/VitalsView.tsx
 msgctxt "the Sun Watchtower, this moon in and out: what came in"
@@ -152710,6 +152877,11 @@ msgstr "How many stay requests one member may open in 24 hours. A cap on request
 msgctxt "AsksPanel, p"
 msgid "{0} asks: {1}"
 msgstr "{0} asks: {1}"
+
+#: client/src/pages/CrowdpoolOffer.tsx
+msgctxt "crowdpool builder: keep the offer's own category"
+msgid "Keep {from}"
+msgstr "Keep {from}"
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, investor summary: the item about the interest rate"
@@ -159402,6 +159574,11 @@ msgctxt "map style panel, map scale slider hint"
 msgid "How large the whole plate is drawn."
 msgstr "How large the whole plate is drawn."
 
+#: client/src/pages/CrowdpoolOffer.tsx
+msgctxt "crowdpool builder: read the offer again after another window changed it"
+msgid "Open the newest version"
+msgstr "Open the newest version"
+
 #: client/src/components/sessions/libraryCopy.ts
 msgctxt "the agenda library: the form"
 msgid "Suggest it for other circles too"
@@ -163450,9 +163627,9 @@ msgstr "Earlier in the ring"
 
 #. placeholder {0}: accept.toAccept.length
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
-msgctxt "the Store, Crowdpool: accept all went through"
-msgid "{0, plural, one {Done. # person was emailed to confirm.} other {Done. # people were emailed to confirm.}}"
-msgstr "{0, plural, one {Done. # person was emailed to confirm.} other {Done. # people were emailed to confirm.}}"
+#~ msgctxt "the Store, Crowdpool: accept all went through"
+#~ msgid "{0, plural, one {Done. # person was emailed to confirm.} other {Done. # people were emailed to confirm.}}"
+#~ msgstr "{0, plural, one {Done. # person was emailed to confirm.} other {Done. # people were emailed to confirm.}}"
 
 #: client/src/components/openProposal/onboardingWords.ts
 msgctxt "applicant onboarding: howKnown"

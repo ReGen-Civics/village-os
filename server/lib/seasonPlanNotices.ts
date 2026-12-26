@@ -59,7 +59,7 @@ export interface PlanNoticeDeps {
   now: Date;
   members: ReadonlyArray<Record<string, any>>;
   isPresent: PresenceTest;
-  /** Who has filed for this season. Asked only when a reminder is due. */
+  /** Who has said what they do this season: a plan filed, or a proposal sent. Asked only when a reminder is due. */
   filed(seasonId: string): Promise<Set<string>>;
   notify(input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string; words?: NoticeWordsRef | null }): Promise<{ fresh: boolean }>;
 }

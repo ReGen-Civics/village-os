@@ -43,9 +43,9 @@ import CommonsPanel from "@/components/commons/CommonsPanel";
 import JoinSeason, { type JoinState } from "@/components/season/JoinSeason";
 import YourPlan, {
   commonsFor,
-  MY_SEASON_WORDS,
   type PlanStatus,
 } from "@/components/season/YourPlan";
+import { MY_SEASON_WORDS } from "@/components/season/yourPlanWords";
 import VillagePlans from "@/components/season/VillagePlans";
 import AlignedPanel, {
   type AlignedStatus,
@@ -292,6 +292,10 @@ export default function Season() {
             filed: t({ message: "Filed", context: "season page" }),
             changed: t({
               message: "Changes not filed yet",
+              context: "season page",
+            }),
+            sent: t({
+              message: "Proposal sent",
               context: "season page",
             }),
             notFiled: t({

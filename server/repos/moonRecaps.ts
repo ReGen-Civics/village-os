@@ -511,6 +511,18 @@ export async function invoicesForCycle(db: Queryable, cycleId: string): Promise<
   return rows.map(toInvoice);
 }
 
+/**
+ * Whether this village answers the invoices it is sent. False only where none was ever approved, sent back or voided and one has waited
+ * since before `since`: a village that pays by hand leaves them all waiting (server/lib/renewalPay.ts).
+ */
+export async function invoicesAreAnswered(db: Queryable, since: Date): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT MAX(`status` IN ('approved', 'paid', 'returned', 'void')) AS `answered`, MAX(`status` = 'waiting' AND `sent_at` < ?) AS `left_waiting` FROM `moon_invoices`",
+    [since],
+  );
+  return Number(rows[0]?.answered) === 1 || Number(rows[0]?.left_waiting) !== 1;
+}
+
 /** Every revision a member's recap has had, Void ones included, for the record. */
 export async function invoiceHistory(db: Queryable, recapId: string): Promise<InvoiceRow[]> {
   const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM `moon_invoices` WHERE `recap_id` = ? ORDER BY `revision` ASC", [recapId]);

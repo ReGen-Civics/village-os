@@ -343,7 +343,7 @@ check("EVERY HUMAN SENTENCE KEEPS THE HOUSE WRITING RULES", () => {
   assert.strictEqual(complaints.length, 0, `\n    ${complaints.join("\n    ")}\n`);
 });
 
-check("the founder's words are quoted verbatim and marked as his", () => {
+check("the founder's words are quoted verbatim and marked as theirs", () => {
   const text = generate();
   for (const r of RULINGS) {
     assert.ok(r.quotes.length > 0, `ruling ${r.id} carries no quote`);
@@ -626,7 +626,7 @@ check("A VILLAGE'S FOUNDERS ARE CALLED CATALYSTS IN PROSE", () => {
   const text = generate();
   for (const [i, line] of text.split("\n").entries()) {
     if (!/\bfounders?\b/i.test(line)) continue;
-    if (line.startsWith(">")) continue; // his own words, verbatim
+    if (line.startsWith(">")) continue; // the founder's own words, verbatim
     if (/`[^`]*founder[^`]*`/.test(line)) continue; // a stored value or a ring, shown as code
     if (/^\s*"/.test(line) || /^\s*\|/.test(line)) continue; // the JSON block and the read tables
     const villageRole = /\bfounders\b/i.test(line) || /\ba founder\b/i.test(line) || /\bfounder-(held|ring)\b/i.test(line);

@@ -7,6 +7,7 @@
  *   startFromCard     POST   /api/governance/role-proposals/prefill
  *   fetchProposal     GET    /api/governance/role-proposals/:id
  *   saveProposal      PUT    /api/governance/role-proposals/:id
+ *   discardDraft      DELETE /api/governance/role-proposals/:id
  *   fetchProposalCard GET    /api/governance/role-proposals/:id/card
  *   fetchSubmitWords  POST   /api/governance/role-proposals/:id/words
  *   setShare          POST   /api/governance/role-proposals/:id/share
@@ -19,7 +20,9 @@
  *
  * Every call carries the member's token and answers `{ ok: false, status,
  * error }` with the server's own sentence, so a page says what the server
- * said. A 400 also carries the `field` it named.
+ * said. A 400 also carries the `field` it named. An answer whose body was cut off
+ * on its way is no answer: it reads as one that never came, so nothing is taken
+ * for done on the strength of its first line.
  */
 import type { BeyondAnswers } from "@shared/beyondTheRole";
 // A value import of the runtime, so the build compiles the message below (config/navWords.ts says why).
@@ -28,7 +31,7 @@ import { msg } from "@lingui/core/macro";
 import { authToken } from "@/lib/gameApi";
 import type { PlayerCardPayload } from "@shared/playerCardPayload";
 import type { ConsentAnswer, ConsentState } from "@shared/roleProposalConsent";
-import type { ProposalStatus, ShareAudience, WordValue } from "@shared/roleProposals";
+import type { ProposalStatus, ShareAudience, SubmitRefusalKey, WordValue } from "@shared/roleProposals";
 import type { SeatSettings } from "@shared/seatSettings";
 import type { WorkPay } from "@shared/workValue";
 import { readerLanguage } from "@/lib/readerLanguage";
@@ -40,7 +43,7 @@ export type Answer<T> = { ok: true; data: T } | { ok: false; status: number; err
 /** The sentence for a call that never reached the server, in the reader's language. Call it when the answer is built. */
 export const failed = (): string => i18n._(msg({ message: "That did not reach the server. Try again.", context: "role proposals, a call that never reached the server" }));
 
-async function call<T>(path: string, method: "GET" | "POST" | "PUT" | "DELETE" = "GET", body?: unknown, locale?: string): Promise<Answer<T>> {
+async function call<T>(path: string, method: "GET" | "POST" | "PUT" | "DELETE" = "GET", body?: unknown, locale?: string, signal?: AbortSignal): Promise<Answer<T>> {
   const t = authToken();
   // A read that names the reader's language gets the card said in it (client/src/lib/readerLanguage.ts).
   const readIn = (readerLanguage(locale ?? "").headers as Record<string, string> | undefined) ?? {};
@@ -49,6 +52,7 @@ async function call<T>(path: string, method: "GET" | "POST" | "PUT" | "DELETE" =
       method,
       headers: { "Content-Type": "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}), ...readIn },
       ...(body !== undefined ? { body: JSON.stringify(body) } : method === "POST" ? { body: "{}" } : {}),
+      ...(signal ? { signal } : {}),
     });
     const out = await res.json().catch(() => null);
     if (!res.ok) {
@@ -62,9 +66,21 @@ async function call<T>(path: string, method: "GET" | "POST" | "PUT" | "DELETE" =
         body: out,
       };
     }
+    if (out === null) return { ok: false, status: 0, error: failed() };
     return { ok: true, data: out as T };
   } catch {
     return { ok: false, status: 0, error: failed() };
+  }
+}
+
+/** One request, and no longer than `ms`: a line that never answers leaves nobody waiting on a button. */
+export async function within<T>(ms: number, ask: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const stop = new AbortController();
+  const clock = setTimeout(() => stop.abort(), ms);
+  try {
+    return await ask(stop.signal);
+  } finally {
+    clearTimeout(clock);
   }
 }
 
@@ -147,7 +163,8 @@ export interface ProposalOut {
   id: string;
   status: ProposalStatus;
   href: string;
-  target: { seasonId: string; name: string; startsOn: string; endsOn: string | null; ended: boolean } | null;
+  /** `begun`: the season is running already, on the village's own day, while its planning is still open. */
+  target: { seasonId: string; name: string; startsOn: string; endsOn: string | null; begun?: boolean; ended: boolean } | null;
   targetWords: string | null;
   orgGoals: string[];
   roles: ProposalRoleOut[];
@@ -160,6 +177,12 @@ export interface ProposalOut {
   mayEdit?: boolean;
   readyToSubmit?: boolean;
   submitBlocked?: string | null;
+  /** The same reason by name (shared/roleProposals.ts SUBMIT_REFUSALS). Absent from an older server. */
+  submitBlockedBy?: SubmitRefusalKey | null;
+  /** The roles this member has asked for already, each with its application's page. Sent with their proposal when it is opened. */
+  askedFor?: Record<string, string>;
+  /** The roles they hold now, one entry for each agreement, and whether the terms on this draft are its own, word for word. Sent with it too. */
+  held?: Array<{ roleIds: string[]; sameTerms: boolean }>;
   changesRoles?: boolean;
   application: { id: string; href: string } | null;
   consent: ConsentOut | null;
@@ -167,12 +190,16 @@ export interface ProposalOut {
   createdAt: string;
   updatedAt: string;
   submittedAt: string | null;
+  /** The village's day it was sent on. */
+  submittedOn?: string | null;
 }
 
 export interface MineOut {
-  nextSeason: { seasonId: string; name: string; startsOn: string; endsOn: string | null; goals: string[] } | null;
+  nextSeason: { seasonId: string; name: string; startsOn: string; endsOn: string | null; begun?: boolean; goals: string[] } | null;
   nextSeasonWords: string | null;
   draftId: string | null;
+  /** The names of the roles they hold that are on no proposal yet. */
+  notProposed?: string[];
   proposals: ProposalOut[];
 }
 
@@ -203,18 +230,21 @@ const sharedPath = (token: string) => `${PROPOSALS_URL}/shared/${encodeURICompon
 
 export const fetchMine = () => call<MineOut>(`${PROPOSALS_URL}/mine`);
 export const startFromCard = () => call<{ proposal: ProposalOut }>(`${PROPOSALS_URL}/prefill`, "POST");
-export const fetchProposal = (id: string) => call<{ proposal: ProposalOut }>(one(id));
-export const saveProposal = (id: string, update: ProposalUpdate) => call<{ proposal: ProposalOut }>(one(id), "PUT", update);
+export const fetchProposal = (id: string, signal?: AbortSignal) => call<{ proposal: ProposalOut }>(one(id), "GET", undefined, undefined, signal);
+/** `signal` stops a save the page has given up on (./useAutosave.ts), so its late answer never overwrites a newer one. */
+export const saveProposal = (id: string, update: ProposalUpdate, signal?: AbortSignal) => call<{ proposal: ProposalOut }>(one(id), "PUT", update, undefined, signal);
+/** The draft goes for good; only its owner's, and only while it is a draft. */
+export const discardDraft = (id: string) => call<{ success: boolean }>(one(id), "DELETE");
 export const fetchProposalCard = (id: string, locale?: string) => call<PlayerCardPayload>(`${one(id)}/card`, "GET", undefined, locale);
 /** `whoApproves` names who adopts it in this village, read from who holds the power (E8); an older server sends none. */
-export const fetchSubmitWords = (id: string) =>
-  call<{ title: string; body: string; money: boolean; intent: string; whoApproves?: string | null }>(`${one(id)}/words`, "POST");
+export const fetchSubmitWords = (id: string, signal?: AbortSignal) =>
+  call<{ title: string; body: string; money: boolean; intent: string; whoApproves?: string | null }>(`${one(id)}/words`, "POST", undefined, undefined, signal);
 export const setShare = (id: string, audience: ShareAudience) => call<{ share: ShareOut }>(`${one(id)}/share`, "POST", { audience });
 export const regenerateShare = (id: string, audience: ShareAudience) => call<{ share: ShareOut }>(`${one(id)}/share/regenerate`, "POST", { audience });
 export const shareOff = (id: string) => call<{ share: ShareOut }>(`${one(id)}/share`, "DELETE");
 export const fetchComments = (id: string) => call<{ comments: CommentOut[] }>(`${one(id)}/comments`);
-export const submitProposal = (id: string, alignedWords?: string) =>
-  call<{ proposal: ProposalOut | null; seasonPlanSaved: boolean; status?: string; message?: string }>(`${one(id)}/submit`, "POST", alignedWords === undefined ? {} : { alignedWords });
+export const submitProposal = (id: string, alignedWords?: string, signal?: AbortSignal) =>
+  call<{ proposal: ProposalOut | null; seasonPlanSaved: boolean; status?: string; message?: string }>(`${one(id)}/submit`, "POST", alignedWords === undefined ? {} : { alignedWords }, undefined, signal);
 export const fetchShared = (token: string, locale?: string) => call<SharedOut>(sharedPath(token), "GET", undefined, locale);
 export const fetchSharedComments = (token: string) => call<{ comments: CommentOut[] }>(`${sharedPath(token)}/comments`);
 export const postSharedComment = (token: string, text: string) => call<{ comments: CommentOut[] }>(`${sharedPath(token)}/comments`, "POST", { text });

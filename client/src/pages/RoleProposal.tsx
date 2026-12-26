@@ -26,7 +26,7 @@ import { BreathingLoader } from "@/components/natural";
 import ProposalEditor from "@/components/roleProposal/ProposalEditor";
 import SharedProposal from "@/components/roleProposal/SharedProposal";
 import { fetchMine, fetchProposal, fetchShared, startFromCard, type ProposalOut, type SharedOut } from "@/components/roleProposal/proposalApi";
-import { proposalHref } from "@shared/roleProposals";
+import { NEXT_SEASON_HREF, proposalHref } from "@shared/roleProposals";
 import { keepRoleOn } from "@/components/roleProposal/QuickPath";
 
 import AgentProposalForm from "@/components/roleProposal/AgentProposalForm";
@@ -40,7 +40,7 @@ import { openProposalHref } from "@shared/openProposals";
 import { BTN_PRIMARY, CARD, DOOR, EYEBROW, HINT } from "@/components/journey/look";
 import { useProposalWords } from "@/components/roleProposal/proposalWordsMirror";
 
-const GATE_LINE = msg({ message: "Each member's proposal for the roles they will hold next season, shared for feedback before it goes to the circle.", context: "role proposals page, why the page is closed when governance is off" });
+const GATE_LINE = msg({ message: "Each member's proposal for the roles they will hold, shared for feedback before it goes to the circle.", context: "role proposals page, why the page is closed when governance is off" });
 
 function Page({ children }: { children: ReactNode }) {
   return (
@@ -118,11 +118,11 @@ export function NewRoleProposal() {
  */
 type MoonOffer = { from: string; to: string; roles: Array<{ id: string; name: string }> };
 
+/** They pressed "for next season" already (`NEXT_SEASON_HREF`), so nothing here speaks of this moon. */
+const forNextSeason = (): boolean => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("season") === "1";
+
 function useMoonOffer(): MoonOffer | null | "asking" {
-  const [offer, setOffer] = useState<MoonOffer | null | "asking">(() => {
-    if (typeof window === "undefined") return null;
-    return new URLSearchParams(window.location.search).get("season") === "1" ? null : "asking";
-  });
+  const [offer, setOffer] = useState<MoonOffer | null | "asking">(() => (typeof window === "undefined" || forNextSeason() ? null : "asking"));
   useEffect(() => {
     if (offer !== "asking") return;
     let live = true;
@@ -171,7 +171,7 @@ function MoonOrSeason({ offer, onSeason }: { offer: MoonOffer; onSeason: () => v
         </section>
         <button type="button" onClick={onSeason} className={`jw-btn min-h-14 ${DOOR}`} data-door="season">
           <span className="grid min-w-0 flex-1 text-left">
-            <span>{t({ message: "Your roles for next season", context: "member door choice" })}</span>
+            <span>{t({ message: "Your roles for the season", context: "member door choice" })}</span>
             <span className="text-xs font-normal text-muted-foreground">{t({ message: "Change any words, share it for feedback, then send it to the circle.", context: "member door choice" })}</span>
           </span>
           <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
@@ -214,6 +214,7 @@ function NewOwnRoleProposal() {
     };
   }, [user, gate, setLocation, choosing]);
   if (gate) return <>{gate}</>;
+  if (!user && !loading && forNextSeason()) return <Notice heading={RW.signIn} line={RW.signInLine} next={NEXT_SEASON_HREF} />;
   // Signed out: this moon, and the open form beside the sign-in, so a visitor is never walled off (final verification).
   if (!user && !loading)
     return (

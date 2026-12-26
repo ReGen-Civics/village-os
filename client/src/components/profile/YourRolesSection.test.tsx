@@ -72,6 +72,8 @@ describe("Your roles, for a member", () => {
         heldSeats: [
           { id: "seat-host", name: "Host", termEndsOn: "2027-06-01", lapsed: false },
           { id: "seat-well", name: "Well keeper", termEndsOn: "2027-01-01", lapsed: true },
+          // The season turned while this one's own date is still ahead: it waits to be re-chosen, and nothing has ended.
+          { id: "seat-gate", name: "Gate keeper", termEndsOn: "2027-06-01", lapsed: true, termOver: false },
         ],
       }),
     );
@@ -92,6 +94,7 @@ describe("Your roles, for a member", () => {
     expect(hrefOf(/Host/)).toBe("/roles?seat=seat-host");
     expect(screen.getByRole("link", { name: /Host/ }).textContent).toContain("Until 1 June 2027");
     expect(screen.getByRole("link", { name: /Well keeper/ }).textContent).toContain(YOUR_ROLES_WORDS.ended);
+    expect(screen.getByRole("link", { name: /Gate keeper/ }).textContent).toBe("Gate keeperReady to be re-chosen for the new season");
 
     expect(hrefOf(YOUR_ROLES_WORDS.apply)).toBe("/propose?type=role_application&season=s-next");
     expect(hrefOf(YOUR_ROLES_WORDS.plan)).toBe("/season#plan");

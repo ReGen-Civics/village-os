@@ -416,10 +416,12 @@ export default function VisitorProfile() {
               className="flex flex-col gap-3 border-t border-border pt-4"
               onSubmit={async (e) => {
                 e.preventDefault();
-                const onDevice = import("@/components/fireflyPath/applyRemember").catch(() => null); // the unsent proposals this browser keeps go with it
+                // Their unsent proposals in this browser go with it, whichever page they were written on (fireflyPath/unfinished.ts `forgetMine`).
+                const onDevice = Promise.all([import("@/components/fireflyPath/unfinished"), import("@/components/fireflyPath/applyFiles")]).catch(() => null);
                 const r = await send("/api/visitor/me", "DELETE", { confirm: confirmDelete.trim() });
                 if (!r) return;
-                await (await onDevice)?.forgetApplyAnswers("propose-quest-draft");
+                const kept = await onDevice;
+                await kept?.[1].forgetFiles(kept[0].forgetMine(p.email.trim().toLowerCase(), "propose-quest-draft", "amora-work-with-us-draft")); // brand-ok: the work-with-us form's real key
                 window.location.assign("/");
               }}
             >
@@ -428,7 +430,7 @@ export default function VisitorProfile() {
                   message: `Delete removes your details, your answers and the pages we noted, and takes you off our email list. Applications still waiting are withdrawn; your name and address come off every application 90 days after its decision. Type ${DELETE_WORD} to confirm.`,
                   context: "visitor profile: what delete does",
                 })}{" "}
-                {t({ message: "Unsent proposals kept in this browser go too.", context: "visitor profile: what delete does, on this device" })}
+                {t({ message: "Your unsent proposals in this browser go too.", context: "visitor profile: what delete does, on this device" })}
               </p>
               {/* textbox-ok: the one word that confirms a deletion is typed, never spoken */}
               <input aria-label={t({ message: `Type ${DELETE_WORD} to confirm`, context: "visitor profile: delete confirmation field" })} value={confirmDelete} onChange={(e) => setConfirmDelete(e.target.value)} className={`${FIELD} min-h-11 max-w-xs`} />

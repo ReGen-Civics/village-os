@@ -196,6 +196,7 @@ import {
   type HelperDial,
   type HelperStatus,
   type HelperTab,
+  type ReadInPart,
 } from "../../shared/adminHelper";
 import { refusalWords, refuse, refuseWith } from "../lib/refuse";
 
@@ -426,7 +427,7 @@ export const HELPER_TOOLS: AssistantTool[] = [
 export const COMMENTS_TOOL: AssistantTool = {
   name: "application_notes",
   description:
-    "The members' comments on the applications this admin may open, as the Gate shows them to them: the card's team notes, conversation notes (words only), reference follow-up notes, the conversation guide's notes and decision notes, each with who wrote it and when, the latest of each application's story, and what this admin may do on each. Each comment has an id to cite in an act's \"because\". It reads the applicants the conversation names by first name, else the first few in arrival order. Never a voice, a transcript, a score, a vote, pay or a reference's contact.",
+    "The members' comments on the applications this admin may open, as the Gate shows them to them: the card's team notes, conversation notes (words only), reference follow-up notes, the conversation guide's notes and decision notes, each with who wrote it and when, the latest of each application's story, and what this admin may do on each. Each comment has an id to cite in an act's \"because\". One may hold a whole conversation; one too long to come whole carries \"part\", which says what you have of it. It reads the applicants the conversation names by first name, else the first few in arrival order. Never a voice, a file, a score, a vote, pay or a reference's contact.",
   input_schema: { type: "object", properties: {} },
 };
 
@@ -470,6 +471,8 @@ export function helperToolRunner(input: {
   readComments?(): Promise<GuideComments>;
   /** Told each application the comments reader read, so the acts she prepares are checked against it. */
   onRead?(ctx: ActContext): void;
+  /** Told the long notes and comments that read had only part of, none included. */
+  onInPart?(list: ReadInPart[]): void;
 }): (name: string) => Promise<ToolAnswer> {
   return async (name) => {
     if (name === "admin_find") return { ok: true, key: "admin.find", data: searchAdmin(input.query, input.tabs, input.dials, undefined, input.rules ?? TODAYS_RULES) };
@@ -484,7 +487,9 @@ export function helperToolRunner(input: {
       const got = input.readComments ? await input.readComments() : { ok: false as const, error: GUIDE_APPLICATION_WORDS.refused };
       if (!got.ok) return { ok: false, error: got.error };
       for (const a of got.applications) input.onRead?.(actContextOf(a));
-      const { ok: _ok, ...data } = got;
+      // What she had only part of is for the answer's own line; each comment already carries its `part` to her.
+      const { ok: _ok, inPart, ...data } = got;
+      input.onInPart?.(inPart ?? []);
       return { ok: true, key: "application.notes", data };
     }
     const what = DENIED_READS[name];
@@ -539,6 +544,7 @@ const WIDE_RULE_LINES = [
  */
 export const ACT_RULE_LINES = [
   "- Comments: application_notes gives the members' comments on the applications this admin may open, as the Gate shows them. Use it to answer what follow-ups were promised and who owns them: list them by applicant, with who wrote each and when, in the comments' own words. Say what the comments say; never add your own view of an applicant.",
+  "- A long comment may carry \"part\": you have only the part it names. When your answer uses it, say which part you read and that the whole is on the application's page, and never say what the rest holds or leaves out.",
   "- Acts: you never send, move or write anything yourself. You may PREPARE acts in \"acts\" for the admin to approve, each on one application application_notes read this turn: invite (to the conversations), not_invited, decline, shortlist, ask_references, letter (a letter to the applicant from the admin: subject and text, in the applicant's language, \"usted\" in Spanish), note (a note on the card for the team, also how you ask a member to write up a conversation: name them in it). For invite, not_invited and decline, \"text\" is the personal line in the letter, in the applicant's language, or empty.",
   "- Moving an applicant on or saying no is the people's decision, never yours. Prepare invite, not_invited, decline, shortlist or ask_references only when the admin asked for that act in their own words, or when a member's comment on that application says it: then put that comment's id in \"because\". Never suggest who to accept or decline.",
   "- A message to a member that is not a note on the card: write it out in your reply for the admin to send. The admin approves each card; say that nothing has gone until they press Approve.",
@@ -657,6 +663,8 @@ export function register(app: Express, deps: AdminHelperDeps): void {
     const dock = rules.wide;
     // The applications each comments read covered this turn, with what this person may do there: the acts she prepares are checked against them.
     const contexts = new Map<string, ActContext>();
+    // The long notes she had only part of this turn, said under her answer whatever she wrote herself.
+    let inPart: ReadInPart[] = [];
     const runTool = helperToolRunner({
       query,
       tabs,
@@ -667,6 +675,7 @@ export function register(app: Express, deps: AdminHelperDeps): void {
       // The comments reader exists only while the dock is on (Rye, 11 Dec 2026).
       ...(dock ? { readComments: () => (deps.readComments ? deps.readComments(req, clientIp(req) ?? "", query) : commentsAs(req, clientIp(req) ?? "", authedUser, query)) } : {}),
       onRead: (ctx) => contexts.set(ctx.ref, ctx),
+      onInPart: (list) => (inPart = list),
     });
     // The admin's own latest words: an act that moves an applicant on may rest on them (shared/guideActs.ts).
     const lastAsk = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
@@ -747,6 +756,7 @@ export function register(app: Express, deps: AdminHelperDeps): void {
         // Said only when there is something to say, so an answer with no act keeps the shape it always had.
         ...(acts.length ? { acts } : {}),
         ...(actsRefused.length ? { actsRefused } : {}),
+        ...(inPart.length ? { inPart } : {}),
       };
     };
 

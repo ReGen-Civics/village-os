@@ -37,6 +37,10 @@
  * client prints the ordinal and the window. A village that has not set a first
  * moon gets the window with no number on it, which is the honest answer and is
  * what `villageMoonLabel` already produces.
+ *
+ * A ROLE HELD IS DATED BY ITS DAY AS WELL, a civil day on the village's own calendar
+ * (the season document's zone): "Seated" followed by a whole moon claimed two weeks
+ * before somebody had the role.
  */
 import { reservationsForMember } from "../repos/housing";
 import type { Express } from "express";
@@ -44,7 +48,8 @@ import type { Pool } from "mysql2/promise";
 import { LADDER_PATH_IDS, type LadderPathId, type PathLadder } from "../../shared/pathLadders";
 import type { AppDeps } from "../lib/appDeps";
 import { } from "../lib/housing";
-import { laddersFor, particularsFor, type MoonOf } from "../lib/pathLadders";
+import { laddersFor, particularsFor, type DayOf, type MoonOf } from "../lib/pathLadders";
+import { civilDateKey } from "../../shared/lunar";
 import { moonOneCycle, villageMoonFor } from "../lib/villageMoon";
 import { factsForMember } from "../repos/investorPath";
 import { seatingsForMember } from "../repos/pathLadders";
@@ -52,10 +57,10 @@ import { venturesForMember } from "../repos/ventures";
 import { latestStageSets } from "../repos/stageGrants";
 import { balancesFor, memberAccount, tokenDef } from "../lib/ledger";
 
-type Deps = Pick<AppDeps, "authedUser" | "getPool" | "lapseContext" | "isAdmin" | "members">;
+type Deps = Pick<AppDeps, "authedUser" | "getPool" | "lapseContext" | "isAdmin" | "members" | "seasonState">;
 
 export function register(app: Express, deps: Deps): void {
-  const { authedUser, getPool, lapseContext, isAdmin, members } = deps;
+  const { authedUser, getPool, lapseContext, isAdmin, members, seasonState } = deps;
 
   app.get("/api/paths/ladders", async (req, res) => {
     const user = await authedUser(req);
@@ -71,6 +76,7 @@ export function register(app: Express, deps: Deps): void {
 
     const pool = getPool();
     const moonOf = moonResolver(await moonOneCycle(pool));
+    const dayOf = dayResolver(seasonState().timezone);
     const rows = await rowsFor(pool, String(user.id), wanted);
 
     // The member's own order, so the panel draws each ladder inside the tile
@@ -78,13 +84,13 @@ export function register(app: Express, deps: Deps): void {
     const claimed = Array.isArray(user.paths) ? user.paths.map(String) : [];
 
     res.json({
-      ladders: laddersFor(claimed, rows, lapseContext(), moonOf),
+      ladders: laddersFor(claimed, rows, lapseContext(), moonOf, dayOf),
       // THE SAME ROWS, READ FOR WHAT THEY SAY. A ladder answers where somebody
       // stands and drops everything else, which left the profile unable to
       // name one thing a member had actually done. Both projections come off
       // this one fetch: a second route would re-run these four queries and add
       // a round trip to every profile paint for data already in memory here.
-      paths: particularsFor(claimed, rows, moonOf),
+      paths: particularsFor(claimed, rows, moonOf, dayOf),
     });
   });
 
@@ -117,6 +123,7 @@ export function register(app: Express, deps: Deps): void {
     const ctx = lapseContext();
     const [anchor, everyone, stageSets] = await Promise.all([moonOneCycle(pool), members.all(), latestStageSets(pool)]);
     const moonOf = moonResolver(anchor);
+    const dayOf = dayResolver(seasonState().timezone);
     const ladders: Record<string, PathLadder[]> = {};
     const balances: Record<string, { slug: string; name: string; balance: number; decimals: number }[]> = {};
     await Promise.all(
@@ -132,7 +139,7 @@ export function register(app: Express, deps: Deps): void {
           const claimed = (Array.isArray(u.paths) ? u.paths : []).map(String);
           const wanted = LADDER_PATH_IDS.filter((id) => claimed.includes(id));
           if (wanted.length === 0) return;
-          ladders[String(u.id)] = laddersFor(claimed, await rowsFor(pool, String(u.id), wanted), ctx, moonOf);
+          ladders[String(u.id)] = laddersFor(claimed, await rowsFor(pool, String(u.id), wanted), ctx, moonOf, dayOf);
         }),
     );
     res.json({ ladders, balances, stageSetBy: Object.fromEntries(Array.from(stageSets)) });
@@ -143,6 +150,13 @@ const moonResolver = (anchor: Awaited<ReturnType<typeof moonOneCycle>>): MoonOf 
   if (value == null) return null;
   const date = value instanceof Date ? value : new Date(value);
   return Number.isFinite(date.getTime()) ? villageMoonFor(date, anchor) : null;
+};
+
+/** An instant as the village's own calendar day. */
+const dayResolver = (timeZone: string): DayOf => (value) => {
+  if (value == null) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isFinite(date.getTime()) ? civilDateKey(date, timeZone || "UTC") : null;
 };
 
 /** The rows one member's ladders read, fetched only for the paths they walk. */
