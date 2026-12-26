@@ -12,11 +12,13 @@
  * AN APPLICANT'S ADDRESS IS NEVER HERE. A view carries `mailbox`, a keyed fingerprint made anew by each server process,
  * so two rows to one person can be told apart from two people; the tool drops even that before it answers.
  *
- * WHAT COMES NEXT: only an outside applicant's application (op-) for now. A member's (sa-) and a submitted form's (sub-)
- * join at `isLetterRef`, the one place that says which references a row may name, and marking somebody as answered
- * outside the village joins at `AGENT_LETTER_ACTS`.
+ * WHICH REFERENCES: an outside applicant's application (op-), and a form somebody sent (sub-; the lead, 26 Dec 2026),
+ * which takes a reply only, from whoever may write to it on its page (`mayWriteToForm`, shared/formLetter.ts). An
+ * investor's form stays a person's. A member's application (sa-) joins at `isLetterRef`, the one place that says which
+ * references a row may name, and marking somebody as answered outside the village joins at `AGENT_LETTER_ACTS`.
  */
 import { kindOfRef } from "./applicationReview";
+import { isFormRef } from "./formLetter";
 import { APPLICANT_LETTER_LIMITS, APPLICANT_LETTER_WORDS } from "./applicantLetter";
 
 export const AGENT_LETTER_ACTS = ["reply", "close"] as const;
@@ -38,7 +40,7 @@ export interface AgentLetterRow {
 
 /** Whether a row may name this reference. */
 export function isLetterRef(ref: unknown): boolean {
-  return kindOfRef(ref) === "open";
+  return kindOfRef(ref) === "open" || isFormRef(ref);
 }
 
 /** A slot named in square brackets, in English or Spanish. Any other use of square brackets is an ordinary sentence. */
@@ -59,6 +61,7 @@ export function readLetterRow(raw: unknown): { ok: true; value: AgentLetterRow }
   const ref = typeof r.ref === "string" ? r.ref.trim() : "";
   if (!isLetterRef(ref)) return { ok: false, error: AGENT_LETTER_WORDS.ref };
   if (!(AGENT_LETTER_ACTS as readonly unknown[]).includes(r.act)) return { ok: false, error: AGENT_LETTER_WORDS.act };
+  if (r.act === "close" && isFormRef(ref)) return { ok: false, error: AGENT_LETTER_WORDS.formReplyOnly };
   const subject = typeof r.subject === "string" ? r.subject.replace(/\s+/g, " ").trim() : "";
   const body = typeof r.body === "string" ? r.body.replace(/\r\n?/g, "\n").trim() : "";
   if (!subject || subject.length > APPLICANT_LETTER_LIMITS.subject) return { ok: false, error: APPLICANT_LETTER_WORDS.subject };
@@ -73,7 +76,7 @@ export const AGENT_LETTER_BLOCKS = ["no_address", "suppressed", "decided", "mail
 export type AgentLetterBlock = (typeof AGENT_LETTER_BLOCKS)[number];
 
 /** What the person should know before their yes, on a row that can go. */
-export const AGENT_LETTER_FLAGS = ["no_first_name", "writes_in_spanish", "same_mailbox", "written_last_day", "replied_before"] as const;
+export const AGENT_LETTER_FLAGS = ["no_first_name", "writes_in_spanish", "same_mailbox", "written_last_day", "replied_before", "form_replied_before", "form_answered"] as const;
 export type AgentLetterFlag = (typeof AGENT_LETTER_FLAGS)[number];
 
 /** Which answer a close gives now: our review's not-invited while it waits, the decision's own no after it. */
@@ -142,11 +145,22 @@ export const AGENT_LETTER_FLAG_WORDS: Record<AgentLetterFlag, string> = {
   writes_in_spanish: "The village writes to this person in Spanish.",
   same_mailbox: "Another row here goes to the same person.",
   written_last_day: "The village wrote to this person in the last 24 hours.",
+  form_replied_before: "Somebody here already wrote to this person about this form. The letter still goes.",
+  form_answered: "This form was already accepted or declined. The letter still goes, and changes nothing about that answer.",
   replied_before: "This application was already marked replied. The letter still goes.",
 };
 
 export const AGENT_LETTER_WORDS = {
-  ref: "ref is an outside application's reference: op- and twenty characters. Members' applications (sa-) and submitted forms (sub-) are not open to this tool yet.",
+  ref: "ref is an outside application's reference, op- and twenty characters, or a form's, sub- and the form's id. Members' applications (sa-) are not open to this tool yet.",
+  formReplyOnly: "A form takes a reply only. Accepting or declining one is done on the forms desk.",
+  formNotAllowed: "The person who holds this agent could not write to this form themselves, so their agent cannot.",
+  investorForm: "An investor's form is answered by a person, from its card.",
+  needsForms: "This agent was not given letters to people who sent a form. Its person connects it again and ticks 'Send your replies to the people who sent a form'.",
+  needsApplicants: "This agent was not given letters to applicants. Its person connects it again and ticks 'Send your letters to the applicants you name'.",
+  formMissing: "There is no form by that reference.",
+  formOwn: "They sent this form themselves, so somebody else writes back.",
+  formSent: "The letter went, and the form's card says who wrote.",
+  formSentUnrecorded: "The letter went. Recording it on the form's card failed.",
   act: "act is reply or close.",
   placeholder: (found: string) => `The letter still holds ${found}. It goes word for word, so write the name or the role in full.`,
   off: "This village has switched off letters to applicants sent by a person's own agent.",

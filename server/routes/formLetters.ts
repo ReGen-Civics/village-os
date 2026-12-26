@@ -7,7 +7,8 @@
  * A PERSON'S PRESS, ALWAYS. The applicant doors' guard stands in front of these paths, as of every submissions door: an
  * agent account reads and writes nothing here, and no write through the connector passes. The path is on the
  * always-a-person list too (shared/agentAdmin.ts). An agent drafts into the letters queue instead
- * (`POST /api/agent-proposals/letters`), and a person sends from there.
+ * (`POST /api/agent-proposals/letters`), and a person sends from there. The one other way is the holder's own letters on their
+ * quoted yes, through a door of its own that asks the same rule (server/routes/agentApplicantLetters.ts); it opens nothing here.
  *
  * Neither answer carries an address.
  */

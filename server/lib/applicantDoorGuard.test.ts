@@ -67,7 +67,7 @@ describe("the one named opening: three writes on the person's quoted approval (t
   const REF = "op-0123456789abcdef0123";
   const MOVE = `/api/governance/applications/${REF}/move-on`;
   const NOTES = `/api/governance/applications/${REF}/interviews/12/notes`;
-  const LETTERS = [`/api/governance/applications/${REF}/agent-letter`];
+  const LETTERS = [`/api/governance/applications/${REF}/agent-letter`, "/api/governance/applications/sub-1700000000000-work1/agent-letter"];
   const approval = { approvedBy: "Ana", approvalNote: "Yes, move Rowan to references." };
 
   it("lets a person's own agent make exactly these three writes when it quotes the person's approval", async () => {
@@ -104,7 +104,9 @@ describe("the one named opening: three writes on the person's quoted approval (t
       ["POST", `/api/governance/open-proposals/${REF}/agent-letter`, undefined],
       ["POST", "/api/admin/letter-drafts/prop_1/send", undefined],
       ["POST", "/api/governance/applications/sa-0123456789abcdef/agent-letter", undefined],
-      ["POST", "/api/governance/applications/sub-0123456789abcdef/agent-letter", undefined],
+      ["POST", "/api/governance/applications/sub-x/agent-letter", undefined],
+      ["POST", "/api/admin/submissions/1700000000000-work1/write", undefined],
+      ["PUT", "/api/admin/submissions/1700000000000-work1/status", undefined],
       ["POST", "/api/admin/investor-access/agent-letter", undefined],
       ["POST", `${LETTERS[0]}/extra`, undefined],
       ["PUT", LETTERS[0]!, undefined],

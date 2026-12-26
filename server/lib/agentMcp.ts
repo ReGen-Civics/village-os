@@ -71,6 +71,7 @@ import { CONSENT_TOOLS } from "./agentMcpConsent";
 import { MOVE_ON_TOOLS } from "./agentMcpMoveOn";
 import { LETTER_TOOLS } from "./agentMcpLetters";
 import { refusalWords } from "./refuse";
+import type { AgentLetterRow } from "../../shared/agentLetters";
 
 /** The protocol revisions this server speaks, newest first. */
 // 2025-03-26 is not offered: it predates the resource metadata a 401 points at, which is how a connector finds the sign-in.
@@ -158,6 +159,10 @@ export interface ToolContext {
    * (`send_applicant_letters`, server/lib/agentMcpLetters.ts), so one yes can finish a batch that stopped part way.
    */
   verifyConfirm: (tool: string, token: unknown, echo: unknown, opts?: { again?: boolean }) => { ok: true } | { ok: false; reason: string; sentence: string };
+  /** What this token was given, for a tool two scopes open. Absent: neither. */
+  scopes?: readonly AgentScope[];
+  /** The rows of a letters preview, kept for its second call (server/lib/agentLetterRows.ts), bound to this holder. Absent: none are kept. */
+  letterRows?: { keep(token: string, rows: readonly AgentLetterRow[]): void; take(token: string): AgentLetterRow[] | null; drop(token: string): void };
   /** The token's holder. `admin_request` refuses any path naming them. */
   holderId?: string;
   /** The village's agent paths list (shared/agentAdmin.ts). Only `admin_request` reads it. */
@@ -264,6 +269,8 @@ export interface ToolDef {
   name: string;
   /** The scope a token must carry to list or call this tool. */
   scope: AgentScope;
+  /** Another scope that opens this tool too. The tool itself asks which it holds for each thing it does (`ctx.scopes`). */
+  orScope?: AgentScope;
   /** Writes go through the two calls; reads answer at once. */
   kind: "read" | "write";
   title: string;
@@ -1282,8 +1289,11 @@ export function matchCircle<C extends { id: string; name: string }>(asked: strin
   return null;
 }
 
+/** Whether a token with these scopes may list and call this tool. */
+const opensWith = (t: ToolDef, scopes: readonly AgentScope[]): boolean => scopes.includes(t.scope) || (!!t.orScope && scopes.includes(t.orScope));
+
 export function toolsFor(scopes: readonly AgentScope[]): ToolDef[] {
-  return MCP_TOOLS.filter((t) => scopes.includes(t.scope));
+  return MCP_TOOLS.filter((t) => opensWith(t, scopes));
 }
 
 /** Whether this JSON-RPC message calls a write tool, for the rate bucket. */
@@ -1374,7 +1384,7 @@ export async function handleMcpMessage(message: unknown, call: McpCall): Promise
       const name = String(params.name ?? "");
       const tool = MCP_TOOLS.find((t) => t.name === name);
       if (!tool) return rpcError(id, RPC.invalidParams, `There is no tool called ${name.slice(0, 60)}.`);
-      if (!call.scopes.includes(tool.scope)) {
+      if (!opensWith(tool, call.scopes)) {
         return rpcError(id, RPC.invalidParams, `This token was not given the ${tool.scope} scope, so ${tool.name} is closed to it.`);
       }
       const args = (params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments : {}) as Record<string, unknown>;
