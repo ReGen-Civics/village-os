@@ -20,7 +20,7 @@ import { escapeHtml } from "../lib/comms/mailer";
 import { createOrgRole } from "../lib/orgChart";
 import { usersRepo } from "../repos/users";
 import { clearReviewOf, forgetMemberReview } from "../repos/applicationReview";
-import { votesForRole } from "../../shared/gateCards";
+import { votesAcross, votesForRole } from "../../shared/gateCards";
 import { register } from "./openProposals";
 
 const configured = testDbConfigured();
@@ -65,7 +65,8 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     second = await createOrgRole(pool, { id: "gc-role-garden", name: "Garden Keeper", seats: 1, circleId: "c-gc", aim: "Tend the beds." });
 
     const app = express();
-    app.use(express.json());
+    // As server/index.ts mounts it: a comment holds a whole call, and one past the limit is refused in words, never by size.
+    app.use(express.json({ limit: "1mb" }));
     register(app, {
       getPool: () => pool,
       overLimit: async () => false,
@@ -243,6 +244,23 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
       expect(votesForRole(again, second)!.mine).toBe("down");
     });
 
+    it("a card that stands once adds up its roles' votes, and a vote from before is counted once", async () => {
+      const id = await forBoth("gc-added-up@example.test");
+      const across = async (as: string) => votesAcross((await cards(as)).body.cards[id], [gate, second]);
+      expect((await vote(id, "up", FOUNDER.id, {}, gate)).status).toBe(200);
+      expect(await across(FOUNDER.id)).toEqual({ up: 1, down: 0, mine: null });
+      expect((await vote(id, "up", FOUNDER.id, {}, second)).status).toBe(200);
+      expect(await across(FOUNDER.id)).toEqual({ up: 2, down: 0, mine: "up" });
+      // With only votes by role the roles say it all, and no sum is sent.
+      expect((await cards(FOUNDER.id)).body.cards[id]).not.toHaveProperty("sum");
+      // A vote from before stands on both roles beside the founder's two: three in all, and never four.
+      await q("INSERT INTO gate_card_votes (application_ref, user_id, vote, updated_at) VALUES (?, ?, 1, NOW(3))", [id, MOD.id]);
+      expect(await across(FOUNDER.id)).toEqual({ up: 3, down: 0, mine: "up" });
+      // A reader the totals are not served to gets no sum, and their own vote alone.
+      expect((await cards(MOD.id)).body.cards[id]).not.toHaveProperty("sum");
+      expect(await across(MOD.id)).toEqual({ up: 0, down: 0, mine: "up" });
+    });
+
     it("refuses a role the application is not for, and a vote with no role on a card that names roles", async () => {
       const id = await forBoth("gc-wrong-role@example.test");
       expect((await vote(id, "up", MOD.id, {}, "gc-role-not-asked")).body).toMatchObject({ error: "role" });
@@ -296,7 +314,7 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     const c = await comment(id, "Warm on the call. Ask about the harvest dates.", MOD.id);
     expect(c.status, JSON.stringify(c.body)).toBe(200);
     expect((await comment(id, "   ", MOD.id)).status).toBe(400);
-    expect((await comment(id, "x".repeat(2001), MOD.id)).status).toBe(400);
+    expect((await comment(id, "x".repeat(200_001), MOD.id)).status).toBe(400);
     const read = await call("GET", `/api/admin/gate-cards/${id}/comments`, undefined, FOUNDER.id);
     expect(read.body.comments).toEqual([{ id: c.body.id, by: "Mara", body: "Warm on the call. Ask about the harvest dates.", at: expect.any(String), mine: false, stage: "review" }]);
     expect((await cards(FOUNDER.id)).body.cards[id].comments).toBe(1);

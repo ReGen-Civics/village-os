@@ -7294,7 +7294,7 @@ export function ModuleOff({ module, heading, children }: { module: string; headi
 
 export default function Admin() {
   const [password, setPassword] = useState<string | null>(null);
-  const { user, logout } = useAuth(); const { i18n: _words } = useLingui(); // joined to a line: Admin.tsx's length is ratcheted; navGroups() says its words when called, so a language switch re-renders this page
+  const { user, logout } = useAuth(); const signOut = async () => { await logout(); setPassword(null); }; const { i18n: _words } = useLingui(); // joined to a line: Admin.tsx's length is ratcheted; navGroups() says its words when called, so a language switch re-renders this page
   // Live config, same hook the rest of the app already reads its identity
   // from. The panel header used to hardcode "Amora Admin" over
   // "game.amora.cr" — the first screen a founder on a fresh instance opens,
@@ -7547,7 +7547,7 @@ export default function Admin() {
 
   // The village's switch is not known on this device: say so, never the old frame while waiting or when the read fails.
   if (gardenNow.phase !== "ready") {
-    return <AdminWait key={gardenNow.phase} failed={gardenNow.phase !== "reading"} refused={gardenNow.phase === "refused"} onRetry={gardenNow.retry} onSignIn={() => { logout(); setPassword(null); }} />;
+    return <AdminWait key={gardenNow.phase} failed={gardenNow.phase !== "reading"} refused={gardenNow.phase === "refused"} onRetry={gardenNow.retry} onSignIn={signOut} />;
   }
 
   // The header, the helper and the pages are named once, so today's shell and the garden's draw the very same
@@ -7566,7 +7566,7 @@ export default function Admin() {
       // In the garden the look is night and is not switched: its light look is not built yet.
       night={garden || night}
       onNight={garden ? undefined : setNight}
-      onSignOut={() => setPassword(null)}
+      onSignOut={signOut}
       extra={<AdminSeraChip password={password} />}
       defaultLocale={cfg?.defaultLocale ?? null}
       onHelper={() => setHelperOpen(true)}
@@ -7729,7 +7729,7 @@ export default function Admin() {
           groups={shownGroups}
           activeTab={activeTab}
           onSelect={setActiveTab}
-          onSignOut={() => setPassword(null)}
+          onSignOut={signOut}
         />
 
         {pages}

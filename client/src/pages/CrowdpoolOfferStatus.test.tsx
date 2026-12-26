@@ -180,7 +180,7 @@ describe("the yes confirms what the person saw (K35 a, fix wave 4)", () => {
     confirmAnswer = { status: 409, body: { error: "OFFER_CHANGED" } };
     fireEvent.click(q("[data-confirm-button]") as HTMLElement);
     await waitFor(() => expect(goodsValue()).toBe(String(EUR(2_000))));
-    expect(offerReads).toBeGreaterThan(readsBefore);
+    await waitFor(() => expect(offerReads).toBeGreaterThan(readsBefore));
     expect(q('[role="alert"]')?.textContent).toBe("A steward changed a value on your offer since this page opened. Your offer below now shows it. Read it again, then confirm.");
     expect(confirmBodies().map((b) => b.valueVersion)).toEqual(["vv-1"]);
     // The person reads it again and confirms: the yes now names the values they were shown.
@@ -197,7 +197,7 @@ describe("the yes confirms what the person saw (K35 a, fix wave 4)", () => {
     fireEvent.click(q("[data-confirm-button]") as HTMLElement);
     await waitFor(() => expect(q('[role="alert"]')?.textContent).toBe("This page was out of date, so it has read your offer again. Read it below, then confirm."));
     await waitFor(() => expect(q("[data-confirm-button]")?.dataset.valueVersion).toBe("vv-3"));
-    expect(offerReads).toBeGreaterThan(readsBefore);
+    await waitFor(() => expect(offerReads).toBeGreaterThan(readsBefore));
     expect(confirmBodies()).toEqual([{ agreementId: "agr-3", agreementHash: "h-agr-3" }]);
     confirmAnswer = null;
     fireEvent.click(q("[data-confirm-button]") as HTMLElement);
@@ -288,7 +288,7 @@ describe("the confirm waits while the offer fails its own checks (K36 a)", () =>
     // The refusal's own words show at once; the button waits once the offer read again lands and its check fails.
     await waitFor(() => expect(waits()?.dataset.confirmWaits).toBe("VALUE_NOT_AGREED"));
     await waitFor(() => expect(button().disabled).toBe(true));
-    expect(offerReads).toBeGreaterThan(readsBefore);
+    await waitFor(() => expect(offerReads).toBeGreaterThan(readsBefore));
     expect(q('[role="alert"]')).toBeNull();
   });
 
@@ -300,7 +300,7 @@ describe("the confirm waits while the offer fails its own checks (K36 a)", () =>
     fireEvent.click(button());
     await waitFor(() => expect(waits()?.dataset.confirmWaits).toBe("HOLDER_UNVERIFIED"));
     expect(waits()?.textContent).toContain("One person named on your offer still needs to confirm their address before you can confirm.");
-    expect(offerReads).toBeGreaterThan(readsBefore);
+    await waitFor(() => expect(offerReads).toBeGreaterThan(readsBefore));
     expect(q('[role="alert"]')).toBeNull();
     await waitFor(() => expect(button().disabled).toBe(false));
     confirmAnswer = null;
@@ -865,7 +865,7 @@ describe("the person's \"not mine\" beside their yes (K41 d, ECON #2500 1731e0bb
     ask("  It never left my bank.  ");
     await waitFor(() => expect(notMinePosts()).toEqual(['POST /api/crowdpool/money-in/not-mine {"fingerprint":"MI-7Q2K","reason":"It never left my bank."}']));
     await waitFor(() => expect(q('[data-delivery="d9"] [data-delivery-disowned]')).not.toBeNull());
-    expect(offerReads).toBeGreaterThan(reads);
+    await waitFor(() => expect(offerReads).toBeGreaterThan(reads));
     expect(q("[data-delivery-disowned]")?.textContent).toBe("You told the stewards this payment record is not yours, so it does not count. If you did pay, a steward can record your payment again.");
     expect(q("[data-money-in-yes]")).toBeNull();
     expect(q("[data-not-mine]")).toBeNull();

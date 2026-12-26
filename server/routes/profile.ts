@@ -47,6 +47,7 @@
  * moved, and the route answers 401, the way set-password already rechecks.
  * `server/repos/users.ts` pins a tombstone's identity for every other writer.
  */
+import { ownLines } from "../lib/launchContributions";
 import { boolVar } from "../lib/variables";
 import { publicJoiningWordsOf, readJoiningWords, saveJoiningEdit } from "../repos/joiningWords";
 import { parseJoiningEdit } from "../../shared/joiningWords";
@@ -202,9 +203,12 @@ export function register(app: Express, deps: Deps): void {
     if (!authed) return res.status(401).json({ error: "auth_required" });
     const path = req.query?.for === "exit" ? "exit" : "delete";
     const subscriptions = await subscriptionsState(getPool(), String(authed.id), path, FORMER_MEMBER_HOLD);
+    // Either door makes them someone the list can no longer send to, so a line not yet sent falls away (server/lib/launchContributions.ts).
+    const unsent = (await ownLines({ getPool, members }, String(authed.id))).filter((l) => l.state !== "sent").length;
+    const givenBefore = { domain: "given-before", count: unsent, description: "A line for what you gave before the Game has not been sent to you yet. If you go, it is not sent" };
     // The address they would leave behind unconfirmed, for the page to say so first (client/src/components/AddressNotConfirmed.tsx).
     const addressToConfirm = (await ownsItsAddress(authed, getPool())) ? null : String((authed as any).email ?? "") || null;
-    res.json({ notices: subscriptions.count > 0 ? [subscriptions] : [], addressToConfirm });
+    res.json({ notices: [subscriptions, givenBefore].filter((n) => n.count > 0), addressToConfirm });
   });
 
   /**

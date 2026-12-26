@@ -27,7 +27,8 @@ const MARK = { draft: "data-draft-restored", unsent: "data-unsent-brought", carr
  *
  * When this browser does not keep the words they are on this open page only, and the line says so. `missing`: files the
  * draft names that did not come back. `role`, `link` and `reader`: whose words these are, so a person whose they are not
- * can take them out of this browser, and the page is read again without them.
+ * can take them out of this browser, and the page is read again without them. Brought to another role, the press names the
+ * proposal that goes, and is not there for a reader we know: they are only ever handed their own.
  */
 export function RestoredNote({ start, roles = [], missing = [], files = [], role = "", link = "", reader = "" }: { start?: Start; roles?: ReadonlyArray<{ id: string; name: string }>; missing?: readonly string[]; files?: readonly File[]; role?: string; link?: string; reader?: string }) {
   const { t } = useLingui();
@@ -38,7 +39,7 @@ export function RestoredNote({ start, roles = [], missing = [], files = [], role
   const back = kind === "draft" || kind === "unsent";
   // Read once, whatever the line says first: the same line may be drawn again a moment later, over words that came back.
   const [waits] = useState(() => wordsWait());
-  if (kind === "away" && !waits) return null;
+  if (kind === "away" && (reader || !waits)) return null;
   return (
     <div className="mt-2 text-sm text-foreground" {...{ [MARK[kind]]: "" }}>
       {kind === "away" && t({ message: "Did you write here while signed in? Sign in again, and your words come back.", context: "unfinished proposals: this browser keeps words for somebody who was signed in" })}
@@ -55,9 +56,14 @@ export function RestoredNote({ start, roles = [], missing = [], files = [], role
         </span>
       )}
       {back && <span className="mt-1 block">{t({ message: "Check that your files and photo are still here.", context: "founding application: over words that came back" })}</span>}
-      {kept && (
+      {kept && !(kind === "unsent" && reader) && (
         <RemoveKept
-          ask={t({ message: "Not yours? Clear them.", context: "a form that opened with words kept from last time" })}
+          {...(kind === "unsent"
+            ? {
+                ask: t({ message: `Not yours? Remove the proposal for ${other} from this browser`, context: "founding application: under words brought from another role" }),
+                yes: t({ message: `Yes, remove the proposal for ${other} and empty this page`, context: "founding application: under words brought from another role, the second press" }),
+              }
+            : { ask: t({ message: "Not yours? Clear them.", context: "a form that opened with words kept from last time" }) })}
           onYes={() => void takeOut([role, start?.from?.roleId], link, reader, start?.from?.key).then(() => window.location.reload())}
         />
       )}
@@ -65,13 +71,14 @@ export function RestoredNote({ start, roles = [], missing = [], files = [], role
   );
 }
 
-const QUIET = "min-h-11 text-left underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
+export const QUIET = "min-h-11 text-left underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
 
 /**
  * The press that takes somebody's words out of this browser. It asks once more, in its own place: "No" stands first and takes
- * the cursor, so a second tap or a held key keeps them. After "Yes" the cursor is for the page to place.
+ * the cursor, so a second tap or a held key keeps them. After "Yes" the cursor is for the page to place. `yes`: what the
+ * second press says it does, when it is more than that.
  */
-export function RemoveKept({ ask, onYes }: { ask: string; onYes: () => void }) {
+export function RemoveKept({ ask, yes, onYes }: { ask: string; yes?: string; onYes: () => void }) {
   const { t } = useLingui();
   /** Null until the first press, so nothing takes the cursor when the page arrives. */
   const [asking, setAsking] = useState<boolean | null>(null);
@@ -79,7 +86,7 @@ export function RemoveKept({ ask, onYes }: { ask: string; onYes: () => void }) {
   return (
     <span role="group" aria-label={ask} className="inline-flex flex-wrap gap-x-4">
       <button type="button" autoFocus onClick={() => setAsking(false)} className={QUIET}>{t({ message: "No, keep them", context: "words this browser kept: the way back from removing them" })}</button>
-      <button type="button" onClick={() => { setAsking(null); onYes(); }} className={`${QUIET} font-semibold text-destructive`}>{t({ message: "Yes, remove the words, files and photo", context: "words this browser kept: the second press that removes them" })}</button>
+      <button type="button" onClick={() => { setAsking(null); onYes(); }} className={`${QUIET} font-semibold text-destructive`}>{yes ?? t({ message: "Yes, remove the words, files and photo", context: "words this browser kept: the second press that removes them" })}</button>
     </span>
   );
 }

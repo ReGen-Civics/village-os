@@ -17,6 +17,7 @@ import { authToken } from "@/lib/gameApi";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { BallotMethod, VoteChoice } from "@shared/governanceEngine";
+import type { SeatAgain, SeatAsked } from "@shared/seatAgain";
 
 export interface BallotVote {
   name: string;
@@ -172,6 +173,8 @@ export interface Ballot {
     heldNow: { roleId: string; roleName: string | null; byBallot: boolean; movedAt: string } | null;
     crossedHere: { movedAt: string } | null;
   } | null;
+  /** Somebody the village is asked to seat again: from which day to which. Null on every other ballot, and once it has taken effect. */
+  again?: SeatAgain | null;
   /**
    * MY OWN ROW, AS THE SERVER LETS ME READ IT (0175).
    *
@@ -430,6 +433,17 @@ export async function fetchObjectionLineage(objectionIds: string[]): Promise<Ans
   return { ok: true, data: rows };
 }
 export const fetchWizardFacts = () => call<WizardFacts>("/api/governance/wizard");
+/** What the server says about the person and the role picked for a vote to seat somebody, its refusal in the reader's words. */
+export type SeatAskedSaid = Omit<SeatAsked, "problem"> & { problem: string | null };
+export async function fetchSeatAsked(ask: { userId: string; roleId: string; termEndsOn: string }): Promise<SeatAskedSaid | null> {
+  const r = await call<SeatAsked>(`/api/governance/role-seats/asked?${new URLSearchParams(ask)}`);
+  if (!r.ok) return null;
+  const { problem } = r.data;
+  if (!problem?.code) return { ...r.data, problem: problem?.error ?? null };
+  // The table of the server's words, which loads with the first refusal and never with a page (lib/serverWords/install.ts).
+  const { plainValues, serverWord } = await import("@/lib/serverWords/words");
+  return { ...r.data, problem: serverWord(problem.code, plainValues(problem.values)) ?? problem.error };
+}
 
 /**
  * A carried decision's countdown, as `GET /api/governance/ballots/:id/landing`

@@ -209,7 +209,7 @@ A read that fails decides nothing: the shell then behaves exactly as it did befo
 The skill is `docs/skills/village-map/SKILL.md`, served at `/api/agent/v1/skills/village-map/SKILL.md`.
 
 1. **The founder** uploads the masterplan (Make your map, or `POST /api/map/masterplan` with a `file`),
-   then mints a token in their profile under Your agent with the `map.draft` scope.
+   then mints a token with the `map.draft` scope at `/nest` in their village (the button Make your token).
 2. **The agent** reads `GET /api/agent/v1/map`: this method, the rules, the masterplan link, the
    `ground`, the `schema` (version, world, archetypes, feature kinds, the blocks that stay empty, an
    example), the live version, any draft already waiting, and where to send the draft.

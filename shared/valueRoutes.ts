@@ -54,8 +54,8 @@ export const VALUE_DECIDED_BY_HAND: readonly DecidedByHand[] = [
   {
     route: "POST /api/comms/action",
     moves: true,
-    at: "server/lib/comms/recaps.ts:533",
-    why: "The route calls the registered one-click handler's act. One of them, rsvp_next (and guest_confirm), takes a seat through takeSeatOrQueue, which calls rsvp(), which charges a priced seat to the person (chargeForPlace, server/lib/gatherings.ts:563), the same branch POST /api/events/:id/rsvp has. The others record consent, give a seat back or save a vote. Counted as moving value, listed beside the rsvp route.",
+    at: "server/lib/comms/recaps.ts:582",
+    why: "The route calls the registered one-click handler's act. No one-press door takes a seat that has a price: takeSeatOrQueue (the one function the next-gathering and guest doors seat a person through) refuses it at the press, and the page for such a gathering offers no seat. What still reaches the ledger is a seat given back (withdrawRsvp, refundPlace): it returns the fee of a seat the person holds. Counted as moving value, listed beside the rsvp route; server/lib/comms/pricedSeat.db.test.ts fails if a priced seat can be taken here.",
   },
   {
     route: "POST /api/governance/ballots/:id/close",

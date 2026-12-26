@@ -15,7 +15,10 @@ hosting provider, if you use one. Setting it up needs a computer.
 - About an hour for the first run, most of it waiting for downloads.
 - For a village other people use: a domain name, and an account with an email
   sender (Resend) so the village can send password resets and notices.
-- The software speaks English today.
+- The software reads in English and Spanish. Spanish reached the whole site in
+  release 1.3.65 as a first pass, and most of it still waits for a native
+  speaker's review. A sentence with no Spanish yet shows in English. This guide
+  and the other guides are in English.
 
 **Doing this with an AI assistant?** Give it
 [`docs/FOUNDER_SETUP_PROMPT.md`](docs/FOUNDER_SETUP_PROMPT.md). It will explain
@@ -46,7 +49,7 @@ Either download `village-os-starter-<version>.zip` from the latest release at
 whole repository if you mean to change the code:
 
 ```
-git clone --branch v1.6.9 https://github.com/ReGen-Civics/village-os.git
+git clone --branch v1.7.0 https://github.com/ReGen-Civics/village-os.git
 ```
 
 That is the release this file belongs to. Never clone without `--branch`: the
@@ -183,7 +186,7 @@ in your Admin.
 ## Part B: a hosting provider (Railway)
 
 1. Create a project with three things: a MySQL service, a service that runs
-   the image `ghcr.io/regen-civics/village-os:1.6.9`, and a volume on that service
+   the image `ghcr.io/regen-civics/village-os:1.7.0`, and a volume on that service
    mounted at `/app/data`.
 2. On your own computer, get the files (step 2 above) and run
    `node scripts/fork-init.mjs --village-name "Your Village" --admin-email you@example.org --domain village.example.org`.

@@ -56,7 +56,7 @@ export const ONBOARDING_MIRROR: WordMirror<typeof ONBOARDING_WORDS> = {
   whoReads: msg({ message: "Who reads these", context: "applicant onboarding: whoReads" }),
   referencesPrivate: msg({ message: "Personal details of people who never signed up. Only the people who hold this proposal's conversations, the people who place roles and each reference's owner read them. No AI reads them. They are deleted with the proposal.", context: "applicant onboarding: referencesPrivate" }),
   startNow: {
-    button: msg({ message: "Start now", context: "applicant onboarding: startNow.button" }),
+    button: msg({ message: "Start them the day they are accepted", context: "applicant onboarding: startNow.button" }),
     ask: msg({ message: "Start them the day they are accepted, not on the next season's first all-hands day? Ops decides this.", context: "applicant onboarding: startNow.ask" }),
     yes: msg({ message: "Start now", context: "applicant onboarding: startNow.yes" }),
     keep: msg({ message: "Not now", context: "applicant onboarding: startNow.keep" }),

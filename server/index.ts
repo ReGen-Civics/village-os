@@ -1,5 +1,7 @@
 import { anonymizeMember, backfillFinishedErasures, erasureBackfillJob } from "./lib/erasure";
+import { exportContributionsOf } from "./repos/launchContributions";
 import { circlesForReader } from "./lib/circleWords";
+import { findPerson } from "./lib/foundPerson";
 import { seatsForReader } from "./lib/roleWords";
 import { readsAsPlainMember } from "./lib/readAsMember";
 import { isAgentStopped, stoppedAccountIds } from "./repos/agentAccounts";
@@ -149,8 +151,9 @@ import { villagePowerRows } from "./lib/villagePowers";
 import { GUIDANCE_WORDS, POWER_FAMILIES } from "../shared/powerBoard";
 import { adminOrRouteHolder, routePower } from "./lib/operatorRoutes";
 import { giveOnlyWhatYouHold, makePowerAssignGate, register as registerSeatPowerGroupRoutes, registerSeatGrantFreshness } from "./routes/seatPowerGroups";
-import { SeatGrantCache, bridgedHoldings, effectiveHoldings, readSeatGrantSnapshot } from "./lib/seatGrants";
+import { SeatGrantCache, bridgedHoldings, effectiveHoldings, isBridged, readSeatGrantSnapshot } from "./lib/seatGrants";
 import { isMemberReadable } from "./lib/memberReadable";
+import { appointToGroup, seatByVote } from "./lib/appointToGroup";
 import { accountsWithReach, adminAccessBeyondSeater, adminGroupsOf, ADMIN_ACCESS_NOT_HELD, LAST_ADMIN_REFUSAL } from "./lib/groupAdmin";
 import { register as registerOrgSeatingRoutes } from "./routes/orgSeatings";
 import { register as registerRoleRenewalRoutes } from "./routes/roleRenewal";
@@ -222,13 +225,14 @@ import { landingRow } from "./lib/applyDue";
 import { closeActivityLine, decisionLink, notifyRollRows, tellRollTheOutcome, type RollNotice } from "./lib/ballotNotices";
 import { isPresentMember, presenceTest } from "./lib/memberPresence";
 import { runSeasonReminders } from "./lib/seasonReminders";
-import { crossOwedLaunchSelection, forgetStewardActs, holdingHasLapsed, recordTermStarted, runTermWatch, setVetoWindowCheck, STEWARD_ROLE_ID, STEWARD_VETO, stewardMailRefusal, termWatchLookaheadDays } from "./lib/stewardship";
+import { crossOwedLaunchSelection, forgetStewardActs, holdingHasLapsed, closeTermOfPlace, runTermWatch, setVetoWindowCheck, STEWARD_ROLE_ID, STEWARD_VETO, stewardMailRefusal, termWatchLookaheadDays } from "./lib/stewardship";
 import { seatFoundersAtLaunch } from "./lib/launchSeating";
 import { namedTurnOf, seasonTurnAsNamed, seasonTurnAtLaunch, seasonTurnLines, turnSeasonAtLaunch } from "./lib/launchSeasonTurn"; // Rye, 2026-11-27: the launch is the turn of the season
+import { rolesReChosenAtLaunch } from "./lib/launchRechoose";
 import { freezeLaunchSeason, frozenLaunchSeason, launchHeldOf, recordLaunchHeld } from "./lib/launchSeasonFrozen"; // the carry does what the document named (train 149's review, B2)
 import { carryFacts, register as registerLaunchCarryChanges } from "./routes/launchCarryChanges";
 import { register as registerLaunchPreflight } from "./routes/launchPreflight";
-import { launchProposalDoc, launchSlateProblem } from "./lib/launchProposal";
+import { ballotTextFor, launchProposalDoc, launchSlateProblem } from "./lib/launchProposal";
 import { FOUNDERS_COUNT_ONCE, launchRollNow, launchRollProblem, nobodyCanOpen } from "./lib/launchRoll"; // Rye, 2026-11-27: only founders vote on the launch
 import { carryAtOnceIfMet, carryEveryMetBallot, type CarryDeps } from "./lib/launchCarry";
 import { isRatifying, launchVoteStillAhead, RATIFY_WORDS, ratifyStanding } from "./lib/launchRatify";
@@ -237,8 +241,10 @@ import { insertSlate } from "./repos/stewardSlate";
 import { freezeSeatTerm } from "./repos/ballotSeatTerms";
 import { roleHoldersNow } from "./repos/pathLadders";
 import { roleVoteDays, seatVoteLandsAt, termForCarriedSeat } from "./lib/seatTermLanding";
+import { seatAgainOnBallot } from "./lib/seatDays";
+import { seatVoteWatch } from "./lib/seatVoteWatch";
 import { raisedHandTerm } from "./lib/raisedHandTerm";
-import { resolveSeatTerm, type SeatCalendar } from "../shared/seatTerms";
+import type { SeatCalendar } from "../shared/seatTerms";
 import { decideRoleCapabilities, liveHolderCount, rolesCarryingCapability, stewardSeatRefusal } from "./lib/roleGrants";
 import { leftEmptyByRemovalNow, liveHoldersNow, type HolderReads } from "./lib/holdersNow";
 import { accountTitlePowers, namedGrantCapabilitiesFor } from "./lib/powerSources";
@@ -329,6 +335,8 @@ import { register as registerBadgeGrantRoutes } from "./routes/badgeGrants";
 import { register as registerMessagingRoutes } from "./routes/messaging";
 import { register as registerStaysRoutes } from "./routes/stays";
 import { retryOwedLineRewards, settleOwedLineRewards } from "./lib/moonReward";
+import { register as registerLaunchContributionRoutes, sendAndTell as sendLaunchContributions } from "./routes/launchContributions";
+import { ContributionsMoved, contributionsForVote, launchStillLanding, stampForVote } from "./lib/launchContributions";
 import { register as registerSitePullRoutes } from "./routes/sitePull";
 import { register as registerBrandPreviewRoutes } from "./routes/brandPreview";
 import { register as registerBrandUploadRoutes } from "./routes/brandUploads";
@@ -3134,9 +3142,9 @@ function withRoleHolderLock<T>(fn: () => Promise<T>): Promise<T> {
 /** The module-local singletons and the volume path the erasure sweep cannot import. */
 const erasureDeps = { members, submissionsRepo, roleHoldersRepo, withRoleHolderLock, loadRoleHolders, uploadsDir: UPLOADS_DIR, submissionFileDir: SUBMISSION_FILES_DIR, proposalFileDir: path.join(DATA_DIR, "private-proposal-files"), notify };
 
-/** Role ids a member holds. */
+/** The groups a member has a place in now. A place whose term is over keeps its row, and counts for nothing. */
 function roleIdsFor(userId: string): string[] {
-  return loadRoleHolders().filter((r) => r.userId === userId).map((r) => r.roleId);
+  return loadRoleHolders().filter((r) => r.userId === userId && !holdingHasLapsed(r)).map((r) => r.roleId);
 }
 
 /** The member's roles as the payloads serve them: see `namedRoles`. */
@@ -3148,8 +3156,8 @@ const rolesFor = (userId: string) => namedRoles(roleIdsFor(userId), loadRoles())
  * A holding whose `term_ends_at` has passed grants nothing (0171). The founder
  * ruled it: "If they're not voted back in then they expire when they expire!"
  * A term used to be a note beside a power that kept working, which is a status
- * saying one thing while the power says another. `roleIdsFor` still reports
- * the seat: who holds what is a different question from what they may do.
+ * saying one thing while the power says another. `roleIdsFor` asks the same,
+ * for what a page shows or lends to a role.
  */
 function roleCapabilitiesFor(userId: string): string[] {
   const now = new Date();
@@ -3889,7 +3897,7 @@ async function recordAdminReach(cap: Capability, user: any, _where: string): Pro
   });
   try {
     const holderIds = holder
-      ? loadPowerHoldings().filter((r: any) => r.roleId === holder.holderRoleId).map((r: any) => r.userId)
+      ? loadPowerHoldings().filter((r) => r.roleId === holder.holderRoleId && !holdingHasLapsed(r)).map((r) => r.userId)
       : [];
     for (const userId of holderIds) {
       if (userId === user.id) continue;
@@ -5422,6 +5430,8 @@ async function startServer() {
   registerJob("exchange-reconcile", 60 * 60 * 1000, runExchangeReconcile);
   // End of Moon token shares still owed after the launch: the closer pays them once, this retries (server/lib/moonReward.ts).
   registerJob("moon-reward-owed", 60 * 60 * 1000, async () => retryOwedLineRewards(getPool()));
+  // What people gave before the Game began: the closer sends it, this finishes a run that stopped (server/lib/launchContributionNotices.ts).
+  registerJob("launch-contributions", 5 * 60 * 1000, async () => sendLaunchContributions({ getPool, members, notify }));
   // An unanswered redemption ends itself and the held tokens go back in full,
   // through the same door a human uses, so an expiry is never a second way to
   // move value. `redemption.expires_after_days` at 0 means never expire.
@@ -5610,6 +5620,10 @@ async function startServer() {
       notifyAdmins,
       seatings: await expiringSeatings(getPool(), lapseContext(), termWatchLookaheadDays()),
       season: seasonState(),
+      seatVotes: await seatVoteWatch({
+        governanceOn: () => effectiveLifecycle("governance") !== "off", landing: landingDeps(), timezone: seatCalendar().timezone, roles: loadRoles,
+        villageHeld: () => villageHeldCapabilities(getPool()), liveHoldersOf, isAdminAccount: async (id) => adminReaches((await members.byId(id))?.role),
+      }),
     });
     if (r.holdersTold > 0) console.log(`[org] ${r.holdersTold} holder(s) told their term is ending or has ended`);
     // LOUD, both halves. Nothing queues for a steward any more, so what is
@@ -10421,8 +10435,8 @@ async function startServer() {
     if (!toUserId || !String(message ?? "").trim()) {
       return refuse(res, 400, "map.recipientMessageRequired", "A recipient and a message are required");
     }
-    if (toUserId === user.id) return refuse(res, 400, "map.s", "That's you");
-    const recipient = await members.byId(String(toUserId));
+    const recipient = await findPerson(members, toUserId);
+    if (recipient?.id === user.id) return refuse(res, 400, "map.s", "That's you");
     if (!recipient || departedRecipient(recipient)) return recipient ? refuse(res, 404, "common.memberLeftVillageNothingSent", DEPARTED_RECIPIENT) : refuse(res, 404, "common.memberNotFound", "Member not found"); // nothing reaches a tombstone, round 4 finding 7: server/lib/departed.ts
     // Example identities carry empty prefs, so contactable is not false, and
     // their ids are public on every forum thread payload. Without this the
@@ -13990,6 +14004,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const blocked = await launchVoteBlocked(getPool(), launchDeps);
     if (blocked) return refuseWith(res, 409, blocked, { open: blocked.open });
 
+    const landing = await launchStillLanding(getPool());
+    if (landing) return refuseWith(res, landing.status, landing);
     const running = await openBallotFor(getPool(), VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF);
     if (running) {
       return refuse(res,
@@ -14041,6 +14057,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // And the season the same way: the document is written from this answer and the carry reads it back (./lib/launchSeasonFrozen.ts).
     const seasonsNow = getSeasonConfig().seasons;
     const seasonToday = seasonState().today;
+    // What people gave before the Game began, read once: the document says who receives what and the ballot stamps exactly that.
+    const contributions = await contributionsForVote({ getPool, members });
     const doc = launchProposalDoc({
       villageName,
       quorumPct: dials.quorumPct,
@@ -14059,7 +14077,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // A ratifying vote says so in the frozen document, with the day issuance began.
       ratifying: ratifying ? { issuingSince: ratify.issuingSince } : undefined,
       // Which season the carry begins, from the calendar as it stands now (server/lib/launchSeasonTurn.ts).
-      season: seasonTurnLines(seasonsNow, seasonToday),
+      season: seasonTurnLines(seasonsNow, seasonToday, await rolesReChosenAtLaunch(getPool(), stringVar("org.reassignment_cadence"), seasonsNow, seasonToday)),
+      // A line in the token this village weighs votes by changes a vote, whatever kind of token it is.
+      contributions: { ...contributions.summary, each: contributions.each, weighted: contributions.summary.totals.map((t) => t.tokenSlug).filter((s) => s === weightModeNow().token) },
     });
 
     const result = await openBallot(getPool(), {
@@ -14083,7 +14103,11 @@ Send an empty drafts array when you are still listening. A role payload is {name
         await freezeLaunchSelection(conn, ballotId, handoverSelection);
         // What the document named about the season, which the carry follows or refuses over.
         await freezeLaunchSeason(conn, ballotId, namedTurnOf(seasonTurnAtLaunch(seasonsNow, seasonToday)));
+        await stampForVote(conn, ballotId, contributions);
       },
+    }).catch((e) => {
+      if (!(e instanceof ContributionsMoved)) throw e;
+      return { ok: false as const, code: e.refused.code, error: e.refused.error, alreadyOpen: undefined };
     });
     if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 
@@ -14107,7 +14131,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: electorate.map((e) => e.userId),
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   // â”€â”€ S53-S55: the automation pipeline â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -14436,7 +14460,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     );
     let notified = 0;
     for (const task of tasks) {
-      const holders = loadPowerHoldings().filter((h: any) => h.roleId === String(task.role_id));
+      const holders = loadPowerHoldings().filter((h) => h.roleId === String(task.role_id) && !holdingHasLapsed(h));
       for (const h of holders as any[]) {
         await notify({
           userId: h.userId,
@@ -15693,11 +15717,12 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const { userId, credits, note } = req.body ?? {};
     const amount = Math.floor(Number(credits) || 0);
     if (!amount) return refuse(res, 400, "library.creditsMustNonZeroInteger", "Credits must be a non-zero integer (negative burns)");
-    if (!(await members.byId(String(userId ?? "")))) return refuse(res, 404, "appreciation.send.noMember", "No such member");
+    const person = await findPerson(members, userId);
+    if (!person) return refuse(res, 404, "appreciation.send.noMember", "No such member");
     const id = `ladj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const r = await postTransfer(getPool(), {
-      from: amount > 0 ? LIBRARY_MINT : memberAccount(String(userId)),
-      to: amount > 0 ? memberAccount(String(userId)) : LIBRARY_SINK,
+      from: amount > 0 ? LIBRARY_MINT : memberAccount(person.id),
+      to: amount > 0 ? memberAccount(person.id) : LIBRARY_SINK,
       tokenType: LIBRARY_CREDIT,
       amount: toLedgerUnits(LIBRARY_CREDIT, Math.abs(amount)),
       source: amount > 0 ? "library_manual" : "library_burn",
@@ -16932,7 +16957,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   // Where the member stands on each path they walk. Beside the profile routes
   // because it answers only to the account behind the token, and derived from
   // live rows on every read so a rung falls with nothing written anywhere.
-  registerPathLadderRoutes(app, { authedUser, getPool, lapseContext, isAdmin, members });
+  registerPathLadderRoutes(app, { authedUser, getPool, lapseContext, isAdmin, members, seasonState });
   registerGroupAdminRoutes(app, { isAdmin, getPool, members, rolesRepo, loadRoleHolders: loadPowerHoldings });
   registerPowerGroupCreate(app, { authedUser, capabilityCtx, liveHoldersOf, getPool, rolesRepo }); // make a power group, born empty (server/routes/powerGroupCreate.ts)
   registerSeatPowerGroupRoutes(app, { isAdmin, getPool, members, rolesRepo, loadRoleHolders, lapseContext, seatGrants, addActivity, authedUser, capabilityCtx, liveHoldersOf });
@@ -21920,35 +21945,30 @@ Send an empty drafts array when you are still listening. A role payload is {name
 
       const term = await termForCarriedSeat(getPool(), b.id, seatCalendar(), ((role.capabilities ?? []) as string[]).includes(STEWARD_VETO));
       if (!term.ok) { out.held = term.held; await notifyAdmins("governance", `A carried seating could not land: ${b.title}`, `bal:${b.id}:seat-held`, undefined, undefined, { words: { key: "alert.seatingNotLanded", params: { title: b.title } } }); return out; }
-      let seatedRowId: string | null = null;
-      await withRoleHolderLock(async () => {
-        const holders = loadRoleHolders();
-        if (holders.some((h) => h.roleId === role.id && h.userId === member.id)) return;
-        const row = {
-          id: `rh-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          roleId: role.id,
-          userId: member.id,
-          /*
-           * THE BALLOT IS THE GRANTOR, because the village seated them.
-           * Naming the person who closed the vote would say somebody
-           * appointed what a vote decided, which is the sentence this whole
-           * lane exists to stop a village having to read.
-           *
-           * SO `role_holders.granted_by` NOW HOLDS TWO KINDS OF ID: a user id
-           * from the admin and decider path, and a ballot id from here. That
-           * is stated rather than left to be discovered, because nothing
-           * reads this column today and the first reader will be writing a
-           * sentence about who appointed somebody. Ballot ids are prefixed
-           * and user ids are prefixed, so they can be told apart; a reader
-           * that cannot tell them apart must say it cannot rather than guess.
-           */
-          grantedBy: b.id,
-          grantedAt: new Date().toISOString(), termEndsAt: term.endsAt.toISOString(), seasonId: term.seasonId, termFollowsSeason: term.followsSeason,
-        };
-        holders.push(row);
-        seatedRowId = row.id;
-        await roleHoldersRepo.replaceAll(holders);
-      });
+      /*
+       * THE BALLOT IS THE GRANTOR, because the village seated them. Naming the
+       * person who closed the vote would say somebody appointed what a vote
+       * decided, which is the sentence this whole lane exists to stop a
+       * village having to read.
+       *
+       * SO `role_holders.granted_by` NOW HOLDS TWO KINDS OF ID: a user id
+       * from the admin and decider path, and a ballot id from here. That is
+       * stated rather than left to be discovered, because nothing reads this
+       * column today and the first reader will be writing a sentence about who
+       * appointed somebody. Ballot ids are prefixed and user ids are prefixed,
+       * so they can be told apart; a reader that cannot tell them apart must
+       * say it cannot rather than guess.
+       *
+       * A place that has ended is given again and one that still runs gets the
+       * end the village decided (server/lib/appointToGroup.ts). `endsOn` is
+       * the day they really sit until, a later one they had already included.
+       */
+      const seated = await seatByVote(
+        { pool: getPool(), calendar: seatCalendar(), places: loadRoleHolders, write: (rows) => roleHoldersRepo.replaceAll(rows), lock: withRoleHolderLock },
+        { roleId: role.id, userId: member.id, ballotId: b.id, term },
+      );
+      const seatedRowId = seated.wrote?.id ?? null;
+      const endsOn = seated.endsOn ?? term.endsOn;
 
       out.applied = [];
       out.proposerTold = b.openedBy;
@@ -21957,21 +21977,20 @@ Send an empty drafts array when you are still listening. A role payload is {name
         userId: b.openedBy,
         type: "governance",
         title: `The village carried this: ${b.title}`,
-        body: `${firstName(member.name)} sits in ${who} from today until ${term.endsOn}.`,
+        body: `${firstName(member.name)} sits in ${who} from today until ${endsOn}.`,
         link: ballotLink(b),
         actorUserId: actorId,
-        dedupeKey: `bal:${b.id}:seated`, words: { key: "governance.villageCarriedSitsToday", params: { title: b.title, name: firstName(member.name), who, endsOn: term.endsOn } },
+        dedupeKey: `bal:${b.id}:seated`, words: { key: "governance.villageCarriedSitsToday", params: { title: b.title, name: firstName(member.name), who, endsOn } },
       });
       if (seatedRowId) {
-        await recordTermStarted(getPool(), { roleId: role.id, userId: member.id, termEndsAt: term.endsAt, seasonId: term.seasonId });
         await notify({
           userId: member.id,
           type: "role_appointed",
-          title: `The village voted you into the ${who}`,
+          title: seated.again ? `The village voted you back into the ${who}, until ${deadlineInVillage(term.endsAt)}` : `The village voted you into the ${who}`,
           body: role.description ? String(role.description).slice(0, 140) : null,
           link: "/roles",
           actorUserId: actorId,
-          dedupeKey: `role:${seatedRowId}`, words: { key: "role.villageVotedInto", params: { who } },
+          dedupeKey: `role:${seatedRowId}`, words: seated.again ? { key: "role.villageVotedBack", params: { who, endsOn: term.endsAt } } : { key: "role.villageVotedInto", params: { who } },
         });
       }
       await addActivity("governance", `${firstName(member.name)} sits in ${who}, by a vote of the whole village.`, {
@@ -22055,15 +22074,13 @@ Send an empty drafts array when you are still listening. A role payload is {name
         return out;
       }
 
-      let removed = false;
-      await withRoleHolderLock(async () => {
+      const removed = await withRoleHolderLock(async () => {
         // By id (0123): unseating the village's last holder through a filtered
         // snapshot writes an unstamped empty payload, which the store refuses.
-        const gone = loadRoleHolders()
-          .filter((h) => h.roleId === asked.roleId && h.userId === asked.userId)
-          .map((h) => String(h.id));
-        removed = gone.length > 0 && (await roleHoldersRepo.remove(gone)) > 0;
+        const gone = loadRoleHolders().filter((h) => h.roleId === asked.roleId && h.userId === asked.userId);
+        return gone.length > 0 && (await roleHoldersRepo.remove(gone.map((h) => String(h.id)))) > 0 ? gone[0] : null;
       });
+      if (removed) await closeTermOfPlace(getPool(), removed, b.id);
 
       const role = rolesRepo.all().find((r: any) => r.id === asked.roleId) as any;
       const who = role?.name ?? asked.roleId;
@@ -22110,7 +22127,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
      *
      * The rarest close a village will ever run, and the only one that turns a
      * power on for everybody at once. What it does is small on purpose: it
-     * records two facts and issues nothing itself.
+     * records two facts, and the only value it moves is what the vote carried as owed (moon shares, and the founders' list).
      *
      *   `recordGameStart`      token issuance opens (server/lib/gameStart.ts)
      *   `recordLaunchCarried`  the launch journey has its answer, and the
@@ -22309,6 +22326,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
         entityRef: b.id,
         audience: "admin",
       });
+      // What people gave before the Game began, as the vote stamped it, on a first launch and a ratifying one alike.
+      // Last, because nothing above repeats if this process stops here, and the job repeats this.
+      await sendLaunchContributions({ getPool, members, notify }).catch((e) => console.error("[launch] could not send what people gave before the Game began", e));
       return out;
     }),
     /*
@@ -22653,7 +22673,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   }
 
   /** A ballot as the page reads it: tallies, bars, votes on the record. */
-  async function serveBallot(b: any, viewerId?: string) {
+  async function serveBallot(b: any, req: express.Request, viewerId?: string) {
     const pool = getPool();
     const tallies = await talliesFor(pool, b);
     const votes = await votesFor(pool, b.id);
@@ -22694,7 +22714,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // BEFORE they vote, never after.
       binding: ballotBinds(b.subjectType),
       title: b.title,
-      docMarkdown: b.docMarkdown,
+      docMarkdown: await ballotTextFor(b.docMarkdown, req, pool, viewerId ?? (await authedUser(req))?.id), // an agent reads a launch vote without its list
       method: b.method,
       weightMode: b.weightMode,
       weightToken: b.weightToken,
@@ -22732,6 +22752,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // this and nothing else, so it cannot render a sentence the server did
       // not state (lane G-C).
       transfer: await transferFactsOf(b),
+      // Somebody the village is asked to seat again: from which day to which (server/lib/seatDays.ts). Null on every other ballot.
+      again: await seatAgainOnBallot({ getPool, places: loadRoleHolders, roles: loadRoles, members, firstName, calendar: seatCalendar, landing: landingDeps }, b),
       objections: await Promise.all(
         objections.map(async (o) => ({
           id: o.id,
@@ -23035,7 +23057,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [p.proposerUserId, user.id],
       roll: electorate.map((e) => e.userId), words: { key: "vote.deciding", params: { title: p.title, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   /**
@@ -23164,7 +23186,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if (!b) return refuse(res, 404, "common.notFound", "Not found");
     const viewer = await authedUser(req);
     const [payload, appliedKeys, chain] = await Promise.all([
-      serveBallot(b, viewer?.id),
+      serveBallot(b, req, viewer?.id),
       amendedKeysFor(getPool(), b.id),
       ballotsFor(getPool(), b.subjectType, b.subjectRef),
     ]);
@@ -23226,7 +23248,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // A vote that is recorded is never failed by what the carry does afterwards: the five-minute job reads it again.
     const carry = await carryAtOnceIfMet(carryDeps(), req.params.id).catch((e) => { console.error("[governance] carrying at once failed after a recorded vote", e); return { carried: false as const }; });
     const b = await ballotById(getPool(), req.params.id);
-    res.json({ success: true, choice: result.choice, standsForSteward: result.standsForSteward, carried: carry.carried, ballot: b ? await serveBallot(b, user.id) : null });
+    res.json({ success: true, choice: result.choice, standsForSteward: result.standsForSteward, carried: carry.carried, ballot: b ? await serveBallot(b, req, user.id) : null });
   });
 
   /** File an objection on a consent ballot without voting no. */
@@ -23443,7 +23465,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       return refuseWith(res,
         result.alreadyClosed ? 409 : 400,
         result,
-        { ballot: result.alreadyClosed ? await serveBallot(result.alreadyClosed) : undefined });
+        { ballot: result.alreadyClosed ? { ...(await serveBallot(result.alreadyClosed, req)), docMarkdown: "" } : undefined }); // its text is read at its own address, which says who may
     }
     /*
      * THE QUORUM FALLBACK ASKED AGAIN (0334). Nothing was decided, so nothing
@@ -23462,7 +23484,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         applied: [],
         held: null,
         rerunBallotId: result.quorumRerun?.id ?? null,
-        ballot: await serveBallot(result.ballot, user.id),
+        ballot: await serveBallot(result.ballot, req, user.id),
       });
     }
     /*
@@ -23518,7 +23540,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       tallies: result.tallies,
       applied,
       held,
-      ballot: await serveBallot(result.ballot, user.id),
+      ballot: await serveBallot(result.ballot, req, user.id),
     });
   });
 
@@ -23566,7 +23588,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       return refuseWith(res,
         result.alreadyClosed ? 409 : 400,
         result,
-        { ballot: result.alreadyClosed ? await serveBallot(result.alreadyClosed) : undefined });
+        { ballot: result.alreadyClosed ? { ...(await serveBallot(result.alreadyClosed, req)), docMarkdown: "" } : undefined }); // its text is read at its own address, which says who may
     }
     /*
      * The subject goes back exactly where it stood before the ballot opened,
@@ -23597,7 +23619,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     res.json({
       success: true,
       votesDiscarded: result.votesDiscarded,
-      ballot: await serveBallot(result.ballot, user.id),
+      ballot: await serveBallot(result.ballot, req, user.id),
     });
   });
 
@@ -23742,7 +23764,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: electorate.map((e) => e.userId), words: { key: "vote.advisoryOpen", params: { question, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   /**
@@ -23998,7 +24020,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: electorate.map((e) => e.userId), words: { key: "vote.powerTakeOn", params: { title: entry.title, roleName: role.name ?? roleId, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   /**
@@ -24262,7 +24284,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: electorate.map((e) => e.userId),
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   /**
@@ -24417,7 +24439,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: electorate.map((e) => e.userId), words: { key: "vote.powerHandBack", params: { title: entry.title, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   /*
@@ -24628,7 +24650,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: setup.electorate.map((e) => e.userId), words: { key: "vote.roleDeclared", params: { name, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   // The seat vote itself is server/routes/powerHands.ts. It registers HERE, below the
@@ -24757,7 +24779,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: setup.electorate.map((e) => e.userId), words: { key: "vote.roleKept", params: { name: firstName(member.name), who, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   // The weight surface and the wizard surfaces, each registered at exactly
@@ -24793,6 +24815,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   registerGovernanceModeRoutes(app, { authedUser, getPool, capabilityCtx, firstName, weightModeNow, buildElectorate });
   registerStewardSlateRoutes(app, { authedUser, isAdmin, getPool, members, firstName });
   registerLaunchFactsRoutes(app, { isAdmin, getPool });
+  registerLaunchContributionRoutes(app, { authedUser, getPool, members, overLimit, notify });
   registerGoverningPurposeRoutes(app, { authedUser, isAdmin, adminActor, getPool, capabilityCtx, firstName, weightModeNow, buildElectorate, addActivity });
   registerGovernanceAgreementRoutes(app, { authedUser, isAdmin, hasMembership, getPool, capabilityCtx, firstName, weightModeNow, circlesRepo, notify, buildElectorate, addActivity, villageTimezone });
   // The two optional canvas modules close their doors here, before any of their routes (Rye, 2026-10-01).
@@ -25690,11 +25713,14 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // role_unseat ballots and through nothing else, the admin path included.
     const seatLock = stewardSeatRefusal(loadRoles().find((r: any) => r.id === req.params.id) as any);
     if (seatLock) return res.status(seatLock.status).json(seatLock.body);
-    if (isExampleUser(await members.byId(String(req.body?.userId ?? "")))) {
+    // Ids are compared after the lookup: from here on the person is the one who was found.
+    const member = await members.byId(String(req.body?.userId ?? ""));
+    if (isExampleUser(member)) {
       return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     }
+    const themselves = !!member && member.id === actorUser?.id;
     if (!isAdminActor) {
-      if (String(req.body?.userId ?? "") === actorUser!.id) {
+      if (themselves) {
         return refuse(res, 403, "role.recordingDecisionNotAppointingYourself", "Recording a decision is not appointing yourself. Ask an admin, or another decider");
       }
       if (req.body?.action === "remove") {
@@ -25718,73 +25744,46 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const appointer = actorUser?.id ?? adminActor(req)?.id ?? null;
     const role = loadRoles().find((r) => r.id === req.params.id);
     if (!role) return refuse(res, 404, "common.roleNotFound", "Role not found");
-    const { userId, action } = req.body ?? {};
-    if (!userId || !["add", "remove"].includes(action)) {
+    const { action } = req.body ?? {};
+    if (!req.body?.userId || !["add", "remove"].includes(action)) {
       return refuse(res, 400, "role.useridActionAddRemoveRequired", "userId and action (add|remove) are required");
     }
     // Admin access counts as a power the seater must hold (server/lib/groupAdmin.ts): a decider or a power.assign holder who cannot open the panel seats nobody into a group that does.
     if (adminAccessBeyondSeater(role, userIsAdmin(actorUser))) return res.status(403).json({ error: ADMIN_ACCESS_NOT_HELD, code: "admin_access_not_held" });
-    const member = await members.byId(userId);
-    if (action === "remove" && role.grantsAdmin && !accountsWithReach(await members.all(), loadRoles() as any, loadPowerHoldings().filter((h) => !(h.roleId === role.id && h.userId === userId)), new Date(), holdingHasLapsed, isExampleUser).length) return refuse(res, 409, "common.wouldLeaveNobodyAbleOpen", LAST_ADMIN_REFUSAL); // sheet 19
     if (!member || (action === "add" && !holderStands(member))) return refuse(res, 404, "common.memberNotFound", "Member not found"); // a tombstone is nobody to appoint, and a stray holding of one can still be removed
+    const theirs = (h: { roleId: string; userId: string }) => h.roleId === role.id && h.userId === member.id;
 
-    // A role can require a minimum stage: appointments respect the ladder too.
-    if (action === "add" && role.minStage) {
-      const needed = stageIndex(role.minStage);
-      if (needed >= 0 && stageIndex(await stageOf(member)) < needed) {
-        return refuse(res,
-          409,
-          "role.notReachedStageRoleAsks",
-          "{firstName} has not reached the {stageName} stage this role asks for.", { firstName: firstName(member.name), stageName: stageName(role.minStage) }, { minStage: role.minStage });
-      }
+    // Nobody there, a place that has ended, one that still runs: what appointing does in each case is server/lib/appointToGroup.ts.
+    if (action === "add") {
+      // A role can require a minimum stage: appointments respect the ladder too.
+      const needed = role.minStage ? stageIndex(role.minStage) : -1;
+      const out = await appointToGroup(
+        { pool: getPool(), calendar: seatCalendar(), places: loadRoleHolders, write: (rows) => roleHoldersRepo.replaceAll(rows), lock: withRoleHolderLock, addActivity, notify },
+        {
+          role, member: { id: member.id, firstName: firstName(member.name) }, by: appointer,
+          mayMoveEnd: isAdminActor, own: themselves && !adminReaches(actorUser!.role), throughRole: loadPowerHoldings().some((h) => theirs(h) && isBridged(h)),
+          belowStage: needed >= 0 && stageIndex(await stageOf(member)) < needed ? { id: role.minStage!, name: stageName(role.minStage) } : null,
+          requestedEndsOn: req.body?.termEndsOn, capAtSeasonEnd: (((role as any).capabilities ?? []) as string[]).includes(STEWARD_VETO), insteadOf: req.body?.insteadOf,
+        },
+      );
+      return res.status(out.status).json(out.body);
     }
+    if (role.grantsAdmin && !accountsWithReach(await members.all(), loadRoles() as any, loadPowerHoldings().filter((h) => !theirs(h)), new Date(), holdingHasLapsed, isExampleUser).length) return refuse(res, 409, "common.wouldLeaveNobodyAbleOpen", LAST_ADMIN_REFUSAL); // sheet 19
 
-    // The snapshot→mutate→replaceAll cycle runs under the role-holder lock so
-    // concurrent appointments cannot erase each other; the pulse line and the
-    // notification (which can sit on an SMTP round trip) run AFTER the write,
-    // so a failed write never announces an appointment that did not happen.
-    const term = action === "add" ? resolveSeatTerm({ requestedEndsOn: req.body?.termEndsOn, calendar: seatCalendar(), capAtSeasonEnd: (((role as any).capabilities ?? []) as string[]).includes(STEWARD_VETO), now: new Date() }) : null;
-    if (term && !term.ok) return res.status(409).json({ error: term.error, code: term.code });
-    let appointedHolderId: string | null = null;
-    const finalHolders = await withRoleHolderLock(async () => {
-      let holders = loadRoleHolders();
-      if (action === "add") {
-        if (!holders.some((h) => h.roleId === role.id && h.userId === userId)) {
-          const row = {
-            id: `rh-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            roleId: role.id,
-            userId,
-            // S1 made this a real person instead of the string "admin".
-            grantedBy: appointer ?? "admin",
-            grantedAt: new Date().toISOString(), ...(term?.ok ? { termEndsAt: term.endsAt.toISOString(), seasonId: term.seasonId, termFollowsSeason: term.followsSeason } : {}),
-          };
-          holders.push(row);
-          appointedHolderId = row.id;
-        }
-        await roleHoldersRepo.replaceAll(holders);
-        return holders;
-      }
+    const { left, removed } = await withRoleHolderLock(async () => {
+      const holders = loadRoleHolders();
       // A REMOVAL GOES BY ID (0123). Taking the village's last seat back
       // through a filtered snapshot writes an unstamped empty payload, which
       // reads as a seed and used to DELETE every row the table had gained.
-      const gone = holders.filter((h) => h.roleId === role.id && h.userId === userId);
+      const gone = holders.filter(theirs);
       if (gone.length) await roleHoldersRepo.remove(gone.map((h) => String(h.id)));
-      return holders.filter((h) => !gone.includes(h));
+      return { left: holders.filter((h) => !gone.includes(h)), removed: gone[0] };
     });
-    if (appointedHolderId) {
-      await addActivity("role", `${firstName(member.name)} joined the ${role.name}`, { actorUserId: appointer, entityType: "user", entityRef: member.id }); // its subject, for the erasure (server/repos/pulseLines.ts)
-      await notify({
-        userId: member.id,
-        type: "role_appointed",
-        title: `You were appointed to the ${role.name}`,
-        body: role.description ? String(role.description).slice(0, 140) : null,
-        link: "/roles",
-        actorUserId: appointer,
-        // Keyed on the holder row: a re-appointment after removal notifies again.
-        dedupeKey: `role:${appointedHolderId}`, words: { key: "role.appointed", params: { name: role.name } },
-      });
+    if (removed) {
+      await closeTermOfPlace(getPool(), removed, appointer ?? "admin");
+      await recordEvent(getPool(), { kind: "audit", text: `group:removed:${role.id}:${member.id}`, actorUserId: appointer, entityType: "user", entityRef: member.id, audience: "admin" });
     }
-    res.json({ roleId: role.id, userId, action, holders: finalHolders.filter((h) => h.roleId === role.id).length });
+    res.json({ roleId: role.id, userId: member.id, action, holders: left.filter((h) => h.roleId === role.id).length });
   });
 
   // The village pulse and the admin roster, each registered at exactly the
@@ -25961,6 +25960,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
        * partial export announces itself instead of looking complete.
        */
       externalStores: await exportMemberEverywhere(getPool(), user.id),
+      givenBeforeTheGame: await exportContributionsOf(pool, user.id), // what founders listed as given by them before the Game began (server/repos/launchContributions.ts)
       comms: await exportCommsForMember(pool, user), // Village Comms: the address book, answers, emails, journeys, paths and guest rows (server/repos/commsPeople.ts)
     };
     res.setHeader("Content-Disposition", `attachment; filename="my-data-${user.id}.json"`);

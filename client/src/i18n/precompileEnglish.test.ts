@@ -1,5 +1,7 @@
 import { compileMessage } from "@lingui/message-utils/compileMessage";
+import type { Plugin } from "vite";
 import { describe, expect, it } from "vitest";
+import { linguiMacros } from "./linguiMacros";
 import { mirrorSpans, precompileMessages, stripMirrorMessages } from "./precompileEnglish";
 
 describe("precompileMessages: English compiled at build, so no compiler ships (spec §8 R5, R8)", () => {
@@ -100,6 +102,34 @@ describe("precompileMessages with dropContext: the production build ships no con
     expect(out).not.toContain("board\"");
   });
 
+  it("drops it past the values, which `t` and `msg` write between the message and its context", () => {
+    const code = `$__({ id: "RsHx5z", message: "{done} of {of} written", values: { done: a, of: f({ b: "}" }) }, context: "how far a draft is" }); next()`;
+    expect(precompileMessages(code, undefined, undefined, true)).toBe(
+      `$__({ id: "RsHx5z", message: ${JSON.stringify(compileMessage("{done} of {of} written"))}, values: { done: a, of: f({ b: "}" }) } }); next()`,
+    );
+  });
+
+  it("drops it past the values when the message itself goes too, to a part or behind a mirror", () => {
+    const msg = "{n} sentences long enough that the split moves this one out.";
+    expect(precompileMessages(`t({ id: "Long0c", message: "${msg}", values: { n }, context: "x" })`, () => {}, undefined, true)).toBe(`t({ id: "Long0c", values: { n } })`);
+    const mirror = `mirrorOf(() => S, { h: (n) => ({ id: "In00dd", message: "{n} tasks", values: { n }, context: "board" }) })`;
+    expect(stripMirrorMessages(mirror, undefined, true)).toBe(`mirrorOf(() => S, { h: (n) => ({ id: "In00dd", values: { n } }) })`);
+  });
+
+  it("drops both when a value holds a message of its own, and still compiles the inner one", () => {
+    const code = `t({ id: "Outer1", message: "Say {word}", values: { word: t({ id: "Inner1", message: "hello {who}", values: { who }, context: "inner" }) }, context: "outer" }); t({ id: "After1", message: "Next", context: "after" })`;
+    const out = precompileMessages(code, undefined, undefined, true);
+    expect(out).toBe(
+      `t({ id: "Outer1", message: ${JSON.stringify(compileMessage("Say {word}"))}, values: { word: t({ id: "Inner1", message: ${JSON.stringify(compileMessage("hello {who}"))}, values: { who } }) } }); t({ id: "After1", message: ["Next"] })`,
+    );
+  });
+
+  it("keeps a value named context when the note after it goes", () => {
+    const out = precompileMessages(`x({ id: "Ab12Cd", message: "{context}", values: { context: c }, context: "a note" })`, undefined, undefined, true);
+    expect(out).toContain(`values: { context: c } })`);
+    expect(out).not.toContain("a note");
+  });
+
   it("leaves a value named context inside values, and any object that is not a macro descriptor", () => {
     const code = `x({ id: "Ab12Cd", values: { context: c }, message: "{context}" }); const advice = { context: "why we ask", id: "circle" };`;
     const out = precompileMessages(code, undefined, undefined, true);
@@ -109,6 +139,57 @@ describe("precompileMessages with dropContext: the production build ships no con
 
   it("keeps context unless asked: dev and vitest see the macro's own descriptors", () => {
     expect(precompileMessages(`t({ id: "L2CVk3", message: "Skip", context: "nav" })`)).toContain(`context: "nav"`);
+  });
+});
+
+/*
+ * THE MACRO'S OWN OUTPUT, not a sample of it written by hand. The first version of this rule was held only by samples, none
+ * of which had the order `t` and `msg` write (id, message, values, context), so every message with a value kept its note.
+ */
+describe("a production build of real source, through the macro itself", () => {
+  const source = `
+    import { msg } from "@lingui/core/macro";
+    import { Plural, Trans, useLingui } from "@lingui/react/macro";
+    export const W = {
+      plain: msg({ message: "Plain words", context: "NOTE one" }),
+      seeds: (n) => msg({ message: \`You have \${n} seeds\`, context: "NOTE two" }),
+    };
+    export function Page({ who, count }) {
+      const { t } = useLingui();
+      return (
+        <p title={t({ message: \`Hello \${who}, this one is long enough to be moved out\`, context: "NOTE three" })}>
+          <Trans context="NOTE four">Hi <b>{who}</b></Trans>
+          <Plural value={count} one="# seed" other="# seeds" context="NOTE five" />
+        </p>
+      );
+    }
+  `;
+
+  /** What vite's transforms make of `source`, one after the other, with what the words list hears. */
+  async function build() {
+    const heard = new Map<string, string>();
+    const split = { record: () => {}, forget: () => {} };
+    const words = { record: (_module: string, _id: string, compiled: string, context: string) => void heard.set(compiled, context), forget: () => {} };
+    // What vite hands a transform, as far as these two ask: the side it builds for, and a way to refuse.
+    const vite = { environment: { config: { consumer: "client" } }, warn() {}, addWatchFile() {}, error: (e: unknown) => { throw e; } };
+    let code = source;
+    for (const plugin of linguiMacros(split, words).flat(5) as Plugin[]) {
+      if (plugin.name === "village-precompile-english") (plugin.configResolved as (c: unknown) => void)({ command: "build", build: { ssr: false } });
+      const run = typeof plugin.transform === "function" ? plugin.transform : plugin.transform?.handler;
+      const made = await run?.call(vite as never, code, "/repo/client/src/pages/Sample.tsx", {} as never);
+      if (made && typeof made === "object" && typeof made.code === "string") code = made.code;
+    }
+    return { code, heard };
+  }
+
+  it("ships no context, whatever carries it, and hands every one to the words list", async () => {
+    const { code, heard } = await build();
+    expect(code.match(/\bid: "[A-Za-z0-9_-]{6}"/g)).toHaveLength(5);
+    expect(code).not.toContain("NOTE");
+    expect(code).not.toContain("context:");
+    // The values are what the reader's own words need, so each stays.
+    expect(code.match(/\bvalues: \{/g)).toHaveLength(4);
+    expect(Array.from(heard.values()).sort()).toEqual(["NOTE five", "NOTE four", "NOTE one", "NOTE three", "NOTE two"]);
   });
 });
 

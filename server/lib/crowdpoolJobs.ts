@@ -285,7 +285,7 @@ export interface CrowdpoolJobDeps {
 const OFF = "the crowdpool module is off, so nothing ran";
 
 const offerLink = (deps: CrowdpoolJobDeps, offerId: string) => `${deps.origin().replace(/\/+$/, "")}/crowdpool/offer/${encodeURIComponent(offerId)}`;
-const roomLink = "/admin/store?view=crowdpool";
+const roomLink = "/admin?place=store&view=crowdpool";
 
 const letterBase = (deps: CrowdpoolJobDeps, c: JobCampaign) => ({
   villageName: deps.villageName(),

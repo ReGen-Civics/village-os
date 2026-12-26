@@ -200,6 +200,19 @@ export interface HelperAnswer {
   acts?: HelperActCard[];
   /** Why an act she prepared was not drawn as a card, in plain words, one per act. */
   actsRefused?: string[];
+  /**
+   * The long notes and comments she had only part of for this answer (server/lib/guideComments.ts, `fitComments`). The
+   * server counts them, so the dock says it whatever she wrote. Absent when she had every word.
+   */
+  inPart?: ReadInPart[];
+}
+
+/** One long note or comment read in part: whose application, who wrote it, and about how many minutes of how many. */
+export interface ReadInPart {
+  name: string;
+  by: string;
+  read: number;
+  of: number;
 }
 
 /**

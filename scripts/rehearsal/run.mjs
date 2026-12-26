@@ -37,6 +37,7 @@ import { assertLocalBase, assertScratchDb, SCRATCH_PREFIX } from "./guard.mjs";
 import { startMail, startAiStub, MAIL_KEY } from "./stubs.mjs";
 import { seedVillage } from "./seed.mjs";
 import { loadBrowserDeps, VIEWPORTS, Walk } from "./page.mjs";
+import { checkTheAnswers } from "./answers.mjs";
 import { checkTheRuler } from "./tapTargets.mjs";
 import { PERSONAS } from "./personas.mjs";
 import { buildSummary, compareShots, summaryMarkdown } from "./report.mjs";
@@ -150,6 +151,7 @@ async function main() {
     const { chromium, axeSource } = await loadBrowserDeps();
     let browser = await chromium.launch();
     await checkTheRuler(browser, VIEWPORTS.phone.options);
+    await checkTheAnswers(browser, VIEWPORTS.phone.options);
     const only = opt("only") ? opt("only").split(",") : null;
     const widths = opt("width") ? [WIDTHS[opt("width")]] : ["phone", "desktop"];
     const ctx = { base: BASE, mail, seed, carry: {} };
