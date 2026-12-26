@@ -50,7 +50,6 @@ import { towerNeeds, type TowerNeedsOverview, type TowerNeedsSettings } from "..
 import { getPool } from "../db/pool";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { AGENT_ADMIN_PATHS_DOC, alwaysAPerson, effectiveAgentAdminPaths } from "../../shared/agentAdmin";
-import { agentAdminPathsAsRead } from "../lib/agentPersonPresses";
 import { fullAccessDecision } from "../../shared/agentFullAccess";
 import { fullAccessFor, readsOpenFor } from "../lib/agentFullAccess";
 import { asPlainMemberHeaders } from "../lib/readAsMember";
@@ -132,7 +131,7 @@ async function connectorDirectRead(req: express.Request, deps: Deps, applicantDa
     if (!holder) return () => ({ ok: false });
     const pool = getPool();
     const [doc, fullAccess, readsOpen, open] = await Promise.all([
-      readConfigDocument(pool, AGENT_ADMIN_PATHS_DOC).then((d) => agentAdminPathsAsRead(d)),
+      readConfigDocument(pool, AGENT_ADMIN_PATHS_DOC).then((d) => effectiveAgentAdminPaths(d)),
       fullAccessFor(pool, holder).catch(() => false),
       readsOpenFor(pool, holder).catch(() => false),
       applicantDataOpen(),

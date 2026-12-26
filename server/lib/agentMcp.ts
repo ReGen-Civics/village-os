@@ -44,11 +44,7 @@
  * The one tool that sends anything is `send_applicant_letters` (server/lib/agentMcpLetters.ts): a person's own letters
  * to applicants, on their quoted yes.
  * No tool in this table names a route that does any of them, and
- * server/lib/agentMcp.test.ts walks the table to hold that. `admin_request`
- * names no route of its own: the rules in shared/agentAdmin.ts hold it, and
- * three presses are refused whatever a village's list holds: sending a recap,
- * taking one back, and a member's answer to a change in their token pay
- * (server/lib/agentPersonPresses.ts, server/recapPersonOnly.test.ts).
+ * server/lib/agentMcp.test.ts walks the table to hold that.
  *
  * ── REDACTION ─────────────────────────────────────────────────────────────
  * Every tool result passes through `redactToolResult`, which drops any key
@@ -79,7 +75,6 @@ import { CONSENT_TOOLS } from "./agentMcpConsent";
 import { MOVE_ON_TOOLS } from "./agentMcpMoveOn";
 import { LETTER_TOOLS } from "./agentMcpLetters";
 import { refusalWords } from "./refuse";
-import { personPress } from "./agentPersonPresses";
 
 /** The protocol revisions this server speaks, newest first. */
 // 2025-03-26 is not offered: it predates the resource metadata a 401 points at, which is how a connector finds the sign-in.
@@ -1026,7 +1021,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       required: ["method", "path"],
       additionalProperties: false,
     },
-    // The routes this tool may reach are the village's list, not this table. "Always a person" is in shared/agentAdmin.ts, and the presses the server holds beside it are in ./agentPersonPresses.ts.
+    // The routes this tool may reach are the village's list, not this table. "Always a person" is in shared/agentAdmin.ts.
     routes: [],
     destructive: true,
     writes: (args) => !["GET", "HEAD"].includes(String(args.method ?? "").toUpperCase()),
@@ -1048,14 +1043,6 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       let hash = echoHash(echo);
       const record = (state: "done" | "refused" | "asked") =>
         ctx.recordAction!({ scope: "admin", tool: "admin_request", method: method.slice(0, 8) || null, path: path.slice(0, 500) || null, echoHash: hash, state });
-
-      // A press that is a person's whatever a village's list holds (server/lib/agentPersonPresses.ts): refused
-      // before any decision, so no token is minted and no route runs.
-      const press = personPress(path);
-      if (press) {
-        await record("refused");
-        return { ok: false, error: press.words, detail: { code: "always_a_person" } };
-      }
 
       const leadOn = ctx.leadApproved ? await ctx.leadApproved.on() : false;
       // The full-access switch (the lead, 20 Nov 2026): read at every call, so it ends when the holder's seat does.
