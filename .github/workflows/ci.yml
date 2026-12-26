@@ -462,10 +462,11 @@ jobs:
         # one that is not. Delete node_modules/typescript/tsbuildinfo before
         # trusting a local result.
         #
-        # It needs more than the 4 GB Node takes for itself: on 25 Dec 2026 a
-        # tree that was right ended here with "heap out of memory" (exit 134).
+        # The heap is named because the project outgrew Node's own ceiling, about
+        # 4 GB: on 26 Dec 2026 this step aborted (exit 134) on a tree it passes on,
+        # and the same compile reads 4.6 GB in use. The runner has 16.
         env:
-          NODE_OPTIONS: --max-old-space-size=6144
+          NODE_OPTIONS: --max-old-space-size=8192
         run: npx tsc -p tsconfig.tests.json --noEmit
 
       - name: Typecheck the build config

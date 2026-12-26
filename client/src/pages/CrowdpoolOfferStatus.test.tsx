@@ -57,6 +57,8 @@ let agreementAnswer: typeof FIXTURE_AGREEMENT = FIXTURE_AGREEMENT;
 let notMineReply: { status: number; body: unknown } = { status: 200, body: { ok: true, duplicate: false, status: "disowned" } };
 /** K46: whether the stand-in serves the campaign marked TEST. */
 let campaignIsTest = false;
+/** What a press meets on a weak signal: it lands and its answer is lost ("lost"), or it never leaves ("down"). */
+let signal: "lost" | "down" | null = null;
 const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } });
 beforeEach(() => {
   route = "id";
@@ -68,6 +70,7 @@ beforeEach(() => {
   agreementAnswer = FIXTURE_AGREEMENT;
   notMineReply = { status: 200, body: { ok: true, duplicate: false, status: "disowned" } };
   campaignIsTest = false;
+  signal = null;
   signAnswer = { status: 200, body: { signed: true, agreement: { version: "m2", url: "/love-letter" }, duplicate: false } };
   vi.stubGlobal(
     "fetch",
@@ -78,6 +81,16 @@ beforeEach(() => {
       }
       if ((init?.method ?? "GET") !== "GET") {
         posted.push(`${init?.method} ${url} ${init?.body ?? ""}`);
+        const met = signal;
+        signal = null;
+        if (met === "down") throw new TypeError("Failed to fetch");
+        if (url.endsWith("/withdraw")) {
+          if (offer.offer.state === "withdrawn") return new Response(JSON.stringify({ error: "NOT_A_MOVE", state: "withdrawn" }), { status: 409, headers: { "Content-Type": "application/json" } });
+          if (met === "lost") {
+            offer = fixtureEngineOffer("withdrawn");
+            throw new TypeError("Failed to fetch");
+          }
+        }
         if (url === "/api/crowdpool/money-in/not-mine") return new Response(JSON.stringify(notMineReply.body), { status: notMineReply.status, headers: { "Content-Type": "application/json" } });
         if (url.endsWith("/confirm") && confirmAnswer !== null) return new Response(JSON.stringify(confirmAnswer.body), { status: confirmAnswer.status, headers: { "Content-Type": "application/json" } });
         return json(offer);
@@ -88,7 +101,7 @@ beforeEach(() => {
         return json(offer);
       }
       if (url === `/api/crowdpool/status/${STATUS_LINK_FIXTURE}`) return json(offer);
-      if (url === "/api/crowdpool/village/test-campaign") return json({ ...fixtureEngineCampaign(), ...(campaignIsTest ? { test: true } : {}) });
+      if (url === "/api/crowdpool/village/test-campaign") return json(fixtureEngineCampaign(campaignIsTest ? { settings: { test: true } } : {}));
       if (url === "/api/crowdpool/village/test-campaign/agreement") return json(agreementAnswer);
       if (url === "/api/crowdpool/village/test-campaign/roles") return json({ roles: [{ roleId: ROLE_A, name: "Garden lead", circleId: null, aim: null, band: null, bandHidden: false, commitmentMin: null, comingSoon: false }] });
       return new Response("{}", { status: 404 });
@@ -368,6 +381,55 @@ describe("the acts open to the person (research REC-18, REC-26)", () => {
     expect(q("[data-withdraw-ask]")).not.toBeNull();
     fireEvent.click(q("[data-withdraw-yes]") as HTMLElement);
     await waitFor(() => expect(posted.some((p) => p.startsWith("POST /api/crowdpool/offers/offer-1/withdraw"))).toBe(true));
+  });
+
+  it("a yes that never reached the village says so, and the next one goes (24 Dec 2026)", async () => {
+    await open("accepted");
+    signal = "down";
+    fireEvent.click(q("[data-confirm-button]") as HTMLElement);
+    await waitFor(() => expect(document.body.textContent).toContain("That did not go through. Try again in a moment."));
+    expect((q("[data-confirm-button]") as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(q("[data-confirm-button]") as HTMLElement);
+    await waitFor(() => expect(posted.filter((p) => p.includes("/confirm"))).toHaveLength(2));
+    await waitFor(() => expect(document.body.textContent).not.toContain("That did not go through."));
+  });
+
+  it("a withdrawal that landed and whose answer was lost shows the offer withdrawn at the next press (24 Dec 2026)", async () => {
+    await open("submitted");
+    const withdraw = () => {
+      fireEvent.click(q("[data-withdraw]") as HTMLElement);
+      fireEvent.click(q("[data-withdraw-yes]") as HTMLElement);
+    };
+    signal = "lost";
+    withdraw();
+    await waitFor(() => expect(document.body.textContent).toContain("That did not go through. Try again in a moment."));
+    expect(q("[data-offer-state]")?.dataset.offerState).toBe("submitted");
+    withdraw();
+    await waitFor(() => expect(q("[data-offer-state]")?.dataset.offerState).toBe("withdrawn"));
+  });
+
+  it("says the offer is with the stewards after it was sent, and no longer once they answered", async () => {
+    window.history.replaceState(null, "", "/crowdpool/offer/offer-1?sent=1");
+    try {
+      await open("submitted");
+      expect(q("[data-receipt]")?.textContent).toContain("Your offer is with the stewards.");
+      cleanup();
+      await open("shortlisted");
+      expect(q("[data-receipt]")).toBeNull();
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
+  it("says the changes are saved after a sent offer was changed, and only then", async () => {
+    window.history.replaceState(null, "", "/crowdpool/offer/offer-1?changed=1");
+    await open("submitted");
+    expect(q("[data-changes-saved]")?.textContent).toContain("Your changes are saved.");
+    expect(q("[data-receipt]")).toBeNull();
+    cleanup();
+    window.history.replaceState(null, "", "/");
+    await open("submitted");
+    expect(q("[data-changes-saved]")).toBeNull();
   });
 
   it("a confirmed offer can no longer be changed or withdrawn alone, and says the one rule", async () => {
