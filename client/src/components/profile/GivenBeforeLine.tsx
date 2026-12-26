@@ -69,11 +69,10 @@ export default function GivenBeforeLine() {
           </li>
         ))}
       </ul>
-      {lines.some((l) => l.state === "before") ? (
-        <p className={`${HINT} m-0`}>
-          <Trans context="your own line for what you gave before">Until then, only you and the founding members can read this.</Trans>
-        </p>
-      ) : null}
+      {/* True before the vote opens, while it is open and after it: its document stays to be read. */}
+      <p className={`${HINT} m-0`} data-given-before-readers="">
+        <Trans context="your own line for what you gave before">In the launch vote, everyone who can vote in this village sees your name and what you receive. Only you and the founding members can read why.</Trans>
+      </p>
       {show !== null ? (
         <label className="flex min-h-11 cursor-pointer items-center gap-3 border-t border-border pt-3 text-sm text-foreground">
           <input type="checkbox" className={TICK} checked={show} disabled={busy} onChange={(e) => void toggle(e.target.checked)} data-given-before-switch="" />

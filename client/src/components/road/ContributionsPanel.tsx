@@ -20,7 +20,7 @@ import { BTN_NOTICE, BTN_PRIMARY, HINT, LABEL, LINK_DOOR, TICK, TILE } from "@/c
 import GrowingTextField from "@/components/form/GrowingTextField";
 import { Act, CHANGED, Say, said, send } from "./contributionCalls";
 import ContributionsSheet from "./ContributionsSheet";
-import { amountOf, numberOf, sentSentence, standingOf, totalSentence } from "./launchListWords";
+import { amountOf, numberOf, sentSentence, standingOf, totalSentence, whoReadsIt } from "./launchListWords";
 import WhoAndAmount from "./WhoAndAmount";
 
 const INPUT = "w-full min-h-11 rounded-lg border border-border bg-card px-3 py-2 text-base text-card-foreground";
@@ -366,14 +366,17 @@ export default function ContributionsPanel({ onChanged }: { onChanged: () => voi
           {t({ message: "Nothing moves until the launch vote carries. Then each person is sent what stands on their line, once.", context: "launch contributions panel" })}
         </p>
       )}
+      {/* Above the way in, so nobody is put on the list before a founder has read who will see it. */}
+      <p className="m-0 text-base text-foreground" data-who-reads="">{whoReadsIt()}</p>
       <Say bad text={unread} />
 
       {wayIn("top")}
 
-      <p className={SMALL}>
-        {t({ message: "Every founding member reads this whole list. Each person reads their own line.", context: "launch contributions panel" })}{" "}
-        {shut?.code === "carried" ? "" : t({ message: "After the launch, balances show on profiles as they always do; each person can hide theirs.", context: "launch contributions panel" })}
-      </p>
+      {shut?.code === "carried" ? null : (
+        <p className={SMALL}>
+          {t({ message: "After the launch, balances show on profiles as they always do; each person can hide theirs.", context: "launch contributions panel" })}
+        </p>
+      )}
 
       {shown.length ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">

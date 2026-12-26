@@ -83,21 +83,21 @@ describe("the first village, before its ratifying vote is opened", () => {
     expect(out.summary).not.toMatch(/ratif/i);
   });
 
-  it("says what the list of earlier giving sends, and gives no total that would be one person's", () => {
+  it("says what the list of earlier giving sends: every total to a person, and to an agent the tokens without an amount", () => {
     const given = {
       totals: [
         { tokenSlug: "a", tokenName: "Credits", amount: 125090.5, people: 3 },
         { tokenSlug: "b", tokenName: "Voice", amount: 700, people: 1 },
       ],
       people: 3,
-      founderLines: 1,
       none: false,
     };
     expect(change(launchCarryChanges(firstVillage({ given })), "given-before")).toMatchObject({
       standing: "flips",
       today: "Listed for 3 people. Nothing moves until the vote carries.",
-      after: "3 people receive what is listed: 125,090.5 Credits and Voice. It cannot be taken back.",
+      after: "3 people receive what is listed: 125,090.5 Credits and 700 Voice. It cannot be taken back.",
     });
+    expect(change(launchCarryChanges(firstVillage({ given, forAnAgent: true })), "given-before").after).toBe("3 people receive what is listed: Credits and Voice. It cannot be taken back.");
     // Each language writes the number its own way: a comma that groups in one is a decimal mark in the other.
     expect(change(launchCarryChanges(firstVillage({ given }), "es"), "given-before")?.after).toMatch(/125\s090,5 Credits/);
     expect(out.changes.map((c) => c.id)).not.toContain("given-before");

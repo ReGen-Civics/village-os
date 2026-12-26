@@ -21,14 +21,14 @@
    "file": "pages.json",
    "idForm": "page:<pattern>",
    "source": "the Route patterns in client/src/App.tsx, named by shared/pageTitles.ts and described by shared/findPages.ts",
-   "count": 172,
+   "count": 175,
    "withoutWords": 0
   },
   "route": {
    "file": "routes.json",
    "idForm": "route:<METHOD> <path>",
    "source": "every registration in server/index.ts and server/routes/, read with the TypeScript parser",
-   "count": 1842,
+   "count": 1852,
    "withoutWords": 968
   },
   "setting": {
@@ -70,7 +70,7 @@
    "file": "jobs.json",
    "idForm": "job:<name>",
    "source": "every registerJob(...) in the server",
-   "count": 92,
+   "count": 93,
    "withoutWords": 0
   },
   "tool": {

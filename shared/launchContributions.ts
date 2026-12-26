@@ -11,8 +11,6 @@ export const LAUNCH_CONTRIBUTION_SOURCE = "launch_contribution";
 export const LAUNCH_CONTRIBUTION_CASH_SOURCE = "launch_contribution_cash";
 export const LAUNCH_CONTRIBUTION_SOURCES: readonly string[] = [LAUNCH_CONTRIBUTION_SOURCE, LAUNCH_CONTRIBUTION_CASH_SOURCE];
 
-/** A token's total is shown to the village only where at least this many people have a line in it. */
-export const PEOPLE_TO_SHOW_A_TOTAL = 3;
 export const REASON_MAX = 500;
 export const IMPORT_MAX_ROWS = 500;
 
@@ -70,6 +68,8 @@ export interface FounderList {
   summary: ContributionSummary;
   /** Why the list cannot change now, or null. `landing` is a vote that passed and has not taken effect. `ballotId` is the vote to read. */
   shut: { code: "open" | "landing" | "carried"; ballotId: string | null } | null;
+  /** The launch votes whose document names people with what they receive. It stays to be read however the vote ended. */
+  namedIn: string[];
   /** Who a line can be for, and what each holds now by token (whole tokens, nothing where they hold none). */
   people: Array<{ id: string; name: string; handle: string; holds: Record<string, number> }>;
   /** The tokens a line can be in. */
@@ -83,11 +83,10 @@ export interface ContributionTotal {
   people: number;
 }
 
+/** Totals and head counts, never a name. Who receives what stands beside it and goes into the launch document alone (server/lib/launchProposal.ts). */
 export interface ContributionSummary {
   totals: ContributionTotal[];
   people: number;
-  /** How many lines are for founders themselves. A number, never a name. */
-  founderLines: number;
   /** A founder has said nobody gave anything before. */
   none: boolean;
 }

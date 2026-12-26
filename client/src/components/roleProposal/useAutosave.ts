@@ -112,6 +112,15 @@ export function useAutosave(send: Send) {
     [flush],
   );
 
+  /** Forget what waits to be saved: the page is about to read a newer copy, and the old one must not be sent. */
+  const reset = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    dirty.current.clear();
+    setError(null);
+    setStatus("idle");
+  }, []);
+
   // Leaving by a link sends what is still waiting: the last change, or the words a save did not land with. Closing the tab asks first.
   useEffect(() => {
     const ask = (e: BeforeUnloadEvent) => {
@@ -124,5 +133,5 @@ export function useAutosave(send: Send) {
     };
   }, [flush]);
 
-  return { status, error, touch, flush };
+  return { status, error, touch, flush, reset };
 }

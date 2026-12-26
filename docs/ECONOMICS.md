@@ -161,6 +161,7 @@ A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is 
 | `intake:<itemId>` | `server/lib/library.ts` |
 | `intake:li-<Date.now()>-<Math.random().toString(36).slice(2, 6)>` | `server/lib/library.ts` |
 | `ladj-<Date.now()>-<Math.random().toString(36).slice(2, 6)>` | `server/index.ts` |
+| `launch_contribution:<ballotId>:<id>` | `server/lib/launchContributions.ts` |
 | `loan:<loanId>:settle:pool` | `server/lib/library.ts` |
 | `loan:<loanId>:settle:release` | `server/lib/library.ts` |
 | `loan:loan-<Date.now()>-<Math.random().toString(36).slice(2, 6)>:escrow` | `server/lib/library.ts` |
@@ -204,7 +205,7 @@ A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is 
 | `xstock-<Date.now()>-<Math.random().toString(36).slice(2, 8)>` | `server/index.ts` |
 | `xstock:<slug>:<body>` | `server/index.ts` |
 
-66 distinct shapes across 75 posting site(s), plus 9 site(s) that forward a key their caller decided (`mint()` and `mintStayCredits` hand on what they were given, and every caller of those is read above). A shape ending in a timestamp and a random suffix is a key the caller did not make idempotent: the admin mint and the exchange stocking route both fall back to one when no client nonce is sent, so a retried request there is a second posting rather than a no-op.
+67 distinct shapes across 76 posting site(s), plus 9 site(s) that forward a key their caller decided (`mint()` and `mintStayCredits` hand on what they were given, and every caller of those is read above). A shape ending in a timestamp and a random suffix is a key the caller did not make idempotent: the admin mint and the exchange stocking route both fall back to one when no client nonce is sent, so a retried request there is a second posting rather than a no-op.
 <!-- generated:triggers end -->
 
 ---
@@ -508,7 +509,7 @@ pool (section 5).
 A quest and a role each carry three columns. `value_minor` and `value_currency` are what
 the work is worth, in minor units of the village's own currency at the moment it was set;
 NULL is "nobody has set a value". `value_tokens` is the list of token amounts the platform
-pays for it: once at consent for a quest, to each seat every cycle for a role. NULL means
+pays for it: once at consent for a quest, once every cycle to each person in a role. NULL means
 the work has no list of its own; an empty list means it pays no tokens. The value is shown
 and never paid. The tokens are how the platform pays it, and a role's cash is stated from
 its terms and never paid either.
@@ -564,6 +565,16 @@ villages from the next cycle), so it pays only what a quest, role or proposal na
 `payLineProblem` refuses any piece of work that names it until the village has written what it
 is a share of. A blank Earned Equity rule no role names is the ordinary state and is not
 reported as a rule that paid nobody.
+
+**A role's own tokens are paid once for each person, role, moon and token, whatever number of
+seatings that moon holds (24 Dec 2026).** A renewal ends one seating and opens another, a seat filled
+again by hand does the same, and the settlement's key names the seating. So before `runSettlement`
+pays a seating a token it asks the ledger, inside the posting and under the lock on that person's
+account, whether another seating of theirs in the same role carries this moon's key for that token
+(`onceForRoleMoon`, `server/lib/economy.ts`), and passes over it when one does. The key is spelled as
+it always was, so a moon paid before this rule is recognised. When the role's list changes between two
+seatings the first amount stands, and a token the list has gained since is paid once. The approval of
+an invoice, below, is untouched: it reads which seating was paid, as before.
 
 **One seat-moon is paid its Earned Equity and Credits once (security audit, S1, 2026-11-15).**
 An approved End of Moon invoice shares each pay line's total reward into cash, Earned Equity and
@@ -762,9 +773,10 @@ Two sources carry it. `launch_contribution` is classed with work, as the hand mi
 marked as cash given posts `launch_contribution_cash`, classed with money, so a cap on weight that came from
 cash sees it. A count of work-earned Voice reads `sys:voice-mint` only (`server/lib/voiceProvenance.ts`), so it
 sees neither these lines nor a hand mint. **These two sources alone are left out of the moon's issuance count**, because the village voted the
-amounts in with the launch. The launch document states a token's total only where three or more people
-have a line in it. Every other way of issuing still
-counts.
+amounts in with the launch. The launch document names each person with what the launch sends
+them, under every token's total, and says that somebody who has left by the time the vote carries is not sent theirs; why they
+receive it is read by them and the founding members only. Every other way
+of issuing still counts.
 
 ## 5. The gratitude cycle
 
@@ -972,7 +984,11 @@ the one Make This Yours sets, and with neither, cash is refused; the site's defa
 stands in. Its value is its own amount, or, for cash in another currency, the value the record
 names (`voiceBasisMinor`, the bank's credit or the day's rate; question X6), which must sit
 within 10% of the reference rate dated on or before the day the cash arrived and no more
-than seven days earlier, refused with none, so no named value can multiply the cash. When a
+than seven days earlier, refused with none, so no named value can multiply the cash. Both
+refusals can be read before anything is recorded (`cashCurrencyRefusal`, K60): a crowdpool
+delivery names no value in another currency, so the crowdpool asks it before a steward confirms
+cash and refuses in money in's own words, and a campaign's settings say it while the campaign is
+set up. When a
 model is saved, its `voicePerUnit` and the cash percent are frozen into the record too, and a
 later model never re-prices it. Cash recorded before any model waits (#995) for the first
 model in its own currency; if that model counts in another, two stewards restate the value
@@ -4251,8 +4267,9 @@ cycle `lunar-000330`.
 
 Wren's role, the hearth, names 50 Voice and 25 Credits in its own list: since 2026-11-01 a seat
 is paid its role's own list and never a flat amount ("What a quest and a role pay"). The seeded `role.cycle`
-gratitude rule of 20 is `enabled: false`, so it writes nothing. Two seats would be two thanks, and the same seat next moon is another,
-because the key carries the cycle, the seat and the holder.
+gratitude rule of 20 is `enabled: false`, so it writes nothing. Two roles would be two thanks, and the same role next moon is another,
+because the key carries the cycle, the seat and the holder. If Wren is renewed in the hearth inside this
+cycle, the new seating is paid nothing more: the settlement finds the other seating's key first.
 
 A re-run is a no-op and a resumed partial run finishes, both for the same reason:
 the ledger itself remembers what was paid. There is no "has this cycle run" flag

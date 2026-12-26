@@ -177,7 +177,7 @@ describe("acts on applications, with the person's press", () => {
     expect((await setup({ agent: true }).call("/api/admin/helper/act", { ticket: card.ticket })).status).toBe(403);
     expect((await rye.call("/api/admin/helper/act", { ticket: card.ticket }, { "x-village-connector": "1" })).status).toBe(403);
     expect((await setup({ user: "u-other" }).call("/api/admin/helper/act", { ticket: card.ticket })).status).toBe(400);
-    expect((await rye.call("/api/admin/helper/act", { ticket: card.ticket.slice(0, -2) + "00" })).status).toBe(400);
+    expect((await rye.call("/api/admin/helper/act", { ticket: card.ticket.slice(0, -1) + (card.ticket.endsWith("0") ? "1" : "0") })).status).toBe(400);
     expect((await setup({ dock: false }).call("/api/admin/helper/act", { ticket: card.ticket })).status).toBe(404);
     expect(rye.routed).toEqual([]);
   });

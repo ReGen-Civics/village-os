@@ -85,7 +85,7 @@ async function addEvent(id: string, over: { price?: number; startsAt?: Date } = 
   ]);
 }
 async function member(id: string, credits: number) {
-  await q("INSERT INTO users (id, name, email, password_hash) VALUES (?,?,?,?)", [id, id, `${id}@example.test`, "x"]);
+  await q("INSERT INTO users (id, name, email, password_hash, email_verified_at) VALUES (?,?,?,?,?)", [id, id, `${id}@example.test`, "x", "2026-12-01 00:00:00"]);
   if (credits > 0) {
     const r = await postTransfer(pool, { from: CYCLE_POOL_FAUCET, to: memberAccount(id), tokenType: TOKEN, amount: toLedgerUnits(TOKEN, credits), source: "gratitude_pool", idempotencyKey: `seed:${id}` });
     expect(r.ok).toBe(true);
@@ -206,6 +206,20 @@ describe.skipIf(!configured)("a gathering with a seat price, through the next-ga
     expect(await seatsOf("ev-late-priced")).toEqual([]);
     expect(await chargesOf("ev-late-priced")).toBe(0);
     expect(await held("m-both")).toBe(toLedgerUnits(TOKEN, 20));
+  });
+
+  it("an account that only typed the address in is answered as a guest there, and seats and pays nothing either", async () => {
+    await member("m-typed", 20);
+    await q("UPDATE users SET email_verified_at = NULL WHERE id = 'm-typed'");
+    await addEvent("ev-typed-priced");
+    expect(await requestGuestSeat(deps(), { eventId: "ev-typed-priced", occurrenceKey: "", name: "m-typed", email: "m-typed@example.test", timezone: "UTC" })).toMatchObject({ ok: true, sent: true });
+    const html = String(sent.filter((m) => m.to === "m-typed@example.test").pop()?.html);
+    const payload = verifyLink("guest_confirm", decodeURIComponent(html.match(/\/email\/a\?t=([^"&<\s]+)/)![1].replace(/&amp;/g, "&")))!;
+    await q("UPDATE events SET seat_price = 4, seat_token = ? WHERE id = 'ev-typed-priced'", [TOKEN]);
+    expect(await guestConfirmAction(deps()).act(payload, { choice: "confirm" }, en)).toMatchObject({ ok: false, status: 409, error: "This one has a seat price. Create an account to come." });
+    expect(await seatsOf("ev-typed-priced")).toEqual([]);
+    expect(await chargesOf("ev-typed-priced")).toBe(0);
+    expect(await held("m-typed")).toBe(toLedgerUnits(TOKEN, 20));
   });
 
   it("a gathering that got its price AFTER the letter went out: the link in the letter opens the price page, and a seat already saved is given back in one press", async () => {

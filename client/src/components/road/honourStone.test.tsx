@@ -50,7 +50,7 @@ describe("the stone of what people gave before", () => {
   it("gives an admin who is no founder the answer without the list", () => {
     render(<Page of={view({ state: "walked" }, true)} isFounder={false} />);
     expect(screen.getByText("What people gave before the Game is answered")).toBeTruthy();
-    expect(screen.getByText(/Only a founder can see and change this list/)).toBeTruthy();
+    expect(screen.getByText("Only a founder can open and change this list. In the launch vote, everyone who can vote in this village sees each person's name and what they receive. Nothing on this stone holds the vote back.")).toBeTruthy();
     expect(screen.queryByText("the founders' list")).toBeNull();
   });
 });

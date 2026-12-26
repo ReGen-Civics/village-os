@@ -28,6 +28,7 @@
 import crypto from "node:crypto";
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { optionalNumberVar } from "../lib/variables";
+import { lostConcurrencyRace } from "../db/concurrency";
 import {
   APPRAISED_KINDS,
   defaultCampaignSettings,
@@ -220,6 +221,20 @@ export async function updateCampaign(db: Db, id: string, w: CampaignWrite, now: 
 }
 
 /**
+ * K52 point 3: a settings save writes the settings only, never `status` nor `shared` (nor when it was first shared), so a
+ * colleague's close, reopening or share is never undone by a save read before it.
+ */
+export async function updateCampaignSettings(db: Db, id: string, w: CampaignWrite, now: Date = new Date()): Promise<boolean> {
+  const values = campaignValues(id, w, null, now, now);
+  const settable = CAMPAIGN_COLUMNS.map((c, i) => [c, values[i]] as const).filter(([c]) => !["id", "created_by", "created_at", "status", "shared", "first_shared_at"].includes(c));
+  const [r] = await db.query<ResultSetHeader>(
+    `UPDATE \`crowdpool_campaigns\` SET ${settable.map(([c]) => `\`${c}\` = ?`).join(", ")} WHERE \`id\` = ?`,
+    [...settable.map(([, v]) => v), id],
+  );
+  return r.affectedRows > 0;
+}
+
+/**
  * The share switch. Turning it on stamps `first_shared_at` the first time and never again, so the
  * share route can tell a campaign that was shared and withdrawn from a slug that never was.
  */
@@ -368,19 +383,84 @@ export async function slugTaken(db: Db, slug: string, exceptId: string | null = 
 
 // ── Categories, lots and guides (written whole, inside one transaction) ─────
 
-/** Runs `fn` on one connection inside a transaction; rolls back on a throw. */
+/**
+ * K53 point 7: how long a crowdpool press waits for a lock, in seconds, before it says it is busy and writes nothing. The
+ * village's pool holds 8 connections; at the server's own 50 s, eight presses waiting on one stuck holder filled it
+ * and an unrelated read waited too (the third review of the locks).
+ */
+export const PRESS_LOCK_WAIT_SECONDS = 5;
+
+/**
+ * K53 point 7: a press whose lock was not granted within `PRESS_LOCK_WAIT_SECONDS`. The transaction was rolled back and
+ * nothing was written; the route answers 503 `BUSY`. It keeps the engine's code, so a caller that already reads
+ * `ER_LOCK_WAIT_TIMEOUT` (the TEST removal's own busy answer) still does.
+ */
+export class CampaignBusyError extends Error {
+  readonly code = "ER_LOCK_WAIT_TIMEOUT";
+  constructor() {
+    super("a crowdpool press waited too long for a lock");
+    this.name = "CampaignBusyError";
+  }
+}
+
+/**
+ * Runs `fn` on one connection inside a transaction; rolls back on a throw. K53 point 7: the connection's lock waits are
+ * capped at `PRESS_LOCK_WAIT_SECONDS` for the transaction and put back as they were before the connection returns to
+ * the pool. One whose setting could not be put back is destroyed, never handed to anybody else. A lock wait that ran out
+ * throws `CampaignBusyError`. MySQL 8 and MariaDB both read the session variable.
+ */
+/**
+ * K53 point 7, K56 point 5: a press's lock wait, on its own connection. `keepLockWait` keeps the connection's own value,
+ * `capLockWait` caps it at `PRESS_LOCK_WAIT_SECONDS` for the transaction, and `putBackLockWait` puts the kept value
+ * back before the connection returns to the pool. Every crowdpool transaction runs between them (this file's and the
+ * deliveries'), so one that cannot put it back destroys its connection.
+ */
+export async function keepLockWait(conn: Db): Promise<void> {
+  await conn.query("SET @crowdpool_lock_wait = @@SESSION.innodb_lock_wait_timeout");
+}
+export async function capLockWait(conn: Db): Promise<void> {
+  await conn.query(`SET SESSION innodb_lock_wait_timeout = ${PRESS_LOCK_WAIT_SECONDS}`);
+}
+export async function putBackLockWait(conn: Db): Promise<void> {
+  await conn.query("SET SESSION innodb_lock_wait_timeout = @crowdpool_lock_wait");
+}
+
 export async function inTransaction<T>(pool: Pool, fn: (conn: PoolConnection) => Promise<T>): Promise<T> {
   const conn = await pool.getConnection();
+  let capped = false;
+  let clean = true;
+  namedLocked.delete(conn);
   try {
+    await keepLockWait(conn);
+    capped = true;
+    await capLockWait(conn);
     await conn.beginTransaction();
     const out = await fn(conn);
     await conn.commit();
     return out;
   } catch (e) {
     await conn.rollback().catch(() => undefined);
+    if ((e as { code?: unknown } | null)?.code === "ER_LOCK_WAIT_TIMEOUT" && !(e instanceof CampaignBusyError)) throw new CampaignBusyError();
     throw e;
   } finally {
-    conn.release();
+    // K56 point 2: the named locks the transaction took go with it, committed or not.
+    if (namedLocked.has(conn)) {
+      namedLocked.delete(conn);
+      try {
+        await conn.query("SELECT RELEASE_ALL_LOCKS()");
+      } catch {
+        clean = false;
+      }
+    }
+    if (capped) {
+      try {
+        await putBackLockWait(conn);
+      } catch {
+        clean = false;
+      }
+    }
+    if (clean) conn.release();
+    else conn.destroy();
   }
 }
 
@@ -399,10 +479,72 @@ export async function lockCampaignShared(conn: Db, id: string): Promise<void> {
   await conn.query("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? LOCK IN SHARE MODE", [id]);
 }
 
-/** K39 c: the campaign row taken exclusively, first, by a settings write that runs in a transaction of its own. */
-async function lockCampaignForWrite(conn: Db, id: string): Promise<void> {
-  await conn.query("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [id]);
+/** K50 finding 4: a campaign write met a campaign a TEST campaign's removal took meanwhile; nothing was written. */
+export class CampaignGoneError extends Error {
+  constructor(id: string) {
+    super(`crowdpool campaign ${id} is gone`);
+    this.name = "CampaignGoneError";
+  }
 }
+
+/**
+ * K39 c: the campaign row taken exclusively, first, by a settings write that runs in a transaction of its own. K50
+ * finding 4: and found still there, or the write throws `CampaignGoneError` and writes nothing.
+ */
+async function lockCampaignForWrite(conn: Db, id: string): Promise<void> {
+  const [rows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [id]);
+  if (rows.length === 0) throw new CampaignGoneError(id);
+}
+
+/** K56 point 2: the connections that hold named locks, released by `inTransaction` as its transaction ends. */
+const namedLocked = new WeakSet<object>();
+
+/**
+ * K56 point 2: named locks (`GET_LOCK`) on the transaction's own connection, one a name, taken in sorted order so two
+ * presses never wait on each other in a ring, each waited for at most `PRESS_LOCK_WAIT_SECONDS`; one not granted throws
+ * `CampaignBusyError`. They are released when the transaction ends, whatever happens (`inTransaction`), and with the
+ * session if its connection is destroyed. Take them before any plain read in the transaction, so its read view is made
+ * after the last holder's commit.
+ */
+export async function takeNamedLocks(conn: Db, names: readonly string[]): Promise<void> {
+  for (const name of Array.from(new Set(names)).sort()) {
+    namedLocked.add(conn);
+    const [rows] = await conn.query<RowDataPacket[]>("SELECT GET_LOCK(?, ?) AS `got`", [name, PRESS_LOCK_WAIT_SECONDS]);
+    if (Number(rows[0]?.got) !== 1) throw new CampaignBusyError();
+  }
+}
+
+/** K56 point 2: the named lock an account's village equity is counted under while an offer is sent (at most 64 characters). */
+export const heldLockName = (userId: string): string => `crowdpool-held:${crypto.createHash("sha256").update(userId, "utf8").digest("hex").slice(0, 40)}`;
+
+/**
+ * K53 point 6, K56 point 6: a transaction asked again after a lost race (a deadlock, MariaDB's `ER_CHECKREAD`), three tries
+ * in all; a lock wait that ran out is busy (K53 point 7) and never asked again.
+ */
+export async function inTransactionRetrying<T>(pool: Pool, fn: (conn: PoolConnection) => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await inTransaction(pool, fn);
+    } catch (err) {
+      if (err instanceof CampaignBusyError || attempt >= CAMPAIGN_WRITE_TRIES || !lostConcurrencyRace(err)) throw err;
+    }
+  }
+}
+
+/**
+ * K50 finding 4: one campaign write in its own transaction, under the campaign row's exclusive lock (`CampaignGoneError`
+ * when it went). K53 point 6: a lost race (a deadlock, MariaDB's `ER_CHECKREAD`) is asked again, the whole transaction,
+ * as `underCampaignLock` asks it, three tries in all; a lock wait that ran out is busy (point 7) and never asked again.
+ */
+export async function withCampaignWrite<T>(pool: Pool, campaignId: string, fn: (conn: PoolConnection) => Promise<T>): Promise<T> {
+  return inTransactionRetrying(pool, async (conn) => {
+    await lockCampaignForWrite(conn, campaignId);
+    return fn(conn);
+  });
+}
+
+/** K53 point 6: how many times `withCampaignWrite` runs a transaction that lost a race. */
+export const CAMPAIGN_WRITE_TRIES = 3;
 
 // ── K46: a TEST campaign ────────────────────────────────────────────────────
 
@@ -438,7 +580,8 @@ export type TestMarkOutcome = "set" | "cleared" | "unchanged" | "locked" | "shar
  * asked.
  */
 export async function setTestMark(pool: Pool, campaignId: string, test: boolean, by: string | null, now: Date = new Date()): Promise<TestMarkOutcome> {
-  return inTransaction(pool, async (conn) => {
+  // K56 point 6 (A7): a lost race is asked again.
+  return inTransactionRetrying(pool, async (conn) => {
     const [rows] = await conn.query<RowDataPacket[]>("SELECT `id`, `shared` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [campaignId]);
     if (!rows[0]) return "no-campaign";
     const before = await readTestMark(conn, campaignId);
@@ -458,7 +601,8 @@ export async function setTestMark(pool: Pool, campaignId: string, test: boolean,
  * switch and the mark race: "test" when it is marked and sharing was asked, and nothing is written.
  */
 export async function shareCampaignIf(pool: Pool, campaignId: string, shared: boolean, now: Date = new Date()): Promise<"ok" | "test" | "no-campaign"> {
-  return inTransaction(pool, async (conn) => {
+  // K56 point 6 (A7): a lost race is asked again.
+  return inTransactionRetrying(pool, async (conn) => {
     const [rows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [campaignId]);
     if (!rows[0]) return "no-campaign";
     if (shared && (await readTestMark(conn, campaignId))) return "test";
@@ -532,8 +676,10 @@ export async function removeTestCampaign(pool: Pool, campaignId: string, lanes: 
   return inTransaction(pool, async (conn) => {
     const [rows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? FOR UPDATE", [campaignId]);
     if (!rows[0]) return { outcome: "no-campaign" as const };
+    // K50 finding 3: its offers' rows next, before any plain read and before their children (campaign, offer, parts,
+    // holders, deliveries, events), so a press holding one of them finishes first and nothing waits in a ring.
+    const [offerRows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_offers` WHERE `campaign_id` = ? ORDER BY `id` FOR UPDATE", [campaignId]);
     if (!(await readTestMark(conn, campaignId))) return { outcome: "not-test" as const };
-    const [offerRows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_offers` WHERE `campaign_id` = ?", [campaignId]);
     const offerIds = offerRows.map((o) => String(o.id));
     let deliveryIds: string[] = [];
     if (offerIds.length > 0) {
@@ -574,24 +720,39 @@ export async function replaceLotTable(
 ): Promise<void> {
   await inTransaction(pool, async (conn) => {
     await lockCampaignForWrite(conn, campaignId);
-    await conn.query("DELETE FROM `crowdpool_lot_categories` WHERE `campaign_id` = ?", [campaignId]);
-    await conn.query("DELETE FROM `crowdpool_lots` WHERE `campaign_id` = ? AND `source` = 'hand'", [campaignId]);
-    let sort = 0;
-    for (const c of categories) {
-      await conn.query(
-        "INSERT INTO `crowdpool_lot_categories` (`campaign_id`, `id`, `label`, `minimum_minor`, `description`, `sort`) VALUES (?, ?, ?, ?, ?, ?)",
-        [campaignId, c.id, c.label, c.minimumMinor, c.description ?? null, sort++],
-      );
-    }
-    sort = 0;
-    for (const l of handLots) {
-      await conn.query(
-        "INSERT INTO `crowdpool_lots` (`campaign_id`, `id`, `category_id`, `label`, `minimum_minor`, `place_ref`, `source`, `confirmed`, `confirmed_by`, `confirmed_at`, `sort`) " +
-          "VALUES (?, ?, ?, ?, ?, ?, 'hand', 1, ?, ?, ?)",
-        [campaignId, l.id, l.categoryId, l.label, l.minimumMinor, l.placeRef, confirmedBy, now, sort++],
-      );
-    }
+    await replaceLotTableLocked(conn, campaignId, categories, handLots, confirmedBy, now);
   });
+}
+
+/**
+ * K52 point 2: the table replaced on a connection that already holds the campaign row exclusively, so the route judges
+ * the lots offers hold, and writes, under one lock.
+ */
+export async function replaceLotTableLocked(
+  conn: Db,
+  campaignId: string,
+  categories: readonly LotCategory[],
+  handLots: readonly Lot[],
+  confirmedBy: string | null,
+  now: Date = new Date(),
+): Promise<void> {
+  await conn.query("DELETE FROM `crowdpool_lot_categories` WHERE `campaign_id` = ?", [campaignId]);
+  await conn.query("DELETE FROM `crowdpool_lots` WHERE `campaign_id` = ? AND `source` = 'hand'", [campaignId]);
+  let sort = 0;
+  for (const c of categories) {
+    await conn.query(
+      "INSERT INTO `crowdpool_lot_categories` (`campaign_id`, `id`, `label`, `minimum_minor`, `description`, `sort`) VALUES (?, ?, ?, ?, ?, ?)",
+      [campaignId, c.id, c.label, c.minimumMinor, c.description ?? null, sort++],
+    );
+  }
+  sort = 0;
+  for (const l of handLots) {
+    await conn.query(
+      "INSERT INTO `crowdpool_lots` (`campaign_id`, `id`, `category_id`, `label`, `minimum_minor`, `place_ref`, `source`, `confirmed`, `confirmed_by`, `confirmed_at`, `sort`) " +
+        "VALUES (?, ?, ?, ?, ?, ?, 'hand', 1, ?, ?, ?)",
+      [campaignId, l.id, l.categoryId, l.label, l.minimumMinor, l.placeRef, confirmedBy, now, sort++],
+    );
+  }
 }
 
 /**
@@ -618,7 +779,8 @@ export async function addDraftLots(db: Db, campaignId: string, lots: readonly Lo
  * The caller passes what the contract's `descriptionVerdict` returned. False when the campaign has no such category.
  */
 export async function setCategoryDescription(pool: Pool, campaignId: string, categoryId: string, description: string | null): Promise<boolean> {
-  return inTransaction(pool, async (conn) => {
+  // K50 finding 4: the campaign row first, exclusively, and still there. K56 point 6 (A7): a lost race is asked again.
+  return withCampaignWrite(pool, campaignId, async (conn) => {
     const [rows] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_lot_categories` WHERE `campaign_id` = ? AND `id` = ? FOR UPDATE", [campaignId, categoryId]);
     if (rows.length === 0) return false;
     await conn.query("UPDATE `crowdpool_lot_categories` SET `description` = ? WHERE `campaign_id` = ? AND `id` = ?", [description, campaignId, categoryId]);
@@ -635,40 +797,48 @@ export async function setCategoryDescription(pool: Pool, campaignId: string, cat
 export async function mergeCategories(pool: Pool, campaignId: string, categories: readonly LotCategory[]): Promise<{ added: string[]; differing: string[]; describedOtherwise: string[] }> {
   return inTransaction(pool, async (conn) => {
     await lockCampaignForWrite(conn, campaignId);
-    const [rows] = await conn.query<RowDataPacket[]>("SELECT `id`, `minimum_minor`, `description`, `sort` FROM `crowdpool_lot_categories` WHERE `campaign_id` = ? FOR UPDATE", [campaignId]);
-    const have = new Map(rows.map((r) => [String(r.id), num(r.minimum_minor)]));
-    const described = new Map(rows.map((r) => [String(r.id), r.description == null ? null : String(r.description)]));
-    const differing = categories.filter((c) => have.has(c.id) && have.get(c.id) !== c.minimumMinor).map((c) => c.id);
-    const describedOtherwise = categories.filter((c) => have.has(c.id) && c.description !== undefined && described.get(c.id) !== c.description).map((c) => c.id);
-    if (differing.length > 0 || describedOtherwise.length > 0) return { added: [], differing, describedOtherwise };
-    let sort = rows.reduce((m, r) => Math.max(m, Number(r.sort) + 1), 0);
-    const added: string[] = [];
-    for (const c of categories) {
-      if (have.has(c.id)) continue;
-      await conn.query("INSERT INTO `crowdpool_lot_categories` (`campaign_id`, `id`, `label`, `minimum_minor`, `description`, `sort`) VALUES (?, ?, ?, ?, ?, ?)", [campaignId, c.id, c.label, c.minimumMinor, c.description ?? null, sort++]);
-      added.push(c.id);
-    }
-    return { added, differing: [], describedOtherwise: [] };
+    return mergeCategoriesLocked(conn, campaignId, categories);
   });
+}
+
+/** K52 point 1: the merge on a connection that already holds the campaign row exclusively (the CSV import's one lock). */
+export async function mergeCategoriesLocked(conn: Db, campaignId: string, categories: readonly LotCategory[]): Promise<{ added: string[]; differing: string[]; describedOtherwise: string[] }> {
+  const [rows] = await conn.query<RowDataPacket[]>("SELECT `id`, `minimum_minor`, `description`, `sort` FROM `crowdpool_lot_categories` WHERE `campaign_id` = ? FOR UPDATE", [campaignId]);
+  const have = new Map(rows.map((r) => [String(r.id), num(r.minimum_minor)]));
+  const described = new Map(rows.map((r) => [String(r.id), r.description == null ? null : String(r.description)]));
+  const differing = categories.filter((c) => have.has(c.id) && have.get(c.id) !== c.minimumMinor).map((c) => c.id);
+  const describedOtherwise = categories.filter((c) => have.has(c.id) && c.description !== undefined && described.get(c.id) !== c.description).map((c) => c.id);
+  if (differing.length > 0 || describedOtherwise.length > 0) return { added: [], differing, describedOtherwise };
+  let sort = rows.reduce((m, r) => Math.max(m, Number(r.sort) + 1), 0);
+  const added: string[] = [];
+  for (const c of categories) {
+    if (have.has(c.id)) continue;
+    await conn.query("INSERT INTO `crowdpool_lot_categories` (`campaign_id`, `id`, `label`, `minimum_minor`, `description`, `sort`) VALUES (?, ?, ?, ?, ?, ?)", [campaignId, c.id, c.label, c.minimumMinor, c.description ?? null, sort++]);
+    added.push(c.id);
+  }
+  return { added, differing: [], describedOtherwise: [] };
 }
 
 /** A steward confirms draft lots by id (R23). Returns how many changed. */
 export async function confirmLots(db: Db, campaignId: string, lotIds: readonly string[], by: string, now: Date = new Date()): Promise<number> {
   if (lotIds.length === 0) return 0;
-  // A confirmed lot is live, so it can change an assigned lot's minimum: the campaign row first (K39 c).
-  const run = async (conn: Db): Promise<number> => {
-    await lockCampaignForWrite(conn, campaignId);
+  // A confirmed lot is live, so it can change an assigned lot's minimum: the campaign row first (K39 c). K56 point 6
+  // (A7): on a pool, through `withCampaignWrite`, so a lost race is asked again.
+  const write = async (conn: Db): Promise<number> => {
     const [r] = await conn.query<ResultSetHeader>(
       "UPDATE `crowdpool_lots` SET `confirmed` = 1, `confirmed_by` = ?, `confirmed_at` = ? WHERE `campaign_id` = ? AND `confirmed` = 0 AND `id` IN (?)",
       [by, now, campaignId, lotIds],
     );
     return r.affectedRows;
   };
-  return typeof (db as Pool).getConnection === "function" ? inTransaction(db as Pool, run) : run(db);
+  if (typeof (db as Pool).getConnection === "function") return withCampaignWrite(db as Pool, campaignId, write);
+  await lockCampaignForWrite(db, campaignId);
+  return write(db);
 }
 
 export async function replaceValueGuides(pool: Pool, campaignId: string, guides: ValueTable["guides"]): Promise<void> {
-  await inTransaction(pool, async (conn) => {
+  // K50 finding 4: the campaign row first, exclusively, and still there. K56 point 6 (A7): a lost race is asked again.
+  await withCampaignWrite(pool, campaignId, async (conn) => {
     await conn.query("DELETE FROM `crowdpool_value_guides` WHERE `campaign_id` = ?", [campaignId]);
     for (const kind of APPRAISED_KINDS) {
       const g = guides[kind];
@@ -706,7 +876,8 @@ export async function needsOf(db: Db, campaignId: string): Promise<StoredNeed[]>
 
 /** Replaces the campaign's needs whole. A need keeps its id when the caller hands it back. */
 export async function replaceNeeds(pool: Pool, campaignId: string, needs: ReadonlyArray<Omit<StoredNeed, "id"> & { id?: string | null }>): Promise<string[]> {
-  return inTransaction(pool, async (conn) => {
+  // K50 finding 4: the campaign row first, exclusively, and still there. K56 point 6 (A7): a lost race is asked again.
+  return withCampaignWrite(pool, campaignId, async (conn) => {
     await conn.query("DELETE FROM `crowdpool_needs` WHERE `campaign_id` = ?", [campaignId]);
     const ids: string[] = [];
     let sort = 0;

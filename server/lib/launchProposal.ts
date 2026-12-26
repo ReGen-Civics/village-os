@@ -47,15 +47,20 @@
  * be PUT ON a slate, which is a different question asked at a different
  * moment, and the close asks its own because `users.role` can move in between.
  */
-import type { Pool } from "mysql2/promise";
+import type { Pool, PoolConnection } from "mysql2/promise";
 import type { PowerInPlainWords } from "./launchHandover";
 import { LAUNCH_YES_HEADS, type LaunchRollKind } from "../../shared/ballotSubjects";
 import { HANDOVER_SET } from "../../shared/capabilities";
 import { MODULE_SWITCH_KEY, switchVerdict } from "../../shared/moduleSwitch";
 import { ORG_DECIDE } from "./orgDraftDecide";
+import { readConfigDocumentsByPrefix, writeConfigDocument } from "../repos/appConfigDocs";
 import { catalystRoster } from "../repos/users";
 import { refusalWords } from "./refuse";
-import { PEOPLE_TO_SHOW_A_TOTAL, type ContributionSummary } from "../../shared/launchContributions";
+import { PUBLISH_STRIP } from "../../shared/crowdpool/plainText";
+import type { ContributionSummary } from "../../shared/launchContributions";
+import { isAgentAccount } from "../repos/agentAccounts";
+import { cameThroughAnAgent } from "./adminUncapped";
+import { readsAsPlainMember } from "./readAsMember";
 
 /** One member a launch proposal puts forward, with the name the village reads. */
 export interface SlateMember {
@@ -164,8 +169,11 @@ export async function launchSlateProblem(
 }
 
 export interface LaunchProposalDocInput {
-  /** What people gave before the Game began: totals only. `weighted` names the tokens this village weighs votes by. */
-  contributions?: ContributionSummary & { weighted?: string[] };
+  /**
+   * What people gave before the Game began: the totals, and `each` person with what the launch sends them, both from one
+   * read (`contributionsForVote`). `weighted` names the tokens this village weighs votes by.
+   */
+  contributions?: ContributionSummary & { each: readonly ListedPerson[]; weighted?: string[] };
   villageName: string;
   quorumPct: number;
   unityPct: number;
@@ -274,37 +282,189 @@ export function launchProposalDoc(input: LaunchProposalDocInput): string {
   ].join("\n");
 }
 
-/**
- * WHAT PEOPLE GAVE BEFORE THE GAME BEGAN: totals and a head count, never a name or one person's amount.
- * Founders read the lines themselves (server/routes/launchContributions.ts). Silent when nothing was answered.
+/*
+ * ── WHO RECEIVES WHAT, IN THE DOCUMENT ITSELF ──────────────────────────────
+ *
+ * The founder ruled on 25 December 2026 that people may know what each person
+ * receives, so this section gives every total and, under the totals, one line
+ * a person. WHY somebody receives it is not in it: that is theirs and the
+ * founding members' to read (server/routes/launchContributions.ts).
+ *
+ * THE WRITER OF A LINE STANDS BESIDE EVERYTHING THAT READS ONE BACK, so a
+ * change to one is seen next to the others, and one heading finds the section
+ * for all three:
+ *
+ *   contributionSection   writes it
+ *   renameOnTheList       takes the name off one line, for somebody who was
+ *                         erased (server/lib/ballotErasure.ts)
+ *   ballotTextFor         what an agent reads in its place: money is never
+ *                         read by an agent (READ_FLOOR, shared/agentAdmin.ts)
  */
+export const LIST_HEADING = "## What people gave before the Game began";
+/** Between the totals and the people. */
+const EACH_PERSON = "Each person, and what they receive:";
+/** The whole section where the founders answered that there is nobody to list. */
+const NOBODY_GAVE = "The founders say nobody gave anything before the Game began.";
+/** Stands where the section stood, for an agent: what the vote does, and where a person reads for whom. */
+export const LIST_FOR_PEOPLE =
+  "This vote also sends tokens to people for what they gave before, and that cannot be taken back. Who receives what is for people to read, on this vote's page.";
+
+/** One person on the list. `name` is as their line writes it (`inOrderOfName`). */
+export interface ListedPerson {
+  userId: string;
+  name: string;
+  founder: boolean;
+  /** What the launch sends them, each token once, in the order of the totals. */
+  amounts: ReadonlyArray<{ tokenName: string; amount: number }>;
+}
+
+/** Where one space more keeps a name from drawing a link, a picture or a tag: [a](b), <a>, a://b and www.a. */
+const MAKES_A_LINK = /(?<=\])(?=\()|(?<=<)(?=[a-z/!?])|(?<=:)(?=\/\/)|(?<=\bwww\.)(?=\S)/gi;
+/** What opens a heading, a list, a quotation or a block when a line begins with it. */
+const OPENS_A_BLOCK = /^(?:\s|[#>]|[-+*](?=\s)|`{3,}|~{3,})+/;
+
+/**
+ * A member's name on one line of the document. It can be anything they typed, and it stands as they typed it, brackets
+ * and all, less what would draw something there: a line break, a mark that opens a heading or a list, a link, an @ that
+ * makes an address or somebody's handle, and what nobody sees and turns the line round.
+ */
+const nameOnALine = (raw: unknown): string =>
+  String(raw ?? "")
+    .replace(/\s+/g, " ")
+    .replace(PUBLISH_STRIP, "")
+    .replace(MAKES_A_LINK, " ")
+    .replace(/ ?@(?=\w)/g, " at ")
+    .replace(OPENS_A_BLOCK, "")
+    .trim();
+
+/** What a line is itself written with: a colon, a quotation mark, or the words of our own mark, in any case and spacing. */
+const WRITES_THE_LINE = /[:"\u2236\uA789]|founding[^a-z0-9]*member/;
+/** Accents and what nobody sees, which would hide those words from the test and from no reader. */
+const HIDES_A_WORD = new RegExp("[\\p{M}\\p{Cf}]", "gu");
+
+/**
+ * The name in quotes where it holds one of those, so it cannot end early, carry an amount or call its owner a founding
+ * member. No other name gets them: round an ordinary name they read like an error. `PERSON_LINE`, below, reads a line
+ * back by this one rule.
+ */
+const label = (name: string): string =>
+  WRITES_THE_LINE.test(name.normalize("NFKD").replace(HIDES_A_WORD, "").toLowerCase()) ? `"${name.replace(/"/g, "'")}"` : name;
+
+/** What a reader does not see in a name. Two names that differ by nothing else are one name to them, and a name made of it is none. */
+const UNSEEN = new RegExp("[\\p{Cf}\\p{Default_Ignorable_Code_Point}\\u2800]", "gu");
+const asSeen = (name: string): string => name.normalize("NFKC").replace(UNSEEN, "").replace(/\s+/g, " ").trim().toLowerCase();
+
+/** The people on the list as the document names them, in the order it lists them: by name, and two people of one name each with their handle. */
+export function inOrderOfName(people: ReadonlyArray<Omit<ListedPerson, "name"> & { name: unknown; handle: unknown }>): ListedPerson[] {
+  const rows = people.map((person) => {
+    const name = nameOnALine(person.name);
+    return { person, name, same: asSeen(name), handle: String(person.handle ?? "").replace(/[^\w-]/g, "") };
+  });
+  const sharing = new Map<string, number>();
+  for (const r of rows) sharing.set(r.same, (sharing.get(r.same) ?? 0) + 1);
+  return rows
+    .sort((a, b) => a.name.localeCompare(b.name, "en") || a.handle.localeCompare(b.handle, "en") || a.person.userId.localeCompare(b.person.userId, "en"))
+    .map(({ person: { userId, founder, amounts }, name, same, handle }) => {
+      const at = handle ? `@${handle}` : "";
+      return { userId, founder, amounts, name: !same ? at || "Someone" : at && sharing.get(same)! > 1 ? `${label(name)} ${at}` : label(name) };
+    });
+}
+
+const amountOf = (a: { tokenName: string; amount: number }): string =>
+  `${a.amount.toLocaleString("en-US", { maximumFractionDigits: 8 })} ${a.tokenName.replace(/\s+/g, " ").trim()}`;
+
+const personLine = (p: ListedPerson): string => `- ${p.name}${p.founder ? " (founding member)" : ""}: ${p.amounts.map(amountOf).join(", ")}`;
+/** The same line read back: a name in quotes, or one with neither a quotation mark nor a colon in it (`label`), then what they receive. */
+const PERSON_LINE = /^- (?:"[^"]*")?[^":]*: (.+)$/;
+
+/** Silent when nothing was answered. */
 function contributionSection(input: LaunchProposalDocInput): string[] {
   const c = input.contributions;
   if (!c || (c.people === 0 && !c.none)) return [];
-  const head = ["## What people gave before the Game began", ""];
-  if (c.people === 0) return [...head, "The founders say nobody gave anything before the Game began.", ""];
-  const who = c.people === 1 ? "one person receives" : `${c.people} people receive`;
-  // A total over one or two people is one person's amount, or one subtraction away from it.
-  const lines = c.totals.map((t) =>
-    t.people >= PEOPLE_TO_SHOW_A_TOTAL
-      ? `- ${t.amount.toLocaleString("en-US", { maximumFractionDigits: 8 })} ${t.tokenName}, to ${t.people} people.`
-      : `- ${t.tokenName}: the village gives this token to one or two people for what they gave. Until the vote carries, only they and the founding members see how much.`,
-  );
-  const own = c.founderLines === 1 ? "One line on the list is for a founding member." : `${c.founderLines} lines on the list are for founding members.`;
+  if (c.people === 0) return [LIST_HEADING, "", NOBODY_GAVE, ""];
   const weighted = c.totals.filter((t) => c.weighted?.includes(t.tokenSlug));
   return [
-    ...head,
-    `When this carries, ${who} tokens for what they gave before the Game began:`,
+    LIST_HEADING,
     "",
-    ...lines,
+    `When this carries, ${c.people === 1 ? "one person receives" : `${c.people} people receive`} tokens for what they gave before the Game began:`,
     "",
-    "Founding members see the whole list, line by line. This section names nobody. These tokens are not counted against the moon's issuance limit.",
+    ...c.totals.map((t) => `- ${amountOf(t)}, to ${t.people === 1 ? "one person" : `${t.people} people`}.`),
     "",
-    "What this vote sends cannot be taken back.",
+    EACH_PERSON,
     "",
-    ...(c.founderLines > 0 ? [own, ""] : []),
+    ...c.each.map(personLine),
+    "",
+    "Why each person receives it stays between them and the founding members. These tokens are not counted against the moon's issuance limit.",
+    "",
+    "What this vote sends cannot be taken back. Somebody who has left the village by the time this carries is not sent theirs.",
+    "",
     ...weighted.flatMap((t) => [`A line in ${t.tokenName} changes that member's voting weight from the first ordinary vote after the launch. It does not change this vote, where each person counts once.`, ""]),
   ];
+}
+
+/**
+ * WHO EACH LINE IS FOR, one document of ids for each launch vote, beside its ballot: `{ ballotId, people }`, account ids
+ * in the order of the lines, no name and no amount. An erasure finds the line to change by this and by nothing else: a
+ * name may have changed since, two people may share one, and the rows the list was written from may be gone.
+ */
+const LAUNCH_LIST_KEY_PREFIX = "launch-list:";
+
+/** Written in the transaction that opens the ballot, from the same people as the document. */
+export async function keepWhoIsListed(conn: Pool | PoolConnection, ballotId: string, each: readonly ListedPerson[]): Promise<void> {
+  if (each.length) await writeConfigDocument(conn, `${LAUNCH_LIST_KEY_PREFIX}${ballotId}`, { ballotId, people: each.map((p) => p.userId) });
+}
+
+/** Every launch vote whose document names people, with who they are in the order of its lines. */
+export async function votesThatList(pool: Pool): Promise<Array<{ ballotId: string; people: string[] }>> {
+  const kept = await readConfigDocumentsByPrefix<{ ballotId?: unknown; people?: unknown }>(pool, LAUNCH_LIST_KEY_PREFIX);
+  return kept.map(({ doc }) => ({ ballotId: String(doc.ballotId ?? ""), people: Array.isArray(doc.people) ? doc.people.map(String) : [] }));
+}
+
+/**
+ * The document with one person on the list named `as` instead. Their amounts stay, so the lines still add up to the
+ * totals. `place` counts from nought, and `of` is how many people the list was written for: where the lines do not
+ * agree with it, or the line cannot be read, the answer is null and no line is guessed at.
+ */
+export function renameOnTheList(doc: string, place: number, of: number, as: string): string | null {
+  const lines = doc.split("\n");
+  const heading = lines.indexOf(LIST_HEADING);
+  const opens = heading < 0 ? -1 : lines.indexOf(EACH_PERSON, heading);
+  if (opens < 0) return null;
+  const first = opens + 2;
+  let end = first;
+  while (end < lines.length && lines[end].startsWith("- ")) end += 1;
+  const receives = end - first === of && place >= 0 && place < of ? PERSON_LINE.exec(lines[first + place])?.[1] : undefined;
+  if (!receives) return null;
+  lines[first + place] = `- ${as}: ${receives}`;
+  return lines.join("\n");
+}
+
+/**
+ * Whether an agent asks: through the connector, by the mark its open reads carry, with a live-view token (the founders'
+ * own list refuses that one too, server/routes/launchContributions.ts), or signed in to an agent's own account. The
+ * account is the one handed in, or else the one an admin route let through (`isAdmin` leaves it on the request).
+ */
+export async function askedByAnAgent(req: unknown, pool: Pool, userId?: string): Promise<boolean> {
+  const { liveView, adminUser } = (req ?? {}) as { liveView?: unknown; adminUser?: { id?: unknown } };
+  if (liveView || readsAsPlainMember(req) || cameThroughAnAgent(req)) return true;
+  const id = userId ?? adminUser?.id;
+  return !!id && (await isAgentAccount(pool, String(id)));
+}
+
+/**
+ * A ballot's text as whoever asks may read it. A person reads it whole. An agent reads the launch vote without the
+ * section above, totals and names alike, from its heading to the next, and can still help its person with the rest. A
+ * section that only says nobody gave anything holds nothing to keep, and a text without it is every other ballot's:
+ * both pass as they are.
+ */
+export async function ballotTextFor(doc: string, req: unknown, pool: Pool, viewerId?: string): Promise<string> {
+  const lines = doc.split("\n");
+  const heading = lines.indexOf(LIST_HEADING);
+  if (heading < 0 || !(await askedByAnAgent(req, pool, viewerId))) return doc;
+  const next = lines.findIndex((l, i) => i > heading && /^#{1,6} /.test(l));
+  const end = next < 0 ? lines.length : next;
+  if (lines.slice(heading, end).includes(NOBODY_GAVE)) return doc;
+  return [...lines.slice(0, heading), LIST_FOR_PEOPLE, "", ...lines.slice(end)].join("\n");
 }
 
 /**

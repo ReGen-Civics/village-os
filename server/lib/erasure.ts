@@ -220,10 +220,10 @@ import { forgetContributionsOf } from "../repos/launchContributions";
 import { carriedBallot, noteFell } from "./launchContributions";
 import { tellLineFell } from "./launchContributionNotices";
 import { forgetProposer } from "../repos/questProposals";
-import { contactsForPerson, enrollmentIdsOf, forgetCommsPerson, forgetHousingAlertsOf, housingAddressesOf } from "../repos/commsPeople";
+import { contactsForPerson, enrollmentIdsOf, enrollmentsStartedBy, forgetCommsPerson, forgetHousingAlertsOf, housingAddressesOf, letGoOfAddress } from "../repos/commsPeople";
 import { forgetNoticesByKey, forgetNoticesOf } from "../repos/noticesNaming";
 import { pathHandoffKey } from "./comms/notices";
-import { forgetBallotWordsOf, forgetProposalBallotWordsOf } from "./ballotErasure";
+import { forgetBallotWordsOf, forgetLaunchListLinesOf, forgetProposalBallotWordsOf } from "./ballotErasure";
 import { forgetMeetMeWindowsOf } from "./gatherings";
 import { forgetOwnExitNotes } from "./exit";
 import { forgetCheckinNotesOf } from "./economy";
@@ -255,6 +255,7 @@ import { forgetPulseLinesNaming } from "../repos/pulseLines";
 import { forgetSubmissionWords } from "./submissionWords";
 import { emailKeyOf } from "../../shared/comms/address";
 import { guestPersonKey } from "../../shared/comms/kinds";
+import { ownsItsAddress } from "./applicantAccount";
 import { isTombstone } from "./oauthAccounts";
 import { forgetNotebookForMember } from "../repos/villageDocuments";
 import { DEPARTED_MEMBER_NAME } from "../../shared/memberFirstName";
@@ -364,13 +365,17 @@ const tombstoneAddress = (id: string): string => `deleted-${id}@anonymized.inval
  * `member_erasures` held from before the tombstone (`asTheyWere`, 0282). Only
  * a record from before 0282 that stopped past the tombstone gets "", and so
  * does a resume whose old address another account holds now (`asTheyWere`
- * says why). The steps that match by address then find its rows by user id
+ * says why), and an account that never proved its address, where only the
+ * account's own rows are touched. The steps that match by address then find its rows by user id
  * alone, the limit the comms step states.
  */
 const realEmailKey = (target: any): string => {
   const email = String(target?.email ?? "");
   return email && !isTombstone({ email }) ? emailKeyOf(email) : "";
 };
+
+/** The address an account never proved, as a match key, for the steps that must leave it out; "" when it was proved or is not known. */
+const unprovedKey = (target: any): string => String(target?.unprovedKey ?? "");
 
 /**
  * The member's real name, or null for a target that is still a tombstone and
@@ -541,7 +546,7 @@ async function writeTombstone(members: ErasureDeps["members"], id: string): Prom
  * member, and the housing-contacts step for a second address they typed, which
  * a ticked box walks onto the resident path too.
  */
-async function forgetCommsAndHandOffs(pool: Pool, who: { userId?: string | null; emailKeys?: string[]; name?: string | null }): Promise<void> {
+async function forgetCommsAndHandOffs(pool: Pool, who: { userId?: string | null; emailKeys?: string[]; unprovedKey?: string; name?: string | null }): Promise<void> {
   await forgetNoticesByKey(pool, (await enrollmentIdsOf(pool, who)).map(pathHandoffKey));
   await forgetCommsPerson(pool, who);
 }
@@ -1092,7 +1097,7 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       name: "guest-places-after-tombstone",
       run: async () => {
         const key = realEmailKey(target);
-        for (const contact of await contactsForPerson(pool, { userId: target.id, emailKeys: key ? [key] : [] })) {
+        for (const contact of await contactsForPerson(pool, { userId: target.id, emailKeys: key ? [key] : [], unprovedKey: unprovedKey(target) })) {
           await releasePlacesOf(pool, guestPersonKey(contact.id));
         }
       },
@@ -1116,15 +1121,22 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
        * that stopped past the tombstone has no address left, or a resume whose
        * old address another account holds now, and those find the rest by
        * user id alone.
+       *
+       * AN ADDRESS NEVER PROVED IS LET GO OF. The address book joined the
+       * account to the row at its address because the two matched, so that row
+       * is kept, with its answers and its letters, and loses the account
+       * (`letGoOfAddress`, server/repos/commsPeople.ts).
        */
       name: "comms",
       run: async () => {
-        const email = String(target.email ?? "");
-        await forgetCommsAndHandOffs(pool, {
-          userId: target.id,
-          emailKeys: email && !isTombstone({ email }) ? [emailKeyOf(email)] : [],
-          name: String(target.name ?? ""),
-        });
+        const key = realEmailKey(target);
+        const unproved = unprovedKey(target);
+        await forgetCommsAndHandOffs(pool, { userId: target.id, emailKeys: key ? [key] : [], unprovedKey: unproved, name: String(target.name ?? "") });
+        if (unproved) {
+          const who = { userId: String(target.id), emailKey: unproved, name: String(target.name ?? ""), joinedAt: target.joinedAt ?? null };
+          await forgetNoticesByKey(pool, (await enrollmentsStartedBy(pool, who)).map(pathHandoffKey));
+          await letGoOfAddress(pool, who);
+        }
       },
     },
     {
@@ -1163,8 +1175,8 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
        */
       name: "role-waitlist-after-tombstone",
       run: async () => {
-        const email = String(target.email ?? "");
-        await forgetWaitlistOf(pool, { userId: target.id, emailKeys: email && !isTombstone({ email }) ? [emailKeyOf(email)] : [] });
+        const key = realEmailKey(target);
+        await forgetWaitlistOf(pool, { userId: target.id, emailKeys: key ? [key] : [] });
       },
     },
     {
@@ -2006,10 +2018,14 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
         const gone = await forgetContributionsOf(pool, target.id);
         // Before the vote has carried, each line that fell away is kept by its id and the founders are told at once, with
         // no name, as the job does for somebody who left. A line the vote has sent did not fall away: the ledger holds it.
-        if (gone.length === 0 || carried) return;
-        for (const id of gone) await noteFell(pool, id);
-        if (!deps.notify) return;
-        await tellLineFell({ getPool: () => pool, members: usersRepo(pool), notify: deps.notify }, { userId: target.id, name: "", lineId: gone[0] }).catch((e) => console.error("[erasure] the founders could not be told that a line fell away", e));
+        for (const id of carried ? [] : gone) await noteFell(pool, id);
+        if (gone.length && !carried && deps.notify) {
+          await tellLineFell({ getPool: () => pool, members: usersRepo(pool), notify: deps.notify }, { userId: target.id, name: "", lineId: gone[0] }).catch((e) => console.error("[erasure] the founders could not be told that a line fell away", e));
+        }
+        // Their name comes off every launch document that lists them: after the rows, for the reason ballotErasure.ts gives,
+        // and last, because a run that stops here finds no rows the next time and would have nothing left to tell.
+        const { left } = await forgetLaunchListLinesOf(pool, target.id);
+        if (left) console.error(`[erasure] ${left} launch document(s) list somebody who was erased and could not be read, so their name may still stand there`);
       },
     },
     {
@@ -2342,11 +2358,14 @@ async function runSweep(
  * Who this row says the member is, for `member_erasures` to hold, or null when
  * the row is already a tombstone and says nothing true about them.
  */
-function identityOf(row: any): ErasedIdentity | null {
-  const email = String(row?.email ?? "");
-  if (!email || isTombstone({ email })) return null;
-  return { name: String(row?.name ?? ""), email, handle: row?.handle == null ? null : String(row.handle) };
+async function identityOf(pool: Pool, row: any): Promise<ErasedIdentity | null> {
+  if (!isNamed(row)) return null;
+  const email = String(row.email);
+  return { name: String(row?.name ?? ""), email, handle: row?.handle == null ? null : String(row.handle), proved: await ownsItsAddress(row, pool) };
 }
+
+/** A row that still says who the member is. */
+const isNamed = (row: any): boolean => !!row?.email && !isTombstone({ email: String(row.email) });
 
 /**
  * The member as they were before the tombstone, for every step to match by.
@@ -2370,17 +2389,27 @@ function identityOf(row: any): ErasedIdentity | null {
  * address comes back empty, so every step finds the leaver by user id alone,
  * the limit the comms step states; such a handle comes back null. The name
  * still comes back.
+ *
+ * AN ADDRESS THE ACCOUNT NEVER PROVED IS NOT HANDED BACK EITHER, on any run.
+ * An address counts as the account's own once it is proved, or the account is
+ * an accepted member's (`ownsItsAddress`, ./applicantAccount.ts). Until then it goes under `unprovedKey`, for the
+ * comms steps to leave out. The answer is the one the record took when the
+ * erasure was asked for (`ErasedIdentity.proved`), so a resume agrees with the
+ * first run. An admin's erasure keeps the same rule: their press closes the
+ * account and says nothing about who reads the mailbox.
  */
 async function asTheyWere(pool: Pool, target: any): Promise<any> {
-  if (identityOf(target)) return target;
   const held = await erasedIdentity(pool, String(target.id));
+  if (isNamed(target)) return (held?.proved ?? (await ownsItsAddress(target, pool))) ? target : { ...target, email: "", unprovedKey: emailKeyOf(String(target.email)) };
   if (!held) return target;
+  const unproved = held.proved === true ? {} : { unprovedKey: emailKeyOf(held.email) };
   const taken = await heldByAnotherAccount(pool, String(target.id), { emailKey: emailKeyOf(held.email), handle: held.handle });
   return {
     ...target,
     name: held.name,
-    email: taken.email ? "" : held.email,
+    email: taken.email || held.proved !== true ? "" : held.email,
     handle: taken.handle ? null : held.handle,
+    ...unproved,
   };
 }
 
@@ -2407,8 +2436,10 @@ export async function anonymizeMember(
   if (isExampleUser(target)) return ASKED_NOBODY;
 
   if (!opts.begun) await beginMemberErasure(pool, target);
-  const result = await runSweep(pool, await asTheyWere(pool, target), actorId, deps, new Set());
-  return result.external ?? ASKED_NOBODY;
+  const was = await asTheyWere(pool, target);
+  const result = await runSweep(pool, was, actorId, deps, new Set());
+  // Said to whoever pressed it, so nobody hears that everything went while an address was left alone.
+  return { ...(result.external ?? ASKED_NOBODY), ...(unprovedKey(was) ? { addressKept: true as const } : {}) };
 }
 
 /**
@@ -2423,7 +2454,7 @@ export async function anonymizeMember(
  */
 export async function beginMemberErasure(pool: Pool, target: any): Promise<void> {
   if (isExampleUser(target)) return;
-  await beginErasure(pool, target.id, identityOf(target));
+  await beginErasure(pool, target.id, await identityOf(pool, target));
 }
 
 /**
@@ -2521,7 +2552,10 @@ export async function resumeErasure(
   const restart = !done.has("tombstone");
   const closed = isTombstone({ email: String(target.email ?? "") });
   if (restart && !closed && (await stayedSinceLastAttempt(pool, userId))) return endForAMemberWhoStayed(pool, userId);
-  await noteResumeAttempt(pool, userId, { restart, identity: identityOf(target) });
+  // The first run's answer about the address stands, whatever happened to the account since.
+  const now = await identityOf(pool, target);
+  const first = now ? (await erasedIdentity(pool, userId))?.proved : undefined;
+  await noteResumeAttempt(pool, userId, { restart, identity: now && first !== undefined ? { ...now, proved: first } : now });
   // The actor is the village rather than a person: a resume is the queue
   // finishing an obligation, and attributing it to whoever pressed the button
   // would put their name on an act somebody else began.
