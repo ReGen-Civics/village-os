@@ -71,6 +71,15 @@ export function useAutosave(send: (groups: ReadonlySet<Group>) => Promise<SaveRe
     [flush],
   );
 
+  /** Forget what waits to be saved: the page is about to read a newer copy, and the old one must not be sent. */
+  const reset = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    dirty.current.clear();
+    setError(null);
+    setStatus("idle");
+  }, []);
+
   // Leaving the page mid-pause still sends the last change.
   useEffect(
     () => () => {
@@ -79,5 +88,5 @@ export function useAutosave(send: (groups: ReadonlySet<Group>) => Promise<SaveRe
     [flush],
   );
 
-  return { status, error, touch, flush };
+  return { status, error, touch, flush, reset };
 }

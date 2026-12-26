@@ -22,7 +22,7 @@ import type { Offer, OfferPart, OfferState, ValueTable } from "@shared/crowdpool
 import type { RefusalCode } from "@shared/crowdpool/checks";
 import { inTier } from "@shared/crowdpool/states";
 import { agreedValueCeiling, needsValuation, partCounts, partValue } from "@shared/crowdpool/value";
-import { agreePart, type BoardRead, type Pressed } from "./CrowdpoolApi";
+import { agreePart, markOf, type BoardRead, type Pressed } from "./CrowdpoolApi";
 import { toMinor } from "./CrowdpoolSetup";
 import type { CrowdpoolWords } from "./CrowdpoolWords";
 
@@ -125,7 +125,7 @@ function AddOnAnswer({ token, board, w, reload, offer, part }: { token: string; 
   const answer = async (addOn: "accepted" | "declined") => {
     setBusy(true);
     setSaid(null);
-    const r = await agreePart(token, offer.id, part.id, { addOn });
+    const r = await agreePart(token, offer.id, part.id, { addOn, basedOn: facts?.mark ?? undefined });
     setBusy(false);
     if (r.ok) {
       setSaid({
@@ -134,7 +134,11 @@ function AddOnAnswer({ token, board, w, reload, offer, part }: { token: string; 
           : t({ message: "Declined. It counts toward nothing.", context: "the Store, Crowdpool: an add-on declined" }),
       });
       reload();
-    } else setSaid({ text: refused(r), alert: true });
+    } else {
+      setSaid({ text: refused(r), alert: true });
+      // K55 point 3: the offer changed since this page showed it: it is read again.
+      if (r.code === "OFFER_CHANGED") reload();
+    }
   };
 
   const told = t({ message: "The person who made the offer is emailed the answer.", context: "the Store, Crowdpool: who an add-on's answer tells (K35)" });
@@ -219,7 +223,7 @@ function PartValueBox({ token, board, w, reload, offer, part }: { token: string;
   const send = async (body: { valueMinor: number; secondKey?: true }) => {
     setBusy(true);
     setSaid(null);
-    const r = await agreePart(token, offer.id, part.id, body);
+    const r = await agreePart(token, offer.id, part.id, { ...body, basedOn: markOf(board, offer.id) });
     setBusy(false);
     if (r.ok) {
       setText("");
@@ -229,7 +233,11 @@ function PartValueBox({ token, board, w, reload, offer, part }: { token: string;
           : t({ message: "Agreed.", context: "the Store, Crowdpool: a value agreed (K18)" }),
       });
       reload();
-    } else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
+    } else {
+      setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
+      // K55 point 3: read again; the figure typed stays.
+      if (r.code === "OFFER_CHANGED") reload();
+    }
   };
 
   return (

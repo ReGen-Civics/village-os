@@ -26,6 +26,8 @@ import { register } from "./crowdpoolDeliveries";
 const configured = testDbConfigured();
 let db: TestDb | undefined;
 let pool: mysql.Pool;
+/** K56 point 5: the pool the routes use while a test points them at another (one connection, a shorter lock wait). */
+let routePool: mysql.Pool | null = null;
 let server: http.Server;
 let base = "";
 let holders: string[] = ["st-1", "st-2"];
@@ -112,7 +114,7 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     const app = express();
     app.use(express.json());
     register(app, {
-      getPool: () => pool,
+      getPool: () => routePool ?? pool,
       async guardCapability(req, res, cap) {
         const who = String(req.headers["x-user"] ?? "");
         if (!who) return void res.status(401).json({ error: "auth_required" }), false;
@@ -534,6 +536,174 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
       for (const mi of ["mi-k43-a", "mi-k43-b", "mi-k43-own"]) glimpses.delete(mi);
     }
   });
+
+  /** Until `n` transactions on this schema wait on a lock, read from InnoDB and the live process list (polled at 150 ms). */
+  async function untilWaiting(n: number, timeoutMs = 15_000): Promise<void> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const [rows] = (await pool.query( // module-review-ok: InnoDB's own lock table, read for this scratch schema
+        "SELECT COUNT(*) AS n FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id WHERE t.trx_state = 'LOCK WAIT' AND p.db = DATABASE() AND p.command = 'Query' AND p.info = t.trx_query",
+      )) as any;
+      if (Number(rows[0]?.n ?? 0) >= n) return;
+      if (Date.now() > deadline) throw new Error(`fewer than ${n} transactions waited on a lock within ${timeoutMs} ms`);
+      await new Promise((r) => setTimeout(r, 150));
+    }
+  }
+
+  it("K50 finding 3: a delivery's press takes the offer's row before its part's, so it never waits in a ring with the role link", async () => {
+    // The role link's order (offer, then part), held by a transaction of the test's own: the offer's row first.
+    const link = await pool.getConnection();
+    try {
+      await link.beginTransaction();
+      await link.query("SELECT `id` FROM `crowdpool_offers` WHERE `id` = ? FOR UPDATE", [offerId]); // module-review-ok: fixture SQL standing in for the role link's first lock
+      const press = call("POST", "/api/admin/crowdpool/deliveries/dv-role2/pause", "st-1", { paused: true });
+      await untilWaiting(1);
+      // Then the part's: free, because the press waits on the offer and holds nothing under it. A press that locked the
+      // delivery and its part first would hold this row now, and the two would wait on each other until one is killed.
+      await link.query("SELECT `id` FROM `crowdpool_offer_parts` WHERE `offer_id` = ? AND `id` = 'p1' FOR UPDATE", [offerId]); // module-review-ok: fixture SQL, the role link's second lock
+      await link.commit();
+      expect(await press).toEqual({ status: 200, body: { ok: true } });
+    } finally {
+      await link.rollback().catch(() => undefined);
+      link.release();
+    }
+    expect((await call("POST", "/api/admin/crowdpool/deliveries/dv-role2/pause", "st-1", { paused: false })).status).toBe(200);
+  });
+
+  it("K56 point 5 (the review's A5): a first key whose lock is not granted within 5 s answers busy, once, never ALREADY_CONFIRMED", async () => {
+    await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`) VALUES (?,?,?,?,?)", [`dv-busy`, offerId, "p1", "2027-03-31", 100_000]);
+    // The review's sessions wait 3 s for a lock, less than a press's own 5 s: a press that waited and was asked again shows.
+    const one = testPool(db!, { connectionLimit: 1 });
+    await one.query("SET SESSION innodb_lock_wait_timeout = 3"); // module-review-ok: this test pool's one connection
+    routePool = one;
+    const holder = await pool.getConnection();
+    try {
+      await holder.beginTransaction();
+      await holder.query("SELECT `id` FROM `crowdpool_offers` WHERE `id` = ? FOR UPDATE", [offerId]); // module-review-ok: fixture SQL, another transaction holding the offer
+      const t0 = Date.now();
+      const r = await call("POST", "/api/admin/crowdpool/deliveries/dv-busy/confirm", "st-1", {});
+      const waited = Date.now() - t0;
+      expect([r.status, r.body]).toEqual([503, { error: "BUSY" }]);
+      expect(waited).toBeGreaterThanOrEqual(4_500);
+      expect(waited).toBeLessThan(8_000);
+      // The connection's own wait is back before the pool hands it on.
+      const [[w]] = (await one.query("SELECT @@SESSION.innodb_lock_wait_timeout AS w")) as any; // module-review-ok: the connection's own lock wait
+      expect(Number(w.w)).toBe(3);
+    } finally {
+      await holder.rollback();
+      holder.release();
+      routePool = null;
+      await one.end();
+    }
+    const [[row]] = (await pool.query("SELECT `confirmed_at` FROM `crowdpool_deliveries` WHERE `id` = 'dv-busy'")) as any; // module-review-ok: fixture SQL, nothing confirmed
+    expect(row.confirmed_at).toBeNull();
+    await q("DELETE FROM `crowdpool_deliveries` WHERE `id` = 'dv-busy'");
+  }, 60_000);
+
+  it("K57 C7: once money_in has answered, a delivery row not granted within 5 s answers what stands, never busy; the delivery catches up, and nothing is paid twice", async () => {
+    const saved = moneyIn;
+    const rowOf = async (id: string) => ((await pool.query("SELECT `money_in_id`, `second_key_by`, `issued_at` FROM `crowdpool_deliveries` WHERE `id` = ?", [id])) as any)[0][0]; // module-review-ok: fixture SQL, the delivery as stored
+    let holder: mysql.PoolConnection | null = null;
+    /** Another transaction takes the delivery's row once money_in has answered, and keeps it past the press's 5 s. */
+    const holdRow = async (id: string) => {
+      holder = await pool.getConnection();
+      await holder.beginTransaction();
+      await holder.query("SELECT `id` FROM `crowdpool_deliveries` WHERE `id` = ? FOR UPDATE", [id]); // module-review-ok: fixture SQL, a row held past the press's 5 s
+    };
+    const letGo = async () => {
+      if (!holder) return;
+      await holder.rollback();
+      holder.release();
+      holder = null;
+    };
+    let holdOnRecord = true;
+    let paid = 0;
+    let signedBy: string | null = null;
+    moneyIn = {
+      async record() {
+        if (holdOnRecord) await holdRow("dv-c7");
+        return { ok: true, moneyInId: "mi-c7" };
+      },
+      async personYes() { return { ok: true }; },
+      async signOff(i) {
+        if (signedBy) return { ok: false, code: "wrong_state", error: "already signed off" };
+        paid++;
+        signedBy = i.signerId;
+        await holdRow("dv-c7");
+        return { ok: true, issued: true, status: "issued", issuedAt: "2027-02-10T15:00:00.000Z" };
+      },
+      async issue() { return signedBy ? { ok: true, issued: true, issuedAt: "2027-02-10T15:00:00.000Z", signedBy } : { ok: false, code: "wrong_state", error: "not signed off" }; },
+    };
+    await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`) VALUES (?,?,?,?,?)", ["dv-c7", offerId, "p2", "2027-03-15", 50_000]);
+    try {
+      // The first key: money_in made its record, then the row was held. The press answers the record that stands.
+      let t0 = Date.now();
+      const first = await call("POST", "/api/admin/crowdpool/deliveries/dv-c7/confirm", "st-1", { receivedOn: "2027-02-01" });
+      expect(Date.now() - t0).toBeGreaterThanOrEqual(4_500);
+      expect([first.status, first.body?.outcome?.moneyInId], JSON.stringify(first.body)).toEqual([200, "mi-c7"]);
+      await letGo();
+      expect((await rowOf("dv-c7")).money_in_id).toBeNull();
+      // It catches up on the issue press, which asks money_in again (the same record).
+      holdOnRecord = false;
+      expect((await call("POST", "/api/admin/crowdpool/deliveries/dv-c7/issue", "st-2", {})).status).toBe(200);
+      expect((await rowOf("dv-c7")).money_in_id).toBe("mi-c7");
+      // The second key: money_in signed and paid, then the row was held. The press answers issued.
+      t0 = Date.now();
+      const second = await call("POST", "/api/admin/crowdpool/deliveries/dv-c7/second-key", "st-2", {});
+      expect(Date.now() - t0).toBeGreaterThanOrEqual(4_500);
+      expect([second.status, second.body], JSON.stringify(second.body)).toEqual([200, { ok: true, issued: true }]);
+      await letGo();
+      expect((await rowOf("dv-c7")).second_key_by).toBeNull();
+      // Pressed again: money_in has it signed, so the delivery mirrors who signed and when it issued. Paid once.
+      expect(await call("POST", "/api/admin/crowdpool/deliveries/dv-c7/second-key", "st-2", {})).toEqual({ status: 200, body: { ok: true, issued: true } });
+      const row = await rowOf("dv-c7");
+      expect([row.second_key_by, row.issued_at !== null, paid]).toEqual(["st-2", true, 1]);
+    } finally {
+      await letGo();
+      moneyIn = saved;
+      await q("DELETE FROM `crowdpool_deliveries` WHERE `id` = 'dv-c7'");
+    }
+  }, 60_000);
+
+  it("K57 C1: every delivery door answers on a pool of one connection", async () => {
+    const saved = moneyIn;
+    moneyIn = {
+      async record() { return { ok: true, moneyInId: "mi-one" }; },
+      async personYes() { return { ok: true }; },
+      async signOff() { return { ok: true, issued: true, status: "issued", issuedAt: "2027-02-10T15:00:00.000Z" }; },
+      async issue() { return { ok: false, code: "wrong_state", error: "not signed off" }; },
+    };
+    for (const [id, part] of [["dv-one-r", "p1"], ["dv-one-c", "p2"]]) {
+      await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`) VALUES (?,?,?,?,?)", [id, offerId, part, "2027-04-30", 50_000]);
+    }
+    const doors: Array<[string, () => Promise<{ status: number; body: any }>]> = [
+      ["the person's \"I delivered this\"", () => call("POST", "/api/crowdpool/deliveries/dv-one-r/said", "holder", {})],
+      ["pausing the chase", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-r/pause", "st-1", { paused: true })],
+      ["resuming it", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-r/pause", "st-1", { paused: false })],
+      ["a role's first key", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-r/confirm", "st-1", {})],
+      ["cash's first key", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-c/confirm", "st-1", { receivedOn: "2027-02-01" })],
+      ["the issue press", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-c/issue", "st-2", {})],
+      ["the person's yes", () => call("POST", "/api/crowdpool/deliveries/dv-one-c/yes", "maker", { fingerprint: "fp-1" })],
+      ["the second key", () => call("POST", "/api/admin/crowdpool/deliveries/dv-one-c/second-key", "st-2", {})],
+    ];
+    try {
+      for (const [name, go] of doors) {
+        const one = testPool(db!, { connectionLimit: 1 });
+        routePool = one;
+        try {
+          const r = await Promise.race([go(), new Promise<never>((_, no) => setTimeout(() => no(new Error(`${name} did not answer within 10000 ms`)), 10_000))]);
+          // Answered: a refusal from inside the door's transaction is an answer too.
+          expect(r.status, `${name}: ${JSON.stringify(r.body)}`).toBeLessThan(500);
+        } finally {
+          routePool = null;
+          await Promise.race([one.end(), new Promise((r) => setTimeout(r, 2_000))]);
+        }
+      }
+    } finally {
+      moneyIn = saved;
+      await q("DELETE FROM `crowdpool_deliveries` WHERE `id` IN ('dv-one-r', 'dv-one-c')");
+    }
+  }, 120_000);
 
   it("with the module off, every delivery route answers 404", async () => {
     await q("UPDATE `module_settings` SET `lifecycle` = 'off' WHERE `module_id` = 'crowdpool'"); // module-review-ok: turns the crowdpool module off in the scratch schema this suite provisioned
