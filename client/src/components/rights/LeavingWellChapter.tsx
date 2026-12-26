@@ -17,6 +17,7 @@ import { ArrowDown, DoorOpen, HeartHandshake, ShieldQuestion } from "lucide-reac
 import { IdentityConfirmField, identityBody, identityReady, useIdentityConfirm } from "@/components/auth/ConfirmWithGoogle";
 import LeavingEnds, { useTermsLeavingEnds } from "@/components/alignment/LeavingEnds";
 import { CashOwedNotice, VotesCastNotice, useUnpaidCash } from "@/components/LeavingKeeps";
+import AddressNotConfirmed from "@/components/AddressNotConfirmed";
 import LeavingNotices, { useLeavingNotices } from "@/components/LeavingNotices";
 import { useFocusTarget } from "@/lib/useFocusTarget";
 import ClosingPolicyCard from "@/components/ClosingPolicyCard";
@@ -309,6 +310,7 @@ export default function LeavingWellChapter() {
               <CashOwedNotice count={cashOwed} door="departure" />
               <VotesCastNotice />
               <LeavingNotices notices={leavingNotices} />
+              <AddressNotConfirmed />
               <div className="space-y-2 print:hidden">
                 <IdentityConfirmField state={identity} action="request-exit"
                   password={password} onPassword={setPassword}

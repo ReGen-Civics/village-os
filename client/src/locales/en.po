@@ -22028,6 +22028,11 @@ msgctxt "garden lens toggle"
 msgid "How you see the garden"
 msgstr "How you see the garden"
 
+#: client/src/lib/serverWords/families/comms.ts
+msgctxt "server message: comms people"
+msgid "Confirm your email address first. Your profile has the button, under Your email addresses."
+msgstr "Confirm your email address first. Your profile has the button, under Your email addresses."
+
 #: client/src/lib/noticeAreas/application.ts
 msgctxt "notice application, title"
 msgid "A proposal arrived for {roles}"
@@ -44847,6 +44852,7 @@ msgid "Your progress"
 msgstr "Your progress"
 
 #: client/src/components/AccountEmailsPanel.tsx
+#: client/src/components/AddressNotConfirmed.tsx
 msgctxt "account emails: button"
 msgid "Send a confirmation email"
 msgstr "Send a confirmation email"
@@ -63582,6 +63588,11 @@ msgctxt "canvas suggestion form, submit button"
 msgid "Send this suggestion"
 msgstr "Send this suggestion"
 
+#: client/src/components/AddressNotConfirmed.tsx
+msgctxt "address not confirmed: the letter went"
+msgid "Sent. Open the link in that email, then come back to this page."
+msgstr "Sent. Open the link in that email, then come back to this page."
+
 #: client/src/lib/serverWords/families/village.ts
 msgctxt "server message: village documents"
 msgid "You have asked the model for a lot of drafts today. The words-only draft still works, and the model is back tomorrow."
@@ -80731,6 +80742,11 @@ msgctxt "rites"
 msgid "Copy the link"
 msgstr "Copy the link"
 
+#: client/src/components/AddressNotConfirmed.tsx
+msgctxt "address not confirmed: before closing an account"
+msgid "You have not confirmed <0>{main}</0> yet. If your account closes now, anything sent from that address without signing in, such as a form, an application, a home request or a guest's place, stays here. Confirm the address first, and those go too."
+msgstr "You have not confirmed <0>{main}</0> yet. If your account closes now, anything sent from that address without signing in, such as a form, an application, a home request or a guest's place, stays here. Confirm the address first, and those go too."
+
 #. placeholder {0}: numbers.days
 #: client/src/components/admin/comms/CommsOverview.tsx
 msgctxt "CommsOverview, p"
@@ -89188,6 +89204,7 @@ msgid "We'll set this together: {togetherNames}."
 msgstr "We'll set this together: {togetherNames}."
 
 #: client/src/components/AccountEmailsPanel.tsx
+#: client/src/components/AddressNotConfirmed.tsx
 msgctxt "account emails: proof not sent"
 msgid "The village could not send the email just now. Try again later."
 msgstr "The village could not send the email just now. Try again later."
@@ -146395,6 +146412,11 @@ msgstr "Hand it back"
 msgctxt "masterplan card, kind and pixel size of the uploaded picture"
 msgid "picture, {0} by {1}"
 msgstr "picture, {0} by {1}"
+
+#: client/src/components/admin/PlayersTab.tsx
+msgctxt "PlayersTab, toast"
+msgid "Player deleted. They never confirmed their email address, so anything sent from it without signing in is still here."
+msgstr "Player deleted. They never confirmed their email address, so anything sent from it without signing in is still here."
 
 #. placeholder {0}: c.chatEngine
 #: client/src/components/profileDash/YourCompanions.tsx

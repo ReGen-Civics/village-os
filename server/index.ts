@@ -25822,7 +25822,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const external = await anonymizeMember(getPool(), target, adminActor(req)?.id ?? null, erasureDeps);
     // Lane C: an admin sees the same shortfall the member is told about, named
     // per store, so the village knows what it is still chasing on their behalf.
-    res.json({ success: true, removed: { id: target.id, email: target.email }, anonymized: true, external });
+    res.json({ success: true, removed: { id: target.id, email: target.email }, anonymized: true, external, message: erasureSentence(external) });
   });
 
   /** Member-initiated deletion (Law 8968 posture): same path, own account. Identity-confirmed like request-exit. */
@@ -25843,7 +25843,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // Lane C: a member is never told "deleted" about a store that did not
     // answer. The sentence says what happened here, and names the shortfall
     // plainly where there is one.
-    res.json({ success: true, anonymized: true, external, message: erasureSentence(external) });
+    res.json({ success: true, anonymized: true, external, message: erasureSentence(external, languageOfMember(user)) });
   });
 
   /** Member data export (Law 8968 posture): everything the village holds on you. */
