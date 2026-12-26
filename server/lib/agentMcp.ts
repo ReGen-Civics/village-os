@@ -52,15 +52,19 @@
  * read word by word: `NOT_MONEY_WORDS`), any key naming a pay route, a legal
  * name or an address, and the whole names on `CONNECTOR_REDACTED_NAMES`,
  * whose values say an amount in words, at any depth. An invoice block comes
- * as where it stands and its two days (`INVOICE_KEPT`), and nothing else of
- * it. A record of one field's change loses what was proposed and accepted
- * when the field it names says pay or another amount (`namesAmountField`).
+ * as where it stands, its two days and what stands in the way of sending it
+ * (`INVOICE_KEPT`), and nothing else of it. The note on a returned recap
+ * comes as the reviewer typed it, and is left out when it is one the site
+ * composes with a figure (`isComposedReturnNote`). A record of one field's
+ * change loses what was proposed and accepted when the field it names says
+ * pay or another amount (`namesAmountField`).
  * It runs for every holder, a `cash.pay` holder included.
  */
 import { isShippedAgentRead, leadApprovalSubject, leadApprovedBodyProblem, leadSeatTarget, readLeadApproval, stripContactData, withoutApproval, type AgentAdminPathsDoc, type LeadApprovalSubject, type LeadApprovedKind, type LeadSeatFacts, type SeatPowerFacts } from "../../shared/agentAdmin";
 import { FULL_ACCESS_KEPT, READS_OPEN_KEPT, fullAccessBodyProblem, fullAccessDecision, fullAccessEmailSend, recipientsProblem, type FullAccessRecipients, type FullAccessSendKind } from "../../shared/agentFullAccess";
 import { POWER_DOOR_WORDS, powerDoorDetail, powerDoorEcho, powerDoorProblem, powerDoorWrite, type PowerDoorDetail, type PowerDoorFacts } from "../../shared/agentPowerDoor";
-import { MOON_ROUTES, PACK_FORBIDDEN_KEY } from "../../shared/moonRecap";
+import { MOON_ROUTES, PACK_FORBIDDEN_KEY, rangeChangedNote } from "../../shared/moonRecap";
+import { ACCOMPLISHED_WORDS } from "../../shared/accomplishedReview";
 import { LIBRARY_API, LIBRARY_LIMITS, libraryItemUrl, readDay } from "../../shared/sessionLibrary";
 import { ITEM_AIMS, cleanLine, cleanText } from "../../shared/sessions";
 import { HANDOFF_LIMITS, HANDOFF_REFUSALS, HANDOFFS_URL } from "../../shared/roleTaskHandoff";
@@ -101,22 +105,44 @@ export const CONNECTOR_REDACTED_KEY = /route|legal_?name|address|private_?detail
  * NAMES A CONNECTOR RESULT NEVER CARRIES WHOLE, each read as a whole key, word for word: `basisLine` and `basis_line`
  * are one name, and a longer key such as `invoiceNeeded` is another name and stays.
  *
- *   invoice          the invoice block of a moon and of a review queue row. A result keeps where it stands and its two
- *                    days (`INVOICE_KEPT`) and nothing else of it: no line, no arithmetic in words, nothing of what
- *                    was agreed beside what was delivered, no payer's block, no work summary, and no key the block
- *                    gains later
+ *   invoice          the invoice block of a moon and of a review queue row. A result keeps where it stands, its two
+ *                    days and what stands in the way of sending it (`INVOICE_KEPT`) and nothing else of it: no
+ *                    line, no arithmetic in words, nothing of what was agreed beside what was delivered, no payer's
+ *                    block, no work summary, and no key the block gains later
  *   basis line       one invoice line's arithmetic, in words
  *   authority note   what a payer may pay, in words, with its monthly ceiling
- *   returned note    the note on a returned recap, which carries the figure Finance set or a Treasurer proposed
  *
  * A member reads each of these in the app. server/lib/agentMcp.amounts.test.ts walks every tool with a paid member's
  * bodies and fails on a figure with a currency or a token in any value or key, so a sentence in those bodies that
  * belongs on this list is found whatever its key is called.
  */
-export const CONNECTOR_REDACTED_NAMES: ReadonlySet<string> = new Set(["invoice", "basis line", "authority note", "returned note"]);
+export const CONNECTOR_REDACTED_NAMES: ReadonlySet<string> = new Set(["invoice", "basis line", "authority note"]);
 
-/** What a result keeps of an invoice block: its status, its status line, the day it is expected and the day it was paid. */
-export const INVOICE_KEPT: ReadonlySet<string> = new Set(["status", "statusLine", "expectedOn", "paidOn"]);
+/**
+ * What a result keeps of an invoice block: its status, its status line, the day it is expected, the day it was paid,
+ * and the sentence that says what stands in the way of sending a draft. That sentence is one of the fixed ones
+ * `invoiceSendRefusal` answers (shared/moonRecap.ts), and none of them holds an amount, a name or an address.
+ */
+export const INVOICE_KEPT: ReadonlySet<string> = new Set(["status", "statusLine", "expectedOn", "paidOn", "sendRefusal"]);
+
+/**
+ * THE NOTE ON A RETURNED RECAP. A reviewer types it, and a member's own assistant reads what the member may read (the
+ * lead, 30 Nov 2026), so a typed note comes as it was written. Two notes are composed by the site around a figure: the
+ * one that says what Finance set on a range line (`rangeChangedNote`) and the one that says what a Treasurer proposes
+ * (`ACCOMPLISHED_WORDS.returned`). Each opens with fixed words ahead of its figure, and those words are taken here
+ * from the composers themselves, so a composer that is reworded moves this with it. A note that opens with either is
+ * left out, and the member reads it in the app.
+ */
+const COMPOSED_NOTE_MARK = "{figure}";
+const COMPOSED_NOTE_OPENINGS: readonly string[] = [
+  rangeChangedNote([COMPOSED_NOTE_MARK], COMPOSED_NOTE_MARK).split(COMPOSED_NOTE_MARK)[0] ?? "",
+  ACCOMPLISHED_WORDS.returned(COMPOSED_NOTE_MARK, COMPOSED_NOTE_MARK, "").split(COMPOSED_NOTE_MARK)[0] ?? "",
+];
+
+/** True for a note the site composed around a figure: it opens with the fixed words of one of the two composers. */
+export function isComposedReturnNote(note: unknown): boolean {
+  return typeof note === "string" && COMPOSED_NOTE_OPENINGS.some((opening) => opening.trim().length > 0 && note.startsWith(opening));
+}
 
 /**
  * WORDS THAT ONLY LOOK LIKE MONEY (the coordinator, 8 Dec 2026). The money rule used to test the whole key as one
@@ -206,6 +232,7 @@ export function redactToolResult(value: unknown, depth = 0): unknown {
         continue;
       }
       if (isRedactedKey(k)) continue;
+      if (keyWords(k).join(" ") === "returned note" && isComposedReturnNote(v)) continue;
       if (hideValues && CHANGE_VALUE_KEYS.has(k)) continue;
       out[k] = redactToolResult(v, depth + 1);
     }
@@ -1402,7 +1429,7 @@ const rpcError = (id: string | number | null, code: number, message: string, dat
 });
 
 const INSTRUCTIONS =
-  "This connector reads the member's own moon, roles and task board, and presses their own board for them. Every write asks first: call it without confirmToken, show the member what it would do, and call again with the token after their yes. It never sends money or recaps, approves, issues or pays anything. Every result passes a filter on field names: a field named for pay, an amount, a currency, a pay route, a legal name or an address is left out, and an invoice comes as where it stands and its two days.";
+  "This connector reads the member's own moon, roles and task board, and presses their own board for them. Every write asks first: call it without confirmToken, show the member what it would do, and call again with the token after their yes. It never sends money or recaps, approves, issues or pays anything. Every result passes a filter on field names: a field named for pay, an amount, a currency, a pay route, a legal name or an address is left out, and an invoice comes as where it stands, its two days and what stands in the way of sending it.";
 
 /** Answer one JSON-RPC message. Never throws: a tool's failure is a result with isError. */
 export async function handleMcpMessage(message: unknown, call: McpCall): Promise<McpReply> {

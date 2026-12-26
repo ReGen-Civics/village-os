@@ -367,11 +367,13 @@ These cases work another way.
   on a second list and stay. The filter also leaves out a field whose name
   contains route, legal name, address, private detail or currencies. The rule
   is `isRedactedKey` in `server/lib/agentMcp.ts`. In the same file,
-  `redactToolResult` leaves out three whole names as well (an invoice line's
-  arithmetic, a payer's authority note and the overall note on a returned
-  recap), keeps four keys of an invoice block (its status, its status line,
-  the day it is expected and the day it was paid), and takes both values out
-  of a record of a field's change when the field says pay or another amount.
+  `redactToolResult` leaves out two whole names as well (an invoice line's
+  arithmetic and a payer's authority note), keeps five keys of an invoice
+  block (its status, its status line, the day it is expected, the day it was
+  paid and what stands in the way of sending it), leaves out the note on a
+  returned recap when it is one the site composes with a figure, and takes
+  what was proposed and what was accepted out of a lesson's record of a
+  field's change when the field says pay or another amount.
 
 ### 6.3 The shape to follow if you build on this
 

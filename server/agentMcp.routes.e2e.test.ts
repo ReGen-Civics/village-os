@@ -631,9 +631,9 @@ describe.skipIf(!DB_CONFIGURED)("a member whose terms carry pay, through every r
     // The read tools, and the three shipped GETs and four standing reads every village's agent has.
     expect(walked.called).toBeGreaterThanOrEqual(readCalls.length + 7);
     sayTokenHits(walked.tokenHits);
-    // The moon did come back, with what is no amount: the invoice as where it stands and its two days.
+    // The moon did come back, with what is no amount: the invoice as where it stands, its two days and what stands in the way of sending it.
     const moon = (await tool(wrenVat, "get_my_moon")).json.result.structuredContent.moon;
     expect(moon).toMatchObject({ invoiceNeeded: true, invoice: { status: "draft", expectedOn: null, paidOn: null } });
-    expect(Object.keys(moon.invoice).sort()).toEqual(["expectedOn", "paidOn", "status", "statusLine"]);
+    expect(Object.keys(moon.invoice).sort()).toEqual(["expectedOn", "paidOn", "sendRefusal", "status", "statusLine"]);
   });
 });

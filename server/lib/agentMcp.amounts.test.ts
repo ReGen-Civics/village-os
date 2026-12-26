@@ -4,8 +4,9 @@
  *
  *   the detector   finds a figure with a currency or a token in words (server/testkit/amountWords.ts). Proven here on
  *                  a planted sentence, on what is no amount, and on the code's own formatter for every currency
- *   the names      `CONNECTOR_REDACTED_NAMES`, each read as a whole key, what a result keeps of an invoice block, and
- *                  the record of a field's change
+ *   the names      `CONNECTOR_REDACTED_NAMES`, each read as a whole key, what a result keeps of an invoice block, the
+ *                  note on a returned recap (typed words come through, a note composed with a figure is left out),
+ *                  and the record of a field's change
  *   the walk       every tool in the table, a read as a read and a write as its first call, against a holder whose
  *                  routes answer with a paid member's bodies in each state the review reaches: a draft, waiting on
  *                  the work, waiting on the invoice, returned with each note the code composes, approved, and paid.
@@ -30,7 +31,7 @@ import { moneyWords } from "../../shared/seatSettings";
 import type { InvoiceRow, RecapRow } from "../repos/moonRecaps";
 import { payKeysOf } from "../routes/proposedChanges";
 import { amountDetector, amountsIn, figuresIn, knownCurrencyCodes, MINUS, NBSP, numbersIn, sampleArgs } from "../testkit/amountWords";
-import { CONNECTOR_REDACTED_NAMES, handleMcpMessage, INVOICE_KEPT, isRedactedKey, MCP_TOOLS, MONEY_WORDS, namesAmountField, redactToolResult, type ToolContext } from "./agentMcp";
+import { CONNECTOR_REDACTED_NAMES, handleMcpMessage, INVOICE_KEPT, isComposedReturnNote, isRedactedKey, MCP_TOOLS, MONEY_WORDS, namesAmountField, redactToolResult, type ToolContext } from "./agentMcp";
 import { CONFIRM_REASON_SENTENCE, mintConfirmToken, verifyConfirmToken } from "./agentTokens";
 import { invoiceViewOf, moonOf, recapView } from "./moonRecap";
 
@@ -92,33 +93,33 @@ describe("the detector (server/testkit/amountWords.ts)", () => {
 
 describe("the names a connector result never carries whole", () => {
   it("reads each as a whole key in every case style, and leaves a longer name alone", () => {
-    expect([...CONNECTOR_REDACTED_NAMES].sort()).toEqual(["authority note", "basis line", "invoice", "returned note"]);
-    expect([...INVOICE_KEPT].sort()).toEqual(["expectedOn", "paidOn", "status", "statusLine"]);
-    for (const k of ["invoice", "Invoice", "basisLine", "basis_line", "authorityNote", "authority_note", "returnedNote", "returned-note"]) expect(isRedactedKey(k), k).toBe(true);
-    for (const k of ["invoiceNeeded", "invoiceTo", "invoices", "invoiceApprovers", "queueNote", "reviewNote", "statusLine", "status", "expectedOn", "paidOn", "budgetLine", "fundedFrom", "sentence", "accomplished", "authority", "proposed", "accepted"]) expect(isRedactedKey(k), k).toBe(false);
+    expect([...CONNECTOR_REDACTED_NAMES].sort()).toEqual(["authority note", "basis line", "invoice"]);
+    expect([...INVOICE_KEPT].sort()).toEqual(["expectedOn", "paidOn", "sendRefusal", "status", "statusLine"]);
+    for (const k of ["invoice", "Invoice", "basisLine", "basis_line", "authorityNote", "authority_note"]) expect(isRedactedKey(k), k).toBe(true);
+    for (const k of ["returnedNote", "returned_note", "sendRefusal", "invoiceNeeded", "invoiceTo", "invoices", "invoiceApprovers", "queueNote", "reviewNote", "statusLine", "status", "expectedOn", "paidOn", "budgetLine", "fundedFrom", "sentence", "accomplished", "authority", "proposed", "accepted"]) expect(isRedactedKey(k), k).toBe(false);
   });
 
-  it("keeps where an invoice stands and its two days, and nothing else of the block", () => {
+  it("keeps where an invoice stands, its two days and what stands in the way of sending it, and nothing else of the block", () => {
     const invoice = {
       id: "mv-0000000000000001", status: "approved", statusLine: "Approved, waiting to be paid. Expected by 20 November 2026", expectedOn: "2026-11-20", paidOn: null, memberNumber: "INV-7",
       period: "10 October to 8 November 2026", lines: [{ kind: "pay", basisLine: "US$1,000 per moon", reward: { equityUnits: 2600, creditsUnits: 0 } }], accomplished: { sentence: "Agreed: US$1,000 for 4 goals." },
       billTo: { invoiceTo: "invoices@example.org", invoiceCc: [] }, workSummary: "A Member, for Example Payer", sendRefusal: "Choose your pay route before you send an invoice. Your recap sends without one.",
       authorityNote: "Written authorization given, up to US$2,000 a month.", queueNote: "Pay from the operating account.", hash: "h-1",
     };
-    const kept = { status: "approved", statusLine: "Approved, waiting to be paid. Expected by 20 November 2026", expectedOn: "2026-11-20", paidOn: null };
+    const kept = { status: "approved", statusLine: "Approved, waiting to be paid. Expected by 20 November 2026", expectedOn: "2026-11-20", paidOn: null, sendRefusal: "Choose your pay route before you send an invoice. Your recap sends without one." };
     expect(redactToolResult({ moon: { invoiceNeeded: true, invoice }, rows: [{ name: "Wren Alder", invoiceApprovers: ["Ash Rowan"], invoice }, { name: "Ash Rowan", invoice: null }] })).toEqual({
       moon: { invoiceNeeded: true, invoice: kept },
       rows: [{ name: "Wren Alder", invoiceApprovers: ["Ash Rowan"], invoice: kept }, { name: "Ash Rowan", invoice: null }],
     });
     // A kept key that holds anything but words is left out, and so is a key the block gains later.
-    expect(redactToolResult({ invoice: { status: { nested: "US$5" }, statusLine: 7, expectedOn: ["2026-11-20"], paidOn: true, lateKey: "US$5" } })).toEqual({ invoice: {} });
+    expect(redactToolResult({ invoice: { status: { nested: "US$5" }, statusLine: 7, expectedOn: ["2026-11-20"], paidOn: true, sendRefusal: { nested: "US$5" }, lateKey: "US$5" } })).toEqual({ invoice: {} });
     // A value under the name that is no block is left out with its key.
     expect(redactToolResult({ a: { invoice: "INV-7" }, b: { invoice: 7 }, c: { invoice: ["US$5"] }, d: { Invoice: { status: "paid", lines: [] } } })).toEqual({ a: {}, b: {}, c: {}, d: { Invoice: { status: "paid" } } });
   });
 
-  it("drops the notes, and keeps what stands beside them", () => {
+  it("drops the notes the site composes with a figure, and keeps what stands beside them", () => {
     const out = redactToolResult({
-      moon: { invoiceNeeded: true, recap: { status: "returned", statusLine: RECAP_STATUS_WORDS.returned, returnedNote: "Finance set US$900 a month on the line for Water keeper." } },
+      moon: { invoiceNeeded: true, recap: { status: "returned", statusLine: RECAP_STATUS_WORDS.returned, returnedNote: rangeChangedNote(["Water keeper"], "US$900 a month") } },
       rows: [{ name: "Wren Alder", lines: [{ basisLine: "US$1,000 per moon", roleNames: ["Water keeper"] }], authorityNote: "Written authorization given, up to US$2,000 a month." }],
       card: { roles: [{ cardSeat: { card: { budgetLine: "Stewardship", fundedFrom: "The operating fund" } } }] },
     });
@@ -127,6 +128,24 @@ describe("the names a connector result never carries whole", () => {
       rows: [{ name: "Wren Alder", lines: [{ roleNames: ["Water keeper"] }] }],
       card: { roles: [{ cardSeat: { card: { budgetLine: "Stewardship", fundedFrom: "The operating fund" } } }] },
     });
+  });
+
+  it("keeps the note a reviewer typed on a returned recap, and leaves out the two the site composes with a figure", () => {
+    const typed = "Please add the photo of the tank, then send it again.";
+    const composed = [rangeChangedNote(["Water keeper"], "US$900 a month"), ACCOMPLISHED_WORDS.returned("Water keeper", "US$2,400", "The tank was half built")];
+    for (const key of ["returnedNote", "returned_note"]) {
+      expect(redactToolResult({ recap: { status: "returned", [key]: typed } }), key).toEqual({ recap: { status: "returned", [key]: typed } });
+      for (const note of composed) {
+        expect(isComposedReturnNote(note), note).toBe(true);
+        expect(redactToolResult({ recap: { status: "returned", [key]: note } }), note).toEqual({ recap: { status: "returned" } });
+      }
+    }
+    // Typed words are no composed note, and neither is the note for a withdrawn proposal, which holds no figure.
+    for (const note of [typed, "", "Water keeper: Finance set the range last moon.", ACCOMPLISHED_WORDS.withdrawn("Water keeper") + ": agreed in the circle"]) expect(isComposedReturnNote(note), note).toBe(false);
+    for (const other of [null, 7, [composed[0]], { note: composed[0] }]) expect(isComposedReturnNote(other)).toBe(false);
+    // The test the filter makes rests on each composer opening with fixed words ahead of its figure.
+    expect(rangeChangedNote(["<role>"], "<figure>").indexOf("<figure>")).toBeGreaterThan(3);
+    expect(ACCOMPLISHED_WORDS.returned("<role>", "<figure>", "a reason").indexOf("<figure>")).toBeGreaterThan(3);
   });
 
   it("reads the money words off the moon pack's own list, each a plain whole word", () => {
@@ -358,17 +377,21 @@ describe("a paid member's bodies, through every tool in the table", () => {
     const body = WORLDS[2]!.body;
     const moon = (await callOf("get_my_moon", {}, body)).structuredContent;
     expect(moon.moon).toMatchObject({ invoiceNeeded: true, recap: { status: "returned", statusLine: RECAP_STATUS_WORDS.returned, ownWords: "Fixed the pump and tested the water." } });
-    expect(moon.moon.invoice).toEqual({ status: "draft", statusLine: RECAP_STATUS_WORDS.draft, expectedOn: null, paidOn: null });
+    expect(moon.moon.invoice).toEqual({ status: "draft", statusLine: RECAP_STATUS_WORDS.draft, expectedOn: null, paidOn: null, sendRefusal: (body.invoice as any).sendRefusal });
     expect(moon.moon.recap).not.toHaveProperty("returnedNote");
+    // The same recap returned with words a reviewer typed: the note comes as it was written.
+    const typed = "Please add the photo of the tank, then send it again.";
+    const typedMoon = (await callOf("get_my_moon", {}, { ...body, recap: { ...(body.recap as Record<string, unknown>), returnedNote: typed } })).structuredContent;
+    expect(typedMoon.moon.recap).toMatchObject({ status: "returned", returnedNote: typed });
     expect(moon.board.open[0]).toMatchObject({ title: "Water the seedlings" });
     // An approved invoice says the day it is expected, and a paid one the day it was paid, in the route's own words.
     const approved = (await callOf("get_my_moon", {}, WORLDS[5]!.body)).structuredContent.moon.invoice;
-    expect(approved).toEqual({ status: "approved", statusLine: invoiceStatusLine({ status: "approved", expectedOn: "2026-11-20", paidOn: null }, MOON.days.lastDay), expectedOn: "2026-11-20", paidOn: null });
+    expect(approved).toEqual({ status: "approved", statusLine: invoiceStatusLine({ status: "approved", expectedOn: "2026-11-20", paidOn: null }, MOON.days.lastDay), expectedOn: "2026-11-20", paidOn: null, sendRefusal: null });
     const paid = (await callOf("get_my_moon", {}, WORLDS[6]!.body)).structuredContent.moon.invoice;
-    expect(paid).toEqual({ status: "paid", statusLine: invoiceStatusLine({ status: "paid", expectedOn: "2026-11-20", paidOn: "2026-11-18" }, MOON.days.lastDay), expectedOn: "2026-11-20", paidOn: "2026-11-18" });
+    expect(paid).toEqual({ status: "paid", statusLine: invoiceStatusLine({ status: "paid", expectedOn: "2026-11-20", paidOn: "2026-11-18" }, MOON.days.lastDay), expectedOn: "2026-11-20", paidOn: "2026-11-18", sendRefusal: null });
     const queue = (await callOf("get_review_queue", {}, WORLDS[5]!.body)).structuredContent;
     expect(queue.rows[0]).toMatchObject({ name: "Wren Alder", status: "approved" });
-    expect(Object.keys(queue.rows[0].invoice).sort()).toEqual(["expectedOn", "paidOn", "status", "statusLine"]);
+    expect(Object.keys(queue.rows[0].invoice).sort()).toEqual(["expectedOn", "paidOn", "sendRefusal", "status", "statusLine"]);
     const card = (await callOf("get_my_seats", {}, body)).structuredContent;
     expect(card.card.roles[0].cardSeat.card).toEqual({ budgetLine: "Stewardship", fundedFrom: "The operating fund" });
     const lessons = (await callOf("read_proposal_lessons", {}, body)).structuredContent;
