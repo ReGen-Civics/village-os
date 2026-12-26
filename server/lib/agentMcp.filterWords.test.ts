@@ -119,6 +119,9 @@ describe("the fixed tools and the read floor", () => {
 
   it("the read floor answers null for one ballot's path", () => {
     // The floor is a list of path patterns, and this path is on none of them.
+    // The address stays open because the text itself leaves the list out: an
+    // agent reads a launch vote without its list (ballotTextFor in
+    // server/lib/launchProposal.ts, which every ballot's text passes through).
     expect(readFloor("/api/governance/ballots/42")).toBeNull();
   });
 });
