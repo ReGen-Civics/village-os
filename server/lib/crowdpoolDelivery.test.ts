@@ -169,6 +169,18 @@ describe("the first key (L5, L7, L11)", () => {
     expect(confirmStep(facts({ kind: "role", ...next }), "u-maker", { today: TODAY })).toEqual({ ok: false, code: "OWN_DELIVERY" });
   });
 
+  it("J2: on an offer withdrawn after it was confirmed, nothing new is confirmed and no ended record is made afresh; what stood is already confirmed", () => {
+    const cash = facts({ kind: "cash", offerStands: false });
+    const press = { today: TODAY, receivedOn: TODAY, channel: "bank" };
+    expect(confirmStep(cash, "u-steward", press)).toEqual({ ok: false, code: "OFFER_NOT_CONFIRMED" });
+    for (const endedRecord of ["declined", "disowned", "reversed"] as const) {
+      const ended = { ...cash, confirmedAt: new Date(), moneyInId: "mi-1", endedRecord };
+      expect(confirmStep(ended, "u-steward", press), endedRecord).toEqual({ ok: false, code: "OFFER_NOT_CONFIRMED" });
+      expect(confirmStep({ ...ended, offerStands: true }, "u-steward", press), endedRecord).toEqual({ ok: true });
+    }
+    expect(confirmStep({ ...cash, confirmedAt: new Date() }, "u-steward", press)).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
+  });
+
   it("L11: a confirmed delivery cannot be confirmed again, and a paused one waits until it is resumed", () => {
     expect(confirmStep(facts({ confirmedAt: new Date() }), "u-a", { today: TODAY })).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
     expect(confirmStep(facts({ pausedAt: new Date() }), "u-a", { today: TODAY })).toEqual({ ok: false, code: "PAUSED" });

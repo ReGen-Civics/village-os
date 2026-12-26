@@ -195,7 +195,9 @@ export async function pressWaits(deps: Pick<DeliveryDeps, "pool" | "store" | "co
   }
   if (deps.moneyIn?.cashRefusal) {
     for (const [currency, waiting] of Array.from(cash.entries())) {
-      if ((await deps.moneyIn.cashRefusal(currency)) !== null) waiting.forEach((w) => w.waits.push("refused"));
+      // A question that fails says nothing of these rows, and never takes the whole list down (J3).
+      const refusal = await deps.moneyIn.cashRefusal(currency).catch((err) => (console.warn("[crowdpool] money_in could not say whether it takes this cash", err), null));
+      if (refusal !== null) waiting.forEach((w) => w.waits.push("refused"));
     }
   }
   return out;
@@ -319,8 +321,9 @@ export function confirmStep(
   if (ownOffer(f, by, input.byEmailKeys)) return { ok: false, code: ownOfferAnswer(f, by, input.holders) };
   if (!f.offerConfirmed) return { ok: false, code: "OFFER_NOT_CONFIRMED" };
   if (f.confirmedAt && !mayRecordAgain({ confirmedAt: f.confirmedAt, issuedAt: f.issuedAt ?? null, moneyInId: f.moneyInId ?? null, endedRecord: f.endedRecord ?? null })) return { ok: false, code: "ALREADY_CONFIRMED" };
-  // K60 H1 (R30): somebody who left keeps what was confirmed before they left, and nothing new is confirmed for them.
-  if (f.offerStands === false && f.confirmedAt === null) return { ok: false, code: "OFFER_NOT_CONFIRMED" };
+  // K60 H1 (R30): somebody who left keeps what was confirmed before they left (above), and nothing new is confirmed for
+  // them: neither a delivery still open nor money that was declined and would be recorded afresh (J2).
+  if (f.offerStands === false) return { ok: false, code: "OFFER_NOT_CONFIRMED" };
   if (f.pausedAt) return { ok: false, code: "PAUSED" };
   // K61: a role period falls due at its end, and earns once the work is done: never confirmed before that day.
   if (f.kind === "role" && f.dueOn > input.today) return { ok: false, code: "NOT_DUE" };

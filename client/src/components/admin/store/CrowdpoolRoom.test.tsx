@@ -573,6 +573,17 @@ describe("K61: a role period is confirmed once it has ended, and the list opens 
     expect(document.querySelector("[data-crowdpool-deliveries-rest]")).toBeTruthy();
   });
 
+  it("a row pressed inside the fold stays there for the visit, with what the press said", () => {
+    const early = { ...cash, id: "early", dueOn: "2027-08-01" };
+    const rows = [{ ...cash, id: "next", dueOn: "2027-07-01" }, early];
+    const v = room(boardOf(rows), "deliveries");
+    openRest("o9");
+    const row = rowOf("early");
+    v.rerender(<BoardReady token="tok" board={boardOf([rows[0]!, { ...early, confirmed: true, recordedBy: "u-other", moneyInId: "mi-9" }])} reload={() => {}} firstPart="deliveries" />);
+    expect(rowOf("early")).toBe(row);
+    expect(row!.closest("[data-crowdpool-deliveries-rest]")).toBeTruthy();
+  });
+
   it("money in's reversal of a finished delivery brings it back in front, and so does a second key still to come", () => {
     const d1 = fixtureDeliveries().find((r) => r.id === "d1")!;
     const rows = boardFigures(boardOf([d1, { ...d1, id: "back", moneyInStatus: "reversed" }, { ...cash, id: "early", dueOn: "2027-06-01", recordedBy: "u-steward" }, { ...cash, id: "next", dueOn: "2027-05-01" }])).deliveries!;
@@ -599,6 +610,15 @@ describe("K60: deliveries that are never paid", () => {
     // What was not confirmed before they left is not confirmed now.
     expect(rowOf("d5").querySelector('[data-crowdpool-delivery-open="confirm"]')).toBeNull();
     expect(rowOf("d5").querySelector('[data-crowdpool-delivery-blocked="unconfirmed"]')).toBeTruthy();
+    // Nor is money that was declined recorded afresh (J2).
+    cleanup();
+    const declined = boardWith({ ...confirmedCash([]), waitsNow: undefined, offerId: "o9", partId: "o9-cash", holds: ["declined"] });
+    expect(declined.deliveries!.some((d) => d.id === "d20" && isDeclined(d))).toBe(true);
+    room(declined, "deliveries");
+    expect(rowOf("d20").querySelector('[data-crowdpool-delivery-open="record-again"]')).toBeTruthy();
+    cleanup();
+    room({ ...declined, offers: declined.offers.map((o) => (o.id === "o9" ? { ...o, state: "withdrawn" as const } : o)) }, "deliveries");
+    expect(rowOf("d20").querySelector('[data-crowdpool-delivery-open="record-again"]')).toBeNull();
     cleanup();
     const own = boardWith(confirmedRole([]));
     room({ ...own, you: { id: boardFigures(own).facts.get("o9")!.userIds![0]! } }, "deliveries");

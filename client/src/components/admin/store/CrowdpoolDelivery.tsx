@@ -58,8 +58,10 @@ export function DeliveriesPart(props: PartProps) {
   byOffer.forEach((rows) => rows.sort((a, b) => a.row.dueOn.localeCompare(b.row.dueOn)));
   // K60 G2: how many confirmed deliveries wait for a steward's press, cash and work together.
   const waiting = list.filter((d) => waitsForPress(d.row)).length;
-  // K61: once a row stood in front, it stays there for this visit, so what a press said is not folded away with it.
+  // K61: for this visit a row stays where the steward found it, in front or in a fold they opened, so what a press said
+  // stays with it.
   const front = useRef(new Set<string>()).current;
+  const opened = useRef(new Set<string>()).current;
   const waitingCount = t({ message: plural(waiting, { one: "# confirmed delivery", other: "# confirmed deliveries" }), context: "the Store, Crowdpool: a count of deliveries waiting for a press (K60)" });
   return (
     <section className="space-y-4" aria-labelledby="cp-deliveries-h" data-crowdpool-deliveries="">
@@ -94,12 +96,12 @@ export function DeliveriesPart(props: PartProps) {
         <p className="text-sm text-foreground" data-crowdpool-deliveries-empty="">{t({ message: "No delivery is scheduled yet. Schedules start when a person confirms.", context: "the Store, Crowdpool: no deliveries" })}</p>
       ) : (
         Array.from(byOffer.entries()).map(([offerId, rows]) => {
-          asksFirst(rows).forEach((id) => front.add(id));
+          if (!opened.has(offerId)) asksFirst(rows).forEach((id) => front.add(id));
           return (
             <div key={offerId} className={`${CARD} space-y-3`} data-crowdpool-delivery-offer={offerId}>
               <h4 className="font-semibold text-foreground">{namesOf(board, offerId, w)}</h4>
               <DeliveryRows {...props} rows={rows.filter((d) => front.has(d.row.id))} />
-              <RestOfDates {...props} rows={rows.filter((d) => !front.has(d.row.id))} />
+              <RestOfDates {...props} rows={rows.filter((d) => !front.has(d.row.id))} onOpen={() => opened.add(offerId)} />
             </div>
           );
         })
@@ -135,12 +137,12 @@ const DeliveryRows = ({ rows, ...props }: PartProps & { rows: readonly DeliveryF
 );
 
 /** K61: a seven-year role is some ninety dates. What is finished, and what comes after the next, waits in one fold. */
-function RestOfDates(props: PartProps & { rows: readonly DeliveryFigure[] }) {
+function RestOfDates({ onOpen, ...props }: PartProps & { rows: readonly DeliveryFigure[]; onOpen: () => void }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const count = props.rows.length;
   return count === 0 ? null : (
-    <details data-crowdpool-deliveries-rest={count} onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details data-crowdpool-deliveries-rest={count} onToggle={(e) => (setOpen(e.currentTarget.open), onOpen())}>
       <summary className="cursor-pointer text-sm font-semibold text-foreground">{t({ message: plural(count, { one: "# more date, finished or still to come", other: "# more dates, finished or still to come" }), context: "the Store, Crowdpool: the deliveries that ask for nothing now, folded (K61)" })}</summary>
       {open ? <DeliveryRows {...props} /> : null}
     </details>
@@ -264,8 +266,9 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   const cash = d.partKind === "cash";
   const [channel, setChannel] = useState("");
   const arrivedOk = /^\d{4}-\d{2}-\d{2}$/.test(arrived) && arrived <= board.today;
-  // R30: somebody who left keeps what was confirmed before they left, so those rows keep their presses (H1).
-  const blocked = namedOnOffer ? "own" : notConfirmed && !row.confirmed ? "unconfirmed" : null;
+  // R30: somebody who left keeps what was confirmed before they left, so those rows keep their presses (H1), but not money
+  // that ended, which would be recorded afresh (J2).
+  const blocked = namedOnOffer ? "own" : notConfirmed && (!row.confirmed || ended) ? "unconfirmed" : null;
   // K42: the second key and Decline beside it go to exactly the same people: `cash.pay`, never the recorder, never anyone
   // the offer names, and only while a record waits for its sign-off.
   const mayKeys = canSecond && !isRecorder && !blocked && mayKey;

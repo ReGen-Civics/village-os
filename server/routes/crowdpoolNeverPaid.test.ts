@@ -353,6 +353,14 @@ describe.skipIf(!configured)("K60: deliveries that are never paid, with the real
       await writeConfigDocument(pool, "brand", { project: { fiatCurrency: "USD" } });
     }
     expect(await waitsOf(c, cash)).toEqual([]);
+    // Money_in cannot be asked: the list still answers, and says nothing of that cash it does not know (J3).
+    const asked = seam;
+    seam = { ...seam, cashRefusal: async () => Promise.reject(new Error("no answer")) };
+    try {
+      expect([await waitsOf(c, cash), await waitsOf(c, role)]).toEqual([[], []]);
+    } finally {
+      seam = asked;
+    }
     // Refused by the ledger itself (more units than a record holds): known once pressed, said from then on.
     await setRate(c, 100_000_000);
     expect((await roomPress(cash, { act: "confirm", receivedOn: ARRIVED, channel: "bank" })).status).toBe(200);
