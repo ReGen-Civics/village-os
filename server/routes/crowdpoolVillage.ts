@@ -235,9 +235,9 @@ export interface Maker {
  * A member, or a Portal visitor by the address they proved. Null for everybody else. A member brings their address
  * only when they own it (`ownsItsAddress`, server/lib/applicantAccount.ts): until then they are known by account alone.
  */
-export async function makerOf(deps: Pick<CrowdpoolVillageDeps, "authedUser" | "verifiedAddress">, req: Request): Promise<Maker | null> {
+export async function makerOf(deps: Pick<CrowdpoolVillageDeps, "authedUser" | "verifiedAddress" | "getPool">, req: Request): Promise<Maker | null> {
   const user = await deps.authedUser(req);
-  if (user && user.id) return { userId: String(user.id), emailKey: typeof user.email === "string" && user.email && (await ownsItsAddress(user)) ? emailKeyOf(user.email) : null };
+  if (user && user.id) return { userId: String(user.id), emailKey: typeof user.email === "string" && user.email && (await ownsItsAddress(user, deps.getPool())) ? emailKeyOf(user.email) : null };
   const key = await deps.verifiedAddress(req);
   return key ? { userId: null, emailKey: key } : null;
 }
