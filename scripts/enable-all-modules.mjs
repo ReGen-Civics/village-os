@@ -86,6 +86,9 @@ export const TARGETS = [
   // A member's own chart, shown only to the members they choose; no public
   // surface to probe.
   ["gene-keys", "members"],
+  // HELD on the same terms as rites below: member-pii (a guest list, addresses and practical answers) and not yet
+  // through the Module Library Contract clause 13 review.
+  ["camp", "held", "security review pending (Module Library Contract clause 13)"],
   // HELD on the session-card terms: member-pii (stamps, marks, who walks
   // beside whom) and not yet through the Module Library Contract clause 13
   // review.

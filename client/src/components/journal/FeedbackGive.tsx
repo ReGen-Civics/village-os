@@ -143,7 +143,7 @@ export default function FeedbackGive({ onSent }: { onSent: () => void }) {
             {people.map((p) => (
               <li key={p.id}>
                 <label
-                  className={`flex min-h-11 cursor-pointer flex-col rounded-xl border p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-deep ${
+                  className={`flex min-h-11 cursor-pointer flex-col rounded-xl border p-3 by-keys:ring-2 by-keys:ring-teal-deep ${
                     recipient === p.id ? "border-teal-deep bg-teal-deep/5" : "border-border bg-card"
                   }`}
                 >

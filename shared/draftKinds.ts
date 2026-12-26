@@ -269,4 +269,6 @@ export const CAPABILITY_CONSEQUENCE: Record<Capability, string> = {
     "run the village's email: turn automations on and off, change their words, send letters to people who agreed to get them, and see the village's address book and every email the village still keeps: who it went to, its subject, whether it arrived, and its words",
   "crowdpool.manage":
     "keep the village's crowdpool: set its terms, lots and needs, read every offer with the names and figures in it, shortlist, waitlist or decline each with a reason, and send the email that asks every shortlisted co-founder to confirm",
+  "camp.desk": "plan the camp: read who might be invited with the team's notes and votes, vote themselves, and mark who reached out and what was sent",
+  "camp.host": "hold the camp: decide who is invited, write its page, shape the schedule, read the addresses and the practical answers guests gave the hosts, make private links and send invitations",
 };

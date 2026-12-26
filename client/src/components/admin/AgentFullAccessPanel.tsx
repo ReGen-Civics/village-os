@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { API_BASE, authHeaders, refusal } from "./adminApi";
+import { API_BASE, authHeaders, refusal, sendJson } from "./adminApi";
 import { TICK } from "@/components/journey/look";
 import { agentRowId, FULL_ACCESS_DOOR } from "./agentDoor";
 
@@ -73,11 +73,7 @@ export default function AgentFullAccessPanel({ password, landed = false }: { pas
     if (!window.confirm(ask)) return;
     setSaving(true);
     try {
-      const r = await fetch(`${API_BASE}/admin/agent-accounts/full-access`, {
-        method: "PUT",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify({ roleId }),
-      });
+      const r = await sendJson(`${API_BASE}/admin/agent-accounts/full-access`, password, { roleId });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) return toast.error(refusal(d, t`That did not save.`));
       toast.success(roleId ? t`Full access is on for that role's agent.` : t`Full access is off.`);
@@ -94,11 +90,7 @@ export default function AgentFullAccessPanel({ password, landed = false }: { pas
     if (!window.confirm(ask)) return;
     setSavingReads(true);
     try {
-      const r = await fetch(`${API_BASE}/admin/agent-accounts/full-access/reads-open`, {
-        method: "PUT",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify({ on }),
-      });
+      const r = await sendJson(`${API_BASE}/admin/agent-accounts/full-access/reads-open`, password, { on });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) return toast.error(refusal(d, t`That did not save.`));
       toast.success(on ? t`Reads are open for that role's agent.` : t`Reads are closed again.`);

@@ -1,0 +1,54 @@
+/** The camp's days and hours as a reader's own language writes them. A camp day is a civil date, so it is read as UTC. */
+import { t } from "@lingui/core/macro";
+import { clock, type CampBlock, type Day } from "@shared/camp";
+import { displayLocale } from "@/lib/displayLocale";
+
+const show = (day: Day, o: Intl.DateTimeFormatOptions): string => new Intl.DateTimeFormat(displayLocale(), { timeZone: "UTC", ...o }).format(new Date(`${day}T00:00:00Z`));
+
+/** "Tuesday 26 January" */
+export const longDay = (d: Day): string => show(d, { weekday: "long", day: "numeric", month: "long" });
+/** "Tuesday" */
+export const weekday = (d: Day): string => show(d, { weekday: "long" });
+/** "Tue" */
+export const shortWeekday = (d: Day): string => show(d, { weekday: "short" });
+/** "26 Jan" */
+export const shortDate = (d: Day): string => show(d, { day: "numeric", month: "short" });
+
+/** "Monday 25 to Friday 29 January" said as two whole days, so it reads in any language. */
+export function span(from: Day, to: Day, join: (a: string, b: string) => string): string {
+  return from === to ? longDay(from) : join(longDay(from), longDay(to));
+}
+
+/** Days in a row as "Tue, Wed, Thu", in the reader's own list. */
+export function dayList(days: readonly Day[]): string {
+  return new Intl.ListFormat(displayLocale()).format(days.map(weekday));
+}
+
+/** "09:00", as a time field wants it. */
+export const field = (min: number): string => clock(min).padStart(5, "0");
+
+/** The village's own day and minute now, for the "happening now" line. */
+export function villageNow(timezone: string, at = new Date()): { day: Day; min: number } {
+  let now = at.toISOString().slice(0, 16);
+  try {
+    // Sweden writes a time as "2027-01-25 14:05", which is the shape a day and a minute are read from.
+    now = new Intl.DateTimeFormat("sv-SE", { timeZone: timezone || "UTC", dateStyle: "short", timeStyle: "short" }).format(at);
+  } catch {
+    /* A zone this browser does not know: the hour in UTC. */
+  }
+  return { day: now.slice(0, 10), min: Number(now.slice(11, 13)) * 60 + Number(now.slice(14, 16)) };
+}
+
+/** "9:00 to 12:00" */
+export function blockTime(b: Pick<CampBlock, "start" | "end">): string {
+  const from = clock(b.start);
+  const to = clock(b.end);
+  return t({ message: `${from} to ${to}`, context: "camp, a time on the schedule" });
+}
+
+/** Days in a row by their first and last: "Tuesday to Thursday", or "Tue to Thu". */
+export function runName(r: { days: readonly Day[] }, name: (d: Day) => string): string {
+  const a = name(r.days[0]);
+  const b = name(r.days[r.days.length - 1]);
+  return t({ message: `${a} to ${b}`, context: "camp desk, three days in a row" });
+}

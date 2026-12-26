@@ -1,0 +1,84 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: the Players page with the people first, 2026-12-26
+msgctxt "players list, on a phone: shows the access, stage and path filters"
+msgid "Filter"
+msgstr "Filtrar"
+
+# needs-native-review: the Players page with the people first, 2026-12-26
+msgctxt "players list, button: pick several people to grant them a stage"
+msgid "Select"
+msgstr "Elegir"
+
+# needs-native-review: the Players page with the people first, 2026-12-26
+msgctxt "players list, button: stop picking several people"
+msgid "Done"
+msgstr "Listo"
+
+# needs-native-review: the Players page with the people first, 2026-12-26
+msgctxt "players list, a row: they hold a power group below the stage it asks for, and the card says which"
+msgid "Needs a look"
+msgstr "Hay que revisar"
+
+# needs-native-review: the Players page with the people first, 2026-12-26
+msgctxt "players list, how many accounts are people's and how many are agents'"
+msgid "{people, plural, one {# person} other {# people}}, {agents, plural, one {# agent} other {# agents}}"
+msgstr "{people, plural, one {# persona} other {# personas}}, {agents, plural, one {# agente} other {# agentes}}"
+
+# needs-native-review: the Players page with the people first, 2026-12-26
+msgctxt "players page, a fold after the people"
+msgid "Task lists and Organisational Memory"
+msgstr "Listas de tareas y Memoria Organizacional"
+
+# needs-native-review: the Players page with the people first, 2026-12-26
+msgctxt "players page, a fold after the people"
+msgid "Agents"
+msgstr "Agentes"
+
+# needs-native-review: the Players page with the people first, 2026-12-26
+msgctxt "PlayerCard, summary"
+msgid "How to read this page"
+msgstr "Cómo leer esta página"
+
+# needs-native-review: the Players page with the people first, 2026-12-26
+msgctxt "players page, what the task lists fold holds"
+msgid "Bring in tasks, notes and feedback, tasks handed to a role."
+msgstr "Traer tareas, notas y comentarios, tareas entregadas a un rol."
+
+# needs-native-review: the Players page with the people first, 2026-12-26
+msgctxt "players page, what the task lists fold holds"
+msgid "Lists on: {listCount}. Bring in tasks, notes and feedback, tasks handed to a role."
+msgstr "Listas activas: {listCount}. Traer tareas, notas y comentarios, tareas entregadas a un rol."
+
+# needs-native-review: the Players page with the people first, 2026-12-26
+msgctxt "players page, what the key fold holds"
+msgid "What access, stages and paths mean, and how many hold each."
+msgstr "Qué significan el acceso, las etapas y los caminos, y cuántas personas tienen cada uno."
+
+# needs-native-review: the Players page with the people first, 2026-12-26
+msgctxt "players page, what the agents fold holds"
+msgid "Accounts: {agentCount}. What they may call, full access, approved writes, drafted letters."
+msgstr "Cuentas: {agentCount}. Qué pueden usar, acceso completo, cambios aprobados, cartas en borrador."
+
+# needs-native-review: the Players page with the people first, 2026-12-26
+msgctxt "players page, a person's card: their own task list"
+msgid "{name}'s task list"
+msgstr "Lista de tareas de {name}"
+
+# needs-native-review: the Players page with the people first, 2026-12-26
+msgctxt "players page, a person's card, heading"
+msgid "Their task list"
+msgstr "Su lista de tareas"
+
+# needs-native-review: the Players page with the people first, 2026-12-26
+msgctxt "players page, a person's card: what the task list switch does"
+msgid "It shows on their profile under their task board. You never see their tasks here."
+msgstr "Aparece en su perfil, debajo de su tablero de tareas. Aquí usted nunca ve sus tareas."
+
+# needs-native-review: the Players page with the people first, 2026-12-26
+msgctxt "library import panel (steward): after an import, when the member's list is switched off"
+msgid "Their list is still off; turn it on in their own card."
+msgstr "Su lista sigue apagada; enciéndala en su propia tarjeta."

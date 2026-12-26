@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { API_BASE, authHeaders, refusal } from "./adminApi";
+import { API_BASE, authHeaders, refusal, sendJson } from "./adminApi";
 
 interface Approval {
   approved: boolean;
@@ -49,11 +49,7 @@ export default function AiAgentsApprovalPanel({ password }: { password: string }
   const save = async (approved: boolean) => {
     setSaving(true);
     try {
-      const r = await fetch(`${API_BASE}/admin/ai-agents-approval`, {
-        method: "PUT",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify({ approved, note }),
-      });
+      const r = await sendJson(`${API_BASE}/admin/ai-agents-approval`, password, { approved, note });
       if (!r.ok) {
         toast.error(refusal(await r.json().catch(() => ({})), t`That could not be saved`));
         return;

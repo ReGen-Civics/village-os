@@ -586,8 +586,12 @@ const MID_PAGE_BYTES = 12300;
 /**
  * Pages that keep their own file in any case: the entrance a new visitor meets first, so the first visit fetches
  * only its own page, and the founders' tracker, which server/trackerPrivacy.test.ts reads as a chunk of its own.
+ * The camp's two pages too: an invited guest opens /camp from an email on a phone, often as the first page they ever
+ * see here, and should wait for that page alone; and the desk is the planning team's, so no guest fetches it.
  */
-const OWN_FILE_PAGE = /client[\\/]src[\\/]pages[\\/](?:Entrance|EntranceCode|ProjectHistory)\.tsx$/;
+const OWN_FILE_PAGE = /client[\\/]src[\\/]pages[\\/](?:Entrance|EntranceCode|ProjectHistory|Camp|CampDesk)\.tsx$/;
+/** The camp's two pages (OWN_FILE_PAGE says why), kept out of the small and middle groups by name as well as out of the big ones. */
+const CAMP_PAGE = /client[\\/]src[\\/]pages[\\/](?:Camp|CampDesk)\.tsx$/;
 const RITES_PAGE = /client[\\/]src[\\/]pages[\\/]rites[\\/][^\\/]+\.tsx$/;
 const PAGE_GROUP_BYTES = 42000;
 /** A page that ships this much on its own keeps its own file: its block rounding is a sliver of its size, and grouping it would make every neighbour wait on it. */
@@ -1700,6 +1704,7 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
   // code never ships to a member who opens a neighbour in a group (client/src/lib/privilegedChunks.ts).
   if (SMALL_PAGE.test(id) && !eager.has(id) && !key.has(id) && !adminOnly.has(id) && groupablePage(id, getModuleInfo)) {
     const code = getModuleInfo(id)?.code;
+    if (CAMP_PAGE.test(id)) return undefined;
     if (code && code.length < SMALL_PAGE_BYTES) return "smallpages";
     if (SHOPFRONT_PAGES.test(id)) return "shopfront";
     if (code && code.length < MID_PAGE_BYTES) return "midpages";

@@ -1,0 +1,285 @@
+/**
+ * THE CAMP, DRIVEN THROUGH THE BUILT SERVER (docs/modules/camp.md).
+ *
+ * Boots `dist/index.js` against a scratch schema with `RESEND_API_BASE` pointed at the fake provider, so not one email
+ * leaves this machine. Then, through real routes only: the module ships off and answers 404; preview is an admin's; a
+ * member given `camp.host` by a badge starts a camp and brings a list in; an invitation goes to one guest, and its link
+ * lets them in with no account; a guest who lost it types their address and gets a code; the entrance gate does not
+ * stand in front of either; guests answer, offer and are placed; a member given `camp.desk` can plan and not decide;
+ * an address counts only once it is proved; taking a yes back closes the page; and removing a guest leaves nothing in the record of emails.
+ *
+ * Run `pnpm build` first: this boots the BUILT server. Skips loudly without TEST_DATABASE_URL. The cases run IN ORDER
+ * and build on each other. Every person here is invented.
+ */
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { spawn, type ChildProcess } from "child_process";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { waitForHealth } from "./db/e2eBoot";
+import type { Pool } from "mysql2/promise";
+import { provisionTestDb, testDbConfigured, testPool, type TestDb, waitForPortFree } from "./db/testDb";
+import { startFakeResend, type FakeResend } from "./testkit/fakeResend";
+
+const DB_CONFIGURED = testDbConfigured();
+if (!DB_CONFIGURED) console.warn("[camp] TEST_DATABASE_URL not set - DB-backed tests SKIPPED.");
+
+const DIST = path.resolve(process.cwd(), "dist/index.js");
+// Its window is checked by scripts/check-e2e-ports.mjs, not claimed here.
+const PORT = 3650 + (process.pid % 8);
+const BASE = `http://localhost:${PORT}`;
+const ADMIN = "camp-admin";
+const PASSWORD = "CampPeople123!";
+// A year from now, whatever today is: a camp is set at most two years ahead.
+const DAYS = [0, 1, 2, 3, 4].map((n) => new Date(Date.now() + (365 + n) * 86_400_000).toISOString().slice(0, 10));
+
+let child: ChildProcess | undefined;
+let testDb: TestDb | undefined;
+let fake: FakeResend | undefined;
+let pool: Pool | undefined;
+let dataDir = "";
+const logs: string[] = [];
+const token = { founder: "", host: "", planner: "", outsider: "" };
+const ids: Record<string, string> = {};
+
+interface Answer { status: number; json: any; text: string }
+type Jar = Record<string, string>;
+let ipSeq = 0;
+
+async function call(method: string, route: string, opts: { body?: unknown; token?: string; jar?: Jar } = {}): Promise<Answer> {
+  const res = await fetch(BASE + route, { // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      "X-Forwarded-For": `10.71.${Math.floor(++ipSeq / 250)}.${ipSeq % 250}`,
+      ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}),
+      ...(opts.jar ? { Cookie: Object.entries(opts.jar).map(([k, v]) => `${k}=${v}`).join("; ") } : {}),
+    },
+    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+  });
+  for (const c of res.headers.getSetCookie()) {
+    const [pair] = c.split(";");
+    const i = pair.indexOf("=");
+    if (opts.jar && pair.slice(i + 1)) opts.jar[pair.slice(0, i)] = pair.slice(i + 1);
+    else if (opts.jar) delete opts.jar[pair.slice(0, i)];
+  }
+  const text = await res.text();
+  let json: any = null;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    json = null;
+  }
+  return { status: res.status, json, text };
+}
+const host = (method: string, route: string, body?: unknown) => call(method, `/api/camp/desk${route}`, { token: token.host, body });
+const mailTo = (address: string) => fake!.emails().filter((e) => [e.body.to].flat().includes(address));
+const keyIn = (text: string) => new URLSearchParams(new URL(/https?:\/\/\S+\/camp#k=\S+/.exec(text)![0]).hash.slice(1)).get("k")!;
+/** An email goes out after the answer does, so a reader waits for it. */
+async function lastMail(address: string, at: number): Promise<any> {
+  for (let i = 0; i < 60; i++) {
+    if (mailTo(address).length >= at) return mailTo(address)[at - 1].body;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`no email number ${at} to a guest arrived`);
+}
+
+beforeAll(async () => {
+  if (!DB_CONFIGURED) return;
+  if (!fs.existsSync(DIST)) throw new Error(`${DIST} is missing. Run \`pnpm build\` before the camp test.`);
+  fake = await startFakeResend({ apiKey: "re_test_camp" });
+  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "village-camp-"));
+  testDb = await provisionTestDb();
+  pool = testPool(testDb, { connectionLimit: 2 });
+  await waitForPortFree(PORT);
+  child = spawn(process.execPath, [DIST], {
+    env: {
+      ...process.env,
+      NODE_ENV: "production",
+      PORT: String(PORT),
+      SCHEDULER_ENABLED: "0",
+      DATA_DIR: dataDir,
+      DATABASE_URL: testDb.url,
+      ADMIN_PASSWORD: ADMIN,
+      // Short on purpose: a throwaway test value, and the intake scan reads lengths.
+      AUTH_TOKEN_SECRET: "camp-e2e-token",
+      RESEND_API_BASE: fake.url,
+      RESEND_API_KEY: "re_test_camp",
+      EMAIL_FROM: "Test Village <hello@village.example.test>",
+      ANTHROPIC_API_KEY: "",
+      PLATFORM_ASSISTANT_KEY: "",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  child.stdout?.on("data", (d) => logs.push(String(d)));
+  child.stderr?.on("data", (d) => logs.push(String(d)));
+  await waitForHealth({ base: BASE, logs, child });
+});
+
+afterAll(async () => {
+  child?.kill();
+  await pool?.end();
+  await fake?.close();
+  if (dataDir && fs.existsSync(dataDir)) fs.rmSync(dataDir, { recursive: true, force: true });
+  await testDb?.drop();
+});
+
+describe.skipIf(!DB_CONFIGURED)("the camp, through the built server", () => {
+  it("ships off: nothing answers until a village turns it on", async () => {
+    const boot = await call("POST", "/api/admin/bootstrap", { body: { password: ADMIN, email: "founder@example.test", name: "Camp Founder" } });
+    const claim = decodeURIComponent(String(boot.json?.claimUrl ?? "").match(/token=([^&]+)/)?.[1] ?? "");
+    token.founder = String((await call("POST", "/api/auth/set-password", { body: { token: claim, password: PASSWORD } })).json?.token ?? "");
+    expect(token.founder, JSON.stringify(boot.json)).toBeTruthy();
+    expect((await call("GET", "/api/camp/door")).status).toBe(404);
+    expect((await call("GET", "/api/camp/desk", { token: token.founder })).status).toBe(404);
+  });
+
+  it("opens to an admin first, then to everybody, and a badge makes a host and a planner", async () => {
+    const life = (lifecycle: string) => call("PUT", "/api/admin/modules/camp/lifecycle", { token: token.founder, body: { lifecycle, examples: false } });
+    expect((await life("preview")).status).toBe(200);
+    expect((await call("GET", "/api/camp/door", { token: token.founder })).status).toBe(200);
+    expect((await call("GET", "/api/camp/door")).status).toBe(404);
+    expect((await life("public")).status).toBe(200);
+    expect((await call("GET", "/api/camp/door")).json).toMatchObject({ camp: false, inside: false, desk: false });
+
+    expect((await call("PUT", "/api/admin/modules/badges/lifecycle", { token: token.founder, body: { lifecycle: "members", examples: false } })).status).toBe(200);
+    for (const who of ["host", "planner", "outsider"] as const) {
+      const reg = await call("POST", "/api/auth/register", { body: { name: `${who[0].toUpperCase()}${who.slice(1)} Person`, email: `${who}@example.test`, password: PASSWORD, paths: ["resident"] } });
+      expect(reg.status, JSON.stringify(reg.json)).toBe(200);
+      token[who] = String(reg.json.token);
+      ids[who] = String(reg.json.user.id);
+    }
+    for (const [who, cap] of [["host", "camp.host"], ["planner", "camp.desk"]] as const) {
+      const made = await call("POST", "/api/admin/badges", { token: token.founder, body: { name: `Camp ${who}`, kind: "granted", capabilities: [cap] } });
+      expect(made.status, JSON.stringify(made.json)).toBe(200);
+      expect((await call("POST", `/api/admin/badges/${made.json.badge.id}/award`, { token: token.founder, body: { userId: ids[who] } })).status).toBe(200);
+    }
+    expect((await call("GET", "/api/camp/desk", { token: token.outsider })).json).toMatchObject({ code: "camp.deskDoor" });
+    expect((await call("GET", "/api/camp/desk")).status).toBe(401);
+    expect((await call("GET", "/api/camp/desk", { token: token.host })).json).toMatchObject({ code: "camp.noCamp", host: true });
+  });
+
+  it("a host starts the camp and brings a list in; a planner plans and cannot decide", async () => {
+    expect((await call("POST", "/api/camp/desk/start", { token: token.planner, body: { title: "Nope", startsOn: DAYS[0], endsOn: DAYS[4] } })).status).toBe(403);
+    const start = await host("POST", "/start", { title: "Fireside Camp", startsOn: DAYS[0], endsOn: DAYS[4], words: { doorLine: "By invitation.", purpose: "To plan the year together." }, desk: { subject: "You're invited", message: "Hi {name},\n\nChoose your days: {link}" } });
+    expect(start.status, JSON.stringify(start.json)).toBe(200);
+    expect((await host("POST", "/import", { list: "Gale Winds, gale@example.test\nFinn Moss, finn@example.test\nMaybe Person" })).json).toMatchObject({ added: 3 });
+    const desk = (await call("GET", "/api/camp/desk", { token: token.planner })).json;
+    expect(desk).toMatchObject({ title: "Fireside Camp", host: false, mailReady: true, guestsCanOpen: true });
+    for (const p of desk.people) ids[p.name.split(" ")[0].toLowerCase()] = p.id;
+    expect((await call("PUT", `/api/camp/desk/people/${ids.gale}/vote`, { token: token.planner, body: { vote: "up" } })).status).toBe(200);
+    expect((await call("PATCH", `/api/camp/desk/people/${ids.gale}`, { token: token.planner, body: { decision: "invite" } })).status).toBe(403);
+    for (const who of ["gale", "finn"]) expect((await host("PATCH", `/people/${ids[who]}`, { decision: "invite" })).status).toBe(200);
+  });
+
+  it("nobody uninvited reads anything past the door", async () => {
+    for (const as of ["", token.outsider]) {
+      for (const [m, r] of [["GET", "/me"], ["GET", "/rev"], ["PUT", "/me/rsvp"], ["POST", "/offers"], ["GET", "/desk"], ["GET", "/desk/private"], ["POST", "/desk/import"]] as const) {
+        const a = await call(m, `/api/camp${r}`, { token: as, body: m === "GET" ? undefined : {} });
+        expect([401, 403], `${m} ${r}`).toContain(a.status);
+        expect(a.text).not.toMatch(/Gale|Finn|gale@/);
+      }
+    }
+  });
+
+  const gale: Jar = {};
+  const finn: Jar = {};
+
+  it("one press sends one invitation, and its link lets the guest in with no account", async () => {
+    expect((await host("POST", `/people/${ids.gale}/send`)).status).toBe(200);
+    const m = await lastMail("gale@example.test", 1);
+    expect(m.subject).toBe("You're invited");
+    expect(mailTo("finn@example.test")).toHaveLength(0);
+    expect((await call("POST", "/api/camp/enter", { jar: gale, body: { key: keyIn(m.text) } })).status).toBe(200);
+    const me = await call("GET", "/api/camp/me", { jar: gale });
+    expect(me.json).toMatchObject({ title: "Fireside Camp", onList: true, host: false, desk: false, me: { name: "Gale" }, days: DAYS });
+    expect(me.text).not.toMatch(/Finn|Maybe|example\.test|"votes"|"decision"/);
+  });
+
+  it("a guest who lost the link types their address, and a stranger's address reads the same", async () => {
+    const stranger: Jar = {};
+    const a = await call("POST", "/api/camp/code", { jar: finn, body: { email: "FINN@example.test" } });
+    const b = await call("POST", "/api/camp/code", { jar: stranger, body: { email: "stranger@example.test" } });
+    expect([a.status, a.text]).toEqual([b.status, b.text]);
+    const m = await lastMail("finn@example.test", 1);
+    const code = /Your code is (\d{6})/.exec(m.text)![1];
+    expect((await call("POST", "/api/camp/code/check", { jar: stranger, body: { code } })).status).toBe(401);
+    expect((await call("POST", "/api/camp/code/check", { jar: finn, body: { code } })).status).toBe(200);
+    expect((await call("GET", "/api/camp/me", { jar: finn })).json.me.name).toBe("Finn");
+    expect(mailTo("stranger@example.test")).toHaveLength(0);
+  });
+
+  it("guests choose days, offer a session and say they'd come; the host places it and everyone's page moves", async () => {
+    expect((await call("PUT", "/api/camp/me/rsvp", { jar: gale, body: { days: DAYS.slice(1, 4), shareName: true, food: "No nuts" } })).status).toBe(200);
+    expect((await call("PUT", "/api/camp/me/rsvp", { jar: finn, body: { days: DAYS } })).status).toBe(200);
+    const before = (await call("GET", "/api/camp/rev", { jar: finn })).json.rev;
+    const block = (await host("POST", "/blocks", { day: DAYS[1], start: 840, end: 930, title: "Open time", kind: "open", place: "The big tree" })).json.id;
+    const offer = (await call("POST", "/api/camp/offers", { jar: gale, body: { title: "Seed swap", minutes: 60, forBlock: block } })).json.id;
+    expect((await call("POST", `/api/camp/offers/${offer}/interest`, { jar: finn, body: { on: true } })).status).toBe(200);
+    expect((await call("POST", `/api/camp/desk/offers/${offer}/place`, { jar: gale, body: { blockId: block } })).status, "a guest cannot place").toBe(401);
+    expect((await host("POST", `/offers/${offer}/place`, { blockId: block })).status).toBe(200);
+    expect((await call("GET", "/api/camp/rev", { jar: finn })).json.rev).toBeGreaterThan(before);
+    const v = (await call("GET", "/api/camp/me", { jar: finn })).json;
+    expect(v.blocks[0]).toMatchObject({ offerId: offer, place: "The big tree" });
+    expect(v.offers[0]).toMatchObject({ title: "Seed swap", state: "placed", by: "Gale", interest: 1, interested: true });
+    expect(v.guests).toEqual([{ name: "Gale", days: DAYS.slice(1, 4) }]);
+    expect(v.runs.map((r: any) => r.count)).toEqual([1, 2, 1]);
+    expect(JSON.stringify(v)).not.toContain("nuts");
+    expect((await host("GET", "/private")).text).toContain("No nuts");
+  });
+
+  it("an account whose address was never proved changes nothing for the guest at that address", async () => {
+    const reg = await call("POST", "/api/auth/register", { body: { name: "Unproved Person", email: "gale@example.test", password: PASSWORD, paths: ["resident"] } });
+    expect(reg.status, JSON.stringify(reg.json)).toBe(200);
+    expect((await call("GET", "/api/camp/me", { token: reg.json.token })).status, "an address nobody proved opens nothing").toBe(401);
+    const gone = await call("POST", "/api/profile/delete-account", { token: reg.json.token, body: { password: PASSWORD } });
+    expect(gone.status, JSON.stringify(gone.json)).toBe(200);
+    expect((await call("GET", "/api/camp/me", { jar: gale })).json.me.rsvp.days).toEqual(DAYS.slice(1, 4));
+  });
+
+  it("a member invited at a second address they confirmed opens the camp by signing in, and leaves its list with their account", async () => {
+    const id = (await host("POST", "/people", { name: "Nell Reed", email: "nell.second@example.test", decision: "invite" })).json.id;
+    const reg = await call("POST", "/api/auth/register", { body: { name: "Nell Reed", email: "nell@example.test", password: PASSWORD, paths: ["resident"] } });
+    expect((await call("GET", "/api/camp/me", { token: reg.json.token })).status, "the control: nothing links them yet").toBe(401);
+    await pool!.query("INSERT INTO member_emails (email, user_id, verified_at) SELECT 'nell.second@example.test', id, NOW(3) FROM users WHERE email = 'nell@example.test'"); // module-review-ok: a confirmed extra address, set in the scratch schema this suite provisioned
+    expect((await call("GET", "/api/camp/me", { token: reg.json.token })).json.me.name).toBe("Nell");
+    expect((await call("POST", "/api/profile/delete-account", { token: reg.json.token, body: { password: PASSWORD } })).status).toBe(200);
+    expect((await host("GET", "")).json.people.some((p: any) => p.id === id)).toBe(false);
+  });
+
+  it("removing a guest leaves nothing of theirs in the village's record of its emails", async () => {
+    const id = (await host("POST", "/people", { name: "Ivy Brook", email: "ivy@example.test", decision: "invite" })).json.id;
+    expect((await host("POST", `/people/${id}/send`)).status).toBe(200);
+    await call("POST", "/api/camp/code", { jar: {}, body: { email: "ivy@example.test" } });
+    const code = await lastMail("ivy@example.test", 2);
+    expect(code.subject).not.toMatch(/\d{6}/);
+    const kept = async () => {
+      const one = async (sql: string) => Number(((await pool!.query(sql, ["ivy@example.test"]))[0] as any)[0].n); // module-review-ok: reading back the scratch schema this suite provisioned
+      return [await one("SELECT COUNT(*) AS n FROM comms_messages WHERE email_key = ?"), await one("SELECT COUNT(*) AS n FROM comms_contacts WHERE email_key = ?"), await one("SELECT COUNT(*) AS n FROM camp_people WHERE email_key = ?")];
+    };
+    expect(await kept(), "the control: both emails, the contact and the row are there").toEqual([2, 1, 1]);
+    expect((await host("DELETE", `/people/${id}`)).status).toBe(200);
+    expect(await kept()).toEqual([0, 0, 0]);
+  });
+
+  it("closes the moment a yes is taken back, and opens again with it", async () => {
+    await host("PATCH", `/people/${ids.finn}`, { decision: "wait" });
+    expect((await call("GET", "/api/camp/me", { jar: finn })).status).toBe(401);
+    await host("PATCH", `/people/${ids.finn}`, { decision: "invite" });
+    expect((await call("GET", "/api/camp/me", { jar: finn })).status).toBe(200);
+  });
+
+  it("puts nothing about the camp in the served page for a stranger", async () => {
+    const page = await call("GET", "/camp");
+    expect(page.status).toBe(200);
+    expect(page.text).not.toMatch(new RegExp(`Fireside|Gale|${DAYS[0]}`));
+  });
+
+  it("turned off, every door is gone and nothing is lost", async () => {
+    const life = (lifecycle: string) => call("PUT", "/api/admin/modules/camp/lifecycle", { token: token.founder, body: { lifecycle, examples: false } });
+    expect((await life("off")).status).toBe(200);
+    expect((await call("GET", "/api/camp/me", { jar: gale })).status).toBe(404);
+    expect((await life("public")).status).toBe(200);
+    expect((await call("GET", "/api/camp/me", { jar: gale })).json.me.rsvp.days).toEqual(DAYS.slice(1, 4));
+  });
+});
