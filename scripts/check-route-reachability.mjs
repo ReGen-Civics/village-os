@@ -134,6 +134,9 @@ const ALLOWLIST = {
   // Your First Walk was removed (the lead, 27 Nov 2026: "Let's get rid of this"); its address redirects home, for links already sent.
   "/first-walk": "a redirect to the home page, the removed first walk's old address, kept for old links",
   "/review": "a redirect to /governance/work (the lead, 26 Nov 2026: call it governance), kept for links already sent",
+  "/admin/store": "a redirect to the Store's Crowdpool, kept for notices already sent",
+  "/my-moon": "a redirect to /profile#my-moon, kept for notices already sent",
+  "/governance/ballots/:id": "a redirect to /governance/decisions/:id, kept for notices already sent",
   "/decisions": "a redirect to /governance/decisions, kept for links already sent",
   // Game Mechanics folded into How we work together (26 Nov 2026). Notifications, emails and the canvas still link here.
   "/game-mechanics": "a redirect to /governance/how#game-mechanics keeping ?dial= and ?focus=, kept for links already sent",

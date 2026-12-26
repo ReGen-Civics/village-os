@@ -268,7 +268,7 @@ describe.skipIf(!configured)("the rollover, and the bonus that follows from it",
       idempotencyKey: key("tspend"), permit: ALLOW,
       // A fixture payee with no users row: this file is about the rollover, and
       // the real member lookup is driven in server/circleTreasury.e2e.test.ts.
-      memberExists: () => true,
+      findPayee: (id) => ({ id }),
     });
     expect(paidOut.ok, paidOut.error).toBe(true);
 

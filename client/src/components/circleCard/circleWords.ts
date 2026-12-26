@@ -51,7 +51,7 @@ const M = {
   roleOpen: msg({ message: "Open", context: "circle card, role open" }),
   rolePartly: msg({ message: "{n} of {of} filled", context: "circle card, role partly filled" }),
   roleForming: msg({ message: "Forming", context: "circle card, role forming" }),
-  roleExpired: msg({ message: "Term ended", context: "circle card, role term ended" }),
+  roleExpired: msg({ message: "Ready to be re-chosen", context: "circle card, every holder of the role waits to be re-chosen" }),
   seeCard: msg({ message: "See their card", context: "circle card, see card" }),
   seeCardOfMany: msg({ message: "See the card of holder {i} of {role}", context: "circle card, see card of one of several holders" }),
   seeCardOfOne: msg({ message: "See the card of the holder of {role}", context: "circle card, see card of the one holder" }),

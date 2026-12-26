@@ -5,6 +5,7 @@ import { useShareNames } from "@/components/ContributionWord";
 import { Link } from "wouter";
 import { m } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowLeft, MessageCircle, ClipboardList } from "lucide-react";
 import { Seed, SeedGlint } from "@/components/sacred/living";
 import { fetchConfigCached } from "@/lib/gameApi";
@@ -70,9 +71,9 @@ interface KeptQuest {
  * This reader's own draft, else the newest one with their address on it: for DRAFT_DAYS, whole strings only, with a file the
  * server no longer keeps taken off it and named. Signed out, the newest of nobody's: none that bears an address we have known
  * here, and no bare one where somebody we know has an idea of their own. That one stays where it is until a reader with its
- * address on it comes.
+ * address on it comes. `asks`: a reader we know, asking for what nobody we knew wrote here.
  */
-function keptDraft(reader: string): KeptQuest | null {
+function keptDraft(reader: string, asks = ""): KeptQuest | null {
   const names = keptNames(`${DRAFT_KEY}:`);
   const signedOut = names.filter((n) => !bySomebody(n)).map((n) => `${DRAFT_KEY}:${n}`);
   let newest: (KeptQuest & { at: number }) | null = null;
@@ -90,7 +91,7 @@ function keptDraft(reader: string): KeptQuest | null {
       const v = raw[k];
       if (typeof v === "string") form[k] = v;
     }
-    if (reader ? key !== draftKeyFor(reader) && whose(form.email) !== reader : knownHere(form.email) || (key === DRAFT_KEY && names.some(bySomebody))) continue;
+    if (reader ? key !== draftKeyFor(reader) && whose(form.email) !== reader : knownHere(form.email) || (key === DRAFT_KEY && names.some((n) => bySomebody(n) && !(asks && n.startsWith(byReader(asks)))))) continue;
     if (newest && newest.at >= at) continue;
     const dead = !!form.attachment && !stillKept(form.attachment, Date.now());
     newest = { key, at, form: dead ? { ...form, ...NO_FILE } : form, gone: dead ? form.attachmentName || null : null };
@@ -174,6 +175,9 @@ export default function ProposeQuest() {
   const [mode, setMode] = useState<"ai" | "form">("form");
   /** The words that came back from last time, and the ones this browser holds now. `looked`: they have been read back, so saving may begin. */
   const [kept, setKept] = useState<KeptQuest | null>(null);
+  /** An idea written here before we knew this reader, offered while they have none of their own. */
+  const [before, setBefore] = useState<KeptQuest | null>(null);
+  const keptLine = useRef<HTMLDivElement>(null);
   const [looked, setLooked] = useState(false);
   const [saved, setSaved] = useState(false);
   const here = useRef<string | null>(null);
@@ -195,9 +199,8 @@ export default function ProposeQuest() {
   }, []);
 
   // Their words from last time, once we know who is reading, then who they are. Neither takes the place of anything typed meanwhile.
-  useEffect(() => {
-    if (!who || left) return;
-    const back = keptDraft(reader);
+  const bring = (back: KeptQuest | null) => {
+    if (!who) return;
     // Begun here before we knew them: under their name from now on, so it goes out of the next person's sight with them.
     const mine = draftKeyFor(reader);
     if (back && reader && back.key !== mine && writeStored("local", mine, storedText("local", back.key) ?? "").status === "saved") {
@@ -212,6 +215,11 @@ export default function ProposeQuest() {
     setKept(back);
     if (back) setMode("form");
     here.current = back ? "" : null;
+    setBefore(!back && reader ? keptDraft("", reader) : null);
+  };
+  useEffect(() => {
+    if (!who || left) return;
+    bring(keptDraft(reader));
     setLooked(true);
   }, [!who, reader]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -404,6 +412,22 @@ export default function ProposeQuest() {
         </div>
       </section>
 
+      {before && !begun && (
+        <div className="container max-w-2xl mx-auto pb-6 text-sm text-foreground" data-quest-before="">
+          {t({ message: "Did you write here before you signed in?", context: "words this browser keeps from before we knew the reader" })}{" "}
+          <button
+            type="button"
+            onClick={() => {
+              flushSync(() => bring(before));
+              keptLine.current?.focus(); // the press is gone, and their words stand under this line
+            }}
+            className={QUIET}
+          >
+            {t({ message: "Show what was written", context: "words this browser keeps from before we knew the reader" })}
+          </button>
+        </div>
+      )}
+
       {/* Talk it through, or fill it in yourself */}
       {aiAvailable && guide.loaded && (
         <div>
@@ -471,7 +495,7 @@ export default function ProposeQuest() {
             />
 
             {kept && (
-              <div className="text-sm text-foreground" data-quest-back="">
+              <div ref={keptLine} tabIndex={-1} className="text-sm text-foreground outline-none" data-quest-back="">
                 {t({ message: "We kept your words from last time.", context: "propose a quest: over the form, when words came back" })}{" "}
                 {clearPress("top", t({ message: "Not yours? Clear them.", context: "a form that opened with words kept from last time" }))}
               </div>

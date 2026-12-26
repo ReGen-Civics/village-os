@@ -76,6 +76,7 @@ export default function AlignmentCard({
       <div className="mt-4 flex flex-wrap items-end gap-4">
         {a.you && (a.you.aligned || mayAlign) && (
           <AlignButton
+            act={a.textId ?? undefined}
             sentence={a.intent ?? intentSentence(a.seatNames)}
             alignedAt={a.you.aligned ? a.you.alignedAt : null}
             onAlign={() =>

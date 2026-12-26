@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 /**
  * THE FILES AND PHOTO BESIDE THE WORDS (applyFiles.ts): they never outlive them, and "Forget my answers on this device"
- * takes every one (applyRemember.ts). The browser's own database is stood in for by the few calls these make.
+ * takes the reader's own (unfinished.ts `forgetMine`). The browser's own database is stood in for by the few calls these make.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetFiles, holdsFiles, keepFiles, readFiles } from "./applyFiles";
-import { forgetApplyAnswers } from "./applyRemember";
 import { FILES_DB } from "./draftKeyStart";
+import { forgetMine } from "./unfinished";
 
 let store: Map<string, any>;
 beforeEach(() => {
@@ -88,12 +88,38 @@ describe("files kept beside an unsent proposal", () => {
     expect(Array.from(store.keys())).toEqual(["host"]);
   });
 
-  it("\"Forget my answers on this device\" takes the words of every role, and every file with them", async () => {
-    for (const k of ["apply-draft:v1:public:gate", "apply-draft:v1:by:ana%40example.test:public:host", "apply-carried-draft:v1:public", "another-page"]) words(k);
-    await keepFiles("apply-draft:v1:public:gate", [cv], me);
-    await forgetApplyAnswers();
-    expect(Object.keys(window.localStorage)).toEqual(["another-page"]);
-    expect(store.size).toBe(0);
+  describe("\"Forget my answers on this device\"", () => {
+    const ANA = "ana@example.test", BEN = "ben@example.test", by = (who: string) => `by:${encodeURIComponent(who)}:`;
+    /** Everything kept here, with the address on it. */
+    const kept: Record<string, string> = {
+      [`apply-draft:v1:${by(ANA)}public:gate`]: ANA,
+      [`apply-draft:v1:${by(BEN)}public:gate`]: BEN,
+      "apply-draft:v1:by:@:public:host": "",
+      "apply-draft:v1:public:well": BEN,
+      "apply-carried-draft:v1:public": ANA,
+      [`apply-carried-draft:v1:${by(BEN)}public`]: BEN,
+      [`propose-quest-draft:${by(ANA)}`]: "",
+      "propose-quest-draft": BEN,
+      "another-page": BEN,
+    };
+    const forgets = async (reader: string) => {
+      window.localStorage.clear();
+      for (const [k, email] of Object.entries(kept)) window.localStorage.setItem(k, JSON.stringify({ email }));
+      for (const k of Object.keys(kept).filter((x) => x.startsWith("apply-draft"))) await keepFiles(k, [cv], null);
+      const keys = forgetMine(reader, "propose-quest-draft");
+      await forgetFiles(keys);
+      return Object.keys(kept).filter((k) => window.localStorage.getItem(k) === null).sort();
+    };
+
+    it("takes the reader's words and files, and what bears no name and no address; another person's stay", async () => {
+      expect(await forgets(BEN)).toEqual([`apply-draft:v1:${by(BEN)}public:gate`, "apply-draft:v1:by:@:public:host", "apply-draft:v1:public:well", `apply-carried-draft:v1:${by(BEN)}public`, "propose-quest-draft"].sort());
+      expect(Array.from(store.keys())).toEqual([`apply-draft:v1:${by(ANA)}public:gate`]);
+    });
+
+    it("signed out, takes what nobody we knew wrote, and leaves what bears the address of somebody known here", async () => {
+      expect(await forgets("")).toEqual(["apply-draft:v1:by:@:public:host"]);
+      expect(store.size).toBe(3);
+    });
   });
 
   it("go after thirty days", async () => {

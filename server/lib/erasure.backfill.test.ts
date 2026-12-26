@@ -128,6 +128,7 @@ const GIVEN_TO_IT = [
   "moon-reviews-after-tombstone",
   "reward-moments-after-tombstone",
   "budget-attribution-after-tombstone",
+  "launch-contributions-after-tombstone",
   "notebook-after-tombstone",
   "ombuds-asks-after-tombstone",
   "companions-after-tombstone",

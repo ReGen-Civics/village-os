@@ -142,7 +142,7 @@ export async function buildPowerSnapshot(input: SnapshotInput): Promise<PowerSna
     .map((v) => v.capability)
     .filter((c) => TRANSFERABLE[c as Capability] === true);
   const roleList = new Map(input.roles.map((r) => [r.id, roleCapabilityList(r.capabilities)]));
-  const holdings = effectiveHoldings(input.holdings as SnapshotHoldingRow[], input.bridged as any) as Array<
+  const holdings = effectiveHoldings(input.holdings as SnapshotHoldingRow[], input.bridged as any, now) as Array<
     SnapshotHoldingRow | (typeof input.bridged)[number]
   >;
   const asleep = new Set(input.context.dormantBadgeIds);

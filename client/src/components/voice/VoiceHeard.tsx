@@ -105,7 +105,7 @@ export function PlayVoice({ href, seconds, label, fetcher = gameFetch }: { href:
     setState("loading");
     try {
       const res = await fetcher(href);
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) throw new Error();
       let blob = await res.blob();
       // Safari and iPhones: the MP4/AAC copy, when this browser cannot play what came (and the original when no copy can be made).
       if (wantsMp4Copy(res.headers.get("content-type") ?? blob.type)) blob = (await copy()) ?? blob;

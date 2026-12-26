@@ -13,6 +13,7 @@ import {
   routePreloadTable,
   copyPartsIn,
 } from "./client/src/lib/routePreload";
+import { builtName, everyViewChunk, ridesWith } from "./client/src/lib/ridesTogether";
 import { pointAtUnhintedFonts } from "./client/src/lib/unhintedFonts";
 import { LAUNCH_PIECES_CHUNK, isLaunchPiece } from "./client/src/lib/launchPieces";
 import { adminCodeOnMemberFiles, adminFolderOnMemberFiles, adminOnlyModules, adminRootPages, drawsAdminOnly, exceptionsInFirstView, mayJoinSharedGroup, memberFiles, opensPrivileged } from "./client/src/lib/privilegedChunks";
@@ -666,6 +667,11 @@ const smallVerdicts = new Map<string, SmallGroup | null>();
 const KEY_ROUTE_SPEC = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "scripts", "route-first-view.json"), "utf8")) as { everyPage?: string[]; routes: Array<{ path: string; page: string }> };
 /** The key pages, and the lazy pieces the shell draws on every page (the root strip), as forward-slash paths. */
 const KEY_ROUTE_PAGES: string[] = [...KEY_ROUTE_SPEC.routes.map((r) => r.page), ...(KEY_ROUTE_SPEC.everyPage ?? [])].map((p) => path.resolve(import.meta.dirname, p).replace(/\\/g, "/"));
+const pageLabel = (page: string): string => path.basename(page.split("?")[0]).replace(/\.tsx?$/, "");
+const KEY_PAGE_LABELS = KEY_ROUTE_PAGES.map(pageLabel);
+/** The two key sets that are on a view whoever opens it: every front door's own page, and the pieces the shell draws on every page (the root strip). */
+const EVERY_DOOR = Array.from(new Set(KEY_ROUTE_SPEC.routes.map((r) => pageLabel(r.page)))).sort().join("-");
+const EVERY_PAGE = (KEY_ROUTE_SPEC.everyPage ?? []).map(pageLabel).sort().join("-");
 /** Every module a key route's page reaches by static imports, worked out once per build like `eagerModules`. */
 let keyRouteModules: Set<string> | null = null;
 /** For each module a key page reaches, the names of the key pages that reach it, joined: worked out once per build. */
@@ -905,6 +911,21 @@ function keySetPlan(info: GetModuleInfo, ids: () => IterableIterator<string>): R
   const keyset = new Map(Array.from(accepted, (id): [string, string] => [id, `keyset-${keySet.get(id)}`]));
   keySetGroups = new Map([...Array.from(keyset), ...Array.from(lazyGroupPlan({ info, all, base, keyset, keySet, eager, closureOf }))]);
   return keySetGroups;
+}
+
+/**
+ * THE CHUNK OF EVERY MODULE WE NAME: the group rules (baseChunkOf below, then keySetPlan), and for what they leave, the small
+ * files that always load together (client/src/lib/ridesTogether.ts, 25 Dec 2026): its table first, then what every front door
+ * or the strip loads. Both are asked last, so neither changes what the group rules decide.
+ */
+function namedChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () => IterableIterator<string>): string | undefined {
+  const named = baseChunkOf(id, getModuleInfo, getModuleIds) ?? keySetPlan(getModuleInfo, getModuleIds).get(id) ?? ridesWith(id);
+  if (named) return named;
+  const setOf = (m: string): string | undefined => {
+    const set = keySetModules?.get(m);
+    return set && (set === EVERY_DOOR || set === EVERY_PAGE) && !eagerModules?.has(m) && !m.includes("node_modules") && !m.startsWith("\0") ? set : undefined;
+  };
+  return everyViewChunk(id, setOf, getModuleInfo, (by) => namedChunkOf(by, getModuleInfo, getModuleIds));
 }
 
 /** A lazily imported piece under this many bytes of source may join a "lazy-" group (see lazyGroupPlan). */
@@ -1501,8 +1522,6 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
    */
   // React, React DOM, the scheduler and the small packages between them and the shell's own joined in headroom pass 3: see FIRST_PAGE above.
   if (/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:motion-dom|tailwind-merge|sonner|wouter|@lingui\/core|react|react-dom|scheduler|use-sync-external-store|regexparam|motion-utils)\//.test(id)) return "shell-libs";
-  // The garden's scope and what it remembers on this device: under 400 bytes each, and a 4 KB block each on their own.
-  if (/components\/admin\/garden\/(?:Garden\.tsx|gardenMemory\.ts)$/.test(id)) return "garden-scope";
   // The launch journey's five shared pieces, one file: see client/src/lib/launchPieces.ts.
   if (isLaunchPiece(id)) return LAUNCH_PIECES_CHUNK;
   /*
@@ -1523,12 +1542,12 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
   if (NATURAL_KIT.test(id) && !/natural[\\/](?:Celebration|celebrationPlan|MoonProgress|moonGeometry)\./.test(id)) {
     return "natural";
   }
-  // SMALL DRAWINGS THAT LOAD TOGETHER (release 1.6.3): each is 1 to 2 KB and paid a 4 KB block of its own. The seed and the
-  // vesica ride one file, because most pages that draw one already load the other; the moon, its geometry, the fern and
+  // SMALL DRAWINGS THAT LOAD TOGETHER (release 1.6.3): each is 1 to 2 KB and paid a 4 KB block of its own. The strip under the
+  // header brings the seed and the vesica, so they ride with the rest of what it loads; the moon, its geometry, the fern and
   // the sprout ride a second, apart, because /propose-a-role draws none of them and sits at its first-view budget. The
   // first-page check above comes first, so nothing here joins the first page.
   const drawn = id.replace(/\\/g, "/");
-  if (/components\/journey\/nature\/(?:SeedOfLife|Vesica)\.tsx$/.test(drawn)) return "nature-seed";
+  if (/components\/journey\/nature\/(?:SeedOfLife|Vesica)\.tsx$/.test(drawn)) return `keyset-${EVERY_PAGE}`;
   if (/components\/journey\/nature\/(?:MoonPhase|FernUnfurl)\.tsx$|\/moonGeometry\.ts$|\/Sprout\.tsx$/.test(drawn)) return "nature-moon";
   // Rollup's own CommonJS helper is 100 bytes that the shell's libraries always need: with them, it costs no file.
   if (id.startsWith("\0commonjsHelpers")) return "shell-libs";
@@ -1551,7 +1570,7 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
   if (!keySetModules) {
     const reached = new Map<string, string[]>();
     for (const page of Array.from(getModuleIds()).filter((m) => KEY_ROUTE_PAGES.includes(m.split("?")[0].replace(/\\/g, "/")))) {
-      const label = path.basename(page.split("?")[0]).replace(/\.tsx?$/, "");
+      const label = pageLabel(page);
       const seen = new Set<string>();
       const stack = [page];
       while (stack.length) {
@@ -1569,8 +1588,17 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
      * import it: one "keyset-RootLine" group where there were three (dist
      * headroom pass, 23 Nov 2026).
      */
-    const everyPage = new Set((KEY_ROUTE_SPEC.everyPage ?? []).map((p) => path.basename(p).replace(/\.tsx?$/, "")));
-    keySetModules = new Map(Array.from(reached, ([m, labels]) => [m, (labels.some((l) => everyPage.has(l)) ? labels.filter((l) => everyPage.has(l)) : labels).sort().join("-")]));
+    const everyPage = new Set((KEY_ROUTE_SPEC.everyPage ?? []).map(pageLabel));
+    /*
+     * But what every key route's own page reaches is theirs, whether the strip reaches it too or not (25 Dec 2026): a visitor
+     * at "/" is shown no strip, and loads the moon's table for the page itself.
+     */
+    keySetModules = new Map(
+      Array.from(reached, ([m, labels]) => {
+        const doors = labels.filter((l) => !everyPage.has(l)).sort().join("-");
+        return [m, doors.length > 0 && (doors === EVERY_DOOR || !labels.some((l) => everyPage.has(l))) ? doors : EVERY_PAGE];
+      }),
+    );
   }
   const key = keyRouteModules;
   /*
@@ -1702,7 +1730,8 @@ export default defineConfig({
          */
         // Groups hold only what manualChunks names: see SMALL_MODULE_BYTES.
         onlyExplicitManualChunks: true,
-        manualChunks: (id: string, { getModuleInfo, getModuleIds }) => baseChunkOf(id, getModuleInfo, getModuleIds) ?? keySetPlan(getModuleInfo, getModuleIds).get(id),
+        // A "keyset-" group is named for its pages in full everywhere in this file, and in short in the built files (builtName).
+        manualChunks: (id: string, { getModuleInfo, getModuleIds }) => builtName(namedChunkOf(id, getModuleInfo, getModuleIds), KEY_PAGE_LABELS),
       },
     },
   },

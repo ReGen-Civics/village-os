@@ -8,23 +8,26 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { DeskApplication } from "./comingInModel";
 import { neighboursOf } from "./boardModel";
-import ProposalSteps, { boardAddress, proposalAddress } from "./ProposalSteps";
+import ProposalSteps, { boardAddress, proposalAddress, useNeighbours } from "./ProposalSteps";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
-const row = (id: string, day: number, roles: Array<[string, string]>, stage: "received" | "review" = "review"): DeskApplication => ({
+const row = (id: string, day: number, roles: Array<[string, string]>): DeskApplication => ({
   id,
   name: `Person ${id}`,
-  stage: { key: stage, who: "", next: "" },
+  stage: { key: "review", who: "", next: "" },
   roles: roles.map(([roleId, name]) => ({ roleId, name })),
   confirmedAt: `2026-12-${String(day).padStart(2, "0")}T10:00:00.000Z`,
 });
 const CHEF: [string, string] = ["r-chef", "Chef"];
 const OPS: [string, string] = ["r-ops", "Operations"];
-const DESK = [row("op-a", 1, [CHEF]), row("op-b", 2, [CHEF, OPS]), row("op-c", 3, [CHEF], "received"), row("op-d", 4, [OPS]), row("op-e", 5, [CHEF])];
+const DESK = [row("op-a", 1, [CHEF]), row("op-b", 2, [CHEF, OPS]), row("op-c", 3, [CHEF]), row("op-d", 4, [OPS]), row("op-e", 5, [CHEF])];
 // People's votes: for Chef, e is voted up, b down; for Ops, b leads.
 const VOTES = { cards: { "op-e": { rank: 2, mine: null, comments: 0 }, "op-b": { rank: 0, mine: null, comments: 0, roles: { "r-chef": { rank: -1, mine: null }, "r-ops": { rank: 3, mine: null } } } } } as any;
 
@@ -88,5 +91,87 @@ describe("the proposals before and after this one, in the board's order", () => 
     (screen.getByLabelText("a field") as HTMLInputElement).focus();
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(open).not.toHaveBeenCalled();
+  });
+});
+
+/*
+ * ONCE A PERSON IS DECIDED THE ROW STAYS (23 Dec 2026). "2 of 4" was read only as the page opened; read again after the
+ * decision, the board no longer lists that person, and the whole row would have gone with the next one still to read.
+ */
+describe("after a decision, the row still offers the people beside them", () => {
+  /** The page as it hands the row what it reads (ApplicationPath.tsx): `version` moves after every press. */
+  function Page({ at, version, open }: { at: string; version: number; open?: (view: string, params?: Readonly<Record<string, string>>) => void }) {
+    return <ProposalSteps n={useNeighbours(at, "r-chef", version)} at="top" onOpenView={open} />;
+  }
+  let desk: DeskApplication[] | null;
+  const serve = () => {
+    desk = DESK;
+    const reads: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      reads.push(url);
+      const body = url === "/api/admin/open-proposals" ? (desk ? { proposals: desk } : null) : url === "/api/admin/gate-cards" ? VOTES : null;
+      return new Response(JSON.stringify(body ?? {}), { status: body ? 200 : 500, headers: { "Content-Type": "application/json" } });
+    }));
+    return reads;
+  };
+  const step = (which: "prev" | "next") => document.querySelector(`[data-proposal-step="${which}"]`) as HTMLAnchorElement;
+  const place = () => document.querySelector("[data-proposal-place]")?.textContent ?? null;
+  const to = (which: "prev" | "next") => /id=([^&]+)/.exec(step(which)?.getAttribute("href") ?? "")?.[1] ?? null;
+  // The board's order for Chef: op-e, op-a, op-c, op-b.
+  const decide = async (r: ReturnType<typeof render>, at: string, gone: string[]) => {
+    desk = DESK.filter((d) => !gone.includes(d.id));
+    await act(async () => {
+      r.rerender(<Page at={at} version={1} />);
+    });
+  };
+
+  it("somebody in the middle of four: both neighbours stay, and only '2 of 4' goes", async () => {
+    serve();
+    const r = render(<Page at="op-a" version={0} />);
+    await waitFor(() => expect(place()).toBe("2 of 4"));
+    await decide(r, "op-a", ["op-a"]);
+    await waitFor(() => expect(place()).toBeNull());
+    expect([to("prev"), to("next")]).toEqual(["op-e", "op-c"]);
+    expect(screen.getByRole("link", { name: "All proposals for Chef" })).toBeTruthy();
+  });
+
+  it("the last of them: only Previous stands", async () => {
+    serve();
+    const r = render(<Page at="op-b" version={0} />);
+    await waitFor(() => expect(place()).toBe("4 of 4"));
+    await decide(r, "op-b", ["op-b"]);
+    await waitFor(() => expect(place()).toBeNull());
+    expect(to("prev")).toBe("op-c");
+    expect(step("next").getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("a neighbour decided too is passed over for the nearest one still on the board", async () => {
+    serve();
+    const r = render(<Page at="op-a" version={0} />);
+    await waitFor(() => expect(place()).toBe("2 of 4"));
+    await decide(r, "op-a", ["op-a", "op-c"]);
+    await waitFor(() => expect(place()).toBeNull());
+    expect([to("prev"), to("next")]).toEqual(["op-e", "op-b"]);
+  });
+
+  it("control: an act that decides nothing reads the place again, and a read that fails keeps the row as it was", async () => {
+    const reads = serve();
+    const r = render(<Page at="op-a" version={0} />);
+    await waitFor(() => expect(place()).toBe("2 of 4"));
+    // Somebody ahead of them was decided by another person meanwhile: the number follows.
+    await decide(r, "op-a", ["op-e"]);
+    await waitFor(() => expect(place()).toBe("1 of 3"));
+    desk = null;
+    const before = reads.length;
+    await act(async () => {
+      r.rerender(<Page at="op-a" version={2} />);
+    });
+    await waitFor(() => expect(reads.length).toBe(before + 2));
+    expect(place()).toBe("1 of 3");
+    // Somebody else's page starts with no row, never the last person's.
+    desk = DESK;
+    r.rerender(<Page at="op-b" version={2} />);
+    expect(document.querySelector("[data-proposal-steps]")).toBeNull();
+    await waitFor(() => expect(place()).toBe("4 of 4"));
   });
 });

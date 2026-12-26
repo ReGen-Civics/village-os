@@ -43,6 +43,101 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.7.0 (2026-12-26)
+
+The release before New Year. Thirty-one finished changes, landed as one.
+
+### What changed for your village
+
+**Carrying a role on**
+
+- **"Carry on" stays true when a season turns, and after it has ended.** Nobody is stopped from proposing a role for the next season, and the page says when the proposal is sent.
+- **The village asks once before it accepts somebody again who holds the role now**, and says from when it is safe to do so. Once somebody has asked to carry on, their reminders stop.
+- **New terms start on the season's first day**, or on the day they are accepted if that is later. Somebody paid who starts in a moon's last days keeps those days, and the invoice stays in sight.
+- **A role's own tokens come once for each person, role and moon**, also after a renewal.
+- **A renewal is no longer greeted as a beginning.**
+
+**Places in a power group**
+
+- **Appointing somebody again gives them the place again**, and says until when. A place that has ended counts for nothing, wherever a page asks who has it.
+- **Only an admin moves an end that is still ahead**, and nobody their own except an admin or a founder.
+- **The village can vote somebody into their place again** while they still sit there, one season ahead at most. The warning before a place ends names the last day to open that vote.
+
+**The launch**
+
+- **The launch vote carries what people gave before the Game began.** The founders fill in the list, each member sees their own line, and the vote's document names each person and what they receive. Why somebody receives it stays between them and the founders.
+- **The launch asks only for what it needs**, and says what it does to roles.
+
+**The team and the people who propose**
+
+- **The Gate opens on who needs you**, and everything else stands behind one button. A closed card shows the votes cast on its roles.
+- **The page of one proposal starts with the person**, with one clear step, in the reader's language.
+- **Notes and comments hold a whole conversation**, and nothing is cut in silence.
+- **Words written before signing in are never out of reach.**
+- **A gathering with a price is never taken by one press from an email.**
+- **Sign out in Admin goes through the site's own sign-out, and every notice opens its page.**
+
+**For everybody**
+
+- **Pages fetch less**, because small files that always travel together are one.
+- **Threads between circles and people are plain lines.** The root drawings are gone.
+
+### What you must do
+
+Nothing before the upgrade. If a season ends soon, read who carries on in Admin, Season.
+
+### Does it touch your data
+
+Yes, by adding only. Migration 0475 makes room for long notes and comments, and 0476 adds the list of what people gave before the Game began. Going back one release is safe.
+
+---
+
+## 1.6.9 (2026-12-25)
+
+Only a village that runs its own crowdpool sees these changes.
+
+### What changed for your village
+
+- **Cash asks how it arrived.** Before confirming money from a co-founder, the steward chooses how it came, so the money is recorded and the equity follows. Cash confirmed earlier without that can be recorded again from the crowdpool's room, and a daily check finishes what was left half done.
+- **Work confirmed before the token rate was set can be paid.** The room says how many deliveries wait and what each one waits for. Once nothing is missing it offers "Issue it now", which pays each one once.
+- **A role period is confirmed when it ends.** It can no longer be confirmed, and paid, years early. The row says from which day it can be. Cash, goods and other help may still arrive early.
+- **Cash in another currency is refused before anything is confirmed**, with the reason.
+- **The list of deliveries opens on what asks for something.** Each part shows its next date, and the rest wait in one fold.
+- **Somebody who leaves keeps what was confirmed before they left.** Nothing new is confirmed for them.
+
+### What you must do
+
+Nothing before the upgrade. Afterwards, open the crowdpool's room in Admin and look for deliveries that wait.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
+## 1.6.8 (2026-12-25)
+
+Only a village that runs its own crowdpool sees these changes.
+
+### What changed for your village
+
+- **A sent offer changes only when its person saves it.** Changing an offer already sent now has its own button, "Save my changes". Choosing another category on the campaign page asks first, and the page says when a move starts the person's place in line again.
+- **A weak signal no longer loses an offer or makes a second one.** When something did not go through, the page says so beside the button, after 20 seconds at most. An offer that could not be read is never shown as an empty form.
+- **The form keeps what people choose.** The season somebody picks to start a role in is kept, and goes with their role application. "1,25" is no longer read as 125. Roles show in the reader's language, and the form reads better on a phone.
+- **Two people pressing at the same moment.** No lot can be given to two offers, no value changes after somebody said yes to it, and the same village equity is never counted on two offers. When a page is out of date, the steward is told, sees the offer as it stands now, and keeps the words they typed.
+- **A campaign's currency is settled when it opens.** Until then it can change. Between currencies with a different number of decimals, take the lots, value guides and cash needs out first.
+- **The answer a steward has chosen stands out** in the crowdpool's room, and so does the chosen filter.
+
+### What you must do
+
+Nothing. If you have a campaign still being set up, check its currency before you open it.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
 ## 1.6.7 (2026-12-25)
 
 ### What changed for your village

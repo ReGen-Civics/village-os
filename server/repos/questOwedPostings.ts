@@ -26,6 +26,7 @@
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { postOwedOn, type OwedPosting, type OwedRefusalReason } from "../lib/economy";
+import { LAUNCH_CONTRIBUTION_SOURCES } from "../../shared/launchContributions";
 import { withDeadlockRetry } from "./quests";
 
 /**
@@ -129,6 +130,14 @@ export async function recordOwed(conn: PoolConnection, claimId: string, owed: Ow
   }
 }
 
+/** Refuse an owed row for good, with why, when its payer knows it can never be paid. */
+export async function refuseOwed(pool: Pool, key: string, why: string): Promise<void> {
+  await pool.query(
+    "UPDATE `quest_owed_postings` SET `state` = 'refused', `refusal_reason` = 'rule', `last_error` = ?, `settled_at` = CURRENT_TIMESTAMP WHERE `idempotency_key` = ? AND `state` = 'owed'",
+    [clip(why, 500), key],
+  );
+}
+
 /** Pay one owed row, in its own transaction. The header says why this cannot pay twice. */
 export async function settleOwedPosting(pool: Pool, key: string): Promise<SettleOutcome> {
   const attempt = await withDeadlockRetry<Attempt>(async () => {
@@ -225,8 +234,9 @@ export async function owedPostingsFor(pool: Pool, claimId: string): Promise<Owed
 /** Every row not yet posted, oldest first, which is what a steward's repair list shows. A share awaiting its review is the Treasurer's, on the pay board, never repaired here. */
 export async function unsettledOwedPostings(pool: Pool, limit = 200): Promise<OwedPostingRow[]> {
   const [rows] = await pool.query<RowDataPacket[]>(
-    `SELECT ${COLUMNS} FROM \`quest_owed_postings\` WHERE \`state\` IN ('owed', 'refused') ORDER BY \`created_at\`, \`idempotency_key\` LIMIT ?`,
-    [Math.max(1, Math.min(1000, Math.floor(limit)))],
+    // What the launch vote carries is the founders' list, never this one: one person's amount, and no quest behind it.
+    `SELECT ${COLUMNS} FROM \`quest_owed_postings\` WHERE \`state\` IN ('owed', 'refused') AND \`source\` NOT IN (${LAUNCH_CONTRIBUTION_SOURCES.map(() => "?").join(",")}) ORDER BY \`created_at\`, \`idempotency_key\` LIMIT ?`,
+    [...LAUNCH_CONTRIBUTION_SOURCES, Math.max(1, Math.min(1000, Math.floor(limit)))],
   );
   return rows.map(toRow);
 }

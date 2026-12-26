@@ -1,0 +1,49 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: deliveries that wait for a steward's press (K60), usted, 25 Dec 2026
+msgctxt "the Store, Crowdpool: a count of deliveries waiting for a press (K60)"
+msgid "{waiting, plural, one {# confirmed delivery} other {# confirmed deliveries}}"
+msgstr "{waiting, plural, one {# entrega confirmada} other {# entregas confirmadas}}"
+
+# needs-native-review: deliveries that wait for a steward's press (K60), usted, 25 Dec 2026
+msgctxt "the Store, Crowdpool: deliveries waiting for a press (K60)"
+msgid "Waiting for a steward's press: {waitingCount}."
+msgstr "Esperan que un custodio pulse: {waitingCount}."
+
+# needs-native-review: confirmed work paid by its first key again (K60), usted, 25 Dec 2026
+msgctxt "the Store, Crowdpool: confirmed work not issued yet (K60)"
+msgid "Confirmed, and its village equity has not issued yet. Nothing it waited for is missing now: pressing again issues it, once. Nothing new is confirmed."
+msgstr "Confirmada, y su patrimonio de la aldea todavía no se ha emitido. Ya no falta nada de lo que esperaba: pulsar de nuevo lo emite, una sola vez. No se confirma nada nuevo."
+
+# needs-native-review: confirmed work paid by its first key again (K60), usted, 25 Dec 2026
+msgctxt "the Store, Crowdpool: what pressing confirmed work again does (K60)"
+msgid "Issues the village equity this confirmed delivery earned, once. Nothing new is confirmed."
+msgstr "Emite el patrimonio de la aldea que ganó esta entrega confirmada, una sola vez. No se confirma nada nuevo."
+
+# needs-native-review: confirmed work paid by its first key again (K60), usted, 25 Dec 2026
+msgctxt "the Store, Crowdpool: pressing confirmed work again, one line (K60)"
+msgid "Issues it, once. Nobody is told."
+msgstr "Lo emite, una sola vez. No se avisa a nadie."
+
+# needs-native-review: confirmed work paid by its first key again (K60), usted, 25 Dec 2026
+msgctxt "the Store, Crowdpool: confirmed work pressed again (K60)"
+msgid "Pressed again. The lines above say what came of it."
+msgstr "Pulsado de nuevo. Las líneas de arriba dicen qué resultó."
+
+# needs-native-review: confirmed work whose last press was refused (K60), usted, 25 Dec 2026
+msgctxt "the Store, Crowdpool: confirmed work whose last press was refused (K60)"
+msgid "It is confirmed, and its last press was refused. Once that is put right, pressing again issues it, once."
+msgstr "Está confirmada, y la última vez que se pulsó fue rechazada. Cuando eso se corrija, pulsar de nuevo lo emite, una sola vez."
+
+# needs-native-review: cash recorded again on the day it keeps (K60), usted, 25 Dec 2026
+msgctxt "the Store, Crowdpool: cash confirmed that money in never recorded, its day kept (K60)"
+msgid "Money in has no record of this cash yet, so nothing issues. Record it again with how it arrived; the day it arrived is kept."
+msgstr "El registro de dinero que entra aún no tiene este efectivo, así que no se emite nada. Regístrelo de nuevo con la forma en que llegó; el día en que llegó se conserva."
+
+# needs-native-review: cash money in does not take, said while the campaign is set up (K60), usted, 25 Dec 2026
+msgctxt "the Store, Crowdpool: under the currency, money in's own reason (K60)"
+msgid "Money in takes no cash in this currency yet: {cashRefusal}"
+msgstr "El registro de dinero que entra aún no acepta efectivo en esta moneda: {cashRefusal}"

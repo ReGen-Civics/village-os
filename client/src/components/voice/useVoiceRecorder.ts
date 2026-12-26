@@ -39,7 +39,10 @@ const speechEngine = (): any =>
 // The recording format is shared with the voice button's server take (components/form/dictation.ts).
 export { VOICE_BITS_PER_SECOND, appleEngine, pickType } from "@/components/form/dictation";
 import { startPieces, type PieceDoor, type Pieces } from "@/components/form/dictationPieces";
+import { useAskBeforeLeaving } from "@/hooks/useAskBeforeLeaving";
 import { piecesRecording, piecesWritten } from "./voiceWriteDownStore";
+
+export { useAskBeforeLeaving };
 
 /** The microphone may be used here: the page's Permissions-Policy, when the browser can say. */
 function policyAllowsMic(): boolean {
@@ -59,23 +62,6 @@ export function voiceSupport(): { record: boolean; words: boolean } {
   return { record, words: !!speechEngine() };
 }
 
-
-/** While `when` holds, closing or reloading the page asks first (the browser's own question). A function is asked at that moment. */
-export function useAskBeforeLeaving(when: boolean | (() => boolean)) {
-  const now = useRef(when);
-  now.current = when;
-  const on = when !== false;
-  useEffect(() => {
-    if (!on) return;
-    const ask = (e: BeforeUnloadEvent) => {
-      if (typeof now.current === "function" && !now.current()) return;
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [on]);
-}
 
 export interface FinishedTake {
   blob: Blob;

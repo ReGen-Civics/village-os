@@ -58,7 +58,6 @@ import { loadOrg } from "@/components/governance/pickSources";
 import { useWhenWords } from "@/components/openProposal/whenWords";
 import {
   fetchApplication,
-  putApplicationToVillage,
   withdrawApplication,
   type ServedApplication,
 } from "@/components/governance/seatApplicationsApi";
@@ -69,10 +68,12 @@ import { parseSeatSettings } from "@shared/seatSettings";
 import { WHOSE_MOVE, applicationHref, seatList, whoseMove, type ApplicationStatus } from "@shared/seatApplications";
 import { civilDayWords } from "@shared/seasonPlans";
 import { ALIGN_WORDS, intentSentence } from "@shared/alignments";
-import { CARD, CARD_FEATURED, EYEBROW, H1, H2, WORLD } from "@/components/journey/look";
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FEATURED, EYEBROW, H1, H2, WORLD } from "@/components/journey/look";
 import AlignButton from "@/components/alignment/AlignButton";
 import AlignmentCard from "@/components/alignment/AlignmentCard";
-import { call as alignCall } from "@/components/alignment/alignmentsApi";
+import { call as alignCall, type Answer } from "@/components/alignment/alignmentsApi";
+import { meetQuestion, useRenewalAsk, useRenewalWords } from "@/lib/renewalWords";
+import type { RenewalRisk } from "@shared/renewalPay";
 
 import { ApplicantGeneKeys } from "@/components/geneKeys/ProfileGeneKeys";
 import CircleConsent from "@/components/roleProposal/CircleConsent";
@@ -119,6 +120,7 @@ export const APPLICATION_WORDS = {
   withdrawNo: msg({ message: "Keep it", context: "role application page, button to keep the proposal" }),
   votingLine: msg({ message: "The village is voting on this proposal.", context: "role application page, line while the village votes" }),
   amends: msg({ message: "These terms amend earlier ones. The earlier terms stay in force until these are.", context: "role application page, line when the terms amend earlier ones" }),
+  follows: msg({ message: "These terms follow earlier ones.", context: "role application page, line when somebody carries on after their earlier terms, and amends nothing" }),
   readEarlier: msg({ message: "Read the earlier terms", context: "role application page, link to the earlier terms" }),
   readTheVote: msg({ message: "Read the vote", context: "role application page, link to the vote" }),
   laterLine: msg({ message: "Adopted. The roles are taken up on the first day it names.", context: "role application page, line for an adopted proposal that starts later" }),
@@ -273,6 +275,8 @@ function SeatApplication() {
   // Adopting while a setting is still being talked about asks once more (joining lane PR 4).
   const [knowsOpenTalks, setKnowsOpenTalks] = useState(false);
   const [aboveLimit, setAboveLimit] = useState(false);
+  const renewal = useRenewalAsk();
+  const renewalWords = useRenewalWords();
   /** Raised each time the application has been read: the pieces below that ask the server themselves ask again on it. */
   const [version, setVersion] = useState(0);
 
@@ -295,6 +299,18 @@ function SeatApplication() {
     void load();
   }, [user, load]);
 
+  /**
+   * One of the two decisions. For somebody who holds the role now the server answers with a question first (shared/renewalPay.ts): it is
+   * asked where the press was, and the press is made again only on "Accept anyway". "Wait" leaves everything as it was.
+   */
+  const press = async (decision: "adopt" | "put-to-village", body: Record<string, true> = {}): Promise<Answer<any>> => {
+    const url = `/api/governance/role-applications/${encodeURIComponent(app?.id ?? "")}/${decision}`;
+    const answer = await alignCall<any>(url, "POST", body);
+    const risk: RenewalRisk | undefined = answer.ok ? undefined : answer.body?.renewal;
+    if (!risk) return answer;
+    return (await renewal.ask(risk)) ? alignCall<any>(url, "POST", { ...body, confirmRenewal: true }) : { ok: false, status: 0, error: "", code: null, body: null };
+  };
+
   const act = async (run: () => Promise<{ ok: true; data: any } | { ok: false; status: number; error: string }>, done: string) => {
     setBusy(true);
     setSaid(null);
@@ -304,7 +320,7 @@ function SeatApplication() {
       setSaid({ ok: true, text: message });
       await load();
     } else {
-      setSaid({ ok: false, text: answer.error });
+      setSaid(answer.error ? { ok: false, text: answer.error } : null);
       // A refusal is news too: somebody else may have answered it first. No answer at all is not, and the page stays.
       if (answer.status) await load();
     }
@@ -396,11 +412,17 @@ function SeatApplication() {
                 <span className="font-semibold">{`${WHOSE_MOVE}: `}</span>
                 {whoseMove(app.status as ApplicationStatus, app.you)}
               </p>
+              {/* And when it is safe, as their row in Tasks says it. */}
+              {app.renewal && <p className="mt-2 text-foreground" data-renewal-line="">{renewalWords.line(app.renewal)}</p>}
               <p className="mt-2 text-muted-foreground leading-relaxed">
                 {app.term.followsSeason
                   ? t({ message: `Until the season ends on ${civilDayWords(app.term.endsOn)}.`, context: "role application page, how long the terms run" })
                   : t({ message: `Until ${civilDayWords(app.term.endsOn)}.`, context: "role application page, how long the terms run" })}
-                {app.startsOn ? <>{" "}{t({ message: `From ${civilDayWords(app.startsOn)} at the earliest.`, context: "role application page, when the terms start" })}</> : ""}
+                {app.startsOn ? (
+                  <>{" "}{t({ message: `From ${civilDayWords(app.startsOn)} at the earliest.`, context: "role application page, when the terms start" })}</>
+                ) : app.status === "awaiting-holder" || app.status === "voting" ? (
+                  <>{" "}{t({ message: "From the day they are accepted.", context: "role application page, when the terms start: no first day was named" })}</>
+                ) : null}
               </p>
             </header>
 
@@ -410,7 +432,8 @@ function SeatApplication() {
             {app.alignment && <AlignmentCard alignment={app.alignment} applicationId={app.id} onChanged={() => void load()} />}
             {app.supersedesId && (
               <p className="text-sm text-foreground">
-                {i18n._(APPLICATION_WORDS.amends)}{" "}
+                {/* Version 2 or later replaces terms in force; a first version with earlier terms begins once those are over. */}
+                {i18n._((app.alignment?.version ?? 1) > 1 ? APPLICATION_WORDS.amends : APPLICATION_WORDS.follows)}{" "}
                 <a href={applicationHref(app.supersedesId)} className="inline-flex min-h-11 items-center font-semibold text-notice underline underline-offset-2">
                   {i18n._(APPLICATION_WORDS.readEarlier)}
                 </a>
@@ -472,7 +495,10 @@ function SeatApplication() {
 
             </div>
 
-            <aside className="space-y-6 lg:sticky lg:top-24" aria-label={i18n._(APPLICATION_WORDS.roundLabel)} data-the-round-side="">
+            {/* This column is taller than a laptop's screen, and it stays put while the page scrolls. So it scrolls inside
+                itself (as the proposal wizard's rail does), or its lower half, with the card that accepts, is out of sight
+                until the page's very end, and "Go to the village's card" leads to nothing. The 4px keep a focus ring whole. */}
+            <aside className="-mx-1 space-y-6 overflow-x-clip p-1 lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto" aria-label={i18n._(APPLICATION_WORDS.roundLabel)} data-the-round-side="">
             {turn && <YourTurn shape="sticky" to={turn.to} label={turn.label} line={turn.line} />}
 
             {/* Beyond the role, folded, BEFORE the consent: read before answering, never answered on (circle consent
@@ -548,8 +574,9 @@ function SeatApplication() {
                     <AlignButton
                       label={record ?? ALIGN_WORDS.forTheVillage}
                       sentence={intentSentence(app.seats.map((x) => x.name), true)}
+                      asksAfter={!!app.renewal}
                       disabled={busy || (!!app.offer?.openTalks.length && !knowsOpenTalks) || (!!(app as { overLimit?: ServedOverLimit }).overLimit?.roles.length && !aboveLimit)}
-                      onAlign={() => alignCall<any>(`/api/governance/role-applications/${encodeURIComponent(app.id)}/adopt`, "POST", knowsOpenTalks || aboveLimit ? { ...(knowsOpenTalks ? { confirmOpenTalks: true } : {}), ...(aboveLimit ? { confirmOverLimit: true } : {}) } : undefined)}
+                      onAlign={() => press("adopt", { ...(knowsOpenTalks ? { confirmOpenTalks: true } : {}), ...(aboveLimit ? { confirmOverLimit: true } : {}) })}
                       onDone={(data) => {
                         // A role proposal answers with its decision record, which names a role, never a person.
                         const text = typeof data?.decided === "string" ? data.decided : typeof data?.message === "string" ? data.message : t({ message: "Adopted for the village.", context: "role application page, confirmation after adopting" });
@@ -562,7 +589,7 @@ function SeatApplication() {
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => void act(() => putApplicationToVillage(app.id), t({ message: "The village is voting on it now.", context: "role application page, confirmation after putting it to the village" }))}
+                      onClick={() => void act(() => press("put-to-village"), t({ message: "The village is voting on it now.", context: "role application page, confirmation after putting it to the village" }))}
                       className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border px-5 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <Send className="w-4 h-4" aria-hidden="true" />
@@ -570,6 +597,15 @@ function SeatApplication() {
                     </button>
                   )}
                 </div>
+                {renewal.asked && (
+                  <div ref={meetQuestion} tabIndex={-1} role="group" aria-labelledby="sa-renewal" className="mt-4 rounded-xl border-2 border-notice/60 bg-card p-4 focus:outline-none" data-renewal-ask="">
+                    <p id="sa-renewal" className="text-foreground">{renewal.asked.text}</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" className={BTN_PRIMARY} onClick={() => renewal.asked?.answer(false)} data-renewal-wait="">{renewal.asked.wait}</button>
+                      <button type="button" className={BTN_SECONDARY} onClick={() => renewal.asked?.answer(true)} data-renewal-anyway="">{renewal.asked.anyway}</button>
+                    </div>
+                  </div>
+                )}
               </section>
             )}
 

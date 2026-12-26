@@ -292,6 +292,27 @@ describe("whose words come back, and for how long", () => {
     expect(said()).toEqual(["", "", ""]);
   });
 
+  it("an idea written before signing in, with no address on it, is shown when asked for, and is theirs from then on", async () => {
+    const SHOW = { name: "Show what was written" };
+    keep({ name: "", email: "" });
+    auth.now = { user: ANA };
+    const page = render(<ProposeQuest />);
+    expect(said()).toEqual([ANA.name, ANA.email, ""]);
+    fireEvent.click(screen.getByRole("button", SHOW));
+    expect(said()).toEqual([ANA.name, ANA.email, "A seed library."]);
+    expect(document.activeElement?.textContent).toContain(KEPT);
+    expect(Object.keys(window.localStorage)).toEqual([`${DRAFT}:by:ana%40example.test:`]);
+    page.unmount();
+    // Control: with an idea of their own, or signed out, there is nothing to ask for.
+    keep({ name: "", email: "" });
+    const again = render(<ProposeQuest />);
+    expect(screen.queryByRole("button", SHOW)).toBeNull();
+    again.unmount();
+    auth.now = { user: null };
+    render(<ProposeQuest />);
+    expect(screen.queryByRole("button", SHOW)).toBeNull();
+  });
+
   it("one under a name that does not say who, beside somebody's own, is offered to nobody signed out and is not deleted", () => {
     keep();
     keep({}, `${DRAFT}:by:ben%40example.test:`);

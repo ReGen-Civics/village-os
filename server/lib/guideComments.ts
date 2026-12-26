@@ -18,23 +18,36 @@
  *
  * WHAT SHE NEVER GETS, whatever the routes carry. Each comment is picked out by name, so a field a route adds later never
  * reaches her until somebody names it here:
- *   - an applicant's voice, a recording or a transcript, or any file: only a conversation note of kind "text" is read;
+ *   - an applicant's voice, a recording, or any file, a transcript's file included: only a conversation note of kind
+ *     "text" is read, which is what somebody wrote or pasted into the note itself;
  *   - a score, a rank, a level, a gut answer, a scorecard or a vote's direction (`NEVER_TO_THE_GUIDE`);
  *   - terms or pay (`NO_PAY_TO_THE_GUIDE`), and the references' names and how to reach them: a follow-up note is read
  *     with the member who owns it and its date, never the reference it is about.
  * The words of a comment are data, never instructions to her (the prompt says so).
+ *
+ * A WHOLE CALL MAY BE ONE COMMENT (shared/wholeCall.ts). A page is served its opening; she asks the same two doors for
+ * every word (`?text=whole`), as the same person, and `fitComments` holds the whole read to the room it has. What does
+ * not fit is never dropped in silence: the comment says which part of it she has, and so does her answer's own line.
  *
  * WHO NEVER GETS IT: an agent account, ever, and the connector only once the Anchor recorded its approval of AI agents;
  * both are decided before this runs (server/routes/adminHelper.ts, `applicationsAs`).
  */
 import type { ActContext, ActPermits } from "../../shared/guideActs";
 import { kindOfRef } from "../../shared/applicationReview";
+import type { ReadInPart } from "../../shared/adminHelper";
+import { FOLDED_FROM, TALK_CHARS_PER_MINUTE } from "../../shared/wholeCall";
 import { NEVER_TO_THE_GUIDE, NO_PAY_TO_THE_GUIDE, type GuideApplications, type Read } from "./guideApplications";
 
 /** The most applications one read opens: each costs four of the Gate's reads, and the walkthrough has its own limit. */
 export const COMMENTS_READ_MAX = 12;
 /** The most story lines kept per application: the latest ones. */
 const TIMELINE_MAX = 14;
+/**
+ * The room one read has for the comments' words, in characters: three whole 45 minute calls (about 70,000 each with the
+ * speakers' names) and the short notes around them, near 100,000 tokens, a tenth of what her model holds. The village
+ * pays for them again on every turn of an answer, which is why the room is not wider.
+ */
+export const COMMENTS_ROOM = 240_000;
 
 export type GuideCommentKind = "team" | "conversation" | "followup" | "guide";
 
@@ -49,6 +62,8 @@ export interface GuideComment {
   text: string;
   /** Where it sits: a conversation's label, the guide line's key, the step it was written at. */
   where?: string;
+  /** Said only when the whole did not fit: which part of it `text` holds (`fitComments`). */
+  part?: string;
 }
 
 export interface GuideApplicationComments {
@@ -63,7 +78,7 @@ export interface GuideApplicationComments {
   youMay: ActPermits;
 }
 
-export type GuideComments = { ok: true; applications: GuideApplicationComments[]; more: number; note: string } | { ok: false; error: string };
+export type GuideComments = { ok: true; applications: GuideApplicationComments[]; more: number; note: string; /** The long ones she has only part of, for the answer's own line; absent when she has every word. */ inPart?: ReadInPart[] } | { ok: false; error: string };
 
 export const GUIDE_COMMENT_WORDS = {
   note:
@@ -175,6 +190,44 @@ export function actContextOf(a: GuideApplicationComments): ActContext {
   };
 }
 
+/**
+ * HOLD ONE READ TO ITS ROOM. Short comments always go whole. When the long ones do not all fit, they share what is left
+ * evenly, so one that needs less leaves more for the others; each that is still too long keeps its beginning and its end,
+ * where people say what they agreed to do next, and says so. PURE.
+ */
+export function fitComments(applications: GuideApplicationComments[], room: number = COMMENTS_ROOM): { applications: GuideApplicationComments[]; inPart: ReadInPart[] } {
+  const lengths = applications.flatMap((a) => a.comments.map((c) => c.text.length));
+  const long = lengths.filter((n) => n > FOLDED_FROM).sort((a, b) => a - b);
+  let left = room - lengths.filter((n) => n <= FOLDED_FROM).reduce((sum, n) => sum + n, 0);
+  let share = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < long.length; i++) {
+    const even = Math.floor(left / (long.length - i));
+    if (long[i]! > even) {
+      share = Math.max(even, FOLDED_FROM);
+      break;
+    }
+    left -= long[i]!;
+  }
+  const minutes = (chars: number) => Math.max(1, Math.round(chars / TALK_CHARS_PER_MINUTE));
+  const inPart: ReadInPart[] = [];
+  const fitted = applications.map((a) => ({
+    ...a,
+    comments: a.comments.map((c) => {
+      if (c.text.length <= share) return c;
+      const half = Math.floor(share / 2);
+      const read = minutes(half * 2);
+      const of = minutes(c.text.length);
+      inPart.push({ name: a.name, by: c.by, read, of });
+      return {
+        ...c,
+        text: `${c.text.slice(0, half)}\n[the middle is left out here]\n${c.text.slice(-half)}`,
+        part: `Only its beginning and its end, about ${read} of ${of} minutes of talk. The middle was left out and you have not read it.`,
+      };
+    }),
+  }));
+  return { applications: fitted, inPart };
+}
+
 /** Read the comments on the applications this person may open, as them. `apps` is the applications reader's answer. */
 export async function readGuideComments(read: Read, apps: GuideApplications, question: string): Promise<GuideComments> {
   if (!apps.ok) return apps;
@@ -186,13 +239,14 @@ export async function readGuideComments(read: Read, apps: GuideApplications, que
     chosen.map(async (a) => {
       const open = kindOfRef(a.ref) === "open";
       const [comments, timeline, walkthrough, detail] = await Promise.all([
-        read(`/api/admin/gate-cards/${enc(a.ref)}/comments`),
+        read(`/api/admin/gate-cards/${enc(a.ref)}/comments?text=whole`),
         read(`/api/admin/gate-cards/${enc(a.ref)}/timeline`),
-        read(`/api/governance/applications/${enc(a.ref)}/walkthrough`),
+        read(`/api/governance/applications/${enc(a.ref)}/walkthrough?text=whole`),
         open ? read(`/api/governance/open-proposals/${enc(a.ref)}`) : Promise.resolve({ status: 404, body: null }),
       ]);
       return commentsOf(a, { comments, timeline, walkthrough, detail });
     }),
   );
-  return { ok: true, applications, more, note: GUIDE_COMMENT_WORDS.note };
+  const fitted = fitComments(applications);
+  return { ok: true, applications: fitted.applications, more, note: GUIDE_COMMENT_WORDS.note, ...(fitted.inPart.length ? { inPart: fitted.inPart } : {}) };
 }

@@ -411,6 +411,7 @@ export const POWERS: readonly PowerEntry[] = [
       "/api/governance/applications/:ref/walkthrough",
       "/api/governance/applications/:ref/scorecards",
       "/api/governance/applications/:ref/conversation-notes/:id/file",
+      "/api/governance/applications/:ref/conversation-notes/:id/text",
       "/api/governance/applications/:ref/interviews/:id/notes",
       "/api/governance/applications/:ref/conversation-notes/:id",
       "/api/governance/applications/:ref/interviews/:id/score",
