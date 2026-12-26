@@ -291,7 +291,8 @@ export const ALWAYS_A_PERSON: ReadonlyArray<{ key: string; words: string; mode: 
     words: "Letting a member in, a member leaving, and removing one are always a person's act.",
     // Answering a form (`PUT /api/admin/submissions/:id/status`) lets a member in when it accepts a signed Love Letter,
     // and pays for accepted work, so it is in this rule and so in the full-access floor (30 Nov 2026).
-    test: (_m, p) => /\/exits?(\/|$|-)|hard-?delete|invit|\/submissions\/[^/]+\/status$/i.test(p),
+    // Writing back to whoever sent it (`/write`, shared/formLetter.ts) is a letter, and a person sends every letter.
+    test: (_m, p) => /\/exits?(\/|$|-)|hard-?delete|invit|\/submissions\/[^/]+\/(status|write)$/i.test(p),
   },
   {
     key: "settings",

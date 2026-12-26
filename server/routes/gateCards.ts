@@ -42,6 +42,7 @@ import { seraTaskIdFrom } from "../../shared/submissionHandling";
 import { listInbound, readInbound, type InboundRow } from "../repos/gateInbound";
 import { submissionStatusNotice } from "../lib/submissionNotices";
 import { voiceViewerOf } from "../lib/voiceForViewer";
+import { formReplies } from "../lib/formLetter";
 import * as board from "../repos/gateBoard";
 import { archiveRefsOf, letterStateOf, type DecidedCard, type DecidedRead, type LatestStep } from "../../shared/gateBoard";
 import { decideRule } from "../lib/openProposalDecide";
@@ -239,6 +240,7 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     if (!who) return;
     const pool = deps.getPool();
     const tabs: Partial<Record<InboundTab, InboundCard[]>> = {};
+    const replies = await formReplies(pool, deps.nameOf);
     for (const tab of INBOUND_TABS) {
       if (adminsOnly(tab) && !who.admin) continue;
       tabs[tab] = (await listInbound(pool, INBOUND_TYPES[tab])).filter((r) => onBoard(r.status)).map((r) => {
@@ -253,6 +255,7 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
           status: r.status as InboundCard["status"],
           member: !!r.userId,
           next,
+          ...(replies[r.id] ? { replied: replies[r.id] } : {}),
           toldOnNext: !!r.userId && !!next && !!submissionStatusNotice(r.type, next, r.data),
           // The form's task id in Sera, when it is one of Sera's tasks: the handling route tells Sera a reason only then.
           ...(seraTaskIdFrom(r.data) ? { seraTaskId: seraTaskIdFrom(r.data)! } : {}),

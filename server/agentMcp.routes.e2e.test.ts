@@ -165,6 +165,14 @@ describe.skipIf(!DB_CONFIGURED)("the village connector", () => {
     // Ben could press none of it.
     const his = await tool(await mint(ben.token, ["applications.letters"]), "send_applicant_letters", args);
     expect(his.json.result.structuredContent.rows[0]).toMatchObject({ first: null, goes: false });
+    // A form: its own permission opens the tool, and the founder may open and answer it, so only this server's missing mail stands in the way.
+    await pool.query("INSERT INTO submissions (id, type, data, status, submitted_at) VALUES ('1700000000000-e2e1', 'work-with-us', ?, 'new', NOW())", [JSON.stringify({ name: "Tam Hollis", email: "tam@applicant.test" })]); // module-review-ok: fixture SQL on the scratch schema
+    const formRow = { ...args, rows: [{ ...rows[0], ref: "sub-1700000000000-e2e1" }, rows[0]] };
+    const formVat = await mint(founderToken, ["forms.letters"]);
+    const forms = await tool(formVat, "send_applicant_letters", formRow);
+    expect(forms.json.result.structuredContent.rows.map((r: any) => r.first)).toEqual(["Tam", null]);
+    expect(forms.json.result.structuredContent.rows.map((r: any) => r.why)).toEqual([expect.stringContaining("cannot send email yet"), expect.stringContaining("not given letters to applicants")]);
+    expect(forms.text).not.toContain("applicant.test");
     expect((await call("PUT", "/api/admin/modules/governance/lifecycle", { lifecycle: "off" })).status).toBe(200);
   });
 
@@ -439,7 +447,7 @@ describe.skipIf(!DB_CONFIGURED)("signing a connector in with OAuth (B4, check 33
     expect(r.json.clientName).toBe("Claude");
     expect(r.json.scopes.map((s: any) => s.scope)).not.toContain("admin");
     // Only the scopes that open a connector tool are offered.
-    expect(r.json.scopes.map((s: any) => s.scope)).toEqual(["moon.read", "moon.write", "tasks.write", "moon.review", "roles.read", "roles.propose", "letters.draft", "applicants.read", "onboarding.write", "settings.propose", "listing.propose", "pages.propose", "map.propose", "sessions.write", "consent.answer", "applications.move", "applications.notes", "applications.letters"]);
+    expect(r.json.scopes.map((s: any) => s.scope)).toEqual(["moon.read", "moon.write", "tasks.write", "moon.review", "roles.read", "roles.propose", "letters.draft", "applicants.read", "onboarding.write", "settings.propose", "listing.propose", "pages.propose", "map.propose", "sessions.write", "consent.answer", "applications.move", "applications.notes", "applications.letters", "forms.letters"]);
     // Ticked by default: reading the moon, and adding agenda items (the lead, 7 Dec 2026). Every other write is opt-in.
     expect(r.json.scopes.filter((s: any) => s.ticked).map((s: any) => s.scope)).toEqual(["moon.read", "sessions.write"]);
     // An admin is offered the admin scope too, never ticked.

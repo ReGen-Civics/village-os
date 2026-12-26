@@ -7603,7 +7603,7 @@ export default function Admin() {
       {(!garden || activeTab === "home") && <TourCard wait={activeTab === "home"} />}
       <ProposedChangesLink password={password} always={activeTab === "home"} />
       {above.health && <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />}
-      {above.help && <AdminHelp tab={activeTab} quiet={above.help === "line"} />}
+      {above.help && !(activeTab === "players" && above.help === "line") && <AdminHelp tab={activeTab} quiet={above.help === "line"} />}
       {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} garden={garden} /></Suspense>}
       {activeTab === "modules" && <SeraAdminHome />}
       <AdminGoLive token={password} moduleIds={tabModules(activeTab)}
@@ -7630,7 +7630,7 @@ export default function Admin() {
       {activeTab === "uploaded-files" && <UploadedFilesTab password={password} />}
       {activeTab === "training-modules" && <TrainingModulesTab password={password} />}
       {activeTab === "quests-admin" && <QuestsTab password={password} />}
-      {activeTab === "players" && <PlayersTab password={password} />}
+      {activeTab === "players" && <PlayersTab password={password} help={above.help === "line"} />}
       {activeTab === "game-roles" && <GameRolesTab password={password} />}
       {activeTab === "handover" && <HandoverTab password={password} />}
       {activeTab === "needs-admin" && <NeedsPanel password={password} onOpenTab={setActiveTab} />}
@@ -7681,7 +7681,7 @@ export default function Admin() {
           personKey={personKey}
           villageName={villageName}
           tabs={withOutsideTab(TAB_TABLE, outside)}
-          afterRow={(place) => <Suspense fallback={null}><OutsideRow place={place} current={outside?.found?.page.path ?? null} onOpenTab={setActiveTab} canOpen={(k) => shownGroups.some((g) => g.items.some((i) => i.key === k))} /></Suspense>}
+          afterRow={(place, part) => <Suspense fallback={null}><OutsideRow place={place} part={part} current={outside?.found?.page.path ?? null} onOpenTab={setActiveTab} canOpen={(k) => shownGroups.some((g) => g.items.some((i) => i.key === k))} /></Suspense>}
           launch={launch}
           groups={shownGroups}
           tab={tabNamed ? activeTab : null}

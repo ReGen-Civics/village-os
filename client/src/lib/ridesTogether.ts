@@ -8,14 +8,13 @@
  * reads a table only it imports, so it had a file of its own, and so did every small module after it. On f592d586, 35 files
  * were under 1.6 KB, and most pages asked for nine of them, one request each.
  *
- * TWO RULES, both only for what the group rules leave:
- *   1. What every front door loads is one file, and what the strip under the header adds is another, both found from the
- *      import graph (everyViewChunk). A new module joins by itself. They are two because a visitor at "/" is shown no strip
- *      (NextStepTrail.tsx, VISITOR_QUIET): in one file that visitor would have fetched 10 KB gzipped more, and the build's own
- *      count, which puts the strip on every route, would not have said so.
- *   2. The table below, for what the import lists cannot say, because they also name what a page never uses. WHO LOADS A FILE
- *      was read off the finished build (dist/chunk-graph.json) for every page. A line belongs here when whoever loads one of
- *      its files already loads the others, or gains well under 1 KB gzipped.
+ * THE TABLE BELOW is asked only for what the group rules leave, and says what the import lists cannot, because they also name
+ * what a page never uses. WHO LOADS A FILE was read off the finished build (dist/chunk-graph.json) for every page. A line
+ * belongs here when whoever loads one of its files already loads the others, or gains well under 1 KB gzipped.
+ *
+ * SINCE VITE 8 the build finds most of these by itself (sharedChunks.ts puts a small file in one that is always loaded with
+ * it), so the table is short. Two things it held came out, measured on the merge of 26 Dec 2026: the application's words as
+ * one file put 12 KB gzipped on /roles and /propose-a-role, and one file for what every front door reaches put 7 KB on "/".
  *
  * WHAT NOT TO ADD: a module that imports something a page keeps in its own big file. The bundler takes a named chunk for one
  * that may load alone, so it splits what the chunk imports out of the big file: gardenMount/needs.ts named here split eighteen
@@ -25,18 +24,10 @@
  * another page's code, admin code on a member's file, and garden code before the garden is drawn.
  */
 export const RIDES_TOGETHER: Readonly<Record<string, readonly string[]>> = {
-  // An application's words (37 KB), and the small modules that import them or are only loaded with one that does.
-  applying: [
-    "shared/applicantWords.ts",
-    "shared/applicationReview.ts",
-    "shared/counterOffer.ts",
-    "shared/seatApplications.ts",
-    "shared/openProposals.ts",
-    "shared/applicantText.ts",
-    "shared/openProposalTerm.ts",
-  ],
   // The import lists put this on two front doors, and neither uses it: it is loaded by the pages that load "smalls", and by no other.
   smalls: ["shared/beyondTheRole.ts"],
+  // The kinds of notice, their words and the notices' words: Admin, two of its panels and the review page load all three, and nothing else loads any.
+  "notice-kinds": ["shared/notificationKinds.ts", "shared/notificationKindWords.ts", "shared/noticeWords.ts"],
   // The import lists put this on two front doors, and only /propose-a-role uses it. It is the limits and words of a voice note; the recorder itself stays out of every group.
   "keyset-ProposeARole": ["shared/voiceNotes.ts"],
   // The import lists put this on every front door, and only /roles and /steward use it. It is 18 KB, so it stays by itself.
@@ -83,30 +74,6 @@ export function ridesWith(id: string): string | undefined {
   if (file.includes("/node_modules/")) return undefined;
   const at = file.includes("/client/src/") ? file.lastIndexOf("/client/src/") : file.lastIndexOf("/shared/");
   return at < 0 ? undefined : chunkOfFile.get(file.slice(at + 1));
-}
-
-/** What the first rule reads of a module: who imports it, and its code after its transforms. */
-export interface Rider {
-  importers: readonly string[];
-  code?: string | null;
-}
-
-/** An index that only passes names on: nothing is left of it without its `export ... from` lines. (A stylesheet has no code at all, and is none.) */
-const onlyPassesOn = (code: string): boolean =>
-  code.trim() !== "" && code.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "").replace(/\bexport\s*(?:\*[^"'{}]*|\{[^{}]*\}\s*)from\s*["'][^"']+["'];?/g, "").trim() === "";
-
-/**
- * The file a module the group rules left out rides in because every view of its kind loads it. `setOf` is the import graph's
- * answer: the label of the front doors when all of them reach it, of the strip when the strip does, and nothing for any other
- * module. A module only one other imports goes where that one goes, so the strip's own parts stay in the strip's file. An
- * index stays out: it ships nothing, and in a named chunk it would pull in every neighbour it names.
- */
-export function everyViewChunk(id: string, setOf: (id: string) => string | undefined, module: (id: string) => Rider | null, chunkOf: (id: string) => string | undefined): string | undefined {
-  const set = setOf(id);
-  const m = set ? module(id) : null;
-  if (!m || onlyPassesOn(m.code ?? "")) return undefined;
-  const chunk = `keyset-${set}`;
-  return m.importers.length > 1 || (m.importers.length === 1 && chunkOf(m.importers[0]) === chunk) ? chunk : undefined;
 }
 
 /**

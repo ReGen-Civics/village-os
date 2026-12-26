@@ -36,7 +36,8 @@
  * nothing that would show a stranger a term they cannot read.
  */
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { m, useAnimate } from "framer-motion";
+import { m } from "framer-motion";
+import { turnFace } from "./cardTurn";
 import { seatSheet, type SeatInput, type SheetContext } from "@shared/roleSheet";
 import { useRoleSheetWords } from "@/components/power/roleSheetMirror";
 import { useGlossGroup } from "@/components/sheet/GlossChip";
@@ -114,7 +115,7 @@ export default function SeatTradingCard({
   const [openSignal, setOpenSignal] = useState(0);
   const gloss = useGlossGroup();
   const reduced = useReducedMotion();
-  const [scope, animate] = useAnimate<HTMLElement>();
+  const scope = useRef<HTMLElement>(null);
   const flipRef = useRef<HTMLButtonElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const focusNext = useRef<"flip" | "back" | null>(null);
@@ -145,17 +146,17 @@ export default function SeatTradingCard({
       const el = scope.current;
       const moving = !reduced && !!el;
       try {
-        if (moving) await settle(animate(el, { rotateY: 90, transformPerspective: 1200 }, { duration: 0.15, ease: "easeIn" }));
+        if (moving) await settle(turnFace(el, "away"));
         focusNext.current = then === "focus" ? (to === "back" ? "back" : "flip") : null;
         setFace(to);
         setLive(to === "back" ? SHEET_WORDS.showingBack : SHEET_WORDS.showingFront);
         if (then === "action") setOpenSignal((n) => n + 1);
-        if (moving) await settle(animate(el, { rotateY: [-90, 0], transformPerspective: 1200 }, { duration: 0.19, ease: "easeOut" }));
+        if (moving) await settle(turnFace(el, "back"));
       } finally {
         turning.current = false;
       }
     },
-    [animate, reduced, scope],
+    [reduced, scope],
   );
 
   const shortcut =

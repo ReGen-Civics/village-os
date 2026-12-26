@@ -4,6 +4,7 @@ import { linguiMacros } from "./client/src/i18n/linguiMacros";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
+import { transform } from "esbuild";
 import { defineConfig, type Plugin, type Rollup } from "vite";
 import {
   type ChunkFacts,
@@ -13,10 +14,11 @@ import {
   routePreloadTable,
   copyPartsIn,
 } from "./client/src/lib/routePreload";
-import { builtName, everyViewChunk, ridesWith } from "./client/src/lib/ridesTogether";
+import { builtName, ridesWith } from "./client/src/lib/ridesTogether";
 import { pointAtUnhintedFonts } from "./client/src/lib/unhintedFonts";
 import { LAUNCH_PIECES_CHUNK, isLaunchPiece } from "./client/src/lib/launchPieces";
-import { adminCodeOnMemberFiles, adminFolderOnMemberFiles, adminOnlyModules, adminRootPages, drawsAdminOnly, exceptionsInFirstView, mayJoinSharedGroup, memberFiles, opensPrivileged } from "./client/src/lib/privilegedChunks";
+import { EFFECT_FREE, barrelReader, chunkCycles, sharedChunkPlan } from "./client/src/lib/sharedChunks";
+import { ADMIN_ONLY_HOME, adminCodeOnMemberFiles, adminFolderOnMemberFiles, adminOnlyModules, adminRootPages, drawsAdminOnly, exceptionsInFirstView, mayJoinSharedGroup, memberFiles, opensPrivileged } from "./client/src/lib/privilegedChunks";
 import { allLazyInBoot, bootIntrudersMessage, judgeRoute, kb, lazyModulesInBoot, pageChunk, routeVerdictMessage, shortId, type BootChunkFacts, type RouteChunkFacts } from "./client/src/lib/bootSet";
 import { CopyCollector, copyPartRead, partsBesideFiles, splitLongCopy } from "./client/src/i18n/copySplit";
 import { WordsCollector, writeWordsListPlugin } from "./client/src/i18n/wordsList";
@@ -299,6 +301,32 @@ function guardBootSet(): Plugin {
 }
 
 /**
+ * FAIL THE BUILD WHEN CHUNKS IMPORT EACH OTHER IN A LOOP, OR A PAGE OR CHUNK NAMES A SCRIPT THE BUILD DID NOT WRITE.
+ *
+ * Both are pages that die on open while the build says it passed (client/src/lib/sharedChunks.ts, chunkCycles). The
+ * second was met while moving to Vite 8: a stylesheet alone in the entry chunk had the chunk folded away, with
+ * index.html and the first page's own file still importing it.
+ */
+function guardChunkLoops(): Plugin {
+  return {
+    name: "guard-chunk-loops",
+    apply: "build",
+    writeBundle(options, bundle) {
+      const chunks = Object.values(bundle).flatMap((out) => (out.type === "chunk" ? [out] : []));
+      const failures = chunkCycles(chunks).map((loop) => `guard-chunk-loops: these files import each other: ${[...loop, loop[0]].join(" > ")}. One runs before the code it imports exists. Put the modules that close the loop in one chunk (vite.config.ts, chunkOf).`);
+      const written = (file: string) => fs.existsSync(path.join(options.dir ?? "", file));
+      for (const c of chunks) for (const dep of [...c.imports, ...c.dynamicImports]) if (!written(dep)) failures.push(`guard-chunk-loops: ${c.fileName} imports ${dep}, and the build wrote no such file.`);
+      const html = fs.readFileSync(path.join(options.dir ?? "", "index.html"), "utf8");
+      for (const m of html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.(?:js|css))"/g)) if (!written(m[1])) failures.push(`guard-chunk-loops: index.html loads ${m[1]}, and the build wrote no such file.`);
+      if (failures.length) this.error(failures.join("\n\n"));
+    },
+  };
+}
+
+/** The line Vite writes at the top of a file that imports lazily: the files each of those imports preloads. */
+const PRELOAD_LIST = /^const __vite__mapDeps=.*\n/m;
+
+/**
  * FAIL THE BUILD WHEN A KEY ROUTE'S FIRST VIEW CARRIES ANOTHER PAGE'S CODE, OR
  * GROWS PAST ITS BUDGET.
  *
@@ -324,7 +352,8 @@ function guardRouteFirstViews(): Plugin {
       for (const out of Object.values(bundle)) {
         if (out.type !== "chunk") continue;
         chunks.push({ fileName: out.fileName, imports: out.imports, isEntry: out.isEntry, isDynamicEntry: out.isDynamicEntry, facadeModuleId: out.facadeModuleId, moduleIds: Object.keys(out.modules) });
-        gzip.set(out.fileName, zlib.gzipSync(out.code, { level: 9 }).length);
+        // Vite 8 has already written each file's preload list into its code here, and Vite 7 had not. The budgets were set without it.
+        gzip.set(out.fileName, zlib.gzipSync(out.code.replace(PRELOAD_LIST, ""), { level: 9 }).length);
         if (out.isEntry && out.facadeModuleId) entries.push(out.facadeModuleId);
       }
       const reachFrom = (starts: string[]): Set<string> => {
@@ -430,7 +459,7 @@ function guardRouteFirstViews(): Plugin {
  * Measure all three budgets with check-dist-budget.mjs after any change.
  *
  * Four rules keep it safe, each one found by a build that broke without it:
- * - `onlyExplicitManualChunks` (output, below). Without it rollup moves every
+ * - Groups hold only what they name (codeSplitting, below). Without that the bundler moves every
  *   unassigned dependency of a group INTO the group, react included, and the
  *   first page load then fetches the whole group (400 KB when tried).
  * - Never a module the entry imports statically, for the same reason.
@@ -440,7 +469,16 @@ function guardRouteFirstViews(): Plugin {
  * - Two or more importers. A module with one importer already rides in that
  *   importer's chunk, so grouping it saves nothing and only grows the group.
  */
-const SMALL_MODULE_BYTES = 12000;
+/*
+ * MEASURED WITHOUT WHITESPACE OR COMMENTS SINCE VITE 8. Every size in this file reads a module's code after its transforms.
+ * Vite 7 printed that code its own way, without comments; Vite 8 keeps the comments and lays it out differently, so the same
+ * page measured up to 40% heavier and 250 modules changed group for no reason of their own. `moduleIdsAtBuildEnd` reprints
+ * each module of ours without either, which measures the same under both (12.83 MB against 12.84), and every number here
+ * was restated in that measure: 12000 is 8200, 18000 is 12300, and so on. The figures in the older notes are in the old one.
+ * SHIPPED_MODULE_BYTES is the same limit for what a module ships (shippedBytes, below), which whitespace weighed more on.
+ */
+const SMALL_MODULE_BYTES = 8200;
+const SHIPPED_MODULE_BYTES = 6500;
 /*
  * WHAT A MODULE SHIPS, NOT ITS SOURCE (headroom pass, 26 Nov 2026). The build
  * moves long English out of every lazy chunk (client/src/i18n/copySplit.ts:
@@ -470,7 +508,7 @@ function shippedBytes(code: string): number {
   return bytes;
 }
 /** A component joins "smallui" by its source as before, or when it ships under this many bytes. */
-const SHIPPED_SMALL_BYTES = 4096;
+const SHIPPED_SMALL_BYTES = 2000;
 /**
  * The modules the entry imports statically, worked out on the first call and
  * kept for the rest of the build. `vite build` is one build per process here;
@@ -491,7 +529,7 @@ const SMALL_PAGE = /client[\\/]src[\\/]pages[\\/][^\\/]+\.tsx$/;
  * group they share is about 125 KB raw (it was 43 KB), fetched on the first
  * visit to any of them and from cache after.
  */
-const SMALL_PAGE_BYTES = 12000;
+const SMALL_PAGE_BYTES = 8200;
 /*
  * TWO MORE PAGE GROUPS (budget headroom pass, 16 Nov 2026). The total stood
  * at 7392 KB of 7400 on 5fc1b94, and the pages that were still one file each
@@ -514,7 +552,7 @@ const SMALL_PAGE_BYTES = 12000;
  * KB block-charged, main JS and first-page JS no higher than before. 24000
  * here measured 7204 with a 290 KB group, too much for one page to wait on.
  */
-const MID_PAGE_BYTES = 18000;
+const MID_PAGE_BYTES = 12300;
 /*
  * TWO MORE KINDS OF PAGE GROUP (headroom pass 4, 27 Nov 2026). On 6102b9c the
  * total stood at 7924 KB of 8000 with four lanes about to add to it, and the
@@ -548,12 +586,16 @@ const MID_PAGE_BYTES = 18000;
 /**
  * Pages that keep their own file in any case: the entrance a new visitor meets first, so the first visit fetches
  * only its own page, and the founders' tracker, which server/trackerPrivacy.test.ts reads as a chunk of its own.
+ * The camp's two pages too: an invited guest opens /camp from an email on a phone, often as the first page they ever
+ * see here, and should wait for that page alone; and the desk is the planning team's, so no guest fetches it.
  */
-const OWN_FILE_PAGE = /client[\\/]src[\\/]pages[\\/](?:Entrance|EntranceCode|ProjectHistory)\.tsx$/;
+const OWN_FILE_PAGE = /client[\\/]src[\\/]pages[\\/](?:Entrance|EntranceCode|ProjectHistory|Camp|CampDesk)\.tsx$/;
+/** The camp's two pages (OWN_FILE_PAGE says why), kept out of the small and middle groups by name as well as out of the big ones. */
+const CAMP_PAGE = /client[\\/]src[\\/]pages[\\/](?:Camp|CampDesk)\.tsx$/;
 const RITES_PAGE = /client[\\/]src[\\/]pages[\\/]rites[\\/][^\\/]+\.tsx$/;
-const PAGE_GROUP_BYTES = 80000;
+const PAGE_GROUP_BYTES = 42000;
 /** A page that ships this much on its own keeps its own file: its block rounding is a sliver of its size, and grouping it would make every neighbour wait on it. */
-const PAGE_ALONE_BYTES = 40000;
+const PAGE_ALONE_BYTES = 20000;
 /** Each big member page's group, worked out once per build. */
 let pageGroups: Map<string, string> | null = null;
 function bigPageGroupOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () => IterableIterator<string>, eager: Set<string>, key: Set<string>): string | undefined {
@@ -618,7 +660,7 @@ const TABLE_HOME = new RegExp(`${PLAIN_HOME.source}|[\\\\/]shared[\\\\/]pageCont
  */
 const SMALL_GROUPS = [
   { name: "smalls", home: PLAIN_HOME, mayImport: ["smalls"], fits: (code: string) => code.length < SMALL_MODULE_BYTES },
-  { name: "tables", home: TABLE_HOME, mayImport: ["smalls", "tables"], fits: (code: string) => shippedBytes(code) < SMALL_MODULE_BYTES },
+  { name: "tables", home: TABLE_HOME, mayImport: ["smalls", "tables"], fits: (code: string) => shippedBytes(code) < SHIPPED_MODULE_BYTES },
   {
     name: "smallui",
     home: /client[\\/]src[\\/]components[\\/].+\.tsx?$/,
@@ -785,7 +827,7 @@ function followsInto(dep: string, by: string, mayImport: readonly string[], info
   if (!d?.code || d.importers.length !== 1 || d.importers[0] !== by) return false;
   if (!TABLE_HOME.test(dep) && !SMALL_GROUPS.some((g) => g.home.test(dep))) return false;
   if (eager.has(dep) || key.has(dep) || SMALL_GROUP_NEVER.test(dep) || !groupable(dep, info) || NATURAL_KIT.test(dep) || PAGE_COPY.test(dep)) return false;
-  if (shippedBytes(d.code) >= SMALL_MODULE_BYTES) return false;
+  if (shippedBytes(d.code) >= SHIPPED_MODULE_BYTES) return false;
   return d.importedIds
     .filter((x) => !(x.includes("node_modules") || eager.has(x) || key.has(x)))
     .every((x) => {
@@ -849,13 +891,18 @@ function keySetPlan(info: GetModuleInfo, ids: () => IterableIterator<string>): R
   // imports, and every member of any named chunk reached on the way.
   const closureOf = (start: readonly string[]): Set<string> => {
     const seen = new Set<string>();
+    const whole = new Set<string>();
     const stack = [...start];
     while (stack.length) {
       const m = stack.pop() as string;
       if (seen.has(m)) continue;
       seen.add(m);
       const g = base.get(m);
-      if (g) for (const other of membersOf.get(g) ?? []) stack.push(other);
+      // Once a group: every member asking for every other made this the slowest step of the build.
+      if (g && !whole.has(g)) {
+        whole.add(g);
+        stack.push(...(membersOf.get(g) ?? []));
+      }
       for (const dep of info(m)?.importedIds ?? []) stack.push(dep);
     }
     return seen;
@@ -876,7 +923,7 @@ function keySetPlan(info: GetModuleInfo, ids: () => IterableIterator<string>): R
       keySet.has(id) &&
       !base.has(id) &&
       !!m?.code &&
-      shippedBytes(m.code) < SMALL_MODULE_BYTES && // what it ships (see shippedBytes); key routes already load every member
+      shippedBytes(m.code) < SHIPPED_MODULE_BYTES && // what it ships (see shippedBytes); key routes already load every member
       !id.includes("node_modules") &&
       !id.startsWith("\0") &&
       !eager.has(id) &&
@@ -910,26 +957,20 @@ function keySetPlan(info: GetModuleInfo, ids: () => IterableIterator<string>): R
 }
 
 /**
- * THE CHUNK OF EVERY MODULE WE NAME: the group rules (baseChunkOf below, then keySetPlan), and for what they leave, the small
- * files that always load together (client/src/lib/ridesTogether.ts, 25 Dec 2026): its table first, then what every front door
- * or the strip loads. Both are asked last, so neither changes what the group rules decide.
+ * THE CHUNK OF EVERY MODULE WE NAME: the group rules (baseChunkOf below, then keySetPlan), and for what they leave, the table
+ * of small files that always load together (client/src/lib/ridesTogether.ts, 25 Dec 2026), asked last so it changes nothing
+ * the group rules decide. sharedChunkPlan (chunkOf, below) places everything after that.
  */
 function namedChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () => IterableIterator<string>): string | undefined {
-  const named = baseChunkOf(id, getModuleInfo, getModuleIds) ?? keySetPlan(getModuleInfo, getModuleIds).get(id) ?? ridesWith(id);
-  if (named) return named;
-  const setOf = (m: string): string | undefined => {
-    const set = keySetModules?.get(m);
-    return set && (set === EVERY_DOOR || set === EVERY_PAGE) && !eagerModules?.has(m) && !m.includes("node_modules") && !m.startsWith("\0") ? set : undefined;
-  };
-  return everyViewChunk(id, setOf, getModuleInfo, (by) => namedChunkOf(by, getModuleInfo, getModuleIds));
+  return baseChunkOf(id, getModuleInfo, getModuleIds) ?? keySetPlan(getModuleInfo, getModuleIds).get(id) ?? ridesWith(id);
 }
 
 /** A lazily imported piece under this many bytes of source may join a "lazy-" group (see lazyGroupPlan). */
-const LAZY_PIECE_BYTES = 32000;
+const LAZY_PIECE_BYTES = 22000;
 /** The same for a piece only an admin route loads: the old admin's Home, just over the line above, stays in its pool. */
-const LAZY_ADMIN_PIECE_BYTES = 34000;
+const LAZY_ADMIN_PIECE_BYTES = 23300;
 /** And a "lazy-" group stops growing at this many bytes of source, smallest pieces first, so opening one piece never fetches a page's worth. */
-const LAZY_GROUP_BYTES = 80000;
+const LAZY_GROUP_BYTES = 55000;
 /**
  * lib/motionFeatures.ts, the animation engine App.tsx loads after the first page, and lib/serverWords/words.ts with its families/, the words of
  * the server's refusals, which only a refusal that carries a code fetches: neither is ever a "lazy-" group member, so neither
@@ -1389,6 +1430,11 @@ function adminOnlySet(getModuleInfo: GetModuleInfo, getModuleIds: () => Iterable
   return adminOnlyIds;
 }
 
+/** The page's entry: index.html as the bundler sees it, and the one script it names (client/src/main.tsx), which stays in the entry chunk. */
+function isEntryModule(id: string, getModuleInfo: GetModuleInfo): boolean {
+  return !!getModuleInfo(id)?.isEntry || !!getModuleInfo(id)?.importers.some((by) => getModuleInfo(by)?.isEntry && /\.html$/.test(by));
+}
+
 /*
  * FIRST_PAGE: EVERY FIRST-PAGE MODULE OF OURS IN ONE NAMED CHUNK (headroom pass
  * 3, 27 Nov 2026). On 0067ce5 the total stood at 7944 KB of 8000 and the 1.3.87
@@ -1433,7 +1479,7 @@ function adminOnlySet(getModuleInfo: GetModuleInfo, getModuleIds: () => Iterable
 function isFirstPageSource(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () => IterableIterator<string>): boolean {
   return (
     eagerSet(getModuleInfo, getModuleIds).has(id) &&
-    !getModuleInfo(id)?.isEntry &&
+    !isEntryModule(id, getModuleInfo) &&
     !id.includes("node_modules") &&
     !id.startsWith("\0") &&
     /\.[cm]?[jt]sx?$/.test(id.split("?")[0])
@@ -1490,6 +1536,47 @@ function frontDoorIcons(getModuleInfo: GetModuleInfo, getModuleIds: () => Iterab
   return frontDoorIconIds;
 }
 
+/**
+ * Every module of the build, recorded when the graph is complete. Rolldown hands a chunking group only getModuleInfo, and
+ * the plan below walks the whole graph.
+ */
+let moduleIdList: string[] = [];
+const allModuleIds = (): IterableIterator<string> => moduleIdList[Symbol.iterator]();
+/** Our own modules' code without whitespace or comments: what every size in the chunk plan measures (SMALL_MODULE_BYTES). */
+const printedCode = new Map<string, string>();
+/** getModuleInfo, each module read once: Rolldown builds the answer anew on every call, and the plan asks many times over. */
+let infoOnce: GetModuleInfo | null = null;
+function moduleInfoOnce(ctx: { getModuleInfo: (id: string) => Rollup.ModuleInfo | null }): GetModuleInfo {
+  if (infoOnce) return infoOnce;
+  const seen = new Map<string, Rollup.ModuleInfo | null>();
+  infoOnce = (id) => {
+    let info = seen.get(id);
+    if (info === undefined) {
+      const raw = ctx.getModuleInfo(id);
+      info = raw && ({ id: raw.id, code: printedCode.get(id) ?? raw.code, isEntry: raw.isEntry, importers: [...raw.importers], dynamicImporters: [...raw.dynamicImporters], importedIds: [...raw.importedIds], dynamicallyImportedIds: [...raw.dynamicallyImportedIds] } as unknown as Rollup.ModuleInfo);
+      seen.set(id, info);
+    }
+    return info;
+  };
+  return infoOnce;
+}
+function moduleIdsAtBuildEnd(): Plugin {
+  return {
+    name: "module-ids-at-build-end",
+    apply: "build",
+    async buildEnd(error) {
+      moduleIdList = Array.from(this.getModuleIds());
+      if (error) return;
+      await Promise.all(
+        moduleIdList.filter((id) => !id.includes("node_modules") && /\.tsx?$/.test(id)).map(async (id) => {
+          const code = this.getModuleInfo(id)?.code;
+          if (code) printedCode.set(id, (await transform(code, { loader: "js", target: "esnext", minifyWhitespace: true, legalComments: "none", charset: "utf8" })).code);
+        }),
+      );
+    },
+  };
+}
+
 function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () => IterableIterator<string>): string | undefined {
   if (isFirstPageSource(id, getModuleInfo, getModuleIds)) return "first-page";
   const adminOnly = adminOnlySet(getModuleInfo, getModuleIds);
@@ -1517,7 +1604,18 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
    * longer depends on how many lazy chunks import them.
    */
   // React, React DOM, the scheduler and the small packages between them and the shell's own joined in headroom pass 3: see FIRST_PAGE above.
-  if (/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:motion-dom|tailwind-merge|sonner|wouter|@lingui\/core|react|react-dom|scheduler|use-sync-external-store|regexparam|motion-utils)\//.test(id)) return "shell-libs";
+  // motion-dom and motion-utils are NOT named here (framer-motion 15, 23 Dec 2026): the first page draws with a few of their
+  // modules and the rest is the animation engine, which lib/motionFeatures.ts loads after it. Named, the whole engine rode every
+  // first page. Left to sharedChunkPlan (chunkOf below), each module goes with what loads it: / went from 228.8 to 208.0 KB.
+  if (/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:tailwind-merge|sonner|wouter|@lingui\/core|react|react-dom|scheduler|use-sync-external-store|regexparam)\//.test(id)) return "shell-libs";
+  /*
+   * RADIX'S BUILDING BLOCKS, APART FROM THE SHELL'S (Vite 8). The shell draws Radix's TooltipProvider and nothing else of
+   * it, but the tooltip package's imports name the whole floating layer, so by the graph every block of it is on the first
+   * page and joined "shell-libs", 45 KB nobody's first page runs. The bundler shakes them out of the tooltip; these two
+   * chunks keep them for the pages that open a dialog or draw a slot.
+   */
+  if (/node_modules\/@radix-ui\/(?:primitive|react-(?:compose-refs|slot|primitive|use-layout-effect|id|presence|use-effect-event|use-controllable-state))\//.test(id)) return "radix";
+  if (/node_modules\/(?:@radix-ui\/react-(?:use-callback-ref|dismissable-layer|focus-scope|focus-guards|portal|dialog|alert-dialog)|react-remove-scroll(?:-bar)?|use-callback-ref|use-sidecar|react-style-singleton|get-nonce|aria-hidden|tslib)\//.test(id)) return "radix-dialog";
   // The launch journey's five shared pieces, one file: see client/src/lib/launchPieces.ts.
   if (isLaunchPiece(id)) return LAUNCH_PIECES_CHUNK;
   /*
@@ -1538,15 +1636,6 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
   if (NATURAL_KIT.test(id) && !/natural[\\/](?:Celebration|celebrationPlan|MoonProgress|moonGeometry)\./.test(id)) {
     return "natural";
   }
-  // SMALL DRAWINGS THAT LOAD TOGETHER (release 1.6.3): each is 1 to 2 KB and paid a 4 KB block of its own. The strip under the
-  // header brings the seed and the vesica, so they ride with the rest of what it loads; the moon, its geometry, the fern and
-  // the sprout ride a second, apart, because /propose-a-role draws none of them and sits at its first-view budget. The
-  // first-page check above comes first, so nothing here joins the first page.
-  const drawn = id.replace(/\\/g, "/");
-  if (/components\/journey\/nature\/(?:SeedOfLife|Vesica)\.tsx$/.test(drawn)) return `keyset-${EVERY_PAGE}`;
-  if (/components\/journey\/nature\/(?:MoonPhase|FernUnfurl)\.tsx$|\/moonGeometry\.ts$|\/Sprout\.tsx$/.test(drawn)) return "nature-moon";
-  // Rollup's own CommonJS helper is 100 bytes that the shell's libraries always need: with them, it costs no file.
-  if (id.startsWith("\0commonjsHelpers")) return "shell-libs";
   // SMALL SHARED MODULES, two lazy chunks: see SMALL_MODULE_BYTES above.
   // Only modules the entry does NOT import statically, so the first
   // page load fetches nothing it did not fetch before.
@@ -1615,6 +1704,7 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
   // code never ships to a member who opens a neighbour in a group (client/src/lib/privilegedChunks.ts).
   if (SMALL_PAGE.test(id) && !eager.has(id) && !key.has(id) && !adminOnly.has(id) && groupablePage(id, getModuleInfo)) {
     const code = getModuleInfo(id)?.code;
+    if (CAMP_PAGE.test(id)) return undefined;
     if (code && code.length < SMALL_PAGE_BYTES) return "smallpages";
     if (SHOPFRONT_PAGES.test(id)) return "shopfront";
     if (code && code.length < MID_PAGE_BYTES) return "midpages";
@@ -1625,8 +1715,52 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
   return smallGroupOf(id, getModuleInfo, eager, key) ?? undefined;
 }
 
+/** The preload helper Vite writes itself. Every lazy import calls it, so it rides with the first page's libraries. (Rolldown keeps its own small runtime in a file of its own.) */
+const PRELOAD_HELPER = /^\0vite\/preload-helper/;
+
+/** A chunk sharedChunkPlan makes that ships less than this rides in one every loader of it already loads. */
+const SMALL_SHARED_BYTES = 6000;
+let sharedPlan: Map<string, string> | null = null;
+/** The chunk of every module: the group rules first, then sharedChunkPlan (client/src/lib/sharedChunks.ts) for what they leave. */
+function chunkOf(id: string, info: GetModuleInfo): string | null {
+  if (PRELOAD_HELPER.test(id)) return "shell-libs";
+  const named = (m: string) => (PRELOAD_HELPER.test(m) ? "shell-libs" : namedChunkOf(m, info, allModuleIds));
+  const own = named(id);
+  if (own) return own;
+  if (!sharedPlan) {
+    // Never moved into a shared file: the Treasury's and Admin's pieces and the doors to them, the microphone and the companion.
+    const freePiece = (m: string) => !SMALL_GROUP_NEVER.test(m) && (groupable(m, info) || (ADMIN_ONLY_HOME.test(m) && !!adminOnlyIds?.has(m)));
+    const garden = (m: string) => GARDEN_PIECE.test(m) || ADMIN_ONLY_HOME.test(m);
+    // And admin-only code and the garden's each keep to files of nothing else.
+    const alike = (a: readonly string[], b: readonly string[], is: (m: string) => boolean) => [...a, ...b].every(is) || ![...a, ...b].some(is);
+    const groups = new Map(moduleIdList.map((m) => [m, named(m)] as const));
+    const read = (m: string) => {
+      const mod = info(m);
+      return mod && { code: mod.code ?? "", imports: mod.importedIds };
+    };
+    const importsOf = barrelReader(read, (m) => EFFECT_FREE.test(m) || m.includes("node_modules"));
+    sharedPlan = sharedChunkPlan({
+      ids: moduleIdList,
+      module: (m) => {
+        const mod = read(m);
+        return mod && { imports: importsOf(mod), lazyImporters: info(m)?.dynamicImporters ?? [] };
+      },
+      groupOf: (m) => groups.get(m),
+      entries: moduleIdList.filter((m) => isEntryModule(m, info)),
+      bootChunk: (m) => (/\.css$/.test(m.split("?")[0]) ? "first-page" : "shell-libs"),
+      label: (m) => path.basename(m.split("?")[0]).replace(/\.\w+$/, ""),
+      size: (m) => shippedBytes(info(m)?.code ?? ""),
+      smallBytes: SMALL_SHARED_BYTES,
+      keyPages: moduleIdList.filter((m) => KEY_ROUTE_PAGES.includes(m.split("?")[0].replace(/\\/g, "/")) || adminRootIds.has(m)),
+      mayShare: (small, into) => [...small, ...into].every(freePiece) && alike(small, into, (m) => !!adminOnlyIds?.has(m)) && alike(small, into, garden),
+      pool: () => true,
+    });
+  }
+  return sharedPlan.get(id) ?? null;
+}
+
 export default defineConfig({
-  plugins: [linguiMacros(longCopy, wordsList), splitLongCopy(longCopy, LONG_COPY_PARTS), writeWordsListPlugin(wordsList, WORDS_LIST_FILE), react(), tailwindcss(), serveGroundsInDev(), dropLegacyWoffFallback(), useUnhintedFonts(), routeChunkPreload(), preloadDisplayFace(), guardBootSet(), guardRouteFirstViews(), capturePreloadBundle(), writeChunkGraph()],
+  plugins: [moduleIdsAtBuildEnd(), linguiMacros(longCopy, wordsList), splitLongCopy(longCopy, LONG_COPY_PARTS), writeWordsListPlugin(wordsList, WORDS_LIST_FILE), react(), tailwindcss(), serveGroundsInDev(), dropLegacyWoffFallback(), useUnhintedFonts(), routeChunkPreload(), preloadDisplayFace(), guardBootSet(), guardChunkLoops(), guardRouteFirstViews(), capturePreloadBundle(), writeChunkGraph()],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),
@@ -1651,15 +1785,24 @@ export default defineConfig({
     },
     emptyOutDir: true,
     /*
+     * The browsers this has always been built for, written out. Vite 8 moved its default to Safari 16.4, Chrome 111 and
+     * Firefox 114; a phone on iOS 16.0 to 16.3 opens the site today, and an upgrade of the build tool is no reason to drop it.
+     */
+    target: ["chrome107", "edge107", "firefox104", "safari16"],
+    // And the same CSS minifier: Vite 8's default (Lightning CSS) rewrites rules, which is a change to the pages of its own.
+    cssMinify: "esbuild",
+    /*
      * Terser rather than esbuild's minifier, 2026-11-02 budget pass: about
      * 40 KB less across dist/public and 4 KB less main JS for the same code.
      * `module`/`toplevel` are safe because every chunk is an ES module, and
-     * ecma 2020 matches Vite's default "modules" browser target. Costs a few
+     * ecma 2020 is inside the browser target above. Costs a few
      * seconds of build time and nothing at runtime.
      */
     minify: "terser",
     terserOptions: { module: true, toplevel: true, ecma: 2020, compress: { passes: 3, ecma: 2020 }, mangle: { toplevel: true }, format: { comments: false, ecma: 2020 } },
-    rollupOptions: {
+    rolldownOptions: {
+      // See EFFECT_FREE (client/src/lib/sharedChunks.ts).
+      treeshake: { moduleSideEffects: [{ test: EFFECT_FREE, sideEffects: false }] },
       output: {
         /**
          * One icon chunk, because the total budget is measured in BLOCKS.
@@ -1723,10 +1866,18 @@ export default defineConfig({
          * the rule alone gives 362. Off costs the block-charged total about 250
          * KB; SMALL_PAGE_BYTES above won back what kept it under the ceiling.
          */
-        // Groups hold only what manualChunks names: see SMALL_MODULE_BYTES.
-        onlyExplicitManualChunks: true,
+        /*
+         * Rolldown's name for manualChunks (Vite 8). Groups hold only what chunkOf names: recursive capture is rollup's old
+         * habit of moving every dependency of a group into it (SMALL_MODULE_BYTES). Rolldown advises strictExecutionOrder
+         * beside that, which wraps every module in an initializer: measured, it added 320 KB to the build and 38 KB to the
+         * first page. It guards against chunks that import each other. The plan makes none, and guard-chunk-loops fails the
+         * build if one appears, so it stays off.
+         */
         // A "keyset-" group is named for its pages in full everywhere in this file, and in short in the built files (builtName).
-        manualChunks: (id: string, { getModuleInfo, getModuleIds }) => builtName(namedChunkOf(id, getModuleInfo, getModuleIds), KEY_PAGE_LABELS),
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [{ debugName: "chunkOf", name: (id: string, ctx) => builtName(chunkOf(id, moduleInfoOnce(ctx)) ?? undefined, KEY_PAGE_LABELS) ?? null }],
+        },
       },
     },
   },

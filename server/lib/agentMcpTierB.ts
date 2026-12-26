@@ -153,12 +153,12 @@ export const TIER_B_TOOLS: readonly ToolDef[] = [
     kind: "write",
     title: "Draft a letter to an applicant",
     description:
-      "Drafts a first reply or a decision letter into a queue, for an application the member deals with at the Gate's desk. It sends nothing: a person reads it, changes it and sends it from the app. It never scores, ranks or summarises a candidate. Call it first without confirmToken: it writes nothing and answers with what it would queue and a confirmToken. Show that to the member, and after their yes call it again with the same arguments and the token.",
+      "Drafts a first reply or a decision letter into a queue, for an application the member deals with at the Gate's desk, or a reply to somebody who sent a form the member can open and answer. It sends nothing: a person reads it, changes it and sends it from the app. It never scores, ranks or summarises a candidate. Call it first without confirmToken: it writes nothing and answers with what it would queue and a confirmToken. Show that to the member, and after their yes call it again with the same arguments and the token.",
     inputSchema: {
       type: "object",
       properties: {
-        applicationRef: { type: "string", description: "The application's reference." },
-        kind: { type: "string", enum: ["first_reply", "decision"] },
+        applicationRef: { type: "string", description: "The application's reference (op- or sa-), or a form's (sub- and the form's id)." },
+        kind: { type: "string", enum: ["first_reply", "decision", "reply"], description: "first_reply or decision for an application, reply for a form." },
         subject: { type: "string" },
         body: { type: "string", description: "The letter, in the village's voice." },
         confirmToken: { type: "string", description: "From the first call. Leave it out to see what would be written." },

@@ -183,8 +183,10 @@ if (typeof window !== "undefined" && window.location.pathname === "/") void load
 const Home = lazy(loadHome);
 import Login from "./pages/Login";
 
-// The animation engine, after the first page: see lib/motionFeatures.ts.
+// The animation engine, after the first page: see lib/motionFeatures.ts. Asked for as soon as this file runs, ahead of the
+// thirty-odd lazy pieces a page then fetches: a reveal holds its words at opacity 0 until the engine is here.
 const loadMotionFeatures = () => import("./lib/motionFeatures").then((mod) => mod.default);
+if (typeof window !== "undefined") void loadMotionFeatures();
 
 const lazyPage = (loader: () => Promise<{ default: React.ComponentType<any> }>) => lazy(loader);
 const VillageWelcome = lazyPage(() => import("./pages/VillageWelcome"));
@@ -322,6 +324,8 @@ const CrowdpoolHolderConfirm = lazyPage(() => import("./pages/CrowdpoolHolderCon
 const Journal = lazyPage(() => import("./pages/Journal"));
 const Protocols = lazyPage(() => import("./pages/Protocols"));
 const HiddenMap = lazyPage(() => import("./pages/HiddenMap"));
+const Camp = lazyPage(() => import("./pages/Camp"));
+const CampDesk = lazyPage(() => import("./pages/CampDesk"));
 const FundingRounds = lazyPage(() => import("./pages/FundingRounds"));
 const Sessions = lazyPage(() => import("./pages/Sessions"));
 const SessionRoom = lazyPage(() => import("./pages/SessionRoom"));
@@ -650,6 +654,9 @@ function Router() {
       <Route path="/protocols" component={Protocols} />
       {/* The members-only map of logged places, behind ModuleGate("hidden-map") and sign-in. */}
       <Route path="/hidden-map" component={HiddenMap} />
+      {/* An invited gathering: its guests' page, open to a guest with no account, and the desk its team plans on (module `camp`). */}
+      <Route path="/camp" component={Camp} />
+      <Route path="/camp/admin" component={CampDesk} />
       {/* The village chooses which quests to fund, within a pot. Behind
           ModuleGate("funding-rounds") and sign-in. */}
       <Route path="/funding-rounds" component={FundingRounds} />

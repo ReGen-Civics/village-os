@@ -38,7 +38,7 @@ const firstOf = (full: string | null | undefined): string | null => {
 
 /**
  * Build the timeline, or null when the ref names no application. `withVotes`: the reader sees vote directions.
- * A form's card (`sub-`, shared/gateInbound.ts) has a short story: when it arrived, then people's votes and comments.
+ * A form's card (`sub-`, shared/gateInbound.ts) has a short story: when it arrived, the letters people wrote back, then votes and comments.
  */
 export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withVotes: boolean }): Promise<ApplicantTimeline | null> {
   const pool = deps.getPool();
@@ -269,7 +269,7 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
   }
 
   // ── The letters, after the acts that sent them (see `inOrder`: the post office keeps whole seconds) ──
-  if (kind === "open") {
+  if (kind === "open" || formId) {
     // The post office keeps whole seconds and a random id, so two letters written in the same second are put in the
     // order a story sends them (LETTER_KINDS: the confirmation, then where the application is, then the first reply...).
     const rank = (k: string) => (LETTER_KINDS as readonly string[]).indexOf(k);

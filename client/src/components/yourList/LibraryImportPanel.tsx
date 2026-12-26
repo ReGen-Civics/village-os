@@ -11,7 +11,7 @@
  */
 import { useState } from "react";
 import { DEFAULT_IMPORT_PHRASE } from "@shared/memberTaskFeedback";
-import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
+import { API_BASE, authHeaders, refusal, sendJson } from "@/components/admin/adminApi";
 import { BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, HINT, LABEL_CAPS } from "@/components/sessions/roomUi";
 import type { PanelPerson } from "./PersonalListsPanel";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -60,11 +60,7 @@ export default function LibraryImportPanel({ password, players }: { password: st
     }
     setBusy(true);
     try {
-      const res = await fetch(`${API_BASE}/admin/member-tasks/import`, {
-        method: "POST",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify(pull ? { userId, seraOwnerId: owner.trim(), pull: true, evidenceContains: phrase.trim(), dryRun } : { userId, seraOwnerId: owner.trim(), answer, dryRun }),
-      });
+      const res = await sendJson(`${API_BASE}/admin/member-tasks/import`, password, pull ? { userId, seraOwnerId: owner.trim(), pull: true, evidenceContains: phrase.trim(), dryRun } : { userId, seraOwnerId: owner.trim(), answer, dryRun }, "POST");
       const data = await res.json().catch(() => ({}));
       if (!res.ok) setProblem(refusal(data, t({ message: "That did not run.", context: "library import panel (steward): the import was refused with no reason given" })));
       else if (dryRun) setDry({ key, summary: data as Summary });
@@ -94,7 +90,7 @@ export default function LibraryImportPanel({ password, players }: { password: st
   const s = dry?.summary;
   const flaggedTitles = s ? s.flagged.map((f) => f.title).join("; ") : "";
   const needOwnerTitles = s ? s.needsOwner.map((f) => f.title).join("; ") : "";
-  const listOffNote = done?.listOn === false ? ` ${t({ message: "Their list is still off; turn it on above.", context: "library import panel (steward): after an import, when the member's list is switched off" })}` : "";
+  const listOffNote = done?.listOn === false ? ` ${t({ message: "Their list is still off; turn it on in their own card.", context: "library import panel (steward): after an import, when the member's list is switched off" })}` : "";
   const fresh = dry && dry.key === key;
 
   return (

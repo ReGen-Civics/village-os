@@ -3217,9 +3217,9 @@ export const VARIABLES: VariableDef[] = [
     key: "org.nudge_book_days",
     category: "The village's people",
     label: "Days before an applicant is reminded to book a conversation",
-    description: "A conversation still open this many days after it opened sends the applicant one gentle reminder to book it, with its link. Once per conversation. A reminder never moves the application.",
+    description: "A conversation still open this many days after the applicant could first book it sends them one gentle reminder, with its link. Once per conversation. A reminder never moves the application.",
     type: "integer",
-    default: "5",
+    default: "3",
     min: 1,
     max: 60,
     unit: "days",
@@ -5683,9 +5683,9 @@ export const VARIABLES: VariableDef[] = [
   {
     key: "agents.send_applicant_letters",
     category: "Connector",
-    label: "A person's agent may send the letters they approve to applicants",
+    label: "A person's agent may send the letters they approve to applicants and to people who sent a form",
     description:
-      "When on, a person's own agent may send letters to the applicants that person names, or close an application with the person's own letter. It shows every letter whole first and acts only on the person's yes, quoted from the chat, and only where the person could do it themselves. It works only once the Anchor has recorded its approval of AI agents and the person has given their agent this permission. Off, no agent sends a letter to an applicant.",
+      "When on, a person's own agent may send letters to the applicants that person names, close an application with the person's own letter, or answer somebody who sent a form. It shows every letter whole first and acts only on the person's yes, quoted from the chat, and only where the person could do it themselves. It works only once the Anchor has recorded its approval of AI agents and the person has given their agent this permission. Off, no agent sends a letter to an applicant or to somebody who sent a form.",
     type: "boolean",
     default: "true",
   },

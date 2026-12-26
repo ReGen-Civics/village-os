@@ -47,7 +47,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const card = (name: string) => screen.getByLabelText(`Select ${name}`).closest("article")!;
+/** Opens a person's row and hands back their card. */
+const card = async (name: string) => {
+  const row = await screen.findByRole("button", { name: new RegExp(`^.?${name}`) });
+  if (row.getAttribute("aria-expanded") !== "true") fireEvent.click(row);
+  return row.closest("article")!;
+};
 const barSave = async () => {
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -57,9 +62,10 @@ const barSave = async () => {
 describe("Players on the one save bar", () => {
   it("holds an access change and a stage change on one bar, and one Save sends both", async () => {
     render(<PlayersTab password="pw" />);
+    await card("Ada");
     const access = (await screen.findByLabelText("Access for Ada")) as HTMLSelectElement;
     fireEvent.change(access, { target: { value: "admin" } });
-    fireEvent.click(within(card("Bea")).getByLabelText("Sprout"));
+    fireEvent.click(within(await card("Bea")).getByLabelText("Sprout"));
     // Nothing is sent by picking.
     expect(puts).toEqual([]);
     expect(await screen.findByText("2 changes not saved yet")).toBeTruthy();
@@ -75,6 +81,7 @@ describe("Players on the one save bar", () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
     started = false;
     render(<PlayersTab password="pw" />);
+    await card("Ada");
     fireEvent.change(await screen.findByLabelText("Access for Ada"), { target: { value: "founder" } });
     expect(window.confirm).not.toHaveBeenCalled();
     await barSave();

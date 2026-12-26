@@ -19,6 +19,15 @@ export async function approvalEventExists(db: Queryable, writeKey: string): Prom
   return rows.length > 0;
 }
 
+/** The audit event's own line for one write, or null when there is none. */
+export async function approvalEventText(db: Queryable, writeKey: string): Promise<string | null> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `text` FROM `health_events` WHERE `entity_type` = ? AND `entity_ref` = ? ORDER BY `id` LIMIT 1",
+    [APPROVAL_EVENT_ENTITY, writeKey],
+  );
+  return rows.length ? String(rows[0].text ?? "") : null;
+}
+
 export interface ApprovalEventRow {
   writeKey: string;
   text: string;
@@ -43,6 +52,8 @@ export interface ApprovalOutboxRow {
   key: string;
   status: string;
   attempts: number;
+  /** When it is next tried, ISO. */
+  nextAt: string;
   lastError: string | null;
   payload: unknown;
 }
@@ -52,7 +63,7 @@ export async function approvalOutboxRows(db: Queryable, kind: string, keys: read
   const out = new Map<string, ApprovalOutboxRow>();
   if (keys.length === 0) return out;
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT `feedback_id`, `status`, `attempts`, `last_error`, `payload` FROM `member_task_outbox` WHERE `kind` = ? AND `feedback_id` IN (?)",
+    "SELECT `feedback_id`, `status`, `attempts`, `next_at`, `last_error`, `payload` FROM `member_task_outbox` WHERE `kind` = ? AND `feedback_id` IN (?)",
     [kind, keys],
   );
   for (const r of rows) {
@@ -62,7 +73,7 @@ export async function approvalOutboxRows(db: Queryable, kind: string, keys: read
     } catch {
       payload = null;
     }
-    out.set(String(r.feedback_id), { key: String(r.feedback_id), status: String(r.status), attempts: Number(r.attempts), lastError: r.last_error ? String(r.last_error) : null, payload });
+    out.set(String(r.feedback_id), { key: String(r.feedback_id), status: String(r.status), attempts: Number(r.attempts), nextAt: new Date(r.next_at).toISOString(), lastError: r.last_error ? String(r.last_error) : null, payload });
   }
   return out;
 }

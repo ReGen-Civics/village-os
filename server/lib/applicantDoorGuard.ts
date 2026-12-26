@@ -26,7 +26,8 @@
  *
  * THE THIRD ACT (the lead, 24 Dec 2026: "You definitely need to be able to do this for me from my account when I give you
  * explicit permissions to do so!"): one applicant's letter, on the same quoted approval, through a door of its own
- * (server/routes/agentApplicantLetters.ts). The doors a person presses to write, reply and decline stay closed to agents.
+ * (server/routes/agentApplicantLetters.ts). The doors a person presses to write, reply and decline stay closed to agents. The same door takes a reply
+ * to a form somebody sent (the lead, 26 Dec 2026), asked of the form's own two gates; the forms' own doors stay closed.
  */
 import type { NextFunction, Request, Response } from "express";
 import type { Pool } from "mysql2/promise";
@@ -68,7 +69,7 @@ const READS = new Set(["GET", "HEAD", "OPTIONS"]);
 export const QUOTED_APPROVAL_WRITES: readonly RegExp[] = [
   /^\/api\/governance\/applications\/op-[0-9a-f]{20}\/move-on$/,
   /^\/api\/governance\/applications\/op-[0-9a-f]{20}\/interviews\/[1-9][0-9]{0,9}\/notes$/,
-  /^\/api\/governance\/applications\/op-[0-9a-f]{20}\/agent-letter$/,
+  /^\/api\/governance\/applications\/(?:op-[0-9a-f]{20}|sub-[A-Za-z0-9_-]{4,58})\/agent-letter$/,
 ];
 
 /** How long the quoted approval may be: who said it, and their words. */

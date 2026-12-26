@@ -21,6 +21,8 @@
  */
 
 @custom-variant dark (&:is(.dark *));
+/* A choice whose label hides its input, reached by the keyboard: lib/keyboardRing.ts sets the mark. */
+@custom-variant by-keys (&[data-by-keys]:focus-within);
 
 /*
  * PLATFORM DEFAULT DESIGN SYSTEM
@@ -1144,16 +1146,16 @@ html:has(#sera-changes [data-sera-strip-on]) {
  * corner while it is open (the launch guide's Send button sits under it).
  *
  * `:has()` also matches inside a `display: none` parent. The village map
- * mounts its SeatSheet (aria-modal) inside an `md:hidden` wrapper whenever a
- * seat is selected, desktop included, so an unscoped rule hid the button on
- * desktop for as long as a seat was picked. A modal under `.md:hidden` counts
- * only below md, where that wrapper actually shows.
+ * mounts its SeatSheet inside an `md:hidden` wrapper whenever a seat is
+ * selected, desktop included, so that sheet says `aria-modal` only below md,
+ * where it shows (components/mobile/phoneModal.ts). No `:not()` or other state
+ * may stand inside a `:has()`: client/src/noStateInHas.test.ts says why.
  *
  * `data-hides-fab-phone` is the phone-only opt-in: a focused task whose own
  * controls land in this corner on a small screen (a journal sitting's Next).
  */
 :root:has(
-  [aria-modal="true"]:not(.md\:hidden *),
+  [aria-modal="true"],
   [data-slot="dialog-overlay"],
   [data-slot="alert-dialog-overlay"],
   [data-slot="sheet-overlay"],
@@ -1163,7 +1165,7 @@ html:has(#sera-changes [data-sera-strip-on]) {
   visibility: hidden;
 }
 @media (width < 48rem) {
-  :root:has(.md\:hidden [aria-modal="true"], [data-hides-fab-phone]) [data-mobile-fab] {
+  :root:has([data-hides-fab-phone]) [data-mobile-fab] {
     visibility: hidden;
   }
   /* A focused flow with its own Back/Next bar (a role proposal) keeps one bar,
@@ -1190,7 +1192,7 @@ html:has(#sera-changes [data-sera-strip-on]) {
   :root:has([data-bottom-bar]) [data-mobile-fab] {
     translate: 0 calc(-1 * (var(--bottom-bar-h, 4.5rem) + 0.5rem));
   }
-  :root:has(:is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"]), textarea, select, [contenteditable="true"]):focus) [data-mobile-fab] {
+  [data-writing] [data-mobile-fab] { /* components/mobile/whileWriting.ts */
     visibility: hidden;
   }
 }

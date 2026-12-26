@@ -141,6 +141,11 @@ export const GREENHOUSE_MODULE_WORDS: Readonly<Record<string, ModuleNameWords>> 
     description: msg({ message: "Each member can find their Gene Keys lines and Human Design type from their birth details, read on their own device so the details never leave it. The lines show as a seal on their portrait unless they hide them, a circle sees which of the six lines it holds, and the village guide can shape suggestions to how a member works best when they say yes.", context: "module gene-keys, description" }),
     promise: msg({ message: "Each member's lines and how they work best, so roles and teams fit the people in them.", context: "module gene-keys, promise" }),
   },
+  "camp": {
+    name: msg({ message: "Camp", context: "module camp, name" }),
+    description: msg({ message: "An invited gathering of several days that its guests shape together. Guests open one private page to say which days they can come, see the schedule grow, offer sessions and write to the hosts. The team plans who to invite on a desk of its own.", context: "module camp, description" }),
+    promise: msg({ message: "One private page where invited guests choose their days and help shape the schedule.", context: "module camp, promise" }),
+  },
   "rites": {
     name: msg({ message: "Rites", context: "module rites, name" }),
     description: msg({ message: "The steps of passage a village names, stamped on each member's card when another member witnesses them. A spoken rite is held as a ceremony: the newcomer speaks each line from their phone, draws their own mark, and witnesses confirm on theirs, in person or on a live call. One rite can admit a member. Each newcomer is paired with a member who walks beside them, an invitation can carry its maker's own line, each member can print a lasting code that asks to join through them, and a public welcome shows the village's own words and counts with no place attached.", context: "module rites, description" }),

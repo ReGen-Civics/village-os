@@ -494,7 +494,7 @@ export function fromLetters(body: unknown): InboxItem[] {
   return list(obj(body)?.letters).flatMap((x) => {
     const l = obj(x);
     if (!l || !str(l.id)) return [];
-    return [{ key: `letter:${l.id}`, source: "letter" as const, kind: String(l.kind ?? "letter"), code: null, summary: line(l.subject, "A letter waiting to be read"), filedAt: str(l.createdAt), batch: null, decideAt: "/admin?tab=players", touchesPerson: !!l.applicationRef }];
+    return [{ key: `letter:${l.id}`, source: "letter" as const, kind: String(l.kind ?? "letter"), code: null, summary: line(l.subject, "A letter waiting to be read"), filedAt: str(l.createdAt), batch: null, decideAt: "/admin?tab=players&agent=letters", touchesPerson: !!l.applicationRef }];
   });
 }
 
