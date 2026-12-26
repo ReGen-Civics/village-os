@@ -28,6 +28,7 @@ import {
   leaseNoteFor,
   lotReservationRefusal,
   movableUnits,
+  noteLeaseAttempt,
   pickLeaseOutcome,
   placeLockName,
   recordLotLease,
@@ -360,5 +361,17 @@ describe.skipIf(!configured)("the two doors on a real schema", () => {
     await offer("off-r2", "lot-r", "confirmed", "u-c");
     expect(await recordLotLease(pool, { ...base, lotId: "lot-r", offerId: "off-r2", userId: "u-c", placeRef: "place-r" }, deps)).toMatchObject({ ok: false, code: "LOT_ALREADY_LEASED" });
     expect(await recordLotLease(pool, { ...base, lotId: "lot-r", offerId: "off-r", userId: "u-b", placeRef: "place-r", tokensPerUnit: null }, deps)).toMatchObject({ ok: false, code: "LEASE_RATE_UNSET" });
+  });
+
+  it("K50 finding 4: a lease note on an offer whose campaign a removal took writes nothing; with the campaign there, once", async () => {
+    const outcome: OfferLeaseOutcome = { ok: false, code: "NO_ACCOUNT", message: "no account" };
+    const notes = async () => Number(((await q("SELECT COUNT(*) AS n FROM `crowdpool_offer_events` WHERE `offer_id` = 'off-gone' AND `kind` = 'lease'")) as any)[0][0].n);
+    await offer("off-gone", "lot-gone", "confirmed", "u-a", [], "camp-gone");
+    await noteLeaseAttempt(pool, "off-gone", outcome, new Date());
+    expect(await notes()).toBe(0);
+    await q("INSERT INTO `crowdpool_campaigns` (`id`, `slug`, `title`, `currency`, `tokens_per_unit`) VALUES ('camp-gone', 'gone', 'Gone', 'USD', 1)");
+    await noteLeaseAttempt(pool, "off-gone", outcome, new Date());
+    await noteLeaseAttempt(pool, "off-gone", outcome, new Date());
+    expect(await notes()).toBe(1);
   });
 });

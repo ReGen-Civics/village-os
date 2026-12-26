@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Router } from "wouter";
-import { fakeServer, PROPOSAL_ID, proposalWith, type DraftBody } from "@/test/roleProposalFixture";
+import { FRONT, fakeServer, PROPOSAL_ID, proposalWith, type DraftBody } from "@/test/roleProposalFixture";
 import { AUTOSAVE } from "./useAutosave";
 import { RP_WORDS } from "./proposalWords";
 
@@ -47,14 +47,14 @@ afterEach(() => {
 describe("any language", () => {
   it("says any language is welcome, and saves the three answers exactly", async () => {
     draw({ roles: [] }, "?path=quick");
-    fireEvent.click(await screen.findByRole("button", { name: RP_WORDS.startQuestions }));
+    fireEvent.click(await screen.findByRole("button", { name: FRONT.startQuestions }));
     expect(screen.getByText(RP_WORDS.anyLanguage)).toBeTruthy();
     const love = "Me encanta el horno, パンと窯";
     const offer = "Je tiens le four  ";
     const why = "لماذا هنا";
-    fireEvent.change(screen.getByLabelText(RP_WORDS.love), { target: { value: love } });
-    fireEvent.change(screen.getByLabelText(RP_WORDS.offer), { target: { value: offer } });
-    fireEvent.change(screen.getByLabelText(RP_WORDS.whyHere), { target: { value: why } });
+    fireEvent.change(screen.getByLabelText(FRONT.love), { target: { value: love } });
+    fireEvent.change(screen.getByLabelText(FRONT.offer), { target: { value: offer } });
+    fireEvent.change(screen.getByLabelText(FRONT.whyHere), { target: { value: why } });
     await waitFor(() => {
       expect(server.puts().at(-1)?.season?.ownWords).toEqual({ love, offer, why });
     });

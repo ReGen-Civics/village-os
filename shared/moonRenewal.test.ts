@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { LUNAR_CLOCK, SHORT_TERM_WARNING_DAYS, termWarningOpensAt, termWarningOpensFor } from "./cycleClock";
-import { nextMoonTermEnd } from "./moonRenewal";
+import { nextMoonTermEnd, runsByMoon } from "./moonRenewal";
 
 const DAY = 86_400_000;
 
@@ -42,6 +42,24 @@ describe("the warning for a one-moon term", () => {
 
   it("an unknown start keeps the one-cycle warning", () => {
     expect(termWarningOpensFor(null, ends, LUNAR_CLOCK).getTime()).toBe(termWarningOpensAt(ends, LUNAR_CLOCK).getTime());
+  });
+});
+
+describe('which "carry on" a role has', () => {
+  const n = LUNAR_CLOCK.cycleNumberAt(new Date("2026-12-20T00:00:00Z"));
+  const moon = { startedAt: LUNAR_CLOCK.startOf(n), termEndsAt: LUNAR_CLOCK.startOf(n + 1) };
+
+  it("a role of one moon, with an end of its own, is carried on by the moon", () => {
+    expect(runsByMoon({ ...moon, followsSeason: false })).toBe(true);
+  });
+
+  it("the same dates ending with the season are asked for again for the season", () => {
+    expect(runsByMoon({ ...moon, followsSeason: true })).toBe(false);
+  });
+
+  it("a longer term, or one renewed into a second moon, is asked for again for the season: the season's turn calls it over", () => {
+    expect(runsByMoon({ ...moon, termEndsAt: LUNAR_CLOCK.startOf(n + 2), followsSeason: false })).toBe(false);
+    expect(runsByMoon({ ...moon, startedAt: null, followsSeason: false })).toBe(false);
   });
 });
 

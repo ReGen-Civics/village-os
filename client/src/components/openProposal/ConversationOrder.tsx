@@ -7,15 +7,21 @@
  *
  * When the conversation that would come first has no booking link, the inviter reads it here, before the invitation
  * goes: the letter then tells the applicant someone will write with times.
+ *
+ * TWO PEOPLE WHO CAN SWAP ARE ONE QUESTION (23 Dec 2026): "Who talks with them first?", one choice each, with who holds the
+ * role, how long and whether it can be booked. Five buttons said the same thing twice. Three or more keep the moves.
  */
 import { useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { makeFirst, moveConversation, orderChanged } from "@shared/conversationOrder";
+import { roleWithHolders } from "@shared/roleHolderLabel";
 import { BTN_SECONDARY, HINT } from "@/components/journey/look";
 
 export interface OrderRow {
   roleId: string;
   role: string;
+  /** Who holds it now, by first name (shared/roleHolderLabel.ts). */
+  holders?: string[];
   minutes: number;
   /** It has a way to book: a booking link of the role or of someone holding it. */
   booking?: boolean;
@@ -58,9 +64,47 @@ export default function ConversationOrder({ list, cardOrder, onChange, busy }: {
     onChange(next);
   };
 
+  const last = list.find((c) => c.final);
+  if (movable === 2) {
+    const inCardOrder = cardOrder.map((r) => list.find((c) => c.roleId === r)).filter((c): c is OrderRow => !!c);
+    const finalRole = last ? roleWithHolders(last.role, last.holders) : "";
+    const minutesOf = (c: OrderRow) => t({ message: `${c.minutes} minutes`, context: "open proposal: our review, a conversation's length" });
+    return (
+      <div className="mt-2 grid gap-3" data-conversation-order="pick">
+        <fieldset className="grid gap-2">
+          <legend className="mb-2 text-foreground">{t({ message: "Who talks with them first?", context: "open proposal: our review, one choice between two conversations" })}</legend>
+          {inCardOrder.map((c) => (
+            <label key={c.roleId} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-border p-3 has-[:checked]:border-notice" data-order-pick={c.roleId}>
+              <input
+                type="radio"
+                name="op-first-talk"
+                className="mt-0.5 size-5 shrink-0 accent-notice"
+                checked={first?.roleId === c.roleId}
+                disabled={busy}
+                onChange={() => onChange(makeFirst(list, list.findIndex((x) => x.roleId === c.roleId)))}
+              />
+              <span className="min-w-0">
+                <span className="block font-semibold text-foreground">{roleWithHolders(c.role, c.holders)}</span>
+                <span className="block text-sm text-muted-foreground">
+                  {minutesOf(c)}
+                  {c.booking === false ? ` · ${t({ message: "no booking link", context: "open proposal: our review, beside a conversation nobody can book by a link" })}` : ""}
+                </span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {first && first.booking === false && <NoBooking role={first.role} />}
+        <p className={HINT}>
+          {last ? `${t({ message: `Then the other, and last the final approval with ${finalRole}.`, context: "open proposal: our review, what follows the first conversation" })} ` : ""}
+          {t({ message: `${total} minutes in all`, context: "open proposal: our review, the conversations' total" })}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div data-conversation-order="">
-      <ol className="mt-2 grid gap-2 text-foreground" data-review-conversations="">
+      <ol className="mt-2 grid gap-6 text-foreground" data-review-conversations="">
         {list.map((c, i) => (
           <li
             key={c.roleId}
@@ -69,11 +113,11 @@ export default function ConversationOrder({ list, cardOrder, onChange, busy }: {
               else rowRefs.current.delete(c.roleId);
             }}
             tabIndex={-1}
-            className="grid gap-1.5"
+            className="grid gap-2"
             data-order-role={c.roleId}
           >
             <div className="flex items-baseline justify-between gap-3">
-              <span>{i + 1}. {c.role}</span>
+              <span>{i + 1}. {roleWithHolders(c.role, c.holders)}</span>
               <span className="shrink-0 text-sm text-muted-foreground">{t({ message: `${c.minutes} minutes`, context: "open proposal: our review, a conversation's length" })}</span>
             </div>
             {c.final ? (
@@ -145,12 +189,18 @@ export default function ConversationOrder({ list, cardOrder, onChange, busy }: {
           {t({ message: "Back to the role card's order", context: "open proposal: our review, undo the new order" })}
         </button>
       )}
-      {first && first.booking === false && (
-        <p className="mt-3 rounded-lg border border-notice/60 p-3 text-sm text-foreground" data-order-no-booking="">
-          {t({ message: `${first.role} has no booking link: the applicant will be told someone will write with times.`, context: "open proposal: our review, the first conversation's role has no booking link" })}
-        </p>
-      )}
+      {first && first.booking === false && <div className="mt-3"><NoBooking role={first.role} /></div>}
       <p className="sr-only" aria-live="polite" data-order-said="">{said}</p>
     </div>
+  );
+}
+
+/** Said before the invitation goes: nobody can book with the first one, so somebody will write with times. */
+function NoBooking({ role }: { role: string }) {
+  const { t } = useLingui();
+  return (
+    <p className="rounded-lg border border-notice/60 p-3 text-sm text-foreground" data-order-no-booking="">
+      {t({ message: `${role} has no booking link: the applicant will be told someone will write with times.`, context: "open proposal: our review, the first conversation's role has no booking link" })}
+    </p>
   );
 }

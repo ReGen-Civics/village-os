@@ -26,6 +26,7 @@ import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql
 import type { SeatSettings } from "../../shared/seatSettings";
 import { parseApplicationAnswers, type ApplicationAnswers, type ApplicationStatus } from "../../shared/seatApplications";
 import { seatingsChanged } from "../lib/orgChart";
+import { renewedOnTermsOf } from "../../shared/seatEndings";
 
 type Db = Pool | PoolConnection;
 
@@ -537,6 +538,16 @@ export async function liveSeatingsOf(db: Db, seatIds: readonly string[], lock = 
   }));
 }
 
+/** Of these people, those who held this role before that moment, whether or not that seating is still open. */
+export async function heldBefore(db: Db, seatId: string, userIds: readonly string[], before: Date): Promise<Set<string>> {
+  if (userIds.length === 0) return new Set();
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT DISTINCT user_id FROM org_role_assignments WHERE org_role_id = ? AND started_at < ? AND user_id IN (${userIds.map(() => "?").join(",")})`,
+    [seatId, before, ...userIds],
+  );
+  return new Set(rows.map((r) => String(r.user_id)));
+}
+
 /** The seatings that hold an application's terms. */
 export async function seatingsHolding(db: Db, applicationId: string): Promise<LiveSeating[]> {
   const [rows] = await db.query<RowDataPacket[]>(
@@ -567,7 +578,7 @@ export async function seatingsHolding(db: Db, applicationId: string): Promise<Li
 export async function endSeatingForRenewal(db: Db, assignmentId: string, applicationId: string): Promise<boolean> {
   const [r]: any = await db.query(
     "UPDATE org_role_assignments SET ended_at = NOW(), ended_reason = ? WHERE id = ? AND ended_at IS NULL",
-    [`Renewed on the terms of ${applicationId}.`.slice(0, 255), assignmentId],
+    [renewedOnTermsOf(applicationId).slice(0, 255), assignmentId],
   );
   seatingsChanged(); // 0322: ending a seating ends what it grants
   return Number(r?.affectedRows ?? 0) > 0;
@@ -582,6 +593,24 @@ export async function seatingsEverHolding(db: Db, applicationId: string): Promis
 /** The statuses that hold a seat for a member's application: a second one for the same seat waits. */
 export const HOLDING_STATUSES = ["awaiting-holder", "voting", "held-full"] as const;
 
+/** One of those, or adopted and not yet seated. Takes HOLDING_STATUSES. */
+const STILL_HOLDING =
+  `(status IN (${HOLDING_STATUSES.map(() => "?").join(",")}) ` +
+  "OR (status = 'adopted' AND NOT EXISTS (SELECT 1 FROM org_role_assignments s WHERE s.application_id = a.id)))";
+
+/**
+ * The member's applications still holding a role: asked for and not decided, or accepted and waiting for their first
+ * day. The same rows `holdingApplicationsLocked` refuses a second application over, read without a lock, so a member
+ * hears it before they write a proposal and not at its last press.
+ */
+export async function holdingApplicationsOf(db: Db, candidateUserId: string): Promise<StoredApplication[]> {
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM seat_applications a WHERE candidate_user_id = ? AND ${STILL_HOLDING} ORDER BY created_at, id`, [
+    candidateUserId,
+    ...HOLDING_STATUSES,
+  ]);
+  return rows.map(rowToApplication);
+}
+
 /**
  * Lock the seats, then read the member's applications still holding any of
  * them (red team G6). Inside the transaction that writes the new
@@ -595,11 +624,10 @@ export async function holdingApplicationsLocked(conn: PoolConnection, candidateU
     const sorted = [...seatIds].sort();
     await conn.query(`SELECT id FROM org_roles WHERE id IN (${sorted.map(() => "?").join(",")}) ORDER BY id FOR UPDATE`, sorted);
   }
-  const [rows] = await conn.query<RowDataPacket[]>(
-    `SELECT ${COLUMNS} FROM seat_applications a WHERE candidate_user_id = ? AND (status IN (${HOLDING_STATUSES.map(() => "?").join(",")}) ` +
-      "OR (status = 'adopted' AND NOT EXISTS (SELECT 1 FROM org_role_assignments s WHERE s.application_id = a.id))) FOR UPDATE",
-    [candidateUserId, ...HOLDING_STATUSES],
-  );
+  const [rows] = await conn.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM seat_applications a WHERE candidate_user_id = ? AND ${STILL_HOLDING} FOR UPDATE`, [
+    candidateUserId,
+    ...HOLDING_STATUSES,
+  ]);
   return rows.map(rowToApplication).filter((a) => a.seatIds.some((sid) => seatIds.includes(sid)));
 }
 

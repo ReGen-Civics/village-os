@@ -18,6 +18,7 @@ export const VOTE_NOTICE_KEYS = {
   "vote.databaseCopy": { type: "ballot_opened", values: { closes: "moment" } },
   "vote.deciding": { type: "ballot_opened", values: { title: "text", closes: "moment" } },
   "vote.memberSits": { type: "ballot_opened", values: { name: "text", who: "text", closes: "moment" } },
+  "vote.memberSitsAgain": { type: "ballot_opened", values: { name: "text", who: "text", closes: "moment" } },
   "vote.powerHandBack": { type: "ballot_opened", values: { title: "text", closes: "moment" } },
   "vote.powerTakeOn": { type: "ballot_opened", values: { title: "text", roleName: "text", closes: "moment" } },
   "vote.roleDeclared": { type: "ballot_opened", values: { name: "text", closes: "moment" } },
@@ -60,6 +61,10 @@ export const VOTE_NOTICE_MESSAGES = {
   },
   "vote.memberSits": {
     title: { message: "The village is asked whether {name} sits in {who}", context: "notice vote, title" },
+    body: { message: "Voting is open until {closes}.", context: "notice vote, body" },
+  },
+  "vote.memberSitsAgain": {
+    title: { message: "The village is asked whether {name} sits in {who} again", context: "notice vote, title" },
     body: { message: "Voting is open until {closes}.", context: "notice vote, body" },
   },
   "vote.powerHandBack": {

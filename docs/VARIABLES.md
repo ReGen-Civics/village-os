@@ -22,21 +22,21 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 338 open and 89 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 339 open and 89 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 400 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 401 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-427 dials in 41 categories. 207 carry a minimum and a maximum. By type: 167 integer, 21 decimal, 20 percentage, 67 boolean, 42 choice, 97 text, 13 longtext.
+428 dials in 41 categories. 207 carry a minimum and a maximum. By type: 167 integer, 21 decimal, 20 percentage, 68 boolean, 42 choice, 97 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
@@ -78,7 +78,7 @@ Each dial also says WHEN a change lands. 400 of them as soon as it is saved, and
 | Needs | 5 | 5 | 0 |
 | Journal | 4 | 4 | 0 |
 | Hidden map | 11 | 11 | 0 |
-| Connector | 1 | 1 | 0 |
+| Connector | 2 | 2 | 0 |
 | Live Sessions | 2 | 2 | 0 |
 | Language | 2 | 2 | 0 |
 
@@ -511,6 +511,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Vouched plantings paid per member each week | `hiddenmap.paid_plantings_per_week` | Hidden map | integer | `5` | the whole village |
 | Largest photo a member may add to a pin | `hiddenmap.photo_max_mb` | Hidden map | integer | `12` | the whole village |
 | Our agent may make the changes we approve in the chat | `agents.lead_approved_writes` | Connector | boolean | `true` | the whole village |
+| A person's agent may send the letters they approve to applicants | `agents.send_applicant_letters` | Connector | boolean | `true` | the whole village |
 | The place line read at drop in | `sessions.place_line` | Live Sessions | text | blank | the whole village |
 | How long a live session runs unless its opener says otherwise | `sessions.default_minutes` | Live Sessions | integer | `60` | the whole village |
 | Default language | `village.default_locale` | Language | choice | `en` | the whole village |
@@ -7200,7 +7201,7 @@ The largest single photo, before it is shrunk and every hidden detail in it is r
 
 ## Connector
 
-1 dial. 1 for the whole village.
+2 dials. 2 for the whole village.
 
 ### Our agent may make the changes we approve in the chat
 
@@ -7209,6 +7210,20 @@ When on, the village connector, acting for the person who connected it, may writ
 | Fact | Value |
 | --- | --- |
 | Key | `agents.lead_approved_writes` |
+| Type | boolean, on or off |
+| Default | `true` |
+| Range | on or off |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### A person's agent may send the letters they approve to applicants
+
+When on, a person's own agent may send letters to the applicants that person names, or close an application with the person's own letter. It shows every letter whole first and acts only on the person's yes, quoted from the chat, and only where the person could do it themselves. It works only once the Anchor has recorded its approval of AI agents and the person has given their agent this permission. Off, no agent sends a letter to an applicant.
+
+| Fact | Value |
+| --- | --- |
+| Key | `agents.send_applicant_letters` |
 | Type | boolean, on or off |
 | Default | `true` |
 | Range | on or off |

@@ -13,7 +13,9 @@
  *
  * Each row names the applicant, the role, when, and links straight to the
  * application's own page. Reading only: nothing here decides anything. A read
- * that fails or is refused is an empty list, so Today still loads.
+ * that fails or is refused never throws, so Today still loads, and it is never
+ * an empty list either: `unread` says how many of the two doors did not answer,
+ * and the list says so (RoleApplicationsList.tsx).
  */
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { i18n } from "@lingui/core";
@@ -110,8 +112,17 @@ export function roleApplicationsSentence(count: number): string {
   return i18n._(msg({ message: plural(count, { one: "# role application is waiting.", other: "# role applications are waiting." }), context: "admin, home, the count of role applications waiting" }));
 }
 
-/** Reads both doors. A refusal or a failure on either reads as nothing waiting there. */
-export async function fetchWaitingRoleApplications(password: string, signal?: AbortSignal): Promise<RoleApplicationRow[]> {
+/** What both doors answered: the rows that loaded, and how many of the two reads did not load. */
+export interface RoleApplicationsRead {
+  rows: RoleApplicationRow[];
+  unread: 0 | 1 | 2;
+}
+
+/** Both doors unread: what a page holds when the whole read was given up. */
+export const NO_ROLE_APPLICATIONS_READ: RoleApplicationsRead = { rows: [], unread: 2 };
+
+/** Reads both doors. A refusal, a failure, or an answer with no list in it is counted as unread, never as nothing waiting. */
+export async function fetchWaitingRoleApplications(password: string, signal?: AbortSignal): Promise<RoleApplicationsRead> {
   const read = (url: string) =>
     fetch(url, { headers: authHeaders(password), signal })
       .then((r) => (r.ok ? r.json() : null))
@@ -120,5 +131,6 @@ export async function fetchWaitingRoleApplications(password: string, signal?: Ab
     read(`${API_BASE}/admin/open-proposals`),
     read(`${API_BASE}/governance/role-applications`),
   ]);
-  return roleApplicationRows(desk, members);
+  const lost = Number(!Array.isArray(desk?.proposals)) + Number(!Array.isArray(members?.applications));
+  return { rows: roleApplicationRows(desk, members), unread: lost as RoleApplicationsRead["unread"] };
 }

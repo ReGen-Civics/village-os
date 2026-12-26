@@ -40,6 +40,7 @@ import { EMPTY_SECTIONS } from "../../shared/roleCardSections";
 import { scorecardHref } from "../lib/applicationReview";
 import { walkthroughHref } from "../lib/applicantOnboarding";
 import { ONBOARDING_WORDS } from "../../shared/applicantOnboarding";
+import { TRACK_SAYS } from "../../shared/trackSays";
 import { askConfirmation, decideConfirmation } from "../repos/agentWriteConfirmations";
 import { echoHash } from "../lib/agentTokens";
 import { moveOnAskSays, moveOnAskSummary, moveOnEchoOf, type MoveOnPreview } from "../../shared/moveOnAsk";
@@ -215,6 +216,16 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
 
   const app = (id: string) => `/api/governance/applications/${id}`;
   const walk = (id: string, as: string) => call("GET", `${app(id)}/walkthrough`, undefined, as);
+  /** The same read by somebody whose page is in Spanish (client/src/lib/readerLanguage.ts). */
+  const walkInSpanish = async (id: string, as: string) => {
+    state.viewer = as;
+    try {
+      const res = await fetch(`${base}${app(id)}/walkthrough`, { headers: { "X-Village-Locale": "es" } }); // module-review-ok: a test calling its own local server, never an outside host
+      return (await res.json()) as any;
+    } finally {
+      state.viewer = null;
+    }
+  };
   const refRows = (id: string) => q("SELECT id, position, name, contact, owner_role_id, owner_user_id, notes, notes_by FROM application_references WHERE application_ref = ? ORDER BY position", [id]);
   const interviews = (id: string) => q("SELECT id, position, interviewer_role_id, is_final, state FROM application_interviews WHERE application_ref = ? ORDER BY position", [id]);
 
@@ -240,6 +251,14 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect(ok.status, JSON.stringify(ok.body)).toBe(200);
       // A second answer, either way, loses: the step admits one.
       expect((await call("POST", `${app(id)}/shortlist`, { answer: "no" }, FOUNDER.id)).status).toBe(409);
+    });
+
+    it("says whose move it is in the reader's own language, the same act for the same reader (23 Dec 2026)", async () => {
+      const id = await confirmed("spanish@example.test");
+      const en = (await walk(id, FOUNDER.id)).body.walkthrough.track;
+      const es = (await walkInSpanish(id, FOUNDER.id)).walkthrough.track;
+      expect([en.next, es.next]).toEqual([TRACK_SAYS.en.firstReply, TRACK_SAYS.es.firstReply]);
+      expect({ ...es, who: "", next: "" }).toEqual({ ...en, who: "", next: "" });
     });
 
     it("A NO MAY BE REOPENED (the lead, 30 Nov 2026): by a holder, recorded, and the next answer stands", async () => {
@@ -361,7 +380,7 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       const early = await confirmed("p43-refs-early@example.test");
       await call("POST", `${app(early)}/shortlist`, { answer: "yes" }, FOUNDER.id);
       const waiting = await call("POST", `${app(early)}/references/ask`, {}, FOUNDER.id);
-      expect(waiting.body).toMatchObject({ success: true, message: ONBOARDING_WORDS.referencesAsked, letter: { state: "none" } });
+      expect(waiting.body).toMatchObject({ success: true, message: ONBOARDING_WORDS.referencesAsked, said: [{ says: "referencesAsked" }], letter: { state: "none" } });
 
       // Mail not connected: the ask stands, nothing went, and the answer never says it did.
       const quiet = await confirmed("p43-refs-quiet@example.test");
@@ -380,7 +399,7 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       await call("POST", `${app(heard)}/shortlist`, { answer: "yes" }, FOUNDER.id);
       await scoreFirst(heard);
       const went = await call("POST", `${app(heard)}/references/ask`, {}, FOUNDER.id);
-      expect(went.body).toMatchObject({ success: true, message: ONBOARDING_WORDS.referencesAskedNow, letter: { state: "sent" } });
+      expect(went.body).toMatchObject({ success: true, message: ONBOARDING_WORDS.referencesAskedNow, said: [{ says: "referencesAskedNow" }], letter: { state: "sent" } });
     });
 
     it("the walkthrough says before a press whether mail can go: ready with a key and a sender, not connected without", async () => {

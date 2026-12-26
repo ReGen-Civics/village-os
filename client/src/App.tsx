@@ -535,7 +535,10 @@ function Router() {
       {/* How roles are going, its own page (the lead, 27 Nov 2026). The /admin/ path gates nothing: a circle's lead opens it too. */}
       <Route path="/admin/role-progress" component={RoleProgress} />
       <Route path="/admin/road" component={AdminRoad} />
+      {/* Notices sent before 24 Dec 2026 carry this address, /my-moon and /governance/ballots/:id: each opens the page it meant. */}
+      <Route path="/admin/store">{() => <Redirect to="/admin?place=store&view=crowdpool" replace />}</Route>
       <Route path="/admin/road/:stone" component={AdminRoad} />
+      <Route path="/my-moon">{() => <Redirect to="/profile#my-moon" replace />}</Route>
       <Route path="/profile" component={Profile} />
       {/* The class select. Under /profile because a party is part of who you
           are here, not a separate account setting. */}
@@ -612,6 +615,7 @@ function Router() {
       <Route path="/governance/decisions/changes">{() => <Redirect to="/governance/decisions#changes" replace />}</Route>
       <Route path="/governance/decisions/changes/:id" component={ChangeRequest} />
       <Route path="/governance/decisions/:id" component={Decision} />
+      <Route path="/governance/ballots/:id">{(p) => <Redirect to={`/governance/decisions/${encodeURIComponent(p.id)}`} replace />}</Route>
       {/* The old addresses, in links already sent (notifications, emails), keep working. */}
       <Route path="/decisions">{() => <Redirect to={`/governance/decisions${window.location.search}${window.location.hash}`} replace />}</Route>
       <Route path="/decisions/:id">{(p) => <Redirect to={`/governance/decisions/${encodeURIComponent(p.id)}${window.location.search}${window.location.hash}`} replace />}</Route>

@@ -148,6 +148,23 @@ describe("effectiveHoldings: one answer for every reader", () => {
     const both = [{ id: "h2", roleId: "structure", userId: "rye", grantedAt: "x" }];
     expect(liveHolderCount(effectiveHoldings(both, bridgedHoldings(snap(), ctx)), "structure", NOW)).toBe(1);
   });
+
+  it("a place given by hand counts while it runs, and gives way to the seat the moment it is over", () => {
+    const end = new Date("2026-11-05T12:00:00Z");
+    const mine = { id: "h2", roleId: "structure", userId: "rye", grantedAt: "x", termEndsAt: end.toISOString() };
+    const other = { id: "h3", roleId: "structure", userId: "sam", grantedAt: "x", termEndsAt: end.toISOString() };
+    const seats = bridgedHoldings(snap(), ctx);
+    const at = (offset: number) => effectiveHoldings([mine, other], seats, new Date(end.getTime() + offset));
+
+    expect(at(-1)).toEqual([mine, other]);
+    for (const offset of [0, 1]) {
+      const all = at(offset);
+      // The one with no seat stays as they were: ended, and listed so.
+      expect(all, `at ${offset} ms`).toEqual([other, seats[0]]);
+      expect(liveHolderCount(all, "structure", new Date(end.getTime() + offset))).toBe(1);
+      expect(liveHoldersOfCapability(all, groups, "org.seat", new Date(end.getTime() + offset))).toEqual(["rye"]);
+    }
+  });
 });
 
 describe("SeatGrantCache", () => {

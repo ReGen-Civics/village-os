@@ -45,6 +45,7 @@
  * recognition and Amora is equity. Nothing here may ever quietly turn one into
  * the other, and no surface should let a member read one number as the other.
  */
+import { LAUNCH_CONTRIBUTION_SOURCES } from "../../shared/launchContributions";
 import { CROWDPOOL_TAG } from "../../shared/crowdpool/model";
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { lostConcurrencyRace } from "../db/concurrency";
@@ -219,7 +220,7 @@ export async function ensureVoiceToken(pool: Pool, displayName?: string): Promis
  */
 export { CURRENCY_DECIMALS, VOICE_DECIMALS, finerThanScale } from "../../shared/tokenScale";
 import { CURRENCY_DECIMALS, VOICE_DECIMALS, decayUnits } from "../../shared/tokenScale";
-import { faucetAccountRows, heldBeforeRows, issuedBySourceRows, legRowsForKeys } from "../repos/tokenLedger";
+import { faucetAccountRows, heldBeforeRows, issuedBySourceRows, legRowsForKeys, postedKeysAmong, seatingIdsInRole } from "../repos/tokenLedger";
 import { balanceRowFor, lockedBalanceRows, memberHolderRows } from "../repos/tokenBalances";
 import { refusalWords } from "./refuse";
 
@@ -383,6 +384,9 @@ export const keys = {
    * would have looked unpaid, so `drizzle/0105_one_cycle_one_name.sql`
    * renames the historical keys in the same change. A future edit to this
    * format needs the same treatment or it mints value out of a rename.
+   *
+   * `seatId` IS ONE SEATING, so a person seated twice in one role in one moon
+   * has two keys for it. `onceForRoleMoon` below keeps that to one payment.
    */
   roleCycle: (v: string, cycleKey: string, seatId: string, userId: string, tokenSlug: string) =>
     `role.cycle:${esc(v)}:${esc(cycleKey)}:${esc(seatId)}:${esc(userId)}:${esc(tokenSlug)}`,
@@ -616,8 +620,12 @@ export type MintOutcome =
  * A duplicate key is SUCCESS, not an error: it means this occurrence already
  * paid, which is exactly what the caller wanted to be true. Reporting it as a
  * failure teaches retries to do something worse.
+ *
+ * `guard` is `postTransfer`'s own veto, asked inside the posting's transaction
+ * under the account locks: a caller whose rule is wider than one key states it
+ * there. It can refuse and never change what is posted.
  */
-export async function mint(pool: Pool, input: MintInput): Promise<MintOutcome> {
+export async function mint(pool: Pool, input: MintInput, guard?: TransferGuard): Promise<MintOutcome> {
   const amount = Number(input.amount);
 
   // Amount > 0 for every non-reversal. A negative "gift" is an attack: it
@@ -647,7 +655,7 @@ export async function mint(pool: Pool, input: MintInput): Promise<MintOutcome> {
     sourceRef: input.sourceRef,
     description: input.description,
     idempotencyKey: input.idempotencyKey,
-  });
+  }, guard);
   if (!res.ok && !res.duplicate) return { ok: false, error: res.error ?? "the ledger refused the post" };
   return { ok: true, duplicate: res.duplicate, balance: res.toBalance };
 }
@@ -2642,6 +2650,11 @@ async function owedPreflight(db: Pool | PoolConnection, row: OwedPosting): Promi
   }
   // No pricing writes an owed row in Gratitude. One that exists anyway is refused (Rye, 2026-10-23).
   if (row.tokenSlug === HEARTS) return refuse(GRATITUDE_ONLY_SENT);
+  // A line of the launch vote is checked again when it is sent: the list was written earlier (server/lib/launchContributions.ts).
+  if (LAUNCH_CONTRIBUTION_SOURCES.includes(row.source)) {
+    if (def.isExample) return refuse(`${row.tokenSlug} is an example token`);
+    if (def.decimals !== row.decimals) return refuse(`${row.tokenSlug} changed its scale after the vote`);
+  }
   if (!row.idempotencyKey) return refuse("an occurrence key is required");
   const tooLong = keyTooLong(row.idempotencyKey);
   if (tooLong) return refuse(tooLong);
@@ -2656,7 +2669,7 @@ async function owedPreflight(db: Pool | PoolConnection, row: OwedPosting): Promi
   // issued only once the village has written what it is a share of. The source
   // is `MOON_REWARD_SOURCE` (server/lib/moonReward.ts), spelled here so this
   // file does not import the module that imports it.
-  if (row.source === "moon_invoice_reward" && row.tokenSlug === EARNED_EQUITY && !String(tokenDef(EARNED_EQUITY)?.description ?? "").trim()) {
+  if ((row.source === "moon_invoice_reward" || LAUNCH_CONTRIBUTION_SOURCES.includes(row.source)) && row.tokenSlug === EARNED_EQUITY && !String(tokenDef(EARNED_EQUITY)?.description ?? "").trim()) {
     return { outcome: "refused", reason: "equity_meaning", message: EQUITY_MEANING_UNWRITTEN };
   }
   return null;
@@ -3156,6 +3169,8 @@ export async function decayVoice(
  * reason: every mint is keyed on (cycle, seat, holder) and every waning on
  * (cycle, member, token), so the ledger itself remembers what happened. There
  * is no "has this cycle run" flag to get out of step with what actually did.
+ * A person seated again in the same role inside the cycle is not a new holder:
+ * `onceForRoleMoon` asks that same ledger before a second seating is paid.
  *
  * WANING SITS AHEAD OF THE NO-RULES EARLY RETURN AND BEHIND `economyReady`,
  * and the two are separate decisions. A village whose only rule is
@@ -3411,11 +3426,12 @@ export async function runSettlement(
         source: "role_cycle",
         sourceRef: seatId,
         description: `Thanks for holding a role through ${cycleKey}`,
-        // Two seats are two thanks, and the same seat next moon is another.
+        // Two roles are two thanks, and the same role next moon is another.
         // A role whose list changed mid-cycle cannot pay twice: the key is the
         // cycle, the seat, the member and the token, and none of them moved.
+        // Nor can one person seated in one role twice in the cycle: the guard.
         idempotencyKey: keys.roleCycle(villageId(), cycleKey, seatId, userId, line.token),
-      });
+      }, onceForRoleMoon({ orgRoleId: String(seat.org_role_id), userId, seatId, cycleKey, tokenSlug: line.token }));
       if (res.ok && !res.duplicate) {
         paid.add(userId);
         out.minted.push({ token: line.token, units: line.units, decimals: line.decimals });
@@ -3455,6 +3471,47 @@ export async function runSettlement(
   const wouldPay = quoted.some((q) => q.quote.lines.some((l) => !byInvoice(q.seat, l.token)));
   out.alreadyRun = out.minted.length === 0 && wouldPay;
   return out;
+}
+
+/**
+ * What `onceForRoleMoon` refuses with. No page shows it: the settlement passes
+ * over a seating that is refused as it passes over a duplicate.
+ */
+export const ROLE_MOON_PAID = "this person was already paid this role's own amount of this token for this moon, on another seating in the role";
+
+/**
+ * A ROLE'S OWN TOKENS ARE PAID ONCE FOR EACH PERSON, ROLE, MOON AND TOKEN,
+ * whatever number of seatings that moon holds.
+ *
+ * `keys.roleCycle` names the SEATING, so alone it stops only a second payment
+ * of the same one. A person can have two seatings in one role in one moon: a
+ * renewal ends the first and opens the second (`endSeatingForRenewal`), and so
+ * does a seat that is ended and filled again by hand. So before a seating is
+ * paid a token, the ledger is asked for this moon's key of every OTHER seating
+ * this person has had in this role. One that is there means the moon is paid.
+ *
+ * THE KEY KEEPS ITS SPELLING, which is why this is a question and not a new
+ * key. Every row already posted is found, because it is spelled the same. The
+ * approval of an End of Moon invoice still reads which seating was paid
+ * (`settledBySeat`, server/lib/moonReward.ts). And a server of the release
+ * before this one, running beside it during a deploy or put back after it, asks
+ * for the same keys, so a seating either of them paid is a duplicate to both.
+ *
+ * ASKED INSIDE THE POSTING, under the lock every posting to this person takes
+ * first (`postTransferOn`), so of two runs at once the second reads what the
+ * first wrote. It can only refuse, and a refusal writes no row.
+ *
+ * WHAT WAS PAID FIRST STANDS. A role's list may change between two seatings:
+ * the moon keeps the first amount, as it always did for one seating, and a
+ * token the list has gained since is paid once.
+ */
+export function onceForRoleMoon(p: { orgRoleId: string; userId: string; seatId: string; cycleKey: string; tokenSlug: string }): TransferGuard {
+  return async (conn) => {
+    const others = (await seatingIdsInRole(conn, p.orgRoleId, p.userId)).filter((id) => id !== p.seatId);
+    const asked = new Set(others.map((id) => keys.roleCycle(villageId(), p.cycleKey, id, p.userId, p.tokenSlug)));
+    const paid = (await postedKeysAmong(conn, Array.from(asked))).some((key) => asked.has(key));
+    return paid ? ROLE_MOON_PAID : null;
+  };
 }
 
 /** The tokens an End of Moon invoice line shares its total reward into, beside cash. */

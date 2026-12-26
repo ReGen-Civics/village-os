@@ -1,0 +1,24 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: a role period is confirmed once it has ended (K61), usted, 25 Dec 2026
+msgctxt "the Store, Crowdpool: a press refused, a role period still running (K61)"
+msgid "This period has not ended yet. It can be confirmed from the day it is due."
+msgstr "Este período aún no ha terminado. Se puede confirmar desde el día en que vence."
+
+# needs-native-review: a role period is confirmed once it has ended (K61), usted, 25 Dec 2026
+msgctxt "the Store, Crowdpool: a role period still running (K61)"
+msgid "Can be confirmed from {0}, when this period ends."
+msgstr "Se puede confirmar desde el {0}, cuando termina este período."
+
+# needs-native-review: a role period is confirmed once it has ended (K61), usted, 25 Dec 2026
+msgctxt "the Store, Crowdpool: the deliveries that ask for nothing now, folded (K61)"
+msgid "{count, plural, one {# more date, finished or still to come} other {# more dates, finished or still to come}}"
+msgstr "{count, plural, one {# fecha más, terminada o por venir} other {# fechas más, terminadas o por venir}}"
+
+# needs-native-review: a role period is confirmed once it has ended (K61), usted, 25 Dec 2026
+msgctxt "the Store, Crowdpool: an issue asked again"
+msgid "Money in was asked to issue it. The lines above say when it has."
+msgstr "Se pidió al registro de dinero que entra que lo emita. Las líneas de arriba dicen cuándo se ha emitido."

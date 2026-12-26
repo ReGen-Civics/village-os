@@ -37,7 +37,7 @@ export const PSEUDO_LOCALES: readonly LocaleEntry[] = [
  */
 export const OFFER_FLOOR = 0.3;
 
-/** The dial that lets one village offer or withhold one language (Admin, Settings, Language). */
+/** The dial that lets one village offer or withhold one language (Admin, Game Mechanics, Language). */
 export function offerLocaleKey(tag: string): string {
   return `village.offer_locale.${tag}`;
 }

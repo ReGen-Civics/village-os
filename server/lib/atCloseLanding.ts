@@ -39,8 +39,8 @@
  * at-close executor a later lane adds waits for a person until somebody reads
  * it and adds it here.
  *
- *   `village_launch`: SAFE TO RUN TWICE. Its closer in `server/index.ts` moves
- *   no value. `recordGameStart` is an INSERT IGNORE on `app_config['game-start']`
+ *   `village_launch`: SAFE TO RUN TWICE. Its closer in `server/index.ts` sends
+ *   value only through owed postings keyed by their line, which a second run cannot post twice. `recordGameStart` is an INSERT IGNORE on `app_config['game-start']`
  *   read straight back, and `recordLaunchCarried` is a JSON_SET guarded on
  *   `launchedAt` being absent, so a second run leaves the first instant and the
  *   first ballot. Both notices and the admin bell in its held branch carry a
