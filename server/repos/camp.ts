@@ -147,8 +147,10 @@ export async function currentCamp(db: Db): Promise<CampRow | null> {
 
 export async function insertCamp(db: Db, c: { id: string; title: string; startsOn: Day; endsOn: Day; words: CampWords; desk: CampDeskWords; by: string }): Promise<void> {
   // created_at holds whole seconds and says which camp is the current one, so a new camp is always later than the last.
-  const later = "SELECT ?, ?, ?, ?, ?, ?, ?, GREATEST(CURRENT_TIMESTAMP, COALESCE(DATE_ADD(MAX(created_at), INTERVAL 1 SECOND), CURRENT_TIMESTAMP)) FROM camps";
-  await run(db, `INSERT INTO camps (id, title, starts_on, ends_on, words, desk_words, created_by, created_at) ${later}`, [
+  const sql =
+    "INSERT INTO camps (id, title, starts_on, ends_on, words, desk_words, created_by, created_at) " +
+    "SELECT ?, ?, ?, ?, ?, ?, ?, GREATEST(CURRENT_TIMESTAMP, COALESCE(DATE_ADD(MAX(created_at), INTERVAL 1 SECOND), CURRENT_TIMESTAMP)) FROM camps";
+  await run(db, sql, [
     c.id,
     c.title,
     c.startsOn,
