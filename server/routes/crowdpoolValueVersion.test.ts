@@ -266,8 +266,8 @@ for (const method of ["get", "post", "put", "delete", "patch"]) {
   };
 }
 const USERS: Record<string, any> = {
-  "u-wren": { id: "u-wren", name: "Wren Halloway", email: "wren@example.test", role: "member" },
-  "u-steward": { id: "u-steward", name: "Sam Steward", email: "sam@example.test", role: "member" },
+  "u-wren": { id: "u-wren", name: "Wren Halloway", email: "wren@example.test", emailVerifiedAt: "2026-01-01T00:00:00.000Z", role: "member" },
+  "u-steward": { id: "u-steward", name: "Sam Steward", email: "sam@example.test", emailVerifiedAt: "2026-01-01T00:00:00.000Z", role: "member" },
 };
 async function call(method: string, path: string, user: string, body: unknown = {}) {
   const r = ROUTES.find((x) => x.method === method && x.re.test(path));
