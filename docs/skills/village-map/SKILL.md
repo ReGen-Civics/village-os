@@ -4,7 +4,7 @@ description: Draft a village's map from its masterplan for the founder you serve
 version: 1.0.0
 metadata:
   platform: village-coordination
-  auth: personal access token (Bearer vat_...) minted by the founder in their profile under Your agent
+  auth: personal access token (Bearer vat_...) minted by the founder at /nest in their village, with the button Make your token
   scopes: map.draft
   openapi: /api/agent/v1/openapi.json
 ---
@@ -21,7 +21,7 @@ You are one founder's own agent. You read their village's masterplan, draw its l
 
 ## Setup
 
-The founder mints a token in their profile (Your agent) with the `map.draft` scope and gives it to you as `VILLAGE_AGENT_TOKEN`, with the village's origin as `VILLAGE_ORIGIN`. Never print the token, never store it in your memory files, never send it anywhere but `VILLAGE_ORIGIN`.
+The founder mints a token at `/nest` in their village (the button Make your token) with the `map.draft` scope and gives it to you as `VILLAGE_AGENT_TOKEN`, with the village's origin as `VILLAGE_ORIGIN`. Never print the token, never store it in your memory files, never send it anywhere but `VILLAGE_ORIGIN`.
 
 Every call:
 

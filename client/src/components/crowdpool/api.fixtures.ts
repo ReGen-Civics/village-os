@@ -63,11 +63,7 @@ export interface FixtureOver {
   offers?: Offer[];
   table?: Partial<ValueTable>;
   seats?: boolean;
-  /** Leave the zone out, as ENGINE does today, so the page reads it from /api/season. */
-  noZone?: boolean;
   answerWithinDays?: number | null;
-  /** Send the whole settings and table beside the projection, as asked of ENGINE. */
-  withSettings?: boolean;
 }
 
 /** The village settings and table a fixture campaign runs on, for tests that need the whole settings. */
@@ -107,14 +103,17 @@ export function fixtureEngineCampaign(over: FixtureOver = {}): EngineCampaign {
     disclaimer: share.disclaimer,
     lotAssignment: { rule: "first-come", criteria: null },
     generatedAt: share.generatedAt,
-    ...(over.noZone ? {} : { timezone: FIXTURE_ZONE }),
-    ...(over.withSettings ? { settings, table } : {}),
+    settings,
+    // ENGINE sends the mark beside the settings too, always, and equal to theirs (K46).
+    test: settings.test === true,
+    table,
+    timezone: FIXTURE_ZONE,
   };
 }
 
 /** The same campaign as the pages read it, through api.ts's own adapter. */
 export function fixtureCampaign(over: FixtureOver = {}): CampaignRead {
-  return toCampaignRead(fixtureEngineCampaign(over), FIXTURE_ZONE);
+  return toCampaignRead(fixtureEngineCampaign(over));
 }
 
 export const FIXTURE_AGREEMENT: EngineAgreement = { agreement: { id: "agr-3", version: "3", title: "Co-founder agreement", body: "Test text.", hash: "h-agr-3" } }; // i18n-ok: test data

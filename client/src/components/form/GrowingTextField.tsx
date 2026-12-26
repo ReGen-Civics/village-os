@@ -23,7 +23,7 @@ import LazyMic from "./LazyMic";
 
 const FullScreenWriter = lazy(() => import("./FullScreenWriter"));
 import { caretPlaced, speakInto, typeInto } from "./spoken";
-import { useFieldName } from "./fieldName";
+import { forField, useFieldName } from "./fieldName";
 import { NARROW_PX, PANEL_SHARE, PANEL_SHARE_NARROW, SHARE, composerCap, findPanel, fitTo, FOCUS_RING, frameRow, growHeight, keepSendInView, panelRoom, revealCaret, splitField, visibleRoom } from "./growRoom";
 
 export { splitLayout } from "./growRoom";
@@ -37,6 +37,13 @@ export interface PreparedText {
 }
 
 const isNarrow = () => typeof window !== "undefined" && window.innerWidth < NARROW_PX;
+
+/**
+ * Past this many characters a text is taller than any box may grow, whatever its lines are: two thirds of a very tall
+ * screen, in the widest column a page has, hold about 10,000. Its height is then the cap, known without opening the box
+ * to its full height and closing it again on every key (a call pasted whole, 23 Dec 2026).
+ */
+const PAST_ANY_CAP = 20_000;
 
 /**
  * Grow a textarea to its words, capped at a share of what is visible (or of its panel), and keep its foot in sight
@@ -54,12 +61,16 @@ export function useGrowingBox(
     if (!el) return;
     const hold = frame.current;
     if (!floor.current && !el.style.height && el.offsetHeight > 0) floor.current = el.offsetHeight;
-    // Hold the frame's height while the box is measured, so the page under it never jumps.
-    if (hold) hold.style.minHeight = `${hold.offsetHeight}px`;
-    el.style.overflowY = "hidden";
-    el.style.height = "auto";
+    const huge = el.value.length > PAST_ANY_CAP;
+    if (!huge) {
+      // Hold the frame's height while the box is measured, so the page under it never jumps.
+      if (hold) hold.style.minHeight = `${hold.offsetHeight}px`;
+      el.style.overflowY = "hidden";
+      el.style.height = "auto";
+    }
     if (el.scrollHeight > 0) {
-      const natural = Math.max(growHeight(el.scrollHeight, el.offsetHeight, el.clientHeight), floor.current);
+      const was = el.style.height;
+      const natural = huge ? Infinity : Math.max(growHeight(el.scrollHeight, el.offsetHeight, el.clientHeight), floor.current);
       const room = visibleRoom(hold ?? el);
       const visible = room.bottom - room.top;
       const panelEl = within?.current ?? findPanel(el);
@@ -67,8 +78,9 @@ export function useGrowingBox(
       const { height, scrolls } = fitTo(natural, composerCap(visible, panel, share, isNarrow() ? PANEL_SHARE_NARROW : PANEL_SHARE));
       el.style.height = `${height}px`;
       el.style.overflowY = scrolls ? "auto" : "hidden";
-      // The newest line stays in sight inside the box.
-      if (scrolls) revealCaret(el);
+      // The newest line stays in sight inside the box. A huge one keeps its height as it is typed in, and there the browser
+      // sees to the caret by itself: finding its line would lay the whole text out a second time on every key.
+      if (scrolls && el.style.height !== was) revealCaret(el);
     }
     if (hold) hold.style.minHeight = "";
     // Being written in: the box's foot stays above the keyboard and the tab bar.
@@ -111,7 +123,7 @@ function useJoinedRef<T>(own: RefObject<T | null>, theirs?: Ref<T>) {
     (node: T | null) => {
       own.current = node;
       if (typeof theirs === "function") theirs(node);
-      else if (theirs && typeof theirs === "object") (theirs as { current: T | null }).current = node;
+      else if (theirs) (theirs as { current: T | null }).current = node;
     },
     [own, theirs],
   );
@@ -151,7 +163,7 @@ export function useWriteFullScreen(
       <button
         type="button"
         onClick={() => setFull(true)}
-        aria-label={fieldName ? `${label}: ${fieldName}` : label}
+        aria-label={forField(label, fieldName)}
         title={label}
         className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -200,9 +212,7 @@ export default function GrowingTextField({
   footer,
   className = "",
   rows,
-  style,
   onFocus,
-  onKeyDown,
   ...rest
 }: GrowingTextFieldProps) {
   const own = useRef<HTMLTextAreaElement | null>(null);
@@ -228,13 +238,11 @@ export default function GrowingTextField({
       ref={setRef}
       rows={rows ?? 2}
       {...rest}
-      style={style}
       onFocus={(e) => {
         caretPlaced(e.currentTarget);
         if (frame.current) keepSendInView(frame.current);
         onFocus?.(e);
       }}
-      onKeyDown={onKeyDown}
       data-text-field=""
       className={`block min-h-6 max-w-full min-w-0 flex-auto resize-none whitespace-pre-wrap break-words border-0 bg-transparent p-0 shadow-none outline-none ${field}`}
     />
@@ -246,7 +254,7 @@ export default function GrowingTextField({
       data-text-frame=""
       className={`relative ${row.display} items-stretch ${row.outer} ${look} ${FOCUS_RING} ${frameClassName}`}
       data-prepared={shown ? (String(rest.value ?? "") === shown.value ? "as-prepared" : "edited") : undefined}
-      data-prepared-source={shown ? shown.source : undefined}
+      data-prepared-source={shown?.source}
       // A press on the frame's padding puts the caret in the box, as a press on the old box's edge did.
       onMouseDown={(e) => {
         if (e.target !== e.currentTarget || !own.current) return;

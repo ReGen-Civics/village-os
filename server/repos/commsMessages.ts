@@ -521,6 +521,12 @@ export async function cappedSendsInWindow(
   return { count: Number(r?.n ?? 0), nextWindowAt: epoch(r?.next_at), now: Number(r?.now_at ?? Math.floor(Date.now() / 1000)) };
 }
 
+/** The letters whose subject line is written for the reader's inbox alone. */
+const INBOX_ONLY_SUBJECTS: ReadonlySet<string> = new Set(["entrance.code", "auth.add_email"]);
+
+/** A kept subject as any screen or file shows it: the figures of an inbox-only line read as stars, on rows of any age. */
+export const shownSubject = (origin: string, subject: string): string => (INBOX_ONLY_SUBJECTS.has(origin) ? subject.replace(/\d/g, "*") : subject);
+
 /** One ledger row by id, or null. */
 export async function messageById(pool: Pool, id: string): Promise<MessageRow | null> {
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the post office ledger, one row by id
@@ -539,7 +545,7 @@ export async function messageById(pool: Pool, id: string): Promise<MessageRow | 
     toEmail: String(r.to_email),
     kind: String(r.kind),
     origin: String(r.origin),
-    subject: String(r.subject),
+    subject: shownSubject(String(r.origin), String(r.subject)),
     status: String(r.status),
     skipReason: r.skip_reason == null ? null : String(r.skip_reason),
     attempts: Number(r.attempts ?? 0),
@@ -648,7 +654,7 @@ export async function listMessages(pool: Pool, f: MessageFilters): Promise<{ row
       toEmail: String(r.to_email),
       kind: String(r.kind),
       origin: String(r.origin),
-      subject: String(r.subject),
+      subject: shownSubject(String(r.origin), String(r.subject)),
       status: String(r.status),
       skipReason: r.skip_reason == null ? null : String(r.skip_reason),
       attempts: Number(r.attempts ?? 0),
@@ -714,7 +720,7 @@ export async function messageDetail(pool: Pool, id: string): Promise<MessageDeta
     toEmail: String(r.to_email),
     kind: String(r.kind),
     origin: String(r.origin),
-    subject: String(r.subject),
+    subject: shownSubject(String(r.origin), String(r.subject)),
     status: String(r.status),
     skipReason: text(r.skip_reason),
     attempts: Number(r.attempts ?? 0),
@@ -812,7 +818,8 @@ export async function storeProviderEvent(
       input.type.slice(0, 64),
       input.providerMessageId ? input.providerMessageId.slice(0, 128) : null,
       input.messageId ? input.messageId.slice(0, 64) : null,
-      JSON.stringify(input.payload ?? null),
+      // The provider repeats the letter's subject in every report. Nothing reads it back, so it is not kept.
+      JSON.stringify(input.payload ?? null, (key, value) => (key === "subject" ? undefined : value)),
     ],
   );
   return { stored: res.affectedRows > 0 };

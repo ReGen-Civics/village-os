@@ -10,9 +10,12 @@
  * the horizon would have excluded, so the assertion is about the due check
  * and not about the query happening to be narrow.
  */
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "mysql2/promise";
 import { CALENDAR_CLOCK, LUNAR_CLOCK, type CycleClock } from "../../shared/cycleClock";
+import { seatVoteLandsAt } from "./seatTermLanding";
+import type { SeatVoteWatch } from "./seatVoteWatch";
+import { wireReaders } from "./villageReaders";
 import {
   runTermWatch,
   termEndsAtFromCycles,
@@ -193,6 +196,68 @@ describe("the watch itself, both planes", () => {
     expect(told).toEqual([{ key: "term-soon:as-short:2026-09-18", title: "Carry on into the next moon? Your term on Host ends in 4 day(s)", body: "This is the nudge to say whether you want to carry on, while there is a whole cycle left to arrange it. Nothing renews on its own, and there is no limit on terms, so the village can seat you again." }]);
   });
 
+  it("a short term that ends with its season is not told about the next moon: its holder carries on for the season", async () => {
+    const told: Array<{ key: string; title: string; words: unknown }> = [];
+    const short = { orgRoleId: "seat-host", holderKind: "member", roleName: "Host", daysLeft: 4, termEndsAt: at("2026-09-18T00:00:00Z"), startedAt: at("2026-09-10T00:00:00Z") };
+    await runTermWatch({
+      // Only the read of which seatings end with their season answers a row.
+      pool: { query: async (sql: string) => [/term_follows_season = 1/.test(sql) ? [{ id: "as-season" }] : []] } as unknown as Pool,
+      clock: CALENDAR_CLOCK,
+      now,
+      season: { current: { id: "s-1" } },
+      seatings: [
+        { ...short, id: "as-season", userId: "m-season" },
+        { ...short, id: "as-moon", userId: "m-moon" },
+      ],
+      notify: async (n) => {
+        told.push({ key: n.dedupeKey, title: n.title, words: n.words });
+        return { fresh: true };
+      },
+      notifyAdmins: async () => {},
+    });
+    expect(told).toEqual([
+      { key: "term-soon:as-season:2026-09-18", title: "Your term on Host ends in 4 day(s)", words: { key: "term.endsSoon", params: { roleName: "Host", daysLeft: 4 } } },
+      { key: "term-soon:as-moon:2026-09-18", title: "Carry on into the next moon? Your term on Host ends in 4 day(s)", words: { key: "term.endsSoonCarryOn", params: { roleName: "Host", daysLeft: 4 } } },
+    ]);
+  });
+
+  it("a season that turned while the term runs on is no end: the holder is asked, and nobody is asked to take access back", async () => {
+    const told: Array<{ key: string; title: string; body: string; link: string }> = [];
+    const asked: string[] = [];
+    const watch = (when: string) =>
+      runTermWatch({
+        pool: { query: async (sql: string) => (/FROM org_role_assignments a LEFT JOIN/.test(sql) && asked.push(sql), [[]]) } as unknown as Pool,
+        clock: CALENDAR_CLOCK,
+        now: at(when),
+        season: { current: { id: "s-2" }, timezone: "UTC" },
+        // The season it was given in had its end moved past the turn, and the role moved with it.
+        seatings: [
+          { id: "as-runs", orgRoleId: "seat-host", holderKind: "member", userId: "m-runs", roleName: "Host", daysLeft: 78, lapsed: true, termEndsAt: at("2026-12-01T00:00:00Z"), startedAt: at("2026-03-01T00:00:00Z") },
+        ],
+        notify: async (n) => {
+          told.push({ key: n.dedupeKey, title: n.title, body: String(n.body), link: String(n.link) });
+          return { fresh: true };
+        },
+        notifyAdmins: async () => {},
+      });
+    await watch("2026-09-14T00:00:00Z");
+    expect(told).toEqual([
+      {
+        key: "term-season:as-runs:s-2",
+        title: "A new season has begun. Say whether you carry on as Host",
+        body: "Your term runs until 2026-12-01, and this role is ready to be re-chosen for the new season. Nothing renews on its own. Open your season page to carry on, or to hand the role back.",
+        link: "/season-plans/mine?renew=seat-host",
+      },
+    ]);
+    expect(asked, "a reminder to take access back reads the seating first").toEqual([]);
+    // One cycle before its own date it is told that date, as any term is, and on the date that it ended: then the access is asked for.
+    told.length = 0;
+    await watch("2026-11-05T00:00:00Z");
+    await watch("2026-12-02T00:00:00Z");
+    expect(told.map((t) => t.key)).toEqual(["term-soon:as-runs", "term-ended:as-runs"]);
+    expect(asked).toHaveLength(1);
+  });
+
   it("points the stopped-calendar notice at an admin tab that exists", async () => {
     const links: string[] = [];
     await runTermWatch({
@@ -207,5 +272,115 @@ describe("the watch itself, both planes", () => {
       },
     });
     expect(links).toEqual(["/admin?tab=season"]);
+  });
+});
+
+/*
+ * A PLACE ONLY A VOTE OF THE VILLAGE CAN CARRY ON (24 Dec 2026). The watch runs once a day over a whole season's
+ * end, with a table of what was sent, the way the bell keeps one. The village lives in Costa Rica, keeps the moon, and
+ * the place ends on 21 March 2027, so the last good day is 28 February (server/lib/seatVoteWarning.test.ts works it out).
+ */
+describe("a place only a vote of the village can carry on", () => {
+  const ZONE = "America/Costa_Rica";
+  beforeAll(() => wireReaders({ moduleIsOn: () => false, boolVar: () => false, timezone: () => ZONE }));
+  afterAll(() => wireReaders({ moduleIsOn: () => false, boolVar: () => false }));
+
+  const ENDS = "2027-03-21T06:00:00.000Z";
+  const place = { id: "rh-ana", role_id: "game-steward", user_id: "u-ana", term_ends_at: at(ENDS), role_name: "Game Steward" };
+  const votes = (days = 7, onlyByVote: SeatVoteWatch["onlyByVote"] = () => true): SeatVoteWatch => ({
+    timezone: ZONE, mayOpen: () => true, onlyByVote,
+    landsAt: (openedAt) => seatVoteLandsAt({ vetoHours: () => 72, nextBoundaryAfter: (after) => LUNAR_CLOCK.nextBoundaryAfter(after) }, days, openedAt),
+  });
+
+  type Told = { on: string; key: string; title: string; body: string; link: string; words: unknown };
+  /** One sweep a day at noon UTC. `day` says what the village is like on that day. */
+  async function sweep(from: string, to: string, day: (iso: string) => { votes?: SeatVoteWatch | null; asked?: boolean; ends?: string }): Promise<Told[]> {
+    const told: Told[] = [];
+    for (let now = at(`${from}T12:00:00Z`); now <= at(`${to}T12:00:00Z`); now = new Date(now.getTime() + DAY)) {
+      const on = now.toISOString().slice(0, 10);
+      const { votes: seatVotes = null, asked = false, ends = ENDS } = day(on);
+      const pool = {
+        query: async (sql: string, params: any[] = []) => {
+          if (/FROM ballots/.test(sql)) return [asked ? [{ id: "bal-1", subject_ref: "u-ana@game-steward" }] : []];
+          if (/FROM notifications/.test(sql)) return [told.filter((n) => params[0].includes(n.key)).map((n) => ({ dedupe_key: n.key }))];
+          return [/FROM role_holders|role_holders/.test(sql) && at(ends) <= params[0] ? [{ ...place, term_ends_at: at(ends) }] : []];
+        },
+      } as unknown as Pool;
+      await runTermWatch({
+        pool, clock: LUNAR_CLOCK, now, season: { current: { id: "s-1" } }, seatings: [], seatVotes,
+        notify: async (n) => {
+          const fresh = !told.some((x) => x.key === n.dedupeKey);
+          if (fresh) told.push({ on, key: n.dedupeKey, title: n.title, body: String(n.body), link: String(n.link), words: n.words });
+          return { fresh };
+        },
+        notifyAdmins: async () => {},
+      });
+    }
+    return told;
+  }
+  const keys = (told: Told[]) => told.map((n) => `${n.on} ${n.key}`);
+
+  it("is told the last good day, then when a vote opened now would take effect, then that it has ended, each once", async () => {
+    const told = await sweep("2026-12-22", "2027-03-25", () => ({ votes: votes() }));
+    expect(keys(told)).toEqual([
+      "2027-02-20 perm-term-open-by:rh-ana:2027-03-21", // one moon ahead, the usual time
+      "2027-03-01 perm-term-gap:rh-ana:2027-03-21", // the day after the last good one
+      "2027-03-21 perm-term-ended:rh-ana",
+    ]);
+    expect(told[0]).toMatchObject({
+      title: "Your term as Game Steward ends on 21 March 2027. Open a vote by 28 February 2027",
+      body: "Only a vote of the village can carry this on, and a vote needs time to take effect. Open it by 28 February 2027 and there is no gap.",
+      link: "/propose?type=role_seat&role=game-steward&member=me",
+      words: { key: "term.voteBy", params: { roleName: "Game Steward", endsOn: ENDS, openBy: at("2027-03-01T05:59:59Z") } },
+    });
+    expect(told[1]).toMatchObject({
+      title: "Your term as Game Steward ends on 21 March 2027. A vote opened now takes effect on 6 April 2027",
+      body: "Only a vote of the village can carry this on. A vote opened now takes effect on 6 April 2027. From 21 March 2027 until then nobody holds this place.",
+      link: "/propose?type=role_seat&role=game-steward&member=me",
+      words: { key: "term.voteTooLate", params: { roleName: "Game Steward", endsOn: ENDS, landsOn: at("2027-04-06T23:52:00Z") } },
+    });
+  });
+
+  it("is told a week before the last good day when that is sooner than the usual time", async () => {
+    // A vote of fourteen days has to be open by 21 February.
+    expect(keys(await sweep("2026-12-22", "2027-02-25", () => ({ votes: votes(14) })))).toEqual(["2027-02-15 perm-term-open-by:rh-ana:2027-03-21", "2027-02-22 perm-term-gap:rh-ana:2027-03-21"]);
+    // One of a single day by 6 March: the usual time comes first.
+    expect(keys(await sweep("2026-12-22", "2027-03-10", () => ({ votes: votes(1) })))).toEqual(["2027-02-20 perm-term-open-by:rh-ana:2027-03-21", "2027-03-07 perm-term-gap:rh-ana:2027-03-21"]);
+  });
+
+  it("hears nothing about a place the village has been asked to give them again, and only of its end", async () => {
+    expect(keys(await sweep("2026-12-22", "2027-03-25", () => ({ votes: votes(), asked: true })))).toEqual(["2027-03-21 perm-term-ended:rh-ana"]);
+    // Asked for in time, and the vote did not carry on 10 March: what is true from then on is said once.
+    const told = await sweep("2026-12-22", "2027-03-15", (on) => ({ votes: votes(), asked: on >= "2027-02-25" && on < "2027-03-10" }));
+    expect(keys(told)).toEqual(["2027-02-20 perm-term-open-by:rh-ana:2027-03-21", "2027-03-10 perm-term-gap:rh-ana:2027-03-21"]);
+  });
+
+  it("nor does somebody with the usual words, once they have been asked for again", async () => {
+    expect(await sweep("2027-02-01", "2027-03-15", () => ({ asked: true }))).toEqual([]);
+    expect(keys(await sweep("2027-02-01", "2027-03-15", () => ({}))), "control").toEqual(["2027-02-20 perm-term-soon:rh-ana"]);
+  });
+
+  it("never reads two warnings that say the same: the usual words stay away once a day was named", async () => {
+    // Somebody else may seat people from 25 February on, so a vote is no longer the only way.
+    const told = await sweep("2026-12-22", "2027-03-15", (on) => ({ votes: votes(7, () => on < "2027-02-25") }));
+    expect(keys(told)).toEqual(["2027-02-20 perm-term-open-by:rh-ana:2027-03-21"]);
+  });
+
+  it("is told the day when a vote becomes the only way after the usual words went out", async () => {
+    const told = await sweep("2026-12-22", "2027-02-28", (on) => ({ votes: votes(7, () => on >= "2027-02-24") }));
+    expect(keys(told)).toEqual(["2027-02-20 perm-term-soon:rh-ana", "2027-02-24 perm-term-open-by:rh-ana:2027-03-21"]);
+  });
+
+  it("is told what is true for the new end when the season's end moves", async () => {
+    // From 21 to 5 March, on 21 February: the last good day is no longer 28 February, it has passed.
+    const told = await sweep("2026-12-22", "2027-02-25", (on) => ({ votes: votes(), ends: on < "2027-02-21" ? ENDS : "2027-03-05T06:00:00.000Z" }));
+    expect(keys(told)).toEqual(["2027-02-20 perm-term-open-by:rh-ana:2027-03-21", "2027-02-21 perm-term-gap:rh-ana:2027-03-05"]);
+    expect(told[1].body).toBe("Only a vote of the village can carry this on. A vote opened now takes effect on 8 March 2027. From 5 March 2027 until then nobody holds this place.");
+  });
+
+  it("keeps the words everybody has always read when the village holds no votes", async () => {
+    const told = await sweep("2027-02-01", "2027-03-15", () => ({ votes: null }));
+    expect(keys(told)).toEqual(["2027-02-20 perm-term-soon:rh-ana"]);
+    expect(told[0].link).toBe("/season-plans/mine");
   });
 });

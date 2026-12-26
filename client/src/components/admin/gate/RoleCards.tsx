@@ -13,9 +13,10 @@
  * people's vote order, exactly as the section did before.
  */
 import "./gate.css";
-import type { MouseEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowLeft } from "lucide-react";
+import { inPlace } from "./cardDoor";
 
 /** The address parameter holding the open role card. */
 export const ROLE_CARD_PARAM = "rolecard";
@@ -70,11 +71,7 @@ export function RoleCardGrid({ roles, hrefOf, onOpen }: { roles: readonly RoleCa
         const { name, circle } = r.role ? roleNameParts(r.role) : { name: t({ message: "No role named", context: "admin gate board, the section of proposals that name no role" }), circle: null };
         const n = r.count;
         const mine = r.waitsOnYou;
-        const open = (e: MouseEvent<HTMLAnchorElement>) => {
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-          e.preventDefault();
-          onOpen(r.role);
-        };
+        const open = inPlace(() => onOpen(r.role));
         return (
           <li key={keyOf(r.role)} className="gate-role-card" data-gate-role-card={r.role ?? ""}>
             <a className="gate-role-card-door" href={hrefOf(r.role)} onClick={open} data-gate-role-open={r.role ?? ""}>
@@ -85,7 +82,7 @@ export function RoleCardGrid({ roles, hrefOf, onOpen }: { roles: readonly RoleCa
               </span>
               {mine ? (
                 <span className="gate-role-card-yours" data-gate-role-yours={mine}>
-                  {t({ message: `${mine} wait on you`, context: "admin gate board, how many of this role's proposals wait on the reader" })}
+                  {t({ message: `${mine} waiting on you`, context: "admin gate board, how many of this role's proposals wait on the reader" })}
                 </span>
               ) : null}
               <span className="gate-role-card-see" aria-hidden="true">
@@ -97,20 +94,9 @@ export function RoleCardGrid({ roles, hrefOf, onOpen }: { roles: readonly RoleCa
       })}
     </ul>
     {roles.length > 1 ? (
-      <p className="gate-note">
-        <a
-          className="gate-role-all"
-          href={hrefOf(ALL_ROLE_CARDS)}
-          onClick={(e) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-            e.preventDefault();
-            onOpen(ALL_ROLE_CARDS);
-          }}
-          data-gate-role-all=""
-        >
-          <Trans context="admin gate board, under the role cards: every role's proposals on one page, role by role">See every proposal, role by role</Trans>
-        </a>
-      </p>
+      <a className="gate-retry gate-role-back" href={hrefOf(ALL_ROLE_CARDS)} onClick={inPlace(() => onOpen(ALL_ROLE_CARDS))} data-gate-role-all="">
+        <Trans context="admin gate board, under the role cards: every role's proposals on one page, role by role">See every proposal, role by role</Trans>
+      </a>
     ) : null}
     </>
   );
@@ -128,11 +114,7 @@ export function RoleOpened({ role, facts, backHref, onBack, children }: { role: 
       <a
         className="gate-retry gate-role-back"
         href={backHref}
-        onClick={(e) => {
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-          e.preventDefault();
-          onBack();
-        }}
+        onClick={inPlace(onBack)}
         data-gate-role-back=""
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
@@ -145,7 +127,7 @@ export function RoleOpened({ role, facts, backHref, onBack, children }: { role: 
         </span>{" "}
         <span className="gate-small">
           <span data-gate-role-count={n}>{t({ message: `${n} proposing`, context: "admin gate board, how many are proposing for this role" })}</span>
-          {mine ? <> · <span data-gate-role-yours={mine}>{t({ message: `${mine} wait on you`, context: "admin gate board, how many of this role's proposals wait on the reader" })}</span></> : null}
+          {mine ? <> · <span data-gate-role-yours={mine}>{t({ message: `${mine} waiting on you`, context: "admin gate board, how many of this role's proposals wait on the reader" })}</span></> : null}
         </span>
       </h4>
       {facts ? children : (

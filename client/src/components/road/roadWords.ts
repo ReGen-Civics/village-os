@@ -222,6 +222,8 @@ export function useRoadWords(): RoadWords {
       );
     }
     const n = stone.blocking;
+    // A stone may wait for an answer that never holds the vote back: what people gave before, or a founder's own signature.
+    if (n === 0) return t({ message: `Next is ${stoneName}. Something there is still open, and it does not hold the vote back.`, context: "road to launch, the guide's one thing: a stone that is open and holds nothing back" });
     return say(
       t({ message: plural(n, { one: `Next is ${stoneName}. # thing there holds the vote back.`, other: `Next is ${stoneName}. # things there hold the vote back.` }), context: "road to launch, the guide's one thing: the stone to stand on" }),
       t({ message: plural(n, { one: `${stoneName}: # open.`, other: `${stoneName}: # open.` }), context: "road to launch, the guide's one thing: the stone to stand on, brief" }),

@@ -43,6 +43,10 @@ export const VOTE_NOTICE_WORDS = {
     title: msg({ message: "The village is asked whether {name} sits in {who}", context: "notice vote, title" }),
     body: msg({ message: "Voting is open until {closes}.", context: "notice vote, body" }),
   },
+  "vote.memberSitsAgain": {
+    title: msg({ message: "The village is asked whether {name} sits in {who} again", context: "notice vote, title" }),
+    body: msg({ message: "Voting is open until {closes}.", context: "notice vote, body" }),
+  },
   "vote.powerHandBack": {
     title: msg({ message: "The village is asked to hand a power back: {title}", context: "notice vote, title" }),
     body: msg({ message: "Voting is open until {closes}. If this carries, the admin panel carries it again from that day.", context: "notice vote, body" }),

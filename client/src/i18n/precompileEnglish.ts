@@ -22,9 +22,10 @@ import type { Plugin } from "vite";
  */
 const ID = /\bid:\s*"[A-Za-z0-9_-]{6}",\s*/g;
 const MESSAGE = /^message:\s*("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')/;
-/** The macro's `context` field, which it writes straight after `message`, with the comma before it. */
+/** The macro's `context` field, with the comma before it. */
 const CONTEXT_AFTER = /^\s*,\s*context:\s*("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')/;
 const VALUES = /^(?:values|components):\s*\{/;
+const VALUES_AFTER = /^\s*,\s*(?:values|components):\s*\{/;
 
 /**
  * The end of a balanced `{ ... }` starting at `open` (the index of its `{`),
@@ -48,6 +49,25 @@ function closeOf(code: string, open: number): number {
     }
   }
   return -1;
+}
+
+/**
+ * The `context` of the descriptor whose message ends at `from`: where it starts (its comma) and ends, and its literal.
+ *
+ * A message with no value has it straight after the message, and so does a <Trans>, whose values come first. `t` and
+ * `msg` write a message that carries a value as `{ id, message, values, context }`, so the values are stepped over here.
+ */
+function contextOf(code: string, from: number): { start: number; end: number; literal: string } | null {
+  let at = from;
+  for (let guard = 0; guard < 2; guard++) {
+    const v = VALUES_AFTER.exec(code.slice(at));
+    if (!v) break;
+    const close = closeOf(code, at + v[0].length - 1);
+    if (close < 0) return null;
+    at = close + 1;
+  }
+  const m = CONTEXT_AFTER.exec(code.slice(at));
+  return m ? { start: at, end: at + m[0].length, literal: m[1] } : null;
 }
 
 /** The text a JS string literal holds, double- or single-quoted. */
@@ -106,7 +126,9 @@ export const LONG_MESSAGE_CHARS = 40;
  * id (only its runtime macro does, to make an id when none was given), and
  * neither @lingui/react nor client/src/i18n reads one at all. Extraction reads
  * the source, so en.po and es.po keep every context. On af52730e the field was
- * about 14,000 descriptors and 240 KB of shipped JS.
+ * about 14,000 descriptors and 240 KB of shipped JS. That pass looked for it
+ * only straight after the message, so every `t` and `msg` that carries a value
+ * went on shipping it (see contextOf): 3,697 descriptors on 23 Dec 2026.
  */
 export function precompileMessages(
   code: string,
@@ -117,6 +139,21 @@ export function precompileMessages(
 ): string {
   let out = "";
   let last = 0;
+  /** Contexts still to leave out, past the values that stand between them and their message. */
+  const cuts: Array<[number, number]> = [];
+  /** The code from the end of the last piece to `to`, without those. Values can hold a descriptor of their own, so the nearest goes first. */
+  const upTo = (to: number): string => {
+    let piece = "";
+    cuts.sort((a, b) => a[0] - b[0]);
+    while (cuts.length > 0 && cuts[0]![0] < to) {
+      const [start, end] = cuts.shift()!;
+      piece += code.slice(last, start);
+      last = end;
+    }
+    piece += code.slice(last, to);
+    last = to;
+    return piece;
+  };
   ID.lastIndex = 0;
   for (let m = ID.exec(code); m; m = ID.exec(code)) {
     const head = m[0];
@@ -135,14 +172,13 @@ export function precompileMessages(
     if (!msg) continue;
     const literalStart = at + msg[0].length - msg[1].length;
     const literalEnd = literalStart + msg[1].length;
+    const context = contextOf(code, literalEnd);
     // Where the message's own fields end: after `, context: <literal>` when that goes too (see dropContext).
-    const contextAt = CONTEXT_AFTER.exec(code.slice(literalEnd));
-    const context = dropContext ? contextAt : null;
-    const fieldsEnd = literalEnd + (context ? context[0].length : 0);
+    const fieldsEnd = dropContext && context?.start === literalEnd ? context.end : literalEnd;
     // Compiled even when dropped, so a message that does not compile still fails the build.
     const compiled = compiledLiteral(msg[1], head);
     // Every message the build sees, whether it stays, moves to a part or is dropped for a mirror: the words list (wordsList.ts).
-    onMessage?.(/"([A-Za-z0-9_-]{6})"/.exec(head)![1], compiled, contextAt ? literalText(contextAt[1]) : "");
+    onMessage?.(/"([A-Za-z0-9_-]{6})"/.exec(head)![1], compiled, context ? literalText(context.literal) : "");
     const drop = dropAt?.(m.index) ?? false;
     if (drop || (onLong && literalText(msg[1]).length >= LONG_MESSAGE_CHARS)) {
       // `head` matched ID, so it holds Lingui's 6-character hashed id. An
@@ -153,20 +189,20 @@ export function precompileMessages(
       // another field follows, else the one before it.
       const after = /^\s*,\s*/.exec(code.slice(fieldsEnd));
       if (after) {
-        out += code.slice(last, at);
+        out += upTo(at);
         last = fieldsEnd + after[0].length;
       } else {
-        out += code.slice(last, at).replace(/,\s*$/, "");
+        out += upTo(at).replace(/,\s*$/, "");
         last = fieldsEnd;
       }
-      ID.lastIndex = last;
-      continue;
+    } else {
+      out += upTo(literalStart) + compiled;
+      last = fieldsEnd;
     }
-    out += code.slice(last, literalStart) + compiled;
-    last = fieldsEnd;
+    if (dropContext && context && context.start > literalEnd) cuts.push([context.start, context.end]);
     ID.lastIndex = last;
   }
-  return last === 0 ? code : out + code.slice(last);
+  return last === 0 ? code : out + upTo(code.length);
 }
 
 /**

@@ -36,7 +36,11 @@
  */
 import { AUTHORED_KINDS } from "../../../shared/gatherings";
 import { isGuestKey } from "../../../shared/comms/kinds";
-import { gatheringWhen, gatheringWhenBoth, safeUrl, type MergeLink, type MergeValues } from "../../../shared/comms/mergeFields";
+import { gatheringWhen, gatheringWhenBoth, localizedValue, safeUrl, type MergeLink, type MergeValues } from "../../../shared/comms/mergeFields";
+import { ownSitePath } from "../../../shared/ownSitePath";
+import { seatPriceSentence } from "../../../shared/seatPriceWords";
+import { eventPassQuery } from "../entrance";
+import { tokenDef } from "../ledger";
 import type { ActionDescription } from "../../../shared/comms/preferences";
 import {
   RECAP_ANSWER_MAX,
@@ -73,7 +77,8 @@ import { addresseeOf, eveningEmailValues, firstNameOf, personValues, readEvening
 import { actionUrl, giveSeatBack, guestDoorFacts, standingOf, takeSeatOrQueue, zoneOf, type GuestDeps } from "./guests";
 import { hintsOfPerson, linkPersonGone, linkPersonStands } from "./linkPerson";
 import type { MailLanguage } from "../../../shared/mailLanguage";
-import { pageWords, whenIn } from "./pageWords";
+import { PAGE_WORDS, pageWords, whenIn } from "./pageWords";
+import { gatheringUrl } from "./gatheringVars";
 import { signLink, type LinkPayload } from "./links";
 import { post } from "./postOffice";
 import { loadEmailVillage, renderTemplate } from "./render";
@@ -107,7 +112,22 @@ export interface NextGathering {
   occurrenceKey: string;
   title: string;
   startsAt: Date;
+  /** What a seat costs, in whole units of `seatTokenName`. 0 or absent is free. */
+  seatPrice?: number;
+  seatTokenName?: string | null;
 }
+
+/** A calendar item as the next-gathering list reads it: the candidate fields plus what a seat costs. */
+type PricedCandidate = NextCandidate & { seatTokenName?: string | null };
+
+const nextOf = (c: PricedCandidate): NextGathering => ({
+  eventId: c.id,
+  occurrenceKey: c.occurrenceKey,
+  title: c.title,
+  startsAt: new Date(c.startsAt),
+  seatPrice: Math.max(0, Math.trunc(Number(c.seatPrice ?? 0))),
+  seatTokenName: c.seatTokenName ?? null,
+});
 
 /** The gathering a recap offers next, for a member or for a guest, or null when there is none to offer. */
 export async function nextGatheringFor(deps: RecapDeps, evening: Evening, audience: "member" | "guest"): Promise<NextGathering | null> {
@@ -130,9 +150,25 @@ export async function nextGatheringFor(deps: RecapDeps, evening: Evening, audien
   });
   for (const c of order.slice(0, audience === "guest" ? NEXT_GUEST_TRIES : 1)) {
     if (audience === "guest" && (await guestDoorFacts(deps, c.id, c.occurrenceKey)).refusal) continue;
-    return { eventId: c.id, occurrenceKey: c.occurrenceKey, title: c.title, startsAt: new Date(c.startsAt) };
+    return nextOf(c as PricedCandidate);
   }
   return null;
+}
+
+/**
+ * The button of a letter that offers the next gathering: for a free gathering the one-press link that saves a seat, as it has always been; for a
+ * gathering with a seat price the gathering's own page, with the button reading "See the gathering" in the letter's language, so the letter says
+ * only what the page will do. Null when no link can be made.
+ */
+export function nextGatheringLinkValues(origin: string, next: NextGathering, personKey: string, now: number): MergeValues | null {
+  if ((next.seatPrice ?? 0) > 0) {
+    return {
+      "nextGathering.rsvpLink": gatheringUrl(origin, next.eventId),
+      "nextGathering.rsvpLabel": localizedValue(PAGE_WORDS.en.seeGathering, PAGE_WORDS.es.seeGathering),
+    };
+  }
+  const link = rsvpNextLink(origin, next, personKey, now);
+  return link ? { "nextGathering.rsvpLink": link } : null;
 }
 
 /** The signed one-press link that saves this person a seat at the next gathering. */
@@ -324,7 +360,7 @@ export async function sendRecap(deps: RecapDeps, eventId: string, occurrenceKey:
       return;
     }
     const next = who.guest ? nextFor.guest : nextFor.member;
-    const rsvpLink = next ? rsvpNextLink(origin, next, personKey, now) : null;
+    const nextLink = next ? nextGatheringLinkValues(origin, next, personKey, now) : null;
     const values: MergeValues = {
       ...eveningEmailValues(evening, { village: zone, reader: who.timezone }),
       ...personValues(who.name),
@@ -333,11 +369,11 @@ export async function sendRecap(deps: RecapDeps, eventId: string, occurrenceKey:
       "recap.missedNote": version === "missed" && recap.missedNoteMd ? { markdown: recap.missedNoteMd } : null,
       "recap.recording": recap.recordingUrl ?? "",
       "recap.questions": { links: questionLinks(origin, evening, personKey, recapQuestions) },
-      ...(next && rsvpLink
+      ...(next && nextLink
         ? {
             "nextGathering.title": next.title,
             "nextGathering.when": gatheringWhenBoth(next.startsAt, zone).when,
-            "nextGathering.rsvpLink": rsvpLink,
+            ...nextLink,
           }
         : {}),
     };
@@ -477,6 +513,19 @@ export function rsvpNextAction(deps: RecapDeps): ActionHandler {
     }
     if (evening.startsAt.getTime() <= nowOf(deps)) {
       return { ...base, title: w.alreadyBegun, paragraphs: [w.pickAnother], choices: [] };
+    }
+    // A gathering with a seat price: the page says so, names the price and leads to the gathering's own page. It offers no seat to save.
+    const price = Math.max(0, Math.trunc(Number(evening.row.seatPrice ?? 0)));
+    if (price > 0) {
+      const own = `/events${eventPassQuery(evening.row.id)}`;
+      const href = ownSitePath(own) ? own : "/events";
+      const token = evening.row.seatToken ? (tokenDef(evening.row.seatToken)?.name ?? evening.row.seatToken) : "";
+      return {
+        ...base,
+        title: w.pricedTitle,
+        paragraphs: [seatPriceSentence(lang, price, token)],
+        choices: [{ value: "see", label: w.seeGathering, primary: true, href }],
+      };
     }
     return {
       ...base,

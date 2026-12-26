@@ -46,6 +46,7 @@ import { History } from "lucide-react";
 import { authToken, gameFetch } from "@/lib/gameApi";
 import { ROLE_FALLBACK, useRoleWord } from "@/lib/gameApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { isRenewal } from "@shared/seatEndings";
 
 /** Exactly what `/api/org/roles/:id/history` answers with, per row. */
 export interface SeatSeating {
@@ -261,7 +262,13 @@ export default function SeatHistory({
                 {" · "}
                 {r.endedAt ? `${day(r.startedAt)} to ${day(r.endedAt)}` : `holding since ${day(r.startedAt)}`}
               </span>
-              {r.endedAt && r.endedReason && <span> · {r.endedReason}</span>}
+              {r.endedAt && r.endedReason && (
+                <span>
+                  {" · "}
+                  {/* The record of a renewal names the application behind it. The role is named above, so the words are enough. */}
+                  {isRenewal(r.endedReason) ? t({ message: "Renewed on new terms.", context: "a role's record, on the role's own page: one term ended because the next began" }) : r.endedReason}
+                </span>
+              )}
             </li>
           ))}
         </ul>

@@ -208,7 +208,7 @@ export default function InboundBoard({ tab, cards: all, votes, mayMove, mayOpen,
         </ol>
       ) : (
         <>
-          <div className="gate-step-chips" role="group" aria-label={t({ message: "Which step to show", context: "admin gate board, the step chips that switch the kanban's column on a phone" })} data-gate-step-chips="">
+          <div className="gate-tabs gate-step-chips" role="group" aria-label={t({ message: "Which step to show", context: "admin gate board, the step chips that switch the kanban's column on a phone" })} data-gate-step-chips="">
             {columns.map(({ step, cards: cs }) => (
               <button key={step} type="button" className="gate-tab" aria-pressed={phoneCol === step} onClick={() => setPhoneCol(step)} data-gate-step-chip={step}>
                 {stepWords[step]} <span className="gate-col-count">{cs.length}</span>

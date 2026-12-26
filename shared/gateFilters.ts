@@ -99,5 +99,5 @@ export function keepsCard(card: GateCardFacts, f: GateFilters, now: number): boo
   return true;
 }
 
-/** The steps, in the process's order, for the step filter's choices. */
-export const STEP_CHOICES: readonly TrackStage[] = TRACK;
+/** The steps, in the process's order, for the step filter's choices: the kanban's columns, so never Received, where nobody stands (`trackStates`). */
+export const STEP_CHOICES: readonly TrackStage[] = TRACK.filter((s) => s !== "received");
