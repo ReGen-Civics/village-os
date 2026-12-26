@@ -69,8 +69,8 @@ written to the hosts only. The village's record of the camp's emails to those pe
 it said, and somebody the village knew only through the camp leaves its address book. The same happens when a host
 removes one person or corrects an address. Offers, words to everyone and the harvest stay with no name on them.
 
-A member's erasure takes their row off every list when their account has proved the address, and so does a
-visitor's "forget my address"; what they offered or wrote down for everybody stays with no name on it.
+A member's erasure takes their row off every list when the address is their account's own (the one rule the whole
+erasure follows, `ownsItsAddress` in `server/lib/applicantAccount.ts`), and so does a visitor's "forget my address"; what they offered or wrote down for everybody stays with no name on it.
 
 ## Nothing is sent by itself
 

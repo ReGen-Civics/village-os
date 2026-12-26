@@ -18,6 +18,7 @@ import { IdentityConfirmField, identityBody, identityReady, useIdentityConfirm }
 import LeavingEnds, { leftEndedWords, useTermsLeavingEnds } from "@/components/alignment/LeavingEnds";
 import { CashOwedNotice, VotesCastNotice, useUnpaidCash } from "@/components/LeavingKeeps";
 import { CASH_GIVE_UP_FIELD } from "@shared/cashOwed";
+import AddressNotConfirmed from "@/components/AddressNotConfirmed";
 import LeavingNotices, { useLeavingNotices } from "@/components/LeavingNotices";
 import EmailFromVillage from "@/components/EmailFromVillage";
 import MapLightSetting from "@/components/map/MapLightSetting";
@@ -228,7 +229,8 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
          * local scrub finishes would have told this person the whole job was
          * done. Where everything confirmed, nothing changes.
          */
-        if (d?.external?.unconfirmed?.length) {
+        // Nor while an address never confirmed was left alone (server/lib/erasure.ts): the server's sentence says what stays.
+        if (d?.external?.unconfirmed?.length || d?.external?.addressKept) {
           setFarewell([d.message || t({ message: "Some connected services have not confirmed yet.", context: "notification settings, after deletion, when a connected service has not confirmed" }), leftEndedWords(endingTerms)].filter(Boolean).join(" "));
           return;
         }
@@ -501,6 +503,7 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
             <CashOwedNotice count={cashOwed} door="deletion" givenUp={giveUpCash} onGiveUp={setGiveUpCash} />
             <VotesCastNotice />
             <LeavingNotices notices={leavingNotices} />
+            <AddressNotConfirmed open={confirming} />
             <div className="flex flex-wrap items-center gap-2">
               <IdentityConfirmField
                 state={identity}

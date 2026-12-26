@@ -119,7 +119,7 @@ import { register as registerShareCardRoutes } from "./routes/shareCard";
 import { register as registerVillagePathsRoutes, loadVillagePaths, servedPathWords, stageName } from "./routes/villagePaths";
 import { register as registerPeopleLock, ballotCardForViewer, ballotForViewer, firstNameOf, hiddenFromStranger, VISITOR_NEUTRAL_NAME } from "./routes/peopleLock";
 import { register as registerInvestorAccess, INVESTOR_ONLY, INVESTOR_SECTION } from "./routes/investorAccess";
-import { register as registerEntrance, BREVO_CARD, ENTRANCE_PASS_CARD, pageBehindEntrance, portalGoogleVisitor, portalVisitorKnown, TURNSTILE_CARD } from "./routes/entrance";
+import { register as registerEntrance, BREVO_CARD, ENTRANCE_PASS_CARD, pageBehindEntrance, portalGoogleVisitor, portalVisitorKnown, TURNSTILE_CARD } from "./routes/entrance"; import { endVisit } from "./lib/entrance";
 import { register as registerBrandRoutes } from "./routes/brand";
 import { register as registerBrandThemeRoutes, shellWithTheme } from "./routes/brandTheme";
 import { register as registerGratitudeVoiceRoutes } from "./routes/gratitudeVoices";
@@ -8476,6 +8476,7 @@ async function startServer() {
    * on a shared machine, is worse.
    */
   app.post("/api/auth/logout", async (req, res) => {
+    endVisit(req, res); // the visit at the entrance ends with the session, whatever is left of the session itself
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     await members.update(user.id, (u: any) => { u.tokenVersion = (u.tokenVersion ?? 0) + 1; });
@@ -25826,7 +25827,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const external = await anonymizeMember(getPool(), target, adminActor(req)?.id ?? null, erasureDeps);
     // Lane C: an admin sees the same shortfall the member is told about, named
     // per store, so the village knows what it is still chasing on their behalf.
-    res.json({ success: true, removed: { id: target.id, email: target.email }, anonymized: true, external });
+    res.json({ success: true, removed: { id: target.id, email: target.email }, anonymized: true, external, message: erasureSentence(external) });
   });
 
   /** Member-initiated deletion (Law 8968 posture): same path, own account. Identity-confirmed like request-exit. */
@@ -25847,7 +25848,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // Lane C: a member is never told "deleted" about a store that did not
     // answer. The sentence says what happened here, and names the shortfall
     // plainly where there is one.
-    res.json({ success: true, anonymized: true, external, message: erasureSentence(external) });
+    res.json({ success: true, anonymized: true, external, message: erasureSentence(external, languageOfMember(user)) });
   });
 
   /** Member data export (Law 8968 posture): everything the village holds on you. */

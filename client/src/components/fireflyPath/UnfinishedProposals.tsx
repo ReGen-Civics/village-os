@@ -11,8 +11,8 @@ import { useLingui } from "@lingui/react/macro";
 import { ArrowRight } from "lucide-react";
 import { CARD_FEATURED, DOOR, HINT } from "@/components/journey/look";
 import { getFormattingLocale } from "@/i18n/i18n";
-import { keptForSomebody, whose } from "./draftKeyStart";
-import { forgetFiles, KeptFiles, RemoveKept, RestoredNote, takeOut } from "./RestoredNote";
+import { whose } from "./draftKeyStart";
+import { forgetFiles, KeptFiles, RemoveKept, RestoredNote, takeOut, wordsWait } from "./RestoredNote";
 import { unfinishedOnDevice, type Unfinished } from "./unfinished";
 import { useReader } from "./useReader";
 import { LAST_STONE, STONES } from "./stones";
@@ -109,6 +109,6 @@ export default function UnfinishedProposals({ className }: { className?: string 
   const who = useReader();
   const reader = whose(who?.email);
   const list = useMemo(() => (who ? unfinishedOnDevice(LAST_STONE, reader) : []), [!who, reader]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (who && !reader && list.length === 0) return keptForSomebody() ? <div className={className}><RestoredNote /></div> : null;
+  if (who && !reader && list.length === 0) return wordsWait() ? <div className={className}><RestoredNote /></div> : null;
   return <UnfinishedList list={list} reader={reader} className={className} />;
 }

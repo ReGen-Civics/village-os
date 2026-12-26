@@ -23,13 +23,13 @@ import type { ProposalGoal } from "@shared/proposalGoals";
 import type { DraftMarks, DraftableGoal } from "@shared/seraDrafts";
 import { readStoredJson, writeStoredJson } from "@/lib/safeStorage";
 import { DRAFT_VERSION, fromDraft, type ApplyDraft } from "./applyDraft";
-import { byReader, whose } from "./draftKeyStart";
+import { byReader, knownHere, noteReader, whose } from "./draftKeyStart";
 
 export const CARRY_VERSION = 1;
 
 /** The key the carried words live under: the reader when we know them, and the personal link or the public form. */
 export function carryKey(link: string, reader = ""): string {
-  return `apply-carried-draft:v${CARRY_VERSION}:${byReader(reader)}${link ? `link:${link.slice(0, 100)}` : "public"}`;
+  return `apply-carried-draft:v${CARRY_VERSION}:${reader && byReader(reader)}${link ? `link:${link.slice(0, 100)}` : "public"}`;
 }
 
 export interface ApplyCarry {
@@ -123,13 +123,15 @@ export function writeCarry(link: string, f: CarryFields, now = new Date(), reade
   if (carriesAnything(c)) writeStoredJson("local", carryKey(link, reader), c);
 }
 
-/** The carried words for this link, as the next role's draft, with where they are kept, or null. A reader we know is given their own, or those with their address on them. */
+/** The carried words for this link, as the next role's draft, with where they are kept, or null. A reader we know is given their own, or those with their address on them; anybody else, none that bear an address we have known here (draftKeyStart.ts). */
 export function readCarry(link: string, roleId: string, lastStep: number, now = new Date(), reader = ""): { key: string; draft: ApplyDraft; transcript: string } | null {
   const own = carryKey(link, reader);
   for (const key of reader ? [own, carryKey(link)] : [own]) {
     const read = readStoredJson("local", key);
     const c = carryAsDraft(read.status === "value" ? read.value : null, roleId, now, lastStep);
-    if (c && (key === own || whose(c.draft.email) === reader)) return { key, ...c };
+    if (!c || (reader ? key !== own && whose(c.draft.email) !== reader : knownHere(c.draft.email))) continue;
+    if (reader) noteReader(reader, "");
+    return { key, ...c };
   }
   return null;
 }

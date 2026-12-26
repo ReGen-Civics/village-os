@@ -43,6 +43,43 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.6.7 (2026-12-25)
+
+### What changed for your village
+
+- **An email address counts as an account's own once it is confirmed.** Downloading your data and closing your account reach what was sent from your address without signing in, such as a form, an application or a home request, only after you confirm the address. Until then the file and the closing page say what is left out, and the page has a button that sends the confirmation email. Email settings and crowdpool offers follow the same rule. For a member the village has accepted nothing changes.
+- **An admin who removes an account hears the same.** When the account's address was never confirmed, the message says what stays.
+- **Promoting a visitor starts their account fresh.** When somebody opened an account at that address and never confirmed it, its password ends and its profile is cleared, and the visitor who did confirm the address gets it.
+- **The record of a sent letter leaves the code out.** The letters themselves look the same.
+
+### What you must do
+
+Nothing. This release is worth taking soon.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
+## 1.6.6 (2026-12-25)
+
+### What changed for your village
+
+- **Signing out leaves nothing of yours on a form.** When somebody signs out with a role proposal or Propose a Quest open, the page is blank at once, and whoever uses that device next starts on a form of their own. When the first person signs in again, their words, files and photo are all there.
+- **A visit ends with the session.** In a village with an entrance, signing out ends the visit too, also from another device, in another tab, or when the session has run its time.
+- **Kept files come back whole.** On an iPhone, somebody can come back, change a word, and save or send with the same PDF and photo.
+
+### What you must do
+
+Nothing. If people share a device in your village, this release is worth taking soon.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
 ## 1.6.5 (2026-12-25)
 
 ### What changed for your village

@@ -26,7 +26,7 @@ if (!DB_CONFIGURED) console.warn("[camp] TEST_DATABASE_URL not set - DB-backed t
 
 const DIST = path.resolve(process.cwd(), "dist/index.js");
 // Its window is checked by scripts/check-e2e-ports.mjs, not claimed here.
-const PORT = 3002 + (process.pid % 8);
+const PORT = 3650 + (process.pid % 8);
 const BASE = `http://localhost:${PORT}`;
 const ADMIN = "camp-admin";
 const PASSWORD = "CampPeople123!";
