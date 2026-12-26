@@ -175,7 +175,7 @@ describe("deciding on /admin/review", () => {
     stub();
     render(<AdminReview />);
     await screen.findByTestId("conflict-card-pc_1");
-    await waitFor(() => expect(screen.getByTestId("inbox-status").textContent).toBe("3 decisions waiting on you. 2 held."));
+    await waitFor(() => expect(screen.getByTestId("inbox-status").textContent).toBe("3 decisions wait on you. 2 held."));
     // The Held room retired into the approvals desk (the lead, 8 Dec 2026). Its acts are pressed there:
     // client/src/pages/Review.desk.test.tsx, "lets a held suggestion through, or clears it, from the desk".
     expect(screen.queryByTestId("tab-held")).toBeNull();
@@ -400,7 +400,7 @@ describe("the hall relief (27 Nov 2026): one Sera row, pages per kind, the order
     expect(row.textContent).toContain("Anything else marked Check first is taken on its own.");
     expect(row.textContent).toContain("Pay is set in the role's own pay setter, one role at a time, by the people who set pay.");
     // One row counts once at the top and in its kind, whatever it holds.
-    expect(screen.getByTestId("inbox-status").textContent).toBe("1 decision waiting on you.");
+    expect(screen.getByTestId("inbox-status").textContent).toBe("1 decision waits on you.");
     expect(screen.getByTestId("count-sera").textContent).toBe("1");
     expect(screen.queryByTestId("sera-list")).toBeNull();
     fireEvent.click(within(row).getByTestId("sera-open"));
@@ -427,7 +427,7 @@ describe("the hall relief (27 Nov 2026): one Sera row, pages per kind, the order
     await screen.findByTestId("row-claim:c0");
     expect(screen.getAllByTestId(/^row-claim:/)).toHaveLength(10);
     // 23 wait: the number is the server's, never a count of the ten rows sent.
-    expect(screen.getByTestId("inbox-status").textContent).toBe("23 decisions waiting on you.");
+    expect(screen.getByTestId("inbox-status").textContent).toBe("23 decisions wait on you.");
     expect(screen.getByTestId("count-claim").textContent).toBe("23");
     expect(screen.getByTestId("showing-claim").textContent).toBe("Showing 10 of 23.");
     fireEvent.click(screen.getByTestId("more-claim"));
@@ -448,7 +448,7 @@ describe("the hall relief (27 Nov 2026): one Sera row, pages per kind, the order
     stub({ changes: [], inbox: () => inboxAnswer([claimRow(1)], { quest: { state: "failed", count: null, atLeast: 0 } }) });
     render(<AdminReview />);
     await screen.findByTestId("row-claim:c1");
-    expect(screen.getByTestId("inbox-status").textContent).toBe("At least 1 decision waiting on you. 1 queue did not load, so its number is unknown.");
+    expect(screen.getByTestId("inbox-status").textContent).toBe("At least 1 decision waits on you. 1 queue did not load, so its number is unknown.");
     expect(screen.getByTestId("count-quest").textContent).toBe("unknown");
     expect(screen.getByTestId("unknown-quest").textContent).toBe("This queue did not load, so how many wait here is unknown. It may hold something.");
     expect(within(screen.getByTestId("kinds")).getAllByRole("button").map((a) => a.textContent)).toEqual(["Quest ideas · unknown", "Finished work to witness · 1"]);
@@ -465,7 +465,7 @@ describe("the hall relief (27 Nov 2026): one Sera row, pages per kind, the order
     expect(within(row).getByTestId("blocked-chip").textContent).toBe("Blocked");
     expect(within(row).getByTestId("blocked-why").textContent).toBe("It cannot be applied as the village stands. Retire the Water Steward: That role no longer exists. 1 more of its changes is blocked.");
     // Blocked rows are said beside the count and are not in it.
-    expect(screen.getByTestId("inbox-status").textContent).toBe("0 decisions waiting on you. 2 blocked.");
+    expect(screen.getByTestId("inbox-status").textContent).toBe("0 decisions wait on you. 2 blocked.");
     expect(screen.getByRole("heading", { name: "Org chart drafts 1 1 blocked" })).toBeTruthy();
     // The draft's own row carries the chip too, before its lines are read.
     expect(within(screen.getByTestId("row-structure:dr_1")).getByTestId("blocked-chip")).toBeTruthy();
@@ -563,7 +563,7 @@ describe("a change under Waiting names its batch and links to it in the Batches 
     expect(screen.getByTestId("tag-of-pc_3").textContent).toBe("A proposed change");
     expect(within(line).getByRole("link").getAttribute("href")).toBe("/admin/review?view=batches&find=B-3");
     // The change is drawn here and in the Batches view; the count is the server's one row for it, said once.
-    expect(screen.getByTestId("inbox-status").textContent).toContain("1 decision waiting on you.");
+    expect(screen.getByTestId("inbox-status").textContent).toContain("1 decision waits on you.");
   });
 });
 

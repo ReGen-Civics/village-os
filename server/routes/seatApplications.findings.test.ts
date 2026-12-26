@@ -406,6 +406,28 @@ describe.skipIf(!configured)("the member door, over a scratch schema", () => {
     expect(h.notices.some((x) => x.userId === "u-ana" && x.type === "role_appointed")).toBe(true);
   });
 
+  it("a proposal that names no first day says the day its role really starts, while its season is still to come", async () => {
+    h.state.holders = ["u-hal"];
+    const startsOn = async (id: string) => (await h.call("GET", `/api/governance/role-applications/${id}`)).body.application.startsOn;
+    // CONTROL: in the season that runs it starts the day it is accepted, and there is no day to say.
+    const now = await apply({ seatIds: [await seat("Running season seat")] });
+    expect(await startsOn(now.body.id)).toBeNull();
+    const soonDay = new Date(Date.now() + 2 * DAY).toISOString().slice(0, 10);
+    CALENDAR.seasons = [
+      { id: "s-now", startsOn: "2026-01-01", endsOn: soonDay },
+      { id: "s-next", startsOn: soonDay, endsOn: "2029-12-31" },
+    ] as any;
+    const s = await seat("Coming season seat");
+    const a = await apply({ seatIds: [s] });
+    expect((await readApplication(pool, a.body.id))!.startsAt).toBeNull();
+    expect(await startsOn(a.body.id)).toBe(soonDay);
+    // Accepted before that day, it waits for it, and says so.
+    h.state.viewer = { id: "u-hal", stage: "member" };
+    expect((await h.call("POST", `/api/governance/role-applications/${a.body.id}/adopt`)).body.status).toBe("adopted");
+    expect(await open("u-ana", s)).toHaveLength(0);
+    expect(await startsOn(a.body.id)).toBe(soonDay);
+  });
+
   it("G2: an application held for a full seat is seated by the turn once a place frees", async () => {
     const s = await seat("Frees later seat");
     const a = await apply({ seatIds: [s] });

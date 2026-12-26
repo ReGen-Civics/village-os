@@ -14,6 +14,7 @@ import {
   routePreloadTable,
   copyPartsIn,
 } from "./client/src/lib/routePreload";
+import { builtName, ridesWith } from "./client/src/lib/ridesTogether";
 import { pointAtUnhintedFonts } from "./client/src/lib/unhintedFonts";
 import { LAUNCH_PIECES_CHUNK, isLaunchPiece } from "./client/src/lib/launchPieces";
 import { EFFECT_FREE, barrelReader, chunkCycles, sharedChunkPlan } from "./client/src/lib/sharedChunks";
@@ -700,6 +701,11 @@ const smallVerdicts = new Map<string, SmallGroup | null>();
 const KEY_ROUTE_SPEC = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "scripts", "route-first-view.json"), "utf8")) as { everyPage?: string[]; routes: Array<{ path: string; page: string }> };
 /** The key pages, and the lazy pieces the shell draws on every page (the root strip), as forward-slash paths. */
 const KEY_ROUTE_PAGES: string[] = [...KEY_ROUTE_SPEC.routes.map((r) => r.page), ...(KEY_ROUTE_SPEC.everyPage ?? [])].map((p) => path.resolve(import.meta.dirname, p).replace(/\\/g, "/"));
+const pageLabel = (page: string): string => path.basename(page.split("?")[0]).replace(/\.tsx?$/, "");
+const KEY_PAGE_LABELS = KEY_ROUTE_PAGES.map(pageLabel);
+/** The two key sets that are on a view whoever opens it: every front door's own page, and the pieces the shell draws on every page (the root strip). */
+const EVERY_DOOR = Array.from(new Set(KEY_ROUTE_SPEC.routes.map((r) => pageLabel(r.page)))).sort().join("-");
+const EVERY_PAGE = (KEY_ROUTE_SPEC.everyPage ?? []).map(pageLabel).sort().join("-");
 /** Every module a key route's page reaches by static imports, worked out once per build like `eagerModules`. */
 let keyRouteModules: Set<string> | null = null;
 /** For each module a key page reaches, the names of the key pages that reach it, joined: worked out once per build. */
@@ -946,8 +952,19 @@ function keySetPlan(info: GetModuleInfo, ids: () => IterableIterator<string>): R
   return keySetGroups;
 }
 
+/**
+ * THE CHUNK OF EVERY MODULE WE NAME: the group rules (baseChunkOf below, then keySetPlan), and for what they leave, the table
+ * of small files that always load together (client/src/lib/ridesTogether.ts, 25 Dec 2026), asked last so it changes nothing
+ * the group rules decide. sharedChunkPlan (chunkOf, below) places everything after that.
+ */
+function namedChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () => IterableIterator<string>): string | undefined {
+  return baseChunkOf(id, getModuleInfo, getModuleIds) ?? keySetPlan(getModuleInfo, getModuleIds).get(id) ?? ridesWith(id);
+}
+
 /** A lazily imported piece under this many bytes of source may join a "lazy-" group (see lazyGroupPlan). */
 const LAZY_PIECE_BYTES = 22000;
+/** The same for a piece only an admin route loads: the old admin's Home, just over the line above, stays in its pool. */
+const LAZY_ADMIN_PIECE_BYTES = 23300;
 /** And a "lazy-" group stops growing at this many bytes of source, smallest pieces first, so opening one piece never fetches a page's worth. */
 const LAZY_GROUP_BYTES = 55000;
 /**
@@ -956,7 +973,7 @@ const LAZY_GROUP_BYTES = 55000;
  * rides in a file a first view or another piece loads.
  */
 /** The garden's own code, in its folders and the places' folders: never pooled with what /admin loads for every viewer. */
-const GARDEN_PIECE = /client\/src\/components\/admin\/(garden|gardenMount|fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)\//;
+const GARDEN_PIECE = /client\/src\/components\/admin\/(garden|gardenMount|gardenOutside|fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)\//;
 const MOTION_FEATURES = /client[\\/]src[\\/]lib[\\/](?:motionFeatures|serverWords[\\/](?:words|families[\\/][a-z]+))\.ts$/;
 
 /*
@@ -1126,7 +1143,7 @@ function lazyGroupPlan(g: {
     // /admin viewer opens (Players, the helper panel...): grouped with them it was fetched with the garden's dial off,
     // and its imports with it (train 153's review: about 44.5 KB). It keeps a file of its own behind the garden's door.
     if (GARDEN_PIECE.test(id)) continue;
-    if (!m.code || weightOf(id) >= LAZY_PIECE_BYTES) continue;
+    if (!m.code || weightOf(id) >= (adminOnlyIds?.has(id) ? LAZY_ADMIN_PIECE_BYTES : LAZY_PIECE_BYTES)) continue;
     const owners = new Set(m.dynamicImporters.map((by) => base.get(by)));
     const owner = owners.size === 1 ? Array.from(owners)[0] : undefined;
     if (owner && PAGE_GROUPS.has(owner)) {
@@ -1631,7 +1648,7 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
   if (!keySetModules) {
     const reached = new Map<string, string[]>();
     for (const page of Array.from(getModuleIds()).filter((m) => KEY_ROUTE_PAGES.includes(m.split("?")[0].replace(/\\/g, "/")))) {
-      const label = path.basename(page.split("?")[0]).replace(/\.tsx?$/, "");
+      const label = pageLabel(page);
       const seen = new Set<string>();
       const stack = [page];
       while (stack.length) {
@@ -1649,8 +1666,17 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
      * import it: one "keyset-RootLine" group where there were three (dist
      * headroom pass, 23 Nov 2026).
      */
-    const everyPage = new Set((KEY_ROUTE_SPEC.everyPage ?? []).map((p) => path.basename(p).replace(/\.tsx?$/, "")));
-    keySetModules = new Map(Array.from(reached, ([m, labels]) => [m, (labels.some((l) => everyPage.has(l)) ? labels.filter((l) => everyPage.has(l)) : labels).sort().join("-")]));
+    const everyPage = new Set((KEY_ROUTE_SPEC.everyPage ?? []).map(pageLabel));
+    /*
+     * But what every key route's own page reaches is theirs, whether the strip reaches it too or not (25 Dec 2026): a visitor
+     * at "/" is shown no strip, and loads the moon's table for the page itself.
+     */
+    keySetModules = new Map(
+      Array.from(reached, ([m, labels]) => {
+        const doors = labels.filter((l) => !everyPage.has(l)).sort().join("-");
+        return [m, doors.length > 0 && (doors === EVERY_DOOR || !labels.some((l) => everyPage.has(l))) ? doors : EVERY_PAGE];
+      }),
+    );
   }
   const key = keyRouteModules;
   /*
@@ -1690,7 +1716,7 @@ let sharedPlan: Map<string, string> | null = null;
 /** The chunk of every module: the group rules first, then sharedChunkPlan (client/src/lib/sharedChunks.ts) for what they leave. */
 function chunkOf(id: string, info: GetModuleInfo): string | null {
   if (PRELOAD_HELPER.test(id)) return "shell-libs";
-  const named = (m: string) => (PRELOAD_HELPER.test(m) ? "shell-libs" : baseChunkOf(m, info, allModuleIds) ?? keySetPlan(info, allModuleIds).get(m));
+  const named = (m: string) => (PRELOAD_HELPER.test(m) ? "shell-libs" : namedChunkOf(m, info, allModuleIds));
   const own = named(id);
   if (own) return own;
   if (!sharedPlan) {
@@ -1839,9 +1865,10 @@ export default defineConfig({
          * first page. It guards against chunks that import each other. The plan makes none, and guard-chunk-loops fails the
          * build if one appears, so it stays off.
          */
+        // A "keyset-" group is named for its pages in full everywhere in this file, and in short in the built files (builtName).
         codeSplitting: {
           includeDependenciesRecursively: false,
-          groups: [{ debugName: "chunkOf", name: (id: string, ctx) => chunkOf(id, moduleInfoOnce(ctx)) }],
+          groups: [{ debugName: "chunkOf", name: (id: string, ctx) => builtName(chunkOf(id, moduleInfoOnce(ctx)) ?? undefined, KEY_PAGE_LABELS) ?? null }],
         },
       },
     },

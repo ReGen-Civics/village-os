@@ -61,7 +61,8 @@ import { ensureApplicationText, recordVillageAlignment, settleText } from "./ali
 import { civilDateKey } from "../../shared/lunar";
 import { APPLICATION_BALLOT_ACTOR } from "../../shared/seatApplications";
 import { applyProposalChanges } from "./roleProposals";
-import { raiseGrantTasks } from "./roleAccess";
+import { raiseGrantTasks, remindGrants } from "./roleAccess";
+import { carryAccessOver, withdrawRevokes } from "../repos/roleAccess";
 import { agreementWritten, stepHref, stepsBeforeStart, stepsBody, START_WORDS, type StartStep } from "./roleStartAgreements";
 import { revertDraft } from "./orgDrafts";
 import { limitFor, overridden, targetOf, type LimitRead } from "../../shared/commitmentLimit";
@@ -160,6 +161,16 @@ function termAtSeating(app: StoredApplication, calendar: SeatCalendar, now: Date
     return { ok: false, why: "The term this application set ended before its roles could be taken up, so nobody was seated. Apply again with a later end." };
   }
   return { ok: true, endsAt };
+}
+
+/**
+ * The season a seating is filed under: the one its application names, or the newer one that is running by the time it
+ * begins. An application can be decided weeks after it was asked, across the turn of a season; filed under the season
+ * before, the role would wait to be re-chosen from its first hour.
+ */
+function seasonOfSeating(app: Pick<StoredApplication, "termSeasonId">, calendar: SeatCalendar): string | null {
+  const startsOn = (id: string | null) => calendar.seasons.find((s) => s.id === id)?.startsOn ?? "";
+  return startsOn(calendar.currentSeasonId) > startsOn(app.termSeasonId) ? calendar.currentSeasonId : app.termSeasonId;
 }
 
 /** A role with no free place at a start, for the words that say so. */
@@ -353,7 +364,7 @@ async function seatInTransaction(conn: PoolConnection, app: StoredApplication, c
     }
     const r = await seatHolder(conn, seatId, {
       userId: app.candidateUserId,
-      seasonId: app.termSeasonId,
+      seasonId: seasonOfSeating(app, ctx.calendar),
       termEndsAt: term.endsAt,
       termFollowsSeason: app.termFollowsSeason,
       grantedBy,
@@ -364,6 +375,7 @@ async function seatInTransaction(conn: PoolConnection, app: StoredApplication, c
     // The seats and their seatings are locked above, so a refusal here is a
     // write this transaction cannot explain. Throwing rolls back every seat.
     if (!r.ok || !r.assignmentId) throw new Error(`seating ${seatId} for ${app.id} was refused: ${r.reason ?? "no reason"}`);
+    if (renewed) await carryAccessOver(conn, renewed.old.id, r.assignmentId);
     seated.push({ assignmentId: r.assignmentId, seatId, renewed: !!renewed });
     // A holder new to the role gets their first moons (server/lib/onboarding.ts). Best effort: a path that cannot be written never undoes an adoption.
     if (!renewed) {
@@ -442,6 +454,8 @@ export async function adoptApplication(
      * waits; the hourly season turn seats it once the steps are done.
      */
     const steps = await stepsBeforeStart(conn, { ...app, textId: text.id, textHash: text.contentHash }, ctx.now);
+    // Said yes to now, whether the new term begins today or on a later day: nobody is asked for this holder's access any more.
+    await withdrawRevokes(conn, app.candidateUserId, app.seatIds);
     if (notYet(app, ctx) || steps.length > 0) {
       // Waiting on its steps with every seat taken: held, so the holder's profile reads it honestly (audit B3).
       const full = steps.length ? await fullSeatsFor(conn, app, ctx) : [];
@@ -545,7 +559,8 @@ export async function tellOutcome(deps: NoticeDeps, app: StoredApplication, outc
       }
       // The role has started: one grant task per item on its card (L8). Best effort; the seating stands.
       // A renewal on new terms is the same person in the same role: the access they hold stays.
-      if (!s.renewed) await raiseGrantTasks(pool, s.assignmentId, { notify: deps.notify, notifyAdmins: deps.notifyAdmins }).catch(() => 0);
+      const access = { notify: deps.notify, notifyAdmins: deps.notifyAdmins };
+      await (s.renewed ? remindGrants(pool, s.assignmentId, access) : raiseGrantTasks(pool, s.assignmentId, access)).catch(() => 0);
     }
   }
   if (outcome.kind === "held-full") {

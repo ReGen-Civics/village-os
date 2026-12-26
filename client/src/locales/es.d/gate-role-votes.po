@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the votes on a closed card, 24 Dec 2026
+msgctxt "admin gate board, the kanban's card, the marks' title: the reader's vote on one role"
+msgid "{role}: you voted up"
+msgstr "{role}: su voto es a favor"
+
+# needs-native-review: the votes on a closed card, 24 Dec 2026
+msgctxt "admin gate board, the kanban's card, the marks' title: the reader's vote on one role"
+msgid "{role}: you voted down"
+msgstr "{role}: su voto es en contra"
+
+# needs-native-review: the votes on a closed card, 24 Dec 2026
+msgctxt "admin gate board, the kanban's card, the marks' title: the reader's vote on one role"
+msgid "{role}: no vote from you"
+msgstr "{role}: aún sin su voto"

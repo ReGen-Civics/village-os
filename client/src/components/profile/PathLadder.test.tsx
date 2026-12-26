@@ -13,11 +13,12 @@
  * the facts, the same posture `CharacterSheet.test.tsx` takes next door.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 
 import PathLadder from "./PathLadder";
 import PathsPanel from "./PathsPanel";
 import { usePathLadders } from "@/hooks/usePathLadders";
+import { announceProfileChange } from "@/lib/profileRefresh";
 import type { LadderRung, PathLadder as PathLadderPayload } from "@shared/pathLadders";
 import type { VillageMoon } from "@shared/villageMoon";
 
@@ -130,6 +131,26 @@ describe("PathLadder", () => {
     expect(container.textContent).toContain("Moon 7");
     expect(container.textContent).not.toContain("329");
     expect(container.textContent).not.toContain("lunar-");
+  });
+
+  /* A role of the member's own began on a day, and the moon around that day says two weeks it was not held. */
+  it("dates a rung a role lights by its own day, and says when one ended", () => {
+    const { container } = render(
+      <PathLadder
+        ladder={ladder({
+          pathId: "steward",
+          rungs: [
+            rung({ id: "seated", name: "Seated", lit: true, moon: MOON, on: "2026-03-23" }),
+            rung({ id: "mandate", name: "Mandate current", fell: true, moon: MOON, on: "2026-04-02" }),
+          ],
+          position: 1,
+        })}
+      />,
+    );
+    const items = screen.getAllByRole("listitem");
+    expect(items[0]!.textContent).toContain("Since 23 March 2026");
+    expect(items[1]!.textContent).toContain("Ended 2 April 2026");
+    expect(container.textContent).not.toMatch(/Moon 7|12 Mar/);
   });
 
   /* A rung with no dated column gets no date, and none is borrowed from a neighbour. */
@@ -338,6 +359,30 @@ describe("usePathLadders", () => {
     const { result } = renderHook(() => usePathLadders(["steward"]));
     await waitFor(() => expect(result.current.ladders).toEqual([]));
     expect(result.current.failed).toBe(false);
+  });
+
+  /* A role can start on this page, so a write announced asks again; what is drawn stays through a refusal. */
+  it("reads again when a write is announced, and keeps what it has when that read fails", async () => {
+    withTokenStore();
+    let answer: () => Response = () => ({ ok: true, json: async () => ({ ladders: [], paths: { steward: { seats: [] } } }) }) as unknown as Response;
+    vi.stubGlobal("fetch", async () => answer());
+    const { result, rerender } = renderHook(({ paths }) => usePathLadders(paths), { initialProps: { paths: ["steward"] } });
+    await waitFor(() => expect(result.current.particulars?.steward?.seats).toHaveLength(0));
+
+    answer = () => ({ ok: true, json: async () => ({ ladders: [{ pathId: "steward", rungs: [] }], paths: { steward: { seats: [{ id: "s1" }] } } }) }) as unknown as Response;
+    act(() => announceProfileChange());
+    await waitFor(() => expect(result.current.particulars?.steward?.seats).toHaveLength(1));
+
+    answer = () => ({ ok: false, json: async () => ({}) }) as unknown as Response;
+    act(() => announceProfileChange());
+    await new Promise((done) => setTimeout(done, 20));
+    expect(result.current.failed).toBe(false);
+    expect(result.current.particulars?.steward?.seats).toHaveLength(1);
+
+    // CONTROL: a refusal about a NEW list of paths blanks the old answer and says so, because it was about other paths.
+    rerender({ paths: ["steward", "investor"] });
+    await waitFor(() => expect(result.current.failed).toBe(true));
+    expect(result.current.ladders).toBeNull();
   });
 
   /* The route refuses a stranger, so the call has to carry the token. */

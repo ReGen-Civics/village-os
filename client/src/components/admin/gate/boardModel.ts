@@ -25,8 +25,16 @@ import { rankedByVotes, votesForRole, type GateCardsRead } from "@shared/gateCar
 /** The one view that may show a count of applicants (Rye, 29 Nov 2026). Named so a guard can find it. */
 export const APPLICANT_COUNT_HOME = "gate.board" as const;
 
+/**
+ * THE KANBAN'S COLUMNS: every step but Received (23 Dec 2026). A proposal that has arrived already stands in our review
+ * (`trackStates` sets Received to done for everybody), so that column could never hold a card, and it pushed Agreement, the
+ * one a founder drags to, off the screen. A card an older answer calls received is read as in our review.
+ */
+export const COLUMNS = TRACK.filter((s) => s !== "received");
+const columnOf = (stage: TrackStage): TrackStage => (stage === "received" ? "review" : stage);
+
 export interface Board {
-  /** One column per step, in the process's own order; each column's cards in the order they arrived. */
+  /** One column per step from our review on, in the process's own order; each column's cards in the order they arrived. */
   columns: Array<{ stage: TrackStage; cards: Chip[] }>;
   /** Members' open applications for a seat: their path has no column of these six, so they stand in a row of their own. */
   members: MemberChip[];
@@ -61,7 +69,7 @@ export function boardOf(m: ComingIn, role: string | null = null): Board {
   const outside = allOutside.filter(keep);
   const members = allMembers.filter(keep);
   return {
-    columns: TRACK.map((stage) => ({ stage, cards: outside.filter((c) => c.stage === stage) })),
+    columns: COLUMNS.map((stage) => ({ stage, cards: outside.filter((c) => columnOf(c.stage) === stage) })),
     members,
     total: outside.length + members.length,
     roles,
@@ -106,7 +114,8 @@ export function tabOf(b: Board, tab: DeskTab): Board {
 }
 
 /** The step after this one, or null at the last. */
-export function nextStage(stage: TrackStage): TrackStage | null {
+export function nextStage(from: TrackStage): TrackStage | null {
+  const stage = columnOf(from);
   const i = TRACK.indexOf(stage);
   return i >= 0 && i < TRACK.length - 1 ? TRACK[i + 1] : null;
 }
@@ -150,7 +159,7 @@ const DECISION: TrackStage = "agreement";
  * card by dragging. PURE.
  */
 export function dropOf(card: Pick<Chip, "kind" | "stage" | "jumped" | "jumpedFrom">, to: TrackStage, mayDecide: boolean): Drop {
-  if (card.stage === to) return "same";
+  if (columnOf(card.stage) === to) return "same";
   if (to === "start") return "no-start";
   if (!mayDecide || card.kind !== "outside") return "no-power";
   const from = TRACK.indexOf(card.stage);

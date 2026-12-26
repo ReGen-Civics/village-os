@@ -15,9 +15,11 @@ import { formatMoney } from "@shared/money";
 import { authToken, clearAuthToken } from "@/lib/gameApi";
 import { actionError } from "@/lib/actionOutcome";
 import { IdentityConfirmField, identityBody, identityReady, useIdentityConfirm } from "@/components/auth/ConfirmWithGoogle";
+import { arriveAt } from "@/lib/confirmTrip";
 import LeavingEnds, { leftEndedWords, useTermsLeavingEnds } from "@/components/alignment/LeavingEnds";
 import { CashOwedNotice, VotesCastNotice, useUnpaidCash } from "@/components/LeavingKeeps";
 import { CASH_GIVE_UP_FIELD } from "@shared/cashOwed";
+import AddressNotConfirmed from "@/components/AddressNotConfirmed";
 import LeavingNotices, { useLeavingNotices } from "@/components/LeavingNotices";
 import EmailFromVillage from "@/components/EmailFromVillage";
 import MapLightSetting from "@/components/map/MapLightSetting";
@@ -110,7 +112,9 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
   /**
    * A member with no password confirms with Google. Google sends them back to
    * this page, so a confirmation, or its refusal, reopens the delete panel
-   * where they left it and brings it into view.
+   * where they left it and brings it into view. Confirmed, the focus is on the
+   * button that deletes, with what it does said beside it, and nothing is
+   * deleted until they press it.
    */
   const identity = useIdentityConfirm("delete-account");
   // The aligned terms leaving ends (seat settings PR8): named before the member confirms, and again after.
@@ -128,9 +132,11 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
     if (identity.confirmed || identity.returnError) setConfirming(true);
     if (identity.returnError) setError(identity.returnError);
   }, [identity.confirmed, identity.returnError]);
+  const drawn = !!prefs;
   useEffect(() => {
-    if (confirming && identity.confirmed) deletePanel.current?.scrollIntoView?.({ block: "center" });
-  }, [confirming, identity.confirmed, prefs]);
+    if (!confirming || !drawn || !(identity.confirmed || identity.returnError)) return;
+    return arriveAt(() => deletePanel.current?.querySelector<HTMLElement>(identity.confirmed ? "[data-delete-account]" : "a[href^='/api/'], input[type=password]"));
+  }, [confirming, drawn, identity.confirmed, identity.returnError, identity.confirmWith]);
 
   const headers = () => ({ Authorization: `Bearer ${authToken()}`, "Content-Type": "application/json" });
 
@@ -218,6 +224,8 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
         // A refused Google confirmation is spent or stale, so the button to
         // confirm again comes back.
         if (!r.ok) { identity.reset(); throw new Error(d.message ?? d.error ?? t({ message: "Could not delete", context: "notification settings, account deletion was refused" })); }
+        // Used up: a page the Back button brings out again does not offer it.
+        identity.reset();
         clearAuthToken();
         onDeleted?.();
         /*
@@ -228,7 +236,8 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
          * local scrub finishes would have told this person the whole job was
          * done. Where everything confirmed, nothing changes.
          */
-        if (d?.external?.unconfirmed?.length) {
+        // Nor while an address never confirmed was left alone (server/lib/erasure.ts): the server's sentence says what stays.
+        if (d?.external?.unconfirmed?.length || d?.external?.addressKept) {
           setFarewell([d.message || t({ message: "Some connected services have not confirmed yet.", context: "notification settings, after deletion, when a connected service has not confirmed" }), leftEndedWords(endingTerms)].filter(Boolean).join(" "));
           return;
         }
@@ -439,8 +448,9 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
         </Trans></a>
         {/* Rendered OUTSIDE the delete-confirmation branch: `error` is shared
             with that flow, and its only renderer used to live in there, so an
-            export failure was written to state nothing displayed. */}
-        {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+            export failure was written to state nothing displayed. While that
+            confirmation is open it says it, once. */}
+        {error && !confirming && <p role="alert" className="text-xs text-destructive">{error}</p>}
 
         {farewell ? (
           <div role="status" className="rounded-xl border border-notice/60 bg-muted p-4">
@@ -501,6 +511,7 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
             <CashOwedNotice count={cashOwed} door="deletion" givenUp={giveUpCash} onGiveUp={setGiveUpCash} />
             <VotesCastNotice />
             <LeavingNotices notices={leavingNotices} />
+            <AddressNotConfirmed open={confirming} />
             <div className="flex flex-wrap items-center gap-2">
               <IdentityConfirmField
                 state={identity}
@@ -510,7 +521,13 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
                 placeholder={t({ message: "Confirm your password", context: "NotifyPrefsPanel, placeholder" })}
                 inputClassName="text-sm border border-destructive/70 rounded-lg px-3 py-1.5"
               />
-              <button onClick={deleteAccount} disabled={!identityReady(identity, password) || (!!cashOwed && !giveUpCash)}
+              {identity.confirmed && (
+                <p id="delete-plainly" className="text-sm font-semibold text-destructive">
+                  {t({ message: "This deletes your account.", context: "NotifyPrefsPanel, back from Google, beside the button that deletes" })}
+                </p>
+              )}
+              <button onClick={deleteAccount} disabled={!identityReady(identity, password) || (!!cashOwed && !giveUpCash)} data-delete-account=""
+                aria-describedby={identity.confirmed ? "delete-plainly" : undefined}
                 className="text-sm bg-destructive text-destructive-foreground rounded-lg px-3 py-1.5 font-medium disabled:opacity-40">
                 <Trans context="NotifyPrefsPanel, button">Delete forever
               </Trans></button>

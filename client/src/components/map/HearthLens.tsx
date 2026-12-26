@@ -5,7 +5,7 @@
  *
  * Three things, back to front:
  *
- *  1. Mycelial threads between circles the village linked, and between
+ *  1. Plain lines between circles the village linked, and between
  *     neighbours inside one container (hearthGeometry.ts). No count rides a
  *     thread, and none is ordered by how many it has.
  *  2. Every circle glows softly as a hearth. A circle that meets today glows
@@ -69,16 +69,11 @@ export default function HearthLens({ layout, circles, relations, hearths, maxDep
         {threads.map((t) => {
           const a = byId.get(t.a);
           const b = byId.get(t.b);
-          const drawn = a && b ? threadPath(a, b) : null;
-          if (!drawn) return null;
+          const line = a && b ? threadPath(a, b) : null;
+          if (!line) return null;
           const opacity = t.kind === "declared" ? 0.55 : 0.3;
           return (
-            <g key={`${t.a}|${t.b}`} data-thread={t.kind} opacity={opacity}>
-              <path className="hl-thread" d={drawn.main} strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
-              {drawn.hyphae.map((h, i) => (
-                <path key={i} className="hl-thread" d={h} strokeWidth={0.8} vectorEffect="non-scaling-stroke" />
-              ))}
-            </g>
+            <path key={`${t.a}|${t.b}`} data-thread={t.kind} className="hl-thread" d={line} opacity={opacity} strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
           );
         })}
       </g>

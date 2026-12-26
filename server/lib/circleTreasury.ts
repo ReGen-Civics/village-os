@@ -393,7 +393,7 @@ export interface SpendTreasuryInput {
   circleId: string;
   circleStatus: CircleStatus;
   tokenSlug: string;
-  /** Who is being paid. A member id, never an account id. */
+  /** Who is being paid, as the request names them. A member id, never an account id. */
   toUserId: string;
   amountMinor: number;
   actorId: string | null;
@@ -401,13 +401,14 @@ export interface SpendTreasuryInput {
   idempotencyKey: string;
   permit: TreasuryPermit;
   /**
-   * Whether `toUserId` is a member of this village who can be paid. REQUIRED,
-   * for the reason `permit` is: `postTransferOn` creates whatever `mem:<id>` it
-   * is handed, so a mistyped payee posted real tokens to an account no member
-   * will ever open, and nothing listed them afterwards. The caller supplies the
-   * lookup because this file reads no users table.
+   * The member of this village `toUserId` names, when they can be paid, or
+   * null. REQUIRED, for the reason `permit` is: `postTransferOn` creates
+   * whatever `mem:<id>` it is handed, so a mistyped payee posted real tokens to
+   * an account no member will ever open, and nothing listed them afterwards.
+   * The caller supplies the lookup because this file reads no users table, and
+   * the payment goes to the person it found.
    */
-  memberExists: (userId: string) => Promise<boolean> | boolean;
+  findPayee: (userId: string) => Promise<{ id: string } | null> | { id: string } | null;
 }
 
 /**
@@ -445,21 +446,22 @@ export async function spendTreasury(
   if (units <= 0) return { ok: false, ...refusalWords("circle.spendPositiveNumberMinorUnits", "A spend is a positive number of minor units") };
   // Gratitude reaches a member only by a member's send (Rye, 2026-10-23).
   if (input.tokenSlug === "gratitude") return { ok: false, ...refusalWords("circle.gratitudeOnlyEverSentOne", GRATITUDE_ONLY_SENT) };
-  if (!String(input.toUserId ?? "").trim()) return { ok: false, ...refusalWords("circle.spendNamesWhoPaid", "A spend names who is paid") };
+  const named = String(input.toUserId ?? "").trim();
+  if (!named) return { ok: false, ...refusalWords("circle.spendNamesWhoPaid", "A spend names who is paid") };
 
-  const payee = String(input.toUserId);
-  if (!(await input.memberExists(payee))) {
+  const payee = await input.findPayee(named);
+  if (!payee) {
     return {
       ok: false,
       error:
-        `No member of this village has the id ${JSON.stringify(payee.slice(0, 64))}, so nothing ` +
+        `No member of this village has the id ${JSON.stringify(named.slice(0, 64))}, so nothing ` +
         "was paid. The ledger would have opened an account for that id that no member holds",
     };
   }
 
   const r = await postTransfer(pool, {
     from: circleTreasuryAccount(input.circleId),
-    to: memberAccount(payee),
+    to: memberAccount(payee.id),
     tokenType: input.tokenSlug,
     amount: units,
     source: TREASURY_SPEND_SOURCE,

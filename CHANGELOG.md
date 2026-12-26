@@ -43,6 +43,206 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.7.0 (2026-12-26)
+
+The release before New Year. Thirty-one finished changes, landed as one.
+
+### What changed for your village
+
+**Carrying a role on**
+
+- **"Carry on" stays true when a season turns, and after it has ended.** Nobody is stopped from proposing a role for the next season, and the page says when the proposal is sent.
+- **The village asks once before it accepts somebody again who holds the role now**, and says from when it is safe to do so. Once somebody has asked to carry on, their reminders stop.
+- **New terms start on the season's first day**, or on the day they are accepted if that is later. Somebody paid who starts in a moon's last days keeps those days, and the invoice stays in sight.
+- **A role's own tokens come once for each person, role and moon**, also after a renewal.
+- **A renewal is no longer greeted as a beginning.**
+
+**Places in a power group**
+
+- **Appointing somebody again gives them the place again**, and says until when. A place that has ended counts for nothing, wherever a page asks who has it.
+- **Only an admin moves an end that is still ahead**, and nobody their own except an admin or a founder.
+- **The village can vote somebody into their place again** while they still sit there, one season ahead at most. The warning before a place ends names the last day to open that vote.
+
+**The launch**
+
+- **The launch vote carries what people gave before the Game began.** The founders fill in the list, each member sees their own line, and the vote's document names each person and what they receive. Why somebody receives it stays between them and the founders.
+- **The launch asks only for what it needs**, and says what it does to roles.
+
+**The team and the people who propose**
+
+- **The Gate opens on who needs you**, and everything else stands behind one button. A closed card shows the votes cast on its roles.
+- **The page of one proposal starts with the person**, with one clear step, in the reader's language.
+- **Notes and comments hold a whole conversation**, and nothing is cut in silence.
+- **Words written before signing in are never out of reach.**
+- **A gathering with a price is never taken by one press from an email.**
+- **Sign out in Admin goes through the site's own sign-out, and every notice opens its page.**
+
+**For everybody**
+
+- **Pages fetch less**, because small files that always travel together are one.
+- **Threads between circles and people are plain lines.** The root drawings are gone.
+
+### What you must do
+
+Nothing before the upgrade. If a season ends soon, read who carries on in Admin, Season.
+
+### Does it touch your data
+
+Yes, by adding only. Migration 0475 makes room for long notes and comments, and 0476 adds the list of what people gave before the Game began. Going back one release is safe.
+
+---
+
+## 1.6.9 (2026-12-25)
+
+Only a village that runs its own crowdpool sees these changes.
+
+### What changed for your village
+
+- **Cash asks how it arrived.** Before confirming money from a co-founder, the steward chooses how it came, so the money is recorded and the equity follows. Cash confirmed earlier without that can be recorded again from the crowdpool's room, and a daily check finishes what was left half done.
+- **Work confirmed before the token rate was set can be paid.** The room says how many deliveries wait and what each one waits for. Once nothing is missing it offers "Issue it now", which pays each one once.
+- **A role period is confirmed when it ends.** It can no longer be confirmed, and paid, years early. The row says from which day it can be. Cash, goods and other help may still arrive early.
+- **Cash in another currency is refused before anything is confirmed**, with the reason.
+- **The list of deliveries opens on what asks for something.** Each part shows its next date, and the rest wait in one fold.
+- **Somebody who leaves keeps what was confirmed before they left.** Nothing new is confirmed for them.
+
+### What you must do
+
+Nothing before the upgrade. Afterwards, open the crowdpool's room in Admin and look for deliveries that wait.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
+## 1.6.8 (2026-12-25)
+
+Only a village that runs its own crowdpool sees these changes.
+
+### What changed for your village
+
+- **A sent offer changes only when its person saves it.** Changing an offer already sent now has its own button, "Save my changes". Choosing another category on the campaign page asks first, and the page says when a move starts the person's place in line again.
+- **A weak signal no longer loses an offer or makes a second one.** When something did not go through, the page says so beside the button, after 20 seconds at most. An offer that could not be read is never shown as an empty form.
+- **The form keeps what people choose.** The season somebody picks to start a role in is kept, and goes with their role application. "1,25" is no longer read as 125. Roles show in the reader's language, and the form reads better on a phone.
+- **Two people pressing at the same moment.** No lot can be given to two offers, no value changes after somebody said yes to it, and the same village equity is never counted on two offers. When a page is out of date, the steward is told, sees the offer as it stands now, and keeps the words they typed.
+- **A campaign's currency is settled when it opens.** Until then it can change. Between currencies with a different number of decimals, take the lots, value guides and cash needs out first.
+- **The answer a steward has chosen stands out** in the crowdpool's room, and so does the chosen filter.
+
+### What you must do
+
+Nothing. If you have a campaign still being set up, check its currency before you open it.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
+## 1.6.7 (2026-12-25)
+
+### What changed for your village
+
+- **An email address counts as an account's own once it is confirmed.** Downloading your data and closing your account reach what was sent from your address without signing in, such as a form, an application or a home request, only after you confirm the address. Until then the file and the closing page say what is left out, and the page has a button that sends the confirmation email. Email settings and crowdpool offers follow the same rule. For a member the village has accepted nothing changes.
+- **An admin who removes an account hears the same.** When the account's address was never confirmed, the message says what stays.
+- **Promoting a visitor starts their account fresh.** When somebody opened an account at that address and never confirmed it, its password ends and its profile is cleared, and the visitor who did confirm the address gets it.
+- **The record of a sent letter leaves the code out.** The letters themselves look the same.
+
+### What you must do
+
+Nothing. This release is worth taking soon.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
+## 1.6.6 (2026-12-25)
+
+### What changed for your village
+
+- **Signing out leaves nothing of yours on a form.** When somebody signs out with a role proposal or Propose a Quest open, the page is blank at once, and whoever uses that device next starts on a form of their own. When the first person signs in again, their words, files and photo are all there.
+- **A visit ends with the session.** In a village with an entrance, signing out ends the visit too, also from another device, in another tab, or when the session has run its time.
+- **Kept files come back whole.** On an iPhone, somebody can come back, change a word, and save or send with the same PDF and photo.
+
+### What you must do
+
+Nothing. If people share a device in your village, this release is worth taking soon.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
+## 1.6.5 (2026-12-25)
+
+### What changed for your village
+
+- **Your own agent can send the letters you approve to the applicants you name.** Give it the list and the words in one message. It shows every letter whole first, says who cannot be written to and why, who the village writes to in Spanish, and where replies will land. A letter with a name left blank is refused. Only after your yes does each person get one letter, and the same letter never goes twice. It can also close an application with your own words in place of the standard no. This first version writes to people who applied for a role from outside; members' applications and the other forms come later.
+- **What stays as it was.** Only somebody who could write to an applicant, or say no to them, can have their agent do it. The agent never chooses who gets a no, and never sees an address. An agent's own account still reads and answers no application. The words your agent quotes as your yes are kept in the record.
+- **Two locks and a switch.** It works only once your village has recorded its approval of AI agents, and only for a person who has given their agent this permission. Admin, Game mechanics, has a switch that turns it off for everybody.
+
+### What you must do
+
+Nothing. To use it, connect your agent again and tick the new permission for letters to applicants.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
+## 1.6.4 (2026-12-24)
+
+### What changed for your village
+
+- **A role proposal keeps its work.** Somebody who looks at another role and comes back finds their words, files and photo as they left them, after a reload too. "Pick up where you left off" waits on the list of roles and on their profile, and what they wrote can start a proposal for a second role.
+- **What somebody wrote is offered only to them.** On a browser several people use, each person signed in sees their own unsent proposals. Every one has a way to remove it from that browser, and "Delete my data" on the visitor's profile takes them too.
+- **The form says truly what is kept.** "Saved on this device" is said only of a proposal this browser holds. Otherwise the page says so, and asks before it closes.
+- **Proposals take most kinds of file:** PDF, Word, Excel, PowerPoint, text, pictures, sound, video or a zip. Propose a Quest and Work With Us take one file, up to 10 MB. A file that cannot be taken is named, with what to do. Open a zip from somebody you do not know with care.
+- **Each role has its own private link.** "Save and finish later" mails one for each role saved, and a saved copy changes only when somebody saves again.
+- **Propose a Quest keeps its words** for thirty days, and says so when they come back.
+- **On a phone, the guide holds the corner in Admin.** Fixes & features is inside her list, and the separate round button is gone.
+
+### What you must do
+
+Nothing. The new Spanish lines would gain from a native reader.
+
+### Does it touch your data
+
+No. Going back one release is safe. Proposals already sent keep every file. The older release does not take the new kinds of file.
+
+---
+
+## 1.6.3 (2026-12-23)
+
+### What changed for your village
+
+- **Holding a key down in a text box no longer stops the page.** On a slow page, a key held down could end in the "something broke" screen, in Admin and on a crowdpool's offer page among others. Each box now redraws only when its name changes.
+- **An application's page says the same true thing after every act.** After an invitation, an acceptance or a refusal, every part of the page agrees. Accept says what it waits for, a not-invited letter waits ten seconds with an Undo, and "Next" opens the next person with a clean page.
+- **The Gate says whose move it is.** Every card names who acts next, and "your move" counts only what is due from you now. When a role names no conversations, a yes in the review sends the proposal to the circle, with one letter to the person.
+- **After sending a proposal, every screen says what is true, on a weak connection too.** The link in the confirmation email can be pressed twice, a page that could not be read says so and that the proposal is safe, and there is always a way to try again.
+- **Every room in Admin opens at its top.** The guide takes the keyboard only when you ask for her, and "What I can see" says truly what she reads. A writing box draws one edge. Home says "Waiting" and "All clear" only when they are true, and a list that did not load says so and offers to try again.
+- **One room in Admin that does not load no longer takes the page with it.** The room says so and offers to try again; the rest of Admin stays.
+- **The roles pages read better.** A role's own page says its last day to apply. The page for choosing roles shows each role's painting. The Spanish speaks as usted throughout.
+- **The strip under the header is plainer.** The small root drawing is gone; the words, the seed and the links are as they were.
+- **A new agent key copies itself and comes into view,** and small controls are easier to press on a phone.
+- **Typing in a long form is lighter,** because a key no longer makes the browser redo the whole page.
+- **One-press links in the village's email open a page in the reader's language,** and so does the answer to an unsubscribe.
+- **Setting up the village's mail provider asks for the same authority as its keys.** Connecting or changing the provider is for an admin, or for a role that holds the operator keys. Writing, scheduling and sending mail work as they did.
+- **Libraries are up to date,** with a security fix in the tool that builds the app.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
 ## 1.6.2 (2026-12-23)
 
 ### What changed for your village

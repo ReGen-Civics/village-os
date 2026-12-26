@@ -56,6 +56,7 @@ export default function MoonCyclePanel() {
   const locale = getFormattingLocale();
   const on = (day: string) => dayWords(day, locale);
   const { moon, season, past, today } = cycle;
+  const asks = moon?.asks !== false;
 
   const head = "m-0 mb-1.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground";
   const row = (when: string, what: string, key: string, extra?: React.ReactNode) => (
@@ -93,8 +94,8 @@ export default function MoonCyclePanel() {
         <section aria-label={t({ message: "Reviews", context: "moon popover: a part" })}>
           <p className={head}>{t({ message: "Reviews", context: "moon popover: a part" })}</p>
           <ul className="m-0 list-none p-0">
-            {row(on(moon.endOfMoonFriday), t({ message: "Prepare your review", context: "moon popover: the prepare-by day" }), "prep")}
-            {row(
+            {asks && row(on(moon.endOfMoonFriday), t({ message: "Prepare your review", context: "moon popover: the prepare-by day" }), "prep")}
+            {asks && row(
               on(moon.sendBy),
               t({ message: "Your review of this moon is due", context: "moon popover: the review's send-by day" }),
               "review",
@@ -103,8 +104,8 @@ export default function MoonCyclePanel() {
                 {link(moon.href, t({ message: "Open it", context: "moon popover: the door into this moon in My moon" }))}
               </>,
             )}
-            {/* Once this moon's review day has gone by, the next moon's is the one to plan for. */}
-            {moon.sendBy < today
+            {/* Once this moon's review day has gone by, or where this moon asks them for none, the next moon's is the one to plan for. */}
+            {!asks || moon.sendBy < today
               ? row(on(moon.next.sendBy), t({ message: "The next moon's review is due", context: "moon popover: the next moon's review send-by day" }), "next-review")
               : null}
             {moon.invoice

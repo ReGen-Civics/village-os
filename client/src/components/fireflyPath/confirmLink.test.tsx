@@ -107,6 +107,15 @@ describe("no answer from the village", () => {
     expect(presses).toHaveLength(2);
   });
 
+  it("a connection that came back before the page was listening is not missed", async () => {
+    let reads = 0;
+    vi.spyOn(window.navigator, "onLine", "get").mockImplementation(() => reads++ > 0);
+    serve(dropped, says(200, CONFIRMED));
+    open();
+    expect(await screen.findByRole("heading", { name: "Confirmed" })).toBeTruthy();
+    expect(presses).toHaveLength(2);
+  });
+
   it("a press that fails again still shows as a try, and keeps the button under the finger", async () => {
     serve(dropped);
     open();

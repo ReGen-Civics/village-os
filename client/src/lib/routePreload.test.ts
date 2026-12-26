@@ -77,8 +77,9 @@ describe("lazyRoutesFromApp, against the real App.tsx", () => {
     // /season-plans/mine, /season-places, /aligned, redirects to /season tabs since the season fold, 27 Nov 2026), and the /first-walk redirect home (the page was
     // removed on 27 Nov 2026) is lazy today.
     // The treasury's three (/treasury, /cash-payouts, /pricing) are counted above, beside /budget.
-    // /season-plan redirects to /season#plan (28 Nov 2026: two notices linked to an address with no page).
-    expect(routes.length).toBeGreaterThanOrEqual(declared - 33);
+    // /season-plan redirects to /season#plan (28 Nov 2026: two notices linked to an address with no page), and so do
+    // /admin/store, /my-moon and /governance/ballots/:id to the pages their notices meant (24 Dec 2026).
+    expect(routes.length).toBeGreaterThanOrEqual(declared - 36);
     expect(routes.length).toBeGreaterThan(60);
   });
 

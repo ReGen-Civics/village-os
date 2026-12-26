@@ -1,23 +1,19 @@
 /**
- * YOUR WALK: the stages a member has walked through, and nothing ahead of them.
+ * WHERE A MEMBER STANDS: the one stage they are in, in the village's own words.
  *
- * THE PRUNE (waves 1 and 2, display only; 11 Nov 2026). This card used to be
- * the full twelve-rung ladder with "ahead of you" on every rung not yet
- * reached, a countdown ("2 more consented quests and you reach Quest Seeker"),
- * a progress bar toward the next rung, and the next rung's allowance put as a
- * reason to climb. Nothing scores or ranks a person, so it now draws only the
- * walk so far: each stage crossed, in the village's own words, the one they
- * stand in described. The next step is the Your path card's to say, once.
+ * ONE STAGE AND NO ROW OF TICKS. This card drew every stage below the one a member stands in, each ticked and read out
+ * as walked. A stage can be reached without the ones under it: holding a role makes somebody a Role Holder on their
+ * first day, and the card then said they had finished the community training and been paid for their work. A profile
+ * claims nothing a person has not done, so the card says where they stand and stops there. If the row ever comes back,
+ * it ticks a stage only when that stage's own rule was met (`stages` in shared/gameConfig.ts).
  *
- * Engine untouched: `stages` arrives on `/api/game/config` and `stageIndex` on
- * `/api/game/progression`, the same reads the gate decides on. The ids are
- * never renamed, reordered or dropped here; a stage is only left undrawn.
+ * THE PRUNE BEFORE IT (waves 1 and 2, display only; 11 Nov 2026) took out what lay ahead: "ahead of you" on every rung
+ * not yet reached, a countdown to the next one and a progress bar. Nothing scores or ranks a person. The next step is
+ * the Your path card's to say, once.
  *
- * Accessibility kept from the earlier rebuild: an ordered list with no
- * separator character, `aria-current="step"` on the stage they stand in, and
- * the standing said in words as well as by the chip's look.
+ * Engine untouched: `stages` arrives on `/api/game/config` and `stageIndex` on `/api/game/progression`, the same reads
+ * the gate decides on.
  */
-import LadderChip from "@/components/sheet/LadderChip";
 import type { GameStagePublic } from "@/lib/gameApi";
 import { DEFAULT_LADDER_TITLE } from "@shared/villagePaths";
 import { Trans } from "@lingui/react/macro";
@@ -32,40 +28,19 @@ export default function MaturityLadder({
   stages: GameStagePublic[];
   stageIndex: number;
 }) {
-  const walked = stages.slice(0, Math.max(0, stageIndex) + 1);
-  if (walked.length === 0) return null;
   const here = stages[stageIndex];
+  if (!here) return null;
 
   return (
     <section aria-labelledby="maturity-h" className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
       <h2 id="maturity-h" className="font-display text-2xl font-bold text-card-foreground">
         {title?.trim() || DEFAULT_LADDER_TITLE}
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground"><Trans context="MaturityLadder, p">Your walk so far, in the village's own words.</Trans></p>
-
-      {here ? (
-        <div className="mt-5">
-          <p className="font-display text-xl font-semibold text-card-foreground">{here.name}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{here.description}</p>
-        </div>
-      ) : null}
-
-      <ol className="mt-6 flex flex-wrap gap-2">
-        {walked.map((s, i) => {
-          const current = i === stageIndex;
-          return (
-            <li key={s.id}>
-              <LadderChip
-                look={current ? "inverted" : "lit"}
-                current={current}
-                title={`${s.name}: ${s.description}`}
-                label={s.name}
-                srWords={current ? ", where you are now" : ", walked"}
-              />
-            </li>
-          );
-        })}
-      </ol>
+      <p className="mt-1 text-sm text-muted-foreground"><Trans context="MaturityLadder, p">Where you stand now</Trans></p>
+      <div className="mt-5" data-stage-now={here.id}>
+        <p className="font-display text-xl font-semibold text-card-foreground">{here.name}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{here.description}</p>
+      </div>
     </section>
   );
 }
