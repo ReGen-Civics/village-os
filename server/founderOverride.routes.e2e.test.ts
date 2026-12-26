@@ -251,6 +251,11 @@ beforeAll(async () => {
       [`rh-steward-${p.id}`.slice(0, 64), "steward", p.id, "bal-role-seat", ends],
     );
   }
+  // Cel once sat in the Steward Circle too, and that place is over as well.
+  await pool.query( // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    "INSERT INTO role_holders (id, role_id, user_id, granted_by, term_ends_at) VALUES ('rh-circle-cel','steward-circle',?,'e2e',?)",
+    [people.cel.id, behind],
+  );
   await boot();
 }, 300_000);
 
@@ -315,6 +320,14 @@ describe.skipIf(!DB_CONFIGURED)("a founder seated as a steward with the veto", (
         "ORDER BY at DESC, id DESC LIMIT 1",
     );
     expect(String(rows[0]?.text)).toContain("Ada");
+    // Told: whoever sits in the Steward Circle now. Cel's place there is over.
+    const told = async (id: string) => {
+      const [bells] = await pool.query<any[]>("SELECT id FROM notifications WHERE type = 'capability_override' AND user_id = ?", [id]); // module-review-ok: a readback on the scratch schema this suite provisioned
+      return bells.length;
+    };
+    for (let i = 0; i < 50 && (await told(people.kira.id)) === 0; i++) await new Promise((r) => setTimeout(r, 20));
+    expect(await told(people.kira.id)).toBeGreaterThan(0);
+    expect(await told(people.cel.id)).toBe(0);
   });
 
   it("is let through with override in the body as well", async () => {

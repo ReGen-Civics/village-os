@@ -43,7 +43,7 @@
  *
  * Pure. The caller hands in the calendar and the clock.
  */
-import { cycleBoundsFor, cycleStartMs, zonedTimeToUtc } from "./lunar";
+import { civilDateKey, cycleBoundsFor, cycleStartMs, zonedTimeToUtc } from "./lunar";
 
 /** Past this many seasons of the village's schedule, a seat carries a caution. */
 export const CAUTION_SEASONS = 4;
@@ -118,6 +118,9 @@ export interface SeatTermAsk {
   /**
    * The earliest the seat can actually start. A vote lands days after it
    * opens, and a seat that would end before it lands is a seat nobody sits in.
+   * For somebody who sits there already and is asked for again it is the end
+   * of the place they have (server/lib/seatDays.ts), so no sentence below says
+   * that it is the vote that starts then.
    */
   startsNoEarlierThan?: Date | null;
 }
@@ -176,21 +179,38 @@ export type SeatTerm =
  * is measured against the season it starts in: the first scheduled season,
  * dated and ended, whose end is after the start. Null when nothing is
  * scheduled after the running season, which the caller refuses in words.
+ *
+ * On a day between two seasons none is running at all, and the same holds: a
+ * member who sent their proposal for the season starting the next morning was
+ * refused at the last press because no season ran that day (23 Dec 2026).
+ *
+ * AND TWO SEASONS CAN HOLD ONE DAY, when a village lets the closing one run on
+ * past the next one's first day. From that day the newer is the running one
+ * (the latest that has begun, `seasonState` in server/index.ts), so a seat that
+ * starts then belongs to it. Measured against the one still running when it was
+ * asked for, a renewal the village had just adopted was waiting to be re-chosen
+ * from its first hour, with whatever powers it carries switched off.
  */
 function seasonTheSeatStartsIn(
   calendar: SeatCalendar,
   running: CalendarSeason | null,
   starts: Date | null,
 ): { season: CalendarSeason | null; rolledOver: boolean } {
-  if (!running || !starts) return { season: running, rolledOver: false };
+  if (!starts) return { season: running, rolledOver: false };
   const tz = calendar.timezone || "UTC";
-  const runningEnd = running.endsOn ? civilDateInstant(running.endsOn, tz) : null;
-  if (!runningEnd || runningEnd.getTime() > starts.getTime()) return { season: running, rolledOver: false };
-  const next = calendar.seasons
-    .map((s) => ({ s, from: civilDateInstant(s.startsOn, tz), to: civilDateInstant(s.endsOn, tz) }))
-    .filter((x) => x.from && x.to && x.from.getTime() >= runningEnd.getTime() && x.to.getTime() > starts.getTime())
+  const dated = calendar.seasons.map((s) => ({ s, from: civilDateInstant(s.startsOn, tz), to: civilDateInstant(s.endsOn, tz) }));
+  const runningFrom = running ? (civilDateInstant(running.startsOn, tz)?.getTime() ?? 0) : 0;
+  const newer = dated
+    .filter((x) => x.from && x.from.getTime() > runningFrom && x.from.getTime() <= starts.getTime() && (!x.to || x.to.getTime() > starts.getTime()))
+    .sort((a, b) => b.from!.getTime() - a.from!.getTime())[0];
+  if (newer) return { season: newer.s, rolledOver: true };
+  const runningEnd = running?.endsOn ? civilDateInstant(running.endsOn, tz) : null;
+  if (running && (!runningEnd || runningEnd.getTime() > starts.getTime())) return { season: running, rolledOver: false };
+  const next = dated
+    .filter((x) => x.from && x.to && (!runningEnd || x.from.getTime() >= runningEnd.getTime()) && x.to.getTime() > starts.getTime())
     .sort((a, b) => a.from!.getTime() - b.from!.getTime())[0];
-  return { season: next?.s ?? null, rolledOver: true };
+  // None running and none to come: nothing rolled over, and "no season is running" is the true sentence.
+  return { season: next?.s ?? null, rolledOver: !!running || !!next };
 }
 
 /** Decide a seat's term. See the header for the three rules. */
@@ -229,8 +249,8 @@ export function resolveSeatTerm(ask: SeatTermAsk): SeatTerm {
         ok: false,
         code: "no_next_season",
         error: capAtSeasonEnd
-          ? "A steward role ends with the season at the latest, and this season ends before the vote could land with no next season set. Add the next season in Admin first."
-          : "This season ends before the vote could land, and no next season is set, so there is no season end for this role to end with. Add the next season in Admin, or give the role its own end date.",
+          ? "A steward role ends with the season at the latest. This one would start after the season that is running, and no next season is set. Add the next season in Admin first."
+          : "This role would start after the season that is running, and no next season is set, so there is no season end for it to end with. Add the next season in Admin, or give the role its own end date.",
       };
     }
     if (!current) {
@@ -283,7 +303,7 @@ export function resolveSeatTerm(ask: SeatTermAsk): SeatTerm {
     return {
       ok: false,
       code: "ends_before_it_starts",
-      error: `This role would end on ${endsOn}, before the vote could seat anybody (the earliest it can land is ${starts.toISOString().slice(0, 10)}). Pick a later end date.`,
+      error: `This role would end on ${endsOn}, and the earliest it can start is ${civilDateKey(starts, tz)}. Pick a later end date.`,
     };
   }
 

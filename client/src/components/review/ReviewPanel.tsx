@@ -9,17 +9,20 @@
  * ROLE, never the person. The applicant never reaches this panel: the door
  * answers 404 and the panel renders nothing.
  */
+import { meetQuestion, useRenewalAsk, type RenewalAsked } from "@/lib/renewalWords";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
-import { GUT_ANSWERS, GUT_NOTE_MAX, GUT_WORDS, LEVEL_WORDS, PANEL_WORDS, SCORE_LEVELS, EVIDENCE_MAX, type Criterion, type GutAnswer, type ScoreLevel } from "@shared/applicationReview";
+import { GUT_ANSWERS, GUT_NOTE_MAX, SCORE_LEVELS, EVIDENCE_MAX, type Criterion, type GutAnswer, type ScoreLevel } from "@shared/applicationReview";
+import { BTN_PRIMARY, BTN_SECONDARY } from "@/components/journey/look";
 import MicInput from "@/components/form/MicInput";
+import { usePanelWords } from "./panelWords";
+import { useScoreWords } from "./scoreWords";
 import DidNotLoad from "@/components/openProposal/DidNotLoad";
 import { useKept } from "@/components/form/useKept";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
 
 interface Card {
-  booking?: { mode: "block" | "split"; words: string };
   criteria: Criterion[];
   mayRead: boolean;
   mayScore: { interviewId: number; position: number; minutes: number } | null;
@@ -35,10 +38,9 @@ interface Card {
   }>;
 }
 
-const SECONDARY =
-  "inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-deep disabled:opacity-50";
-const PRIMARY =
-  "inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-teal-deep px-5 text-sm font-semibold text-primary-foreground hover:bg-teal-deep-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-deep focus-visible:ring-offset-2 disabled:opacity-50";
+// The page's own buttons: the scorecard's were a fixed dark teal, which at night all but vanished on the panel (23 Dec 2026).
+const SECONDARY = BTN_SECONDARY;
+const PRIMARY = BTN_PRIMARY;
 
 async function call(path: string, method: "GET" | "POST", body?: unknown): Promise<{ ok: boolean; status: number; data: any }> {
   try {
@@ -64,6 +66,8 @@ export interface ReviewPanelProps {
 
 export default function ReviewPanel({ applicationRef, version, onChanged, moonEnded, mayAdopt, nobodyAtTheDoor }: ReviewPanelProps) {
   const { t } = useLingui();
+  const PW = usePanelWords();
+  const SW = useScoreWords();
   const [card, setCard] = useState<Card | null>(null);
   const [hidden, setHidden] = useState<string | null>(null);
   const [broke, setBroke] = useState(false);
@@ -126,7 +130,7 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
     };
     const a = await call(`${base}/interviews/${card.mayScore.interviewId}/score`, "POST", body);
     setBusy(false);
-    setSaid({ ok: a.ok, text: a.ok ? PANEL_WORDS.submitted : String(a.data?.error ?? t({ message: "That did not save.", context: "review, application scorecard: the score did not save" })) });
+    setSaid({ ok: a.ok, text: a.ok ? PW.submitted : String(a.data?.error ?? t({ message: "That did not save.", context: "review, application scorecard: the score did not save" })) });
     if (a.ok) {
       setEntries({});
       setGut({ answer: "", note: "" });
@@ -144,32 +148,39 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
     await again();
   };
 
+  const [first, ...others] = card.interviews.map((iv) => iv.roleName);
+  const then = others.map((role) => t({ message: `then ${role}`, context: "review panel: one more conversation in the order, after the first, inside a sentence" })).join(", ");
+  const talksWith = then
+    ? t({ message: `They talk with ${first} first, ${then}.`, context: "review panel: the order of the conversations, said to the people who hold them" })
+    : t({ message: `They talk with ${first}.`, context: "review panel: the one conversation, said to the people who hold it" });
+
   const criterionText = (id: string) => card.criteria.find((c) => c.id === id)?.text ?? id;
 
   return (
     <section id="scorecards" aria-labelledby="rv-heading" className="scroll-mt-24 rounded-xl border border-border bg-card p-5" data-review-panel="">
       <h2 id="rv-heading" className="text-lg font-bold text-foreground">
-        {PANEL_WORDS.heading}
+        {PW.heading}
       </h2>
-      <p className="mt-1 text-sm text-foreground">{PANEL_WORDS.intro}</p>
+      <p className="mt-1 text-sm text-foreground">{PW.intro}</p>
       {broke && <div className="mt-3"><DidNotLoad onRetry={() => void load()} old /></div>}
-      {card.booking && <p className="mt-1 text-sm text-foreground">{card.booking.words}</p>}
+      {/* The order, said to whoever reads this: the sentence served with the card is the applicant's own ("you book each conversation"). */}
+      <p className="mt-1 text-sm text-foreground" data-talk-order="">{talksWith}</p>
 
       <ol className="mt-4 space-y-3">
         {card.interviews.map((iv) => (
           <li key={iv.position} className="rounded-lg border border-border p-3" data-interview-state={iv.state}>
             <p className="font-semibold text-foreground">
-              {iv.position}. {iv.roleName} <span className="font-normal text-muted-foreground">· {PANEL_WORDS.minutes(iv.minutes)}</span>
-              {iv.final && <span className="ml-2 rounded bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">{PANEL_WORDS.final}</span>}
+              {iv.position}. {iv.roleName} <span className="font-normal text-muted-foreground">· {PW.minutes(iv.minutes)}</span>
+              {iv.final && <span className="ml-2 rounded bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">{PW.final}</span>}
             </p>
-            <p className="text-sm text-muted-foreground">{iv.state === "open" ? PANEL_WORDS.open : iv.state === "scored" ? PANEL_WORDS.scored : iv.state === "skipped" ? PANEL_WORDS.skipped : PANEL_WORDS.waiting}</p>
+            <p className="text-sm text-muted-foreground">{iv.state === "open" ? SW.state.open : iv.state === "scored" ? SW.state.scored : iv.state === "skipped" ? SW.state.skipped : SW.state.waiting}</p>
             {iv.entries && (
               <dl className="mt-2 space-y-1">
                 {iv.entries.map((e) => (
                   <div key={e.criterionId}>
                     <dt className="text-sm font-semibold text-foreground">{criterionText(e.criterionId)}</dt>
                     <dd className="text-foreground">
-                      <span className="font-semibold">{LEVEL_WORDS[e.level as ScoreLevel] ?? e.level}</span>
+                      <span className="font-semibold">{SW.level[e.level as ScoreLevel] ?? e.level}</span>
                       {": "}
                       {e.evidence}
                     </dd>
@@ -179,9 +190,9 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
             )}
             {iv.gut && (
               <p className="mt-2 text-foreground" data-gut-check="">
-                <span className="text-sm font-semibold">{PANEL_WORDS.gutRead}</span>
+                <span className="text-sm font-semibold">{SW.gutRead}</span>
                 {": "}
-                <span className="font-semibold">{GUT_WORDS[iv.gut.answer] ?? iv.gut.answer}</span>
+                <span className="font-semibold">{SW.gut[iv.gut.answer] ?? iv.gut.answer}</span>
                 {iv.gut.note ? `. ${iv.gut.note}` : ""}
               </p>
             )}
@@ -193,17 +204,17 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
       {card.mayScore && (
         <form
           className="mt-5 space-y-4"
-          aria-label={PANEL_WORDS.submit}
+          aria-label={PW.submit}
           onSubmit={(e) => {
             e.preventDefault();
             void submit();
           }}
         >
-          <p className="font-semibold text-foreground">{PANEL_WORDS.yourTurn(card.mayScore.minutes)}</p>
+          <p className="font-semibold text-foreground">{PW.yourTurn(card.mayScore.minutes)}</p>
           {card.criteria.map((c) => (
             <fieldset key={c.id} className="space-y-2">
               <legend className="font-medium text-foreground">{c.text}</legend>
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`${PANEL_WORDS.levelLabel}: ${c.text}`}>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`${PW.levelLabel}: ${c.text}`}>
                 {SCORE_LEVELS.map((l) => (
                   <label key={l} className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-sm">
                     <input
@@ -213,12 +224,12 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
                       checked={entries[c.id]?.level === l}
                       onChange={() => setEntries((m) => ({ ...m, [c.id]: { level: l, evidence: m[c.id]?.evidence ?? "" } }))}
                     />
-                    {LEVEL_WORDS[l]}
+                    {SW.level[l]}
                   </label>
                 ))}
               </div>
               <label className="block text-sm text-foreground">
-                {PANEL_WORDS.evidenceLabel}
+                {PW.evidenceLabel}
                 <MicInput
                   type="text"
                   maxLength={EVIDENCE_MAX}
@@ -230,17 +241,17 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
             </fieldset>
           ))}
           <fieldset className="space-y-2" data-gut-form="">
-            <legend className="font-medium text-foreground">{PANEL_WORDS.gutLabel}</legend>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={PANEL_WORDS.gutLabel}>
+            <legend className="font-medium text-foreground">{PW.gutLabel}</legend>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={PW.gutLabel}>
               {GUT_ANSWERS.map((g) => (
                 <label key={g} className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-sm">
                   <input type="radio" name="gut" required value={g} checked={gut.answer === g} onChange={() => setGut((v) => ({ ...v, answer: g }))} />
-                  {GUT_WORDS[g]}
+                  {SW.gut[g]}
                 </label>
               ))}
             </div>
             <label className="block text-sm text-foreground">
-              {PANEL_WORDS.gutNoteLabel}
+              {PW.gutNoteLabel}
               <MicInput
                 type="text"
                 maxLength={GUT_NOTE_MAX}
@@ -251,7 +262,7 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
             </label>
           </fieldset>
           <button type="submit" disabled={busy || !gut.answer} className={PRIMARY}>
-            {PANEL_WORDS.submit}
+            {PW.submit}
           </button>
         </form>
       )}
@@ -259,21 +270,21 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
       <div className="mt-5 flex flex-wrap gap-2">
         {!stepping ? (
           <button type="button" className={SECONDARY} onClick={() => setStepping(true)}>
-            {PANEL_WORDS.recuse}
+            {PW.recuse}
           </button>
         ) : (
-          <div role="group" aria-label={PANEL_WORDS.recuse} className="w-full rounded-lg border border-border p-3">
-            <p className="text-foreground">{PANEL_WORDS.recuseAsk}</p>
+          <div role="group" aria-label={PW.recuse} className="w-full rounded-lg border border-border p-3">
+            <p className="text-foreground">{PW.recuseAsk}</p>
             <label className="mt-2 block text-sm text-foreground">
-              {PANEL_WORDS.reasonLabel}
+              {PW.reasonLabel}
               <MicInput type="text" maxLength={300} className="mt-1 block min-h-[44px] w-full rounded-lg border border-border px-3" value={reason} onChange={(e) => setReason(e.target.value)} />
             </label>
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" disabled={busy} className={PRIMARY} onClick={() => void stepOut()}>
-                {PANEL_WORDS.recuseYes}
+                {PW.recuseYes}
               </button>
               <button type="button" className={SECONDARY} onClick={() => setStepping(false)}>
-                {PANEL_WORDS.recuseNo}
+                {PW.recuseNo}
               </button>
             </div>
           </div>
@@ -290,9 +301,24 @@ export default function ReviewPanel({ applicationRef, version, onChanged, moonEn
   );
 }
 
+/** Before somebody who holds the role now is accepted for it again (shared/renewalPay.ts): on this page, and at its other door below. */
+export function RenewalQuestion({ asked }: { asked: RenewalAsked }) {
+  return (
+    <div ref={meetQuestion} tabIndex={-1} role="group" aria-labelledby="op-renewal" className="mt-4 rounded-xl border-2 border-notice/60 bg-card p-4 focus:outline-none" data-renewal-ask="">
+      <p id="op-renewal" className="text-foreground">{asked.text}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" className={PRIMARY} onClick={() => asked.answer(false)} data-renewal-wait="">{asked.wait}</button>
+        <button type="button" className={SECONDARY} onClick={() => asked.answer(true)} data-renewal-anyway="">{asked.anyway}</button>
+      </div>
+    </div>
+  );
+}
+
 function MoonDoor({ applicationRef, onChanged }: { applicationRef: string; onChanged?: () => void }) {
+  const PW = usePanelWords();
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState<string | null>(null);
+  const renewal = useRenewalAsk();
   return (
     <div>
       <button
@@ -301,7 +327,13 @@ function MoonDoor({ applicationRef, onChanged }: { applicationRef: string; onCha
         className={SECONDARY}
         onClick={async () => {
           setBusy(true);
-          const a = await call(`/api/governance/open-proposals/${encodeURIComponent(applicationRef)}/adopt`, "POST", { forCurrentMoon: true });
+          const url = `/api/governance/open-proposals/${encodeURIComponent(applicationRef)}/adopt`;
+          let a = await call(url, "POST", { forCurrentMoon: true });
+          // Somebody who holds the role now: the server asks first (shared/renewalPay.ts).
+          if (!a.ok && a.data?.renewal) {
+            if (!(await renewal.ask(a.data.renewal))) return setBusy(false);
+            a = await call(url, "POST", { forCurrentMoon: true, confirmRenewal: true });
+          }
           // What really became of the letter, for the Gate's Next act (QA P4-3).
           if (a.ok) noteLetterAnswer(applicationRef, a.data);
           setBusy(false);
@@ -309,19 +341,21 @@ function MoonDoor({ applicationRef, onChanged }: { applicationRef: string; onCha
           if (a.ok) onChanged?.();
         }}
       >
-        {PANEL_WORDS.adoptThisMoon}
+        {PW.adoptThisMoon}
       </button>
+      {renewal.asked && <RenewalQuestion asked={renewal.asked} />}
       {text && <p className="mt-2 text-sm text-foreground">{text}</p>}
     </div>
   );
 }
 
 function VillageDoor({ applicationRef, onChanged }: { applicationRef: string; onChanged?: () => void }) {
+  const PW = usePanelWords();
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState<string | null>(null);
   return (
     <div>
-      <p className="mb-2 text-sm text-foreground">{PANEL_WORDS.toTheVillageLine}</p>
+      <p className="mb-2 text-sm text-foreground">{PW.toTheVillageLine}</p>
       <button
         type="button"
         disabled={busy}
@@ -334,7 +368,7 @@ function VillageDoor({ applicationRef, onChanged }: { applicationRef: string; on
           if (a.ok) onChanged?.();
         }}
       >
-        {PANEL_WORDS.toTheVillage}
+        {PW.toTheVillage}
       </button>
       {text && <p className="mt-2 text-sm text-foreground">{text}</p>}
     </div>

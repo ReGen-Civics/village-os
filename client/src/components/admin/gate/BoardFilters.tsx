@@ -4,10 +4,12 @@
  * every filter starts off, each one only hides cards, and the order stays people's votes. The board then says how many
  * cards it shows of how many.
  *
- * THE CHIP ROW (the lead, 30 Nov 2026, item 5): the four most used, Waits on me, Location, Role and Step, stand in a row
- * above the cards; everything else is behind "More filters", folded until the reviewer opens it.
+ * ONE FILTER BUTTON (the coordinator, 23 Dec 2026). Four of them stood in rows above the cards (the lead, 30 Nov 2026) and,
+ * on a phone, pushed every person off the screen. All of them are behind one press now, beside the two views; the button
+ * says how many are on, and while any is, a line under it says what is shown, with one press that clears them all.
  */
 import "./gate.css";
+import { useId, useState, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { TrackStage } from "@shared/applicantOnboarding";
 import { WAITING_DAYS } from "@shared/gateCards";
@@ -22,23 +24,25 @@ export interface BoardFiltersProps {
   languages: readonly string[];
   /** The three answers the applicant lane adds; drawn only once any proposal carries them. */
   askedPlace: boolean;
-  /** How many cards the filters leave, of how many; null while none is on. */
-  shown: number | null;
+  /** How many cards the filters leave, of how many. */
+  shown: number;
   total: number;
-  /** The role chip: the roles anyone proposed for, and the one chosen (null for every role). */
+  /** The roles anyone proposed for, and the one chosen (null for every role). */
   roles: readonly string[];
   role: string | null;
   setRole: (role: string | null) => void;
-  /** The waiting chip (U12): null for every card, or the days a card has waited on this reader. */
+  /** The waiting filter (U12): null for every card, or the days a card has waited on this reader. */
   waiting: number | null;
   setWaiting: (days: number | null) => void;
+  /** The two views, which the button stands beside. */
+  children: ReactNode;
 }
 
-export default function BoardFilters({ filters, setFilter, clear, stageWords, circles, languages, askedPlace, shown, total, roles, role, setRole, waiting, setWaiting }: BoardFiltersProps) {
+export default function BoardFilters({ filters, setFilter, clear, stageWords, circles, languages, askedPlace, shown, total, roles, role, setRole, waiting, setWaiting, children }: BoardFiltersProps) {
   const { t, i18n } = useLingui();
-  const on = filtersOn(filters);
-  // How many of the folded filters are on: the chips show their own.
-  const more = on - (filters.step ? 1 : 0) - (filters.location ? 1 : 0);
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const on = filtersOn(filters) + (role !== null ? 1 : 0) + (waiting !== null ? 1 : 0);
   const languageName = (code: string): string => {
     try {
       return new Intl.DisplayNames([i18n.locale || "en"], { type: "language" }).of(code) ?? code;
@@ -70,135 +74,62 @@ export default function BoardFilters({ filters, setFilter, clear, stageWords, ci
   };
   const any = t({ message: "Any", context: "admin gate board filters, a filter's off choice" });
 
+  /** One filter: its name over its choices, the first of them "off". */
+  const pick = (name: ReactNode, off: string, value: string | number | null | undefined, choose: (v: string) => void, choices: ReadonlyArray<readonly [string | number, string]>, hook: string) => (
+    <label className="gate-field">
+      <span>{name}</span>
+      <select className="gate-input" value={value ?? ""} onChange={(e) => choose(e.target.value)} {...{ [hook]: "" }}>
+        <option value="">{off}</option>
+        {choices.map(([v, words]) => <option key={v} value={v}>{words}</option>)}
+      </select>
+    </label>
+  );
+  const tick = (name: ReactNode, checked: boolean | undefined, choose: (v: true | "") => void, hook: string) => (
+    <label className="gate-check">
+      <input type="checkbox" checked={!!checked} onChange={(e) => choose(e.target.checked ? true : "")} {...{ [hook]: "" }} />
+      <span>{name}</span>
+    </label>
+  );
+
   return (
     <div className="gate-filter-block">
-      <div className="gate-chips" role="group" aria-label={t({ message: "Filters", context: "admin gate board, the row of filter chips" })} data-gate-chips="">
-        <label className="gate-filter gate-chip" data-on={waiting !== null ? "" : undefined}>
-          <span><Trans context="admin gate board, the filter by how long a card has waited on the reader">Waits on me</Trans></span>
-          <select value={waiting ?? ""} onChange={(e) => setWaiting(e.target.value ? Number(e.target.value) : null)} data-gate-waiting-filter="">
-            <option value="">{t({ message: "Every card", context: "admin gate board, the waiting filter's all choice" })}</option>
-            {WAITING_DAYS.map((d) => (
-              <option key={d} value={d}>{t({ message: `For more than ${d} days`, context: "admin gate board, the waiting filter: cards whose next act is the reader's and whose last step is older than this" })}</option>
-            ))}
-          </select>
-        </label>
-        {askedPlace ? (
-          <label className="gate-filter gate-chip" data-on={filters.location ? "" : undefined}>
-            <span><Trans context="admin gate board filters">Where they live</Trans></span>
-            <select value={filters.location ?? ""} onChange={(e) => setFilter("location", e.target.value as LocationChoice | "")} data-gate-filter-location="">
-              <option value="">{any}</option>
-              {LOCATION_CHOICES.map((l) => <option key={l} value={l}>{locationWords[l]}</option>)}
-            </select>
-          </label>
-        ) : null}
-        {roles.length > 1 ? (
-          <label className="gate-filter gate-chip" data-on={role !== null ? "" : undefined}>
-            <span><Trans context="admin gate board, the filter by role">Role</Trans></span>
-            <select value={role ?? ""} onChange={(e) => setRole(e.target.value || null)} data-gate-filter="">
-              <option value="">{t({ message: "Every role", context: "admin gate board, the filter's all choice" })}</option>
-              {roles.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
-          </label>
-        ) : null}
-        <label className="gate-filter gate-chip" data-on={filters.step ? "" : undefined}>
-          <span><Trans context="admin gate board filters">Step</Trans></span>
-          <select value={filters.step ?? ""} onChange={(e) => setFilter("step", e.target.value as TrackStage | "")} data-gate-filter-step="">
-            <option value="">{any}</option>
-            {STEP_CHOICES.map((s) => <option key={s} value={s}>{stageWords[s]}</option>)}
-          </select>
-        </label>
+      <div className="gate-board-views">
+        {children}
+        <button type="button" className="gate-retry" aria-expanded={open} aria-controls={id} data-on={on ? "" : undefined} onClick={() => setOpen(!open)} data-gate-filters-toggle="">
+          {on ? t({ message: `Filter (${on})`, context: "admin gate board, the one button that opens the filters, while some are on" }) : t({ message: "Filter", context: "admin gate board, the one button that opens the filters" })}
+        </button>
       </div>
-      <details className="gate-filters" data-gate-filters="">
-        <summary className="gate-open">
-          {more > 0 ? t({ message: `More filters (${more} on)`, context: "admin gate board, the folded filters' summary while some are on" }) : t({ message: "More filters", context: "admin gate board, the folded filters' summary" })}
-        </summary>
-        <p className="gate-small">
-          <Trans context="admin gate board filters, what a filter does and never does">Each filter only hides cards, and only while you choose it. The order stays people's votes. Nothing here ranks or scores anyone.</Trans>
-        </p>
+      <div id={id} className="gate-band" role="group" aria-label={t({ message: "Filters", context: "admin gate board, the row of filter chips" })} hidden={!open} data-gate-filters="">
         <div className="gate-filter-grid">
-          {circles.length > 1 ? (
-            <label className="gate-filter">
-              <span><Trans context="admin gate board filters">Circle</Trans></span>
-              <select value={filters.circle ?? ""} onChange={(e) => setFilter("circle", e.target.value)} data-gate-filter-circle="">
-                <option value="">{any}</option>
-                {circles.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </label>
-          ) : null}
-          <label className="gate-filter">
-            <span><Trans context="admin gate board filters">Arrived</Trans></span>
-            <select value={filters.arrived ?? ""} onChange={(e) => setFilter("arrived", e.target.value as ArrivedChoice | "")} data-gate-filter-arrived="">
-              <option value="">{any}</option>
-              {ARRIVED_CHOICES.map((a) => <option key={a} value={a}>{arrivedWords[a]}</option>)}
-            </select>
-          </label>
-          {languages.length > 1 ? (
-            <label className="gate-filter">
-              <span><Trans context="admin gate board filters">Language</Trans></span>
-              <select value={filters.language ?? ""} onChange={(e) => setFilter("language", e.target.value)} data-gate-filter-language="">
-                <option value="">{any}</option>
-                {languages.map((l) => <option key={l} value={l}>{languageName(l)}</option>)}
-              </select>
-            </label>
-          ) : null}
-          <label className="gate-filter">
-            <span><Trans context="admin gate board filters">References</Trans></span>
-            <select value={filters.referencesGiven ?? ""} onChange={(e) => setFilter("referencesGiven", e.target.value as "yes" | "no" | "")} data-gate-filter-references="">
-              <option value="">{any}</option>
-              <option value="yes">{t({ message: "Given", context: "admin gate board filters, references" })}</option>
-              <option value="no">{t({ message: "Not yet", context: "admin gate board filters, references" })}</option>
-            </select>
-          </label>
-          <label className="gate-filter">
-            <span><Trans context="admin gate board filters">Conversation</Trans></span>
-            <select value={filters.booked ?? ""} onChange={(e) => setFilter("booked", e.target.value as "yes" | "no" | "")} data-gate-filter-booked="">
-              <option value="">{any}</option>
-              <option value="yes">{t({ message: "Booked", context: "admin gate board filters, a conversation booked" })}</option>
-              <option value="no">{t({ message: "Not booked", context: "admin gate board filters, a conversation booked" })}</option>
-            </select>
-          </label>
+          {pick(<Trans context="admin gate board, the filter by how long a card has waited on the reader">Waits on me</Trans>, t({ message: "Every card", context: "admin gate board, the waiting filter's all choice" }), waiting, (v) => setWaiting(v ? Number(v) : null), WAITING_DAYS.map((d) => [d, t({ message: `For more than ${d} days`, context: "admin gate board, the waiting filter: cards whose next act is the reader's and whose last step is older than this" })] as const), "data-gate-waiting-filter")}
+          {roles.length > 1 ? pick(<Trans context="admin gate board, the filter by role">Role</Trans>, t({ message: "Every role", context: "admin gate board, the filter's all choice" }), role, (v) => setRole(v || null), roles.map((r) => [r, r] as const), "data-gate-filter") : null}
+          {pick(<Trans context="admin gate board filters">Step</Trans>, any, filters.step, (v) => setFilter("step", v as TrackStage | ""), STEP_CHOICES.map((x) => [x, stageWords[x]] as const), "data-gate-filter-step")}
+          {circles.length > 1 ? pick(<Trans context="admin gate board filters">Circle</Trans>, any, filters.circle, (v) => setFilter("circle", v), circles.map((c) => [c, c] as const), "data-gate-filter-circle") : null}
+          {pick(<Trans context="admin gate board filters">Arrived</Trans>, any, filters.arrived, (v) => setFilter("arrived", v as ArrivedChoice | ""), ARRIVED_CHOICES.map((x) => [x, arrivedWords[x]] as const), "data-gate-filter-arrived")}
+          {languages.length > 1 ? pick(<Trans context="admin gate board filters">Language</Trans>, any, filters.language, (v) => setFilter("language", v), languages.map((l) => [l, languageName(l)] as const), "data-gate-filter-language") : null}
+          {pick(<Trans context="admin gate board filters">References</Trans>, any, filters.referencesGiven, (v) => setFilter("referencesGiven", v as "yes" | "no" | ""), [["yes", t({ message: "Given", context: "admin gate board filters, references" })], ["no", t({ message: "Not yet", context: "admin gate board filters, references" })]], "data-gate-filter-references")}
+          {pick(<Trans context="admin gate board filters">Conversation</Trans>, any, filters.booked, (v) => setFilter("booked", v as "yes" | "no" | ""), [["yes", t({ message: "Booked", context: "admin gate board filters, a conversation booked" })], ["no", t({ message: "Not booked", context: "admin gate board filters, a conversation booked" })]], "data-gate-filter-booked")}
           {askedPlace ? (
             <>
-              <label className="gate-filter">
-                <span><Trans context="admin gate board filters">Experience</Trans></span>
-                <select value={filters.experience ?? ""} onChange={(e) => setFilter("experience", e.target.value as ExperienceBand | "")} data-gate-filter-experience="">
-                  <option value="">{any}</option>
-                  {EXPERIENCE_BANDS.map((b) => <option key={b} value={b}>{experienceWords[b]}</option>)}
-                </select>
-              </label>
-              <label className="gate-filter">
-                <span><Trans context="admin gate board filters">Would live here</Trans></span>
-                <select value={filters.wouldLive ?? ""} onChange={(e) => setFilter("wouldLive", e.target.value as WouldLive | "")} data-gate-filter-would-live="">
-                  <option value="">{any}</option>
-                  {WOULD_LIVE_CHOICES.map((w) => <option key={w} value={w}>{wouldLiveWords[w]}</option>)}
-                </select>
-              </label>
+              {pick(<Trans context="admin gate board filters">Where they live</Trans>, any, filters.location, (v) => setFilter("location", v as LocationChoice | ""), LOCATION_CHOICES.map((x) => [x, locationWords[x]] as const), "data-gate-filter-location")}
+              {pick(<Trans context="admin gate board filters">Experience</Trans>, any, filters.experience, (v) => setFilter("experience", v as ExperienceBand | ""), EXPERIENCE_BANDS.map((x) => [x, experienceWords[x]] as const), "data-gate-filter-experience")}
+              {pick(<Trans context="admin gate board filters">Would live here</Trans>, any, filters.wouldLive, (v) => setFilter("wouldLive", v as WouldLive | ""), WOULD_LIVE_CHOICES.map((x) => [x, wouldLiveWords[x]] as const), "data-gate-filter-would-live")}
             </>
           ) : null}
-          <label className="gate-filter gate-filter-tick">
-            <input type="checkbox" checked={!!filters.notVotedByMe} onChange={(e) => setFilter("notVotedByMe", e.target.checked ? true : "")} data-gate-filter-not-voted="" />
-            <span><Trans context="admin gate board filters">Not yet voted by me</Trans></span>
-          </label>
-          <label className="gate-filter gate-filter-tick">
-            <input type="checkbox" checked={!!filters.hasComments} onChange={(e) => setFilter("hasComments", e.target.checked ? true : "")} data-gate-filter-comments="" />
-            <span><Trans context="admin gate board filters">Has comments</Trans></span>
-          </label>
-          <label className="gate-filter gate-filter-tick">
-            <input type="checkbox" checked={!!filters.hasVoice} onChange={(e) => setFilter("hasVoice", e.target.checked ? true : "")} data-gate-filter-voice="" />
-            <span><Trans context="admin gate board filters">Has a voice recording</Trans></span>
-          </label>
+          {tick(<Trans context="admin gate board filters">Not yet voted by me</Trans>, filters.notVotedByMe, (v) => setFilter("notVotedByMe", v), "data-gate-filter-not-voted")}
+          {tick(<Trans context="admin gate board filters">Has comments</Trans>, filters.hasComments, (v) => setFilter("hasComments", v), "data-gate-filter-comments")}
+          {tick(<Trans context="admin gate board filters">Has a voice recording</Trans>, filters.hasVoice, (v) => setFilter("hasVoice", v), "data-gate-filter-voice")}
         </div>
-      </details>
+        <p className="gate-card-line">
+          <Trans context="admin gate board filters, what a filter does and never does">Each filter only hides cards, and only while you choose it. The order stays people's votes. Nothing here ranks or scores anyone.</Trans>
+        </p>
+      </div>
       {on ? (
-        <p className="gate-small">
+        <p className="gate-note" data-gate-filters-shown={shown}>
+          {t({ message: `Showing ${shown} of ${total} cards, by the filters you chose. The order is still people's votes.`, context: "admin gate board, said while the reviewer's filters are on" })}{" "}
           <button type="button" className="gate-retry" onClick={clear} data-gate-filters-clear="">
             <Trans context="admin gate board filters, turn every filter off">Clear the filters</Trans>
           </button>
-        </p>
-      ) : null}
-      {shown !== null ? (
-        <p className="gate-note" data-gate-filters-shown={shown}>
-          {t({ message: `Showing ${shown} of ${total} cards, by the filters you chose. The order is still people's votes.`, context: "admin gate board, said while the reviewer's filters are on" })}
         </p>
       ) : null}
     </div>

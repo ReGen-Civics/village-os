@@ -2,7 +2,7 @@
  * THE WEB THIS MOON: faces on a ring, a thread between each pair who thanked
  * each other since the moon turned.
  *
- * The drawing is mycelium: what joins people, never how much. So:
+ * The drawing shows what joins people, never how much. So:
  *   - the faces sit in ALPHABETICAL order (`ringPeople`), never by activity;
  *   - a pair draws ONE thread however many thanks passed between them, all
  *     at the same weight;
@@ -73,7 +73,7 @@ export default function ThreadWeb({ entries, lit = null, fresh = null, me = null
         const a = at.get(personKey(th.a));
         const b = at.get(personKey(th.b));
         if (!a || !b) return null;
-        const d = threadPath(a, b, { x: CX, y: CY });
+        const d = threadPath(a, b);
         const on = lit === th.key;
         const isFresh = fresh === th.key && !still;
         return (

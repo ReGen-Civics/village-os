@@ -56,7 +56,7 @@ export function buildSummary({ walks, emails, aiCalls, visual, meta }) {
     const failed = w.steps.filter((s) => !s.ok && !s.skipped);
     const skipped = w.steps.filter((s) => s.skipped).length;
     const axe = w.pages.reduce((n, p) => n + (p.axe ?? []).reduce((m, v) => m + (v.id === "axe-error" ? 0 : v.nodes), 0), 0);
-    const findings = w.pages.flatMap((p) => p.findings.map((f) => ({ page: p.name, ...f })));
+    const findings = [...w.pages.flatMap((p) => p.findings.map((f) => ({ page: p.name, ...f }))), ...(w.unseenAnswers ?? [])];
     return {
       persona: w.persona,
       width: w.width,
@@ -78,6 +78,8 @@ export function buildSummary({ walks, emails, aiCalls, visual, meta }) {
     sidewaysScroll: rows.reduce((n, r) => n + r.sidewaysScroll.length, 0),
     axeViolations: rows.reduce((n, r) => n + r.axeViolations, 0),
     findings: rows.reduce((n, r) => n + r.findings.length, 0),
+    answers: walks.reduce((n, w) => n + (w.answers ?? 0), 0),
+    answersInSight: walks.reduce((n, w) => n + (w.answers ?? 0) - (w.unseenAnswers?.length ?? 0), 0),
     emails: emails.length,
     aiCalls: aiCalls.length,
     visualChanged: visual.changed.length,
@@ -104,7 +106,7 @@ export function summaryMarkdown(s) {
   L.push(`Build ${s.meta.build ?? "unknown"}, ${s.meta.startedAt}, ${Math.round(s.meta.seconds)}s.`);
   L.push("");
   const t = s.totals;
-  L.push(`Acts passed ${t.steps} of ${t.stepsTotal}. Console errors ${t.consoleErrors}. Failed requests ${t.failedRequests}. Sideways scroll on ${t.sidewaysScroll} page(s). Axe violations ${t.axeViolations}. Phone and desktop findings ${t.findings}. Emails sent ${t.emails}. AI stub calls ${t.aiCalls}. Screenshots changed since the last run ${t.visualChanged}.`);
+  L.push(`Acts passed ${t.steps} of ${t.stepsTotal}. Console errors ${t.consoleErrors}. Failed requests ${t.failedRequests}. Sideways scroll on ${t.sidewaysScroll} page(s). Axe violations ${t.axeViolations}. Answers on the screen ${t.answersInSight} of ${t.answers}. Phone and desktop findings ${t.findings}. Emails sent ${t.emails}. AI stub calls ${t.aiCalls}. Screenshots changed since the last run ${t.visualChanged}.`);
   L.push("");
   L.push("| persona | width | acts | console | failed requests | sideways | axe | findings |");
   L.push("|---|---|---|---|---|---|---|---|");

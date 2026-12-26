@@ -7,6 +7,7 @@
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import type { KeptVote, StoredVote } from "../../shared/gateCards";
+import { FOLDED_FROM } from "../../shared/wholeCall";
 
 type Db = Pool | PoolConnection;
 
@@ -109,12 +110,28 @@ export interface StoredComment {
   id: number;
   authorUserId: string;
   body: string;
+  /** How long the whole body is, in characters; `body` may be only its beginning (`commentsOf`). */
+  chars: number;
   createdAt: Date;
 }
 
-export async function commentsOf(db: Db, ref: string): Promise<StoredComment[]> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT id, author_user_id, body, created_at FROM gate_card_comments WHERE application_ref = ? ORDER BY id", [ref]);
-  return rows.map((r) => ({ id: Number(r.id), authorUserId: String(r.author_user_id), body: String(r.body), createdAt: new Date(r.created_at) }));
+const commentOf = (r: RowDataPacket): StoredComment => ({ id: Number(r.id), authorUserId: String(r.author_user_id), body: String(r.body), chars: Number(r.chars), createdAt: new Date(r.created_at) });
+
+/**
+ * A card's comments, oldest first. A short one comes whole; of a long one only the beginning leaves the database, with
+ * the length of the whole (shared/wholeCall.ts), unless the caller asks for every word (`whole`).
+ */
+export async function commentsOf(db: Db, ref: string, whole = false): Promise<StoredComment[]> {
+  const [rows] = whole
+    ? await db.query<RowDataPacket[]>("SELECT id, author_user_id, body, CHAR_LENGTH(body) AS chars, created_at FROM gate_card_comments WHERE application_ref = ? ORDER BY id", [ref])
+    : await db.query<RowDataPacket[]>("SELECT id, author_user_id, LEFT(body, ?) AS body, CHAR_LENGTH(body) AS chars, created_at FROM gate_card_comments WHERE application_ref = ? ORDER BY id", [FOLDED_FROM, ref]);
+  return rows.map(commentOf);
+}
+
+/** One comment on one card, whole. */
+export async function commentById(db: Db, ref: string, id: number): Promise<StoredComment | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT id, author_user_id, body, CHAR_LENGTH(body) AS chars, created_at FROM gate_card_comments WHERE application_ref = ? AND id = ?", [ref, id]);
+  return rows.length ? commentOf(rows[0]!) : null;
 }
 
 export async function addComment(db: Db, i: { ref: string; userId: string; body: string; at: Date }): Promise<number> {

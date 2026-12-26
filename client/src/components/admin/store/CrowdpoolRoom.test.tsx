@@ -27,7 +27,7 @@ import { acceptAll, publicTally, tallyOf, toTallyRow } from "@shared/crowdpool/t
 import { settingsProblems } from "@shared/crowdpool/checks";
 import { partValueCapMinor, subtotalsByHolder, WHOLE_OFFER } from "@shared/crowdpool/value";
 import { cash, goods, role, EUR } from "@shared/crowdpool/__fixtures__/campaign";
-import { fixtureBoard, fixtureBoardOpen, fixtureCampaignRead, fixtureCashTokens, fixtureDebts, fixtureDeliveries, fixtureEngineBoard, fixtureOfferLog, fixtureRoleMarks, fixtureRoleSeats, fixtureVariables } from "./CrowdpoolRoom.fixture";
+import { FIXTURE_TODAY, fixtureBoard, fixtureBoardOpen, fixtureCampaignRead, fixtureCashTokens, fixtureDebts, fixtureDeliveries, fixtureEngineBoard, fixtureOfferLog, fixtureRoleMarks, fixtureRoleSeats, fixtureVariables } from "./CrowdpoolRoom.fixture";
 import { dayIn, differsOf, isDeclined, isDisowned, isReversed, leaseStateOf, roomReadOf, stewardPeopleOf } from "./CrowdpoolApi";
 import { addOnAwaitsValuation, beforeConfirm } from "./CrowdpoolValue";
 import { roomMoney, useCrowdpoolWords, wholeMinor, wholeUpMinor, whenText, zonePlace } from "./CrowdpoolWords";
@@ -47,7 +47,10 @@ vi.mock("@/lib/myCapabilities", async (orig) => {
 });
 
 import CrowdpoolRoom, { BoardReady, sharesByCategory, tallyPart, testBannerFontSize, type PartKey } from "./CrowdpoolRoom";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { lastAcceptAll } from "./CrowdpoolBoard";
+import { asksFirst } from "./CrowdpoolDelivery";
 import { boardFigures } from "./CrowdpoolFigures";
 import { PLACE, storeView } from "./place";
 
@@ -379,6 +382,329 @@ describe("a blank figure is said once, never drawn as zeros", () => {
   });
 });
 
+describe("K55: a press names the offer as its page showed it, and a page that changed reads it again", () => {
+  const MARK = "0123456789abcdef0123456789abcdef";
+  const marked = (id: string): BoardRead => {
+    const b = fixtureBoard();
+    return { ...b, facts: b.facts.map((f) => (f.offerId === id ? { ...f, mark: MARK } : f)) };
+  };
+  it("the answer sends the offer's mark; OFFER_CHANGED says why, reads the room again, and keeps the reason typed", async () => {
+    const reload = vi.fn();
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      const u = String(url);
+      calls.push({ url: u, method: init?.method ?? "GET", body: typeof init?.body === "string" ? JSON.parse(init.body) : null });
+      return new Response(JSON.stringify({ error: "OFFER_CHANGED", field: "basedOn" }), { status: 409 });
+    });
+    render(<BoardReady token="tok" board={marked("o3")} reload={reload} firstPart="offers" />);
+    fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
+    const card = document.querySelector('[data-crowdpool-offer="o3"]') as HTMLElement;
+    fireEvent.click(within(card).getByText("Waitlist"));
+    fireEvent.change(card.querySelector("[data-crowdpool-answer-reason]")!, { target: { value: "Category A is full for now" } });
+    fireEvent.click(card.querySelector('[data-crowdpool-answer-send="waitlisted"]')!);
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(posts()[0]!.body).toEqual({ to: "waitlisted", reason: "Category A is full for now", alternative: null, basedOn: MARK });
+    expect(within(card).getByText("This offer changed since this page showed it, so nothing was done. It is shown again as it stands now, and what you typed is kept.")).toBeTruthy();
+    expect((card.querySelector("[data-crowdpool-answer-reason]") as HTMLTextAreaElement).value).toBe("Category A is full for now");
+  });
+  it("another refusal reads nothing again", async () => {
+    const reload = vi.fn();
+    vi.mocked(fetch).mockImplementation(async () => new Response(JSON.stringify({ error: "NOT_A_MOVE", code: "NOT_A_MOVE" }), { status: 409 }));
+    render(<BoardReady token="tok" board={marked("o3")} reload={reload} firstPart="offers" />);
+    fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
+    const card = document.querySelector('[data-crowdpool-offer="o3"]') as HTMLElement;
+    fireEvent.click(within(card).getByText("Waitlist"));
+    fireEvent.change(card.querySelector("[data-crowdpool-answer-reason]")!, { target: { value: "Full" } });
+    fireEvent.click(card.querySelector('[data-crowdpool-answer-send="waitlisted"]')!);
+    await waitFor(() => expect(within(card).getByText("That answer is not open from the offer's state.")).toBeTruthy());
+    expect(reload).not.toHaveBeenCalled();
+  });
+});
+
+describe("K56 point 1: the currency is settled when the campaign opens", () => {
+  const field = () => document.getElementById("cp-field-currency") as HTMLInputElement;
+  it("a draft campaign's currency is typed; an open one's is read only, and the page says it is settled", () => {
+    const b = fixtureBoard();
+    room({ ...b, campaign: { ...b.campaign, status: "draft" } }, "settings");
+    expect([field().readOnly, field().hasAttribute("data-crowdpool-currency-settled")]).toEqual([false, false]);
+    expect(screen.getByText("Three letters, as banks write it. Every figure is in this currency. It is settled when the campaign opens.")).toBeTruthy();
+    cleanup();
+    room(b, "settings");
+    expect([field().readOnly, field().hasAttribute("data-crowdpool-currency-settled")]).toEqual([true, true]);
+    expect(screen.getByText("Settled when the campaign opened: every figure is in this currency. A campaign in another currency is a new campaign.")).toBeTruthy();
+  });
+  it("a save refused CURRENCY_SETTLED says so in its own words", async () => {
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      calls.push({ url: String(url), method: init?.method ?? "GET", body: typeof init?.body === "string" ? JSON.parse(init.body) : null });
+      return new Response(JSON.stringify({ error: "CURRENCY_SETTLED" }), { status: 409 });
+    });
+    room(fixtureBoard(), "settings");
+    fireEvent.click(document.querySelector("[data-crowdpool-save-settings]")!);
+    await waitFor(() => expect(screen.getByText("The currency was settled when the campaign opened, so it stays. A campaign in another currency is a new campaign.")).toBeTruthy());
+  });
+});
+
+describe("K57: accept all names each offer as the board drew it (C5), and a chosen button shows as chosen (F19)", () => {
+  it("accept all carries each offer's mark from the board", async () => {
+    const b = fixtureBoardOpen();
+    const v = acceptAll(b.offers, b.settings, b.table);
+    const marks = Object.fromEntries(v.toAccept.map((id, i) => [id, String(i).padStart(32, "a")]));
+    room({ ...b, facts: b.facts.map((f) => ({ ...f, mark: marks[f.offerId] ?? f.mark })) }, "shortlist");
+    fireEvent.click(document.querySelector("[data-crowdpool-accept-press]")!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.body).toEqual({ expect: v.toAccept, marks });
+  });
+  it("a pressed answer or filter is bolder and underlined, beside the gold border, so it is never told by colour alone", () => {
+    // The room's own stylesheet, as the page loads it (a ?raw import reads empty under the test's CSS handling).
+    const style = document.createElement("style");
+    style.textContent = readFileSync(resolve(__dirname, "CrowdpoolRoom.css"), "utf8");
+    document.head.appendChild(style);
+    try {
+      render(<div data-store-view="crowdpool"><button type="button" aria-pressed="true">All</button><button type="button" aria-pressed="false">Waiting</button></div>);
+      const [on, off] = Array.from(document.querySelectorAll("button"));
+      expect([getComputedStyle(on!).fontWeight, getComputedStyle(on!).textDecoration]).toEqual(["700", "underline"]);
+      expect([getComputedStyle(off!).fontWeight, getComputedStyle(off!).textDecoration]).not.toEqual(["700", "underline"]);
+    } finally {
+      style.remove();
+    }
+  });
+});
+
+describe("K58 point 5 (F23): cash says how it arrived, and cash money in never recorded is recorded again", () => {
+  const cashRow = () => fixtureDeliveries().find((r) => r.id === "d3")!;
+  const boardWith = (...rows: DeliveryRow[]): BoardRead => {
+    const read = fixtureCampaignRead();
+    const b = roomReadOf(read, fixtureEngineBoard(read), { deliveries: [...fixtureDeliveries(), ...rows], youId: "u-other", variables: fixtureVariables(), cashTokens: null, now: new Date(`${FIXTURE_TODAY}T15:00:00.000Z`) });
+    return { ...b, you: { id: "u-other" } };
+  };
+  /** Choose how it arrived, then press through the slip. */
+  const pressWith = async (row: HTMLElement, channel: string) => {
+    const how = row.querySelector("[data-crowdpool-delivery-channel]") as HTMLSelectElement;
+    expect(how.value).toBe("");
+    expect(row.querySelector("[data-kit-slip]")).toBeNull();
+    fireEvent.change(how, { target: { value: channel } });
+    fireEvent.click(row.querySelector("[data-kit-slip-press]")!);
+    fireEvent.click(row.querySelector("[data-kit-slip-confirm] button")!);
+    await waitFor(() => expect(posts().length).toBe(1));
+  };
+  it("the first key on cash asks how it arrived, none chosen for the steward, and sends it with the day", async () => {
+    room(boardWith({ ...cashRow(), id: "d9", dueOn: "2026-12-05", confirmed: false, recordedBy: null, moneyInId: null, holds: [], tokenUnits: null, receivedOn: null }), "deliveries");
+    const row = document.querySelector('[data-crowdpool-delivery="d9"]') as HTMLElement;
+    fireEvent.click(row.querySelector('[data-crowdpool-delivery-open="confirm"]')!);
+    fireEvent.change(row.querySelector("[data-crowdpool-delivery-arrived]")!, { target: { value: "2026-12-01" } });
+    expect(Array.from((row.querySelector("[data-crowdpool-delivery-channel]") as HTMLSelectElement).options).map((o) => o.value)).toEqual(["", "bank", "card", "zeffy", "cash"]);
+    await pressWith(row, "bank");
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/deliveries/d9/confirm");
+    expect(posts()[0]!.body).toEqual({ receivedOn: "2026-12-01", channel: "bank" });
+  });
+  it("cash confirmed that money in holds no record of shows Record it again, whose slip asks how it arrived and keeps its day (K60 G5)", async () => {
+    room(boardWith({ ...cashRow(), id: "d10", dueOn: "2026-12-06", moneyInId: null, holds: ["refused"], waitsNow: [] }), "deliveries");
+    const row = document.querySelector('[data-crowdpool-delivery="d10"]') as HTMLElement;
+    expect(row.querySelector("[data-crowdpool-delivery-waits-again]")!.textContent).toBe("Money in has no record of this cash yet, so nothing issues. Record it again with how it arrived; the day it arrived is kept.");
+    expect(row.querySelector("[data-crowdpool-second-key-waits]")).toBeNull();
+    fireEvent.click(row.querySelector('[data-crowdpool-delivery-open="record-again"]')!);
+    expect(row.querySelector("[data-crowdpool-delivery-arrived]")).toBeNull();
+    await pressWith(row, "zeffy");
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/deliveries/d10/confirm");
+    expect(posts()[0]!.body).toEqual({ receivedOn: "2026-11-15", channel: "zeffy" });
+  });
+  it("K60 G5: cash with no day kept is asked its day, opening on today", async () => {
+    room(boardWith({ ...cashRow(), id: "d11", dueOn: "2026-12-07", moneyInId: null, holds: [], waitsNow: [], receivedOn: null }), "deliveries");
+    const row = document.querySelector('[data-crowdpool-delivery="d11"]') as HTMLElement;
+    expect(row.querySelector("[data-crowdpool-delivery-waits-again]")!.textContent).toBe("Money in has no record of this cash yet, so nothing issues. Record it again with the day and how it arrived.");
+    fireEvent.click(row.querySelector('[data-crowdpool-delivery-open="record-again"]')!);
+    expect((row.querySelector("[data-crowdpool-delivery-arrived]") as HTMLInputElement).value).toBe(FIXTURE_TODAY);
+    await pressWith(row, "bank");
+    expect(posts()[0]!.body).toEqual({ receivedOn: FIXTURE_TODAY, channel: "bank" });
+  });
+});
+
+/** Opens an offer's fold of finished and later dates (K61). */
+function openRest(offerId: string): void {
+  const rest = document.querySelector(`[data-crowdpool-delivery-offer="${offerId}"] [data-crowdpool-deliveries-rest]`) as HTMLDetailsElement;
+  rest.open = true;
+  fireEvent(rest, new Event("toggle"));
+}
+
+describe("K61: a role period is confirmed once it has ended, and the list opens on what asks for something", () => {
+  const read = fixtureCampaignRead();
+  const boardOf = (deliveries: DeliveryRow[]): BoardRead => ({
+    ...roomReadOf(read, fixtureEngineBoard(read), { deliveries, youId: "u-other", variables: fixtureVariables(), cashTokens: null, now: new Date(`${FIXTURE_TODAY}T15:00:00.000Z`) }),
+    you: { id: "u-other" },
+  });
+  const rowOf = (id: string) => document.querySelector(`[data-crowdpool-delivery="${id}"]`);
+  const role = fixtureDeliveries().find((r) => r.id === "d7")!;
+  const cash = { ...fixtureDeliveries().find((r) => r.id === "d3")!, confirmed: false, recordedBy: null, moneyInId: null, receivedOn: null, holds: [], tokenUnits: null, offerId: "o9", partId: "o9-cash" };
+
+  it("a period still running offers no first key and says from which day; on its due day it offers it; cash may arrive early", () => {
+    room(boardOf([{ ...role, id: "r1", dueOn: "2026-12-13" }, { ...cash, id: "c1", dueOn: "2027-06-01" }]), "deliveries");
+    expect(rowOf("r1")!.querySelector('[data-crowdpool-delivery-open="confirm"]')).toBeNull();
+    expect(rowOf("r1")!.querySelector("[data-crowdpool-delivery-running]")!.textContent).toBe("Can be confirmed from Dec 13, 2026, when this period ends.");
+    expect(rowOf("c1")!.querySelector('[data-crowdpool-delivery-open="confirm"]')).toBeTruthy();
+    cleanup();
+    room(boardOf([{ ...role, id: "r1", dueOn: FIXTURE_TODAY }]), "deliveries");
+    expect(rowOf("r1")!.querySelector('[data-crowdpool-delivery-open="confirm"]')).toBeTruthy();
+    expect(rowOf("r1")!.querySelector("[data-crowdpool-delivery-running]")).toBeNull();
+  });
+
+  it("a seven-year role draws what asks for something and each part's next date; the rest wait in one fold, counted", () => {
+    const later = Array.from({ length: 84 }, (_, k) => ({ ...role, id: `m${k}`, dueOn: `${2027 + Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, "0")}-01` }));
+    const done = { ...fixtureDeliveries().find((r) => r.id === "d4")!, id: "done" };
+    const behind = { ...role, id: "late", dueOn: "2026-12-01" };
+    room(boardOf([...later, done, behind, { ...cash, id: "c1", dueOn: "2027-06-01" }, { ...cash, id: "c2", dueOn: "2027-07-01" }]), "deliveries");
+    const drawn = () => Array.from(document.querySelectorAll("[data-crowdpool-delivery]")).map((el) => el.getAttribute("data-crowdpool-delivery"));
+    expect(drawn()).toEqual(["late", "m0", "c1"]);
+    expect(document.querySelector("[data-crowdpool-deliveries-rest] summary")!.textContent).toBe("85 more dates, finished or still to come");
+    openRest("o9");
+    expect(drawn()).toHaveLength(88);
+    expect(rowOf("done")).toBeTruthy();
+  });
+
+  it("a row stays in front after its press, so what the press said is still there", () => {
+    const due = { ...role, id: "r1", dueOn: "2026-12-10" };
+    const issued = { ...due, confirmed: true, recordedBy: "u-other", issued: true, issuedAt: "2026-12-12T15:00:00.000Z", tokenUnits: 1_500 };
+    const v = room(boardOf([due]), "deliveries");
+    v.rerender(<BoardReady token="tok" board={boardOf([issued])} reload={() => {}} firstPart="deliveries" />);
+    expect(rowOf("r1")).toBeTruthy();
+    expect(document.querySelector("[data-crowdpool-deliveries-rest]")).toBeNull();
+    // Opened afresh, it is finished and stands in the fold.
+    cleanup();
+    room(boardOf([issued]), "deliveries");
+    expect(rowOf("r1")).toBeNull();
+    expect(document.querySelector("[data-crowdpool-deliveries-rest]")).toBeTruthy();
+  });
+
+  it("a row pressed inside the fold stays there for the visit, with what the press said", () => {
+    const early = { ...cash, id: "early", dueOn: "2027-08-01" };
+    const rows = [{ ...cash, id: "next", dueOn: "2027-07-01" }, early];
+    const v = room(boardOf(rows), "deliveries");
+    openRest("o9");
+    const row = rowOf("early");
+    v.rerender(<BoardReady token="tok" board={boardOf([rows[0]!, { ...early, confirmed: true, recordedBy: "u-other", moneyInId: "mi-9" }])} reload={() => {}} firstPart="deliveries" />);
+    expect(rowOf("early")).toBe(row);
+    expect(row!.closest("[data-crowdpool-deliveries-rest]")).toBeTruthy();
+  });
+
+  it("money in's reversal of a finished delivery brings it back in front, and so does a second key still to come", () => {
+    const d1 = fixtureDeliveries().find((r) => r.id === "d1")!;
+    const rows = boardFigures(boardOf([d1, { ...d1, id: "back", moneyInStatus: "reversed" }, { ...cash, id: "early", dueOn: "2027-06-01", recordedBy: "u-steward" }, { ...cash, id: "next", dueOn: "2027-05-01" }])).deliveries!;
+    expect(asksFirst(rows)).toEqual(["back", "early", "next"]);
+  });
+});
+
+describe("K60: deliveries that are never paid", () => {
+  const cashRow = () => fixtureDeliveries().find((r) => r.id === "d3")!;
+  const roleRow = () => fixtureDeliveries().find((r) => r.id === "d5")!;
+  const boardWith = (...rows: DeliveryRow[]): BoardRead => {
+    const read = fixtureCampaignRead();
+    const b = roomReadOf(read, fixtureEngineBoard(read), { deliveries: [...fixtureDeliveries(), ...rows], youId: "u-other", variables: fixtureVariables(), cashTokens: null, now: new Date(`${FIXTURE_TODAY}T15:00:00.000Z`) });
+    return { ...b, you: { id: "u-other" } };
+  };
+  const rowOf = (id: string) => document.querySelector(`[data-crowdpool-delivery="${id}"]`) as HTMLElement;
+  const confirmedCash = (waitsNow: string[]): DeliveryRow => ({ ...cashRow(), id: "d20", dueOn: "2026-12-08", moneyInId: null, holds: ["rate-unset"], tokenUnits: null, waitsNow });
+  const confirmedRole = (waitsNow: string[]): DeliveryRow => ({ ...roleRow(), id: "d21", dueOn: "2026-12-09", confirmed: true, saidDelivered: true, recordedBy: "u-steward", holds: ["rate-unset"], tokenUnits: null, waitsNow });
+
+  it("H1: a person who left keeps the press on what was confirmed before they left; a steward the offer names reads why they have none", () => {
+    const b = boardWith(confirmedRole([]));
+    room({ ...b, offers: b.offers.map((o) => (o.id === "o9" ? { ...o, state: "withdrawn" as const } : o)) }, "deliveries");
+    expect(rowOf("d21").querySelector("[data-crowdpool-delivery-issue-again]")).toBeTruthy();
+    // What was not confirmed before they left is not confirmed now.
+    expect(rowOf("d5").querySelector('[data-crowdpool-delivery-open="confirm"]')).toBeNull();
+    expect(rowOf("d5").querySelector('[data-crowdpool-delivery-blocked="unconfirmed"]')).toBeTruthy();
+    // Nor is money that was declined recorded afresh (J2).
+    cleanup();
+    const declined = boardWith({ ...confirmedCash([]), waitsNow: undefined, offerId: "o9", partId: "o9-cash", holds: ["declined"] });
+    expect(declined.deliveries!.some((d) => d.id === "d20" && isDeclined(d))).toBe(true);
+    room(declined, "deliveries");
+    expect(rowOf("d20").querySelector('[data-crowdpool-delivery-open="record-again"]')).toBeTruthy();
+    cleanup();
+    room({ ...declined, offers: declined.offers.map((o) => (o.id === "o9" ? { ...o, state: "withdrawn" as const } : o)) }, "deliveries");
+    expect(rowOf("d20").querySelector('[data-crowdpool-delivery-open="record-again"]')).toBeNull();
+    cleanup();
+    const own = boardWith(confirmedRole([]));
+    room({ ...own, you: { id: boardFigures(own).facts.get("o9")!.userIds![0]! } }, "deliveries");
+    expect(rowOf("d21").querySelector("[data-crowdpool-delivery-issue-again]")).toBeNull();
+    expect(rowOf("d21").querySelector('[data-crowdpool-delivery-blocked="own"]')).toBeTruthy();
+  });
+
+  it("H2: one whose last press was refused says so, may be pressed again, and is not counted as ready", () => {
+    room(boardWith(confirmedRole(["refused"]), confirmedCash(["refused"])), "deliveries");
+    expect(rowOf("d21").querySelector('[data-crowdpool-hold="refused"]')).toBeTruthy();
+    expect(rowOf("d21").textContent).toContain("its last press was refused. Once that is put right, pressing again issues it, once.");
+    expect(rowOf("d21").textContent).not.toContain("Nothing it waited for is missing now");
+    expect(rowOf("d21").querySelector("[data-crowdpool-delivery-issue-again]")).toBeTruthy();
+    expect(rowOf("d20").querySelector('[data-crowdpool-hold="refused"]')).toBeTruthy();
+    expect(rowOf("d20").querySelector('[data-crowdpool-delivery-open="record-again"]')).toBeTruthy();
+    expect(document.querySelector("[data-crowdpool-deliveries-waiting]")).toBeNull();
+  });
+
+  it("G2: cash confirmed before the rate says it waits for the rate, with no door, and is not counted; once nothing waits, the door shows and it is counted", () => {
+    room(boardWith(confirmedCash(["rate-unset"])), "deliveries");
+    expect(rowOf("d20").querySelector('[data-crowdpool-delivery-open="record-again"]')).toBeNull();
+    expect(rowOf("d20").querySelector("[data-crowdpool-delivery-waits-again]")).toBeNull();
+    expect(rowOf("d20").querySelector('[data-crowdpool-hold="rate-unset"]')!.textContent).toBe("Waits for the village's token rate");
+    expect(rowOf("d20").querySelector("[data-crowdpool-second-key-waits]")).toBeNull();
+    expect(document.querySelector("[data-crowdpool-deliveries-waiting]")).toBeNull();
+    cleanup();
+    room(boardWith(confirmedCash([])), "deliveries");
+    expect(rowOf("d20").querySelector('[data-crowdpool-delivery-open="record-again"]')).toBeTruthy();
+    expect(rowOf("d20").querySelector("[data-crowdpool-hold]")).toBeNull();
+    expect(document.querySelector("[data-crowdpool-deliveries-waiting]")!.textContent).toBe("Waiting for a steward's press: 1 confirmed delivery.");
+  });
+
+  it("G1: confirmed work that issued nothing offers Issue it now only once nothing it waited for is missing, and says what it waits for until then", () => {
+    room(boardWith(confirmedRole(["rate-unset", "no-account"])), "deliveries");
+    expect(rowOf("d21").querySelector("[data-crowdpool-delivery-issue-again]")).toBeNull();
+    expect(Array.from(rowOf("d21").querySelectorAll("[data-crowdpool-hold]")).map((h) => h.textContent)).toEqual(["Waits for the village's token rate", "Waits until the person has an account to receive it"]);
+    cleanup();
+    room(boardWith(confirmedRole(["not-launched"])), "deliveries");
+    expect(rowOf("d21").querySelector("[data-crowdpool-delivery-issue-again]")).toBeNull();
+    expect(rowOf("d21").querySelector('[data-crowdpool-hold="not-launched"]')!.textContent).toBe("Waits until the village's tokens are launched");
+    cleanup();
+    room(boardWith(confirmedRole([])), "deliveries");
+    expect(rowOf("d21").querySelector("[data-crowdpool-delivery-issue-again]")!.textContent).toBe("Issue it now");
+    expect(rowOf("d21").querySelector("[data-crowdpool-delivery-issue-waits]")!.textContent).toContain("Nothing it waited for is missing now: pressing again issues it, once.");
+    expect(rowOf("d21").querySelector("[data-crowdpool-hold]")).toBeNull();
+  });
+
+  it("G1: Issue it now on confirmed work presses its first key again, with no day and no channel, and says so", async () => {
+    room(boardWith(confirmedRole([])), "deliveries");
+    fireEvent.click(rowOf("d21").querySelector("[data-crowdpool-delivery-issue-again]")!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/deliveries/d21/confirm");
+    // The room's own request: no day, no channel (`deliveryBody` sends neither); the server keeps what it holds.
+    expect(posts()[0]!.body).toEqual({});
+    await waitFor(() => expect(rowOf("d21").textContent).toContain("Pressed again. The lines above say what came of it."));
+  });
+
+  it("G2: the deliveries count what waits for a steward's press, cash and work together; what still waits for something else is not counted", () => {
+    room(boardWith(confirmedCash([]), confirmedRole([]), { ...confirmedRole(["rate-unset"]), id: "d22", dueOn: "2026-12-10" }), "deliveries");
+    expect(document.querySelector("[data-crowdpool-deliveries-waiting]")!.getAttribute("data-crowdpool-deliveries-waiting")).toBe("2");
+    expect(document.querySelector("[data-crowdpool-deliveries-waiting]")!.textContent).toBe("Waiting for a steward's press: 2 confirmed deliveries.");
+  });
+
+  it("G3: a first key refused before anything is confirmed shows money in's own reason", async () => {
+    const reason = "cash in EUR names its value in USD, the currency the village's Voice is counted in (the amount the bank credited, or the day's rate)";
+    answering((u, m) => m === "POST" && u.endsWith("/deliveries/d20/confirm"), 409, { error: "CURRENCY_NOT_TAKEN", message: reason });
+    room(boardWith(confirmedCash([])), "deliveries");
+    const row = rowOf("d20");
+    fireEvent.click(row.querySelector('[data-crowdpool-delivery-open="record-again"]')!);
+    fireEvent.change(row.querySelector("[data-crowdpool-delivery-channel]")!, { target: { value: "bank" } });
+    fireEvent.click(row.querySelector("[data-kit-slip-press]")!);
+    fireEvent.click(row.querySelector("[data-kit-slip-confirm] button")!);
+    await waitFor(() => expect(row.textContent).toContain(reason));
+  });
+
+  it("G3: the settings say money in takes no cash in the campaign's currency, under the currency, while it is set up", () => {
+    const b = fixtureBoard();
+    const reason = "the village has not said what currency it counts in (Make This Yours, or a saved valuation model), so no cash is recorded until it does";
+    room({ ...b, campaign: { ...b.campaign, status: "draft", cashRefusal: reason } }, "settings");
+    expect(document.querySelector("[data-crowdpool-cash-refused]")!.textContent).toBe(`Money in takes no cash in this currency yet: ${reason}`);
+    cleanup();
+    room({ ...b, campaign: { ...b.campaign, status: "draft", cashRefusal: null } }, "settings");
+    expect(document.querySelector("[data-crowdpool-cash-refused]")).toBeNull();
+  });
+});
+
 describe("ROOM-4: answers carry a reason, a decline an alternative, and the log names roles", () => {
   const openCard = (id: string, b: BoardRead = fixtureBoard()) => {
     room(b, "offers");
@@ -487,6 +813,18 @@ describe("ROOM-4: answers carry a reason, a decline an alternative, and the log 
 });
 
 describe("ROOM-5: accept all", () => {
+  it("K50 finding 6: the note after the press counts the offers the server accepted, never the list the press sent", async () => {
+    const b = fixtureBoardOpen();
+    const v = acceptAll(b.offers, b.settings, b.table);
+    expect(v.toAccept.length).toBeGreaterThan(1);
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) =>
+      init?.method === "POST" && String(url).includes("/accept-all") ? new Response(JSON.stringify({ accepted: [v.toAccept[0]] }), { status: 200 }) : base(url, init),
+    );
+    room(b, "shortlist");
+    fireEvent.click(document.querySelector("[data-crowdpool-accept-press]")!);
+    await waitFor(() => expect(document.body.textContent).toContain("Done. 1 person was emailed to confirm."));
+  });
   it("has no button while acceptAll is not ok, and says why with each gap", () => {
     const b = fixtureBoard();
     const v = acceptAll(b.offers, b.settings, b.table);
@@ -540,7 +878,8 @@ describe("ROOM-5: accept all", () => {
     fireEvent.click(document.querySelector("[data-crowdpool-accept-press]")!);
     await waitFor(() => expect(posts().length).toBe(1));
     expect(posts()[0]!.url).toContain("/api/admin/crowdpool/campaigns/camp/accept-all");
-    expect(posts()[0]!.body).toEqual({ expect: v.toAccept });
+    // K57 C5: the marks ride beside it (the K57 test below holds them).
+    expect(posts()[0]!.body).toMatchObject({ expect: v.toAccept });
   });
   it("shows the lot conflicts the contract finds", () => {
     room(fixtureBoard(), "shortlist");
@@ -926,12 +1265,16 @@ describe("ROOM-7: deliveries and their keys", () => {
     expect(d3.querySelector("[data-crowdpool-second-key-refused]")!.textContent).toContain("someone other than you gives the second key");
     expect(d3.querySelector("[data-crowdpool-delivery-keys]")!.textContent).toContain("Recorded by you");
   });
-  it("a second key waits until the delivery is recorded as money in", () => {
+  it("a second key waits until goods are recorded as money in; cash money in holds no record of is recorded again instead (K58)", () => {
     const b = fixtureBoard();
-    room({ ...b, you: { id: "u-other" }, deliveries: b.deliveries!.map((d) => (d.id === "d3" ? { ...d, moneyInId: null } : d)) }, "deliveries");
+    room({ ...b, you: { id: "u-other" }, deliveries: b.deliveries!.map((d) => (d.id === "d3" ? { ...d, moneyInId: null, waitsNow: [] } : d.id === "d6" ? { ...d, confirmed: true, recordedBy: "u-steward" } : d)) }, "deliveries");
+    const d6 = document.querySelector('[data-crowdpool-delivery="d6"]') as HTMLElement;
+    expect(d6.querySelector('[data-crowdpool-delivery-open="second-key"]')).toBeNull();
+    expect(d6.querySelector("[data-crowdpool-second-key-waits]")).toBeTruthy();
     const d3 = document.querySelector('[data-crowdpool-delivery="d3"]') as HTMLElement;
     expect(d3.querySelector('[data-crowdpool-delivery-open="second-key"]')).toBeNull();
-    expect(d3.querySelector("[data-crowdpool-second-key-waits]")).toBeTruthy();
+    expect(d3.querySelector("[data-crowdpool-second-key-waits]")).toBeNull();
+    expect(d3.querySelector('[data-crowdpool-delivery-open="record-again"]')).toBeTruthy();
   });
   it("goods and cash: the first key carries the day it arrived, never later than today", async () => {
     room({ ...fixtureBoard(), you: { id: "u-other" } }, "deliveries");
@@ -982,6 +1325,8 @@ describe("ROOM-7: deliveries and their keys", () => {
   it("names village equity, at the registry's decimals, with both dates (K8)", () => {
     room(fixtureBoard(), "deliveries");
     const tokensOf = (id: string) => document.querySelector(`[data-crowdpool-delivery="${id}"] [data-crowdpool-delivery-tokens]`)!.textContent!;
+    // d1 is finished, so it stands in its offer's fold (K61).
+    openRest("o7");
     expect(tokensOf("d1")).toContain("3,000 village equity issued");
     expect(tokensOf("d3")).toContain("30,000 village equity owed: arrived");
   });
@@ -1300,7 +1645,8 @@ describe("K35 (fix wave 4): what a steward reads when a record or a value moved"
 
   it("K35 a: OFFER_CHANGED reads in words; before the confirm, a value that changes says the person is emailed and reads the offer again", () => {
     const w = renderHook(() => useCrowdpoolWords("EUR")).result.current;
-    expect(w.pressRefused("OFFER_CHANGED", null)).toBe("A value on this offer changed after it was read, so that yes was refused and nothing was confirmed. The offer is read again, as it stands now, before anyone says yes to it.");
+    // K55: in the room OFFER_CHANGED answers a steward's own press on an offer that changed since the page showed it.
+    expect(w.pressRefused("OFFER_CHANGED", null)).toBe("This offer changed since this page showed it, so nothing was done. It is shown again as it stands now, and what you typed is kept.");
     expect(beforeConfirm("accepted")).toBe(true);
     expect(beforeConfirm("confirmed")).toBe(false);
     const box = offerCard("o3").querySelector('[data-crowdpool-part-value="o3-goods"]')!;
@@ -2139,16 +2485,17 @@ describe("K41 c: a declined or disowned delivery waits for its money again, and 
     expect(again()).toBeNull();
   });
 
-  it("Record the money again presses the first key with the day the money arrived, on FLOW's own route", async () => {
+  it("Record the money again presses the first key with the day the money arrived and how (K58), on FLOW's own route", async () => {
     const b = withRow("d3", { holds: ["declined"], moneyInStatus: "declined" });
     room(b, "deliveries");
     fireEvent.click(again()!);
     expect(d3().querySelector('[data-crowdpool-delivery-arrived="d3"]')).toBeTruthy();
+    fireEvent.change(d3().querySelector("[data-crowdpool-delivery-channel]")!, { target: { value: "bank" } });
     fireEvent.click(d3().querySelector("[data-kit-slip-press]")!);
     fireEvent.click(d3().querySelector("[data-kit-slip-confirm] button")!);
     await waitFor(() => expect(posts().length).toBe(1));
     expect(posts()[0]!.url).toContain("/api/admin/crowdpool/deliveries/d3/confirm");
-    expect(posts()[0]!.body).toEqual({ receivedOn: b.today });
+    expect(posts()[0]!.body).toEqual({ receivedOn: b.today, channel: "bank" });
   });
 
   it("the records it had before stay in view, each with how it ended and who recorded it", () => {

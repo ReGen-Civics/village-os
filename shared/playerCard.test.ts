@@ -22,10 +22,18 @@ import {
 } from "./playerCard";
 import { applicationHref } from "./seatApplications";
 import { LUNAR_CLOCK } from "./cycleClock";
+import { moonDayInstant, moonDays } from "./moonRecap";
+import { formatDay } from "./roleSheet";
 import { accomplishmentsFor } from "./taskAccomplishments";
 import type { SeatSettings } from "./seatSettings";
 
 const TZ = "America/Costa_Rica";
+
+/** The dates of the moon My moon opens on this day (`moonDayInstant`), as the card labels them. */
+const resolveMoonDay = (now: Date): string => {
+  const days = moonDays(LUNAR_CLOCK.boundsFor(moonDayInstant(now, "lunar", TZ)), TZ);
+  return `${formatDay(days.firstDay, false)} to ${formatDay(days.lastDay, false)}`;
+};
 const OWNER = { userId: "u-owner", displayName: "Lena Ortiz", avatar: null };
 const OTHER_PEOPLE = ["Marco Diaz", "Pia Novak", "Tomas Reyes"];
 
@@ -372,11 +380,16 @@ describe("tensions in plain words (PR 9)", () => {
 
   it("the door: raise for a member who does not hold it, Waiting on you on the holder's own card, nothing for a guest", () => {
     expect(card({}, { tensions: [] }).tensionDoor).toBe("raise");
-    expect(card({ viewerUserId: OWNER.userId }, { tensions: [] }).tensionDoor).toBe("waiting");
+    expect(card({ viewerUserId: OWNER.userId }, { tensions: [{ id: "o1", status: "open", raisedBy: "", text: "Held words" }] }).tensionDoor).toBe("waiting");
     expect(card({ viewerUserId: "u-co" }, { viewerHolds: true, tensions: [] }).tensionDoor).toBeNull();
     expect(card({ viewerMember: false }, { tensions: [] }).tensionDoor).toBeNull();
     expect(card({ viewerUserId: null }, { tensions: [] }).tensionDoor).toBeNull();
     expect(card({}, { tensions: undefined }).tensionDoor).toBeNull();
+  });
+
+  it("the holder's own door opens only on something to answer: none on a first day, and none once all are answered", () => {
+    expect(card({ viewerUserId: OWNER.userId }, { tensions: [] }).tensionDoor).toBeNull();
+    expect(card({ viewerUserId: OWNER.userId }, { tensions: [blanked[3]] }).tensionDoor).toBeNull();
   });
 
   it("proposal mode: Starts once adopted and no door", () => {
@@ -419,6 +432,37 @@ describe("the timeline", () => {
     expect(t.moons[0].title).toBe("Getting started");
     expect(t.moons.slice(1).every((m) => / Moon$/.test(m.title ?? ""))).toBe(true);
     expect(t.moons.filter((m) => m.now)).toHaveLength(1);
+  });
+
+  /**
+   * ONE LAST DAY FOR A MOON, the one My moon prints on the same page (`moonDays`, shared/moonRecap.ts). The card ended
+   * the December moon on 7 January, the day the next one opens, and My moon on the 6th.
+   */
+  it("ends each moon on the day My moon ends it, and gives every day and every mark to one moon", () => {
+    const season = { id: "s2", name: "Season of Roots", startsOn: "2026-10-24", endsOn: "2027-02-21" };
+    // A term that ends on a new moon's own day, as a moon proposal's does.
+    const roles = [role(1, { settings: { v: 1, term: { endsOn: "2027-01-07" } } })];
+    for (const now of ["2026-12-23T18:00:00Z", "2027-01-07T15:00:00Z"]) {
+      const t = buildPlayerCard(input({ now: new Date(now), season, roles })).timeline;
+      const moons = t.moons.filter((m) => m.title !== "Getting started");
+      for (const m of moons) {
+        const days = moonDays(LUNAR_CLOCK.boundsFor(new Date(new Date(m.startsAt).getTime() + 1)), TZ);
+        expect(m.label).toBe(`${formatDay(days.firstDay, false)} to ${formatDay(days.lastDay, false)}`);
+      }
+      // The moon open today is My moon's too, on the morning of a new moon as on any other day.
+      const today = resolveMoonDay(new Date(now));
+      expect(t.moons.filter((m) => m.now).map((m) => m.label)).toEqual([today]);
+      // The role's last day is the new moon's day, so it is told in the moon that opens on it and never past the end of the one before.
+      const ends = t.moons.filter((m) => m.markers.some((k) => k.kind === "ends"));
+      expect(ends.map((m) => m.title)).toEqual(["January Moon"]);
+      expect(t.track!.endLabel).toBe(moons[moons.length - 1].label.split(" to ")[1]);
+    }
+  });
+
+  it("opens a season that starts on a new moon's day in that moon, with no empty days before it", () => {
+    const t = buildPlayerCard(input({ now: new Date("2026-11-20T18:00:00Z"), season: { id: "s2", name: "Season of Roots", startsOn: "2026-11-09", endsOn: "2027-02-05" } })).timeline;
+    expect(t.moons[0].title).toBe("November Moon");
+    expect(t.moons[0].label).toMatch(/^9 Nov to /);
   });
 
   it("draws new and full moons and what the terms carry, and the gatherings as rhythm", () => {

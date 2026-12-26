@@ -23,13 +23,11 @@ import type { ProposalGoal } from "@shared/proposalGoals";
 import type { DraftMarks, DraftableGoal } from "@shared/seraDrafts";
 import { readStoredJson, writeStoredJson } from "@/lib/safeStorage";
 import { DRAFT_VERSION, fromDraft, type ApplyDraft } from "./applyDraft";
-import { byReader, knownHere, noteReader, whose } from "./draftKeyStart";
-
-export const CARRY_VERSION = 1;
+import { byReader, CARRY_KEY_START, knownHere, noteReader, whose } from "./draftKeyStart";
 
 /** The key the carried words live under: the reader when we know them, and the personal link or the public form. */
 export function carryKey(link: string, reader = ""): string {
-  return `apply-carried-draft:v${CARRY_VERSION}:${reader && byReader(reader)}${link ? `link:${link.slice(0, 100)}` : "public"}`;
+  return `${CARRY_KEY_START}${reader && byReader(reader)}${link ? `link:${link.slice(0, 100)}` : "public"}`;
 }
 
 export interface ApplyCarry {

@@ -18,6 +18,7 @@ const me = vi.hoisted(() => ({ user: { id: "u1" }, loading: false }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => me }));
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 
+import { RP_WORDS } from "@/components/roleProposal/proposalWords";
 import { NewRoleProposal } from "./RoleProposal";
 
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
@@ -89,6 +90,25 @@ describe("/role-proposals/new", () => {
     const { posts } = visit({ draftId: null, proposals: [], nextSeason: null, nextSeasonWords: null }, { ...MOON, term: null });
     await waitFor(() => expect(posts.length).toBe(1));
     expect(document.querySelector("[data-moon-or-season]")).toBeNull();
+  });
+
+  it("asks nothing of somebody who pressed 'for next season' already, with this moon's roles open", async () => {
+    window.history.replaceState(null, "", "/role-proposals/new?season=1");
+    try {
+      const { posts, history } = visit({ draftId: null, proposals: [], nextSeason: null, nextSeasonWords: null }, MOON);
+      await waitFor(() => expect(posts.length).toBe(1));
+      expect(document.querySelector("[data-moon-or-season]")).toBeNull();
+      await waitFor(() => expect(history.at(-1)).toBe("/role-proposals/new-1"));
+      cleanup();
+      // Signed out, the same link is about the season, never this moon, and comes back to it after the sign-in.
+      me.user = null as unknown as { id: string };
+      visit({ draftId: null, proposals: [], nextSeason: null, nextSeasonWords: null }, MOON);
+      await waitFor(() => expect(document.body.textContent).toContain(RP_WORDS.signInLine));
+      expect(document.body.textContent).not.toContain("this moon");
+    } finally {
+      me.user = { id: "u1" };
+      window.history.replaceState(null, "", "/");
+    }
   });
 
   it("signed out: says this moon and opens the form that needs no account, beside the sign-in (final verification)", async () => {

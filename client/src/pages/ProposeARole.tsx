@@ -625,7 +625,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
     const gone = !!edit.resumed && !form.roles.some((r) => r.id === edit.resumed!.opened.roleId);
     return <Shell>{gone && edit.bits ? <edit.bits.RoleGone /> : <BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel />}</Shell>;
   }
-  const signInForWords = !reader && keepsAny() && <Suspense fallback={null}><RestoredNote /></Suspense>;
+  const wordsHere = keepsAny() && <Suspense fallback={null}><RestoredNote reader={reader} /></Suspense>; // signed out: sign in for the ones that wait. A reader we know: what was written before
   // NO ROLE NAMED: the open roles, one door each. One application is for one role.
   if (!role) {
     const unfinished = unfinishedHere(link, kept.held, LAST_STONE, reader).filter((u) => form.roles.some((r) => r.id === u.roleId));
@@ -645,7 +645,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
           </p>
         )}
         {unfinished.length > 0 && <Suspense fallback={null}><UnfinishedList list={unfinished} roles={form.roles} reader={reader} onPick={(id) => choose(id, true)} opened={kept.opened} className="mt-8" /></Suspense>}
-        {unfinished.length === 0 && signInForWords}
+        {(reader || unfinished.length === 0) && wordsHere}
         {form.season && (
           <div className={`mt-8 ${GOLD_RULE} pt-8`}>
             <RoleChoice roles={form.roles} onPick={(id) => choose(id)} />
@@ -742,9 +742,9 @@ function ProposeForm({ edit }: { edit: Edit }) {
             {setup.updatedNote}
           </p>
         )}
-        {!editing && <RememberOnDevice on={kept.remember} onChange={kept.setRemember} onForgotten={() => { setRestored(null); later.leaveAddress(); }} brief={stone > 0 && !later.opened} refused={kept.refused} />}
+        {!editing && <RememberOnDevice on={kept.remember} onChange={kept.setRemember} onForgotten={() => { setRestored(null); later.leaveAddress(); }} reader={reader} linked={!!later.opened} brief={stone > 0} refused={kept.refused} />}
         {stone === 0 && <LimitsAtTop className="mt-3" />}
-        {editing ? null : restored?.kind === "server" ? <Suspense fallback={null}><ResumedNote /></Suspense> : restored ? <Suspense fallback={null}><RestoredNote start={restored} roles={form.roles} missing={missingFiles} files={files} role={role.id} link={link} reader={reader} /></Suspense> : stone === 0 && signInForWords}
+        {editing ? null : restored?.kind === "server" ? <Suspense fallback={null}><ResumedNote /></Suspense> : restored ? <Suspense fallback={null}><RestoredNote start={restored} roles={form.roles} missing={missingFiles} files={files} role={role.id} link={link} reader={reader} /></Suspense> : stone === 0 && wordsHere}
         {stone === 0 && !editing && form.roles.length > 1 && <OtherRole onChoose={() => choose(null)} />}
         {stone === 0 && !editing && <button type="button" onClick={() => setTalk(true)} className="ml-4 min-h-11 text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" data-start-conversation-door="">{t({ message: "Short on time? Start a conversation", context: "founding application: the short way in" })}</button>}
       </header>

@@ -2,8 +2,8 @@
  * ONE APPLICATION, INSIDE THE GATE (GATE.md 2.4, step 2 of 5.3): `/admin?place=gate&view=application&id=op-<id>`.
  *
  * Step 2 opens the application where the work is, with Coming in one press back. The body is the deciders' page's own
- * (`OpenProposalBody`, split from its member layout with nothing visible changed there): the same reads, the same acts
- * through the same routes as the person, the same words. The path's own reorganisation (its trail as the kit's stones,
+ * (`OpenProposalBody`): the same reads, the same acts through the same routes as the person, the same words, and the
+ * person's own picture, name and words first. The path's own reorganisation (its trail as the kit's stones,
  * the Next act panel, "what this does" and "who is told" above every press) is step 3.
  *
  * NEVER THE OTHER WAY. The deciders' page is a route people who are not admins open, and the size pass fails the build
@@ -17,6 +17,7 @@ import { OpenProposalBody } from "@/pages/OpenProposal";
 import ProposalSteps, { useNeighbours } from "./ProposalSteps";
 import NextAct from "./NextAct";
 import CardTimeline from "./CardTimeline";
+import { underHeader } from "./underHeader";
 
 /** The Gate draws the page itself: no member layout around it. */
 const NoLayout = ({ children }: { children: ReactNode }) => <>{children}</>;
@@ -33,22 +34,34 @@ export const opIdOf = (ref: string | undefined): string | null => {
 
 export default function ApplicationPath({ appRef, role, onOpenView }: { appRef: string | undefined; role?: string; onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void }) {
   const id = opIdOf(appRef);
-  // Previous, Next and All proposals for the role, in the board's order (ProposalSteps.tsx), above Next act and under the proposal.
-  const steps = useNeighbours(id, role ?? null);
-  // After every press the page below reloads itself and says so here, and the panel above reads again.
+  // After every press the page below reloads itself and says so here, and the panel and the row above read again.
   const [version, setVersion] = useState(0);
+  // Previous, Next and All proposals for the role, in the board's order (ProposalSteps.tsx), above Next act and under the proposal.
+  const steps = useNeighbours(id, role ?? null, version);
   // A member's application (its own id starts `sa-`; the doubled `sa-sa-` form of the first walk still lands): its own page, opened by a link for now (drawn inside the Gate once the pages beside Admin are on this tree).
   // Its path (the call cards, the member's four stones) is the later half of step 5.
   const memberPage = appRef && appRef.startsWith("sa-") && appRef.length > 3 ? `/role-applications/${encodeURIComponent(appRef.startsWith("sa-sa-") ? appRef.slice(3) : appRef)}` : null;
   return (
-    <section className="gate-path" data-gate-view="application">
+    <section ref={underHeader} className="gate-path" data-gate-view="application">
       {id ? (
         <>
           <ProposalSteps n={steps} at="top" onOpenView={onOpenView} keys />
-          <NextAct appId={id} version={version} />
-          {/* The applicant's whole story, one press away (the lead, 30 Nov 2026); read again after every press below. */}
-          <CardTimeline key={`story-${version}`} cardRef={id} first="" />
-          <OpenProposalBody id={id} Frame={NoLayout} back={null} bare onChanged={() => setVersion((v) => v + 1)} />
+          {/* The person first (23 Dec 2026): the body draws who this is, and the Gate's own act and story stand right under it.
+              Previous and Next stay above them, at one place under the thumb however long a name runs. */}
+          <OpenProposalBody
+            id={id}
+            Frame={NoLayout}
+            back={null}
+            bare
+            onChanged={() => setVersion((v) => v + 1)}
+            underPerson={
+              <>
+                <NextAct appId={id} version={version} />
+                {/* The applicant's whole story, one press away (the lead, 30 Nov 2026); read again after every press below. */}
+                <CardTimeline key={`story-${version}`} cardRef={id} first="" />
+              </>
+            }
+          />
           <ProposalSteps n={steps} at="bottom" onOpenView={onOpenView} />
         </>
       ) : memberPage && appRef ? (
