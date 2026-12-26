@@ -43,6 +43,48 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.8.0 (2026-12-26)
+
+A camp module, letters to people who sent a form, a shorter Players page, and faster pages.
+
+### What changed for your village
+
+**A camp its guests shape together, switched off until you want it**
+
+- **A new module, Camp.** Invite people to a gathering of several days. They come in by a private link or by a code sent to their address, with no account. They choose their days, answer the practical questions once, offer sessions and write to the hosts.
+- **The team plans on its own desk**: votes, decisions, who reaches out, what was sent, and the shape of the week.
+- **Two new powers.** One plans; the other also decides, sends invitations and reads what guests told only the hosts. Nobody holds either until somebody gives it. Admins pass as they do elsewhere.
+- **Nothing is sent without a person's press.** What a guest told the hosts is cleared 30 days after the camp, and the rest after 90.
+
+**Answering people who sent a form**
+
+- **Write back from the card.** Whoever may open and answer a form can write to the person who sent it. The card and its timeline say that a reply went, when, and by whom.
+- **Your own agent can send those replies too**, on your quoted yes and after you have seen every word. It is a separate permission on the connector's consent page, and it is not ticked. It never accepts, never declines, and never answers an investor's form.
+- **The second step of a batch of letters is short.** You confirm how many letters go and how many of them are a no. A wrong number sends nothing.
+
+**Players, in Admin**
+
+- **The page opens on the search and then the people**, one row each. Everything a person's card did is still in it. Task lists, the agents and the explanations are folded after the people.
+
+**For people who propose a role**
+
+- **The one reminder to book a conversation comes three days after the yes that gave them the link.** It used to count from the day the conversation opened. A village can change the number of days.
+- **The role that holds a conversation hears only what is theirs to do.** It is no longer asked to write up a call that has not been booked.
+
+**For everybody**
+
+- **Notices, lists and chat come and go faster**, because the browser no longer works out the style of the whole page each time. Nothing looks different.
+
+### What you must do
+
+Nothing before the upgrade. To use the camp, switch the module on in Admin and give somebody its powers. To let your own agent answer forms, connect it again and tick the new line.
+
+### Does it touch your data
+
+Yes, by adding only. Migration 0477 adds the camp's own tables. Going back one release is safe.
+
+---
+
 ## 1.7.0 (2026-12-26)
 
 The release before New Year. Thirty-one finished changes, landed as one.
