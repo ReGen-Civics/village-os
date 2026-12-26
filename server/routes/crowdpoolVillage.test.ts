@@ -56,12 +56,12 @@ for (const m of ["get", "post", "put", "delete", "patch"]) {
 }
 
 const USERS: Record<string, any> = {
-  "u-wren": { id: "u-wren", name: "Wren Halloway", email: "Wren@Example.test", role: "member" },
+  "u-wren": { id: "u-wren", name: "Wren Halloway", email: "Wren@Example.test", emailVerifiedAt: "2026-01-01T00:00:00.000Z", role: "member" },
   "u-ana": { id: "u-ana", name: "Anabel Quintero", email: "anabel@example.test", role: "member" },
   "u-bo": { id: "u-bo", name: "Bo Ruiz", email: "bo@example.test", role: "member" },
   "u-steward": { id: "u-steward", name: "Sam Steward", email: "sam@example.test", role: "member" },
   "u-other": { id: "u-other", name: "Other Steward", email: "other@example.test", role: "member" },
-  "u-guest": { id: "u-guest", name: "Gale Guest", email: "gale@example.test", role: "member", belowMembers: true },
+  "u-guest": { id: "u-guest", name: "Gale Guest", email: "gale@example.test", emailVerifiedAt: "2026-01-01T00:00:00.000Z", role: "member", belowMembers: true },
 };
 let holders = new Set<string>();
 /** K46: who holds the admin's repair power (`operator.recover`) in these tests. */
