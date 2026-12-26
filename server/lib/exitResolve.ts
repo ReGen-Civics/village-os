@@ -255,7 +255,7 @@ export async function keepAsFormerMember(
     {
       name: "role-holdings",
       roles: () => deps.loadRoleHolders().filter((h) => h.userId === userId).map((h) => String(h.roleId ?? "")).filter(Boolean),
-      run: () => endPermissionHoldings(userId, deps),
+      run: () => endPermissionHoldings(pool, userId, deps),
     },
     // Leaving ends the seatings and keeps the name on each role's history (lead, 12 Nov 2026). Only erasure removes it.
     { name: "org-seatings", run: () => releaseSeatingsForUser(pool, userId, "member left the village", { keepName: true }) },

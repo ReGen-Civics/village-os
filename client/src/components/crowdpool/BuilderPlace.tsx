@@ -10,6 +10,7 @@ import { PREFERRED_LOTS_MAX, SEAT_KINDS, lotMinimumMinor, publishableDescription
 import MicInput from "@/components/form/MicInput";
 import { BTN_NOTICE, BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, LABEL, NOTE, QUIET, TICK, TILE } from "@/components/journey/look";
 import { sendableEmail, type CampaignRead, type OfferDraft } from "./api";
+import { IconButton, Labelled } from "./BuilderParts";
 import { moneyNeeded } from "./format";
 import { MAKER_REF, addHolder, setHolderEmail, canRankMore, chooseCategory, choosePlaceKind, moveLot, rankLot, removeHolder, renameHolder, setSeatKind, unrankLot } from "./offerDraft";
 import { categoryAsksMore, lotOwnMinimumMinor, lotRuleWords, rankWord, seatKindWord } from "./words";
@@ -39,8 +40,9 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
             // K34: the village's own line under the category, as plain text; one the contract refuses shows nothing.
             const aboutCategory = publishableDescription(c.description);
             return (
-              <label key={c.id} className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-2 by-keys:ring-2 by-keys:ring-ring ${on ? "border-notice bg-muted" : "border-border"}`} data-category-option={c.id}>
-                <span className="inline-flex min-w-0 flex-1 items-center gap-3">
+              <label key={c.id} className={`flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border px-4 py-2 sm:flex-nowrap by-keys:ring-2 by-keys:ring-ring ${on ? "border-notice bg-muted" : "border-border"}`} data-category-option={c.id}>
+                {/* On a phone the price takes its own line: beside them, it left the words a column of 70 to 116 px (live QA, 23 Dec 2026). */}
+                <span className="inline-flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-0">
                   {/* Named by its own words, the category and its minimum (walk W4): no reader falls back to "on". */}
                   <input
                     type="radio"
@@ -62,7 +64,7 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
                   </span>
                 </span>
                 {/* Walk 2, W9: "from" when a lot in the category is priced on its own above the category's minimum. */}
-                <span id={`${ids}-min-${c.id}`} className="shrink-0 whitespace-nowrap text-right font-display text-lg text-notice" data-category-minimum="" data-category-from={categoryAsksMore(c, s) ? "" : undefined}>
+                <span id={`${ids}-min-${c.id}`} className="shrink-0 basis-full whitespace-nowrap pl-9 font-display text-lg text-notice sm:basis-auto sm:pl-0 sm:text-right" data-category-minimum="" data-category-from={categoryAsksMore(c, s) ? "" : undefined}>
                   {categoryAsksMore(c, s)
                     ? t({ message: `from ${moneyNeeded(c.minimumMinor, cur)}`, context: "crowdpool builder: a category's minimum when a lot in it asks more, walk W9" })
                     : t({ message: `minimum ${moneyNeeded(c.minimumMinor, cur)}`, context: "crowdpool builder: a category's minimum" })}
@@ -114,15 +116,9 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
                       )}
                     </span>
                     <span className="flex gap-1">
-                      <button type="button" className={BTN_SECONDARY} disabled={i === 0} onClick={() => onChange(moveLot(draft, id, -1))} aria-label={t({ message: `Move ${lot?.label ?? id} up`, context: "crowdpool builder: reorder a ranked lot" })}>
-                        <ArrowUp className="size-4" aria-hidden="true" />
-                      </button>
-                      <button type="button" className={BTN_SECONDARY} disabled={i === place.preferredLotIds.length - 1} onClick={() => onChange(moveLot(draft, id, 1))} aria-label={t({ message: `Move ${lot?.label ?? id} down`, context: "crowdpool builder: reorder a ranked lot" })}>
-                        <ArrowDown className="size-4" aria-hidden="true" />
-                      </button>
-                      <button type="button" className={BTN_SECONDARY} onClick={() => onChange(unrankLot(draft, id))} aria-label={t({ message: `Take ${lot?.label ?? id} off your list`, context: "crowdpool builder: remove a ranked lot" })}>
-                        <X className="size-4" aria-hidden="true" />
-                      </button>
+                      <IconButton icon={ArrowUp} className={BTN_SECONDARY} disabled={i === 0} onClick={() => onChange(moveLot(draft, id, -1))} aria-label={t({ message: `Move ${lot?.label ?? id} up`, context: "crowdpool builder: reorder a ranked lot" })} />
+                      <IconButton icon={ArrowDown} className={BTN_SECONDARY} disabled={i === place.preferredLotIds.length - 1} onClick={() => onChange(moveLot(draft, id, 1))} aria-label={t({ message: `Move ${lot?.label ?? id} down`, context: "crowdpool builder: reorder a ranked lot" })} />
+                      <IconButton icon={X} className={BTN_SECONDARY} onClick={() => onChange(unrankLot(draft, id))} aria-label={t({ message: `Take ${lot?.label ?? id} off your list`, context: "crowdpool builder: remove a ranked lot" })} />
                     </span>
                   </li>
                 );
@@ -151,10 +147,9 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
                         </span>
                       )}
                     </span>
-                    <button type="button" className={BTN_NOTICE} disabled={taken || !canRankMore(place)} onClick={() => onChange(rankLot(draft, l.id))} aria-label={`${addAs}: ${l.label}`}>
-                      <Plus className="size-4" aria-hidden="true" />
+                    <IconButton icon={Plus} className={BTN_NOTICE} disabled={taken || !canRankMore(place)} onClick={() => onChange(rankLot(draft, l.id))} aria-label={`${addAs}: ${l.label}`}>
                       {addAs}
-                    </button>
+                    </IconButton>
                   </li>
                 );
               })}
@@ -220,9 +215,7 @@ export function WhoSection({ draft, onChange, onCheckHolders }: { draft: OfferDr
               <div key={h.ref} className={`${QUIET} grid gap-2`} data-holder={h.ref} data-holder-state={verified ? "confirmed" : sendableEmail(email) ? "waiting" : "no-address"}>
                 <div className="flex items-center gap-2">
                   <MicInput className={FIELD} value={draft.holderLabels[h.ref] ?? ""} onChange={(e) => onChange(renameHolder(draft, h.ref, e.target.value))} aria-label={t({ message: "Name", context: "crowdpool builder: a member's name" })} />
-                  <button type="button" className={BTN_SECONDARY} onClick={() => onChange(removeHolder(draft, h.ref))} aria-label={t({ message: "Remove this person", context: "crowdpool builder: remove a member" })}>
-                    <Trash2 className="size-4" aria-hidden="true" />
-                  </button>
+                  <IconButton icon={Trash2} className={BTN_SECONDARY} onClick={() => onChange(removeHolder(draft, h.ref))} aria-label={t({ message: "Remove this person", context: "crowdpool builder: remove a member" })} />
                 </div>
                 <input
                   type="email"
@@ -263,12 +256,11 @@ export function WhoSection({ draft, onChange, onCheckHolders }: { draft: OfferDr
             </button>
           )}
           <div className="flex items-end gap-2">
-            <div className="grid flex-1 gap-1">
-              <label htmlFor={`${ids}-new`} className={LABEL}>{t({ message: "Add a person", context: "crowdpool builder: add a member" })}</label>
+            <Labelled id={`${ids}-new`} label={t({ message: "Add a person", context: "crowdpool builder: add a member" })} className="grid flex-1 gap-1">
               <MicInput id={`${ids}-new`} className={FIELD} value={newName} onChange={(e) => setNewName(e.target.value)} />
-            </div>
-            <button
-              type="button"
+            </Labelled>
+            <IconButton
+              icon={Plus}
               className={BTN_NOTICE}
               disabled={newName.trim() === ""}
               onClick={() => {
@@ -276,9 +268,8 @@ export function WhoSection({ draft, onChange, onCheckHolders }: { draft: OfferDr
                 setNewName("");
               }}
             >
-              <Plus className="size-4" aria-hidden="true" />
               {t({ message: "Add", context: "crowdpool builder: add a member, button" })}
-            </button>
+            </IconButton>
           </div>
         </div>
       )}

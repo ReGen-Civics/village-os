@@ -1,0 +1,54 @@
+# needs-native-review: a newcomer's first hour on the profile, 23 Dec 2026
+msgctxt "MaturityLadder, p"
+msgid "Where you stand now"
+msgstr "Dónde está usted ahora"
+
+# needs-native-review: a newcomer's first hour on the profile, 23 Dec 2026
+msgctxt "profile path facts, the day a role was taken up"
+msgid "Held since {from}"
+msgstr "Asumido desde el {from}"
+
+# needs-native-review: a newcomer's first hour on the profile, 23 Dec 2026
+msgctxt "profile path facts, the day a role was taken up and the day its term ends"
+msgid "Held since {from}, until {until}"
+msgstr "Asumido desde el {from}, hasta el {until}"
+
+# needs-native-review: a newcomer's first hour on the profile, 23 Dec 2026
+msgctxt "profile path facts, the first and last day of a role no longer held"
+msgid "Held from {from} to {until}"
+msgstr "Asumido del {from} al {until}"
+
+# needs-native-review: a newcomer's first hour on the profile, 23 Dec 2026
+msgctxt "a path's ladder, the day a step a role holds began"
+msgid "Since {day}"
+msgstr "Desde el {day}"
+
+# needs-native-review: a newcomer's first hour on the profile, 23 Dec 2026
+msgctxt "a path's ladder, the day a step a role held stopped"
+msgid "Ended {day}"
+msgstr "Terminó el {day}"
+
+# needs-native-review: a newcomer's first hour on the profile, 23 Dec 2026
+msgctxt "commitment on the roles card: in place of the percent, before a first word"
+msgid "Not said yet"
+msgstr "Sin decir todavía"
+
+# needs-native-review: a newcomer's first hour on the profile, 23 Dec 2026
+msgctxt "commitment on the roles card: the percent is the one the member's role was agreed at, until they save their own"
+msgid "From your agreement"
+msgstr "Según su acuerdo"
+
+# needs-native-review: a newcomer's first hour on the profile, 23 Dec 2026
+msgctxt "commitment split: how the parts work, before a first percent"
+msgid "Give each role a part of what you give. The parts add up to 100%."
+msgstr "Dele a cada rol una parte de lo que usted da. Las partes suman 100%."
+
+# needs-native-review: a newcomer's first hour on the profile, 23 Dec 2026
+msgctxt "commitment on the roles card: heading"
+msgid "How much you give"
+msgstr "Cuánto da usted"
+
+# needs-native-review: a newcomer's first hour on the profile, 23 Dec 2026
+msgctxt "commitment on the roles card: the note and history disclosure"
+msgid "A note, and what you said before"
+msgstr "Una nota, y lo que dijo antes"

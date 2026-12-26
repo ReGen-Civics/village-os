@@ -12,6 +12,10 @@ import { msg } from "@lingui/core/macro";
 export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
+  "role.alreadyHoldsPlace": msg({ message: "{firstName} already holds {name}, until {endsOn}. Nothing has changed.", context: "server message: role" }),
+  "role.alreadyHoldsPlacePickEnd": msg({ message: "{firstName} already holds {name}, until {endsOn}. Nothing has changed. To change that, pick another end date.", context: "server message: role" }),
+  "role.alreadyHoldsPlaceWithNoEnd": msg({ message: "{firstName} already holds {name}, with no end date. Nothing has changed.", context: "server message: role" }),
+  "role.alreadyHoldsThroughRole": msg({ message: "{firstName} already holds {name} through their role on the org chart. Nothing has changed.", context: "server message: role" }),
   "role.answeredAlready": msg({ message: "You have answered this already.", context: "server message: role proposals" }),
   "role.askAboutWordsStepSeason": msg({ message: "Ask about the words step or the season step.", context: "server message: role guide" }),
   "role.bringFilePasteWordsShare": msg({ message: "Bring in a file, paste the words, or share a Google Doc link.", context: "server message: role card import" }),
@@ -27,6 +31,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "role.lotAnswersHourWaitLittle": msg({ message: "That is a lot of answers in an hour. Wait a little and try again.", context: "server message: role tensions" }),
   "role.lotOneHourTryAgain": msg({ message: "That is a lot for one hour. Try again a little later.", context: "server message: role task handoffs" }),
   "role.lotTensionsHourWaitLittle": msg({ message: "That is a lot of tensions in an hour. Wait a little and try again.", context: "server message: role tensions" }),
+  "role.movingEndAdminAct": msg({ message: "{firstName} already holds {name}, until {endsOn}. Moving that day is an admin act. Nothing has changed.", context: "server message: role" }),
   "role.noDraftYoursLink": msg({ message: "No draft of yours by that link.", context: "server message: role guide" }),
   "role.noSuchTask": msg({ message: "No such task", context: "server message: role renewal" }),
   "role.notCapabilitiesPlatformKnowsAbout": msg({ message: "Not capabilities this platform knows about: {unknown}", context: "server message: role grants" }),
@@ -36,6 +41,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "role.onlyAdministratorsCircleLeadsSee": msg({ message: "Only administrators and circle leads can see this.", context: "server message: role measures" }),
   "role.onlyGrantingRoleHolderPower": msg({ message: "Only the granting role or the holder of the power to fill roles", context: "server message: role renewal" }),
   "role.onlyMembersRaiseTensionRole": msg({ message: "Only members can raise a tension with a role.", context: "server message: role tensions" }),
+  "role.ownPlaceSomebodyElseSetsEnd": msg({ message: "This is your own place, so somebody else sets when it ends. Nothing has changed.", context: "server message: role" }),
   "role.pasteWordsFirst": msg({ message: "Paste the words first.", context: "server message: role card import" }),
   "role.pickMembersAnyone": msg({ message: "Pick members or anyone.", context: "server message: role proposals" }),
   "role.pickRoleList": msg({ message: "Pick a role from the list.", context: "server message: role task handoffs" }),

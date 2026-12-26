@@ -15,6 +15,7 @@ export const ROLE_NOTICE_KEYS = {
   "role.agentAdopted": { type: "open_role_proposal_decided", values: { agent: "text", roles: "commaList" } },
   "role.agentDeclined": { type: "open_role_proposal_decided", values: { agent: "text", roles: "commaList" } },
   "role.appointed": { type: "role_appointed", values: { name: "text" } },
+  "role.appointedUntil": { type: "role_appointed", values: { name: "text", endsOn: "day" } },
   "role.proposalAdviceAsk": { type: "role_proposal_advice_ask", values: { roles: "list" } },
   "role.applicationConsentAsk": { type: "open_role_proposal_consent_ask", values: { roles: "list", closesOn: "day" } },
   "role.proposalConsentAsk": { type: "role_proposal_consent_ask", values: { roles: "list", closesOn: "day" } },
@@ -32,6 +33,7 @@ export const ROLE_NOTICE_KEYS = {
   "role.tensionReminder": { type: "role_tension_reminder", values: { roleName: "text" } },
   "role.tookUpRole": { type: "role_appointed", values: { name: "text" } },
   "role.villageStartedItsGame": { type: "role_appointed", values: { roleName: "text", endsOn: "day" } },
+  "role.villageVotedBack": { type: "role_appointed", values: { who: "text", endsOn: "moment" } },
   "role.villageVotedInto": { type: "role_appointed", values: { who: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
@@ -50,6 +52,9 @@ export const ROLE_NOTICE_MESSAGES = {
   },
   "role.appointed": {
     title: { message: "You were appointed to the {name}", context: "notice role, title" },
+  },
+  "role.appointedUntil": {
+    title: { message: "You were appointed to the {name}, until {endsOn}", context: "notice role, title" },
   },
   "role.proposalAdviceAsk": {
     title: { message: "You are asked to advise on a role proposal: {roles}", context: "notice role, title" },
@@ -110,6 +115,9 @@ export const ROLE_NOTICE_MESSAGES = {
   "role.villageStartedItsGame": {
     title: { message: "The village started its Game, and you hold the {roleName} role", context: "notice role, title" },
     body: { message: "The launch proposal named you for this role, you accepted, and the village started its Game, so you hold it. You can stop a decision the village has already carried, inside the window before it lands, and you have to say why. The role also holds every power this village has to give, apart from any the stewards chose to hand to the village at launch, until it hands them on. The role ends on {endsOn}, with the season, and after that the village votes on who holds it.", context: "notice role, body" },
+  },
+  "role.villageVotedBack": {
+    title: { message: "The village voted you back into the {who}, until {endsOn}", context: "notice role, title" },
   },
   "role.villageVotedInto": {
     title: { message: "The village voted you into the {who}", context: "notice role, title" },

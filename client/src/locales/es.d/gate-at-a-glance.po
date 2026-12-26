@@ -1,0 +1,159 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the title"
+msgid "Everyone proposing"
+msgstr "Quienes proponen"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the folded explanation's summary"
+msgid "How it works"
+msgstr "Cómo funciona"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the view ranked by people's votes"
+msgid "Ranked by votes"
+msgstr "Por votos"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the one button that opens the filters"
+msgid "Filter"
+msgstr "Filtrar"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, how many of this role's proposals wait on the reader"
+msgid "{mine} waiting on you"
+msgstr "{mine} para usted"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the one button that opens the filters, while some are on"
+msgid "Filter ({on})"
+msgstr "Filtrar ({on})"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the first people on the page: something is due from the reader for each"
+msgid "Waiting on you"
+msgstr "Esperan su respuesta"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the first people on the page when nothing is due from the reader"
+msgid "Who moves next"
+msgstr "A quién le toca ahora"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate, the page of a reader who may not see the whole list: its lede"
+msgid "What waits on you, and the members proposing for a role, in the order they arrived. No software scores, ranks or counts anyone here; people's scorecards are theirs."
+msgstr "Lo que espera su respuesta y los miembros que proponen a un rol, en el orden en que llegaron. Aquí ningún programa califica, clasifica ni cuenta a nadie; las evaluaciones son de las personas."
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate card status line: the card has waited on the village longer than it should"
+msgid "Waiting {days} days"
+msgstr "Esperando {days} días"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate card status line: more acts wait on the reader after the one named"
+msgid "and {more} more"
+msgstr "y {more} más"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the kanban's card: opens everything else the card can do"
+msgid "Votes, comments ({comments}) and more for {first}"
+msgstr "Votos, comentarios ({comments}) y más de {first}"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the move menu: our review's yes"
+msgid "Invite to the conversations"
+msgstr "Invitar a las conversaciones"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the move menu: our review's yes to a role that names no conversations"
+msgid "Send it to the circle"
+msgstr "Enviarla al círculo"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the confirm's title for our review's yes"
+msgid "Invite {first} to the conversations?"
+msgstr "¿Invitar a {first} a las conversaciones?"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the confirm's title for our review's yes to a role that names no conversations"
+msgid "Send {first}'s proposal to the circle?"
+msgstr "¿Enviar la propuesta de {first} al círculo?"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the confirm's title for inviting somebody who asked only to talk"
+msgid "Invite {first} to talk?"
+msgstr "¿Invitar a {first} a conversar?"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the confirm's title for the first reply, which leaves the card where it stands"
+msgid "Send {first} the first reply?"
+msgstr "¿Enviar la primera respuesta a {first}?"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the confirm's title for asking for references, which leaves the card where it stands"
+msgid "Ask {first} for references?"
+msgstr "¿Pedir referencias a {first}?"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the confirm's press for an invitation"
+msgid "Invite {first}"
+msgstr "Invitar a {first}"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the confirm's press for our review's yes to a role that names no conversations"
+msgid "Send it to the circle"
+msgstr "Enviarla al círculo"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the confirm's press for the first reply when the village cannot send email: it only marks it done"
+msgid "Mark the first reply done"
+msgstr "Marcar la primera respuesta como hecha"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, inviting for a role that names no conversations"
+msgid "This role names no conversations, so your yes takes the proposal straight to the circle."
+msgstr "Este rol no tiene conversaciones, así que su sí lleva la propuesta directo al círculo."
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the invitation: which role holds the first conversation"
+msgid "Who talks with {first} first?"
+msgstr "¿Quién conversa primero con {first}?"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the invitation: the first conversation has no booking link"
+msgid "{role} has no booking link, so {first} is told that they write with times."
+msgstr "{role} no tiene enlace para reservar, así que a {first} se le dice que le escribirán con horarios."
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the invitation: the note's label"
+msgid "A note for {first}, if you like. They will read it"
+msgstr "Una nota para {first}, si quiere. La va a leer"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, the invitation: where the card stands after it"
+msgid "The card stays in {here} until the first conversation is written up."
+msgstr "La tarjeta sigue en {here} hasta que la primera conversación quede escrita."
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate board, said after an invitation: where the card stands, then what became of the letter (the server's answer)"
+msgid "{first} is invited, and stays in {here} until the first conversation is written up. {letter}"
+msgstr "{first} tiene su invitación y sigue en {here} hasta que la primera conversación quede escrita. {letter}"
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate, what inviting to the conversations does: the first conversation has a booking link"
+msgid "Opens the conversation with {role} for them to book."
+msgstr "Abre la conversación con {role} para que la persona la reserve."
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate, what inviting to the conversations does: the first conversation has no booking link"
+msgid "Opens the conversation with {role}, who writes to them with times."
+msgstr "Abre la conversación con {role}, que le escribe con horarios."
+
+# needs-native-review: the board at a glance, 23 Dec 2026
+msgctxt "admin gate, what inviting somebody who asked only to talk does"
+msgid "Invites them to talk. We write to them with times."
+msgstr "Invita a la persona a conversar. Le escribimos con horarios."

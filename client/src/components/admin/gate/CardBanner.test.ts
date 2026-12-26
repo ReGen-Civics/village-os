@@ -48,14 +48,22 @@ describe("who acts next, on a card", () => {
 
   it("before the role's review opens, the day it opens, and nobody is told to act", () => {
     // The first moment of 27 December, wherever it is read: the day never slips to the 26th.
-    const opensAt = "2026-12-27T00:00:00.000Z";
-    expect(opensOn(opensAt, "en")).toBe("December 27");
-    expect(opensOn(opensAt, "es")).toBe("27 de diciembre");
-    expect(bannerOf(facts({ who: "Hiring Role", waits: "day", turn: "opens", talk: "Hiring Role", opensAt, latest: { kind: "invited", at: ago(12) } }), NOW)).toMatchObject({ tone: "day", late: null, next: `Review opens ${opensOn(opensAt)}` });
+    const opens = "2026-12-27T00:00:00.000Z";
+    expect(opensOn(opens, "en")).toBe("December 27");
+    expect(opensOn(opens, "es")).toBe("27 de diciembre");
+    expect(bannerOf(facts({ who: "Hiring Role", waits: "day", turn: "opens", talk: "Hiring Role", opens, latest: { kind: "invited", at: ago(12) } }), NOW)).toMatchObject({ tone: "day", late: null, next: `Review opens ${opensOn(opens)}` });
     // The same for our own review: the act is there to take early, and it is not owed before the day.
-    expect(bannerOf(facts({ primary: "review", waits: "day", turn: null, opensAt, latest: null }), NOW)).toMatchObject({ tone: "day", late: null, next: `Review opens ${opensOn(opensAt)}` });
-    // CONTROL: once it has opened the same card is the team's again.
-    expect(bannerOf(facts({ primary: "review", waits: "team", turn: null, opensAt: null, latest: null }), NOW)).toMatchObject({ next: "Next: Stewards, read the application" });
+    expect(bannerOf(facts({ primary: "review", waits: "day", turn: null, opens, latest: null }), NOW)).toMatchObject({ tone: "day", late: null, next: `Review opens ${opensOn(opens)}` });
+  });
+
+  it("LATE IS COUNTED FROM WHAT WE PROMISED (RT-24): the review's opening, when it is later than the last step", () => {
+    const review = { primary: "review", waits: "team", latest: null, arrived: ago(30) } as const;
+    // CONTROL: no role of theirs names a day, so a month since they arrived is late.
+    expect(bannerOf(facts(review), NOW)).toMatchObject({ tone: "late", late: 30 });
+    expect(bannerOf(facts({ ...review, opens: ago(3) }), NOW)).toMatchObject({ tone: "team", late: null });
+    expect(bannerOf(facts({ ...review, opens: ago(9) }), NOW)).toMatchObject({ tone: "late", late: 9 });
+    // A step taken since is what counts, once it is the later of the two.
+    expect(bannerOf(facts({ ...review, opens: ago(20), latest: { kind: "wrote", at: ago(1) } }), NOW)).toMatchObject({ tone: "team", late: null });
   });
 
   it("a held call waits on the write-up from the time of the call, however long ago it was booked", () => {

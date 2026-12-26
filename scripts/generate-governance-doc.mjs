@@ -1648,7 +1648,7 @@ const PROSE = {
     "Each one carries a guard in the generator, so the day somebody builds it the guard goes red and this section has " +
     "to be updated before the build passes.",
   rulingsIntro:
-    "The founder's own words, verbatim, with the date he said them and whether the code does it yet. Where the code " +
+    "The founder's own words, verbatim, with the date the founder said them and whether the code does it yet. Where the code " +
     "can answer, the status is computed and says so. Where it cannot, the status is a person's reading and says that " +
     "too. Nothing marked staged exists today, and no reader should plan as though it does.",
   rulingsQuoteNote:
@@ -1870,7 +1870,7 @@ const PROSE = {
     "than a village, and still the root of the self-organising and regenerative principles this Game runs on.",
   lineageRecord:
     "`docs/GOVERNANCE_EVOLUTION_PROMPT.md` is the record of the rulings themselves: every question put to the " +
-    "founder, his answer in his own words, the date, and what each answer changed. When this document and that one " +
+    "founder, their answer in their own words, the date, and what each answer changed. When this document and that one " +
     "disagree about a rule, that one is the evidence and this one is the defect.",
   lineageCopies:
     "Three links are three closed doors for a fork whose members cannot open them. So the text of each source is " +
@@ -2104,7 +2104,7 @@ export function proseCoverageProblem(text, prose = PROSE, rulingIds = RULINGS.ma
 }
 
 /**
- * THE FOUNDER'S RULINGS, in his words.
+ * THE FOUNDER'S RULINGS, in their words.
  *
  * Every quote in sections 3, 4, 5, 12 and 19 of `docs/GOVERNANCE_EVOLUTION_PROMPT.md`
  * is carried here verbatim with the date it was said. The steward ruling was
@@ -2278,7 +2278,7 @@ const RULINGS = [
       `Nothing is issuable before the Birthing, Voice included: every faucet posting is refused with the sentence "${f.launch.issuanceRefusal}" ` +
       "Nothing enforces a count of one to three catalysts either. The only pre-Birthing weight a catalyst can hand out is " +
       "the custom allocation table, which is a number and never a token, and which the founder's ruling renames the " +
-      "founding allocation. His second quote here is his answer to the question of which token is Voice: the platform's " +
+      "founding allocation. The founder's second quote here is their answer to the question of which token is Voice: the platform's " +
       "own Voice is THE Voice, and the Base mirror is Voice claimed across.",
   },
   {
@@ -2367,7 +2367,7 @@ const RULINGS = [
       `Built: a change set carries up to ${f.changeSet.maxChanges} entries by default (a village dial, ${f.changeSet.capMin} to ${f.changeSet.capMax}) and passes or fails as one. Staged: the set must be all ` +
       "dials or all minting rules and never both, community-governable keys only, and a Voice distribution is not a change " +
       "set entry at all. So the founder's own example, switch the mode and distribute Voice, is refused twice today and " +
-      "half of it cannot be balloted. His answers to the two questions inside this one: a bundle takes the HIGHEST floor " +
+      "half of it cannot be balloted. The founder's answers to the two questions inside this one: a bundle takes the HIGHEST floor " +
       "among its elements, so nobody can smuggle a big change under a small one; and when one element fails at apply time " +
       "nothing applies, and the proposal names the element that blocked it.",
   },
@@ -2413,7 +2413,7 @@ const RULINGS = [
       "The founding step should invite the catalysts to name governance roles for beings other than people: a mountain, " +
       "a river, the trees, the fauna and flora that share the land. The 144-player gate in this answer was WITHDRAWN on " +
       "2026-09-03, one day later: such a seat may be declared from a village's first day, and 144 is guidance on the " +
-      "screen. Ruling 25 carries his words for that.",
+      "screen. Ruling 25 carries the founder's words for that.",
   },
   {
     id: 19,
@@ -2425,7 +2425,7 @@ const RULINGS = [
       `Built: ${f.cycleApplyKeys.length} dials wait for the next cycle close instead of applying at the close of the vote, a ` +
       "minting rule stamped for a coming cycle is promoted on its own by the hourly job at the true boundary, one routine " +
       "applies everything due, and both its own job and the human close call it, so whichever runs first applies and the " +
-      "other finds nothing left. Withdrawn by his 2026-09-03 words: the part of this answer that stamped a proposal with a " +
+      "other finds nothing left. Withdrawn by the founder's 2026-09-03 words: the part of this answer that stamped a proposal with a " +
       "CYCLE NUMBER and showed a member \"lands at cycle 331\". A landing is a timestamp taken from the active clock, and " +
       "the page reads the instant with the countdown beside it.",
   },
@@ -2674,7 +2674,7 @@ const RULINGS = [
     ],
     status: (f) => (f.launchFloor.carriesAtOnce && f.launchFloor.roll === "founders" ? "**Built.**" : "**Staged.** Not built."),
     note: (f) =>
-      "The details he accepted the same day: only catalysts vote on the launch; it carries the moment a third one " +
+      "The details the founder accepted the same day: only catalysts vote on the launch; it carries the moment a third one " +
       "says yes, unless one has said no; a no holds it until the catalyst who said it withdraws it. In code: the roll is " +
       `the catalysts present when the vote opens, each counted once whatever the village's weight mode is, and the vote cannot ` +
       `open with fewer than ${f.launchFloor.minElectorate} of them, in which case the refusal names who is on the roll and ` +
@@ -2683,7 +2683,7 @@ const RULINGS = [
       "may change their answer until it carries, and a vote cast for somebody by the person they follow never counts. " +
       "Nobody may close it early by hand. When the window ends short of three yeses it closes for want of quorum, and " +
       "with a no still standing it closes as failed; nothing changes either way and it can be asked again. This " +
-      "replaces the count in ruling 11. Both halves are the village's own settings, because on 2026-11-06 he ruled " +
+      "replaces the count in ruling 11. Both halves are the village's own settings, because on 2026-11-06 the founder ruled " +
       "that everything changes by the highest village vote and that no action is left without a vote path: " +
       "`governance.launch_min_electorate` is how many must say yes, never below three, and `governance.launch_roll` " +
       "is who is asked, the catalysts as shipped or every member who holds a voice. A catalyst sets them before the " +
@@ -2717,7 +2717,7 @@ const RULINGS = [
     status: () => "**Built.**",
     note: () =>
       "The role closed the moment a village began issuing. The launch counts catalysts, so a village that was already " +
-      "issuing and short of three had no way to name a third. The suggestion he took: a catalyst may give the role " +
+      "issuing and short of three had no way to name a third. The suggestion the founder took: a catalyst may give the role " +
       "to another account until the village's launch vote has carried, and only a catalyst may give it. After the " +
       "vote carries nobody new is named, as before. While the vote is still ahead the last catalyst cannot be stood " +
       "down, because opening the vote is a catalyst's act and a village with none could never hold it. Nothing else " +
@@ -2809,7 +2809,7 @@ const WITHDRAWN = [
     what: "A steward's approval executes the proposal at once.",
     on: "2026-09-03",
     by: "19C",
-    now: "There is no approval to execute at. His words that night stay in the record as ruling 27's history.",
+    now: "There is no approval to execute at. The founder's words that night stay in the record as ruling 27's history.",
   },
   {
     what: "A late approval rolls the proposal to the following new moon.",

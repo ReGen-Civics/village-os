@@ -1,0 +1,74 @@
+# needs-native-review: appointing somebody to a power group again, 23 Dec 2026
+msgctxt "AppointToRole, button that moves the end of a place that still runs"
+msgid "Move the end to {day}"
+msgstr "Mover el fin al {day}"
+
+# needs-native-review: appointing somebody to a power group again, 23 Dec 2026
+msgctxt "AppointToRole, while an appointment is on its way"
+msgid "Saving…"
+msgstr "Guardando…"
+
+# needs-native-review: appointing somebody to a power group again, 23 Dec 2026
+msgctxt "AppointToRole, the powers a sooner end leaves with nobody"
+msgid "From that day nobody holds: {nobody}."
+msgstr "Desde ese día nadie tiene: {nobody}."
+
+# needs-native-review: appointing somebody to a power group again, 23 Dec 2026
+msgctxt "GameRolesTab, a change that got no answer in 20 seconds, or lost its connection"
+msgid "No answer came back. Look whether it was done before you try again."
+msgstr "No llegó respuesta. Revise si el cambio se hizo antes de intentarlo de nuevo."
+
+# needs-native-review: appointing somebody to a power group again, 23 Dec 2026
+msgctxt "GameRolesTab, toast after somebody was given a place, given one again, or had its end moved"
+msgid "Appointed until {day}"
+msgstr "Nombramiento hecho hasta el {day}"
+
+# needs-native-review: appointing somebody to a power group again, 23 Dec 2026
+msgctxt "GameRolesTab, toast when the stage rose and the appointment went through"
+msgid "{name} is at {target} now, and appointed until {day}"
+msgstr "{name} ahora está en {target}, con el nombramiento hasta el {day}"
+
+# needs-native-review: appointing somebody to a power group again, 23 Dec 2026
+msgctxt "server message: role"
+msgid "{firstName} already holds {name}, until {endsOn}. Nothing has changed."
+msgstr "{firstName} ya tiene un lugar en {name}, hasta el {endsOn}. No cambió nada."
+
+# needs-native-review: appointing somebody to a power group again, 23 Dec 2026
+msgctxt "server message: role"
+msgid "{firstName} already holds {name}, until {endsOn}. Nothing has changed. To change that, pick another end date."
+msgstr "{firstName} ya tiene un lugar en {name}, hasta el {endsOn}. No cambió nada. Para cambiarlo, elija otra fecha de fin."
+
+# needs-native-review: appointing somebody to a power group again, 23 Dec 2026
+msgctxt "server message: role"
+msgid "{firstName} already holds {name}, with no end date. Nothing has changed."
+msgstr "{firstName} ya tiene un lugar en {name}, sin fecha de fin. No cambió nada."
+
+# needs-native-review: appointing somebody to a power group again, 23 Dec 2026
+msgctxt "server message: role"
+msgid "{firstName} already holds {name} through their role on the org chart. Nothing has changed."
+msgstr "{firstName} ya tiene un lugar en {name} por su rol en el organigrama. No cambió nada."
+
+# needs-native-review: appointing somebody to a power group again, 23 Dec 2026
+msgctxt "server message: role"
+msgid "{firstName} already holds {name}, until {endsOn}. Moving that day is an admin act. Nothing has changed."
+msgstr "{firstName} ya tiene un lugar en {name}, hasta el {endsOn}. Mover ese día es un acto de administración. No cambió nada."
+
+# needs-native-review: appointing somebody to a power group again, 23 Dec 2026
+msgctxt "server message: role"
+msgid "This is your own place, so somebody else sets when it ends. Nothing has changed."
+msgstr "Este lugar es suyo, por eso otra persona decide cuándo termina. No cambió nada."
+
+# needs-native-review: appointing somebody to a power group again, 23 Dec 2026
+msgctxt "notice term, body"
+msgid "It used to end on {wasOn}. On the new day the role ends, and its powers with it."
+msgstr "Antes terminaba el {wasOn}. En la nueva fecha termina el rol, y sus poderes con él."
+
+# needs-native-review: appointing somebody to a power group again, 23 Dec 2026
+msgctxt "notice term, body"
+msgid "It had no end date until now. On that day the role ends, and its powers with it."
+msgstr "Hasta ahora no tenía fecha de fin. Ese día termina el rol, y sus poderes con él."
+
+# needs-native-review: appointing somebody to a power group again, 23 Dec 2026
+msgctxt "notice role, title"
+msgid "You were appointed to the {name}, until {endsOn}"
+msgstr "Se le nombró para el rol de {name}, hasta el {endsOn}"

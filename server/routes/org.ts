@@ -100,6 +100,7 @@ import {
 } from "../lib/orgRelations";
 import { captureIntoCurrentPattern } from "../lib/seasonPatterns";
 import { submissionStatusNotice } from "../lib/submissionNotices";
+import { findPerson } from "../lib/foundPerson";
 import { isTombstone } from "../lib/oauthAccounts";
 import { SEAT_JOURNAL_LINE } from "../repos/orgSeatErasure";
 import { BALLOT_OPEN_REFUSAL, holderMayPublish, launchedByVote, openDraftBallot, publishOrgDraft, withdrawDraftBallot } from "../lib/orgDraftDecide";
@@ -237,14 +238,11 @@ export function register(app: Express, deps: Deps): void {
    * has gone, and a seating made for them is paid by the moon settlement and
    * never released, because the erasure's seating steps have already run.
    * `claimSeating` refuses one as well, in the statement that writes; this is
-   * the sentence for it. A member with no row at all is left to the checks
-   * each door already had.
+   * the sentence for it. A seat goes to the person who was found, so an id
+   * that finds nobody seats nobody.
    */
   const LEFT_THE_VILLAGE = "That member has left the village, so the role stays as it was recorded.";
-  const hasLeft = async (userId: string): Promise<boolean> => {
-    const who = await members.byId(userId);
-    return !!who && isTombstone({ email: String(who.email ?? "") });
-  };
+  const hasLeft = (who: { email?: unknown }): boolean => isTombstone({ email: String(who.email ?? "") });
 
   /**
    * Close one ask, through the one repository the admin inbox reads.
@@ -882,9 +880,11 @@ export function register(app: Express, deps: Deps): void {
     if (await isExampleRow(getPool(), "org_role_assignments", req.params.id)) {
       return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     }
-    const userId = String(req.body?.userId ?? "").trim();
-    if (!userId) return refuse(res, 400, "org.nameMemberRoleBeingConfirmed", "Name the member this role is being confirmed for");
-    if (await hasLeft(userId)) return refuse(res, 409, "org.memberLeftVillageRoleStays", LEFT_THE_VILLAGE);
+    if (!String(req.body?.userId ?? "").trim()) return refuse(res, 400, "org.nameMemberRoleBeingConfirmed", "Name the member this role is being confirmed for");
+    const person = await findPerson(members, req.body.userId);
+    if (!person) return refuse(res, 404, "common.memberNotFound", "Member not found");
+    if (hasLeft(person)) return refuse(res, 409, "org.memberLeftVillageRoleStays", LEFT_THE_VILLAGE);
+    const userId = String(person.id);
     // Read for the seat's NAME, before the flip, and never to decide the
     // outcome: `claimSeating`'s own WHERE clause is what refuses a seating
     // that has ended, is an example, belongs to an agent or is already held.
@@ -1193,9 +1193,9 @@ export function register(app: Express, deps: Deps): void {
     const role = (await listOrgRoles(getPool())).find((r) => r.id === req.params.id);
     if (!role) return refuse(res, 404, "common.roleNotFound", "Role not found");
     if (role.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
-    if (req.body?.userId && (await hasLeft(String(req.body.userId)))) {
-      return refuse(res, 409, "org.memberLeftVillageRoleStays", LEFT_THE_VILLAGE);
-    }
+    const person = req.body?.userId ? await findPerson(members, req.body.userId) : null;
+    if (req.body?.userId && !person) return refuse(res, 404, "common.memberNotFound", "Member not found");
+    if (person && hasLeft(person)) return refuse(res, 409, "org.memberLeftVillageRoleStays", LEFT_THE_VILLAGE);
     const actor = await authedUser(req);
     /*
      * THE TERM, WHICH EVERY SEATING NOW CARRIES (0199).
@@ -1222,7 +1222,7 @@ export function register(app: Express, deps: Deps): void {
     });
     if (!term.ok) return res.status(term.code === "unreadable_date" ? 400 : 409).json({ error: term.error, code: term.code });
     const r = await seatHolder(getPool(), req.params.id, {
-      userId: req.body?.userId ?? null,
+      userId: person?.id ?? null,
       displayName: req.body?.displayName ?? null,
       focus: req.body?.focus ?? null,
       note: req.body?.note ?? null,
@@ -1248,7 +1248,7 @@ export function register(app: Express, deps: Deps): void {
     // forgotten person stayed in it (adversarial round 3, finding 12).
     void recordEvent(getPool(), {
       kind: "org",
-      text: req.body?.userId ? "seated a member" : SEAT_JOURNAL_LINE.seated,
+      text: person ? "seated a member" : SEAT_JOURNAL_LINE.seated,
       actorUserId: actor?.id ?? null,
       entityType: "org_role", entityRef: req.params.id,
       audience: "public", // names nobody, so a member reads it in the seat's journal (R103)
@@ -1264,9 +1264,9 @@ export function register(app: Express, deps: Deps): void {
      * hears. Keyed on the seating row, so a member seated again a season later
      * is told again.
      */
-    if (req.body?.userId && r.assignmentId) {
+    if (person && r.assignmentId) {
       await notify({
-        userId: String(req.body.userId),
+        userId: String(person.id),
         type: "role_appointed",
         title: `You took up the role of ${role.name}`,
         body: role.aim ? String(role.aim).slice(0, 140) : null,

@@ -2,7 +2,7 @@
  * WHICH ROLE APPLICATIONS A CARD'S VOTES ARE FOR, AND WHICH ONE IT RANKS BY (the lead, 8 Dec 2026, 2.2; boardModel.ts).
  */
 import { describe, expect, it } from "vitest";
-import { bestRoleOf, draggableCard, dropOf, roleIdIn, voteRolesOf } from "./boardModel";
+import { bestRoleOf, draggableCard, dropOf, nextStage, roleIdIn, voteRolesOf } from "./boardModel";
 
 const ana = { ref: "op-1", roles: ["Operations Steward", "Community Steward"], roleIds: ["r-ops", "r-com"] };
 
@@ -29,14 +29,17 @@ describe("a card's votes are for its role applications", () => {
 describe("what a drop does (the lead, 11 Dec 2026: move them to any spot by dragging)", () => {
   const at = (stage: any, more: Record<string, unknown> = {}) => ({ kind: "outside" as const, stage, jumped: false, jumpedFrom: null, ...more });
   it("forward: the next step's own act, the decision done offline, and a step between moved on with its email", () => {
-    expect(dropOf(at("received"), "review", true)).toBe("next");
+    expect(dropOf(at("review"), "references", true)).toBe("next");
     expect(dropOf(at("review"), "agreement", true)).toBe("offline");
     // Any later step (14 Dec 2026, shared/moveOn.ts): the steps before done offline, and that step's letter goes.
     expect(dropOf(at("review"), "final_interview", true)).toBe("jump");
-    expect(dropOf(at("received"), "references", true)).toBe("jump");
     expect(dropOf(at("references"), "final_interview", true)).toBe("next");
     expect(dropOf(at("review"), "start", true)).toBe("no-start");
     expect(dropOf(at("review"), "review", true)).toBe("same");
+    // An older answer that still says received stands in our review's column, and moves on from it.
+    expect(dropOf(at("received"), "review", true)).toBe("same");
+    expect(dropOf(at("received"), "references", true)).toBe("next");
+    expect(nextStage("received")).toBe("references");
   });
   it("backward: only onto the column an offline move came from", () => {
     expect(dropOf(at("agreement", { jumped: true, jumpedFrom: "references" }), "references", true)).toBe("back");
@@ -45,7 +48,7 @@ describe("what a drop does (the lead, 11 Dec 2026: move them to any spot by drag
   });
   it("only whoever may decide, and only an outside proposal", () => {
     expect(dropOf(at("review"), "agreement", false)).toBe("no-power");
-    expect(dropOf(at("received"), "review", false)).toBe("no-power");
+    expect(dropOf(at("review"), "references", false)).toBe("no-power");
     expect(draggableCard(at("review"), true)).toBe(true);
     expect(draggableCard(at("review"), false)).toBe(false);
     expect(draggableCard(at("agreement"), true)).toBe(false);

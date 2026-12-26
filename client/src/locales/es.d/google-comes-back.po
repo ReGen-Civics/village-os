@@ -1,0 +1,14 @@
+# needs-native-review: back from Google at the act they left, 23 Dec 2026
+msgctxt "confirm with Google, back on the page, beside the button they left for"
+msgid "It's you. One press left."
+msgstr "Es usted. Solo falta pulsar el botón."
+
+# needs-native-review: back from Google at the act they left, 23 Dec 2026
+msgctxt "NotifyPrefsPanel, back from Google, beside the button that deletes"
+msgid "This deletes your account."
+msgstr "Esto elimina su cuenta."
+
+# needs-native-review: back from Google at the act they left, 23 Dec 2026
+msgctxt "confirm with Google, back on the page, while something else there is still missing"
+msgid "It's you."
+msgstr "Es usted."
