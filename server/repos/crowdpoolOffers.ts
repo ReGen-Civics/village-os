@@ -48,7 +48,8 @@ import {
   partValue,
 } from "../../shared/crowdpool";
 import type { PayCeiling } from "../../shared/crowdpool";
-import { inTransaction, jsonOf, newCrowdpoolId, type Db } from "./crowdpool";
+import { CampaignBusyError, inTransaction, jsonOf, newCrowdpoolId, type Db } from "./crowdpool";
+import { lostConcurrencyRace } from "../db/concurrency";
 
 /** Someone on the offer who may hold a role, with what only the maker and the stewards read. */
 export interface StoredHolder {
@@ -203,8 +204,22 @@ export interface NewOffer {
   body: OfferBody;
 }
 
-/** K47: the row a person's write found gone once its locks were granted. */
-export type GoneRow = "campaign" | "offer";
+/**
+ * K47: the row a person's write found gone once its locks were granted. K53 point 7: or `busy`, a lock not granted
+ * within `PRESS_LOCK_WAIT_SECONDS`; nothing was written either way.
+ */
+export type GoneRow = "campaign" | "offer" | "busy" | PressRefused;
+
+/**
+ * K53 point 2: a press's own check, run again inside its transaction, refused it. Thrown inside `underCampaignLock`'s
+ * `fn`, it rolls the transaction back, and the lock answers it as the row that was gone: `{ ok: false, gone }`.
+ */
+export class PressRefused extends Error {
+  constructor(readonly refusal: { status: number; code: string; extra: Record<string, unknown> }) {
+    super(refusal.code);
+    this.name = "PressRefused";
+  }
+}
 
 /**
  * K47: a person's write to a campaign's rows, in ONE transaction that takes the campaign row's shared lock first and
@@ -220,11 +235,14 @@ export async function underCampaignLock<T>(
   campaignId: string,
   offerId: string | null,
   fn: (conn: Db) => Promise<T>,
+  opts: { exclusive?: boolean } = {},
 ): Promise<{ ok: true; value: T } | { ok: false; gone: GoneRow }> {
   const run = async (conn: Db): Promise<{ ok: true; value: T } | { ok: false; gone: GoneRow }> => {
     // Both locks before any plain read, so no read view predates a lock (MariaDB's snapshot isolation refuses a locking
     // read of a row changed since). A locking read reads the row as committed now: gone once a removal committed.
-    const [c] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? LOCK IN SHARE MODE", [campaignId]);
+    // K52 point 1: every steward press takes the campaign EXCLUSIVELY (`exclusive`) and runs its whole check again inside
+    // (`stewardPress`), so no two presses give one lot to two offers; a person's own presses take it shared.
+    const [c] = await conn.query<RowDataPacket[]>(`SELECT \`id\` FROM \`crowdpool_campaigns\` WHERE \`id\` = ? ${opts.exclusive ? "FOR UPDATE" : "LOCK IN SHARE MODE"}`, [campaignId]);
     if (c.length === 0) return { ok: false, gone: "campaign" };
     if (offerId !== null) {
       const [o] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_offers` WHERE `id` = ? AND `campaign_id` = ? FOR UPDATE", [offerId, campaignId]);
@@ -232,8 +250,24 @@ export async function underCampaignLock<T>(
     }
     return { ok: true, value: await fn(conn) };
   };
-  return typeof (db as Pool).getConnection === "function" ? inTransaction(db as Pool, run) : run(db);
+  if (typeof (db as Pool).getConnection !== "function") return run(db);
+  // K50 finding 1 (a): on a pool, a lost race (a deadlock with a removal scanning its table, MariaDB's ER_CHECKREAD) is
+  // asked again here, the whole transaction, so no door answers a 503 alone. Bounded: the last loss throws.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await inTransaction(db as Pool, run);
+    } catch (err) {
+      // K53 point 7: a lock wait that ran out already waited its 5 s; it is busy, never asked again.
+      if (err instanceof CampaignBusyError) return { ok: false, gone: "busy" };
+      // K53 point 2: the press's own check refused it inside; everything it wrote was rolled back.
+      if (err instanceof PressRefused) return { ok: false, gone: err };
+      if (attempt >= CAMPAIGN_LOCK_TRIES || !lostConcurrencyRace(err)) throw err;
+    }
+  }
 }
+
+/** K50 finding 1 (a): how many times `underCampaignLock` runs a transaction that lost a race. */
+export const CAMPAIGN_LOCK_TRIES = 3;
 
 /**
  * A new offer, as a draft. Returns its id, or null when its campaign is gone (K47: nothing is written). `also` writes
@@ -255,6 +289,8 @@ export async function insertOffer(db: Db, n: NewOffer, now: Date = new Date(), a
     await writeChildren(conn, id, n.body, now);
     if (also) await also(conn, id);
   });
+  // K53 point 7: a lock not granted in time is busy, never a campaign gone.
+  if (!made.ok && made.gone === "busy") throw new CampaignBusyError();
   return made.ok ? id : null;
 }
 
@@ -519,6 +555,23 @@ export async function setHolderConfirmToken(db: Db, offerId: string, ref: string
   return r.affectedRows > 0;
 }
 
+/** The offer a delivery belongs to, for the own-offer check on a steward's press that names a delivery (K49 point 12). */
+export async function offerIdOfDelivery(db: Db, deliveryId: string): Promise<string | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `offer_id` FROM `crowdpool_deliveries` WHERE `id` = ? LIMIT 1", [deliveryId]);
+  return rows[0] ? String(rows[0].offer_id) : null;
+}
+
+/** K48: the offer and campaign a holder's link names, so its press can take their locks first. Null for an unknown token. */
+export async function offerOfHolderToken(db: Db, token: string): Promise<{ offerId: string; campaignId: string } | null> {
+  if (!token || token.length < 20) return null;
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT h.`offer_id`, o.`campaign_id` FROM `crowdpool_offer_holders` h JOIN `crowdpool_offers` o ON o.`id` = h.`offer_id` WHERE h.`confirm_token_hash` = ? LIMIT 1",
+    [statusTokenHash(token)],
+  );
+  const r = rows[0];
+  return r ? { offerId: String(r.offer_id), campaignId: String(r.campaign_id) } : null;
+}
+
 /** The holder's press on their link: verified, once. Answers which offer and holder, or null for an unknown token. */
 export async function confirmHolderByToken(db: Db, token: string, now: Date = new Date()): Promise<{ offerId: string; ref: string } | null> {
   if (!token || token.length < 20) return null;
@@ -637,6 +690,19 @@ export async function moveOfferIf<R, C = null>(
 }
 
 /** A steward assigns (or clears) a lot without moving the offer, only while it is in `state`. */
+/**
+ * K53 point 4: clears the lot an offer holds once the offer is no longer in that lot's category (a person's save moved
+ * it, or it asks for no lot now), or the lot is no longer in the table. True when it cleared one.
+ */
+export async function clearLotOutsideCategory(db: Db, offerId: string, now: Date = new Date()): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offers` o SET o.`assigned_lot_id` = NULL, o.`updated_at` = ? WHERE o.`id` = ? AND o.`assigned_lot_id` IS NOT NULL " +
+      "AND (o.`place_kind` <> 'lot' OR NOT EXISTS (SELECT 1 FROM `crowdpool_lots` l WHERE l.`campaign_id` = o.`campaign_id` AND l.`id` = o.`assigned_lot_id` AND l.`category_id` = o.`category_id`))",
+    [now, offerId],
+  );
+  return r.affectedRows > 0;
+}
+
 export async function assignLot(db: Db, offerId: string, state: OfferState, lotId: string | null, now: Date = new Date()): Promise<boolean> {
   const [r] = await db.query<ResultSetHeader>(
     "UPDATE `crowdpool_offers` SET `assigned_lot_id` = ?, `updated_at` = ? WHERE `id` = ? AND `state` = ? AND `place_kind` = 'lot'",

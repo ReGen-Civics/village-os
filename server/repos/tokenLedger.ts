@@ -311,6 +311,25 @@ export async function roleCycleLegsForApplication(conn: Pool | PoolConnection, a
   return rows;
 }
 
+/**
+ * Every seating one person has had in one role, live and ended: a renewal, or a seat given again by hand, is a new
+ * row beside the old one. For the settlement's once-a-moon question (`onceForRoleMoon`, server/lib/economy.ts).
+ */
+export async function seatingIdsInRole(conn: Pool | PoolConnection, orgRoleId: string, userId: string): Promise<string[]> {
+  const [rows] = await conn.query<RowDataPacket[]>(
+    "SELECT `id` FROM `org_role_assignments` WHERE `org_role_id` = ? AND `user_id` = ?",
+    [orgRoleId, userId],
+  );
+  return rows.map((r) => String(r.id));
+}
+
+/** Which of these keys the ledger holds, spelled as it holds them. The caller matches byte-exactly. */
+export async function postedKeysAmong(conn: Pool | PoolConnection, keys: readonly string[]): Promise<string[]> {
+  if (keys.length === 0) return [];
+  const [rows] = await conn.query<RowDataPacket[]>("SELECT `idempotency_key` FROM `token_ledger` WHERE `idempotency_key` IN (?)", [[...keys]]);
+  return rows.map((r) => String(r.idempotency_key));
+}
+
 /** The faucet accounts, as the ledger_accounts rows mark them. */
 export async function faucetAccountRows(conn: Pool | PoolConnection): Promise<RowDataPacket[]> {
   const [rows] = await conn.query<RowDataPacket[]>(

@@ -196,6 +196,9 @@ What it walks:
 8. What the launch did: the launch on the record, the day issuance began unmoved, the season
    turned, the steward seated for the whole new season, Moon 1, the pay period unmoved, and one
    door tried from both sides.
+9. A member takes up a role with tokens of its own. The server starts again with its jobs running,
+   and the first moon's tokens reach them. Their time in the role is renewed inside that same moon
+   and the job runs once more: the ledger holds one row for that person, role, moon and token.
 
 The transcript goes to `.rehearsal/launch/<stamp>.md`, or wherever `--out` says. The exit code is 0
 when every check held, 1 when any did not, and 2 when it could not start. `--keep` leaves the
@@ -207,7 +210,8 @@ schema on this machine whose name starts with `village_rehearsal`. It uses the M
 `TEST_DATABASE_URL` in `.env` names, or `REHEARSAL_DB_SERVER`. It drops and recreates its schema
 (`village_rehearsal_launch`) at the start, sends no mail and calls no AI.
 
-It is not part of CI. Run it by hand.
+GitHub runs it on every pull request that touches the launch and every night
+(`.github/workflows/practice-launch.yml`), with a control that must fail. Run it by hand to read it.
 
 ## The roles rehearsal village (a village's real roles, walked by hand)
 

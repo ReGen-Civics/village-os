@@ -111,6 +111,13 @@ export const VALUE_DECIDED_BY_HAND: readonly DecidedByHand[] = [
     why: "Pausing or resuming a delivery's chase: setDeliveryPaused writes the pause and never uses the money_in seam; building the seam calls nothing.",
     onlyCalls: ["moneyInSeamFrom"],
   },
+  {
+    route: "GET /api/admin/crowdpool/campaigns/:id/deliveries",
+    moves: false,
+    at: "server/lib/crowdpoolDelivery.ts:160",
+    why: "The stewards' list (K60 G1, G2): pressWaits reads each confirmed delivery that waits for a press and plans it with the press's own issuePlan, posting and recording nothing; of the money_in seam it reads only whether one is wired (moneyIn !== null), and building the seam calls nothing.",
+    onlyCalls: ["moneyInSeamFrom"],
+  },
   // Money in's steward doors (lane ECON, 13 Dec 2026): each handler calls money_in through a seam object a test can stand
   // in for (server/routes/crowdpoolMoneyIn.ts MONEY_IN_SEAM), which the scan cannot follow. A person read them.
   {

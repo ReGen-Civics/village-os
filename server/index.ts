@@ -232,7 +232,7 @@ import { rolesReChosenAtLaunch } from "./lib/launchRechoose";
 import { freezeLaunchSeason, frozenLaunchSeason, launchHeldOf, recordLaunchHeld } from "./lib/launchSeasonFrozen"; // the carry does what the document named (train 149's review, B2)
 import { carryFacts, register as registerLaunchCarryChanges } from "./routes/launchCarryChanges";
 import { register as registerLaunchPreflight } from "./routes/launchPreflight";
-import { launchProposalDoc, launchSlateProblem } from "./lib/launchProposal";
+import { ballotTextFor, launchProposalDoc, launchSlateProblem } from "./lib/launchProposal";
 import { FOUNDERS_COUNT_ONCE, launchRollNow, launchRollProblem, nobodyCanOpen } from "./lib/launchRoll"; // Rye, 2026-11-27: only founders vote on the launch
 import { carryAtOnceIfMet, carryEveryMetBallot, type CarryDeps } from "./lib/launchCarry";
 import { isRatifying, launchVoteStillAhead, RATIFY_WORDS, ratifyStanding } from "./lib/launchRatify";
@@ -310,9 +310,9 @@ import { crowdpoolLanguageOf, crowdpoolLetterListener } from "./lib/crowdpoolMai
 import { onCrowdpoolEvent } from "./routes/crowdpoolEvents"; // crowdpool lane ENGINE: the acts its routes announce, for FLOW's letters
 import { askLeaseForOffer, endLeasesOfOffer, endLotLease, markLeaseShort } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: leases end once each; a reversal marks one short; the daily sweep asks for those due
 import { holdingLeasesOf as crowdpoolLeasesHeldBy } from "./repos/placeHolds"; // crowdpool lane FLOW: the leases a leaver holds
-import { deliveriesOfOffer as crowdpoolMakerDeliveries, deliveryStore as crowdpoolDeliveryStore, jobStore as crowdpoolJobStore, flowTestCampaignSeam, moneyInOfFrom, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
-import { healMoneyInIssued, moneyInIssued, moneyInSeamFrom } from "./lib/crowdpoolDelivery"; // crowdpool lane FLOW: cash and goods deliveries record through money_in; an issue stamps its delivery
-import { confirmMoneyIn, issueMoneyIn, declinedMoneyInAmong, disownedMoneyInAmong, issuedMoneyInAmong, issuePendingMoneyIn, moneyInRecord, recordMoneyIn, reversedMoneyInAmong, setLeaseShortListener, setMoneyInIssuedListener, signOffMoneyIn, moneyInLedgerReachOfCampaign, removeCampaignMoneyIn, setTestCampaignCheck } from "./lib/moneyIn"; // crowdpool lane ECON: money_in (E1, E2, K17, K30), wired at composition
+import { campaignRate as crowdpoolCampaignRate, deliveriesOfOffer as crowdpoolMakerDeliveries, deliveryStore as crowdpoolDeliveryStore, jobStore as crowdpoolJobStore, flowTestCampaignSeam, moneyInOfFrom, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
+import { healDeliveryRecord, healMoneyInIssued, moneyInIssued, moneyInSeamFrom, pressWaitingCount } from "./lib/crowdpoolDelivery"; // crowdpool lane FLOW: cash and goods deliveries record through money_in; an issue stamps its delivery
+import { cashCurrencyRefusal, confirmMoneyIn, issueMoneyIn, moneyInFor, declinedMoneyInAmong, disownedMoneyInAmong, issuedMoneyInAmong, issuePendingMoneyIn, moneyInRecord, recordMoneyIn, reversedMoneyInAmong, setLeaseShortListener, setMoneyInIssuedListener, signOffMoneyIn, moneyInLedgerReachOfCampaign, removeCampaignMoneyIn, setTestCampaignCheck } from "./lib/moneyIn"; // crowdpool lane ECON: money_in (E1, E2, K17, K30), wired at composition
 import { crowdpoolScheduleListener, scheduleOffer } from "./lib/crowdpoolSchedule"; // crowdpool lane FLOW: a confirmed offer's delivery schedule, and its daily backfill
 import { crowdpoolLeaseDeps, crowdpoolLeaseLedger } from "./lib/crowdpoolLeaseLedger"; // crowdpool lane FLOW: ECON's lock and release for a lease, as one value
 import { register as registerAgentProposalsRoutes } from "./routes/agentProposals";
@@ -5260,7 +5260,7 @@ async function startServer() {
   registerJob("retention-sweep", 24 * 60 * 60 * 1000, async () => runRetentionSweep());
   // crowdpool lane FLOW (server/lib/crowdpoolJobs.ts): the lapse is the only timer, and no job releases value.
   const crowdpoolJobs = crowdpoolJobStore(getPool());
-  registerCrowdpoolJobs(registerJob, { store: crowdpoolJobs, endLeasesOf: async (offerId) => void (await endLeasesOfOffer(getPool(), { offerId, endedBy: "the village" }, { releaseUnits: crowdpoolLeaseLedger(getPool())?.releaseUnits ?? null, now: () => new Date() })), leaseDue: (offerId) => askLeaseForOffer(getPool(), { offerId, recordedBy: "the village" }, crowdpoolLeaseDeps(getPool(), () => new Date())), scheduleDue: (offerId) => scheduleOffer(getPool(), offerId, { timeZone: () => villageTimezone(), now: () => new Date() }), issuedDue: (moneyInId) => healMoneyInIssued({ pool: getPool(), store: crowdpoolDeliveryStore, now: () => new Date(), moneyInOf: moneyInOfFrom(getPool(), moneyInRecord), afterIssue: (e) => askLeaseForOffer(getPool(), { offerId: e.offerId, userId: e.userId, recordedBy: "the village" }, crowdpoolLeaseDeps(getPool(), () => new Date())) }, moneyInId), issuedAmong: (ids) => issuedMoneyInAmong(getPool(), ids), reversedAmong: (ids) => reversedMoneyInAmong(getPool(), ids), declinedAmong: (ids) => declinedMoneyInAmong(getPool(), ids), disownedAmong: (ids) => disownedMoneyInAmong(getPool(), ids), submittedCount: (id) => crowdpoolJobs.submittedCount(id), mail: { postEmail: (e) => postToOffice(commsPostOffice, e), languageOf: (to) => crowdpoolLanguageOf(getPool(), to), accent: () => brandColour(getBrand().theme) }, notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])), moduleOn: () => ["members", "public"].includes(effectiveLifecycle("crowdpool")), villageName: () => mergedConfig().project.name, timeZone: () => villageTimezone(), origin: deploymentOrigin, now: () => new Date() });
+  registerCrowdpoolJobs(registerJob, { store: crowdpoolJobs, endLeasesOf: async (offerId) => void (await endLeasesOfOffer(getPool(), { offerId, endedBy: "the village" }, { releaseUnits: crowdpoolLeaseLedger(getPool())?.releaseUnits ?? null, now: () => new Date() })), leaseDue: (offerId) => askLeaseForOffer(getPool(), { offerId, recordedBy: "the village" }, crowdpoolLeaseDeps(getPool(), () => new Date())), scheduleDue: (offerId) => scheduleOffer(getPool(), offerId, { timeZone: () => villageTimezone(), now: () => new Date() }), pressWaiting: () => pressWaitingCount({ pool: getPool(), store: crowdpoolDeliveryStore, context: crowdpoolCampaignRate, moneyIn: moneyInSeamFrom(getPool(), { recordMoneyIn, confirmMoneyIn, signOffMoneyIn, issueMoneyIn }) }), recordDue: (deliveryId) => healDeliveryRecord({ pool: getPool(), store: crowdpoolDeliveryStore, context: crowdpoolCampaignRate, moneyIn: moneyInSeamFrom(getPool(), { recordMoneyIn, confirmMoneyIn, signOffMoneyIn, issueMoneyIn, moneyInRecord, moneyInFor }), now: () => new Date(), today: () => civilDateKey(new Date(), villageTimezone()), afterIssue: (e) => askLeaseForOffer(getPool(), { offerId: e.offerId, userId: e.userId, recordedBy: "the village" }, crowdpoolLeaseDeps(getPool(), () => new Date())) }, deliveryId), issuedDue: (moneyInId) => healMoneyInIssued({ pool: getPool(), store: crowdpoolDeliveryStore, now: () => new Date(), moneyInOf: moneyInOfFrom(getPool(), moneyInRecord), afterIssue: (e) => askLeaseForOffer(getPool(), { offerId: e.offerId, userId: e.userId, recordedBy: "the village" }, crowdpoolLeaseDeps(getPool(), () => new Date())) }, moneyInId), issuedAmong: (ids) => issuedMoneyInAmong(getPool(), ids), reversedAmong: (ids) => reversedMoneyInAmong(getPool(), ids), declinedAmong: (ids) => declinedMoneyInAmong(getPool(), ids), disownedAmong: (ids) => disownedMoneyInAmong(getPool(), ids), submittedCount: (id) => crowdpoolJobs.submittedCount(id), mail: { postEmail: (e) => postToOffice(commsPostOffice, e), languageOf: (to) => crowdpoolLanguageOf(getPool(), to), accent: () => brandColour(getBrand().theme) }, notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])), moduleOn: () => ["members", "public"].includes(effectiveLifecycle("crowdpool")), villageName: () => mergedConfig().project.name, timeZone: () => villageTimezone(), origin: deploymentOrigin, now: () => new Date() });
   // K17 (ECON, FLOW 9b0eb4d1): reversing the record that backed a lease's units marks the lease short and tells the stewards
   // once per reversal. `notify` goes by reference so the notice-keys gate reads it; the stewards are the jobs' own list.
   setLeaseShortListener((pool, e) => markLeaseShort(pool, e, { notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])) }));
@@ -7163,7 +7163,7 @@ async function startServer() {
     registerAgentConfirmationRoutes(app, { authedUser, getPool, overLimit }); // a person's yes, pressed in the app, for an agent's approved write (shared/agentWriteConfirm.ts)
     registerAgentNestRoutes(app, { authedUser, getPool });
     registerCrowdpoolShareRoutes(app, { lifecycle: () => effectiveLifecycle("crowdpool"), ...crowdpoolShareSource(getPool()), instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: deploymentOrigin, canSign, sign: (doc, signedAt) => signDocument(doc, signingKey(), signedAt), now: () => new Date() }); // crowdpool lane FLOW: the signed share document (server/routes/crowdpoolShare.ts) // the Macaw Nest for every member: your own agents' acts, and the profile door's summary (server/routes/agentNest.ts)
-    registerCrowdpoolDeliveryRoutes(app, { getPool, guardCapability: (req, res, cap) => guardCapability(req, res, cap), authedUser, liveHoldersOf, verifiedAddress: (req) => entrance.verifiedAddress(req), signoffHolders: () => liveHoldersOf("cash.pay"), moneyIn: () => moneyInSeamFrom(getPool(), { recordMoneyIn, confirmMoneyIn, signOffMoneyIn, issueMoneyIn, moneyInRecord }), moneyInOf: moneyInOfFrom(getPool(), moneyInRecord), leaseLedger: crowdpoolLeaseLedger(getPool()), today: () => civilDateKey(new Date(), villageTimezone()), now: () => new Date() }); // crowdpool lane FLOW: the delivery routes (server/routes/crowdpoolDeliveries.ts); cash and goods record through ECON's money_in, and the steward read shows its status and units (FLOW-wiring.md 1)
+    registerCrowdpoolDeliveryRoutes(app, { getPool, guardCapability: (req, res, cap) => guardCapability(req, res, cap), authedUser, liveHoldersOf, verifiedAddress: (req) => entrance.verifiedAddress(req), signoffHolders: () => liveHoldersOf("cash.pay"), moneyIn: () => moneyInSeamFrom(getPool(), { recordMoneyIn, confirmMoneyIn, signOffMoneyIn, issueMoneyIn, moneyInRecord, cashCurrencyRefusal }), moneyInOf: moneyInOfFrom(getPool(), moneyInRecord), leaseLedger: crowdpoolLeaseLedger(getPool()), today: () => civilDateKey(new Date(), villageTimezone()), now: () => new Date() }); // crowdpool lane FLOW: the delivery routes (server/routes/crowdpoolDeliveries.ts); cash and goods record through ECON's money_in, and the steward read shows its status and units (FLOW-wiring.md 1)
     registerAgentProposalsRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, liveHoldersOf, capabilityCtx }); // role journey L13: what the connector proposes waits for a person (server/routes/agentProposals.ts)
     registerAgentAccountRoutes(app, { authedUser, getPool, isAdmin, notify, circlesRepo, members, endAgentReach: async (id) => (await endAgentReach(getPool(), id, { notify })).agentTokens }); // notify and circlesRepo: the full-access switch tells the Anchor Circle (server/lib/agentFullAccess.ts)
     registerAgentOAuthRoutes(app, {
@@ -13225,7 +13225,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
       campaigns: crowdpoolStatus(),
     });
   });
-  registerCrowdpoolVillage(app, { getPool, authedUser, guardCapability, overLimit, clientIp, liveHoldersOf, userById: (id) => members.byId(id), verifiedAddress: (req) => entrance.verifiedAddress(req), timezone: () => getSeasonConfig().timezone, instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: () => notifyDeps.origin(),
+  registerCrowdpoolVillage(app, { getPool, cashRefusal: (currency) => cashCurrencyRefusal(getPool(), currency), authedUser, guardCapability, overLimit, clientIp, liveHoldersOf, userById: (id) => members.byId(id), verifiedAddress: (req) => entrance.verifiedAddress(req), timezone: () => getSeasonConfig().timezone, instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: () => notifyDeps.origin(),
     // Lane ROLES' seams (server/lib/crowdpoolRoles.ts), wired at composition per ENGINE's final hand-over note.
     // The library route carries no request, so it reads as a visitor reads: a band shows when the village or the card shows it.
     roleLibrary: () => crowdpoolRoleLibrary(getPool(), { villageShows: boolVar("org.show_pay_ranges"), readsTerms: false, edits: false }),
@@ -14057,7 +14057,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // And the season the same way: the document is written from this answer and the carry reads it back (./lib/launchSeasonFrozen.ts).
     const seasonsNow = getSeasonConfig().seasons;
     const seasonToday = seasonState().today;
-    // What people gave before the Game began, read once: the document counts it and the ballot stamps exactly that.
+    // What people gave before the Game began, read once: the document says who receives what and the ballot stamps exactly that.
     const contributions = await contributionsForVote({ getPool, members });
     const doc = launchProposalDoc({
       villageName,
@@ -14079,7 +14079,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // Which season the carry begins, from the calendar as it stands now (server/lib/launchSeasonTurn.ts).
       season: seasonTurnLines(seasonsNow, seasonToday, await rolesReChosenAtLaunch(getPool(), stringVar("org.reassignment_cadence"), seasonsNow, seasonToday)),
       // A line in the token this village weighs votes by changes a vote, whatever kind of token it is.
-      contributions: { ...contributions.summary, weighted: contributions.summary.totals.map((t) => t.tokenSlug).filter((s) => s === weightModeNow().token) },
+      contributions: { ...contributions.summary, each: contributions.each, weighted: contributions.summary.totals.map((t) => t.tokenSlug).filter((s) => s === weightModeNow().token) },
     });
 
     const result = await openBallot(getPool(), {
@@ -14103,7 +14103,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         await freezeLaunchSelection(conn, ballotId, handoverSelection);
         // What the document named about the season, which the carry follows or refuses over.
         await freezeLaunchSeason(conn, ballotId, namedTurnOf(seasonTurnAtLaunch(seasonsNow, seasonToday)));
-        await stampForVote(conn, ballotId, contributions.fingerprint);
+        await stampForVote(conn, ballotId, contributions);
       },
     }).catch((e) => {
       if (!(e instanceof ContributionsMoved)) throw e;
@@ -14131,7 +14131,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: electorate.map((e) => e.userId),
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   // â”€â”€ S53-S55: the automation pipeline â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -22673,7 +22673,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   }
 
   /** A ballot as the page reads it: tallies, bars, votes on the record. */
-  async function serveBallot(b: any, viewerId?: string) {
+  async function serveBallot(b: any, req: express.Request, viewerId?: string) {
     const pool = getPool();
     const tallies = await talliesFor(pool, b);
     const votes = await votesFor(pool, b.id);
@@ -22714,7 +22714,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // BEFORE they vote, never after.
       binding: ballotBinds(b.subjectType),
       title: b.title,
-      docMarkdown: b.docMarkdown,
+      docMarkdown: await ballotTextFor(b.docMarkdown, req, pool, viewerId ?? (await authedUser(req))?.id), // an agent reads a launch vote without its list
       method: b.method,
       weightMode: b.weightMode,
       weightToken: b.weightToken,
@@ -23057,7 +23057,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [p.proposerUserId, user.id],
       roll: electorate.map((e) => e.userId), words: { key: "vote.deciding", params: { title: p.title, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   /**
@@ -23186,7 +23186,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if (!b) return refuse(res, 404, "common.notFound", "Not found");
     const viewer = await authedUser(req);
     const [payload, appliedKeys, chain] = await Promise.all([
-      serveBallot(b, viewer?.id),
+      serveBallot(b, req, viewer?.id),
       amendedKeysFor(getPool(), b.id),
       ballotsFor(getPool(), b.subjectType, b.subjectRef),
     ]);
@@ -23248,7 +23248,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // A vote that is recorded is never failed by what the carry does afterwards: the five-minute job reads it again.
     const carry = await carryAtOnceIfMet(carryDeps(), req.params.id).catch((e) => { console.error("[governance] carrying at once failed after a recorded vote", e); return { carried: false as const }; });
     const b = await ballotById(getPool(), req.params.id);
-    res.json({ success: true, choice: result.choice, standsForSteward: result.standsForSteward, carried: carry.carried, ballot: b ? await serveBallot(b, user.id) : null });
+    res.json({ success: true, choice: result.choice, standsForSteward: result.standsForSteward, carried: carry.carried, ballot: b ? await serveBallot(b, req, user.id) : null });
   });
 
   /** File an objection on a consent ballot without voting no. */
@@ -23465,7 +23465,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       return refuseWith(res,
         result.alreadyClosed ? 409 : 400,
         result,
-        { ballot: result.alreadyClosed ? await serveBallot(result.alreadyClosed) : undefined });
+        { ballot: result.alreadyClosed ? { ...(await serveBallot(result.alreadyClosed, req)), docMarkdown: "" } : undefined }); // its text is read at its own address, which says who may
     }
     /*
      * THE QUORUM FALLBACK ASKED AGAIN (0334). Nothing was decided, so nothing
@@ -23484,7 +23484,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         applied: [],
         held: null,
         rerunBallotId: result.quorumRerun?.id ?? null,
-        ballot: await serveBallot(result.ballot, user.id),
+        ballot: await serveBallot(result.ballot, req, user.id),
       });
     }
     /*
@@ -23540,7 +23540,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       tallies: result.tallies,
       applied,
       held,
-      ballot: await serveBallot(result.ballot, user.id),
+      ballot: await serveBallot(result.ballot, req, user.id),
     });
   });
 
@@ -23588,7 +23588,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       return refuseWith(res,
         result.alreadyClosed ? 409 : 400,
         result,
-        { ballot: result.alreadyClosed ? await serveBallot(result.alreadyClosed) : undefined });
+        { ballot: result.alreadyClosed ? { ...(await serveBallot(result.alreadyClosed, req)), docMarkdown: "" } : undefined }); // its text is read at its own address, which says who may
     }
     /*
      * The subject goes back exactly where it stood before the ballot opened,
@@ -23619,7 +23619,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     res.json({
       success: true,
       votesDiscarded: result.votesDiscarded,
-      ballot: await serveBallot(result.ballot, user.id),
+      ballot: await serveBallot(result.ballot, req, user.id),
     });
   });
 
@@ -23764,7 +23764,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: electorate.map((e) => e.userId), words: { key: "vote.advisoryOpen", params: { question, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   /**
@@ -24020,7 +24020,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: electorate.map((e) => e.userId), words: { key: "vote.powerTakeOn", params: { title: entry.title, roleName: role.name ?? roleId, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   /**
@@ -24284,7 +24284,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: electorate.map((e) => e.userId),
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   /**
@@ -24439,7 +24439,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: electorate.map((e) => e.userId), words: { key: "vote.powerHandBack", params: { title: entry.title, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   /*
@@ -24650,7 +24650,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: setup.electorate.map((e) => e.userId), words: { key: "vote.roleDeclared", params: { name, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   // The seat vote itself is server/routes/powerHands.ts. It registers HERE, below the
@@ -24779,7 +24779,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       except: [user.id],
       roll: setup.electorate.map((e) => e.userId), words: { key: "vote.roleKept", params: { name: firstName(member.name), who, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await serveBallot(result.ballot, req, user.id) });
   });
 
   // The weight surface and the wizard surfaces, each registered at exactly
@@ -25821,7 +25821,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const external = await anonymizeMember(getPool(), target, adminActor(req)?.id ?? null, erasureDeps);
     // Lane C: an admin sees the same shortfall the member is told about, named
     // per store, so the village knows what it is still chasing on their behalf.
-    res.json({ success: true, removed: { id: target.id, email: target.email }, anonymized: true, external });
+    res.json({ success: true, removed: { id: target.id, email: target.email }, anonymized: true, external, message: erasureSentence(external) });
   });
 
   /** Member-initiated deletion (Law 8968 posture): same path, own account. Identity-confirmed like request-exit. */
@@ -25842,7 +25842,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // Lane C: a member is never told "deleted" about a store that did not
     // answer. The sentence says what happened here, and names the shortfall
     // plainly where there is one.
-    res.json({ success: true, anonymized: true, external, message: erasureSentence(external) });
+    res.json({ success: true, anonymized: true, external, message: erasureSentence(external, languageOfMember(user)) });
   });
 
   /** Member data export (Law 8968 posture): everything the village holds on you. */

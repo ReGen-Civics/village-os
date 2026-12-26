@@ -1,0 +1,29 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: who reads the list of what people gave before the Game, 2026-12-25
+msgctxt "your own line for what you gave before"
+msgid "In the launch vote, everyone who can vote in this village sees your name and what you receive. Only you and the founding members can read why."
+msgstr "En la votación de lanzamiento, todas las personas que pueden votar en esta aldea ven su nombre y lo que usted recibe. Solo usted y los miembros fundadores pueden leer el motivo."
+
+# needs-native-review: who reads the list of what people gave before the Game, 2026-12-25
+msgctxt "launch contributions panel"
+msgid "In the launch vote, everyone who can vote in this village sees each person's name and what they receive. Only that person and the founding members can read why."
+msgstr "En la votación de lanzamiento, todas las personas que pueden votar en esta aldea ven el nombre de cada persona y lo que recibe. Solo esa persona y los miembros fundadores pueden leer el motivo."
+
+# needs-native-review: who reads the list of what people gave before the Game, 2026-12-25
+msgctxt "road to launch, somebody who is no founder on the Honour what came before stone"
+msgid "Only a founder can open and change this list. In the launch vote, everyone who can vote in this village sees each person's name and what they receive. Nothing on this stone holds the vote back."
+msgstr "Solo una persona fundadora puede abrir y cambiar esta lista. En la votación de lanzamiento, todas las personas que pueden votar en esta aldea ven el nombre de cada persona y lo que recibe. Nada en esta piedra detiene la votación."
+
+# needs-native-review: who reads the list of what people gave before the Game, 2026-12-25
+msgctxt "road to launch, confirm before opening the launch vote"
+msgid "Once it opens, everyone who can vote sees each person's name and what they receive."
+msgstr "En cuanto se abra, todas las personas que pueden votar ven el nombre de cada persona y lo que recibe."
+
+# needs-native-review: who reads the list of what people gave before the Game, 2026-12-25
+msgctxt "the list of contributions on the launch vote page"
+msgid "This vote's document still shows who was listed and for how much."
+msgstr "El documento de esta votación todavía muestra quién estaba en la lista y con cuánto."

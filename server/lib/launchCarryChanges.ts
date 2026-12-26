@@ -58,7 +58,7 @@
  * that come later show the server's words and never a second copy of them.
  */
 import { runsToItsEnd } from "./launchSeasonTurn";
-import { PEOPLE_TO_SHOW_A_TOTAL, type ContributionSummary } from "../../shared/launchContributions";
+import type { ContributionSummary } from "../../shared/launchContributions";
 import type { LaunchTurn } from "./launchSeasonTurn";
 
 export interface Person {
@@ -133,8 +133,10 @@ export interface CarryFacts {
   /** Whether Moon 1 is set by hand (`village.first_moon_at`). */
   moonSetByHand: boolean;
   nameOf(id: string): string;
-  /** The list of what people gave before the Game began: a total is shown only where enough people have a line in the token. */
+  /** The list of what people gave before the Game began: every total, and no name. */
   given?: ContributionSummary;
+  /** The answer goes to an agent, which reads what a launch changes and no amount of money (READ_FLOOR, shared/agentAdmin.ts). */
+  forAnAgent?: boolean;
 }
 
 export interface CarryChange {
@@ -658,11 +660,11 @@ export function launchCarryChanges(facts: CarryFacts, lang: CarryLang = "en"): C
       : w.stewards.afterNoVote(until);
   add("stewards", facts.stewardTerm.problem ? "nothing" : "flips", stewardsToday, stewardsAfter, people(expectedStewards));
 
-  // What the founders listed. No name, and no amount where a total would be one person's (the launch document's own rule).
+  // What the founders listed: every total, and no name. Who receives what stands in the launch document.
   const given = facts.given;
   if (given && given.people > 0) {
     const written = (n: number) => n.toLocaleString(lang === "es" ? "es-CR" : "en-US", { maximumFractionDigits: 8 });
-    const totals = given.totals.map((x) => (x.people >= PEOPLE_TO_SHOW_A_TOTAL ? `${written(x.amount)} ${x.tokenName}` : x.tokenName));
+    const totals = given.totals.map((x) => (facts.forAnAgent ? x.tokenName : `${written(x.amount)} ${x.tokenName}`));
     add("given-before", "flips", w.given.today(given.people), w.given.after(given.people, list(totals, w.and, w.nobody)));
   }
 

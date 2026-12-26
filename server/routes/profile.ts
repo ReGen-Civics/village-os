@@ -59,6 +59,7 @@ import { MEMBER_BOOKING_PREF, memberBookingUrl, parseMemberBookingInput } from "
 import { SPEED_CARDS_PREF, parseSpeedCardSlots, readSpeedCards } from "../../shared/speedCards";
 import { HOW_WE_WORK_READ_PREF, parseReadInput, readHowWeWorkRead } from "../../shared/howWeWorkRead";
 import type { AppDeps } from "../lib/appDeps";
+import { ownsItsAddress } from "../lib/applicantAccount";
 import { isTombstone } from "../lib/oauthAccounts";
 import { subscriptionsState } from "../lib/exit";
 import { DEPARTED_HANDLE_REFUSAL, isDepartedHandle } from "../lib/profile";
@@ -205,7 +206,9 @@ export function register(app: Express, deps: Deps): void {
     // Either door makes them someone the list can no longer send to, so a line not yet sent falls away (server/lib/launchContributions.ts).
     const unsent = (await ownLines({ getPool, members }, String(authed.id))).filter((l) => l.state !== "sent").length;
     const givenBefore = { domain: "given-before", count: unsent, description: "A line for what you gave before the Game has not been sent to you yet. If you go, it is not sent" };
-    res.json({ notices: [subscriptions, givenBefore].filter((n) => n.count > 0) });
+    // The address they would leave behind unconfirmed, for the page to say so first (client/src/components/AddressNotConfirmed.tsx).
+    const addressToConfirm = (await ownsItsAddress(authed, getPool())) ? null : String((authed as any).email ?? "") || null;
+    res.json({ notices: [subscriptions, givenBefore].filter((n) => n.count > 0), addressToConfirm });
   });
 
   /**

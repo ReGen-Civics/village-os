@@ -20,16 +20,16 @@ const line = (over: Partial<ContributionLine>): ContributionLine => ({
   state: "before", why: null, waitingMoon: 0, waitingMint: 0, mine: false, founder: false, mintCanHelp: false,
   ...over,
 });
-const listOf = (lines: ContributionLine[], shut: FounderList["shut"], none = false): FounderList => ({
+const listOf = (lines: ContributionLine[], shut: FounderList["shut"], none = false, namedIn: string[] = []): FounderList => ({
   lines,
   revision: "r",
   summary: {
     totals: lines.length ? [{ tokenSlug: "credits", tokenName: "Credits", amount: lines.reduce((n, l) => n + l.amount, 0), people: lines.length }] : [],
     people: lines.length,
-    founderLines: 0,
     none,
   },
   shut,
+  namedIn,
   people: [],
   tokens: [],
 });
@@ -49,7 +49,12 @@ describe("the list on the launch vote's own page", () => {
     await waitFor(() => expect(document.querySelector("[data-launch-line]")).toBeTruthy());
     expect(Array.from(document.querySelectorAll("[data-launch-line]")).map((n) => n.getAttribute("data-launch-line"))).toEqual(["c", "b", "a", "d", "e", "f"]);
     expect(Array.from(document.querySelectorAll("[data-whose]")).map((n) => n.textContent)).toEqual(["Your line", "A founder"]);
-    expect(says()).toMatch(/^Each line is sent when this vote carries, and what is sent cannot be taken back\./);
+    expect(says()).toBe(
+      "Each line is sent when this vote carries, and what is sent cannot be taken back. In the launch vote, everyone who can vote in this village sees each person's name and what they receive. Only that person and the founding members can read why.",
+    );
+    // Nothing on the page may still speak of an amount somebody could work out: every one of them stands in the document.
+    expect(document.querySelectorAll("[data-launch-list-know] li")).toHaveLength(2);
+    expect(document.body.textContent).not.toMatch(/work out|Only founding members see/);
     expect(screen.getByRole("link", { name: "Go to your answer" }).getAttribute("href")).toBe("#your-answer");
   });
 
@@ -85,6 +90,27 @@ describe("the list on the launch vote's own page", () => {
     expect(older.container.textContent).toBe("");
   });
 
+  it("says of a vote that ended without carrying that its document still names who was listed, and only where it does", async () => {
+    const still = "This vote's document still shows who was listed and for how much.";
+    const drawn = async (list: FounderList, status: string) => {
+      calls.fetch.mockReset();
+      calls.fetch.mockImplementation(() => answer(list));
+      const { container, unmount } = render(<LaunchListOnVote ballotId="bal" status={status} />);
+      await waitFor(() => expect(calls.fetch).toHaveBeenCalled());
+      await Promise.resolve();
+      const text = container.textContent ?? "";
+      unmount();
+      return text;
+    };
+    for (const status of ["failed", "no_quorum", "withdrawn"]) expect(await drawn(listOf([line({})], null, false, ["bal"]), status), status).toContain(still);
+    // Everybody has been taken off since: the document has not changed.
+    expect(await drawn(listOf([], null, false, ["bal"]), "failed")).toContain(still);
+    // This vote's document named nobody, whatever another's did.
+    expect(await drawn(listOf([line({})], null, false, ["another"]), "failed")).toMatch(/The list is open again for the next vote\.(?!.*still shows)/);
+    expect(await drawn(listOf([], null, false, ["another"]), "failed")).toBe("");
+    expect(await drawn(listOf([line({})], { code: "open", ballotId: "bal" }, false, ["bal"]), "open")).not.toContain(still);
+  });
+
   it("says that a passed vote has not taken effect while it waits", async () => {
     calls.fetch.mockImplementation(() => answer(listOf([line({})], { code: "landing", ballotId: "bal" })));
     render(<LaunchListOnVote ballotId="bal" status="passed" />);
@@ -106,7 +132,7 @@ describe("the list on the launch vote's own page", () => {
 describe("the question asked before the vote opens", () => {
   it("says what the list sends and to how many, as it stands at the press", async () => {
     calls.fetch.mockImplementation(() => answer(listOf([line({ amount: 12500 }), line({ amount: 0.5 })], null)));
-    expect(await listInTheQuestion()).toBe("When it carries, the list of what people gave before is sent to 2 people: 12,500.5 Credits. What is sent cannot be taken back.");
+    expect(await listInTheQuestion()).toBe("When it carries, the list of what people gave before is sent to 2 people: 12,500.5 Credits. What is sent cannot be taken back. Once it opens, everyone who can vote sees each person's name and what they receive.");
   });
 
   it("says that an unanswered list sends nothing, and nothing where a founder answered that nobody gave", async () => {
@@ -150,8 +176,16 @@ describe("a member's own line on their own profile", () => {
     fireEvent.click(box);
     expect((await screen.findByRole("alert")).textContent).toBe("That did not save. Try again.");
     expect(box.checked).toBe(true);
-    // Who can read it is said while it is a promise. Once it is sent, it is in the ledger like any other.
-    expect(document.body.textContent).not.toMatch(/only you and the founding members/);
+  });
+
+  it("says who sees their name and what they receive, and who can read why, before the vote and long after it", async () => {
+    for (const state of ["before", "sending", "sent", "held"] as const) {
+      calls.fetch.mockImplementation((url: string) => (url.endsWith("/mine") ? answer({ lines: [{ ...mine, state }] }) : answer({ privacy: { showHearts: true } })));
+      const { unmount } = render(<GivenBeforeLine />);
+      expect(await screen.findByText("In the launch vote, everyone who can vote in this village sees your name and what you receive. Only you and the founding members can read why."), state).toBeTruthy();
+      expect(document.body.textContent).not.toMatch(/Until then/);
+      unmount();
+    }
   });
 
   it("shows nothing to a member who has no line", async () => {
