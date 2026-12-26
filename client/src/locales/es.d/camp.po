@@ -23,7 +23,7 @@ msgstr "Unas palabras sobre ella"
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
 msgid "A suggestion, a question, something that felt off or went well. Write it before the camp or while we're in it."
-msgstr "Una sugerencia, una pregunta, algo que se sintió raro o que salió bien. Escríbalo antes del campamento o mientras estamos en él."
+msgstr "Una sugerencia, una pregunta, algo que no se sintió bien o algo que salió bien. Escríbalo antes del campamento o mientras estamos en él."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
@@ -213,7 +213,7 @@ msgstr "Ayúdenos a mejorarlo"
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
 msgid "Hoping for {0}"
-msgstr "Ojalá para {0}"
+msgstr "Ojalá el {0}"
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
@@ -248,7 +248,7 @@ msgstr "Esta vez no puedo ir"
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
 msgid "I could use a ride"
-msgstr "Me serviría que me lleven"
+msgstr "Me serviría que me llevaran"
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
@@ -333,7 +333,7 @@ msgstr "Necesita: {0}"
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
 msgid "No times set for {0} yet. Offer something, and it can take shape around you."
-msgstr "Todavía no hay espacios para el {0}. Ofrezca algo, y puede tomar forma alrededor de usted."
+msgstr "Todavía no hay espacios para el {0}. Ofrezca algo, y el día toma forma a partir de ahí."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
@@ -593,7 +593,7 @@ msgstr "El código sirve por {CAMP_CODE_MINUTES} minutos. ¿No llegó nada? Busq
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
 msgid "The core days hold the main work. Come for as many days as you can."
-msgstr "Los días centrales llevan el trabajo principal. Venga todos los días que pueda."
+msgstr "En los días centrales se hace el trabajo principal. Venga todos los días que pueda."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
@@ -628,7 +628,7 @@ msgstr "Todavía no hay un campamento que mostrar."
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
 msgid "This changes as people offer things. What you see is how it stands now."
-msgstr "Esto cambia conforme la gente ofrece cosas. Lo que ve es como está ahora."
+msgstr "Esto cambia conforme la gente ofrece cosas. Aquí ve cómo está en este momento."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
@@ -653,12 +653,12 @@ msgstr "¿Qué aprendimos?"
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
 msgid "What happens"
-msgstr "Qué pasa"
+msgstr "En qué consiste"
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
 msgid "What happens, in Spanish"
-msgstr "Qué pasa, en español"
+msgstr "En qué consiste, en español"
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
@@ -758,7 +758,7 @@ msgstr "Esta la lleva usted"
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
 msgid "You're in, {name}. See you {list}."
-msgstr "Le esperamos, {name}. Nos vemos {list}."
+msgstr "Le esperamos, {name}. Nos vemos el {list}."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp"
@@ -898,7 +898,7 @@ msgstr "Puede venir {n} de los {total} días centrales"
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
 msgid "Can come {0}"
-msgstr "Puede venir {0}"
+msgstr "Puede venir el {0}"
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
@@ -913,7 +913,7 @@ msgstr "No puede venir"
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
 msgid "Choose none to ask for the whole camp."
-msgstr "No elija ninguno para invitar a todo el campamento."
+msgstr "Si no elige ninguno, la invitación es para todo el campamento."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
@@ -1318,7 +1318,7 @@ msgstr "Gente de los alrededores de la aldea, casi siempre invitada por un día.
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
 msgid "People to feed"
-msgstr "Personas por alimentar"
+msgstr "Personas que comen"
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
@@ -1543,7 +1543,7 @@ msgstr "Las primeras personas por invitar."
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
 msgid "The harvest is copied."
-msgstr "La cosecha está copiada."
+msgstr "Cosecha copiada."
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp desk"
@@ -2218,7 +2218,7 @@ msgstr "Pregúnteme antes"
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp, photos"
 msgid "Fine by me"
-msgstr "Con gusto"
+msgstr "Por mí está bien"
 
 # needs-native-review: the camp, 2026-12-25
 msgctxt "camp, photos"
