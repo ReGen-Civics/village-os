@@ -10,7 +10,8 @@
  *   - opening it: the forms desk's own reader (`GET /api/admin/submissions`), which is where its words and address are;
  *   - answering it: `intake.moderate`, which accepting, declining and inviting ask;
  *   - an investor's form, as its tab on the Gate: an admin or a founder, a person.
- * Never the person who sent it, and never an agent.
+ * Never the person who sent it, and never an agent account. A person's own agent sends that person's letters on their
+ * quoted yes (shared/agentLetters.ts), asked the same rule, and never to an investor.
  *
  * PURE.
  */

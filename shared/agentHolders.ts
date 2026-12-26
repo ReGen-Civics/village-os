@@ -106,6 +106,7 @@ export const AGENT_SCOPE_WORDS: Readonly<Record<string, string>> = {
   "applications.move": "Moves an application its holder names on to a later step: by default it asks, and the holder's Yes in the app moves it and sends its letter; on the holder's express permission, quoted from the chat, it moves it itself after showing what would happen",
   "applications.notes": "Adds cleaned notes or a transcript to one conversation of an application, on its holder's permission quoted from the chat, after showing what would be saved; marked as the agent's, for the people who hold the conversation to check",
   "applications.letters": "Sends letters to the applicants its holder names, and closes the ones its holder names with a no, on the holder's yes quoted from the chat, after showing every letter whole; a letter cannot be taken back",
+  "forms.letters": "Sends replies to the people who sent a form that its holder names, on the holder's yes quoted from the chat, after showing every letter whole; a letter cannot be taken back",
   "live.view": "Reads the live game in a browser for QA, and changes nothing",
   "live.view.admin": "Reads the live game's Admin in a browser for QA, and changes nothing",
 };
