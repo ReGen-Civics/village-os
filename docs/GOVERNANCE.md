@@ -11,7 +11,7 @@ This describes a FRESH village: what a village standing up a new instance holds 
 <!-- written by a person: generated -->
 This file is generated. `scripts/generate-governance-doc.mjs` reads the engine, the subject registry, the dials, the capability tables, the module definition, the clock and the route registrations, works out the facts, and writes the whole document. `scripts/check-governance-doc.mjs` regenerates it and fails the build when the committed text and the code have come apart.
 
-It describes the sources at fingerprint `f6f1b575af9d6b44`, which regenerating reproduces.
+It describes the sources at fingerprint `40ba290d3c31110f`, which regenerating reproduces.
 
 <!-- written by a person: editing -->
 Editing this file by hand does not hold. Change the code, then run:
@@ -512,6 +512,7 @@ What a village publishes, read from the route registrations. The door on each ro
 | POST | `/api/governance/applications/:ref/booked` | signed in | none |
 | DELETE | `/api/governance/applications/:ref/conversation-notes/:id` | could not derive | none |
 | GET | `/api/governance/applications/:ref/conversation-notes/:id/file` | signed in | none |
+| GET | `/api/governance/applications/:ref/conversation-notes/:id/text` | signed in | none |
 | GET | `/api/governance/applications/:ref/conversations` | signed in | none |
 | POST | `/api/governance/applications/:ref/edit` | signed in | none |
 | POST | `/api/governance/applications/:ref/erase` | signed in | none |
@@ -604,6 +605,7 @@ What a village publishes, read from the route registrations. The door on each ro
 | GET | `/api/governance/role-prerequisites` | signed in | none |
 | POST | `/api/governance/role-proposals/:id/guide` | signed in | none |
 | POST | `/api/governance/role-seats` | signed in | none |
+| GET | `/api/governance/role-seats/asked` | signed in | none |
 | POST | `/api/governance/role-unseats` | signed in | none |
 | GET | `/api/governance/standing` | signed in | none |
 | GET | `/api/governance/stewards` | signed in | none |
@@ -618,7 +620,7 @@ What a village publishes, read from the route registrations. The door on each ro
 | GET | `/api/governance/weights` | signed in | none |
 | GET | `/api/governance/wizard` | signed in | none |
 
-126 routes: 112 under the governance prefix and 14 under the mechanics prefix. 21 of them answer a stranger, 5 ask for a named power, and 4 could not be classified from the code by this reader.
+128 routes: 114 under the governance prefix and 14 under the mechanics prefix. 21 of them answer a stranger, 5 ask for a named power, and 4 could not be classified from the code by this reader.
 
 The routes that answer a stranger are the village's public record. At the module's `public` lifecycle a stranger reads the ballot list, one decision and the objection lineage as titles, counts, tallies, dials and status. Who voted, how, who has not voted yet, who objected and the document itself are for signed-in members, and ruling 22, still staged, is about what members read.
 
@@ -677,7 +679,7 @@ What is staged: ruled by the founder, described here, and absent from the code. 
 ## The founder's rulings
 
 <!-- written by a person: rulingsIntro -->
-The founder's own words, verbatim, with the date he said them and whether the code does it yet. Where the code can answer, the status is computed and says so. Where it cannot, the status is a person's reading and says that too. Nothing marked staged exists today, and no reader should plan as though it does.
+The founder's own words, verbatim, with the date the founder said them and whether the code does it yet. Where the code can answer, the status is computed and says so. Where it cannot, the status is a person's reading and says that too. Nothing marked staged exists today, and no reader should plan as though it does.
 
 <!-- written by a person: rulingsQuoteNote -->
 The quotes are reproduced exactly, including the spelling and the punctuation, because a ruling paraphrased is a ruling somebody can argue about later. They are the one text in this file the house writing rules do not touch.
@@ -801,7 +803,7 @@ This file, generated from the code, with a machine-readable block at the end, a 
 > Love them all
 
 <!-- written by a person: ruling-10 -->
-Nothing is issuable before the Birthing, Voice included: every faucet posting is refused with the sentence "This village has not started its Game yet, so no token can be issued. Issuance opens when the village's launch vote carries." Nothing enforces a count of one to three catalysts either. The only pre-Birthing weight a catalyst can hand out is the custom allocation table, which is a number and never a token, and which the founder's ruling renames the founding allocation. His second quote here is his answer to the question of which token is Voice: the platform's own Voice is THE Voice, and the Base mirror is Voice claimed across.
+Nothing is issuable before the Birthing, Voice included: every faucet posting is refused with the sentence "This village has not started its Game yet, so no token can be issued. Issuance opens when the village's launch vote carries." Nothing enforces a count of one to three catalysts either. The only pre-Birthing weight a catalyst can hand out is the custom allocation table, which is a number and never a token, and which the founder's ruling renames the founding allocation. The founder's second quote here is their answer to the question of which token is Voice: the platform's own Voice is THE Voice, and the Base mirror is Voice claimed across.
 
 ### 11. The Birthing: at least three parties, 100 percent quorum, 100 percent unity, and the proposal reveals the Game
 
@@ -866,7 +868,7 @@ Built: `governance.weight_mode` carries 3 choices, nothing refuses a change in e
 > explain
 
 <!-- written by a person: ruling-15 -->
-Built: a change set carries up to 22 entries by default (a village dial, 1 to 50) and passes or fails as one. Staged: the set must be all dials or all minting rules and never both, community-governable keys only, and a Voice distribution is not a change set entry at all. So the founder's own example, switch the mode and distribute Voice, is refused twice today and half of it cannot be balloted. His answers to the two questions inside this one: a bundle takes the HIGHEST floor among its elements, so nobody can smuggle a big change under a small one; and when one element fails at apply time nothing applies, and the proposal names the element that blocked it.
+Built: a change set carries up to 22 entries by default (a village dial, 1 to 50) and passes or fails as one. Staged: the set must be all dials or all minting rules and never both, community-governable keys only, and a Voice distribution is not a change set entry at all. So the founder's own example, switch the mode and distribute Voice, is refused twice today and half of it cannot be balloted. The founder's answers to the two questions inside this one: a bundle takes the HIGHEST floor among its elements, so nobody can smuggle a big change under a small one; and when one element fails at apply time nothing applies, and the proposal names the element that blocked it.
 
 ### 16. Vote it down, say what to fix, withdraw, edit, resubmit
 
@@ -896,7 +898,7 @@ An empty steward seat is never a warning, and nothing queues behind it. A villag
 > part of step 2 is to encourage to name non-human governance roles in your Game (other beings who live on the land) to be part of governance. - For example giving voice to nature (a mountain your project is on a river it borders, the trees and fauna and flora that shares that piece of earth with us) - this creates another idea where a governance function of 'clans' (which groups can name whatever they like and change this name in admin) but groups within the village that anchor on living beings. The water group would tend to the waters the earth group to the land the air group to the air, etc the wolf group would tend to restoring this apex predator - which requires restoring the whole pyramid underneath the beaver clan, etc. etc all clans are namable in admin as well. But these other actors can be given voice - though this is considered a mature feature to build into the Game once you hit 144+ people.
 
 <!-- written by a person: ruling-18 -->
-Clans are a governance object nothing in the code knows about yet: groups within a village, each anchored on a living being or an element, each tending what it is named for, every name editable in the Game Mechanics section. The founding step should invite the catalysts to name governance roles for beings other than people: a mountain, a river, the trees, the fauna and flora that share the land. The 144-player gate in this answer was WITHDRAWN on 2026-09-03, one day later: such a seat may be declared from a village's first day, and 144 is guidance on the screen. Ruling 25 carries his words for that.
+Clans are a governance object nothing in the code knows about yet: groups within a village, each anchored on a living being or an element, each tending what it is named for, every name editable in the Game Mechanics section. The founding step should invite the catalysts to name governance roles for beings other than people: a mountain, a river, the trees, the fauna and flora that share the land. The 144-player gate in this answer was WITHDRAWN on 2026-09-03, one day later: such a seat may be declared from a village's first day, and 144 is guidance on the screen. Ruling 25 carries the founder's words for that.
 
 ### 19. A passed change lands at the new moon itself
 
@@ -906,7 +908,7 @@ Clans are a governance object nothing in the code knows about yet: groups within
 > I don't understand this fully.
 
 <!-- written by a person: ruling-19 -->
-Built: 12 dials wait for the next cycle close instead of applying at the close of the vote, a minting rule stamped for a coming cycle is promoted on its own by the hourly job at the true boundary, one routine applies everything due, and both its own job and the human close call it, so whichever runs first applies and the other finds nothing left. Withdrawn by his 2026-09-03 words: the part of this answer that stamped a proposal with a CYCLE NUMBER and showed a member "lands at cycle 331". A landing is a timestamp taken from the active clock, and the page reads the instant with the countdown beside it.
+Built: 12 dials wait for the next cycle close instead of applying at the close of the vote, a minting rule stamped for a coming cycle is promoted on its own by the hourly job at the true boundary, one routine applies everything due, and both its own job and the human close call it, so whichever runs first applies and the other finds nothing left. Withdrawn by the founder's 2026-09-03 words: the part of this answer that stamped a proposal with a CYCLE NUMBER and showed a member "lands at cycle 331". A landing is a timestamp taken from the active clock, and the page reads the instant with the countdown beside it.
 
 ### 20. A late approval rolls to the following new moon
 
@@ -1104,7 +1106,7 @@ A ballot may be re-run with a fresh roll only when a frozen seat has provably le
 > doesn't need to wait 7 days
 
 <!-- written by a person: ruling-34 -->
-The details he accepted the same day: only catalysts vote on the launch; it carries the moment a third one says yes, unless one has said no; a no holds it until the catalyst who said it withdraws it. In code: the roll is the catalysts present when the vote opens, each counted once whatever the village's weight mode is, and the vote cannot open with fewer than 3 of them, in which case the refusal names who is on the roll and which of their accounts are not. It carries on 3 yes heads at 100 unity, which on that roll means no catalyst has said no, and the village's own quorum dial never reaches it. A catalyst may change their answer until it carries, and a vote cast for somebody by the person they follow never counts. Nobody may close it early by hand. When the window ends short of three yeses it closes for want of quorum, and with a no still standing it closes as failed; nothing changes either way and it can be asked again. This replaces the count in ruling 11. Both halves are the village's own settings, because on 2026-11-06 he ruled that everything changes by the highest village vote and that no action is left without a vote path: `governance.launch_min_electorate` is how many must say yes, never below three, and `governance.launch_roll` is who is asked, the catalysts as shipped or every member who holds a voice. A catalyst sets them before the Game starts. Once a village is issuing they close to the panel and move only by a vote at its highest tier, which is the path for a village with fewer than three catalysts. A ballot freezes both when it opens.
+The details the founder accepted the same day: only catalysts vote on the launch; it carries the moment a third one says yes, unless one has said no; a no holds it until the catalyst who said it withdraws it. In code: the roll is the catalysts present when the vote opens, each counted once whatever the village's weight mode is, and the vote cannot open with fewer than 3 of them, in which case the refusal names who is on the roll and which of their accounts are not. It carries on 3 yes heads at 100 unity, which on that roll means no catalyst has said no, and the village's own quorum dial never reaches it. A catalyst may change their answer until it carries, and a vote cast for somebody by the person they follow never counts. Nobody may close it early by hand. When the window ends short of three yeses it closes for want of quorum, and with a no still standing it closes as failed; nothing changes either way and it can be asked again. This replaces the count in ruling 11. Both halves are the village's own settings, because on 2026-11-06 the founder ruled that everything changes by the highest village vote and that no action is left without a vote path: `governance.launch_min_electorate` is how many must say yes, never below three, and `governance.launch_roll` is who is asked, the catalysts as shipped or every member who holds a voice. A catalyst sets them before the Game starts. Once a village is issuing they close to the panel and move only by a vote at its highest tier, which is the path for a village with fewer than three catalysts. A ballot freezes both when it opens.
 
 ### 35. A village already issuing holds its Start the Game vote once, and it does not restart issuance
 
@@ -1127,7 +1129,7 @@ Some villages were issuing before the launch vote existed, and a migration recor
 > Go with suggestions with these changes
 
 <!-- written by a person: ruling-36 -->
-The role closed the moment a village began issuing. The launch counts catalysts, so a village that was already issuing and short of three had no way to name a third. The suggestion he took: a catalyst may give the role to another account until the village's launch vote has carried, and only a catalyst may give it. After the vote carries nobody new is named, as before. While the vote is still ahead the last catalyst cannot be stood down, because opening the vote is a catalyst's act and a village with none could never hold it. Nothing else that ends when issuance begins was moved: an administrator still sets member and administrator access from that day, and the voting rules still close to the panel.
+The role closed the moment a village began issuing. The launch counts catalysts, so a village that was already issuing and short of three had no way to name a third. The suggestion the founder took: a catalyst may give the role to another account until the village's launch vote has carried, and only a catalyst may give it. After the vote carries nobody new is named, as before. While the vote is still ahead the last catalyst cannot be stood down, because opening the vote is a catalyst's act and a village with none could never hold it. Nothing else that ends when issuance begins was moved: an administrator still sets member and administrator access from that day, and the voting rules still close to the panel.
 
 ## What was withdrawn
 
@@ -1157,7 +1159,7 @@ What this document used to say, and no longer does. Each line was true of an ear
 - ~~A vetoed proposal is overridden by passing again at the NEXT criticality tier above the one it carried at.~~
   Withdrawn 2026-09-03 by 19E. It is overridden by passing again at the village's highest set tier, which is itself a setting priced at that tier.
 - ~~A steward's approval executes the proposal at once.~~
-  Withdrawn 2026-09-03 by 19C. There is no approval to execute at. His words that night stay in the record as ruling 27's history.
+  Withdrawn 2026-09-03 by 19C. There is no approval to execute at. The founder's words that night stay in the record as ruling 27's history.
 - ~~A late approval rolls the proposal to the following new moon.~~
   Withdrawn 2026-09-03 by 19C. The situation cannot arise, because nothing waits for a steward.
 
@@ -1183,7 +1185,7 @@ The engine's dials descend from three sources the founder gave, and they are nam
 Three links are three closed doors for a fork whose members cannot open them. So the text of each source is checked in under `docs/sources/`, attributed, with the founder's permission recorded. The copies are for reading and the originals stay the source.
 
 <!-- written by a person: lineageRecord -->
-`docs/GOVERNANCE_EVOLUTION_PROMPT.md` is the record of the rulings themselves: every question put to the founder, his answer in his own words, the date, and what each answer changed. When this document and that one disagree about a rule, that one is the evidence and this one is the defect.
+`docs/GOVERNANCE_EVOLUTION_PROMPT.md` is the record of the rulings themselves: every question put to the founder, their answer in their own words, the date, and what each answer changed. When this document and that one disagree about a rule, that one is the evidence and this one is the defect.
 
 ## Machine-readable
 
@@ -1192,7 +1194,7 @@ The same facts, for anything that would sooner parse than read. Regenerated with
 
 ```json
 {
-  "commit": "f6f1b575af9d6b44",
+  "commit": "40ba290d3c31110f",
   "module": {
     "id": "governance",
     "shipsAs": "off",
@@ -2404,6 +2406,13 @@ The same facts, for anything that would sooner parse than read. Regenerated with
     },
     {
       "method": "GET",
+      "path": "/api/governance/applications/:ref/conversation-notes/:id/text",
+      "door": "signed in",
+      "capability": null,
+      "file": "server/routes/applicantOnboarding.ts"
+    },
+    {
+      "method": "GET",
       "path": "/api/governance/applications/:ref/conversations",
       "door": "signed in",
       "capability": null,
@@ -3047,6 +3056,13 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "file": "server/routes/powerHands.ts"
     },
     {
+      "method": "GET",
+      "path": "/api/governance/role-seats/asked",
+      "door": "signed in",
+      "capability": null,
+      "file": "server/routes/powerHands.ts"
+    },
+    {
       "method": "POST",
       "path": "/api/governance/role-unseats",
       "door": "signed in",
@@ -3380,7 +3396,7 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "what": "A steward's approval executes the proposal at once.",
       "withdrawnOn": "2026-09-03",
       "withdrawnBy": "19C",
-      "now": "There is no approval to execute at. His words that night stay in the record as ruling 27's history."
+      "now": "There is no approval to execute at. The founder's words that night stay in the record as ruling 27's history."
     },
     {
       "what": "A late approval rolls the proposal to the following new moon.",
@@ -3760,7 +3776,7 @@ The tables and columns the rules above rest on. The generator checks every one a
 | `delegations.accepted_at` | a delegation carries a choice only once the delegate accepts it |
 | `role_holder_terms` | a term survives an unrelated appointment |
 
-Checked against the 326 migration files in `drizzle/`.
+Checked against the 328 migration files in `drizzle/`.
 
 ## What this file is made from
 
