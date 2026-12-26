@@ -42,7 +42,7 @@ export default function MetricScale({
           return (
             <label
               key={v}
-              className={`flex min-h-14 cursor-pointer items-center justify-center rounded-xl border text-lg font-bold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-deep has-[:focus-visible]:ring-offset-2 ${
+              className={`flex min-h-14 cursor-pointer items-center justify-center rounded-xl border text-lg font-bold transition-colors by-keys:ring-2 by-keys:ring-teal-deep by-keys:ring-offset-2 ${
                 value === v
                   ? "border-teal-deep bg-teal-deep text-white"
                   : "border-border bg-card text-foreground hover:border-teal-deep"
