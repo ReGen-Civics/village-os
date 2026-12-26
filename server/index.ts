@@ -317,6 +317,7 @@ import { crowdpoolScheduleListener, scheduleOffer } from "./lib/crowdpoolSchedul
 import { crowdpoolLeaseDeps, crowdpoolLeaseLedger } from "./lib/crowdpoolLeaseLedger"; // crowdpool lane FLOW: ECON's lock and release for a lease, as one value
 import { register as registerAgentProposalsRoutes } from "./routes/agentProposals";
 import { register as registerLetterDraftsRoutes } from "./routes/letterDrafts";
+import { register as registerFormLettersRoutes } from "./routes/formLetters";
 import { register as registerApprovalInboxRoutes } from "./routes/approvalInbox";
 import { registerApprovalLapseNotice } from "./lib/approvalLapseNotice";
 import { register as registerProposedChangesRoutes } from "./routes/proposedChanges";
@@ -11197,7 +11198,8 @@ async function startServer() {
   registerProposedChangesRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, contentRepo, faqsRepo, seasonState, capabilityCtx, liveHoldersOf, clientIp, port: () => parseInt(String(process.env.PORT || 3000), 10) }); // proposed changes, reviewed on /admin/proposals (server/routes/proposedChanges.ts)
   registerReviewInboxRoutes(app, { authedUser, overLimit, isAdmin, clientIp, port: () => parseInt(String(process.env.PORT || 3000), 10), isMember: async (u) => stageIndex(await stageOf(u)) >= stageIndex("member") && !(await leftTheVillage(getPool(), u)) }); // the deciders' one list and the members' governance reads, each read as the person (server/routes/reviewInbox.ts)
   registerGardenVitalsRoutes(app, { authedUser, overLimit, clientIp, port: () => parseInt(String(process.env.PORT || 3000), 10) }); // the garden's one vitals read, each vital read from its building's own route as the person (server/routes/gardenVitals.ts)
-  registerLetterDraftsRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, escapeHtml, postEmail: (email) => postToOffice(commsPostOffice, email) }); // role journey L13: a person reads, edits and sends a drafted letter (server/routes/letterDrafts.ts)
+  registerFormLettersRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, guardCapability, notify, projectName: notifyDeps.projectName, deploymentOrigin, postEmail: (email) => postToOffice(commsPostOffice, email) }); // writing back to somebody who sent a form (shared/formLetter.ts)
+  registerLetterDraftsRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, guardCapability, escapeHtml, postEmail: (email) => postToOffice(commsPostOffice, email) }); // role journey L13: a person reads, edits and sends a drafted letter (server/routes/letterDrafts.ts)
   registerCommsEventRoutes(app, { authedUser, overLimit, clientIp, isAdmin, guardCapability, mayStillSee, capabilityCtx, getPool, commsPostOffice, members, deploymentOrigin, isPresent: (m: any) => isPresentMember(m, AUTH_TOKEN_SECRET), notify });
 
   /** The window the calendar looks through, from the two wired variables. */

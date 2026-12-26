@@ -1,0 +1,89 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: writing back to somebody who sent a form, 25 Dec 2026
+msgctxt "a form's card: somebody here wrote back"
+msgid "We replied on {day}. {by} wrote."
+msgstr "Respondimos el {day}. Escribió {by}."
+
+# needs-native-review: writing back to somebody who sent a form, 25 Dec 2026
+msgctxt "a form's card: somebody here wrote back"
+msgid "We replied on {day}."
+msgstr "Respondimos el {day}."
+
+# needs-native-review: writing back to somebody who sent a form, 25 Dec 2026
+msgctxt "a form's card: a letter written back is still in the post office"
+msgid "Our reply of {day} is waiting to go."
+msgstr "Nuestra respuesta del {day} está por salir."
+
+# needs-native-review: writing back to somebody who sent a form, 25 Dec 2026
+msgctxt "a form's card: a letter written back did not go"
+msgid "Our reply of {day} did not go. Try again."
+msgstr "Nuestra respuesta del {day} no salió. Inténtalo de nuevo."
+
+# needs-native-review: writing back to somebody who sent a form, 25 Dec 2026
+msgctxt "a form's card, a letter written back, what became of it"
+msgid "Sent to {first}."
+msgstr "Enviada a {first}."
+
+# needs-native-review: writing back to somebody who sent a form, 25 Dec 2026
+msgctxt "a form's card, a letter written back, what became of it"
+msgid "Waiting to go to {first}."
+msgstr "Por salir hacia {first}."
+
+# needs-native-review: writing back to somebody who sent a form, 25 Dec 2026
+msgctxt "a form's card, a letter written back, what became of it"
+msgid "It did not go. Your words are still here, so you can try again."
+msgstr "No salió. Tus palabras siguen aquí, así que puedes intentarlo de nuevo."
+
+# needs-native-review: writing back to somebody who sent a form, 25 Dec 2026
+msgctxt "a form's card, a letter written back, its words: what the person reads"
+msgid "Your letter. {first} reads it at the address on this form. It goes in the village's frame and is signed with your first name."
+msgstr "Tu carta. {first} la lee en la dirección de este formulario. Va con el marco de la aldea y firmada con tu nombre."
+
+# needs-native-review: writing back to somebody who sent a form, 25 Dec 2026
+msgctxt "a form's card, writing back to somebody who gave no name: Write to them"
+msgid "them"
+msgstr "esta persona"
+
+# needs-native-review: writing back to somebody who sent a form, 25 Dec 2026
+msgctxt "drafted letters, to somebody who sent a form"
+msgid "Reply to a form"
+msgstr "Respuesta a un formulario"
+
+# needs-native-review: writing back to somebody who sent a form, 25 Dec 2026
+msgctxt "server message: form"
+msgid "Write the letter, up to {most} characters."
+msgstr "Escribe la carta, hasta {most} caracteres."
+
+# needs-native-review: writing back to somebody who sent a form, 25 Dec 2026
+msgctxt "server message: form"
+msgid "This form has no address to write to."
+msgstr "Este formulario no tiene una dirección a la que escribir."
+
+# needs-native-review: writing back to somebody who sent a form, 25 Dec 2026
+msgctxt "server message: form"
+msgid "Letters to people who sent a form are written by whoever can open that form and answer it."
+msgstr "Las cartas a quienes enviaron un formulario las escribe quien puede abrir ese formulario y responderlo."
+
+# needs-native-review: writing back to somebody who sent a form, 25 Dec 2026
+msgctxt "server message: form"
+msgid "You sent this form, so somebody else writes to you."
+msgstr "Tú enviaste este formulario, así que otra persona te escribe."
+
+# needs-native-review: writing back to somebody who sent a form, 25 Dec 2026
+msgctxt "server message: form"
+msgid "Give the letter a subject, up to {most} characters."
+msgstr "Ponle un asunto a la carta, hasta {most} caracteres."
+
+# needs-native-review: writing back to somebody who sent a form, 25 Dec 2026
+msgctxt "server message: form"
+msgid "That is a lot of letters in a few minutes. Wait a little, then send this one."
+msgstr "Son muchas cartas en pocos minutos. Espera un poco y luego envía esta."
+
+# needs-native-review: writing back to somebody who sent a form, 25 Dec 2026
+msgctxt "server message: form"
+msgid "That letter could not be read. Open the box again and send it once more."
+msgstr "No se pudo leer esa carta. Abre el cuadro de nuevo y envíala otra vez."

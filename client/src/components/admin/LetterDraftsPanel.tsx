@@ -10,12 +10,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
+import type { LetterKind } from "@shared/agentProposals";
 import { API_BASE, authHeaders, refusal, sendJson } from "./adminApi";
 import { agentRowId, LETTERS_DOOR } from "./agentDoor";
 
 interface Letter {
   id: string;
-  kind: "first_reply" | "decision";
+  kind: LetterKind;
   subject: string;
   body: string;
   applicationRef: string | null;
@@ -115,7 +116,7 @@ export default function LetterDraftsPanel({ password }: { password: string }) {
         return (
           <div key={l.id} className="space-y-2 border-t border-border pt-3" data-testid={`letter-${l.id}`}>
             <p className="text-xs text-muted-foreground">
-              {l.kind === "first_reply" ? <Trans context="drafted letters">First reply</Trans> : <Trans context="drafted letters">Decision letter</Trans>}
+              {l.kind === "first_reply" ? <Trans context="drafted letters">First reply</Trans> : l.kind === "reply" ? <Trans context="drafted letters, to somebody who sent a form">Reply to a form</Trans> : <Trans context="drafted letters">Decision letter</Trans>}
               {" · "}
               {l.to ? l.to.email : <Trans>No address on this proposal</Trans>}
             </p>
