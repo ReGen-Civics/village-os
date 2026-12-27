@@ -106,6 +106,35 @@ describe("an email no frame has drawn, in the village's look", () => {
   });
 });
 
+describe("words somebody typed, on their way through the look", () => {
+  it("a tag split round another never comes out as a tag in the title or the preview line", () => {
+    for (const typed of ["<scr<script>ipt>alert(1)</scr</script>ipt>", "&lt;script&gt;alert(1)&lt;/script&gt;", "&amp;lt;script&amp;gt;alert(1)"]) {
+      const html = dress(`<h2>${typed}</h2><p>${typed}</p>`)!;
+      const title = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? "";
+      expect(title).not.toMatch(/<\/?scr/i);
+      expect(html.slice(html.indexOf("display:none"), html.indexOf("</div>"))).not.toMatch(/<\/?scr/i);
+    }
+  });
+
+  it("text that was escaped twice is still escaped", () => {
+    const html = dress("<h2>Use &amp;lt;b&amp;gt; here</h2><p>Words.</p>")!;
+    expect(html).toMatch(/<h1[^>]*>Use &amp;lt;b&amp;gt; here<\/h1>/);
+  });
+
+  it("50,000 characters of anything cost next to nothing", () => {
+    const n = 50_000;
+    const long = [
+      `<p>x${"\t".repeat(n)}y</p>`, `<p>${":http://".repeat(n / 8)}</p>`, `<p style="font-size:10px">x</p>`.repeat(n / 34), `<p>${"font-size:10px".repeat(n / 14)}</p>`,
+      `<table><tr><td style="font-weight:600">a${"A".repeat(n)}!</td></tr></table>`, `<p>${"<p".repeat(n / 2)}</p>`, `<p>${"<a href=".repeat(n / 8)}</p>`, `<p>With${" ".repeat(n)},</p>`,
+    ];
+    for (const html of long) {
+      const from = performance.now();
+      dress(html);
+      expect(performance.now() - from, html.slice(0, 40)).toBeLessThan(700);
+    }
+  });
+});
+
 describe("every template a village sends", () => {
   const FACES = /font-family:([^;"]*)/g;
   const colours = new Set(Object.values(mail!).filter((v): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v)).map((v) => v.toLowerCase()));

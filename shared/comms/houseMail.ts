@@ -20,6 +20,7 @@
  *
  * NO VILLAGE IS NAMED HERE. Pure and isomorphic.
  */
+import { attrOf, isTag, mailText, mailTokens, withoutAttr, type MailNode } from "./mailHtml";
 import { escapeHtml, safeUrl } from "./mergeFields";
 
 /** The colours a look may set, each `#rrggbb`. */
@@ -80,13 +81,19 @@ export const houseLabel = (l: MailLook, words: string): string =>
 export const houseSignature = (l: MailLook, s: { signOff?: string; team: string }): string =>
   `${s.signOff ? `<p style="margin:26px 0 0 0;${houseText(l)}">${escapeHtml(s.signOff)}</p>\n` : ""}<p style="margin:${s.signOff ? 2 : 22}px 0 0 0;font-family:${l.fontAccent};font-style:italic;font-size:23px;line-height:30px;color:${l.link};">${escapeHtml(s.team)}</p>`;
 
-/** True when the words already end in a goodbye of their own, so the frame adds none. `html` is the words. */
-export function signsOff(html: string, village: string): boolean {
-  const said = (html.match(/<p\b[^>]*>[\s\S]*?<\/p>/gi) ?? []).slice(-2).map((p) => p.replace(/<br\b[^>]*>/gi, "\n").replace(/<[^>]+>/g, "").trim());
-  const last = (said.at(-1) ?? "").split("\n").at(-1)!.trim();
+const GOODBYE = /^(with|in|much|warmly|love|kindly|sincerely|con|un|abrazos|gracias|thank you|saludos)\b[^.!?]{0,40},$/i;
+const TEAM = /^(the (.{1,40} )?team|our team|(el|nuestro) equipo( de .{1,40})?)$/i;
+
+/** True when the words already end in a goodbye of their own, so the frame adds none. */
+export function signsOff(words: readonly MailNode[], village: string): boolean {
+  const ps: MailNode[] = [];
+  const find = (list: readonly MailNode[]) => list.forEach((n) => (isTag(n, "p") ? ps.push(n) : isTag(n) && find(n.kids)));
+  find(words);
+  const said = ps.slice(-2).map((p) => mailText([p], "\n").trim().split("\n").map((line) => line.trim()));
+  const last = said.at(-1)?.at(-1) ?? "";
   if (last.length > 60) return false;
-  const team = /^(the (.{1,40} )?team|our team|(el|nuestro) equipo( de .{1,40})?)[.]?$/i.test(last) || (last !== "" && last.replace(/[.]$/, "") === village.trim());
-  return team || said.some((p) => p.split("\n").some((line) => /^(with|in|much|warmly|love|kindly|sincerely|con|un|abrazos|gracias|thank you|saludos)\b[^.!?]{0,40},$/i.test(line.trim())));
+  const bare = last.endsWith(".") ? last.slice(0, -1) : last;
+  return TEAM.test(bare) || (bare !== "" && bare === village.trim()) || said.some((p) => p.some((line) => line.length <= 60 && GOODBYE.test(line)));
 }
 
 /**
@@ -94,23 +101,50 @@ export function signsOff(html: string, village: string): boolean {
  * code, so it never breaks across lines mid-word. The link itself, and the plain-text part, keep the address whole.
  */
 export function shortenLinks(html: string): string {
-  return html.replace(/(<a\b[^>]*\bhref="([^"]+)"[^>]*>)([^<]*)<\/a>/gi, (whole, open: string, href: string, shown: string) => {
-    if (shown.trim() !== href || !/^https?:\/\//i.test(href)) return whole;
-    const path = href.replace(/^https?:\/\/(www\.)?/i, "").split(/[?#]/)[0].replace(/\/+$/, "").split("/");
-    const long = path.findIndex((part, n) => n > 0 && part.length > 24);
-    const short = (long > 0 ? path.slice(0, long) : path).join("/");
-    return `${open.replace(/word-break:break-all;?/i, "").replace(/ data-chip="[^"]*"/i, "")}${short}</a>`;
-  });
+  const t = mailTokens(html);
+  for (let n = 0; n + 2 < t.length; n++) {
+    const [open, shown, close] = [t[n], t[n + 1], t[n + 2]];
+    if (open.kind !== "open" || open.name !== "a" || shown.kind !== "text" || close.kind !== "close" || close.name !== "a") continue;
+    const href = attrOf(open.attrs, "href");
+    if (shown.raw.trim() !== href || !/^https?:\/\//i.test(href)) continue;
+    const path = href.replace(/^https?:\/\/(www\.)?/i, "").split(/[?#]/)[0].split("/").filter((part, i) => i === 0 || part !== "");
+    const long = path.findIndex((part, i) => i > 0 && part.length > 24);
+    shown.raw = (long > 0 ? path.slice(0, long) : path).join("/");
+    open.raw = `<a${withoutAttr(open.attrs.replace(/word-break:break-all;?/i, ""), "data-chip")}>`;
+  }
+  return t.map((one) => one.raw).join("");
 }
 
-/** One weight for every bold word (the look's fonts carry it), and no link said twice: once alone, once on the button under it. */
+/** A link alone in its paragraph, said again by the button right under it, goes: the button says it. */
+function onceEach(html: string): string {
+  const t = mailTokens(html);
+  const step = (from: number): number => {
+    let n = from + 1;
+    while (n < t.length && t[n].kind === "text" && t[n].raw.trim() === "") n++;
+    return n;
+  };
+  const opens = (n: number, name: string) => t[n]?.kind === "open" && t[n].name === name;
+  const closes = (n: number, name: string) => t[n]?.kind === "close" && t[n].name === name;
+  for (let p = 0; p < t.length; p++) {
+    if (!opens(p, "p")) continue;
+    const a = step(p);
+    const end = step(a + 2);
+    if (!opens(a, "a") || t[a + 1]?.kind !== "text" || !closes(a + 2, "a") || !closes(end, "p")) continue;
+    const td = step(step(step(end)));
+    const button = step(td);
+    if (!opens(step(end), "table") || !opens(td, "td") || !attrOf(t[td].attrs, "bgcolor") || !opens(button, "a")) continue;
+    if (attrOf(t[a].attrs, "href") === attrOf(t[button].attrs, "href")) for (let n = p; n <= end; n++) t[n].raw = "";
+  }
+  return t.map((one) => one.raw).join("");
+}
+
+/** One weight for every bold word (the look's fonts carry it), and no link said twice. */
 function tidy(html: string): string {
-  return html
-    .replace(/<p\b[^>]*>\s*<a href="([^"]+)"[^>]*>[^<]*<\/a>\s*<\/p>(\s*<table\b[^>]*>\s*<tr><td bgcolor="[^"]*"[^>]*>\s*<a href="([^"]+)")/gi, (whole, one: string, rest: string, two: string) => (one === two ? rest : whole))
+  return onceEach(html)
     // "10:00 a. m." at the end of a sentence already has its full stop.
     .replace(/([ap]\.\s?m\.)\.(?!\.)/g, "$1")
     .replace(/<(strong|b)>/gi, '<$1 style="font-weight:600;">')
-    .replace(/font-weight:\s*(bold|700|800)/gi, "font-weight:600");
+    .replace(/font-weight:\s?(bold|700|800)/gi, "font-weight:600");
 }
 
 export interface HouseMailInput {

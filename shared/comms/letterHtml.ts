@@ -31,6 +31,7 @@ import type { MailLanguage } from "../mailLanguage";
 import { whyKeyFor } from "./defaults/templates";
 import { frameWords } from "./frameWords";
 import { comeAndPlayWords } from "./comeAndPlay";
+import { readEntities, readMail } from "./mailHtml";
 import { houseDocument, shortenLinks, signsOff, titleOf, type MailLook } from "./houseMail";
 import type { EmailKind } from "./kinds";
 import {
@@ -198,7 +199,6 @@ export function emailLook(seed: string | null, character: string | null): { styl
 }
 
 /** Escaped words as they were typed. */
-const unescapeHtml = (s: string): string => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 
 /** The same style, from the village's own email look. */
 function houseStyle(l: MailLook): EmailStyle {
@@ -257,10 +257,10 @@ function documentHtml(p: {
       village: p.village,
       lang: frameWords(p.lang).htmlLang,
       subject: p.subject,
-      title: bare ? unescapeHtml(own[1]) : own ? null : titleOf(p.subject),
+      title: bare ? readEntities(own[1]) : own ? null : titleOf(p.subject),
       preheader: p.preheader,
       inner,
-      signature: signsOff(inner, p.village.name) ? null : { signOff: w.signOff, team: w.team(p.village.name) },
+      signature: signsOff(readMail(inner) ?? [], p.village.name) ? null : { signOff: w.signOff, team: w.team(p.village.name) },
       extra: p.extra,
       why: p.why,
       preferences: p.preferencesUrl ? { label: frameWords(p.lang).preferencesLink, url: p.preferencesUrl } : null,
