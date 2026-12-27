@@ -23,6 +23,7 @@
  * TEST_DATABASE_URL. The cases run IN ORDER.
  */
 import fs from "fs";
+import http from "http";
 import os from "os";
 import path from "path";
 import type { Pool, RowDataPacket } from "mysql2/promise";
@@ -252,5 +253,61 @@ describe.skipIf(!DB_CONFIGURED)("Village Comms, the words", () => {
     const adopted = await call("POST", `${WORDS}/gathering.reminder_day/adopt`);
     expect(adopted.status, JSON.stringify(adopted.json)).toBe(200);
     expect(adopted.json.detail).toMatchObject({ upgradeAvailable: false, live: { version: 3, platformVersion: 1 } });
+  });
+});
+
+/*
+ * WHAT THE PAGE SENDERS IN server/index.ts WRITE WHEN A VILLAGE HAS A SITE ADDRESS.
+ *
+ * This suite's server is started with one (FRONTEND_URL above) and the test client reaches it on localhost, so
+ * localhost is another address the same village answers on. /quests is sent by the quest board's sender and /
+ * by the sender of every other page. The cases run IN ORDER: the second and the third read the village before any
+ * request has arrived on its site address, and the fourth makes that request.
+ */
+const SITE = "https://village.example.test";
+const onLocalhost = async (route: string) => (await fetch(BASE + route)).text(); // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
+/** The same server, asked on the site address. node:http sends the Host header as given. */
+const onSiteAddress = (route: string) =>
+  new Promise<string>((resolve, reject) => {
+    http
+      .get({ host: "127.0.0.1", port: PORT, path: route, headers: { Host: "village.example.test" } }, (res) => {
+        let body = "";
+        res.setEncoding("utf8");
+        res.on("data", (c: string) => (body += c));
+        res.on("end", () => resolve(body));
+      })
+      .on("error", reject);
+  });
+
+describe.skipIf(!DB_CONFIGURED)("the village's one address", () => {
+  it("says at boot which address pages are named at", () => {
+    expect(logs.join("")).toContain(`[page address] pages, robots.txt and sitemap.xml name ${SITE}`);
+  });
+
+  it("keeps the address asked until a request arrives on the site address", async () => {
+    expect(await onLocalhost("/quests")).toContain(`<link rel="canonical" href="http://localhost:${PORT}/quests" />`);
+    expect(await onLocalhost("/sitemap.xml")).toContain(`<loc>http://localhost:${PORT}/quests</loc>`);
+  });
+
+  it("counts no arrival for a request on another address, whatever its X-Forwarded-Proto holds", async () => {
+    // The request's own address is its forwarded protocol and its Host, and its Host is localhost.
+    for (const route of ["/quests", "/robots.txt", "/sitemap.xml"]) {
+      const res = await fetch(BASE + route, { headers: { "X-Forwarded-Proto": `${SITE}/x?` } }); // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
+      expect(res.status, route).toBe(200);
+      await res.text();
+    }
+    expect(await onLocalhost("/quests")).toContain(`<link rel="canonical" href="http://localhost:${PORT}/quests" />`);
+    expect(await onLocalhost("/sitemap.xml")).toContain(`<loc>http://localhost:${PORT}/quests</loc>`);
+  });
+
+  it("names one address on every host once a request has arrived on the site address", async () => {
+    expect(await onSiteAddress("/sitemap.xml")).toContain(`<loc>${SITE}/quests</loc>`);
+    const quests = await onLocalhost("/quests");
+    expect(quests).toContain(`<link rel="canonical" href="${SITE}/quests" />`);
+    expect(quests).toContain(`<meta property="og:url" content="${SITE}/quests" />`);
+    expect(await onLocalhost("/")).toContain(`<link rel="canonical" href="${SITE}/" />`);
+    const sitemap = await onLocalhost("/sitemap.xml");
+    expect(sitemap).toContain(`<loc>${SITE}/quests</loc>`);
+    expect(sitemap).not.toContain("localhost");
   });
 });
