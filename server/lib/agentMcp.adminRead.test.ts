@@ -8,6 +8,12 @@
  *   the same answer   every read here goes through BOTH tools against the same holder, and the answer, the calls made
  *                     to the routes and the record must be equal, with only the tool's name differing in the record
  *   the same floor    a path the floor refuses is refused with the same words and the same detail, and never dispatched
+ *   what it refuses   a secrets path, applicants' private data while the Anchor's switch is closed, a path naming the
+ *                     holder: each at every reach an agent can have (the village's list alone, the path on that list,
+ *                     full access, full access with reads open), refused as admin_request refuses it today
+ *   where floors differ  the reads the read floor keeps for a person and full access with reads closed lets through:
+ *                     held to the SAME answer through both tools and to nothing more, because whether they should be
+ *                     open is a question about the floor, not about this tool
  *   never a write     POST, PUT, PATCH and DELETE are refused in words naming admin_request, nothing is dispatched, no
  *                     confirm token is minted and no person is asked, with full access too; a body, a summary or a
  *                     confirmToken sent here is never read
@@ -208,6 +214,135 @@ describe("admin_read is under the same floor", () => {
     expect(r.reply.error.message).toContain("admin scope");
     expect(r.calls).toEqual([]);
     expect(r.actions).toEqual([]);
+  });
+});
+
+/** Every reach an agent can have, for one path: the village's list alone, the path named on that list, full access, and full access with reads open. */
+function reaches(path: string, gate: { applicantDataOpen?: boolean } = {}): Array<{ name: string; opts: Opts }> {
+  const listed: AgentAdminPathsDoc = { paths: [...DEFAULT_AGENT_ADMIN_PATHS.paths, { method: "GET", path, confirm: "agent", label: "Named on the village's list" }] };
+  return [
+    { name: "the village's list alone", opts: { ...gate } },
+    { name: "the path named on the village's list", opts: { ...gate, doc: listed } },
+    { name: "full access", opts: { ...gate, full: true } },
+    { name: "full access, the path on the list too", opts: { ...gate, full: true, doc: listed } },
+    { name: "full access with reads open", opts: { ...gate, full: true, readsOpen: true } },
+  ];
+}
+
+describe("admin_read refuses what admin_request refuses today, at every reach", () => {
+  const SECRETS = ["/api/admin/integrations", "/api/admin/integrations/resend_api_key", "/api/admin/secrets", "/api/admin/secrets/stripe", "/api/admin/api-keys", "/api/admin/credentials", "/api/admin/keys"];
+  const APPLICANTS = [
+    "/api/admin/open-proposals",
+    "/api/admin/open-proposals/op-1",
+    "/api/admin/join-requests",
+    "/api/admin/players",
+    "/api/admin/players/u-2",
+    "/api/admin/users/u-2",
+    "/api/admin/members/u-2",
+    "/api/admin/interviews",
+    "/api/governance/applications/a-1/scorecards",
+    "/api/governance/role-applications/a-1",
+    "/api/application-status/a-1",
+  ];
+  const NAMES_THE_HOLDER = ["/api/admin/org-roles/u-ops/power-groups", "/api/admin/member-tasks/access/u-ops", "/api/admin/things/U-OPS", "/api/people/u-ops/role-card"];
+
+  it("a secrets path, for GET and for HEAD", async () => {
+    for (const path of SECRETS) {
+      for (const reach of reaches(path, { applicantDataOpen: true })) {
+        const r = await both({ method: "GET", path }, reach.opts);
+        expect(r.reply.result.isError, `${path}, ${reach.name}`).toBe(true);
+        expect(out(r.reply).detail.code, `${path}, ${reach.name}`).toBe("always_a_person");
+        expect(out(r.reply).error, `${path}, ${reach.name}`).toMatch(/[Ss]ecrets and integration keys/);
+        expect(r.calls, `${path}, ${reach.name}`).toEqual([]);
+        expect(r.actions.map((a) => [a.tool, a.state])).toEqual([["admin_read", "refused"]]);
+        const head = await both({ method: "HEAD", path }, reach.opts);
+        expect(head.reply.result.isError, `HEAD ${path}, ${reach.name}`).toBe(true);
+        expect(head.calls).toEqual([]);
+      }
+    }
+  });
+
+  it("applicants' and members' private data, while the Anchor's switch is closed", async () => {
+    for (const path of APPLICANTS) {
+      for (const reach of reaches(path, { applicantDataOpen: false })) {
+        const r = await both({ method: "GET", path }, reach.opts);
+        expect(r.reply.result.isError, `${path}, ${reach.name}`).toBe(true);
+        expect(out(r.reply).detail.code, `${path}, ${reach.name}`).toBe("always_a_person");
+        expect(r.calls, `${path}, ${reach.name}`).toEqual([]);
+        expect(r.actions.map((a) => [a.tool, a.state])).toEqual([["admin_read", "refused"]]);
+      }
+    }
+  });
+
+  it("a path naming the holder, with the Anchor's switch open or closed", async () => {
+    for (const path of NAMES_THE_HOLDER) {
+      for (const applicantDataOpen of [true, false]) {
+        for (const reach of reaches(path, { applicantDataOpen })) {
+          const r = await both({ method: "GET", path }, reach.opts);
+          expect(r.reply.result.isError, `${path}, ${reach.name}`).toBe(true);
+          expect(out(r.reply).detail.code, `${path}, ${reach.name}`).toBe("always_a_person");
+          expect(r.calls, `${path}, ${reach.name}`).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it("every method but GET and HEAD, on a path it would read", async () => {
+    for (const method of ["POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "CONNECT", "QUERY", "post", "delete", ""]) {
+      for (const reach of reaches("/api/admin/member-tasks/access")) {
+        const r = await call("admin_read", { method, path: "/api/admin/member-tasks/access" }, reach.opts);
+        expect(r.reply.result.isError, `${JSON.stringify(method)}, ${reach.name}`).toBe(true);
+        expect(out(r.reply).detail, `${JSON.stringify(method)}, ${reach.name}`).toEqual({ code: "read_only" });
+        expect(out(r.reply).error).toContain("admin_request");
+        expect(r.calls).toEqual([]);
+        expect(r.touched).toEqual([]);
+        expect(r.actions.map((a) => [a.tool, a.state])).toEqual([["admin_read", "refused"]]);
+      }
+    }
+  });
+
+  it("CONTROL: the same reaches do read a path that is open, so a refusal above is the floor's and not the harness's", async () => {
+    for (const reach of reaches("/api/admin/member-tasks/access")) {
+      const r = await both({ method: "GET", path: "/api/admin/member-tasks/access" }, reach.opts);
+      expect(r.reply.result.isError, reach.name).toBe(false);
+      expect(r.calls.map((c) => c.path)).toEqual(["/api/admin/member-tasks/access"]);
+    }
+  });
+});
+
+describe("where the two floors differ, admin_read still answers only what admin_request answers", () => {
+  /**
+   * A FINDING, NOT A RULING (27 Dec 2026). Each of these is a real GET route that the read floor keeps for a person
+   * (`readFloor`: secrets, applicants, contact, money, voice) and that the full-access floor lets a GET through to
+   * while reads are closed. So turning reads open closes them. That is `admin_request`'s answer today, and whether it
+   * is right is a question for whoever holds the floor. This case holds `admin_read` to the same answer at every reach
+   * and asserts nothing about which answer it is, so it stays true when the floor is changed.
+   */
+  const DIFFER = [
+    "/api/admin/backup/seed-vault",
+    "/api/admin/email-config",
+    "/api/admin/identity/signing-key",
+    "/api/admin/applicants-export",
+    "/api/admin/applicants-export/roles",
+    "/api/admin/letter-drafts",
+    "/api/admin/comms/people",
+    "/api/admin/comms/people/u-2",
+    "/api/admin/map/contact-log",
+    "/api/admin/org-redemptions",
+    "/api/admin/redemptions",
+    "/api/admin/recordings",
+    "/api/admin/recordings/r-1",
+    "/api/admin/voice-transcription",
+  ];
+
+  it("gives the same answer, the same calls and the same record through both tools", async () => {
+    for (const path of DIFFER) {
+      for (const applicantDataOpen of [true, false]) {
+        for (const reach of reaches(path, { applicantDataOpen })) {
+          for (const method of ["GET", "HEAD"]) await both({ method, path }, reach.opts);
+        }
+      }
+    }
   });
 });
 
