@@ -1175,7 +1175,9 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const c = await campaignOf(req, res);
     if (!c) return;
     const to = req.body?.to as CampaignRowStatus;
-    const allowed: Record<CampaignRowStatus, CampaignRowStatus[]> = { draft: ["open"], open: ["closed"], accepting: ["closed"], closed: ["open"] };
+    // A campaign that has accepted may take offers again in one press: it was already two (close, then open), and the
+    // same opening checks run on it below.
+    const allowed: Record<CampaignRowStatus, CampaignRowStatus[]> = { draft: ["open"], open: ["closed"], accepting: ["open", "closed"], closed: ["open"] };
     if (!(CAMPAIGN_STATUSES as readonly string[]).includes(to) || !allowed[c.status].includes(to)) return no(res, 409, "NOT_A_MOVE", { from: c.status, to });
     /** R33: offers open only once the village's approvals are on record and every setting is whole. */
     const openingRefusal = (k: CampaignRecord): Refusal | null => {

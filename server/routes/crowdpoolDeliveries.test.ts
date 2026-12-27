@@ -523,6 +523,15 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
       const mine = tess.body.waiting.filter((w: any) => w.deliveryId.startsWith("k43-"));
       expect(mine).toEqual([{ deliveryId: "k43-a", moneyInId: "mi-k43-a", campaignId, campaignTitle: "Deliveries", person: "Mira K", kind: "cash", unit: null, amountMinor: 75_000, currency: "USD", receivedOn: "2027-01-25", recordedByName: "Sol K" }]);
       expect(JSON.stringify(tess.body)).not.toContain("fp-");
+      // K46: once the campaign is marked TEST, the same record says so, so its signer reads that this key is never
+      // given before pressing it. A real campaign's record carries no such key (held by the exact shape above).
+      await q("INSERT INTO `app_config` (`config_key`, `value`) VALUES (?, ?)", [`crowdpool-test-campaign:${campaignId}`, "{}"]);
+      try {
+        const marked = (await call("GET", "/api/admin/crowdpool/second-key-waits", "tess")).body.waiting.filter((w: any) => w.deliveryId.startsWith("k43-"));
+        expect(marked).toEqual([{ ...mine[0], test: true }]);
+      } finally {
+        await q("DELETE FROM `app_config` WHERE `config_key` = ?", [`crowdpool-test-campaign:${campaignId}`]);
+      }
       // Another signer reads the one Tess recorded too.
       expect((await call("GET", "/api/admin/crowdpool/second-key-waits", "st-2")).body.waiting.map((w: any) => w.deliveryId).filter((d: string) => d.startsWith("k43-"))).toEqual(["k43-own", "k43-a"]);
       // The recorder and the person paid never read their own (both made cash key holders here for the test). The

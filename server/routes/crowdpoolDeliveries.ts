@@ -48,6 +48,7 @@ import {
   type MoneyInSeam,
 } from "../lib/crowdpoolDelivery";
 import { campaignRate, deliveriesOfCampaign, deliveryStore, secondKeyCandidates, userNamesOf, type MoneyInReader } from "../repos/flowStore";
+import { readTestMark } from "../repos/crowdpool";
 import { PlaceBusyError, askLeaseForOffer, type LeaseLedger } from "../lib/crowdpoolLots";
 import { crowdpoolLeaseDeps } from "../lib/crowdpoolLeaseLedger";
 
@@ -229,7 +230,11 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
       const ids = candidates.flatMap((c) => [c.recipientUserId, c.confirmedBy, records.get(c.moneyInId)?.userId, records.get(c.moneyInId)?.recordedBy]).filter((v): v is string => typeof v === "string" && v !== "");
       const names = await userNamesOf(pool, ids);
       const waiting = secondKeyWaits(candidates, records, { id: String(user.id), emailKeys: await addressesOf(req, user) }, (id) => names.get(id) ?? null);
-      return res.json({ waiting });
+      // K46: a record of a campaign marked TEST says so (`test: true`, and no key on any other), so its signer reads
+      // that this key is never given before pressing it. The mark is read where ENGINE keeps it, every time.
+      const marked = new Set<string>();
+      for (const id of Array.from(new Set(waiting.map((w) => w.campaignId)))) if (await readTestMark(pool, id)) marked.add(id);
+      return res.json({ waiting: waiting.map((w) => (marked.has(w.campaignId) ? { ...w, test: true } : w)) });
     }),
   );
 

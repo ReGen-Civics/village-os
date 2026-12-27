@@ -113,7 +113,7 @@ export const GREENHOUSE_MODULE_WORDS: Readonly<Record<string, ModuleNameWords>> 
   },
   "crowdpool": {
     name: msg({ message: "Crowdpool", context: "module crowdpool, name" }),
-    description: msg({ message: "The village's hub crowdpool, told in the living map's own language: a gold funding ring, a star lantern counting toward build day, a needs shelf with claim links to the hub, partner funders, and a ledger of arrivals. The game server reads the hub's public data and shows aggregates; every pledge happens on the hub itself.", context: "module crowdpool, description" }),
+    description: msg({ message: "The village's own crowdpooling campaign. People joining as co-founders offer what they bring, a role always among it, choose a lot or a place, and receive village equity as each part is delivered. Stewards answer the offers and run the campaign from the Crowdpool room in the Store. A village whose campaign lives on the hub can show that campaign here too, read only.", context: "module crowdpool, description" }),
     promise: msg({ message: "Watch the pool your village is gathering become walls.", context: "module crowdpool, promise" }),
   },
   "tools": {

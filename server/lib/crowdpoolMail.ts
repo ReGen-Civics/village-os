@@ -221,10 +221,13 @@ function partShort(p: LetterPart, lang: MailLanguage): string {
   return p.name ?? (lang === "es" ? (KIND_ES[p.kind] ?? p.kind) : (ADD_ON_KIND.en[p.kind] ?? p.kind));
 }
 
-/** One part as a line of "what you bring": what it is, its terms, and the figure it counts at. */
-function partLine(p: LetterPart, currency: string, lang: MailLanguage): string {
+/**
+ * One part as a line of "what you bring": what it is, its terms, and the figure it counts at. `withFigure` false leaves
+ * the figure out, for a letter written before any value is agreed.
+ */
+function partLine(p: LetterPart, currency: string, lang: MailLanguage, withFigure = true): string {
   const es = lang === "es";
-  const figure = p.valueMinor === null ? (es ? ", su valor aún sin acordar" : ", its value not agreed yet") : `: ${letterMoney(p.valueMinor, currency, lang)}`;
+  const figure = !withFigure ? "" : p.valueMinor === null ? (es ? ", su valor aún sin acordar" : ", its value not agreed yet") : `: ${letterMoney(p.valueMinor, currency, lang)}`;
   if (p.kind === "role") {
     const terms = [typeof p.commitmentPct === "number" ? `${p.commitmentPct}${es ? " %" : "%"}` : null, typeof p.years === "number" && p.years > 0 ? `${es ? "durante" : "for"} ${YEARS[lang](p.years)}` : null].filter(Boolean).join(" ");
     return `${partShort(p, lang)}${terms ? `, ${terms}` : ""}${figure}`;
@@ -233,6 +236,16 @@ function partLine(p: LetterPart, currency: string, lang: MailLanguage): string {
   const how = p.mode === null ? "" : p.mode === "lend" ? (es ? ", prestado" : ", lent") : es ? ", donado" : ", given";
   const qty = typeof p.quantity === "number" && p.quantity > 0 ? `${new Intl.NumberFormat(es ? "es" : "en-US", { maximumFractionDigits: 2 }).format(p.quantity)} ` : "";
   return `${qty}${partShort(p, lang)}${how}${figure}`;
+}
+
+/**
+ * The offer's lines on a receipt: each part by what it is and its terms. Cash carries the amount the person wrote; no
+ * other part carries a figure, because none is agreed when an offer is sent.
+ */
+function receiptLines(parts: readonly LetterPart[] | undefined, currency: string | undefined, lang: MailLanguage): string[] {
+  if (!parts || parts.length === 0) return [];
+  const lines = parts.map((p) => `- ${partLine(p, currency ?? "", lang, p.kind === "cash" && !!currency && p.valueMinor !== null)}`).join("\n");
+  return [`${lang === "es" ? "Su oferta" : "Your offer"}:\n${lines}`];
 }
 
 /** A part as the value-change letter names it: "Your small tractor", "Su aporte (small tractor)". */
@@ -265,8 +278,10 @@ export function villageDay(day: string, lang: MailLanguage = "en"): string {
 
 /** What each event needs to say what happened. Every field is a fact the caller has already committed. */
 export type LetterDetails =
-  | { event: "receipt"; editableUntil: string | null }
-  | { event: "shortlisted"; lotLabel: string | null; preferenceRank: number | null }
+  /** `parts` and `currency`: the offer as it was sent, so the receipt is a record of it. Left out, the letter names none. */
+  | { event: "receipt"; editableUntil: string | null; parts?: LetterPart[]; currency?: string }
+  /** `reason`: the steward's own words with the answer, when they wrote some. */
+  | { event: "shortlisted"; lotLabel: string | null; preferenceRank: number | null; reason?: string | null }
   | { event: "waitlisted"; position: number | null; reason: string }
   | { event: "declined"; reason: string; alternative: string }
   /** W22: the lot the offer holds and the offer itself, beside the deadline. */
@@ -397,6 +412,7 @@ function wordsEn(i: CrowdpoolLetterInput): Words {
         subject: `We have your offer: ${t}`,
         body: [
           `Thank you. Your offer to ${t} has reached ${i.villageName}.`,
+          ...receiptLines(d.parts, d.currency, "en"),
           d.editableUntil
             ? `You can change it until ${villageDayEn(d.editableUntil)} or until it is shortlisted, whichever comes first. Your status page shows where it stands:`
             : "You can change it until it is shortlisted. Your status page shows where it stands:",
@@ -407,7 +423,7 @@ function wordsEn(i: CrowdpoolLetterInput): Words {
       const which = d.preferenceRank && d.preferenceRank >= 1 && d.preferenceRank <= 3 ? ` It holds ${d.lotLabel ?? "a lot"}, your ${ORDINAL[d.preferenceRank]} choice.` : d.lotLabel ? ` It holds ${d.lotLabel}.` : "";
       return {
         subject: `Your offer is on the shortlist: ${t}`,
-        body: [`Your offer to ${t} is on the shortlist.${which}`, "Once the shortlist reaches what the village needs, we will write again and ask you to confirm."],
+        body: [`Your offer to ${t} is on the shortlist.${which}`, ...(d.reason?.trim() ? [`The steward's reason: ${d.reason.trim()}`] : []), "Once the shortlist reaches what the village needs, we will write again and ask you to confirm."],
         action: "See my offer",
       };
     }
@@ -563,6 +579,7 @@ function wordsEs(i: CrowdpoolLetterInput): Words {
         subject: `Recibimos su oferta: ${t}`,
         body: [
           `Gracias. Su oferta para ${t} llegó a ${i.villageName}.`,
+          ...receiptLines(d.parts, d.currency, "es"),
           d.editableUntil
             ? `Puede cambiarla hasta el ${dayEs(d.editableUntil)} o hasta que la preseleccionen, lo que ocurra primero. Su página de estado muestra en qué punto está:`
             : "Puede cambiarla hasta que la preseleccionen. Su página de estado muestra en qué punto está:",
@@ -573,7 +590,7 @@ function wordsEs(i: CrowdpoolLetterInput): Words {
       const which = d.preferenceRank && d.preferenceRank >= 1 && d.preferenceRank <= 3 ? ` Reserva ${d.lotLabel ?? "un lote"}, su ${ORDINAL[d.preferenceRank]} opción.` : d.lotLabel ? ` Reserva ${d.lotLabel}.` : "";
       return {
         subject: `Su oferta quedó preseleccionada: ${t}`,
-        body: [`Su oferta para ${t} quedó preseleccionada.${which}`, "Cuando la preselección llegue a lo que la aldea necesita, le escribiremos de nuevo para pedirle que confirme."],
+        body: [`Su oferta para ${t} quedó preseleccionada.${which}`, ...(d.reason?.trim() ? [`El motivo del custodio: ${d.reason.trim()}`] : []), "Cuando la preselección llegue a lo que la aldea necesita, le escribiremos de nuevo para pedirle que confirme."],
         action: "Ver mi oferta",
       };
     }
@@ -1043,7 +1060,9 @@ export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolA
       const a = await about(e.offerId, e.campaignId);
       if (!a || a.rec.offer.state !== "submitted") return;
       const editableUntil = a.c.settings.extendedTo ?? a.c.settings.closesOn;
-      await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "receipt", editableUntil }, to: a.to, link: `${root()}/crowdpool/status/${encodeURIComponent(e.statusToken)}` });
+      // The offer as it was sent, so the receipt is a record of it: each part by its name and terms.
+      const parts = letterPartsOf(a.rec.offer.parts, a.c.settings, a.c.table, await roleNamer(a.rec.offer.parts));
+      await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "receipt", editableUntil, parts, currency: a.c.settings.currency }, to: a.to, link: `${root()}/crowdpool/status/${encodeURIComponent(e.statusToken)}` });
       return;
     }
     if (e.kind === "offer-moved" && typeof e.offerId === "string") {
@@ -1055,7 +1074,7 @@ export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolA
         const lotId = place.kind === "lot" ? place.assignedLotId : null;
         const rank = place.kind === "lot" && lotId ? place.preferredLotIds.indexOf(lotId) + 1 : 0;
         const lotLabel = lotId ? (c.settings.lots.find((l) => l.id === lotId)?.label ?? null) : null;
-        await sendCrowdpoolLetter(mail, { ...base(c), scope: rec.offer.id, details: { event: "shortlisted", lotLabel, preferenceRank: rank > 0 ? rank : null }, to, link: offerLink(rec.offer.id) });
+        await sendCrowdpoolLetter(mail, { ...base(c), scope: rec.offer.id, details: { event: "shortlisted", lotLabel, preferenceRank: rank > 0 ? rank : null, reason: rec.stateReason }, to, link: offerLink(rec.offer.id) });
       } else if (e.to === "waitlisted" && rec.stateReason) {
         await sendCrowdpoolLetter(mail, { ...base(c), scope: rec.offer.id, details: { event: "waitlisted", position: rec.waitlistPosition, reason: rec.stateReason }, to, link: offerLink(rec.offer.id) });
       } else if (e.to === "declined" && rec.stateReason) {
