@@ -23,7 +23,7 @@
 import http from "node:http";
 import express from "express";
 import type mysql from "mysql2/promise";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { escapeHtml } from "../lib/comms/mailer";
@@ -643,6 +643,21 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect(await reads(fresh, FOUNDER.id)).toHaveLength(0);
       await walk(fresh, FOUNDER.id);
       expect(await reads(fresh, FOUNDER.id)).toHaveLength(1);
+    });
+
+    it("asks the village each question once for the whole list, however many proposals wait", async () => {
+      for (const n of [1, 2, 3, 4]) await confirmed(`steps-once-${n}@example.test`);
+      const spy = vi.spyOn(pool, "query");
+      const list = await steps(FOUNDER.id);
+      const asked = spy.mock.calls.map((c) => JSON.stringify([c[0], c[1] ?? null]));
+      spy.mockRestore();
+      expect(list.body.rows.length).toBeGreaterThanOrEqual(4);
+      const times = new Map<string, number>();
+      for (const a of asked) times.set(a, (times.get(a) ?? 0) + 1);
+      // Twice at most: the door asks who is reading, and the list may ask the same of that person once more.
+      expect(Array.from(times).filter(([, n]) => n > 2)).toEqual([]);
+      // CONTROL: the list was worked out from these reads, one application's steps at a time.
+      expect(asked.filter((a) => a.includes("application_steps")).length).toBeGreaterThanOrEqual(4);
     });
 
     it("to References and proposal: the conversation done offline, shortlisted, references asked, and that letter goes once", async () => {
