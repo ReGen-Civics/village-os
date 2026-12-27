@@ -6,8 +6,15 @@
  * card that rises into view over the same video, which stays in place while the page scrolls. A device
  * that asks for less motion gets the still image and no rise. Every text colour here was measured
  * against the poster and four frames of a real video at AA or better (the PR says how).
+ *
+ * THE VIDEO CAN BE PAUSED, AND A THIN CONNECTION NEVER FETCHES IT (the visitor audit, 27 Dec 2026). It plays by
+ * itself and loops, so a control at the top of the first screen pauses and plays it (WCAG 2.2.2), reached by
+ * keyboard like any button. A browser that reports Data Saver, or a connection it rates 3G or slower, gets the
+ * still image and no video at all: on a weak signal the video shared the line with the page's own files.
  */
 import { useEffect, useRef, useState } from "react";
+import { Pause, Play } from "lucide-react";
+import { useLingui } from "@lingui/react/macro";
 import type { EntranceBackdrop as Backdrop } from "@shared/entrance";
 
 /** Whether the device asks for less motion, read once and kept current. */
@@ -22,6 +29,15 @@ export function useReducedMotion(): boolean {
     return () => m.removeEventListener?.("change", on);
   }, []);
   return reduce;
+}
+
+/**
+ * Whether the browser says data is short: Data Saver is on, or it rates the connection 3G or slower (the Network
+ * Information API). Safari and Firefox have no `navigator.connection`, so they answer no and play the video as before.
+ */
+export function dataIsShort(): boolean {
+  const c = typeof navigator === "undefined" ? undefined : (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return !!c && (c.saveData === true || ["slow-2g", "2g", "3g"].includes(c.effectiveType ?? ""));
 }
 
 /** The world around the video: `flow-root` keeps the card's margin inside it, so no plain band opens under the header. */
@@ -44,6 +60,13 @@ export const ON_VIDEO = {
   hint: "text-sm leading-relaxed text-white",
   link: "font-medium text-white underline underline-offset-4",
 } as const;
+
+/**
+ * The pause and play control, top right of the first screen. White on a dark disc of its own, so it holds 3 to 1 on
+ * any frame of any video (8 to 1 on a white one): the shade behind the words has faded to nothing up there.
+ */
+export const MOTION_BTN =
+  "absolute right-3 top-3 z-20 inline-flex size-11 items-center justify-center rounded-full border-2 border-white bg-black/70 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"; // theme-ok: a disc over the village's own video, dark in every palette so the white glyph on it holds on any frame
 
 /**
  * The glass card the form sits on: the video shows through it, softened, and it rises into view. On a phone the card
@@ -107,22 +130,44 @@ export function startBackgroundVideo(v: HTMLVideoElement): () => void {
 }
 
 export default function EntranceBackdrop({ backdrop }: { backdrop: Backdrop }) {
+  const { t } = useLingui();
   const reduce = useReducedMotion();
+  // Read once: a visit that began on the still image keeps it, whatever the signal does later.
+  const [thin] = useState(dataIsShort);
+  const still = reduce || thin;
+  const [paused, setPaused] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
-    if (reduce || !video.current) return;
-    return startBackgroundVideo(video.current);
-  }, [reduce, backdrop.video, backdrop.mobile]);
+    const v = video.current;
+    if (still || !v) return;
+    if (paused) {
+      // The last run's clean-up has already stopped the retries, so a later touch or scroll cannot start it again.
+      v.pause();
+      return;
+    }
+    return startBackgroundVideo(v);
+  }, [still, paused, backdrop.video, backdrop.mobile]);
+  const name = paused
+    ? t({ message: "Play the background video", context: "portal entrance: the control over the video behind the page, while it is paused" })
+    : t({ message: "Pause the background video", context: "portal entrance: the control over the video behind the page, while it plays" });
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-clip" aria-hidden="true" data-entrance-backdrop="">
-      {reduce ? (
-        backdrop.poster ? <img src={backdrop.poster} alt="" className="sticky top-0 h-svh w-full object-cover" /> : null
-      ) : (
-        <video ref={video} className="entrance-video sticky top-0 h-svh w-full object-cover" autoPlay muted loop playsInline disablePictureInPicture disableRemotePlayback preload="auto" poster={backdrop.poster || undefined} tabIndex={-1}>
-          {backdrop.mobile && <source src={backdrop.mobile} media="(max-width: 768px)" />}
-          <source src={backdrop.video} />
-        </video>
+    <>
+      <div className="pointer-events-none absolute inset-0 overflow-clip" aria-hidden="true" data-entrance-backdrop="">
+        {still ? (
+          backdrop.poster ? <img src={backdrop.poster} alt="" className="sticky top-0 h-svh w-full object-cover" /> : null
+        ) : (
+          <video ref={video} className="entrance-video sticky top-0 h-svh w-full object-cover" autoPlay muted loop playsInline disablePictureInPicture disableRemotePlayback preload="metadata" poster={backdrop.poster || undefined} tabIndex={-1}>
+            {backdrop.mobile && <source src={backdrop.mobile} media="(max-width: 768px)" />}
+            <source src={backdrop.video} />
+          </video>
+        )}
+      </div>
+      {/* Outside the hidden backdrop, so a keyboard and a screen reader reach it. Nothing moves on the still image, so it has none. */}
+      {!still && (
+        <button type="button" onClick={() => setPaused((p) => !p)} className={MOTION_BTN} aria-label={name} title={name} data-entrance-motion={paused ? "paused" : "playing"}>
+          {paused ? <Play className="size-5" aria-hidden="true" /> : <Pause className="size-5" aria-hidden="true" />}
+        </button>
       )}
-    </div>
+    </>
   );
 }

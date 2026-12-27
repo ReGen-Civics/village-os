@@ -84,7 +84,7 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   "/nest": "Your agents",
   "/path": "Your path",
   "/login": "Sign in",
-  "/set-password": "Choose a password",
+  "/set-password": "Set your password", // the page's own heading (the visitor audit, 27 Dec 2026)
   "/verify-email": "Confirm your address",
   "/forgot-password": "Set a new password",
   "/game-mechanics": "Game Mechanics",
@@ -105,7 +105,7 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   // The village's own crowdpooling (lane MEMBER): one line names the list, the campaign, the builder and the status
   // pages by longest prefix; a person named on an offer confirms their address from their own letter.
   "/crowdpool": "Crowd pooling",
-  "/crowdpool/holders/confirm": "Confirm your address",
+  "/crowdpool/holders/confirm": "Confirm you are part of an offer", // the page's own heading
   // One line covers the shelf and every place, by the same longest-prefix
   // rule the module library uses above.
   "/places": "Places",
@@ -143,6 +143,9 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   "/register": "Join",
   "/reserve": "Reserve your home",
   "/email": "Your email",
+  // The two email pages with headings of their own, by longest prefix; the choices page keeps "Your email".
+  "/email/a": "Your answer",
+  "/email/unsubscribe": "Unsubscribe",
   "/village-email": "Village email",
   "/training": "Training",
   "/training/steward": "Steward training",
