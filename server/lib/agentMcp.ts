@@ -14,6 +14,14 @@
  * server/lib/agentTokens.ts, and this surface must never grow a second
  * permission system.
  *
+ * ── A READ SAYS IT IS ONE ─────────────────────────────────────────────────
+ * `tools/list` tells the client which tools only read (`readOnlyHint`), and a
+ * client asks its person before every call of a tool that does not say so,
+ * a plain GET included. So the admin paths have two tools over one floor
+ * (`openAdminCall`): `admin_read` takes a GET or a HEAD and is announced as a
+ * read, and `admin_request` takes every method and is announced as a write.
+ * Both answer a read the same way and leave the same record.
+ *
  * ── SCOPES ────────────────────────────────────────────────────────────────
  * `tools/list` shows only the tools the token's scopes open, and `tools/call`
  * refuses any other, so a token minted with `moon.read` alone lists no write
@@ -53,7 +61,7 @@
  * pay route, a legal name or an address, at any depth. It runs for every
  * holder, a `cash.pay` holder included.
  */
-import { isShippedAgentRead, leadApprovalSubject, leadApprovedBodyProblem, leadSeatTarget, readLeadApproval, stripContactData, withoutApproval, type AgentAdminPathsDoc, type LeadApprovalSubject, type LeadApprovedKind, type LeadSeatFacts, type SeatPowerFacts } from "../../shared/agentAdmin";
+import { ADMIN_READ_METHODS, isShippedAgentRead, leadApprovalSubject, leadApprovedBodyProblem, leadSeatTarget, readLeadApproval, stripContactData, withoutApproval, type AdminPathTool, type AdminRequestDecision, type AgentAdminPathsDoc, type LeadApprovalSubject, type LeadApprovedKind, type LeadSeatFacts, type SeatPowerFacts } from "../../shared/agentAdmin";
 import { FULL_ACCESS_KEPT, READS_OPEN_KEPT, fullAccessBodyProblem, fullAccessDecision, fullAccessEmailSend, recipientsProblem, type FullAccessRecipients, type FullAccessSendKind } from "../../shared/agentFullAccess";
 import { POWER_DOOR_WORDS, powerDoorDetail, powerDoorEcho, powerDoorProblem, powerDoorWrite, type PowerDoorDetail, type PowerDoorFacts } from "../../shared/agentPowerDoor";
 import { MOON_ROUTES, PACK_FORBIDDEN_KEY } from "../../shared/moonRecap";
@@ -163,9 +171,9 @@ export interface ToolContext {
   scopes?: readonly AgentScope[];
   /** The rows of a letters preview, kept for its second call (server/lib/agentLetterRows.ts), bound to this holder. Absent: none are kept. */
   letterRows?: { keep(token: string, rows: readonly AgentLetterRow[]): void; take(token: string): AgentLetterRow[] | null; drop(token: string): void };
-  /** The token's holder. `admin_request` refuses any path naming them. */
+  /** The token's holder. `admin_request` and `admin_read` refuse any path naming them. */
   holderId?: string;
-  /** The village's agent paths list (shared/agentAdmin.ts). Only `admin_request` reads it. */
+  /** The village's agent paths list (shared/agentAdmin.ts). Only `admin_request` and `admin_read` read it. */
   adminPaths?: () => Promise<AgentAdminPathsDoc>;
   /** Whether the Anchor has recorded its approval of AI agents (shared/agentProposals.ts). Reads of applicant and member data wait on it. */
   applicantDataOpen?: () => Promise<boolean>;
@@ -284,6 +292,11 @@ export interface ToolDef {
   destructive?: boolean;
   /** A write that lands on the first call, held by its undo instead of a confirmToken (Sera's tools only). */
   writesAtOnce?: boolean;
+  /**
+   * A read that still leaves the connector's audit line (server/routes/agentMcp.ts), which a read otherwise does
+   * not: `admin_read`, whose reads have left one for as long as they went through `admin_request`.
+   */
+  keepsLine?: boolean;
   run: (args: Record<string, unknown>, ctx: ToolContext) => Promise<ToolOutcome>;
 }
 
@@ -434,6 +447,90 @@ const SERA_TOOL_DEFS: ReadonlyArray<{ name: SeraToolName; title: string; descrip
     },
   },
 ];
+
+// ── The admin paths: one floor and one read, under two tools ─────────────────
+
+/** A call the floor let through as a write, with what `admin_request` needs to make it. */
+interface AdminWrite {
+  method: string;
+  path: string;
+  body: Record<string, unknown> | undefined;
+  summary: string;
+  echo: Record<string, unknown>;
+  decision: Extract<AdminRequestDecision, { ok: true }>;
+  /** The village's lead-approved writes, as read at this call. */
+  leadOn: boolean;
+  /** One `agent_actions` row for this call, under the tool that was called. */
+  record: (state: "done" | "refused" | "asked", hash: string) => Promise<void>;
+}
+
+/** What `admin_read` answers to anything but a read. Nothing is dispatched before it. */
+const ADMIN_READ_ONLY =
+  "admin_read only reads: its method is GET or HEAD. To change something, call admin_request with the same path. It shows the person what it would do before anything is written. Nothing was written.";
+
+/**
+ * WHAT `admin_request` AND `admin_read` SHARE: the arguments read one way, the record, the floor, and the read.
+ *
+ * The floor is `fullAccessDecision` with the village's list, the Anchor's switch for applicant data, full access and
+ * reads open, each read fresh at this call, and a path naming the holder is refused by it. A call the floor refuses is
+ * recorded and answered here. A read the floor lets through is dispatched, recorded and answered here, so both tools
+ * answer it alike. Only a write comes back to the caller, and only `admin_request` is ever handed one: from
+ * `admin_read` any method but GET and HEAD is refused before the floor is asked, and a call the floor would treat as a
+ * write is refused after, so no path through `admin_read` reaches a write.
+ */
+async function openAdminCall(tool: AdminPathTool, args: Record<string, unknown>, ctx: ToolContext): Promise<{ outcome: ToolOutcome } | AdminWrite> {
+  if (!ctx.adminPaths || !ctx.recordAction) return { outcome: { ok: false, ...refusalWords("agent.adminToolNotOpenServer", "The admin tool is not open on this server.") } };
+  const method = String(args.method ?? "").toUpperCase();
+  const path = typeof args.path === "string" ? args.path : "";
+  const rawBody = args.body && typeof args.body === "object" && !Array.isArray(args.body) ? (args.body as Record<string, unknown>) : undefined;
+  // A client that connected before `summary` existed holds a cached schema that refuses the argument, so the
+  // sentence may ride in body.summary instead. It is read and taken out of the body the same way at both calls,
+  // so the echo the confirm token covers is stable, and it never reaches the route. The top-level one wins.
+  const { summary: bodySummary, ...bodyRest } = rawBody ?? {};
+  const body = rawBody ? bodyRest : undefined;
+  const plain = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 400) : "");
+  const summary = plain(args.summary) || plain(bodySummary);
+  // The summary is the caller's words to the person, never the route's input. It rides in the echo so the
+  // sentence the person read at the preview is the one the confirmToken covers.
+  const echo: Record<string, unknown> = summary ? { summary, method, path, body: body ?? null } : { method, path, body: body ?? null };
+  const record = (state: "done" | "refused" | "asked", hash: string) =>
+    ctx.recordAction!({ scope: "admin", tool, method: method.slice(0, 8) || null, path: path.slice(0, 500) || null, echoHash: hash, state });
+  const readOnly = async (): Promise<{ outcome: ToolOutcome }> => {
+    await record("refused", echoHash(echo));
+    return { outcome: { ok: false, error: ADMIN_READ_ONLY, detail: { code: "read_only" } } };
+  };
+  if (tool === "admin_read" && !(ADMIN_READ_METHODS as readonly string[]).includes(method)) return readOnly();
+
+  const leadOn = ctx.leadApproved ? await ctx.leadApproved.on() : false;
+  // The full-access switch (the lead, 20 Nov 2026): read at every call, so it ends when the holder's seat does.
+  const fullOn = ctx.fullAccess ? await ctx.fullAccess.on() : false;
+  // Reads open (the lead, 25 Nov 2026): only with full access, read at every call, and closed when it cannot be read.
+  const readsOpen = fullOn && ctx.fullAccess?.readsOpen ? await ctx.fullAccess.readsOpen().catch(() => false) : false;
+  const decision = fullAccessDecision(method, path, await ctx.adminPaths(), ctx.holderId ?? null, {
+    applicantDataOpen: ctx.applicantDataOpen ? await ctx.applicantDataOpen() : false,
+    leadApprovedWrites: leadOn,
+    fullAccess: fullOn,
+    readsOpen,
+  });
+  if (!decision.ok) {
+    await record("refused", echoHash(echo));
+    // The full-access role's agent is told, in plain words, what the floor still keeps (the lead, 24 Nov 2026).
+    return { outcome: { ok: false, error: decision.words, detail: { code: decision.code, ...(fullOn ? { stillAPersons: readsOpen ? [...FULL_ACCESS_KEPT, ...READS_OPEN_KEPT] : FULL_ACCESS_KEPT } : {}) } } };
+  }
+  // A READ answers here. Nothing a write reads comes before it: the floor names a lead-approved rule, a power-group
+  // door or an email send only for a write, so a read goes from the floor straight to its route.
+  if (!decision.write) {
+    const open = decision.readOpen === true;
+    const a = await ctx.dispatch(method === "HEAD" ? "HEAD" : "GET", path, undefined, decision.asMember ? { asMember: true } : undefined);
+    await record(a.status < 300 ? "done" : "refused", echoHash(echo));
+    // The shipped reads of powers, and every full-access read, come back without contact data.
+    const answer = decision.fullAccess === true || isShippedAgentRead("GET", path) ? stripContactData(a.body) : a.body;
+    if (a.status >= 300) return { outcome: refusal("The admin path refused", a) };
+    return { outcome: open ? { ok: true, result: answer, mark: "read (open)" } : { ok: true, result: answer } };
+  }
+  if (tool === "admin_read") return readOnly();
+  return { method, path, body, summary, echo, decision, leadOn, record };
+}
 
 export const MCP_TOOLS: readonly ToolDef[] = [
   {
@@ -932,7 +1029,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     kind: "write",
     title: "Call an admin path",
     description:
-      "Calls one admin path the village has opened to agents, as the holder, with the holder's own admin checks. GET answers at once. A write answers first with what it would do and a confirmToken; call again with the same arguments and the token to make it. Some writes a person makes in the app, and the answer says so. Every write also carries summary, the first argument: one plain sentence a non-technical person can read in the permission box, naming the people and roles by name, with no ids and no jargon, such as: Remove the duplicate record of Ana on the Gardener role. She keeps the role. A client that connected before summary existed, whose tool list has no summary argument, puts the same sentence in body.summary; it is taken out before the route sees the body, and summary wins when both are there. The sentence is shown to the person with the platform's own line on what the call does, and kept in the audit. A role card, org draft, wording or seating write carries approvedBy and approvalNote in its body: who approved it and their approval in this chat, quoted; it is kept in the village's audit and its organisational memory. Erasure, money, secrets, the veto, the break-glass and the agent accounts are never reachable here. With full access, the holder's agent may make a power group (name and purpose only, born with no powers and nobody in it), rename a group or reword what it is for (name and purpose only), give a power group its powers, or add or remove a group's holder, each with the holder's Yes in the app and their permission quoted in approvedBy and approvalNote, and never a never-list power (the veto, the break-glass, the admin panel, secrets, money, erasure, the agent accounts), never a group that carries one, and never an agent account as holder. With full access, an email send states who it goes to, and how many, in the first call's answer under recipients, and a refusal from the floor lists what stays a person's under stillAPersons. Always open to read: GET /api/sessions (each circle's coming meeting, its rhythms by key under comingUp.rows[].rhythms, and the waiting agenda items under library.items) and GET /api/sessions/circles/{circleId}/summary. To put items on a meeting's agenda, use propose_changes with kind session_agenda.",
+      "Calls one admin path the village has opened to agents, as the holder, with the holder's own admin checks. GET answers at once. A read goes through admin_read, which answers the same and asks no permission. A write answers first with what it would do and a confirmToken; call again with the same arguments and the token to make it. Some writes a person makes in the app, and the answer says so. Every write also carries summary, the first argument: one plain sentence a non-technical person can read in the permission box, naming the people and roles by name, with no ids and no jargon, such as: Remove the duplicate record of Ana on the Gardener role. She keeps the role. A client that connected before summary existed, whose tool list has no summary argument, puts the same sentence in body.summary; it is taken out before the route sees the body, and summary wins when both are there. The sentence is shown to the person with the platform's own line on what the call does, and kept in the audit. A role card, org draft, wording or seating write carries approvedBy and approvalNote in its body: who approved it and their approval in this chat, quoted; it is kept in the village's audit and its organisational memory. Erasure, money, secrets, the veto, the break-glass and the agent accounts are never reachable here. With full access, the holder's agent may make a power group (name and purpose only, born with no powers and nobody in it), rename a group or reword what it is for (name and purpose only), give a power group its powers, or add or remove a group's holder, each with the holder's Yes in the app and their permission quoted in approvedBy and approvalNote, and never a never-list power (the veto, the break-glass, the admin panel, secrets, money, erasure, the agent accounts), never a group that carries one, and never an agent account as holder. With full access, an email send states who it goes to, and how many, in the first call's answer under recipients, and a refusal from the floor lists what stays a person's under stillAPersons. Always open to read: GET /api/sessions (each circle's coming meeting, its rhythms by key under comingUp.rows[].rhythms, and the waiting agenda items under library.items) and GET /api/sessions/circles/{circleId}/summary. To put items on a meeting's agenda, use propose_changes with kind session_agenda.",
     inputSchema: {
       type: "object",
       properties: {
@@ -954,40 +1051,13 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     destructive: true,
     writes: (args) => !["GET", "HEAD"].includes(String(args.method ?? "").toUpperCase()),
     async run(args, ctx) {
-      if (!ctx.adminPaths || !ctx.recordAction) return { ok: false, ...refusalWords("agent.adminToolNotOpenServer", "The admin tool is not open on this server.") };
-      const method = String(args.method ?? "").toUpperCase();
-      const path = typeof args.path === "string" ? args.path : "";
-      const rawBody = args.body && typeof args.body === "object" && !Array.isArray(args.body) ? (args.body as Record<string, unknown>) : undefined;
-      // A client that connected before `summary` existed holds a cached schema that refuses the argument, so the
-      // sentence may ride in body.summary instead. It is read and taken out of the body the same way at both calls,
-      // so the echo the confirm token covers is stable, and it never reaches the route. The top-level one wins.
-      const { summary: bodySummary, ...bodyRest } = rawBody ?? {};
-      const body = rawBody ? bodyRest : undefined;
-      const plain = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 400) : "");
-      const summary = plain(args.summary) || plain(bodySummary);
-      // The summary is the caller's words to the person, never the route's input. It rides in the echo so the
-      // sentence the person read at the preview is the one the confirmToken covers.
-      let echo: Record<string, unknown> = summary ? { summary, method, path, body: body ?? null } : { method, path, body: body ?? null };
+      // The floor and the read are `admin_read`'s too (`openAdminCall`): a refusal or a read is answered there.
+      const opened = await openAdminCall("admin_request", args, ctx);
+      if ("outcome" in opened) return opened.outcome;
+      const { method, path, body, summary, decision, leadOn } = opened;
+      let echo = opened.echo;
       let hash = echoHash(echo);
-      const record = (state: "done" | "refused" | "asked") =>
-        ctx.recordAction!({ scope: "admin", tool: "admin_request", method: method.slice(0, 8) || null, path: path.slice(0, 500) || null, echoHash: hash, state });
-
-      const leadOn = ctx.leadApproved ? await ctx.leadApproved.on() : false;
-      // The full-access switch (the lead, 20 Nov 2026): read at every call, so it ends when the holder's seat does.
-      const fullOn = ctx.fullAccess ? await ctx.fullAccess.on() : false;
-      // Reads open (the lead, 25 Nov 2026): only with full access, read at every call, and closed when it cannot be read.
-      const readsOpen = fullOn && ctx.fullAccess?.readsOpen ? await ctx.fullAccess.readsOpen().catch(() => false) : false;
-      const decision = fullAccessDecision(method, path, await ctx.adminPaths(), ctx.holderId ?? null, {
-        applicantDataOpen: ctx.applicantDataOpen ? await ctx.applicantDataOpen() : false,
-        leadApprovedWrites: leadOn,
-        fullAccess: fullOn,
-        readsOpen,
-      });
-      if (!decision.ok) {
-        await record("refused");
-        // The full-access role's agent is told, in plain words, what the floor still keeps (the lead, 24 Nov 2026).
-        return { ok: false, error: decision.words, detail: { code: decision.code, ...(fullOn ? { stillAPersons: readsOpen ? [...FULL_ACCESS_KEPT, ...READS_OPEN_KEPT] : FULL_ACCESS_KEPT } : {}) } };
-      }
+      const record = (state: "done" | "refused" | "asked") => opened.record(state, hash);
       const full = decision.fullAccess === true;
       // A lead-approved write (the lead's ruling, 10 and 11 Nov 2026): the body is checked at both calls, and a
       // seat's facts are read fresh each time, so a seat that gained a veto between the two calls is refused.
@@ -1068,15 +1138,6 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         recipients = { to: read.to, count: read.count, names: read.names.slice(0, 20) };
         echo = { ...echo, recipients };
         hash = echoHash(echo);
-      }
-      if (!decision.write) {
-        const open = decision.readOpen === true;
-        const a = await ctx.dispatch(method === "HEAD" ? "HEAD" : "GET", path, undefined, decision.asMember ? { asMember: true } : undefined);
-        await record(a.status < 300 ? "done" : "refused");
-        // The shipped reads of powers, and every full-access read, come back without contact data.
-        const answer = full || isShippedAgentRead("GET", path) ? stripContactData(a.body) : a.body;
-        if (a.status >= 300) return refusal("The admin path refused", a);
-        return open ? { ok: true, result: answer, mark: "read (open)" } : { ok: true, result: answer };
       }
       if (decision.confirm === "person") {
         await record("refused");
@@ -1225,6 +1286,33 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       return { ok: true, result: { written: true, echo, answer: a.body } };
     },
   },
+  {
+    // The same read `admin_request` makes, announced as a read, so a client asks its person nothing before one.
+    name: "admin_read",
+    scope: "admin",
+    kind: "read",
+    keepsLine: true,
+    title: "Read an admin path",
+    description:
+      "Reads one admin path the village has opened to agents, as the holder, with the holder's own admin checks. It takes GET or HEAD, answers at once, changes nothing and asks no permission. It answers exactly what admin_request answers for the same read, under the same rules: erasure, money, secrets and the agent accounts are never reachable here, and with full access a refusal from the floor lists what stays a person's under stillAPersons. Every read is recorded with its path. Always open to read: GET /api/sessions (each circle's coming meeting, its rhythms by key under comingUp.rows[].rhythms, and the waiting agenda items under library.items) and GET /api/sessions/circles/{circleId}/summary. Any other method is refused: a change goes through admin_request.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        method: { type: "string", enum: [...ADMIN_READ_METHODS], description: "GET when left out." },
+        path: { type: "string", description: "The admin path, such as /api/admin/member-tasks/access. No query string." },
+      },
+      required: ["path"],
+      additionalProperties: false,
+    },
+    // The routes this tool may reach are the village's list, as they are for admin_request.
+    routes: [],
+    async run(args, ctx) {
+      // Only the method and the path go on: a body, a summary or a confirmToken sent here is never read.
+      const opened = await openAdminCall("admin_read", { method: args.method ?? "GET", path: args.path }, ctx);
+      // Every read is answered there and everything else is refused there, so nothing comes back to make.
+      return "outcome" in opened ? opened.outcome : { ok: false, error: ADMIN_READ_ONLY, detail: { code: "read_only" } };
+    },
+  },
   // One yes for several admin writes (the lead, 8 Dec 2026; server/lib/agentMcpBatch.ts): admin_request, gathered.
   adminBatchTool(() => MCP_TOOLS.find((t) => t.name === "admin_request")!),
   ...TIER_B_TOOLS,
@@ -1306,6 +1394,24 @@ export function callsWriteTool(message: unknown): boolean {
   if (!tool || tool.kind !== "write") return false;
   const args = (m.params?.arguments && typeof m.params.arguments === "object" ? m.params.arguments : {}) as Record<string, unknown>;
   return tool.writes ? tool.writes(args) : true;
+}
+
+/** Whether a call of this tool leaves the connector's audit line: every write, and a read that keeps its line. */
+export function leavesAuditLine(tool: Pick<ToolDef, "kind" | "keepsLine">): boolean {
+  return tool.kind === "write" || tool.keepsLine === true;
+}
+
+/**
+ * How one tool call ended, as the audit line words it. A write: "written", "asked" on its first call, "refused" on a
+ * second call that wrote nothing. A read that keeps its line (`admin_read`) never asks anybody, so it is "read" or
+ * "refused". A tool's own mark, such as "read (open)", comes first.
+ */
+export function toolCallOutcome(tool: Pick<ToolDef, "kind" | "writesAtOnce">, outcome: ToolOutcome, args: Record<string, unknown>): string {
+  if (outcome.ok && outcome.mark) return outcome.mark;
+  if (tool.kind === "read") return outcome.ok ? "read" : "refused";
+  const confirming = args.confirmToken !== undefined || !!tool.writesAtOnce;
+  const wrote = outcome.ok && (outcome.result as { written?: unknown } | null)?.written === true;
+  return wrote ? "written" : confirming ? "refused" : "asked";
 }
 
 // ── The protocol ─────────────────────────────────────────────────────────────

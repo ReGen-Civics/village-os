@@ -29,14 +29,16 @@
  * ── RECORDED ──────────────────────────────────────────────────────────────
  * Every `tools/call` of a write tool writes one admin-audience event naming
  * the token prefix, the tool and whether it wrote, and a read writes none, as
- * the read map writes none.
+ * the read map writes none. The one read that keeps its line is `admin_read`
+ * (`keepsLine`): a read of an admin path left one while it went through
+ * `admin_request`, and it still does, worded "read", "read (open)" or "refused".
  */
 import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import type express from "express";
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { type AgentScope, type AgentTokenRow, CONFIRM_REASON_SENTENCE, createConfirmSpendBook, echoHash, mintConfirmToken, verifyConfirmToken } from "../lib/agentTokens";
-import { callsWriteTool, handleMcpMessage, MCP_TOOLS, RPC, toolsFor, type RouteAnswer, type ToolContext } from "../lib/agentMcp";
+import { callsWriteTool, handleMcpMessage, leavesAuditLine, MCP_TOOLS, RPC, toolCallOutcome, toolsFor, type RouteAnswer, type ToolContext } from "../lib/agentMcp";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { effectiveLifecycle } from "../lib/modules";
 import { recordEvent } from "../lib/events";
@@ -272,13 +274,11 @@ export function register(app: Express, deps: Deps): void {
         info: { name: villageName(), version: PLATFORM_VERSION },
         ctx,
         onToolCall: async (tool, outcome, args) => {
-          if (tool.kind !== "write") return;
-          const confirming = args.confirmToken !== undefined || !!tool.writesAtOnce;
-          const wrote = outcome.ok && (outcome.result as any)?.written === true;
+          if (!leavesAuditLine(tool)) return;
           await recordEvent(getPool(), {
             kind: "agent_mcp",
             // An open read keeps this line, marked "read (open)" (the lead, 25 Nov 2026).
-            text: `${tool.name} through the connector (${row.prefix}...): ${outcome.ok && outcome.mark ? outcome.mark : wrote ? "written" : confirming ? "refused" : "asked"}, echo ${echoHash((outcome.ok ? (outcome.result as any)?.echo : null) ?? null).slice(0, 12)}`,
+            text: `${tool.name} through the connector (${row.prefix}...): ${toolCallOutcome(tool, outcome, args)}, echo ${echoHash((outcome.ok ? (outcome.result as any)?.echo : null) ?? null).slice(0, 12)}`,
             actorUserId: userId,
             actorKind: "agent",
             entityType: "agent_token",
