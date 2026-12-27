@@ -111,7 +111,8 @@ Each run is a folder under `.rehearsal/runs/<time>/` (in CI, the `rehearsal-<run
 names the person, the width and the act, and the exit code is 1 (2 when the rehearsal itself could
 not start). A walk stops at its first failed act, because the rest depend on it. A walk that is still going
 after five minutes is standing still: it fails by the name of the act or the page it stood at, and the next
-person walks on in a browser of their own.
+person walks on in a browser of their own. After a whole-page picture the emulated touch screen is switched on
+again and never off first, because switched off and on, a page stood still about once in fifty walks.
 
 **A control too small to press at 390 also fails the run.** Every control must give a finger 44px both ways
 (`scripts/rehearsal/tapTargets.mjs`). What counts is what a finger reaches, not what is drawn: an unseen 44px box round a

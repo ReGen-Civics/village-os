@@ -167,10 +167,12 @@ export class Walk {
   /**
    * A full-page picture takes the page's touch screen away until the next page load (Playwright 1.63), so a page reached
    * by a link inside the app was drawn, and measured, as with a mouse: /training/steward's breadcrumb read 24px tall.
+   *
+   * Touch is switched on again and never off first. With "off, then on" about one member's walk in fifty stood still on
+   * its next page: the browser waited on itself, with nothing running in the page (23 Dec 2026).
    */
   async touchAgain() {
     this.cdp ??= await this.ctx.newCDPSession(this.page);
-    await this.cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
     await this.cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
   }
 
