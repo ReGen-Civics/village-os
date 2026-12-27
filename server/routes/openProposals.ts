@@ -146,6 +146,9 @@ import * as reviewRepo from "../repos/applicationReview";
 import { onboardingRoleId, welcomesPeople as welcomesPeopleNow, welcomesPeopleToRead } from "../lib/onboardingRole";
 import { readsApplicants } from "../lib/applicantReaders";
 import { recordEvent } from "../lib/events";
+import { confirmLetterKey } from "../../shared/confirmationLetter";
+import { whenEmailLost } from "../lib/comms/webhook";
+import { tellConfirmationLost } from "../lib/confirmationLost";
 import { sendClosedLetters, stampQuietClose, type ClosingDeps } from "../lib/applicantFollowups";
 import { loadEmailVillage } from "../lib/comms/render";
 import { comeAndPlayFor } from "../lib/comms/villageLetter";
@@ -293,6 +296,8 @@ export function register(app: Express, deps: Deps): void {
   const tellApplicant = makeApplicantTeller({ getPool, members: deps.members, notify: deps.notify, postEmail, projectName, siteUrl: site });
   /** What a confirmation email is written with (server/lib/openProposalKept.ts). */
   const letters = { siteUrl: site, projectName, escapeHtml };
+  // One that went and then came back, or was marked as spam: the people who hold applications hear it (server/lib/confirmationLost.ts).
+  whenEmailLost("open_proposal.confirm", (letter) => tellConfirmationLost(decide, letter));
 
   /**
    * THE CONFIRMATION EMAIL DID NOT GO, AND THE APPLICATION IS KEPT (Rye, 14 Nov
@@ -919,7 +924,7 @@ export function register(app: Express, deps: Deps): void {
     // A mail door that throws is a send that did not go: the application is kept all the same.
     // The moon cycles the village gives itself to first reply (replyMoonsFor, server/lib/foundingFirst.ts): the letter and the "sent" page both say them.
     const replyMoons = await replyMoonsFor(pool, proposal.roles.map((r) => r.roleId));
-    const sent = await postEmail(confirmationEmail(letters, { id, name, email, roleNames, lang: locale, term: t.term, replyMoons, early: allEarly(proposal.roles) }, token, `open-proposal:${id}:confirm`)).catch((): PostResult => ({ status: "failed", messageId: null }));
+    const sent = await postEmail(confirmationEmail(letters, { id, name, email, roleNames, lang: locale, term: t.term, replyMoons, early: allEarly(proposal.roles) }, token, confirmLetterKey(id))).catch((): PostResult => ({ status: "failed", messageId: null }));
     if (!WENT.has(sent.status)) {
       if (keepsWhenUnsent(sent)) return keepUnsent(res, { id, email, token, status: sent.status });
       // The address itself is refused (suppressed, malformed, expired): nobody can confirm it, so nothing is kept.

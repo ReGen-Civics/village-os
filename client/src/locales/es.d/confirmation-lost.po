@@ -1,0 +1,74 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: a confirmation email that was lost, 27 Dec 2026
+msgctxt "notice application, title"
+msgid "The confirmation email for an application did not arrive: {roles}"
+msgstr "No llegó el correo de confirmación de una solicitud: {roles}"
+
+# needs-native-review: a confirmation email that was lost, 27 Dec 2026
+msgctxt "notice application, title"
+msgid "The confirmation email for an application was marked as spam: {roles}"
+msgstr "El correo de confirmación de una solicitud se marcó como spam: {roles}"
+
+# needs-native-review: a confirmation email that was lost, 27 Dec 2026
+msgctxt "notice application, body"
+msgid "The address on it is still not confirmed, so other emails to it may not arrive. Open the application to read it."
+msgstr "Su dirección sigue sin confirmar, así que otros correos podrían no llegar. Abre la solicitud para leerla."
+
+# needs-native-review: a confirmation email that was lost, 27 Dec 2026
+msgctxt "notice application, body"
+msgid "Nobody has confirmed the address, so the application can't be opened. It is cleared 48 hours after it was sent unless they confirm."
+msgstr "Nadie ha confirmado la dirección, así que la solicitud no se puede abrir. Se borra 48 horas después de enviada si no la confirman."
+
+# needs-native-review: a confirmation email that was lost, 27 Dec 2026
+msgctxt "the bell: why a notice of this kind matters, kind application_unconfirmed"
+msgid "An application is still not confirmed, because the email that asks for it did not arrive or was marked as spam. You help decide applications, so you are told."
+msgstr "Una solicitud sigue sin confirmar, porque el correo que lo pide no llegó o se marcó como spam. Te avisamos porque ayudas a decidir las solicitudes."
+
+# needs-native-review: a confirmation email that was lost, 27 Dec 2026
+msgctxt "the bell: several notices of one kind batched into a line, kind application_unconfirmed"
+msgid "{n} applications' confirmation emails were lost."
+msgstr "Se perdieron los correos de confirmación de {n} solicitudes."
+
+# needs-native-review: a confirmation email that was lost, 27 Dec 2026
+msgctxt "admin gate board, a card whose confirmation email was marked as spam"
+msgid "The confirmation was marked as spam. Their address is not confirmed."
+msgstr "La confirmación se marcó como spam. Su dirección no está confirmada."
+
+# needs-native-review: a confirmation email that was lost, 27 Dec 2026
+msgctxt "admin gate board, a card whose confirmation email came back"
+msgid "The confirmation did not arrive. Their address is not confirmed."
+msgstr "La confirmación no llegó. Su dirección no está confirmada."
+
+# needs-native-review: a confirmation email that was lost, 27 Dec 2026
+msgctxt "admin gate board, the list of applications nobody may open yet"
+msgid "Applications whose confirmation was lost"
+msgstr "Solicitudes cuya confirmación se perdió"
+
+# needs-native-review: a confirmation email that was lost, 27 Dec 2026
+msgctxt "admin gate board, an application that names no role"
+msgid "a role"
+msgstr "un rol"
+
+# needs-native-review: a confirmation email that was lost, 27 Dec 2026
+msgctxt "admin gate board, an application nobody may open yet: its confirmation email was marked as spam"
+msgid "Somebody applied for {roles}. The confirmation was marked as spam, so it can't be opened. It is cleared on {when} unless they confirm."
+msgstr "Alguien se postuló para {roles}. La confirmación se marcó como spam, así que no se puede abrir. Se borra el {when} si no la confirman."
+
+# needs-native-review: a confirmation email that was lost, 27 Dec 2026
+msgctxt "admin gate board, an application nobody may open yet: its confirmation email came back"
+msgid "Somebody applied for {roles}. The confirmation did not arrive, so it can't be opened. It is cleared on {when} unless they confirm."
+msgstr "Alguien se postuló para {roles}. La confirmación no llegó, así que no se puede abrir. Se borra el {when} si no la confirman."
+
+# needs-native-review: a confirmation email that was lost, 27 Dec 2026
+msgctxt "notice alert, title"
+msgid "The confirmation email for an application did not arrive: {roles}"
+msgstr "No llegó el correo de confirmación de una solicitud: {roles}"
+
+# needs-native-review: a confirmation email that was lost, 27 Dec 2026
+msgctxt "notice alert, title"
+msgid "The confirmation email for an application was marked as spam: {roles}"
+msgstr "El correo de confirmación de una solicitud se marcó como spam: {roles}"
