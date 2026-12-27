@@ -73,6 +73,7 @@ A camp module, letters to people who sent a form, a shorter Players page, and fa
 
 **For everybody**
 
+- **The Gate shows its list much sooner.** With some fifty open proposals it stood empty for about seven seconds, because the same questions were asked again for each one.
 - **Notices, lists and chat come and go faster**, because the browser no longer works out the style of the whole page each time. Nothing looks different.
 
 **Safety, so please upgrade soon**
