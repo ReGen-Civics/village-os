@@ -43,6 +43,8 @@ vi.mock("@/components/journey/EconomicsView", () => ({ EconomicsView: () => null
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth.current, useOptionalAuth: () => auth.current }));
 vi.mock("@/lib/gameApi", () => ({
   authToken: () => "a-token",
+  // What the founders' list sends is read through this door, so it answers from the same stand-in village as the rest.
+  gameFetch: (path: string, init?: RequestInit) => fetch(path, init),
   useGameConfig: () => ({ brochurePages: true }),
   fetchGameMe: async () => {
     me.asked += 1;
@@ -342,6 +344,24 @@ describe("the launch vote's gates, said on the card before anybody asks", () => 
     const link = await screen.findByRole("link", { name: /turn it on for members first/i });
     expect(link.getAttribute("href")).toBe("/modules/governance");
     expect((screen.getByRole("button", { name: "Ask the village" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("says in its question what the founders' list sends, and opens nothing when the answer is no", async () => {
+    auth.current = { user: founder, loading: false };
+    answer({
+      "/api/admin/launch": { status: 200, body: ready({ governanceOn: true }) },
+      ...candidates,
+      "/api/launch/contributions": { status: 200, body: { lines: [], summary: { people: 20, none: false, totals: [{ tokenSlug: "credits", tokenName: "Credits", amount: 1285, people: 20 }] } } },
+    });
+    const asked = vi.spyOn(window, "confirm").mockReturnValue(false);
+    draw();
+    const ask = await screen.findByRole("button", { name: "Ask the village" });
+    await waitFor(() => expect((ask as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(ask);
+    await waitFor(() => expect(asked).toHaveBeenCalled());
+    expect(asked.mock.calls[0][0]).toMatch(/is sent to 20 people: 1,285 Credits\. What is sent cannot be taken back\. Once it opens, everyone who can vote sees each person's name and what they receive\.$/);
+    // The answer was no, so the button is itself again.
+    await waitFor(() => expect((screen.getByRole("button", { name: "Ask the village" }) as HTMLButtonElement).disabled).toBe(false));
   });
 
   it("puts a refusal on the page, never in a browser alert", async () => {

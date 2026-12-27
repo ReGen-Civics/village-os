@@ -7,6 +7,10 @@
  * own (SeasonGoalsFields.tsx), so the two pages read and refuse alike, and on
  * submit these words become the member's plan for that season.
  *
+ * TWO PARTS ARE NEEDED before it can be sent: the aim and one goal. Each says
+ * so beside its heading until it is written, and the first goal's box stands
+ * open, so nobody learns of it from a grey button three steps later.
+ *
  * When next season's goals are not set, the step says so and saves anyway.
  */
 import type { BeyondAnswers } from "@shared/beyondTheRole";
@@ -28,18 +32,31 @@ export interface SeasonState {
   beyond: BeyondAnswers;
 }
 
+/** The boxes a reason on the last step leads to. */
+export const SEASON_BOX = { aim: "rp-season-aim", goal: "rp-season-goal" } as const;
+
 export default function StepSeason({ season, orgGoals, onChange }: { season: SeasonState; orgGoals: readonly string[]; onChange: (next: SeasonState) => void }) {
   const RW = useProposalWords();
+  const needed = (written: boolean) => (written ? null : <span className="ml-2 text-xs font-semibold text-notice">{RW.needed}</span>);
   return (
     <div className="grid gap-4">
       <p className={LEDE}>{RW.seasonLede}</p>
       <label className="grid gap-1 text-sm font-semibold text-foreground">
-        {RW.aim}
+        <span>
+          {RW.aim}
+          {needed(!!season.aim.trim())}
+        </span>
         <span className="text-xs font-normal text-muted-foreground">{RW.aimHelp}</span>
-        <GrowingField minRows={3} maxLength={AIM_MAX} value={season.aim} onChange={(aim) => onChange({ ...season, aim })} className={INPUT} />
+        <GrowingField id={SEASON_BOX.aim} aria-required minRows={3} maxLength={AIM_MAX} value={season.aim} onChange={(aim) => onChange({ ...season, aim })} className={INPUT} />
       </label>
       <div className={PANEL}>
-        <SeasonalGoalsField rows={season.seasonal} onChange={(seasonal) => onChange({ ...season, seasonal })} />
+        <SeasonalGoalsField
+          needed
+          mark={needed(season.seasonal.some((g) => g.title.trim()))}
+          firstId={SEASON_BOX.goal}
+          rows={season.seasonal}
+          onChange={(seasonal) => onChange({ ...season, seasonal })}
+        />
       </div>
       <div className={`${PANEL} grid gap-2`} data-org-goals="">
         <h3 className="text-sm font-semibold text-foreground">{RW.orgGoalsHeading}</h3>

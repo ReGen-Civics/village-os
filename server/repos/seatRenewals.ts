@@ -1,7 +1,9 @@
 /**
  * The seats a member already has a renewal adopted for, read by the term
  * watch (server/lib/stewardship.ts) so a member is not told their term ends
- * when the village has already adopted their next one (season plans RC2).
+ * when the village has already adopted their next one (season plans RC2); and
+ * the ones they have asked to carry on in and wait to hear about, so nobody is
+ * asked for an answer they have given.
  *
  * On its own and importing nothing from shared/: the term watch sits under
  * every value-moving module, and shared/seatSettings.boundary.test.ts keeps
@@ -16,6 +18,16 @@ export async function adoptedUnseatedSeats(db: Pool): Promise<Set<string>> {
     "SELECT candidate_user_id, seat_ids FROM seat_applications a WHERE status = 'adopted' " +
       "AND NOT EXISTS (SELECT 1 FROM org_role_assignments s WHERE s.application_id = a.id) LIMIT 2000",
   );
+  return holderSeats(rows);
+}
+
+/** The same for every application still waiting for the village's answer. */
+export async function askedSeats(db: Pool): Promise<Set<string>> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT candidate_user_id, seat_ids FROM seat_applications WHERE status IN ('awaiting-holder','voting') LIMIT 2000");
+  return holderSeats(rows);
+}
+
+function holderSeats(rows: RowDataPacket[]): Set<string> {
   const out = new Set<string>();
   for (const r of rows as any[]) {
     let seats: unknown = r.seat_ids;

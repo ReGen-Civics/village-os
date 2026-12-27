@@ -17,36 +17,84 @@ import { useProposalWords } from "@/components/roleProposal/proposalWordsMirror"
 
 export const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 export const INPUT = `min-h-[44px] w-full rounded-lg border border-border bg-card px-3 py-2 text-base text-foreground ${FOCUS}`;
-export const PRIMARY = `inline-flex min-h-[44px] max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-dash-gold px-4 text-center font-semibold text-dash-gold-ink hover:opacity-90 disabled:opacity-50 ${FOCUS}`;
-export const SECONDARY = `inline-flex min-h-[44px] max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg border border-border bg-card px-4 text-center font-medium text-foreground hover:bg-muted disabled:opacity-50 ${FOCUS}`;
+export const PRIMARY = `inline-flex min-h-[44px] max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-dash-gold px-4 py-1.5 text-center font-semibold text-dash-gold-ink hover:opacity-90 disabled:opacity-50 ${FOCUS}`;
+export const SECONDARY = `inline-flex min-h-[44px] max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg border border-border bg-card px-4 py-1.5 text-center font-medium text-foreground hover:bg-muted disabled:opacity-50 ${FOCUS}`;
 export const QUIET = `inline-flex min-h-[44px] max-w-full items-center gap-1.5 whitespace-normal rounded-lg px-3 text-sm font-medium text-dash-gold-lit hover:bg-muted ${FOCUS}`;
 export const PANEL = "rounded-xl border border-border bg-card p-4 text-foreground";
 export const H2 = "font-display text-xl text-foreground";
 export const LEDE = "text-sm leading-relaxed text-muted-foreground";
 
-/** "Saved", "Saving" or "Not saved, try again", said where a screen reader hears it. */
+/**
+ * A gold button that says what it is doing while it does it. Both labels stand in the same place, the one not meant
+ * hidden from the eye and the ear, so the button keeps its width. Under way it refuses a second press but stays in the
+ * tab order, so the focus is still on it when an answer comes.
+ */
+export function PressButton({
+  busy,
+  underWay,
+  icon,
+  onPress,
+  children,
+  ...rest
+}: {
+  busy: boolean;
+  underWay: string;
+  icon?: ReactNode;
+  onPress: () => void;
+  children: string;
+} & Record<`data-${string}`, string>) {
+  const label = (text: string, meant: boolean) => (
+    <span className={`col-start-1 row-start-1${meant ? "" : " invisible"}`} aria-hidden={meant ? undefined : true}>
+      {text}
+    </span>
+  );
+  return (
+    <button type="button" {...rest} aria-disabled={busy || undefined} onClick={() => !busy && onPress()} className={PRIMARY}>
+      {icon}
+      <span className="grid">
+        {label(children, !busy)}
+        {label(underWay, busy)}
+      </span>
+    </button>
+  );
+}
+
+/** Where the save stands, for a screen reader. Always on the page, outside the bar, so a change in it is heard. */
+export function SaveSaid({ status, error }: { status: SaveStatus; error: string | null }) {
+  const RW = useProposalWords();
+  const said = status === "saving" ? RW.saving : status === "saved" ? RW.savedReturn : status === "failed" ? [RW.notSaved, error].filter(Boolean).join(". ") : "";
+  return (
+    <p role="status" data-save-status={status} className="sr-only">
+      {said}
+    </p>
+  );
+}
+
+/** The same in the bar, for the eye. Nothing at all until there is something to say. */
 export function SaveLine({ status, error, onRetry }: { status: SaveStatus; error: string | null; onRetry: () => void }) {
   const RW = useProposalWords();
-  if (status === "idle") return <div role="status" data-save-status="idle" className="sr-only" />;
+  if (status === "idle") return null;
+  if (status === "failed") {
+    return (
+      <div className="flex flex-wrap items-center gap-x-3 text-sm" data-save-line="failed">
+        <span aria-hidden="true" className="font-semibold text-coral">
+          {RW.notSaved}
+        </span>
+        {error && (
+          <span aria-hidden="true" className="text-muted-foreground">
+            {error}
+          </span>
+        )}
+        <button type="button" onClick={onRetry} className={QUIET}>
+          {RW.tryAgain}
+        </button>
+      </div>
+    );
+  }
   return (
-    <div role="status" aria-live="polite" data-save-status={status} className="flex min-h-11 flex-wrap items-center gap-x-3 text-sm">
-      {status === "saving" && <span className="text-muted-foreground">{RW.saving}</span>}
-      {status === "saved" && (
-        <>
-          <span className="font-medium text-dash-gold-lit">{RW.saved}</span>
-          <span>{RW.savedReturn}</span>
-        </>
-      )}
-      {status === "failed" && (
-        <>
-          <span className="font-semibold text-coral">{RW.notSaved}</span>
-          {error && <span className="text-muted-foreground">{error}</span>}
-          <button type="button" onClick={onRetry} className={QUIET}>
-            {RW.tryAgain}
-          </button>
-        </>
-      )}
-    </div>
+    <p aria-hidden="true" className="text-sm text-muted-foreground" data-save-line={status}>
+      {status === "saving" ? RW.saving : RW.savedReturn}
+    </p>
   );
 }
 

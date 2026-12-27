@@ -20,6 +20,7 @@ import type { ReactNode } from "react";
 import { i18n } from "@lingui/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renewalQuestion, type RenewalRisk } from "@shared/renewalPay";
 
 const ID = "sa-0011223344556677";
 let signedIn: { id: string } | null = { id: "u-hal" };
@@ -51,6 +52,8 @@ vi.mock("wouter", async (orig) => ({
 }));
 
 import SeatApplication from "./SeatApplication";
+import { TOKEN_KEY } from "@/lib/gameApi";
+import { backFromGoogle, endTrip, googleServer, leaveForGoogle, settle, standsReady } from "@/test/googleTrip";
 
 // The page draws some words through i18n._, which needs an active locale (English is the source).
 i18n.load("en", {});
@@ -94,19 +97,34 @@ const json = (body: unknown, status = 200) =>
 
 let answer: () => Response;
 const asked: string[] = [];
+/** What each decision was sent with, and what the village answers it. */
+const decided: Array<Record<string, unknown>> = [];
+let decide: (body: Record<string, unknown>) => Response;
+
+/** Somebody who holds the role now, and whose invoice for this moon is not in (shared/renewalPay.ts). */
+const RENEWAL: RenewalRisk = {
+  name: "Ana", roles: ["Lead steward"], only: true, endsOn: "2037-03-23", today: true, vote: false,
+  moon: { firstDay: "2037-03-08", lastDay: "2037-04-06", running: true }, days: 15, dueOn: "2037-04-04", acceptBy: "2037-04-07",
+};
 
 beforeEach(() => {
   signedIn = { id: "u-hal" };
   asked.length = 0;
+  decided.length = 0;
+  decide = () => json({ status: "adopted" });
   answer = () => json({ application: SERVED });
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string, init?: { method?: string }) => {
+    vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
       asked.push(`${init?.method ?? "GET"} ${url}`);
       if (url === `/api/governance/role-applications/${ID}`) return answer();
       if (url === "/api/org") return json(ORG);
       if (url === "/api/seat-presets") return json({ presets: [] });
-      if (url.endsWith("/adopt")) return json({ status: "adopted" });
+      if (/\/(adopt|put-to-village)$/.test(url)) {
+        const body = JSON.parse(init?.body ?? "{}");
+        decided.push(body);
+        return decide(body);
+      }
       return json({});
     }),
   );
@@ -142,8 +160,30 @@ describe("a member reading one", () => {
     expect(screen.getByText("Waiting for a role holder")).toBeTruthy();
     expect(await screen.findAllByText("Recorded here. Paid outside the platform.")).not.toHaveLength(0);
     expect(screen.getByText("I kept the orchard ledger last season.")).toBeTruthy();
-    // The civil day in words, never raw ISO (red team U6).
-    expect(screen.getByText("Until 31 December 2026.")).toBeTruthy();
+    // The civil day in words, never raw ISO (red team U6), and from when: with no first day named, the day it is accepted.
+    expect(screen.getByText("Until 31 December 2026. From the day they are accepted.")).toBeTruthy();
+  });
+
+  it("says the first day it named, and stops saying when it would begin once it is accepted", async () => {
+    answer = () => json({ application: { ...SERVED, startsOn: "2026-12-01" } });
+    render(<SeatApplication />);
+    expect(await screen.findByText("Until 31 December 2026. From 1 December 2026 at the earliest.")).toBeTruthy();
+    cleanup();
+    answer = () => json({ application: { ...SERVED, status: "adopted", statusWords: "Accepted" } });
+    render(<SeatApplication />);
+    expect(await screen.findByText("Until 31 December 2026.")).toBeTruthy();
+  });
+
+  it("says that its terms follow earlier ones when they amend nothing, and amend them when they do", async () => {
+    const alignment = { textId: "at-0000000000000001", title: "The terms for Lead steward", body: "Words.", version: 1, seatNames: ["Lead steward"], href: null, state: "pending", why: null, sealed: false, money: false, parties: [], you: null, contentHash: null, createdAt: null };
+    answer = () => json({ application: { ...SERVED, supersedesId: "sa-00000000000000aa", alignment } });
+    render(<SeatApplication />);
+    expect(await screen.findByText(/These terms follow earlier ones\./)).toBeTruthy();
+    expect(screen.queryByText(/These terms amend earlier ones/)).toBeNull();
+    cleanup();
+    answer = () => json({ application: { ...SERVED, supersedesId: "sa-00000000000000aa", alignment: { ...alignment, version: 2 } } });
+    render(<SeatApplication />);
+    expect(await screen.findByText(/These terms amend earlier ones/)).toBeTruthy();
   });
 
   it("A PACKAGE OF SEATS DRAWS ONE DRAWER, and live seats read as they stand, never Proposed (red team U11)", async () => {
@@ -173,6 +213,84 @@ describe("a member reading one", () => {
     fireEvent.click(align);
     await waitFor(() => expect(asked).toContain(`POST /api/governance/role-applications/${ID}/adopt`));
     await waitFor(() => expect(asked.filter((a) => a === `GET /api/governance/role-applications/${ID}`)).toHaveLength(2));
+  });
+
+  it("SOMEBODY WHO HOLDS THE ROLE NOW: the press asks once, where it was; Wait changes nothing, Accept anyway goes on (23 Dec 2026)", async () => {
+    render(<SeatApplication />);
+    const align = await screen.findByRole("button", { name: "Align for the village" });
+    decide = (body) => (body.confirmRenewal ? json({ status: "adopted" }) : json({ error: "renewal_leaves_days_off", message: renewalQuestion(RENEWAL), renewal: RENEWAL }, 409));
+    fireEvent.click(align);
+    const question = await waitFor(() => document.querySelector<HTMLElement>("[data-renewal-ask]") ?? Promise.reject(new Error("no question yet")));
+    expect(question.textContent).toContain("so the 15 days before today would not be on it. Wait until that invoice is in and approved (due by 4 April), then accept by 7 April");
+    expect(document.activeElement).toBe(question);
+    // The answer that costs nothing is the plain one.
+    expect(screen.getByRole("button", { name: "Wait" }).className).toMatch(/\bbg-notice\b/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Wait" }));
+    await waitFor(() => expect(document.querySelector("[data-renewal-ask]")).toBeNull());
+    expect([decided, screen.queryByRole("alert")]).toEqual([[{}], null]);
+
+    await waitFor(() => expect((align as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(align);
+    fireEvent.click(await screen.findByRole("button", { name: "Accept anyway" }));
+    await waitFor(() => expect(decided).toEqual([{}, {}, { confirmRenewal: true }]));
+    await waitFor(() => expect(asked.filter((a) => a === `GET /api/governance/role-applications/${ID}`)).toHaveLength(2));
+  });
+
+  it("says when it is safe under whose move it is, word for word as their row in Tasks, only while the press would ask", async () => {
+    answer = () => json({ application: { ...SERVED, renewal: RENEWAL } });
+    render(<SeatApplication />);
+    const line = await waitFor(() => document.querySelector<HTMLElement>("[data-renewal-line]") ?? Promise.reject(new Error("no line yet")));
+    expect(line.textContent).toBe("Ana holds this role now. Wait until Ana's invoice is in and approved (due by 4 April), then accept by 7 April.");
+    expect(line.previousElementSibling?.hasAttribute("data-whose-move")).toBe(true);
+    // Sent and not approved yet (24 Dec 2026): the approval is what is waited for, and the press asks in those words.
+    cleanup();
+    const sent = { ...RENEWAL, sent: true };
+    answer = () => json({ application: { ...SERVED, renewal: sent } });
+    decide = () => json({ error: "renewal_leaves_days_off", message: renewalQuestion(sent), renewal: sent }, 409);
+    render(<SeatApplication />);
+    await waitFor(() => expect(document.querySelector("[data-renewal-line]")?.textContent).toBe("Ana holds this role now. Wait until Ana's invoice is approved, then accept by 7 April."));
+    fireEvent.click(screen.getByRole("button", { name: "Align for the village" }));
+    expect((await screen.findByText(/^Ana holds this role now\. Ana's invoice for this moon is sent and not approved yet\./)).textContent).toBe(renewalQuestion(sent));
+    // CONTROL: nothing would be asked, and the page says whose move it is alone.
+    cleanup();
+    answer = () => json({ application: SERVED });
+    render(<SeatApplication />);
+    await screen.findByRole("button", { name: "Align for the village" });
+    expect(document.querySelector("[data-whose-move]")?.textContent).toContain("Yours: read it, then accept the proposal");
+    expect(document.querySelector("[data-renewal-line]")).toBeNull();
+  });
+
+  it("before a vote the same question names the vote", async () => {
+    render(<SeatApplication />);
+    const put = await screen.findByRole("button", { name: "Put it to the village" });
+    const vote = { ...RENEWAL, today: false, vote: true, endsOn: "2037-04-02" };
+    decide = (body) => (body.confirmRenewal ? json({ status: "voting" }) : json({ error: "renewal_leaves_days_off", message: renewalQuestion(vote), renewal: vote }, 409));
+    fireEvent.click(put);
+    expect((await screen.findByText(/If the village says yes, the present agreement ends on 2 April at the earliest/)).textContent).toMatch(/Wait until that invoice is in and approved \(due by 4 April\)\.$/);
+    fireEvent.click(screen.getByRole("button", { name: "Put it to the village anyway" }));
+    await waitFor(() => expect(decided).toEqual([{}, { confirmRenewal: true }]));
+  });
+
+  it("pressing the other button while the question stands asks about that one, and Wait gives both buttons back", async () => {
+    render(<SeatApplication />);
+    const align = (await screen.findByRole("button", { name: "Align for the village" })) as HTMLButtonElement;
+    const put = screen.getByRole("button", { name: "Put it to the village" }) as HTMLButtonElement;
+    const vote = { ...RENEWAL, today: false, vote: true, endsOn: "2037-04-02" };
+    // The answers come in the order of the presses: about today first, then about the vote.
+    const risks = [RENEWAL, vote];
+    decide = () => {
+      const renewal = risks.shift()!;
+      return json({ error: "renewal_leaves_days_off", message: renewalQuestion(renewal), renewal }, 409);
+    };
+    fireEvent.click(align);
+    await screen.findByRole("button", { name: "Accept anyway" });
+    fireEvent.click(put);
+    await screen.findByRole("button", { name: "Put it to the village anyway" });
+    expect(document.querySelectorAll("[data-renewal-ask]")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Wait" }));
+    await waitFor(() => expect([align.disabled, put.disabled, document.querySelector("[data-renewal-ask]")]).toEqual([false, false, null]));
+    expect(decided).toEqual([{}, {}]);
   });
 
   it("tells a holder who is the candidate that their own terms go to the village, with no adopt button", async () => {
@@ -316,5 +434,111 @@ describe("the words every party aligns with (PR5)", () => {
     await waitFor(() => expect(document.querySelectorAll("[data-aligned-stamp]").length).toBe(2));
     expect(screen.getAllByText("Ana Quillfeather, aligned").length).toBe(2);
     expect(screen.queryByRole("button", { name: "Align" })).toBeNull();
+  });
+});
+
+/** jsdom lays nothing out, so this holds the two halves together; the way to the card was walked in a browser. */
+it("the deciding column that stays put on a laptop also scrolls inside itself, so its last card can be reached", async () => {
+  render(<SeatApplication />);
+  await screen.findByRole("button", { name: "Align for the village" });
+  const side = document.querySelector("[data-the-round-side]")!.className;
+  for (const half of ["lg:sticky", "lg:overflow-y-auto", "lg:max-h-"]) expect(side).toContain(half);
+});
+
+describe("a steward who signs in with Google aligns a paid proposal for the village", () => {
+  const LABEL = "Align for the village";
+  const CONFIRM = "POST /api/profile/alignments/confirm";
+  const ADOPT = `POST /api/governance/role-applications/${ID}/adopt`;
+  const PAGE = `/role-applications/${ID}#sa-holder-card`;
+  let server: ReturnType<typeof googleServer>;
+  let adopted: number;
+  /** What the application is served with beside the usual. */
+  let beside: object;
+
+  beforeEach(() => {
+    adopted = 0;
+    beside = {};
+    server = googleServer();
+    // How this member is asked to confirm is read only for somebody signed in.
+    localStorage.setItem(TOKEN_KEY, "a-steward");
+    window.history.replaceState(null, "", PAGE);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+        const answered = await server.answer(url, init);
+        if (answered) return answered;
+        if (url === `/api/governance/role-applications/${ID}`) {
+          return json({ application: adopted ? { ...SERVED, status: "adopted", you: { ...SERVED.you, mayAdopt: false, mayPutToVillage: false } } : { ...SERVED, ...beside } });
+        }
+        if (url === "/api/org") return json(ORG);
+        if (url === "/api/seat-presets") return json({ presets: [] });
+        if (url.endsWith("/adopt")) {
+          return server.guarded(() => {
+            adopted++;
+            return json({ status: "adopted" });
+          });
+        }
+        return json({});
+      }),
+    );
+  });
+  afterEach(() => {
+    endTrip();
+    localStorage.removeItem(TOKEN_KEY);
+    window.history.replaceState(null, "", "/");
+  });
+
+  const outToGoogle = async () => {
+    render(<SeatApplication />);
+    fireEvent.click(await screen.findByRole("button", { name: LABEL }));
+    await leaveForGoogle();
+    cleanup();
+    server.sent.length = 0;
+  };
+
+  it("comes back to the proposal, where the button is the one press left, and that press adopts it once", async () => {
+    await outToGoogle();
+    server.cookie = true;
+    expect(backFromGoogle("yes")).toBe(PAGE);
+    // Drawn twice, as a reload draws it: ready both times, and nothing accepted.
+    for (let i = 0; i < 2; i++) {
+      cleanup();
+      render(<SeatApplication />);
+      await standsReady(LABEL);
+      await settle();
+      expect(screen.getByText("It's you. One press left.")).toBeTruthy();
+      expect([adopted, server.sent]).toEqual([0, []]);
+    }
+    fireEvent.click(screen.getByRole("button", { name: LABEL }));
+    await waitFor(() => expect(adopted).toBe(1));
+    expect(server.sent).toEqual([CONFIRM, ADOPT]);
+    // And back at the proposal after it: adopted, with nothing to press.
+    cleanup();
+    render(<SeatApplication />);
+    await screen.findAllByText("Waiting for a role holder");
+    await settle();
+    expect(screen.queryByRole("button", { name: LABEL })).toBeNull();
+    expect(adopted).toBe(1);
+  });
+
+  it("comes back to somebody who holds the role now: it is you, and no last press is promised, because a question follows it", async () => {
+    beside = { renewal: RENEWAL };
+    await outToGoogle();
+    server.cookie = true;
+    expect(backFromGoogle("yes")).toBe(PAGE);
+    render(<SeatApplication />);
+    await standsReady(LABEL);
+    expect(screen.getByText("It's you.")).toBeTruthy();
+    expect(screen.queryByText(/One press left/)).toBeNull();
+  });
+
+  it("says so at the proposal when Google did not confirm, with the button still there", async () => {
+    await outToGoogle();
+    expect(backFromGoogle("cancelled")).toBe(PAGE);
+    render(<SeatApplication />);
+    expect((await screen.findByRole("alert")).textContent).toBe("The Google confirmation was cancelled. Nothing has changed.");
+    expect((screen.getByRole("button", { name: LABEL }) as HTMLButtonElement).disabled).toBe(false);
+    expect(await screen.findByRole("link", { name: "Confirm with Google" })).toBeTruthy();
+    expect([adopted, server.sent]).toEqual([0, []]);
   });
 });

@@ -15,7 +15,7 @@
  * so. A link written for the old pages is followed to the stone that now holds
  * it (`roadHref`, shared/roadDoors.ts).
  */
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { BTN_NOTICE, BTN_SECONDARY, CHIP_SOFT, H2, HINT, LABEL, LEDE, LINK_DOOR, TILE } from "@/components/journey/look";
@@ -26,6 +26,9 @@ import StoneControls from "./StoneControls";
 import { answerLaunchRow } from "./roadData";
 import { StoneLink } from "./roadNav";
 import type { RoadWords } from "./roadWords";
+
+// Loaded only when a founder opens the stone.
+const ContributionsPanel = lazy(() => import("./ContributionsPanel"));
 
 export interface StonePageProps {
   token: string;
@@ -173,6 +176,11 @@ export default function StonePage({ token, view, stone, words, village, isFounde
   const needs = here.items.filter((it) => it.source === "need");
   const open = !view.frozen;
   const walked = here.state === "walked";
+  // The list of what people gave is no setting a later vote can change: it is filled before the launch or not at all.
+  const stance = stone === "honour" ? t({ message: "This list is yours to fill until the launch vote opens. Once the vote has carried, nothing can be added to it.", context: "road to launch, the founder's stance on the Honour what came before stone" }) : words.stance;
+  const detail = words.detail(here, view);
+  // Once it is answered, the founders' own panel below says all that this row would.
+  const conditions = here.conditions.filter((c) => !(c.id === "honour" && c.met && isFounder));
 
   return (
     <article className="flex flex-col gap-5 p-4 sm:p-6" data-road-stone={stone} data-state={here.state} aria-labelledby="stone-name">
@@ -199,14 +207,15 @@ export default function StonePage({ token, view, stone, words, village, isFounde
         </h1>
         <p className={LEDE}>{words.purpose(stone)}</p>
         <p className="m-0 text-base text-foreground" role="status" data-road-finish={walked ? "walked" : "open"}>
-          {walked ? words.finish(here, view, village) : words.detail(here, view) || words.stance}
+          {walked ? words.finish(here, view, village) : detail || stance}
         </p>
-        {!walked && !view.vote.carried ? <p className={HINT}>{words.stance}</p> : null}
+        {/* Said once: a stone with nothing else to say has just said it. */}
+        {!walked && !view.vote.carried && detail ? <p className={HINT}>{stance}</p> : null}
       </header>
 
-      {here.conditions.length ? (
+      {conditions.length ? (
         <section className="flex flex-col gap-2" data-road-list="conditions">
-          {here.conditions.map((c) => (
+          {conditions.map((c) => (
             <div key={c.id} className={TILE} data-road-condition={c.id} data-met={c.met ? "yes" : "no"}>
               <p className="m-0 font-medium text-foreground">{c.title}</p>
               <p className="m-0 text-sm text-muted-foreground">{words.quiet ? c.brief : c.proof}</p>
@@ -220,10 +229,16 @@ export default function StonePage({ token, view, stone, words, village, isFounde
       <List title={t({ message: "Keys and accounts", context: "road to launch, a stone's seeds" })} items={seeds} words={words} token={token} open={open} onChanged={onChanged} testId="seeds" />
       <List title={t({ message: "What the modules you run need", context: "road to launch, a stone's module needs" })} items={needs} words={words} token={token} open={open} onChanged={onChanged} testId="needs" />
 
-      {stone === "honour" && here.items.length === 0 ? (
-        <p className={HINT} data-road-honour="">
-          <Trans context="road to launch, the Honour what came before stone before its table exists">The table of what members gave before the Game began is not built yet. Nothing on this stone holds the vote back.</Trans>
-        </p>
+      {stone === "honour" ? (
+        isFounder ? (
+          <Suspense fallback={<p className={HINT}>{t({ message: "Reading the list.", context: "road to launch, the list of contributions is loading" })}</p>}>
+            <ContributionsPanel onChanged={onChanged} />
+          </Suspense>
+        ) : (
+          <p className={HINT}>
+            <Trans context="road to launch, somebody who is no founder on the Honour what came before stone">Only a founder can open and change this list. In the launch vote, everyone who can vote in this village sees each person's name and what they receive. Nothing on this stone holds the vote back.</Trans>
+          </p>
+        )
       ) : null}
 
       <StoneControls stone={stone} token={token} view={view} isFounder={isFounder} onChanged={onChanged} />

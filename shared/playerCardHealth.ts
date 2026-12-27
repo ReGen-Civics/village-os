@@ -12,7 +12,7 @@
  * HANDOVER is the four checks Rye approved, read as "2 of 4 ready" and never
  * as a percentage:
  *   1. Card complete: `handoverChecks(role).cardComplete` (shared/roleHandover.ts),
- *      with the five card parts listed under it as detail.
+ *      with the parts still missing named once, in its own line.
  *   2. Runbook written: `handoverChecks(role).runbook`.
  *   3. Decisions recorded in the role's circle over the last three moons.
  *   4. Someone ready to step in: a second holder, or a deputy or successor
@@ -27,7 +27,7 @@
 import { formatDay, type Read } from "./roleSheet";
 import type { SignOut, Slot } from "./playerCard";
 import type { SeatSettings } from "./seatSettings";
-import { HANDOVER_CARD_KEYS, HANDOVER_CHECK_WORDS, handoverChecks, type HandoverCardKey } from "./roleHandover";
+import { HANDOVER_CARD_KEYS, HANDOVER_CHECK_WORDS, handoverChecks } from "./roleHandover";
 
 export type HealthDot = "steady" | "look" | "act";
 
@@ -44,21 +44,11 @@ export interface HealthOut {
   dotWords: string;
 }
 
-/** One of the five card parts, under "Card complete". */
-export interface HandoverPart {
-  key: HandoverCardKey;
-  done: boolean;
-  /** HANDOVER_CHECK_WORDS: the done words or the missing words. */
-  words: string;
-}
-
 export interface HandoverCheck {
   key: "card" | "runbook" | "decisions" | "stepIn";
   label: string;
   state: "ready" | "not-yet" | "not-counted";
   words: string;
-  /** The card check only: each of the five parts, in card order. */
-  parts?: HandoverPart[];
 }
 
 export interface HandoverOut {
@@ -202,18 +192,12 @@ export function roleHandover(role: HandoverIn, say: HealthSayIn = PLAIN): Handov
   });
   const checks: HandoverCheck[] = [];
 
-  const parts: HandoverPart[] = HANDOVER_CARD_KEYS.map((key) => ({
-    key,
-    done: h[key],
-    words: h[key] ? HC[key].done : HC[key].missing,
-  }));
-  const missing = parts.filter((p) => !p.done).map((p) => HC[p.key].label);
+  const missing = HANDOVER_CARD_KEYS.filter((key) => !h[key]).map((key) => HC[key].label);
   checks.push({
     key: "card",
     label: HW.card,
     state: h.cardComplete ? "ready" : "not-yet",
-    words: HW.partsWritten(parts.length - missing.length, parts.length, say.join(missing, ", ")),
-    parts,
+    words: HW.partsWritten(HANDOVER_CARD_KEYS.length - missing.length, HANDOVER_CARD_KEYS.length, say.join(missing, ", ")),
   });
 
   checks.push({

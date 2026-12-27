@@ -44,6 +44,8 @@ export const CROWDPOOL_ROUTE_CODES = [
   "WINDOW_PASSED",
   "NAME_NOT_PUBLISHABLE",
   "NO_ROLE_LIBRARY",
+  // K53 point 7: a press whose lock was not granted within 5 s; nothing was written, and pressing again is safe. 503.
+  "BUSY",
 ] as const;
 export type CrowdpoolRouteCode = (typeof CROWDPOOL_ROUTE_CODES)[number];
 
@@ -69,6 +71,19 @@ export const CROWDPOOL_ADMIN_CODES = [
   "ACCEPT_THROUGH_ACCEPT_ALL",
   "OWN_OFFER",
   "OWN_OFFER_NO_OTHER_HOLDER",
+  // K48: a steward's write whose campaign (a TEST one, removed) or offer was gone once its locks were granted.
+  "CAMPAIGN_GONE",
+  "OFFER_GONE",
+  // K53: a press whose lock was not granted within 5 s (point 7), and a value another steward moved since this one read
+  // it (point 1); nothing was written.
+  "BUSY",
+  "VALUE_MOVED",
+  // K55: a press on one offer whose mark (`basedOn`) is not the offer's now: it changed since the page showed it.
+  "OFFER_CHANGED",
+  // K56 point 1: a settings save that changes the currency of a campaign that has opened (only a draft's changes).
+  "CURRENCY_SETTLED",
+  // K57 C3: a draft campaign's currency changed to one with other decimals while amounts are stored in it.
+  "CURRENCY_AMOUNTS_HELD",
   "HOLDER_UNVERIFIED",
   "VALUE_NOT_AGREED",
   "VALUE_BELOW_MINIMUM",

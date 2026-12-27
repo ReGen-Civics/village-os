@@ -5,8 +5,8 @@
  * The form is hosted ONCE, at the app's root (components/feedback/FixDeskRoot.tsx), over the page the member is
  * looking at, so the page they mean is the page a screenshot shows. The ways in:
  *
- *   - `openGuideFeedback()`, for a button on the page: the footer's "Fixes & features", the guide's door, the phone's
- *     round button (mobile/FixesButton.tsx);
+ *   - `openGuideFeedback()`, for a button on the page: the footer's "Fixes & features", the guide's door, the
+ *     corner's row (mobile/MobileFab.tsx);
  *   - `#feedback` on any address, heard by the root and taken off;
  *   - `/feedback`, the old page's address, which goes back to the page the member came from with `#feedback` on it
  *     (App.tsx), so a bookmark or a link in an old email still lands;

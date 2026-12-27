@@ -1,4 +1,4 @@
-# Contributing to game-amora
+# Contributing to Village OS
 
 This is a white-label village-coordination platform. One codebase runs every instance, and each
 village gets its own database, domain and environment. `README.md` routes by why you are here;

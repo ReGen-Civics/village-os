@@ -23,12 +23,15 @@ import { OPEN_STATUSES } from "../../shared/seatApplications";
 import { readOpenProposal } from "../repos/openProposals";
 import { readApplication } from "../repos/seatApplications";
 import { isApplicant, type ReviewDeps } from "./applicationReview";
+import { addressOnForm, formToWriteTo } from "./formLetter";
 import { isOnboardingPerson } from "./onboardingRole";
 
 export interface LetterReaderDeps {
   getPool(): Pool;
   capabilityCtx(user: any): Promise<CapabilityCtx>;
   members: ReviewDeps["members"];
+  /** The forms desk's own gate, for a letter to somebody who sent a form. Left out: no form may be named. */
+  isAdmin?(req: any): Promise<boolean>;
 }
 
 /** Whether the application this ref names is live: confirmed and waiting, or a member's application still open. */
@@ -47,6 +50,15 @@ export async function readsTheDesk(deps: LetterReaderDeps, user: { id?: unknown 
   if (user?.id == null) return false;
   if (hasCapability("intake.moderate", await deps.capabilityCtx(user))) return true;
   return isOnboardingPerson(deps.getPool(), String(user.id));
+}
+
+/** Whether a letter from this person may name this form: the one rule for writing to its sender (shared/formLetter.ts). */
+export async function mayNameForm(deps: LetterReaderDeps, req: any, user: { id?: unknown } | null | undefined, ref: string): Promise<boolean> {
+  const { isAdmin } = deps;
+  if (user?.id == null || !isAdmin) return false;
+  const answersForms = async () => hasCapability("intake.moderate", await deps.capabilityCtx(user));
+  const form = await formToWriteTo({ getPool: deps.getPool, isAdmin, answersForms }, req, user, ref);
+  return !!form && addressOnForm(form) !== null;
 }
 
 /** Whether a letter from this person may name this application. */

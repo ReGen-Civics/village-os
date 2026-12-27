@@ -72,9 +72,11 @@ export interface FollowUpsProps {
   week?: WeekDrawer | null;
   /** What else waits that the log's three parts do not hold (consents, work to check, messages), drawn under them. */
   also?: ReactNode;
+  /** The page names the reader's next step above the log. An empty log then says nothing ELSE waits, or it denies that step. */
+  stepAbove?: boolean;
 }
 
-export default function FollowUps({ sessionsOn, onGo, action, week, also }: FollowUpsProps) {
+export default function FollowUps({ sessionsOn, onGo, action, week, also, stepAbove = false }: FollowUpsProps) {
   const { t } = useLingui();
   const base = useId();
   const [board, setBoard] = useState<Read<TaskBoardPayload>>(null);
@@ -287,7 +289,9 @@ export default function FollowUps({ sessionsOn, onGo, action, week, also }: Foll
 
   const heading =
     mine === 0
-      ? t({ message: "Nothing waits on you", context: "quest log: heading with nothing of yours" })
+      ? stepAbove
+        ? t({ message: "Nothing else waits on you", context: "quest log: heading with nothing of yours, under the card that names the reader's next step" })
+        : t({ message: "Nothing waits on you", context: "quest log: heading with nothing of yours" })
       : mine === 1
         ? t({ message: "One thing waits on you", context: "quest log: heading" })
         : t({ message: `${mine} things wait on you`, context: "quest log: heading" });

@@ -1,6 +1,6 @@
 # Modules
 
-Everything a village can run: 39 modules, what each one is, what it needs, what it adds to the one capability gate, which dials it owns, and where its routes live.
+Everything a village can run: 40 modules, what each one is, what it needs, what it adds to the one capability gate, which dials it owns, and where its routes live.
 
 This is the registry, read out loud. It describes the platform a fork inherits, and it says nothing about any one village: which modules are actually on is a village's own decision, held in its `module_settings` table.
 
@@ -41,7 +41,7 @@ The four core modules sit outside that. They are always public and the lifecycle
 | `connected` | the vendor bills the village directly and answers for the service; the platform answers for the connector. The credential is a secrets-store entry the village holds and can see as source and last4. That visibility IS the tier: the village has its own account and can revoke it unaided. |
 | `managed` | the platform bills and takes the first call; the vendor sits behind a private escalation the village never sees. The credential is platform-held, env-only, and never returned to a village even masked, because it is not the village's to see. This is the PLATFORM_ASSISTANT_KEY posture generalised, and it is settled policy under hub ADR-49. |
 
-Today the registry holds 38 at `included`, one at `connected`. The tier is a label and never a gate: enabling a module makes no network call, reads no secret and checks no licence. Listings are accepted under contract version 1.2.
+Today the registry holds 39 at `included`, one at `connected`. The tier is a label and never a gate: enabling a module makes no network call, reads no secret and checks no licence. Listings are accepted under contract version 1.2.
 
 ### The data a module holds
 
@@ -51,13 +51,13 @@ Read as the widest thing in the module's own tables: `none`, `village-content`, 
 | --- | --- |
 | `none` | none |
 | `village-content` | six: `resources`, `health`, `network`, `places`, `hypha`, `saberra` |
-| `member-pii` | 33: `quests`, `gratitude`, `progression`, `profiles`, `map`, `forum`, `feed`, `messaging`, `stays`, `automation`, `library`, `badges`, `exchange`, `redemption`, `commerce`, `crowdpool`, `tools`, `events`, `introductions`, `journal`, `gene-keys`, `rites`, `protocols`, `funding-rounds`, `hidden-map`, `season-places`, `session-card`, `moon-review`, `sessions`, `governance`, `canvas`, `conflict-evolution`, `comms` |
+| `member-pii` | 34: `quests`, `gratitude`, `progression`, `profiles`, `map`, `forum`, `feed`, `messaging`, `stays`, `automation`, `library`, `badges`, `exchange`, `redemption`, `commerce`, `crowdpool`, `tools`, `events`, `introductions`, `journal`, `gene-keys`, `camp`, `rites`, `protocols`, `funding-rounds`, `hidden-map`, `season-places`, `session-card`, `moon-review`, `sessions`, `governance`, `canvas`, `conflict-evolution`, `comms` |
 
 ### What standing one up looks like
 
 | Setup | What it means | Modules |
 | --- | --- | --- |
-| `none` | works the moment it is on. The Go-live card offers itself right after Turn on. | `quests`, `gratitude`, `progression`, `profiles`, `forum`, `feed`, `messaging`, `network`, `introductions`, `journal`, `gene-keys`, `rites`, `protocols`, `funding-rounds`, `places`, `hidden-map`, `season-places`, `session-card`, `moon-review`, `sessions`, `governance`, `canvas`, `conflict-evolution` |
+| `none` | works the moment it is on. The Go-live card offers itself right after Turn on. | `quests`, `gratitude`, `progression`, `profiles`, `forum`, `feed`, `messaging`, `network`, `introductions`, `journal`, `gene-keys`, `camp`, `rites`, `protocols`, `funding-rounds`, `places`, `hidden-map`, `season-places`, `session-card`, `moon-review`, `sessions`, `governance`, `canvas`, `conflict-evolution` |
 | `optional` | better with content, honest without it. | `map`, `resources`, `automation`, `health`, `badges`, `crowdpool`, `tools` |
 | `required` | needs real content before going live (a room and a price, a stocked treasury), and the Go-live card waits for readiness. | `stays`, `library`, `exchange`, `redemption`, `commerce`, `events`, `hypha`, `comms`, `saberra` |
 
@@ -65,7 +65,7 @@ Read as the widest thing in the module's own tables: `none`, `village-content`, 
 
 | Shelf | Id | What is on it | Modules |
 | --- | --- | --- | --- |
-| Coordinate | `coordinate` | Plan the work and the days: quests, the calendar, calls, tools. | 9 |
+| Coordinate | `coordinate` | Plan the work and the days: quests, the calendar, calls, tools. | 10 |
 | Recognise | `recognise` | See people: gratitude, the path from guest to co-creator, badges. | 3 |
 | Host and earn | `host-and-earn` | Value moving with care: stays, the shelves, the exchange, payments. | 5 |
 | Know and decide | `know-and-decide` | How the village understands itself: conversations, decisions, power, health. | 12 |
@@ -99,6 +99,7 @@ Read as the widest thing in the module's own tables: `none`, `village-content`, 
 | Introductions | `introductions` | Connect | no | included | member-pii | none | none yet |
 | Journal | `journal` | Know and decide | no | included | member-pii | none | [journal.md](modules/journal.md) |
 | Gene Keys | `gene-keys` | Connect | no | included | member-pii | none | [gene-keys.md](modules/gene-keys.md) |
+| Camp | `camp` | Coordinate | no | included | member-pii | none | [camp.md](modules/camp.md) |
 | Rites | `rites` | Connect | no | included | member-pii | none | [rites.md](modules/rites.md) |
 | Protocols | `protocols` | Coordinate | no | included | member-pii | none | [protocols.md](modules/protocols.md) |
 | Funding rounds | `funding-rounds` | Coordinate | no | included | member-pii | none | [funding-rounds.md](modules/funding-rounds.md) |
@@ -115,7 +116,7 @@ Read as the widest thing in the module's own tables: `none`, `village-content`, 
 | Village Comms | `comms` | Connect | no | included | member-pii | required | [comms.md](modules/comms.md) |
 | Organisational Memory | `saberra` | Know and decide | no | connected | village-content | required | [organisational-memory.md](modules/organisational-memory.md) |
 
-That is 39 modules, four of them core. 33 carry a contract doc under `docs/modules/` and six do not yet; `node scripts/check-module-docs.mjs` holds that second number to a ratchet that only ever falls. Filenames there do not follow module ids, so the mapping is real data and lives in `MODULE_DOCS` in `server/lib/knowledge.ts`, which is where this table reads it.
+That is 40 modules, four of them core. 34 carry a contract doc under `docs/modules/` and six do not yet; `node scripts/check-module-docs.mjs` holds that second number to a ratchet that only ever falls. Filenames there do not follow module ids, so the mapping is real data and lives in `MODULE_DOCS` in `server/lib/knowledge.ts`, which is where this table reads it.
 
 ## The four core modules
 
@@ -276,6 +277,27 @@ The village's calendar: gatherings with a time, a place, a capacity and an RSVP.
 | What a village plants | nothing beyond the platform's own layers |
 | What it needs from you | Say which hemisphere this village is in (`decision`, `before-enable`) |
 | Contract doc | [events.md](modules/events.md) |
+
+### Camp
+
+An invited gathering of several days that its guests shape together. Guests open one private page to say which days they can come, see the schedule grow, offer sessions and write to the hosts. The team plans who to invite on a desk of its own.
+
+| Fact | Value |
+| --- | --- |
+| Id | `camp` |
+| Shelf | Coordinate (`coordinate`) |
+| A village can switch it off | yes, and it ships off. An admin moves it to `preview`, `members`, `public` |
+| Tier | `included` |
+| Data it holds | `member-pii` |
+| Standing it up | `none`, works the moment it is on. The Go-live card offers itself right after Turn on. |
+| Requires | nothing |
+| Recommends | `comms` |
+| Capabilities it adds | `camp.desk`, `camp.host` |
+| Variable keys it owns | none |
+| API prefixes | `/api/camp` |
+| What a village plants | nothing beyond the platform's own layers |
+| What it needs from you | Seat somebody who holds the camp, so its dates, words and guest list can be written (`hands`, `before-enable`, recommended) |
+| Contract doc | [camp.md](modules/camp.md) |
 
 ### Protocols
 
@@ -1017,6 +1039,7 @@ Read the other way: `map` cannot be switched off while `resources` is on, `forum
 | `events` | `map` |
 | `introductions` | `badges`, `map` |
 | `journal` | `gratitude` |
+| `camp` | `comms` |
 | `rites` | `governance` |
 | `funding-rounds` | `forum`, `governance`, `map` |
 | `places` | `map`, `governance` |
@@ -1032,7 +1055,7 @@ Read the other way: `map` cannot be switched off while `resources` is on, `forum
 
 ## The dials a module owns
 
-Game variables are namespaced, and Admin hides a namespace while its module is off. Between them the 39 modules own 120 keys. A key here is a DEFAULT: the database stores changed values only, and a village that has never touched a dial inherits the platform's answer.
+Game variables are namespaced, and Admin hides a namespace while its module is off. Between them the 40 modules own 120 keys. A key here is a DEFAULT: the database stores changed values only, and a village that has never touched a dial inherits the platform's answer.
 
 Ten keys are claimed by more than one module, so switching one module off leaves the dial owned by the other:
 
@@ -1051,7 +1074,7 @@ Ten keys are claimed by more than one module, so switching one module off leaves
 
 ## Capabilities
 
-A module ADDS capability keys to the one gate in `shared/capabilities.ts`, which holds 61 keys in total. It never becomes a second permission mechanism. The order of the one gate is admin, then badge denies, then role, then badge grants, then stage: a badge deny beats role and stage, and only admin outranks it. Nineteen modules add keys:
+A module ADDS capability keys to the one gate in `shared/capabilities.ts`, which holds 63 keys in total. It never becomes a second permission mechanism. The order of the one gate is admin, then badge denies, then role, then badge grants, then stage: a badge deny beats role and stage, and only admin outranks it. Twenty modules add keys:
 
 | Module | Capabilities |
 | --- | --- |
@@ -1067,6 +1090,7 @@ A module ADDS capability keys to the one gate in `shared/capabilities.ts`, which
 | `redemption` | `redemption.confirm` |
 | `crowdpool` | `crowdpool.manage` |
 | `events` | `event.rsvp`, `event.manage` |
+| `camp` | `camp.desk`, `camp.host` |
 | `funding-rounds` | `pot.steward` |
 | `places` | `place.tend`, `place.permit` |
 | `hidden-map` | `hiddenmap.keep`, `hiddenmap.export` |
@@ -1081,7 +1105,7 @@ The same facts, for anything that would rather parse than read. Regenerated with
 
 ```json
 {
-  "moduleCount": 39,
+  "moduleCount": 40,
   "coreCount": 4,
   "lifecycle": {
     "off": 0,
@@ -1696,6 +1720,29 @@ The same facts, for anything that would rather parse than read. Regenerated with
         "/api/gene-keys"
       ],
       "contractDoc": "docs/modules/gene-keys.md"
+    },
+    {
+      "id": "camp",
+      "name": "Camp",
+      "description": "An invited gathering of several days that its guests shape together. Guests open one private page to say which days they can come, see the schedule grow, offer sessions and write to the hosts. The team plans who to invite on a desk of its own.",
+      "core": false,
+      "tier": "included",
+      "dataClass": "member-pii",
+      "group": "coordinate",
+      "setup": "none",
+      "requires": [],
+      "recommends": [
+        "comms"
+      ],
+      "capabilities": [
+        "camp.desk",
+        "camp.host"
+      ],
+      "variableKeys": [],
+      "apiPrefixes": [
+        "/api/camp"
+      ],
+      "contractDoc": "docs/modules/camp.md"
     },
     {
       "id": "rites",

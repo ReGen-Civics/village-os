@@ -14,7 +14,7 @@
  * would otherwise leave focus on the page), so the panel gives focus back to it when it closes (FixDeskPanel.tsx).
  *
  * THE MARK is the form's own glyph, a wrench and a spark, drawn inline: a new lucide icon would cost every first view.
- * The companions' menu (mobile/MobileFab.tsx) and Admin's round button (mobile/FixesButton.tsx) draw the same one.
+ * The corner's menu (mobile/MobileFab.tsx) draws the same one.
  */
 import { Trans } from "@lingui/react/macro";
 import { openGuideFeedback } from "@/lib/guideFeedback";

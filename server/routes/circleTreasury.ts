@@ -101,6 +101,7 @@ import { NO_COMMITMENT_STORE, noCommitmentOnRecord } from "./circleBonusGate";
 import { BLIND_SPOT } from "../../shared/circleBonusGate";
 import { numberVar } from "../lib/variables";
 import { BONUS_PCT_KEY } from "../../shared/circleBonus";
+import { findPerson } from "../lib/foundPerson";
 import { isUnclaimable } from "../lib/oauthAccounts";
 import { refuse } from "../lib/refuse";
 
@@ -112,7 +113,8 @@ interface TreasuryAsk {
   /** Minor units of `tokenSlug`. */
   amountMinor?: number;
   tokenSlug?: string;
-  toUserId?: string;
+  /** The id of the person who was found, or nothing when nobody was. */
+  payeeId?: string;
 }
 
 type Deps = Pick<AppDeps, "getPool" | "authedUser" | "members"> & {
@@ -213,7 +215,7 @@ export function register(app: Express, deps: Deps): void {
       }
       if (action === "spend") {
         if (!ctx.userId) return "A spend has to name who is asking for it, and this request names nobody";
-        if (String(ask.toUserId ?? "").trim() === ctx.userId) {
+        if (ask.payeeId === ctx.userId) {
           return "A treasury spend cannot pay the person asking for it. Ask another steward to record this payment";
         }
       }
@@ -222,14 +224,14 @@ export function register(app: Express, deps: Deps): void {
   };
 
   /**
-   * Whether an id names a member this village can pay. A tombstone keeps its
-   * row with an `@anonymized.invalid` address and an example row is deleted at
-   * retirement, so paying either strands the tokens as surely as a typo does.
-   * `isUnclaimable` is the one definition of both, and it is reused here.
+   * The member an id names, when this village can pay them. A tombstone keeps
+   * its row with an `@anonymized.invalid` address and an example row is deleted
+   * at retirement, so paying either strands the tokens as surely as a typo
+   * does. `isUnclaimable` is the one definition of both, and it is reused here.
    */
-  const memberExists = async (userId: string): Promise<boolean> => {
-    const m = await deps.members.byId(String(userId));
-    return !!m && !isUnclaimable(m as any);
+  const findPayee = async (userId: unknown): Promise<{ id: string } | null> => {
+    const m = await findPerson(deps.members, userId);
+    return m && !isUnclaimable(m as any) ? m : null;
   };
 
   const circleName = (id: string): string => {
@@ -439,21 +441,21 @@ export function register(app: Express, deps: Deps): void {
       return refuse(res, 400, "circle.amountminorPositiveWholeNumberMinor", "amountMinor is a positive whole number of minor units");
     }
 
-    const toUserId = String(req.body?.toUserId ?? "");
-    const permit = await permitFor(req, { amountMinor, tokenSlug: token.slug, toUserId });
+    const payee = await findPayee(req.body?.toUserId);
+    const permit = await permitFor(req, { amountMinor, tokenSlug: token.slug, payeeId: payee?.id });
     const refused = await permit("spend", budget.circleId);
     if (refused) return res.status(403).json({ error: refused });
     const result = await spendTreasury(getPool(), {
       circleId: budget.circleId,
       circleStatus: statusOf(budget.circleId),
       tokenSlug: token.slug,
-      toUserId,
+      toUserId: String(req.body?.toUserId ?? ""),
       amountMinor,
       actorId: user.id ?? null,
       note: String(req.body?.note ?? "").trim(),
       idempotencyKey: movementKey("spend", budget.id, req),
       permit,
-      memberExists,
+      findPayee: () => payee,
     });
     if (!result.ok) {
       const error = String(result.error ?? "");

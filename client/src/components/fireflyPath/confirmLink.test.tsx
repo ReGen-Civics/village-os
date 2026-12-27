@@ -68,7 +68,7 @@ describe("no answer from the village", () => {
     serve(first, says(200, CONFIRMED));
     open();
     const heading = await screen.findByRole("heading", { name: UNREAD });
-    expect(document.activeElement).toBe(heading);
+    await waitFor(() => expect(document.activeElement).toBe(heading));
     expect(screen.getByText("Your proposal is safe. Try again in a moment. The link works for 48 hours after you sent your proposal.")).toBeTruthy();
     nothingLost();
     tryAgain();
@@ -103,6 +103,15 @@ describe("no answer from the village", () => {
     online(true);
     act(() => void window.dispatchEvent(new Event("online")));
     act(() => void window.dispatchEvent(new Event("online")));
+    expect(await screen.findByRole("heading", { name: "Confirmed" })).toBeTruthy();
+    expect(presses).toHaveLength(2);
+  });
+
+  it("a connection that came back before the page was listening is not missed", async () => {
+    let reads = 0;
+    vi.spyOn(window.navigator, "onLine", "get").mockImplementation(() => reads++ > 0);
+    serve(dropped, says(200, CONFIRMED));
+    open();
     expect(await screen.findByRole("heading", { name: "Confirmed" })).toBeTruthy();
     expect(presses).toHaveLength(2);
   });

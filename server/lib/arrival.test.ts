@@ -137,7 +137,7 @@ describe("greetArrival", () => {
   });
 
   it("still points somewhere when a member has no handle yet", () => {
-    expect(arrivalNotice("Wren Alder", "").link).toBe("/members");
+    expect(arrivalNotice("Wren Alder", "").link).toBe("/messages");
     expect(arrivalNotice("", "").title).toContain("Someone new");
   });
 });

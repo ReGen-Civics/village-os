@@ -1,6 +1,5 @@
 /**
- * THE 404's SCENE (Phase B, lane B3): a root that wandered off the trail and
- * frays at its end, a short path of stepping stones from there, and a lit
+ * THE 404's SCENE (Phase B, lane B3): a short path of stepping stones and a lit
  * door home. One door, gold, with fireflies on it: the one main act on the page. Since the helpful not-found page
  * (27 Nov 2026) the nearest real pages by name sit above it, and a quiet search link beside it (NearestPages.tsx).
  *
@@ -39,10 +38,6 @@ export function TrailDrawing({ className = "" }: { className?: string }) {
     >
       <path d={s.ground} fill="currentColor" className="text-muted" />
       <path d={s.groundEdge} fill="none" stroke="currentColor" strokeWidth={1} className="text-open" opacity={0.45} />
-      <path d={s.root} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" className="text-open" opacity={0.6} />
-      {s.frays.map((d, i) => (
-        <path key={i} d={d} fill="none" stroke="currentColor" strokeWidth={1} strokeLinecap="round" className="text-open" opacity={0.5} data-fray="" />
-      ))}
       {s.stones.map((st, i) => (
         <ellipse
           key={i}

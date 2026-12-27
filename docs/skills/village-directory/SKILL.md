@@ -4,7 +4,7 @@ description: Read the village's circles and roles, and who holds them at the tie
 version: 1.0.0
 metadata:
   platform: village-coordination
-  auth: personal access token (Bearer vat_...) minted by the member in their profile under Your agent
+  auth: personal access token (Bearer vat_...) minted by the member at /nest in their village, with the button Make your token
   scopes: directory.read, me.read
   openapi: /api/agent/v1/openapi.json
 ---

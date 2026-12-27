@@ -3217,9 +3217,9 @@ export const VARIABLES: VariableDef[] = [
     key: "org.nudge_book_days",
     category: "The village's people",
     label: "Days before an applicant is reminded to book a conversation",
-    description: "A conversation still open this many days after it opened sends the applicant one gentle reminder to book it, with its link. Once per conversation. A reminder never moves the application.",
+    description: "A conversation still open this many days after the applicant could first book it sends them one gentle reminder, with its link. Once per conversation. A reminder never moves the application.",
     type: "integer",
-    default: "5",
+    default: "3",
     min: 1,
     max: 60,
     unit: "days",
@@ -5673,6 +5673,19 @@ export const VARIABLES: VariableDef[] = [
     label: "Our agent may make the changes we approve in the chat",
     description:
       "When on, the village connector, acting for the person who connected it, may write a role's words, draft the wording of its terms, seat and unseat a person, and change the village's own wording, each time a person has approved it in the chat. Every seating names who approved it and quotes the approval, and every admin and founder is told. Pay, money, erasure, secrets, agent accounts and powers stay a person's act. It is on by default because it opens nothing by itself: the list of paths the agent may use is still edited only by a person, and every write still needs the approval note from the person in the chat. Off, the connector does only what it did before.",
+    type: "boolean",
+    default: "true",
+  },
+
+  // READ by server/routes/agentApplicantLetters.ts on every read and every send. ON by default, as the two quoted
+  // acts before it are (moving an application on, a conversation's notes): the Anchor's recorded approval of AI
+  // agents and the person's own grant both stand in front of it, so on opens nothing by itself.
+  {
+    key: "agents.send_applicant_letters",
+    category: "Connector",
+    label: "A person's agent may send the letters they approve to applicants and to people who sent a form",
+    description:
+      "When on, a person's own agent may send letters to the applicants that person names, close an application with the person's own letter, or answer somebody who sent a form. It shows every letter whole first and acts only on the person's yes, quoted from the chat, and only where the person could do it themselves. It works only once the Anchor has recorded its approval of AI agents and the person has given their agent this permission. Off, no agent sends a letter to an applicant or to somebody who sent a form.",
     type: "boolean",
     default: "true",
   },

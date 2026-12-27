@@ -7,12 +7,14 @@
  * - every saved, unsent application at the address, with its files (server/routes/applicationDrafts.ts);
  * - the look they filled out (character, photo, bio, Gene Keys) and the photo's file (server/routes/visitorLook.ts);
  * - the visitor's key to the investor page (server/repos/investorAccess.ts);
+ * - their place on a camp's guest list, with every answer they gave (server/lib/camp.ts);
  * - the address book and everything comms keeps under the address (forgetCommsPerson, the same step member
  *   erasure runs), but only while no account is at the address. An account's own records go with that account's
  *   own erasure (server/lib/erasure.ts), never with a visitor's.
  */
 import type { Pool } from "mysql2/promise";
 import { emailKeyOf } from "../../shared/comms/address";
+import { forgetCampPerson } from "./camp";
 import { contactsForPerson, forgetCommsPerson, type CommsForgetCounts } from "../repos/commsPeople";
 import { revokeAccess } from "../repos/investorAccess";
 import { hasAccountAt } from "../repos/portalEntries";
@@ -36,6 +38,7 @@ export async function forgetVisitorAddress(pool: Pool, address: string, opts: { 
   const drafts = "fileDir" in opts ? await forgetDraftsAt(pool, key, opts.fileDir) : await forgetDraftsAt(pool, key);
   const look = "uploadsDir" in opts ? await forgetLookAt(pool, key, opts.uploadsDir) : await forgetLookAt(pool, key);
   const investorKey = await revokeAccess(pool, { kind: "visitor", emailKey: key });
+  await forgetCampPerson(pool, { emailKey: key });
   const accountHere = (await hasAccountAt(pool, key)) || (await contactsForPerson(pool, { emailKeys: [key] })).some((c) => c.userId);
   const comms = accountHere ? null : await forgetCommsPerson(pool, { emailKeys: [key] });
   return { drafts, look, investorKey, comms };

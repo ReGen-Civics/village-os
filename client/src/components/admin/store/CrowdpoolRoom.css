@@ -4,3 +4,5 @@
  * Loaded with the room only, so no member page carries it.
  */
 .cp-parts .kit-rooms-line { flex-wrap: wrap; overflow-x: visible; }
+/* F19: a chosen answer or filter (aria-pressed) shows as chosen: the Gate's gold border, bolder, and underlined, never by colour alone. */
+[data-store-view="crowdpool"] button[aria-pressed="true"] { border-color: var(--garden-gold, var(--color-notice)); font-weight: 700; text-decoration: underline; }

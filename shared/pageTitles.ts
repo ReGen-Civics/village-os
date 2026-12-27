@@ -80,6 +80,7 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   "/wallet": "Wallet",
   "/pay": "Pay", // one name per page: the menu's word (27 Nov 2026)
   "/profile": "My profile",
+  "/my-moon": "My profile", // an address in notices already sent: it redirects to /profile#my-moon
   "/nest": "Your agents",
   "/path": "Your path",
   "/login": "Sign in",
@@ -167,6 +168,8 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   "/welcome": "Welcome",
   "/aboard": "Join",
   "/aboard/welcome": "You're in",
+  "/camp": "Camp",
+  "/camp/admin": "Camp desk",
   "/rites": "Rites",
   "/rites/packet": "Your printed code",
   "/card": "Your card",

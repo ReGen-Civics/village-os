@@ -34,7 +34,7 @@ import crypto from "node:crypto";
 import type { Pool, PoolConnection } from "mysql2/promise";
 import { leaseUnitsForLot, lotMinimumMinor, type TokenRate } from "../../shared/crowdpool";
 import { campaignById } from "../repos/crowdpool";
-import { appendOfferEvent, offerById, offerEvents } from "../repos/crowdpoolOffers";
+import { appendOfferEvent, offerById, offerEvents, underCampaignLock } from "../repos/crowdpoolOffers";
 import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { minorDigits } from "../../shared/crowdpool/digits";
 import { TEST_CAMPAIGN, TEST_REFUSAL, campaignIsTest } from "./crowdpoolTestMark";
@@ -265,7 +265,7 @@ export async function markLeaseShort(
       body: reason
         ? `${reason} The lease no longer counts as held until its units are met again.`
         : "The record that backed this lease was reversed. The lease no longer counts as held until its units are met again.",
-      link: "/admin/store?view=crowdpool",
+      link: "/admin?place=store&view=crowdpool",
       dedupeKey: `cp:lease-short:${leaseId}:${ref}:${s}`,
       words: reason ? { key: "crowdpool.lotLeaseShort", params: { reason } } : { key: "crowdpool.lotLeaseShortRecordBacked", params: {} },
     });
@@ -486,10 +486,15 @@ export function leaseNoteFor(outcome: OfferLeaseOutcome, lastNote: string | null
 export async function noteLeaseAttempt(pool: Pool, offerId: string, outcome: OfferLeaseOutcome, now: Date): Promise<void> {
   try {
     if (leaseNoteFor(outcome, "") === null) return;
-    const last = (await offerEvents(pool, offerId)).filter((e) => e.kind === "lease").pop();
-    const note = leaseNoteFor(outcome, last?.note ?? null);
-    if (note === null) return;
-    await appendOfferEvent(pool, { offerId, kind: "lease", actorRole: "the village", note }, now);
+    const rec = await offerById(pool, offerId);
+    if (!rec) return;
+    // K50 finding 4: read and written under the campaign's lock and the offer's, so an offer a TEST campaign's removal
+    // took meanwhile gets no note (and the read of the last note and the write of the next are one, never two at once).
+    await underCampaignLock(pool, rec.offer.campaignId, offerId, async (conn) => {
+      const last = (await offerEvents(conn, offerId)).filter((e) => e.kind === "lease").pop();
+      const note = leaseNoteFor(outcome, last?.note ?? null);
+      if (note !== null) await appendOfferEvent(conn, { offerId, kind: "lease", actorRole: "the village", note }, now);
+    });
   } catch (err) {
     console.warn("[crowdpool] a lease attempt could not be written to the offer's history", err);
   }

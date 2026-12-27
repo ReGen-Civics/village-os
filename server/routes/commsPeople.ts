@@ -59,6 +59,7 @@ import {
   resolveActionLink,
   type ActionContext,
 } from "../lib/comms/actions";
+import { ownsItsAddress } from "../lib/applicantAccount";
 import { ensureContact } from "../lib/comms/contacts";
 import { verifyLink } from "../lib/comms/links";
 import {
@@ -269,6 +270,11 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     }
     if (await overLimit(`comms-me:${user.id}`, PER_MEMBER, WINDOW_MS)) {
       tooMany(res);
+      return null;
+    }
+    // The settings at an address belong to whoever reads it (server/lib/applicantAccount.ts), so an account confirms it first.
+    if (!(await ownsItsAddress(user, people.getPool()))) {
+      refuse(res, 409, "comms.confirmAddressFirst", "Confirm your email address first. Your profile has the button, under Your email addresses.");
       return null;
     }
     const contact = await ensureContact(people, { email: String(user.email ?? ""), name: user.name ?? null, userId: user.id, source: "account" });

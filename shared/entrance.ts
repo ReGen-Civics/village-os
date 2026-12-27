@@ -149,6 +149,9 @@ export const OPEN_PAGES: readonly string[] = [
   "/application-status",
   // A person named on a crowdpool offer confirming their address (K16): they may have no account.
   "/crowdpool/holders/confirm",
+  // The camp (shared/camp.ts): an invited guest may have no account and never have entered. The page itself says nothing
+  // until their own link or code lets them in, and its desk asks the capability gate.
+  "/camp",
   // The legal pages.
   "/privacy",
   "/terms",
@@ -182,6 +185,8 @@ export const OPEN_APIS: readonly string[] = [
   "/api/application-status",
   "/api/governance/applications",
   "/api/open-proposals/confirm",
+  // The camp: every read past its door asks for a guest's own pass, or a power (server/routes/camp.ts).
+  "/api/camp",
   // The builders' desk: a builder carries the desk's own token and no session or entry cookie, and every desk route
   // answers 404 or 401 to anybody without it (server/routes/fixDeskOrders.ts).
   "/api/fix-desk",

@@ -74,7 +74,7 @@ describe.skipIf(!configured)("an erased member's saved applications", () => {
   });
 
   it("deletes every draft at their address with its files; a living person's keeps everything", async () => {
-    await usersRepo(pool).add({ id: "ad-er-leaver", name: "Wren Halloway", email: "Wren.Halloway@example.test", passwordHash: "x", paths: [] });
+    await usersRepo(pool).add({ id: "ad-er-leaver", name: "Wren Halloway", email: "Wren.Halloway@example.test", emailVerifiedAt: "2026-01-01T00:00:00.000Z", passwordHash: "x", paths: [] });
     const leaver = (await usersRepo(pool).byId("ad-er-leaver"))!;
     const mine = await draft("ad-d0000000000000000001", "wren.halloway@example.test");
     const mine2 = await draft("ad-d0000000000000000002", " WREN.HALLOWAY@example.test");

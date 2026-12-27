@@ -10,7 +10,7 @@
 // that only uses `msg` (client/src/components/roleCard/payBandWords.ts says the same).
 import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { DOOR, type DECIDE_WORDS, type FullSeatWords, type NotSentWhy } from "@shared/openProposalDecide";
+import { DOOR, type DECIDE_WORDS, type FullSeatWords, type NotSentWhy, type TALK_FIRST_WORDS, type TO_CIRCLE_WORDS } from "@shared/openProposalDecide";
 import { drawWords, useWords, type Drawn, type WordMirror } from "@/i18n/wordTable";
 
 export type DecideWords = Drawn<typeof DECIDE_WORDS>;
@@ -92,7 +92,8 @@ export const DECIDE_MIRROR: WordMirror<typeof DECIDE_WORDS> = {
     declined: msg({ message: "Declined", context: "open proposal decide: status.declined" }),
     withdrawn: msg({ message: "Withdrawn", context: "open proposal decide: status.withdrawn" }),
   },
-  deciderHeading: msg({ message: "For the village", context: "open proposal decide: deciderHeading" }),
+  deciderHeading: msg({ message: "Your decision", context: "open proposal decide: deciderHeading" }),
+  decisionHeading: msg({ message: "The decision", context: "open proposal decide: decisionHeading" }),
   deciderLine: msg({ message: "You hold the power to place people in roles. Accept the proposal for the village, or decline it.", context: "open proposal decide: deciderLine" }),
   adopt: msg({ message: "Accept the proposal", context: "open proposal decide: adopt" }),
   consentedLine: msg({ message: "The circle consented. Accept the proposal for the village.", context: "open proposal decide: consentedLine" }),
@@ -166,7 +167,7 @@ export const DECIDE_MIRROR: WordMirror<typeof DECIDE_WORDS> = {
     heading: msg({ message: "Our review", context: "open proposal decide: review.heading" }),
     line: msg({ message: "Read it through, then answer.", context: "open proposal decide: review.line" }),
     conversations: msg({ message: "The conversations, in order", context: "open proposal decide: review.conversations" }),
-    noConversations: msg({ message: "This role names no conversations, so an invitation takes the proposal straight to the circle's decision.", context: "open proposal decide: review.noConversations" }),
+    noConversations: msg({ message: "This role names no conversations, so your yes sends the proposal straight to the circle.", context: "open proposal decide: review.noConversations" }),
     invite: msg({ message: "Invite to the conversations", context: "open proposal decide: review.invite" }),
     notInvite: msg({ message: "Send the not-invited letter", context: "open proposal decide: review.notInvite" }),
     notInviteAsk: msg({ message: "Send the not-invited letter? It thanks them, says we found someone more closely matched to this role, and points to open ways to stay close. It names no reason of its own, and your note rides with it only if you write one.", context: "open proposal decide: review.notInviteAsk" }),
@@ -183,6 +184,29 @@ export const DECIDE_MIRROR: WordMirror<typeof DECIDE_WORDS> = {
     inReview: msg({ message: "Waiting for our review", context: "open proposal decide: review.inReview" }),
   },
 };
+
+/** What is said where our yes opens no conversation: the circle has the proposal, or somebody writes with times to talk. */
+export interface NoTalksTable {
+  toCircle: typeof TO_CIRCLE_WORDS;
+  talkFirst: typeof TALK_FIRST_WORDS;
+}
+
+export const NO_TALKS_MIRROR: WordMirror<NoTalksTable> = {
+  toCircle: {
+    status: msg({ message: "With the circle", context: "open proposal decide: toCircle.status" }),
+    emailed: msg({ message: "Sent to the circle. One letter went by email: we read their proposal with care, and the circle has it now.", context: "open proposal decide: toCircle.emailed" }),
+    notEmailed: (why) => [msg({ message: "Sent to the circle.", context: "open proposal decide: toCircle.notEmailed" }), " ", NOT_SENT[why], " ", msg({ message: "Tell them yourself that the circle has their proposal now.", context: "open proposal decide: toCircle.notEmailed" })],
+  },
+  talkFirst: {
+    emailed: msg({ message: "Invited to talk. The letter went by email and says we write to them with times. Once you have talked, make them the link to the full proposal on this page.", context: "open proposal decide: talkFirst.emailed" }),
+    notEmailed: (why) => [msg({ message: "Invited to talk.", context: "open proposal decide: talkFirst.notEmailed" }), " ", NOT_SENT[why], " ", msg({ message: "Write to them yourself with times.", context: "open proposal decide: talkFirst.notEmailed" })],
+  },
+};
+
+/** Those lines in the reader's language. */
+export function useNoTalksWords(): Drawn<NoTalksTable> {
+  return useWords(NO_TALKS_MIRROR);
+}
 
 /** The door's words in `i18n`'s language, for code outside a component. */
 export function decideWords(i18n: I18n = appI18n): DecideWords {

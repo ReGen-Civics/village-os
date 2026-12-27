@@ -12,6 +12,8 @@ import { I18nProvider } from "@lingui/react";
 import { i18n } from "@lingui/core";
 import type { CompanionView } from "@shared/companionItems";
 import type { WelcomePayload } from "@shared/companionPersona";
+import { visitorFacts, yourPathAll, type PathFacts } from "@shared/yourPath";
+import type { PathView } from "@/lib/usePath";
 
 const calls: { path: string; method: string; body: any }[] = [];
 vi.mock("@/lib/gameApi", () => ({
@@ -69,6 +71,55 @@ afterEach(() => {
 });
 
 const saved = (beat: number, status: string) => calls.some((c) => c.path === "/api/me/companion-welcome" && c.method === "PUT" && c.body.beat === beat && c.body.status === status);
+
+/** The member's path at one moment, as the page hands it over. */
+const pathWith = (over: Partial<PathFacts>): PathView => {
+  const all = yourPathAll({ ...visitorFacts(new Date("2026-12-23T18:00:00Z"), "UTC"), person: { kind: "account", role: "user", founderPowerStands: false, proposals: [] }, ...over });
+  return { ...all[0], today: "2026-12-23", also: all.slice(1), dates: {}, visitor: false };
+};
+const day = (title: string, who?: string) => ({ title, dueOn: "2026-12-23", day: 1, ...(who === undefined ? {} : { with: who }) });
+const firstDay = (title: string, who?: string) => pathWith({ onboarding: { title: "Our first 14 days", dueOn: "2027-01-05", next: day(title, who) } });
+
+/** Its last words sent everybody to a question that was often not there, and named nothing real to do (VD-1, 23 Dec 2026). */
+describe("how the welcome ends", () => {
+  const end = (companions: CompanionView[], path: PathView | null, onClose = vi.fn()) => {
+    render(<CompanionWelcome firstName="Rowan" companions={companions} payload={payload} startBeat={7} onTab={() => {}} onClose={onClose} path={path} />);
+    return onClose;
+  };
+  const question = { id: "q1", status: "open" } as never;
+
+  it("with a question waiting, sends them to it", () => {
+    end([companion({ questions: [question] })], firstDay("Meet your circle"));
+    expect(screen.getByText(/My first question is waiting for you in Your companions/)).toBeTruthy();
+    expect(document.querySelector("[data-first-step]")).toBeNull();
+  });
+
+  it("with none waiting, hands over their own first step, and its button goes there", () => {
+    const onClose = end([companion({ questions: [{ id: "q1", status: "answered" } as never] }), army[1]], firstDay("Meet your circle"));
+    expect(screen.getByText("That's the whole place, Rowan. Your first step: Meet your circle.")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/first question/);
+    const act = document.querySelector("[data-first-step] [data-next-act]") as HTMLAnchorElement;
+    expect(act.textContent).toContain("Open our first days");
+    expect(act.getAttribute("href")).toContain("#onboarding");
+    act.addEventListener("click", (e) => e.preventDefault());
+    fireEvent.click(act);
+    expect(saved(7, "done")).toBe(true);
+    // The page is on its way to the step: nothing pulls it back to the top.
+    expect(onClose).toHaveBeenCalledWith("done", 7, "Pip", true);
+  });
+
+  it("says a step of ours is ours", () => {
+    end([companion({})], firstDay("A welcome from the Welcomers", "Wren"));
+    expect(screen.getByText("That's the whole place, Rowan. First, from us: A welcome from the Welcomers.")).toBeTruthy();
+  });
+
+  it("promises nothing where no step is known, and the gold button goes to the profile", () => {
+    const onClose = end([companion({})], null);
+    expect(screen.getByText("That's the whole place, Rowan! Call me any time, I'm always on your profile.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Go to my profile" }));
+    expect(onClose).toHaveBeenCalledWith("done", 7, "Pip");
+  });
+});
 
 describe("CompanionWelcome", () => {
   it("walks the egg: arrival, a name, a character, and saves each on the member's own rows", async () => {
@@ -134,6 +185,21 @@ describe("CompanionWelcome", () => {
     fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
     expect(saved(2, "skipped")).toBe(true);
     expect(onClose).toHaveBeenCalledWith("skipped", 2, "Pip");
+  });
+
+  /** It showed them an XP ring that measures nothing, and called the Powers "Progression" (VD-1). */
+  it("the tour says of the portrait and of the powers what is there today", async () => {
+    for (const [tag, id] of [["h1", "hero-name"], ["h2", "powers-h"]]) {
+      const sec = document.createElement("section");
+      sec.appendChild(Object.assign(document.createElement(tag), { id }));
+      document.body.appendChild(sec);
+    }
+    Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get() { return document.body; } });
+    window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+    render(<CompanionWelcome firstName="Rowan" companions={army} payload={payload} startBeat={5} onTab={() => {}} onClose={() => {}} />);
+    expect(await screen.findByText("This is you, Rowan. Your portrait, your badges, and a card others can read.", {}, { timeout: 3000 })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Next/ }));
+    expect(await screen.findByText("Powers shows what the village has trusted you with, and what opens next.", {}, { timeout: 3000 })).toBeTruthy();
   });
 
   it("the tour opens each section's tab, lights what is there and drops what is not", async () => {

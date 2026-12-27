@@ -238,19 +238,14 @@ describe("RootStrip", () => {
     expect(onOpen).toHaveBeenCalledOnce();
     expect(btn.getAttribute("data-motion")).toBe("still");
   });
-  it("grows the root in a band under the words, never through them, and gives a desktop the whole line (D-02)", () => {
+  it("draws the seed and the words only, no root and no band under them, and gives a desktop the whole line (D-02)", () => {
     motion(false);
-    render(<RootStrip detail="Then the circle answers within a week">Read a few roles slowly, then tell us which one calls you</RootStrip>);
+    render(<RootStrip seed={<SeedOfLife size="sm" total={5} walked={2} label="seed" />} detail="Then the circle answers within a week">Read a few roles slowly, then tell us which one calls you</RootStrip>);
     const strip = screen.getByTestId("root-strip");
-    const bands = strip.querySelectorAll("svg[data-root-band]");
-    expect(bands.length).toBe(2);
-    for (const svg of Array.from(bands)) {
-      // Anchored to the bottom edge, at the band's own height: the words sit above it.
-      expect((svg as SVGElement).style.top).toBe("auto");
-      expect((svg as SVGElement).style.height).toBe("16px");
-      expect(svg.getAttribute("viewBox")).toMatch(/ 16$/);
-    }
-    expect(strip.className).toContain("pb-5");
+    // One drawing, the seed's; and the same room above the words as below them.
+    expect(strip.querySelectorAll("svg")).toHaveLength(1);
+    expect(strip.className).toMatch(/(^| )py-2( |$)/);
+    expect(strip.className).not.toMatch(/(^| )p[bt]-/);
     const line = screen.getByText("Read a few roles slowly, then tell us which one calls you");
     expect(line.className).toContain("truncate");
     expect(line.className).toContain("sm:whitespace-normal");

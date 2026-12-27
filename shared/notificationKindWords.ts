@@ -215,11 +215,11 @@ export const NOTIFICATION_KIND_WORDS: Record<string, NotificationKindWords> = {
     many: "{n} applicants asked for a new invitation.",
   },
   role_proposal_window_open: {
-    blurb: "Planning for next season is open. Propose the roles you will hold.",
+    blurb: "Planning is open. Propose the roles you will hold.",
     many: "{n} notices that you can propose your roles.",
   },
   role_proposal_review_due: {
-    blurb: "One of your roles is due its review. Propose how you will hold it next season.",
+    blurb: "One of your roles is due its review. Propose how you will hold it.",
     many: "{n} roles due their review.",
   },
   role_proposal_window_closing: {

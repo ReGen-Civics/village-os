@@ -87,13 +87,7 @@ export interface OffTrailScene {
   ground: string;
   /** The ground's edge, drawn as a line. */
   groundEdge: string;
-  /** The root that wandered off the trail. */
-  root: string;
-  /** Where the root ends, frayed. */
-  tip: Point;
-  /** The frayed ends: short hyphae reaching out of the tip. */
-  frays: string[];
-  /** Stepping stones from the frayed tip toward the door, each a little smaller. */
+  /** Stepping stones toward the door, each a little smaller. */
   stones: Stone[];
   /** The door: an arch standing on the ground. */
   door: string;
@@ -104,22 +98,12 @@ export interface OffTrailScene {
 }
 
 /**
- * THE 404: a root that wandered off the trail and frays at its end, a short
- * path of stepping stones from there, and a lit door home. The page's one act
+ * THE 404: a short path of stepping stones and a lit door home. The page's one act
  * is that door; the drawing only shows the way to it.
  */
 export function offTrailScene(): OffTrailScene {
   const width = 520;
   const height = 300;
-  const root = "M20 120 C70 110 110 140 150 128 S200 100 220 112";
-  const tip = { x: 220, y: 112 };
-  // Three short frayed ends, fanned at fixed angles so the drawing is the same every time.
-  const frays = [-0.55, -0.1, 0.4].map((a, i) => {
-    const len = 16 - i * 3;
-    const mid = { x: tip.x + (len / 2) * Math.cos(a), y: tip.y + (len / 2) * Math.sin(a) + (i - 1) * 2 };
-    const end = { x: tip.x + len * Math.cos(a + 0.25), y: tip.y + len * Math.sin(a + 0.25) };
-    return `M${fx(tip.x)} ${fx(tip.y)} Q${fx(mid.x)} ${fx(mid.y)} ${fx(end.x)} ${fx(end.y)}`;
-  });
   const door = { x: 450, sill: 238, half: 26, top: 182 };
   const stones: Stone[] = [
     { cx: 238, cy: 170, rx: 15, ry: 6 },
@@ -136,12 +120,9 @@ export function offTrailScene(): OffTrailScene {
   return {
     width,
     height,
-    top: 80,
+    top: 124,
     ground: "M0 262 C120 240 240 276 520 250 L520 300 L0 300 Z",
     groundEdge: "M0 262 C120 240 240 276 520 250",
-    root,
-    tip,
-    frays,
     stones,
     door: `M${door.x - door.half} ${door.sill} L${door.x - door.half} ${door.top} A${door.half} ${door.half} 0 0 1 ${door.x + door.half} ${door.top} L${door.x + door.half} ${door.sill} Z`,
     glow: { cx: door.x, cy: 200, rx: 60, ry: 70 },

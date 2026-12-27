@@ -4,7 +4,6 @@
  */
 import { describe, expect, it } from "vitest";
 import { jumpedToOf, liveOfflineRound, mayGoToCircle, nextOfflineRound, trackOf, trackStates, type TrackFacts } from "./applicantOnboarding";
-import { waitsOnOf } from "./gateBoard";
 import { stepsSkippedNow } from "./openProposalDecide";
 
 const fresh: TrackFacts = { decided: null, reviewStage: null, firstReplied: false, shortlist: null, refsAsked: false, refsGiven: false, references: [], interviews: [], sentToCircle: false, finalExpected: true };
@@ -34,9 +33,9 @@ describe("the track after an offline move to Agreement", () => {
     expect(moved.state).toMatchObject({ received: "done", review: "done", references: "done", final_interview: "done", agreement: "now", start: "later" });
     const t = trackOf({ ...fresh, jumpedTo: "agreement" }, roles);
     expect(t).toMatchObject({ now: "agreement", who: "Visionary", primary: "decide" });
-    // Never the circle's: the circle's step was done offline too.
-    expect(waitsOnOf({ ...t, jumped: true })).toBe("team");
-    expect(waitsOnOf(t)).toBe("circle");
+    // Never the circle's: the circle's step was done offline too. CONTROL: sent the usual way, it is the circle's.
+    expect(t.waits).toBe("team");
+    expect(trackOf({ ...fresh, sentToCircle: true }, roles)).toMatchObject({ now: "agreement", waits: "circle" });
     // Nothing is offered to send to the circle: it is past that.
     expect(mayGoToCircle({ ...fresh, jumpedTo: "agreement" })).toBe(false);
   });

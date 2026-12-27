@@ -105,12 +105,18 @@ export interface ErasedIdentity {
   name: string;
   email: string;
   handle: string | null;
+  /**
+   * Whether the account owned the address when this erasure was asked for (`ownsItsAddress`). Read before the
+   * tombstone clears the proof, and kept here so a resume gives the first run's answer. Absent on a record
+   * from before this was kept, which reads as not proved once the row is a tombstone.
+   */
+  proved?: boolean;
 }
 
 /** The identity as the column stores it, or SQL NULL for "keep what is held". */
 function identityParam(identity: ErasedIdentity | null | undefined): string | null {
   if (!identity) return null;
-  return JSON.stringify({ name: String(identity.name ?? ""), email: String(identity.email ?? ""), handle: identity.handle ?? null });
+  return JSON.stringify({ name: String(identity.name ?? ""), email: String(identity.email ?? ""), handle: identity.handle ?? null, proved: identity.proved === true });
 }
 
 /**
@@ -200,7 +206,7 @@ export async function erasedIdentity(pool: Pool, userId: string): Promise<Erased
   const o = v as Record<string, unknown>;
   const email = String(o.email ?? "");
   if (!email) return null;
-  return { name: String(o.name ?? ""), email, handle: o.handle == null ? null : String(o.handle) };
+  return { name: String(o.name ?? ""), email, handle: o.handle == null ? null : String(o.handle), ...(typeof o.proved === "boolean" ? { proved: o.proved } : {}) };
 }
 
 /**

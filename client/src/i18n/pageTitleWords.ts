@@ -115,6 +115,8 @@ export const PAGE_NAMES: Readonly<Record<string, MessageDescriptor>> = {
   "The village's season": msg({ message: "The village's season", context: "browser tab: a page's name" }),
   "Welcome": msg({ message: "Welcome", context: "browser tab: a page's name" }),
   "You're in": msg({ message: "You're in", context: "browser tab: a page's name" }),
+  "Camp": msg({ message: "Camp", context: "browser tab: a page's name" }),
+  "Camp desk": msg({ message: "Camp desk", context: "browser tab: a page's name" }),
   "Rites": msg({ message: "Rites", context: "browser tab: a page's name" }),
   "Your printed code": msg({ message: "Your printed code", context: "browser tab: a page's name" }),
   "Your card": msg({ message: "Your card", context: "browser tab: a page's name" }),

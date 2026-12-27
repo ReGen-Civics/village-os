@@ -235,7 +235,7 @@ describe.skipIf(!configured)("guests at gatherings, against a real schema", () =
   });
 
   it("an address that belongs to a member answers as the member, so nobody holds two seats", async () => {
-    await q("INSERT INTO users (id, name, email, password_hash) VALUES ('u-mia', 'Mia Member', 'mia@example.test', 'x')");
+    await q("INSERT INTO users (id, name, email, password_hash, email_verified_at) VALUES ('u-mia', 'Mia Member', 'mia@example.test', 'x', '2026-01-01 00:00:00')");
     await addEvent("ev-mia");
     const payload = await guestAsks("ev-mia", "Mia", "mia@example.test");
     expect(await confirm(payload)).toMatchObject({ ok: true });
@@ -244,6 +244,18 @@ describe.skipIf(!configured)("guests at gatherings, against a real schema", () =
     await addEvent("ev-mia-2");
     const refused = await guestAsks("ev-mia-2", "Mia", "mia@example.test");
     expect(await confirm(refused, deps({ memberMayRsvp: async () => false }))).toMatchObject({ ok: false, status: 403 });
+  });
+
+  it("an address an account has not confirmed answers as a guest, and as the member once it is confirmed or the village accepted them", async () => {
+    await q("INSERT INTO users (id, name, email, password_hash) VALUES ('u-noa', 'Noa New', 'noa@example.test', 'x')");
+    for (const [ev, change] of [["ev-noa-1", null], ["ev-noa-2", "email_verified_at = CURRENT_TIMESTAMP"], ["ev-noa-3", "email_verified_at = NULL, membership_granted = 1"]] as const) {
+      if (change) await q(`UPDATE users SET ${change} WHERE id = 'u-noa'`);
+      await addEvent(ev);
+      expect(await confirm(await guestAsks(ev, "Noa Guest", "noa@example.test"))).toMatchObject({ ok: true });
+      const going = await q("SELECT user_id FROM event_rsvps WHERE event_id = ?", [ev]);
+      expect(going).toHaveLength(1);
+      expect(String(going[0].user_id) === "u-noa", ev).toBe(change !== null);
+    }
   });
 
   it("the organiser list shows the guest's name with guest, and no address", async () => {

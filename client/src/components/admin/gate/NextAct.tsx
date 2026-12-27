@@ -18,10 +18,12 @@ import type { PrimaryAction } from "@shared/applicantOnboarding";
 import { KitTells } from "@/components/kit/KitAct";
 import { useOnboardingWords } from "@/components/openProposal/onboardingWords";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
+import { readerLanguage } from "@/lib/readerLanguage";
 import { readMailReadiness, type MailReadiness } from "@shared/letterAnswer";
 import { takeLetterAnswer } from "@/lib/letterAnswers";
-import { MyStepLine } from "./MoveOn";
-import { MY_ACTS, type MyAct } from "@shared/myNextStep";
+import { actFactsOf } from "./actFacts";
+import { MyStepLine, myRowOf, type MyRow } from "./MoveOn";
+import { anchorOfPrimary, stepSays } from "@shared/myNextStep";
 import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
 
 interface Served {
@@ -33,16 +35,16 @@ interface Served {
   flags: Partial<Record<ActPower, boolean>>;
   /** Whether this village can send email at all, from the walkthrough's answer (QA P4-3). */
   mail: MailReadiness;
-  /** What waits on this reader here (shared/myNextStep.ts), said first (14 Dec 2026). */
-  mine: { acts: MyAct[]; scoreRole: string | null };
+  /** What is due from this reader here now (shared/myNextStep.ts `waitingOf`), said first: the same line as their card on the board. */
+  mine: MyRow | null;
 }
 
 /** A refusal (403 or 404: "not here for you") is its own answer, never a failed read (QA P4-11). */
 const REFUSED = Symbol("refused");
 
-async function read(path: string): Promise<any | null | typeof REFUSED> {
+async function read(path: string, lang = ""): Promise<any | null | typeof REFUSED> {
   try {
-    const res = await gameFetch(path, { method: "GET", cache: "no-store" });
+    const res = await gameFetch(path, { method: "GET", cache: "no-store", ...readerLanguage(lang) });
     if (res.ok) return await res.json();
     return res.status === 403 || res.status === 404 ? REFUSED : null;
   } catch {
@@ -51,7 +53,7 @@ async function read(path: string): Promise<any | null | typeof REFUSED> {
 }
 
 export default function NextAct({ appId, version }: { appId: string; version: number }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   // The words are made here, where the macro reads them, and handed to the effects through a ref, so that reading the page
   // again never depends on the translator's identity.
   const words = {
@@ -72,7 +74,8 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
 
   const load = useCallback(async () => {
     const [wtRead, prRead] = await Promise.all([
-      read(`/api/governance/applications/${encodeURIComponent(appId)}/walkthrough`),
+      // Whose move and what happens next, in the reader's language (shared/trackSays.ts).
+      read(`/api/governance/applications/${encodeURIComponent(appId)}/walkthrough`, i18n.locale),
       read(`/api/governance/open-proposals/${encodeURIComponent(appId)}`),
     ]);
     if (wtRead === REFUSED) return setServed("not-yours");
@@ -80,32 +83,9 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
     const pr = prRead === REFUSED ? null : prRead;
     const track = wt?.walkthrough?.track;
     if (!track) return setServed("failed");
-    const p = pr?.proposal;
-    const names = Array.isArray(p?.roles) ? (p.roles as Array<{ name?: string | null }>).map((r) => r?.name).filter((n): n is string => !!n) : [];
-    const roles = names.length ? new Intl.ListFormat(undefined, { style: "long", type: "conjunction" }).format(names) : wr.current.aRole;
-    const rn = wt.walkthrough.roleNames ?? {};
-    const facts: ActFacts = {
-      village,
-      first: (typeof p?.proposer === "string" && p.proposer.trim()) || wr.current.theApplicant,
-      roles,
-      circle: rn.anchorCircle ?? null,
-      finalCallRole: rn.finalCall ?? null,
-    };
-    const you = wt.walkthrough.you ?? {};
-    const flags: Partial<Record<ActPower, boolean>> = {
-      mayFirstReply: you.mayFirstReply,
-      mayShortlist: you.mayShortlist,
-      mayAskReferences: you.mayAskReferences,
-      mayAddFinal: you.mayAddFinal,
-      maySendToCircle: you.maySendToCircle,
-      mayAdopt: p?.you?.mayAdopt,
-      mayDecline: p?.you?.mayDecline,
-      mayReview: p?.you?.mayReview,
-    };
-    const acts = (Array.isArray(wt.walkthrough.yourSteps) ? wt.walkthrough.yourSteps : []).filter((a: unknown): a is MyAct => (MY_ACTS as readonly unknown[]).includes(a));
-    const mine = { acts, scoreRole: typeof wt.walkthrough.scoreRole === "string" ? wt.walkthrough.scoreRole : null };
-    setServed({ now: track.now, primary: track.primary, who: track.who, next: track.next, facts, flags, mail: readMailReadiness(wt.mail), mine });
-  }, [appId, village]);
+    const { facts, flags } = actFactsOf(wt.walkthrough, pr, { village, first: wr.current.theApplicant, roles: wr.current.aRole });
+    setServed({ now: track.now, primary: track.primary, who: track.who, next: track.next, facts, flags, mail: readMailReadiness(wt.mail), mine: myRowOf(wt.walkthrough) });
+  }, [appId, village, i18n.locale]);
 
   useEffect(() => { void load(); }, [load, version]);
 
@@ -152,12 +132,14 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
       <p className="gate-eyebrow"><Trans context="admin gate, the next act panel's kicker">Next act</Trans></p>
       <h4 id="gate-next-title" ref={head} tabIndex={-1} className="gate-role">{name}</h4>
       <p className="gate-lede" data-gate-whose-move="">
-        <Trans context="admin gate, whose move it is">Whose move: {who}.</Trans> {served.next}
+        <Trans context="admin gate, whose move it is">Whose move: {who}.</Trans>
+        {/* "Your next step" above names one act, the first: when it is this one, once is enough. */}
+        {stepSays(served.primary, served.mine?.waiting.slice(0, 1) ?? []) ? null : ` ${served.next}`}
       </p>
       {act && may ? (
         <>
           <KitTells does={act.does(served.facts)} told={toldFor(act, served.facts, served.mail)} />
-          <p className="gate-small"><a className="gate-open" href="#walkthrough"><Trans context="admin gate, the door to the control below the panel">Go to the act below</Trans></a></p>
+          <p className="gate-small"><a className="gate-open" href={`#${anchorOfPrimary(served.primary)}`}><Trans context="admin gate, the door to the control below the panel">Go to the act below</Trans></a></p>
         </>
       ) : act ? (
         <p className="gate-note" data-gate-not-yours=""><Trans context="admin gate, an act this reader may not press">This is for {who}.</Trans></p>

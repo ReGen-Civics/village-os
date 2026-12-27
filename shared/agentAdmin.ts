@@ -184,7 +184,7 @@ export const READ_FLOOR: ReadonlyArray<{ key: string; words: string; test: (path
     key: "money",
     words: "Money is never read by an agent: pay amounts, payers, invoices, payments, ledger rows and the treasury.",
     test: (p) =>
-      /pay|invoice|ledger|treasury|wallet|cash|settle|exchange|mint|refund|purchase|budget|owed|economy|\/terms?(\/|$)|terms-?offer|\/comps?(\/|$)|\/api\/(admin\/)?tokens?(\/|$)|token-jobs|\/moon-review\/(?!rhythm$)|\/cycles?(\/|$)|redemption|balances?/i.test(p),
+      /launch\/contributions|pay|invoice|ledger|treasury|wallet|cash|settle|exchange|mint|refund|purchase|budget|owed|economy|\/terms?(\/|$)|terms-?offer|\/comps?(\/|$)|\/api\/(admin\/)?tokens?(\/|$)|token-jobs|\/moon-review\/(?!rhythm$)|\/cycles?(\/|$)|redemption|balances?/i.test(p),
   },
   {
     key: "contact",
@@ -282,7 +282,7 @@ export const ALWAYS_A_PERSON: ReadonlyArray<{ key: string; words: string; mode: 
     // (shared/valueRoutes.ts, read off the handlers and held to them by server/valueRoutes.test.ts). The pattern
     // alone missed library credits, a stay's nights and a role account's redemption (security fix, 28 Nov 2026).
     test: (m, p) =>
-      /payer|pay-?route|\/pay(\/|$)|invoice|payout|payment|cash|settle|ledger|wallet|treasury|exchange|mint|approv|refund|\/comps?(\/|$)|purchase|budget|\/cycles?(\/|$)|economy|owed|\/api\/admin\/tokens|token-jobs|role-?pay|\/terms?(\/|$)|terms-?offer|\/moon-review\/(?!rhythm$)/i.test(p) ||
+      /launch\/contributions|payer|pay-?route|\/pay(\/|$)|invoice|payout|payment|cash|settle|ledger|wallet|treasury|exchange|mint|approv|refund|\/comps?(\/|$)|purchase|budget|\/cycles?(\/|$)|economy|owed|\/api\/admin\/tokens|token-jobs|role-?pay|\/terms?(\/|$)|terms-?offer|\/moon-review\/(?!rhythm$)/i.test(p) ||
       namesValueRoute(m, p),
   },
   {
@@ -291,7 +291,8 @@ export const ALWAYS_A_PERSON: ReadonlyArray<{ key: string; words: string; mode: 
     words: "Letting a member in, a member leaving, and removing one are always a person's act.",
     // Answering a form (`PUT /api/admin/submissions/:id/status`) lets a member in when it accepts a signed Love Letter,
     // and pays for accepted work, so it is in this rule and so in the full-access floor (30 Nov 2026).
-    test: (_m, p) => /\/exits?(\/|$|-)|hard-?delete|invit|\/submissions\/[^/]+\/status$/i.test(p),
+    // Writing back to whoever sent it (`/write`, shared/formLetter.ts) is a letter, and a person sends every letter.
+    test: (_m, p) => /\/exits?(\/|$|-)|hard-?delete|invit|\/submissions\/[^/]+\/(status|write)$/i.test(p),
   },
   {
     key: "settings",

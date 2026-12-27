@@ -23,7 +23,7 @@
  * decision people make and own, the same posture as module enablement and the
  * trading card.
  */
-import type { Pool } from "mysql2/promise";
+import type { Pool, PoolConnection } from "mysql2/promise";
 import {
   LAUNCH_REQUIREMENTS,
   projectCurrencyCheck,
@@ -193,7 +193,7 @@ const EMPTY: LaunchState = {
   launchedByBallotId: null,
 };
 
-async function readState(pool: Pool): Promise<LaunchState> {
+async function readState(pool: Pool | PoolConnection): Promise<LaunchState> {
   const [[row]] = await pool.query<any[]>(
     "SELECT value FROM app_config WHERE config_key = 'launch-state'",
   );
@@ -241,7 +241,7 @@ export async function launchedAtOf(pool: Pool): Promise<string | null> {
  * started some other way (migration 0112, the test fixture's `bal-fixture`
  * game-start row) reads null here. Read by `launchedByVote` in ./orgDraftDecide.
  */
-export async function launchedByBallotIdOf(pool: Pool): Promise<string | null> {
+export async function launchedByBallotIdOf(pool: Pool | PoolConnection): Promise<string | null> {
   return (await readState(pool)).launchedByBallotId ?? null;
 }
 

@@ -51,13 +51,13 @@ function makeRes() {
   return { res, out };
 }
 
-/** A pool that answers everything with no rows and remembers what it was asked. */
-function stubPool() {
+/** A pool that answers with no rows, or with the seatings a case hands it, and remembers what it was asked. */
+function stubPool(seatings: unknown[] = []) {
   const asked: string[] = [];
   const pool: any = {
     query: async (sql: string) => {
       asked.push(String(sql));
-      return [[], []];
+      return [String(sql).includes("org_role_assignments") ? seatings : [], []];
     },
   };
   return { pool, asked };
@@ -69,6 +69,7 @@ const mounted = (user: any, pool: any) => {
     authedUser: async () => user,
     getPool: () => pool,
     lapseContext: () => ({ currentSeasonId: "s2", cadence: "season_turn" }),
+    seasonState: () => ({ current: null, seasons: [], timezone: "America/Costa_Rica" }),
   } as any);
   return handlers.get("GET /api/paths/ladders")!;
 };
@@ -141,6 +142,25 @@ describe("GET /api/paths/ladders", () => {
     await handler({}, res);
     expect(out.body.ladders[0].position).toBe(0);
     expect(out.body.ladders[0].empty.doorHref).toBe("/reserve");
+  });
+
+  /*
+   * A role held is dated by its day, and the day is the village's: 03:00 UTC on
+   * the 24th is still the evening of the 23rd there. The moon it fell in goes
+   * out beside it, as on every other row.
+   */
+  it("dates a role held by the day it was taken up, on the village's own calendar", async () => {
+    const { pool } = stubPool([
+      {
+        id: "a-1", org_role_id: "r-1", role_name: "Water Steward", holder_kind: "member", user_id: "u1", season_id: "s2", term_ends_at: new Date("2999-01-07T20:24:00Z"),
+        started_at: new Date("2026-12-24T03:00:00Z"), ended_at: null, ended_reason: null, is_example: 0, expires_each_season: null, represents_circle: 0, role_active: 1, role_is_example: 0,
+      },
+    ]);
+    const { res, out } = makeRes();
+    await mounted({ id: "u1", paths: ["steward"] }, pool)({}, res);
+    expect(out.body.paths.steward.seats[0]).toMatchObject({ roleName: "Water Steward", startedOn: "2026-12-23", endsOn: "2999-01-07", endedOn: null });
+    expect(out.body.paths.steward.seats[0].startedMoon).not.toBeNull();
+    expect(out.body.ladders[0].rungs.filter((r: any) => r.lit).map((r: any) => r.on)).toEqual(["2026-12-23", "2026-12-23"]);
   });
 
   /* Nothing on the wire may look like a stored position. */

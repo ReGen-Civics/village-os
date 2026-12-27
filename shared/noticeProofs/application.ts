@@ -82,14 +82,26 @@ export const APPLICATION_NOTICE_PROOFS = {
     body: { src: "REVIEW_WORDS.rolesRemovedBody", guards: ["!(name)"] },
     params: { roles: "names(r.removed)" },
   },
+  // `writes`: nobody can book it, so the interviewer owes the applicant times (server/lib/applicationReview.ts `tellInterviewers`).
+  // The gate reads a body that picks between two consts as one expression, so each proof names the whole choice and its guard.
+  "application.timesWaiting": {
+    title: { src: "REVIEW_WORDS.timesTitle(applicant, minutes)", guards: ["writes"] },
+    body: { src: "writes ? REVIEW_WORDS.timesBody : REVIEW_WORDS.turnBody", guards: ["writes"] },
+    params: { applicant: "applicant", minutes: "minutes" },
+  },
+  "application.timesWaitingAnon": {
+    title: { src: "REVIEW_WORDS.timesTitle(applicant, minutes)", guards: ["writes"] },
+    body: { src: "writes ? REVIEW_WORDS.timesBody : REVIEW_WORDS.turnBody", guards: ["writes"] },
+    params: { minutes: "minutes" },
+  },
   "application.turnWaiting": {
-    title: { src: "REVIEW_WORDS.turnTitle(applicant, minutes)" },
-    body: { src: "REVIEW_WORDS.turnBody" },
+    title: { src: "REVIEW_WORDS.turnTitle(applicant, minutes)", guards: ["!(writes)"] },
+    body: { src: "writes ? REVIEW_WORDS.timesBody : REVIEW_WORDS.turnBody", guards: ["!(writes)"] },
     params: { applicant: "applicant", minutes: "minutes" },
   },
   "application.turnWaitingAnon": {
-    title: { src: "REVIEW_WORDS.turnTitle(applicant, minutes)" },
-    body: { src: "REVIEW_WORDS.turnBody" },
+    title: { src: "REVIEW_WORDS.turnTitle(applicant, minutes)", guards: ["!(writes)"] },
+    body: { src: "writes ? REVIEW_WORDS.timesBody : REVIEW_WORDS.turnBody", guards: ["!(writes)"] },
     params: { minutes: "minutes" },
   },
 } as const satisfies Record<string, NoticeProof>;

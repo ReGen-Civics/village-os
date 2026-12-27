@@ -124,6 +124,28 @@ describe("save and finish later", () => {
     expect(calls.every((c) => !c.url.includes(TOKEN))).toBe(true);
   });
 
+  it("belongs to its role: another role opens with no link and no Saved line, and coming back finds them", async () => {
+    window.history.pushState({}, "", "/propose-a-role?role=r-gate");
+    serve();
+    render(<ProposeARole />);
+    await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
+    fireEvent.change(screen.getByLabelText(OPEN_WORDS.whyLabel), { target: { value: "The gate is always shut." } });
+    fireEvent.click(await screen.findByRole("button", { name: "Save and finish later" }));
+    await screen.findByText(/^Saved at /);
+    fireEvent.click(screen.getByRole("button", { name: "Make a proposal for a different role" }));
+    await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.chooseHeading });
+    expect(window.location.hash).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: /Make a proposal: Welcome Host/ }));
+    await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.heading("Welcome Host") });
+    expect(await screen.findByRole("button", { name: "Save and finish later" })).toBeTruthy();
+    expect(screen.queryByText(/^Saved at /)).toBeNull();
+    expect(window.location.hash).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Make a proposal for a different role" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Continue: Gate Keeper/ }));
+    expect(await screen.findByText(/^Saved at /)).toBeTruthy();
+    expect(window.location.hash).toBe(`#resume=${TOKEN}`);
+  });
+
   it("a link the server no longer keeps opens the plain application and says so", async () => {
     window.history.pushState({}, "", `/propose-a-role?role=r-gate#resume=${TOKEN}`);
     serve();

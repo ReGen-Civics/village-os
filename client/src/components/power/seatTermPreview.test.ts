@@ -135,6 +135,13 @@ describe("a seat vote is measured from when it lands", () => {
     expect(voteStartsAt({ ...TURNING, seatVoteLandsAt: null }, true)).toBeNull();
   });
 
+  it("starts after the place somebody has there already, when that one runs longer than the vote needs to land", () => {
+    expect(voteStartsAt(TURNING, true, "2027-02-01")?.toISOString()).toBe("2027-02-01T00:00:00.000Z");
+    expect(voteStartsAt({ ...TURNING, timezone: "America/Costa_Rica" }, true, "2027-02-01")?.toISOString(), "by the village's own midnight").toBe("2027-02-01T06:00:00.000Z");
+    expect(voteStartsAt(TURNING, true, "2026-12-01")?.toISOString(), "one that ends sooner changes nothing").toBe("2026-12-29T00:00:00.000Z");
+    expect(voteStartsAt(TURNING, false, "2027-02-01"), "and a seating made now is no vote").toBeNull();
+  });
+
   it("gives a vote that lands after the turn the next season's end, steward included", () => {
     const starts = voteStartsAt(TURNING, true);
     expect(previewSeatTerm(TURNING, { now: LATE, startsNoEarlierThan: starts })).toMatchObject({

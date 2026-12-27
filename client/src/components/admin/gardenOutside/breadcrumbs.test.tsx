@@ -82,6 +82,17 @@ describe("a breadcrumb in its place's row", () => {
     expect(open).toHaveBeenCalledWith("compare");
   });
 
+  it("is drawn apart from the pages beside Admin when a place asks for one part", () => {
+    const one = (part: "pages" | "moved") => render(<I18nProvider i18n={i18n}><OutsideRow place="hall" part={part} current={null} onOpenTab={vi.fn()} canOpen={() => true} /></I18nProvider>);
+    one("pages");
+    expect(document.querySelector("[data-garden-outside-row]")).toBeTruthy();
+    expect(document.querySelector("[data-garden-breadcrumbs]")).toBeNull();
+    cleanup();
+    one("moved");
+    expect(document.querySelector("[data-garden-outside-row]")).toBeNull();
+    expect(screen.getByRole("button", { name: /Explore role proposals in the Gate/ })).toBeTruthy();
+  });
+
   it("is not drawn for a person who cannot open the room", () => {
     show("hall", () => false);
     expect(screen.queryByRole("button", { name: /Explore role proposals/ })).toBeNull();

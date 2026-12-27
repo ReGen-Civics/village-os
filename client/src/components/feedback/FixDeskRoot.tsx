@@ -9,7 +9,7 @@
  * a report's card) is in the form's lazy chunk, fetched on the first open.
  *
  * What it hears, on every page:
- *   - the open event (`openGuideFeedback()`: the footer's button, the guide's door, the phone's round button);
+ *   - the open event (`openGuideFeedback()`: the footer's button, the guide's door, the corner's row);
  *   - `#feedback` on any address (where `/feedback` sends a member, App.tsx), taken off once heard;
  *   - a picture pasted anywhere outside a text field (fixDeskPaste.ts): the form opens with it attached;
  *   - `#report-<id>`, the link a notification carries back to the page a report came from: that report's card opens
@@ -18,14 +18,16 @@
  * Every way in reads the page in its own handler, before the panel draws (fixDeskCapture.ts); the lazy chunk turns
  * that reading into the report's checked and scrubbed context (fixDeskContext.ts).
  *
- * THE PHONE'S BUTTON WHERE NO SHELL IS DRAWN. The round Fixes & features button is the corner's (mobile/MobileFab.tsx,
- * inside Layout). /admin draws no Layout, so on Admin this root stands the same button instead, lazily, lifted over
- * Admin's own phone bar. The corner draws nothing on Admin, so there are never two.
+ * THE PHONE'S CORNER WHERE NO SHELL IS DRAWN. Fixes & features is a row of the guide's corner (mobile/MobileFab.tsx,
+ * inside Layout). /admin draws no Layout, so on Admin this root stands the same corner, lazily, lifted over Admin's
+ * own phone bar: the guide's macaw, and a tap opens the same list (the ops request of 23 Dec 2026; a round wrench stood
+ * there before). The shell's own corner draws nothing on Admin, so there are never two.
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
+import { footReach } from "@/lib/footReach";
 import { FEEDBACK_HASH, OPEN_FEEDBACK_EVENT, rememberPage, takePrefill } from "@/lib/guideFeedback";
-import { standsFixesButtonWithoutShell } from "@/lib/shellLess";
+import { standsCornerWithoutShell } from "@/lib/shellLess";
 import { captureNow, notePage, takeCapture, type CaptureEnv } from "./fixDeskCapture";
 import { pastedPicture } from "./fixDeskPaste";
 
@@ -50,18 +52,6 @@ const FixDeskPanel = lazy(() => import("./GuideFeedback").then((m) => ({ default
  * clear of the old bar's height read off its classes.
  */
 export const ABOVE_ADMIN_BAR = "calc(max(0.5rem, env(safe-area-inset-bottom, 0px)) + 3rem + 1px + 0.75rem)";
-export const ADMIN_FEET = "[data-admin-bottom-bar], [data-kit-foot], [data-mobile-tabbar]";
-const keep = () => {};
-
-/** How far above the window's foot Admin's own bars reach, in px; 0 when none is drawn. Pure over the page. */
-export function adminFootReach(doc: Document = document, innerHeight: number = window.innerHeight): number {
-  let reach = 0;
-  for (const el of Array.from(doc.querySelectorAll<HTMLElement>(ADMIN_FEET))) {
-    const r = el.getBoundingClientRect();
-    if (r.height > 0 && r.top < innerHeight) reach = Math.max(reach, Math.round(innerHeight - r.top));
-  }
-  return reach;
-}
 
 /** The button's offset over Admin's foot, followed as the page changes. */
 function useAdminLift(): React.CSSProperties {
@@ -70,7 +60,7 @@ function useAdminLift(): React.CSSProperties {
     let frame = 0;
     const read = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setReach(adminFootReach()));
+      frame = requestAnimationFrame(() => setReach(footReach()));
     };
     read();
     const seen = new MutationObserver(read);
@@ -86,11 +76,11 @@ function useAdminLift(): React.CSSProperties {
   return { "--fab-bottom": bottom } as React.CSSProperties;
 }
 
-/** The corner's own round button, fetched only on a page that draws no corner. */
-const ShellLessFixes = lazy(() =>
-  import("@/components/mobile/FixesButton").then((m) => ({
-    default: function AdminFixes() {
-      return <m.FixesButton hidden={false} style={useAdminLift()} onFocus={keep} />;
+/** The corner, fetched only on a page that draws no shell. */
+const AdminCorner = lazy(() =>
+  import("@/components/mobile/MobileFab").then((m) => ({
+    default: function AdminCorner() {
+      return <m.default overAdmin={useAdminLift()} />;
     },
   })),
 );
@@ -153,7 +143,7 @@ export function FixDeskRoot() {
     return () => document.removeEventListener("paste", onPaste);
   }, []);
 
-  // The open event: the footer's button, the guide's door, the phone's round button. The reading was taken in the
+  // The open event: the footer's button, the guide's door, the corner's row. The reading was taken in the
   // press itself (openGuideFeedback); one taken now stands in only when nothing was held for this page.
   useEffect(() => {
     const onOpen = () => setDesk((now) => now ?? { start: "form", shot: null, capture: takeCapture() ?? captureNow(), prefill: takePrefill() });
@@ -168,9 +158,9 @@ export function FixDeskRoot() {
 
   return (
     <>
-      {standsFixesButtonWithoutShell(location) ? (
+      {standsCornerWithoutShell(location) ? (
         <Suspense fallback={null}>
-          <ShellLessFixes />
+          <AdminCorner />
         </Suspense>
       ) : null}
       {desk ? (

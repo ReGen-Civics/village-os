@@ -12,6 +12,7 @@
 import { useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
+import type { ReadInPart } from "@shared/adminHelper";
 import type { GuideActKind, HelperActCard } from "@shared/guideActs";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
@@ -31,6 +32,20 @@ function BasisLine({ basis }: { basis: NonNullable<HelperActCard["basis"]> }) {
       {day
         ? t({ message: `From ${who}'s comment on ${day}: "${quote}"`, context: "guide dock, why a decision card was drawn: a member's comment, quoted" })
         : t({ message: `From ${who}'s comment: "${quote}"`, context: "guide dock, why a decision card was drawn: a member's comment, quoted" })}
+    </p>
+  );
+}
+
+/**
+ * What she had only part of (a whole call can be one note, and twelve applications can carry several): whose, and how
+ * much of it. The server counts it (server/lib/guideComments.ts), so it is said whatever her answer remembered to say.
+ */
+export function InPartLine({ list }: { list: readonly ReadInPart[] }) {
+  const { t } = useLingui();
+  const each = list.map(({ by, name, read, of }) => t({ message: `${by} on ${name}, about ${read} of ${of} minutes`, context: "guide dock, one long note read in part: who wrote it, on whose application, and how much of it she read" })).join("; ");
+  return (
+    <p className="mt-1.5 border-t border-border pt-1 text-xs text-muted-foreground" data-testid="guide-in-part">
+      {t({ message: `Too long to read whole, so I read the beginning and the end: ${each}.`, context: "guide dock, under her answer: the long notes she read only part of" })}
     </p>
   );
 }

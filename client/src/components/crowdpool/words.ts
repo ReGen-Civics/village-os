@@ -380,6 +380,7 @@ export function routeCodeWords(i18n: I18n, code: RouteCode): string {
     WINDOW_PASSED: msg({ message: "The time to confirm has passed, so the place goes to the next person on the waitlist.", context: "crowdpool: server answer, confirm window passed" }),
     NAME_NOT_PUBLISHABLE: msg({ message: "That name cannot be shown publicly. Try a shorter name with letters and spaces.", context: "crowdpool: server answer, a name that cannot be published" }),
     NO_ROLE_LIBRARY: msg({ message: "The village's roles are not open here yet, so an offer cannot be built. Come back soon.", context: "crowdpool: server answer, the role library is not served" }),
+    BUSY: msg({ message: "The village was busy with this offer just then, so nothing changed. Try again in a moment.", context: "crowdpool: server answer, a press whose lock was not granted in time, K53" }),
   };
   return i18n._(words[code]);
 }
@@ -392,6 +393,9 @@ export function routeWordsFor(i18n: I18n, code: RouteCode, field?: string | null
   // K35 a: a confirm from a page that was served no value version (ENGINE f04d6221). The page reads the offer again.
   if (code === "BAD_BODY" && field === "valueVersion") {
     return i18n._(msg({ message: "This page was out of date, so it has read your offer again. Read it below, then confirm.", context: "crowdpool status: server answer, a confirm sent without the values' version, K35 a" }));
+  }
+  if (code === "OFFER_CHANGED" && field === "basedOn") {
+    return i18n._(msg({ message: "Your offer was changed in another window or on another device after you opened it here, so this change is not saved. Open the newest version to go on.", context: "crowdpool builder: server answer, this page held an older copy of the offer" }));
   }
   if (code === "BAD_BODY" && field === "holders") {
     return i18n._(msg({ message: "One of the people you named could not be saved. Check each email is whole, and give each person their own address, not yours.", context: "crowdpool: server answer, a named person's address refused, K16" }));

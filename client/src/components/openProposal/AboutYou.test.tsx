@@ -10,7 +10,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@lingui/core";
 import { cleanup, render, screen } from "@testing-library/react";
 import { ABOUT_WORDS, CHECK_WORDS, CHECK_WORDS_ALWAYS, checkConsentVersion } from "@shared/proposalAbout";
-import { AboutYouView, ReferencesBlock, EMPTY_ABOUT_YOU, aboutYouBody, aboutYouOf, aboutYouProblem, consentRequired } from "./AboutYou";
+import { AboutYouView } from "./AboutYouView";
+import { ReferencesBlock } from "./ReferencesBlock";
+import { EMPTY_ABOUT_YOU, aboutYouBody, aboutYouOf, aboutYouProblem, consentRequired } from "./AboutYou";
 import { doorAnswers } from "@/components/governance/roleApplicationType";
 import { aboutYouReview, alwaysCheckedIn } from "@/components/governance/AboutYouField";
 import { walkFor } from "@/components/governance/wizardWalk";
@@ -103,7 +105,7 @@ describe("the step's verdict and what it sends", () => {
 
 describe("the form's words are the shared rules' words", () => {
   it("every line of the consent is in the component, so the version cannot drift from what is shown", () => {
-    const source = fs.readFileSync(path.resolve(__dirname, "AboutYou.tsx"), "utf8");
+    const source = fs.readFileSync(path.resolve(__dirname, "ReferencesBlock.tsx"), "utf8");
     for (const line of [...CHECK_WORDS.lines, ...CHECK_WORDS_ALWAYS.lines, CHECK_WORDS.contactLine, CHECK_WORDS.roleLine, CHECK_WORDS.tick]) expect(source, line).toContain(line);
   });
 });

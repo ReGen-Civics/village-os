@@ -22,6 +22,7 @@ import { BTN_SECONDARY, CARD, FIELD, HINT, LABEL } from "@/components/journey/lo
 import { CROWDPOOL_ROUTES, getJson, isMoneyInDebts, isMoneyInRecord, MONEY_IN_CODES, pressMoneyIn, type BoardRead, type DeliveryRow, type Got, type MoneyInCode, type MoneyInDebt, type MoneyInPress, type MoneyInRecordSeen } from "./CrowdpoolApi";
 import { toMinor } from "./CrowdpoolSetup";
 import { roomMoney, type CrowdpoolWords } from "./CrowdpoolWords";
+import { Labelled } from "./CrowdpoolLabelled";
 
 type Said = { text: string; alert?: boolean } | null;
 const SaidLine = ({ said }: { said: Said }) =>
@@ -71,10 +72,9 @@ export function DeclineMoneyIn({ token, recordId, w, reload }: { token: string; 
   const told = t({ message: "Money in keeps the record of this press; the room tells nobody.", context: "the Store, Crowdpool: who a money-in press tells (ECON)" });
   return (
     <div className="space-y-2" data-crowdpool-money-in-decline-box={recordId}>
-      <label className="block space-y-1">
-        <span className={LABEL}>{t({ message: "Your reason, which the person reads", context: "the Store, Crowdpool: the reason for a money-in act (ECON)" })}</span>
+      <Labelled label={t({ message: "Your reason, which the person reads", context: "the Store, Crowdpool: the reason for a money-in act (ECON)" })}>
         <KitTextBox className={FIELD} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={2000} data-crowdpool-money-in-decline-reason={recordId} />
-      </label>
+      </Labelled>
       <KitAct
         kind="cannot-undo"
         does={t({ message: "Declines this money before it is signed off: nothing issues for it, and your reason is kept with the record.", context: "the Store, Crowdpool: what declining money in does (ECON)" })}
@@ -120,10 +120,9 @@ export function MoneyInActs({ token, board, w, row, reload }: { token: string; b
   return (
     <details className="space-y-2" data-crowdpool-money-in={recordId} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
       <summary className="cursor-pointer text-sm font-semibold text-foreground">{t({ message: "Its money-in record", context: "the Store, Crowdpool: the money-in acts on a delivery (ECON)" })}</summary>
-      <label className="block space-y-1">
-        <span className={LABEL}>{t({ message: "Your reason, which the person reads", context: "the Store, Crowdpool: the reason for a money-in act (ECON)" })}</span>
+      <Labelled label={t({ message: "Your reason, which the person reads", context: "the Store, Crowdpool: the reason for a money-in act (ECON)" })}>
         <KitTextBox className={FIELD} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={2000} data-crowdpool-money-in-reason={recordId} />
-      </label>
+      </Labelled>
       <div className="flex flex-wrap items-start gap-2">
         <KitAct
           kind="cannot-undo"

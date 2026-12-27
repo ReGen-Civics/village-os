@@ -31,25 +31,32 @@ describe("our first 14 days", () => {
   afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
   it("draws the fourteen days for the reader's own new path, opened on the next step's day", async () => {
-    serve({ mine: true, day: 2, items: ITEMS });
+    serve({ mine: true, day: 1, items: ITEMS });
     render(<OnboardingPath />);
-    const strip = await screen.findByText("Day 2 of 14");
+    const strip = await screen.findByText("Day 1 of 14");
     const root = strip.closest("[data-first-fourteen]") as HTMLElement;
     expect(root).not.toBeNull();
     expect(root.querySelectorAll("[data-day]").length).toBeGreaterThanOrEqual(14);
     expect(root.querySelector("[data-next-step]")?.getAttribute("data-next-step")).toBe("welcome");
-    expect(root.querySelector("[data-next-step]")?.textContent).toContain("With Welcomers");
+    expect(root.querySelector("[data-next-step]")?.textContent).toBe("Next: Step welcome With Welcomers today, day 1 of our first 14 days.");
     expect(root.querySelector("[data-chosen-day]")?.getAttribute("data-chosen-day")).toBe("1");
     // The welcome waits on the onboarding role: the holder cannot tick it.
     expect(within(root.querySelector("[data-chosen-day]") as HTMLElement).queryByRole("button", { name: "Mark done" })).toBeNull();
   });
 
-  it("names who a step is with once: a title that says it already is not followed by \"With\" (23 Dec 2026)", async () => {
-    serve({ mine: true, day: 1, items: [item("welcome", 1, { title: "A welcome from the Welcomers", owner: "onboarding", ownerName: "Welcomers", mayTick: false }), item("tech", 3)] });
-    render(<OnboardingPath />);
+  // Who a step is with is decided once, where it is served (`stepIsWith`): the first name alone, where the title names the role.
+  it("says who a step is with as it was served, and nothing where nobody is named", async () => {
+    serve({ mine: true, day: 1, items: [item("welcome", 1, { title: "A welcome from the Welcomers", owner: "onboarding", ownerName: "Wren", mayTick: false }), item("tech", 3)] });
+    const { unmount } = render(<OnboardingPath />);
     const root = (await screen.findByText("Day 1 of 14")).closest("[data-first-fourteen]") as HTMLElement;
-    expect(root.querySelector("[data-next-step]")?.textContent).toMatch(/^Next: A welcome from the Welcomers By /);
-    expect(root.textContent).not.toContain("With Welcomers");
+    expect(root.querySelector("[data-next-step]")?.textContent).toBe("Next: A welcome from the Welcomers With Wren today, day 1 of our first 14 days.");
+    expect(root.querySelector("[data-chosen-day]")?.textContent).toContain("With Wren. Done when: Done");
+    unmount();
+    serve({ mine: true, day: 1, items: [item("welcome", 1, { title: "A welcome from the Welcomers", owner: "onboarding", ownerName: "", mayTick: false })] });
+    render(<OnboardingPath />);
+    await screen.findByText("Day 1 of 14");
+    expect(document.querySelector("[data-next-step]")?.textContent).toBe("Next: A welcome from the Welcomers Today, day 1 of our first 14 days.");
+    expect(document.querySelector("[data-first-fourteen]")?.textContent).not.toContain("With ");
   });
 
   it("opens a day's steps when the day is chosen, and a page of this site opens in place", async () => {
@@ -66,9 +73,9 @@ describe("our first 14 days", () => {
   });
 
   it("keeps only the steps after day 14 in the list under the strip", async () => {
-    serve({ mine: true, day: 2, items: ITEMS });
+    serve({ mine: true, day: 1, items: ITEMS });
     render(<OnboardingPath />);
-    await screen.findByText("Day 2 of 14");
+    await screen.findByText("Day 1 of 14");
     expect(screen.getByText("After the first fourteen days")).toBeTruthy();
     // The strip opened on day 1 (the welcome), so day 3's step is on the strip only, never again in the list.
     expect(screen.queryAllByText("Step tech")).toHaveLength(0);

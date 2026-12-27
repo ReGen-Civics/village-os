@@ -302,13 +302,15 @@ export default function JourneyToLaunch() {
     const asking = (status?.vote as LaunchVote | undefined)?.ratifying
       ? t({ message: "Open the vote on starting the Game? Issuance is already open and does not restart: the day this carries is the Game's birthday. It carries the moment enough of its roll have said yes, unless somebody on it has said no.", context: "JourneyToLaunch, confirm before opening the launch vote of a village already issuing" })
       : t({ message: "Open the vote on starting the Game? It carries the moment enough of its roll have said yes, unless somebody on it has said no. It does not wait for its window to end.", context: "JourneyToLaunch, confirm before opening the launch vote" });
-    if (!window.confirm(asking)) {
-      return;
-    }
     setBusy("launch");
     setAskRefusal("");
-    fetch("/api/admin/launch/propose", { method: "POST", headers: headers(), body: JSON.stringify({ slate }) })
+    // The road asks the same question: what the founders' list sends is read at the press, and no vote opens unsaid.
+    import("@/components/road/launchListWords")
+      .catch(() => { throw new Error(t({ message: "The vote did not open.", context: "journey to launch, error when the launch vote did not open" })); })
+      .then((words) => words.listInTheQuestion())
+      .then((sends) => (window.confirm([asking, sends].filter(Boolean).join("\n\n")) ? fetch("/api/admin/launch/propose", { method: "POST", headers: headers(), body: JSON.stringify({ slate }) }) : null))
       .then(async (r) => {
+        if (!r) return;
         const d = await r.json();
         if (!r.ok) throw new Error(d.message ?? d.error ?? t({ message: "Refused", context: "journey to launch, error when the launch vote is refused and no reason came back" }));
         load();

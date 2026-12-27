@@ -78,7 +78,7 @@ describe("when the page cannot be read", () => {
     net.read = [first, opens()];
     render(<ApplicationStatus />);
     const heading = await screen.findByRole("heading", { name: "We couldn't open your proposal just now" });
-    expect(document.activeElement).toBe(heading);
+    await waitFor(() => expect(document.activeElement).toBe(heading));
     expect(screen.getByText("It is safe with us. Try again in a moment.")).toBeTruthy();
     expect(document.querySelector("[data-missing-link]")).toBeNull();
     expect(document.body.textContent).not.toMatch(/does not match|closed/);
@@ -98,8 +98,12 @@ describe("when the page cannot be read", () => {
 
   it("tries by itself, once, when the connection is back", async () => {
     net.read = [dropped, opens()];
+    const listens = vi.spyOn(window, "addEventListener");
     render(<ApplicationStatus />);
     await screen.findByRole("heading", { name: W.unread.heading });
+    // The words are drawn a moment before the page starts to listen: a connection that comes back in between is heard by nobody.
+    await waitFor(() => expect(listens.mock.calls.some(([event]) => event === "online")).toBe(true));
+    listens.mockRestore();
     act(() => void window.dispatchEvent(new Event("online")));
     expect(await screen.findByRole("heading", { level: 1, name: "Where your proposal is" })).toBeTruthy();
     act(() => void window.dispatchEvent(new Event("online")));

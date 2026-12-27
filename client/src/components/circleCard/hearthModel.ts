@@ -14,8 +14,8 @@
  *
  *   THE THREADS. The circles this one is linked to (the circle it sits in and
  *   the circles that sit in it) hang off the ring between the stones, joined
- *   by a seeded mycelial thread, so a circle draws the same threads on every
- *   render. Ordered by name, never by anything that measures a circle.
+ *   by one plain straight line each. Ordered by name, never by anything that
+ *   measures a circle.
  *
  *   THE PLANTS. What we tend is the circle's work (its quests): a seed waits
  *   for hands, a bud is being carried, a flower has flowered. Growth describes
@@ -29,7 +29,7 @@
  *   person coming, seven at most.
  */
 import type { CircleCard, CircleSection, FactsOut, RoleRowOut, AdoptionOut } from "@shared/circleCard";
-import { fx, seeded, type Point } from "@/components/journey/nature/geometry";
+import { fx, type Point } from "@/components/journey/nature/geometry";
 
 // ── The card's own parts ────────────────────────────────────────────────────
 
@@ -162,10 +162,8 @@ export interface LinkedCircle {
 export interface ThreadDrawing extends LinkedCircle {
   /** The node where the linked circle hangs. */
   end: Point;
-  /** The thread, from the ring to the node. */
+  /** The thread, one straight line from the ring to the node. */
   path: string;
-  /** One side hypha, forking off the thread. */
-  hypha: string;
   /** Text anchor for the circle's name beside its node. */
   anchor: "start" | "middle" | "end";
   label: Point;
@@ -197,12 +195,11 @@ export function linkedCircles(
 
 /**
  * Each linked circle hangs between two stones (or evenly, with no stones), on
- * the outer ring, joined by a seeded thread with one side hypha.
+ * the outer ring, joined to the stones' ring by one straight line.
  */
-export function threadsOf(links: readonly LinkedCircle[], stoneCount: number, seed = 11): ThreadDrawing[] {
+export function threadsOf(links: readonly LinkedCircle[], stoneCount: number): ThreadDrawing[] {
   const n = links.length;
   if (!n) return [];
-  const rnd = seeded(seed + n * 7 + stoneCount);
   const step = stoneCount > 0 ? 360 / stoneCount : 360 / n;
   return links.map((link, i) => {
     // Between stones: a half step past a stone, spread round the ring; with no stones, evenly.
@@ -210,16 +207,12 @@ export function threadsOf(links: readonly LinkedCircle[], stoneCount: number, se
     const angle = stoneCount > 0 ? slot * step + step / 2 : (360 * i) / n + 30;
     const start = onRing(angle, STONE_RING);
     const end = onRing(angle, THREAD_RING);
-    const bend = (rnd() - 0.5) * 34;
-    const mid = onRing(angle + bend * 0.5, (STONE_RING + THREAD_RING) / 2);
-    const path = `M${fx(start.x)} ${fx(start.y)} Q${fx(mid.x)} ${fx(mid.y)} ${fx(end.x)} ${fx(end.y)}`;
-    const fork = onRing(angle + (rnd() > 0.5 ? 9 : -9), (STONE_RING + THREAD_RING) / 2 + 14);
-    const hypha = `M${fx(mid.x)} ${fx(mid.y)} L${fx(fork.x)} ${fx(fork.y)}`;
+    const path = `M${fx(start.x)} ${fx(start.y)} L${fx(end.x)} ${fx(end.y)}`;
     // The name sits centred under (or over) its node, held inside the field so it is never cut at the edge.
     const below = end.y > HEARTH_CENTRE;
     const anchor: ThreadDrawing["anchor"] = "middle";
     const label = { x: Math.min(HEARTH_VIEW - 56, Math.max(56, end.x)), y: below ? end.y + 20 : end.y - 11 };
-    return { ...link, end, path, hypha, anchor, label: clampLabel(label) };
+    return { ...link, end, path, anchor, label: clampLabel(label) };
   });
 }
 

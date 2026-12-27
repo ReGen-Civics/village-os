@@ -129,7 +129,9 @@ describe("the open proposal page", () => {
     render(<OpenProposal />);
     await heading();
     expect(screen.getByText("I open gates for a living.")).toBeTruthy();
-    expect(screen.getByText("I live up the road and the gate is always shut.")).toBeTruthy();
+    // Under their name in short, and whole among their words (23 Dec 2026).
+    const why = screen.getAllByText("I live up the road and the gate is always shut.");
+    expect(why.map((el) => [el.closest("[data-person-header]") !== null, el.closest("#op-part-words") !== null])).toEqual([[true, false], [false, true]]);
     expect(screen.getByRole("heading", { name: CONSENT_WORDS.heading })).toBeTruthy();
     expect(screen.queryByRole("button", { name: DECIDE_WORDS.adopt })).toBeNull();
     expect(screen.getByText(DECIDE_WORDS.door[DOOR.aRoleHolds])).toBeTruthy();
@@ -537,11 +539,11 @@ describe("the founding application, for the decider (design G2, D-08 and D-29)",
     expect(document.querySelector("[data-founding-know-us-optional]")?.textContent).toMatch(/These are optional/);
   });
 
-  it("Invite to the conversations is the one gold act, and the not-invited letter is edged", async () => {
+  it("our yes is the one gold act, here straight to the circle since the role names no conversations, and the not-invited letter is edged", async () => {
     answer = () => json({ proposal: served({ ...FOUNDING, you: { ...POWER, mayReview: true } }) });
     render(<OpenProposal />);
-    const invite = await screen.findByRole("button", { name: DECIDE_WORDS.review.invite });
-    expect(invite.className).toContain("bg-notice");
+    const yes = await screen.findByRole("button", { name: "Send it to the circle" });
+    expect(yes.className).toContain("bg-notice");
     expect(screen.getByRole("button", { name: DECIDE_WORDS.review.notInvite }).className).not.toContain("bg-notice");
     expect(document.querySelectorAll("[data-decide-panel] .bg-notice")).toHaveLength(1);
   });
@@ -562,7 +564,7 @@ describe("the founding application, for the decider (design G2, D-08 and D-29)",
       return real(url, init as RequestInit);
     }));
     render(<OpenProposal />);
-    fireEvent.click(await screen.findByRole("button", { name: "Make CRM & Hiring Coordination Steward the first conversation" }));
+    fireEvent.click(await screen.findByRole("radio", { name: /^CRM & Hiring Coordination Steward/ }));
     expect(document.querySelector("[data-order-no-booking]")?.textContent).toContain("CRM & Hiring Coordination Steward has no booking link");
     fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.review.invite }));
     await waitFor(() => expect(bodies).toHaveLength(1));

@@ -4,8 +4,8 @@
  * lane's own person, 16 Dec 2026: "YEs to them all you have permission to make a connector for these three"). The
  * rules are shared/moveOnAsk.ts and shared/agentNotes.ts.
  *
- *   my_next_steps                  applicants.read     the open applications with an act waiting on the holder: first
- *                                                      name, roles, step and acts, and nothing else
+ *   my_next_steps                  applicants.read     the open applications the holder does something next on: first
+ *                                                      name, roles, step, acts, and which are due now, and nothing else
  *   move_applications_on           applications.move   moves the applications the holder NAMED on to a later step.
  *                                                      By default (A) it files one ask each, and the holder's Yes in
  *                                                      Your work moves it and sends its letter. On the holder's
@@ -76,6 +76,7 @@ function rowOut(r: unknown): Record<string, unknown> | null {
     roles: Array.isArray(o.roles) ? o.roles.map(String) : [],
     stage: String(o.stage ?? ""),
     acts: Array.isArray(o.acts) ? o.acts.map(String) : [],
+    waiting: Array.isArray(o.waiting) ? o.waiting.map(String) : [],
   };
 }
 
@@ -103,7 +104,7 @@ export const MOVE_ON_TOOLS: readonly ToolDef[] = [
     kind: "read",
     title: "My next steps on open applications",
     description:
-      "The open applications with an act waiting on this person, in the order of the process: each one's reference, the applicant's first name, the roles applied for, the step it is at, and the acts waiting on this person (such as score, shortlist, ask_references, decide). No contact details, no answers, no notes, no scores. It touches applicant data, so it stays closed until the Anchor records its approval of AI agents. Read only. To move one on, the person names it and you call move_applications_on.",
+      "The open applications this person does something next on, in the order of the process: each one's reference, the applicant's first name, the roles applied for, the step it is at, waiting (what is due from this person now, such as review, write_times, score, decide; empty when somebody else moves first, so never call that one theirs) and acts (what they do next, some of it only once somebody else has moved). No contact details, no answers, no notes, no scores. It touches applicant data, so it stays closed until the Anchor records its approval of AI agents. Read only. To move one on, the person names it and you call move_applications_on.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     routes: [`GET ${NEXT_STEPS}`],
     async run(_args, ctx) {

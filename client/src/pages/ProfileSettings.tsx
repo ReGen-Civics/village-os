@@ -13,7 +13,7 @@
  * Settings are only ever the signed-in member's own: a signed-out reader is sent to sign in.
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, Redirect, useLocation } from "wouter";
 import { useLingui } from "@lingui/react/macro";
 import { ArrowLeft, ChevronRight, LogOut, Search } from "lucide-react";
 import Layout from "@/components/Layout";
@@ -30,6 +30,7 @@ import GuideChoiceCard from "@/components/guide/GuideChoiceCard";
 import { LanguagePicker } from "@/i18n/LanguagePicker";
 import { useGameConfig } from "@/lib/gameApi";
 import { MODE_CHANGED, applyMode, currentMode, type Mode } from "@/lib/colourMode";
+import { comeBack } from "@/lib/confirmTrip";
 import MicInput from "@/components/form/MicInput";
 import { SETTINGS_GROUPS, SETTINGS_GROUP_WORDS, type SettingsGroup } from "@/components/profileSheet/settingsGroupWords";
 
@@ -71,7 +72,13 @@ function ModeChoice() {
   );
 }
 
+/** Google sends every confirmation to this address. Whoever left another page for it goes on to that page. */
 export default function ProfileSettings() {
+  const [goOn] = useState(comeBack);
+  return goOn ? <Redirect to={goOn} replace /> : <Settings />;
+}
+
+function Settings() {
   const { t, i18n } = useLingui();
   const { user, loading, logout } = useAuth();
   const [, navigate] = useLocation();

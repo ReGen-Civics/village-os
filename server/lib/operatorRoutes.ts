@@ -73,6 +73,16 @@ export const ROUTE_POWERS: Readonly<Record<string, Capability>> = {
   "POST /api/admin/mint-requests/:id/decline": "token.mint",
   "PUT /api/admin/email-config": "operator.secrets",
   "PUT /api/admin/integrations/:key": "operator.secrets",
+  // The mail provider's setup, the same key as the provider key itself (the lead, 23 Dec 2026): the From line, the
+  // sending domain, what the key may do, and delivery reports with their signing secret (server/routes/commsSettings.ts).
+  "PUT /api/admin/comms/settings/sender": "operator.secrets",
+  "GET /api/admin/comms/settings/domain": "operator.secrets",
+  "POST /api/admin/comms/settings/domain": "operator.secrets",
+  "POST /api/admin/comms/settings/domain/verify": "operator.secrets",
+  "POST /api/admin/comms/settings/domain/confirm": "operator.secrets",
+  "POST /api/admin/comms/settings/key-rights": "operator.secrets",
+  "POST /api/admin/comms/settings/webhook": "operator.secrets",
+  "PUT /api/admin/comms/settings/webhook": "operator.secrets",
   "PUT /api/admin/work-with-us-config": "story.tell",
   "POST /api/admin/brand/font": "story.tell",
   "PATCH /api/admin/investor-docs/:id": "story.tell",
