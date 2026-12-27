@@ -31,6 +31,7 @@
  * the token prefix, the tool and whether it wrote, and a read writes none, as
  * the read map writes none.
  */
+import { readTarget } from "../lib/agentTargetRead";
 import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import type express from "express";
 import type { Express } from "express";
@@ -188,6 +189,8 @@ export function register(app: Express, deps: Deps): void {
       const seraStillAllowed = async () => (await isAgentAccount(getPool(), userId)) && !(await isAdmin(req));
       const ctx: ToolContext = {
         dispatch: (method, path, body, opts) => asHolder(port(), session, forwardedFor, method, path, body, opts),
+        // A write's target as it is now, read through its route's own GET as the holder (server/lib/agentTargetRead.ts).
+        targetState: (method, path) => readTarget({ dispatch: (m, p, b, o) => asHolder(port(), session, forwardedFor, m, p, b, o) }, method, path),
         mintConfirm: (tool, echo) => mintConfirmToken(confirmSecret, { action: `mcp:${tool}`, userId, echo }),
         holderId: userId,
         // The scope was checked when the token was minted; the account is checked again on every call,

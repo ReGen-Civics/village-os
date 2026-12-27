@@ -1,0 +1,14 @@
+# needs-native-review: a Yes bound to what a write changes, 9 Dec 2026
+msgctxt "your work: agent's yes, the target was read"
+msgid "Your Yes covers what this changes as it is now. If it is edited first, nothing is written and your agent asks again."
+msgstr "Su Sí cubre lo que esto cambia tal como está ahora. Si alguien lo edita antes, no se escribe nada y su agente vuelve a preguntar."
+
+# needs-native-review: a Yes bound to what a write changes, 9 Dec 2026
+msgctxt "your work: agent's yes, the target could not be read"
+msgid "The platform could not read what this changes right now. Your Yes covers the request as written."
+msgstr "La plataforma no pudo leer ahora lo que esto cambia. Su Sí cubre la solicitud tal como está escrita."
+
+# needs-native-review: a Yes bound to what a write changes, 9 Dec 2026
+msgctxt "your work: agent's yes, the target is not read"
+msgid "The platform does not read what this changes first. Your Yes covers the request as written."
+msgstr "La plataforma no lee antes lo que esto cambia. Su Sí cubre la solicitud tal como está escrita."
