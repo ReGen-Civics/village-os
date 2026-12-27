@@ -32,6 +32,7 @@ import {
   LIFTABLE_RULES,
   MONEY_MODULE_IDS,
   READ_FLOOR,
+  READ_FLOOR_MONEY_AREAS,
   READ_FLOOR_WORDS,
   readFloor,
   SHIPPED_AGENT_READS,
@@ -555,7 +556,7 @@ describe("25 Nov 2026: reads open for the full-access seat", () => {
     expect((fullAccessDecision("GET", "/api/sessions", EMPTY, SELF, OPEN) as any).asMember).toBeUndefined();
   });
 
-  it("leaves the seat with reads closed exactly as before, and every other agent too, reads open or not", () => {
+  it("reads the tick as clear unless it is set, and leaves every other agent as it was, reads open or not", () => {
     for (const [m, p] of [...READS, ...routes.map((r) => [r.method, r.path] as [string, string])]) {
       expect(fullAccessDecision(m, p, EMPTY, SELF, FULL), `${m} ${p}`).toEqual(fullAccessDecision(m, p, EMPTY, SELF, { fullAccess: true, readsOpen: false }));
       for (const opts of [{}, { readsOpen: true }, { fullAccess: false, readsOpen: true }]) {
@@ -588,6 +589,13 @@ describe("25 Nov 2026: reads open for the full-access seat", () => {
     ["agent_paths", "/api/admin/agent-admin-paths"], ["agent_paths", "/api/admin/agent-accounts/full-access"], ["agent_paths", "/api/admin/agent-actions"],
     ["voice", "/api/admin/applications/a-1/voice"], ["voice", "/api/voice/notes"],
     ["erasure", "/api/admin/erasures"], ["erasure", "/api/admin/players/u-1/anonymize"],
+    ["messages", "/api/messages"], ["messages", "/api/messages/m-1"], ["messages", "/api/admin/comms/messages/m-1"], ["messages", "/api/admin/messages/reports"],
+    ["audit", "/api/admin/audit"], ["audit", "/api/admin/audit-log/a-1"],
+    ["people", "/api/admin/entrance/entries"], ["people", "/api/admin/visitors/invitations"], ["people", "/api/admin/exits"], ["people", "/api/admin/roles/waitlist"], ["people", "/api/admin/forum/reports"],
+    ["secrets", "/api/admin/investor-access"], ["secrets", "/api/admin/access-keys"],
+    ["applicants", "/api/admin/gate-cards"], ["applicants", "/api/admin/gate-cards/op-1/comments"], ["applicants", "/api/governance/waiting-on-me"],
+    ["money", "/api/admin/resources/treasuries"], ["money", "/api/admin/stays"], ["money", "/api/admin/products"], ["money", "/api/admin/library"], ["money", "/api/admin/org-accounts/r-1"], ["money", "/api/admin/command-centre"],
+    ["money", "/api/admin/crowdpool/money-in/m-1"], ["money", "/api/admin/crowdpool/campaigns/c-1/board"], ["money", "/api/admin/crowdpool/offers/o-1"], ["money", "/api/crowdpool/offers/o-1"],
   ];
 
   for (const [key, p] of FLOOR) {
@@ -599,13 +607,13 @@ describe("25 Nov 2026: reads open for the full-access seat", () => {
   }
 
   it("has a deny-list category for every floor the lead named, and each has a case above", () => {
-    expect(READ_FLOOR.map((r) => r.key)).toEqual(["secrets", "applicants", "money", "contact", "signin", "agent_paths", "voice", "erasure"]);
+    expect(READ_FLOOR.map((r) => r.key)).toEqual(["secrets", "applicants", "money", "contact", "signin", "agent_paths", "voice", "erasure", "messages", "audit", "people"]);
     for (const r of READ_FLOOR) expect(FLOOR.some(([k, p]) => k === r.key && r.test(p)), r.key).toBe(true);
     expect(READS_OPEN_KEPT).toEqual(READ_FLOOR.map((r) => r.words));
   });
 
   it("fails closed: an unknown path naming a floor word is refused", () => {
-    for (const w of ["pay", "secret", "token", "applicant", "application", "invoice", "ledger", "treasury", "payout", "voice", "erasure", "contact", "email-address"]) {
+    for (const w of ["pay", "secret", "token", "applicant", "application", "invoice", "ledger", "treasury", "treasuries", "payout", "voice", "erasure", "contact", "email-address", "audit"]) {
       const p = `/api/brand-new-thing/${w}-summary`;
       expect(readFloor(p), p).not.toBeNull();
       expect(fullAccessDecision("GET", p, EMPTY, SELF, OPEN), p).toMatchObject({ ok: false, code: "always_a_person" });
@@ -645,6 +653,110 @@ describe("25 Nov 2026: reads open for the full-access seat", () => {
     expect(parseFullAccessDoc({ roleId: "r-ops", readsOpen: true, readsSetBy: "u-1" })).toMatchObject({ roleId: "r-ops", readsOpen: true, readsSetBy: "u-1" });
     expect(parseFullAccessDoc({ readsOpen: true })).toMatchObject({ roleId: null, readsOpen: true });
     expect(parseFullAccessDoc(null).readsOpen).toBe(false);
+  });
+});
+
+// ── One floor for every read of the seat's agent, and the kinds it keeps (27 Dec 2026) ──────────────
+
+describe("27 Dec 2026: the read floor holds with the tick clear as with it set", () => {
+  const routes = registeredRoutes();
+  const OPEN = { fullAccess: true, readsOpen: true } as const;
+  const DOCS: AgentAdminPathsDoc[] = [EMPTY, DEFAULT_AGENT_ADMIN_PATHS];
+  /** One read per kept category, the new ones among them. */
+  const KEPT: Array<[string, string]> = [
+    ["secrets", "/api/admin/email-config"], ["secrets", "/api/admin/investor-access"],
+    ["applicants", "/api/admin/letter-drafts"], ["applicants", "/api/admin/gate-cards"],
+    ["money", "/api/admin/redemptions"], ["money", "/api/admin/stays"], ["money", "/api/admin/crowdpool/money-in/m-1"],
+    ["contact", "/api/admin/comms/people"], ["voice", "/api/admin/recordings"],
+    ["messages", "/api/admin/comms/messages/m-1"], ["audit", "/api/admin/audit"], ["people", "/api/admin/exits"],
+  ];
+
+  for (const [key, p] of KEPT) {
+    it(`refuses a read the ${key} category keeps, with the tick clear and with it set: ${p}`, () => {
+      expect(readFloor(p)?.key, p).toBe(key);
+      for (const m of ["GET", "HEAD"]) {
+        expect(fullAccessDecision(m, p, EMPTY, SELF, FULL), `${m} ${p}`).toMatchObject({ ok: false, code: "always_a_person" });
+        expect(fullAccessDecision(m, p, EMPTY, SELF, OPEN), `${m} ${p}`).toMatchObject({ ok: false, code: "always_a_person" });
+      }
+    });
+  }
+
+  it("walks every registered read: none answers with the tick clear and is refused with it set", () => {
+    let walked = 0;
+    let both = 0;
+    for (const r of routes.filter((x) => x.method === "GET")) {
+      for (const doc of DOCS) {
+        for (const applicantDataOpen of [false, true]) {
+          const clear = fullAccessDecision("GET", r.path, doc, SELF, { ...FULL, applicantDataOpen });
+          const set = fullAccessDecision("GET", r.path, doc, SELF, { ...OPEN, applicantDataOpen });
+          walked++;
+          if (clear.ok) {
+            both++;
+            expect(set.ok, `${r.pattern} with the Anchor's approval ${applicantDataOpen ? "recorded" : "not recorded"}`).toBe(true);
+          }
+        }
+      }
+    }
+    expect(walked).toBeGreaterThan(1000);
+    expect(both).toBeGreaterThan(100);
+  });
+
+  it("refuses every registered read the read floor keeps, with the tick clear", () => {
+    let kept = 0;
+    for (const r of routes.filter((x) => x.method === "GET")) {
+      if (!readFloor(r.path)) continue;
+      kept++;
+      expect(fullAccessDecision("GET", r.path, EMPTY, SELF, FULL), r.pattern).toMatchObject({ ok: false });
+    }
+    expect(kept).toBeGreaterThan(60);
+  });
+
+  it("keeps a kept read the village's own list names, for the seat's agent, with the tick clear and with it set", () => {
+    const named: AgentAdminPathsDoc = { paths: [{ method: "GET", path: "/api/admin/audit", confirm: "agent", label: "The audit record" }, { method: "GET", path: "/api/admin/exits", confirm: "agent", label: "Exits" }] };
+    for (const p of ["/api/admin/audit", "/api/admin/exits"]) {
+      expect(fullAccessDecision("GET", p, named, SELF, FULL), p).toMatchObject({ ok: false, code: "always_a_person" });
+      expect(fullAccessDecision("GET", p, named, SELF, OPEN), p).toMatchObject({ ok: false, code: "always_a_person" });
+      // Without full access the village's list decides, exactly as it did.
+      expect(fullAccessDecision("GET", p, named, SELF, {}), p).toEqual(adminRequestDecision("GET", p, named, SELF, {}));
+    }
+  });
+
+  it("changes nothing for an agent without full access, read or write", () => {
+    for (const r of routes) {
+      for (const opts of [{}, { readsOpen: true }, { fullAccess: false }]) {
+        expect(fullAccessDecision(r.method, r.path, DEFAULT_AGENT_ADMIN_PATHS, "agent-1", opts), `${r.method} ${r.pattern}`).toEqual(adminRequestDecision(r.method, r.path, DEFAULT_AGENT_ADMIN_PATHS, "agent-1", {}));
+      }
+    }
+  });
+
+  it("opens people's records and the cards on an application with the Anchor's approval of AI agents, and nothing else it keeps", () => {
+    for (const p of ["/api/admin/exits", "/api/admin/entrance/entries", "/api/admin/visitors/invitations", "/api/admin/roles/waitlist", "/api/admin/forum/reports", "/api/admin/gate-cards"]) {
+      expect(fullAccessDecision("GET", p, EMPTY, SELF, FULL), p).toMatchObject({ ok: false });
+      expect(fullAccessDecision("GET", p, EMPTY, SELF, { ...FULL, applicantDataOpen: true }), p).toMatchObject({ ok: true });
+      expect(fullAccessDecision("GET", p, EMPTY, SELF, { ...OPEN, applicantDataOpen: true }), p).toMatchObject({ ok: true, readOpen: true });
+    }
+    for (const p of ["/api/admin/audit", "/api/admin/comms/messages/m-1", "/api/messages", "/api/admin/investor-access", "/api/admin/stays", "/api/admin/crowdpool/money-in/m-1", "/api/admin/resources/treasuries"]) {
+      expect(fullAccessDecision("GET", p, EMPTY, SELF, { ...FULL, applicantDataOpen: true }), p).toMatchObject({ ok: false });
+      expect(fullAccessDecision("GET", p, EMPTY, SELF, { ...OPEN, applicantDataOpen: true }), p).toMatchObject({ ok: false });
+    }
+  });
+
+  it("leaves the forms people sent readable without that approval, as ruled on 30 Nov 2026", () => {
+    expect(readFloor("/api/admin/submissions")).toBeNull();
+    expect(fullAccessDecision("GET", "/api/admin/submissions", EMPTY, SELF, OPEN)).toMatchObject({ ok: true, readOpen: true });
+    expect(fullAccessDecision("GET", "/api/admin/submissions", EMPTY, SELF, FULL)).toMatchObject({ ok: true });
+  });
+
+  it("keeps the money areas by the area's own name, under /api/admin/ only and whatever the case", () => {
+    for (const area of READ_FLOOR_MONEY_AREAS) {
+      expect(readFloor(`/api/admin/${area}`)?.key, area).toBe("money");
+      expect(readFloor(`/api/admin/${area.toUpperCase()}/x1`)?.key, area).toBe("money");
+    }
+    // A member's own page of the same name is not an admin area, and the village's exit policy is not a member's leaving.
+    expect(readFloor("/api/library")).toBeNull();
+    expect(readFloor("/api/exit-policy")).toBeNull();
+    expect(readFloor("/api/admin/crowdpool/status")).toBeNull();
+    expect(readFloor("/api/admin/crowdpool/campaigns")).toBeNull();
   });
 });
 

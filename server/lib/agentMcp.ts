@@ -985,8 +985,10 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       });
       if (!decision.ok) {
         await record("refused");
-        // The full-access role's agent is told, in plain words, what the floor still keeps (the lead, 24 Nov 2026).
-        return { ok: false, error: decision.words, detail: { code: decision.code, ...(fullOn ? { stillAPersons: readsOpen ? [...FULL_ACCESS_KEPT, ...READS_OPEN_KEPT] : FULL_ACCESS_KEPT } : {}) } };
+        // The full-access role's agent is told, in plain words, what the floor still keeps (the lead, 24 Nov 2026). A
+        // read is held to the read floor with "Reads open" ticked or clear, so a refused read carries its words too.
+        const readAsked = method === "GET" || method === "HEAD";
+        return { ok: false, error: decision.words, detail: { code: decision.code, ...(fullOn ? { stillAPersons: readsOpen || readAsked ? [...FULL_ACCESS_KEPT, ...READS_OPEN_KEPT] : FULL_ACCESS_KEPT } : {}) } };
       }
       const full = decision.fullAccess === true;
       // A lead-approved write (the lead's ruling, 10 and 11 Nov 2026): the body is checked at both calls, and a

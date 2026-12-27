@@ -180,7 +180,7 @@ describe.skipIf(!configured)("the full-access switch, on a real schema", () => {
       expect(notices.at(-1)).toMatchObject({ userId: ANCHOR.id, title: "Reads are open for the agent of whoever holds Operations Lead Steward" });
       const read = (await call("GET", "/api/admin/agent-accounts/full-access")).body;
       expect(read).toMatchObject({ readsOpen: true, readsSetBy: "Fern Oak" });
-      expect(read.readsKept.length).toBe(8);
+      expect(read.readsKept.length).toBe(11);
       // Changing the role is one act, and reads open is another: it stays as a person left it.
       await call("PUT", "/api/admin/agent-accounts/full-access", { roleId: "r-other" });
       expect((await call("GET", "/api/admin/agent-accounts/full-access")).body).toMatchObject({ roleId: "r-other", readsOpen: true });
