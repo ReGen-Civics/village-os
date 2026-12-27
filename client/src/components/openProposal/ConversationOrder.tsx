@@ -74,7 +74,7 @@ export default function ConversationOrder({ list, cardOrder, onChange, busy }: {
         <fieldset className="grid gap-2">
           <legend className="mb-2 text-foreground">{t({ message: "Who talks with them first?", context: "open proposal: our review, one choice between two conversations" })}</legend>
           {inCardOrder.map((c) => (
-            <label key={c.roleId} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-border p-3 has-[:checked]:border-notice" data-order-pick={c.roleId}>
+            <label key={c.roleId} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 ${first?.roleId === c.roleId ? "border-notice" : "border-border"}`} data-order-pick={c.roleId}>
               <input
                 type="radio"
                 name="op-first-talk"

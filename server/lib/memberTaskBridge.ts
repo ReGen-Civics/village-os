@@ -32,12 +32,13 @@ import {
   libraryCode, reviewOf, stripContact, type FeedbackAction, type FeedbackInput,
 } from "../../shared/memberTaskFeedback";
 import { itemsOf, planImport } from "../../shared/memberTaskImport";
-import { approvalRecordDocument, readApprovalRecordPayload } from "../../shared/agentApprovalRecord";
+import { approvalRecordDocument, confirmedInAppAt, needsFullerAccess, readApprovalRecordPayload } from "../../shared/agentApprovalRecord";
 import { heldFromLibrary, runImport } from "../repos/memberTaskImport";
 import type { MemberTaskRow } from "../repos/memberTasks";
 import {
-  closeLibraryTask, removeLibraryTask, setSyncRecord, dueOutbox, importPhrase, recentRemovalSent, enqueue, libraryOwnerOf, markLinkSynced, markOutboxDropped, syncableLinks, feedbackOn, insertFeedback, markOutboxFailed, markOutboxSent, notesRelease, sweepOldFeedback, type OutboxRow,
+  closeLibraryTask, removeLibraryTask, setSyncRecord, dueOutbox, importPhrase, recentRemovalSent, enqueue, libraryOwnerOf, markLinkSynced, markOutboxDropped, syncableLinks, feedbackOn, insertFeedback, markOutboxFailed, markOutboxNotOffered, markOutboxSent, notesRelease, sweepOldFeedback, type OutboxRow,
 } from "../repos/memberTaskFeedback";
+import { approvalEventText } from "../repos/agentApprovals";
 import { refusalWords } from "./refuse";
 
 export { libraryOwnerOf };
@@ -202,6 +203,20 @@ export function bridgeOn(): boolean {
   return effectiveLifecycle("saberra") !== "off";
 }
 
+/** Whether anything can go to the memory at all: the module is on, and the connection has what it needs. */
+export function memoryLink(): "on" | "off" | "not_connected" {
+  return !bridgeOn() ? "off" : preflight().ok ? "on" : "not_connected";
+}
+
+/** An approval record queued before it carried the holder's press gets it from its audit event, so the memory is told what happened. */
+async function withPress(pool: Pool, row: OutboxRow): Promise<OutboxRow> {
+  if (row.kind !== "decision_record") return row;
+  const record = readApprovalRecordPayload(row.payload);
+  if (!record || record.confirmedInAppAt !== undefined) return row;
+  const text = await approvalEventText(pool, record.writeKey);
+  return text === null ? row : { ...row, payload: { ...row.payload, confirmedInAppAt: confirmedInAppAt(text) } };
+}
+
 /** Send what is due. Answers one line for the job log. */
 export async function drainOutbox(pool: Pool): Promise<string> {
   await sweepOldFeedback(pool).catch(() => 0);
@@ -213,23 +228,29 @@ export async function drainOutbox(pool: Pool): Promise<string> {
   const session = await openSession(pre.client);
   if (!session) return "no session";
   const listing = await listTools(pre.client, session);
-  const tools = new Map<string, ToolInfo>((listing.ok ? listing.tools : []).map((t) => [t.name, t]));
+  // An unread list says nothing about what is offered, so nothing is marked and everything stays due.
+  if (!listing.ok) return `could not read the service's tools (${listing.why}); nothing sent`;
+  const tools = new Map<string, ToolInfo>(listing.tools.map((t) => [t.name, t]));
   let sent = 0;
   let failed = 0;
+  let notOffered = 0;
   for (const row of rows) {
-    const out = await sendOne(pre.client, session, tools, row);
+    const out = await sendOne(pre.client, session, tools, await withPress(pool, row));
     if (out.ok) {
       await markOutboxSent(pool, row.id);
       sent += 1;
       if (out.note) console.warn(`[member-task-bridge] ${row.kind} ${row.id}: ${out.note}`);
     } else if (out.drop) {
       await markOutboxDropped(pool, row.id, out.error);
+    } else if (needsFullerAccess(out.error)) {
+      await markOutboxNotOffered(pool, row.id, out.error);
+      notOffered += 1;
     } else {
       await markOutboxFailed(pool, row.id, row.attempts, out.error);
       failed += 1;
     }
   }
-  return `sent ${sent}, will retry ${failed}`;
+  return `sent ${sent}, will retry ${failed}${notOffered ? `, not offered to this connection ${notOffered}` : ""}`;
 }
 
 // ── Reading changes ───────────────────────────────────────────────────────

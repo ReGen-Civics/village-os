@@ -33,6 +33,9 @@ import { undoSeraAction } from "../lib/seraAgent";
 import { AGENT_ADMIN_PATHS_DOC, ALWAYS_A_PERSON, DEFAULT_AGENT_ADMIN_PATHS, effectiveAgentAdminPaths, LEAD_APPROVED_WRITES, LEAD_APPROVED_WRITES_VARIABLE, parseAgentAdminPaths } from "../../shared/agentAdmin";
 import { boolVar } from "../lib/variables";
 import { recentApprovedWrites } from "../lib/agentLeadApproval";
+import { memoryLink } from "../lib/memberTaskBridge";
+import { requeueFailed } from "../repos/memberTaskFeedback";
+import { APPROVAL_RECORD_KIND } from "../../shared/agentApprovalRecord";
 import { orgRoleForFullAccess } from "../repos/agentAccounts";
 import { listOrgRoles } from "../lib/orgChart";
 import { noticeFullAccessChange, noticeReadsOpenChange, readFullAccess } from "../lib/agentFullAccess";
@@ -148,7 +151,18 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/admin/agent-approvals", async (req, res) => {
     const actor = await person(req, res);
     if (!actor) return;
-    res.json({ writes: await recentApprovedWrites(getPool(), 50) });
+    res.json({ writes: await recentApprovedWrites(getPool(), 50), memoryLink: memoryLink() });
+  });
+
+  // A person asks for the records that did not reach the memory to be tried again, with a fresh count. It only queues:
+  // the `member-task-bridge` job sends them, so a press never races the job and saves a record twice.
+  app.post("/api/admin/agent-approvals/retry", async (req, res) => {
+    if (cameThroughAnAgent(req)) return res.status(403).json({ error: "person_only", message: "A person makes this change, never an agent." });
+    const actor = await person(req, res);
+    if (!actor) return;
+    const queued = await requeueFailed(getPool(), APPROVAL_RECORD_KIND);
+    if (queued) await recordEvent(getPool(), { kind: "audit", text: `asked for ${queued} approved agent write record${queued === 1 ? "" : "s"} to be sent to the memory again`, actorUserId: actor.id, entityType: "agent_approval_retry", entityRef: null, audience: "admin" });
+    res.json({ queued });
   });
 
   app.get("/api/admin/agent-admin-paths", async (req, res) => {

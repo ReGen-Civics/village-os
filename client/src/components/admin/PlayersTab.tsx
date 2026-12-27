@@ -4,29 +4,59 @@
  * the per-path status, balances and filters (Rye, 2026-10-31) could land
  * without growing a file that sits at its line ratchet. The card and the key
  * live in ./PlayerCard.tsx.
+ *
+ * THE ORDER (the lead, 24 Dec 2026): the search, then the people, one row each.
+ * What is about everybody and what is about agents folds after them, on every
+ * width, and reads its own routes only once it is opened. The agents' fold moves
+ * to the Macaw Nest when the garden is the only Admin; an address that names an
+ * agent (./agentDoor.ts) opens it.
  */
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { API_BASE, authHeaders, refusal } from "./adminApi";
+import { API_BASE, authHeaders, refusal, sendJson } from "./adminApi";
 import { BulkStageGrant } from "./StageFloorPicker";
-import PersonalListsPanel from "@/components/yourList/PersonalListsPanel";
+import ListSwitch from "@/components/yourList/ListSwitch";
 import AgeBandCorrection from "./AgeBandCorrection";
 import MemberEmails from "./MemberEmails";
 import OpsEmailSwitch from "./OpsEmailSwitch";
 
 const AgentsPanel = lazy(() => import("./AgentsPanel"));
+const PersonalListsPanel = lazy(() => import("@/components/yourList/PersonalListsPanel"));
+const PlayersKey = lazy(() => import("./PlayersKey"));
 // Only opened when a steward goes to delete someone, so it loads then.
 const ErasePrepPanel = lazy(() => import("@/components/yourList/ErasePrepPanel"));
-import { NO_FILTER, PlayerCard, PlayersFilters, PlayersKey, filterPlayers, type LadderStage, type PathOption, type Player, type PlayerDetail } from "./PlayerCard";
+import { NO_FILTER, PlayerCard, PlayersFilters, filterPlayers, type LadderStage, type PathOption, type Player, type PlayerDetail } from "./PlayerCard";
 import { Trans, useLingui } from "@lingui/react/macro";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
-import { usePhoneWidth } from "@/components/calendar/CalendarNotes";
 import { ChevronDown } from "lucide-react";
+import AdminHelp from "./AdminHelp";
+import { ADMIN_FILTERS_ID } from "./adminFilters";
+import { agentNamedInAddress } from "./agentDoor";
+import { BTN_SECONDARY } from "@/components/journey/look";
 
-export default function PlayersTab({ password }: { password: string }) {
+/** What waits after the people: one line, and what it holds is drawn, and read, once it is opened. */
+function Fold({ title, line, startOpen = false, children }: { title: ReactNode; line: ReactNode; startOpen?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(startOpen);
+  return (
+    <section className="rounded-xl border border-border bg-card">
+      <h3>
+        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex min-h-14 w-full items-center gap-3 rounded-xl px-4 py-2 text-left">
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-foreground">{title}</span>
+            <span className="block text-sm text-muted-foreground">{line}</span>
+          </span>
+          <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground ${open ? "" : "-rotate-90"}`} aria-hidden="true" />
+        </button>
+      </h3>
+      {open && <div className="border-t border-border p-4"><Suspense fallback={null}>{children}</Suspense></div>}
+    </section>
+  );
+}
+
+/** `help`: this page draws "What is this room?" itself, after the people, in place of the line above every room. */
+export default function PlayersTab({ password, help = false }: { password: string; help?: boolean }) {
   const { t } = useLingui();
-  const phone = usePhoneWidth();
   const { user: me } = useAuth();
   const iAmFounder = me?.role === "founder";
   const [players, setPlayers] = useState<Player[]>([]);
@@ -35,15 +65,22 @@ export default function PlayersTab({ password }: { password: string }) {
   // Ladders, balances and who last set a stage: a second read, so the roster paints first.
   const [detail, setDetail] = useState<any | null>(null);
   // Admin search lands on one person with `?player=<name>`: the roster opens filtered to that name (search/adminSearchModel.ts).
-  const [filter, setFilter] = useState(() => ({ ...NO_FILTER, text: new URLSearchParams(window.location.search).get("player") ?? "" }));
+  const [filter, setFilterOnly] = useState(() => ({ ...NO_FILTER, text: new URLSearchParams(window.location.search).get("player") ?? "" }));
+  // The row a press opened, or "" for one a press closed. Null until then: the one person a search finds opens by itself.
+  const [pressed, setPressed] = useState<string | null>(null);
+  const setFilter = useCallback((f: typeof filter) => { setFilterOnly(f); setPressed(null); }, []);
+  const [picking, setPicking] = useState(false);
+  // Who is an agent, and whose own task list is on. Null until read; `false` where the lists could not be read.
+  const [agents, setAgents] = useState<string[] | null>(null);
+  const [listsOn, setListsOn] = useState<string[] | null | false>(null);
   useEffect(() => {
     const follow = () => {
       const named = new URLSearchParams(window.location.search).get("player");
-      if (named) setFilter((f) => ({ ...f, text: named }));
+      if (named) setFilter({ ...NO_FILTER, text: named });
     };
     window.addEventListener("popstate", follow);
     return () => window.removeEventListener("popstate", follow);
-  }, []);
+  }, [setFilter]);
   /*
    * R90: THE FOUNDER ROLE ENDS WHEN THE VILLAGE STARTS ITS GAME, so who may
    * work the control below changes at that moment and this tab has to know it.
@@ -90,6 +127,13 @@ export default function PlayersTab({ password }: { password: string }) {
         .then((r) => (r.ok ? r.json() : null))
         .then(setDetail)
         .catch(() => setDetail(null));
+      const ids = (url: string, key: "agents" | "on", set: (v: string[]) => void, failed?: () => void) =>
+        fetch(`${API_BASE}${url}`, { headers: authHeaders(password) })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => (Array.isArray(d?.[key]) ? set(d[key].map(String)) : failed?.()))
+          .catch(() => failed?.());
+      void ids("/admin/agent-accounts", "agents", setAgents);
+      void ids("/admin/member-tasks/access", "on", setListsOn, () => setListsOn(false));
       setGameStarted(m?.gameStart?.started === true);
       // An older server sends no `founderRoleOpen`: read it as the rule it had, open until issuance.
       setFounderRoleOpen(typeof m?.gameStart?.founderRoleOpen === "boolean" ? m.gameStart.founderRoleOpen : m?.gameStart?.started !== true);
@@ -99,14 +143,18 @@ export default function PlayersTab({ password }: { password: string }) {
 
   useEffect(() => { load(); }, [load]);
 
+  // The cursor waits in the search as the page opens: never on a touch screen, where the keyboard would cover the
+  // people, never over somebody already typing, and never on a visit that names an agent.
+  const search = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (loading || agentNamedInAddress() || document.activeElement !== document.body || !window.matchMedia?.("(hover: hover) and (min-width: 640px)").matches) return;
+    search.current?.querySelector<HTMLInputElement>(`#${ADMIN_FILTERS_ID} input`)?.focus({ preventScroll: true });
+  }, [loading]);
+
   /** Null when it landed, the reason when it did not. */
   const grant = async (id: string, stageId: string): Promise<string | null> => {
     try {
-      const res = await fetch(`${API_BASE}/admin/players/${id}/stage`, {
-        method: "PUT",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify({ stageId: stageId || null }),
-      });
+      const res = await sendJson(`${API_BASE}/admin/players/${id}/stage`, password, { stageId: stageId || null });
       if (!res.ok) return refusal(await res.json().catch(() => ({})), t({ message: "Update failed", context: "PlayersTab, toast" }));
       return null;
     } catch { return t({ message: "Update failed", context: "PlayersTab, toast" }); }
@@ -141,11 +189,7 @@ export default function PlayersTab({ password }: { password: string }) {
     const declined = t({ message: "Not changed: you answered no.", context: "PlayersTab, access declined" });
     if (role === "founder" && !confirm(t({ message: `Make ${name} a FOUNDER? Founders manage admins and can only be demoted by another founder.`, context: "players tab, confirm before making a founder" }))) return declined;
     try {
-      const put = (body: object) => fetch(`${API_BASE}/admin/users/${id}/role`, {
-        method: "PUT",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify(body),
-      });
+      const put = (body: object) => sendJson(`${API_BASE}/admin/users/${id}/role`, password, body);
       let res = await put({ role });
       let data = await res.json();
       // The server asks before raising an account whose address nobody proved (R104).
@@ -207,13 +251,12 @@ export default function PlayersTab({ password }: { password: string }) {
     };
   };
 
-  const extras = (
-    <>
-      <PersonalListsPanel password={password} players={players} />
-      <Suspense fallback={null}><AgentsPanel password={password} players={players} /></Suspense>
-      <PlayersKey players={players} stages={stages} gameStarted={gameStarted} founderRoleOpen={founderRoleOpen} />
-    </>
-  );
+  const isAgent = (id: string) => !!agents?.includes(id);
+  // By name, and the agents after the people.
+  const shown = filterPlayers(players, filter).sort((a, b) => Number(isAgent(a.id)) - Number(isAgent(b.id)) || a.name.localeCompare(b.name));
+  const openId = pressed ?? (filter.text.trim() && shown.length === 1 ? shown[0]!.id : null);
+  const agentCount = players.filter((p) => isAgent(p.id)).length;
+  const listCount = listsOn ? listsOn.length : undefined;
 
   return (
     <div>
@@ -237,27 +280,21 @@ export default function PlayersTab({ password }: { password: string }) {
           </Suspense>
         </div>
       )}
-      <div className="mb-4">
-        <h2 className="text-xl font-bold text-foreground"><Trans context="PlayersTab, h2">Players</Trans></h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          <Trans context="PlayersTab, p">Everyone with an account: what they may do on this site, and where they stand in village life.
-        </Trans></p>
-      </div>
+      <h2 className="sr-only"><Trans context="PlayersTab, h2">Players</Trans></h2>
       {loading ? <div className="text-center py-12 text-muted-foreground"><Trans context="PlayersTab, div">Loading...</Trans></div> : players.length === 0 ? (
         <p className="text-sm text-muted-foreground"><Trans context="PlayersTab, p">No players yet.</Trans></p>
       ) : (
         <>
-          {/*
-            On a phone the roster is the page's purpose, so the filters and the
-            member cards come first and the lists, the agent accounts and the key
-            fold into one "More" at the foot (admin phone pass, 7 Dec 2026: the
-            first card sat ~7000px down). A wide screen keeps the old order.
-          */}
-          {!phone && extras}
-          <PlayersFilters value={filter} onChange={setFilter} stages={stages} paths={paths} shown={filterPlayers(players, filter).length} total={players.length} />
-          <div className="space-y-3">
-            {picked.length > 0 && <BulkStageGrant stages={stages} ids={picked} password={password} onDone={() => { setPicked([]); load(); }} />}
-            {filterPlayers(players, filter).map((p) => (
+          <div ref={search}>
+            <PlayersFilters value={filter} onChange={setFilter} stages={stages} paths={paths} shown={shown.length} total={players.length} agents={agentCount}>
+              <button type="button" aria-pressed={picking} className={BTN_SECONDARY} onClick={() => { setPicking((v) => !v); setPicked([]); }}>
+                {picking ? <Trans context="players list, button: stop picking several people">Done</Trans> : <Trans context="players list, button: pick several people to grant them a stage">Select</Trans>}
+              </button>
+            </PlayersFilters>
+          </div>
+          {picked.length > 0 && <BulkStageGrant stages={stages} ids={picked} password={password} onDone={() => { setPicked([]); setPicking(false); load(); }} />}
+          <div className="divide-y divide-border rounded-xl border border-border bg-card">
+            {shown.map((p) => (
               <PlayerCard
                 key={p.id}
                 player={drafts[p.id] ? { ...p, role: drafts[p.id].role ?? p.role, stageGranted: drafts[p.id].stage !== undefined ? drafts[p.id].stage ?? null : p.stageGranted } : p}
@@ -267,12 +304,17 @@ export default function PlayersTab({ password }: { password: string }) {
                 canSetAccess={gameStarted || iAmFounder}
                 gameStarted={gameStarted}
                 canGiveFounder={founderRoleOpen && iAmFounder}
+                isAgent={isAgent(p.id)}
+                open={openId === p.id}
+                onOpen={() => setPressed(openId === p.id ? "" : p.id)}
+                picking={picking}
                 picked={picked.includes(p.id)}
                 onPick={(on) => setPicked((s) => (on ? [...s, p.id] : s.filter((x) => x !== p.id)))}
                 onAccess={(role) => draftOf(p.id, { role })}
                 onStage={(id) => draftOf(p.id, { stage: id ?? null })}
                 onSignOut={() => revokeSessions(p.id, p.name)}
                 onDelete={() => setErasing({ id: p.id, email: p.email })}
+                listSwitch={<ListSwitch userId={p.id} name={p.name} on={listsOn} password={password} onChanged={setListsOn} />}
                 footerExtra={
                   <>
                     {/* The daily failed-actions report goes to admins and founders only, so the switch shows on their cards. */}
@@ -284,15 +326,30 @@ export default function PlayersTab({ password }: { password: string }) {
               />
             ))}
           </div>
-          {phone && (
-            <details className="group mt-6 rounded-2xl border border-border bg-card" data-testid="players-more">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-2 text-sm font-semibold text-foreground">
-                <Trans context="PlayersTab, the fold under the roster on a phone holding the lists, the agent accounts and the key">More: lists, agent accounts and how to read this page</Trans>
-                <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <div className="px-4 pb-4">{extras}</div>
-            </details>
-          )}
+          <div className="mt-8 space-y-3">
+            <Fold
+              title={<Trans context="players page, a fold after the people">Task lists and Organisational Memory</Trans>}
+              line={listCount === undefined
+                ? <Trans context="players page, what the task lists fold holds">Bring in tasks, notes and feedback, tasks handed to a role.</Trans>
+                : <Trans context="players page, what the task lists fold holds">Lists on: {listCount}. Bring in tasks, notes and feedback, tasks handed to a role.</Trans>}
+            >
+              <PersonalListsPanel password={password} players={players} />
+            </Fold>
+            <Fold
+              title={<Trans context="PlayerCard, summary">How to read this page</Trans>}
+              line={<Trans context="players page, what the key fold holds">What access, stages and paths mean, and how many hold each.</Trans>}
+            >
+              {help && <AdminHelp tab="players" quiet />}
+              <PlayersKey players={players} stages={stages} gameStarted={gameStarted} founderRoleOpen={founderRoleOpen} />
+            </Fold>
+            <Fold
+              startOpen={agentNamedInAddress() !== null}
+              title={<Trans context="players page, a fold after the people">Agents</Trans>}
+              line={<Trans context="players page, what the agents fold holds">Accounts: {agentCount}. What they may call, full access, approved writes, drafted letters.</Trans>}
+            >
+              <AgentsPanel password={password} players={players} />
+            </Fold>
+          </div>
         </>
       )}
     </div>

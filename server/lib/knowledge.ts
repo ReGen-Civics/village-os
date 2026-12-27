@@ -315,6 +315,8 @@ export const MODULE_DOCS: Readonly<Record<string, string>> = {
   // the doc describes the tables and never holds an entry.
   journal: "journal.md",
   "gene-keys": "gene-keys.md",
+  // Shipped with its module (2026-12-25). A contract; it holds no guest and no answer.
+  camp: "camp.md",
   rites: "rites.md",
   // Shipped with its module (2026-11-15): the checklists, runs and the offline shell.
   protocols: "protocols.md",

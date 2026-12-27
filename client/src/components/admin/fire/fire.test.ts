@@ -160,7 +160,7 @@ describe("where a row opens", () => {
   it("names the queue's own tab for the four kinds the list leaves at the bare admin", () => {
     expect(fireDoorOf(item("feedback", 1))).toBe(BARE_ADMIN_DOOR.feedback);
     expect(fireDoorOf(item("assistant", 1))).toBe("/admin?tab=drafts");
-    expect(fireDoorOf(item("letter", 1))).toBe("/admin?tab=players");
+    expect(fireDoorOf(item("letter", 1))).toBe("/admin?tab=players&agent=letters");
     expect(fireDoorOf(item("suggestion", 1))).toBe(WHOLE_LIST);
   });
 

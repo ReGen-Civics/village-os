@@ -344,7 +344,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | The role that makes the final call on an applicant | `org.final_call_role` | The village's people | text | blank | the whole village |
 | Short role names on an applicant's booking buttons | `org.role_short_labels` | The village's people | text | blank | the whole village |
 | The standard questions for a reference's follow-up | `org.reference_questions` | The village's people | text | `How do you know them, and for how long? What are they great at? Where might they need support? Would you work with them again? Why? Anything else we should know?` | the whole village |
-| Days before an applicant is reminded to book a conversation | `org.nudge_book_days` | The village's people | integer | `5` | the whole village |
+| Days before an applicant is reminded to book a conversation | `org.nudge_book_days` | The village's people | integer | `3` | the whole village |
 | Days before the team is reminded of a step that waits | `org.nudge_step_days` | The village's people | integer | `3` | the whole village |
 | Days the step with the anchor circle usually takes | `org.agreement_step_days` | The village's people | integer | `7` | the whole village |
 | Days after arrival when the team is warned a proposal will close | `org.close_warning_days` | The village's people | integer | `75` | the whole village |
@@ -511,7 +511,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Vouched plantings paid per member each week | `hiddenmap.paid_plantings_per_week` | Hidden map | integer | `5` | the whole village |
 | Largest photo a member may add to a pin | `hiddenmap.photo_max_mb` | Hidden map | integer | `12` | the whole village |
 | Our agent may make the changes we approve in the chat | `agents.lead_approved_writes` | Connector | boolean | `true` | the whole village |
-| A person's agent may send the letters they approve to applicants | `agents.send_applicant_letters` | Connector | boolean | `true` | the whole village |
+| A person's agent may send the letters they approve to applicants and to people who sent a form | `agents.send_applicant_letters` | Connector | boolean | `true` | the whole village |
 | The place line read at drop in | `sessions.place_line` | Live Sessions | text | blank | the whole village |
 | How long a live session runs unless its opener says otherwise | `sessions.default_minutes` | Live Sessions | integer | `60` | the whole village |
 | Default language | `village.default_locale` | Language | choice | `en` | the whole village |
@@ -4655,13 +4655,13 @@ The questions that open in the notes box of whoever follows a reference up, the 
 
 ### Days before an applicant is reminded to book a conversation
 
-A conversation still open this many days after it opened sends the applicant one gentle reminder to book it, with its link. Once per conversation. A reminder never moves the application.
+A conversation still open this many days after the applicant could first book it sends them one gentle reminder, with its link. Once per conversation. A reminder never moves the application.
 
 | Fact | Value |
 | --- | --- |
 | Key | `org.nudge_book_days` |
 | Type | integer, a whole number |
-| Default | `5` |
+| Default | `3` |
 | Range | 1 to 60 |
 | Counted in | days |
 | Who may change it | the whole village |
@@ -7217,9 +7217,9 @@ When on, the village connector, acting for the person who connected it, may writ
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
-### A person's agent may send the letters they approve to applicants
+### A person's agent may send the letters they approve to applicants and to people who sent a form
 
-When on, a person's own agent may send letters to the applicants that person names, or close an application with the person's own letter. It shows every letter whole first and acts only on the person's yes, quoted from the chat, and only where the person could do it themselves. It works only once the Anchor has recorded its approval of AI agents and the person has given their agent this permission. Off, no agent sends a letter to an applicant.
+When on, a person's own agent may send letters to the applicants that person names, close an application with the person's own letter, or answer somebody who sent a form. It shows every letter whole first and acts only on the person's yes, quoted from the chat, and only where the person could do it themselves. It works only once the Anchor has recorded its approval of AI agents and the person has given their agent this permission. Off, no agent sends a letter to an applicant or to somebody who sent a form.
 
 | Fact | Value |
 | --- | --- |

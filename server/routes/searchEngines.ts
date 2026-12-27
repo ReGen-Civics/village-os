@@ -55,10 +55,10 @@ const SHARE_PICTURE_RULES: readonly string[] = [`Allow: ${SHARE_CARD_PATH}`, "Al
 
 /**
  * The rules every crawler is given on every village. After the share pictures,
- * what no crawler fetches: the rest of the API, the member pages, the password
- * doors and the map artifact. The artifact is five megabytes of self-contained
- * page and it is an app, so a search index has no use for it, and each fetch
- * of it is bandwidth on the village's bill.
+ * what no crawler fetches: the rest of the API, the member pages, the camp's
+ * page, the password doors and the map artifact. The artifact is five
+ * megabytes of self-contained page and it is an app, so a search index has no
+ * use for it, and each fetch of it is bandwidth on the village's bill.
  */
 const PRIVATE_RULES: readonly string[] = [
   ...SHARE_PICTURE_RULES,
@@ -67,6 +67,7 @@ const PRIVATE_RULES: readonly string[] = [
   "Disallow: /profile",
   "Disallow: /messages",
   "Disallow: /wallet",
+  "Disallow: /camp",
   "Disallow: /tokens",
   "Disallow: /set-password",
   "Disallow: /forgot-password",

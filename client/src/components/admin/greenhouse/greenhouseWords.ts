@@ -134,6 +134,7 @@ export function useGreenhouseWords() {
       mapEditor: t({ message: "Open the map editor", context: "greenhouse leaf door" }),
       seasonPlaces: t({ message: "Open the season's places", context: "greenhouse leaf door" }),
       hiddenMap: t({ message: "Open the hidden map", context: "greenhouse leaf door" }),
+      camp: t({ message: "Open the camp desk", context: "greenhouse leaf door" }),
       network: t({ message: "Open the village network", context: "greenhouse leaf door" }),
       photos: t({ message: "Open the photo reports", context: "greenhouse leaf door" }),
       storeLine: {

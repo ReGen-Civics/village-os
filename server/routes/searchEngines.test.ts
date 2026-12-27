@@ -55,6 +55,7 @@ const STANDING_ROBOTS = [
   "Disallow: /profile",
   "Disallow: /messages",
   "Disallow: /wallet",
+  "Disallow: /camp",
   "Disallow: /tokens",
   "Disallow: /set-password",
   "Disallow: /forgot-password",

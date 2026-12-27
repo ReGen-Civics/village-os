@@ -7,13 +7,13 @@ import {
   NO_FILTER,
   PlayerCard,
   PlayersFilters,
-  PlayersKey,
   filterPlayers,
   howReached,
   ladderLabel,
   type Player,
   type PlayerDetail,
 } from "./PlayerCard";
+import PlayersKey from "./PlayersKey";
 
 const STAGES = [
   { id: "guest", name: "Guest", rule: { type: "account" } },
@@ -251,6 +251,29 @@ describe("filterPlayers", () => {
     expect(screen.getByText("1 of 3 players")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(onChange).toHaveBeenCalledWith(NO_FILTER);
+  });
+});
+
+describe("a person's row, closed", () => {
+  const row = (over: Partial<Player>) => {
+    render(<PlayerCard player={{ ...PLAYER, ...over }} stages={STAGES} paths={PATHS} canSetAccess gameStarted picked={false} onPick={vi.fn()} onAccess={vi.fn()} onStage={vi.fn()} onSignOut={vi.fn()} onDelete={vi.fn()} open={false} />);
+    return screen.getByRole("button");
+  };
+
+  it("says who and their stage, and keeps the email, the access and every act behind it", () => {
+    const text = row({ role: "member", belowFloor: [] }).textContent!;
+    expect(text).toContain("Noor");
+    expect(text).toContain("Role Holder");
+    expect(text).not.toContain("Needs a look");
+    expect(document.body.textContent).not.toContain(PLAYER.email);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByText("Delete account")).toBeNull();
+  });
+
+  it("marks an admin, and a person below the stage their power group asks for", () => {
+    const text = row({ role: "admin", belowFloor: [{ roleId: "g", roleName: "Keys", minStage: "co-creator", stage: "guest", viaOrgRoleId: null }] }).textContent!;
+    expect(text).toContain("Admin");
+    expect(text).toContain("Needs a look");
   });
 });
 

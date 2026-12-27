@@ -115,8 +115,9 @@ export interface AdminGardenShellProps {
   /**
    * What a place shows after its row of tabs: the pages beside Admin that open from it (shared/gardenOutsidePages.ts),
    * or a page's own off-state line in place of a link that would 404. Admin passes it; the shell draws it as given.
+   * In the Hall the rooms that moved away stand under the room (`moved`), and the rest above it (`pages`).
    */
-  afterRow?: (place: GardenPlaceKey) => ReactNode | null;
+  afterRow?: (place: GardenPlaceKey, part?: "pages" | "moved") => ReactNode | null;
   /** The guide's dock. Left out, what you see takes the whole width. */
   dock?: ReactNode;
   /**
@@ -493,7 +494,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
             {/* The pages beside Admin and the rooms that moved: on a phone they share ONE sideways line under the rooms
                 (gardenMount.css), so the work starts near the top. Empty, the box takes no gap. */}
             {ground && afterRow && (views.length === 0 || (!openView && tab !== null)) ? (
-              <div className="flex flex-col gap-4 empty:hidden" data-garden-beside="">{afterRow(ground)}</div>
+              <div className="flex flex-col gap-4 empty:hidden" data-garden-beside="">{ground === "hall" ? afterRow(ground, "pages") : afterRow(ground)}</div>
             ) : null}
     </>
   ) : null;
@@ -535,6 +536,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
                 <RoomCatch name={rows.find((r) => r.key === tab)?.label ?? placeName} of={openNow}>{children}</RoomCatch>
               </div>
             )}
+            {ground === "hall" && !openView && tab !== null && afterRow ? <div className="empty:hidden" data-garden-moved="">{afterRow(ground, "moved")}</div> : null}
           </section>
         )}
     </>

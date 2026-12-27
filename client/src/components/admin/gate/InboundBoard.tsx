@@ -24,6 +24,7 @@ import { INVESTOR_INTEREST_FORM } from "@shared/investorInterest";
 import { gameFetch } from "@/lib/gameApi";
 import CardTimeline from "./CardTimeline";
 import CardVotes from "./CardVotes";
+import FormLetter, { FormRepliedLine } from "@/components/admin/FormLetter";
 import FormActs from "./FormActs";
 import { isSnoozed } from "@/components/admin/adminSnooze";
 import { openFromBlank } from "./cardDoor";
@@ -140,6 +141,7 @@ export default function InboundBoard({ tab, cards: all, votes, mayMove, mayOpen,
           {kindWords[c.type] ?? c.type}
           {c.arrived ? <> · <Trans context="admin gate inbound, a card's arrival">Arrived {when(c.arrived)}</Trans></> : null}
         </p>
+        {c.replied ? <FormRepliedLine reply={c.replied} className="gate-card-line" /> : null}
         <div className="gate-card-row" role="group" aria-label={t({ message: `What you can do with ${first}'s card`, context: "admin gate board, a card's row of actions" })}>
           <CardVotes cardRef={c.ref} first={first} tag={stepWords[c.status]} served={votes?.cards[c.ref]} totals={!!votes?.totals} onVoted={onChanged} />
           <CardTimeline cardRef={c.ref} first={first} form />
@@ -156,6 +158,8 @@ export default function InboundBoard({ tab, cards: all, votes, mayMove, mayOpen,
           {/* The forms desk's acts on the card itself (FormActs.tsx): accepting a membership letter or a request to join,
               Decline, Tomorrow, Next week, Redirect and Remove, each through the desk's own route and power. */}
           {mayMove ? <FormActs card={c} first={first} token={token} onSaid={setLive} onChanged={onChanged} /> : null}
+          {/* Writing back to them (the lead, 24 Dec 2026), for whoever may open the form and answer it. */}
+          {mayOpen ? <FormLetter id={c.id} first={first} token={token} look="gate" onSent={onChanged} /> : null}
         </div>
         {mayMove && c.type === INVESTOR_INTEREST_FORM && c.reached === "unproven" ? (
           <p className="gate-small" data-gate-let-in-unproven={c.id}>
