@@ -483,7 +483,7 @@ import {
 import { isAcceptedMember } from "./lib/applicantAccount";
 import { FORM_FILE_KINDS, FORM_FILE_MAX_BYTES, proposalFileKind } from "../shared/proposalFileKinds";
 import { SUBMISSION_ATTACHMENT_DIRNAME, attachmentHeaders, attachmentName, attachmentPath, removeAttachment, sweepUnsentAttachments } from "./lib/submissionAttachments";
-import { uploadVariant } from "./lib/uploadVariants";
+import { MAX_INPUT_PIXELS, uploadVariant } from "./lib/uploadVariants";
 import { isResizableUpload, parseUploadVariant, uploadSrcSet } from "../shared/uploadVariants";
 import { planUploadsArchive, streamUploadsArchive } from "./lib/uploadsArchive";
 import type { UploadsSweepReport } from "../shared/uploadsSweep";
@@ -17398,7 +17398,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         // The name and the bytes have to agree on a kind this door takes; the browser's claim is never read (R107).
         const kind = proposalFileKind(req.file.originalname, req.file.buffer);
         if (!kind || !FORM_FILE_KINDS.includes(kind)) return refuse(res, 400, "work.fileKindNotTaken", "We can't take that kind of file. Save it as a PDF and attach that.");
-        const clean = await sanitiseForVolume(req.file.buffer, req.file.originalname);
+        const clean = await sanitiseForVolume(req.file.buffer, req.file.originalname, { limitInputPixels: MAX_INPUT_PIXELS });
         const filename = stampedName("proposal", clean.kind === "image" ? clean.ext : `.${kind}`);
         writeToVolume(SUBMISSION_FILES_DIR, filename, clean.bytes); // off the public volume (audit, 15 Nov 2026)
         res.json({ filename, originalName: req.file.originalname });
