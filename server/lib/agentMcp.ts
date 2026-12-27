@@ -49,7 +49,8 @@
  * ── REDACTION ─────────────────────────────────────────────────────────────
  * Every tool result passes through `redactToolResult`, which drops any key
  * with a word matching the moon pack's forbidden list (`PACK_FORBIDDEN_KEY`,
- * read word by word: `NOT_MONEY_WORDS`) or naming a
+ * read word by word: `NOT_MONEY_WORDS`), naming what an account holds
+ * (`CONNECTOR_HOLDING_WORDS`) or naming a
  * pay route, a legal name or an address, at any depth. It runs for every
  * holder, a `cash.pay` holder included.
  */
@@ -105,6 +106,13 @@ export const NOT_MONEY_WORDS: ReadonlySet<string> = new Set([
   "curate", "curated", "curator", "curators", "celebrate", "celebrated", "decorate", "decorated", "integrate", "integrated",
 ]);
 
+/**
+ * WHAT AN ACCOUNT HOLDS (27 Dec 2026). A key with one of these as a whole word is dropped as a money key is:
+ * `balance`, `tokenBalance`, `onchain_balances`. Whole words, read as `keyWords` reads them, so a word that only
+ * contains one shows: the task list's `balanced` preset stays.
+ */
+export const CONNECTOR_HOLDING_WORDS: ReadonlySet<string> = new Set(["balance", "balances"]);
+
 /** A key's words, lower-cased: `payloadAmount` is payload and amount, `pay_route` is pay and route. */
 export function keyWords(key: string): string[] {
   return key
@@ -118,7 +126,7 @@ export function keyWords(key: string): string[] {
 /** True when a key is one no connector result may carry. */
 export function isRedactedKey(key: string): boolean {
   if (CONNECTOR_REDACTED_KEY.test(key)) return true;
-  return keyWords(key).some((w) => !NOT_MONEY_WORDS.has(w) && PACK_FORBIDDEN_KEY.test(w));
+  return keyWords(key).some((w) => CONNECTOR_HOLDING_WORDS.has(w) || (!NOT_MONEY_WORDS.has(w) && PACK_FORBIDDEN_KEY.test(w)));
 }
 
 /** The value with every redacted key removed, at any depth. Arrays keep their order. */
