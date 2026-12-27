@@ -83,6 +83,24 @@ const dirArg = process.argv.indexOf("--dir");
 const DIR = dirArg !== -1 && process.argv[dirArg + 1]
   ? path.resolve(process.argv[dirArg + 1])
   : path.join(ROOT, "server");
+/*
+ * The scripts that boot the built server themselves, outside vitest:
+ * `scripts/browser-smoke-local.mjs` is the one today. This guard read only
+ * server/ until 2026-12-23, so that script's window held eight ports fetch()
+ * refuses and failed CI on about one run in fifty (6566 and 6667 both did,
+ * #1627 and #1638) until #1639 moved it by hand. Its windows get every rule
+ * here except disjointness: the whole 1024-32767 band already belongs to
+ * suites, and these scripts run on a CI runner of their own, so sharing ports
+ * with a suite can matter only for a local run beside that suite.
+ * `--scripts-dir <path>` points this half at a fixture; with `--dir` alone the
+ * fixture run skips it.
+ */
+const scriptsArg = process.argv.indexOf("--scripts-dir");
+const SCRIPTS_DIR = scriptsArg !== -1 && process.argv[scriptsArg + 1]
+  ? path.resolve(process.argv[scriptsArg + 1])
+  : dirArg !== -1
+    ? null
+    : path.join(ROOT, "scripts");
 
 /** Linux's default ephemeral range starts here; a bound test port must stay below it. */
 const EPHEMERAL_FLOOR = 32768;
@@ -157,8 +175,19 @@ const windows = [];
 const fixed = [];
 const problems = [];
 
-for (const f of fs.readdirSync(DIR).filter((n) => /\.test\.ts$/.test(n)).sort()) {
-  const src = fs.readFileSync(path.join(DIR, f), "utf8");
+const sources = [
+  ...fs.readdirSync(DIR).filter((n) => /\.test\.ts$/.test(n)).sort().map((f) => ({ dir: DIR, f, standalone: false })),
+  ...(SCRIPTS_DIR && fs.existsSync(SCRIPTS_DIR)
+    ? fs.readdirSync(SCRIPTS_DIR)
+      .filter((n) => /\.mjs$/.test(n) && !/\.test\.mjs$/.test(n) && n !== "check-e2e-ports.mjs")
+      .sort()
+      .map((n) => ({ dir: SCRIPTS_DIR, f: n, standalone: true }))
+    : []),
+];
+
+for (const { dir, f: name, standalone } of sources) {
+  const f = standalone ? `scripts/${name}` : name;
+  const src = fs.readFileSync(path.join(dir, name), "utf8");
   const own = [];
   let m;
   RE_BASE.lastIndex = 0;
@@ -181,10 +210,10 @@ for (const f of fs.readdirSync(DIR).filter((n) => /\.test\.ts$/.test(n)).sort())
     }
     own.push({ name: d.name, lo: base.lo + d.offset, hi: base.hi + d.offset });
   }
-  for (const d of own) windows.push({ file: f, ...d });
+  for (const d of own) windows.push({ file: f, standalone, ...d });
 }
 
-if (windows.length === 0) {
+if (!windows.some((w) => !w.standalone)) {
   problems.push(
     "no e2e port windows found at all. Either the declarations changed shape or this guard is " +
       "looking in the wrong place; both are failures, not a clean run.",
@@ -246,6 +275,7 @@ for (let i = 0; i < windows.length; i++) {
     const a = windows[i];
     const b = windows[j];
     if (a.file === b.file) continue;
+    if (a.standalone || b.standalone) continue;
     if (a.hi < b.lo || b.hi < a.lo) continue;
     problems.push(
       `overlapping windows: ${a.file}:${a.name} [${a.lo}-${a.hi}] and ${b.file}:${b.name} ` +
@@ -260,11 +290,14 @@ if (problems.length > 0) {
   process.exit(1);
 }
 
-const lo = Math.min(...windows.map((w) => w.lo));
-const hi = Math.max(...windows.map((w) => w.hi));
+const suites = windows.filter((w) => !w.standalone);
+const scriptWindows = windows.filter((w) => w.standalone);
+const lo = Math.min(...suites.map((w) => w.lo));
+const hi = Math.max(...suites.map((w) => w.hi));
 console.log(
-  `e2e port guard passed. ${windows.length} window(s) across ` +
-    `${new Set(windows.map((w) => w.file)).size} file(s), disjoint between files, ${lo}-${hi}, ` +
+  `e2e port guard passed. ${suites.length} window(s) across ` +
+    `${new Set(suites.map((w) => w.file)).size} file(s), disjoint between files, ${lo}-${hi}, ` +
+    `plus ${scriptWindows.length} in scripts/ (${[...new Set(scriptWindows.map((w) => w.file))].join(", ") || "none"}), all ` +
     `clear of the ${EPHEMERAL_FLOOR}+ ephemeral range, of every port fetch() refuses, and of the ` +
     `${OCCUPIED_PORTS.length} this project binds itself.`,
 );

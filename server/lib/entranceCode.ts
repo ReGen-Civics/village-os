@@ -62,7 +62,7 @@ export async function domainTakesMail(domain: string, lookup: MailLookup = dns, 
 }
 
 export interface CodeLetterDeps {
-  sendEmail(opts: { to: string[]; subject: string; html: string; text?: string; origin?: string }): Promise<{ sent: boolean; reason?: string }>;
+  sendEmail(opts: { to: string[]; subject: string; keptSubject?: string; html: string; text?: string; origin?: string }): Promise<{ sent: boolean; reason?: string }>;
   escapeHtml(s: string): string;
   projectName(): string;
 }
@@ -81,6 +81,8 @@ export async function sendCodeLetter(deps: CodeLetterDeps, to: string, code: str
       to: [to],
       origin: "entrance.code",
       subject: W.subject(spaced, deps.projectName()),
+      // The record of the letter keeps the same line without the code.
+      keptSubject: W.subject("*** ***", deps.projectName()),
       html: `<p>${lead}</p>
 <p style="font-size:28px;letter-spacing:6px;font-weight:bold">${spaced}</p>
 <p>${W.typeIt}</p>

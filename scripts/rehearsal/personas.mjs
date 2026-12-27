@@ -13,7 +13,8 @@
  *                    two terms to talk about, confirms, reads the status page.
  *   3. member        An existing member proposing a role for next season through
  *                    the member's door, step by step, and submitting.
- *   4. steward       The steward who decides: reads persona 2's proposal,
+ *   4. steward       The steward who decides: opens the Gate and sees who waits
+ *                    on them first, reads persona 2's proposal,
  *                    says yes in our review, which sends it straight to the
  *                    circle (this role names no conversations), offers
  *                    different terms, then adopts; then answers persona 1's
@@ -417,7 +418,7 @@ export async function professional(w, ctx) {
 
 // ── 3. The member ─────────────────────────────────────────────────────────
 
-export async function member(w) {
+export async function member(w, ctx) {
   const page = await w.open();
   // Phase D: the season's goals are the commons, circles with moss for each goal reached. The seed reaches one.
   // The landing page let the drawing go on 24 Nov 2026 (Home.frontDoor.test.tsx), and the season's own page shows the
@@ -434,26 +435,36 @@ export async function member(w) {
     await w.goto("/role-proposals/new");
     // B7 (wave 2): with this moon's roles open, the door asks which first; this member plans next season.
     const season = page.locator('[data-door="season"]');
-    await Promise.race([season.waitFor().catch(() => {}), page.getByRole("button", { name: /Start the three questions/i }).waitFor().catch(() => {})]);
+    const questions = page.getByRole("button", { name: /^Start with three questions/i });
+    await Promise.race([season.waitFor().catch(() => {}), questions.waitFor().catch(() => {})]);
     if (await season.count()) await season.click();
-    await page.getByRole("button", { name: /Start the three questions/i }).waitFor();
+    await questions.waitFor();
+    // Nothing to save and nowhere to go yet: the pinned bar is not drawn until it holds something.
+    if (await page.locator("[data-step-bar]").count()) throw new Error("an empty bar hangs under the front door");
   });
-  await w.look("door", { next: page.getByRole("button", { name: /Start the three questions/i }) });
+  await w.look("door", { next: page.getByRole("button", { name: /^Start with three questions/i }) });
   await w.step("start the questions", async () => {
-    await page.getByRole("button", { name: /Start the three questions/i }).click();
+    await page.getByRole("button", { name: /^Start with three questions/i }).click();
     await settle(page);
   });
+  // The bar pinned to the foot of the screen, where a person presses. Every way on from here is a button in it.
+  const bar = page.locator("[data-step-bar]");
   let reachedShare = false;
   for (let i = 0; i < 16 && !w.stopped; i++) {
     const done = await w.step(`answer step ${i + 1}`, async () => {
       if (/step=share/.test(page.url())) return true;
-      for (const ta of await page.locator("main textarea:visible").all()) if (!(await ta.inputValue())) await ta.fill("We would bring care to the kitchen and the shared table.").catch(() => {});
+      // A person passes over the seasonal goal the first time, as people did: the last step has to say so and lead back.
+      const boxes = page.locator("main textarea:visible");
+      for (const ta of await boxes.all()) {
+        if ((await ta.inputValue()) || (await ta.evaluate((el) => !!el.closest("[data-testid=seasonal-goals]")))) continue;
+        await ta.fill("We would bring care to the kitchen and the shared table.").catch(() => {});
+      }
       for (const inp of await page.locator("main input[type=text]:visible").all()) if (!(await inp.inputValue())) await inp.fill("Shared meals").catch(() => {});
       const pick = page.locator("main input[type=checkbox]:visible, main input[type=radio]:visible").first();
       if ((await pick.count()) && !(await pick.isChecked())) await pick.check().catch(() => {});
       const sel = page.locator("main select:visible").first();
       if (await sel.count()) await sel.selectOption({ index: 1 }).catch(() => {});
-      const next = page.locator("main button:visible").filter({ hasNotText: /^(Back|Quick path|All the steps|Speak instead of typing|Save and come back|Remove|Ask)/ }).last();
+      const next = bar.locator("button:visible").last();
       if (!(await next.count())) throw new Error("no next act on this step");
       if (await next.isDisabled()) throw new Error(`the next act is disabled: ${(await next.innerText()).trim()}`);
       await next.click();
@@ -467,38 +478,73 @@ export async function member(w) {
     }
   }
   if (!reachedShare && !w.stopped) await w.step("reach the share step", async () => { throw new Error("did not reach the share step in 16 steps"); });
-  const submit = page.getByRole("button", { name: /^Submit for next season/i }).last();
-  await w.look("share", { next: submit });
-  await w.step("add a goal for the season when asked", async () => {
-    if (!(await submit.isDisabled())) return;
-    // The share step asks for a seasonal goal the quick questions do not cover.
-    const here = new URL(page.url());
-    here.searchParams.set("step", "season");
-    await w.goto(here.pathname + here.search);
-    await page.getByRole("button", { name: /Add a seasonal goal/i }).click();
-    await page.waitForTimeout(400);
-    for (const f of await page.locator("main textarea:visible, main input[type=text]:visible").all()) if (!(await f.inputValue())) await f.fill("A shared meal every week").catch(() => {});
-    await page.waitForTimeout(1200);
-    here.searchParams.set("step", "share");
-    await w.goto(here.pathname + here.search);
-  });
-  await w.step("submit for next season", async () => {
-    const submit = page.getByRole("button", { name: /^Submit for next season/i }).last();
-    if (await submit.isDisabled()) {
-      const why = await page.evaluate(() => document.body.innerText.match(/Write at least[^\n]*/)?.[0] ?? "");
-      throw new Error(`submit is disabled${why ? `: ${why}` : ""}`);
-    }
-    await submit.click();
+  const goalButton = bar.getByRole("button", { name: /^Add a seasonal goal/i });
+  await w.look("share", { next: goalButton });
+  /*
+   * NOBODY IS STOPPED BY A GREY BUTTON (23 Dec 2026). This walk used to write the goal by opening the season's address
+   * itself, which no person does, so the night stayed green while a member met two grey buttons and no way on. Now it
+   * has what a person has: what the bar says, the button beside it, the box the button leads to, and the keyboard.
+   */
+  await w.step("read what is missing, and write the goal where the button leads", async () => {
+    await bar.getByText(/Write at least one seasonal goal/i).waitFor();
+    for (const b of await page.locator("main button:visible").all()) if (await b.isDisabled()) throw new Error(`a grey button on the last step: ${(await b.innerText()).trim()}`);
+    await goalButton.click();
+    await page.locator("[data-step=season]").waitFor();
     await settle(page);
-    const yes = page.getByRole("button", { name: /^Yes, submit it/i }).last();
-    if (!(await yes.count())) throw new Error("no confirmation was asked after Submit");
-    await yes.click();
-    await settle(page, 1500);
-    const said = await alerts(page);
-    if (said.length) throw new Error(`the submit was refused: ${said.join(" | ").slice(0, 200)}`);
-    if (await page.getByRole("button", { name: /^Yes, submit it/i }).count()) throw new Error("the confirmation is still on screen after Yes");
+    const at = await page.evaluate(() => document.activeElement?.closest("[data-testid=seasonal-goals]") !== null && document.activeElement?.tagName);
+    if (at !== "TEXTAREA") throw new Error("the button did not lead to the box where a goal is written");
+    await page.keyboard.type("A shared meal every week");
+  });
+  await w.look("goal", { next: bar.getByRole("button", { name: /^Share and submit/i }) });
+  await w.step("submit for next season", async () => {
+    await bar.getByRole("button", { name: /^Share and submit/i }).click();
+    const submit = bar.getByRole("button", { name: /^Submit for next season/i });
+    await submit.waitFor();
+    await settle(page);
+    await sendIt(submit);
   });
   await w.look("submitted");
+
+  /**
+   * SENT, as a person sees it (24 Dec 2026): the heading that says so. No alert and no "Yes, submit it" left on the screen
+   * passed as sent before, and both were just as true of a button that stood on "Sending..." for good.
+   */
+  async function sendIt(submit) {
+    await submit.click();
+    const yes = page.getByRole("button", { name: /^Yes, submit it/i }).last();
+    await yes.waitFor();
+    await yes.click();
+    const sent = page.locator("[data-just-sent] h1");
+    await sent.waitFor().catch(async () => {
+      const said = await alerts(page);
+      throw new Error(said.length ? `the submit was refused: ${said.join(" | ").slice(0, 200)}` : "nothing says that it was sent");
+    });
+    if (!(await sent.evaluate((el) => document.activeElement === el))) throw new Error("the focus is not on the words that say it was sent");
+  }
+
+  /*
+   * SOMEBODY WHO HOLDS A ROLE KEEPS IT AS IT IS (24 Dec 2026): the shortest way through, and nobody walked it at night. The
+   * founder gives this member a role by hand, and they carry it on with the season's words the first proposal saved.
+   */
+  await w.step("hold a role, and keep it as it is for next season", async () => {
+    const say = async (method, route, body, token = ctx.seed.founder) => {
+      const res = await fetch(ctx.base + route, { method, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: body && JSON.stringify(body) });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(`${method} ${route} answered ${res.status} ${JSON.stringify(json)?.slice(0, 160)}`);
+      return json;
+    };
+    const me = await say("GET", "/api/profile", undefined, w.token);
+    const role = await say("POST", "/api/admin/org/roles", { name: `Bell Keeper, ${w.vp}`, circleId: "hearth", seats: 1 });
+    await say("POST", `/api/admin/org/roles/${role.id}/holders`, { userId: (me.user ?? me).id });
+    await w.goto("/role-proposals/new?season=1");
+    await page.getByRole("button", { name: /^Keep my role as it is/i }).click();
+    await page.locator("[data-step=season]").waitFor();
+    await bar.locator("button:visible").last().click();
+    const submit = bar.getByRole("button", { name: /^Submit for next season/i });
+    await submit.waitFor();
+    await sendIt(submit);
+  });
+  await w.look("kept");
 }
 
 // ── 4. The steward ────────────────────────────────────────────────────────
@@ -524,6 +570,41 @@ export async function steward(w, ctx) {
       for (let i = 0; i < 20 && (await said()) !== next; i++) await page.waitForTimeout(500);
       if ((await said()) !== next) throw new Error(`the page says "${(await said()).slice(0, 110)}", the server "${next.slice(0, 110)}"`);
     });
+  // THE PEOPLE BEFORE THE TOOLS (23 Dec 2026). A founder with ten minutes opens the Gate to see who needs them, and with four
+  // people in it not one stood on the first screen of a desktop. Measured here, because only a browser knows.
+  const waiting = page.locator("[data-gate-first]").first();
+  await w.step("the Gate opens on who waits on the steward, on the first screen", async () => {
+    await w.goto("/admin?place=gate&view=board");
+    await waiting.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    if ((await page.locator("[data-gate-first-up]").getAttribute("data-gate-first-up")) !== "yours") throw new Error("two proposals wait on the steward, and the board says none does");
+    const at = await waiting.boundingBox();
+    // Whole, above the phone's own foot bar, and right under the board's name with one row of tools between them.
+    const foot = await page.evaluate(() => Math.min(innerHeight, ...Array.from(document.querySelectorAll("[data-kit-foot]"), (e) => e.getBoundingClientRect()).filter((r) => r.height > 1).map((r) => r.top)));
+    if (at.y + at.height > foot) throw new Error(`the first person ends ${Math.round(at.y + at.height)}px down the page, and the screen ends at ${Math.round(foot)}px`);
+    const under = at.y - (await page.locator("#gate-board-title").boundingBox()).y;
+    if (under > 130) throw new Error(`the first person stands ${Math.round(under)}px under the board's name, and 130px is the most`);
+  });
+  await w.look("gate", { next: waiting, journey: false });
+  // Somebody from outside: a member's proposal opens on its own page. An act opens where it is done, the part of the page its
+  // address names; somebody to read opens at the top, on the person. Either way what to press, or the way to it, is on the
+  // screen and nothing covers it: the buttons, "Your next step", or the head of the decision beside the person.
+  const TO_PRESS = "[data-review-invite], [data-gate-your-step-link], #op-decide-panel";
+  await w.step("a press on the first person from outside opens their proposal with what to do in reach", async () => {
+    await page.locator('[data-gate-first^="op-"]').first().click();
+    await page.waitForFunction(() => location.search.includes("view=application"));
+    const parts = (await page.evaluate(() => location.hash)) || TO_PRESS;
+    await page.locator(parts).first().waitFor();
+    // The page lands on the part its address names, and again as it grows.
+    await page.waitForTimeout(2_500);
+    const seen = await page.evaluate((s) => Array.from(document.querySelectorAll(s), (el) => {
+      const r = el.getBoundingClientRect();
+      const over = document.elementFromPoint(r.left + r.width / 2, r.top + 4);
+      return { at: Math.round(r.top), clear: r.height > 1 && !!over && el.contains(over), over: over?.closest("header, nav, section")?.id || over?.tagName || "nothing" };
+    }), parts);
+    if (!seen.some((x) => x.clear)) throw new Error(`nothing to press is on the screen: ${seen.map((x) => `${x.at}px under ${x.over}`).join(", ") || "none of it is on the page"}`);
+  });
+  await w.look("gate-application", { next: page.locator(TO_PRESS).first(), journey: false });
   const applicant = ctx.carry[`professional-${w.vp}`]?.email;
   let id;
   await w.step("find the professional's proposal", async () => {
@@ -540,10 +621,12 @@ export async function steward(w, ctx) {
   // Our review comes first (Phase A). The Finance Steward names no conversations, so the steward's yes sends the proposal
   // straight to the circle, and one letter says so. Two went until 23 Dec 2026, and they contradicted each other.
   await w.step("invite to the conversations", async () => {
-    const invite = page.getByRole("button", { name: /Invite to the conversations/i }).first();
+    const invite = page.locator("[data-review-invite]");
     await invite.scrollIntoViewIfNeeded();
     await invite.click();
-    await settle(page, 1500);
+    // It waits ten seconds with an Undo beside it, as every letter pressed on this page does (23 Dec 2026).
+    await page.getByRole("button", { name: /^Undo/i }).first().waitFor();
+    await page.waitForFunction(() => !!document.querySelector("[data-decision-said]")?.innerText.trim(), null, { timeout: 25_000 });
     // The page's answer to the click, and nothing else on it (the open-talks warning is an alert of its own).
     const said = (await page.locator("[data-decision-said]").innerText().catch(() => "")).trim();
     if (!/^Sent to the circle/.test(said)) throw new Error(`our review's yes not answered as sent to the circle: ${said.slice(0, 200)}`);
@@ -566,10 +649,8 @@ export async function steward(w, ctx) {
   await w.step("accept the proposal", async () => {
     // What is left is named on the page, each with its own tick: a step the proposal has not been through, terms still
     // being talked about, and, for a second width whose places the first took, a place or a limit already full.
-    for (const tick of [/Yes, accept it anyway/i, /I know, and I want to adopt anyway/i, /Accept them for when a place opens/i, /Yes, continue above the limit/i]) {
-      const box = page.getByRole("checkbox", { name: tick });
-      if (await box.count()) await box.first().check();
-    }
+    // Whatever it asks for is ticked, by the box they stand in and not by their words.
+    for (const box of await page.locator("[data-settle-first] input[type=checkbox]").all()) await box.check();
     const accept = page.getByRole("button", { name: /^Accept the proposal/i }).first();
     await accept.scrollIntoViewIfNeeded();
     if (await accept.isDisabled()) throw new Error("the page still holds Accept back after every tick it asked for");
@@ -597,9 +678,9 @@ export async function steward(w, ctx) {
     await w.goto(`/open-proposals/${nid}`);
     await page.locator("[data-our-review]").waitFor();
   });
-  await w.look("our-review");
+  await w.look("our-review", { next: page.locator("[data-review-invite]") });
   await w.step("send the not-invited letter", async () => {
-    await page.getByRole("button", { name: /Send the not-invited letter/i }).first().click();
+    await page.locator("[data-review-not-invite]").click();
     await page.getByRole("button", { name: /Yes, send the letter/i }).click();
     // It waits ten seconds with an Undo beside it, as every letter that ends an application does (23 Dec 2026).
     await page.getByRole("button", { name: /^Undo/i }).first().waitFor();
@@ -656,22 +737,51 @@ export async function holder(w, ctx) {
   };
   // The profile's one next step says what the role waits for ("Your next step"), and its button leads to it.
   const nextStep = page.locator("[data-next-act]:visible").first();
-  await w.step("align with confidentiality", async () => {
+  await w.step("open the confidentiality agreement", async () => {
     await w.goto("/profile");
     await skipWelcome(page);
     await nextStep.filter({ hasText: /Read and align/i }).click();
     await page.getByRole("heading", { name: /confidentiality/i }).locator("visible=true").first().waitFor();
+  });
+  // The Road before her role starts: the act that opens the agreement, and the door a path with no role yet still offers.
+  await w.look("agreement", { next: nextStep, meets: page.getByRole("link", { name: /The roles this village names/i }) });
+  await w.step("align with confidentiality", async () => {
     await alignHere();
     // The step she just took is not asked for again: the same page moves on without a reload.
-    await page.waitForFunction(() => ![...document.querySelectorAll("[data-next-act]")].some((e) => e.offsetParent && /Read and align/i.test(e.innerText)), null, { timeout: 10_000 });
+    await page.waitForFunction(() => {
+      const step = document.getElementById("your-path-h");
+      return step && step.offsetParent && !/confidentiality/i.test(step.innerText);
+    }, null, { timeout: 10_000 });
   });
-  await w.look("aligned", { meets: page.getByRole("link", { name: /The roles this village names/i }) });
+  // Her role starts with that agreement and lands on the page she is on. Nothing is reloaded here: the headline said the
+  // role had taken root while the rest of the page said "No role yet", and its button led nowhere (23 Dec 2026).
+  await w.step("the role lands on the open page, and its terms are the one thing left to do", async () => {
+    await page.getByText("Your role has taken root.").locator("visible=true").first().waitFor();
+    const roles = page.getByRole("tab", { name: /^Roles/ });
+    for (let n = 0; n < 40 && !/1/.test(await roles.innerText()); n++) await page.waitForTimeout(250);
+    if (!/1/.test(await roles.innerText())) throw new Error(`the Roles tab reads "${(await roles.innerText()).trim()}" with the role started`);
+    const since = page.locator("[data-seat-days]:visible").first();
+    await since.waitFor();
+    if (!/^Held since \d/.test((await since.innerText()).trim())) throw new Error(`the role is dated "${(await since.innerText()).trim()}"`);
+    for (const stale of ["No role yet", "No roles held yet"]) {
+      if (await page.getByText(stale).locator("visible=true").count()) throw new Error(`the page still says "${stale}"`);
+    }
+    // Where she stands is one stage, and nothing is ticked that she has not done.
+    const stands = page.locator("[data-stage-now]:visible").first();
+    if ((await stands.getAttribute("data-stage-now")) !== "role-holder") throw new Error(`the page says she stands at ${await stands.getAttribute("data-stage-now")}`);
+    if (await page.locator("section", { has: stands }).locator("li, svg").count()) throw new Error("the page ticks stages she has not walked");
+    // This village starts a role before its terms are aligned with. They are named once, as her step, and by nothing beside it.
+    const step = (await page.locator("#your-path-h").innerText()).trim();
+    if (step !== "Align with your role's terms") throw new Error(`her step reads "${step}" while her role's terms wait`);
+    if (await page.locator("[data-your-path] [data-your-move]").count()) throw new Error("the card names a second move beside her step");
+  });
+  await w.look("aligned", { meets: page.locator('[data-first-fourteen] button[data-day="1"]') });
   await w.step("align with the terms", async () => {
     // Her role's terms wait on her in the quest log on Today, by name, and the log never says nothing waits.
     await w.goto("/profile");
     const terms = page.getByRole("link", { name: /Align with Terms for Finance Steward/i }).locator("visible=true").first();
     await terms.waitFor();
-    if (await page.getByRole("heading", { name: "Nothing waits on you" }).count()) throw new Error("the quest log says nothing waits while the terms do");
+    if (await page.getByRole("heading", { name: /^Nothing (else )?waits on you$/ }).count()) throw new Error("the quest log says nothing waits while the terms do");
     await terms.click();
     await settle(page);
     await alignHere();
@@ -685,9 +795,19 @@ export async function holder(w, ctx) {
     const left = (body.waiting ?? []).flatMap((a) => a.steps.map((s) => s.step?.kind ?? s.step?.key ?? JSON.stringify(s.step)));
     if (left.length) throw new Error(`still waiting on: ${left.join(", ").slice(0, 200)}`);
   });
-  await w.step("read the profile", async () => {
+  // ONE ANSWER TO "WHAT DO I DO TODAY" (23 Dec 2026). Today, the Road and the strip under every header named three different
+  // steps, and four day counts ran at once: day 61 of 121, 15 of 29, 1 of 16 and 1 of 14.
+  const WELCOME = "A welcome from the Welcome Steward";
+  await w.step("read on Today what the day holds, and nothing that counts another day", async () => {
     await w.goto("/profile");
     await settle(page, 1500);
+    const card = page.locator("[data-next-on-road]:visible").first();
+    const said = (await card.innerText()).replace(/\s+/g, " ");
+    if ((await card.getByRole("heading").innerText()).trim() !== WELCOME) throw new Error(`Today names "${said.slice(0, 160)}"`);
+    if (!/With \w+ today, day 1 of our first 14 days\. Then, by \w+: A conversation about the tools/.test(said)) throw new Error(`Today does not say who, when and what comes after: ${said.slice(0, 240)}`);
+    await page.getByRole("heading", { name: "Nothing else waits on you" }).waitFor();
+    const counted = (await page.locator("main").innerText()).match(/Day \d+ of (?!14\b)\d+|begins in \d+ days/);
+    if (counted) throw new Error(`Today counts other days as well: "${counted[0]}"`);
   });
   await w.look("profile", { meets: page.locator("[data-sheet-search] p").getByRole("button") });
   // The moon garden (Phase C, lane C2): My moon opens on this moon as a golden
@@ -707,8 +827,51 @@ export async function holder(w, ctx) {
     const band = drawn.match(/Task score|Role coverage|\d+%/);
     if (band) throw new Error(`the moon garden shows a score: "${band[0]}"`);
     if (await page.getByText("Task score", { exact: true }).count()) throw new Error("the moon board still draws the task score rings");
+    // In her first days it is the moon, what she looks after and the day her recap opens. The rest waits in one fold.
+    const opens = (await page.locator("[data-testid=first-recap]").innerText()).trim();
+    if (!/^Your first recap opens on \d{1,2} \w+\.$/.test(opens)) throw new Error(`the moon board says "${opens}"`);
+    for (const later of ["Invoice", "Role audit", "Next moon's goals", "Gather"]) {
+      if (await page.getByRole("heading", { name: later, exact: true }).locator("visible=true").count()) throw new Error(`"${later}" is drawn an hour after she joined`);
+    }
+    const page1 = (await page.locator("#roles").innerText()).replace(/\s+/g, " ");
+    const early = page1.match(/\d of 4 ready|parts of your card are not written|Day \d+ of \d+/i);
+    if (early) throw new Error(`the Roles tab still tells her "${early[0]}"`);
+    if (!/Your buddy is /.test(page1)) throw new Error("the Roles tab does not name her buddy");
+    await page.locator("[data-testid=whole-moon] > summary").click();
+    await page.getByRole("heading", { name: "Invoice", exact: true }).waitFor();
+    await page.locator("[data-testid=whole-moon] > summary").click();
   });
-  await w.look("moon-garden", { next: page.locator("[data-testid=moon-act]").first() });
+  // What she reads about her role an hour in: her own words and the role's, no small print, and no heading over nothing.
+  await w.step("her role says what she looks after, and nothing she did not agree", async () => {
+    const duties = (await page.locator("[data-testid=coverage-role] li > p:first-child").allInnerTexts()).map((x) => x.trim());
+    if (!duties.some((x) => /^Publish the first weekly view of our money/.test(x))) throw new Error(`her goal is not among what she looks after: ${duties.join(" | ").slice(0, 240)}`);
+    const print = duties.find((x) => /^(Commitment:|Time zone:|Usual times:|Earliest start:|Wants to talk|Accepts the terms|Serves the season goal|Goal:|I'll move:|Allowance:|Bonus:|Finance Steward$)/.test(x));
+    if (print) throw new Error(`her application's small print is listed as a duty: "${print}"`);
+    const card = page.locator("article.pc-rolecard").first();
+    await card.waitFor();
+    const bare = await card.locator(".pc-box, .pc-why").evaluateAll((boxes) =>
+      boxes
+        .filter((b) => {
+          const copy = b.cloneNode(true);
+          copy.querySelectorAll(".pc-eyebrow").forEach((e) => e.remove());
+          return !copy.textContent.trim();
+        })
+        .map((b) => b.textContent.trim()),
+    );
+    if (bare.length) throw new Error(`parts of her card are a heading over nothing: ${bare.join(", ")}`);
+    if (await page.getByRole("link", { name: "Answer them in Waiting on you" }).count()) throw new Error("her card says tensions wait for her on her first day");
+    // Handing the role over is not what she does today: one quiet line, which opens when she presses it.
+    const over = card.locator("details[data-role-handover]");
+    const line = (await over.locator("summary").innerText()).trim();
+    if (!/^Ready to hand over: \d of 4$/.test(line)) throw new Error(`handing her role over reads "${line}"`);
+    if (await over.locator("li").locator("visible=true").count()) throw new Error("what is missing for handing her role over stands open an hour after she joined");
+    await over.locator("summary").click();
+    await over.getByText("Card complete").waitFor();
+    await over.locator("summary").click();
+    const give = (await page.locator("[data-commitment-field]").innerText()).replace(/\s+/g, " ");
+    if (!/100% .*From your agreement/.test(give)) throw new Error(`how much she gives does not start from what was agreed: ${give.slice(0, 240)}`);
+  });
+  await w.look("moon-garden");
   // The prune (11 Nov 2026): a profile wears no rung and keeps no totals beside a name.
   await w.step("the profile shows no rung, no ladder count and no stat row", async () => {
     const text = (await page.locator("main").innerText()).replace(/\s+/g, " ");
@@ -725,6 +888,13 @@ export async function holder(w, ctx) {
     await strip.scrollIntoViewIfNeeded();
     const next = await strip.locator("[data-next-step]").getAttribute("data-next-step");
     if (next !== "welcome") throw new Error(`the next step reads ${next}, not the welcome`);
+    const head = (await page.locator("#your-path-h").innerText()).trim();
+    if (head !== WELCOME) throw new Error(`the path card names "${head}" and the strip of days the welcome`);
+    await nextStep.filter({ hasText: /Open our first days/i }).click();
+    await page.waitForFunction(() => {
+      const top = document.getElementById("onboarding")?.getBoundingClientRect().top;
+      return top !== undefined && top > -10 && top < window.innerHeight / 2;
+    }, null, { timeout: 12_000 });
     if (await page.locator("[data-week-strip]").count()) throw new Error("the week strip shows beside the first 14 days");
     await strip.locator('button[data-day="3"]').click();
     if ((await strip.locator("[data-chosen-day]").getAttribute("data-chosen-day")) !== "3") throw new Error("day 3 did not open");
@@ -777,6 +947,14 @@ export async function holder(w, ctx) {
   await w.step("open the training chooser", async () => {
     await w.goto("/training");
     await doors.waitFor();
+    // The strip under every header says the same step, and all of it: it used to stop at "Next in Our first 14 days: A con...".
+    const strip = page.locator("[data-root-line]").first();
+    const said = (await strip.innerText()).replace(/\s+/g, " ");
+    if (!said.includes(WELCOME)) throw new Error(`the strip says "${said.slice(0, 160)}"`);
+    const cut = await strip.locator("[data-root-phone]:visible").evaluateAll((els) =>
+      els.some((el) => [...el.querySelectorAll("*")].some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).textOverflow === "ellipsis")),
+    );
+    if (cut) throw new Error("the strip cuts her step off");
   });
   await w.look("training-chooser", { next: doors.locator('a[href="/training/steward"]') });
   await w.step("choose the steward training", async () => {

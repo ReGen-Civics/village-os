@@ -362,6 +362,20 @@ check("with the dial off, nothing /admin can fetch holds a garden module, static
   admin.modules["client/src/components/admin/gardenMount/useMemberGarden.ts"] = 700;
   admin.modules["client/src/components/admin/fire/place.ts"] = 200;
   assert.deepStrictEqual(gardenOnDialOffLoad(g), []);
+  // The pages drawn inside their place (gardenOutside/): OutsideRow rode in the shared lazy group every /admin viewer opens,
+  // so it was fetched with the dial off. In that group it is named; behind its own door it is not; the address helper
+  // Admin reads with the dial off stays allowed.
+  admin.modules["client/src/components/admin/gardenOutside/outsideAddress.ts"] = 600;
+  assert.deepStrictEqual(gardenOnDialOffLoad(g), []);
+  g.chunks.push({ file: "assets/lazy-admin-Admin.js", isEntry: false, facade: null, imports: [], dynamicImports: [], modules: { "client/src/components/admin/AdminHelperPanel.tsx": 4000, "client/src/components/admin/gardenOutside/OutsideRow.tsx": 1800 } });
+  admin.dynamicImports.push("assets/lazy-admin-Admin.js");
+  assert.deepStrictEqual(gardenOnDialOffLoad(g), [{ page: "client/src/pages/Admin.tsx", chunk: "assets/lazy-admin-Admin.js", modules: ["client/src/components/admin/gardenOutside/OutsideRow.tsx"] }]);
+  g.chunks.pop();
+  admin.dynamicImports.pop();
+  g.chunks.push({ file: "assets/outside-row.js", isEntry: false, facade: "client/src/components/admin/gardenOutside/OutsideRow.tsx", imports: [], dynamicImports: [], modules: { "client/src/components/admin/gardenOutside/OutsideRow.tsx": 1800 } });
+  g.chunks.push({ file: "assets/outside-in-garden.js", isEntry: false, facade: "client/src/components/admin/gardenOutside/OutsideInGarden.tsx", imports: [], dynamicImports: [], modules: { "client/src/components/admin/gardenOutside/OutsideInGarden.tsx": 900, "client/src/components/admin/gardenOutside/pageLoaders.ts": 700 } });
+  admin.dynamicImports.push("assets/outside-row.js", "assets/outside-in-garden.js");
+  assert.deepStrictEqual(gardenOnDialOffLoad(g), []);
   // The art table reached by a static import (the 816-byte chunk train 151's review found): named, by chunk and page.
   g.chunks.push({ file: "assets/gardenArt.js", isEntry: false, imports: [], dynamicImports: [], modules: { [GARDEN_ART_MODULE]: 816 } });
   g.chunks.find((c) => c.file === "assets/shared.js").imports.push("assets/gardenArt.js");

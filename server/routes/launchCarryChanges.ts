@@ -23,6 +23,8 @@
  * WHO MAY READ IT: whoever `isAdmin` lets read the launch page, which is the
  * same door `GET /api/admin/launch` uses.
  */
+import { rolesToRechoose } from "../lib/launchRechoose";
+import { contributionsForVote } from "../lib/launchContributions";
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { ADMIN_BEFORE_LAUNCH, ADMIN_NO_STEWARD } from "../../shared/budgets";
@@ -44,6 +46,7 @@ import {
   type Person,
 } from "../lib/launchCarryChanges";
 import { powerInPlainWords, selectionForLaunch } from "../lib/launchHandover";
+import { askedByAnAgent } from "../lib/launchProposal";
 import { ratifyStanding } from "../lib/launchRatify";
 import type { LaunchRoll } from "../lib/launchRoll";
 import { seasonTurnAtLaunch, type TurnSeason } from "../lib/launchSeasonTurn";
@@ -173,6 +176,8 @@ export async function carryFacts(deps: Deps, now: Date = new Date()): Promise<Ca
     slate,
     handover: selection.map((c) => powerInPlainWords(c).title),
     season,
+    reChosen: season.turned ? await rolesToRechoose(pool, stringVar("org.reassignment_cadence"), season.from?.id ?? null, season.to.id) : 0,
+    given: (await contributionsForVote({ getPool: () => pool, members: { all: () => everyone as never, byId: async () => null } })).summary,
     stewardTerm: term.ok ? { endsOn: term.endsOn, problem: null } : { endsOn: null, problem: term.error },
     tokenMint: { alreadyHeld: held.includes("token.mint"), rolesWithSomebody: inMintRoles.length > 0, treasury },
     adminSources,
@@ -185,6 +190,7 @@ export async function carryFacts(deps: Deps, now: Date = new Date()): Promise<Ca
 export function register(app: Express, deps: Deps): void {
   app.get("/api/admin/launch/carry-changes", async (req, res) => {
     if (!(await deps.isAdmin(req))) return res.status(401).json({ error: "auth_required" });
-    res.json(launchCarryChanges(await carryFacts(deps), carryLangFrom(req.query.lang)));
+    const forAnAgent = await askedByAnAgent(req, deps.getPool());
+    res.json(launchCarryChanges({ ...(await carryFacts(deps)), forAnAgent }, carryLangFrom(req.query.lang)));
   });
 }

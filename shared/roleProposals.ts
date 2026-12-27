@@ -99,6 +99,12 @@ export function sharedProposalHref(token: string): string {
 export const NEW_PROPOSAL_HREF = "/role-proposals/new";
 
 /**
+ * The same door for somebody who has already pressed "for next season". Without it the page asks "this moon or next
+ * season?" first (pages/RoleProposal.tsx), with this moon as its gold button.
+ */
+export const NEXT_SEASON_HREF = `${NEW_PROPOSAL_HREF}?season=1`;
+
+/**
  * Fields a role carries that are never its WORDS: structure, flags, money and
  * provenance. A proposal never changes these through the words map. A new
  * role's circle and how many people it holds are fields of their own.
@@ -398,6 +404,12 @@ export interface ProposalBody {
   /** The terms, one set for every role, as an application holds them. */
   settings: SeatSettings;
   season: SeasonWords;
+  /**
+   * Set once the server has seen that these are the terms of one agreement, or its writer's own, with no day of an older
+   * term in them. Nothing is taken out of the draft for that again, so a day they pick stays picked. Drafts from before
+   * 24 Dec 2026 lack it until they are next opened (`putRight`, server/routes/roleProposals.ts).
+   */
+  checked?: true;
 }
 
 export function emptyBody(): ProposalBody {
@@ -424,6 +436,7 @@ export function bodyOf(raw: unknown): ProposalBody {
       ownWords: ownWordsOf(season.ownWords),
       beyond: beyondOf(season.beyond),
     },
+    ...(b.checked === true ? { checked: true as const } : {}),
   };
 }
 
@@ -564,14 +577,28 @@ export function seasonForReader(season: SeasonWords, isOwner: boolean): SeasonWo
   return rest;
 }
 
-/** Why a draft cannot be submitted yet, or null. PURE. */
-export function submitRefusal(body: ProposalBody, hasTarget: boolean): string | null {
-  if (!hasTarget) return PROPOSAL_WORDS.noTargetSubmit;
-  if (body.roles.length + body.newRoles.length === 0) return PROPOSAL_WORDS.noRoles;
-  if (body.roles.length + body.newRoles.length > MAX_PROPOSAL_ROLES) return PROPOSAL_WORDS.tooManyRoles;
-  if (!body.season.aim) return PROPOSAL_WORDS.noAim;
-  if (body.season.seasonalGoals.length === 0) return PROPOSAL_WORDS.noSeasonalGoal;
+/**
+ * Every reason a draft cannot be submitted yet, by its entry in `PROPOSAL_WORDS`. The page says it in the reader's
+ * language and leads to where it is put right (client/src/components/roleProposal/blockedWords.ts), so a reason added
+ * here and not there fails the compiler.
+ */
+export const SUBMIT_REFUSALS = ["noTargetSubmit", "targetEnded", "noRoles", "tooManyRoles", "noSeason", "noAim", "noSeasonalGoal"] as const;
+export type SubmitRefusalKey = (typeof SUBMIT_REFUSALS)[number];
+
+/** Which reason, or null when the draft is ready. PURE. Both halves of a season missing is one reason, so one trip puts it right. */
+export function submitRefusalKey(body: ProposalBody, hasTarget: boolean): SubmitRefusalKey | null {
+  if (!hasTarget) return "noTargetSubmit";
+  if (body.roles.length + body.newRoles.length === 0) return "noRoles";
+  if (body.roles.length + body.newRoles.length > MAX_PROPOSAL_ROLES) return "tooManyRoles";
+  if (!body.season.aim) return body.season.seasonalGoals.length === 0 ? "noSeason" : "noAim";
+  if (body.season.seasonalGoals.length === 0) return "noSeasonalGoal";
   return null;
+}
+
+/** Why a draft cannot be submitted yet, in English, or null. PURE. */
+export function submitRefusal(body: ProposalBody, hasTarget: boolean): string | null {
+  const key = submitRefusalKey(body, hasTarget);
+  return key ? PROPOSAL_WORDS[key] : null;
 }
 
 /**
@@ -610,6 +637,7 @@ export const PROPOSAL_WORDS = {
   targetEnded: "The season this draft is for has already ended. Start a new draft for the next one.",
   noRoles: "Pick at least one role, one the village has or a new one.",
   tooManyRoles: `One proposal holds at most ${MAX_PROPOSAL_ROLES} roles. Propose the rest in a second one.`,
+  noSeason: "Write your aim and at least one goal for the season, then submit.",
   noAim: "Write your aim for the season, then submit.",
   noSeasonalGoal: "Write at least one seasonal goal, then submit.",
   noSuchRole: "There is no role by that id that the village fills right now.",

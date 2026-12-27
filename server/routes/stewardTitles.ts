@@ -24,6 +24,7 @@ import type { AppDeps } from "../lib/appDeps";
 import { villageHeldCapabilities } from "../lib/capabilityHolding";
 import { recordEvent } from "../lib/events";
 import { isExampleUser } from "../lib/examples";
+import { findPerson } from "../lib/foundPerson";
 import { founderPowerStands } from "../lib/gameStart";
 import { STEWARD_ROLE_ID } from "../lib/stewardship";
 import { STEWARD_TITLE_WORDS, makeSteward, stewardScopeAllowed, stewardsByTitle } from "../lib/stewardTitle";
@@ -68,9 +69,9 @@ export function register(app: Express, deps: Deps): void {
       return refuse(res, 409, "steward.sinceGameStartedNewSteward", STEWARD_DOOR_WORDS.afterStart, undefined, { ballots: ["role_seat"], roleId: STEWARD_ROLE_ID });
     }
     if (user.role !== "founder" || (await isAgentAccount(pool, actorId))) return refuse(res, 403, "steward.beforeGameStartsFounderMakes", STEWARD_DOOR_WORDS.notFounder);
-    const userId = String(req.body?.userId ?? "");
-    const person = userId ? await deps.members.byId(userId) : null;
+    const person = await findPerson(deps.members, req.body?.userId);
     if (!person) return refuse(res, 404, "steward.thereNobodyHereId", STEWARD_DOOR_WORDS.noSuchPerson);
+    const userId = String(person.id);
     if (isExampleUser(person)) return refuse(res, 409, "steward.standingExampleCannotMadeSteward", STEWARD_DOOR_WORDS.example);
     if (req.body?.confirm !== true) return refuse(res, 400, "steward.confirmThenPersonHoldsEvery", STEWARD_DOOR_WORDS.unconfirmed);
     const made = await makeSteward(pool, {

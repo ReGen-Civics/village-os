@@ -11,6 +11,10 @@ import { msg } from "@lingui/core/macro";
 import type { WALLET_NOTICE_KEYS } from "@shared/noticeAreas/wallet";
 
 export const WALLET_NOTICE_WORDS = {
+  "wallet.launchContribution": {
+    title: msg({ message: "You received {amount} {token}", context: "notice wallet, title" }),
+    body: msg({ message: "For what you gave before the Game began: {reason}", context: "notice wallet, body" }),
+  },
   "wallet.sentToYou": {
     title: msg({ message: "{name} sent you {amount} {tokenName}", context: "notice wallet, title" }),
   },

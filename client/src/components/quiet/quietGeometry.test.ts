@@ -13,20 +13,17 @@ describe("offTrailScene", () => {
     expect(offTrailScene()).toEqual(offTrailScene());
   });
 
-  it("lays the stepping stones from the frayed tip toward the door, each closer to it", () => {
+  it("lays the stepping stones toward the door, each closer to it", () => {
     const s = offTrailScene();
     const doorX = s.glow.cx;
     const gaps = s.stones.map((st) => Math.hypot(doorX - st.cx, s.glow.cy - st.cy));
     for (let i = 1; i < gaps.length; i++) expect(gaps[i]).toBeLessThan(gaps[i - 1]);
-    expect(s.stones[0].cx).toBeGreaterThan(s.tip.x);
     // each stone is no larger than the one before: the path narrows toward home
     for (let i = 1; i < s.stones.length; i++) expect(s.stones[i].rx).toBeLessThanOrEqual(s.stones[i - 1].rx);
   });
 
-  it("frays the root at its tip, and keeps every light inside the door's glow", () => {
+  it("keeps every light inside the door's glow", () => {
     const s = offTrailScene();
-    expect(s.frays.length).toBeGreaterThanOrEqual(2);
-    for (const f of s.frays) expect(f.startsWith(`M${s.tip.x} ${s.tip.y}`)).toBe(true);
     for (const l of s.lights) {
       const k = ((l.x - s.glow.cx) / s.glow.rx) ** 2 + ((l.y - s.glow.cy) / s.glow.ry) ** 2;
       expect(k).toBeLessThan(1);
@@ -35,7 +32,7 @@ describe("offTrailScene", () => {
 
   it("keeps every drawn point inside the view box, which starts where the drawing does", () => {
     const s = offTrailScene();
-    for (const d of [s.root, s.door, ...s.frays]) {
+    for (const d of [s.door]) {
       const v = nums(d.replace(/A[^L]*/g, ""));
       for (let i = 0; i + 1 < v.length; i += 2) {
         expect(v[i]).toBeGreaterThanOrEqual(0);

@@ -4,7 +4,7 @@ description: Read the member's own moon, roles, season and task board through th
 version: 1.0.0
 metadata:
   platform: village-coordination
-  auth: personal access token (Bearer vat_...) minted by the member in their profile under Your agent
+  auth: personal access token (Bearer vat_...) minted by the member at /nest in their village, with the button Make your token
   scopes: moon.read, tasks.write, moon.write, moon.review, sessions.write (admin and sera.undoable only on the accounts allowed them)
   mcp: /api/agent/v1/mcp
   openapi: /api/agent/v1/openapi.json
@@ -24,8 +24,8 @@ You are one member's own agent. Through the village connector you read what the 
 
 The village connector is a remote MCP server at `VILLAGE_ORIGIN/api/agent/v1/mcp` (Streamable HTTP, JSON answers, no stream).
 
-- **Claude Code, the API, or any client that takes a header:** the member mints a token in their profile under Your agent, with `moon.read`, and `tasks.write` if they want you to press their board. Add the connector with `Authorization: Bearer $VILLAGE_AGENT_TOKEN`. Never print the token, never store it in your memory files, never send it anywhere but `VILLAGE_ORIGIN`.
-- **Claude's custom connectors:** add `VILLAGE_ORIGIN/api/agent/v1/mcp` as a custom connector. Claude finds the sign-in itself (OAuth 2.1 with PKCE), and the member signs in on the village's own page and picks what you may do. The token Claude gets is an ordinary agent token they can revoke under Your agent.
+- **Claude Code, the API, or any client that takes a header:** the member mints a token at `/nest` in their village (the button Make your token), with `moon.read`, and `tasks.write` if they want you to press their board. Add the connector with `Authorization: Bearer $VILLAGE_AGENT_TOKEN`. Never print the token, never store it in your memory files, never send it anywhere but `VILLAGE_ORIGIN`.
+- **Claude's custom connectors:** add `VILLAGE_ORIGIN/api/agent/v1/mcp` as a custom connector. Claude finds the sign-in itself (OAuth 2.1 with PKCE), and the member signs in on the village's own page and picks what you may do. The token Claude gets is an ordinary agent token they can revoke at `/nest`, under Your agent.
 
 `tools/list` shows only the tools the token's scopes open.
 

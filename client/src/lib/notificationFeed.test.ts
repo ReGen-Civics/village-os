@@ -77,6 +77,11 @@ describe("batchRows", () => {
     expect(read.every((r) => !r.batched && r.whole)).toBe(true);
   });
 
+  it("shows the end of a term whole: the day to act by stands at the end of its line", () => {
+    const [one] = batchRows([item({ id: "t", type: "term_expiring", body: "Only a vote of the village can carry this on, and a vote needs time to take effect. Open it by 28 February 2027 and there is no gap." })]);
+    expect(one.whole).toBe(true);
+  });
+
   it("every other kind still batches, and a single row's body is still cut to fit", () => {
     expect(batchRows(many("moderation", BATCH_AT))[0].batched).toBe(true);
     const [one] = batchRows([item({ id: "g", type: "gratitude", body: "thank you" })]);

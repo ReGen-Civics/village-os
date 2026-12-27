@@ -80,6 +80,7 @@
  "notEmailText": {
   "server/index.ts": "the server entry: routes, refusals and admin text; the emails it triggers are sent by the files on these lists",
   "server/routes/invoiceRails.ts": "the invoice rails' admin answers and log lines; the invoice mail is server/lib/invoiceMail.ts, which is held",
+  "server/routes/agentApplicantLetters.ts": "a person's own letter to an applicant, word for word; this file's own English is refusals to the person's agent",
   "server/routes/letterDrafts.ts": "the author's draft screen; the letter's words are the author's",
   "server/routes/joinAnswers.ts": "a person's own answer to a join request, in the words they wrote",
   "server/routes/commsJourneys.ts": "the Journeys screen's answers to the founder",

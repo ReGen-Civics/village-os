@@ -10,19 +10,13 @@
  * saved offer; the pages run `checkOffer`, `partValue`, `rolePeriodValueMinor`, `confirmBy` and `deliveryState`
  * themselves. Nothing here adds or splits a figure.
  *
- * WHAT THE SERVER DOES NOT SEND YET (asked of ENGINE through the coordinator, 12 Dec 2026), and what stands in:
- *   - `settings` and `table` beside the campaign read, so the builder's live `checkOffer` runs on the village's own
- *     settings. Until then `settingsFromRead` rebuilds them from the read's terms, categories, lots and targets,
- *     and the server's own `check` on each save is what Send waits on.
- *   - `timezone`: until it is sent, the village's zone comes from /api/season, the same zone ENGINE's "today" uses.
- *   - the list of campaigns (`GET /api/crowdpool/village`) and the role library (`GET .../roles`, ROLES-3).
- *   - deliveries on the maker's view (lane FLOW).
+ * THE CAMPAIGN READ IS WHOLE. Beside the projection the server sends the village's own `settings` and `table`, so the
+ * builder's live `checkOffer` runs on what the server runs it on, and `timezone`, the zone every date here is read in.
+ * The page and the server ship in one image, so nothing here stands in for a field an older server left out.
  *
  * Money is whole minor units of the campaign's currency, as the contract says.
  */
 import {
-  defaultCampaignSettings,
-  emptyValueTable,
   isTestCampaign,
   type CampaignMode,
   type CampaignNeed,
@@ -48,6 +42,7 @@ import {
 } from "@shared/crowdpool";
 import type { PayCeiling } from "@shared/roleCardSections";
 import { authToken } from "@/lib/gameApi";
+import { readerLanguage } from "@/lib/readerLanguage";
 
 // ── What ENGINE sends (server/routes/crowdpoolVillage.ts) ────────────────────
 
@@ -69,8 +64,8 @@ export interface EngineCampaign {
   tally: PublicTally;
   cashPerOpenPlace: ShareDocShared["cashPerOpenPlace"];
   /**
-   * K34 (v1.2.13): the contract's projection leaves a category's description out, so ENGINE may send it beside each
-   * category; the pages read it from the whole settings when those come, and from here when they do not.
+   * K34 (v1.2.13): the contract's projection leaves a category's description out, so ENGINE sends it beside each
+   * category that has one. The pages read it from `settings`.
    */
   categories: Array<ShareCategory & { description?: string | null }>;
   lots: ShareLot[];
@@ -79,12 +74,13 @@ export interface EngineCampaign {
   disclaimer: { text: string; investorUrl: string | null };
   lotAssignment: { rule: string; criteria: string | null };
   generatedAt: string;
-  /** Asked of ENGINE; used when present. */
-  settings?: CampaignSettings;
+  /** The village's own settings, with what is not the public's taken out (ENGINE's `publicSettings`). */
+  settings: CampaignSettings;
   /** K46: the TEST mark beside the settings; ENGINE serves it always, equal to `settings.test` (93e3faff). */
-  test?: boolean;
-  table?: ValueTable;
-  timezone?: string;
+  test: boolean;
+  table: ValueTable;
+  /** The village's IANA zone. */
+  timezone: string;
   lastUpdateAt?: string | null;
   /** The village's own today, YYYY-MM-DD (ENGINE 49f5b6f9): what every `checkOffer` here is given as `asOf`. */
   today?: string | null;
@@ -117,6 +113,8 @@ export interface EngineOffer {
    * without it answers 400 `BAD_BODY` on the field `valueVersion`.
    */
   valueVersion?: string | null;
+  /** A mark of what the person wrote. A save sends back the one it started from; an older one answers 409 `OFFER_CHANGED`. */
+  bodyMark?: string | null;
   /**
    * K36 a (ENGINE 9546d8fe): the contract's `shortlistCheck` on the offer as it stands, while it is accepted (null in
    * every other state): the same verdict the yes answers. Its lists are named `holders` and `parts`, as the admin
@@ -266,14 +264,12 @@ export interface CampaignRead {
     /**
      * K46 (under R53): the campaign is marked TEST, so every crowdpool page for it shows the TEST banner. The contract's
      * own `isTestCampaign` on the settings the page runs on (v1.2.14): ENGINE merges `settings.test` on every read
-     * (93e3faff), and a read rebuilt without settings carries the read's own `test`. Only `true` marks it.
+     * (93e3faff). Only `true` marks it.
      */
     test: boolean;
   };
   settings: CampaignSettings;
   table: ValueTable;
-  /** Whether `settings` came from the server whole, or was rebuilt from the read (see the header). */
-  settingsWhole: boolean;
   needs: NeedView[];
   tally: PublicTally;
   cash: CashView;
@@ -376,6 +372,8 @@ export interface OfferRead {
   agreement: { id: string; version: string; hash: string; url: string | null; title: string; body: string } | null;
   /** K35 a: the value version of the offer this read shows, sent back with the confirm; null when ENGINE serves none. */
   valueVersion: string | null;
+  /** A mark of what the person wrote, sent back with their next save. */
+  bodyMark: string | null;
   /** K36 a: ENGINE's verdict on the yes, in the contract's own shape; null when it serves none (or not accepted). */
   confirmCheck: ShortlistVerdict | null;
   waitlistPosition: number | null;
@@ -413,48 +411,7 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; 
 
 // ── Turning ENGINE's answers into the pages' shapes ──────────────────────────
 
-/**
- * CampaignSettings rebuilt from the campaign read, for the builder's live `checkOffer` while the server does not send
- * its settings. Every figure here is one the server sent; the defaults fill only what `checkOffer` does not read.
- * The close dates come along: since v1.2.2 `checkOffer` measures a part's dates from the last offer day.
- */
-export function settingsFromRead(r: EngineCampaign): CampaignSettings {
-  const base = defaultCampaignSettings();
-  return {
-    ...base,
-    mode: r.campaign.mode,
-    currency: r.campaign.currency,
-    valuePerSeatMinor: r.terms.valuePerSeatMinor ?? 0,
-    // K34: the category's description rides along as sent; the pages show it only through `publishableDescription`.
-    categories: r.categories.map((c) => ({ id: c.id, label: c.label, minimumMinor: c.minimumMinor, ...(typeof c.description === "string" ? { description: c.description } : {}) })),
-    lots: r.lots.map((l) => {
-      const cat = r.categories.find((c) => c.id === l.categoryId);
-      // The read lists live lots only: a draft lot never appears in public (R23).
-      return { id: l.id, label: l.label, categoryId: l.categoryId, minimumMinor: cat && cat.minimumMinor === l.minimumMinor ? null : l.minimumMinor, placeRef: null, source: "hand" as const, confirmed: true };
-    }),
-    minCashPerPlaceMinor: r.terms.minCashPerPlaceMinor,
-    maxYears: r.terms.maxYears,
-    minRoleYears: r.terms.minRoleYears,
-    confirmWindowDays: r.terms.confirmWindowDays,
-    targets: { valueMinor: r.targets.valueMinor, cashMinor: r.targets.cashMinor, seats: r.campaign.mode === "seats" ? r.targets.places : 0 },
-    publicBasis: r.cashPerOpenPlace.basis ?? base.publicBasis,
-    publicTallies: { offered: r.tally.offered !== null, shortlisted: r.tally.shortlisted !== null, confirmed: r.tally.confirmed !== null, delivered: r.tally.delivered !== null },
-    lotAssignment: r.lotAssignment.rule === "steward" ? "steward" : "first-come",
-    assignmentCriteria: r.lotAssignment.criteria,
-    // A campaign takes offers only once its approvals are recorded (R33, K12), so a read that takes offers stands for
-    // that record here; `checkOffer` refuses APPROVALS_MISSING on a campaign that does not take them. The record's own
-    // words stay with the stewards: these stand-ins only satisfy `approvalsValid` and are never shown.
-    approvals: r.takesOffers ? { recordedBy: "server", recordedAt: r.generatedAt, approved: true, note: "takesOffers" } : null,
-    // v1.2.2 reads the last offer day: a part's dates fall within the most years of it (S14).
-    closesOn: r.campaign.closesOn,
-    extendedTo: r.terms.extendedTo,
-    // K46 (v1.2.14): the read's own TEST mark, which ENGINE serves equal to `settings.test` (93e3faff).
-    test: r.test === true,
-  };
-}
-
-export function toCampaignRead(r: EngineCampaign, zone: string): CampaignRead {
-  const settings = r.settings ?? settingsFromRead(r);
+export function toCampaignRead(r: EngineCampaign): CampaignRead {
   return {
     campaign: {
       id: r.campaign.id,
@@ -465,16 +422,15 @@ export function toCampaignRead(r: EngineCampaign, zone: string): CampaignRead {
       takesOffers: r.takesOffers,
       closesOn: r.campaign.closesOn,
       extendedTo: r.terms.extendedTo,
-      timezone: r.timezone ?? zone,
+      timezone: r.timezone,
       today: typeof r.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.today) ? r.today : null,
       answerWithinDays: r.terms.answerWithinDays,
       lastUpdateAt: r.lastUpdateAt ?? null,
       disclaimer: { text: r.disclaimer.text && r.disclaimer.text.trim() ? r.disclaimer.text : null, investorUrl: r.disclaimer.investorUrl },
-      test: isTestCampaign(settings),
+      test: isTestCampaign(r.settings),
     },
-    settings,
-    table: r.table ?? emptyValueTable(),
-    settingsWhole: r.settings !== undefined,
+    settings: r.settings,
+    table: r.table,
     needs: r.needs.map((n) => ({ id: n.id, kind: n.kind, label: n.label, wanted: n.wanted, offered: n.offered, shortlisted: n.shortlisted, confirmed: n.confirmed, delivered: n.delivered })),
     tally: r.tally,
     cash: {
@@ -503,8 +459,20 @@ export function offerBody(d: OfferDraft) {
     holders: d.holders.map((h) => (h.ref === "self" ? { ref: h.ref, name: d.holderLabels[h.ref]?.trim() || null } : { ref: h.ref, name: d.holderLabels[h.ref]?.trim() || null, email: sendableEmail(d.holderEmails[h.ref]) })),
     place: d.place,
     // Walk 3 W12: a role part waiting for its role is kept on the page and saved once a role is chosen.
-    parts: d.parts.filter((p) => !(p.kind === "role" && p.roleId === "")),
+    parts: d.parts.filter((p) => !(p.kind === "role" && p.roleId === "")).map(finishedDates),
   };
+}
+
+/**
+ * A payment date not finished yet (no day, or no amount) stays on the page and is saved once it is: sent as it stood, the
+ * server could not read it and refused the whole draft, so nothing typed after "Add a payment date" was saved (walk of the
+ * live QA fixes, 24 Dec 2026). The contract's own check still holds Send while a row is unfinished.
+ */
+function finishedDates(p: OfferPart): OfferPart {
+  if (p.kind !== "cash" || p.instalments === undefined) return p;
+  const { instalments, ...cash } = p;
+  const whole = instalments.filter((i) => i.dueOn !== "" && i.amountMinor > 0);
+  return whole.length > 0 ? { ...cash, instalments: whole } : cash;
 }
 
 export function draftFromEngine(v: EngineOffer): OfferDraft {
@@ -556,31 +524,44 @@ function headers(json: boolean): Record<string, string> {
   return h;
 }
 
-async function call<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<ApiResult<T>> {
-  const res = await fetch(path.startsWith("/api/") ? path : `${BASE}${path}`, {
-    method: init.method ?? "GET",
-    headers: headers(init.body !== undefined),
-    credentials: "same-origin",
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-  });
-  const body = (await res.json().catch(() => null)) as unknown;
-  if (!res.ok) return { ok: false, status: res.status, refusal: (body as ServerRefusal | null) ?? null };
-  return { ok: true, data: body as T };
+/** How long one request may take before the page stops waiting: long enough for a weak signal. Tests set it lower. */
+export const PATIENCE = { ms: 20_000 };
+
+/**
+ * One request. No connection is an answer too, status 0 with no reason, and never a throw: a press that threw left its page
+ * silent, with the button simply back (Confirm, Withdraw, Send and the gate's tick, found 24 Dec 2026). So is a request
+ * that takes longer than `PATIENCE`, which a browser holds open for minutes, and a yes whose words were cut off on the way:
+ * the page cannot know what was kept, so it never reads either as done.
+ */
+async function call<T>(path: string, init: { method?: string; body?: unknown; ask?: HeadersInit } = {}): Promise<ApiResult<T>> {
+  const stop = new AbortController();
+  const clock = setTimeout(() => stop.abort(), PATIENCE.ms);
+  try {
+    const res = await fetch(path.startsWith("/api/") ? path : `${BASE}${path}`, {
+      method: init.method ?? "GET",
+      headers: { ...headers(init.body !== undefined), ...(init.ask as Record<string, string> | undefined) },
+      credentials: "same-origin",
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      signal: stop.signal,
+    });
+    if (res.ok) return { ok: true, data: (await res.json()) as T };
+    const refusal = (await res.json().catch(() => null)) as ServerRefusal | null;
+    return { ok: false, status: res.status, refusal };
+  } catch {
+    return { ok: false, status: 0, refusal: null };
+  } finally {
+    clearTimeout(clock);
+  }
 }
+
+/** The village answered: it went through, or it was refused. No connection (0) and a broken answer (500 and up) say neither. */
+export const answered = (r: { ok: true } | { ok: false; status: number }): boolean => r.ok || (r.status >= 400 && r.status < 500);
 
 const enc = encodeURIComponent;
 
-/** The village's zone, from the season config, while the campaign read does not carry one. */
-async function villageZone(): Promise<string> {
-  const r = await call<{ timezone?: string }>("/api/season");
-  return r.ok && typeof r.data?.timezone === "string" && r.data.timezone ? r.data.timezone : "UTC";
-}
-
 async function campaignRead(slug: string): Promise<ApiResult<CampaignRead>> {
   const r = await call<EngineCampaign>(`/village/${enc(slug)}`);
-  if (!r.ok) return r;
-  const zone = r.data.timezone ?? (await villageZone());
-  return { ok: true, data: toCampaignRead(r.data, zone) };
+  return r.ok ? { ok: true, data: toCampaignRead(r.data) } : r;
 }
 
 /** The maker's offer with its campaign and, once accepted, the agreement it confirms. */
@@ -606,6 +587,7 @@ async function offerRead(v: EngineOffer): Promise<ApiResult<OfferRead>> {
       acceptedAt: v.state.acceptedAt,
       agreement,
       valueVersion: typeof v.valueVersion === "string" ? v.valueVersion : null,
+      bodyMark: v.bodyMark ?? null,
       confirmCheck: confirmCheckFromEngine(v.confirmCheck),
       waitlistPosition: v.state.waitlistPosition,
       reason: v.state.reason,
@@ -620,6 +602,8 @@ async function offerRead(v: EngineOffer): Promise<ApiResult<OfferRead>> {
 
 export interface SavedOffer {
   id: string;
+  /** The mark of the offer as this save left it, sent with the next one. */
+  bodyMark: string | null;
   state: OfferState;
   check: OfferCheck | null;
   statusToken: string | null;
@@ -660,24 +644,28 @@ export function holderVerifiedOf(v: Pick<EngineOffer, "holders">): Record<string
   return Object.fromEntries(v.holders.filter((h) => !h.self).map((h) => [h.ref, h.verified === true]));
 }
 const offerIdOf = (r: ApiResult<EngineOffer>): ApiResult<SavedOffer> =>
-  r.ok ? { ok: true, data: { id: r.data.offer.id, state: r.data.offer.state, check: r.data.check ?? null, statusToken: r.data.statusToken ?? null, heldUnits: r.data.offer.heldUnits ?? [], holderVerified: holderVerifiedOf(r.data) } } : r;
+  r.ok ? { ok: true, data: { id: r.data.offer.id, state: r.data.offer.state, check: r.data.check ?? null, statusToken: r.data.statusToken ?? null, bodyMark: r.data.bodyMark ?? null, heldUnits: r.data.offer.heldUnits ?? [], holderVerified: holderVerifiedOf(r.data) } } : r;
 
 export const crowdpoolApi = {
   /** `GET /api/crowdpool/village`: the village's own campaigns (asked of ENGINE). */
   campaigns: () => call<{ campaigns: CampaignListItem[] }>(`/village`),
   campaign: campaignRead,
   /** The crowdpool role library (lane ROLES, ROLES-3). */
-  roles: (slug: string) => call<{ roles: CrowdpoolRole[] }>(`/village/${enc(slug)}/roles`),
+  roles: (slug: string, locale = "en") => call<{ roles: CrowdpoolRole[] }>(`/village/${enc(slug)}/roles`, { ask: readerLanguage(locale).headers }),
   /** The reader's own offers in this campaign. */
-  mine: async (slug: string): Promise<ApiResult<OfferDraft & { id: string; state: OfferState }>[]> => {
+  /** The reader's own offers here. No answer throws: "you have none" would let a page start a second offer beside the first. */
+  mine: async (slug: string): Promise<ApiResult<OfferDraft & { id: string; state: OfferState; bodyMark: string | null }>[]> => {
     const r = await call<{ offers: EngineOffer[] }>(`/village/${enc(slug)}/mine`);
-    return r.ok ? r.data.offers.map((v) => ({ ok: true as const, data: { ...draftFromEngine(v), id: v.offer.id, state: v.offer.state } })) : [];
+    if (!answered(r)) throw new Error("no answer");
+    return r.ok ? r.data.offers.map((v) => ({ ok: true as const, data: { ...draftFromEngine(v), id: v.offer.id, state: v.offer.state, bodyMark: v.bodyMark ?? null } })) : [];
   },
   /** REC-17: the offers others made that name the reader (signed in, or by the address they proved). */
   named: (slug: string) => call<{ offers: HolderView[] }>(`/village/${enc(slug)}/named`),
   /** The first save makes the offer as a draft; `checkOffer` may still fail on a draft. */
   createOffer: async (slug: string, draft: OfferDraft) => offerIdOf(await call<EngineOffer>(`/village/${enc(slug)}/offers`, { method: "POST", body: offerBody(draft) })),
-  saveOffer: async (id: string, draft: OfferDraft) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}`, { method: "PUT", body: offerBody(draft) })),
+  /** `basedOn` is the mark this page's copy started from, so a copy left open elsewhere never writes over a newer one. */
+  saveOffer: async (id: string, draft: OfferDraft, basedOn: string | null) =>
+    offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}`, { method: "PUT", body: { ...offerBody(draft), ...(basedOn === null ? {} : { basedOn }) } })),
   submitOffer: async (id: string) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}/submit`, { method: "POST", body: {} })),
   withdrawOffer: async (id: string) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}/withdraw`, { method: "POST", body: {} })),
   /**

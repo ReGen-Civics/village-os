@@ -150,6 +150,8 @@ export interface CampaignRead {
   today?: string;
   /** R32: the version of the acknowledgement words now in force. */
   ackVersion?: string;
+  /** K60 G3: money in's own words when it takes no cash in this campaign's currency, or null. */
+  cashRefusal?: string | null;
   /** R33: every approvals record, newest first. */
   approvalsLog?: CampaignApprovals[];
 }
@@ -193,6 +195,8 @@ export interface StewardOffer {
   acknowledgements?: Array<{ who: string; acknowledgedAt: string | null }>;
   /** GAP (K6, K14): the 7-day member notice an act on the steward's own offer opens, when there is no other holder. */
   notice?: { act: string; opensAt: string; endsAt: string; stoppedAt: string | null } | null;
+  /** K55: the offer as this read showed it, opaque; a press on the offer sends it back as `basedOn`. */
+  mark?: string;
   /**
    * ENGINE's `stewardNamesOf` (admin only, never public): the maker by their account's name, else the name they typed,
    * and each holder's account name beside the name the maker typed. Walk 3 (W17): the person's "show my name" choice is
@@ -271,6 +275,12 @@ export interface DeliveryRow {
    * K41 c: the money-in records this delivery had before, ended declined or disowned, oldest first, so a delivery recorded
    * again keeps its earlier record in view. As the room asked FLOW for it; absent until FLOW serves it.
    */
+  /**
+   * K60 G1, G2: what a confirmed delivery that waits for a steward's press still waits for, read now (FLOW's `waitsNow`):
+   * empty when a press settles it, `refused` when its last press was refused and may be pressed again. Absent on every
+   * other delivery.
+   */
+  waitsNow?: string[];
   earlierMoneyIn?: Array<{ id: string; status: string; recordedBy?: string | null }> | null;
   /**
    * K35 d, as FLOW serves it: when money in answered this delivery's ask with its FIRST record as a duplicate, the
@@ -507,6 +517,7 @@ export interface CampaignHead {
   firstSharedAt: string | null;
   agreement: AgreementVersion | null;
   ackVersion: string | null;
+  cashRefusal: string | null;
   approvalsLog: CampaignApprovals[] | null;
 }
 
@@ -539,6 +550,8 @@ export interface OfferFacts {
   /** Null until ENGINE serves acknowledgements (R32). */
   acknowledgements: StewardOffer["acknowledgements"] | null;
   notice: StewardOffer["notice"] | null;
+  /** K55: the offer's mark as the board read it, sent back with a press on it (`basedOn`); null from an older server. */
+  mark: string | null;
 }
 
 /** Everything the room computes from, put together from the reads. */
@@ -621,6 +634,7 @@ export function roomReadOf(
       firstSharedAt: rec.firstSharedAt,
       agreement: read.agreement,
       ackVersion: read.ackVersion ?? null,
+      cashRefusal: read.cashRefusal ?? null,
       approvalsLog: read.approvalsLog ?? null,
     },
     settings: rec.settings,
@@ -652,6 +666,7 @@ export function roomReadOf(
       confirmedAt: s.confirmedAt,
       acknowledgements: s.acknowledgements ?? null,
       notice: s.notice ?? null,
+      mark: s.mark ?? null,
       };
     }),
     deliveries: extra.deliveries,
@@ -811,6 +826,8 @@ export interface CampaignBody {
 export interface MoveBody {
   to: OfferState;
   reason: string | null;
+  /** K55: the offer's mark as the page showed it. */
+  basedOn?: string;
   /** For a decline: the one real alternative (REC-27). */
   alternative: string | null;
   /** By lots: the lot the steward holds it for when shortlisting; absent leaves it to first come. */
@@ -830,25 +847,30 @@ export const moveCampaign = (token: string, id: string, to: "open" | "closed") =
 export const recordApprovals = (token: string, id: string, note: string) => send<unknown>(CROWDPOOL_ROUTES.approvals(id), token, "POST", { note });
 export const writeAgreement = (token: string, id: string, title: string, body: string) => send<{ agreement: AgreementVersion }>(CROWDPOOL_ROUTES.agreement(id), token, "POST", { title, body });
 export const moveOffer = (token: string, offerId: string, body: MoveBody) => send<unknown>(CROWDPOOL_ROUTES.move(offerId), token, "POST", body);
-export const holdLot = (token: string, offerId: string, lotId: string | null) => send<unknown>(CROWDPOOL_ROUTES.lot(offerId), token, "POST", { lotId });
-export const offerPlace = (token: string, offerId: string, lotId: string | null) => send<unknown>(CROWDPOOL_ROUTES.offerPlace(offerId), token, "POST", lotId ? { lotId } : {});
+export const holdLot = (token: string, offerId: string, lotId: string | null, basedOn?: string) => send<unknown>(CROWDPOOL_ROUTES.lot(offerId), token, "POST", { lotId, basedOn });
+export const offerPlace = (token: string, offerId: string, lotId: string | null, basedOn?: string) => send<unknown>(CROWDPOOL_ROUTES.offerPlace(offerId), token, "POST", lotId ? { lotId, basedOn } : { basedOn });
+/** K55: an offer's mark as the board read it, for a press on that offer; undefined from an older server (the press works as before). */
+export const markOf = (board: Pick<BoardRead, "facts">, offerId: string): string | undefined => board.facts.find((f) => f.offerId === offerId)?.mark ?? undefined;
 /**
  * A part's value (K18): never above `agreedValueCeiling`. Where the person stated none, the first steward's figure is
  * proposed (ENGINE answers 202 with `secondKeyNeeded`) and another steward's `secondKey` agrees that same figure.
  */
-export const agreePart = (token: string, offerId: string, partId: string, body: { valueMinor?: number | null; secondKey?: true; addOn?: "accepted" | "declined" }) => send<unknown>(CROWDPOOL_ROUTES.agree(offerId, partId), token, "POST", body);
+export const agreePart = (token: string, offerId: string, partId: string, body: { valueMinor?: number | null; secondKey?: true; addOn?: "accepted" | "declined"; basedOn?: string }) => send<unknown>(CROWDPOOL_ROUTES.agree(offerId, partId), token, "POST", body);
 /**
  * Accept all shortlisted offers (R4). The press carries the list its preview showed (`expect`), and ENGINE refuses
  * `PREVIEW_STALE` when its own list differs, so nobody is emailed whom the steward never saw.
  */
-export const acceptAllNow = (token: string, campaignId: string, offerIds: readonly string[]) => send<{ accepted: string[] }>(CROWDPOOL_ROUTES.acceptAll(campaignId), token, "POST", { expect: offerIds });
+export const acceptAllNow = (token: string, campaignId: string, offerIds: readonly string[], marks?: Record<string, string | undefined>) => send<{ accepted: string[] }>(CROWDPOOL_ROUTES.acceptAll(campaignId), token, "POST", { expect: offerIds, marks });
 /**
  * FLOW's delivery presses (`server/routes/crowdpoolDeliveries.ts`, K15). The first key on cash carries the day it
- * arrived (`receivedOn`, never later than today); pause carries `paused`; the second key carries nothing.
+ * arrived (`receivedOn`, never later than today) and how (`channel`, K58 point 5: money_in records cash only on the
+ * channel it arrived by); pause carries `paused`; the second key carries nothing.
  */
-export type DeliveryPress = { act: "confirm"; receivedOn: string | null } | { act: "second-key" } | { act: "pause"; paused: boolean };
-export const pressDelivery = (token: string, id: string, press: DeliveryPress) =>
-  send<unknown>(CROWDPOOL_ROUTES.delivery(id, press.act), token, "POST", press.act === "confirm" ? (press.receivedOn ? { receivedOn: press.receivedOn } : {}) : press.act === "pause" ? { paused: press.paused } : {});
+export type DeliveryPress = { act: "confirm"; receivedOn: string | null; channel?: string | null } | { act: "second-key" } | { act: "pause"; paused: boolean };
+/** The body the room sends with a delivery press: exported so the server's test sends exactly this (K58 point 5). */
+export const deliveryBody = (press: DeliveryPress): Record<string, unknown> =>
+  press.act === "confirm" ? { ...(press.receivedOn ? { receivedOn: press.receivedOn } : {}), ...(press.channel ? { channel: press.channel } : {}) } : press.act === "pause" ? { paused: press.paused } : {};
+export const pressDelivery = (token: string, id: string, press: DeliveryPress) => send<unknown>(CROWDPOOL_ROUTES.delivery(id, press.act), token, "POST", deliveryBody(press));
 /** Mark or unmark a role for the crowdpool (ROLES, R3): `{ listed }`, answered `{ roleId, listed, inLibrary }`. */
 export const markRole = (token: string, roleId: string, listed: boolean) =>
   send<{ roleId: string; listed: boolean; inLibrary: boolean }>(CROWDPOOL_ROUTES.roleMark(roleId), token, "PUT", { listed });

@@ -14,6 +14,7 @@
  * the steps.
  */
 import { useEffect, useState } from "react";
+import { i18n } from "@lingui/core";
 import { Link } from "wouter";
 import { PlayerRoleCardView } from "@/components/playerCard/PlayerRoleCard";
 import { COMMENT_MAX } from "@shared/roleProposals";
@@ -64,7 +65,7 @@ export default function SharedProposal({ token, shared }: { token: string; share
     <div className="grid gap-5" data-shared-tier={you.tier}>
       <header className="grid gap-1">
         <h1 className="font-display text-3xl font-bold text-foreground">{RW.sharedTitle}</h1>
-        <p className={LEDE}>{target ? RW.forSeason(target.name, civilDayWords(target.startsOn)) : proposal.targetWords}</p>
+        <p className={LEDE}>{target ? (target.begun ? RW.forSeasonNow : RW.forSeason)(target.name, civilDayWords(target.startsOn, i18n.locale)) : proposal.targetWords}</p>
         {you.isOwner && (
           <p className="text-sm text-foreground">
             {RW.yourOwn}{" "}

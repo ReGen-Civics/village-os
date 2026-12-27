@@ -87,6 +87,12 @@ export function entryCookieHeader(value: string, secure: boolean): string {
   return `${ENTRY_COOKIE}=${encodeURIComponent(value)}; Max-Age=${Math.floor(ENTRY_MS / 1000)}; Path=/; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
 }
 
+/** End the visit on this device: a visitor signing out asks for it, and so does a member (`/api/auth/logout`), so whoever sits there next is nobody we know. */
+export function endVisit(req: Request, res: Response): void {
+  const secure = req.secure || String(req.headers["x-forwarded-proto"] ?? "").split(",")[0].trim() === "https";
+  res.append("Set-Cookie", entryCookieHeader("", secure).replace(/Max-Age=\d+/, "Max-Age=0"));
+}
+
 export interface EntranceGateDeps {
   boolVar(key: string): boolean;
   authedUser(req: Request): Promise<unknown | null>;

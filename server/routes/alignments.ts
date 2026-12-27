@@ -55,7 +55,7 @@
  * application door.
  */
 import type { Express } from "express";
-import { ALIGN_WORDS, carriesMoney, ENDING_ID, HASH, RECONFIRM_FRESH_MS, TEXT_ID, intentSentence, userParty, VILLAGE_PARTY } from "../../shared/alignments";
+import { ALIGN_WORDS, carriesMoney, ENDING_ID, HASH, RECONFIRM_FRESH_MS, SEAT_TERMS, TEXT_ID, intentSentence, userParty, VILLAGE_PARTY } from "../../shared/alignments";
 import { ADOPTING_POWER, adoptRefusal, APPLICATION_ID, OPEN_STATUSES, seatList } from "../../shared/seatApplications";
 import { isVillageHeld, type Capability, type CapabilityCtx } from "../../shared/capabilities";
 import { whoMayPutHandToVillage } from "../../shared/powerHands";
@@ -78,6 +78,7 @@ import {
 } from "../lib/alignmentSubjects";
 import { confirmedUntil, confirmWithFor, stampConfirmed, type GateOutcome } from "../lib/identityConfirm";
 import { userIdForHandle } from "../lib/profile";
+import { providePathFacts } from "../lib/pathFacts";
 import { registerJob } from "../lib/scheduler";
 import { alignmentsByUser, partiesOf, readText, registerTexts, sealsOf, textsForParty } from "../repos/alignments";
 import { readableKinds, registerRow, searchRegister } from "../lib/alignedRegister";
@@ -91,6 +92,7 @@ import {
   type RegisterPage,
 } from "../../shared/alignedRegister";
 import { inApplicationTransaction, readApplication } from "../repos/seatApplications";
+import { startWaitingRoles } from "../lib/seasonSweep";
 import { publicKeyBlock, signingKey } from "../lib/villageExport";
 import { refuse } from "../lib/refuse";
 
@@ -188,6 +190,19 @@ export function register(app: Express, deps: Deps): void {
   // The pool is read when the job runs, never when it is registered.
   registerJob(ALIGNMENT_SWEEP_JOB, SWEEP_EVERY_MS, () => settleAll(settleDeps));
 
+  // Role terms that wait on somebody, for the path's one next step (server/lib/pathFacts.ts): the texts their own profile
+  // lists under "Your move", by the rule that lists them, so the two never name a different thing to do.
+  providePathFacts("termsWaiting", async (userId) => {
+    const pool = getPool();
+    const views = await viewTexts(pool, (await textsForParty(pool, userId)).filter((t) => t.subjectType === SEAT_TERMS), today(), tz(), now());
+    const waiting: Array<{ href: string; roleIds: string[] }> = [];
+    for (const v of views) {
+      const served = await presentView(v, userId, async () => null, false);
+      if (served.href && served.you?.mayAlign) waiting.push({ href: served.href, roleIds: v.application?.seatIds ?? [] });
+    }
+    return { termsWaiting: waiting };
+  });
+
   /** Whether aligning with money terms asks this member to confirm now, and with what. */
   const confirmState = (user: any) => {
     const until = confirmedUntil(user, RECONFIRM_FRESH_MS);
@@ -225,6 +240,11 @@ export function register(app: Express, deps: Deps): void {
     if (!saved) return refuse(res, 409, "alignment.accountCannotConfirmedRightNow", "This account cannot be confirmed right now.");
     res.json({ success: true, via: gate.via, ...confirmState(saved) });
   });
+
+  /** A role the village said yes to, waiting on this agreement, starts with it: the page they go back to holds the role. */
+  const startsWithIt = async (status: string | undefined) => {
+    if (status === "adopted" || status === "held-full") await startWaitingRoles();
+  };
 
   // ── Align ─────────────────────────────────────────────────────────────────
   app.post("/api/profile/alignments", async (req, res) => {
@@ -271,6 +291,7 @@ export function register(app: Express, deps: Deps): void {
         return text.id;
       });
       const v = await settleText(settleDeps, textId);
+      await startsWithIt(a.status);
       return res.status(201).json({ success: true, textId, alignment: v ? await presentView(v, userId, nameOf, true) : null });
     }
 
@@ -302,6 +323,7 @@ export function register(app: Express, deps: Deps): void {
       authorityRef: null,
     });
     const after = await settleText(settleDeps, textId);
+    if (landed) await startsWithIt(v.application?.status);
     res.status(landed ? 201 : 200).json({ success: true, already: !landed, alignment: after ? await presentView(after, userId, nameOf, true) : null });
   });
 

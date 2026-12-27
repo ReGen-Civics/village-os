@@ -233,6 +233,16 @@ export async function nameOf(db: Q, userId: string): Promise<string | null> {
   return rows[0]?.name ? String(rows[0].name) : null;
 }
 
+/** Who holds, live, a role with this name, the longest-serving first. `person` is false for an agent's or an example's seat. */
+export async function holdersOfRoleNamed(db: Q, roleName: string): Promise<Array<{ userId: string; name: string; person: boolean }>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT a.user_id, u.name, a.is_agent, a.is_example FROM org_role_assignments a JOIN org_roles r ON r.id = a.org_role_id JOIN users u ON u.id = a.user_id " +
+      "WHERE a.ended_at IS NULL AND a.holder_kind = 'member' AND r.active = 1 AND LOWER(r.name) = LOWER(?) ORDER BY a.started_at, a.user_id",
+    [roleName],
+  );
+  return rows.map((r) => ({ userId: String(r.user_id), name: String(r.name ?? ""), person: !Number(r.is_agent) && !Number(r.is_example) }));
+}
+
 /** Whether the member holds, live, a role with this name. */
 export async function holdsRoleNamed(db: Q, userId: string, roleName: string): Promise<boolean> {
   const [rows] = await db.query<RowDataPacket[]>(

@@ -68,7 +68,7 @@ type Deps = Pick<AppDeps, "authedUser" | "capabilityCtx" | "getPool" | "notify" 
   /** Tell the whole roll that a ballot opened. */
   notifyRoll(b: { id: string }, input: RollNotice): Promise<number>;
   /** The ballot in the shape a page reads. */
-  serveBallot(b: any, viewerId?: string): Promise<any>;
+  serveBallot(b: any, req: Request, viewerId?: string): Promise<any>;
   /** The close dispatcher's table. `register` writes the `badge_grant` closer into it. */
   closers: Record<string, SubjectCloser>;
 };
@@ -178,6 +178,6 @@ export function register(app: Express, deps: Deps): void {
       roll: setup.electorate.map((e) => e.userId),
       words: { key: "vote.badgeAsked", params: { title, closes: result.ballot.closesAt } },
     });
-    res.json({ success: true, ballot: await deps.serveBallot(result.ballot, user.id) });
+    res.json({ success: true, ballot: await deps.serveBallot(result.ballot, req, user.id) });
   });
 }

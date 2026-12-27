@@ -56,7 +56,7 @@ export interface MemberEmailsDeps {
   overLimit(bucket: string, max: number, windowMs: number): Promise<boolean>;
   clientIp(req: Request): string;
   /** The one mail door, as essential mail: the post office, urgent, to exactly the address named. */
-  sendEmail(opts: { to: string[]; subject: string; html: string; text?: string; origin?: string }): Promise<{ sent: boolean; reason?: string }>;
+  sendEmail(opts: { to: string[]; subject: string; keptSubject?: string; html: string; text?: string; origin?: string }): Promise<{ sent: boolean; reason?: string }>;
   escapeHtml(s: string): string;
   projectName(): string;
   recordAudit(text: string, userId: string): void;

@@ -259,7 +259,7 @@ describe("a household's parts under each member (research REC-17, contract v1.2)
 
 describe("the village's token already held (R25)", () => {
   it("counts toward the minimum by the contract's own figure, and can lift an offer over it", () => {
-    const withRate = fixtureCampaign({ settings: { maxYears: 7 }, table: { tokensPerUnit: 1 }, withSettings: true });
+    const withRate = fixtureCampaign({ settings: { maxYears: 7 }, table: { tokensPerUnit: 1 } });
     const base = emptyDraft(withRate.settings);
     const start = { ...base, place: { kind: "lot" as const, categoryId: CAT_A, preferredLotIds: [], assignedLotId: null }, parts: [role({ id: "r9", years: 1, commitmentPct: 30 })] };
     const short = checkOffer(start, withRate.settings, withRate.table);
@@ -275,7 +275,7 @@ describe("the village's token already held (R25)", () => {
   });
 
   it("prices them at a fractional rate as the contract does: 2 tokens per 3 euros (v1.2.4)", () => {
-    const withRate = fixtureCampaign({ settings: { maxYears: 7 }, table: { tokensPerUnit: { numerator: 2, denominator: 3 } }, withSettings: true });
+    const withRate = fixtureCampaign({ settings: { maxYears: 7 }, table: { tokensPerUnit: { numerator: 2, denominator: 3 } } });
     const start = { ...emptyDraft(withRate.settings), place: { kind: "lot" as const, categoryId: CAT_A, preferredLotIds: [], assignedLotId: null }, parts: [role({ id: "r9", years: 1, commitmentPct: 30 })] };
     // 200 whole tokens at 2 per 3 euros are worth 300 euros.
     render(<Harness read={withRate} start={{ ...start, heldUnits: [{ holderRef: "self", units: 200, decimals: 0 }] }} />);
@@ -410,7 +410,7 @@ describe("parts with no value yet, and stated values awaiting a steward (v1.2.3,
 describe("the approvals record stays with the stewards in the builder (ENGINE 49f5b6f9)", () => {
   it("shows neither who recorded the approvals nor their note", () => {
     const approvals = { recordedBy: "Ana Ruiz-Steward", recordedAt: "2026-11-30T10:00:00Z", approved: true as const, note: "Counsel advised yes on the thirtieth" };
-    const withRecord = fixtureCampaign({ settings: { maxYears: 7, approvals }, withSettings: true });
+    const withRecord = fixtureCampaign({ settings: { maxYears: 7, approvals } });
     render(<Harness read={withRecord} start={addPart(chooseCategoryOf(emptyDraft(withRecord.settings), CAT_A), newRolePart(FIXTURE_ROLES[0], MAKER_REF, withRecord.settings))} />);
     const text = document.body.textContent ?? "";
     expect(text).not.toContain("Ana Ruiz-Steward");
@@ -532,7 +532,7 @@ describe("each category's own line in the choice (K34, contract v1.2.13)", () =>
   it("shows it under the category's name and describes the radio by it; one the contract refuses shows nothing", () => {
     const RYE = "Each comes with its condo built. The sooner you reserve, the more say you have in its design.";
     const [a, b, ...rest] = read.settings.categories;
-    const described = fixtureCampaign({ settings: { maxYears: 7, categories: [{ ...a, description: RYE }, { ...b, description: "Call 0412 345 678 to reserve" }, ...rest] }, withSettings: true });
+    const described = fixtureCampaign({ settings: { maxYears: 7, categories: [{ ...a, description: RYE }, { ...b, description: "Call 0412 345 678 to reserve" }, ...rest] } });
     render(<Harness read={described} />);
     const optA = q(`[data-category-option="${a.id}"]`) as HTMLElement;
     const aboutA = optA.querySelector("[data-category-description]") as HTMLElement;
@@ -610,6 +610,24 @@ describe("walk 3, fix wave 5: the builder (W12, W13, W14, W15)", () => {
     fireEvent.click(screen.getByText("Remove cash"));
     expect(q('[data-part-kind="cash"]')).toBeNull();
     expect(sendButton().disabled).toBe(false);
+  });
+
+  it("live QA, 23 Dec: each Remove says what it removes, and the price leaves the words their width on a phone", () => {
+    render(<Harness read={read} />);
+    fireEvent.click(q('[data-add-part="equipment"]') as HTMLElement);
+    fireEvent.click(q('[data-add-part="knowledge"]') as HTMLElement);
+    expect(screen.getByRole("button", { name: "Remove: Equipment" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove: Know-how" })).toBeTruthy();
+    // No layout here (jsdom), so the classes that wrap it are held: the card wraps, and the price takes a whole line.
+    const card = q(`[data-category-option="${CAT_A}"]`) as HTMLElement;
+    expect(card.classList.contains("flex-wrap")).toBe(true);
+    expect((card.querySelector("[data-category-minimum]") as HTMLElement).classList.contains("basis-full")).toBe(true);
+    // A payment date's row can shrink, and its date takes a whole line there.
+    fireEvent.click(q('[data-add-part="cash"]') as HTMLElement);
+    fireEvent.click(screen.getByText("Add a payment date"));
+    const row = q("[data-instalment]") as HTMLElement;
+    expect(row.classList.contains("grid-cols-[minmax(0,1fr)_auto]")).toBe(true);
+    expect(row.firstElementChild?.classList.contains("col-span-2")).toBe(true);
   });
 
   it("W13: the cash guidance gives the share in whole units, as the campaign page does", () => {

@@ -10,6 +10,11 @@
  *   pnpm build
  *   node --import tsx scripts/rehearse-launch.mjs
  *
+ * `--control-pays-twice` breaks the one thing that stops a second run paying again, and must exit 1.
+ *
+ * GitHub runs both kinds on every pull request that touches the launch and every night
+ * (.github/workflows/practice-launch.yml).
+ *
  * WHAT IT WALKS, in order:
  *
  *   1. A founder sets the village up and clears the journey to launch.
@@ -30,6 +35,11 @@
  *      unmoved (ratifying), the season turned, the steward seated for the
  *      whole new season, Moon 1, the pay period unmoved, and one door tried
  *      from both sides.
+ *   9. A member takes up a role with tokens of its own. The server is started
+ *      again with its jobs running, and the first moon's tokens reach them.
+ *      Then their time in the role is renewed inside that same moon and the
+ *      job runs once more: the ledger holds one row for that person, role,
+ *      moon and token, while somebody new to a role is paid by the same run.
  *
  * Options:
  *   --first          rehearse a first launch instead of a village already issuing
@@ -66,6 +76,11 @@ const opt = (name, fallback = null) => {
 const flag = (name) => args.includes(`--${name}`);
 
 const FIRST = flag("first");
+/**
+ * The practice's own control: take away what stops a line being paid twice, then let the closer's work run again. The
+ * practice MUST fail on the ledger count. A check nobody has seen fail proves nothing.
+ */
+const PAYS_TWICE = flag("control-pays-twice");
 const PORT = Number(process.env.REHEARSAL_PORT || 5873);
 const BASE = `http://localhost:${PORT}`;
 const SCHEMA = process.env.REHEARSAL_SCHEMA || `${SCRATCH_PREFIX}_launch`;
@@ -73,6 +88,8 @@ const ADMIN_PASSWORD = "rehearsal-admin-not-real"; // module-review-ok: a throwa
 const PASSWORD = "RehearsalLaunch123!"; // module-review-ok: the made-up accounts' password on the scratch schema
 /** The day the rehearsed village began issuing, long before any vote. It must come out of the vote as it went in. */
 const ISSUING_SINCE = "2026-03-14T09:26:53Z";
+/** What each of the two roles in step 9 gives its holder for a moon, in credits. */
+const ROLE_GIVES = 20;
 
 /** The database server, without a schema: the one named, or the one the test suites already use. */
 function dbServer() {
@@ -234,6 +251,18 @@ async function walk(pool) {
   check("the list says the season will turn to Season of Rooting", String((before?.changes ?? []).find((c) => c.id === "season")?.after ?? "").startsWith("Season of Rooting begins that day"));
   check("the list names the admins who would lose the module switch", ((before?.changes ?? []).find((c) => c.id === "module-switch")?.loses ?? []).length === 3);
 
+  say("\nWhat people gave before the Game began, listed by a founder and carried by the vote:\n");
+  const held = async (id) => Number((await row("SELECT COALESCE(SUM(balance), 0) AS n FROM token_balances WHERE account_id = ? AND token_type = 'credits'", [`mem:${id}`]))[0]?.n ?? 0);
+  const before2 = [await held(tam.id), await held(wren.id), await held(ida.id)];
+  const one = await call("POST", "/api/launch/contributions", { body: { userId: tam.id, tokenSlug: "credits", total: 40, given: 5, reason: "Built the water line." } });
+  const two = await call("POST", "/api/launch/contributions", { body: { userId: wren.id, tokenSlug: "credits", total: 10.25, reason: "Lent the tractor." } });
+  // Three people, so the document prints a total, and one amount carries cents: what it prints is compared with what arrives.
+  const three = await call("POST", "/api/launch/contributions", { body: { userId: ida.id, tokenSlug: "credits", total: 7, reason: "Planted the windbreak." } });
+  check("a founder lists three lines", one.status === 200 && two.status === 200 && three.status === 200, String(one.json?.error ?? two.json?.error ?? three.json?.error ?? ""));
+  const asTam = await call("POST", "/api/launch/contributions", { token: tam.token, body: { userId: tam.id, tokenSlug: "credits", total: 1, reason: "No." } });
+  check("a member who is no founder cannot write a line", asTam.status === 403);
+  check("listing a line moves nothing", (await held(tam.id)) === before2[0] && (await held(wren.id)) === before2[1]);
+
   heading("6. A founder opens the vote, and names who carries the steward role");
   const asked = await call("POST", "/api/admin/launch/propose", { body: { slate: [mara.id] } });
   check("the vote opened", asked.status === 200, String(asked.json?.error ?? ""));
@@ -249,14 +278,25 @@ async function walk(pool) {
   );
   check("the document carries no sentence of the other kind", FIRST ? !text.includes("What was already running") : !text.includes("Token issuance turns on"));
   if (!FIRST) check("the document says the day it carries is the Game's birthday", text.includes("the day it carries is the Game's birthday"));
+  check(
+    "the document gives the total and a line for each person with what they are sent, and nobody's reason",
+    text.includes("## What people gave before the Game began") &&
+      text.includes("3 people receive tokens for what they gave") &&
+      /\n- 52\.25 [^\n]*, to 3 people\.\n/.test(text) &&
+      /\n- Ida Kestrel \(founding member\): 7 [^\n]*\n- Tam Reyes: 35 [^\n]*\n- Wren Ashby \(founding member\): 10\.25 [^\n]*\n/.test(text) &&
+      !/water line|tractor|windbreak/.test(text),
+  );
+  const shut = await call("POST", "/api/launch/contributions", { body: { userId: mara.id, tokenSlug: "credits", total: 1, reason: "Too late." } });
+  check("the list is shut while the vote is open", shut.status === 409, String(shut.json?.error ?? ""));
   check("the document says which season the carry begins", text.includes("Season of Rooting begins that day, taking over from Season of Foundations."));
   check("the document says how long a steward holds the role", text.includes(`for the whole of Season of Rooting, until ${rootingEnd}.`));
   check("the document states the rule", text.includes("It carries the moment 3 of them have said yes, unless one of them has said no."));
   check("Tam, a member, cannot answer it", (await vote(ballotId, tam, { choice: "yes" })).status !== 200);
-  // Whoever runs pay must be on the steward list (Rye, 2026-11-28). The list names one founder, so the read warns about the other two.
+  // Whoever runs pay must be on the steward list (Rye, 2026-11-28). Founders hold role pay by name (Q29, docs/POWER_SOURCES.md), so
+  // the two founders the list leaves out keep that door after the carry and the read names nobody for it.
   const withList = (await call("GET", "/api/admin/launch/carry-changes")).json;
   const leftOut = (withList?.attention ?? []).find((a) => a.id === "pay-left-out");
-  check("the read warns that the steward list leaves out two people who set pay today", (leftOut?.accounts ?? []).length === 2, String(leftOut?.text ?? ""));
+  check("the read names nobody for pay: the founders left off the steward list keep that door", !leftOut, String(leftOut?.text ?? ""));
 
   heading("7. The vote: a yes, a no that holds it, and the no withdrawn");
   const first = await vote(ballotId, mara, { choice: "yes", standsForSteward: true });
@@ -319,8 +359,120 @@ async function walk(pool) {
   check("Mara, seated as a steward, turns the same module on", maraTries.status === 200, String(maraTries.json?.error ?? ""));
   const done = (await call("GET", "/api/admin/launch/carry-changes")).json;
   check("the list now says the launch has carried, with nothing left to change", done?.kind === "carried" && (done?.changes ?? []).length === 0, String(done?.summary ?? ""));
+  const scale = Number((await row("SELECT decimals FROM tokens WHERE slug = 'credits'"))[0]?.decimals ?? 0);
+  const whole = (n) => n * 10 ** scale;
+  check("each line reached its wallet once, less what was already given", (await held(tam.id)) - before2[0] === whole(35) && (await held(wren.id)) - before2[1] === whole(10.25) && (await held(ida.id)) - before2[2] === whole(7), `${await held(tam.id)}, ${await held(wren.id)} and ${await held(ida.id)}`);
+  check("what arrived adds up to the total the document printed", (await held(tam.id)) + (await held(wren.id)) + (await held(ida.id)) - before2[0] - before2[1] - before2[2] === Math.round(52.25 * 10 ** scale));
+  const own = (await call("GET", "/api/launch/contributions/mine", { token: tam.token })).json;
+  check("a member reads their own line as sent, and no other", own?.lines?.length === 1 && own.lines[0].state === "sent" && own.lines[0].amount === 35);
   const again = await call("POST", "/api/admin/launch/propose", { body: { slate: [mara.id] } });
   check("the vote is held once: a second one is refused", again.status === 409, String(again.json?.error ?? "").slice(0, 160));
+
+  heading("9. A role with tokens of its own, taken up in the first moon");
+  const mayFill = await call("POST", "/api/admin/roles/steward-circle/holders", { body: { userId: wren.id, action: "add" } });
+  check("Wren joins the group that fills roles", mayFill.status === 200, String(mayFill.json?.error ?? ""));
+  const roleOf = async (name, holder) => {
+    const made = await call("POST", "/api/admin/org/roles", { body: { name, seats: 1, valueTokens: [{ token: "credits", amount: ROLE_GIVES }] } });
+    check(`the role ${name} is made, and gives its holder ${ROLE_GIVES} credits each moon`, made.status === 200 && !!made.json?.id && !made.json?.notice, String(made.json?.error ?? made.json?.notice ?? ""));
+    return { id: String(made.json?.id ?? ""), name, holder, filledBy: wren };
+  };
+  const water = await roleOf("Water keeper", tam);
+  const fire = await roleOf("Fire keeper", ida);
+  water.agreement = await takeUp(water);
+  check("Tam takes up Water keeper: Tam asks, and Wren says yes for the village", water.agreement.seated && !water.agreement.renewed, water.agreement.why);
+  return { water, fire };
+}
+
+/**
+ * Somebody asks for a role and the person who fills roles says yes, through the two doors the pages use. Naming an
+ * earlier agreement carries on with it: the seating they have ends and another begins, for the same person and role.
+ */
+async function takeUp(role, earlier = null) {
+  const asked = await call("POST", "/api/governance/role-applications", {
+    token: role.holder.token,
+    body: { seatIds: [role.id], deliverables: "It is looked after every day of the season.", seatSettings: { v: 1, pay: { kind: "honorary" } }, ...(earlier ? { supersedesId: earlier.id } : {}) },
+  });
+  const id = String(asked.json?.id ?? "");
+  const yes = id ? await call("POST", `/api/governance/role-applications/${id}/adopt`, { token: role.filledBy.token, body: {} }) : null;
+  return { id, seated: yes?.status === 200 && yes.json?.seated === 1, renewed: yes?.json?.linked === 1, why: String(asked.json?.error ?? yes?.json?.message ?? yes?.json?.error ?? "") };
+}
+
+/** One person's seatings in one role, and the credits the ledger holds for them: a row for each payment, with its moon. */
+async function paidFor(pool, role) {
+  const [seatings] = await pool.query("SELECT id, ended_at FROM org_role_assignments WHERE org_role_id = ? AND user_id = ?", [role.id, role.holder.id]);
+  if (!seatings.length) return { seatings: 0, live: 0, rows: [] };
+  const [rows] = await pool.query(
+    "SELECT idempotency_key, amount FROM token_ledger WHERE source = 'role_cycle' AND token_type = 'credits' AND to_account = ? AND source_ref IN (?)",
+    [`mem:${role.holder.id}`, seatings.map((s) => s.id)],
+  );
+  return { seatings: seatings.length, live: seatings.filter((s) => s.ended_at === null).length, rows: rows.map((r) => ({ moon: String(r.idempotency_key).split(":")[2], units: Number(r.amount) })) };
+}
+
+/**
+ * Make the closer's work run a second time, as it would after a stop: every line reads unsent again. The ledger's key is
+ * what keeps that from paying twice. Under the control the ledger forgets one key, so the second run does pay twice.
+ */
+async function runTheCloserAgain(pool) {
+  await pool.query("UPDATE quest_owed_postings SET state = 'owed', settled_at = NULL WHERE source LIKE 'launch\\_contribution%'"); // module-review-ok: the practice village's own scratch schema, to stand where a run stopped
+  if (PAYS_TWICE) {
+    say("**THE CONTROL: the ledger is made to forget one line's key, so this run pays it twice and the check below must fail.**\n");
+    await pool.query("UPDATE token_ledger SET idempotency_key = CONCAT(idempotency_key, ':forgotten') WHERE source LIKE 'launch\\_contribution%' ORDER BY idempotency_key LIMIT 1"); // module-review-ok: the deliberate fault of the practice's control, in its own scratch schema
+  }
+}
+
+/** What a job wrote when it ran in this start of the server, or null after two minutes. */
+async function jobRan(pool, job) {
+  for (let i = 0; i < 60; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const [rows] = await pool.query("SELECT last_result FROM scheduled_jobs WHERE job = ?", [job]);
+    if (rows[0]?.last_result) return String(rows[0].last_result);
+  }
+  return null;
+}
+
+/** With the scheduler on, the job that finishes a half sent list runs, and the ledger still holds three launch rows. */
+async function secondStart(pool, { water, fire }) {
+  heading("The server starts again, with its jobs running");
+  const ran = await jobRan(pool, "launch-contributions");
+  check("the job for what was given before ran", String(ran ?? "").startsWith("ok"), String(ran ?? "it did not run"));
+  const [launchRows] = await pool.query("SELECT COUNT(*) AS n FROM token_ledger WHERE source LIKE 'launch\\_contribution%'");
+  check("the ledger still holds exactly three launch rows", Number(launchRows[0].n) === 3, `${launchRows[0].n}`);
+
+  const settled = await jobRan(pool, "moon-settlement");
+  check("the job that pays roles their own tokens ran", String(settled ?? "").startsWith("ok"), String(settled ?? "it did not run"));
+  const [{ decimals }] = (await pool.query("SELECT decimals FROM tokens WHERE slug = 'credits'"))[0];
+  water.worth = ROLE_GIVES * 10 ** Number(decimals);
+  const first = await paidFor(pool, water);
+  check(`Tam has the ${ROLE_GIVES} credits of Water keeper for the first moon`, first.rows.length === 1 && first.rows[0].units === water.worth, JSON.stringify(first));
+  water.moon = first.rows[0]?.moon;
+
+  say("\nInside that same moon Tam's time in the role is renewed, and Ida takes up the other one:\n");
+  const carriedOn = await takeUp(water, water.agreement);
+  const both = await paidFor(pool, water);
+  check("Tam's role is renewed: the first seating ended and a second began", carriedOn.seated && carriedOn.renewed && both.seatings === 2 && both.live === 1, carriedOn.why || JSON.stringify(both));
+  const ida = await takeUp(fire);
+  check("Ida takes up Fire keeper", ida.seated && !ida.renewed, ida.why);
+}
+
+/** The hourly job, due again: a moon is asked about many times, and what it already paid is what the ledger says. */
+async function makeTheSettlementDue(pool, { water }) {
+  await pool.query("UPDATE scheduled_jobs SET last_run_at = NULL, last_result = NULL WHERE job = 'moon-settlement'"); // module-review-ok: the practice village's own scratch schema, so the hourly job is due at the next start
+  if (PAYS_TWICE) {
+    say("\n**THE CONTROL AGAIN: the ledger forgets the key of what Tam was paid, so the job pays the renewed role a second time and the check on it must fail.**\n");
+    await pool.query("UPDATE token_ledger SET idempotency_key = CONCAT(idempotency_key, ':forgotten') WHERE source = 'role_cycle' AND to_account = ?", [`mem:${water.holder.id}`]); // module-review-ok: the deliberate fault of the practice's control, in its own scratch schema
+  }
+}
+
+/** After the renewal the same job runs again: it pays Ida, who is new to her role, and Tam has the moon already. */
+async function thirdStart(pool, { water, fire }) {
+  heading("The hour turns, and the job runs again in the same moon");
+  const settled = await jobRan(pool, "moon-settlement");
+  check("the job that pays roles their own tokens ran again", String(settled ?? "").startsWith("ok"), String(settled ?? "it did not run"));
+  const ida = await paidFor(pool, fire);
+  check("it paid Ida, who took up a role since", ida.rows.length === 1 && ida.rows[0].units === water.worth, JSON.stringify(ida));
+  const tam = await paidFor(pool, water);
+  const inMoon = tam.rows.filter((r) => r.moon === water.moon);
+  check("the ledger holds one row for Tam, Water keeper, this moon and credits, through both seatings", tam.seatings === 2 && inMoon.length === 1 && inMoon[0].units === water.worth, JSON.stringify(tam));
 }
 
 // ── Boot, walk, tear down ───────────────────────────────────────────────────
@@ -347,32 +499,52 @@ async function main() {
   await admin.end();
 
   const serverLog = fs.createWriteStream(logFile);
-  const child = spawn(process.execPath, [dist], {
-    cwd: ROOT,
-    stdio: ["ignore", "pipe", "pipe"],
-    env: {
-      ...process.env,
-      NODE_ENV: "production",
-      PORT: String(PORT),
-      SCHEDULER_ENABLED: "0",
-      DATA_DIR: dataDir,
-      DATABASE_URL: `${server}/${SCHEMA}`,
-      ADMIN_PASSWORD,
-      AUTH_TOKEN_SECRET: "rehearse-launch-token-secret-not-a-real-one-0000", // module-review-ok: a fixture signing secret for a throwaway server on a scratch schema (a fresh village refuses one under 32 characters)
-      FRONTEND_URL: BASE,
-      VILLAGE_SECRETS_KEY: "5b".repeat(32), // module-review-ok: fixture sealing key for the scratch schema
-      RESEND_API_KEY: "",
-      ANTHROPIC_API_KEY: "",
-    },
-  });
-  child.stdout.pipe(serverLog);
-  child.stderr.pipe(serverLog);
+  const startServer = (scheduler) => {
+    const child = spawn(process.execPath, [dist], {
+      cwd: ROOT,
+      stdio: ["ignore", "pipe", "pipe"],
+      env: {
+        ...process.env,
+        NODE_ENV: "production",
+        PORT: String(PORT),
+        SCHEDULER_ENABLED: scheduler ? "1" : "0",
+        DATA_DIR: dataDir,
+        DATABASE_URL: `${server}/${SCHEMA}`,
+        ADMIN_PASSWORD,
+        AUTH_TOKEN_SECRET: "rehearse-launch-token-secret-not-a-real-one-0000", // module-review-ok: a fixture signing secret for a throwaway server on a scratch schema (a fresh village refuses one under 32 characters)
+        FRONTEND_URL: BASE,
+        VILLAGE_SECRETS_KEY: "5b".repeat(32), // module-review-ok: fixture sealing key for the scratch schema
+        RESEND_API_KEY: "",
+        ANTHROPIC_API_KEY: "",
+      },
+    });
+    child.stdout.pipe(serverLog, { end: false });
+    child.stderr.pipe(serverLog, { end: false });
+    return child;
+  };
+  let child = startServer(false);
 
   let pool;
   try {
     await waitForHealth(child, logFile);
     pool = mysql.createPool(`${server}/${SCHEMA}`);
-    await walk(pool);
+    const roles = await walk(pool);
+    // The same village started again with its jobs running, as a live one is after any restart.
+    const stopServer = async () => {
+      child.kill();
+      await new Promise((done) => (child.exitCode !== null || child.signalCode !== null ? done() : child.once("exit", done)));
+    };
+    await stopServer();
+    await runTheCloserAgain(pool);
+    child = startServer(true);
+    await waitForHealth(child, logFile);
+    await secondStart(pool, roles);
+    // And once more, an hour of the same moon later: a job that is due runs at a start as it does on the hour.
+    await stopServer();
+    await makeTheSettlementDue(pool, roles);
+    child = startServer(true);
+    await waitForHealth(child, logFile);
+    await thirdStart(pool, roles);
   } finally {
     child.kill();
     await pool?.end().catch(() => {});

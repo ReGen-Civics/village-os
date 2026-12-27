@@ -212,11 +212,11 @@ export const KIND_WORDS_MSG: Readonly<Record<string, Pair>> = {
     many: msg({ message: "{n} applicants asked for a new invitation.", context: "the bell: several notices of one kind batched into a line, kind application_new_invitation_asked" }),
   },
   "role_proposal_window_open": {
-    blurb: msg({ message: "Planning for next season is open. Propose the roles you will hold.", context: "the bell: why a notice of this kind matters, kind role_proposal_window_open" }),
+    blurb: msg({ message: "Planning is open. Propose the roles you will hold.", context: "the bell: why a notice of this kind matters, kind role_proposal_window_open" }),
     many: msg({ message: "{n} notices that you can propose your roles.", context: "the bell: several notices of one kind batched into a line, kind role_proposal_window_open" }),
   },
   "role_proposal_review_due": {
-    blurb: msg({ message: "One of your roles is due its review. Propose how you will hold it next season.", context: "the bell: why a notice of this kind matters, kind role_proposal_review_due" }),
+    blurb: msg({ message: "One of your roles is due its review. Propose how you will hold it.", context: "the bell: why a notice of this kind matters, kind role_proposal_review_due" }),
     many: msg({ message: "{n} roles due their review.", context: "the bell: several notices of one kind batched into a line, kind role_proposal_review_due" }),
   },
   "role_proposal_window_closing": {

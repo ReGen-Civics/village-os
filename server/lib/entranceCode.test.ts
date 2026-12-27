@@ -28,11 +28,12 @@ describe("the entrance's code", () => {
   });
 
   it("writes the code into its letter, and says sign in when the address has an account", async () => {
-    const sent: { subject: string; html: string; text?: string; origin?: string }[] = [];
-    const deps = { sendEmail: async (o: { subject: string; html: string; text?: string; origin?: string }) => (sent.push(o), { sent: true }), escapeHtml: (s: string) => s, projectName: () => "Test Village" };
+    const sent: { subject: string; keptSubject?: string; html: string; text?: string; origin?: string }[] = [];
+    const deps = { sendEmail: async (o: { subject: string; keptSubject?: string; html: string; text?: string; origin?: string }) => (sent.push(o), { sent: true }), escapeHtml: (s: string) => s, projectName: () => "Test Village" };
     await sendCodeLetter(deps, "a@example.org", "123456", false);
     await sendCodeLetter(deps, "a@example.org", "654321", true);
     expect(sent[0].subject).toBe("123 456 is your code for Test Village");
+    expect(sent[0].keptSubject, "what the record of the letter keeps").toBe("*** *** is your code for Test Village");
     expect(sent[0].origin).toBe("entrance.code");
     expect(sent[0].html).toContain("keep exploring");
     expect(sent[1].html).toContain("sign in");

@@ -83,6 +83,51 @@ describe("the standard long box", () => {
     expect(box().style.overflowY).toBe("auto");
   });
 
+  it("a whole call goes straight to the cap, and a key in it never opens the box to its full height again", () => {
+    wordsHeight = 24_000;
+    // 60,000 characters: a 45 minute call with room to spare.
+    render(<Note start={"word ".repeat(12_000)} />);
+    expect([box().style.height, box().style.overflowY]).toEqual(["600px", "auto"]);
+    const heights = vi.spyOn(box().style, "height", "set");
+    // The hidden copy that finds the caret's line in the middle of a text lays the whole of it out as well.
+    const made = vi.spyOn(document, "createElement");
+    const typed = `${"word ".repeat(12_000)}x`;
+    fireEvent.change(box(), { target: { value: typed, selectionStart: 100, selectionEnd: 100 } });
+    expect(heights.mock.calls.flat()).not.toContain("auto");
+    expect(made.mock.calls.flat()).not.toContain("textarea");
+    expect([box().style.height, box().style.overflowY]).toEqual(["600px", "auto"]);
+    // CONTROL: a short text is still measured, so taking the call out again shrinks the box to its words.
+    wordsHeight = 60;
+    fireEvent.change(box(), { target: { value: "short" } });
+    expect(heights.mock.calls.flat()).toContain("auto");
+    expect([box().style.height, box().style.overflowY]).toEqual(["60px", "hidden"]);
+    heights.mockRestore();
+    made.mockRestore();
+  });
+
+  it("keeps a Save drawn in a row of its own above the keyboard, when the page marks what holds both", async () => {
+    const { keepSendInView } = await import("./growRoom");
+    const at = (top: number, bottom: number, inside: HTMLElement = document.body) => {
+      const el = document.createElement("div");
+      el.getBoundingClientRect = () => ({ top, bottom, height: bottom - top }) as DOMRect;
+      inside.append(el);
+      return el;
+    };
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 600 });
+    const moved = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    const whole = at(300, 690);
+    const frame = at(320, 580, whole);
+    // The box itself is in sight above the 592 the keyboard leaves, and nothing moves for it alone.
+    keepSendInView(frame);
+    expect(moved).not.toHaveBeenCalled();
+    // Marked, the foot of the Save under it counts: it is 98 px down, and the page moves by exactly that.
+    whole.setAttribute("data-text-whole", "");
+    keepSendInView(frame);
+    expect(moved).toHaveBeenLastCalledWith(0, 98);
+    moved.mockRestore();
+    whole.remove();
+  });
+
   it("takes at most half of the dialog it sits in", () => {
     wordsHeight = 2000;
     render(

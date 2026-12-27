@@ -20,6 +20,7 @@ import type { GardenPlaceKey } from "@shared/gardenArt";
 export const MODULE_PLACE: Partial<Record<string, GardenPlaceKey>> = {
   comms: "tower",
   events: "tower",
+  camp: "tower",
   messaging: "tower",
   commerce: "store",
   redemption: "store",
@@ -35,7 +36,7 @@ export const MODULE_PLACE: Partial<Record<string, GardenPlaceKey>> = {
   forum: "hall",
 };
 
-export type LeafPage = "mapEditor" | "seasonPlaces" | "hiddenMap" | "network" | "photos";
+export type LeafPage = "mapEditor" | "seasonPlaces" | "hiddenMap" | "network" | "photos" | "camp";
 
 /** A module whose work is on a page of its own. */
 export const MODULE_PAGE: Partial<Record<string, { page: LeafPage; href: string }>> = {
@@ -43,6 +44,7 @@ export const MODULE_PAGE: Partial<Record<string, { page: LeafPage; href: string 
   "season-places": { page: "seasonPlaces", href: "/season-places/circles" },
   "hidden-map": { page: "hiddenMap", href: "/hidden-map" },
   network: { page: "network", href: "/network" },
+  camp: { page: "camp", href: "/camp/admin" },
   places: { page: "photos", href: "/places#reports" },
 };
 

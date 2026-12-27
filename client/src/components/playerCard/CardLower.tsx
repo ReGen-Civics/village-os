@@ -162,7 +162,9 @@ function AppGroup({ heading, slot, now = false }: { heading: string; slot: Slot<
 /**
  * True while the holder is in their first days (profile, audit M8): the card
  * then draws no next-season group and no "propose my roles for next season"
- * door. Default false, so every other card reads as before.
+ * door, says how much is left to write nowhere, folds the list for handing the
+ * role over into one line, and counts no days beside the first fourteen (RT-19,
+ * 23 Dec 2026). Default false, so every other card reads as before.
  */
 export const FirstDaysContext = createContext(false);
 
@@ -172,8 +174,9 @@ export function MyApplications({ applications }: { applications: PlayerCard["app
   const firstDays = useContext(FirstDaysContext);
   const shows = useShows();
   if (applications.thisSeason.kind === "unread") return null;
-  // Absent, not empty: with no application in any season and nothing of the owner's to propose, no history box.
-  if (![applications.past, applications.thisSeason, applications.nextSeason].some(shows) && !owner) return null;
+  // Absent, not empty: with no application in any season and nothing of the owner's to propose, no history box. In their
+  // first days the owner is offered nothing to propose either, so somebody the village seated itself has nothing here.
+  if (![applications.past, applications.thisSeason, applications.nextSeason].some(shows) && (!owner || firstDays)) return null;
   return (
     <section aria-labelledby="pc-apps-h" className="pc-panel">
       <div className="pc-headgroup">

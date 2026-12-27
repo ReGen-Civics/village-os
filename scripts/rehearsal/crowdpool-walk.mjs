@@ -21,6 +21,9 @@
  *      the hub's own code linking and reading it (crowdpool-hub-link.mjs); with --hub-url (the hub started by
  *      crowdpool-hub-serve.mjs on the same scratch hub schema), the hub's page drawn at 390x844 with its welcome and
  *      cookie banner up, and the numbers never covered (HUB-4).
+ *   N  A campaign with no token rate (K60): a role period still running refused (K61); once it has ended, it and cash confirmed; the room offers nothing and
+ *      says each waits for the rate; the rate set; the room counts two, "Issue it now" pays the role period and "Record
+ *      it again" (how it arrived, the day kept) records the cash; each paid once, and pressing again pays nothing.
  *
  * The order is the village's order, not the alphabet: offers first (A, C, B, E), then the steward (D), then what
  * follows acceptance (B, E), then the hub (F). Each journey's steps are recorded under its own letter.
@@ -126,7 +129,7 @@ async function main() {
   const OUT = path.resolve(opt("out", path.join(ROOT, ".rehearsal", "crowdpool-walk")));
   const SHOTS = path.join(OUT, "shots");
   fs.mkdirSync(SHOTS, { recursive: true });
-  const only = new Set((opt("journeys", "A,B,C,D,E,F,T") ?? "").split(",").map((s) => s.trim().toUpperCase()));
+  const only = new Set((opt("journeys", "A,B,C,D,E,F,N,T") ?? "").split(",").map((s) => s.trim().toUpperCase()));
 
   const db = process.env.REHEARSAL_DB_SERVER ?? (await import("./crowdpool-village.mjs")).dbServer(ROOT);
   assertRehearsalTarget({ base: v.base, server: db, schema: v.schema });
@@ -168,6 +171,8 @@ async function main() {
     if (only.has("E")) await journeyEAfter(ctx);
     if (only.has("E") && vOff) await journeyEOff(ctx);
     if (only.has("F")) await journeyF(ctx);
+    // K60: its own campaign, with no token rate until the journey sets it.
+    if (only.has("N")) await journeyN(ctx);
     // K46: last, so the TEST campaign's removal can be shown leaving everything the other journeys made untouched.
     if (only.has("T")) await journeyT(ctx);
   } finally {
@@ -1010,12 +1015,17 @@ async function journeyC(ctx) {
       await card.click();
       await page.waitForURL(/\/offer/, { timeout: 10_000 }).catch(() => {});
       await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+      // Lots ranked already are cleared only on the person's yes (live QA of 23 Dec 2026, F2), so a person who has some is asked.
+      const asked = page.locator(`[data-asked-category="${cat}"]`);
+      await Promise.race([asked.waitFor({ state: "visible", timeout: 10_000 }), page.locator("[data-pick-lot]").first().waitFor({ state: "visible", timeout: 10_000 })]).catch(() => {});
+      const wasAsked = (await asked.count()) > 0;
+      if (wasAsked) await page.locator("[data-asked-yes]").first().click();
       const lots = page.locator("[data-pick-lot]");
       await lots.first().waitFor({ state: "visible", timeout: 10_000 }).catch(() => {});
       const offered = await lots.evaluateAll((els) => els.map((e) => e.getAttribute("data-pick-lot")));
       const ofCat = lotsOf(view, cat).map((l) => l.id);
       expect(/\/offer/.test(page.url()) && offered.length > 0 && offered.every((id) => ofCat.includes(id)), "pressing the category did not open the builder with it chosen", { url: page.url(), category: cat, offered: offered.slice(0, 5), ofCategory: ofCat.slice(0, 5) });
-      return { evidence: { ask: askText, categories: cats.length, chose: cat, url: page.url(), lotsOffered: offered.length } };
+      return { evidence: { ask: askText, categories: cats.length, chose: cat, askedFirst: wasAsked, url: page.url(), lotsOffered: offered.length } };
     });
   } finally {
     await j.close();
@@ -2152,15 +2162,53 @@ async function journeyBAfter(ctx) {
       expect(r.status < 300, "the person cannot say a part is delivered", { status: r.status, body: r.text.slice(0, 160) });
       return { evidence: { status: r.status } };
     });
-    await j.step("the steward confirms the first cash instalment arrived, with its day and channel; their own second key is refused (REC-38, K6)", { expected: "confirm ok; the recorder's second key refused", route: "POST /api/admin/crowdpool/deliveries/:id/{confirm,second-key}" }, async () => {
-      const cash = (ctx.b.deliveries ?? []).find((x) => x.kind === "cash");
-      expect(cash, "no cash delivery to confirm");
-      ctx.b.cashDelivery = cash;
-      const conf = await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "confirm"), { receivedOn: arrived, channel: "bank" }, steward.token);
-      const own = await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "second-key"), {}, steward.token);
-      expect(conf.status < 300, "the first key was refused", { status: conf.status, codes: codesOf(conf) });
+    // K58 point 5 (F23): the first key on cash through the room's own slip, as a steward presses it. The walk sent
+    // `channel: "bank"` by the API before, so the room's own request, which named no channel, was never walked; money_in
+    // refuses cash on no channel, and the delivery was stuck.
+    {
+      const fj = journey(ctx, "B", "steward");
+      try {
+        await fj.open();
+        await fj.step("the steward confirms the first cash instalment in the room's own slip: the day it arrived and how (K58 point 5, F23)", { expected: "Sol opens The deliveries in the Store's room, presses 'Confirm it arrived' on the first cash instalment, sets its day, finds no way chosen for him, chooses 'Bank transfer', presses the slip and confirms it; the delivery is recorded in money_in, on the bank channel", surface: "room /admin store crowdpool, part deliveries, as a steward", lane: "ROOM", file: "client/src/components/admin/store/CrowdpoolDelivery.tsx (data-crowdpool-delivery-open, -arrived, -channel; the kit slip)", shot: true }, async (page) => {
+          const cash = (ctx.b.deliveries ?? []).find((x) => x.kind === "cash");
+          expect(cash, "no cash delivery to confirm");
+          ctx.b.cashDelivery = cash;
+          await fj.goto(`${PAGES.room}&part=deliveries`);
+          const row = page.locator(`[data-crowdpool-delivery="${cash.id}"]`).first();
+          await row.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
+          expect((await row.count()) > 0, "the room draws no row for the first cash instalment", squash(await page.locator('[data-store-view="crowdpool"]').innerText().catch(() => "")).slice(0, 300));
+          await row.scrollIntoViewIfNeeded().catch(() => {});
+          await row.locator('[data-crowdpool-delivery-open="confirm"]').first().click();
+          await row.locator(`[data-crowdpool-delivery-arrived="${cash.id}"]`).first().fill(arrived);
+          const how = row.locator(`[data-crowdpool-delivery-channel="${cash.id}"]`).first();
+          await how.waitFor({ state: "visible", timeout: 5_000 }).catch(() => {});
+          const chosen = (await how.count()) ? await how.inputValue() : null;
+          expect(chosen === "", "the slip does not ask how the cash arrived, or chose for the steward", { chosen });
+          expect((await row.locator("[data-kit-slip]").count()) === 0, "the slip opened before the steward chose how the cash arrived");
+          await how.selectOption("bank");
+          // On a phone the slip's press stands in the bar at the foot of the page, outside the row (KitSlip's dock).
+          await page.locator("[data-kit-slip-press]").first().click();
+          await page.locator("[data-kit-slip-confirm] button").first().click();
+          let after = null;
+          for (const until = Date.now() + 15_000; Date.now() < until; await new Promise((r) => setTimeout(r, 300))) {
+            after = (await deliveriesOf(ctx, ctx.offers.mixed)).list.find((x) => x.id === cash.id) ?? null;
+            if (after?.moneyInId) break;
+          }
+          expect(after?.moneyInId, "the room's first key left the delivery without a money_in record", { after, roomText: squash(await row.innerText().catch(() => "")).slice(0, 300) });
+          ctx.b.cashDelivery = after;
+          const rec = await q(ctx, "SELECT channel, status FROM money_in WHERE id = ?", [after.moneyInId]).catch((e) => [{ error: e.message }]);
+          expect(rec[0]?.channel === "bank" && rec[0]?.status === "awaiting_holder_yes", "money_in's record is not on the channel the steward chose, or not waiting for the person's yes", rec[0]);
+          return { evidence: { delivery: cash.id, moneyIn: rec[0] } };
+        });
+      } finally {
+        await fj.close();
+      }
+    }
+    await j.step("the recorder's own second key on that instalment is refused (REC-38, K6)", { expected: "the recorder's second key refused", route: "POST /api/admin/crowdpool/deliveries/:id/second-key" }, async () => {
+      expect(ctx.b.cashDelivery, "no cash delivery was confirmed");
+      const own = await call("POST", R.admin.delivery(encodeURIComponent(ctx.b.cashDelivery.id), "second-key"), {}, steward.token);
       expect(own.status >= 400, "the recorder gave their own second key", { status: own.status, codes: codesOf(own) });
-      return { evidence: { confirm: conf.json, ownSecondKey: codesOf(own) } };
+      return { evidence: { ownSecondKey: codesOf(own) } };
     });
     await j.step("the person is shown the record's fingerprint to say yes to (E1)", { expected: "the person's own view of the offer carries the delivery's fingerprint", route: "GET /api/crowdpool/offers/:id", lane: "FLOW", file: "the maker's delivery view (server/repos/flowStore.ts MakerDelivery) and ENGINE's makerView", independent: true }, async () => {
       const after = (await deliveriesOf(ctx, ctx.offers.mixed)).list.find((x) => x.id === ctx.b.cashDelivery?.id) ?? ctx.b.cashDelivery;
@@ -2229,6 +2277,18 @@ async function journeyBAfter(ctx) {
           expect(board === 0, "the cash key holder sees the stewards' board as well", { board });
           return { evidence: { listed: await door.getAttribute("data-crowdpool-second-key-door").catch(() => null), card: text.slice(0, 200) } };
         });
+        // K58 point 5 (F23): the second key through the room too, so cash goes from the first key to the second by the
+        // room's own buttons. The units it issues are checked by the next step.
+        await tj.step("the cash key holder gives the second key from her room's own door (K58 point 5, F23)", { expected: "Tess presses 'Give the second key' on the first instalment's card; money_in's record leaves awaiting_signoff", surface: "room /admin store crowdpool, as a cash key holder", lane: "ROOM", file: "client/src/components/admin/store/CrowdpoolSecondKey.tsx (data-crowdpool-second-key-give)", shot: true }, async (page) => {
+          const d = ctx.b.cashDelivery;
+          const give = page.locator(`[data-crowdpool-second-key-give="${d.id}"]`).first();
+          expect((await give.count()) > 0, "the card offers no 'Give the second key'");
+          await give.click();
+          const status = await moneyInStatus(ctx, d.moneyInId, "issued", 15_000);
+          expect(status !== null && status !== "awaiting_signoff", "the room's second key did not sign the record off", { status });
+          ctx.b.secondKey = { r: { status: 200, json: null }, honest: { status: 200, codes: [] }, fallback: false, byRoom: true };
+          return { evidence: { status } };
+        });
       } finally {
         await tj.close();
       }
@@ -2250,7 +2310,8 @@ async function journeyBAfter(ctx) {
     }
 
     await j.step("the second key from another holder issues whole units for the cash at the rate (R24, R33, R35 on)", { expected: `units up by exactly ${ctx.b.cashMinor / 2 / 100} at ${ctx.v.settings?.tokensPerUnit ?? 1} per unit, source crowdpool_cash`, route: "POST /api/admin/crowdpool/deliveries/:id/second-key" }, async () => {
-      const key = await secondKeyAs(ctx, ctx.b.cashDelivery.id);
+      // K58 point 5: given from the cash key holder's room just before; by the API only if the room's step did not run.
+      const key = ctx.b.secondKey?.byRoom ? ctx.b.secondKey : await secondKeyAs(ctx, ctx.b.cashDelivery.id);
       ctx.b.secondKey = key;
       const r = key.r;
       expect(r.status < 300, "the second key was refused", { status: r.status, codes: codesOf(r), honest: key.honest, fallback: key.fallback });
@@ -2816,6 +2877,253 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.met
       process.exit(2);
     },
   );
+}
+
+// ── Journey N (K60): a campaign with no token rate; work and cash confirmed; the rate set; each paid once ─────────
+
+const NEVER_PAID_SLUG = "rehearsal-never-paid";
+const NEVER_PAID_TITLE = "Rehearsal campaign with no token rate yet (TEST DATA)";
+
+/**
+ * K60 (adv-report-delivery-4112f8bf): before K60 a role period confirmed while the campaign had no token rate was never
+ * paid (ALREADY_CONFIRMED, no button), and cash confirmed then showed a door that changed nothing. Rio offers a role and
+ * cash on a campaign stood up with no rate; the steward confirms a role period and the first cash instalment; the room
+ * says each waits for the rate and offers nothing; the steward sets the rate; the room offers "Issue it now" and "Record
+ * it again", counts two, and each, pressed in the room, pays once.
+ */
+async function journeyN(ctx) {
+  const j = journey(ctx, "N", "rolesOnly");
+  const who = ctx.people.rolesOnly;
+  const st = ctx.people.steward;
+  const call = caller(ctx.v.base, 237);
+  const enc = encodeURIComponent;
+  const n = { slug: NEVER_PAID_SLUG, id: null, offer: null, role: null, cash: null, rate: ctx.v.settings?.tokensPerUnit ?? 1 };
+  ctx.n = n;
+  const nctx = { ...ctx, slug: NEVER_PAID_SLUG };
+  const campaignRead = async (id) => (await call("GET", R.admin.campaign(enc(id)), undefined, st.token)).json ?? null;
+  const listed = async () => ((await call("GET", R.admin.deliveries(enc(n.id)), undefined, st.token)).json?.deliveries ?? []).filter((d) => d.offerId === n.offer);
+  const rowNow = async (id) => (await listed()).find((d) => d.id === id) ?? null;
+  const unitsOf = async () => balanceOf(ctx, who.id, "earned-equity").catch(() => null);
+  const arrived = civil(Date.now() - 2 * DAY);
+  try {
+    if (!(await precondition(j, ctx, ctx.v, [MODULE_ON, CAMPAIGN_OPEN, LOTS_CONFIRMED]))) return;
+    await j.open();
+
+    await j.step("a campaign stood up beside the real one with no token rate (K60)", { expected: "the steward stands up a second campaign from the same pack (lots, approvals, agreement, open) and leaves its token rate blank; the admin read says no rate", route: "POST /api/admin/crowdpool/campaigns", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts" }, async () => {
+      const pack = readPack(ctx.v.pack?.dir);
+      expect(!(pack.problems ?? []).length, "the pack the village was built from cannot be read again", { dir: ctx.v.pack?.dir ?? null, problems: pack.problems ?? null });
+      const { settings } = campaignSettings(pack, { closesOn: civil(Date.now() + 120 * DAY) });
+      const said = [];
+      const attempt = async (name, route, p, opts = {}) => {
+        const r = await p.catch((e) => ({ status: 0, json: null, text: String(e?.message ?? e) }));
+        said.push({ name, status: r.status, ok: opts.okWhen ? opts.okWhen(r) : r.status < 300 });
+        return r;
+      };
+      const made = await setUpCampaign({ call: caller(ctx.v.base, 238), attempt, steward: st, pack, settings: { ...settings, tokensPerUnit: null }, slug: n.slug, title: NEVER_PAID_TITLE });
+      n.id = made.id;
+      expect(made.id && made.opened && made.lotsConfirmed > 0, "the campaign with no rate could not be stood up", { failed: said.filter((x) => !x.ok), opened: made.opened, lots: made.lotsConfirmed });
+      const read = await campaignRead(n.id);
+      const rate = read?.table?.tokensPerUnit ?? read?.campaign?.table?.tokensPerUnit ?? null;
+      expect(rate === null, "the campaign was stood up with a token rate, so the walk cannot show a village with none", { rate });
+      return { evidence: { id: n.id, slug: n.slug, lots: made.lotsConfirmed, rate } };
+    });
+
+    await j.step("Rio's offer, a role and cash, is sent, accepted and confirmed on the campaign with no rate (K60)", { expected: "Rio offers a role and a cash contribution; the steward shortlists and accepts it; Rio confirms with the campaign's agreement; a role period and a cash instalment are scheduled", route: "POST /api/crowdpool/village/:slug/offers; /api/admin/crowdpool move, accept-all; POST /api/crowdpool/offers/:id/confirm", lane: "ENGINE", file: "server/routes/crowdpoolVillage.ts, server/routes/crowdpoolAdmin.ts" }, async () => {
+      expect(n.id, "no campaign with no rate to offer on");
+      await acknowledge(nctx, who);
+      const view = await publicRead(nctx, who.token);
+      const cat = [...(view.json?.categories ?? [])].sort((a, b) => (a.minimumMinor ?? 0) - (b.minimumMinor ?? 0))[0];
+      const role = bandedRole(ctx, 0) ?? bandedRole(ctx, 1);
+      expect(cat?.id && role, "no category or role on the campaign with no rate to write an offer with", { categories: (view.json?.categories ?? []).length, status: view.status });
+      // The role alone reaches the lot's minimum, as journey A's does; the cash comes on top of it.
+      const maxYears = ctx.v.settings?.maxYears ?? 7;
+      const pct = Math.max(role.commitmentMin ?? 10, commitmentToReach(role.ceiling.amount, cat.minimumMinor, maxYears) ?? 100);
+      const body = offerBody({ place: lotPlace(cat.id, lotsOf(view, cat.id).slice(0, 3).map((l) => l.id)), parts: [rolePart("r1", role.roleId, pct, maxYears), cashPart("c1", 12_000_000, 1)] });
+      const r = await makeOffer(nctx, who, body);
+      n.offer = r.id;
+      expect(r.id && (await stateOf(ctx, who, r.id)) === "submitted", "Rio could not send an offer on the campaign with no rate", { status: r.create?.status, codes: codesOf(r.create ?? {}) });
+      const { r: short } = await shortlistAgreeing(ctx, n.offer);
+      expect(short.status < 300, "the offer could not be shortlisted", { status: short.status, codes: codesOf(short) });
+      const nid = enc(n.id);
+      let pv = (await call("POST", R.admin.acceptAll(nid, true), {}, st.token)).json?.preview ?? {};
+      if ((pv.codes ?? []).includes("LOT_UNASSIGNED")) {
+        const place = ((await call("GET", R.admin.offer(enc(n.offer)), undefined, st.token)).json?.offer?.place) ?? {};
+        await call("POST", R.admin.lot(enc(n.offer)), { lotId: (place.preferredLotIds ?? [])[0] ?? null }, st.token);
+        pv = (await call("POST", R.admin.acceptAll(nid, true), {}, st.token)).json?.preview ?? {};
+      }
+      if (pv.ok !== true) {
+        const b = (await call("GET", R.admin.board(nid), undefined, st.token)).json;
+        const cur = (await campaignRead(n.id))?.campaign;
+        await call("PUT", R.admin.campaign(nid), { ...flatCampaign(cur ?? {}), acceptFloors: { valueMinor: b?.tally?.shortlisted?.valueMinor ?? null, cashMinor: b?.tally?.shortlisted?.cashMinor ?? null } }, st.token);
+        pv = (await call("POST", R.admin.acceptAll(nid, true), {}, st.token)).json?.preview ?? {};
+      }
+      expect(pv.ok === true, "accept all stayed shut on the campaign with no rate", pv.codes ?? pv);
+      const acc = await call("POST", R.admin.acceptAll(nid, false), { expect: pv.toAccept ?? [] }, st.token);
+      expect(acc.status < 300 && (await stateOf(ctx, who, n.offer)) === "accepted", "accept all did not accept the offer", { status: acc.status, codes: codesOf(acc) });
+      const agreement = (await call("GET", R.agreement(NEVER_PAID_SLUG), undefined, who.token)).json?.agreement;
+      const yes = await call("POST", R.confirm(enc(n.offer)), await confirmBody(ctx.v, who, n.offer, agreement), who.token);
+      expect(yes.status < 300 && (await stateOf(ctx, who, n.offer)) === "confirmed", "Rio could not confirm the offer", { status: yes.status, codes: codesOf(yes) });
+      for (let i = 0; i < 20 && !(n.role && n.cash); i++) {
+        const list = await listed();
+        n.role = [...list].filter((d) => d.kind === "role").sort((a, b) => a.dueOn.localeCompare(b.dueOn))[0] ?? null;
+        n.cash = [...list].filter((d) => d.kind === "cash").sort((a, b) => a.dueOn.localeCompare(b.dueOn))[0] ?? null;
+        if (!(n.role && n.cash)) await new Promise((res) => setTimeout(res, 300));
+      }
+      expect(n.role && n.cash, "the confirmed offer has no role period or cash instalment scheduled", { role: n.role?.id ?? null, cash: n.cash?.id ?? null });
+      return { evidence: { offer: n.offer, role: n.role.id, cash: n.cash.id } };
+    });
+
+    await j.step("a role period still running cannot be confirmed, by the route or in the room, and nothing changes (K61)", { expected: "the steward's first key on the first role period, before the day it falls due, is refused NOT_DUE; the room offers no 'Confirm it arrived' on it and says from which day; the later periods wait in one fold", route: "POST /api/admin/crowdpool/deliveries/:id/confirm", lane: "ENGINE, ROOM", file: "server/lib/crowdpoolDelivery.ts (confirmStep); CrowdpoolDelivery.tsx (asksFirst, data-crowdpool-delivery-running)" }, async () => {
+      expect(n.role && n.cash, "no role period to press");
+      const early = await call("POST", R.admin.delivery(enc(n.role.id), "confirm"), {}, st.token);
+      expect(early.status === 409 && codesOf(early).includes("NOT_DUE") && (await rowNow(n.role.id))?.confirmed === false, "a role period still running was confirmed, or refused for another reason", { status: early.status, codes: codesOf(early), row: await rowNow(n.role.id) });
+      const seer = journey(ctx, "N", "steward");
+      try {
+        await seer.open();
+        await seer.goto(`${PAGES.room}&part=deliveries`);
+        await seer.page.locator("[data-crowdpool-campaign-pick]").first().selectOption(n.id, { timeout: 15_000 });
+        const row = seer.page.locator(`[data-crowdpool-delivery="${n.role.id}"]`).first();
+        await row.waitFor({ state: "visible", timeout: 15_000 });
+        const seen = {
+          press: await row.locator('[data-crowdpool-delivery-open="confirm"]').count(),
+          says: squash(await row.locator("[data-crowdpool-delivery-running]").innerText().catch(() => "")),
+          drawn: await seer.page.locator("[data-crowdpool-delivery]").count(),
+          rest: Number(await seer.page.locator("[data-crowdpool-deliveries-rest]").first().getAttribute("data-crowdpool-deliveries-rest").catch(() => 0)),
+          pageHeight: await seer.page.evaluate(() => document.documentElement.scrollHeight),
+          all: (await listed()).length,
+        };
+        await seer.page.screenshot({ path: path.join(ctx.shots, "N-steward-00-running.png"), fullPage: true });
+        expect(seen.press === 0 && seen.says !== "" && seen.drawn === 2 && seen.drawn + seen.rest === seen.all, "the room offers the press on a running period, does not say from when, or draws every date at once", seen);
+        // The period ends: its due day comes round to today, in the scratch schema alone.
+        await q(ctx, "UPDATE crowdpool_deliveries SET due_on = ? WHERE id = ?", [civil(Date.now() - DAY), n.role.id]);
+        return { evidence: seen };
+      } finally {
+        await seer.close();
+      }
+    });
+
+    await j.step("the steward confirms a role period and the first cash instalment before the rate: nothing issues, and each waits for the village's token rate (K60 G1, G2)", { expected: "both first keys land; nothing issues; the stewards' list says each waits for the rate (waitsNow rate-unset); money_in holds no record of the cash yet", route: "POST /api/admin/crowdpool/deliveries/:id/confirm", lane: "ENGINE", file: "server/lib/crowdpoolDelivery.ts (pressDeliveryKey, waitsNow)" }, async () => {
+      expect(n.role && n.cash, "no role period or cash instalment to confirm");
+      n.units0 = await unitsOf();
+      const role = await call("POST", R.admin.delivery(enc(n.role.id), "confirm"), {}, st.token);
+      const cash = await call("POST", R.admin.delivery(enc(n.cash.id), "confirm"), { receivedOn: arrived, channel: "bank" }, st.token);
+      expect(role.status < 300 && cash.status < 300, "a first key before the rate was refused", { role: { status: role.status, codes: codesOf(role) }, cash: { status: cash.status, codes: codesOf(cash) } });
+      const [r, c] = [await rowNow(n.role.id), await rowNow(n.cash.id)];
+      expect(JSON.stringify(r?.waitsNow) === '["rate-unset"]' && JSON.stringify(c?.waitsNow) === '["rate-unset"]' && !r?.issuedAt && !c?.moneyInId, "before the rate, the list does not say both wait for the rate, or something issued or was recorded", { role: r, cash: c });
+      expect(Number(await unitsOf()) === Number(n.units0), "village equity moved before the campaign had a rate", { before: n.units0, after: await unitsOf() });
+      return { evidence: { role: r.waitsNow, cash: c.waitsNow } };
+    });
+
+    // K60 G1, G2 in the Store's room, as the steward, the campaign with no rate chosen.
+    const sj = journey(ctx, "N", "steward");
+    const roomRows = async (page) => {
+      await sj.goto(`${PAGES.room}&part=deliveries`);
+      const pick = page.locator("[data-crowdpool-campaign-pick]").first();
+      await pick.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
+      await pick.selectOption(n.id).catch(() => {});
+      const role = page.locator(`[data-crowdpool-delivery="${n.role.id}"]`).first();
+      const cash = page.locator(`[data-crowdpool-delivery="${n.cash.id}"]`).first();
+      await role.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
+      return { role, cash };
+    };
+    try {
+      await sj.open();
+      await sj.step("before the rate, the room offers no press on either and says each waits for the village's token rate (K60 G2)", { expected: "Sol opens The deliveries on the campaign with no rate: the role period and the cash each say 'Waits for the village's token rate'; neither offers 'Issue it now' or 'Record it again'; nothing is counted as waiting for a press", surface: "room /admin store crowdpool, part deliveries, as a steward", lane: "ROOM", file: "client/src/components/admin/store/CrowdpoolDelivery.tsx (waitsForPress; data-crowdpool-hold, -issue-again, -open=record-again, -deliveries-waiting)", shot: true }, async (page) => {
+        expect(n.role && n.cash, "nothing confirmed to show");
+        const { role, cash } = await roomRows(page);
+        const seen = {
+          roleHold: await role.locator('[data-crowdpool-hold="rate-unset"]').count(),
+          cashHold: await cash.locator('[data-crowdpool-hold="rate-unset"]').count(),
+          issue: await role.locator("[data-crowdpool-delivery-issue-again]").count(),
+          again: await cash.locator('[data-crowdpool-delivery-open="record-again"]').count(),
+          waiting: await page.locator("[data-crowdpool-deliveries-waiting]").count(),
+        };
+        expect(seen.roleHold === 1 && seen.cashHold === 1 && seen.issue === 0 && seen.again === 0 && seen.waiting === 0, "before the rate, the room offers a press that changes nothing, or does not say both wait for the rate", seen);
+        return { evidence: seen };
+      });
+
+      await j.step("the steward sets the campaign's token rate (K60)", { expected: "the steward's save of the settings writes the rate; the admin read has it", route: "PUT /api/admin/crowdpool/campaigns/:id", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts" }, async () => {
+        const cur = (await campaignRead(n.id))?.campaign;
+        const put = await call("PUT", R.admin.campaign(enc(n.id)), { ...flatCampaign(cur ?? {}), tokensPerUnit: n.rate }, st.token);
+        const back = await campaignRead(n.id);
+        const rate = back?.table?.tokensPerUnit ?? back?.campaign?.table?.tokensPerUnit ?? null;
+        expect(put.status < 300 && rate !== null, "the rate could not be set", { status: put.status, codes: codesOf(put), rate });
+        const [r, c] = [await rowNow(n.role.id), await rowNow(n.cash.id)];
+        expect(JSON.stringify(r?.waitsNow) === "[]" && JSON.stringify(c?.waitsNow) === "[]", "with the rate set, the list does not say both wait for nothing but a press (a village that has not launched says not-launched for the role)", { role: r?.waitsNow ?? null, cash: c?.waitsNow ?? null });
+        return { evidence: { rate, role: r.waitsNow, cash: c.waitsNow } };
+      });
+
+      await sj.step("with the rate set, the room counts two and offers 'Issue it now' on the role period, which pays it once (K60 G1)", { expected: "the deliveries say two confirmed deliveries wait for a steward's press; Sol presses 'Issue it now' on the role period; Rio's village equity rises once by its units, and the row says it issued", surface: "room /admin store crowdpool, part deliveries, as a steward", lane: "ROOM", file: "client/src/components/admin/store/CrowdpoolDelivery.tsx (issueAgain; data-crowdpool-delivery-issue-again, -deliveries-waiting)", shot: true }, async (page) => {
+        const { role } = await roomRows(page);
+        const waiting = await page.locator("[data-crowdpool-deliveries-waiting]").first().getAttribute("data-crowdpool-deliveries-waiting").catch(() => null);
+        expect(waiting === "2", "the room does not count the two deliveries that wait for a press", { waiting });
+        const before = await unitsOf();
+        await role.locator("[data-crowdpool-delivery-issue-again]").first().click();
+        let row = null;
+        for (const until = Date.now() + 15_000; Date.now() < until; await new Promise((r) => setTimeout(r, 300))) {
+          row = await rowNow(n.role.id);
+          if (row?.issuedAt) break;
+        }
+        const after = await unitsOf();
+        expect(row?.issuedAt && Number(after) > Number(before), "'Issue it now' left the role period unpaid", { row, before, after, roomText: squash(await role.innerText().catch(() => "")).slice(0, 300) });
+        n.rolePaid = Number(after) - Number(before);
+        return { evidence: { waiting, before, after, issuedAt: row.issuedAt } };
+      });
+
+      await sj.step("'Record it again' on the cash asks how it arrived and keeps its day; money_in records it (K60 G2, G5)", { expected: "Sol presses 'Record it again' on the cash: the slip asks how it arrived and no day (the delivery keeps it); he chooses 'Bank transfer', presses the slip and confirms; money_in records it on the bank channel, on the day kept", surface: "room /admin store crowdpool, part deliveries, as a steward", lane: "ROOM", file: "client/src/components/admin/store/CrowdpoolDelivery.tsx (kept; data-crowdpool-delivery-open=record-again, -channel, -arrived; the kit slip)", shot: true }, async (page) => {
+        const { cash } = await roomRows(page);
+        await cash.locator('[data-crowdpool-delivery-open="record-again"]').first().click();
+        const asksDay = await cash.locator(`[data-crowdpool-delivery-arrived="${n.cash.id}"]`).count();
+        const how = cash.locator(`[data-crowdpool-delivery-channel="${n.cash.id}"]`).first();
+        await how.waitFor({ state: "visible", timeout: 5_000 }).catch(() => {});
+        expect(asksDay === 0 && (await how.count()) > 0, "the second press asks for another day, or not how the cash arrived", { asksDay, asksHow: await how.count() });
+        await how.selectOption("bank");
+        // On a phone the slip's press stands in the bar at the foot of the page, outside the row (KitSlip's dock).
+        await page.locator("[data-kit-slip-press]").first().click();
+        await page.locator("[data-kit-slip-confirm] button").first().click();
+        let row = null;
+        for (const until = Date.now() + 15_000; Date.now() < until; await new Promise((r) => setTimeout(r, 300))) {
+          row = await rowNow(n.cash.id);
+          if (row?.moneyInId) break;
+        }
+        expect(row?.moneyInId, "'Record it again' left the cash without a money_in record", { row, roomText: squash(await cash.innerText().catch(() => "")).slice(0, 300) });
+        n.cash = row;
+        const rec = await q(ctx, "SELECT channel, status, received_on FROM money_in WHERE id = ?", [row.moneyInId]).catch((e) => [{ error: e.message }]);
+        expect(rec[0]?.channel === "bank" && rec[0]?.status === "awaiting_holder_yes" && civil(new Date(rec[0]?.received_on).getTime()) === arrived, "money_in's record is not on the channel chosen, not waiting for the person's yes, or not on the day the delivery kept", { rec: rec[0], kept: arrived });
+        return { evidence: { delivery: row.id, moneyIn: rec[0] } };
+      });
+    } finally {
+      await sj.close();
+    }
+
+    await j.step("Rio says yes and another holder gives the second key: the cash is paid once (K60 G2)", { expected: "Rio's yes to the record and the cash key holder's second key; Rio's village equity rises by the cash at the rate, once", route: "POST /api/crowdpool/deliveries/:id/yes; POST /api/admin/crowdpool/deliveries/:id/second-key", lane: "ENGINE", file: "server/lib/crowdpoolDelivery.ts (personSaysYes, signOffDelivery)" }, async () => {
+      expect(n.cash?.moneyInId, "no money_in record to say yes to");
+      const before = await unitsOf();
+      const fp = await fingerprintFor(ctx, who, n.offer, n.cash);
+      const yes = await call("POST", R.yes(enc(n.cash.id)), { fingerprint: fp.fingerprint }, who.token);
+      expect(yes.status < 300, "Rio's yes was refused", { status: yes.status, codes: codesOf(yes) });
+      const key = await call("POST", R.admin.delivery(enc(n.cash.id), "second-key"), {}, ctx.people.signer.token);
+      expect(key.status < 300, "the second key was refused", { status: key.status, codes: codesOf(key) });
+      const after = await unitsOf();
+      const want = (12_000_000 / 100) * n.rate;
+      n.cashPaid = Number(after) - Number(before);
+      expect(n.cashPaid === want, "the cash was not paid once at the rate", { before, after, want });
+      return { evidence: { before, after, want } };
+    });
+
+    await j.step("pressed again, neither pays twice (K60 G1)", { expected: "the first key again on the role period answers ALREADY_CONFIRMED and on the cash moves nothing; Rio's village equity stays as it is; the stewards' list counts nothing waiting", route: "POST /api/admin/crowdpool/deliveries/:id/confirm", lane: "ENGINE", file: "server/lib/crowdpoolDelivery.ts (unpaidWork, unrecorded)", independent: true }, async () => {
+      expect(n.rolePaid > 0 && n.cashPaid > 0, "the role period or the cash was never paid, so a second payment cannot be ruled out", { role: n.rolePaid ?? null, cash: n.cashPaid ?? null });
+      const before = await unitsOf();
+      const role = await call("POST", R.admin.delivery(enc(n.role.id), "confirm"), {}, st.token);
+      const cash = await call("POST", R.admin.delivery(enc(n.cash.id), "confirm"), { receivedOn: arrived, channel: "bank" }, st.token);
+      const after = await unitsOf();
+      const waiting = (await listed()).filter((d) => Array.isArray(d.waitsNow) && d.waitsNow.length === 0).length;
+      expect(codesOf(role).includes("ALREADY_CONFIRMED") && Number(after) === Number(before) && waiting === 0, "a press again paid twice, or answered something other than already confirmed", { role: { status: role.status, codes: codesOf(role) }, cash: { status: cash.status, codes: codesOf(cash) }, before, after, waiting });
+      return { evidence: { role: codesOf(role), cash: codesOf(cash), before, after } };
+    });
+  } finally {
+    await j.close();
+  }
 }
 
 // ── Journey T: a TEST campaign on the same village (K46) ──────────────────────────────────────────────────────────

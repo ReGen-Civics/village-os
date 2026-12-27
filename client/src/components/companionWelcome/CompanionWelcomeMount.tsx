@@ -20,6 +20,7 @@ import type { ProfileTab } from "@/components/profileDash/ProfileTabs";
 import type { CompanionsPayload, CompanionView } from "@shared/companionItems";
 import { WELCOME_BEATS, type WelcomePayload, type WelcomeState, type WelcomeStatus } from "@shared/companionPersona";
 import { useMemberReads } from "@/lib/memberReads";
+import type { PathView } from "@/lib/usePath";
 
 const CompanionWelcome = lazy(() => import("./CompanionWelcome"));
 
@@ -72,7 +73,8 @@ function whenNoModal(go: () => void): () => void {
   return stop;
 }
 
-export default function CompanionWelcomeMount({ firstName, onTab }: { firstName: string; onTab: (t: ProfileTab) => void }) {
+/** `path`: the member's one next step, which the welcome hands over on its last screen. */
+export default function CompanionWelcomeMount({ firstName, onTab, path = null }: { firstName: string; onTab: (t: ProfileTab) => void; path?: PathView | null }) {
   const { t } = useLingui();
   const [welcome, setWelcome] = useState<WelcomePayload | null>(null);
   const [companions, setCompanions] = useState<CompanionView[] | null>(null);
@@ -144,16 +146,17 @@ export default function CompanionWelcomeMount({ firstName, onTab }: { firstName:
     });
   }, []);
 
-  const close = useCallback((status: WelcomeStatus, beat: number, companionName: string) => {
+  const close = useCallback((status: WelcomeStatus, beat: number, companionName: string, leaving = false) => {
     setOpen(false);
-    setRefocusDue(true);
+    // Off to their first step: the page is going there, so neither the focus nor the scroll below pulls it back.
+    if (!leaving) setRefocusDue(true);
     // A finished welcome stays finished, here as on the server: skipping a replay changes nothing.
     const next: WelcomeState = { beat: status === "done" ? WELCOME_BEATS.length - 1 : beat, status, at: new Date().toISOString() };
     setState((prev) => (prev?.status === "done" ? prev : next));
     setWelcome((w) => (w && w.state?.status !== "done" ? { ...w, state: next } : w));
     setCompanions((cs) => cs?.map((c) => (c.scope === "personal" ? { ...c, name: companionName === "your companion" ? c.name : companionName } : c)) ?? cs);
     if (window.location.hash === HASH) history.replaceState(null, "", window.location.pathname + window.location.search);
-    if (status === "done") window.scrollTo({ top: 0 });
+    if (status === "done" && !leaving) window.scrollTo({ top: 0 });
   }, []);
 
   if (!welcome || !companions) return null;
@@ -161,7 +164,7 @@ export default function CompanionWelcomeMount({ firstName, onTab }: { firstName:
   if (open) {
     return (
       <Suspense fallback={null}>
-        <CompanionWelcome firstName={firstName} companions={companions} payload={welcome} startBeat={startBeat} onTab={onTab} onClose={close} onFinishedElsewhere={finishedElsewhere} />
+        <CompanionWelcome firstName={firstName} companions={companions} payload={welcome} startBeat={startBeat} onTab={onTab} onClose={close} onFinishedElsewhere={finishedElsewhere} path={path} />
       </Suspense>
     );
   }

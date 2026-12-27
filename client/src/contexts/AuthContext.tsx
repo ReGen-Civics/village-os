@@ -4,6 +4,8 @@ import { msg } from "@lingui/core/macro";
 import { TOKEN_KEY, authToken, clearAuthToken } from "@/lib/gameApi";
 import { forgetExamplesCache } from "@/components/ExamplesBanner";
 import { forgetChatDrafts } from "@/components/chat/draftStore";
+import { gateHinted } from "@/lib/entranceStatus";
+import { freshPage } from "@/lib/freshPage";
 import { writeStored } from "@/lib/safeStorage";
 import { signInStorageBlocked, canKeepSignedIn, sessionWriteRefused } from "@/lib/signInStorage";
 import { hasAdminAccess, holdsAdminRole } from "@/lib/adminAccess";
@@ -171,6 +173,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // session they asked to leave, which is the worse of the two.
           method: "POST",
           headers: { Authorization: `Bearer ${tk}` },
+          // A line that hangs must not leave them signed in on a page they are walking away from.
+          signal: AbortSignal.timeout?.(8_000),
         });
       } catch (err) {
         // Local sign-out still proceeds — an unreachable server must not
@@ -186,6 +190,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     forgetExamplesCache();
     // Half-written chat messages stay with the person who wrote them (components/chat/draftStore.ts).
     forgetChatDrafts();
+    // Where a village keeps an entrance it stands in front of this page now, so the page is read again.
+    if (gateHinted()) freshPage();
   }
 
   async function updateProfile(updates: Partial<Omit<User, "id" | "email" | "joinedAt">>) {

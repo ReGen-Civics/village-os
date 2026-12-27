@@ -4,7 +4,7 @@
  * a paste in a field, a text paste, or a paste while a dialog that takes pictures is open is left alone and never
  * prevented. `#report-<id>` opens that report, and closing clears the hash so a reload does not reopen it. The open
  * event and `#feedback` open the form here, the one host; on Admin, which draws no corner, the root stands the
- * phone's round button itself.
+ * phone's corner itself.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
@@ -20,7 +20,13 @@ vi.mock("./FixDeskPanel", () => ({
   ),
 }));
 
-import { ABOVE_ADMIN_BAR, FixDeskRoot, adminFootReach } from "./FixDeskRoot";
+// Admin's corner reads who is signed in and the guide's name (mobile/MobileFab.tsx).
+const session = vi.hoisted(() => ({ user: null as null | { id: string; name: string; role: string } }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: session.user, loading: false }) }));
+vi.mock("@/hooks/useGuideName", () => ({ useGuideName: () => ({ name: "Scarlet", named: true, loaded: true, audience: "admin" }) }));
+
+import { footReach } from "@/lib/footReach";
+import { ABOVE_ADMIN_BAR, FixDeskRoot } from "./FixDeskRoot";
 import { pastedPicture } from "./fixDeskPaste";
 import { OPEN_FEEDBACK_EVENT, openGuideFeedback } from "@/lib/guideFeedback";
 
@@ -164,20 +170,43 @@ describe("the one host", () => {
   });
 });
 
-describe("the phone's round button where no corner is drawn", () => {
-  it("stands on Admin, lifted clear of Admin's own phone bar, and opens the form", async () => {
+/** Admin's corner, once it has loaded. */
+const cornerButton = () => screen.findByRole("button", { name: "Open help" });
+
+describe("the phone's corner where no shell is drawn", () => {
+  it("stands on Admin as the guide's own button, lifted clear of Admin's phone bar; a tap opens the list, and Fixes & features in it opens the form", async () => {
     window.history.replaceState(null, "", "/admin");
     render(<FixDeskRoot />);
-    const button = await screen.findByRole("button", { name: "Fixes & features" });
-    const corner = button.closest("[data-fixes-corner]") as HTMLElement;
+    const button = await cornerButton();
+    const corner = button.closest("[data-admin-corner]") as HTMLElement;
+    // The guide's macaw on the button, never the form's wrench (the ops request of 23 Dec 2026).
+    expect(button.querySelector("[data-fixes-mark]")).toBeNull();
+    expect(button.querySelector("svg")).not.toBeNull();
+    expect(corner.className.split(" ")).toContain("right-4");
     // Every corner rule in index.css (hidden under a dialog or sheet, while a field has focus) is keyed on this.
     expect(corner.hasAttribute("data-mobile-fab")).toBe(true);
     expect(corner.className.split(" ")).toContain("md:hidden");
     // No bar on this bare test page: it stands just above the window's foot once it has looked.
     await waitFor(() => expect(corner.style.getPropertyValue("--fab-bottom")).not.toBe(ABOVE_ADMIN_BAR));
     expect(corner.style.getPropertyValue("--fab-bottom")).toContain("1rem");
+    expect(screen.queryByRole("menuitem", { name: /Fixes & features/ })).toBeNull();
     act(() => button.click());
+    act(() => screen.getByRole("menuitem", { name: /Fixes & features/ }).click());
     expect((await screen.findByTestId("desk")).dataset.start).toBe("form");
+  });
+
+  it("opens the guide's panel with no door back into Admin: Admin's own guide is on the bar below (elsewhere it has one: MobileFab.test.tsx)", async () => {
+    session.user = { id: "u1", name: "Ana", role: "admin" };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 403 })));
+    window.history.replaceState(null, "", "/admin");
+    render(<FixDeskRoot />);
+    const button = await cornerButton();
+    act(() => button.click());
+    act(() => screen.getByRole("menuitem", { name: /Scarlet/ }).click());
+    const panel = await screen.findByRole("dialog", { name: "Scarlet" });
+    await waitFor(() => expect(Array.from(panel.querySelectorAll("[data-guide-door]"), (d) => d.getAttribute("data-guide-door"))).toEqual(["ask", "feedback"]));
+    session.user = null;
+    vi.unstubAllGlobals();
   });
 
   it("stands 0.75rem clear of Admin's own foot, measured: the garden's bar, or the old admin's", async () => {
@@ -186,9 +215,9 @@ describe("the phone's round button where no corner is drawn", () => {
     foot.setAttribute("data-kit-foot", "");
     foot.getBoundingClientRect = () => ({ top: window.innerHeight - 120, height: 120, bottom: window.innerHeight, left: 0, right: 390, width: 390, x: 0, y: window.innerHeight - 120, toJSON: () => ({}) });
     document.body.appendChild(foot);
-    expect(adminFootReach()).toBe(120);
+    expect(footReach()).toBe(120);
     render(<FixDeskRoot />);
-    const corner = (await screen.findByRole("button", { name: "Fixes & features" })).closest("[data-fixes-corner]") as HTMLElement;
+    const corner = (await cornerButton()).closest("[data-admin-corner]") as HTMLElement;
     await waitFor(() => expect(corner.style.getPropertyValue("--fab-bottom")).toBe("calc(120px + 0.75rem)"));
   });
 
@@ -196,20 +225,20 @@ describe("the phone's round button where no corner is drawn", () => {
     document.body.innerHTML = '<nav data-mobile-tabbar=""></nav>';
     const bar = document.querySelector("[data-mobile-tabbar]") as HTMLElement;
     bar.getBoundingClientRect = () => ({ height: 64, top: window.innerHeight - 64, bottom: window.innerHeight }) as DOMRect;
-    expect(adminFootReach()).toBe(64);
+    expect(footReach()).toBe(64);
   });
 
   it("reads no reach from a bar that is not drawn", () => {
     const bar = document.createElement("div");
     bar.setAttribute("data-admin-bottom-bar", "");
     document.body.appendChild(bar);
-    expect(adminFootReach()).toBe(0);
+    expect(footReach()).toBe(0);
   });
 
   it("stands on a page under /admin/ too, which the corner leaves alone", async () => {
     window.history.replaceState(null, "", "/admin/review");
     render(<FixDeskRoot />);
-    expect(await screen.findByRole("button", { name: "Fixes & features" })).toBeInTheDocument();
+    expect(await cornerButton()).toBeInTheDocument();
   });
 
   it("is absent where the corner draws it (the home page) and on the other shell-less pages", async () => {
@@ -219,7 +248,7 @@ describe("the phone's round button where no corner is drawn", () => {
       await act(async () => {
         await new Promise((done) => setTimeout(done, 0));
       });
-      expect(document.querySelector("[data-fixes-corner]")).toBeNull();
+      expect(document.querySelector("[data-admin-corner]")).toBeNull();
       cleanup();
     }
   });

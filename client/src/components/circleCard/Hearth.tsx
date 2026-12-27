@@ -1,7 +1,7 @@
 /**
  * THE HEARTH: a circle drawn as roles sitting round a warm fire (Phase D,
  * lane D1). The fire is a Seed of Life in embers, the roles are stones on a
- * ring around it, and mycelial threads reach out to the circles this one is
+ * ring around it, and a plain line reaches out to each circle this one is
  * linked to. The geometry is `hearthModel.ts`; this file only draws it.
  *
  * Still by design. The embers glow softly and do not move: fireflies on this
@@ -77,13 +77,10 @@ export default function Hearth({
           className="text-border"
         />
 
-        {/* Threads to linked circles: mycelium, each with one side hypha, and the circle at its end. */}
+        {/* Threads to linked circles: one plain line each, and the circle at its end. */}
         <g className="text-open" fill="none" stroke="currentColor" strokeLinecap="round" data-threads-layer="">
           {threads.map((th) => (
-            <g key={th.id} data-thread={th.id}>
-              <path d={th.path} strokeWidth={1.2} strokeOpacity={0.75} />
-              <path d={th.hypha} strokeWidth={0.8} strokeOpacity={0.5} />
-            </g>
+            <path key={th.id} data-thread={th.id} d={th.path} strokeWidth={1.2} strokeOpacity={0.75} />
           ))}
         </g>
         {threads.map((th) => (

@@ -8,7 +8,7 @@
 export const VALUE_ROUTES_DERIVED: Readonly<Record<string, string>> = {
   "PUT /api/admin/circles/:id": "onCircleStatusChange > sweepDormantCircle > postTransfer",
   "POST /api/admin/crowdpool/deliveries/:id/confirm": "pressDeliveryKey > settleOn > postOwedOn > postTransferOn",
-  "POST /api/admin/crowdpool/deliveries/:id/issue": "issueConfirmedDelivery > settleOn > postOwedOn > postTransferOn",
+  "POST /api/admin/crowdpool/deliveries/:id/issue": "issueConfirmedDelivery > settleConfirmed > settleOn > postOwedOn > postTransferOn",
   "POST /api/admin/cycles/close": "settleDueCycles > payFrozenCycle > postTransfer",
   "DELETE /api/admin/events/:id": "deleteGathering > removeGatheringRows > refundAllPlaces > refundPlace > postTransfer",
   "PUT /api/admin/events/:id": "updateGathering > refundAllPlaces > refundPlace > postTransfer",

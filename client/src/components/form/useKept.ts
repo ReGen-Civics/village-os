@@ -57,3 +57,13 @@ export function useKept<T>(place: string, saved: T): [T, (next: T | ((was: T) =>
 
   return [value, set, forget];
 }
+
+/**
+ * What waits at `place`, as it is stored, or "" when nothing does: for a page that keeps the words folded away, and for one
+ * that must know whether the browser really kept them. Asked of the store each time it draws, because they may have been
+ * saved from somewhere else.
+ */
+export function useStored(place: string): string {
+  const key = draftKeyFor(useOptionalAuth()?.user?.id, `kept:${place}`);
+  return key ? readDraft(key) : "";
+}

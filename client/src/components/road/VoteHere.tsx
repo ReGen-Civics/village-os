@@ -20,6 +20,7 @@ import { HINT, LABEL, TILE } from "@/components/journey/look";
 import { readLaunchFacts } from "@/lib/launchReads";
 import { KitTells } from "@/components/kit/KitAct";
 import type { LaunchFactsAnswer } from "@shared/launchFacts";
+import { listInTheQuestion } from "./launchListWords";
 
 interface Preflight {
   canOpen: boolean;
@@ -61,12 +62,15 @@ export default function VoteHere({ token, isFounder, carried, onChanged }: { tok
       .catch(() => setCandidates([]));
   }, [load, token]);
 
-  const ask = () => {
+  const ask = async () => {
     const ratifying = (status?.vote as LaunchVote | undefined)?.ratifying;
     const question = ratifying
       ? t({ message: "Open the vote on starting the Game? Issuance is already open and does not restart: the day this carries is the Game's birthday. It carries the moment enough of its roll have said yes, unless somebody on it has said no.", context: "JourneyToLaunch, confirm before opening the launch vote of a village already issuing" })
       : t({ message: "Open the vote on starting the Game? It carries the moment enough of its roll have said yes, unless somebody on it has said no. It does not wait for its window to end.", context: "JourneyToLaunch, confirm before opening the launch vote" });
-    if (!window.confirm(question)) return;
+    setBusy(true);
+    const sends = await listInTheQuestion();
+    setBusy(false);
+    if (!window.confirm([question, sends].filter(Boolean).join("\n\n"))) return;
     setBusy(true);
     setRefusal("");
     fetch(`${API_BASE}/admin/launch/propose`, { method: "POST", headers: authHeaders(token, { "Content-Type": "application/json" }), body: JSON.stringify({ slate }) })
@@ -120,7 +124,7 @@ export default function VoteHere({ token, isFounder, carried, onChanged }: { tok
           facts={standing?.facts ?? null}
           isFounder={isFounder}
           busy={busy}
-          onAsk={ask}
+          onAsk={() => void ask()}
           candidates={candidates}
           powerCount={powerCount}
           slate={slate}

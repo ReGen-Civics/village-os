@@ -72,6 +72,13 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 /** Statuses an application can still move out of by a member's act. */
 export const OPEN_STATUSES: readonly ApplicationStatus[] = ["awaiting-holder", "voting"];
 
+/**
+ * Asked for a season and not taken back or refused. A proposal carries the season's aim and goals, so whoever has sent
+ * one has said what they do: nobody tells them that their season is not filed (server/routes/seasonPlans.ts), or to
+ * propose for it (server/lib/roleProposals.ts).
+ */
+export const isSent = (a: { status: ApplicationStatus }): boolean => a.status !== "withdrawn" && a.status !== "not-adopted";
+
 /** What each status reads as, on the page and in a list. Keyed by the union, so a new status cannot render blank. */
 export const STATUS_WORDS: Record<ApplicationStatus, string> = {
   "awaiting-holder": "Waiting for a role holder",

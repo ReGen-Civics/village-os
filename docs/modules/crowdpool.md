@@ -130,8 +130,49 @@ removed with the rest) or wholly after it. Making an offer, saving an edit, send
 ONE transaction (`underCampaignLock`): the campaign row's shared lock, then the offer row's, both read again once
 granted, then every row the door writes, its history event included. A campaign gone by then answers 404
 `CAMPAIGN_GONE`, an offer gone 404 `OFFER_GONE`, and nothing is written; an offer removed after its write committed
-answers the same 404 when the door reads it back, never a 500. The person's other doors and the stewards' still write
-their history event after the move, in a transaction of their own.
+answers the same 404 when the door reads it back, never a 500. K48 does the same for every other door that writes
+under a campaign: the person's confirm (its event, and each role tag's link and event), withdrawal, name choice and
+holder's link, the acknowledgement and the interest (campaign rows, under the campaign's lock alone), and the stewards'
+move, lot, value, add-on answer, freed place and each offer of accept all. A steward's door answers `CAMPAIGN_GONE` /
+`OFFER_GONE` too (both in `CROWDPOOL_ADMIN_CODES`), and a steward's view after a write reads the offer again and
+answers the same 404 when it went.
+
+**One lock order, and a lost race asked again (K50, the review of the locks).** Every door takes its rows in one order:
+the campaign, the offer, its parts, its holders, its deliveries, its events. A delivery's press reads its offer before
+its transaction opens (a delivery's offer never changes) and locks the offer first; a TEST campaign's removal locks
+its offers right after the campaign row, before any of their children. `underCampaignLock` runs its transaction
+again, three tries in all, when it lost a race (a deadlock, MariaDB's `ER_CHECKREAD`), so no door answers a 503 alone.
+The person's yes moves the offer and writes its event in that one transaction. Accept all is ONE transaction under
+the campaign row's EXCLUSIVE lock: it reads the campaign and its offers again there, and accepts everybody in its set
+or nobody (`PREVIEW_STALE`); a campaign gone meanwhile is `CAMPAIGN_GONE`, never a 200 with nobody in it, and the
+room counts the people it emailed from the answer.
+
+**A steward's press checks what it writes, under the lock (K52, the second review of the locks).** Every steward press
+that writes on a campaign's offers or lots (a move, the lot press, a freed place, a value, accept all, the lot table, the
+CSV import) takes the campaign row EXCLUSIVELY, always, and runs its whole check again inside on the campaign, the offer
+and its rivals read there (`stewardPress`: one check a press, for the quick answer before the lock and the real one
+inside). No press decides its lock, or skips a check, from what it read before, so three stewards at once never give
+one lot to two offers and a person's edit while a press waits is judged as edited. A person's own presses keep the
+shared lock. The lot table judges `LOT_HELD` inside the lock that replaces it, so a lot an offer holds is never
+removed. A settings save writes settings only, never `status` nor `shared`. Every campaign write (settings, status,
+share, lots, categories, needs, guides, the agreement, an update, approvals, the CSV import) and the lease note take the
+campaign row and find it still there (`CampaignGoneError`, 404 `CAMPAIGN_GONE`), or write nothing; the read after a
+write answers `CAMPAIGN_GONE` too, never a 500.
+
+**A press is held to what it read, and waits at most 5 seconds (K53, the third review of the locks).** A steward's press
+answers `NOT_A_MOVE` and writes nothing when the offer it read is in another state, or holds another lot, once the
+lock is granted. A value press answers `VALUE_MOVED` when the part's value moved since it was read; it never
+overwrites a colleague's. Whose offer it is is judged inside the lock too, so an offer that came to name the steward
+meanwhile is their own (`OWN_OFFER`), in accept all as at each offer. Every press by the person (send, save, add-on,
+withdraw, the yes with its agreement and its window) runs its whole check again inside its lock, on the campaign and the
+offer read there (`personPress`). The lot table keeps every lot a live offer holds, submitted and waitlisted ones too.
+The lot an offer already holds is judged at every shortlist and freed place like one just chosen, so one that is gone
+or of another category asks for a lot (`LOT_UNASSIGNED`). A person's save that moves the offer out of its lot's
+category clears that lot, with its `lot-cleared` event. `withCampaignWrite` asks a lost race again, and two campaigns
+with one slug answer `SLUG_TAKEN`. Each transaction caps its lock wait at `PRESS_LOCK_WAIT_SECONDS` (5), then answers
+503 `BUSY` with nothing written, and puts the connection's own setting back before the pool hands it on; one it cannot
+put back is destroyed. Accept all that drops its connection as it commits has accepted everybody and sent no letter; the
+`crowdpool-reminders` job writes to them from day 7 (K53 point 8, accepted as it stands).
 
 **No cash of 0 (K44 a).** A person cannot send cash of 0: sending an offer that carries one, editing a sent offer so it
 carries one, or adding one as an add-on answers 422 `CASH_AMOUNT_ZERO` with the parts (`cashAtZero`,
@@ -326,7 +367,8 @@ listener that throws is logged and the act stands.
   (`createTaggedOpenProposal`, for the maker with no account or one the member door answers
   `members_only`, from the address they proved). `roleLibrary` is ROLES' `crowdpoolRoleLibrary`.
   Until wired, a confirmed role waits and its log says `role-application-waiting`; the next
-  confirm press makes it. ROLES' season turn asks `commitmentStillLive`
+  confirm press makes it. A role is asked for in the season the person chose (`startSeasonId`); when that
+  season is over by the yes, in the first one after it. ROLES' season turn asks `commitmentStillLive`
   (server/repos/crowdpoolOffers.ts) through its `answerCommitmentLive`.
 - The member pages are lane MEMBER's; the Store's Crowdpool room is lane ROOM's.
 - `forgetCrowdpoolPerson` is written and tested but not yet called by the erasure sweep.

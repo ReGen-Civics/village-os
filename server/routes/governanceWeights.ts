@@ -36,6 +36,7 @@ import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { sortMembersByName } from "../../shared/memberOrder";
 import { EXAMPLE_REFUSAL_BODY, isExampleUser } from "../lib/examples";
+import { findPerson } from "../lib/foundPerson";
 import { allWeights, setWeight, weightCapLine, weightChangeProblem, weightHistory } from "../lib/governanceWeights";
 import { readGameStart } from "../lib/gameStart";
 import { refuse } from "../lib/refuse";
@@ -210,7 +211,7 @@ export function register(app: Express, deps: Deps): void {
     if (await weightWritesAreTheVillages(res)) return;
     const problem = weightChangeProblem({ weight: req.body?.weight, note: req.body?.note });
     if (problem) return res.status(400).json({ error: problem });
-    const target = await members.byId(req.params.userId);
+    const target = await findPerson(members, req.params.userId);
     if (!target) return refuse(res, 404, "common.notFound", "Not found");
     if (isExampleUser(target)) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     const actor = (await authedUser(req))?.id ?? adminActor(req)?.id ?? "admin";
@@ -231,18 +232,20 @@ export function register(app: Express, deps: Deps): void {
     const changes = Array.isArray(req.body?.changes) ? req.body.changes : [];
     const note = String(req.body?.note ?? "");
     if (changes.length === 0) return refuse(res, 400, "governance.nothingChange", "Nothing to change");
+    const found: Array<{ target: any; weight: unknown }> = [];
     for (const c of changes) {
       const problem = weightChangeProblem({ weight: c?.weight, note });
       if (problem) return res.status(400).json({ error: problem });
-      const target = await members.byId(String(c?.userId ?? ""));
+      const target = await findPerson(members, c?.userId);
       if (!target) return refuse(res, 404, "governance.noMember", "No member {value}", { value: String(c?.userId ?? "") });
       if (isExampleUser(target)) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
+      found.push({ target, weight: c.weight });
     }
     const actor = (await authedUser(req))?.id ?? adminActor(req)?.id ?? "admin";
-    for (const c of changes) {
+    for (const { target, weight } of found) {
       const outcome = await setWeight(getPool(), {
-        userId: String(c.userId),
-        weight: Number(c.weight),
+        userId: target.id,
+        weight: Number(weight),
         actorUserId: actor,
         note,
       });
@@ -250,8 +253,7 @@ export function register(app: Express, deps: Deps): void {
       // own row. A member has no way to see the other rows, so a shared note
       // is the only context the notice can carry, which is why the route
       // asks for one that reads as a reason and not as a label.
-      const who = await members.byId(String(c.userId));
-      if (who) void tellMemberTheirWeightChanged(who, outcome, Number(c.weight), note, actor);
+      void tellMemberTheirWeightChanged(target, outcome, Number(weight), note, actor);
     }
     res.json({ success: true, changed: changes.length });
   });

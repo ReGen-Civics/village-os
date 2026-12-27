@@ -95,7 +95,7 @@ describe.skipIf(!configured)("the address book's routes", () => {
     db = await provisionTestDb();
     pool = testPool(db, { connectionLimit: 4 });
     const members = usersRepo(pool);
-    await members.add({ id: "route-member", name: "Morgan Member", email: "morgan@example.test", passwordHash: "x", paths: ["resident"] });
+    await members.add({ id: "route-member", name: "Morgan Member", email: "morgan@example.test", emailVerifiedAt: "2026-01-01T00:00:00.000Z", passwordHash: "x", paths: ["resident"] });
 
     const office = {
       getPool: () => pool,

@@ -8,7 +8,7 @@
   "servers": [{ "url": "/" }],
   "components": {
     "securitySchemes": {
-      "agentToken": { "type": "http", "scheme": "bearer", "description": "A vat_ token minted in the member's profile under Your agent. Honoured under /api/agent/v1 only." }
+      "agentToken": { "type": "http", "scheme": "bearer", "description": "A vat_ token the member mints at /nest in their village, with the button Make your token. Honoured under /api/agent/v1 only." }
     },
     "schemas": {
       "Gathering": {

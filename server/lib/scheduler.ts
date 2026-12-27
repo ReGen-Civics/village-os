@@ -19,7 +19,9 @@
  *  - It does NOT close gratitude cycles. Settlement releases value and no job
  *    here may release value. There are exactly two ways a moon is settled and
  *    a person is in both of them: a founder pressing Close
- *    (POST /api/admin/cycles/close), or the village passing a ballot.
+ *    (POST /api/admin/cycles/close), or the village passing a ballot. A job
+ *    that retries an owed posting (`moon-reward-owed`, `launch-contributions`)
+ *    decides nothing: it finishes what a person or a carried vote already did.
  *
  *    The `moon-proposal` job is not an exception to this and must not be read
  *    as one. Its whole power is to ASK: it notices a lunation ended, writes

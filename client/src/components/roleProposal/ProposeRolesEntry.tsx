@@ -3,7 +3,8 @@
  *
  * It reads `GET /api/governance/role-proposals/mine` once. With no draft it
  * says "Propose your role" and starts one. With a draft it says "Continue
- * your role proposal" and shows how much is written. Once the newest one is
+ * your role proposal" and shows how much is written, or that it is ready and
+ * not sent yet, whatever optional part is empty. Once the newest one is
  * submitted, it says where that one stands. A guest or a village with
  * governance off gets nothing: a card that leads to a refusal is worse than
  * none. Nobody signed out is asked anything.
@@ -16,6 +17,7 @@ import { Link } from "wouter";
 import { ArrowRight } from "lucide-react";
 import { authToken } from "@/lib/gameApi";
 import { draftFill } from "@shared/roleProposalProgress";
+import { NEXT_SEASON_HREF } from "@shared/roleProposals";
 import { BTN_GOLD, KICKER, PANEL } from "@/components/profileDash/dashUi";
 import { fetchMine, type MineOut, type ProposalOut } from "./proposalApi";
 import { consentHeadings } from "./consentWords";
@@ -73,15 +75,18 @@ export default function ProposeRolesEntry() {
         goalCount: draft?.season?.seasonalGoals?.length ?? 0,
       })
     : null;
+  const ready = !!draft?.readyToSubmit;
+  const fillLine = fill ? (ready ? RW.draftReady : RW.draftLine(fill.done, fill.total)) : "";
   const title = draftId ? RW.profileContinue : standing ? RW.profileSubmitted : RW.profilePropose;
-  const line = fill ? fill.line : standing ? standingLine(standing) : RW.profileProposeLine;
+  const line = fill ? fillLine : standing ? standingLine(standing) : RW.profileProposeLine;
   const action = draftId ? RW.profileContinue : standing ? RW.profileSee : RW.profilePropose;
   const kind = draftId ? "continue" : standing ? "submitted" : "propose";
-  const width = fill ? Math.round((fill.done / fill.total) * 100) : 0;
+  const others = kind === "submitted" ? (mine.notProposed ?? []) : [];
+  const width = fill ? (ready ? 100 : Math.round((fill.done / fill.total) * 100)) : 0;
 
   return (
     <article className={`${PANEL} p-5 sm:p-6`} data-propose-entry={kind} aria-labelledby="propose-role-title">
-      <p className={KICKER}>{RW.profileKicker}</p>
+      <p className={KICKER}>{((draft ?? standing)?.target ?? mine.nextSeason)?.begun ? RW.profileKickerNow : RW.profileKicker}</p>
       <h2 id="propose-role-title" className="mt-1 font-display text-xl font-bold text-foreground">
         {title}
       </h2>
@@ -92,13 +97,14 @@ export default function ProposeRolesEntry() {
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={fill.total}
-          aria-valuenow={fill.done}
-          aria-label={fill.line}
+          aria-valuenow={ready ? fill.total : fill.done}
+          aria-label={fillLine}
         >
           <div className="h-full bg-dash-gold" style={{ width: `${width}%` }} />
         </div>
       )}
       {mine.nextSeasonWords && <p className="mt-2 text-sm text-muted-foreground">{mine.nextSeasonWords}</p>}
+      {others.length > 0 && <p className="mt-2 text-sm text-foreground">{RW.alsoHeld(others.join(", "))}</p>}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Link
           href={
@@ -106,13 +112,18 @@ export default function ProposeRolesEntry() {
               ? `/role-proposals/${encodeURIComponent(draftId)}`
               : standing
                 ? `/role-proposals/${encodeURIComponent(standing.id)}`
-                : "/role-proposals/new"
+                : NEXT_SEASON_HREF
           }
           className={BTN_GOLD}
         >
           {action}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
+        {others.length > 0 && (
+          <Link href={NEXT_SEASON_HREF} className="inline-flex min-h-11 items-center text-sm font-medium text-notice underline underline-offset-2">
+            {RW.startNext}
+          </Link>
+        )}
         {submitted && !standing && (
           <Link href={`/role-proposals/${encodeURIComponent(submitted.id)}`} className="inline-flex min-h-11 items-center text-sm font-medium text-notice underline underline-offset-2">
             {RW.profileSee}

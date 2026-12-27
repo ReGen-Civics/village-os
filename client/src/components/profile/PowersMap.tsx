@@ -1,9 +1,9 @@
 /**
  * POWERS: the climb, and what the village entrusts.
  *
- * ── THE PRUNE: MYCELIUM, AND NO TALLY (waves 1 and 2, display only) ────────
+ * ── THE PRUNE: ONE LINE, AND NO TALLY (waves 1 and 2, display only) ────────
  *
- * Drawn now as mycelium: each stage is a node on one thread, lit where the
+ * Each stage is a node on one thread, lit where the
  * member has walked, a firefly ring where they are, an open node ahead, and
  * the powers hang off it as the doors that node opened. Entrusted powers are
  * the threads the village extends through roles. The tallies are gone ("8 of
@@ -370,11 +370,9 @@ export default function PowersMap({
             >
               {/* The spine itself. It stops at the last rung shown, so the
                   line never dangles past the end of the climb. */}
-              {/* The hypha: a soft thread from this node to the next, drawn with a gentle sway
-                  so the spine reads as something grown. It stops at the last node shown. */}
               {last ? null : (
                 <svg aria-hidden="true" viewBox="0 0 8 40" preserveAspectRatio="none" className={`absolute left-[6px] top-6 h-[calc(100%-1.5rem)] w-2 ${rung.state === "walked" ? "text-open/60" : "text-border"}`}>
-                  <path d="M4 0 C1 12, 7 24, 4 40" fill="none" stroke="currentColor" strokeWidth="1.25" vectorEffect="non-scaling-stroke" />
+                  <path d="M4 0 L4 40" fill="none" stroke="currentColor" strokeWidth="1.25" vectorEffect="non-scaling-stroke" />
                 </svg>
               )}
               <svg aria-hidden="true" viewBox="0 0 20 20" data-node={rung.state} className={`absolute left-0 top-1 h-5 w-5 ${tone}`}>

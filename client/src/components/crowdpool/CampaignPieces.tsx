@@ -97,7 +97,8 @@ export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
 
       <ul className={`${NOTE} mt-4 grid gap-2`}>
         <li data-ask-role="">
-          {t({ message: `Every co-founder takes a role. It counts toward your place at the role's pay, for the years you offer, up to ${s.maxYears}.`, context: "crowdpool campaign: the role-required line, research section 13" })}
+          {/* Live QA, 23 Dec 2026: it said "at the role's pay", and on a village whose cards list no pay the person proposes the value (R55). */
+          t({ message: `Every co-founder takes a role. What it is worth over the years you offer, up to ${s.maxYears}, counts toward your place.`, context: "crowdpool campaign: the role-required line, research section 13" })}
         </li>
         <li data-ask-close="">
           {close

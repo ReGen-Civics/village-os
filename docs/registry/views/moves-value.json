@@ -15,7 +15,7 @@
 {"id":"route:DELETE /api/events/:id/time-poll/options/:optionId","title":"Remove a time from a poll","list":"awaiting-instruction-check","chain":"removePollOption > settlePoll > moveTo > updateGathering > refundAllPlaces > refundPlace > postTransfer"},
 {"id":"route:DELETE /api/events/:id/waitlist","title":"route:DELETE /api/events/:id/waitlist","list":"awaiting-instruction-check","chain":"leaveWaitlist > refundPlace > postTransfer"},
 {"id":"route:POST /api/admin/crowdpool/deliveries/:id/confirm","title":"Confirm a delivery","list":"closed-now","chain":"pressDeliveryKey > settleOn > postOwedOn > postTransferOn"},
-{"id":"route:POST /api/admin/crowdpool/deliveries/:id/issue","title":"Settle what a delivery still owes","list":"closed-now","chain":"issueConfirmedDelivery > settleOn > postOwedOn > postTransferOn"},
+{"id":"route:POST /api/admin/crowdpool/deliveries/:id/issue","title":"Settle what a delivery still owes","list":"closed-now","chain":"issueConfirmedDelivery > settleConfirmed > settleOn > postOwedOn > postTransferOn"},
 {"id":"route:POST /api/admin/crowdpool/deliveries/:id/second-key","title":"Sign off a delivery's cash or goods","list":"closed-now"},
 {"id":"route:POST /api/admin/crowdpool/money-in/:id/reverse","title":"Reverse money that never arrived","list":"closed-now"},
 {"id":"route:POST /api/admin/cycles/close","title":"Close the cycle","list":"awaiting-instruction-check","chain":"settleDueCycles > payFrozenCycle > postTransfer"},

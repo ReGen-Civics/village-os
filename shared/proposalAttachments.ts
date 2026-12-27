@@ -2,8 +2,8 @@
  * A PROPOSAL'S LINKS AND FILES (Rye, 10 Nov 2026).
  *
  * Somebody proposing for a role can point the village at their work: up to
- * five labelled https links, and up to three files (PDF, DOCX, PNG or JPG, at
- * most 10 MB each). Both are for the people who decide the proposal and nobody
+ * five labelled https links, and up to six files (documents, sheets, slides,
+ * pictures, sound, video or a zip, shared/applyLimits.ts for the sizes). Both are for the people who decide the proposal and nobody
  * else, and both follow the proposal's own retention:
  *
  *   - never confirmed in 48 hours: deleted with the proposal;
@@ -22,9 +22,11 @@
  * agent tool or drafting prompt: they appear in exactly one members-only
  * response and one file door, both for the deciders.
  *
- * A FILE IS WHAT ITS BYTES SAY. The type is read from the file's first bytes
- * (its magic number), never from the name or the browser's word for it, and a
- * name whose extension disagrees is refused.
+ * A FILE IS WHAT ITS BYTES SAY. The bytes have to be the kind the name claims
+ * (its magic number, and for an Office or OpenDocument file the part inside the
+ * zip), never the browser's word for it. A name that disagrees is refused, and
+ * so is every kind outside the list: programs, scripts, web pages and SVG. What
+ * is kept is only ever downloaded, never opened as this site.
  *
  * Pure, so the page and the server import it alike.
  */
@@ -37,20 +39,21 @@ export const PROPOSAL_FILES_MAX = FILES_MAX;
 export const PROPOSAL_FILE_MAX_BYTES = FILE_MAX_BYTES;
 export const PROPOSAL_FILE_NAME_MAX = APPLY_TEXT.fileName;
 
-export const PROPOSAL_FILE_KINDS = ["pdf", "docx", "png", "jpg"] as const;
+/** Every kind a file may be (the ops request of 23 Dec 2026: "pdfs and all types"). The kind is also the kept file's ending. */
+export const PROPOSAL_FILE_KINDS = [
+  "pdf", "docx", "xlsx", "pptx", "odt", "ods", "odp", "pages", "numbers", "key", "doc", "xls", "ppt", "rtf", "txt", "md", "csv",
+  "png", "jpg", "webp", "gif", "tif", "heic", "mp3", "m4a", "wav", "ogg", "mp4", "mov", "webm", "zip",
+] as const;
 export type ProposalFileKind = (typeof PROPOSAL_FILE_KINDS)[number];
 
-/** What the file input offers. The server never trusts it. */
-export const PROPOSAL_FILE_ACCEPT = ".pdf,.docx,.png,.jpg,.jpeg,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg";
+/** Other endings a name carries, and the kind each is. */
+export const OTHER_ENDINGS: Record<string, ProposalFileKind> = { jpeg: "jpg", markdown: "md", tiff: "tif", heif: "heic", m4v: "mp4" };
 
-export const PROPOSAL_FILE_TYPES: Record<ProposalFileKind, string> = {
-  pdf: "application/pdf",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  png: "image/png",
-  jpg: "image/jpeg",
-};
-
-const EXTENSIONS: Record<ProposalFileKind, readonly string[]> = { pdf: ["pdf"], docx: ["docx"], png: ["png"], jpg: ["jpg", "jpeg"] };
+/** The kind a file's name claims, or null when it claims none we take. Its bytes are read by shared/proposalFileKinds.ts. */
+export function kindNamed(name: string): ProposalFileKind | null {
+  const ext = (name.match(/\.([A-Za-z0-9]+)$/)?.[1] ?? "").toLowerCase();
+  return PROPOSAL_FILE_KINDS.find((k) => k === ext) ?? Object.entries(OTHER_ENDINGS).find(([other]) => other === ext)?.[1] ?? null;
+}
 
 export interface ProposalLink {
   label: string;
@@ -70,7 +73,7 @@ export const ATTACHMENT_WORDS = {
   linksHeading: "Links to your work (optional)",
   linksNote: `Up to ${PROPOSAL_LINKS_MAX} links, each starting with https://. We never open them for you.`,
   filesHeading: "Files (optional)",
-  filesNote: `Up to ${PROPOSAL_FILES_MAX} files: PDF, Word (.docx), PNG or JPG, ${PROPOSAL_FILE_MAX_BYTES / 1024 / 1024} MB each.`,
+  filesNote: `Up to ${PROPOSAL_FILES_MAX} files, ${PROPOSAL_FILE_MAX_BYTES / 1024 / 1024} MB each: PDF, Word, Excel, PowerPoint, text, pictures, sound, video or a zip.`,
   /** The data promise, in one line on the form. */
   promise: "Only the people who decide your proposal can see your links and files. No AI reads them. We delete them when we delete your proposal, or when we remove your name and email.",
   // Refusals, each with what to do.
@@ -88,7 +91,7 @@ export const ATTACHMENT_WORDS = {
   sameLinkTwice: "You added the same link twice.",
   tooManyFiles: `Attach up to ${PROPOSAL_FILES_MAX} files.`,
   fileTooBig: `Each file has to be ${PROPOSAL_FILE_MAX_BYTES / 1024 / 1024} MB or less.`,
-  fileWrongType: "Attach PDF, Word (.docx), PNG or JPG files only. The file's contents have to match its name.",
+  fileWrongType: "One of those files is a kind we can't take. Save it as a PDF and attach that. Its contents have to match its name.",
   fileUnreadable: "We couldn't read one of those files. Try attaching it again.",
   // The deciders' page.
   shownHeading: "Links and files",
@@ -172,39 +175,6 @@ export function linksOf(raw: unknown): ProposalLink[] {
     if (one.ok) out.push(one.link);
   }
   return out;
-}
-
-/** What a file's first bytes say it is, or null when it is none of the four. */
-export function sniffProposalFile(bytes: Uint8Array): ProposalFileKind | null {
-  const at = (i: number, ...want: number[]) => want.every((b, k) => bytes[i + k] === b);
-  if (bytes.length >= 5 && at(0, 0x25, 0x50, 0x44, 0x46, 0x2d)) return "pdf"; // %PDF-
-  if (bytes.length >= 8 && at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "png";
-  if (bytes.length >= 3 && at(0, 0xff, 0xd8, 0xff)) return "jpg";
-  // A .docx is a zip with the Word part in it. Any other zip (a spreadsheet, an archive) is not one.
-  if (bytes.length >= 4 && at(0, 0x50, 0x4b, 0x03, 0x04) && includesAscii(bytes, "word/document.xml")) return "docx";
-  return null;
-}
-
-function includesAscii(bytes: Uint8Array, needle: string): boolean {
-  const n = Array.from(needle, (c) => c.charCodeAt(0));
-  outer: for (let i = 0; i + n.length <= bytes.length; i++) {
-    for (let k = 0; k < n.length; k++) if (bytes[i + k] !== n[k]) continue outer;
-    return true;
-  }
-  return false;
-}
-
-/** Whether a file's name carries an extension of this kind. */
-export function nameFitsKind(name: string, kind: ProposalFileKind): boolean {
-  const ext = (name.match(/\.([A-Za-z0-9]+)$/)?.[1] ?? "").toLowerCase();
-  return EXTENSIONS[kind].includes(ext);
-}
-
-/** The file's kind when its bytes and its name agree, else null. */
-export function proposalFileKind(name: string, bytes: Uint8Array): ProposalFileKind | null {
-  const kind = sniffProposalFile(bytes);
-  if (!kind) return null;
-  return nameFitsKind(name, kind) ? kind : null;
 }
 
 /** A file's name as the page may show it: no path, no control characters, capped. */

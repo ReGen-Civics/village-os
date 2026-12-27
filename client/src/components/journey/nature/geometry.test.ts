@@ -1,7 +1,7 @@
 /**
  * THE NATURE KIT'S GEOMETRY, AS NUMBERS. Every shape the kit draws is held
  * to the maths it claims: the golden angle, the seed's and the flower's
- * lattice, the L-system fern, the vesica's lens and the seeded root.
+ * lattice, the L-system fern, and the vesica's lens.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -18,9 +18,7 @@ import {
   lsystem,
   FERN_AXIOM,
   FERN_RULES,
-  rootStrip,
   seedOfLifeCentres,
-  seeded,
   turtle,
   vesica,
   vogel,
@@ -193,45 +191,5 @@ describe("the vesica piscis", () => {
   it("has no lens when the circles only touch", () => {
     expect(vesica(0, 0, 10, 20).lens).toBe("");
     expect(vesica(0, 0, 10, 20).lensHeight).toBe(0);
-  });
-});
-
-describe("the root", () => {
-  it("is the same root every time for the same seed", () => {
-    expect(rootStrip(400, 40, 5, 11)).toEqual(rootStrip(400, 40, 5, 11));
-    expect(rootStrip(400, 40, 5, 12).main).not.toBe(rootStrip(400, 40, 5, 11).main);
-  });
-
-  it("crosses the strip and puts out two hyphae per branch", () => {
-    const r = rootStrip(1200, 40, 14);
-    expect(r.main.startsWith("M0 20")).toBe(true);
-    expect(r.main.endsWith("1200 20")).toBe(true);
-    expect(r.hyphae).toHaveLength(28);
-  });
-
-  it("keeps a low root inside its strip, reaching up", () => {
-    const r = rootStrip(1400, 56, 16, 11, 0.84);
-    expect(r.main.startsWith(`M0 ${Math.round(56 * 0.84 * 100) / 100}`)).toBe(true);
-    // The thread: every number in its path is an absolute x y pair.
-    const nums = r.main.match(/-?\d+(\.\d+)?/g)!.map(Number);
-    for (let k = 1; k < nums.length; k += 2) {
-      expect(nums[k]).toBeGreaterThanOrEqual(0);
-      expect(nums[k]).toBeLessThanOrEqual(56);
-    }
-    // Each hypha starts on the thread and ends above it, inside the strip.
-    for (const h of r.hyphae.filter((_, i) => i % 2 === 0)) {
-      const n = h.match(/-?\d+(\.\d+)?/g)!.map(Number);
-      expect(n[5]).toBeLessThan(n[1]);
-      expect(n[5]).toBeGreaterThanOrEqual(0);
-    }
-  });
-
-  it("draws from a generator in [0, 1)", () => {
-    const rnd = seeded(3);
-    for (let k = 0; k < 200; k++) {
-      const v = rnd();
-      expect(v).toBeGreaterThanOrEqual(0);
-      expect(v).toBeLessThan(1);
-    }
   });
 });

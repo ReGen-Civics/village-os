@@ -285,6 +285,43 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
     steward = false;
   });
 
+  it("promotes onto an account already at the address: one never confirmed becomes the visitor's own first, an owned one is left as it is", async () => {
+    const make = async (id: string, email: string, more: Record<string, unknown>) => {
+      const row = { id, name: "Earlier Name", email, passwordHash: "h-earlier", tokenVersion: 3, bio: "Earlier words", avatar: "earlier.webp", prefs: { x: 1 }, paths: ["resident"], emailVerifiedAt: null, ...more };
+      await pool.query("INSERT INTO users (id, name, email, password_hash) VALUES (?, ?, ?, 'x')", [id, row.name, email]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+      await pool.query("INSERT INTO player_characters (id, village_id, user_id, archetype_key) VALUES (?, 'local', ?, 'building')", [`pc-${id}`, id]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+      accounts.set(email, row);
+    };
+    const promote = async (name: string, email: string) => {
+      const c = await enterAndVerify(name, email);
+      return async () => {
+        await send("/api/visitor/me/invitation", "POST", {}, c);
+        steward = true;
+        const list = (await (await call("/api/admin/visitors/invitations")).json()) as { requests: any[] };
+        const id = list.requests.find((r) => r.email === email).visitorId;
+        const out = ((await (await send("/api/admin/visitors/invitations/promote", "POST", { ids: [id] })).json()) as any).results[0];
+        steward = false;
+        return out;
+      };
+    };
+    // Each account appears after the visitor proved the address.
+    const first = await promote("Lark Visitor", "lark@example.org");
+    await make("u-lark", "lark@example.org", {});
+    expect(await first()).toMatchObject({ ok: true });
+    const lark = accounts.get("lark@example.org");
+    expect(lark).toMatchObject({ id: "u-lark", name: "Lark Visitor", passwordHash: "", tokenVersion: 4, bio: "", avatar: null, prefs: {}, paths: [], membershipGranted: true });
+    expect(lark.emailVerifiedAt).toBeTruthy();
+    expect(await read("SELECT id FROM player_characters WHERE user_id = 'u-lark'")).toEqual([]);
+
+    for (const [who, more] of [["wade", { emailVerifiedAt: "2026-01-01T00:00:00.000Z" }], ["ivy", { membershipGranted: true }]] as const) {
+      const next = await promote(`${who} Visitor`, `${who}@example.org`);
+      await make(`u-${who}`, `${who}@example.org`, more);
+      expect(await next()).toMatchObject({ ok: true });
+      expect(accounts.get(`${who}@example.org`), who).toMatchObject({ name: "Earlier Name", passwordHash: "h-earlier", tokenVersion: 3, bio: "Earlier words", membershipGranted: true });
+      expect(await read("SELECT id FROM player_characters WHERE user_id = ?", [`u-${who}`])).toHaveLength(1);
+    }
+  });
+
   it("declines with words the visitor reads, and lets them ask again only after 30 days", async () => {
     const other = await enterAndVerify("Sky Visitor", "sky@example.org");
     await send("/api/visitor/me/invitation", "POST", {}, other);

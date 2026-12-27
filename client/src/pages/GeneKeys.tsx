@@ -284,7 +284,7 @@ export default function GeneKeysPage({ visitor = false }: { visitor?: boolean } 
                     {PARTS.map((x) => (
                       <label
                         key={x.id}
-                        className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-notice ${
+                        className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm by-keys:ring-2 by-keys:ring-notice ${
                           part === x.id ? "border-notice bg-notice/15 text-notice" : "border-border text-foreground"
                         }`}
                       >

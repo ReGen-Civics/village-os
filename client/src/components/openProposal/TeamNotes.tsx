@@ -8,24 +8,20 @@
  * server from the stamps already kept, so a note exists at every step, Our review included, even when the role has no
  * conversation to hang one on. The same box sits on the card and on the one-proposal page, for the same readers: on the
  * page, a reader the cards refuse sees nothing at all (`quietWhenRefused`).
+ *
+ * A COMMENT HOLDS A WHOLE CALL (the lead, 23 Dec 2026). The box, its limit and how a long comment is read back are
+ * WholeCall.tsx. What is written and not saved stays in this tab for each card, the same words on the card and on the
+ * page, and a folded card says that they are there. Once drawn, the box stays drawn inside the fold, with its words.
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import GrowingTextField from "@/components/form/GrowingTextField";
 import { gameFetch } from "@/lib/gameApi";
-import { COMMENT_MAX, type GateComment } from "@shared/gateCards";
+import type { GateComment } from "@shared/gateCards";
+import { useDayWords, useHowLong, useNotSaved, type SaveAnswer } from "@/hooks/useNoteWords";
+import { AskOnce, LOOK, WholeCallView, WholeCallWriter, useWaiting, type WholeCallLook } from "@/components/openProposal/WholeCall";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 
 const base = (ref: string) => `/api/admin/gate-cards/${encodeURIComponent(ref)}`;
-
-async function send(path: string, method: "POST" | "DELETE", body?: unknown): Promise<{ ok: boolean; data: any }> {
-  try {
-    const res = await gameFetch(path, { method, cache: "no-store", ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
-    return { ok: res.ok, data: await res.json().catch(() => null) };
-  } catch {
-    return { ok: false, data: null };
-  }
-}
 
 /** The class each part wears: the Gate's own (gate.css) on the card, the member look's on the page. */
 export interface TeamNotesClasses {
@@ -40,6 +36,10 @@ export interface TeamNotesClasses {
   button: string;
   alert: string;
   live: string;
+  /** The box's and a long comment's own parts (WholeCall.tsx), where they are not the member look. */
+  stack?: string;
+  over?: string;
+  row?: string;
 }
 
 export interface TeamNotesProps {
@@ -61,11 +61,16 @@ export interface TeamNotesProps {
 export default function TeamNotes({ cardRef, first, count, onChanged, quietWhenRefused = false, title, lead, cls }: TeamNotesProps) {
   const { t } = useLingui();
   const stageWords = useTrackStageWords();
+  const howLong = useHowLong();
+  const day = useDayWords();
+  const notSaved = useNotSaved();
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
   const [open, setOpen] = useState(quietWhenRefused);
   const [comments, setComments] = useState<GateComment[] | null | "failed" | "refused">(null);
-  const [draft, setDraft] = useState("");
+  const place = `gate-comment:${cardRef}`;
+  const { box, waiting } = useWaiting(place);
+  const look: WholeCallLook = { ...LOOK, box: "", label: cls.line, ...cls, alert: cls.over ?? LOOK.alert };
 
   const loadComments = useCallback(async () => {
     try {
@@ -82,32 +87,33 @@ export default function TeamNotes({ cardRef, first, count, onChanged, quietWhenR
     if (quietWhenRefused) void loadComments();
   }, [quietWhenRefused, loadComments]);
 
-  const add = async () => {
-    const body = draft.trim();
-    if (!body) return;
-    setBusy(true);
-    const out = await send(`${base(cardRef)}/comments`, "POST", { body });
-    setBusy(false);
-    if (!out.ok) {
-      setSaid(String(out.data?.message ?? t({ message: "Your comment did not save. Try again.", context: "admin gate card, a comment that did not save" })));
-      return;
-    }
-    setDraft("");
-    setSaid("");
+  const add = async (words: string): Promise<SaveAnswer> => {
+    const res = await gameFetch(`${base(cardRef)}/comments`, { method: "POST", cache: "no-store", body: JSON.stringify({ body: words }) }).catch(() => null);
+    if (!res?.ok) return notSaved(res);
     await loadComments();
     onChanged?.();
+    return { ok: true, words: t({ message: "Saved.", context: "admin gate card, a comment was saved" }) };
   };
 
   const remove = async (id: number) => {
     setBusy(true);
-    await send(`${base(cardRef)}/comments/${id}`, "DELETE");
+    setSaid("");
+    const res = await gameFetch(`${base(cardRef)}/comments/${id}`, { method: "DELETE", cache: "no-store" }).catch(() => null);
     setBusy(false);
+    if (!res?.ok) setSaid(t({ message: "The comment was not removed. Try again.", context: "admin gate card, removing your own comment did not go through" }));
     await loadComments();
     onChanged?.();
   };
 
+  /** Who wrote it and at which step; a long one says its day and its length too, since only its opening is drawn. */
+  const writerOf = (c: GateComment): string => {
+    const who = c.stage ? t({ message: `${c.by}, at ${stageWords[c.stage]}`, context: "admin gate card, a comment's writer and the step it was written at" }) : c.by;
+    return c.rest ? `${who} · ${day(c.at, true)}${howLong(c.rest)}` : who;
+  };
+
   if (quietWhenRefused && (comments === null || comments === "refused")) return null;
   const n = count ?? (Array.isArray(comments) ? comments.length : 0);
+  const summary = n ? t({ message: `Comments (${n})`, context: "admin gate card, open the card's comments, with how many there are" }) : t({ message: "Comment", context: "admin gate card, open the card's comment box" });
   return (
     <>
       {title}
@@ -122,9 +128,9 @@ export default function TeamNotes({ cardRef, first, count, onChanged, quietWhenR
         }}
       >
         <summary className={cls.summary} data-gate-comments-open="">
-          {n ? t({ message: `Comments (${n})`, context: "admin gate card, open the card's comments, with how many there are" }) : t({ message: "Comment", context: "admin gate card, open the card's comment box" })}
+          {waiting && !open ? t({ message: `${summary} · your draft`, context: "admin gate card, folded: Comment, or Comments (2), and the reader's own words wait there, not saved" }) : summary}
         </summary>
-        {open ? (
+        {open || box.current ? (
           <div className={cls.body}>
             {lead}
             {comments === "failed" || comments === "refused" ? (
@@ -133,28 +139,24 @@ export default function TeamNotes({ cardRef, first, count, onChanged, quietWhenR
               <ul className={cls.list}>
                 {comments.map((c) => (
                   <li key={c.id} className={cls.item} data-gate-comment={c.id}>
-                    <p className={cls.line}>
-                      {c.stage
-                        ? t({ message: `${c.by}, at ${stageWords[c.stage]}`, context: "admin gate card, a comment's writer and the step it was written at" })
-                        : c.by}
-                    </p>
-                    <p className={cls.text}>{c.body}</p>
-                    {c.mine ? (
-                      <button type="button" className={cls.button} disabled={busy} onClick={() => void remove(c.id)} data-gate-comment-remove="">
-                        <Trans context="admin gate card, remove your own comment">Remove</Trans>
-                      </button>
-                    ) : null}
+                    <p className={cls.line}>{writerOf(c)}</p>
+                    <WholeCallView body={c.body} rest={c.rest} name={writerOf(c)} cls={look} />
+                    {c.mine ? <AskOnce label={<Trans context="admin gate card, remove your own comment">Remove</Trans>} busy={busy} onYes={() => void remove(c.id)} cls={look} /> : null}
                   </li>
                 ))}
               </ul>
             ) : null}
-            <label className={cls.field}>
-              <span className={cls.line}><Trans context="admin gate card, the comment box's label: people's notes, never sent to the applicant">A note for the people who see this card. {first} never sees it.</Trans></span>
-              <GrowingTextField value={draft} maxLength={COMMENT_MAX} onChange={(e) => setDraft(e.target.value)} data-gate-comment-box="" />
-            </label>
-            <button type="button" className={cls.button} disabled={busy || !draft.trim()} onClick={() => void add()} data-gate-comment-add="">
-              <Trans context="admin gate card, save the comment">Add comment</Trans>
-            </button>
+            <WholeCallWriter
+              place={place}
+              box={box}
+              label={<Trans context="admin gate card, the comment box's label: people's notes, never sent to the applicant">A note for the people who see this card. {first} never sees it.</Trans>}
+              boxMark={{ "data-gate-comment-box": "" }}
+              saveMark={{ "data-gate-comment-add": "" }}
+              saveLabel={t({ message: "Add comment", context: "admin gate card, save the comment" })}
+              onSave={add}
+              wayOut={t({ message: "Put the rest in a second comment.", context: "admin gate card, what to do with a comment past the limit" })}
+              cls={look}
+            />
           </div>
         ) : null}
       </details>

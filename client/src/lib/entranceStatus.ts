@@ -7,18 +7,33 @@
  */
 import { useEffect, useState } from "react";
 import { GATE_HINT_COOKIE, pageBehindEntrance, type EntranceStatus } from "@shared/entrance";
+import { removeStored, storedText, writeStored } from "./safeStorage";
 
 let statusRead: Promise<EntranceStatus | null> | null = null;
 
-/** The entrance's status, or null when it could not be read. */
-export function readEntranceStatus(): Promise<EntranceStatus | null> {
-  if (!statusRead) {
-    statusRead = fetch("/api/entrance", { credentials: "same-origin" })
-      .then((r) => (r.ok ? (r.json() as Promise<EntranceStatus>) : null))
-      .catch(() => null);
-  }
-  return statusRead;
+/** Asked of the server and not yet heard. Its name says queue, so /reset leaves it as it leaves every request still waiting (lib/deviceReset.ts). */
+const VISIT_ENDS = "village.queue.visit-ends";
+
+/**
+ * A session ended here (gameApi.ts `clearAuthToken`), and the visit ends with it. The server ends it when somebody signs
+ * out; one it was never told of is ended before anything more is asked of the entrance, however much later that is.
+ */
+export function endVisitHere(): void {
+  if (gateHinted()) writeStored("local", VISIT_ENDS, "1");
+  statusRead = null;
 }
+
+async function askStatus(): Promise<EntranceStatus | null> {
+  if (storedText("local", VISIT_ENDS)) {
+    if (!(await fetch("/api/visitor/me/sign-out", { method: "POST", credentials: "same-origin" })).ok) return null;
+    removeStored("local", VISIT_ENDS);
+  }
+  const r = await fetch("/api/entrance", { credentials: "same-origin" });
+  return r.ok ? ((await r.json()) as EntranceStatus) : null;
+}
+
+/** The entrance's status, or null when it could not be read. */
+export const readEntranceStatus = (): Promise<EntranceStatus | null> => (statusRead ??= askStatus().catch(() => null));
 
 /** Whether the server said, on this page's own response, that the village keeps an entrance. */
 export function gateHinted(): boolean {

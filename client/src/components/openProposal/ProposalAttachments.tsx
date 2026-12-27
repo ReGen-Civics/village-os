@@ -3,7 +3,7 @@
  * shared/proposalAttachments.ts).
  *
  *   AttachmentFields   on the open form: up to five labelled https links and
- *                      up to three files, with the data promise under them
+ *                      up to six files, with the data promise under them
  *   AttachedView       on the proposal's page, for the people who decide it
  *
  * The form checks what it can before sending (count, size, https), so most
@@ -18,15 +18,16 @@ import { LimitSigns } from "@/components/form/LimitSigns";
 import { Paperclip, Plus, X } from "lucide-react";
 import {
   PROPOSAL_FILES_MAX,
-  PROPOSAL_FILE_ACCEPT,
   PROPOSAL_FILE_MAX_BYTES,
   PROPOSAL_LINKS_MAX,
   PROPOSAL_LINK_LABEL_MAX,
   PROPOSAL_LINK_URL_MAX,
   fileSizeWords,
+  kindNamed,
   safeHttpsUrl,
   type ProposalLink,
 } from "@shared/proposalAttachments";
+import { PROPOSAL_FILE_ACCEPT } from "@shared/proposalFileKinds";
 import MicInput from "@/components/form/MicInput";
 
 const FIELD = "min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -62,6 +63,8 @@ export function AttachmentFields({
   const rows = links.length ? links : [EMPTY_LINK];
   const setRow = (i: number, next: ProposalLink) => onLinks(rows.map((r, k) => (k === i ? next : r)));
   const tooBig = files.find((f) => f.size > PROPOSAL_FILE_MAX_BYTES);
+  // Said when it is picked, so nobody learns it at the end from the server.
+  const wrongKind = files.find((f) => !kindNamed(f.name))?.name;
   // Every file picked is kept and listed (the ops request of 19 Nov 2026: nothing dropped unseen); past the count,
   // the list says how many to remove and the send waits.
   const add = (picked: FileList | null) => {
@@ -129,9 +132,9 @@ export function AttachmentFields({
         )}
       </fieldset>
 
-      <fieldset className="grid gap-3" aria-invalid={invalid?.field === "files" || !!tooBig || extra > 0 || overTogether > 0 || undefined}>
+      <fieldset className="grid gap-3" aria-invalid={invalid?.field === "files" || !!tooBig || !!wrongKind || extra > 0 || overTogether > 0 || undefined}>
         <legend className="mb-1 text-sm font-semibold text-card-foreground">{t({ message: "Files (optional)", context: "open proposal attachments" })}</legend>
-        <p className="text-sm text-muted-foreground">{t`Up to ${PROPOSAL_FILES_MAX} files: PDF, Word (.docx), PNG or JPG, ${mb} MB each.`}</p>
+        <p className="text-sm text-muted-foreground">{t({ message: `Up to ${PROPOSAL_FILES_MAX} files, ${mb} MB each: PDF, Word, Excel, PowerPoint, text, pictures, sound, video or a zip.`, context: "open proposal attachments" })}</p>
         {files.length > 0 && (
           <ul className="grid gap-2">
             {files.map((f, i) => (
@@ -145,6 +148,11 @@ export function AttachmentFields({
                   {f.size > PROPOSAL_FILE_MAX_BYTES && (
                     <span className="shrink-0 font-semibold text-destructive" data-file-too-big={i}>
                       {t({ message: "Too big", context: "open proposal attachments: a file over the size limit" })}
+                    </span>
+                  )}
+                  {!kindNamed(f.name) && (
+                    <span className="shrink-0 font-semibold text-destructive" data-file-wrong-kind={i}>
+                      {t({ message: "Can't take this kind", context: "open proposal attachments: a file of a kind that cannot be sent" })}
                     </span>
                   )}
                 </span>
@@ -175,6 +183,11 @@ export function AttachmentFields({
         {tooBig && (
           <p className="text-sm text-destructive" role="alert">
             {t`Each file has to be ${mb} MB or less.`}
+          </p>
+        )}
+        {wrongKind && (
+          <p className="text-sm text-destructive" role="alert">
+            {t({ message: `We can't take ${wrongKind} as it is. Save it as a PDF and attach that, or put it in a zip.`, context: "open proposal attachments: a file of a kind that cannot be sent" })}
           </p>
         )}
         {extra > 0 && (

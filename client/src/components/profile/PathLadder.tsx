@@ -44,7 +44,8 @@ import { Link } from "wouter";
 import { ArrowRight, CheckCircle2, Circle, MinusCircle } from "lucide-react";
 import type { LadderRung, PathLadder as PathLadderPayload } from "@shared/pathLadders";
 import { villageMoonLabel } from "@shared/villageMoon";
-import { Trans } from "@lingui/react/macro";
+import { civilDayWords } from "@shared/civilDay";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 /**
  * The three states a rung can be in, and what a reader who gets no icon hears.
@@ -70,7 +71,16 @@ const STATE_ICON: Record<RungState, typeof Circle> = {
 const stateOf = (rung: LadderRung): RungState => (rung.lit ? "lit" : rung.fell ? "fell" : "ahead");
 
 export default function PathLadder({ ladder }: { ladder: PathLadderPayload }) {
+  const { t, i18n } = useLingui();
   const { rungs, position, empty } = ladder;
+  /** When a rung is dated: a role's own day where the server sent one, the village's moon otherwise. */
+  const when = (rung: LadderRung): string => {
+    if (!rung.on) return villageMoonLabel(rung.moon);
+    const day = civilDayWords(rung.on, i18n.locale);
+    return rung.lit
+      ? t({ message: `Since ${day}`, context: "a path's ladder, the day a step a role holds began" })
+      : t({ message: `Ended ${day}`, context: "a path's ladder, the day a step a role held stopped" });
+  };
 
   /*
     NOTHING ON THE LADDER YET: name the mechanic, then one door, the way the
@@ -129,7 +139,7 @@ export default function PathLadder({ ladder }: { ladder: PathLadderPayload }) {
           const state = stateOf(rung);
           const Icon = STATE_ICON[state];
           const standing = position > 0 && i === position - 1;
-          const moon = villageMoonLabel(rung.moon);
+          const dated = when(rung);
           return (
             <li key={rung.id} className="flex items-start gap-2">
               <Icon
@@ -156,7 +166,7 @@ export default function PathLadder({ ladder }: { ladder: PathLadderPayload }) {
                 {/* The village's own moon, never a raw cycle id. A village that
                     has not set a first moon gets the window with no number on
                     it, which is what `villageMoonLabel` already answers. */}
-                {moon ? <p className="text-xs text-muted-foreground">{moon}</p> : null}
+                {dated ? <p className="text-xs text-muted-foreground">{dated}</p> : null}
               </div>
             </li>
           );

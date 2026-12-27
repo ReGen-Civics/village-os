@@ -30,7 +30,11 @@
 import type { Pool, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { emailKeyOf } from "../../shared/comms/address";
 import { guestPersonKey } from "../../shared/comms/kinds";
+import { addressProofWords } from "../../shared/addressProofWords";
+import { ownsItsAddress } from "../lib/applicantAccount";
 import { teamAlertNames } from "../lib/housing";
+import { languageOfMember } from "../lib/mailLanguage";
+import { shownSubject } from "./commsMessages";
 import { requestNamesAt, type RequestNames } from "./housing";
 
 const VILLAGE = "local";
@@ -202,7 +206,7 @@ export async function messagesForContact(pool: Pool, contactId: string, limit = 
     id: String(r.id),
     kind: String(r.kind),
     origin: String(r.origin),
-    subject: String(r.subject),
+    subject: shownSubject(String(r.origin), String(r.subject)),
     status: String(r.status),
     skipReason: str(r.skip_reason),
     attempts: Number(r.attempts ?? 0),
@@ -296,17 +300,44 @@ export async function peopleForCsv(pool: Pool): Promise<PeopleCsvRow[]> {
 
 // ── Who a person is ─────────────────────────────────────────────────────────
 
+/**
+ * Who a read or an erasure here is about.
+ *
+ * `unprovedKey` is the address of an account that does not own it (`ownsItsAddress`,
+ * server/lib/applicantAccount.ts). The address book joins an account to the row at its address because the
+ * two match (`upsertContact`), and the address counts as the account's own once it is proved. With it set,
+ * that row is left out here, and of the mail sent there only what was written to the account counts
+ * (`accountMail`).
+ */
+interface Who {
+  userId?: string | null;
+  emailKeys?: string[];
+  unprovedKey?: string;
+}
+
+/** The ledger rows written to this account, as SQL and its parameters. See `Who` for the address left out. */
+function accountMail(userId: string, unprovedKey?: string): { sql: string; params: unknown[] } {
+  if (!unprovedKey) return { sql: "user_id = ?", params: [userId] };
+  return {
+    sql: `(user_id = ? AND (email_key <> ? OR (letter_id IS NULL AND (enrollment_id IS NULL OR enrollment_id IN (SELECT e.id FROM comms_enrollments e WHERE ${STARTED_BY})))))`,
+    params: [userId, unprovedKey, userId, userId],
+  };
+}
+
+/** A journey this account started: its facts name the account, where one the address started signed out names nobody or a guest. */
+const STARTED_BY = "(JSON_UNQUOTE(JSON_EXTRACT(e.facts, '$.userId')) = ? OR JSON_UNQUOTE(JSON_EXTRACT(e.facts, '$.personKey')) = ?)";
+
 /** The contacts that are this person: linked to their account, or filed under one of their addresses. */
 export async function contactsForPerson(
   pool: Pool,
-  who: { userId?: string | null; emailKeys?: string[] },
+  who: Who,
 ): Promise<PersonContact[]> {
   const keys = (who.emailKeys ?? []).filter((k) => k && k.length <= 191);
   const clauses: string[] = [];
   const params: unknown[] = [VILLAGE];
   if (who.userId) {
-    clauses.push("user_id = ?");
-    params.push(who.userId);
+    clauses.push(who.unprovedKey ? "(user_id = ? AND email_key <> ?)" : "user_id = ?");
+    params.push(who.userId, ...(who.unprovedKey ? [who.unprovedKey] : []));
   }
   if (keys.length) {
     clauses.push("email_key IN (?)");
@@ -329,7 +360,7 @@ interface PersonKeys {
   userId: string | null;
 }
 
-async function keysFor(pool: Pool, who: { userId?: string | null; emailKeys?: string[] }): Promise<PersonKeys> {
+async function keysFor(pool: Pool, who: Who): Promise<PersonKeys> {
   const contacts = await contactsForPerson(pool, who);
   const contactIds = contacts.map((c) => c.id);
   const emailKeys = Array.from(new Set([...(who.emailKeys ?? []), ...contacts.map((c) => c.emailKey)])).filter(Boolean);
@@ -378,13 +409,15 @@ export async function housingAddresses(
  */
 export async function exportCommsPerson(
   pool: Pool,
-  who: { userId?: string | null; emailKeys?: string[] },
+  who: Who,
 ): Promise<Record<string, unknown>> {
   const k = await keysFor(pool, who);
   const rows = async (sql: string, params: unknown[]): Promise<RowDataPacket[]> =>
     (await pool.query<RowDataPacket[]>(sql, params))[0]; // module-review-ok: the data export's read-only reads, each keyed on this one person
   const none = (list: unknown[]) => list.length === 0;
   const ids = k.contactIds;
+  const mail = k.userId ? accountMail(k.userId, who.unprovedKey) : null;
+  const shown = (list: RowDataPacket[]) => list.map((r) => ({ ...r, subject: shownSubject(String(r.origin), String(r.subject)) }));
   return {
     contacts: none(ids)
       ? []
@@ -404,13 +437,13 @@ export async function exportCommsPerson(
     emails:
       none(ids) && !k.userId
         ? []
-        : await rows(
+        : shown(await rows(
             "SELECT id, to_email, kind, origin, subject, status, skip_reason, body_text, body_html, reply_to, created_at, " +
               "sent_at, delivered_at, bounced_at, complained_at FROM comms_messages WHERE village_id = ? AND (" +
-              [...(none(ids) ? [] : ["contact_id IN (?)"]), ...(k.userId ? ["user_id = ?"] : [])].join(" OR ") +
+              [...(none(ids) ? [] : ["contact_id IN (?)"]), ...(mail ? [mail.sql] : [])].join(" OR ") +
               ") ORDER BY created_at, id",
-            [VILLAGE, ...(none(ids) ? [] : [ids]), ...(k.userId ? [k.userId] : [])],
-          ),
+            [VILLAGE, ...(none(ids) ? [] : [ids]), ...(mail ? mail.params : [])],
+          )),
     journeys: none(ids)
       ? []
       : await rows(
@@ -457,9 +490,18 @@ export async function exportCommsPerson(
   };
 }
 
-/** The export's comms section for a signed-in member: their account's contacts and their own address. */
-export function exportCommsForMember(pool: Pool, member: { id: string; email?: string | null }): Promise<Record<string, unknown>> {
+/**
+ * The export's comms section for a signed-in member: their account's contacts, and their own address once
+ * it counts as theirs. Until then the address is left out and `addressNote` says so in their language.
+ */
+export async function exportCommsForMember(
+  pool: Pool,
+  member: { id: string; email?: string | null; prefs?: unknown; [field: string]: unknown },
+): Promise<Record<string, unknown>> {
   const key = emailKeyOf(String(member.email ?? ""));
+  if (key && !(await ownsItsAddress(member, pool))) {
+    return { addressNote: addressProofWords(languageOfMember(member)).exported, ...(await exportCommsPerson(pool, { userId: member.id, unprovedKey: key })) };
+  }
   return exportCommsPerson(pool, { userId: member.id, emailKeys: key ? [key] : [] });
 }
 
@@ -515,7 +557,7 @@ export type CommsForgetCounts = Record<string, number>;
  */
 export async function forgetCommsPerson(
   pool: Pool,
-  who: { userId?: string | null; emailKeys?: string[]; name?: string | null },
+  who: Who & { name?: string | null },
 ): Promise<CommsForgetCounts> {
   const k = await keysFor(pool, who);
   const counts: CommsForgetCounts = {};
@@ -535,8 +577,9 @@ export async function forgetCommsPerson(
     ledgerParams.push(k.emailKeys);
   }
   if (k.userId) {
-    ledgerWhere.push("user_id = ?");
-    ledgerParams.push(k.userId);
+    const mail = accountMail(k.userId, who.unprovedKey);
+    ledgerWhere.push(mail.sql);
+    ledgerParams.push(...mail.params);
   }
 
   if (ledgerWhere.length) {
@@ -760,7 +803,7 @@ export async function forgetHousingAlertsOf(
  * hand-off is keyed on the walker's enrollment (server/lib/comms/notices.ts).
  * Read-only.
  */
-export async function enrollmentIdsOf(pool: Pool, who: { userId?: string | null; emailKeys?: string[] }): Promise<string[]> {
+export async function enrollmentIdsOf(pool: Pool, who: Who): Promise<string[]> {
   const k = await keysFor(pool, who);
   if (!k.contactIds.length) return [];
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the comms erasure step, this one person's enrollments
@@ -768,6 +811,39 @@ export async function enrollmentIdsOf(pool: Pool, who: { userId?: string | null;
     [VILLAGE, k.contactIds],
   );
   return rows.map((r) => String(r.id));
+}
+
+/** The journeys an account started on the row at the address it never proved, by id. Read-only. */
+export async function enrollmentsStartedBy(pool: Pool, who: { userId: string; emailKey: string }): Promise<string[]> {
+  const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the comms erasure step, the journeys this one account started
+    `SELECT e.id FROM comms_enrollments e JOIN comms_contacts c ON c.id = e.contact_id WHERE c.village_id = ? AND c.email_key = ? AND ${STARTED_BY} ORDER BY e.id`,
+    [VILLAGE, who.emailKey, who.userId, who.userId],
+  );
+  return rows.map((r) => String(r.id));
+}
+
+/**
+ * A closing account lets go of the address it never proved. The row at the address stays, with its answers,
+ * its letters and its guest rows, and stops naming the account; the journeys the account itself started end,
+ * so nothing more is written there about a member who left. The name goes too when it is the account's own on
+ * a row made after the account was, since no other door gave it.
+ *
+ * Every statement is keyed on the account, so a second run finds nothing.
+ */
+export async function letGoOfAddress(
+  pool: Pool,
+  who: { userId: string; emailKey: string; name: string; joinedAt: string | Date | null },
+): Promise<void> {
+  const started = await enrollmentsStartedBy(pool, who);
+  if (started.length) {
+    await pool.query("DELETE FROM comms_enrollments WHERE village_id = ? AND id IN (?)", [VILLAGE, started]); // module-review-ok: the comms erasure step, rows read above by id
+  }
+  const joined = who.joinedAt ? Math.floor(new Date(who.joinedAt).getTime() / 1000) - 2 : NaN;
+  await pool.query( // module-review-ok: the comms erasure step, the one row joined to this account at that address
+    "UPDATE comms_contacts SET name = CASE WHEN ? AND name = ? AND UNIX_TIMESTAMP(created_at) >= ? THEN NULL ELSE name END, user_id = NULL, " +
+      "updated_at = CURRENT_TIMESTAMP WHERE village_id = ? AND user_id = ? AND email_key = ?",
+    [Number.isFinite(joined) ? 1 : 0, who.name, Number.isFinite(joined) ? joined : 0, VILLAGE, who.userId, who.emailKey],
+  );
 }
 
 /** One team alert a submission set off: who it went from, how its subject ends, and when it was sent. */

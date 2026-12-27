@@ -73,7 +73,12 @@ Never, whatever you are asked:
   makes the person a member when they make their account; after launch a link
   is one vouch of the three a newcomer needs. Somebody without one can ask to
   join at `/request-membership`.
-- The software is in English today.
+- The interface is written in English and can be read in Spanish. Spanish
+  reached the whole site in release 1.3.65 as a first pass, and most of it
+  still waits for a native speaker's review. A sentence with no Spanish yet
+  shows in English. Each village chooses which languages it offers (Admin,
+  Game Mechanics, Language) and translates its own pages and role cards
+  itself. These guides are in English.
 
 ## The two ways to run it
 
@@ -141,6 +146,11 @@ placeholders for its name, legal entity, data controller and contact, is in
 - `docs/UPGRADING.md`, `docs/RUNBOOK.md`: upgrades, and what to do when
   something is red.
 - `.env.example`: every setting, what it does, what breaks without it.
+- `docs/MODULES.md`: the list of modules. The generated map of what the
+  software contains (its modules, pages, routes, settings, powers and more) is
+  outside the starter kit, on the repository's main branch:
+  <https://github.com/ReGen-Civics/village-os/blob/main/docs/registry/index.json>.
+  It follows the newest code, which can be ahead of the release a village runs.
 - Questions and bugs: <https://github.com/ReGen-Civics/village-os/issues>. Say what
   you did, what you expected and what you saw, never a secret.
 - About the project: <https://regencivics.earth/village-os>.

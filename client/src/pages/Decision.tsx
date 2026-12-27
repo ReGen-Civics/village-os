@@ -25,7 +25,7 @@
  * member a number the close route did not agree with.
  */
 import { gardenGate } from "@/lib/gardenGate";
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "wouter";
 import { ArrowLeft, Compass, FileText, Scale } from "lucide-react";
 import type { BallotMethod, VoteChoice } from "@shared/governanceEngine";
@@ -44,6 +44,7 @@ import VoteClock from "@/components/governance/VoteClock";
 import VoteResult from "@/components/governance/VoteResult";
 import VoteWidget from "@/components/governance/VoteWidget";
 import StewardSlate from "@/components/governance/StewardSlate";
+import SeatAgainCard from "@/components/governance/SeatAgainCard";
 import VoterRoll from "@/components/governance/VoterRoll";
 import WeightRecord from "@/components/governance/WeightRecord";
 import { CYCLE_SETTLEMENT } from "@shared/moonSettlement";
@@ -81,6 +82,9 @@ import {
 import { useDecisionNoun } from "@/components/governance/decisionNounWords";
 import { useCrumbLeaf } from "@/components/nav/crumbLeaf";
 import GrowingTextField from "@/components/form/GrowingTextField";
+
+// Loaded only for a founder on the launch vote.
+const LaunchListOnVote = lazy(() => import("@/components/road/LaunchListOnVote"));
 
 /**
  * WHAT EACH METHOD MEANS, and its authority is `BALLOT_METHODS` in
@@ -459,6 +463,9 @@ function Decision() {
 
         <div className="mt-6 lg:grid lg:grid-cols-[1fr_20rem] lg:gap-8">
           <div className="min-w-0 space-y-6">
+            {/* Somebody who sits there already, or did: the days this is about come before anything else on the page. */}
+            {ballot.again && <SeatAgainCard again={ballot.again} running={open} />}
+
             <PriorAttempts attempts={chronicle?.priorAttempts ?? []} />
 
             {consented && (
@@ -545,6 +552,13 @@ function Decision() {
                 acceptance checkbox. It renders on a CLOSED launch vote too,
                 where it is the record of who was asked and what they said. */}
             {slate && <StewardSlate slate={slate} onAnswer={onAnswerNomination} busy={busy} refused={!!ballot?.launchHeld} />}
+
+            {/* What the launch sends, line by line, for the founders who vote on it. Above the vote. */}
+            {ballot.subjectType === VILLAGE_LAUNCH && user?.role === "founder" ? (
+              <Suspense fallback={null}>
+                <LaunchListOnVote ballotId={ballot.id} status={ballot.status} />
+              </Suspense>
+            ) : null}
 
             {open && user && (
               <div id="your-answer" className="scroll-mt-24 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -745,7 +759,7 @@ function Decision() {
               </button>
               )}
               {showDoc && (
-                <pre className="mt-3 max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-lg bg-muted p-4 text-sm leading-relaxed text-foreground">
+                <pre className="mt-3 max-h-[28rem] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted p-4 text-sm leading-relaxed text-foreground">
                   {ballot.docMarkdown}
                 </pre>
               )}

@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { stageLetter } from "@shared/applicantStageLetters";
 import { wordsIn } from "@shared/applicantWords";
 import { PRIMARY_ACTIONS } from "@shared/applicantOnboarding";
-import { actForPrimary, GATE_ACTS, mayPress, type ActFacts } from "./gateActs";
+import { actForPrimary, GATE_ACTS, inviteIs, isNamedByAct, mayPress, type ActFacts, type TalkFacts } from "./gateActs";
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
@@ -74,6 +74,39 @@ describe("the letter's subject is read from the letter files, never typed twice"
     for (const typed of ["We've picked up your proposal", "Next up:", "Thank you for proposing", "An invitation to talk with", "accepted your proposal", "Your proposal is with", "Your proposal to "]) {
       expect(src, typed).not.toContain(typed);
     }
+  });
+});
+
+describe("our review's yes says which of its three things it does (RT-8, 23 Dec 2026)", () => {
+  const talk = (role: string, booking: boolean): TalkFacts => ({ roleId: role, role, minutes: 30, booking, final: false });
+  const by = (k: string) => GATE_ACTS.find((a) => a.key === k)!;
+
+  it("opens the first conversation, by its role: for them to book, or, with no link, for that role to write to them", () => {
+    const f = (booking: boolean) => ({ ...FACTS, talks: [talk("Operations Steward", booking), talk("Community Steward", !booking)] });
+    expect(inviteIs(f(true))).toBe("talks");
+    expect(by("invite").does(f(true))).toBe("Opens the conversation with Operations Steward for them to book.");
+    expect(by("invite").does(f(false))).toBe("Opens the conversation with Operations Steward, who writes to them with times.");
+    // CONTROL: where the conversations did not load, it names none and promises what every invitation does.
+    expect(inviteIs(FACTS)).toBe("talks");
+    expect(by("invite").does(FACTS)).toBe("Opens the first conversation for them to book.");
+  });
+
+  it("for a role that names no conversations it is the send to the circle, with that act's own words, letter and people told", () => {
+    const f = { ...FACTS, talks: [] };
+    expect(inviteIs(f)).toBe("circle");
+    for (const say of ["does", "subject", "told"] as const) expect(by("invite")[say](f), say).toEqual(by("send_to_circle")[say](f));
+  });
+
+  it("for somebody who asked only to talk it is an invitation to talk: there is nothing for a circle to read", () => {
+    const f = { ...FACTS, talks: [], onlyTalk: true };
+    expect(inviteIs(f)).toBe("talk");
+    expect(by("invite").does(f)).toBe("Invites them to talk. We write to them with times.");
+    expect(by("invite").told(f)).toHaveLength(1);
+  });
+
+  it("an act that leaves the card where it stands is named by itself on the board; one that moves it is a move", () => {
+    expect(PRIMARY_ACTIONS.filter((p) => isNamedByAct(p))).toEqual(["first_reply", "shortlist", "ask_references"]);
+    expect(isNamedByAct(null)).toBe(false);
   });
 });
 

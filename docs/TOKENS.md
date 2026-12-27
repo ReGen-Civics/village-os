@@ -76,7 +76,7 @@ Earned ownership. It accrues here from whichever rules the village turns on, and
 
 **Who can issue it, and how.** Every unit comes out of `sys:equity-mint`, and that account's negative balance is this token's issued supply. A mint rule can pay it, and a fresh village is seeded to pay what the proposal names on `proposal.accepted` to the claimant; what the quest names on `quest.completed` to the claimant; what the role names on `role.cycle` to the holder. No token at all can be issued before the village's launch vote carries. The gate sits on the ledger account's `faucet` column, so it covers every faucet including one added later (`server/lib/gameStart.ts`).
 
-**What happens at cycle close.** Settlement pays each seat what its role names of it. A re-run pays nothing twice: each mint is keyed on the moon, the seat and the holder.
+**What happens at cycle close.** Settlement pays each seat what its role names of it. A re-run pays nothing twice: each mint is keyed on the moon, the seat and the holder, and somebody seated again in the same role is not paid for the same moon again.
 
 ### Village Credits
 
@@ -96,7 +96,7 @@ The village's own money. It is what the cycle pool shares out when a moon closes
 
 **Who can issue it, and how.** Every unit comes out of `sys:cycle-pool`, and that account's negative balance is this token's issued supply. A mint rule can pay it, and a fresh village is seeded to pay 25 on `quest.completed` to the claimant; what the role names on `role.cycle` to the holder; 25 on `proposal.accepted` to the claimant. It is the default answer to the `gratitude.pool_token` dial, so a closing moon releases it out of `sys:cycle-pool`, which is an administrator's deliberate act rather than a scheduled job. No token at all can be issued before the village's launch vote carries. The gate sits on the ledger account's `faucet` column, so it covers every faucet including one added later (`server/lib/gameStart.ts`).
 
-**What happens at cycle close.** A closing moon shares out as many of this token as the `gratitude.pool_per_cycle` dial says (default 1000, and 0 turns the pool off), split between members in proportion to the recognition each received that moon. Shares round down, and the remainder stays in the pool. Settlement pays each seat what its role names of it. A re-run pays nothing twice: each mint is keyed on the moon, the seat and the holder.
+**What happens at cycle close.** A closing moon shares out as many of this token as the `gratitude.pool_per_cycle` dial says (default 1000, and 0 turns the pool off), split between members in proportion to the recognition each received that moon. Shares round down, and the remainder stays in the pool. Settlement pays each seat what its role names of it. A re-run pays nothing twice: each mint is keyed on the moon, the seat and the holder, and somebody seated again in the same role is not paid for the same moon again.
 
 ### Library Credits
 
@@ -157,7 +157,7 @@ Earned say. It accrues here as work is confirmed and seats are held, and a membe
 
 **Who can issue it, and how.** Every unit comes out of `sys:voice-mint`, and that account's negative balance is this token's issued supply. A mint rule can pay it, and a fresh village is seeded to pay 10 on `quest.completed` to the claimant; what the role names on `role.cycle` to the holder; 10 on `proposal.accepted` to the claimant. No token at all can be issued before the village's launch vote carries. The gate sits on the ledger account's `faucet` column, so it covers every faucet including one added later (`server/lib/gameStart.ts`).
 
-**What happens at cycle close.** Settlement pays each seat what its role names of it. A re-run pays nothing twice: each mint is keyed on the moon, the seat and the holder.
+**What happens at cycle close.** Settlement pays each seat what its role names of it. A re-run pays nothing twice: each mint is keyed on the moon, the seat and the holder, and somebody seated again in the same role is not paid for the same moon again.
 
 **Claiming it across to Base.** A member's chip turns claimable once they hold `economy.voice_claim_threshold` of it (default 100). The claim holds the amount aside, becomes a real proposal in the village's Hypha space, and settles on Base when that proposal carries, moving to `sys:voice-settled`. A claim that is canceled, rejected or left to go stale returns the voice to the member instead, through the reversal of the very posting that took it. Claims open in a window once a season, `economy.claims_week_days` days long (default 7), so a whole season of contribution formalises in one governance pass rather than as a trickle of separate proposals.
 

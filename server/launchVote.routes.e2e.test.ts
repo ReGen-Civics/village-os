@@ -30,6 +30,11 @@
  * `pnpm build` first or you are testing stale code. Skips loudly without
  * TEST_DATABASE_URL.
  */
+import { loadTokenRegistry } from "./lib/ledger";
+import { sendLaunchContributions } from "./lib/launchContributions";
+import { LIST_FOR_PEOPLE, LIST_HEADING } from "./lib/launchProposal";
+import { asPlainMemberHeaders } from "./lib/readAsMember";
+import { usersRepo } from "./repos/users";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -92,7 +97,7 @@ interface Answer { status: number; json: any }
 async function call(
   method: string,
   route: string,
-  opts: { body?: unknown; token?: string | null } = {},
+  opts: { body?: unknown; token?: string | null; headers?: Record<string, string> } = {},
 ): Promise<Answer> {
   const token = opts.token === undefined ? founderToken : opts.token;
   const res = await fetch(BASE + route, { // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
@@ -100,6 +105,7 @@ async function call(
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...opts.headers,
     },
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
   });
@@ -403,6 +409,50 @@ afterAll(async () => {
   await testDb?.drop();
 });
 
+let unaToken = "";
+let unaId = "";
+/**
+ * Eight people on the list of what was given before the Game began: a founder's own line, part of it already given by hand,
+ * Tam, who holds a vote, Una, who has an account and no vote yet, and five more. `sends` is the amount as the document writes it.
+ */
+const LISTED_TOTAL = "8,451.75";
+const LISTED = [
+  { id: () => founderId, name: "Launch Founder", founder: true, total: 1234.5, given: 34, sends: "1,200.5" },
+  { id: () => tamId, name: "Tam Reyes", total: 311.25, given: 0, sends: "311.25" },
+  { id: () => unaId, name: "Una Ferro", total: 902.75, given: 0, sends: "902.75" },
+  { id: () => "listed-bo", name: "Bo Lindqvist", total: 47.75, given: 0, sends: "47.75" },
+  { id: () => "listed-cira", name: "Cira Vance", total: 66.25, given: 0, sends: "66.25" },
+  { id: () => "listed-dov", name: "Dov Marsh", total: 83.5, given: 0, sends: "83.5" },
+  { id: () => "listed-elia", name: "Elia Prat (Lía)", total: 719.25, given: 0, sends: "719.25" },
+  { id: () => "listed-fen", name: "Fen Okoro", total: 5120.5, given: 0, sends: "5,120.5" },
+];
+
+/** Their lines, through the real route. */
+async function listEightPeople(): Promise<void> {
+  const una = await register("Una Ferro", "una");
+  unaToken = una.token; unaId = una.id;
+  for (const p of LISTED.filter((l) => l.id().startsWith("listed-"))) {
+    await pool.query("INSERT INTO users (id, name, email, password_hash) VALUES (?,?,?,'x')", [p.id(), p.name, `${p.id()}-${PORT}@example.test`]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+  }
+  for (const p of LISTED) {
+    const r = await call("POST", "/api/launch/contributions", { body: { userId: p.id(), tokenSlug: "village-voice", total: p.total, given: p.given, reason: "Built before the Game began." } });
+    expect(r.status, JSON.stringify(r.json)).toBe(200);
+  }
+}
+
+/** Every wallet holds what the list said, and running the send again writes no ledger row. */
+async function linesArrivedOnce(): Promise<void> {
+  const rows = async () => (await pool.query<any[]>("SELECT to_account, amount FROM token_ledger WHERE source = 'launch_contribution' ORDER BY amount"))[0]; // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+  const sent = await rows();
+  expect(sent.map((r: any) => [String(r.to_account), Number(r.amount)])).toEqual(
+    LISTED.map((p) => [`mem:${p.id()}`, Math.round((p.total - p.given) * 100)] as const).sort((a, b) => a[1] - b[1]),
+  );
+  await loadTokenRegistry(pool);
+  const users = usersRepo(pool);
+  await sendLaunchContributions({ getPool: () => pool, members: { all: () => users.all() as any, byId: (id) => users.byId(id) as any } });
+  expect(await rows()).toHaveLength(LISTED.length);
+}
+
 describe.skipIf(!DB_CONFIGURED)("a village sets itself up alone, and can issue nothing", () => {
   it("refuses every issuance before the vote, and says why in words a steward can read", async () => {
     const before = await tryToIssue("A hand-mint before the village has started its Game");
@@ -566,8 +616,11 @@ describe.skipIf(!DB_CONFIGURED)("the third founder arrives and the vote can be a
      * test writing the rows by hand proves the seating and nothing about the
      * route that writes them.
      */
+    await listEightPeople();
     const asked = await call("POST", "/api/admin/launch/propose", { body: { slate: [founderId] } });
     expect(asked.status, JSON.stringify(asked.json)).toBe(200);
+    // The list is shut while the vote is open.
+    expect((await call("POST", "/api/launch/contributions", { body: { userId: wrenId, tokenSlug: "village-voice", total: 1, reason: "Too late." } })).status).toBe(409);
 
     const rows = await launchBallots();
     expect(rows.length).toBe(1);
@@ -619,6 +672,9 @@ describe.skipIf(!DB_CONFIGURED)("the third founder arrives and the vote can be a
     const read = await call("GET", `/api/governance/ballots/${running.id}`, { token: tamToken });
     expect(read.status, JSON.stringify(read.json)).toBe(200);
     const doc = String(read.json?.docMarkdown);
+    expect(doc).toContain("8 people receive tokens for what they gave before the Game began");
+    for (const p of LISTED) expect(doc).toContain(`\n- ${p.name}${p.founder ? " (founding member)" : ""}: ${p.sends} `);
+    expect(doc, "why somebody receives it is theirs and the founders' to read").not.toContain("Built before the Game began");
     expect(doc).toContain("Who carries the steward role");
     expect(doc, "the person who chose the list is named in it").toContain("chose who it puts forward");
     expect(doc, "and what accepting costs is in it too").toContain(
@@ -643,6 +699,72 @@ describe.skipIf(!DB_CONFIGURED)("the third founder arrives and the vote can be a
     // The known positive: a founder's vote on the same ballot is taken, two cases below.
     const [votes] = await pool.query<any[]>("SELECT COUNT(*) AS n FROM ballot_votes WHERE ballot_id = ?", [running.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
     expect(Number(votes[0].n)).toBe(0);
+  });
+
+  it("gives the list of who receives what to a person who can vote, never to an agent, and no text at all to a visitor", async () => {
+    const [running] = await launchBallots();
+    const at = `/api/governance/ballots/${running.id}`;
+    /** Every name and every figure of the list, the total too, as the document writes them and as a number would travel. */
+    const written = [...LISTED.flatMap((p) => [p.name, p.sends]), LISTED_TOTAL];
+    const words = Array.from(new Set([...written, ...written.map((w) => w.replace(",", "")), ...LISTED.map((p) => String(p.total))]));
+    const heldBy = (json: unknown) => words.filter((w) => JSON.stringify(json).includes(w));
+
+    const read = await call("GET", at);
+    const doc = String(read.json?.docMarkdown);
+    expect(heldBy(read.json)).toEqual(expect.arrayContaining(written));
+    expect((await call("GET", at, { token: tamToken })).json?.docMarkdown, "a member who can vote and is no founder").toBe(doc);
+    const cast = await call("POST", `${at}/vote`, { body: { choice: "abstain" } });
+    expect(cast.status, JSON.stringify(cast.json)).toBe(200);
+    expect(heldBy(cast.json)).toEqual(expect.arrayContaining(written));
+
+    // The same founder, the same vote, through an agent: the text without its list, in every answer that carries it.
+    const list = doc.slice(doc.indexOf(LIST_HEADING), doc.indexOf("## What this vote asks"));
+    const without = doc.replace(list, `${LIST_FOR_PEOPLE}\n\n`);
+    for (const headers of [asPlainMemberHeaders(), { "x-village-connector": "1" }]) {
+      const readByAgent = await call("GET", at, { headers });
+      expect(readByAgent.status).toBe(200);
+      expect(heldBy(readByAgent.json)).toEqual([]);
+      expect(readByAgent.json?.docMarkdown).toBe(without);
+      const castByAgent = await call("POST", `${at}/vote`, { headers, body: { choice: "abstain" } });
+      expect(castByAgent.status, JSON.stringify(castByAgent.json)).toBe(200);
+      expect(heldBy(castByAgent.json)).toEqual([]);
+      expect(castByAgent.json?.ballot?.docMarkdown).toBe(without);
+    }
+    // An account that is an agent's own, signed in like anybody. Tam's is one for a moment.
+    const isAgent = (flag: 0 | 1) => pool.query("UPDATE users SET is_agent = ? WHERE id = ?", [flag, tamId]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    await isAgent(1);
+    try {
+      expect((await call("GET", at, { token: tamToken })).json?.docMarkdown).toBe(without);
+    } finally {
+      await isAgent(0);
+    }
+    // What the launch changes gives the total to a founder, and to an agent the token without its amount. Two addresses hand on that list.
+    const lists: Array<[string, (json: any) => any[]]> = [["/api/admin/launch/carry-changes", (j) => j.changes], ["/api/admin/launch/preflight", (j) => j.changes.changes]];
+    for (const [list, of] of lists) {
+      const answer = async (headers?: Record<string, string>) => (await call("GET", list, { headers })).json;
+      const given = (json: any) => String(of(json).find((c) => c.id === "given-before")?.after);
+      expect(given(await answer()), list).toContain(`8 people receive what is listed: ${LISTED_TOTAL} `);
+      const toAnAgent = await answer({ "x-village-connector": "1" });
+      expect(given(toAnAgent), list).toMatch(/^8 people receive what is listed: [^\d]+\. It cannot be taken back\.$/);
+      // Founders are named here for what the launch does to their powers, so it is the figures that must be nowhere.
+      expect(heldBy(toAnAgent).filter((w) => /\d/.test(w)), list).toEqual([]);
+    }
+
+    // Nobody signed in, and Una, who is on the list herself and holds no vote yet: no text, not even where the village shows
+    // its votes to everybody. While they are for members, a visitor is not answered at all.
+    expect((await call("GET", at, { token: null })).status).toBe(401);
+    const showVotesTo = async (lifecycle: string) => expect((await call("PUT", "/api/admin/modules/governance/lifecycle", { body: { lifecycle, examples: false } })).status).toBe(200);
+    await showVotesTo("public");
+    try {
+      for (const token of [null, unaToken]) {
+        const stranger = await call("GET", at, { token });
+        expect(stranger.status).toBe(200);
+        expect(stranger.json?.docMarkdown).toBe("");
+        expect(heldBy(stranger.json)).toEqual([]);
+      }
+    } finally {
+      await showVotesTo("members");
+    }
   });
 
   it("shows a DECLINE to an ordinary member, which is what Rye asked for", async () => {
@@ -719,6 +841,12 @@ describe.skipIf(!DB_CONFIGURED)("two founders say yes and the third never answer
     });
     expect(closed.status, JSON.stringify(closed.json)).toBe(200);
     expect(closed.json?.outcome).toBe("no_quorum");
+    // Asked again, both doors say it is closed and hand on no text: its own address says who may read that.
+    for (const door of ["close", "withdraw"]) {
+      const again = await call("POST", `/api/governance/ballots/${running.id}/${door}`, { body: { outcomeNote: "Asked a second time.", reason: "Asked a second time." } });
+      expect(again.status, JSON.stringify(again.json)).toBe(409);
+      expect(again.json?.ballot).toMatchObject({ id: running.id, status: "no_quorum", docMarkdown: "" });
+    }
 
     expect(await gameStartRow()).toBeNull();
     const status = await call("GET", "/api/admin/launch");
@@ -874,6 +1002,7 @@ describe.skipIf(!DB_CONFIGURED)("a no that holds, is withdrawn, and the third ye
     expect(now.status, JSON.stringify(now.json)).toBe(200);
     // Five credits, in the ledger's minor units at credits' two decimals.
     expect(now.json?.toBalance).toBe(500);
+    await linesArrivedOnce();
   });
 
   it("seats the founder who was NAMED and accepted, with a term, and leaves the others where they were", async () => {

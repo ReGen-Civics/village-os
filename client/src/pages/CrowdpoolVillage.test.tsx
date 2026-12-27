@@ -46,12 +46,11 @@ const posted: string[] = [];
 /** The gate ENGINE answers with (R32); null: no route, so the page keeps its own record. */
 let gate: EngineGate | null = null;
 const acknowledged: string[] = [];
-const seasonZone = "Pacific/Auckland";
 const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } });
 
 function serve(r: EngineCampaign) {
   raw = r;
-  payload = toCampaignRead(r, r.timezone ?? seasonZone);
+  payload = toCampaignRead(r);
 }
 
 beforeEach(() => {
@@ -87,7 +86,6 @@ beforeEach(() => {
         posted.push(`POST ${url} ${init.body ?? ""}`);
         return json({ ok: true });
       }
-      if (url === "/api/season") return json({ timezone: seasonZone });
       return new Response(JSON.stringify({ error: "NO_CAMPAIGN" }), { status: 404 });
     }),
   );
@@ -204,8 +202,8 @@ describe("the ask (research REC-04, REC-05)", () => {
     for (const c of raw.categories) expect(q(`[data-ask-category="${c.id}"]`)?.textContent).toContain(c.label);
   });
 
-  it("reads the village's zone from the season while the campaign read carries none", async () => {
-    serve(fixtureEngineCampaign({ noZone: true }));
+  it("reads the close date in the village's own zone, as the campaign read carries it", async () => {
+    serve({ ...fixtureEngineCampaign(), timezone: "Pacific/Auckland" });
     await open();
     expect(q("[data-ask-close]")?.textContent).toMatch(/20 March 2027, Auckland time/);
   });
@@ -279,7 +277,7 @@ describe("the cash line and the lots (R2, C6; research REC-08, REC-09, REC-10)",
 
   it("K37 b: below the public floor, the rule says the shares are worked from the whole cash target until the floor is reached", async () => {
     const below = (settings: FixtureOver["settings"]) => {
-      const c = fixtureEngineCampaign({ withSettings: true, settings });
+      const c = fixtureEngineCampaign({ settings });
       return { ...c, cashPerOpenPlace: { ...c.cashPerOpenPlace, basis: null } };
     };
     serve(below({ publicBasis: "confirmed" }));
@@ -301,7 +299,7 @@ describe("the cash line and the lots (R2, C6; research REC-08, REC-09, REC-10)",
   });
 
   it("K37 b: at or above the floor, the rule says nothing of it", async () => {
-    const c = fixtureEngineCampaign({ withSettings: true });
+    const c = fixtureEngineCampaign();
     serve({ ...c, cashPerOpenPlace: { ...c.cashPerOpenPlace, basis: "confirmed" } });
     await open();
     fireEvent.click(screen.getByText("How this is worked out"));
@@ -381,7 +379,7 @@ describe("the crowdpool's own gate (R32)", () => {
 describe("the approvals record stays with the stewards (ENGINE 49f5b6f9)", () => {
   it("never shows who recorded the approvals or their note, even when the read carries a real record", async () => {
     const approvals = { recordedBy: "Ana Ruiz-Steward", recordedAt: "2026-11-30T10:00:00Z", approved: true as const, note: "Counsel advised yes on the thirtieth" };
-    serve(fixtureEngineCampaign({ withSettings: true, settings: { approvals } }));
+    serve(fixtureEngineCampaign({ settings: { approvals } }));
     await open();
     const text = document.body.textContent ?? "";
     expect(text).not.toContain("Ana Ruiz-Steward");
@@ -471,21 +469,13 @@ describe("each category's own line (K34, contract v1.2.13)", () => {
     const categories = [{ ...a, description: RYE }, { ...b, description: "Write to us at sales@example.org to reserve" }, { ...c, description: "Built <b>first</b>" }, ...rest];
     expect(publishableDescription(categories[1].description)).toBeNull();
     expect(publishableDescription(categories[2].description)).toBe("Built <b>first</b>");
-    serve(fixtureEngineCampaign({ withSettings: true, settings: { categories } }));
+    serve(fixtureEngineCampaign({ settings: { categories } }));
     await open();
     expect(about(a.id)?.textContent).toBe(RYE);
     expect(about(b.id)).toBeNull();
     expect(about(c.id)?.textContent).toBe("Built <b>first</b>");
     expect(q(`[data-lot-category="${c.id}"] b`)).toBeNull();
     for (const r of rest) expect(about(r.id)).toBeNull();
-  });
-
-  it("reads it from the category list when the server sends no settings", async () => {
-    const r = fixtureEngineCampaign();
-    serve({ ...r, categories: r.categories.map((c, i) => (i === 0 ? { ...c, description: RYE } : i === 1 ? { ...c, description: null } : c)) });
-    await open();
-    expect(about(r.categories[0].id)?.textContent).toBe(RYE);
-    expect(about(r.categories[1].id)).toBeNull();
   });
 });
 /** K46: the banner is there, drawn as the app's own layer, never pressed, hidden from screen readers, with one line read. */
@@ -501,7 +491,7 @@ function expectTestBanner(word = "TEST") {
 
 describe("K46: a TEST campaign's page says so across the centre", () => {
   it("shows the banner when the settings mark the campaign TEST, and the page's doors still work", async () => {
-    serve(fixtureEngineCampaign({ withSettings: true, settings: { test: true } }));
+    serve(fixtureEngineCampaign({ settings: { test: true } }));
     await open();
     expectTestBanner();
     expect(document.querySelector("[data-test-campaign-said]")?.textContent).toBe("This is a test campaign.");
@@ -510,18 +500,12 @@ describe("K46: a TEST campaign's page says so across the centre", () => {
     expect(q("[data-ask-panel] [data-start-offer]")?.getAttribute("href")).toBe("/crowdpool/test-campaign/offer");
   });
 
-  it("shows it when the read carries the mark beside the settings too", async () => {
-    serve({ ...fixtureEngineCampaign(), test: true });
-    await open();
-    expectTestBanner();
-  });
-
   it("shows nothing for a campaign not marked TEST, or marked with anything but true", async () => {
     await open();
     expect(q("[data-test-banner]")).toBeNull();
     expect(q("[data-test-campaign-said]")).toBeNull();
     cleanup();
-    serve({ ...fixtureEngineCampaign(), test: "true" as never });
+    serve(fixtureEngineCampaign({ settings: { test: "true" as never } }));
     await open();
     expect(q("[data-test-banner]")).toBeNull();
   });

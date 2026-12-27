@@ -38,7 +38,7 @@ export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
   },
   "org.nudge_book_days": {
     label: msg({ message: "Days before an applicant is reminded to book a conversation", context: "game variable org.nudge_book_days, label" }),
-    description: msg({ message: "A conversation still open this many days after it opened sends the applicant one gentle reminder to book it, with its link. Once per conversation. A reminder never moves the application.", context: "game variable org.nudge_book_days, description" }),
+    description: msg({ message: "A conversation still open this many days after the applicant could first book it sends them one gentle reminder, with its link. Once per conversation. A reminder never moves the application.", context: "game variable org.nudge_book_days, description" }),
   },
   "org.nudge_step_days": {
     label: msg({ message: "Days before the team is reminded of a step that waits", context: "game variable org.nudge_step_days, label" }),

@@ -9,6 +9,7 @@
  * A GREY BUTTON SAYS WHY IT IS GREY. `WhatWaits` is the line above Accept that names what is left, in that same order, and a
  * press on it goes there. Nothing is ticked for anybody: each stays a person's own act, and the server asks for each too.
  */
+import type { RenewalRisk } from "@shared/renewalPay";
 import { Link } from "wouter";
 import { useLingui } from "@lingui/react/macro";
 import { displayLocale } from "@/lib/displayLocale";
@@ -25,6 +26,8 @@ export interface ServedBeforeAdopt {
   seatsWords: string | null;
   /** Above the role's commitment limit (the lead, 20 Nov 2026): a confirm step before Adopt. */
   overLimit?: ServedOverLimit | null;
+  /** They hold one of the roles now: what accepting today would leave off their invoice (shared/renewalPay.ts). Asked on the press. */
+  renewal?: RenewalRisk | null;
 }
 
 /** The decider's own ticks, one for each thing that can hold Accept back. */
@@ -100,7 +103,8 @@ export function WhatWaits({ left, id }: { left: ReadonlyArray<keyof Settled>; id
 function BeforeAdopt({ left, forASeat, onForASeat, anyway, onAnyway }: { left: ServedBeforeAdopt | null; forASeat: boolean; onForASeat: (v: boolean) => void; anyway: boolean; onAnyway: (v: boolean) => void }) {
   const DW = useDecideWords();
   const { t } = useLingui();
-  const skipped = left?.skippedWords ?? [];
+  // Said by the page in its reader's language, from what the server names; its own English only for a step this page does not know.
+  const skipped = (left?.skipped ?? []).map((s, i) => (DW.skips as Record<string, string | undefined>)[s] ?? left?.skippedWords?.[i] ?? "").filter(Boolean);
   if (!left || (!skipped.length && !left.conversations.length && !left.seatsFull.length)) return null;
   return (
     <div className="rounded-xl border-2 border-notice/60 bg-card p-4" data-before-adopt="">
@@ -121,7 +125,7 @@ function BeforeAdopt({ left, forASeat, onForASeat, anyway, onAnyway }: { left: S
         <ul className="mt-2 grid gap-2 text-sm text-foreground">
           {left.conversations.map((c) => (
             <li key={c.roleId} data-conversation-left={c.unheld ? "unheld" : "missing"}>
-              {c.words}
+              {c.unheld ? DW.conversationUnheld(c.role) : DW.conversationMissing(c.role)}
               {c.unheld && (
                 <>
                   {" "}
@@ -134,9 +138,9 @@ function BeforeAdopt({ left, forASeat, onForASeat, anyway, onAnyway }: { left: S
           ))}
         </ul>
       )}
-      {left.seatsWords && (
+      {left.seatsFull.length > 0 && (
         <div className="mt-2" data-seats-full="">
-          <p className="text-sm text-foreground">{left.seatsWords}</p>
+          <p className="text-sm text-foreground">{DW.seatsFull(left.seatsFull)}</p>
           <label className="mt-2 flex min-h-11 items-center gap-2 text-sm text-foreground">
             <input type="checkbox" checked={forASeat} onChange={(e) => onForASeat(e.target.checked)} className="size-5" />
             {t`Accept them for when a place opens`}
