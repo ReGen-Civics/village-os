@@ -16,7 +16,7 @@ msgstr "El correo de confirmación de una solicitud se marcó como spam: {roles}
 # needs-native-review: a confirmation email that was lost, 27 Dec 2026
 msgctxt "notice application, body"
 msgid "The address on it is still not confirmed, so other emails to it may not arrive. Open the application to read it."
-msgstr "Su dirección sigue sin confirmar, así que otros correos podrían no llegar. Abre la solicitud para leerla."
+msgstr "Su dirección sigue sin confirmar, así que otros correos podrían no llegar. Abra la solicitud para leerla."
 
 # needs-native-review: a confirmation email that was lost, 27 Dec 2026
 msgctxt "notice application, body"
@@ -26,7 +26,7 @@ msgstr "Nadie ha confirmado la dirección, así que la solicitud no se puede abr
 # needs-native-review: a confirmation email that was lost, 27 Dec 2026
 msgctxt "the bell: why a notice of this kind matters, kind application_unconfirmed"
 msgid "An application is still not confirmed, because the email that asks for it did not arrive or was marked as spam. You help decide applications, so you are told."
-msgstr "Una solicitud sigue sin confirmar, porque el correo que lo pide no llegó o se marcó como spam. Te avisamos porque ayudas a decidir las solicitudes."
+msgstr "Una solicitud sigue sin confirmar, porque el correo que lo pide no llegó o se marcó como spam. Le avisamos porque usted ayuda a decidir las solicitudes."
 
 # needs-native-review: a confirmation email that was lost, 27 Dec 2026
 msgctxt "the bell: several notices of one kind batched into a line, kind application_unconfirmed"
