@@ -3,7 +3,8 @@
  *
  * A client asks its person before every call of a tool whose list entry does not say it only reads, and
  * `admin_request` reads and writes, so every plain GET waited on a person. `admin_read` takes GET and HEAD alone and
- * shares one implementation with `admin_request` (`openAdminCall` in ./agentMcp). What each case pins:
+ * shares one implementation with `admin_request` (`openAdminCall` in ./agentMcp). It asks nobody, so it is the stricter
+ * of the two: a read kept for a person's yes is never made through it. What each case pins:
  *
  *   the same answer   every read here goes through BOTH tools against the same holder, and the answer, the calls made
  *                     to the routes and the record must be equal, with only the tool's name differing in the record
@@ -11,9 +12,12 @@
  *   what it refuses   a secrets path, applicants' private data while the Anchor's switch is closed, a path naming the
  *                     holder: each at every reach an agent can have (the village's list alone, the path on that list,
  *                     full access, full access with reads open), refused as admin_request refuses it today
- *   where floors differ  the reads the read floor keeps for a person and full access with reads closed lets through:
- *                     held to the SAME answer through both tools and to nothing more, because whether they should be
- *                     open is a question about the floor, not about this tool
+ *   the stricter one  a read kept for a person's yes is REFUSED by admin_read at every reach, in words naming
+ *                     admin_request, and recorded: whatever the read floor keeps (the fourteen real routes that full
+ *                     access with reads closed lets a GET through to are named one by one), and whatever the admin live
+ *                     view never reads (whole exports, downloads, key state, agent tokens). What admin_request answers
+ *                     for the same read today is gathered beside it and not asserted, so the case stays true when the
+ *                     floor changes
  *   never a write     POST, PUT, PATCH and DELETE are refused in words naming admin_request, nothing is dispatched, no
  *                     confirm token is minted and no person is asked, with full access too; a body, a summary or a
  *                     confirmToken sent here is never read
@@ -21,9 +25,10 @@
  *   the audit line    admin_read keeps the connector's audit line, worded "read", "read (open)" or "refused"
  */
 import { describe, expect, it } from "vitest";
-import { callsWriteTool, handleMcpMessage, leavesAuditLine, MCP_TOOLS, toolCallOutcome, toolsFor, type RouteAnswer, type ToolContext, type ToolOutcome } from "./agentMcp";
+import { adminReadKept, callsWriteTool, handleMcpMessage, leavesAuditLine, MCP_TOOLS, toolCallOutcome, toolsFor, type RouteAnswer, type ToolContext, type ToolOutcome } from "./agentMcp";
 import type { AgentScope } from "./agentTokens";
-import { ADMIN_PATH_TOOLS, ADMIN_READ_METHODS, DEFAULT_AGENT_ADMIN_PATHS, isAdminPathTool, type AgentAdminPathsDoc } from "../../shared/agentAdmin";
+import { ADMIN_PATH_TOOLS, ADMIN_READ_METHODS, DEFAULT_AGENT_ADMIN_PATHS, isAdminPathTool, READ_FLOOR, readFloor, SHIPPED_AGENT_READS, type AgentAdminPathsDoc } from "../../shared/agentAdmin";
+import { LIVE_VIEW_ADMIN_REFUSED, refusedForAdminView } from "./liveViewAdmin";
 import { FULL_ACCESS_KEPT, READS_OPEN_KEPT } from "../../shared/agentFullAccess";
 
 const info = { name: "Example Village", version: "1.8.0" };
@@ -41,6 +46,8 @@ interface Opts {
 }
 
 /** The routes a holder answers with. A read of the roster carries an email, so the strip of contact data shows. */
+/** Every route a kept-read case sends: the fourteen, the live view's list, and the made-up paths one per floor category. */
+const KEPT_ROUTE_ANSWERS = /^\/api\/(admin\/(backup|email-config|identity|applicants-export|letter-drafts|comms\/(people|settings)|map\/contact-log|org-redemptions|redemptions|recordings|voice-transcription|export|entrance|member-tasks\/x1\/export|submission|integrations|agent-accounts|a-new)|agent\/|canvas\/exports|cash-owed|governance\/village-export|hidden-map|journal|me\/cash-owed|profile\/export|visitor\/me|saberra)/;
 const ROUTES: Route = (method, path) => {
   if (method === "GET" && path === "/api/admin/member-tasks/access") return { status: 200, body: { on: ["u-1"] } };
   if (method === "HEAD" && path === "/api/admin/member-tasks/access") return { status: 200, body: null };
@@ -50,6 +57,8 @@ const ROUTES: Route = (method, path) => {
   if (method === "GET" && path === "/api/admin/capabilities/holding") return { status: 200, body: { held: [{ power: "quests.review", holderEmail: "ana@example.test" }] } };
   if (method === "GET" && path === "/api/admin/open-proposals") return { status: 200, body: { proposals: [{ id: "op-1" }] } };
   if (method === "GET" && path === "/api/admin/member-tasks/bridge") return { status: 403, body: { error: "forbidden", message: "This needs the bridge power." } };
+  // A read kept for a person's yes: the route WOULD answer, so a refusal of one is the connector's and never a 404.
+  if (KEPT_ROUTE_ANSWERS.test(path)) return { status: 200, body: method === "HEAD" ? null : { kept: "a person's to read" } };
   return undefined;
 };
 
@@ -310,15 +319,15 @@ describe("admin_read refuses what admin_request refuses today, at every reach", 
   });
 });
 
-describe("where the two floors differ, admin_read still answers only what admin_request answers", () => {
+describe("admin_read is the stricter of the two: a read kept for a person's yes is refused at every reach", () => {
   /**
-   * A FINDING, NOT A RULING (27 Dec 2026). Each of these is a real GET route that the read floor keeps for a person
-   * (`readFloor`: secrets, applicants, contact, money, voice) and that the full-access floor lets a GET through to
-   * while reads are closed. So turning reads open closes them. That is `admin_request`'s answer today, and whether it
-   * is right is a question for whoever holds the floor. This case holds `admin_read` to the same answer at every reach
-   * and asserts nothing about which answer it is, so it stays true when the floor is changed.
+   * THE FOURTEEN (found 27 Dec 2026). Each is a real GET route that the read floor keeps for a person (`readFloor`:
+   * secrets, applicants, contact, money, voice) and that the full-access floor lets a GET through to while reads are
+   * closed. Through `admin_request` the person's client asks before such a read. `admin_read` asks nobody, so it makes
+   * none of them. The paths are written out here because they are the evidence; the RULE is the floor's own list
+   * (`adminReadKept` calls `readFloor`), which the cases below hold without naming a path.
    */
-  const DIFFER = [
+  const FOURTEEN = [
     "/api/admin/backup/seed-vault",
     "/api/admin/email-config",
     "/api/admin/identity/signing-key",
@@ -334,15 +343,127 @@ describe("where the two floors differ, admin_read still answers only what admin_
     "/api/admin/recordings/r-1",
     "/api/admin/voice-transcription",
   ];
+  /** A listed path with each :param filled in, the way a caller would send it. */
+  const concrete = (p: string) => p.replace(/:[A-Za-z_]+/g, "x1");
 
-  it("gives the same answer, the same calls and the same record through both tools", async () => {
-    for (const path of DIFFER) {
-      for (const applicantDataOpen of [true, false]) {
-        for (const reach of reaches(path, { applicantDataOpen })) {
-          for (const method of ["GET", "HEAD"]) await both({ method, path }, reach.opts);
-        }
+  /**
+   * One kept read at one reach, through both tools. `admin_read` must refuse, reach no route and record the refusal.
+   * Where `admin_request` answers, the refusal must be admin_read's own, in words that name admin_request. Where
+   * `admin_request` refuses too, both must refuse alike. What `admin_request` answered comes back and is not judged.
+   */
+  async function keptAt(method: string, path: string, reach: { name: string; opts: Opts }): Promise<string> {
+    const where = `${method} ${path}, ${reach.name}`;
+    const request = await call("admin_request", { method, path }, reach.opts);
+    const read = await call("admin_read", { method, path }, reach.opts);
+    expect(read.reply.result.isError, where).toBe(true);
+    expect(read.calls, where).toEqual([]);
+    expect(read.touched, where).toEqual([]);
+    expect(read.actions.map((a) => [a.tool, a.method, a.path, a.state]), where).toEqual([["admin_read", method, path, "refused"]]);
+    if (request.reply.result.isError) {
+      expect(read.reply, where).toEqual(request.reply);
+      return String(out(request.reply).detail?.code ?? "refused");
+    }
+    expect(out(read.reply).detail.code, where).toBe("kept_for_a_person");
+    expect(out(read.reply).error, where).toContain("admin_read leaves this read for a person's yes");
+    expect(out(read.reply).error, where).toContain("Ask for it through admin_request with the same path");
+    expect(out(read.reply).error, where).toContain("Nothing was read.");
+    return "answers";
+  }
+
+  it("refuses each of the fourteen the read floor keeps, at all five reaches, for GET and for HEAD", async () => {
+    // What admin_request answers today, by path and reach. Gathered, and deliberately not asserted.
+    const today: Record<string, Record<string, string>> = {};
+    for (const path of FOURTEEN) {
+      today[path] = {};
+      for (const reach of reaches(path, { applicantDataOpen: false })) {
+        today[path]![reach.name] = await keptAt("GET", path, reach);
+        await keptAt("HEAD", path, reach);
       }
     }
+    expect(Object.keys(today)).toEqual(FOURTEEN);
+    for (const row of Object.values(today)) expect(Object.keys(row)).toHaveLength(5);
+  });
+
+  it("says which rule kept the read, in the read floor's own words", async () => {
+    for (const path of FOURTEEN) {
+      const kept = readFloor(path, { applicantDataOpen: false })!;
+      const r = await call("admin_read", { method: "GET", path }, { full: true, applicantDataOpen: false });
+      expect(out(r.reply).detail, path).toEqual({ code: "kept_for_a_person", kept: kept.key });
+      expect(out(r.reply).error.startsWith(kept.words), path).toBe(true);
+    }
+  });
+
+  it("keeps whatever the read floor keeps, with no list of its own: every category of the floor, by the floor's own test", async () => {
+    // One path per category, made from nothing but the floor: a path the category's own test accepts.
+    const samples: Record<string, string> = {
+      secrets: "/api/admin/a-new-vault",
+      applicants: "/api/admin/a-new-interviews-page",
+      money: "/api/admin/a-new-wallet",
+      contact: "/api/admin/a-new-phone-list",
+      signin: "/api/admin/a-new-passkey",
+      agent_paths: "/api/admin/a-new/agent-proposals",
+      voice: "/api/admin/a-new-recording",
+      erasure: "/api/admin/a-new-forget",
+    };
+    expect(Object.keys(samples).sort()).toEqual(READ_FLOOR.map((r) => r.key).sort());
+    for (const rule of READ_FLOOR) {
+      const path = samples[rule.key]!;
+      expect(rule.test(path), `${rule.key} accepts ${path}`).toBe(true);
+      expect(adminReadKept(path, { applicantDataOpen: false }), path).toEqual(readFloor(path, { applicantDataOpen: false }));
+      for (const reach of reaches(path, { applicantDataOpen: false })) await keptAt("GET", path, reach);
+    }
+    // And the floor's fail-closed words: a path no category was written for.
+    for (const reach of reaches("/api/admin/a-new-payout", { applicantDataOpen: false })) await keptAt("GET", "/api/admin/a-new-payout", reach);
+  });
+
+  it("follows the Anchor's switch exactly as the read floor does: applicant data opens with it, and nothing else does", async () => {
+    for (const path of FOURTEEN) {
+      const floor = readFloor(path, { applicantDataOpen: true });
+      const listed = refusedForAdminView(path);
+      for (const reach of reaches(path, { applicantDataOpen: true })) {
+        if (floor || listed) await keptAt("GET", path, reach);
+        else await both({ method: "GET", path }, reach.opts);
+      }
+    }
+    // The one of the fourteen the Anchor's switch opens: the letters waiting to go to applicants.
+    expect(FOURTEEN.filter((p) => !readFloor(p, { applicantDataOpen: true }) && !refusedForAdminView(p))).toEqual(["/api/admin/letter-drafts"]);
+  });
+
+  it("refuses a whole export, a download, key state and agent tokens: every path the admin live view never reads", async () => {
+    const listed = Object.keys(LIVE_VIEW_ADMIN_REFUSED);
+    expect(listed.length).toBeGreaterThan(20);
+    for (const pattern of listed) {
+      const path = concrete(pattern);
+      expect(adminReadKept(path, { applicantDataOpen: true }), path).not.toBeNull();
+      for (const applicantDataOpen of [true, false]) {
+        for (const reach of reaches(path, { applicantDataOpen })) await keptAt("GET", path, reach);
+      }
+    }
+    // Three the read floor has no words for, kept by the live view's list alone, and said so.
+    for (const path of ["/api/admin/export/database", "/api/admin/backup/uploads-archive", "/api/admin/comms/people-export"]) {
+      expect(readFloor(path, { applicantDataOpen: true }), path).toBeNull();
+      const r = await call("admin_read", { method: "GET", path }, { full: true, applicantDataOpen: true });
+      expect(out(r.reply).detail, path).toEqual({ code: "kept_for_a_person", kept: "export_or_key_state" });
+      expect(out(r.reply).error, path).toContain(LIVE_VIEW_ADMIN_REFUSED[path]!);
+    }
+  });
+
+  it("leaves admin_request's own answer alone: it still answers the read admin_read left for it", async () => {
+    const path = "/api/admin/comms/people";
+    const request = await call("admin_request", { method: "GET", path }, { full: true });
+    expect(request.reply.result.isError).toBe(false);
+    expect(request.calls.map((c) => [c.method, c.path])).toEqual([["GET", path]]);
+    expect(request.actions.map((a) => [a.tool, a.state])).toEqual([["admin_request", "done"]]);
+  });
+
+  it("CONTROL: keeps nothing the village's own list or the shipped reads open, and nothing else under full access", async () => {
+    const open = [...DEFAULT_AGENT_ADMIN_PATHS.paths.filter((e) => e.method === "GET"), ...SHIPPED_AGENT_READS].map((e) => concrete(e.path));
+    expect(open.length).toBeGreaterThan(5);
+    for (const path of open) for (const applicantDataOpen of [true, false]) expect(adminReadKept(path, { applicantDataOpen }), path).toBeNull();
+    // A read neither list keeps is still made with full access, the same through both tools.
+    const r = await both({ method: "GET", path: "/api/admin/events" }, { full: true });
+    expect(r.reply.result.isError).toBe(false);
+    expect(r.calls.map((c) => c.path)).toEqual(["/api/admin/events"]);
   });
 });
 
@@ -429,7 +550,7 @@ describe("tools/list says which admin tool only reads", () => {
   it("keeps admin_request taking reads, for a client holding an older list, and points reads at admin_read", async () => {
     const request = (await list(["admin"])).find((t) => t.name === "admin_request")!;
     expect(request.inputSchema.properties.method.enum).toEqual(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]);
-    expect(request.description).toContain("A read goes through admin_read, which answers the same and asks no permission.");
+    expect(request.description).toContain("A read goes through admin_read, which asks no permission and answers the same, except a read kept for a person's yes, which it leaves to this tool.");
   });
 
   it("lists admin_read for the admin scope alone, once", async () => {

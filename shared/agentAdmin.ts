@@ -6,7 +6,10 @@
  * its holder. Two lists decide whether it may, and the holder's own route
  * gates still run after both. `admin_read(method, path)` is the same call for
  * a GET or a HEAD alone, under the same lists, announced to a client as a
- * read so that it asks its person nothing before one (`ADMIN_PATH_TOOLS`):
+ * read so that it asks its person nothing before one (`ADMIN_PATH_TOOLS`).
+ * It is the stricter of the two: a read the read floor below keeps for a
+ * person is refused by it at every reach (`adminReadKept`,
+ * server/lib/agentMcp.ts). The two lists:
  *
  *   THE ALLOW-LIST is data, in the `agent-admin-paths` document, and an admin
  *   who is a person edits it. A path not on it stays closed to the agent,
