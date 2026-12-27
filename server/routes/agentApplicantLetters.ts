@@ -11,6 +11,11 @@
  *   reply   the Letters screen's (an admin, or the welcoming role) and "Write to them" (the welcoming role, or the power
  *           to fill roles)
  *   close   the page's own no: `closing`, then `close`, the same functions the page's buttons run
+ *
+ * A FORM SOMEBODY SENT (sub-; the lead, 26 Dec 2026) takes a reply only, from whoever could write to it on its page:
+ * `mayWriteToForm` (shared/formLetter.ts), which asks both that the forms desk opens for them and that they may answer
+ * forms. An investor's form is a person's, whoever asks. The letter is filed, sent and recorded as the page's own is.
+ *
  * Never one's own application, and never an agent ACCOUNT: the applicant doors' guard refuses it, and so does this,
  * failing closed when the flag cannot be read, because a letter cannot be taken back.
  *
@@ -25,9 +30,10 @@
 import type { Express, Request, Response } from "express";
 import type { Pool } from "mysql2/promise";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
-import { AGENT_LETTER_ACTS, AGENT_LETTER_BLOCK_WORDS, AGENT_LETTER_WORDS, AGENT_LETTERS_VARIABLE, agentLetterAuditText, agentLetterEchoOf, agentLetterNotSentText, isLetterRef, readLetterRow, type AgentCloseAs, type AgentLetterAct, type AgentLetterBlock, type AgentLetterView } from "../../shared/agentLetters";
+import { AGENT_LETTER_ACTS, AGENT_LETTER_BLOCK_WORDS, AGENT_LETTER_WORDS, AGENT_LETTERS_VARIABLE, agentLetterAuditText, agentLetterEchoOf, agentLetterNotSentText, readLetterRow, type AgentCloseAs, type AgentLetterAct, type AgentLetterBlock, type AgentLetterView } from "../../shared/agentLetters";
 import { createHmac, randomBytes } from "node:crypto";
 import { applicantLetterKey } from "../../shared/applicantLetter";
+import { kindOfRef } from "../../shared/applicationReview";
 import { emailKeyOf } from "../../shared/comms/address";
 import { isApplicantLanguage } from "../../shared/applicantWords";
 import { greetingName } from "../../shared/openProposalDecide";
@@ -36,6 +42,10 @@ import { APPLICANT_DOOR_PREFIXES, APPLICANT_DOOR_WORDS, applicantDoorGuard, quot
 import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { agentLetterNonce } from "../lib/agentLetterNonce";
 import { echoHash } from "../lib/agentTokens";
+import { adminsOnly, formIdOf, inboundTabOf } from "../../shared/gateInbound";
+import { formLetterKey, isFormRef, mayWriteToForm } from "../../shared/formLetter";
+import { addressOnForm, formWriterOf, nameOnForm, recordFormLetter } from "../lib/formLetter";
+import { readInbound, type InboundRow } from "../repos/gateInbound";
 import { isApplicant, type ReviewDeps } from "../lib/applicationReview";
 import { isSuppressed } from "../lib/comms/suppressions";
 import { recordEvent } from "../lib/events";
@@ -68,6 +78,8 @@ export interface AgentLetterDeps extends Pick<AppDeps, "authedUser" | "getPool" 
   /** The signed-in member holding `terms.read`, or null after answering. */
   reader(req: any, res: any): Promise<any | null>;
   isAdmin?: (req: any) => Promise<boolean>;
+  /** Whether this person holds `intake.moderate`, asked of the one gate (server/lib/formLetter.ts). */
+  answersForms(req: any, user: any): Promise<boolean>;
   mailReady?: () => boolean;
   mailSender?: () => string;
   liveHoldersOf(capability: string): Promise<string[]>;
@@ -107,12 +119,47 @@ export function registerAgentApplicantLetters(app: Express, deps: AgentLetterDep
   }
 
   type Seen = { ok: true; view: AgentLetterView; p: StoredOpenProposal };
+  type SeenForm = { ok: true; view: AgentLetterView; form: InboundRow; email: string | null };
+
+  /** What stands between a letter and the post, whoever it is to. The post office's own record is asked first. */
+  async function held(email: string | null, key: string, decided = false): Promise<AgentLetterBlock | null> {
+    const pool = getPool();
+    if (!email) return "no_address";
+    const before = await messageStatusByKey(pool, key);
+    if (before !== null) return WENT.has(before) ? "already_sent" : "tried_before";
+    if (decided) return "decided";
+    if (await isSuppressed(pool, email)) return "suppressed";
+    return deps.mailReady && !deps.mailReady() ? "mail_not_ready" : null;
+  }
+
+  /** What a reply to this form would do for this person now. Whoever may not open the forms learns nothing of which exist. */
+  async function lookForm(req: Request, viewer: any, ref: string, nonce: string): Promise<SeenForm | Refused> {
+    const pool = getPool();
+    const no = () => refused(403, "not_a_holder", AGENT_LETTER_WORDS.formNotAllowed);
+    const who = await formWriterOf({ getPool, isAdmin: async (r) => (deps.isAdmin ? deps.isAdmin(r) : false), answersForms: deps.answersForms }, req, viewer);
+    if (!who.opens || !who.answers) return no();
+    const form = await readInbound(pool, formIdOf(ref)!);
+    if (!form) return refused(404, "not_found", AGENT_LETTER_WORDS.formMissing);
+    if (form.userId === who.userId) return refused(403, "own", AGENT_LETTER_WORDS.formOwn);
+    const tab = inboundTabOf(form.type);
+    if (tab && adminsOnly(tab)) return refused(403, "person_only", AGENT_LETTER_WORDS.investorForm);
+    if (!mayWriteToForm(who, form)) return no();
+    const email = addressOnForm(form);
+    const locale = form.data.locale;
+    const view: AgentLetterView = { ref, act: "reply", first: greetingName(nameOnForm(form)), mailbox: email ? mailboxPrint(email) : null, closesAs: null, sender: deps.mailSender?.() || null, language: isApplicantLanguage(locale) ? locale : null, blocked: await held(email, formLetterKey(form.id, nonce)), flags: [] };
+    if (!view.blocked) {
+      if (await applicantLetterInLastDay(pool, emailKeyOf(email!))) view.flags.push("written_last_day");
+      if ((await stepsOf(pool, ref)).some((s) => s.kind === "wrote")) view.flags.push("form_replied_before");
+      if (form.status === "accepted" || form.status === "declined") view.flags.push("form_answered");
+    }
+    return { ok: true, view, form, email };
+  }
 
   /** What this row would do for this person now: the act's own gate, what stands in the way, and what to know first. */
   async function look(req: Request, viewer: any, ref: string, row: { act: AgentLetterAct; nonce: string }): Promise<Seen | Refused> {
     const pool = getPool();
     const userId = String(viewer.id);
-    const p = isLetterRef(ref) ? await readOpenProposal(pool, ref) : null;
+    const p = kindOfRef(ref) === "open" ? await readOpenProposal(pool, ref) : null;
     if (!p || p.status === "unconfirmed") return refused(404, "not_found", "There is no application by that reference.");
     if (await isApplicant({ getPool, members } as unknown as ReviewDeps, ref, userId)) return refused(403, "own", AGENT_LETTER_WORDS.own);
 
@@ -129,16 +176,9 @@ export function registerAgentApplicantLetters(app: Express, deps: AgentLetterDep
       if (!may) return refused(403, "not_a_holder", AGENT_LETTER_WORDS.notAllowed);
     }
 
-    const blocked = async (): Promise<AgentLetterBlock | null> => {
-      if (!p.email) return "no_address";
-      // The post office's record is asked first: a row this same yes already closed says so, and never that it is decided.
-      const before = await messageStatusByKey(pool, row.act === "close" ? closeKeyOf(ref, closesAs!) : applicantLetterKey(ref, row.nonce));
-      if (before !== null) return WENT.has(before) ? "already_sent" : "tried_before";
-      if (p.status !== "confirmed" || steps.some((s) => s.kind === "decided")) return "decided";
-      if (await isSuppressed(pool, p.email)) return "suppressed";
-      return deps.mailReady && !deps.mailReady() ? "mail_not_ready" : null;
-    };
-    const view: AgentLetterView = { ref, act: row.act, first: greetingName(p.name), mailbox: p.email ? mailboxPrint(p.email) : null, closesAs, sender: deps.mailSender?.() || null, language: isApplicantLanguage(p.body.locale) ? p.body.locale : null, blocked: await blocked(), flags: [] };
+    // A row this same yes already closed says so, and never that it is decided.
+    const blocked = await held(p.email, row.act === "close" ? closeKeyOf(ref, closesAs!) : applicantLetterKey(ref, row.nonce), p.status !== "confirmed" || steps.some((s) => s.kind === "decided"));
+    const view: AgentLetterView = { ref, act: row.act, first: greetingName(p.name), mailbox: p.email ? mailboxPrint(p.email) : null, closesAs, sender: deps.mailSender?.() || null, language: isApplicantLanguage(p.body.locale) ? p.body.locale : null, blocked, flags: [] };
     if (!view.blocked) {
       if (await applicantLetterInLastDay(pool, emailKeyOf(p.email!))) view.flags.push("written_last_day");
       if (row.act === "reply" && steps.some((s) => s.kind === "first_reply")) view.flags.push("replied_before");
@@ -152,7 +192,10 @@ export function registerAgentApplicantLetters(app: Express, deps: AgentLetterDep
     const act = (AGENT_LETTER_ACTS as readonly unknown[]).includes(req.query.act) ? (req.query.act as AgentLetterAct) : null;
     const nonce = typeof req.query.letter === "string" && /^[0-9a-f]{32}$/.test(req.query.letter) ? req.query.letter : null;
     if (!act || !nonce) return res.status(400).json({ error: "bad_request", message: AGENT_LETTER_WORDS.act });
-    const seen = await look(req, viewer, String(req.params.ref ?? ""), { act, nonce });
+    const ref = String(req.params.ref ?? "");
+    // A form takes a reply only: the tool says so before it asks, and this door holds it for any other caller.
+    if (isFormRef(ref) && act !== "reply") return res.status(400).json({ error: "bad_request", message: AGENT_LETTER_WORDS.formReplyOnly });
+    const seen = isFormRef(ref) ? await lookForm(req, viewer, ref, nonce) : await look(req, viewer, ref, { act, nonce });
     if (!seen.ok) return res.status(seen.status).json(seen.body);
     res.set("Cache-Control", "private, no-store").json({ view: seen.view });
   });
@@ -172,20 +215,34 @@ export function registerAgentApplicantLetters(app: Express, deps: AgentLetterDep
 
     const nonce = agentLetterNonce(row.subject, row.body);
     await paced();
-    const seen = await look(req, viewer, ref, { act, nonce });
+    const seen = isFormRef(ref) ? await lookForm(req, viewer, ref, nonce) : await look(req, viewer, ref, { act, nonce });
     if (!seen.ok) return res.status(seen.status).json(seen.body);
     if (seen.view.blocked) return res.status(409).json({ error: seen.view.blocked, message: AGENT_LETTER_BLOCK_WORDS[seen.view.blocked] });
     if (echoHash(agentLetterEchoOf(seen.view, row)) !== shown) return res.status(409).json({ error: "shown_changed", message: AGENT_LETTER_WORDS.shownChanged });
 
     const pool = getPool();
-    const about = { actorUserId: userId, actorKind: "agent" as const, entityType: "open_proposal", entityRef: ref };
+    const about = { actorUserId: userId, actorKind: "agent" as const, entityType: isFormRef(ref) ? "submission" : "open_proposal", entityRef: ref };
     // Stored first, and thrown when it cannot be: nothing goes without the quoted words beside it.
     await recordEvent(pool, { kind: "application.letter_by_agent", text: agentLetterAuditText(ref, act, approval.approvedBy, approval.approvalNote), ...about, audience: "admin" }, { throwOnFailure: true });
     const didNotGo = () => recordEvent(pool, { kind: "application.letter_by_agent", text: agentLetterNotSentText(ref), ...about, audience: "admin" });
     const agent = { approvedBy: approval.approvedBy, approvalNote: approval.approvalNote };
 
-    const { p } = seen;
     const letter = { subject: row.subject, text: row.body };
+
+    if ("form" in seen) {
+      const to = greetingName(nameOnForm(seen.form));
+      const sent = await deps.postEmail({ idempotencyKey: formLetterKey(seen.form.id, nonce), kind: "essential", origin: "form.personal", to: { email: seen.email!, ...(to ? { name: to } : {}) }, subject: letter.subject, html: plainLetterHtml(letter.text), text: letter.text });
+      if (sent.status === "duplicate") return res.status(409).json({ error: "already_sent", message: AGENT_LETTER_BLOCK_WORDS.already_sent });
+      if (!WENT.has(sent.status)) {
+        await didNotGo();
+        return res.json({ success: false, outcome: "failed", message: AGENT_LETTER_WORDS.notSent });
+      }
+      // The letter has gone: a record that cannot be written now never says that it did not.
+      const recorded = await recordFormLetter(pool, seen.form.id, nonce, userId).then(() => true, (e) => (console.warn(`[agent-letters] the letter to ${ref} went and was not recorded: ${String((e as Error)?.message ?? e)}`), false));
+      return res.json({ success: true, outcome: "sent", message: recorded ? AGENT_LETTER_WORDS.formSent : AGENT_LETTER_WORDS.formSentUnrecorded });
+    }
+
+    const { p } = seen;
     if (act === "close") {
       const went = await deps.close(p, userId, seen.view.closesAs!, letter);
       if (went === null) return res.status(409).json({ error: "shown_changed", message: AGENT_LETTER_WORDS.shownChanged });

@@ -1,0 +1,39 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: a person's own agent answers a form, 2026-12-26
+msgctxt "game variable agents.send_applicant_letters, label"
+msgid "A person's agent may send the letters they approve to applicants and to people who sent a form"
+msgstr "El agente de una persona puede enviar las cartas que ella aprueba a quienes postulan y a quienes enviaron un formulario"
+
+# needs-native-review: a person's own agent answers a form, 2026-12-26
+msgctxt "game variable agents.send_applicant_letters, description"
+msgid "When on, a person's own agent may send letters to the applicants that person names, close an application with the person's own letter, or answer somebody who sent a form. It shows every letter whole first and acts only on the person's yes, quoted from the chat, and only where the person could do it themselves. It works only once the Anchor has recorded its approval of AI agents and the person has given their agent this permission. Off, no agent sends a letter to an applicant or to somebody who sent a form."
+msgstr "Si está activado, el propio agente de una persona puede enviar cartas a quienes postulan y que esa persona nombre, cerrar una solicitud con la carta de esa persona, o responder a quien envió un formulario. Primero muestra cada carta completa y solo actúa con el sí de la persona, citado del chat, y solo donde la persona podría hacerlo por sí misma. Funciona solo cuando el Anchor registró su aprobación de los agentes de IA y la persona le dio este permiso a su agente. Si está desactivado, ningún agente envía una carta a quien postula ni a quien envió un formulario."
+
+# needs-native-review: a person's own agent answers a form, 2026-12-26
+msgctxt "agent sign-in page, what a tool may do, one line per permission"
+msgid "Send your replies to the people who sent a form that you name, such as a quest idea or an offer to work with us, after showing you each one whole and on your yes in the chat. A letter cannot be taken back"
+msgstr "Enviar sus respuestas a las personas que enviaron un formulario y que usted nombre, como una idea de misión o una oferta para trabajar con nosotros, después de mostrarle cada una completa y con su sí en el chat. Una carta no se puede retirar"
+
+# needs-native-review: a person's own agent answers a form, 2026-12-26
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "send your replies to the people who sent a form that you name, such as a quest idea or an offer to work with us: it shows you every letter whole first, and sends on your yes quoted from the chat. A letter cannot be taken back"
+msgstr "enviar tus respuestas a las personas que enviaron un formulario y que tú nombres, como una idea de misión o una oferta para trabajar con nosotros: primero te muestra cada carta completa y la envía con tu sí citado del chat. Una carta no se puede retirar"
+
+# needs-native-review: a person's own agent answers a form, 2026-12-26
+msgctxt "server message: agent mcp letters"
+msgid "The rows of that preview are no longer kept: ten minutes passed, the village's server restarted, or the batch was finished. This call sent nothing. Call again with the rows and without confirmToken to see them again; a letter that already went says so."
+msgstr "Las filas de esa vista previa ya no se guardan: pasaron diez minutos, el servidor de la aldea se reinició o el lote terminó. Esta llamada no envió nada. Llama de nuevo con las filas y sin confirmToken para verlas otra vez; una carta que ya salió lo dice."
+
+# needs-native-review: a person's own agent answers a form, 2026-12-26
+msgctxt "server message: agent mcp letters"
+msgid "The second call says how many letters go and how many of them close an application with a no: letters {letters}, closes {closes}. This call sent nothing. Check the numbers with the person before you call again."
+msgstr "La segunda llamada dice cuántas cartas salen y cuántas de ellas cierran una solicitud con un no: letters {letters}, closes {closes}. Esta llamada no envió nada. Revisa los números con la persona antes de llamar otra vez."
+
+# needs-native-review: the applicants' letters line in usted, as the rest of its page, 2026-12-26
+msgctxt "agent sign-in page, what a tool may do, one line per permission"
+msgid "Send your letters to the applicants you name, a no included, after showing you each one whole and on your yes in the chat. A letter cannot be taken back"
+msgstr "Enviar sus cartas a las personas que postulan y que usted nombre, incluso un no, después de mostrarle cada una completa y con su sí en el chat. Una carta no se puede retirar"

@@ -799,8 +799,9 @@ describe("the rules the guide answers under", () => {
     it("with the dock off is today's, byte for byte", async () => {
       // The digests are main's own prompt with these same inputs, taken from main's code (19050f1d4, 30 Nov 2026,
       // which carries the applications reader); before that reader they were ae574fca and f36f2ba6 (c73647ca).
+      // The filing one names every module it may file for, so it moved with `camp` (25 Dec 2026): f615c40e with that one entry out.
       expect(sha(helperSystemPrompt(base))).toBe("7a34134670001016661daf4aca738a93116dddda8e4af3640a96a97d6729cc78");
-      expect(sha(helperSystemPrompt({ ...base, filing: true }))).toBe("f615c40ef5412602fc05e59af3a0593d86fc847081102725dcabaa25fd5fef85");
+      expect(sha(helperSystemPrompt({ ...base, filing: true }))).toBe("fa02be30a5bf1e9b95785f4595626e1eab9c41c83e2e9c1bf4e7a48635a594e9");
       expect(helperSystemPrompt({ ...base, rules: { wide: false, moneyDials: false } })).toBe(helperSystemPrompt(base));
       // And it is what the route sends with the dock off, whichever way the money dial stands.
       for (const moneyDials of [true, false]) {
@@ -813,7 +814,7 @@ describe("the rules the guide answers under", () => {
     it("gives Sera her question byte for byte too, with the dock off", () => {
       const q = { guide: "Sera", village: "North Wind", openTab: TABS[0], readings: [{ key: "admin.find", data: { pages: [], settings: [] } }], conversation: [{ role: "user" as const, content: "hello" }] };
       expect(sha(seraHelperQuestion(q))).toBe("1ea9c9c0c2f20a6a686743c26426853aa030eacff20a361ccd1ff99349f5bf8e");
-      expect(sha(seraHelperQuestion({ ...q, filing: true }))).toBe("4d56fec024889630d4875647b5636fb6972ed544f4485e5e1f41b8cd54e85f2d");
+      expect(sha(seraHelperQuestion({ ...q, filing: true }))).toBe("c6519080bc861481d50cb0cf0ddee7c9a3df13a98708ddd4ab51df6cf2086665");
       expect(seraHelperQuestion({ ...q, rules: { wide: false, moneyDials: false } })).toBe(seraHelperQuestion(q));
     });
 

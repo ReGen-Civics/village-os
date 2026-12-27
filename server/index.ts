@@ -134,6 +134,9 @@ import { register as registerSignUpRoutes } from "./routes/register";
 import { register as registerInviteRoutes } from "./routes/invites";
 import { register as registerJoinAnswerRoutes } from "./routes/joinAnswers";
 import { register as registerRitesRoutes, ritesAdmission, stampRitesOfModule } from "./routes/rites";
+import { register as registerCampRoutes } from "./routes/camp";
+import { exportCampPerson, sweepCamp } from "./lib/camp";
+import { emailKeyOf } from "../shared/comms/address";
 import { makeInviteDoor } from "./lib/inviteDoor";
 import { passwordLetter, register as registerRecoveryRoutes } from "./routes/authRecovery";
 import { languageForAddress, languageOfMember } from "./lib/mailLanguage";
@@ -317,6 +320,7 @@ import { crowdpoolScheduleListener, scheduleOffer } from "./lib/crowdpoolSchedul
 import { crowdpoolLeaseDeps, crowdpoolLeaseLedger } from "./lib/crowdpoolLeaseLedger"; // crowdpool lane FLOW: ECON's lock and release for a lease, as one value
 import { register as registerAgentProposalsRoutes } from "./routes/agentProposals";
 import { register as registerLetterDraftsRoutes } from "./routes/letterDrafts";
+import { register as registerFormLettersRoutes } from "./routes/formLetters";
 import { register as registerApprovalInboxRoutes } from "./routes/approvalInbox";
 import { registerApprovalLapseNotice } from "./lib/approvalLapseNotice";
 import { register as registerProposedChangesRoutes } from "./routes/proposedChanges";
@@ -5285,6 +5289,7 @@ async function startServer() {
   });
   // The hidden map keeps who-looked rows for a dial's worth of days and lets stale export asks lapse.
   registerJob("hidden-map-sweep", 24 * 60 * 60 * 1000, async () => sweepHiddenMap(getPool()));
+  registerJob("camp-tidy", 24 * 60 * 60 * 1000, async () => void (await sweepCamp(getPool()))); // practical answers go 30 days after a camp (shared/camp.ts)
   // Sera's agent, B7: once a day the people who approve moons (live holders of moon.approve or
   // moon.approve_alone, counted the way the gate counts) hear what it did since the last summary,
   // each with an Undo on the bridge panel. The members it acted on are never told by this, and an
@@ -8456,6 +8461,7 @@ async function startServer() {
   registerInviteRoutes(app, { authedUser, getPool, members, guardCapability, mayAct, overLimit, clientIp, invites: inviteDoor });
   registerJoinAnswerRoutes(app, { authedUser, getPool, members, guardCapability, submissionsRepo, commsPostOffice, deploymentOrigin, projectName: notifyDeps.projectName, escapeHtml, notify }); // Accept emails the invitation, Decline a kind no (sheet A5)
   registerRitesRoutes(app, { authedUser, isAdmin, getPool, members, mayAct, overLimit, clientIp, notify, firstName, projectName: notifyDeps.projectName, deploymentOrigin, stageOf, submissionsRepo, commsPostOffice, escapeHtml, loadRoles, roleIdsFor, lapseContext, invites: inviteDoor }); // rites, the buddy, the letter and the door code (module `rites`, off by default)
+  registerCampRoutes(app, { authedUser, getPool, mayAct, guardCapability, overLimit, clientIp, members, secret: AUTH_TOKEN_SECRET, secureOf: (req) => req.secure || String(req.headers["x-forwarded-proto"] ?? "").split(",")[0].trim() === "https", timezone: () => getSeasonConfig().timezone, projectName: () => mergedConfig().project.name, origin: () => notifyDeps.origin(), escapeHtml, mailReady: () => commsPostOffice.hasApiKey() && !!commsPostOffice.sender(), stopped: (k) => suppressionsPortFor(getPool).isSuppressed(k), sendEmail: (o) => sendResendEmail(o) }); // the camp: its guests' page and its desk (module `camp`, off by default)
   registerGoogleAuthRoutes(app, {
     authSecret: AUTH_TOKEN_SECRET,
     availability: googleSignInAvailability,
@@ -11197,7 +11203,8 @@ async function startServer() {
   registerProposedChangesRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, contentRepo, faqsRepo, seasonState, capabilityCtx, liveHoldersOf, clientIp, port: () => parseInt(String(process.env.PORT || 3000), 10) }); // proposed changes, reviewed on /admin/proposals (server/routes/proposedChanges.ts)
   registerReviewInboxRoutes(app, { authedUser, overLimit, isAdmin, clientIp, port: () => parseInt(String(process.env.PORT || 3000), 10), isMember: async (u) => stageIndex(await stageOf(u)) >= stageIndex("member") && !(await leftTheVillage(getPool(), u)) }); // the deciders' one list and the members' governance reads, each read as the person (server/routes/reviewInbox.ts)
   registerGardenVitalsRoutes(app, { authedUser, overLimit, clientIp, port: () => parseInt(String(process.env.PORT || 3000), 10) }); // the garden's one vitals read, each vital read from its building's own route as the person (server/routes/gardenVitals.ts)
-  registerLetterDraftsRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, escapeHtml, postEmail: (email) => postToOffice(commsPostOffice, email) }); // role journey L13: a person reads, edits and sends a drafted letter (server/routes/letterDrafts.ts)
+  registerFormLettersRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, guardCapability, notify, projectName: notifyDeps.projectName, deploymentOrigin, postEmail: (email) => postToOffice(commsPostOffice, email) }); // writing back to somebody who sent a form (shared/formLetter.ts)
+  registerLetterDraftsRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, guardCapability, escapeHtml, postEmail: (email) => postToOffice(commsPostOffice, email) }); // role journey L13: a person reads, edits and sends a drafted letter (server/routes/letterDrafts.ts)
   registerCommsEventRoutes(app, { authedUser, overLimit, clientIp, isAdmin, guardCapability, mayStillSee, capabilityCtx, getPool, commsPostOffice, members, deploymentOrigin, isPresent: (m: any) => isPresentMember(m, AUTH_TOKEN_SECRET), notify });
 
   /** The window the calendar looks through, from the two wired variables. */
@@ -25937,6 +25944,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       gratitudeDistributions: await distributionsForMember(pool, user.id),
       seasonPlans: await seasonPlansForMember(pool, user.id), // every version of their season plans, words and seats handed back (server/repos/seasonPlans.ts)
       aligned: await alignmentsForExport(pool, user.id, async (id) => (await members.byId(id))?.name ?? null), // texts they are party to, their own alignment rows and receipts; counterparties as name and capacity only (server/routes/alignments.ts)
+      camp: await exportCampPerson(pool, user), // their own answers to a camp and what they wrote there; never the desk's votes or notes (server/lib/camp.ts)
       hiddenMap: await exportMemberHiddenMap(pool, villageId(), user.id), // their own pins (exact, theirs), their visits, and how many photos they added; never anybody else's pin (server/lib/hiddenMap.ts)
       journal: await exportMemberJournal(pool, user.id), // entries, pulse, the feedback yes, sent feedback, and received feedback with no author at any depth (server/lib/journal.ts)
       sessions: await exportMemberSessions(pool, user.id), // live sessions they joined, entries they wrote or hold, and their own answers; arrival words are already erased from closed ones (server/lib/liveSessions.ts)
@@ -26093,6 +26101,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       "Disallow: /profile",
       "Disallow: /messages",
       "Disallow: /wallet",
+      "Disallow: /camp",
       "Disallow: /tokens",
       "Disallow: /set-password",
       "Disallow: /forgot-password",

@@ -54,6 +54,7 @@ export const GATE_LINES: Record<string, MessageDescriptor> = {
   forum: msg({ message: "Village conversations by topic, and the proposals that come out of them.", context: "sign-in gate, what is behind a module" }),
   protocols: msg({ message: "The village's checklists, the runs walked today, and who ticked each step.", context: "sign-in gate, what is behind a module" }),
   "gene-keys": msg({ message: "Your Gene Keys lines and how you work best, and the six lines your circle holds.", context: "sign-in gate, what is behind a module" }),
+  camp: msg({ message: "The camp's page for its guests: what it is for, the days, and the schedule they are shaping together.", context: "sign-in gate, what is behind a module" }),
   rites: msg({ message: "Your card with every rite waiting or stamped, the member who walks beside you, and the ring of marks.", context: "sign-in gate, what is behind a module" }),
   "season-places": msg({ message: "Who takes part this season, the applications waiting on a pick, and each gathering's circles.", context: "sign-in gate, what is behind a module" }),
   "funding-rounds": msg({ message: "This season's funding round: the ideas members have shared, and the quests the village chose to fund.", context: "sign-in gate, what is behind a module" }),

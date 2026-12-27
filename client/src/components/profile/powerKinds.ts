@@ -80,6 +80,8 @@ export const POWER_KIND_OF: Record<Capability, PowerKind> = {
   "token.mint": "value",
   "pot.steward": "value",
   "crowdpool.manage": "value",
+  "camp.desk": "place",
+  "camp.host": "place",
   "moon.approve": "value",
   "moon.approve_alone": "value",
   "moon.approve_own": "value",

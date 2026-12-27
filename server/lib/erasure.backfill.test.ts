@@ -85,6 +85,7 @@ const GIVEN_TO_IT = [
   "guest-places-after-tombstone",
   "invites-after-tombstone",
   "hidden-map-after-tombstone",
+  "camp-after-tombstone",
   "meet-me-windows-after-tombstone",
   "notices-naming-after-tombstone",
   "ballot-words-after-tombstone",

@@ -9,14 +9,14 @@
  *   - change which admin paths an agent may call, and who confirms each write
  *
  * THE DOOR FROM THE NEST (client/src/components/admin/agentDoor.ts): a visit opened as `?tab=players&agent=<id>`
- * lands on that agent account's row, or on the full-access seat, scrolled into view, focused and outlined. Nothing
+ * lands on that agent account's row, on the full-access seat, or on the drafted letters, scrolled into view, focused and outlined. Nothing
  * here changes for it: it is only where the page opens.
  *
  * Light-only, like the rest of the admin tabs.
  */
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { API_BASE, authHeaders, refusal } from "./adminApi";
+import { API_BASE, authHeaders, refusal, sendJson } from "./adminApi";
 import type { Player } from "./PlayerCard";
 import AiAgentsApprovalPanel from "./AiAgentsApprovalPanel";
 import LetterDraftsPanel from "./LetterDraftsPanel";
@@ -124,11 +124,7 @@ export default function AgentsPanel({ password, players }: { password: string; p
       ? t({ message: `Mark ${nameOf(userId)} as an agent account? Its tokens end, and it can hold no role from now on.`, context: "agents panel, confirm before marking an account as an agent's" })
       : t({ message: `Mark ${nameOf(userId)} as a person's account again? Its agent tokens end, and it can hold roles again.`, context: "agents panel, confirm before marking an account as a person's again" });
     if (!window.confirm(ask)) return;
-    const r = await fetch(`${API_BASE}/admin/players/${encodeURIComponent(userId)}/agent`, {
-      method: "PUT",
-      headers: authHeaders(password, { "Content-Type": "application/json" }),
-      body: JSON.stringify({ isAgent }),
-    });
+    const r = await sendJson(`${API_BASE}/admin/players/${encodeURIComponent(userId)}/agent`, password, { isAgent });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) return toast.error(refusal(d, t({ message: "That did not save.", context: "agents panel, toast when marking an account did not save" })));
     toast.success(isAgent ? t({ message: `${nameOf(userId)} is now an agent account.`, context: "agents panel, toast after marking an account as an agent's" }) : t({ message: `${nameOf(userId)} is a person's account again.`, context: "agents panel, toast after marking an account as a person's again" }));
@@ -139,11 +135,7 @@ export default function AgentsPanel({ password, players }: { password: string; p
   const save = async () => {
     setSaving(true);
     try {
-      const r = await fetch(`${API_BASE}/admin/agent-admin-paths`, {
-        method: "PUT",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify({ document: { paths: draft } }),
-      });
+      const r = await sendJson(`${API_BASE}/admin/agent-admin-paths`, password, { document: { paths: draft } });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) return toast.error(refusal(d, t({ message: "That list did not save.", context: "agents panel, toast when the path list did not save" })));
       toast.success(t({ message: "Saved the agent paths.", context: "AgentsPanel, toast" }));
@@ -189,7 +181,7 @@ export default function AgentsPanel({ password, players }: { password: string; p
   const people = players.filter((p) => !agents.includes(p.id));
 
   return (
-    <section aria-label={t({ message: "Agent accounts", context: "AgentsPanel, aria-label" })} className="mt-8 space-y-4 border-t border-border pt-6">
+    <section aria-label={t({ message: "Agent accounts", context: "AgentsPanel, aria-label" })} className="space-y-4">
       <div>
         <h3 className="text-lg font-semibold text-foreground"><Trans context="AgentsPanel, h3">Agent accounts</Trans></h3>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">

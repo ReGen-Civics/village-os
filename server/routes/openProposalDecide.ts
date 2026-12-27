@@ -161,6 +161,7 @@ import { answersFrom } from "../../shared/said";
 import { refuse, refuseWith } from "../lib/refuse";
 import { plainLetterHtml } from "../lib/letterHtml";
 import type { AgentCloseAs } from "../../shared/agentLetters";
+import { answersFormsWith } from "../lib/formLetter";
 import { registerAgentApplicantLetters } from "./agentApplicantLetters";
 
 export type DecideRouteDeps = Pick<
@@ -1607,6 +1608,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     postEmail,
     reader,
     isAdmin: deps.isAdmin,
+    answersForms: answersFormsWith(guardCapability),
     mailReady: deps.mailReady,
     mailSender: deps.mailSender,
     liveHoldersOf: deps.liveHoldersOf,

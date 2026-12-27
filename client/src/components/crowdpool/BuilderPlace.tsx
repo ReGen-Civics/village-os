@@ -40,7 +40,7 @@ export function PlaceSection({ read, draft, onChange, check }: { read: CampaignR
             // K34: the village's own line under the category, as plain text; one the contract refuses shows nothing.
             const aboutCategory = publishableDescription(c.description);
             return (
-              <label key={c.id} className={`flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border px-4 py-2 sm:flex-nowrap has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${on ? "border-notice bg-muted" : "border-border"}`} data-category-option={c.id}>
+              <label key={c.id} className={`flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border px-4 py-2 sm:flex-nowrap by-keys:ring-2 by-keys:ring-ring ${on ? "border-notice bg-muted" : "border-border"}`} data-category-option={c.id}>
                 {/* On a phone the price takes its own line: beside them, it left the words a column of 70 to 116 px (live QA, 23 Dec 2026). */}
                 <span className="inline-flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-0">
                   {/* Named by its own words, the category and its minimum (walk W4): no reader falls back to "on". */}
@@ -188,7 +188,7 @@ export function WhoSection({ draft, onChange, onCheckHolders }: { draft: OfferDr
           const w = seatKindWord(i18n, k);
           const on = draft.seatKind === k;
           return (
-            <label key={k} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${on ? "border-notice bg-muted" : "border-border"}`} data-seat-kind={k}>
+            <label key={k} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 by-keys:ring-2 by-keys:ring-ring ${on ? "border-notice bg-muted" : "border-border"}`} data-seat-kind={k}>
               <input type="radio" name={`${ids}-kind`} value={k} className={`${TICK} mt-0.5`} checked={on} onChange={() => onChange(setSeatKind(draft, k))} aria-labelledby={`${ids}-kind-${k}`} aria-describedby={`${ids}-kind-${k}-line`} />
               <span>
                 <span id={`${ids}-kind-${k}`} className="block font-medium text-foreground">{w.title}</span>

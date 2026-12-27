@@ -137,7 +137,7 @@ export default function TermsEight({
         const answer = value.answers[k];
         const name = `${idPrefix}-${k}`;
         const half = (choice: "accept" | "talk", words: string) => (
-          <label className="relative flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-md px-3 text-sm text-muted-foreground hover:text-foreground has-[:checked]:bg-muted has-[:checked]:text-foreground has-[:checked]:ring-1 has-[:checked]:ring-notice/70 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+          <label className={`relative flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-md px-3 text-sm by-keys:ring-2 by-keys:ring-ring ${answer?.choice === choice ? "bg-muted text-foreground ring-1 ring-notice/70" : "text-muted-foreground hover:text-foreground"}`}>
             <input
               type="radio"
               name={name}

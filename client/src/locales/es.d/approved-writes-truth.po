@@ -1,0 +1,99 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes"
+msgid "Each change the connector made with a person's approval: when, what, who approved it and their words. A copy of each goes to the village's organisational memory, and the last column says whether it is there yet."
+msgstr "Cada cambio que hizo el conector con la aprobación de una persona: cuándo, qué, quién lo aprobó y sus palabras. Una copia de cada uno va a la memoria organizacional de la aldea, y la última columna dice si ya está ahí."
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes, the memory record"
+msgid "Still trying"
+msgstr "Se sigue intentando"
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes, the memory record"
+msgid "Needs fuller access"
+msgstr "Necesita un acceso más amplio"
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes, the memory record"
+msgid "Stopped after 20 tries"
+msgstr "Se detuvo tras 20 intentos"
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes, why the memory has no copy"
+msgid "The memory does not let this village's connection save records. The connection needs fuller access: the people who run the memory give it, and whoever runs this village's server puts the new key in."
+msgstr "La memoria no permite que la conexión de esta aldea guarde registros. La conexión necesita un acceso más amplio: lo dan las personas que administran la memoria, y quien administra el servidor de esta aldea pone la clave nueva."
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes, why the memory has no copy"
+msgid "The memory refused this village's key. The people who run the memory can give a new one."
+msgstr "La memoria rechazó la clave de esta aldea. Las personas que administran la memoria pueden dar una nueva."
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes, why the memory has no copy"
+msgid "The memory could not be reached, or turned the request away."
+msgstr "No se pudo llegar a la memoria, o rechazó la solicitud."
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes, why the memory has no copy"
+msgid "The memory answered in a way this village could not read."
+msgstr "La memoria respondió de una forma que esta aldea no pudo leer."
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes, why the memory has no copy"
+msgid "The memory answered and did not take the record."
+msgstr "La memoria respondió y no aceptó el registro."
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes, why the memory has no copy"
+msgid "The memory gave no reason this page knows."
+msgstr "La memoria no dio un motivo que esta página conozca."
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes"
+msgid "These changes were made and they stand. Only the copy in the memory is missing."
+msgstr "Estos cambios se hicieron y siguen en pie. Solo falta la copia en la memoria."
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes, how many records the memory does not have"
+msgid "Missing copies: {missingCount}."
+msgstr "Copias que faltan: {missingCount}."
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes"
+msgid "The Organisational Memory module is off, so nothing is sent until it is on."
+msgstr "El módulo de Memoria Organizacional está apagado, así que no se envía nada hasta que se encienda."
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes"
+msgid "The memory is not connected, so nothing is sent until it is."
+msgstr "La memoria no está conectada, así que no se envía nada hasta que lo esté."
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes"
+msgid "What the memory's side answered"
+msgstr "Lo que respondió el lado de la memoria"
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes, button"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes"
+msgid "Waiting to send. The next send is within 15 minutes."
+msgstr "En espera de envío. El próximo envío es en menos de 15 minutos."
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes"
+msgid "That did not work. Nothing changed. Try once more."
+msgstr "No funcionó. Nada cambió. Inténtelo una vez más."
+
+# needs-native-review: why an approved write has no copy in the memory, 2026-12-25
+msgctxt "approved writes, when the record is next tried"
+msgid "Next try: {0}"
+msgstr "Próximo intento: {0}"

@@ -42,6 +42,8 @@
 .gate-live { margin: 0; font-size: 0.875rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
 /* With nothing to say it stays in the page, so it is read aloud when it speaks, and takes no room (the walk of 30 Nov 2026). */
 .gate-live:empty { position: absolute; }
+/* An empty status line holds no gap any more, so a forms tab spaces its own parts. */
+.gate-inbound { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
 
 /* THE HEAD OF THE BOARD, AND THE PEOPLE (BoardHead.tsx, FirstUp.tsx; 23 Dec 2026). Title, counts and one row of tools, then
    the first people, so somebody stands on the first screen of a phone and by the middle of a laptop's. */

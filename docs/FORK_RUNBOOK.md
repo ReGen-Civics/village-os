@@ -2221,6 +2221,7 @@ Admin, Integrations has two new cards, `railway_project_token` (one Railway proj
 ## Letters to applicants through a person's own agent (game variable `agents.send_applicant_letters`, 2026-12-25, no migration)
 
 - On by default, and it opens nothing by itself: the connector's `send_applicant_letters` waits for the Anchor's recorded approval of AI agents and for each person's own grant of the `applications.letters` scope, and sends only on the person's quoted yes after showing every letter. Turn the variable off to close it. A person connected before this release connects again to grant the scope.
+- Since 2026-12-26 the same tool answers people who sent a form, except investors, under a scope of its own, `forms.letters`, which nobody holds until they connect again and tick it. The rows between its two calls are kept in the server's memory for ten minutes, so a restart in between asks for them again.
 
 ## Lead-approved connector writes (game variable `agents.lead_approved_writes`, 2026-11-11, no migration)
 

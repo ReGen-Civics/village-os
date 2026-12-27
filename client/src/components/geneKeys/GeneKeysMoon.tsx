@@ -132,7 +132,7 @@ export default function GeneKeysMoon({ owner, bare = false, className = "" }: { 
               {FREQUENCIES.map((f) => (
                 <label
                   key={f.id}
-                  className={`inline-flex min-h-11 cursor-pointer flex-col justify-center rounded-xl border px-4 py-1 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-notice ${
+                  className={`inline-flex min-h-11 cursor-pointer flex-col justify-center rounded-xl border px-4 py-1 text-sm by-keys:ring-2 by-keys:ring-notice ${
                     frequency === f.id ? "border-notice bg-notice/15 text-notice" : "border-border text-foreground"
                   }`}
                 >

@@ -202,7 +202,7 @@ export async function messageStatusByKey(pool: Pool, idempotencyKey: string): Pr
 export async function applicantLetterInLastDay(pool: Pool, emailKey: string): Promise<boolean> {
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the post office ledger, one address
     "SELECT 1 FROM comms_messages WHERE village_id = ? AND email_key = ? AND status IN ('queued', 'sending', 'sent', 'delivered') " +
-      "AND (origin LIKE 'open\\_proposal%' OR origin IN ('role.letter', 'role_application.update', 'role_waitlist.letter')) " +
+      "AND (origin LIKE 'open\\_proposal%' OR origin IN ('role.letter', 'form.personal', 'role_application.update', 'role_waitlist.letter')) " +
       "AND created_at > (CURRENT_TIMESTAMP - INTERVAL 1 DAY) LIMIT 1",
     [VILLAGE, emailKey],
   );

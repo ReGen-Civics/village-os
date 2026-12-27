@@ -12,6 +12,7 @@ import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { putSubmissionStatus } from "@/components/admin/submissionStatus";
 import { storedText, writeStored } from "@/lib/safeStorage";
 import { holdUndo } from "./adminUndo";
+import FormLetter from "./FormLetter";
 import { FORM_ACTS, statusAlready, type FormAct } from "./formActs";
 import { nextWeek, snoozeUntil, tomorrow } from "./adminSnooze";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -260,6 +261,7 @@ export default function SubmissionHandling({
         </div>
       )}
       {!mode && problem && <p role="status" className="mt-2 text-sm text-gray-900">{problem}</p>}
+      <FormLetter id={submission.id} first={String(submission.data?.name ?? submission.data?.firstName ?? "").trim().split(/\s+/)[0] || t({ message: "them", context: "a form's card, writing back to somebody who gave no name: Write to them" })} token={password} />
     </div>
   );
 }
