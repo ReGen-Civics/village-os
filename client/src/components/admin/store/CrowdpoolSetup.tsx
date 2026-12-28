@@ -515,6 +515,19 @@ export function SettingsPart(props: PartProps) {
             {t({ message: plural(liveProblems.length, { one: "As typed, # setting is still blank or unreadable. Saving keeps it so; the campaign stays closed to offers until it is set.", other: "As typed, # settings are still blank or unreadable. Saving keeps them so; the campaign stays closed to offers until they are set." }), context: "the Store, Crowdpool: blank settings while typing" })}
           </p>
         ) : null}
+        {/* Each blank by name, with a door to its own field, so the count above is never a search. */}
+        {liveProblems.length ? (
+          <ul className="space-y-2" data-crowdpool-live-problem-list="">
+            {liveProblems.map((p) => (
+              <li key={p} className="flex flex-wrap items-center justify-between gap-3" data-crowdpool-live-problem={p}>
+                <span className="text-sm text-foreground">{w.problem[p].line}</span>
+                <button type="button" className={BTN_SECONDARY} onClick={() => go(PROBLEM_PART[p], PROBLEM_FIELD[p])}>
+                  {w.problem[p].door}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <KitAct
           kind="everyday"
           does={t({ message: "Saves the campaign's settings. A lot's minimum or category changed after acceptance asks the person to confirm again.", context: "the Store, Crowdpool: what saving settings does" })}
@@ -562,7 +575,9 @@ function LaunchChecklist({ token, board, fig, w, reload, go }: PartProps) {
     } else setSaid({ text: r.status === 404 && !r.code ? t({ message: "This village's server does not record approvals yet. Nothing changed.", context: "the Store, Crowdpool: the approvals route not built yet" }) : w.pressRefused(r.code, r.message), alert: true });
   };
   const status = board.campaign.status;
-  const openable = (status === "draft" || status === "closed") && fig.problems.length === 0 && fig.open.ok && lotsOk;
+  // A campaign that has accepted takes no new offer until a steward opens it again; the same checks hold the press.
+  const shut = status === "draft" || status === "closed" || status === "accepting";
+  const openable = shut && fig.problems.length === 0 && fig.open.ok && lotsOk;
   const move = async (to: "open" | "closed") => {
     setBusy(true);
     setSaid(null);
@@ -650,24 +665,39 @@ function LaunchChecklist({ token, board, fig, w, reload, go }: PartProps) {
             ? t({ message: "The campaign is a draft: it takes no offers and shows nothing in public.", context: "the Store, Crowdpool: a draft campaign" })
             : status === "closed"
               ? t({ message: "The campaign is closed to new offers.", context: "the Store, Crowdpool: a closed campaign" })
-              : t({ message: "The campaign takes offers.", context: "the Store, Crowdpool: an open campaign" })}
+              : status === "accepting"
+                ? t({ message: "Offers were accepted and wait for each person to confirm. The campaign takes no new offers until you open it again.", context: "the Store, Crowdpool: a campaign that has accepted, which takes no new offer" })
+                : t({ message: "The campaign takes offers.", context: "the Store, Crowdpool: an open campaign" })}
         </p>
-        {(status === "draft" || status === "closed") && !fig.open.ok ? (
+        {shut && !fig.open.ok ? (
           <p className={HINT} data-crowdpool-open-refused={fig.open.code}>
             {w.open[fig.open.code]}
           </p>
         ) : null}
-        {status === "draft" || status === "closed" ? (
+        {shut ? (
+          // The letter to the people who asked to hear goes once, when a draft first opens. Opening again sends nothing,
+          // so its card says so.
           <KitAct
-            kind="sends"
-            does={t({ message: "Opens the campaign for offers. Its page takes offers, and people who asked to hear are told.", context: "the Store, Crowdpool: what opening does" })}
-            told={[t({ message: "Everyone who asked to hear when offers open, by email.", context: "the Store, Crowdpool: who opening tells" })]}
+            kind={status === "draft" ? "sends" : "lets-in"}
+            does={
+              status === "accepting"
+                ? t({ message: "Takes offers again. The campaign's page takes new offers, and the offers already accepted keep their course.", context: "the Store, Crowdpool: what taking offers again does, after accept all" })
+                : status === "closed"
+                  ? t({ message: "Opens the campaign for offers again. Its page takes offers from then on.", context: "the Store, Crowdpool: what opening a closed campaign does" })
+                  : t({ message: "Opens the campaign for offers. Its page takes offers, and people who asked to hear are told.", context: "the Store, Crowdpool: what opening does" })
+            }
+            told={
+              status === "draft"
+                ? [t({ message: "Everyone who asked to hear when offers open, by email.", context: "the Store, Crowdpool: who opening tells" })]
+                : [t({ message: "Nobody is told by this press.", context: "the Store, Crowdpool: who is told" })]
+            }
           >
             <button type="button" className={BTN_PRIMARY} disabled={busy || !openable} onClick={() => void move("open")} data-crowdpool-open-press="">
-              {t({ message: "Open for offers", context: "the Store, Crowdpool: a button" })}
+              {status === "accepting" ? t({ message: "Take offers again", context: "the Store, Crowdpool: a button, after accept all" }) : t({ message: "Open for offers", context: "the Store, Crowdpool: a button" })}
             </button>
           </KitAct>
-        ) : (
+        ) : null}
+        {status === "draft" || status === "closed" ? null : (
           <KitAct
             kind="everyday"
             does={t({ message: "Closes the campaign to new offers. Offers already in keep their course.", context: "the Store, Crowdpool: what closing does" })}

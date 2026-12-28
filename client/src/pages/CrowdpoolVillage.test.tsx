@@ -185,13 +185,16 @@ describe("the ask (research REC-04, REC-05)", () => {
       expect(card.tagName).toBe("A");
       expect(card.getAttribute("href")).toBe(`/crowdpool/test-campaign/offer?category=${encodeURIComponent(c.id)}`);
       const figure = asksMore(c) ? `from ${moneyNeeded(c.minimumMinor, "EUR")}` : moneyNeeded(c.minimumMinor, "EUR");
-      // Named for what it does, with its visible words inside the name (label in name).
-      expect(card.getAttribute("aria-label")).toBe(`Choose ${c.label}, ${figure}`);
+      // Its name starts with the words drawn on it, then says what it does (label in name).
+      expect(card.getAttribute("aria-label")).toBe(`${c.label} ${figure}: choose this category`);
+      // The card's own text, as it is read, is the start of its name: the two lines are apart by a space.
+      expect(card.getAttribute("aria-label")!.startsWith(card.textContent!.trim())).toBe(true);
+      expect(card.textContent!.trim()).toBe(`${c.label} ${figure}`);
       expect(card.querySelector("[data-category-figure]")?.textContent).toBe(figure);
       // The shared button's focus ring and 44px floor (client/src/index.css, .jw-btn).
       expect(card.className.split(" ")).toContain("jw-btn");
     }
-    expect(screen.getByRole("link", { name: `Choose ${raw.categories[0].label}, from ${moneyNeeded(raw.categories[0].minimumMinor, "EUR")}` })).toBe(q(`[data-choose-category="${raw.categories[0].id}"]`));
+    expect(screen.getByRole("link", { name: `${raw.categories[0].label} from ${moneyNeeded(raw.categories[0].minimumMinor, "EUR")}: choose this category` })).toBe(q(`[data-choose-category="${raw.categories[0].id}"]`));
   });
 
   it("R51: while offers are not taken the ask keeps its words, and no card is a link", async () => {
@@ -430,6 +433,11 @@ describe("the offers others made that name the reader (REC-17)", () => {
     expect(q('[data-named-offer="o-other"]')?.textContent).toContain("Wren named you on their offer.");
     expect(q('[data-named-part="c-sam"]')?.textContent).toContain(moneyMinor(2_000_000, "EUR"));
     expect(q("[data-money-in-yes]")?.textContent).toContain("MI-SAM1");
+    // The row reads by where the payment stands, and the record's code sits folded beside the plain sentence.
+    expect(q('[data-named-delivery="d-sam"]')?.textContent).toContain("Recorded by the stewards, waiting for your yes");
+    expect(q("[data-money-in-yes] [data-money-in-code]")?.textContent).toBe("The record's codeMI-SAM1");
+    expect(q("[data-money-in-yes]")?.textContent).toContain("If that is your payment, say so.");
+    expect(q("[data-money-in-yes]")?.textContent).not.toContain("Its record reads");
     fireEvent.click(q("[data-money-in-yes-button]") as HTMLElement);
     await waitFor(() => expect(posted).toContain('POST /api/crowdpool/deliveries/d-sam/yes {"fingerprint":"MI-SAM1"}'));
   });

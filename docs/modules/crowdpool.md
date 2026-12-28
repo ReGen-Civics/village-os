@@ -323,7 +323,7 @@ server door builds that notice yet, so nothing moves until one does.)
 | `PUT /api/admin/crowdpool/campaigns/:id/lots` | a lot a shortlisted offer holds cannot be taken out |
 | `PUT /api/admin/crowdpool/campaigns/:id/categories/:categoryId/description` | K34: one category's description alone; `null` clears it; `descriptionVerdict`, else 400 `BAD_DESCRIPTION` with its reason; 404 `NO_CATEGORY` |
 | `PUT /api/admin/crowdpool/campaigns/:id/needs`, `.../guides` | a thing asked for says how many, of what, by when |
-| `POST /api/admin/crowdpool/campaigns/:id/status` | opening needs the approvals on record (R33) and no blank figure |
+| `POST /api/admin/crowdpool/campaigns/:id/status` | opening needs the approvals on record (R33) and no blank figure. The moves are draft to open, open to closed, closed to open, and from a campaign that has accepted (`accepting`) to open or to closed; the letter to the people who asked to hear goes only when a draft first opens |
 | `POST /api/admin/crowdpool/campaigns/:id/approvals` | records that the approvals are in place, with a note; append only |
 | `POST /api/admin/crowdpool/campaigns/:id/lots/import` | `parseLotCsv`; `?dryRun=1` stores nothing; a file with any problem imports nothing; every lot a draft |
 | `POST /api/admin/crowdpool/campaigns/:id/agreement`, `.../updates` | append only |

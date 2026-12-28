@@ -451,6 +451,7 @@ describe("K57: accept all names each offer as the board drew it (C5), and a chos
     const marks = Object.fromEntries(v.toAccept.map((id, i) => [id, String(i).padStart(32, "a")]));
     room({ ...b, facts: b.facts.map((f) => ({ ...f, mark: marks[f.offerId] ?? f.mark })) }, "shortlist");
     fireEvent.click(document.querySelector("[data-crowdpool-accept-press]")!);
+    fireEvent.click(document.querySelector("[data-crowdpool-accept-yes]")!);
     await waitFor(() => expect(posts().length).toBe(1));
     expect(posts()[0]!.body).toEqual({ expect: v.toAccept, marks });
   });
@@ -824,6 +825,7 @@ describe("ROOM-5: accept all", () => {
     );
     room(b, "shortlist");
     fireEvent.click(document.querySelector("[data-crowdpool-accept-press]")!);
+    fireEvent.click(document.querySelector("[data-crowdpool-accept-yes]")!);
     await waitFor(() => expect(document.body.textContent).toContain("Done. 1 person was emailed to confirm."));
   });
   it("has no button while acceptAll is not ok, and says why with each gap", () => {
@@ -877,6 +879,7 @@ describe("ROOM-5: accept all", () => {
     const v = acceptAll(b.offers, b.settings, b.table);
     room(b, "shortlist");
     fireEvent.click(document.querySelector("[data-crowdpool-accept-press]")!);
+    fireEvent.click(document.querySelector("[data-crowdpool-accept-yes]")!);
     await waitFor(() => expect(posts().length).toBe(1));
     expect(posts()[0]!.url).toContain("/api/admin/crowdpool/campaigns/camp/accept-all");
     // K57 C5: the marks ride beside it (the K57 test below holds them).
