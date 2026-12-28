@@ -119,10 +119,11 @@ import { type FaqPathway, register as registerFaqRoutes } from "./routes/faqs";
 import { register as registerBrochurePagesRoutes } from "./routes/brochurePages";
 import { register as registerRoleShareRoutes } from "./routes/roleShare";
 import { register as registerShareCardRoutes } from "./routes/shareCard";
+import { register as registerSearchEngineRoutes } from "./routes/searchEngines";
 import { register as registerVillagePathsRoutes, loadVillagePaths, servedPathWords, stageName } from "./routes/villagePaths";
 import { register as registerPeopleLock, ballotCardForViewer, ballotForViewer, firstNameOf, hiddenFromStranger, VISITOR_NEUTRAL_NAME } from "./routes/peopleLock";
 import { register as registerInvestorAccess, INVESTOR_ONLY, INVESTOR_SECTION } from "./routes/investorAccess";
-import { register as registerEntrance, BREVO_CARD, ENTRANCE_PASS_CARD, pageBehindEntrance, portalGoogleVisitor, portalVisitorKnown, TURNSTILE_CARD } from "./routes/entrance"; import { endVisit } from "./lib/entrance";
+import { register as registerEntrance, BREVO_CARD, ENTRANCE_PASS_CARD, portalGoogleVisitor, portalVisitorKnown, TURNSTILE_CARD } from "./routes/entrance"; import { endVisit } from "./lib/entrance";
 import { register as registerBrandRoutes } from "./routes/brand";
 import { register as registerBrandThemeRoutes, shellWithTheme } from "./routes/brandTheme";
 import { register as registerGratitudeVoiceRoutes } from "./routes/gratitudeVoices";
@@ -484,7 +485,7 @@ import {
 import { isAcceptedMember } from "./lib/applicantAccount";
 import { FORM_FILE_KINDS, FORM_FILE_MAX_BYTES, proposalFileKind } from "../shared/proposalFileKinds";
 import { SUBMISSION_ATTACHMENT_DIRNAME, attachmentHeaders, attachmentName, attachmentPath, removeAttachment, sweepUnsentAttachments } from "./lib/submissionAttachments";
-import { uploadVariant } from "./lib/uploadVariants";
+import { MAX_INPUT_PIXELS, uploadVariant } from "./lib/uploadVariants";
 import { isResizableUpload, parseUploadVariant, uploadSrcSet } from "../shared/uploadVariants";
 import { planUploadsArchive, streamUploadsArchive } from "./lib/uploadsArchive";
 import type { UploadsSweepReport } from "../shared/uploadsSweep";
@@ -6854,7 +6855,7 @@ async function startServer() {
 
   // ── LANE L6 ZONE START: your agent ──────────────────────────────────────────
   //
-  // Every member gets one Profile section, "Your agent". Two shapes under it:
+  // Every member gets one part of the page at /nest, "Your agent". Two shapes under it:
   //
   //   OUTBOUND, "bring your agent". A scoped personal access token (`vat_`,
   //   server/lib/agentTokens.ts) lets the member's OWN agent read what the
@@ -6954,7 +6955,7 @@ async function startServer() {
     ): Promise<{ row: AgentTokenRow; user: any } | null> => {
       const header = req.headers.authorization;
       if (!isAgentBearer(header)) {
-        res.status(401).json({ error: "auth_required", message: "Send Authorization: Bearer vat_... (a personal access token from your profile)" });
+        res.status(401).json({ error: "auth_required", message: "Send Authorization: Bearer vat_... (a personal access token, made at /nest in this village with the button Make your token)" });
         return null;
       }
       const verified = await verifyToken(getPool(), String(header).slice(7));
@@ -7424,8 +7425,8 @@ async function startServer() {
             userId,
             type: "agent_inbox",
             title: "Your agent inbox was switched off",
-            body: `${reason}. Set the URL again in your profile when it is listening.`,
-            link: "/profile",
+            body: `${reason}. Set the URL again at /nest, under Agent inbox, when it is listening.`,
+            link: "/nest",
             dedupeKey: `agent-inbox-disabled:${userId}:${new Date().toISOString().slice(0, 10)}`,
           });
         },
@@ -17379,7 +17380,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         // The name and the bytes have to agree on a kind this door takes; the browser's claim is never read (R107).
         const kind = proposalFileKind(req.file.originalname, req.file.buffer);
         if (!kind || !FORM_FILE_KINDS.includes(kind)) return refuse(res, 400, "work.fileKindNotTaken", "We can't take that kind of file. Save it as a PDF and attach that.");
-        const clean = await sanitiseForVolume(req.file.buffer, req.file.originalname);
+        const clean = await sanitiseForVolume(req.file.buffer, req.file.originalname, { limitInputPixels: MAX_INPUT_PIXELS });
         const filename = stampedName("proposal", clean.kind === "image" ? clean.ext : `.${kind}`);
         writeToVolume(SUBMISSION_FILES_DIR, filename, clean.bytes); // off the public volume (audit, 15 Nov 2026)
         res.json({ filename, originalName: req.file.originalname });
@@ -26029,18 +26030,10 @@ Send an empty drafts array when you are still listening. A role payload is {name
   registerNavBarRoutes(app, { getPool, authedUser, isAdmin, overLimit, connectionKey: clientIp, boolVar, numberVar, stringVar, countVisit, visitTotals, visitTotalsBetween, firstVisitDay, readDoc: (p, k) => readConfigDocument(p, k), writeDoc: (p, k, doc) => writeConfigDocument(p, k, doc), now: () => new Date(), fixedRoutes: (() => { let set: ReadonlySet<string> | null = null; return () => (set ??= (() => { try { return new Set((JSON.parse(fs.readFileSync(path.resolve(staticPath, "..", "client-routes.json"), "utf8")).patterns as string[]).filter((p) => !/[:*]/.test(p))); } catch { return new Set<string>(); } })()); })() });
 
   /*
-   * ROBOTS AND SITEMAP, as real files.
-   *
-   * Both used to fall through to the SPA catch-all and answer with the app's
-   * HTML shell at status 200. A crawler asking for rules got a document it
-   * cannot parse, read it as "no rules", and had no list of pages either, so
-   * every public page on the site was left to be found by luck.
-   *
-   * Generated per request rather than shipped in client/public, for the reason
-   * the manifest above is generated: client/index.html and everything beside
-   * it goes byte-for-byte to every deployment, so no village's host can be
-   * baked in. The host comes off the request, exactly as the quest unfurl tags
-   * below take it.
+   * The address this request came in on. The shell and everything beside it
+   * goes byte for byte to every deployment, so no village's address can be
+   * baked in: the crawler's files (server/routes/searchEngines.ts) and the
+   * share tags below take it from here.
    */
   const requestOrigin = (req: express.Request): string => {
     const proto = String(req.headers["x-forwarded-proto"] ?? req.protocol ?? "https")
@@ -26051,65 +26044,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     return host ? `${proto}://${host}` : "";
   };
 
-  /*
-   * The public pages, read off the footer nav in client/src/components/
-   * Layout.tsx rather than invented here: what the village links to is what a
-   * crawler should find. Member surfaces (/profile, /messages, /wallet, the
-   * admin pages, the password flows) are deliberately absent and are refused
-   * in robots.txt below.
-   */
-  const PUBLIC_PATHS = [
-    "/", "/investor", "/steward", "/resident", "/prosperity", "/love-letter",
-    "/visit", "/gratitude", "/work-with-us", "/governance", "/circles", "/roles",
-    "/how-we-create", "/good-neighbor", "/team", "/game-mechanics", "/exit-policy",
-    "/co-creators-guide", "/quests", "/housing", "/opportunities",
-    "/master-plan",
-  ];
-  /*
-   * Two of the footer's links are module-gated and render the 404 view when
-   * their module is off, which is the default for every optional module. A
-   * sitemap that listed them would send crawlers at a dead end on every fresh
-   * fork, so they appear only while the module is serving everyone.
-   */
-  const GATED_PATHS: Array<[string, string]> = [["/network", "network"], ["/contribute", "commerce"]];
-
-  app.get("/robots.txt", (req, res) => {
-    const origin = requestOrigin(req);
-    const lines = [
-      "User-agent: *",
-      "Disallow: /api/",
-      "Disallow: /admin",
-      "Disallow: /profile",
-      "Disallow: /messages",
-      "Disallow: /wallet",
-      "Disallow: /camp",
-      "Disallow: /tokens",
-      "Disallow: /set-password",
-      "Disallow: /forgot-password",
-      "Disallow: /verify-email",
-      // Five megabytes of self-contained page, and an app rather than a
-      // document: nothing in it is worth indexing and a crawler re-fetching it
-      // costs real bandwidth on the deployment's bill.
-      "Disallow: /grounds/",
-      origin ? `Sitemap: ${origin}/sitemap.xml` : "",
-    ].filter(Boolean);
-    res.type("text/plain").set("Cache-Control", "public, max-age=3600").send(lines.join("\n") + "\n");
-  });
-
-  app.get("/sitemap.xml", (req, res) => {
-    const origin = requestOrigin(req);
-    const paths = [
-      ...PUBLIC_PATHS.filter((p) => brochurePageServed(p) && !(boolVar("entrance.required") && pageBehindEntrance(p))), // a page behind the portal entrance is no page for a crawler
-      ...GATED_PATHS.filter(([, id]) => effectiveLifecycle(id) === "public").map(([p]) => p),
-    ];
-    const urls = paths
-      .map((p) => `  <url><loc>${escapeHtml(origin + p)}</loc></url>`)
-      .join("\n");
-    res
-      .type("application/xml")
-      .set("Cache-Control", "public, max-age=3600")
-      .send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
-  });
+  registerSearchEngineRoutes(app, { origin: requestOrigin });
 
   /*
    * A BRAND MARK'S PATH OUTLIVES ITS FORMAT.
