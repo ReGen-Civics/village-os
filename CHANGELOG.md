@@ -43,7 +43,7 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
-## 1.9.0 (2026-12-27)
+## 1.9.0 (2026-12-28)
 
 A lighter first page, one address for every page, and a review page that answers where you press.
 
