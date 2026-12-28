@@ -43,6 +43,27 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.9.1 (2026-12-28)
+
+The camp's page for its guests gets the look of the entrance.
+
+### What changed for your village
+
+- **A guest meets the camp on your village's own film**, with its name, its days and one thing to do: choose your days.
+- **Each day says what it holds**, and after a yes a guest can add their days to their calendar.
+- **The week, the answers and the hosts read more easily on a phone**, and one press writes to a host on WhatsApp or calls them.
+- **A village with no film keeps its own ground**, and a guest who asks for less motion gets a still picture.
+
+### What you must do
+
+Nothing. It shows once the Camp module is on.
+
+### Does it touch your data
+
+No. There is no migration in this release. Going back one release is safe.
+
+---
+
 ## 1.9.0 (2026-12-28)
 
 A lighter first page, one address for every page, and a review page that answers where you press.
