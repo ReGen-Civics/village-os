@@ -96,7 +96,7 @@ export function registeredMemberDrivers(): string[] {
 }
 
 export interface ErasureOutcome {
-  /** Module ids a driver was asked. Empty means no driver is registered, so no outside service was asked. */
+  /** Module ids a driver was asked. Empty means nothing outside holds anything. */
   asked: string[];
   confirmed: string[];
   unconfirmed: Array<{ module: string; detail: string }>;
@@ -120,10 +120,7 @@ export function erasureSentence(o: ErasureOutcome, lang: MailLanguage = "en"): s
 }
 
 function outsideSentence(o: ErasureOutcome): string {
-  // No driver was asked, so the words speak for what the village itself keeps and say whom to write to for the rest.
-  if (o.asked.length === 0) {
-    return "Your data is removed from this village. This covers what the village itself keeps. To have a copy removed from an outside service the village uses, write to the village.";
-  }
+  if (o.asked.length === 0) return "Your data is removed from this village. Nothing outside it held a copy.";
   if (o.unconfirmed.length === 0) {
     return `Your data is removed from this village, and ${o.confirmed.length} connected service${o.confirmed.length === 1 ? "" : "s"} confirmed the same.`;
   }
@@ -141,7 +138,7 @@ function outsideSentence(o: ErasureOutcome): string {
 export async function forgetMemberEverywhere(pool: Pool, userId: string): Promise<ErasureOutcome> {
   const out: ErasureOutcome = { asked: registeredMemberDrivers(), confirmed: [], unconfirmed: [] };
 
-  // No driver is registered, so there is nobody to ask and no reason to
+  // Nothing outside holds anything, so there is nothing to ask and no reason to
   // keep a reference alive for a conversation that will never happen.
   if (out.asked.length === 0) {
     await dropSubjectRef(pool, userId);

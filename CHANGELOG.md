@@ -56,7 +56,6 @@ A lighter first page, one address for every page, and a review page that answers
 - **My moon shows a role as soon as it starts**, also when it starts while the page is still reading.
 - **Lists of waiting agenda items read newest first.**
 - **The TEST word across a test campaign is quieter**, so the page under it can be read.
-- **Closing an account ends with a truer sentence.** It says what the village itself keeps, and whom to write to about an outside service.
 
 **For whoever reviews an agent's changes**
 
