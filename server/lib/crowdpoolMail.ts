@@ -40,7 +40,7 @@ import crypto from "node:crypto";
 import type { Pool } from "mysql2/promise";
 import { emailKeyOf } from "../../shared/comms/address";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
-import { confirmBy, inTier, isCountedKind, minorDigits, partCounts, partValue, type CampaignSettings, type OfferPart, type OfferState, type PartWorkedRule, type RunningPeriod, type ValueTable } from "../../shared/crowdpool";
+import { confirmBy, inTier, isCountedKind, minorDigits, partCounts, partValue, type CampaignSettings, type OfferPart, type OfferState, type LeavingItem, leftFor, type PartWorkedRule, type RunningPeriod, type ValueTable } from "../../shared/crowdpool";
 import { civilDateKey } from "../../shared/lunar";
 import type { MailLanguage } from "../../shared/mailLanguage";
 import { contactByEmailKey } from "../repos/commsContacts";
@@ -53,6 +53,7 @@ import { emailAccent } from "./emailAccent";
 import { letterParagraphs, type LetterAction } from "./letterHtml";
 import { emailShell } from "./notify";
 import { languageForAddress } from "./mailLanguage";
+import { leavingReaders } from "./crowdpoolLeaving";
 import { deliverySchedule } from "./crowdpoolSchedule";
 import { TEST_LINE, TEST_SUBJECT, campaignIsTest } from "./crowdpoolTestMark";
 
@@ -329,13 +330,26 @@ export type LetterDetails =
       agreement: { version: number; title: string; body: string } | null;
     }
   /**
-   * K63: a steward recorded that the person is leaving. The last day, the steward's reason, and each role period that was
-   * running with what was counted of it (`countedMinor` 0: none of it), the role by its card's name where it has one.
+   * K63: a steward recorded that the person is leaving. The last day, the steward's reason, each role period that was
+   * running with what was counted of it (`countedMinor` 0: none of it), and (K65) each thing recorded as not done or not
+   * received and each recorded payment that goes on. `named` is a person the offer names (their ref on it), whose letter
+   * holds their own parts alone and no reason: those words were written to the person who made the offer.
    */
-  | { event: "left"; lastDay: string; reason: string; rule: PartWorkedRule; running: LeftPeriod[]; currency: string };
+  | { event: "left"; named: string | null; lastDay: string; reason: string; rule: PartWorkedRule; running: LeftPeriod[]; notDone: LeftLine[]; payments: LeftLine[]; currency: string };
+
+/** What a line of the leaving letter is about, and whose it is when it is not the reader's own. */
+export interface LeftLine {
+  /** The part by its kind, and the role's name or the person's own word for a thing. */
+  kind: string;
+  name: string | null;
+  /** The name of the person it belongs to when that is somebody else on the offer; null for the reader's own. */
+  whose: string | null;
+  dueOn: string;
+  valueMinor: number;
+}
 
 /** One role period that was running when its person left, as the letter says it. */
-export type LeftPeriod = Pick<RunningPeriod, "startOn" | "daysWorked" | "daysInPeriod" | "countedMinor" | "paused"> & { role: string | null };
+export type LeftPeriod = Pick<RunningPeriod, "startOn" | "daysWorked" | "daysInPeriod" | "countedMinor" | "paused"> & Pick<LeftLine, "name" | "whose">;
 
 export interface CrowdpoolLetterInput {
   /** The offer the letter is about. For `offers-open`, the campaign id (the interest list holds no offer). */
@@ -546,15 +560,16 @@ function wordsEn(i: CrowdpoolLetterInput): Words {
       };
     case "left":
       return {
-        subject: `Your leaving is recorded: ${t}`,
+        subject: d.named === null ? `Your leaving is recorded: ${t}` : `An offer that names you has ended: ${t}`,
         body: [
-          `A steward recorded that you are leaving ${t}. Your last day: ${villageDayEn(d.lastDay)}.`,
-          `The steward's reason: ${d.reason.trim()}`,
+          ...(d.named === null
+            ? [`A steward recorded that you are leaving ${t}. Your last day: ${villageDayEn(d.lastDay)}.`, `The steward's reason: ${d.reason.trim()}`]
+            : [`A steward recorded that the offer that names you in ${t} has ended. Your last day: ${villageDayEn(d.lastDay)}. This letter is about your own part of it.`]),
           ...leftLines(d, "en"),
           "Everything you delivered before keeps what it earned. What was still to come has ended.",
-          "Your status page shows your offer as it stands now:",
+          d.named === null ? "Your status page shows your offer as it stands now:" : "The campaign's page shows your part as it stands now:",
         ],
-        action: "See my offer",
+        action: d.named === null ? "See my offer" : "See my part",
       };
     case "holder-confirm":
       return {
@@ -727,15 +742,16 @@ function wordsEs(i: CrowdpoolLetterInput): Words {
       };
     case "left":
       return {
-        subject: `Su salida quedó registrada: ${t}`,
+        subject: d.named === null ? `Su salida quedó registrada: ${t}` : `Terminó una oferta que le nombra: ${t}`,
         body: [
-          `Un custodio registró que usted deja ${t}. Su último día: ${dayEs(d.lastDay)}.`,
-          `El motivo del custodio: ${d.reason.trim()}`,
+          ...(d.named === null
+            ? [`Un custodio registró que usted deja ${t}. Su último día: ${dayEs(d.lastDay)}.`, `El motivo del custodio: ${d.reason.trim()}`]
+            : [`Un custodio registró que terminó la oferta que le nombra en ${t}. Su último día: ${dayEs(d.lastDay)}. Esta carta trata de su propia parte.`]),
           ...leftLines(d, "es"),
           "Todo lo que entregó antes conserva lo que ganó. Lo que aún estaba por venir ha terminado.",
-          "Su página de estado muestra su oferta como está ahora:",
+          d.named === null ? "Su página de estado muestra su oferta como está ahora:" : "La página de la campaña muestra su parte como está ahora:",
         ],
-        action: "Ver mi oferta",
+        action: d.named === null ? "Ver mi oferta" : "Ver mi parte",
       };
     case "holder-confirm":
       return {
@@ -768,20 +784,42 @@ function changeLine(c: { part: LetterPart; fromMinor?: number | null; toMinor: n
 }
 
 /**
- * K63: what was counted of each role period still running on the last day, one sentence each. A period with no day worked in
- * it says nothing, and nothing here names a token or a sale: the figure is what the part counts for.
+ * K63 and K65: what a leaving came to, one sentence each: what was counted of each role period still running on the last day,
+ * what was recorded as not done or not received, and each recorded payment or thing that goes on. Every line names its role
+ * or its thing, and whose it is when that is somebody else on the offer. A period with no day worked in it says nothing, and
+ * nothing here names a token or a sale: a figure is what the part counts for.
  */
-function leftLines(d: { rule: PartWorkedRule; running: readonly LeftPeriod[]; currency: string }, lang: MailLanguage): string[] {
+function leftLines(d: Extract<LetterDetails, { event: "left" }>, lang: MailLanguage): string[] {
   const es = lang === "es";
-  return d.running.flatMap((p) => {
-    const role = p.role ? ` (${p.role})` : "";
-    const start = villageDay(p.startOn, lang);
-    if (p.paused) return [es ? `El período de su rol${role} que empezó el ${start} estaba en pausa, así que no se cuenta ningún día de él.` : `Your role period${role} that began on ${start} was paused, so no days in it are counted.`];
-    if (p.daysWorked <= 0) return [];
-    if (d.rule === "lost") return [es ? `El período de su rol${role} que empezó el ${start} quedó sin terminar, y esta campaña no cuenta un período sin terminar.` : `Your role period${role} that began on ${start} was left unfinished, and this campaign does not count an unfinished period.`];
-    const worth = letterMoney(p.countedMinor, d.currency, lang);
-    return [es ? `Trabajó ${p.daysWorked} de los ${p.daysInPeriod} días del período de su rol${role} que empezó el ${start}. Esa parte se cuenta: ${worth}.` : `You worked ${p.daysWorked} of the ${p.daysInPeriod} days of the role period${role} that began on ${start}. That part is counted: ${worth}.`];
-  });
+  const day = (iso: string) => villageDay(iso, lang);
+  const money = (minor: number) => letterMoney(minor, d.currency, lang);
+  const about = (p: Pick<LeftLine, "name" | "whose">) => [p.name, p.whose].filter(Boolean).join(", ");
+  const role = (p: Pick<LeftLine, "name" | "whose">) => (about(p) ? ` (${about(p)})` : "");
+  const its = (p: Pick<LeftLine, "whose">) => (es ? (p.whose ? "El período del rol" : "El período de su rol") : p.whose ? "The role period" : "Your role period");
+  const thing = (p: LeftLine) => {
+    const what = p.kind === "cash" ? (es ? `pago de ${money(p.valueMinor)}` : `payment of ${money(p.valueMinor)}`) : addOnName({ kind: p.kind, unit: p.name }, lang);
+    if (es) return p.whose ? `Lo de ${p.whose} (${what})` : p.kind === "cash" ? `Su ${what}` : `Su aporte (${what})`;
+    return p.whose ? `From ${p.whose}: ${what}` : `Your ${what}`;
+  };
+  return [
+    ...d.running.flatMap((p) => {
+      const start = day(p.startOn);
+      if (p.paused) return [es ? `${its(p)}${role(p)} que empezó el ${start} estaba en pausa, así que no se cuenta ningún día de él.` : `${its(p)}${role(p)} that began on ${start} was paused, so no days in it are counted.`];
+      if (p.daysWorked <= 0) return [];
+      if (d.rule === "lost") return [es ? `${its(p)}${role(p)} que empezó el ${start} quedó sin terminar, y esta campaña no cuenta un período sin terminar.` : `${its(p)}${role(p)} that began on ${start} was left unfinished, and this campaign does not count an unfinished period.`];
+      return [es ? `${its(p)}${role(p)} que empezó el ${start}: ${p.daysWorked} de sus ${p.daysInPeriod} días se trabajaron. Esa parte se cuenta: ${money(p.countedMinor)}.` : `${its(p)}${role(p)} that began on ${start}: ${p.daysWorked} of its ${p.daysInPeriod} days were worked. That part is counted: ${money(p.countedMinor)}.`];
+    }),
+    ...d.notDone.map((p) =>
+      p.kind === "role"
+        ? es ? `${its(p)}${role(p)} con fecha ${day(p.dueOn)} quedó registrado como no hecho.` : `${its(p)}${role(p)} due ${day(p.dueOn)} was recorded as not done.`
+        : es ? `${thing(p)}, con fecha ${day(p.dueOn)}: registrado como no recibido.` : `${thing(p)}, due ${day(p.dueOn)}: recorded as not received.`,
+    ),
+    ...d.payments.map((p) =>
+      p.whose
+        ? es ? `${thing(p)}: ya está registrado y sigue su curso.` : `${thing(p)}. Already recorded, and it goes on.`
+        : es ? `${thing(p)}: ya está registrado y sigue su curso. Es posible que aún necesite su sí, en la página enlazada abajo.` : `${thing(p)}: already recorded, and it goes on. It may still need your yes, on the page linked below.`,
+    ),
+  ];
 }
 
 /** W25: one part's line of the delivery plan: its first day, how many, its last; or that its dates wait on its value. */
@@ -841,6 +879,7 @@ function markOf(d: LetterDetails): string | null {
   if (d.event === "holder-confirm") return d.mark;
   if (d.event === "value-changed") return d.mark;
   if (d.event === "add-on-answered") return d.mark;
+  if (d.event === "left" && d.named !== null) return ID.test(d.named) ? d.named : crypto.createHash("sha256").update(d.named).digest("hex").slice(0, 32);
   return null;
 }
 
@@ -1032,7 +1071,7 @@ export interface LetterListenerDeps extends CrowdpoolMailDeps {
 }
 
 /** Who a letter about this offer goes to: the maker's account address, else the address the offer was made with. */
-async function makerOf(pool: Pool, rec: OfferRecord): Promise<{ email: string; name: string | null; userId: string | null } | null> {
+async function makerOf(pool: Pool, rec: Pick<OfferRecord, "userId" | "emailKey">): Promise<{ email: string; name: string | null; userId: string | null } | null> {
   if (rec.userId) {
     const u = await crowdpoolMakerAccount(pool, rec.userId);
     if (u?.email) return { email: u.email, name: u.name, userId: rec.userId };
@@ -1135,17 +1174,38 @@ export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolA
       return;
     }
     // K63: what the leaving came to is read where the press kept it, never from the act, and only while the offer stands left.
+    // K65 point 7: the maker first, then each person named on it who held a role, with their own parts and nobody else's.
     if (e.kind === "offer-left" && typeof e.offerId === "string") {
-      const a = await about(e.offerId, e.campaignId);
-      const left = a ? leftOf(a.c, e.offerId) : null;
-      if (!a || !left || a.rec.offer.state !== "withdrawn") return;
-      const roleName = await roleNamer(a.rec.offer.parts);
-      const roleOf = (partId: string): string | null => {
-        const p = a.rec.offer.parts.find((x) => x.id === partId);
-        return p?.kind === "role" ? roleName(p.roleId) : null;
-      };
-      const running = left.running.map((p) => ({ ...p, role: roleOf(p.partId) }));
-      await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "left", lastDay: left.lastDay, reason: a.rec.stateReason ?? "", rule: left.rule, running, currency: a.c.settings.currency }, to: a.to, link: offerLink(e.offerId) });
+      const [rec, c] = [await offerById(deps.pool, e.offerId), await campaignById(deps.pool, e.campaignId)];
+      const whole = c ? leftOf(c, e.offerId) : null;
+      if (!rec || !c || !whole || rec.offer.campaignId !== c.id || rec.offer.state !== "withdrawn") return;
+      const roleName = await roleNamer(rec.offer.parts);
+      for (const reader of leavingReaders(rec)) {
+        const to = await makerOf(deps.pool, reader);
+        if (!to) continue;
+        const mine = reader.partIds === null ? null : new Set(reader.partIds);
+        const left = leftFor(whole, mine);
+        /** The part's name, and its person's when the reader is the maker and it is somebody else's. */
+        const named = (partId: string): Pick<LeftLine, "name" | "whose"> => {
+          const p = rec.offer.parts.find((x) => x.id === partId);
+          const h = mine === null && p?.holderRef && p.holderRef !== "self" ? rec.holders.find((x) => x.ref === p.holderRef) : undefined;
+          return {
+            name: !p || p.kind === "cash" ? null : p.kind === "role" ? roleName(p.roleId) : p.unit.trim() || null,
+            whose: h && !(h.userId !== null && h.userId === rec.userId) ? h.name?.trim() || h.ref : null,
+          };
+        };
+        const lines = (items: readonly LeavingItem[]): LeftLine[] => items.map((i) => ({ kind: i.kind, dueOn: i.dueOn, valueMinor: i.valueMinor, ...named(i.partId) }));
+        await sendCrowdpoolLetter(mail, {
+          ...base(c),
+          scope: e.offerId,
+          details: {
+            event: "left", named: mine === null ? null : reader.ref, lastDay: left.lastDay, reason: rec.stateReason ?? "", rule: left.rule,
+            running: left.running.map((p) => ({ ...p, ...named(p.partId) })), notDone: lines(left.notDone), payments: lines(left.payments), currency: c.settings.currency,
+          },
+          to,
+          link: mine === null ? offerLink(e.offerId) : `${root()}/crowdpool/${encodeURIComponent(c.slug)}`,
+        });
+      }
       return;
     }
     if (e.kind === "offers-accepted" && Array.isArray(e.offerIds)) {

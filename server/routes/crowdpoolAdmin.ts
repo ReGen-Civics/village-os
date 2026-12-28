@@ -159,8 +159,7 @@ import {
   type OfferRecord,
 } from "../repos/crowdpoolOffers";
 import { PressRefused, underCampaignLock, type GoneRow } from "../repos/crowdpoolOffers";
-import { deliveryFactsOfOffer } from "../repos/flowStore";
-import { leaveOn, leavingPlan, outOfRange, shownMark } from "../lib/crowdpoolLeaving";
+import { leaveOn, leavingFacts, leavingPlan, outOfRange, shownMark } from "../lib/crowdpoolLeaving";
 import { scheduleOffer } from "../lib/crowdpoolSchedule";
 
 export { CROWDPOOL_ADMIN_CODES, type CrowdpoolAdminCode } from "../../shared/crowdpoolRoutes";
@@ -184,6 +183,8 @@ export interface CrowdpoolAdminDeps {
   liveHoldersOf?(capability: string): Promise<string[]>;
   /** The village's IANA zone, which the room reads every date in (ROOM's gap 1). */
   timezone?(): string;
+  /** K65: a season's first day (YYYY-MM-DD) on the village's calendar, or null for one it does not hold. */
+  seasonStart?(seasonId: string): string | null;
   /** K10: the address the presser's device proved at the entrance, for the one press here that posts to a ledger (K63). */
   verifiedAddress?(req: Request): Promise<string | null>;
   /** Lane FLOW's `endLotLease`, injected at composition: ends a lease and frees its units once (R19, ADV K-9). */
@@ -1404,7 +1405,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (basedOn === null) return no(res, 400, "BAD_BODY", { field: "basedOn" });
     const lastDay: unknown = req.body?.lastDay;
     if (!isCalendarDay(lastDay)) return no(res, 400, "BAD_BODY", { field: "lastDay" });
-    const clock = { today: deps.today(), timeZone: deps.timezone?.() || "UTC" };
+    const clock = { today: deps.today(), timeZone: deps.timezone?.() || "UTC", seasonStart: deps.seasonStart };
     const notConfirmed = (r: OfferRecord): Refusal | null => (canMove(r.offer.state, "withdrawn", "steward").ok ? null : { status: 409, code: "LEAVING_NOT_CONFIRMED", extra: { state: r.offer.state } });
     if (stewardMark(rec, campaign) !== basedOn) return refuse(res, changedSince);
     const early = notConfirmed(rec);
@@ -1418,10 +1419,17 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       throw err;
     }
     if (req.body?.dryRun === true) {
-      const made = leavingPlan(campaign, rec, await deliveryFactsOfOffer(pool(), rec.offer.id, false), lastDay, clock);
+      const conn = await pool().getConnection();
+      const facts = await leavingFacts(conn, rec, clock, false).finally(() => conn.release());
+      const made = leavingPlan(campaign, rec, facts, lastDay, clock);
       if (!made.ok) return refuse(res, outOfRange(made));
-      const { maker, makerEmail } = (await stewardView(campaign, rec)).names;
-      return res.json({ dryRun: true, plan: made.plan, shown: shownMark(made.plan), told: { name: maker, email: makerEmail } });
+      const { names } = await stewardView(campaign, rec);
+      // K65 point 7: everybody who gets a letter, by the name and the address a steward reads them under.
+      const told = made.plan.told.map((ref) => {
+        const h = names.holders.find((x) => x.ref === ref);
+        return ref === "self" ? { name: names.maker, email: names.makerEmail } : { name: h?.accountName ?? h?.name ?? null, email: h?.email ?? null };
+      });
+      return res.json({ dryRun: true, plan: made.plan, shown: shownMark(made.plan), told });
     }
     const reason = words(req.body?.reason, 2000);
     if (reason === false) return no(res, 400, "BAD_BODY", { field: "reason" });

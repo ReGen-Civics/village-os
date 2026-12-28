@@ -635,7 +635,7 @@ export async function setPartWorked(conn: PoolConnection, campaignId: string, ru
 /** K63: what one offer's leaving came to, as the pages, the room and the letter read it (never who recorded it), or null. */
 export function leftOf(c: Pick<CampaignRecord, "left">, offerId: string): LeftOffer | null {
   const l = c.left?.[offerId];
-  return l ? { lastDay: l.lastDay, rule: l.rule, running: l.running, notDone: l.notDone } : null;
+  return l ? { lastDay: l.lastDay, rule: l.rule, running: l.running, notDone: l.notDone, payments: l.payments } : null;
 }
 
 /** K63 point 8: what one leaving came to, beside the campaign's rule. On a connection that holds the campaign row exclusively. */

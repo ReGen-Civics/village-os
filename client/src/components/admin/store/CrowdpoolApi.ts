@@ -860,11 +860,11 @@ export const recordApprovals = (token: string, id: string, note: string) => send
 export const writeAgreement = (token: string, id: string, title: string, body: string) => send<{ agreement: AgreementVersion }>(CROWDPOOL_ROUTES.agreement(id), token, "POST", { title, body });
 export const moveOffer = (token: string, offerId: string, body: MoveBody) => send<unknown>(CROWDPOOL_ROUTES.move(offerId), token, "POST", body);
 export const holdLot = (token: string, offerId: string, lotId: string | null, basedOn?: string) => send<unknown>(CROWDPOOL_ROUTES.lot(offerId), token, "POST", { lotId, basedOn });
-/** K63: what recording a leaving will do (nothing is written), its mark, and who the letter goes to. */
+/** K63: what recording a leaving will do (nothing is written), its mark, and everybody who gets a letter (K65). */
 export interface LeavingShown {
   plan: LeavingPlan;
   shown: string;
-  told: { name: string | null; email: string | null };
+  told: Array<{ name: string | null; email: string | null }>;
 }
 export const showLeaving = (token: string, offerId: string, lastDay: string, basedOn: string) => send<LeavingShown>(CROWDPOOL_ROUTES.leaving(offerId), token, "POST", { dryRun: true, lastDay, basedOn });
 export const recordLeaving = (token: string, offerId: string, body: { lastDay: string; reason: string; notDone: string[]; shown: string; basedOn?: string }) => send<unknown>(CROWDPOOL_ROUTES.leaving(offerId), token, "POST", body);

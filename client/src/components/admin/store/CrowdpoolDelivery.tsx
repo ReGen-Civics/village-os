@@ -254,6 +254,8 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   const running = d.partKind === "role" && row.dueOn > board.today;
   // K63 (J4): it ended when its person left, so nothing is confirmed, paused or said to wait on it.
   const over = d.state === "ended";
+  // K65: one the steward answered as they recorded the leaving says that, never that it ended with them.
+  const answered = over && fig.facts.get(d.offerId)?.left?.notDone.some((n) => n.deliveryId === row.id);
   const unconfirmed = !row.recordedBy && !row.confirmed && !row.paused && !over;
   const canConfirm = unconfirmed && !running;
   // K36 c: a record money in reversed never moves again, so no second key is asked for it and none is offered.
@@ -388,6 +390,10 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
                 ? t({ message: "Disowned by the person", context: "the Store, Crowdpool: a delivery whose money-in record the person disowned (K39 e)" })
                 : waitingSecond
               ? t({ message: "Waiting for a second key", context: "the Store, Crowdpool: a delivery recorded once" })
+              : answered
+              ? d.partKind === "role"
+                ? t({ message: "Recorded as not done", context: "the Store, Crowdpool: a role period answered when its person left (K65)" })
+                : t({ message: "Recorded as not received", context: "the Store, Crowdpool: a payment or a thing answered when its person left (K65)" })
               : w.delivery[d.state]}
         </span>
       </div>

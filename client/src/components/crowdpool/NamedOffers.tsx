@@ -86,8 +86,8 @@ export default function NamedOffers({ read }: { read: CampaignRead }) {
                   ? t({ message: `${v.namedBy.trim()} named you on their offer.`, context: "crowdpool campaign: who named the reader on an offer, REC-17" })
                   : t({ message: "Someone named you on their offer.", context: "crowdpool campaign: the reader named on an offer, the maker's name not given, REC-17" })}
               </p>
-              <p className={HINT} data-named-state={v.offer.state}>{offerStateWords(i18n, v.offer.state).title}</p>
-              {v.left && <LeftNote left={v.left} currency={settings.currency} />}
+              {!v.left && <p className={HINT} data-named-state={v.offer.state}>{offerStateWords(i18n, v.offer.state).title}</p>}
+              {v.left && <LeftNote left={v.left} currency={settings.currency} about={(id) => v.parts.filter((p) => p.id === id).map((p) => partTitle(i18n, p, roleTitles)).join("")} />}
               {v.holders.some((h) => !h.verified) && (
                 <p className={HINT} data-named-confirm="">
                   {t({ message: "Confirm your address from the email we sent you. The stewards can consider the offer once everyone named on it has confirmed.", context: "crowdpool campaign: the reader has not confirmed their address yet, K16" })}
@@ -103,13 +103,14 @@ export default function NamedOffers({ read }: { read: CampaignRead }) {
                       <li key={p.id} className="grid gap-1" data-named-part={p.id}>
                         <span className="flex flex-wrap items-baseline justify-between gap-2">
                           <span className="font-medium text-foreground">{partTitle(i18n, p, roleTitles)}</span>
-                          {value.valueMinor !== null && <span className="text-foreground">{moneyMinor(value.valueMinor, settings.currency)}</span>}
+                          {/* K65: once they left, no figure for years that will not come: only what was confirmed. */}
+                          {value.valueMinor !== null && !v.left && <span className="text-foreground">{moneyMinor(value.valueMinor, settings.currency)}</span>}
                         </span>
                         {awaiting.has(p.id) && (
                           <span className={HINT} data-named-awaiting="">{t({ message: "Awaiting a steward's valuation", context: "crowdpool summary: a part with no figure until a steward values it, K19" })}</span>
                         )}
                         {v.deliveries
-                          .filter((d) => d.partId === p.id)
+                          .filter((d) => d.partId === p.id && (d.confirmed || !v.left))
                           .map((d) => {
                             const st = deliveryState({ ...d, issueHeld: d.held, offerLeft: v.offer.state === "withdrawn" }, today, settings.behindAfterDays);
                             const arrived = villageDay(d.receivedOn ?? null);

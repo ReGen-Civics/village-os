@@ -9,9 +9,24 @@ msgid "Ended when you left"
 msgstr "Terminó cuando usted se fue"
 
 # needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "crowdpool status: a paused role period when the person left, K63"
-msgid "Your role period that began on {began} was paused, so no days in it are counted."
-msgstr "El período de su rol que empezó el {began} estaba en pausa, así que no se cuenta ningún día de él."
+msgctxt "crowdpool offer state: the person left after confirming, K65"
+msgid "You left"
+msgstr "Usted se fue"
+
+# needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "crowdpool status: a paused role period when the person left, K65"
+msgid "{what}: the period that began on {began} was paused, so no days in it are counted."
+msgstr "{what}: el período que empezó el {began} estaba en pausa, así que no se cuenta ningún día de él."
+
+# needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "crowdpool status: a payment or a thing recorded as not received when the person left, K65"
+msgid "{what}, due {due}: recorded as not received."
+msgstr "{what}, con fecha {due}: registrado como no recibido."
+
+# needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "crowdpool status: a role period recorded as not done when the person left, K65"
+msgid "{what}, the period due {due}: recorded as not done."
+msgstr "{what}, el período con fecha {due}: registrado como no hecho."
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "crowdpool status: before confirming, an unfinished role period is kept, K63"
@@ -24,19 +39,24 @@ msgid "If you leave partway through a role period, that unfinished period counts
 msgstr "Si se va a mitad de un período de su rol, ese período sin terminar no cuenta. Los períodos que terminó antes conservan lo que ganaron."
 
 # needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "crowdpool status: the part worked is counted, K63"
-msgid "You worked {0} of the {1} days of the role period that began on {began}. That part is counted: {2}."
-msgstr "Trabajó {0} de los {1} días del período de su rol que empezó el {began}. Esa parte se cuenta: {2}."
+msgctxt "crowdpool status: the deliveries' heading once the person left, K65"
+msgid "What was confirmed"
+msgstr "Lo que se confirmó"
 
 # needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "crowdpool status: the part worked is not counted, K63"
-msgid "Your role period that began on {began} was left unfinished, and this campaign does not count an unfinished period."
-msgstr "El período de su rol que empezó el {began} quedó sin terminar, y esta campaña no cuenta un período sin terminar."
+msgctxt "crowdpool status: the part worked is counted, K65"
+msgid "{what}: {0} of the {1} days of the period that began on {began} were worked. That part is counted: {2}."
+msgstr "{what}: se trabajaron {0} de los {1} días del período que empezó el {began}. Esa parte se cuenta: {2}."
 
 # needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "crowdpool status: the person left after confirming, K63"
-msgid "Your last day was {0}."
-msgstr "Su último día fue el {0}."
+msgctxt "crowdpool status: the part worked is not counted, K65"
+msgid "{what}: the period that began on {began} was left unfinished, and this campaign does not count an unfinished period."
+msgstr "{what}: el período que empezó el {began} quedó sin terminar, y esta campaña no cuenta un período sin terminar."
+
+# needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "crowdpool status: the person left after confirming, K65"
+msgid "Your last day was {0}. What was still to come has ended."
+msgstr "Su último día fue el {0}. Lo que aún estaba por venir ha terminado."
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: a co-founder who left, with their last day (K63)"
@@ -54,9 +74,9 @@ msgid "Confirmed co-founders"
 msgstr "Cofundadores confirmados"
 
 # needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "the Store, Crowdpool: a leaving before the token rate is set (K63)"
-msgid "{0} is confirmed as delivered. No village equity moves now: the village has not set its token rate, so it waits as owed."
-msgstr "{0} se confirma como entregado. Ahora no se mueve patrimonio de la aldea: la aldea no ha fijado su tasa de tokens, así que espera como adeudado."
+msgctxt "the Store, Crowdpool: a leaving does not take the person off their role (K65)"
+msgid "Still holding their role: {0}. This press does not take them off it, and a role taken through the crowdpool pays nothing of its own. Press Unseat on the role, in the org chart."
+msgstr "Aún tiene su rol: {0}. Esta acción no se lo quita, y un rol tomado por el fondo colectivo no paga nada por sí mismo. Use «Quitar del puesto» en el rol, en el organigrama."
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: a leaving frees a lot (K63)"
@@ -84,9 +104,14 @@ msgid "A reason is needed to record that somebody is leaving."
 msgstr "Hace falta un motivo para registrar que alguien se va."
 
 # needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "the Store, Crowdpool: a leaving waits for the ended periods (K63)"
-msgid "Answer each ended role period above first."
-msgstr "Primero responda por cada período de rol terminado, arriba."
+msgctxt "the Store, Crowdpool: a leaving waits for what is not confirmed (K65)"
+msgid "Answer each one above first."
+msgstr "Primero responda por cada uno, arriba."
+
+# needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "the Store, Crowdpool: a leaving whose part stays owed, and why (K65)"
+msgid "{0} is confirmed as delivered. Its village equity is not issued now and stays owed. {why}"
+msgstr "{0} se confirma como entregado. Su patrimonio de la aldea no se emite ahora y queda adeudado. {why}"
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: a leaving with no period running (K63)"
@@ -104,6 +129,11 @@ msgid "{0}, {1}: recorded before, so it goes on as it would have."
 msgstr "{0}, {1}: registrado antes, así que sigue su curso."
 
 # needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "the Store, Crowdpool: a leaving, a role that began after its period did (K65)"
+msgid "The work began on {0}, so the days count from there."
+msgstr "El trabajo empezó el {0}, así que los días se cuentan desde ahí."
+
+# needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: a leaving, the part worked is kept (K63)"
 msgid "{role}: {0} of {1} days worked in the period from {from} to {to}. That part counts: {2}."
 msgstr "{role}: {0} de {1} días trabajados en el período del {from} al {to}. Esa parte cuenta: {2}."
@@ -119,6 +149,11 @@ msgid "What was confirmed before stays counted. Everything else still to come en
 msgstr "Lo que se confirmó antes sigue contando. Todo lo demás que estaba por venir termina, también los pagos y las cosas."
 
 # needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "the Store, Crowdpool: a payment or a thing answered when its person left (K65)"
+msgid "Recorded as not received"
+msgstr "Registrado como no recibido"
+
+# needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: a press refused (K63)"
 msgid "A confirmed co-founder leaves through \"They are leaving\" in Confirmations, which counts the part they worked. Nothing changed."
 msgstr "La salida de una persona cofundadora confirmada se registra con «Se va» en Confirmaciones, que cuenta la parte que trabajó. No cambió nada."
@@ -130,13 +165,18 @@ msgstr "Aquí solo se registra la salida de una persona cofundadora confirmada. 
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: a press refused (K63)"
-msgid "Some role periods ended and nobody confirmed them. Confirm each one, or mark it as not done, first. Nothing changed."
-msgstr "Algunos períodos de rol terminaron y nadie los confirmó. Primero confirme cada uno, o márquelo como no hecho. No cambió nada."
-
-# needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "the Store, Crowdpool: a press refused (K63)"
 msgid "That last day cannot be given. It is never before they confirmed, before a role period already confirmed ends, or after today."
 msgstr "Ese último día no se puede usar. Nunca es antes de su confirmación, antes de que termine un período de rol ya confirmado, ni después de hoy."
+
+# needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "the Store, Crowdpool: a press refused (K65)"
+msgid "Some of what was due is not confirmed. Confirm each one, or mark it as not done or not received, first. Nothing changed."
+msgstr "Algo que ya tenía fecha cumplida está sin confirmar. Primero confirme cada uno, o márquelo como no hecho o no recibido. No cambió nada."
+
+# needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "the Store, Crowdpool: a role period answered when its person left (K65)"
+msgid "Recorded as not done"
+msgstr "Registrado como no hecho"
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: a setting (K63)"
@@ -164,14 +204,9 @@ msgid "That unfinished period counts for nothing"
 msgstr "Ese período sin terminar no cuenta"
 
 # needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "the Store, Crowdpool: ended periods to answer before a leaving is recorded (K63)"
-msgid "Role periods that ended and nobody confirmed"
-msgstr "Períodos de rol que terminaron y nadie confirmó"
-
-# needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "the Store, Crowdpool: how many letters a leaving sends (K63)"
-msgid "One letter, by email."
-msgstr "Una carta, por correo."
+msgctxt "the Store, Crowdpool: how many letters a leaving sends (K65)"
+msgid "{0, plural, one {# letter, by email.} other {# letters, by email.}}"
+msgstr "{0, plural, one {# carta, por correo.} other {# cartas, por correo.}}"
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: opens the record of a confirmed co-founder leaving (K63)"
@@ -189,6 +224,11 @@ msgid "Their last day"
 msgstr "Su último día"
 
 # needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "the Store, Crowdpool: the door to where a person is taken off a role (K65)"
+msgid "Open the org chart"
+msgstr "Abrir el organigrama"
+
+# needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: the last day is outside the days that may be given (K63)"
 msgid "Choose a day from {0} to {1}. It is never before they confirmed, before a role period already confirmed ends, or after today."
 msgstr "Elija un día del {0} al {1}. Nunca es antes de su confirmación, antes de que termine un período de rol ya confirmado, ni después de hoy."
@@ -197,11 +237,6 @@ msgstr "Elija un día del {0} al {1}. Nunca es antes de su confirmación, antes 
 msgctxt "the Store, Crowdpool: the letter's subject, a co-founder leaving (K63)"
 msgid "Your leaving is recorded: {0}"
 msgstr "Su salida quedó registrada: {0}"
-
-# needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "the Store, Crowdpool: the part worked of a role period, as recorded (K63)"
-msgid "{0}: {1} of {2} days counted"
-msgstr "{0}: se cuentan {1} de {2} días"
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: the slip's heading, a co-founder leaving (K63)"
@@ -214,14 +249,14 @@ msgid "Record that {names} left on {lastDay}"
 msgstr "Registrar que {names} se fue el {lastDay}"
 
 # needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "the Store, Crowdpool: tick a payment or a thing as not received (K65)"
+msgid "Not received: {0}, due {1}, {2}"
+msgstr "No se recibió: {0}, con fecha {1}, {2}"
+
+# needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: tick an ended role period as not done (K63)"
 msgid "Not done: {0}, due {1}, {2}"
 msgstr "No se hizo: {0}, con fecha {1}, {2}"
-
-# needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "the Store, Crowdpool: under the ended periods to answer (K63)"
-msgid "Confirm each one in Deliveries first, or tick it here if it was not done. One ticked here counts nothing."
-msgstr "Confirme cada uno primero en Entregas, o márquelo aquí si no se hizo. Uno marcado aquí no cuenta nada."
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: under what an unfinished role period counts for, a draft campaign (K63)"
@@ -234,9 +269,19 @@ msgid "Settled when the campaign opened. On a lot the days worked always count."
 msgstr "Se fijó cuando se abrió la campaña. En un lote, los días trabajados siempre cuentan."
 
 # needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "the Store, Crowdpool: what a leaving issues (K63)"
-msgid "{0} is confirmed as delivered, and the village equity it earns is issued to them at the village's rate."
-msgstr "{0} se confirma como entregado, y el patrimonio de la aldea que gana se emite a su nombre a la tasa de la aldea."
+msgctxt "the Store, Crowdpool: under what to answer before a leaving is recorded (K65)"
+msgid "Confirm each one in Deliveries first, or tick it here if it was not done or did not arrive. One ticked here counts nothing."
+msgstr "Confirme cada uno primero en Entregas, o márquelo aquí si no se hizo o no llegó. Uno marcado aquí no cuenta nada."
+
+# needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "the Store, Crowdpool: what a leaving issues (K65)"
+msgid "{0} is confirmed as delivered, and the village equity it earns is issued now, at the village's rate."
+msgstr "{0} se confirma como entregado, y el patrimonio de la aldea que gana se emite ahora, a la tasa de la aldea."
+
+# needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "the Store, Crowdpool: what a named person's letter says (K65)"
+msgid "Somebody named on the offer reads about their own part alone, without your reason."
+msgstr "Quien está nombrado en la oferta lee solo sobre su propia parte, sin el motivo que usted escribió."
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: what recording a leaving does (K63)"
@@ -244,6 +289,26 @@ msgid "Records their last day, counts what is said above, and ends their offer."
 msgstr "Registra su último día, cuenta lo que se dice arriba y termina su oferta."
 
 # needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "the Store, Crowdpool: what the letter says, a co-founder leaving (K63)"
-msgid "Their last day, your reason, what was counted of the period they were in, and that what they delivered before keeps what it earned."
-msgstr "Su último día, el motivo que usted escribió, lo que se contó del período en que estaba, y que lo que entregó antes conserva lo que ganó."
+msgctxt "the Store, Crowdpool: what the letter says, a co-founder leaving (K65)"
+msgid "Their last day, your reason, and what was counted of the period they were in."
+msgstr "Su último día, el motivo que usted escribió y lo que se contó del período en que estaba."
+
+# needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "the Store, Crowdpool: what the letter says, a payment that goes on (K65)"
+msgid "That a payment or a thing already recorded goes on, and may still need their yes."
+msgstr "Que un pago o una cosa ya registrados siguen su curso, y que aún pueden necesitar su sí."
+
+# needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "the Store, Crowdpool: what the letter says, what stays (K65)"
+msgid "That what they delivered before keeps what it earned."
+msgstr "Que lo que entregó antes conserva lo que ganó."
+
+# needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "the Store, Crowdpool: what the letter says, what was not done (K65)"
+msgid "Each one you recorded as not done or not received."
+msgstr "Cada uno que usted registró como no hecho o no recibido."
+
+# needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "the Store, Crowdpool: what to answer before a leaving is recorded (K65)"
+msgid "Due, or said to be delivered, and not confirmed"
+msgstr "Con fecha cumplida, o que dice haber entregado, y sin confirmar"

@@ -216,6 +216,14 @@ export default function CrowdpoolOfferStatus() {
     const ended = offer.state === "withdrawn" || offer.state === "declined" || offer.state === "lapsed";
     // K63: a delivery exists only once the person confirmed, so on a withdrawn offer they left after confirming.
     const offerLeft = offer.state === "withdrawn";
+    // K65: once they left, what was confirmed is shown, and no date or figure for years that will not come.
+    const deliveries = read.left ? read.deliveries.filter((d) => d.confirmed) : read.deliveries;
+    /** K65: a part by its name, and whose it is on an offer that names somebody else for it. */
+    const aboutPart = (id: string): string => {
+      const p = offer.parts.find((x) => x.id === id);
+      const whose = p?.holderRef && p.holderRef !== "self" ? read.draft.holderLabels[p.holderRef] : "";
+      return p ? `${partTitle(i18n, p, roleTitles)}${whose ? ` (${whose})` : ""}` : id;
+    };
     const heldLot = offer.place.kind === "lot" && offer.place.assignedLotId ? settings.lots.find((l) => l.id === (offer.place.kind === "lot" ? offer.place.assignedLotId : "")) ?? null : null;
     const token = read.statusToken ?? sessionToken(offer.id);
     const statusUrl = token ? `${window.location.origin}/crowdpool/status/${encodeURIComponent(token)}` : null;
@@ -300,7 +308,7 @@ export default function CrowdpoolOfferStatus() {
 
         <section className={CARD} data-offer-state={offer.state}>
           <p className={EYEBROW}>{campaign.title}</p>
-          <h2 className={`${H2} mt-1`}>{state.title}</h2>
+          <h2 className={`${H2} mt-1`}>{read.left ? t({ message: "You left", context: "crowdpool offer state: the person left after confirming, K65" }) : state.title}</h2>
           {offer.state === "shortlisted" && heldLot && (
             <p className={`${NOTE} mt-2`} data-held-lot="">
               {read.preferenceRank !== null
@@ -317,7 +325,7 @@ export default function CrowdpoolOfferStatus() {
             </p>
           )}
           {/* The lot lease (R19): FLOW writes each attempt to the offer's history; the latest one says where it stands. */}
-          {read.lease && (
+          {read.lease && !offerLeft && (
             <p className={`${NOTE} mt-2`} data-lease={read.lease.kind === "recorded" ? (read.lease.locked ? "locked" : "recorded") : read.lease.code}>
               {leaseWords(i18n, read.lease, tokens)}
             </p>
@@ -327,7 +335,7 @@ export default function CrowdpoolOfferStatus() {
               {t({ message: `You are number ${read.waitlistPosition} on the waitlist.`, context: "crowdpool status: the person's place on the waitlist" })}
             </p>
           )}
-          {offerLeft && read.left && <LeftNote left={read.left} currency={settings.currency} />}
+          {read.left && <LeftNote left={read.left} currency={settings.currency} about={aboutPart} />}
           {read.reason && (offer.state === "waitlisted" || offer.state === "declined" || offerLeft) && (
             <p className={`${NOTE} mt-2`} data-reason="">
               {t({ message: `The stewards' reason: ${read.reason}`, context: "crowdpool status: the reason for a waitlist or a decline" })}
@@ -522,11 +530,11 @@ export default function CrowdpoolOfferStatus() {
           )}
         </section>
 
-        {read.deliveries.length > 0 && (
+        {deliveries.length > 0 && (
           <section className={CARD} data-deliveries="">
-            <h2 className={H2}>{t({ message: "Your delivery plan", context: "crowdpool status: the deliveries' heading" })}</h2>
+            <h2 className={H2}>{read.left ? t({ message: "What was confirmed", context: "crowdpool status: the deliveries' heading once the person left, K65" }) : t({ message: "Your delivery plan", context: "crowdpool status: the deliveries' heading" })}</h2>
             <ul className="mt-4 grid gap-4">
-              {deliveryGroups(read.deliveries, offer.parts).map((g) => {
+              {deliveryGroups(deliveries, offer.parts).map((g) => {
                 const stateOf = (d: DeliveryRecord) => deliveryState({ ...d, issueHeld: d.held, offerLeft }, today, settings.behindAfterDays);
                 const value = g.part !== null ? partValue(g.part, settings, read.table).valueMinor : null;
                 // Walk 3 W26: the rows waiting on the person stay open; the rest fold under the part's one line.
@@ -542,13 +550,13 @@ export default function CrowdpoolOfferStatus() {
                   <li key={g.partId} className="grid gap-2" data-delivery-part={g.partId}>
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <span className="font-medium text-foreground">{g.part !== null ? partTitle(i18n, g.part, roleTitles) : g.partId}</span>
-                      {value !== null && (
+                      {value !== null && !read.left && (
                         <span className="text-foreground" data-delivery-part-value={value}>
                           {moneyMinor(value, settings.currency)}
                         </span>
                       )}
                     </div>
-                    {count > 1 && (
+                    {count > 1 && !read.left && (
                       <p className={HINT} data-delivery-span="">
                         {g.part !== null && g.part.kind === "role"
                           ? t({ message: `${plural(count, { one: "# moon", other: "# moons" })}, from ${from} to ${to}.`, context: "crowdpool status: a role's deliveries in one line, walk W26" })
@@ -577,7 +585,7 @@ export default function CrowdpoolOfferStatus() {
           </section>
         )}
 
-        <section className={CARD} data-status-summary="">
+        {!read.left && <section className={CARD} data-status-summary="">
           <h2 className={H2}>{t({ message: "Your offer", context: "crowdpool status: the summary's heading" })}</h2>
           <div className="mt-4">
             <OfferSummary draft={{ ...offer, holderLabels: read.draft.holderLabels, holderVerified: read.draft.holderVerified }} settings={settings} table={read.table} roleTitles={roleTitles} showRule={!ended} asOf={campaign.today ?? villageToday(campaign.timezone)} />
@@ -633,7 +641,7 @@ export default function CrowdpoolOfferStatus() {
               {t({ message: "Your private link to this page:", context: "crowdpool status: the private status link" })} <a href={statusUrl} className={LINK}>{statusUrl}</a>
             </p>
           )}
-        </section>
+        </section>}
 
         <CofounderLine text={campaign.disclaimer.text} investorUrl={campaign.disclaimer.investorUrl} />
       </>

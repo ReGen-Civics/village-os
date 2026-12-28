@@ -810,8 +810,19 @@ export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campa
       );
       return rows.map((r) => String(r.id));
     },
+    async offersOutlivedByLease(): Promise<string[]> {
+      const [rows] = await pool.query<RowDataPacket[]>(
+        "SELECT DISTINCT o.id FROM crowdpool_lot_leases l JOIN crowdpool_offers o ON o.id = l.offer_id " +
+          "WHERE l.holds = 1 AND l.ended_at IS NULL AND o.state IN (?) ORDER BY o.id LIMIT ?",
+        [[...ENDED_WITH_LEASE], LEASE_SWEEP_MAX],
+      );
+      return rows.map((r) => String(r.id));
+    },
   };
 }
+
+/** K65: the states an offer never comes back from. A lease that holds for one of these outlived it. */
+const ENDED_WITH_LEASE: readonly string[] = ["withdrawn", "lapsed", "complete"];
 
 /** The most offers one daily sweep asks about; the rest wait a day. A village's lot offers are far fewer. */
 export const LEASE_SWEEP_MAX = 500;

@@ -25,10 +25,10 @@ const SHOWN = "b".repeat(32);
 const EUR = (whole: number) => whole * 100;
 const plan = (over: Partial<LeavingPlan> = {}): LeavingPlan => ({
   lastDay: FIXTURE_TODAY, earliest: "2026-11-01", latest: FIXTURE_TODAY, rule: "kept", open: [],
-  running: [{ deliveryId: "d9", partId: "o7-role", startOn: "2026-12-01", dueOn: "2027-01-01", periodMinor: EUR(3_100), daysWorked: 11, daysInPeriod: 31, partMinor: EUR(1_100), countedMinor: EUR(1_100), paused: false }],
-  lot: { id: "b2", label: "B2" }, payments: [], ...over,
+  running: [{ deliveryId: "d9", partId: "o7-role", startOn: "2026-12-01", workedFrom: "2026-12-01", waits: [], dueOn: "2027-01-01", periodMinor: EUR(3_100), daysWorked: 11, daysInPeriod: 31, partMinor: EUR(1_100), countedMinor: EUR(1_100), paused: false }],
+  lot: { id: "b2", label: "B2" }, payments: [], seats: [], told: ["self"], ...over,
 });
-const LEFT: LeftOffer = { lastDay: FIXTURE_TODAY, rule: "kept", running: plan().running, notDone: [] };
+const LEFT: LeftOffer = { lastDay: FIXTURE_TODAY, rule: "kept", running: plan().running, notDone: [{ deliveryId: "d5", partId: "o9-role", kind: "role", dueOn: "2026-12-01", valueMinor: EUR(1_500) }, { deliveryId: "d6", partId: "o9-materials", kind: "materials", dueOn: "2026-10-01", valueMinor: EUR(20_000) }], payments: [] };
 
 let asked: any[] = [];
 /** What the server answers a dry run and a press, each in turn; the last one stays. */
@@ -36,7 +36,7 @@ let dry: Array<{ status: number; body: unknown }>;
 let press: Array<{ status: number; body: unknown }>;
 beforeEach(() => {
   asked = [];
-  dry = [{ status: 200, body: { dryRun: true, plan: plan(), shown: SHOWN, told: { name: "Sade Mensah", email: "sade@example.test" } } }];
+  dry = [{ status: 200, body: { dryRun: true, plan: plan(), shown: SHOWN, told: [{ name: "Sade Mensah", email: "sade@example.test" }] } }];
   press = [{ status: 200, body: { ok: true } }];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
@@ -95,7 +95,7 @@ describe("K63: recording that a confirmed co-founder is leaving", () => {
     await waitFor(() => expect(q('[data-kit-slip-part="record"]')).not.toBeNull());
     expect(asked[1]).toEqual({ url: "/api/admin/crowdpool/offers/o7/leaving", lastDay: FIXTURE_TODAY, reason: "Moving home.", notDone: [], shown: SHOWN, basedOn: MARK });
     expect(q('[data-kit-slip-part="record"]')!.textContent).toContain("Left. Their last day: Dec 12, 2026");
-    expect(q('[data-kit-slip-part="record"]')!.textContent).toContain("11 of 31 days counted");
+
   });
 
   it("asks again for another day, and says which days may be given when that one may not", async () => {
@@ -107,12 +107,14 @@ describe("K63: recording that a confirmed co-founder is leaving", () => {
   });
 
   it("J1: each ended period waits for its answer before the press opens, and those ticked are named as not done", async () => {
-    const open = ["p1", "p2"].map((deliveryId) => ({ deliveryId, partId: "o7-role", dueOn: "2026-12-01", valueMinor: EUR(3_100), saidDelivered: deliveryId === "p1", paused: false }));
-    dry = [{ status: 200, body: { plan: plan({ open }), shown: SHOWN, told: { name: null, email: null } } }];
+    const open = ["p1", "p2"].map((deliveryId) => ({ deliveryId, partId: deliveryId === "p1" ? "o7-role" : "o7-cash", kind: deliveryId === "p1" ? "role" : "cash", dueOn: "2026-12-01", valueMinor: EUR(3_100), saidDelivered: deliveryId === "p1", paused: false }));
+    dry = [{ status: 200, body: { plan: plan({ open }), shown: SHOWN, told: [{ name: null, email: null }] } }];
     await openBox();
     reason("Left.");
+    // K65.2: a role period is not done, a payment or a thing not received.
+    expect(["p1", "p2"].map((id) => q(`[data-crowdpool-leaving-not-done="${id}"]`)!.closest("label")!.textContent)).toEqual([expect.stringMatching(/^Not done: Role, due .*They say it was delivered\.$/), expect.stringMatching(/^Not received: Cash, due/)]);
     fireEvent.click(q('[data-crowdpool-leaving-not-done="p1"]')!);
-    expect([slipPress(), q("[data-crowdpool-leaving-needs]")?.textContent]).toEqual([null, "Answer each ended role period above first."]);
+    expect([slipPress(), q("[data-crowdpool-leaving-needs]")?.textContent]).toEqual([null, "Answer each one above first."]);
     fireEvent.click(q('[data-crowdpool-leaving-not-done="p2"]')!);
     expect(q('[data-kit-slip-part="told"]')!.textContent).toContain("Nobody is told.");
     await pressIt();
@@ -121,7 +123,7 @@ describe("K63: recording that a confirmed co-founder is leaving", () => {
 
   it("says plainly when the campaign counts no unfinished period, and when a paused one counts for nothing", async () => {
     const [p] = plan().running;
-    dry = [{ status: 200, body: { plan: plan({ rule: "lost", lot: null, running: [{ ...p, countedMinor: 0 }, { ...p, deliveryId: "d10", paused: true, daysWorked: 0, partMinor: 0, countedMinor: 0 }] }), shown: SHOWN, told: { name: null, email: null } } }];
+    dry = [{ status: 200, body: { plan: plan({ rule: "lost", lot: null, running: [{ ...p, countedMinor: 0 }, { ...p, deliveryId: "d10", paused: true, daysWorked: 0, partMinor: 0, countedMinor: 0 }] }), shown: SHOWN, told: [] } }];
     await openBox();
     expect(q('[data-crowdpool-leaving-running="d9"]')!.textContent).toContain("worth €1,100. This campaign does not count an unfinished period, so none of it counts.");
     expect(q('[data-crowdpool-leaving-running="d10"]')!.textContent).toContain("is paused, so no days in it count. If that is wrong, resume it in Deliveries first.");
@@ -133,13 +135,72 @@ describe("K63: recording that a confirmed co-founder is leaving", () => {
     press = [{ status: 409, body: { error: "OFFER_CHANGED", field: "shown" } }];
     await openBox();
     reason("Moving home.");
-    dry = [{ status: 200, body: { plan: plan({ lot: null }), shown: "c".repeat(32), told: { name: null, email: null } } }];
+    dry = [{ status: 200, body: { plan: plan({ lot: null }), shown: "c".repeat(32), told: [] } }];
     await pressIt();
     await waitFor(() => expect(asked).toHaveLength(3));
     expect(asked[2].dryRun).toBe(true);
     expect(q('[data-crowdpool-leaving] [role="alert"]')!.textContent).toContain("This offer changed since this page showed it");
     await waitFor(() => expect(q("[data-crowdpool-leaving-lot]")).toBeNull());
     expect((q("[data-crowdpool-leaving-reason]") as HTMLTextAreaElement).value).toBe("Moving home.");
+  });
+
+  const slipOf = async (over: Partial<LeavingPlan>, told: Array<{ name: string | null; email: string | null }> = [{ name: "Sade Mensah", email: "sade@example.test" }], b = board()) => {
+    dry = [{ status: 200, body: { plan: plan(over), shown: SHOWN, told } }];
+    await openBox(b);
+    for (const p of over.open ?? []) fireEvent.click(q(`[data-crowdpool-leaving-not-done="${p.deliveryId}"]`)!);
+    reason("Left.");
+  };
+
+  it("K65.6: the slip says what really happens to the part: issued now, or owed and why, each apart", async () => {
+    const [p] = plan().running;
+    await slipOf({});
+    expect(q("[data-kit-slip-none]")!.textContent).toBe("€1,100 is confirmed as delivered, and the village equity it earns is issued now, at the village's rate.");
+    cleanup();
+    await slipOf({ running: [{ ...p, waits: ["rate-unset"] }] });
+    expect(q("[data-kit-slip-none]")!.textContent).toBe("€1,100 is confirmed as delivered. Its village equity is not issued now and stays owed. Waits for the village's token rate.");
+    cleanup();
+    await slipOf({ running: [p, { ...p, deliveryId: "d11", partId: "o7-other", countedMinor: EUR(200), waits: ["no-account"] }] });
+    expect(q("[data-kit-slip-none]")!.textContent).toBe("€1,100 is confirmed as delivered, and the village equity it earns is issued now, at the village's rate. €200 is confirmed as delivered. Its village equity is not issued now and stays owed. Waits until the person has an account to receive it.");
+    cleanup();
+    const b = board();
+    await slipOf({}, undefined, { ...b, settings: { ...b.settings, test: true } });
+    expect(q("[data-kit-slip-none]")!.textContent).toBe("This is a test campaign, so nothing is issued.");
+  });
+
+  it("K65.4, K65.7: the slip says what the letter will say, and lists everybody who gets one", async () => {
+    const item = { deliveryId: "p1", partId: "o7-role", kind: "role", dueOn: "2026-12-01", valueMinor: EUR(3_100) };
+    await slipOf({});
+    const told = () => q('[data-kit-slip-part="told"]')!.textContent!;
+    for (const words of ["recorded as not done", "may still need their yes", "Somebody named"]) expect(told(), words).not.toContain(words);
+    expect(told()).toContain("1 letter, by email.");
+    cleanup();
+    await slipOf({ open: [{ ...item, saidDelivered: false, paused: false }], payments: [{ ...item, deliveryId: "d3", partId: "o7-cash", kind: "cash" }] }, [{ name: "Sade Mensah", email: "sade@example.test" }, { name: "Pia", email: "pia@example.test" }]);
+    for (const words of ["Sade Mensah", "Pia", "2 letters, by email.", "Each one you recorded as not done or not received.", "goes on, and may still need their yes.", "Somebody named on the offer reads about their own part alone, without your reason."]) expect(told(), words).toContain(words);
+  });
+
+  it("K65.5, K65.8: the plan says from which day the work counts, and names a role they still hold, with the door to where they are taken off it", async () => {
+    const [p] = plan().running;
+    await slipOf({ seats: ["o7-role"], running: [{ ...p, workedFrom: "2026-12-08", daysWorked: 4 }] });
+    expect(q('[data-crowdpool-leaving-running="d9"]')!.textContent).toContain("The work began on Dec 8, 2026, so the days count from there.");
+    const seat = q("[data-crowdpool-leaving-seats]")!;
+    expect(seat.textContent).toContain("Still holding their role: Role. This press does not take them off it");
+    expect(seat.querySelector("a")!.getAttribute("href")).toBe("/admin?tab=org-chart");
+    cleanup();
+    await slipOf({});
+    expect(q("[data-crowdpool-leaving-seats]")).toBeNull();
+    expect(q("[data-crowdpool-leaving-plan]")!.textContent).not.toContain("The work began");
+  });
+
+  it("K65.9: once recorded, the step folds to one line, with nothing left to press", async () => {
+    const view = room(board());
+    fireEvent.click(q('[data-crowdpool-leaving-open="o7"]')!);
+    await waitFor(() => expect(q("[data-crowdpool-leaving-plan]")).not.toBeNull());
+    const b = board();
+    const after: BoardRead = { ...b, offers: b.offers.map((o) => (o.id === "o7" ? { ...o, state: "withdrawn" as const } : o)), facts: b.facts.map((f) => (f.offerId === "o7" ? { ...f, left: LEFT } : f)) };
+    view.rerender(<BoardReady token="tok" board={after} reload={reload} firstPart="confirm" />);
+    const row = q('[data-crowdpool-confirmed-offer="o7"]')!;
+    expect(row.textContent).toBe("Sade Mensah · Left. Their last day: Dec 12, 2026");
+    expect([q("[data-crowdpool-leaving]"), row.querySelectorAll("button").length]).toEqual([null, 0]);
   });
 
   it("K6: a steward named on the offer is told who answers it, and nothing is asked", () => {
@@ -175,7 +236,9 @@ describe("K63 J4: what a leaver had not confirmed", () => {
     rest.open = true;
     fireEvent(rest, new Event("toggle"));
     const row = q('[data-crowdpool-delivery="d5"]')!;
-    expect(row.querySelector("[data-crowdpool-delivery-chip]")!.textContent).toBe("Ended when they left");
+    const chip = (id: string) => q(`[data-crowdpool-delivery="${id}"] [data-crowdpool-delivery-chip]`)!.textContent;
+    // K65: one the steward answered says so; only what was still to come ended with them.
+    expect([chip("d5"), chip("d6"), chip("d7")]).toEqual(["Recorded as not done", "Recorded as not received", "Ended when they left"]);
     expect(row.querySelectorAll("button")).toHaveLength(0);
     expect(row.querySelector("[data-crowdpool-delivery-blocked]")).toBeNull();
   });

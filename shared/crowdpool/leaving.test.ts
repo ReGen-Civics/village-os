@@ -24,6 +24,13 @@ describe("partWorked: floor(value x days worked / days in the period)", () => {
     expect(partWorked({ ...june, lastDay: "2027-09-01" })).toMatchObject({ daysWorked: 30, valueMinor: 3000_00 });
   });
 
+  it("K65: counts from the day the work began when that is later, over the period's own days", () => {
+    expect(partWorked({ ...june, workedFrom: "2027-06-14", lastDay: "2027-06-16" })).toEqual({ daysWorked: 2, daysInPeriod: 30, valueMinor: 200_00 });
+    // A beginning before the period changes nothing, and one after the last day counts nothing.
+    expect(partWorked({ ...june, workedFrom: "2027-01-01", lastDay: "2027-06-16" }).daysWorked).toBe(15);
+    expect(partWorked({ ...june, workedFrom: "2027-06-20", lastDay: "2027-06-16" })).toEqual({ daysWorked: 0, daysInPeriod: 30, valueMinor: 0 });
+  });
+
   it("reads a leap February's own 29 days, and an ordinary one's 28", () => {
     expect(partWorked({ valueMinor: 2900, startOn: "2028-02-01", dueOn: "2028-03-01", lastDay: "2028-02-29" })).toEqual({ daysWorked: 28, daysInPeriod: 29, valueMinor: 2800 });
     expect(partWorked({ valueMinor: 2800, startOn: "2027-02-01", dueOn: "2027-03-01", lastDay: "2027-02-28" })).toEqual({ daysWorked: 27, daysInPeriod: 28, valueMinor: 2700 });

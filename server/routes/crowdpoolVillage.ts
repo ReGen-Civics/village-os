@@ -65,6 +65,7 @@ import {
   GOODS_MODES,
   inTier,
   lapseDue,
+  leftFor,
   liveLots,
   needFill,
   needsAcknowledgement,
@@ -515,7 +516,7 @@ export function holderViewOf(campaign: Pick<CampaignRecord, "id" | "slug" | "tit
     parts,
     deliveries: deliveries.filter((d) => partIds.has(d.partId)),
     // K63: the last day, and what was counted of their own role period.
-    left: left ? { ...left, running: left.running.filter((p) => partIds.has(p.partId)), notDone: [] } : null,
+    left: left ? leftFor(left, partIds) : null,
   };
 }
 
@@ -1427,6 +1428,8 @@ export interface CrowdpoolMountDeps {
   verifiedAddress(req: Request): Promise<string | null>;
   /** The village's zone (the season config's), for "today". */
   timezone(): string;
+  /** K65: a season's first day (YYYY-MM-DD) on the village's calendar, or null for one it does not hold. */
+  seasonStart?(seasonId: string): string | null;
   instanceId(): string;
   villageName(): string;
   origin(): string;
@@ -1518,5 +1521,5 @@ export function registerCrowdpoolVillage(app: Express, d: CrowdpoolMountDeps): v
   const now = () => new Date();
   const today = () => todayIn(d.timezone(), now());
   register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool, d.markedForCrowdpool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
-  registerAdmin(app, { getPool: d.getPool, cashRefusal: d.cashRefusal, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, verifiedAddress: d.verifiedAddress, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, today, now });
+  registerAdmin(app, { getPool: d.getPool, seasonStart: d.seasonStart, cashRefusal: d.cashRefusal, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, verifiedAddress: d.verifiedAddress, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, today, now });
 }

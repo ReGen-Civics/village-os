@@ -338,7 +338,7 @@ server door builds that notice yet, so nothing moves until one does.)
 | `POST /api/admin/crowdpool/lots/confirm` | drafted lots become lots |
 | `GET /api/admin/crowdpool/offers/:id` | one offer with its log and `names`: the maker's and each holder's account name beside the name the maker typed, and the address a steward reaches each at (`makerEmail`, each holder's `email`: the account's, else the one typed on the offer; `stewardNamesOf`, W17). Admin only, and the same on every steward read (the board, each move's answer); the person's "show my name" tick governs the public read alone, which names a person only while it is on |
 
-### Leaving after confirming (K63, from R56)
+### Leaving after confirming (K63 and K65, from R56)
 
 A person withdraws on their own until they confirm. After that a steward records it, through one door,
 `POST /api/admin/crowdpool/offers/:id/leaving` (server/lib/crowdpoolLeaving.ts), for a confirmed or delivering offer
@@ -346,16 +346,23 @@ and never their own.
 
 **The part worked is counted.** Of each role period still running on the last day: `floor(value x days worked / days
 in the period)` in whole minor units (`partWorked`, shared/crowdpool/leaving.ts), the days running from the period
-before's due day, or the day the offer was confirmed, to the last day. On a place that is a lot it always counts. On any
+before's due day, or the day the offer was confirmed, to the last day, and never from before the work began: the day a
+steward accepted the role as an add-on (the offer's log, `add-on-accepted`), or the first day of the season it starts in
+(`seasonStart`, the village's calendar). A season no longer on the calendar has no day to read, and the confirmation
+stands. The period's own days stay the divisor. On a place that is a lot it always counts. On any
 other place the campaign says `kept` or `lost` (`CampaignSettings.partWorked`, unset reads `kept`): it changes only while
 the campaign is a draft (`PART_WORKED_SETTLED` after), and the person reads it before they confirm. A paused period
 counts as not worked. Nothing already confirmed is ever touched.
 
 **The body.** `lastDay` (YYYY-MM-DD, the village's day) and `basedOn` (the offer's mark, needed here). With
-`dryRun: true` it writes nothing and answers `{ plan, shown, told }`: the ended role periods nobody confirmed (`open`),
-each running period with its days and value, the rule, the lot that comes free, payments already recorded, and who the
-letter goes to. The press adds `reason` (the person reads it), `notDone` (the ids of the ended periods that were not
-done) and that answer's `shown`. The plan is worked out again under the lock, and one that is no longer what was shown is
+`dryRun: true` it writes nothing and answers `{ plan, shown, told }`. `open` is what nobody confirmed and the steward
+answers first: each role period that ended, and each payment, thing or other help that was due by the last day or that its
+person says they delivered. One still to come and unsaid ends without a question. `running` is each running period with its
+days and value, the day its days count from, and what keeps the part from issuing now (`waits`, from `waitsNow`: empty when
+it issues). Then the rule, the lot that comes free, `payments` already recorded in money_in, `seats` (the role parts their
+person still holds in the role system, which this press does not end: Unseat, in the org chart), and `told`, everybody who
+gets a letter. The press
+adds `reason` (the person reads it), `notDone` (the ids of what was not done or not received) and that answer's `shown`. The plan is worked out again under the lock, and one that is no longer what was shown is
 refused, so nothing is done that was not shown.
 
 | Answer | When |
@@ -366,15 +373,22 @@ refused, so nothing is done that was not shown.
 | 409 `OFFER_CHANGED` | the offer (`field: "basedOn"`) or the plan (`field: "shown"`) moved since the page showed it |
 | 409 `LEAVING_NOT_CONFIRMED` | the offer is not confirmed or delivering |
 | 409 `LEAVING_DAY_OUT_OF_RANGE` with `earliest`, `latest` | before the confirmation, before a role period already confirmed ends, or after today |
-| 409 `LEAVING_PERIODS_OPEN` with `periods` | an ended role period is neither confirmed nor named as not done |
+| 409 `LEAVING_PERIODS_OPEN` with `periods` | one of `open` is neither confirmed nor named as not done or not received |
 
 **One transaction**, campaign then offer then deliveries: the running row is cut to its part and to the last day, then
 confirmed and settled by the same path and the same posting key as any role period (`confirmWorkOn`), the event `left` is
 written and the offer moves to `withdrawn`. A blank rate, no account or no launch leaves the part owed, and its first key
 pressed again pays it after the leaving. A TEST campaign's issues nothing. After the commit the offer's lease ends and
-`offer-left` is told, which sends the letter.
+`offer-left` is told, which sends the letters. A lease that did not end then ends with the daily lease sweep, which ends
+every lease still holding for an offer that is withdrawn, lapsed or complete (`offersOutlivedByLease`).
 
-Whatever was not confirmed ends with the offer: `deliveryState` reads `ended`, so it is never due, behind or chased.
+**The letters** (`leavingReaders`): the maker reads the whole offer and the reason, each line naming its role and whose it
+is when it is somebody else's. Each person named on the offer who confirmed they are on it and held a role reads their own
+part alone, without the reason.
+
+Whatever was not confirmed ends with the offer: `deliveryState` reads `ended`, so it is never due, behind or chased. Once
+somebody left, their page shows what was confirmed, what was recorded as not done or not received, and no date or figure
+for years that will not come.
 What each leaving came to (`LeftOffer`) and the campaign's rule are kept in one app_config document a campaign,
 `crowdpool-leaving:<id>`, removed with a TEST campaign.
 
