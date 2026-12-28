@@ -55,8 +55,17 @@ export function runName(r: { days: readonly Day[] }, name: (d: Day) => string): 
   return t({ message: `${a} to ${b}`, context: "camp desk, three days in a row" });
 }
 
-/** The phone number in the hosts' own words, digits only, so one press can write or call. Empty when there is none with its country in front. */
-export const phoneIn = (words: string): string => (/\+\d[\d\s().-]{6,20}\d/.exec(words)?.[0] ?? "").replace(/\D/g, "");
+/**
+ * The first phone number in the hosts' own words, as they wrote it: its country in front, then groups of digits. It ends
+ * where the number does, so hours written after it ("8 to 5", "(24 h)", a new line) never join it and send a guest's
+ * words to somebody else. Empty when there is none, or when what is there is too short or too long to be one number.
+ * Whoever draws a button with it shows it, so a host sees at once if it is wrong.
+ */
+export function phoneIn(words: string): string {
+  const found = /\+\d{1,3}[ \u00a0-]?(?:\(\d{1,4}\)[ \u00a0-]?)?\d+(?:[ \u00a0-]\d{2,}|\.\d{2,})*(?!\d)/.exec(words.replace(/[ \u00a0]?\(0\)[ \u00a0]?/g, " "))?.[0] ?? "";
+  const digits = found.replace(/\D/g, "").length;
+  return digits >= 8 && digits <= 15 ? found : "";
+}
 
 /** The chosen days as a file any calendar opens: one entry for each run of days, whole days, with the camp's page in it. */
 export function calendarFile(c: { title: string; place: string; url: string; days: readonly Day[] }, made = new Date()): string {
@@ -71,6 +80,6 @@ export function calendarFile(c: { title: string; place: string; url: string; day
   const date = (d: Day) => d.replace(/-/g, "");
   const entry = (r: Day[]) => ["BEGIN:VEVENT", `UID:camp-${r[0]}@${new URL(c.url).host}`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${date(r[0])}`, `DTEND;VALUE=DATE:${date(addDays(r[r.length - 1], 1))}`, `SUMMARY:${text(c.title)}`, ...(c.place ? [`LOCATION:${text(c.place)}`] : []), `URL:${c.url}`, `DESCRIPTION:${c.url}`, "END:VEVENT"];
   // A calendar file's line is held to 75 bytes; a longer one goes on after a line break and a space.
-  const fold = (l: string) => (new TextEncoder().encode(l).length > 75 ? Array.from(l).reduce((out, c, i) => out + (i && i % 24 === 0 ? "\r\n " : "") + c, "") : l);
+  const fold = (l: string) => (new TextEncoder().encode(l).length > 75 ? Array.from(l).reduce((out, c, i) => out + (i && i % 18 === 0 ? "\r\n " : "") + c, "") : l);
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//camp//EN", ...runs.flatMap(entry), "END:VCALENDAR", ""].map(fold).join("\r\n");
 }

@@ -12,8 +12,8 @@ msgstr "Agregar mis días a mi calendario"
 
 # needs-native-review: the camp page's new look, 2026-12-28
 msgctxt "camp, ring a phone number"
-msgid "Call"
-msgstr "Llamar"
+msgid "Call {phone}"
+msgstr "Llamar al {phone}"
 
 # needs-native-review: the camp page's new look, 2026-12-28
 msgctxt "camp"
@@ -42,5 +42,5 @@ msgstr "Dos círculos que se encuentran: usted y la aldea"
 
 # needs-native-review: the camp page's new look, 2026-12-28
 msgctxt "camp"
-msgid "Write on WhatsApp"
-msgstr "Escribir por WhatsApp"
+msgid "Write on WhatsApp: {phone}"
+msgstr "Escribir por WhatsApp: {phone}"

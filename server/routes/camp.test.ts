@@ -102,7 +102,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
       origin: () => "https://village.example.test",
       escapeHtml: (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"),
       mailReady: () => mailReady,
-      stringVar: (k) => film[k] ?? "",
+      stringVar: (k: string) => film[k] ?? "",
       sendEmail: async (o: any) => { if (mailSlow) await new Promise((r) => setTimeout(r, mailSlow)); if (mailFails) return { sent: false, reason: "failed" }; mail.push(o); return { sent: true }; },
     } as any);
   }, 120_000);
@@ -127,6 +127,8 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect(await shown()).toBeNull();
     Object.assign(film, { "entrance.background_video": "https://village.example/land.mp4", "entrance.background_video_mobile": "javascript:alert(1)", "entrance.background_poster": "/land.jpg" });
     expect(await shown()).toEqual({ video: "https://village.example/land.mp4", mobile: "", poster: "/land.jpg" });
+    // A stranger's door holds these and nothing else.
+    expect(Object.keys((await call("GET /api/camp/door")).body).sort()).toEqual(["camp", "desk", "film", "inside", "line", "mail", "title"]);
     for (const k of Object.keys(film)) delete film[k];
   });
 

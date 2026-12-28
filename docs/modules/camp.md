@@ -29,7 +29,8 @@ nothing more to set), with the camp's name, days and purpose on it and one act: 
 with no film gets the same words on the page's own ground. Each day a guest can choose says what it holds
 (the plan's line for that day) and how many can come. A guest who said yes can put their days in their own
 calendar: the file is made in their browser and nothing is asked of anybody. A phone number in the hosts'
-contact words, written with its country in front, becomes a button to write on WhatsApp or to call.
+contact words, written with its country in front, becomes a button to write on WhatsApp or to call; the button
+shows the number it uses, so a host can see it is the right one.
 
 ## How a guest comes in
 

@@ -34,8 +34,8 @@ export default function Around({ view }: { view: GuestView }) {
         <Panel id="contact" title={t({ message: "Talk to a person", context: "camp" })}>
           <Said en={contact} x="mt-3" />
           {phone ? (
-            <a href={whatsapp ? `https://wa.me/${phone}` : `tel:+${phone}`} target={whatsapp ? "_blank" : undefined} rel="noreferrer" className={`${BTN_SECONDARY} mt-4 w-full`}>
-              {whatsapp ? t({ message: "Write on WhatsApp", context: "camp" }) : t({ message: "Call", context: "camp, ring a phone number" })}
+            <a href={whatsapp ? `https://wa.me/${phone.replace(/\D/g, "")}` : `tel:+${phone.replace(/\D/g, "")}`} target={whatsapp ? "_blank" : undefined} rel="noreferrer" className={`${BTN_SECONDARY} mt-4 w-full`}>
+              {whatsapp ? t({ message: `Write on WhatsApp: ${phone}`, context: "camp" }) : t({ message: `Call ${phone}`, context: "camp, ring a phone number" })}
             </a>
           ) : null}
         </Panel>
