@@ -136,6 +136,16 @@ describe("the settings still blank as typed are named, each with a door", () => 
     fireEvent.click(door);
     await waitFor(() => expect(document.activeElement?.id).toBe(PROBLEM_FIELD.currency));
   });
+  it("a blank that lives in Lots is named with no door here, since leaving the form would lose what is typed", () => {
+    const b = ready("draft");
+    room({ ...b, settings: { ...b.settings, lots: [], categories: [] } }, "settings");
+    const cash = document.getElementById(PROBLEM_FIELD.cashTarget) as HTMLInputElement;
+    fireEvent.change(cash, { target: { value: "123456" } });
+    const named = Array.from(document.querySelectorAll("[data-crowdpool-live-problem]")) as HTMLElement[];
+    expect(named.map((l) => l.dataset.crowdpoolLiveProblem)).toEqual(expect.arrayContaining(["categories", "lots"]));
+    for (const l of named.filter((x) => ["categories", "lots"].includes(x.dataset.crowdpoolLiveProblem!))) expect(l.querySelector("button")).toBeNull();
+    expect(cash.value).toBe("123456");
+  });
 });
 
 describe("accept all asks once more before anything is sent", () => {

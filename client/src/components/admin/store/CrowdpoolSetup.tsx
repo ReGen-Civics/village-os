@@ -521,9 +521,12 @@ export function SettingsPart(props: PartProps) {
             {liveProblems.map((p) => (
               <li key={p} className="flex flex-wrap items-center justify-between gap-3" data-crowdpool-live-problem={p}>
                 <span className="text-sm text-foreground">{w.problem[p].line}</span>
-                <button type="button" className={BTN_SECONDARY} onClick={() => go(PROBLEM_PART[p], PROBLEM_FIELD[p])}>
-                  {w.problem[p].door}
-                </button>
+                {/* A door only to a field on this form: one that opened Lots would throw away what is typed here. */}
+                {PROBLEM_PART[p] === "settings" ? (
+                  <button type="button" className={BTN_SECONDARY} onClick={() => go("settings", PROBLEM_FIELD[p])}>
+                    {w.problem[p].door}
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>
