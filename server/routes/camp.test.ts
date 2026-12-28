@@ -34,6 +34,8 @@ const ALL = [HOST, PLANNER, MEMBER, UNPROVED];
 
 const mail: { to: string[]; subject: string; html: string; text?: string; replyTo?: string }[] = [];
 let mailReady = true;
+/** The entrance's dials, as the village set them. */
+const film: Record<string, string> = {};
 let mailFails = false;
 let mailSlow = 0;
 let pool: mysql.Pool;
@@ -100,6 +102,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
       origin: () => "https://village.example.test",
       escapeHtml: (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"),
       mailReady: () => mailReady,
+      stringVar: (k) => film[k] ?? "",
       sendEmail: async (o: any) => { if (mailSlow) await new Promise((r) => setTimeout(r, mailSlow)); if (mailFails) return { sent: false, reason: "failed" }; mail.push(o); return { sent: true }; },
     } as any);
   }, 120_000);
@@ -117,6 +120,14 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect((await host("POST /api/camp/desk/start", { ...start, endsOn: inDays(60) })).status).toBe(400);
     expect((await host("POST /api/camp/desk/start", start)).status).toBe(200);
     expect((await call("GET /api/camp/door")).body).toMatchObject({ camp: true, title: "Test Camp", line: "For invited guests.", inside: false, desk: false });
+  });
+
+  it("shows the entrance's own film at its door, and none when the village has set none", async () => {
+    const shown = async () => (await call("GET /api/camp/door")).body.film;
+    expect(await shown()).toBeNull();
+    Object.assign(film, { "entrance.background_video": "https://village.example/land.mp4", "entrance.background_video_mobile": "javascript:alert(1)", "entrance.background_poster": "/land.jpg" });
+    expect(await shown()).toEqual({ video: "https://village.example/land.mp4", mobile: "", poster: "/land.jpg" });
+    for (const k of Object.keys(film)) delete film[k];
   });
 
   it("lets the desk plan and only a host decide", async () => {

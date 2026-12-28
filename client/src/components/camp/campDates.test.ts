@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { field, villageNow } from "./campDates";
+import { calendarFile, field, phoneIn, villageNow } from "./campDates";
 
 describe("the camp's clock", () => {
   it("is the village's, wherever the reader is", () => {
@@ -13,5 +13,43 @@ describe("the camp's clock", () => {
   });
   it("writes a time the way a time field reads it", () => {
     expect([field(540), field(5), field(1440 - 1)]).toEqual(["09:00", "00:05", "23:59"]);
+  });
+});
+
+describe("the hosts' phone number", () => {
+  it("is found in their own words, as digits a link can carry", () => {
+    expect(phoneIn("Nia on WhatsApp: +000 0000 0000")).toBe("00000000000");
+    expect(phoneIn("Call Nia, +00 (0) 000-0000. Or write.")).toBe("0000000000");
+  });
+  it("is empty when there is none with its country in front", () => {
+    expect([phoneIn("Ask for Nia at the gate"), phoneIn("0000 0000"), phoneIn("")]).toEqual(["", "", ""]);
+  });
+});
+
+describe("the days as a calendar file", () => {
+  const made = new Date("2027-01-02T03:04:05.678Z");
+  const base = { title: "Fireside Camp", place: "", url: "https://village.example/camp" };
+  const lines = (days: string[], more = {}) => calendarFile({ ...base, days, ...more }, made).split("\r\n");
+
+  it("holds one entry for each run of days, and ends each the day after its last", () => {
+    const file = lines(["2027-01-26", "2027-01-27", "2027-01-31", "2027-02-01"]);
+    expect(file.filter((l) => l.startsWith("DT"))).toEqual([
+      "DTSTAMP:20270102T030405Z", "DTSTART;VALUE=DATE:20270126", "DTEND;VALUE=DATE:20270128",
+      "DTSTAMP:20270102T030405Z", "DTSTART;VALUE=DATE:20270131", "DTEND;VALUE=DATE:20270202",
+    ]);
+    expect(file.filter((l) => l.startsWith("UID"))).toEqual(["UID:camp-2027-01-26@village.example", "UID:camp-2027-01-31@village.example"]);
+    expect([file[0], file[file.length - 2], file[file.length - 1]]).toEqual(["BEGIN:VCALENDAR", "END:VCALENDAR", ""]);
+  });
+  it("keeps the hosts' words inside their own line, whatever they typed", () => {
+    const file = lines(["2027-01-26"], { title: "Fire, song; and\nEND:VEVENT", place: "By the river" });
+    expect(file).toContain("SUMMARY:Fire\\, song\\; and END:VEVENT");
+    expect(file).toContain("LOCATION:By the river");
+    expect(file.filter((l) => l === "END:VEVENT")).toHaveLength(1);
+  });
+  it("holds every line to 75 bytes, and a reader puts a long one back together", () => {
+    const title = "Año nuevo en la montaña ".repeat(6).trim();
+    const file = calendarFile({ ...base, title, days: ["2027-01-26"] }, made);
+    expect(Math.max(...file.split("\r\n").map((l) => new TextEncoder().encode(l).length))).toBeLessThanOrEqual(75);
+    expect(file.replace(/\r\n /g, "")).toContain(`SUMMARY:${title}`);
   });
 });

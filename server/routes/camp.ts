@@ -63,7 +63,7 @@ import {
   type Day,
 } from "../../shared/camp";
 import { emailKeyOf } from "../../shared/comms/address";
-import { cleanCode } from "../../shared/entrance";
+import { backdropOf, cleanCode } from "../../shared/entrance";
 import { ipBucket } from "../../shared/openProposals";
 import type { AppDeps } from "../lib/appDeps";
 import { extraKeysOf, codeMatches, cookieHeader, daysFor, deskView, firstName, forgetMailTo, guestView, hashCode, makeCode, newId, passCookie, privateOf, readPass, removeGuest, rsvpOf, signPass } from "../lib/camp";
@@ -75,6 +75,8 @@ import * as repo from "../repos/camp";
 import type { CampRow, PersonPatch, PersonRow } from "../repos/camp";
 
 const HOUR = 60 * 60 * 1000;
+/** The entrance's own dials: its film, the copy for a phone, and the still image. The camp shows the same land, and adds no dial. */
+const FILM = { video: "entrance.background_video", mobile: "entrance.background_video_mobile", poster: "entrance.background_poster" };
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "mayAct" | "guardCapability" | "overLimit" | "clientIp" | "members"> & {
   secret: string;
@@ -84,6 +86,7 @@ type Deps = Pick<AppDeps, "authedUser" | "getPool" | "mayAct" | "guardCapability
   origin(): string;
   escapeHtml(s: string): string;
   mailReady(): boolean;
+  stringVar(key: string): string;
   /** Whether an address is on the village's stop list: it asked for no email, or email to it came back. */
   stopped(emailKey: string): Promise<boolean>;
   sendEmail(o: { to: string[]; subject: string; html: string; text?: string; origin?: string; replyTo?: string }): Promise<{ sent: boolean; reason?: string }>;
@@ -186,7 +189,7 @@ export function register(app: Express, deps: Deps): void {
     const camp = await repo.currentCamp(pool());
     const desk = await isDesk(req);
     const inside = !!camp && (desk || !!(await guestOf(req, camp)));
-    const door: CampDoor & { camp: boolean; mail: boolean } = { title: camp?.title ?? "", line: camp?.words.doorLine ?? "", inside, desk, camp: !!camp, mail: deps.mailReady() };
+    const door: CampDoor & { camp: boolean; mail: boolean } = { title: camp?.title ?? "", line: camp?.words.doorLine ?? "", inside, desk, camp: !!camp, mail: deps.mailReady(), film: backdropOf(deps.stringVar(FILM.video), deps.stringVar(FILM.mobile), deps.stringVar(FILM.poster)) };
     res.json(door);
   });
 
