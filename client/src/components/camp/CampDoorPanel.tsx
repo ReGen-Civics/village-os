@@ -49,7 +49,7 @@ export default function CampDoorPanel({ door, notice, onNotice, signedIn, onIn }
       <p className={l.eyebrow}>{t({ message: "For invited guests", context: "camp" })}</p>
       <h1 className={`${l.h1} mt-2`}>{door.title}</h1>
       {door.line ? <p className={`${l.lede} mt-3`}>{door.line}</p> : null}
-      <section className={`${CARD_FEATURED} mt-6`} aria-label={t({ message: "Your way in", context: "camp" })}>
+      <section data-on-film="" className={`${CARD_FEATURED} mt-6`} aria-label={t({ message: "Your way in", context: "camp" })}>
         {notice ? <p role="alert" className="mb-4 rounded-xl border border-destructive/60 p-3 text-destructive">{notice}</p> : null}
         {!asked ? (
           <Form act={act} go={ask} off={!email.trim()} save={t({ message: "Send me my way in", context: "camp" })} onDone={sent}>

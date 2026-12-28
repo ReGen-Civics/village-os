@@ -61,7 +61,7 @@ export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
   };
 
   return (
-    <section id="days" className={`${answered ? CARD : CARD_FEATURED} ${LANDS}`} aria-labelledby="days-h">
+    <section id="days" data-on-film="" className={`${answered ? CARD : CARD_FEATURED} ${LANDS}`} aria-labelledby="days-h">
       <p className={`${EYEBROW} flex items-center gap-3`}>
         {coming ? <span className="flex" style={{ width: "3.125rem", marginLeft: "-0.875rem" }}><Vesica met size="sm" label={t({ message: "Two circles meeting: you and the village", context: "camp" })} /></span> : null}
         {answered ? t({ message: "Your days", context: "camp" }) : t({ message: "Start here", context: "camp" })}

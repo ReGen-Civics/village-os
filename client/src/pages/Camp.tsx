@@ -125,7 +125,7 @@ export default function Camp() {
         <Welcome view={view} film={door.film} />
         <div className={`container relative z-10 grid grid-cols-1 gap-6 pb-16 ${door.film ? "" : "pt-8"}`}>
           {view.desk ? (
-            <div className="rounded-2xl border border-border bg-card p-3">
+            <div className="rounded-2xl border border-border bg-card p-3" data-on-film="">
               <Link href="/camp/admin" className={DOOR}><span>{t({ message: "Open the planning desk", context: "camp" })}</span><span aria-hidden="true">→</span></Link>
               {view.host ? <p className={`${HINT} p-2 pb-0`}>{t({ message: "You host this camp, so you can change the schedule and place offers right here. Guests don't see those buttons.", context: "camp" })}</p> : null}
             </div>
