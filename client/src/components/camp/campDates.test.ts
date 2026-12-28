@@ -23,7 +23,7 @@ describe("the hosts' phone number", () => {
     expect(["+00000000000", "+1 (555) 010-0000", "+33 6 00 00 00 00", "+000.0000.0000", "+000-0000-0000"].map(digits)).toEqual(["00000000000", "15550100000", "33600000000", "00000000000", "00000000000"]);
   });
   it("ends where the number ends, whatever a host writes after it", () => {
-    const after = [" (8 to 5)", ". 9 to 5", ", 9 to 5", " 8 to 5", "\n24 hours", ".", "; or +111 1111 1111", " / 2222 2222"];
+    const after = [" (8 to 5)", ". 9 to 5", ", 9 to 5", " 8 to 5", " 08:00", " 10am", " 24h", "\n24 hours", ".", "; or +111 1111 1111", " / 2222 2222"];
     expect(after.map((x) => digits(`WhatsApp +506 0000 1111${x}`))).toEqual(after.map(() => "50600001111"));
   });
   it("leaves out the nought that is only dialled at home", () => {

@@ -57,12 +57,12 @@ export function runName(r: { days: readonly Day[] }, name: (d: Day) => string): 
 
 /**
  * The first phone number in the hosts' own words, as they wrote it: its country in front, then groups of digits. It ends
- * where the number does, so hours written after it ("8 to 5", "(24 h)", a new line) never join it and send a guest's
+ * where the number does, so hours written after it ("8 to 5", "08:00", "10am", "(24 h)", a new line) never join it and send a guest's
  * words to somebody else. Empty when there is none, or when what is there is too short or too long to be one number.
  * Whoever draws a button with it shows it, so a host sees at once if it is wrong.
  */
 export function phoneIn(words: string): string {
-  const found = /\+\d{1,3}[ \u00a0-]?(?:\(\d{1,4}\)[ \u00a0-]?)?\d+(?:[ \u00a0-]\d{2,}|\.\d{2,})*(?!\d)/.exec(words.replace(/[ \u00a0]?\(0\)[ \u00a0]?/g, " "))?.[0] ?? "";
+  const found = /\+\d{1,3}[ \u00a0-]?(?:\(\d{1,4}\)[ \u00a0-]?)?\d+(?:[ \u00a0.-]\d{2,}(?![\d:a-z]))*(?!\d)/i.exec(words.replace(/[ \u00a0]?\(0\)[ \u00a0]?/g, " "))?.[0] ?? "";
   const digits = found.replace(/\D/g, "").length;
   return digits >= 8 && digits <= 15 ? found : "";
 }
