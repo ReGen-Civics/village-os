@@ -46,6 +46,19 @@ describe("My moon, on a page where a role starts", () => {
     expect(fetchMyMoon).toHaveBeenCalledTimes(2);
   });
 
+  it("does not read again for a change announced in the moment its role is known and not yet drawn", async () => {
+    let answer: (r: unknown) => void = () => {};
+    fetchMyMoon.mockReturnValue(new Promise((done) => { answer = done; }));
+    render(<MyMoon />);
+    // Outside act nothing is drawn yet and no effect has run: only what the answer itself said can decide.
+    answer({ ok: true, data: held });
+    await Promise.resolve();
+    await Promise.resolve();
+    announceProfileChange();
+    expect((await screen.findByTestId("coverage-role")).textContent).toContain("Seed keeper");
+    expect(fetchMyMoon).toHaveBeenCalledTimes(1);
+  });
+
   it("hears a role that starts while its first read is on its way, and never draws the older answer over the newer", async () => {
     let answerFirst: (r: unknown) => void = () => {};
     fetchMyMoon.mockReturnValueOnce(new Promise((done) => { answerFirst = done; }));

@@ -294,6 +294,9 @@ export default function MyMoon() {
 
   // Only the newest read is drawn. One sent before a role started can answer after the one sent once it had.
   const newest = useRef(0);
+  // Whether the newest answer named a role. Known with the answer itself, before it is drawn, so a change announced in
+  // between is judged by what is known by then.
+  const holdsOne = useRef(false);
   const load = useCallback(async (): Promise<SeraState | null> => {
     const mine = ++newest.current;
     const r = await api.fetchMyMoon(cycle);
@@ -312,6 +315,7 @@ export default function MyMoon() {
       }
       return null;
     }
+    holdsOne.current = r.data.roles.length > 0;
     setData(r.data);
     setState("ready");
     return r.data.recap?.sera ?? null;
@@ -321,8 +325,8 @@ export default function MyMoon() {
   // A role can start while its holder looks at this page, with the last agreement they align with, and My moon said
   // they held none. It listens from its first read on, so a role that starts while that read is on its way is heard too,
   // and only until it holds one: after that a second read would drop goals typed and not saved.
-  const noneYet = state !== "off" && !data?.roles.length;
-  useEffect(() => (noneYet ? onProfileRefresh(() => void load()) : undefined), [noneYet, load]);
+  const off = state === "off";
+  useEffect(() => (off ? undefined : onProfileRefresh(() => void (holdsOne.current || load()))), [off, load]);
   useEffect(() => {
     if (state !== "ready") return;
     let live = true;
