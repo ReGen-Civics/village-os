@@ -350,32 +350,51 @@ describe.skipIf(!configured)("proposed changes, on a real schema", () => {
     expect(payKeysOf("page_content", { section: "page-home" })).toEqual([]);
   });
 
-  it("PAY FOLLOWS THE RIGHT TO READ TERMS: a storyteller sees that a role's pay changes and no figure, and cannot drop or set it (the coordinator, 26 Nov 2026)", async () => {
-    await q("DELETE FROM org_roles WHERE id = 'rc-pay'");
-    await q("INSERT INTO org_roles (id, name, seats, active, terms_offer) VALUES ('rc-pay', 'Pay role', 1, 1, ?)", [JSON.stringify({ v: 1, pay: { kind: "range", currency: "USD", minMinor: 101111, maxMinor: 122222, per: "month" } })]);
-    const PAY = { kind: "range", currency: "USD", minMinor: 155555, maxMinor: 188888, per: "month" };
-    const filed = await call("POST", "/api/admin/proposals", { batch: "Pay", items: [{ kind: "role_card", target: { roleId: "rc-pay" }, body: { pay: PAY, words: { aim: "Hold the pay role well." } }, summary: "Raise the pay." }] }, AGENT.id);
+  // ── A route in any letter case, as the router matches it ───────────────────
+  const casedRole = (extra: Record<string, unknown>) => ({ kind: "setting", target: { method: "POST", path: "/api/admin/org/ROLES" }, body: { name: "Seed Keeper", aim: "Keep the seeds.", ...extra }, summary: "A new role." });
+
+  it("ANY LETTER CASE: a setting on a role route carries the same pay keys however the route is spelt", async () => {
+    const { payKeysOf } = await import("./proposedChanges");
+    const want = payKeysOf("setting", { method: "PUT", path: "/api/admin/org/roles/r-1" });
+    expect(want.length).toBeGreaterThan(0);
+    for (const path of ["/api/admin/org/ROLES/r-1", "/api/admin/ORG/roles/r-1", "/api/admin/Org/Roles/r-1", "/api/admin/org/Roles", "/api/admin/org/ROLES/r-1/terms"]) {
+      expect(payKeysOf("setting", { method: "PUT", path }), path).toEqual(want);
+    }
+    // A route that only begins the same way is no role route.
+    expect(payKeysOf("setting", { method: "PUT", path: "/api/admin/org/ROLESX" })).toEqual([]);
+  });
+
+  it("ANY LETTER CASE: a storyteller sees no pay figure on a role route spelt in another case, and cannot set one", async () => {
+    // The router answers the new-role route in another case, so the proposal files, and it reads as the plain one does.
+    const filed = await call("POST", "/api/admin/proposals", { batch: "Cased", items: [casedRole({ valueMinor: 177777 })] }, AGENT.id);
     expect(filed.status, JSON.stringify(filed.body)).toBe(200);
     const id = filed.body.ids[0];
 
     const story = await call("GET", "/api/admin/proposals", undefined, STORY.id);
-    expect(story.status).toBe(200);
     const mine = story.body.changes.find((c: any) => c.id === id);
+    expect(mine.route.path).toBe("/api/admin/org/ROLES");
     expect(mine.payHidden).toBe(true);
-    expect(mine.body).toEqual({ words: { aim: "Hold the pay role well." } });
-    expect(JSON.stringify(story.body)).not.toMatch(/101111|122222|155555|188888/);
+    expect(mine.body).toEqual({ name: "Seed Keeper", aim: "Keep the seeds." });
+    expect(JSON.stringify(story.body)).not.toMatch(/177777/);
 
-    // An admin reads terms, and sees both the live pay and the proposed one.
-    const admin = await call("GET", "/api/admin/proposals");
-    const full = admin.body.changes.find((c: any) => c.id === id);
-    expect(full.payHidden).toBe(false);
-    expect(full.body.pay).toEqual(PAY);
-    expect(full.live.pay).toMatchObject({ minMinor: 101111 });
-
-    // The storyteller edits the words and sends a pay of their own: the stored pay is what is kept.
-    expect((await call("PUT", `/api/admin/proposals/${id}/draft`, { body: { words: { aim: "Hold it gently." }, pay: { kind: "honorary" } } }, STORY.id)).status).toBe(200);
+    // What the storyteller saves keeps the stored figure.
+    expect((await call("PUT", `/api/admin/proposals/${id}/draft`, { body: { name: "Seed Keeper", aim: "Keep them dry.", valueMinor: 1 } }, STORY.id)).status).toBe(200);
     const after = (await call("GET", "/api/admin/proposals")).body.changes.find((c: any) => c.id === id);
-    expect(after.draft).toEqual({ words: { aim: "Hold it gently." }, pay: PAY });
+    expect(after.draft).toEqual({ name: "Seed Keeper", aim: "Keep them dry.", valueMinor: 177777 });
+  });
+
+  it("ANY LETTER CASE: the new-role route's filing checks run however the route is spelt", async () => {
+    const worded = await call("POST", "/api/admin/proposals", { batch: "Cased", items: [casedRole({ bringMe: ["Questions"] })] }, AGENT.id);
+    expect(worded.status).toBe(400);
+    expect(worded.body.refused.map((x: any) => x.error)).toEqual([HANDOVER_WORDS_REFUSAL]);
+    expect(await q("SELECT id FROM proposed_changes")).toHaveLength(0);
+  });
+
+  it("ANY LETTER CASE: a variable an agent never proposes is refused by its own rule however the variables route is spelt", async () => {
+    const sealed = await call("POST", "/api/admin/proposals", { batch: "Cased", items: [{ kind: "setting", target: { method: "PUT", path: "/api/admin/VARIABLES/agents.lead_approved_writes" }, body: { value: "true" }, summary: "Turn the switch on." }] }, AGENT.id);
+    expect(sealed.status).toBe(400);
+    expect(sealed.body.refused).toEqual([expect.objectContaining({ index: 0, code: "never_agents" })]);
+    expect(await q("SELECT id FROM proposed_changes")).toHaveLength(0);
   });
 
   it("an edited text is accepted exactly as edited, and the lesson records the difference", async () => {

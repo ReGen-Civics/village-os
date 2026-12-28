@@ -77,7 +77,7 @@ No. There is no migration in this release. Going back one release is safe.
 
 ---
 
-## 1.8.0 (2026-12-26)
+## 1.8.0 (2026-12-27)
 
 A camp module, letters to people who sent a form, a shorter Players page, and faster pages.
 
@@ -107,7 +107,13 @@ A camp module, letters to people who sent a form, a shorter Players page, and fa
 
 **For everybody**
 
+- **The Gate shows its list much sooner.** With some fifty open proposals it stood empty for about seven seconds, because the same questions were asked again for each one.
 - **Notices, lists and chat come and go faster**, because the browser no longer works out the style of the whole page each time. Nothing looks different.
+
+**Safety, so please upgrade soon**
+
+- **The visitor entrance reads an address in capitals and in small letters alike**, and so does the page where an agent's changes are reviewed: its warnings and its cut of pay figures hold for both.
+- **What was signed at an address moves to an account once that account has confirmed the address.** Until then nothing at the address changes.
 
 ### What you must do
 

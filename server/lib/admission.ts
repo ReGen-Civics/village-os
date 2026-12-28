@@ -31,7 +31,7 @@
  * may claim a quest. So there are people standing above Member with no
  * admission on record, holding a vote the village's consent to their work gave
  * them. Taking it back on the morning the door deploys would be a worse harm
- * than the hole, which is what `freezeEmailMatchedMemberships` said about the
+ * than the hole, which is what `freezeSignedMemberships` says about the
  * last one, so `freezeStandingAboveTheDoor` writes that standing down as an
  * admission, once, before the rule applies.
  *
@@ -40,6 +40,7 @@
  * was paid and never had a quest consented stood below Member on the old
  * ladder. Admitting them here would be the hole, written down as a decision.
  */
+import { emailKeyOf } from "../../shared/comms/address";
 import type { GameStage } from "../../shared/gameConfig";
 
 /** The rung whose rule is being admitted. Every rung above it is behind the door. */
@@ -146,6 +147,56 @@ export function stoodAboveTheDoor(
   if (String(person.email ?? "").toLowerCase().endsWith("@anonymized.invalid")) return false;
   if (isAdmitted(person, stages)) return false;
   return consentedQuests >= Math.max(1, questBar);
+}
+
+/** What the signing freeze reads and writes, so this file opens no connections. */
+export interface SigningFreezeHost {
+  signings: ReadonlyArray<{ type?: unknown; status?: unknown; userId?: unknown; data?: any }>;
+  everyone: () => Promise<readonly StandingOnRecord[]>;
+  /** Whether this account proved its address: `provedItsAddress`, server/lib/applicantAccount.ts. */
+  proved: (person: any) => boolean;
+  admit: (userId: string) => Promise<unknown>;
+  /** Left for a steward: a line in the admin record naming the account. */
+  leaveToSteward: (userId: string) => Promise<unknown>;
+  log: (line: string) => void;
+}
+
+/**
+ * Write down, as an admission, the membership a signed letter gave before admission had a record of its own.
+ *
+ * WHOSE SIGNING IT IS decides. A signing that names an account is that account's. One sent signed out names
+ * only an address, and it is an account's once the account proved that address (`proved`).
+ * An account that matches on the typed address alone is left for a steward, by name in
+ * the admin record, and a declined signing admits nobody.
+ *
+ * IT ONLY EVER ADDS. Nobody already admitted is read again, and nothing is taken from anybody, those an
+ * earlier run admitted included. Run through `runOnce`; a run that stops part way skips whoever it admitted.
+ */
+export async function freezeSignedMemberships(host: SigningFreezeHost): Promise<void> {
+  const byAccount = new Set<string>();
+  const byAddress = new Set<string>();
+  for (const s of host.signings) {
+    if (s.type !== "membership-508" || s.status === "declined") continue;
+    if (s.userId) byAccount.add(String(s.userId));
+    else if (s.data?.email) byAddress.add(emailKeyOf(String(s.data.email)));
+  }
+  if (!byAccount.size && !byAddress.size) return;
+  let admitted = 0;
+  let left = 0;
+  for (const person of await host.everyone()) {
+    const id = String(person.id ?? "");
+    const email = String(person.email ?? "");
+    if (!id || person.membershipGranted || person.isExample || email.toLowerCase().endsWith("@anonymized.invalid")) continue;
+    const atAddress = !!email && byAddress.has(emailKeyOf(email));
+    if (byAccount.has(id) || (atAddress && host.proved(person))) {
+      await host.admit(id);
+      admitted += 1;
+    } else if (atAddress) {
+      await host.leaveToSteward(id);
+      left += 1;
+    }
+  }
+  host.log(`[MIGRATION] membership kept from a signed letter for ${admitted} member(s); ${left} left for a steward, named in the admin record`);
 }
 
 /** What the freeze needs from the host, so this file opens no connections. */

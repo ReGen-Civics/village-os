@@ -112,7 +112,8 @@ import { offerLocaleKey, villageLocaleTags } from "../shared/i18nLocales";
 import { allVariables, boolVar, loadVariables, numberVar, rawValue, refreshVariables, setVariable, startVariablesRefresh, storedOverride, stringVar, wireVariableGuard } from "./lib/variables";
 import { blankZeroRedemptionCeilings } from "./lib/redemptionCeilings";
 import { memberJoined } from "./lib/arrival";
-import { climbLadder, freezeStandingAboveTheDoor, questsThatCarriedPastTheDoor, type LadderStage } from "./lib/admission";
+import { provedItsAddress } from "./lib/applicantAccount";
+import { climbLadder, freezeSignedMemberships, freezeStandingAboveTheDoor, questsThatCarriedPastTheDoor, type LadderStage } from "./lib/admission";
 import { adminGateWasConsulted, markAdminGate } from "./lib/adminGate";
 import { type FaqPathway, register as registerFaqRoutes } from "./routes/faqs";
 import { register as registerBrochurePagesRoutes } from "./routes/brochurePages";
@@ -2587,39 +2588,19 @@ async function applyOrgChartRefresh(): Promise<void> {
 }
 
 /**
- * Convert every membership that CURRENTLY holds on the old email-string match
- * into an explicit `membershipGranted` flag, once, before the new rule applies.
- *
- * `hasMembership` no longer trusts a self-typed email, because that made
- * membership self-grantable by one public request. But a village already
- * running this has real members whose only record is exactly such a match, and
- * silently demoting them — losing their capabilities and halving their
- * gratitude budget mid-cycle — would be a worse harm than the hole.
- *
- * So the state that exists today is written down as a decision, and everything
- * after this is either an attributed signing or a steward's explicit grant.
- * Recorded in the runOnce ledger, so it cannot re-promote anyone later.
+ * Membership a signed letter gave before admission had a record of its own, written down once as an explicit grant
+ * (`freezeSignedMemberships`, server/lib/admission.ts, says whose signing counts). Recorded in the runOnce ledger under
+ * the id it always had, so an instance that ran the earlier form never runs this one.
  */
 async function freezeEmailMatchedMemberships(): Promise<void> {
-  const submissions: any[] = submissionsRepo.all();
-  const signedEmails = new Set(
-    submissions
-      .filter((s) => s.type === "membership-508")
-      .map((s) => String(s.data?.email ?? "").toLowerCase())
-      .filter(Boolean),
-  );
-  if (!signedEmails.size) return;
-  let promoted = 0;
-  for (const u of (await members.all()) as any[]) {
-    if (u.membershipGranted) continue;
-    const email = String(u.email ?? "").toLowerCase();
-    if (!email || !signedEmails.has(email)) continue;
-    // Only for people who really are here — never a tombstone.
-    if (email.endsWith("@anonymized.invalid")) continue;
-    await members.update(u.id, (m: any) => { m.membershipGranted = true; });
-    promoted += 1;
-  }
-  console.log(`[MIGRATION] membership frozen as an explicit grant for ${promoted} member(s)`);
+  await freezeSignedMemberships({
+    signings: submissionsRepo.all() as any[],
+    everyone: () => members.all(),
+    proved: provedItsAddress,
+    admit: (id) => members.update(id, (m: any) => { m.membershipGranted = true; }),
+    leaveToSteward: (id) => recordEvent(getPool(), { kind: "audit", text: "member:signed-letter-needs-a-steward", actorUserId: null, entityType: "user", entityRef: id, audience: "admin" }),
+    log: (line) => console.log(line),
+  });
 }
 
 /**

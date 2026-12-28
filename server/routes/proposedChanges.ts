@@ -88,8 +88,8 @@ type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin" | "overLimit" | "
 };
 
 
-/** The role routes a `setting` may name, whose bodies can carry a role's pay or terms. */
-const ROLE_ROUTE = /^\/api\/admin\/org\/roles(\/|$)/;
+/** The role routes a `setting` may name, whose bodies can carry a role's pay or terms. Read in any letter case, as the router matches them. */
+const ROLE_ROUTE = /^\/api\/admin\/org\/roles(\/|$)/i;
 const ROLE_PAY_KEYS = ["pay", "termsOffer", "terms_offer", "valueMinor", "value_minor", "valueTokens", "value_tokens", "cashMinor", "cash_minor", "cashCurrency", "cash_currency", "valueCurrency", "value_currency"];
 
 /** The keys of a change's body that carry pay or terms: a role card's pay group, and a role route's pay fields. */

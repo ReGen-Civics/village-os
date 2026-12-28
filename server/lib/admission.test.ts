@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { GAME_CONFIG, type StageRule } from "../../shared/gameConfig";
 import {
   climbLadder,
+  freezeSignedMemberships,
   freezeStandingAboveTheDoor,
   isAdmitted,
   questsThatCarriedPastTheDoor,
@@ -53,6 +54,56 @@ const rules =
         return false;
     }
   };
+
+describe("membership a signed letter gave, written down once", () => {
+  const run = async (people: any[], signings: any[]) => {
+    const admitted: string[] = [];
+    const left: string[] = [];
+    const lines: string[] = [];
+    await freezeSignedMemberships({
+      signings,
+      everyone: async () => people,
+      proved: (p) => !!p.emailVerifiedAt,
+      admit: async (id) => admitted.push(id),
+      leaveToSteward: async (id) => left.push(id),
+      log: (l) => lines.push(l),
+    });
+    return { admitted, left, lines };
+  };
+  const at = (email: string) => ({ type: "membership-508", status: "new", data: { email } });
+  const proved = "2026-01-01T00:00:00.000Z";
+
+  it("admits the account a signing names and the account that proved the address, and leaves a typed match to a steward", async () => {
+    const out = await run(
+      [
+        { id: "own", email: "own@example.test" },
+        { id: "proved", email: "Proved@example.test", emailVerifiedAt: proved },
+        { id: "typed", email: "typed@example.test" },
+        { id: "stranger", email: "stranger@example.test", emailVerifiedAt: proved },
+      ],
+      [{ type: "membership-508", status: "new", userId: "own", data: { email: "elsewhere@example.test" } }, at("proved@example.test"), at("typed@example.test")],
+    );
+    expect(out).toMatchObject({ admitted: ["own", "proved"], left: ["typed"] });
+    expect(out.lines.join()).not.toContain("@");
+  });
+
+  it("a signing that names one account is never another's by its address, and a declined one admits nobody", async () => {
+    const out = await run(
+      [{ id: "other", email: "shared@example.test", emailVerifiedAt: proved }, { id: "no", email: "no@example.test", emailVerifiedAt: proved }],
+      [{ type: "membership-508", status: "new", userId: "own", data: { email: "shared@example.test" } }, { ...at("no@example.test"), status: "declined" }],
+    );
+    expect(out).toMatchObject({ admitted: [], left: [] });
+  });
+
+  it("reads nobody already admitted, no example and nobody who left", async () => {
+    const people = [
+      { id: "in", email: "a@example.test", membershipGranted: true },
+      { id: "ex", email: "a@example.test", isExample: true, emailVerifiedAt: proved },
+      { id: "gone", email: "deleted-gone@anonymized.invalid" },
+    ];
+    expect(await run(people, [at("a@example.test"), { type: "membership-508", status: "new", userId: "gone" }])).toMatchObject({ admitted: [], left: [] });
+  });
+});
 
 describe("the ladder this guards", () => {
   it("puts Contributor and Quest Seeker above Member, which is the whole reason the door matters", () => {

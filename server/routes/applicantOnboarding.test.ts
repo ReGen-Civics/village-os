@@ -23,7 +23,7 @@
 import http from "node:http";
 import express from "express";
 import type mysql from "mysql2/promise";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { escapeHtml } from "../lib/comms/mailer";
@@ -643,6 +643,39 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect(await reads(fresh, FOUNDER.id)).toHaveLength(0);
       await walk(fresh, FOUNDER.id);
       expect(await reads(fresh, FOUNDER.id)).toHaveLength(1);
+    });
+
+    it("asks the village no question more often because more proposals wait", async () => {
+      /** How often each question reached the database while `work` ran. */
+      const askedBy = async (work: () => Promise<unknown>) => {
+        const spy = vi.spyOn(pool, "query");
+        await work();
+        const times = new Map<string, number>();
+        for (const c of spy.mock.calls) {
+          const a = JSON.stringify([c[0], c[1] ?? null]);
+          times.set(a, (times.get(a) ?? 0) + 1);
+        }
+        spy.mockRestore();
+        return times;
+      };
+      const oftener = (now: Map<string, number>, before: Map<string, number>) => Array.from(now).filter(([a, n]) => n > Math.max(2, before.get(a) ?? 0));
+      let rows = 0;
+      const list = async () => void (rows = (await steps(FOUNDER.id)).body.rows.length);
+
+      const ids = [await confirmed("steps-once-1@example.test")];
+      const few = await askedBy(list);
+      const had = rows;
+      for (const n of [2, 3, 4]) ids.push(await confirmed(`steps-once-${n}@example.test`));
+      const more = await askedBy(list);
+      expect(rows).toBe(had + 3);
+      expect(oftener(more, few)).toEqual([]);
+      // CONTROL: read one by one, as each application's own page is, the village's questions do come again for each of
+      // them. Who is signed in is left out here: that door asks it on every request.
+      const single = await askedBy(() => walk(ids[0], FOUNDER.id));
+      const each = await askedBy(async () => {
+        for (const id of ids) await walk(id, FOUNDER.id);
+      });
+      expect(oftener(each, single).filter(([a]) => !/\busers\b/.test(a)).length).toBeGreaterThan(0);
     });
 
     it("to References and proposal: the conversation done offline, shortlisted, references asked, and that letter goes once", async () => {
