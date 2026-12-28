@@ -48,6 +48,7 @@ import { alignSigning, currentLetter } from "../lib/membershipLetter";
 import { createOrgRole, seatHolder } from "../lib/orgChart";
 import { START_STEPS, START_WORDS } from "../lib/roleStartAgreements";
 import { runSeasonTurn, whenSeasonsSaved } from "../lib/seasonTurn";
+import { proveAddress } from "../lib/emailVerification";
 import { usersRepo } from "../repos/users";
 import { dbCollection } from "../repos/store-db";
 import { inApplicationTransaction } from "../repos/seatApplications";
@@ -583,6 +584,46 @@ describe.skipIf(!configured)("a role starts only after its agreements, on a real
       await turn(new Date("2037-01-01T12:00:00Z"), "s-next");
       // Seated with nothing paid: no step, no dues, no contribution stood between them and the start.
       expect(await seatedIn(newcomer)).toEqual([{ org_role_id: gate }]);
+    });
+
+    it("waits while the account has not confirmed the address, and is carried once when it does", async () => {
+      const email = "confirms-later@example.test";
+      const id = await proposeAndConfirm(email, true);
+      await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
+      const door = makeInviteDoor({ getPool: () => pool, members: usersRepo(pool) });
+      const newcomer = "u-confirms-later";
+      const inviter = await door.claim(openInviteId(id), newcomer);
+      await usersRepo(pool).add({ id: newcomer, name: "Rowan Field", email, passwordHash: "x", emailVerifiedAt: null, paths: [] } as any);
+      await door.welcome(inviter as string, newcomer);
+      const [atAddress] = await q(
+        "SELECT t.id FROM alignment_texts t JOIN alignment_parties p ON p.text_id = t.id WHERE p.party_key = ? AND p.user_id IS NULL",
+        [addressParty(email)],
+      );
+      const queued = () => q("SELECT type, status FROM submissions WHERE user_id = ?", [newcomer]);
+      const ended = () => q("SELECT kind FROM alignment_endings WHERE text_id = ?", [atAddress.id]);
+      expect(await queued(), "nothing moves to an account that has not confirmed the address").toEqual([]);
+      expect(await ended(), "and what stands at the address is untouched").toEqual([]);
+      // A save that proves nothing changes nothing.
+      await usersRepo(pool).update(newcomer, (u: any) => { u.bio = "I keep bees."; });
+      expect(await queued()).toEqual([]);
+      // The address is confirmed, through the one write every door makes.
+      await usersRepo(pool).update(newcomer, (u: any) => { proveAddress(u, email); });
+      expect(await queued()).toEqual([{ type: "membership-508", status: "new" }]);
+      expect(await ended()).toEqual([{ kind: "superseded" }]);
+      await door.welcome(inviter as string, newcomer);
+      await usersRepo(pool).update(newcomer, (u: any) => { u.bio = ""; });
+      expect(await queued(), "once").toHaveLength(1);
+      expect((await usersRepo(pool).byId(newcomer))?.membershipGranted ?? false, "a steward still accepts it").toBeFalsy();
+    });
+
+    it("an account that took an ordinary invitation carries nothing by confirming", async () => {
+      const email = "ordinary-invitee@example.test";
+      await proposeAndConfirm(email, true);
+      const who = "u-ordinary-invitee";
+      await usersRepo(pool).add({ id: who, name: "Sol Reed", email, passwordHash: "x", emailVerifiedAt: null, paths: [] } as any);
+      await q("INSERT INTO member_invites (id, token_hash, inviter_user_id, expires_at, used_at, used_by_user_id) VALUES ('inv-ordinary', ?, ?, CURRENT_TIMESTAMP + INTERVAL 1 DAY, CURRENT_TIMESTAMP, ?)", ["e".repeat(64), FOUNDER.id, who]);
+      await usersRepo(pool).update(who, (u: any) => { proveAddress(u, email); });
+      expect(await q("SELECT id FROM submissions WHERE user_id = ?", [who])).toEqual([]);
     });
 
     it("CONTROL: a proposal that did not align carries nothing, and the gate asks for the letter", async () => {
