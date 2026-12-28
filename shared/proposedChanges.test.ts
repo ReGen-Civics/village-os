@@ -82,6 +82,26 @@ describe("reading a proposal", () => {
     expect(read({ target: { method: "PUT", path: "/api/admin/brand" }, body: { tagline: "x" }, summary: "A new tagline." }).kind).toBe("setting");
   });
 
+  it("a setting that names a known route in another letter case is still that kind, as the router matches it", () => {
+    expect(read({ kind: "setting", target: { method: "PUT", path: "/api/admin/VARIABLES/org.ccos_terms" }, body: { value: "x" }, summary: "Set the terms words." })).toMatchObject({ kind: "variable", target: { key: "org.ccos_terms" } });
+    expect(read({ kind: "setting", target: { method: "PUT", path: "/api/admin/Modules/events/CONFIG" }, body: { config: { a: 1 } }, summary: "Tune events." })).toMatchObject({ kind: "module_config", target: { id: "events" }, body: { a: 1 } });
+    expect(read({ kind: "setting", target: { method: "PUT", path: "/api/admin/MODULES/events/Lifecycle" }, body: { lifecycle: "members" }, summary: "Open events to members." }).kind).toBe("module_lifecycle");
+    expect(read({ kind: "setting", target: { method: "DELETE", path: "/api/admin/FAQS/steward/ste-1" }, summary: "Take the question out." })).toMatchObject({ kind: "faq_remove", target: { pathway: "steward", id: "ste-1" } });
+    expect(read({ kind: "setting", target: { method: "PUT", path: "/api/admin/Onboarding-Path" }, body: { doc: {} }, summary: "Reword the path." }).kind).toBe("onboarding_path");
+    // The id keeps the case it came in, so a key in another case is an unknown key to the kind's own validator.
+    expect(read({ kind: "setting", target: { method: "PUT", path: "/api/admin/VARIABLES/Org.Ccos_Terms" }, body: { value: "x" }, summary: "Set the terms words." }).target).toEqual({ key: "Org.Ccos_Terms" });
+    // The settings prefix itself is compared exactly, which is the closed side: another case of it names no setting.
+    for (const p of ["/API/admin/brand", "/api/Admin/brand", "/Api/admin/variables/org.ccos_terms"]) {
+      expect(readProposalInput({ kind: "setting", target: { method: "PUT", path: p }, body: {}, summary: "A change." }).ok, p).toBe(false);
+    }
+  });
+
+  it("accepting a caution card is never proposed, however the module route is spelt", () => {
+    expect(neverProposed("PUT", "/api/admin/modules/forum/config", { legalAck: "v1" })?.key).toBe("legal");
+    expect(neverProposed("PUT", "/api/admin/MODULES/forum/CONFIG", { legalAck: "v1" })?.key).toBe("legal");
+    expect(proposalNever(read({ kind: "setting", target: { method: "PUT", path: "/api/admin/Modules/forum/Config" }, body: { legalAck: "v1" }, summary: "Accept the card." }))?.key).toBe("legal");
+  });
+
   it("refuses a route outside the admin settings, a missing summary, and a body that is not an object", () => {
     expect(readProposalInput({ kind: "setting", target: { method: "POST", path: "/api/auth/login" }, summary: "Sign in." }).ok).toBe(false);
     expect(readProposalInput({ kind: "variable", target: { key: "a" }, body: { value: 1 } }).ok).toBe(false);
@@ -236,6 +256,12 @@ describe("get to know us (15 Nov 2026): what an accepted proposal lands as", () 
     // Only the new-gathering route: an edit keeps whatever status it had, and other routes are untouched.
     expect(settingBodyToApply("PUT", "/api/admin/events/ev-1", { title: "Potluck" })).toEqual({ title: "Potluck" });
     expect(settingBodyToApply("POST", "/api/admin/events/calendars", { url: "https://example.test/c.ics" })).toEqual({ url: "https://example.test/c.ics" });
+  });
+
+  it("the calendar's route in another letter case is the same route, so its gathering lands scheduled too", () => {
+    expect(settingBodyToApply("POST", "/api/admin/EVENTS", { title: "Potluck" })).toEqual({ title: "Potluck", status: "scheduled" });
+    expect(settingBodyToApply("post", "/api/admin/Events/", { title: "Potluck", status: "draft" })).toEqual({ title: "Potluck", status: "draft" });
+    expect(settingBodyToApply("POST", "/api/admin/EVENTS/e-1", { title: "Potluck" })).toEqual({ title: "Potluck" });
   });
 
   it("filing reads the same rule, so the reviewer sees the status it will land with", () => {

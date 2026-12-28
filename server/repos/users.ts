@@ -22,6 +22,7 @@
  * ISO string, trainingComplete as boolean) so route code and API responses
  * are unchanged; the mapping to snake_case columns lives here and only here.
  */
+import { addressProved } from "../lib/addressProved";
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { getPool } from "../db/pool";
 import { isTombstone } from "../lib/oauthAccounts";
@@ -288,6 +289,8 @@ export function usersRepo(pool: Pool = getPool()): UsersRepo {
 
     async update(id, mutate, opts) {
       const conn: PoolConnection = await pool.getConnection();
+      let member: MemberRecord;
+      let provedBefore = true;
       try {
         await conn.beginTransaction();
         const [r] = await conn.query<RowDataPacket[]>(`${select} WHERE id = ? FOR UPDATE`, [id]);
@@ -295,7 +298,8 @@ export function usersRepo(pool: Pool = getPool()): UsersRepo {
           await conn.rollback();
           return null;
         }
-        const member = rowToMember(r[0]);
+        member = rowToMember(r[0]);
+        provedBefore = !!member.emailVerifiedAt;
         // Copied before the mutator runs, deeply: it may change `prefs` or
         // `contributions` in place, and the row hands those over by reference.
         const fixed =
@@ -312,13 +316,15 @@ export function usersRepo(pool: Pool = getPool()): UsersRepo {
           [...params.slice(1), id],
         );
         await conn.commit();
-        return member;
       } catch (e) {
         await conn.rollback();
         throw e;
       } finally {
         conn.release();
       }
+      // The one write every proof of an address goes through, so what waits for one hears it here.
+      if (!provedBefore && member.emailVerifiedAt) await addressProved(id);
+      return member;
     },
 
     async remove(id) {
