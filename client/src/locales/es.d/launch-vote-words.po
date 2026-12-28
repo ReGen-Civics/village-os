@@ -1,0 +1,39 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: what the last yes on the launch vote does, 28 Dec 2026
+msgctxt "vote widget, the launch vote, before a press: this reader's yes would be the last one needed"
+msgid "Yeses so far: {yes} of the {needed} needed. A yes from you starts the Game right away, and that can't be taken back or done twice."
+msgstr "Síes hasta ahora: {yes} de los {needed} necesarios. Un sí suyo empieza el Juego de inmediato, y eso no se puede deshacer ni hacer dos veces."
+
+# needs-native-review: what the last yes on the launch vote does, 28 Dec 2026
+msgctxt "vote widget, the launch vote, before a press: only this reader's own no holds it"
+msgid "Yeses so far: {yes} of the {needed} needed. Your no is holding the vote: if you change it to yes or abstain, the Game starts right away, and that can't be taken back or done twice."
+msgstr "Síes hasta ahora: {yes} de los {needed} necesarios. Su no mantiene la votación en espera: si lo cambia a sí o a abstención, el Juego empieza de inmediato, y eso no se puede deshacer ni hacer dos veces."
+
+# needs-native-review: what the last yes on the launch vote does, 28 Dec 2026
+msgctxt "vote widget, the launch vote, before a press: somebody else's no holds it"
+msgid "Yeses so far: {yes} of the {needed} needed. A no is holding the vote: once {needed} have said yes and no one says no, the Game starts right away, and that can't be taken back or done twice."
+msgstr "Síes hasta ahora: {yes} de los {needed} necesarios. Un no mantiene la votación en espera: cuando {needed} personas digan que sí y nadie diga que no, el Juego empieza de inmediato, y eso no se puede deshacer ni hacer dos veces."
+
+# needs-native-review: what the last yes on the launch vote does, 28 Dec 2026
+msgctxt "vote widget, the launch vote, before a press: more yeses are needed first"
+msgid "Yeses so far: {yes} of the {needed} needed. The last one starts the Game right away, and that can't be taken back or done twice."
+msgstr "Síes hasta ahora: {yes} de los {needed} necesarios. El último empieza el Juego de inmediato, y eso no se puede deshacer ni hacer dos veces."
+
+# needs-native-review: what the last yes on the launch vote does, 28 Dec 2026
+msgctxt "vote widget, the launch vote, the note under the buttons once you have voted"
+msgid "You voted <0>{mineWord}</0>. You can change it until the Game starts or the voting period closes."
+msgstr "Usted votó <0>{mineWord}</0>. Puede cambiarlo hasta que empiece el Juego o cierre el período de votación."
+
+# needs-native-review: what the last yes on the launch vote does, 28 Dec 2026
+msgctxt "vote widget, the launch vote, the note under the buttons before you have voted"
+msgid "You can change your vote until the Game starts or the voting period closes."
+msgstr "Puede cambiar su voto hasta que empiece el Juego o cierre el período de votación."
+
+# needs-native-review: what the last yes on the launch vote does, 28 Dec 2026
+msgctxt "vote widget, help under the steward acceptance box when it is ticked"
+msgid "Your answer is stored with your vote, so cast or re-cast your vote to record it. You can uncheck this and vote again, or decline below, until this vote closes."
+msgstr "Su respuesta se guarda con su voto, así que emita o vuelva a emitir su voto para registrarla. Puede desmarcar esto y votar de nuevo, o declinar abajo, hasta que cierre esta votación."

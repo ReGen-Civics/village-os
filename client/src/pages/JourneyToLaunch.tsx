@@ -623,6 +623,8 @@ export default function JourneyToLaunch() {
               {/* The launch selection before the Game starts, every hand-over after it (Rye, 2026-11-01). */}
               <HandOverPowers />
               {!launched && (
+                /* The sheet's colours: this page stands outside them, and the card draws in its tokens (docs/DESIGN_RULE.md). */
+                <div className="sheet-night min-w-0 rounded-xl">
                 <StartTheGame
                   status={status}
                   vote={vote}
@@ -636,6 +638,7 @@ export default function JourneyToLaunch() {
                   onToggleSlate={(id) => setSlate((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))}
                   refusal={askRefusal}
                 />
+                </div>
               )}
             </>
           )}
