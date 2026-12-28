@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: the stewards' notice when an offer is sent, 2026-12-28
+msgctxt "notice crowdpool, body"
+msgid "It waits for a steward's answer. Read it in the Crowdpool room, under Offers."
+msgstr "Espera la respuesta de un custodio. Léala en la sala del fondo colectivo, en Ofertas."
+
+# needs-native-review: the stewards' notice when an offer is sent, 2026-12-28
+msgctxt "notice crowdpool, title"
+msgid "An offer was sent in {title}"
+msgstr "Se envió una oferta en {title}"
+
+# needs-native-review: the stewards' notice when an offer is sent, 2026-12-28
+msgctxt "notice crowdpool, title"
+msgid "TEST: An offer was sent in {title}"
+msgstr "PRUEBA: Se envió una oferta en {title}"

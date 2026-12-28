@@ -49,4 +49,12 @@ export const CROWDPOOL_NOTICE_WORDS = {
   "crowdpool.weekTest": {
     title: msg({ message: "TEST: This week in {title}", context: "notice crowdpool, title" }),
   },
+  "crowdpool.offerSent": {
+    title: msg({ message: "An offer was sent in {title}", context: "notice crowdpool, title" }),
+    body: msg({ message: "It waits for a steward's answer. Read it in the Crowdpool room, under Offers.", context: "notice crowdpool, body" }),
+  },
+  "crowdpool.offerSentTest": {
+    title: msg({ message: "TEST: An offer was sent in {title}", context: "notice crowdpool, title" }),
+    body: msg({ message: "It waits for a steward's answer. Read it in the Crowdpool room, under Offers.", context: "notice crowdpool, body" }),
+  },
 } as const satisfies Readonly<Record<keyof typeof CROWDPOOL_NOTICE_KEYS, { title: MessageDescriptor; body?: MessageDescriptor }>>;

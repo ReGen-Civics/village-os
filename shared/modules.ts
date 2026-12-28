@@ -1301,6 +1301,9 @@ export const MODULES: ModuleDef[] = [
     capabilities: ["crowdpool.manage"],
     variableKeys: ["crowdpool.cash_tokens_on", "crowdpool.part_value_cap_whole"],
     apiPrefixes: ["/api/crowdpool", "/api/admin/crowdpool"],
+    // openStateCheck attached by server/routes/crowdpoolVillage.ts at registration
+    // (needs the pool): an offer accepted, confirmed or delivering, or a payment
+    // recorded and still waiting, holds the switch. A TEST campaign never does.
     defaultConfig: { villageCampaigns: [] },
     validateConfig: (c: any) => {
       if (!c || typeof c !== "object") return "config must be an object";

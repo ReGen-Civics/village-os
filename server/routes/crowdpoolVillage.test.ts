@@ -39,6 +39,8 @@ import { EARNED_EQUITY_TOKEN } from "../../shared/crowdpool";
 import type { ModuleLifecycle } from "../../shared/modules";
 import { register as registerAdmin } from "./crowdpoolAdmin";
 import { onCrowdpoolEvent, type CrowdpoolEvent } from "./crowdpoolEvents";
+import { crowdpoolOfferSentHandler, type OfferSentNotice } from "../lib/crowdpoolOfferSent";
+import { jobStore } from "../repos/flowStore";
 import { setVariable } from "../lib/variables";
 import { createOrgRole } from "../lib/orgChart";
 import { saveSections } from "../lib/roleCardSections";
@@ -408,6 +410,52 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect(events.filter((e) => e.kind === "offer-submitted")).toHaveLength(1);
     // A second send is not a move.
     expect((await call("POST", `/api/crowdpool/offers/${made.body.offer.id}/submit`, { user: "u-wren" })).status).toBe(409);
+  });
+
+  it("the stewards hear of a sent offer once: on its first send, never on a save, a second Send or a steward's move back, and never the steward it names", async () => {
+    // The notice (server/lib/crowdpoolOfferSent.ts) on the routes' own acts, awaited here. The offer and its campaign are read
+    // by the crowdpool's own store; this collector keeps EVERY notice it is asked for, so nothing but the act itself holds the count.
+    const told: OfferSentNotice[] = [];
+    const store = jobStore(pool);
+    const stop = onCrowdpoolEvent(
+      crowdpoolOfferSentHandler({
+        store: { sentOffer: (id) => store.sentOffer!(id), accountAddress: async (id) => USERS[id]?.email ?? null },
+        notify: async (n) => (told.push(n), { fresh: true }),
+        stewards: async () => Array.from(holders),
+      }),
+    );
+    try {
+      const made = await call("POST", "/api/crowdpool/village/seats/offers", { user: "u-wren", body: bodyOf([roleIn(), cashIn(1_000_00)]) });
+      const id = made.body.offer.id as string;
+      // A draft, and a save of a draft, tell nobody.
+      expect((await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: bodyOf([roleIn({ years: 4 }), cashIn(1_000_00)]) })).status).toBe(200);
+      expect(told).toEqual([]);
+      expect((await call("POST", `/api/crowdpool/offers/${id}/submit`, { user: "u-wren" })).status).toBe(200);
+      expect(told.map((n) => n.userId).sort()).toEqual(["u-other", "u-steward"]);
+      for (const n of told) {
+        expect(n.title).toBe("An offer was sent in Campaign seats");
+        expect(n.link).toBe(`/admin?place=store&view=crowdpool&id=${ids.seats}&part=offers`);
+        expect(JSON.stringify(n)).not.toMatch(/Wren|Halloway|wren@|u-wren/i);
+        expect(`${n.title} ${n.body}`).not.toMatch(/\d/);
+      }
+      // A save of the sent offer, a second Send, and a steward's move to the shortlist and back to waiting: no more.
+      expect((await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: bodyOf([roleIn({ years: 3 }), cashIn(1_000_00)]) })).status).toBe(200);
+      expect((await call("POST", `/api/crowdpool/offers/${id}/submit`, { user: "u-wren" })).status).toBe(409);
+      await confirmHolders(id);
+      expect((await steward("shortlisted", id)).status).toBe(200);
+      expect((await steward("submitted", id, { reason: "back to waiting" })).status).toBe(200);
+      expect((await offerById(pool, id))!.offer.state).toBe("submitted");
+      expect(told).toHaveLength(2);
+
+      // A steward's own offer: the other steward hears, the one it names does not.
+      told.length = 0;
+      const own = await call("POST", "/api/crowdpool/village/seats/offers", { user: "u-steward", body: bodyOf([roleIn()], { holders: [{ ref: "self", name: "Sam" }] }) });
+      expect(own.status, JSON.stringify(own.body)).toBe(201);
+      expect((await call("POST", `/api/crowdpool/offers/${own.body.offer.id}/submit`, { user: "u-steward" })).status).toBe(200);
+      expect(told.map((n) => n.userId)).toEqual(["u-other"]);
+    } finally {
+      stop();
+    }
   });
 
   it("a band in the body is ignored for the card's, and an unknown role is refused", async () => {
