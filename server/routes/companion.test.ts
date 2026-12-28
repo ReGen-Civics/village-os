@@ -278,6 +278,7 @@ describe.skipIf(!configured)("the member companion", () => {
       expect(upstream).toHaveLength(1);
       const system = String(upstream[0].body.system);
       expect(system).toContain(NEVER_INVENT);
+      expect(system).toContain('they confirm it at /nest, in Your agent, under "Drafts waiting for your yes"');
       expect(system).toContain("The member is asking from the Power block of the village's governance canvas.");
       expect(system).toContain("Authority, highest first");
       // Second review: a closed section is never called blank, and legal counsel keeps its framing.

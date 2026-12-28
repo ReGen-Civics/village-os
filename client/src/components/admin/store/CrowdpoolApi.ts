@@ -768,6 +768,8 @@ export interface SecondKeyWait {
   receivedOn: string | null;
   /** Who gave the first key. */
   recordedByName: string | null;
+  /** K46: true on a record of a campaign marked TEST, whose second key is never given; absent on every other. */
+  test?: boolean;
 }
 export const isSecondKeyWaits = (b: unknown): b is { waiting: SecondKeyWait[] } => isObj(b) && Array.isArray(b.waiting);
 export const isProfile = (b: unknown): b is { id: string | number; role?: string | null; adminAccess?: unknown } => isObj(b) && (typeof b.id === "string" || typeof b.id === "number");

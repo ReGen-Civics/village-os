@@ -246,8 +246,9 @@ describe.skipIf(!configured)("several named rhythms per circle against a real sc
     notices.length = 0;
     const beforeMonday = new Date(Date.parse(byKey.get(monday)!.at) - 2 * 3_600_000);
     await runComingUpNotes(jobDeps(), beforeMonday);
+    // Newest first (the lead, 7 Dec 2026: "whenever showing agenda items show latest first"): the water report was added after the rota.
     expect(notices.map((n) => [n.userId, n.title, n.body])).toEqual([
-      ["m-cai", RHYTHM_NOTICES.comingUpNamed("Anchor circle", "today at 12:00", "Monday all-staff"), RHYTHM_NOTICES.agenda(["Staff rota", "Water report"], 0)],
+      ["m-cai", RHYTHM_NOTICES.comingUpNamed("Anchor circle", "today at 12:00", "Monday all-staff"), RHYTHM_NOTICES.agenda(["Water report", "Staff rota"], 0)],
     ]);
     notices.length = 0;
     const beforeThursday = new Date(Date.parse(byKey.get(MAIN_RHYTHM)!.at) - 2 * 3_600_000);

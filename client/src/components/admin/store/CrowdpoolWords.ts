@@ -22,6 +22,7 @@ import type { CampaignPhase, LeaseCode, MoneyInCode, MoneyInFact, MoneyInState, 
 import type { ChaseKey, TallyKey } from "./CrowdpoolFigures";
 import { dayText } from "./storeWords";
 import { zonePlace } from "@/components/crowdpool/format";
+import { displayLocale } from "@/lib/displayLocale";
 
 /**
  * The place a zone is named for, as a person says it: "Costa Rica" from "America/Costa_Rica" (the coordinator's walk 2,
@@ -118,7 +119,9 @@ export function wholeUpMinor(minor: number, currency: string): number {
 
 export function useCrowdpoolWords(currency: string) {
   const { t, i18n } = useLingui();
-  const locale = i18n.locale || "en";
+  // The reader's own conventions for a figure and a date (a Costa Rican browser reads es-CR), as the member pages write
+  // them (`displayLocale`), so one reader sees one money format on both.
+  const locale = displayLocale(i18n.locale || "en");
   const money = (minor: number) =>
     currency ? roomMoney(minor, currency, locale) : t({ message: `${minor} (no currency set yet)`, context: "the Store, Crowdpool: an amount before the campaign has a currency" });
   /**
@@ -404,6 +407,7 @@ export function useCrowdpoolWords(currency: string) {
       RECEIVED_ON_REQUIRED: t({ message: "Cash needs the day it arrived.", context: "the Store, Crowdpool: a press refused" }),
       RECEIVED_ON_INVALID: t({ message: "The day it arrived must be a real day, up to today.", context: "the Store, Crowdpool: a press refused" }),
       NO_ACTOR: t({ message: "Your sign-in could not be read. Sign in again.", context: "the Store, Crowdpool: a press refused" }),
+      TEST_CAMPAIGN: t({ message: "This is a test campaign, so nothing is issued, leased or signed off. Nothing changed.", context: "the Store, Crowdpool: a press refused on a test campaign's delivery or money (K46)" }),
     };
     if (code && code in known) return known[code]!;
     if (server && !/^[A-Z_]+$/.test(server) && !/^[a-z_]+$/.test(server)) return server;

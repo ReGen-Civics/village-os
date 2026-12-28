@@ -14,7 +14,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { KitAct } from "@/components/kit/KitAct";
-import { BTN_SECONDARY, CARD, HINT } from "@/components/journey/look";
+import { BTN_SECONDARY, CARD, CHIP_SOFT, HINT } from "@/components/journey/look";
 import { CROWDPOOL_ROUTES, getJson, isSecondKeyWaits, issueBusy, pressDelivery, type Got, type SecondKeyWait } from "./CrowdpoolApi";
 import { DeclineMoneyIn } from "./CrowdpoolMoneyIn";
 import { roomMoney, useCrowdpoolWords, type CrowdpoolWords } from "./CrowdpoolWords";
@@ -80,6 +80,8 @@ function SecondKeyCard({ token, wait, w, reload }: { token: string; wait: Second
   const amount = roomMoney(wait.amountMinor, wait.currency, w.locale);
   const who = wait.person ?? t({ message: "A person with no name on record", context: "the Store, Crowdpool: the second key's door, a record whose person has no name (K43)" });
   const unit = typeof wait.unit === "string" && wait.unit.trim() !== "" ? wait.unit.trim() : null;
+  // K46: only `true` marks a record as a test campaign's.
+  const test = wait.test === true;
   const recorder = wait.recordedByName ?? t({ message: "a steward", context: "the Store, Crowdpool: the second key's door, a recorder with no name on record (K43)" });
 
   const give = async () => {
@@ -96,6 +98,12 @@ function SecondKeyCard({ token, wait, w, reload }: { token: string; wait: Second
 
   return (
     <article className={`${CARD} space-y-2`} data-crowdpool-second-key-wait={wait.deliveryId}>
+      {test ? (
+        <p className="text-sm text-foreground" data-crowdpool-second-key-test="">
+          <span className={CHIP_SOFT}>{t({ message: "TEST", context: "the Store, Crowdpool: the mark on a test campaign's record at the second key's door (K46); PRUEBA in Spanish" })}</span>{" "}
+          {t({ message: "This record belongs to a test campaign, so no second key is given and nothing is issued. Decline it to take it off this list.", context: "the Store, Crowdpool: a test campaign's record at the second key's door (K46)" })}
+        </p>
+      ) : null}
       <p className="font-semibold text-foreground">
         {unit
           ? t({ message: `${who}: ${kindWord} (${unit}), ${amount}`, context: "the Store, Crowdpool: the second key's door, one record of goods with its own word (K43)" })
@@ -107,15 +115,17 @@ function SecondKeyCard({ token, wait, w, reload }: { token: string; wait: Second
           : t({ message: `Recorded by ${recorder}, for ${wait.campaignTitle}.`, context: "the Store, Crowdpool: the second key's door, a record's facts with no arrival day (K43)" })}
       </p>
       <div className="flex flex-wrap items-start gap-2">
-        <KitAct
-          kind="cannot-undo"
-          does={t({ message: "Gives the second key: money in signs this money off, and its village equity issues to the person.", context: "the Store, Crowdpool: what the second key does from its door (K43)" })}
-          told={[t({ message: "Money in keeps the record of this press; the room tells nobody.", context: "the Store, Crowdpool: who a money-in press tells (ECON)" })]}
-        >
-          <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void give()} data-crowdpool-second-key-give={wait.deliveryId}>
-            {t({ message: "Give the second key", context: "the Store, Crowdpool: a button" })}
-          </button>
-        </KitAct>
+        {test ? null : (
+          <KitAct
+            kind="cannot-undo"
+            does={t({ message: "Gives the second key: money in signs this money off, and its village equity issues to the person.", context: "the Store, Crowdpool: what the second key does from its door (K43)" })}
+            told={[t({ message: "Money in keeps the record of this press; the room tells nobody.", context: "the Store, Crowdpool: who a money-in press tells (ECON)" })]}
+          >
+            <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void give()} data-crowdpool-second-key-give={wait.deliveryId}>
+              {t({ message: "Give the second key", context: "the Store, Crowdpool: a button" })}
+            </button>
+          </KitAct>
+        )}
         <button type="button" className={BTN_SECONDARY} aria-expanded={declining} onClick={() => setDeclining(!declining)} data-crowdpool-second-key-decline={wait.deliveryId}>
           {t({ message: "Decline the money", context: "the Store, Crowdpool: a button, the second key's no (K42)" })}
         </button>
