@@ -223,14 +223,18 @@ export async function bringAgain(q: Queryable, id: number, now: Date): Promise<n
  * What waits or sits on an open agenda, as this viewer may see it, with the
  * visibility in the SQL so a limit never hides a card the viewer may read:
  * everything for an admin; otherwise the items for no circle, the items of
- * the circles they have standing in, and their own.
+ * the circles they have standing in, and their own. Newest first (the lead, 7 Dec 2026: "whenever showing agenda
+ * items show latest first"), so every reader of this list gets the latest at the top: the page's payload, the
+ * connector's read of `library.items`, and the three titles a coming-up notice names. A village past the limit
+ * loses its oldest cards from view, never its newest. The order a new session's agenda takes ticked items in is
+ * the page's own (`agendaOrderFor`, shared/sessionLibrary.ts) and does not come from here.
  */
 export async function liveRows(
   q: Queryable,
   v: { admin: boolean; no: number | null; standing: readonly string[]; limit: number },
 ): Promise<RowDataPacket[]> {
   const base = `SELECT ${LIBRARY_COLUMNS} FROM \`live_session_library\` WHERE \`status\` IN ('waiting', 'on_agenda')`;
-  if (v.admin) return rowsOf(q, `${base} ORDER BY \`created_at\`, \`id\` LIMIT ?`, [v.limit]);
+  if (v.admin) return rowsOf(q, `${base} ORDER BY \`created_at\` DESC, \`id\` DESC LIMIT ?`, [v.limit]);
   const clauses = ["`circle_id` IS NULL"];
   const params: unknown[] = [];
   if (!none(v.standing)) {
@@ -244,7 +248,7 @@ export async function liveRows(
     clauses.push("`brought_by_no` = ?");
     params.push(v.no);
   }
-  return rowsOf(q, `${base} AND (${clauses.join(" OR ")}) ORDER BY \`created_at\`, \`id\` LIMIT ?`, [...params, v.limit]);
+  return rowsOf(q, `${base} AND (${clauses.join(" OR ")}) ORDER BY \`created_at\` DESC, \`id\` DESC LIMIT ?`, [...params, v.limit]);
 }
 
 /**
