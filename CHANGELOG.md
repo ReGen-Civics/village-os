@@ -43,6 +43,24 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.8.1 (2026-12-28)
+
+One repair.
+
+### What changed for your village
+
+- **What is meant to run once runs once.** Some of the site's one-time repairs ran again at every start, among them the ones that hand a role its powers. They now run once in a village's life.
+
+### What you must do
+
+Nothing. If you took a power away from a role since early November, look whether it is still gone.
+
+### Does it touch your data
+
+No. There is no migration. Going back one release is safe.
+
+---
+
 ## 1.8.0 (2026-12-27)
 
 A camp module, letters to people who sent a form, a shorter Players page, and faster pages.
