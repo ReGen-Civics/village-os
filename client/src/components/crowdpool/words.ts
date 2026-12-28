@@ -246,6 +246,26 @@ export function deliveryStateWord(i18n: I18n, state: DeliveryState): string {
   return i18n._(words[state]);
 }
 
+/**
+ * Where a recorded payment stands between the stewards' record and its units: waiting for the person's own yes, then
+ * for the second key. Null for every other delivery, which keeps its own state word. The second stage claims only
+ * what the row shows (a record that waits), never that a yes was said. PURE.
+ */
+export type RecordedStage = "awaiting-yes" | "awaiting-second-key";
+type RecordedRow = { issued: boolean; held: boolean; holds: readonly string[]; moneyIn?: { awaitingYes: boolean } | null };
+export const recordedStage = (d: RecordedRow): RecordedStage | null =>
+  d.issued || d.held ? null : d.moneyIn?.awaitingYes ? "awaiting-yes" : d.holds.includes("awaiting-money-in") ? "awaiting-second-key" : null;
+
+/** A delivery's state in words: a recorded payment by where it stands (`recordedStage`), every other by its state. */
+export function deliveryWord(i18n: I18n, state: DeliveryState, d: RecordedRow): string {
+  const stage = recordedStage(d);
+  return stage === "awaiting-yes"
+    ? i18n._(msg({ message: "Recorded by the stewards, waiting for your yes", context: "crowdpool delivery state: a payment the stewards recorded, before the person's own yes" }))
+    : stage
+      ? i18n._(msg({ message: "Recorded, waiting for the stewards' second key", context: "crowdpool delivery state: a recorded payment, before the second key" }))
+      : deliveryStateWord(i18n, state);
+}
+
 export function campaignStatusWord(i18n: I18n, status: CampaignStatus): string {
   const words: Record<CampaignStatus, MessageDescriptor> = {
     open: msg({ message: "Taking offers", context: "crowdpool campaign status" }),

@@ -43,6 +43,49 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.9.0 (2026-12-28)
+
+A lighter first page, one address for every page, and a review page that answers where you press.
+
+### What changed for your village
+
+**For everybody**
+
+- **The first page loads less.** It needs about 56 KB less code than before, and nothing looks different.
+- **A role card turns cleanly the first time**, as it does every later time.
+- **My moon shows a role as soon as it starts**, also when it starts while the page is still reading.
+- **Lists of waiting agenda items read newest first.**
+- **The TEST word across a test campaign is quieter**, so the page under it can be read.
+
+**For whoever reviews an agent's changes**
+
+- **The answer stands where you pressed.** It says how many landed, and names each one that did not, with the reason and a way to its card.
+- **A discard says what it did**, and "Accept all" says so when every change waits on a choice.
+
+**For agents and the people who hold one**
+
+- **An agent reads where a moon's invoice stands and none of its lines.** A connector result keeps of a moon's invoice its status, its status line, its two days and what stands in the way of sending it, and carries no invoice line, no line's arithmetic and no payer's authority note. The note on a returned recap comes as the reviewer typed it, and a note the site composed with a figure is left out. In the lessons an agent reads, a change to pay or to another amount shows its field without what was proposed and what was accepted. The member reads the rest in the app. The page where a member connects an assistant says that fields for pay, amounts and pay routes are left out of what it reads and that the text of a notice or a vote comes as it was written, and the line for a reviewer's scope names the review queue. The image carries the map method a founder's agent reads, a check fails when the server names a repository file the image does not carry, and the connector's sign-in refusal, the agent inbox notice and the guide's line about drafts name `/nest`.
+
+**Crowdpool**
+
+- **A campaign that has accepted offers says so, and takes new ones again in one press.**
+- **Accepting everything, and offering a freed place, ask once more first.** The agreement can be read on the campaign page and beside Send.
+- **A recorded payment reads by where it really stands**, and the receipt lists the offer as it was sent.
+
+**For search engines and link previews**
+
+- **Every page names one address, and crawlers may fetch the share card.** When `FRONTEND_URL` is an https address with nothing after the host, such as `https://village.example.org`, each page names itself at that address for search engines and link previews, and robots.txt and sitemap.xml name it too, whichever address the request came in on. It starts with the first request that arrives on that address. It is the address your village's emails already link to. With no `FRONTEND_URL`, or one that is not such an address, every page names the address it was asked on, as before. On every village, robots.txt lets crawlers fetch the three pictures a page names from under `/api/`, the share card, a quest's poster and the touch icon, and refuses the rest of `/api/`, an upload's own address included. While a village keeps an entrance, sitemap.xml leaves `/network` and `/contribute` out along with every other page behind it. **What you must do:** before you upgrade, check that `FRONTEND_URL` is the address your members use.
+
+### What you must do
+
+Check that `FRONTEND_URL` is the address your members use. With none, every page keeps naming the address it was asked on.
+
+### Does it touch your data
+
+No. There is no migration in this release. Going back one release is safe.
+
+---
+
 ## 1.8.1 (2026-12-28)
 
 One repair.

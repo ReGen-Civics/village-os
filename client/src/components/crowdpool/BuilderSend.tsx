@@ -7,7 +7,7 @@ import { useId, useMemo } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
 import { needsValuation, subtotalsByHolder, WHOLE_OFFER, type HolderSubtotal, offerValue, type OfferCheck, type OfferPart } from "@shared/crowdpool";
-import { CARD, H2, HINT, NOTE, QUIET, TICK } from "@/components/journey/look";
+import { CARD, H2, HINT, LINK, NOTE, QUIET, TICK } from "@/components/journey/look";
 import type { CampaignRead, OfferDraft } from "./api";
 import { CofounderLine, DOOR_FILLED, DoorPair, InvestorDoor } from "./Cofounder";
 import { useShareNames } from "@/components/ContributionWord";
@@ -15,7 +15,7 @@ import { tokensNoun } from "@shared/contributionToken";
 import { moneyMinor, moneyNeeded, villageDay, zonePlace } from "./format";
 import OfferSummary, { NameField } from "./OfferSummary";
 import { MAKER_REF, cashIsZero, categoryChosen, figureMissing, roleByFigure, roleUnchosen, wordsTooLong } from "./offerDraft";
-import { partKindWord, refusalWords, routeWordsFor, type RefusalFacts } from "./words";
+import { partKindWord, refusalWords, routeCodeWords, routeWordsFor, type RefusalFacts } from "./words";
 import type { BuilderProps } from "./Builder";
 
 /** R55: whether the offer has roles and each stands at its person's own figure. */
@@ -253,6 +253,9 @@ export function SendSection({ props, check, unreadableAmounts = false }: { props
   const noFigure = draft.parts.find((p) => figureMissing(p, s, hiddenRoleIds)) ?? null;
   const tooLong = draft.parts.find(wordsTooLong) ?? null;
   const held = unreadableAmounts || unchosenRole || zeroCash || noFigure !== null || tooLong !== null;
+  // A campaign that is not taking offers refuses a first send, so Send says so and stays shut. An offer already sent
+  // keeps its own save.
+  const shut = !sent && !read.campaign.takesOffers;
   const lockedBy = !categoryChosen(draft.place)
     ? t({ message: "Choose a lot category to begin.", context: "crowdpool builder: no category yet" })
     : unreadableAmounts
@@ -303,12 +306,22 @@ export function SendSection({ props, check, unreadableAmounts = false }: { props
       {/* The co-founder line again, above Send and outside anything folded (R29 item 8, research REC-24). */}
       <div className="mt-6 grid gap-3" data-at-send="">
         <CofounderLine text={null} investorUrl={read.campaign.disclaimer.investorUrl} atSend />
+        {/* The agreement a confirmation accepts, to read before the offer goes: on the campaign's page, in a new tab, so
+            the builder stays as it is. The address names the fold there (AgreementFold's AGREEMENT_ANCHOR). */}
+        <a href={`/crowdpool/${encodeURIComponent(read.campaign.slug)}#cp-agreement`} target="_blank" rel="noopener" className={`${LINK} inline-flex min-h-11 items-center justify-self-start`} data-agreement-link="">
+          {t({ message: "Read the co-founder agreement (opens the campaign's page in a new tab)", context: "crowdpool builder: beside Send, a link to the agreement a confirmation accepts" })}
+        </a>
+        {shut && (
+          <p id={`${lockId}-shut`} className={`${QUIET} text-foreground`} data-send-shut="">
+            {routeCodeWords(i18n, "NOT_TAKING_OFFERS")}
+          </p>
+        )}
         <DoorPair>
           <button
             type="button"
             className={DOOR_FILLED}
-            disabled={!check.ok || sending || held || (sent && props.unsaved !== true)}
-            aria-describedby={lockedBy ? lockId : undefined}
+            disabled={shut || !check.ok || sending || held || (sent && props.unsaved !== true)}
+            aria-describedby={shut ? `${lockId}-shut` : lockedBy ? lockId : undefined}
             onClick={onSend}
             data-send={sent ? "changes" : ""}
           >

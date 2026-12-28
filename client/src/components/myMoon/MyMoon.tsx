@@ -24,7 +24,7 @@
  * and draws it, so a test can render any moon without a server.
  */
 import { moonFromSearch } from "@shared/myCycle";
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import {
   dayWords,
@@ -292,8 +292,15 @@ export default function MyMoon() {
   const [error, setError] = useState<string | null>(null);
   const [villageRoles, setVillageRoles] = useState<Array<{ id: string; name: string }>>([]);
 
+  // Only the newest read is drawn. One sent before a role started can answer after the one sent once it had.
+  const newest = useRef(0);
+  // Whether the newest answer named a role. Known with the answer itself, before it is drawn, so a change announced in
+  // between is judged by what is known by then.
+  const holdsOne = useRef(false);
   const load = useCallback(async (): Promise<SeraState | null> => {
+    const mine = ++newest.current;
     const r = await api.fetchMyMoon(cycle);
+    if (mine !== newest.current) return r.ok ? r.data.recap?.sera ?? null : null;
     // A link to a moon this village does not know opens the moon My moon would have opened anyway.
     if (!r.ok && r.status === 404 && cycle) {
       setCycle(null);
@@ -308,6 +315,7 @@ export default function MyMoon() {
       }
       return null;
     }
+    holdsOne.current = r.data.roles.length > 0;
     setData(r.data);
     setState("ready");
     return r.data.recap?.sera ?? null;
@@ -315,9 +323,10 @@ export default function MyMoon() {
 
   useEffect(() => { void load(); }, [load]);
   // A role can start while its holder looks at this page, with the last agreement they align with, and My moon said
-  // they held none. It listens only until it holds one: after that a second read would drop goals typed and not saved.
-  const holdsNone = state === "ready" && !data?.roles.length;
-  useEffect(() => (holdsNone ? onProfileRefresh(() => void load()) : undefined), [holdsNone, load]);
+  // they held none. It listens from its first read on, so a role that starts while that read is on its way is heard too,
+  // and only until it holds one: after that a second read would drop goals typed and not saved.
+  const off = state === "off";
+  useEffect(() => (off ? undefined : onProfileRefresh(() => void (holdsOne.current || load()))), [off, load]);
   useEffect(() => {
     if (state !== "ready") return;
     let live = true;

@@ -766,6 +766,26 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await call("POST", `/api/admin/crowdpool/campaigns/${draftId}/status`, { user: "u-steward", body: { to: "open" } })).status).toBe(200);
   });
 
+  it("a campaign that has accepted takes offers again in one press, under the opening checks, and sends no letter", async () => {
+    const id = await campaign("accepted-once", seatSettings(), { status: "accepting" });
+    const shut = await call("POST", "/api/crowdpool/village/accepted-once/offers", { user: "u-wren", body: bodyOf([roleIn()]) });
+    expect([shut.status, shut.body.error]).toEqual([409, "NOT_TAKING_OFFERS"]);
+    const again = await call("POST", `/api/admin/crowdpool/campaigns/${id}/status`, { user: "u-steward", body: { to: "open" } });
+    expect(again.status).toBe(200);
+    expect((await campaignById(pool, id))!.status).toBe("open");
+    // The letter to the people who asked to hear goes when a draft first opens, never on an opening again.
+    expect(events.some((e) => e.kind === "campaign-opened")).toBe(false);
+    expect((await call("POST", "/api/crowdpool/village/accepted-once/offers", { user: "u-wren", body: bodyOf([roleIn()]) })).status).toBe(201);
+    // The same opening checks as any other opening: no approvals on record, no opening, and the campaign stays as it was.
+    const bare = await campaign("accepted-bare", seatSettings({ approvals: null }), { status: "accepting" });
+    const refused = await call("POST", `/api/admin/crowdpool/campaigns/${bare}/status`, { user: "u-steward", body: { to: "open" } });
+    expect([refused.status, refused.body.error]).toEqual([409, "APPROVALS_MISSING"]);
+    expect((await campaignById(pool, bare))!.status).toBe("accepting");
+    // Closing stays open to it, and a draft is never a move from it.
+    expect((await call("POST", `/api/admin/crowdpool/campaigns/${bare}/status`, { user: "u-steward", body: { to: "draft" } })).body.error).toBe("NOT_A_MOVE");
+    expect((await call("POST", `/api/admin/crowdpool/campaigns/${bare}/status`, { user: "u-steward", body: { to: "closed" } })).status).toBe(200);
+  });
+
   it("the status link's limit is the caller's: fifty wrong guesses from one client are refused, another client is not", async () => {
     const answers: number[] = [];
     for (let i = 0; i < 50; i++) answers.push((await call("GET", `/api/crowdpool/status/guess-${String(i).padStart(3, "0")}-abcdefghijklmnop`, { ip: "10.9.9.9" })).status);

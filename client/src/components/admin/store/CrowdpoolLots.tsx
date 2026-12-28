@@ -174,6 +174,8 @@ function LotImportBox({ token, board, w, reload }: PartProps) {
   const [csv, setCsv] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [dry, setDry] = useState<LotImport | null>(null);
+  const lotsWord = (n: number) => t({ message: plural(n, { one: "# lot", other: "# lots" }), context: "the Store, Crowdpool: a count of lots" });
+  const categoriesWord = (n: number) => t({ message: plural(n, { one: "# category", other: "# categories" }), context: "the Store, Crowdpool: a count of lot categories" });
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
   const read = async (file: File) => {
@@ -236,11 +238,12 @@ function LotImportBox({ token, board, w, reload }: PartProps) {
       </label>
       {dry ? (
         <div className="space-y-2" data-crowdpool-dry-run={dry.problems.length ? "problems" : "clean"}>
-          <p className="text-sm text-foreground">{t({ message: `${name}: ${dry.lots.length} lots in ${dry.categories.length} categories.`, context: "the Store, Crowdpool: a dry run's count" })}</p>
+          {/* Each count is its own plural phrase, so one lot reads "1 lot" and one category "1 category". */}
+          <p className="text-sm text-foreground" data-crowdpool-dry-count="">{t({ message: `${name}: ${lotsWord(dry.lots.length)} in ${categoriesWord(dry.categories.length)}.`, context: "the Store, Crowdpool: a dry run's count, each count already worded" })}</p>
           <ul className="space-y-1">
             {dry.categories.map((c) => (
               <li key={c.id} className={HINT}>
-                {t({ message: `${c.label}: minimum ${w.wholeUp(c.minimumMinor)}, ${dry.lots.filter((l) => l.categoryId === c.id).length} lots`, context: "the Store, Crowdpool: a dry run's category" })}
+                {t({ message: `${c.label}: minimum ${w.wholeUp(c.minimumMinor)}, ${lotsWord(dry.lots.filter((l) => l.categoryId === c.id).length)}`, context: "the Store, Crowdpool: a dry run's category, its count of lots already worded" })}
                 {c.description ? <span className="block text-foreground" data-crowdpool-dry-description={c.id}>{c.description}</span> : null}
               </li>
             ))}

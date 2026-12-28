@@ -36,6 +36,7 @@ describe("the live QA probe", () => {
     expect(opts.url).toBe("https://village.example");
     expect(opts.paths).toEqual(["/roles"]);
     expect(startProblem(opts, {})).toContain("LIVE_QA_TOKEN is not set");
+    expect(startProblem(opts, {})).toContain("/nest");
     expect(startProblem(opts, { LIVE_QA_TOKEN: "a-password" })).toContain("vat_");
     expect(startProblem(parseArgs([], {}), { LIVE_QA_TOKEN: TOKEN })).toContain("--url");
     expect(startProblem(opts, { LIVE_QA_TOKEN: TOKEN })).toBeNull();

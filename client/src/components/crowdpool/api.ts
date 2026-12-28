@@ -650,6 +650,8 @@ export const crowdpoolApi = {
   /** `GET /api/crowdpool/village`: the village's own campaigns (asked of ENGINE). */
   campaigns: () => call<{ campaigns: CampaignListItem[] }>(`/village`),
   campaign: campaignRead,
+  /** `GET /api/crowdpool/village/:slug/agreement`: the co-founder agreement in force, public; refused while none is written. */
+  agreement: (slug: string) => call<EngineAgreement>(`/village/${enc(slug)}/agreement`),
   /** The crowdpool role library (lane ROLES, ROLES-3). */
   roles: (slug: string, locale = "en") => call<{ roles: CrowdpoolRole[] }>(`/village/${enc(slug)}/roles`, { ask: readerLanguage(locale).headers }),
   /** The reader's own offers in this campaign. */
