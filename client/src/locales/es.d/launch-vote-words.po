@@ -37,3 +37,28 @@ msgstr "Puede cambiar su voto hasta que empiece el Juego o cierre el período de
 msgctxt "vote widget, help under the steward acceptance box when it is ticked"
 msgid "Your answer is stored with your vote, so cast or re-cast your vote to record it. You can uncheck this and vote again, or decline below, until this vote closes."
 msgstr "Su respuesta se guarda con su voto, así que emita o vuelva a emitir su voto para registrarla. Puede desmarcar esto y votar de nuevo, o declinar abajo, hasta que cierre esta votación."
+
+# needs-native-review: the question before the launch vote opens, and its rule on the card, 28 Dec 2026
+msgctxt "JourneyToLaunch, confirm before opening the launch vote of a village already issuing"
+msgid "Open the vote on starting the Game? Issuance is already open and does not restart: the day this carries is the Game's birthday. The last yes it needs starts the Game right away, unless somebody on its roll has said no, and it cannot be undone."
+msgstr "¿Abrir la votación para empezar el Juego? La emisión ya está abierta y no se reinicia: el día en que se apruebe es el cumpleaños del Juego. El último sí que necesita empieza el Juego de inmediato, salvo que alguien de su padrón haya dicho que no, y no se puede deshacer."
+
+# needs-native-review: the question before the launch vote opens, and its rule on the card, 28 Dec 2026
+msgctxt "JourneyToLaunch, confirm before opening the launch vote"
+msgid "Open the vote on starting the Game? The last yes it needs starts the Game right away, unless somebody on its roll has said no. It does not wait for its window to end, and it cannot be undone."
+msgstr "¿Abrir la votación para empezar el Juego? El último sí que necesita empieza el Juego de inmediato, salvo que alguien de su padrón haya dicho que no. No espera a que termine su plazo, y no se puede deshacer."
+
+# needs-native-review: the question before the launch vote opens, and its rule on the card, 28 Dec 2026
+msgctxt "launch vote card, how many must say yes, inside a sentence"
+msgid "three"
+msgstr "tres"
+
+# needs-native-review: the question before the launch vote opens, and its rule on the card, 28 Dec 2026
+msgctxt "launch vote card, the rule when every member votes"
+msgid "Every member who holds a voice votes on starting the Game, each counted once. It carries the moment {count} of them have said yes, unless one of them has said no. A no holds it until that member changes their answer. Each person on this roll counts once, whatever weight the village gives its ordinary votes."
+msgstr "Cada miembro que tiene voz vota sobre empezar el Juego, y cada persona cuenta una vez. Se aprueba en el momento en que {count} hayan dicho que sí, salvo que alguien haya dicho que no. Un no la mantiene en espera hasta que esa persona cambie su respuesta. Cada persona de este padrón cuenta una vez, sin importar el peso que la aldea dé a sus votos ordinarios."
+
+# needs-native-review: the question before the launch vote opens, and its rule on the card, 28 Dec 2026
+msgctxt "launch vote card, the rule when the founders vote"
+msgid "Only founding members vote on starting the Game. It carries the moment {count} of them have said yes, unless one of them has said no. A no holds it until that founding member changes their answer. Each person on this roll counts once, whatever weight the village gives its ordinary votes."
+msgstr "Solo los miembros fundadores votan sobre empezar el Juego. Se aprueba en el momento en que {count} hayan dicho que sí, salvo que alguien haya dicho que no. Un no la mantiene en espera hasta que ese miembro fundador cambie su respuesta. Cada persona de este padrón cuenta una vez, sin importar el peso que la aldea dé a sus votos ordinarios."

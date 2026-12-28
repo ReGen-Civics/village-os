@@ -14,6 +14,20 @@ import { useTokensWord } from "@/hooks/useTokenNames";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { launchDoors, type LaunchFacts } from "@shared/launchFacts";
 
+/**
+ * THE LAUNCH'S RULE IN THE READER'S LANGUAGE, from the two facts the server's own sentence (`why`) is made of: who votes and
+ * how many yeses it takes. The English is `launchRuleSentence` (shared/ballotSubjects.ts) and `FOUNDERS_COUNT_ONCE`, word
+ * for word, and StartTheGame.test.tsx holds it there. Null when a fact is missing, so an older server's sentence stands.
+ */
+function useLaunchRule(vote: LaunchVote | null): string | null {
+  const { t } = useLingui();
+  if (!vote?.roll || !vote.yesNeeded) return null;
+  const count = vote.yesNeeded === 3 ? t({ message: "three", context: "launch vote card, how many must say yes, inside a sentence" }) : String(vote.yesNeeded);
+  return vote.roll === "members"
+    ? t({ message: `Every member who holds a voice votes on starting the Game, each counted once. It carries the moment ${count} of them have said yes, unless one of them has said no. A no holds it until that member changes their answer. Each person on this roll counts once, whatever weight the village gives its ordinary votes.`, context: "launch vote card, the rule when every member votes" })
+    : t({ message: `Only founding members vote on starting the Game. It carries the moment ${count} of them have said yes, unless one of them has said no. A no holds it until that founding member changes their answer. Each person on this roll counts once, whatever weight the village gives its ordinary votes.`, context: "launch vote card, the rule when the founders vote" });
+}
+
 /** What `/api/admin/launch` says about the launch vote itself (R74). */
 export interface LaunchVote {
   /**
@@ -32,6 +46,8 @@ export interface LaunchVote {
    * on the launch). Absent on a server older than the field.
    */
   yesNeeded?: number | null;
+  /** Who the launch asks: the founders as shipped, or every member who holds a voice. Absent on an older server. */
+  roll?: "founders" | "members";
   /**
    * This village is already issuing and never held its launch vote, so the
    * vote it may open is a RATIFYING one: it puts the launch on the record and
@@ -118,6 +134,7 @@ export default function StartTheGame({
   const launchName = useAppWords()("launch", "name") ?? t({ message: "Start the Game", context: "launch vote card, the heading when the village has not named its launch vote" });
   // What this village calls all its tokens together, so the sentence below is in its own words.
   const tokens = useTokensWord();
+  const rule = useLaunchRule(vote);
   const running = vote?.openBallot ?? null;
   const shortOfPeople = !!vote?.tooFew;
   const governanceOff = vote?.governanceOn === false;
@@ -187,7 +204,7 @@ export default function StartTheGame({
                 ? t({ message: `${blockingOpen} item(s) on the journey still block the vote. The button opens when they read done.`, context: "launch vote card, items still block the vote" })
                 : shortOfPeople
                   ? vote?.tooFew
-                  : vote?.why ?? t({ message: "This opens the village's vote on starting its Game.", context: "launch vote card, what the button does" })}
+                  : rule ?? vote?.why ?? t({ message: "This opens the village's vote on starting its Game.", context: "launch vote card, what the button does" })}
           </p>
           {running && running.silenced && running.silenced.length > 0 && <SilencedLine running={running} yesNeeded={vote?.yesNeeded ?? null} />}
           {!running && status.readyToLaunch && !shortOfPeople && vote?.onTheRoll != null && (
