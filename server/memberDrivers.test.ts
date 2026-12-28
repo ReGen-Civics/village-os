@@ -76,7 +76,10 @@ describe("with nothing registered", () => {
     const out = await forgetMemberEverywhere(db.pool, "u1");
     expect(out).toEqual({ asked: [], confirmed: [], unconfirmed: [] });
     expect(erasureIncomplete(out)).toBe(false);
-    expect(erasureSentence(out)).toContain("Nothing outside it held a copy");
+    // The words speak for the village's own records and name whom to write to about any other copy.
+    expect(erasureSentence(out)).toBe(
+      "Your data is removed from this village. This covers what the village itself keeps. To have a copy removed from an outside service the village uses, write to the village.",
+    );
   });
 
   it("exports an empty set of outside stores", async () => {
