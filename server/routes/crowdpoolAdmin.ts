@@ -20,6 +20,7 @@
  *   POST /api/admin/crowdpool/lots/confirm                    confirm drafted lots (R23)
  *   GET  /api/admin/crowdpool/offers/:id                      one offer whole, names and log included
  *   POST /api/admin/crowdpool/offers/:id/move                 shortlist, waitlist, decline, each with a reason
+ *   POST /api/admin/crowdpool/offers/:id/leaving              a confirmed co-founder leaves (K63); { dryRun: true } shows it first
  *   POST /api/admin/crowdpool/offers/:id/lot                  assign or clear its lot
  *   POST /api/admin/crowdpool/offers/:id/parts/:partId/agree  an agreed value, or an add-on's answer
  *   POST /api/admin/crowdpool/offers/:id/offer-place          a freed place to the next on the waitlist (R12)
@@ -44,7 +45,7 @@
  */
 import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
-import type { Pool } from "mysql2/promise";
+import type { Pool, PoolConnection } from "mysql2/promise";
 import {
   acceptAll,
   minorDigits,
@@ -65,6 +66,10 @@ import {
   unverifiedHolders,
   effectiveTargets,
   inTier,
+  isCalendarDay,
+  visibleText,
+  PART_WORKED_RULES,
+  type PartWorkedRule,
   LOT_ASSIGNMENTS,
   lotConflicts,
   needFill,
@@ -119,6 +124,8 @@ import {
   replaceValueGuides,
   removeTestCampaign,
   setTestMark,
+  leftOf,
+  setPartWorked,
   CampaignBusyError,
   CampaignGoneError,
   mergeCategoriesLocked,
@@ -152,6 +159,9 @@ import {
   type OfferRecord,
 } from "../repos/crowdpoolOffers";
 import { PressRefused, underCampaignLock, type GoneRow } from "../repos/crowdpoolOffers";
+import { deliveryFactsOfOffer } from "../repos/flowStore";
+import { leaveOn, leavingPlan, outOfRange, shownMark } from "../lib/crowdpoolLeaving";
+import { scheduleOffer } from "../lib/crowdpoolSchedule";
 
 export { CROWDPOOL_ADMIN_CODES, type CrowdpoolAdminCode } from "../../shared/crowdpoolRoutes";
 
@@ -174,6 +184,8 @@ export interface CrowdpoolAdminDeps {
   liveHoldersOf?(capability: string): Promise<string[]>;
   /** The village's IANA zone, which the room reads every date in (ROOM's gap 1). */
   timezone?(): string;
+  /** K10: the address the presser's device proved at the entrance, for the one press here that posts to a ledger (K63). */
+  verifiedAddress?(req: Request): Promise<string | null>;
   /** Lane FLOW's `endLotLease`, injected at composition: ends a lease and frees its units once (R19, ADV K-9). */
   endLotLease?(leaseId: string, endedBy: string): Promise<{ ok: boolean }>;
   /** A member's account, for the names the room shows beside each person (admin only). Absent: no account names. */
@@ -574,6 +586,8 @@ async function stewardOffer(pool: Pool, campaign: CampaignRecord, rec: OfferReco
     completedAt: rec.completedAt,
     acceptedAt: rec.acceptedAt,
     confirmedAt: rec.confirmedAt,
+    // K63: the last day, and what was counted of the role period that was running.
+    left: leftOf(campaign, rec.offer.id),
     agreement: rec.agreementTextId ? { id: rec.agreementTextId, hash: rec.agreementTextHash } : null,
     partLinks: rec.partLinks,
     showName: rec.showName,
@@ -617,6 +631,12 @@ class AcceptAllStale extends Error {
     super(code);
   }
 }
+
+/** K63 point 2: what a settings body says of an unfinished role period: undefined when it says nothing, null when it is no answer. */
+const partWorkedIn = (body: unknown): PartWorkedRule | undefined | null => {
+  const v = (body as { partWorked?: unknown } | null)?.partWorked;
+  return v === undefined ? undefined : (PART_WORKED_RULES as readonly unknown[]).includes(v) ? (v as PartWorkedRule) : null;
+};
 
 export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   const pool = () => deps.getPool();
@@ -925,6 +945,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!(await guardCapability(req, res, MANAGE))) return;
     const read = readCampaignBody(req.body, "draft", false);
     if (!read.ok) return no(res, 400, "BAD_BODY", { field: read.field });
+    const partWorked = partWorkedIn(req.body);
+    if (partWorked === null) return no(res, 400, "BAD_BODY", { field: "partWorked" });
     if (await slugTaken(pool(), read.write.slug)) return no(res, 409, "SLUG_TAKEN");
     const by = await actorId(req);
     let id: string;
@@ -937,6 +959,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     }
     // K46: a new campaign holds no offer, so the mark is set as asked.
     if (req.body?.test === true) await setTestMark(pool(), id, true, await actorId(req), deps.now());
+    if (partWorked !== undefined && !(await campaignWrite(res, () => withCampaignWrite(pool(), id, (conn) => setPartWorked(conn, id, partWorked)))).ok) return;
     const c = await readBack(res, id);
     if (!c) return;
     res.status(201).json({ campaign: c, problems: settingsProblems(c.settings) });
@@ -971,6 +994,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!c) return;
     const read = readCampaignBody(req.body, c.status, c.shared);
     if (!read.ok) return no(res, 400, "BAD_BODY", { field: read.field });
+    const partWorked = partWorkedIn(req.body);
+    if (partWorked === null) return no(res, 400, "BAD_BODY", { field: "partWorked" });
     if (await slugTaken(pool(), read.write.slug, c.id)) return no(res, 409, "SLUG_TAKEN");
     /**
      * What the save may not change, before the lock and again inside it: how it runs once an offer is sent, and (K56 point
@@ -993,6 +1018,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
           if (held.length > 0) return { status: 409, code: "CURRENCY_AMOUNTS_HELD", extra: { held } };
         }
       }
+      // K63 point 2: settled when the campaign opens, as its currency is: the person reads it before they confirm.
+      if (partWorked !== undefined && now.status !== "draft" && partWorked !== (now.settings.partWorked ?? "kept")) return { status: 409, code: "PART_WORKED_SETTLED", extra: {} };
       const sent = (await offersOfCampaign(db, c.id, { withDrafts: false })).length > 0;
       return sent && read.write.settings.mode !== now.settings.mode ? { status: 409, code: "SETTINGS_LOCKED", extra: {} } : null;
     };
@@ -1017,6 +1044,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
         if (locked) return locked;
         try {
           await updateCampaignSettings(conn, c.id, read.write, deps.now());
+          if (partWorked !== undefined) await setPartWorked(conn, c.id, partWorked);
         } catch (err) {
           // K53 point 6 (N10): a slug another campaign took meanwhile, by the unique index's own answer.
           if ((err as { code?: unknown } | null)?.code === "ER_DUP_ENTRY") return "slug" as const;
@@ -1307,6 +1335,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const to = req.body?.to as OfferState;
     if (!(OFFER_STATES as readonly string[]).includes(to)) return no(res, 400, "BAD_BODY", { field: "to" });
     if (to === "accepted") return no(res, 409, "ACCEPT_THROUGH_ACCEPT_ALL");
+    // K63 point 5: a confirmed co-founder leaves through the one door that counts the part they worked.
+    if (to === "withdrawn") return no(res, 409, "WITHDRAW_THROUGH_LEAVING", { door: `/api/admin/crowdpool/offers/${rec.offer.id}/leaving` });
     const reason = words(req.body?.reason, 2000);
     const alternative = words(req.body?.alternative, 2000);
     if (reason === false || alternative === false) return no(res, 400, "BAD_BODY", { field: reason === false ? "reason" : "alternative" });
@@ -1352,9 +1382,71 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if ("refused" in moved.value) return refuse(res, moved.value.refused);
     if ("own" in moved.value) return ownOfferRefusal(res, [moved.value.own], o.who!.id);
     if (!moved.value.done) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
-    if (to === "withdrawn" || to === "complete") await endLeases(rec.offer.id, o.actor ?? "steward");
+    if (to === "complete") await endLeases(rec.offer.id, o.actor ?? "steward");
     await emitCrowdpoolEvent({ kind: "offer-moved", campaignId: campaign.id, offerId: rec.offer.id, from: rec.offer.state, to });
     await viewAfter(res, campaign, rec.offer.id);
+  });
+
+  // K63 (R56): a confirmed co-founder is leaving. `{ dryRun: true }` answers what the press will do and writes nothing; the
+  // press carries that answer's `shown` and does exactly it, or refuses. Every rule is in server/lib/crowdpoolLeaving.ts.
+  app.post("/api/admin/crowdpool/offers/:id/leaving", async (req, res) => {
+    if (!(await guardCapability(req, res, MANAGE))) return;
+    const own = await offerOf(req, res);
+    if (!own) return;
+    const { rec, campaign, who } = own;
+    // The press posts to a ledger under the presser's name.
+    if (who === null) return no(res, 400, "BAD_BODY", { field: "actor" });
+    // K6, K10: by either address the presser holds, their account's (`offerOf`) or the one their device proved.
+    const proved = deps.verifiedAddress ? await deps.verifiedAddress(req).catch(() => null) : null;
+    if (proved && isMine(rec, { id: who.id, emailKey: emailKeyOf(proved) })) return ownOfferRefusal(res, [rec], who.id);
+    const basedOn = basedOnOf(res, req.body);
+    if (basedOn === false) return;
+    if (basedOn === null) return no(res, 400, "BAD_BODY", { field: "basedOn" });
+    const lastDay: unknown = req.body?.lastDay;
+    if (!isCalendarDay(lastDay)) return no(res, 400, "BAD_BODY", { field: "lastDay" });
+    const clock = { today: deps.today(), timeZone: deps.timezone?.() || "UTC" };
+    const notConfirmed = (r: OfferRecord): Refusal | null => (canMove(r.offer.state, "withdrawn", "steward").ok ? null : { status: 409, code: "LEAVING_NOT_CONFIRMED", extra: { state: r.offer.state } });
+    if (stewardMark(rec, campaign) !== basedOn) return refuse(res, changedSince);
+    const early = notConfirmed(rec);
+    if (early) return refuse(res, early);
+    // The part worked is read off the schedule. One whose writing failed at the yes is written here, as the daily sweep would
+    // (once for each part, nothing when it stands), so a role is never read as having no period.
+    try {
+      await scheduleOffer(pool(), rec.offer.id, { timeZone: () => clock.timeZone, now: () => deps.now() });
+    } catch (err) {
+      if (err instanceof CampaignBusyError) return gone(res, "busy");
+      throw err;
+    }
+    if (req.body?.dryRun === true) {
+      const made = leavingPlan(campaign, rec, await deliveryFactsOfOffer(pool(), rec.offer.id, false), lastDay, clock);
+      if (!made.ok) return refuse(res, outOfRange(made));
+      const { maker, makerEmail } = (await stewardView(campaign, rec)).names;
+      return res.json({ dryRun: true, plan: made.plan, shown: shownMark(made.plan), told: { name: maker, email: makerEmail } });
+    }
+    const reason = words(req.body?.reason, 2000);
+    if (reason === false) return no(res, 400, "BAD_BODY", { field: "reason" });
+    if (reason === null || visibleText(reason) === "") return no(res, 400, "LEAVING_REASON_NEEDED");
+    const notDone: unknown = req.body?.notDone ?? [];
+    if (!Array.isArray(notDone) || notDone.length > 2000 || notDone.some((x) => typeof x !== "string")) return no(res, 400, "BAD_BODY", { field: "notDone" });
+    const shown: unknown = req.body?.shown;
+    if (typeof shown !== "string" || !/^[0-9a-f]{32}$/.test(shown)) return no(res, 400, "BAD_BODY", { field: "shown" });
+    const now = deps.now();
+    const check = ({ rec: r }: PressView): Checked<null> => {
+      const no = notConfirmed(r);
+      return no ? refused(no) : { ok: true, plan: null };
+    };
+    const left = await stewardPress({ ...own, basedOn }, check, (conn, _plan, view) =>
+      leaveOn(conn as PoolConnection, { ...clock, pool: pool(), now }, view, { lastDay, reason, notDone, shown, by: who.id, byEmailKeys: [who.emailKey, proved] }),
+    );
+    if (!left.ok) return gone(res, left.gone);
+    if ("refused" in left.value) return refuse(res, left.value.refused);
+    if ("own" in left.value) return ownOfferRefusal(res, [left.value.own], who.id);
+    if (!left.value.done.ok) return refuse(res, left.value.done.refusal);
+    // After the commit: the lease ends, so its units are locked no more, and the letter goes. The leaving stands either way.
+    await endLeases(rec.offer.id, who.id).catch((err) => console.error(`[crowdpool] the lease of ${rec.offer.id} did not end after its leaving`, err));
+    await emitCrowdpoolEvent({ kind: "offer-left", campaignId: campaign.id, offerId: rec.offer.id });
+    const back = await readBack(res, campaign.id);
+    if (back) await viewAfter(res, back, rec.offer.id);
   });
 
   app.post("/api/admin/crowdpool/offers/:id/lot", async (req, res) => {

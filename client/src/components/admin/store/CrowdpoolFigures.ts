@@ -168,13 +168,15 @@ export function boardFigures(board: BoardRead): BoardFigures {
     if (by) confirmByOf.set(o.id, by.toISOString());
   }
 
+  // K63 (J4): what somebody who left had not confirmed ended with their offer. It is never due, behind or chased.
+  const left = new Set(offers.filter((o) => o.state === "withdrawn").map((o) => o.id));
   const deliveries: DeliveryFigure[] | null = board.deliveries === null
     ? null
     : board.deliveries.map((row) => {
         const needsSecond = SECOND_KEY_KINDS.includes(row.kind);
         // FLOW's first key confirms (it arrived, and it counts); cash and goods then wait for money in's sign-off.
         const waitingSecondKey = needsSecond && !!row.recordedBy && !row.secondKeyBy;
-        const state = deliveryState({ dueOn: row.dueOn, saidDelivered: row.saidDelivered, confirmed: row.confirmed, paused: row.paused, issueHeld: row.held }, board.today, settings.behindAfterDays);
+        const state = deliveryState({ dueOn: row.dueOn, saidDelivered: row.saidDelivered, confirmed: row.confirmed, paused: row.paused, issueHeld: row.held, offerLeft: left.has(row.offerId) }, board.today, settings.behindAfterDays);
         return { row, offerId: row.offerId, partKind: row.kind, state, waitingSecondKey };
       });
 

@@ -57,6 +57,8 @@ let agreementAnswer: typeof FIXTURE_AGREEMENT = FIXTURE_AGREEMENT;
 let notMineReply: { status: number; body: unknown } = { status: 200, body: { ok: true, duplicate: false, status: "disowned" } };
 /** K46: whether the stand-in serves the campaign marked TEST. */
 let campaignIsTest = false;
+/** K63: what the stand-in's campaign says of an unfinished role period; null says nothing. */
+let campaignSays: "kept" | "lost" | null = null;
 /** What a press meets on a weak signal: it lands and its answer is lost ("lost"), or it never leaves ("down"). */
 let signal: "lost" | "down" | null = null;
 const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -70,6 +72,7 @@ beforeEach(() => {
   agreementAnswer = FIXTURE_AGREEMENT;
   notMineReply = { status: 200, body: { ok: true, duplicate: false, status: "disowned" } };
   campaignIsTest = false;
+  campaignSays = null;
   signal = null;
   signAnswer = { status: 200, body: { signed: true, agreement: { version: "m2", url: "/love-letter" }, duplicate: false } };
   vi.stubGlobal(
@@ -101,7 +104,7 @@ beforeEach(() => {
         return json(offer);
       }
       if (url === `/api/crowdpool/status/${STATUS_LINK_FIXTURE}`) return json(offer);
-      if (url === "/api/crowdpool/village/test-campaign") return json(fixtureEngineCampaign(campaignIsTest ? { settings: { test: true } } : {}));
+      if (url === "/api/crowdpool/village/test-campaign") return json(fixtureEngineCampaign(campaignIsTest || campaignSays ? { settings: { ...(campaignIsTest ? { test: true } : {}), ...(campaignSays ? { partWorked: campaignSays } : {}) } } : {}));
       if (url === "/api/crowdpool/village/test-campaign/agreement") return json(agreementAnswer);
       if (url === "/api/crowdpool/village/test-campaign/roles") return json({ roles: [{ roleId: ROLE_A, name: "Garden lead", circleId: null, aim: null, band: null, bandHidden: false, commitmentMin: null, comingSoon: false }] });
       return new Response("{}", { status: 404 });
@@ -939,6 +942,55 @@ function expectTestBanner(word = "TEST") {
   expect(document.querySelectorAll("[data-test-campaign-said]")).toHaveLength(1);
   expect(document.querySelector("[data-test-campaign-said]")?.className).toBe("sr-only");
 }
+
+describe("K63: leaving after confirming, as the person reads it", () => {
+  const running = { deliveryId: "r2", partId: "r1", startOn: "2026-11-01", dueOn: "2026-12-01", periodMinor: EUR(3_000), daysWorked: 12, daysInPeriod: 30, partMinor: EUR(1_200), countedMinor: EUR(1_200), paused: false };
+  const seat = (state: EngineOffer["offer"]["state"]) => ({ ...fixtureEngineOffer(state).offer, place: { kind: "seat" as const } });
+  const row = (id: string, dueOn: string, over: Record<string, unknown> = {}) => ({ id, partId: fixtureEngineOffer("confirmed").offer.parts[0].id, kind: "role" as const, dueOn, valueMinor: EUR(3_000), saidDelivered: false, confirmed: false, paused: false, tokenUnits: null, holds: [], issued: false, held: false, ...over });
+  const left = (over: Record<string, unknown> = {}) => {
+    const base = fixtureEngineOffer("withdrawn");
+    return { state: { ...base.state, reason: "Moving home to be near family." }, left: { lastDay: "2026-11-13", rule: "kept" as const, running: [running], notDone: [], ...over } };
+  };
+
+  it("before the yes, one sentence says what an unfinished role period counts for on their place: always kept on a lot, else as the campaign says", async () => {
+    campaignSays = "lost";
+    await open("accepted");
+    expect([q("[data-part-worked]")?.dataset.partWorked, q("[data-part-worked]")?.textContent]).toEqual(["kept", "If you leave partway through a role period, the days you worked in it still count toward your Contribution tokens."]);
+    cleanup();
+    await open("accepted", { offer: seat("accepted") });
+    expect([q("[data-part-worked]")?.dataset.partWorked, q("[data-part-worked]")?.textContent]).toEqual(["lost", "If you leave partway through a role period, that unfinished period counts for nothing. The periods you finished before it keep what they earned."]);
+    cleanup();
+    campaignSays = null;
+    await open("accepted", { offer: seat("accepted") });
+    expect(q("[data-part-worked]")?.dataset.partWorked).toBe("kept");
+  });
+
+  it("once they left: the last day, the reason, the part counted, and that what was delivered before keeps what it earned", async () => {
+    await open("withdrawn", { ...left(), deliveries: [row("a", "2026-10-01", { confirmed: true, issued: true }), row("b", "2026-11-01"), row("c", "2026-11-13", { valueMinor: EUR(1_200), confirmed: true }), row("d", "2027-01-01")] });
+    const said = q("[data-offer-state]")!.textContent!;
+    for (const words of [`Your last day was ${villageDay("2026-11-13")}.`, "The stewards' reason: Moving home to be near family.", "You worked 12 of the 30 days", moneyMinor(EUR(1_200), "EUR"), "Anything you already delivered keeps what it earned."]) expect(said, words).toContain(words);
+    // J4: what was not confirmed ended with them, late or still to come, and asks them nothing.
+    const states = Object.fromEntries(Array.from(document.querySelectorAll<HTMLElement>("[data-delivery]")).map((d) => [d.dataset.delivery, d.dataset.deliveryState]));
+    expect(states).toEqual({ a: "confirmed", b: "ended", c: "confirmed", d: "ended" });
+    expect(q('[data-delivery="b"]')!.textContent).toContain("Ended when you left");
+    expect(document.body.textContent).not.toContain("I've delivered this");
+    expect(document.body.textContent).not.toContain("If a part runs late");
+    expect(document.body.textContent).not.toMatch(/\bs(ell|old)\b/i);
+  });
+
+  it("says when the campaign counts no unfinished period, and when a paused one counts for nothing", async () => {
+    await open("withdrawn", left({ rule: "lost", running: [{ ...running, countedMinor: 0 }, { ...running, deliveryId: "r3", paused: true, daysWorked: 0, partMinor: 0, countedMinor: 0 }] }));
+    const said = q("[data-left]")!.textContent!;
+    expect(said).toContain("was left unfinished, and this campaign does not count an unfinished period.");
+    expect(said).toContain("was paused, so no days in it are counted.");
+    expect(said).not.toContain("That part is counted");
+  });
+
+  it("a person who withdrew before confirming reads no last day", async () => {
+    await open("withdrawn");
+    expect([q("[data-left]"), q("[data-reason]")]).toEqual([null, null]);
+  });
+});
 
 describe("K46: the status page of a TEST campaign's offer says so across the centre", () => {
   it("shows the banner, and the confirm still opens", async () => {

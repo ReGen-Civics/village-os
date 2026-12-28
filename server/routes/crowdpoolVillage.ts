@@ -113,6 +113,7 @@ import {
   addInterest,
   CampaignBusyError,
   campaignById,
+  leftOf,
   heldLockName,
   takeNamedLocks,
   campaignBySlug,
@@ -501,10 +502,11 @@ export function namedHolderRefs(rec: Pick<OfferRecord, "holders">, who: Pick<Mak
  * themselves), their own entry, their OWN parts, and the deliveries of those parts with the money-in fingerprint they
  * say yes to. Never the maker's other parts, the other holders, an address, or the status link. Pure but for the rows.
  */
-export function holderViewOf(campaign: Pick<CampaignRecord, "id" | "slug" | "title" | "test">, rec: OfferRecord, refs: readonly string[], deliveries: readonly DeliveryRow[]) {
+export function holderViewOf(campaign: Pick<CampaignRecord, "id" | "slug" | "title" | "test" | "left">, rec: OfferRecord, refs: readonly string[], deliveries: readonly DeliveryRow[]) {
   const mine = new Set(refs);
   const parts = rec.offer.parts.filter((p) => typeof p.holderRef === "string" && mine.has(p.holderRef));
   const partIds = new Set(parts.map((p) => p.id));
+  const left = leftOf(campaign, rec.offer.id);
   return {
     offer: { id: rec.offer.id, state: rec.offer.state, seatKind: rec.offer.seatKind },
     campaign: { id: campaign.id, slug: campaign.slug, title: campaign.title, test: campaign.test },
@@ -512,6 +514,8 @@ export function holderViewOf(campaign: Pick<CampaignRecord, "id" | "slug" | "tit
     holders: rec.holders.filter((h) => mine.has(h.ref)).map((h) => ({ ref: h.ref, name: h.name, verified: !!h.verifiedAt })),
     parts,
     deliveries: deliveries.filter((d) => partIds.has(d.partId)),
+    // K63: the last day, and what was counted of their own role period.
+    left: left ? { ...left, running: left.running.filter((p) => partIds.has(p.partId)), notDone: [] } : null,
   };
 }
 
@@ -588,6 +592,8 @@ async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord,
       confirmWindowDays: campaign.settings.confirmWindowDays,
       editable: canEditCore(rec.offer.state),
     },
+    // K63: the last day, and what was counted of the role period that was running.
+    left: leftOf(campaign, rec.offer.id),
     showName: rec.showName,
     displayName: rec.displayName,
     agreement: rec.agreementTextId ? { id: rec.agreementTextId, hash: rec.agreementTextHash } : null,
@@ -1512,5 +1518,5 @@ export function registerCrowdpoolVillage(app: Express, d: CrowdpoolMountDeps): v
   const now = () => new Date();
   const today = () => todayIn(d.timezone(), now());
   register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool, d.markedForCrowdpool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
-  registerAdmin(app, { getPool: d.getPool, cashRefusal: d.cashRefusal, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, today, now });
+  registerAdmin(app, { getPool: d.getPool, cashRefusal: d.cashRefusal, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, verifiedAddress: d.verifiedAddress, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, today, now });
 }

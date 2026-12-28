@@ -13,6 +13,7 @@ import { deliveryState, needsValuation, partValue } from "@shared/crowdpool";
 import { BTN_NOTICE, CARD, H2, HINT, NOTE, QUIET } from "@/components/journey/look";
 import { crowdpoolApi, type CampaignRead, type HolderView } from "./api";
 import { moneyMinor, villageDay, villageToday } from "./format";
+import { LeftNote } from "./Leaving";
 import { DisownedLine, NotMineDoor } from "./NotMineDoor";
 import { partTitle } from "./OfferSummary";
 import { deliveryWord, offerStateWords } from "./words";
@@ -86,6 +87,7 @@ export default function NamedOffers({ read }: { read: CampaignRead }) {
                   : t({ message: "Someone named you on their offer.", context: "crowdpool campaign: the reader named on an offer, the maker's name not given, REC-17" })}
               </p>
               <p className={HINT} data-named-state={v.offer.state}>{offerStateWords(i18n, v.offer.state).title}</p>
+              {v.left && <LeftNote left={v.left} currency={settings.currency} />}
               {v.holders.some((h) => !h.verified) && (
                 <p className={HINT} data-named-confirm="">
                   {t({ message: "Confirm your address from the email we sent you. The stewards can consider the offer once everyone named on it has confirmed.", context: "crowdpool campaign: the reader has not confirmed their address yet, K16" })}
@@ -109,7 +111,7 @@ export default function NamedOffers({ read }: { read: CampaignRead }) {
                         {v.deliveries
                           .filter((d) => d.partId === p.id)
                           .map((d) => {
-                            const st = deliveryState({ ...d, issueHeld: d.held }, today, settings.behindAfterDays);
+                            const st = deliveryState({ ...d, issueHeld: d.held, offerLeft: v.offer.state === "withdrawn" }, today, settings.behindAfterDays);
                             const arrived = villageDay(d.receivedOn ?? null);
                             return (
                               <span key={d.id} className="grid gap-2" data-named-delivery={d.id} data-delivery-state={st}>

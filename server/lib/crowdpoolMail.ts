@@ -40,11 +40,11 @@ import crypto from "node:crypto";
 import type { Pool } from "mysql2/promise";
 import { emailKeyOf } from "../../shared/comms/address";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
-import { confirmBy, inTier, isCountedKind, minorDigits, partCounts, partValue, type CampaignSettings, type OfferPart, type OfferState, type ValueTable } from "../../shared/crowdpool";
+import { confirmBy, inTier, isCountedKind, minorDigits, partCounts, partValue, type CampaignSettings, type OfferPart, type OfferState, type PartWorkedRule, type RunningPeriod, type ValueTable } from "../../shared/crowdpool";
 import { civilDateKey } from "../../shared/lunar";
 import type { MailLanguage } from "../../shared/mailLanguage";
 import { contactByEmailKey } from "../repos/commsContacts";
-import { agreementById, campaignById, interestToTell, markInterestTold, type CampaignRecord } from "../repos/crowdpool";
+import { agreementById, campaignById, interestToTell, leftOf, markInterestTold, type CampaignRecord } from "../repos/crowdpool";
 import { offerById, offerValueVersion, type OfferRecord } from "../repos/crowdpoolOffers";
 import { crowdpoolMakerAccount, partLabel, roleNamesOf } from "../repos/flowStore";
 import { usersRepo } from "../repos/users";
@@ -85,6 +85,7 @@ export const CROWDPOOL_LETTERS = [
   "value-changed",
   "add-on-answered",
   "confirmed",
+  "left",
 ] as const;
 export type CrowdpoolLetterEvent = (typeof CROWDPOOL_LETTERS)[number];
 
@@ -326,7 +327,15 @@ export type LetterDetails =
       currency: string;
       plan: PlanLine[];
       agreement: { version: number; title: string; body: string } | null;
-    };
+    }
+  /**
+   * K63: a steward recorded that the person is leaving. The last day, the steward's reason, and each role period that was
+   * running with what was counted of it (`countedMinor` 0: none of it), the role by its card's name where it has one.
+   */
+  | { event: "left"; lastDay: string; reason: string; rule: PartWorkedRule; running: LeftPeriod[]; currency: string };
+
+/** One role period that was running when its person left, as the letter says it. */
+export type LeftPeriod = Pick<RunningPeriod, "startOn" | "daysWorked" | "daysInPeriod" | "countedMinor" | "paused"> & { role: string | null };
 
 export interface CrowdpoolLetterInput {
   /** The offer the letter is about. For `offers-open`, the campaign id (the interest list holds no offer). */
@@ -535,6 +544,18 @@ function wordsEn(i: CrowdpoolLetterInput): Words {
         ],
         action: "See my offer",
       };
+    case "left":
+      return {
+        subject: `Your leaving is recorded: ${t}`,
+        body: [
+          `A steward recorded that you are leaving ${t}. Your last day: ${villageDayEn(d.lastDay)}.`,
+          `The steward's reason: ${d.reason.trim()}`,
+          ...leftLines(d, "en"),
+          "Everything you delivered before keeps what it earned. What was still to come has ended.",
+          "Your status page shows your offer as it stands now:",
+        ],
+        action: "See my offer",
+      };
     case "holder-confirm":
       return {
         subject: `Please confirm you are part of an offer: ${t}`,
@@ -704,6 +725,18 @@ function wordsEs(i: CrowdpoolLetterInput): Words {
         ],
         action: "Ver mi oferta",
       };
+    case "left":
+      return {
+        subject: `Su salida quedó registrada: ${t}`,
+        body: [
+          `Un custodio registró que usted deja ${t}. Su último día: ${dayEs(d.lastDay)}.`,
+          `El motivo del custodio: ${d.reason.trim()}`,
+          ...leftLines(d, "es"),
+          "Todo lo que entregó antes conserva lo que ganó. Lo que aún estaba por venir ha terminado.",
+          "Su página de estado muestra su oferta como está ahora:",
+        ],
+        action: "Ver mi oferta",
+      };
     case "holder-confirm":
       return {
         subject: `Confirme que forma parte de una oferta, por favor: ${t}`,
@@ -732,6 +765,23 @@ function changeLine(c: { part: LetterPart; fromMinor?: number | null; toMinor: n
   // K41 (b): a move inside one whole unit shows both figures with their cents, never "€7,999 to €7,999".
   const fig = c.fromMinor !== c.toMinor && sameWholeUnit(c.fromMinor, c.toMinor, currency) ? (m: number) => letterMoneyExact(m, currency, lang) : money;
   return `${who}: ${fig(c.fromMinor)} ${es ? "a" : "to"} ${fig(c.toMinor)}`;
+}
+
+/**
+ * K63: what was counted of each role period still running on the last day, one sentence each. A period with no day worked in
+ * it says nothing, and nothing here names a token or a sale: the figure is what the part counts for.
+ */
+function leftLines(d: { rule: PartWorkedRule; running: readonly LeftPeriod[]; currency: string }, lang: MailLanguage): string[] {
+  const es = lang === "es";
+  return d.running.flatMap((p) => {
+    const role = p.role ? ` (${p.role})` : "";
+    const start = villageDay(p.startOn, lang);
+    if (p.paused) return [es ? `El período de su rol${role} que empezó el ${start} estaba en pausa, así que no se cuenta ningún día de él.` : `Your role period${role} that began on ${start} was paused, so no days in it are counted.`];
+    if (p.daysWorked <= 0) return [];
+    if (d.rule === "lost") return [es ? `El período de su rol${role} que empezó el ${start} quedó sin terminar, y esta campaña no cuenta un período sin terminar.` : `Your role period${role} that began on ${start} was left unfinished, and this campaign does not count an unfinished period.`];
+    const worth = letterMoney(p.countedMinor, d.currency, lang);
+    return [es ? `Trabajó ${p.daysWorked} de los ${p.daysInPeriod} días del período de su rol${role} que empezó el ${start}. Esa parte se cuenta: ${worth}.` : `You worked ${p.daysWorked} of the ${p.daysInPeriod} days of the role period${role} that began on ${start}. That part is counted: ${worth}.`];
+  });
 }
 
 /** W25: one part's line of the delivery plan: its first day, how many, its last; or that its dates wait on its value. */
@@ -884,6 +934,8 @@ export type CrowdpoolActEvent =
   | { kind: "campaign-opened"; campaignId: string }
   | { kind: "offer-submitted"; campaignId: string; offerId: string; statusToken: string }
   | { kind: "offer-moved"; campaignId: string; offerId: string; from: OfferState; to: OfferState }
+  /** K63: a steward recorded that a confirmed co-founder is leaving. */
+  | { kind: "offer-left"; campaignId: string; offerId: string }
   | { kind: "offers-accepted"; campaignId: string; offerIds: string[] }
   | { kind: "place-offered"; campaignId: string; offerId: string }
   | { kind: "holder-confirm-requested"; campaignId: string; offerId: string; holderRef: string; email: string; name: string | null; token: string }
@@ -1080,6 +1132,20 @@ export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolA
       } else if (e.to === "declined" && rec.stateReason) {
         await sendCrowdpoolLetter(mail, { ...base(c), scope: rec.offer.id, details: { event: "declined", reason: rec.stateReason, alternative: rec.stateAlternative ?? "" }, to, link: offerLink(rec.offer.id) });
       }
+      return;
+    }
+    // K63: what the leaving came to is read where the press kept it, never from the act, and only while the offer stands left.
+    if (e.kind === "offer-left" && typeof e.offerId === "string") {
+      const a = await about(e.offerId, e.campaignId);
+      const left = a ? leftOf(a.c, e.offerId) : null;
+      if (!a || !left || a.rec.offer.state !== "withdrawn") return;
+      const roleName = await roleNamer(a.rec.offer.parts);
+      const roleOf = (partId: string): string | null => {
+        const p = a.rec.offer.parts.find((x) => x.id === partId);
+        return p?.kind === "role" ? roleName(p.roleId) : null;
+      };
+      const running = left.running.map((p) => ({ ...p, role: roleOf(p.partId) }));
+      await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "left", lastDay: left.lastDay, reason: a.rec.stateReason ?? "", rule: left.rule, running, currency: a.c.settings.currency }, to: a.to, link: offerLink(e.offerId) });
       return;
     }
     if (e.kind === "offers-accepted" && Array.isArray(e.offerIds)) {

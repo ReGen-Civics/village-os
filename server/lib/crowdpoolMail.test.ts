@@ -111,7 +111,38 @@ const EVERY: LetterDetails[] = [
   { event: "value-changed", mark: "f00d1234", change: { part: TRACTOR, fromMinor: 1_800_000, toMinor: 1_500_000 }, currency: "USD" },
   { event: "add-on-answered", mark: "g2.accepted", answer: "accepted", part: { kind: "equipment", unit: "tractor" } },
   CONFIRMED,
+  { event: "left", lastDay: "2027-06-16", reason: "Moving home.", rule: "kept", running: [{ role: "Permaculture Steward", startOn: "2027-06-11", daysWorked: 5, daysInPeriod: 30, countedMinor: 250_00, paused: false }], currency: "USD" },
 ];
+
+describe("K63: the letter to somebody who left after confirming", () => {
+  const period = { role: null, startOn: "2027-06-11", daysWorked: 5, daysInPeriod: 30, countedMinor: 250_00, paused: false };
+  const letter = (over: Partial<Extract<LetterDetails, { event: "left" }>> = {}, lang: "en" | "es" = "en", test = false) =>
+    crowdpoolLetter(base({ event: "left", lastDay: "2027-06-16", reason: "Moving home.", rule: "kept", running: [period], currency: "USD", ...over }, { lang, test }));
+
+  it("says the last day, the reason, the part counted, and that what was delivered before stays, in both languages", () => {
+    const en = letter({ running: [{ ...period, role: "Permaculture Steward" }] });
+    expect([en.idempotencyKey, en.origin, en.subject]).toEqual(["cp:off-1:left", "crowdpool.left", "Your leaving is recorded: Founding"]);
+    expect(en.text).toContain("A steward recorded that you are leaving Founding. Your last day: 16 June 2027.\n\nThe steward's reason: Moving home.\n\nYou worked 5 of the 30 days of the role period (Permaculture Steward) that began on 11 June 2027. That part is counted: $250.\n\nEverything you delivered before keeps what it earned.");
+    const es = letter({}, "es");
+    expect(es.subject).toBe("Su salida quedó registrada: Founding");
+    for (const words of ["Su último día: 16 de junio de 2027.", "El motivo del custodio: Moving home.", "Trabajó 5 de los 30 días del período de su rol que empezó el 11 de junio de 2027.", "Todo lo que entregó antes conserva lo que ganó."]) expect(es.text, words).toContain(words);
+  });
+
+  it("says when nothing is counted: the campaign counts no unfinished period, the period was paused, or no day of it was worked", () => {
+    const lost = { rule: "lost" as const, running: [{ ...period, countedMinor: 0 }] };
+    expect(letter(lost).text).toContain("was left unfinished, and this campaign does not count an unfinished period.");
+    expect(letter(lost, "es").text).toContain("quedó sin terminar, y esta campaña no cuenta un período sin terminar.");
+    const paused = { running: [{ ...period, paused: true, daysWorked: 0, countedMinor: 0 }] };
+    expect(letter(paused).text).toContain("was paused, so no days in it are counted.");
+    expect(letter(paused, "es").text).toContain("estaba en pausa, así que no se cuenta ningún día de él.");
+    expect(letter({ running: [{ ...period, daysWorked: 0, countedMinor: 0 }] }).text).not.toContain("role period");
+  });
+
+  it("K46: says TEST where it is one, and never says that anything can be sold", () => {
+    expect([letter({}, "en", true).subject, letter({}, "es", true).subject]).toEqual(["TEST: Your leaving is recorded: Founding", "PRUEBA: Su salida quedó registrada: Founding"]);
+    for (const l of [letter(), letter({}, "es")]) expect(l.text).not.toMatch(/\b(sell|sold|vend\w+|transfer\w*)\b/i);
+  });
+});
 
 describe("the letters listener returns at once (ADV at the integration head)", () => {
   const base = { postEmail: async (): Promise<PostResult> => ({ status: "sent", messageId: "m1" }), villageName: () => "V", timeZone: () => "UTC", origin: () => "https://village.example" };

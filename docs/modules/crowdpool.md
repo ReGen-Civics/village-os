@@ -330,6 +330,7 @@ server door builds that notice yet, so nothing moves until one does.)
 | `PUT /api/admin/crowdpool/campaigns/:id/share` | the share switch |
 | `GET /api/admin/crowdpool/campaigns/:id/board` | `tallyOf`, `publicTally`, `lotConflicts`, `preferenceQueue`, `waitlistOrder`, `acceptAll`; each offer carries `names` |
 | `POST /api/admin/crowdpool/offers/:id/move` | `canMove(..., "steward", reason)`; never to `accepted` one by one |
+| `POST /api/admin/crowdpool/offers/:id/leaving` | K63: a confirmed co-founder leaves. See "Leaving after confirming" below. The bare move to `withdrawn` is refused `WITHDRAW_THROUGH_LEAVING` and names this door |
 | `POST /api/admin/crowdpool/offers/:id/lot` | a confirmed lot of its category nobody shortlisted holds |
 | `POST /api/admin/crowdpool/offers/:id/parts/:partId/agree` | an agreed value (cash counts at face) or an add-on's answer. K32: once the offer is confirmed, agreeing, re-agreeing, proposing, second-keying or clearing a part's value is refused `VALUE_LOCKED_AT_CONFIRM`, and the store's update finds no row (`VALUE_OPEN`, in the update's own WHERE, after the store takes the offer row's lock, so a value move and the person's confirm never interleave: whichever lands second waits for the first); an add-on still waiting for its answer is valued on its own. K35: an add-on the village values (goods, help, a role the contract cannot price) is accepted only once its value is agreed (`needsValuation`, the shortlist's rule), else 409 `VALUE_NOT_AGREED` with the part; both that and `checkOffer` with the add-on are judged under the offer row's lock (`acceptAddOnIf`), so a value cleared meanwhile is seen. K36: on an accepted offer, clearing the value of a part that counts (a core part, or an add-on once accepted) is refused 409 `VALUE_REQUIRED_AFTER_ACCEPT` with the state and the part, judged under the offer row's lock (`agreePartValueIf`), and the store's clear finds no row for any caller (`VALUE_CLEARABLE`); changing it stays allowed and moves the version. A waiting or declined add-on's figure may still be cleared. K39 d: a 0 is a clear (`isClear`), by an agreement, a proposal or a second key, refused the same way. K41 a: nothing counted is worth 0. A core part is never agreed at 0 in any state: before acceptance 409 `VALUE_ZERO_CORE_PART` (with the state and the part; after it, K39 d's code), by the agreement, the proposal and the second key, and the store's write finds no row for any caller (`VALUE_NONZERO_CORE`); a core part worth nothing is taken out with the person. An add-on may be valued 0 while it waits, but accepting it at 0 is refused 409 `VALUE_ZERO_ADD_ON` (`addOnAcceptRefusal`, judged under the lock); it is declined instead |
 | `POST /api/admin/crowdpool/campaigns/:id/accept-all` | `acceptAll`; `?preview=1` shows the list, and the press must carry that same list |
@@ -337,11 +338,51 @@ server door builds that notice yet, so nothing moves until one does.)
 | `POST /api/admin/crowdpool/lots/confirm` | drafted lots become lots |
 | `GET /api/admin/crowdpool/offers/:id` | one offer with its log and `names`: the maker's and each holder's account name beside the name the maker typed, and the address a steward reaches each at (`makerEmail`, each holder's `email`: the account's, else the one typed on the offer; `stewardNamesOf`, W17). Admin only, and the same on every steward read (the board, each move's answer); the person's "show my name" tick governs the public read alone, which names a person only while it is on |
 
+### Leaving after confirming (K63, from R56)
+
+A person withdraws on their own until they confirm. After that a steward records it, through one door,
+`POST /api/admin/crowdpool/offers/:id/leaving` (server/lib/crowdpoolLeaving.ts), for a confirmed or delivering offer
+and never their own.
+
+**The part worked is counted.** Of each role period still running on the last day: `floor(value x days worked / days
+in the period)` in whole minor units (`partWorked`, shared/crowdpool/leaving.ts), the days running from the period
+before's due day, or the day the offer was confirmed, to the last day. On a place that is a lot it always counts. On any
+other place the campaign says `kept` or `lost` (`CampaignSettings.partWorked`, unset reads `kept`): it changes only while
+the campaign is a draft (`PART_WORKED_SETTLED` after), and the person reads it before they confirm. A paused period
+counts as not worked. Nothing already confirmed is ever touched.
+
+**The body.** `lastDay` (YYYY-MM-DD, the village's day) and `basedOn` (the offer's mark, needed here). With
+`dryRun: true` it writes nothing and answers `{ plan, shown, told }`: the ended role periods nobody confirmed (`open`),
+each running period with its days and value, the rule, the lot that comes free, payments already recorded, and who the
+letter goes to. The press adds `reason` (the person reads it), `notDone` (the ids of the ended periods that were not
+done) and that answer's `shown`. The plan is worked out again under the lock, and one that is no longer what was shown is
+refused, so nothing is done that was not shown.
+
+| Answer | When |
+|---|---|
+| 400 `BAD_BODY` with `field` | `basedOn`, `lastDay`, `notDone` or `shown` is missing or unreadable |
+| 400 `LEAVING_REASON_NEEDED` | the reason is blank |
+| 403 `OWN_OFFER`, 409 `OWN_OFFER_NO_OTHER_HOLDER` | the offer names the steward, by account or by either address they hold |
+| 409 `OFFER_CHANGED` | the offer (`field: "basedOn"`) or the plan (`field: "shown"`) moved since the page showed it |
+| 409 `LEAVING_NOT_CONFIRMED` | the offer is not confirmed or delivering |
+| 409 `LEAVING_DAY_OUT_OF_RANGE` with `earliest`, `latest` | before the confirmation, before a role period already confirmed ends, or after today |
+| 409 `LEAVING_PERIODS_OPEN` with `periods` | an ended role period is neither confirmed nor named as not done |
+
+**One transaction**, campaign then offer then deliveries: the running row is cut to its part and to the last day, then
+confirmed and settled by the same path and the same posting key as any role period (`confirmWorkOn`), the event `left` is
+written and the offer moves to `withdrawn`. A blank rate, no account or no launch leaves the part owed, and its first key
+pressed again pays it after the leaving. A TEST campaign's issues nothing. After the commit the offer's lease ends and
+`offer-left` is told, which sends the letter.
+
+Whatever was not confirmed ends with the offer: `deliveryState` reads `ended`, so it is never due, behind or chased.
+What each leaving came to (`LeftOffer`) and the campaign's rule are kept in one app_config document a campaign,
+`crowdpool-leaving:<id>`, removed with a TEST campaign.
+
 ### What the rest of the server hears
 
 `onCrowdpoolEvent` (server/routes/crowdpoolEvents.ts) is told every act after it is written:
 `campaign-opened`, `offer-submitted` (with the private status link's token, the one moment it
-exists), `offer-withdrawn`, `offer-moved`, `offers-accepted`, `place-offered`,
+exists), `offer-withdrawn`, `offer-moved`, `offer-left` (K63), `offers-accepted`, `place-offered`,
 `offer-confirmed`, `add-on-sent`, `add-on-answered`, and `offer-value-changed` (K35 and W21: the part
 by id and as a letter names it, `part: { kind, unit, roleId }`, its figure `fromMinor` and `toMinor` in
 the campaign's `currency`, the offer's state, its new `valueVersion` and the write's own `actId`, which FLOW

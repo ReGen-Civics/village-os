@@ -1508,6 +1508,27 @@ export async function moneyInSetAside(deps: Pick<DeliveryDeps, "pool" | "store">
   });
 }
 
+/**
+ * K63 point 8: a role period confirmed and settled on the CALLER's transaction, by the same step, the same settlement and
+ * the same one posting key as any first key (L1, L7 to L10, K46 c): the part of its period somebody worked before they left
+ * (`leaveOn`, crowdpoolLeaving.ts), already cut on the row. The caller holds the campaign's row, the offer's and this one. A
+ * role only: cash and goods are asked of money_in after a commit, which nothing here does.
+ */
+export async function confirmWorkOn(
+  conn: PoolConnection,
+  deps: DeliveryDeps,
+  f: DeliveryFacts,
+  input: { by: string; byEmailKeys?: readonly (string | null | undefined)[]; holders?: readonly string[] },
+): Promise<{ ok: true; outcome: DeliveryOutcome | null } | { ok: false; code: KeyRefusal }> {
+  if (f.kind !== "role") throw new Error("only a role period is confirmed on a leaving's transaction");
+  const step = confirmStep(f, input.by, { today: deps.today(), holders: input.holders, byEmailKeys: input.byEmailKeys });
+  if (!step.ok) return step;
+  const now = deps.now();
+  await deps.store.recordConfirm(conn, f.id, { confirmedBy: input.by, confirmedAt: now, receivedOn: null });
+  const { outcome } = await settleOn(conn, deps, { ...f, confirmedBy: input.by, confirmedAt: now, receivedOn: null }, "other");
+  return { ok: true, outcome };
+}
+
 export type PauseResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "ALREADY_CONFIRMED" };
 
 /** Pause or resume a delivery's chase (L11). A confirmed delivery has nothing left to chase. */

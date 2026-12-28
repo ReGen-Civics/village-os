@@ -217,6 +217,23 @@ function factsOf(r: RowDataPacket, named: readonly RowDataPacket[]): DeliveryFac
   };
 }
 
+/**
+ * K63: every delivery of one offer, as facts, by its due day. `lock` for the press that records a leaving, which holds the
+ * campaign's row and the offer's already; without it, the dry run's read.
+ */
+export async function deliveryFactsOfOffer(db: Db, offerId: string, lock: boolean): Promise<DeliveryFacts[]> {
+  return (await deliveryFacts(db, "d.offer_id = ?", [offerId], lock)).sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.id.localeCompare(b.id));
+}
+
+/**
+ * K63 point 8: the running role period cut to the part worked, before it is confirmed. The row keeps its id, so its one
+ * posting key stays the same. Never a confirmed row. True when it was cut.
+ */
+export async function cutDelivery(conn: PoolConnection, deliveryId: string, to: { dueOn: string; valueMinor: number }): Promise<boolean> {
+  const [r]: any = await conn.query("UPDATE crowdpool_deliveries SET due_on = ?, value_minor = ? WHERE id = ? AND confirmed_at IS NULL", [to.dueOn, to.valueMinor, deliveryId]);
+  return Number(r?.affectedRows ?? 0) === 1;
+}
+
 export const deliveryStore: DeliveryStore = {
   // K50 finding 3: the offer first. Read on the pool before the press's transaction opens; a delivery's offer never changes.
   async offerOfDelivery(pool, of) {

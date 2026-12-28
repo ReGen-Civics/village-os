@@ -14,7 +14,7 @@ import { Link, useLocation, useRoute } from "wouter";
 import { ArrowLeft } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
-import { canEditCore, canMove, confirmBy, deliveryState, partValue, placeMinimumMinor, publishableName, shortlistCheck, type OfferPart, type OfferState } from "@shared/crowdpool";
+import { canEditCore, canMove, confirmBy, deliveryState, partCounts, partValue, partWorkedRule, placeMinimumMinor, publishableName, shortlistCheck, type OfferPart, type OfferState } from "@shared/crowdpool";
 import Layout from "@/components/Layout";
 import LoadFailed from "@/components/LoadFailed";
 import ModuleGate from "@/components/modules/ModuleGate";
@@ -27,6 +27,7 @@ import { tokensNoun } from "@shared/contributionToken";
 import { CofounderLine, DOOR_EDGED, DOOR_FILLED, DoorPair } from "@/components/crowdpool/Cofounder";
 import { DISOWNED_HOLD, DisownedLine, NotMineDoor } from "@/components/crowdpool/NotMineDoor";
 import { TestBanner } from "@/components/crowdpool/TestBanner";
+import { LeftNote } from "@/components/crowdpool/Leaving";
 import OfferSummary, { NameField, partTitle } from "@/components/crowdpool/OfferSummary";
 import { moneyMinor, moneyNeeded, villageDay, villageMoment, villageToday, zonePlace } from "@/components/crowdpool/format";
 import { asContractOffer, draftPointerKey } from "@/components/crowdpool/offerDraft";
@@ -213,13 +214,15 @@ export default function CrowdpoolOfferStatus() {
     const today = villageToday(campaign.timezone);
     // Withdrawn, declined or lapsed: the offer has ended, so the page offers nothing that changes it.
     const ended = offer.state === "withdrawn" || offer.state === "declined" || offer.state === "lapsed";
+    // K63: a delivery exists only once the person confirmed, so on a withdrawn offer they left after confirming.
+    const offerLeft = offer.state === "withdrawn";
     const heldLot = offer.place.kind === "lot" && offer.place.assignedLotId ? settings.lots.find((l) => l.id === (offer.place.kind === "lot" ? offer.place.assignedLotId : "")) ?? null : null;
     const token = read.statusToken ?? sessionToken(offer.id);
     const statusUrl = token ? `${window.location.origin}/crowdpool/status/${encodeURIComponent(token)}` : null;
     /** One delivery: its date, state and amount, both its dates once issued, and the acts open on it. */
     const deliveryRow = (d: DeliveryRecord) => {
                 // `held` is FLOW's reading of the money-in record (R35): only then is the village's switch for cash off.
-                const st = deliveryState({ ...d, issueHeld: d.held }, today, settings.behindAfterDays);
+                const st = deliveryState({ ...d, issueHeld: d.held, offerLeft }, today, settings.behindAfterDays);
                 const arrived = villageDay(d.receivedOn ?? null);
                 const issued = d.issuedAt && !Number.isNaN(Date.parse(d.issuedAt)) ? villageDay(villageToday(campaign.timezone, new Date(d.issuedAt))) : null;
                 return (
@@ -324,7 +327,8 @@ export default function CrowdpoolOfferStatus() {
               {t({ message: `You are number ${read.waitlistPosition} on the waitlist.`, context: "crowdpool status: the person's place on the waitlist" })}
             </p>
           )}
-          {read.reason && (offer.state === "waitlisted" || offer.state === "declined") && (
+          {offerLeft && read.left && <LeftNote left={read.left} currency={settings.currency} />}
+          {read.reason && (offer.state === "waitlisted" || offer.state === "declined" || offerLeft) && (
             <p className={`${NOTE} mt-2`} data-reason="">
               {t({ message: `The stewards' reason: ${read.reason}`, context: "crowdpool status: the reason for a waitlist or a decline" })}
             </p>
@@ -383,6 +387,14 @@ export default function CrowdpoolOfferStatus() {
                       {t({ message: "Read the agreement", context: "crowdpool status: open the agreement" })}
                     </a>
                   )}
+                </p>
+              )}
+              {/* K63: before the yes, what a role period they do not finish counts for on their place. */}
+              {offer.parts.some((p) => p.kind === "role" && partCounts(p)) && (
+                <p className={HINT} data-part-worked={partWorkedRule(offer.place, settings)}>
+                  {partWorkedRule(offer.place, settings) === "kept"
+                    ? t({ message: `If you leave partway through a role period, the days you worked in it still count toward your ${tokens}.`, context: "crowdpool status: before confirming, an unfinished role period is kept, K63" })
+                    : t({ message: "If you leave partway through a role period, that unfinished period counts for nothing. The periods you finished before it keep what they earned.", context: "crowdpool status: before confirming, an unfinished role period is lost, K63" })}
                 </p>
               )}
               {/* Walk 3 W24: the agreement's own words, read here, as text, before the tick that opens Confirm. */}
@@ -515,7 +527,7 @@ export default function CrowdpoolOfferStatus() {
             <h2 className={H2}>{t({ message: "Your delivery plan", context: "crowdpool status: the deliveries' heading" })}</h2>
             <ul className="mt-4 grid gap-4">
               {deliveryGroups(read.deliveries, offer.parts).map((g) => {
-                const stateOf = (d: DeliveryRecord) => deliveryState({ ...d, issueHeld: d.held }, today, settings.behindAfterDays);
+                const stateOf = (d: DeliveryRecord) => deliveryState({ ...d, issueHeld: d.held, offerLeft }, today, settings.behindAfterDays);
                 const value = g.part !== null ? partValue(g.part, settings, read.table).valueMinor : null;
                 // Walk 3 W26: the rows waiting on the person stay open; the rest fold under the part's one line.
                 // K41 d: a record the person disowned stays open too, saying so, until a steward records it again.
@@ -561,7 +573,7 @@ export default function CrowdpoolOfferStatus() {
                 {notMineSaid}
               </p>
             )}
-            <p className={`${HINT} mt-3`}>{t({ message: "If a part runs late, a steward gets in touch to talk it through. Nothing about your place changes before that talk.", context: "crowdpool status: what behind means, research REC-35" })}</p>
+            {!offerLeft && <p className={`${HINT} mt-3`}>{t({ message: "If a part runs late, a steward gets in touch to talk it through. Nothing about your place changes before that talk.", context: "crowdpool status: what behind means, research REC-35" })}</p>}
           </section>
         )}
 

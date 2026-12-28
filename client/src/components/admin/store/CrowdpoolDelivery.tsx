@@ -97,9 +97,15 @@ export function DeliveriesPart(props: PartProps) {
       ) : (
         Array.from(byOffer.entries()).map(([offerId, rows]) => {
           if (!opened.has(offerId)) asksFirst(rows).forEach((id) => front.add(id));
+          const left = fig.facts.get(offerId)?.left;
           return (
             <div key={offerId} className={`${CARD} space-y-3`} data-crowdpool-delivery-offer={offerId}>
               <h4 className="font-semibold text-foreground">{namesOf(board, offerId, w)}</h4>
+              {left ? (
+                <p className="text-sm text-foreground" data-crowdpool-delivery-left={left.lastDay}>
+                  {t({ message: `Left. Their last day: ${w.day(left.lastDay)}`, context: "the Store, Crowdpool: a co-founder who left, with their last day (K63)" })}
+                </p>
+              ) : null}
               <DeliveryRows {...props} rows={rows.filter((d) => front.has(d.row.id))} />
               <RestOfDates {...props} rows={rows.filter((d) => !front.has(d.row.id))} onOpen={() => opened.add(offerId)} />
             </div>
@@ -114,12 +120,14 @@ export function DeliveriesPart(props: PartProps) {
 
 /**
  * K61: the rows a steward has something to do or read on, by id: everything but a finished one (its village equity
- * issued) and one still to come, of which each part keeps its next in view. A chase list opens a row that is due or behind, so it always finds it here. PURE.
+ * issued) and one still to come, of which each part keeps its next in view. A chase list opens a row that is due or behind, so it always finds it here.
+ * K63: one that ended when its person left asks for nothing. PURE.
  */
 export function asksFirst(rows: readonly DeliveryFigure[]): string[] {
   const next = new Set<string>();
   return rows
     .filter(({ row, state, waitingSecondKey }) => {
+      if (state === "ended") return false;
       if (state !== "upcoming" || waitingSecondKey) return !row.issuedAt || isReversed(row);
       return !next.has(row.partId) && !!next.add(row.partId);
     })
@@ -244,7 +252,9 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   const names = namesOf(board, d.offerId, w);
   // K61: a role period falls due at its end, and is confirmed from that day.
   const running = d.partKind === "role" && row.dueOn > board.today;
-  const unconfirmed = !row.recordedBy && !row.confirmed && !row.paused;
+  // K63 (J4): it ended when its person left, so nothing is confirmed, paused or said to wait on it.
+  const over = d.state === "ended";
+  const unconfirmed = !row.recordedBy && !row.confirmed && !row.paused && !over;
   const canConfirm = unconfirmed && !running;
   // K36 c: a record money in reversed never moves again, so no second key is asked for it and none is offered.
   const reversed = isReversed(row);
@@ -256,7 +266,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   const waitingSecond = d.waitingSecondKey && !ended;
   // FLOW's second key is money in's sign-off: only once the first key put the delivery in money in (`moneyInId`).
   const canSecond = waitingSecond && !!row.moneyInId;
-  const canPause = !row.confirmed && !row.recordedBy;
+  const canPause = !row.confirmed && !row.recordedBy && !over;
   // K60 G5: confirmed with no record, the delivery keeps its day: the press opens on it and offers no other.
   const kept = row.confirmed && !row.moneyInId ? row.receivedOn : null;
   const [arrived, setArrived] = useState(kept ?? board.today);

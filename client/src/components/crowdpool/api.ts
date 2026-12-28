@@ -23,6 +23,7 @@ import {
   type CampaignSettings,
   type CampaignStatus,
   type CofounderAcknowledgement,
+  type LeftOffer,
   type Offer,
   type OfferCheck,
   type OfferPart,
@@ -103,6 +104,8 @@ export interface EngineOffer {
     confirmWindowDays: number | null;
     editable: boolean;
   };
+  /** K63: the last day of a person who left after confirming, and what was counted of the period they were in. */
+  left?: LeftOffer | null;
   showName: boolean;
   displayName: string | null;
   agreement: { id: string; hash: string } | null;
@@ -142,6 +145,8 @@ export interface HolderView {
   holders: Array<{ ref: string; name: string | null; verified: boolean }>;
   parts: OfferPart[];
   deliveries: DeliveryRecord[];
+  /** K63: the last day once the offer was left, and what was counted of the reader's own role period. */
+  left?: LeftOffer | null;
 }
 
 /** One entry in an offer's history, as ENGINE's maker view serves it. */
@@ -378,6 +383,8 @@ export interface OfferRead {
   confirmCheck: ShortlistVerdict | null;
   waitlistPosition: number | null;
   reason: string | null;
+  /** K63: the last day of a person who left after confirming, and what was counted of the period they were in. */
+  left: LeftOffer | null;
   /** The stewards' one real alternative, with a decline (research REC-27). */
   alternative: string | null;
   /** For an offer holding a lot it ranked, which of its choices (1 to 3), or null. */
@@ -591,6 +598,7 @@ async function offerRead(v: EngineOffer): Promise<ApiResult<OfferRead>> {
       confirmCheck: confirmCheckFromEngine(v.confirmCheck),
       waitlistPosition: v.state.waitlistPosition,
       reason: v.state.reason,
+      left: v.left ?? null,
       alternative: v.state.alternative,
       preferenceRank: preferenceRankOf(v.offer.place),
       deliveries: v.deliveries ?? [],
