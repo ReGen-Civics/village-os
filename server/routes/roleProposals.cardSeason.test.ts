@@ -19,6 +19,7 @@
 import type mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { spanWords } from "../../shared/playerCardHero";
+import { LUNAR_CLOCK } from "../../shared/cycleClock";
 import { civilDateInstant } from "../../shared/seatTerms";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { createOrgRole } from "../lib/orgChart";
@@ -93,8 +94,11 @@ describe.skipIf(!configured)("a role proposal's card names the season it is for,
     // The season has not begun, so the pill names today's moon and counts no day of it.
     expect(card.header.moon.day).toBeNull();
     expect(card.header.moon.words).not.toMatch(/Day/);
-    // My moon cycle runs over that season, from its first day.
-    expect(card.timeline.moons[0].startsAt).toBe((civilDateInstant(NEXT_STARTS, "UTC") as Date).toISOString());
+    // My moon cycle runs over that season, from its first day. A season that opens on a new moon's own day opens in that
+    // moon (shared/playerCard.ts, timeline). NEXT_STARTS is 40 days from today, so one day in every moon is such a day.
+    const opens = civilDateInstant(NEXT_STARTS, "UTC") as Date;
+    const newMoon = LUNAR_CLOCK.boundsFor(opens).endsAt;
+    expect(card.timeline.moons[0].startsAt).toBe((iso(newMoon.getTime()) === NEXT_STARTS ? newMoon : opens).toISOString());
 
     h.as(OWNER);
     const on = await h.call("POST", `${P}/${d.id}/share`);
