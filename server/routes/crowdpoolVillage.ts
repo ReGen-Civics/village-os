@@ -247,7 +247,8 @@ export async function makerOf(deps: Pick<CrowdpoolVillageDeps, "authedUser" | "v
 /** Whether this offer was made by this maker: by the same account, or the same proved address. */
 export function owns(maker: Maker, rec: Pick<OfferRecord, "userId" | "emailKey">): boolean {
   if (maker.userId && rec.userId && maker.userId === rec.userId) return true;
-  if (maker.emailKey && rec.emailKey && maker.emailKey === rec.emailKey) return true;
+  // K64: an address opens no offer another account made; addresses change hands.
+  if (maker.emailKey && rec.emailKey && maker.emailKey === rec.emailKey && !(maker.userId && rec.userId)) return true;
   return false;
 }
 

@@ -312,6 +312,7 @@ import { register as registerCrowdpoolShareRoutes, crowdpoolShareDiscovery } fro
 import { register as registerCrowdpoolDeliveryRoutes } from "./routes/crowdpoolDeliveries"; // crowdpool lane FLOW: the delivery routes (K15)
 import { registerCrowdpoolJobs } from "./lib/crowdpoolJobs"; // crowdpool lane FLOW: lapse, reminders, behind, digest
 import { crowdpoolLanguageOf, crowdpoolLetterListener } from "./lib/crowdpoolMail"; // crowdpool lane FLOW: each letter in its recipient's language
+import { crowdpoolForMember } from "./lib/crowdpoolErasure"; // crowdpool K59: a member's own crowdpool, in the download of their data
 import { onCrowdpoolEvent } from "./routes/crowdpoolEvents"; // crowdpool lane ENGINE: the acts its routes announce, for FLOW's letters
 import { askLeaseForOffer, endLeasesOfOffer, endLotLease, markLeaseShort } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: leases end once each; a reversal marks one short; the daily sweep asks for those due
 import { holdingLeasesOf as crowdpoolLeasesHeldBy } from "./repos/placeHolds"; // crowdpool lane FLOW: the leases a leaver holds
@@ -25939,6 +25940,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
        */
       externalStores: await exportMemberEverywhere(getPool(), user.id),
       givenBeforeTheGame: await exportContributionsOf(pool, user.id), // what founders listed as given by them before the Game began (server/repos/launchContributions.ts)
+      crowdpool: await crowdpoolForMember(pool, user), // their offers in the village's own crowdpool, the agreement they accepted and the payments recorded for them (server/lib/crowdpoolErasure.ts)
       comms: await exportCommsForMember(pool, user), // Village Comms: the address book, answers, emails, journeys, paths and guest rows (server/repos/commsPeople.ts)
     };
     res.setHeader("Content-Disposition", `attachment; filename="my-data-${user.id}.json"`);

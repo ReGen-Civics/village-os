@@ -2828,6 +2828,20 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect(await setTestMark(pool, ids.lots, false, "u-steward")).toBe("locked");
   });
 
+  it("K64: an address opens no offer another account made from it, and still opens it for somebody known by the address alone", async () => {
+    // Wren made it while the address was theirs; it is Gale's proved address now.
+    const id = (await insertOffer(pool, { campaignId: ids.seats, userId: "u-wren", emailKey: "gale@example.test", body: { seatKind: "person", holders: [{ ref: "self", userId: "u-wren", name: "Wren" }], place: { kind: "none" }, parts: [] } as any }))!;
+    const mine = async (who: Call) => (await call("GET", "/api/crowdpool/village/seats/mine", who)).body.offers.map((o: any) => o.offer.id).includes(id);
+    expect([await mine({ user: "u-guest" }), await mine({ user: "u-wren" }), await mine({ visitor: "gale@example.test" })]).toEqual([false, true, true]);
+    for (const [method, path] of [["GET", `/api/crowdpool/offers/${id}`], ["POST", `/api/crowdpool/offers/${id}/withdraw`]] as const) {
+      const r = await call(method, path, { user: "u-guest" });
+      expect([r.status, r.body.error], path).toEqual([404, "NO_OFFER"]);
+    }
+    expect((await call("GET", `/api/crowdpool/offers/${id}`, { user: "u-wren" })).status).toBe(200);
+    expect((await offerById(pool, id))!.offer.state).toBe("draft");
+    await pool.query("DELETE FROM `crowdpool_offers` WHERE `id` = ?", [id]); // module-review-ok: fixture SQL, this case takes its own row out
+  });
+
   it("K46 (e): an admin removes a TEST campaign whole, and one whose delivery issued is refused", async () => {
     // The lots campaign: marked, with interest and an offer, removed whole through every lane's seam.
     expect(await setTestMark(pool, ids.lots, true, "u-steward")).toBe("set");

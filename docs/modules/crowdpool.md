@@ -436,7 +436,11 @@ listener that throws is logged and the act stands.
   season is over by the yes, in the first one after it. ROLES' season turn asks `commitmentStillLive`
   (server/repos/crowdpoolOffers.ts) through its `answerCommitmentLive`.
 - The member pages are lane MEMBER's; the Store's Crowdpool room is lane ROOM's.
-- `forgetCrowdpoolPerson` is written and tested but not yet called by the erasure sweep.
+- Closing an account reaches the crowdpool through `closeCrowdpoolOf` (server/lib/crowdpoolErasure.ts), a step of the
+  erasure sweep after the tombstone, and once at the first start for accounts closed earlier. It ends every private link,
+  withdraws what the person never confirmed, and calls `forgetCrowdpoolPerson`. A column added here that can hold a person's
+  name, address or words belongs in that function. A confirmed offer keeps its state, figures, words for what it brings, the
+  others who hold it, deliveries, payments and leases. An offer the person went on with after an earlier closing stays theirs.
 - Lots' leases are lane FLOW's; ENGINE calls FLOW's `endLotLease` (injected) when an offer is
   withdrawn or completed and when its lot moves, so every lease's units are freed exactly once.
 - The 7-day member notice K6 asks for with no other holder (K14) is its own follow-up change.
