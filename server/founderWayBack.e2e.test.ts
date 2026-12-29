@@ -1,5 +1,5 @@
 /**
- * A LOCKED-OUT FOUNDER GETS BACK IN, AND NOBODY ELSE DOES (`POST /api/admin/bootstrap`, `founderLinkFor`).
+ * A LOCKED-OUT FOUNDER GETS BACK IN, AND NOBODY ELSE DOES (`POST /api/admin/bootstrap`, `mayClaim`).
  *
  * Over the BUILT server, one scratch schema and a fake Resend. The founder at BREAK_GLASS_ADMIN_EMAIL has a password
  * and has forgotten it. Run `pnpm build` first. Skips loudly without TEST_DATABASE_URL.
@@ -88,7 +88,11 @@ describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built serve
       const r = await claim(other);
       expect([r.status, r.json?.claimUrl], other).toEqual([403, undefined]);
     }
+    // An empty address is none, in whatever shape it comes.
+    for (const empty of [" ", [], {}, 7]) expect((await call("POST", "/api/admin/bootstrap", { email: empty, password: EMERGENCY })).status, JSON.stringify(empty)).toBe(400);
     expect({ uses: await uses(), letters: resend!.emails().length }).toEqual(before);
+    const [nobody] = await pool!.query<any[]>("SELECT COUNT(*) AS n FROM users WHERE email = '' OR email LIKE 'nobody@%'"); // module-review-ok: reading back what this door must not make
+    expect(Number(nobody[0].n)).toBe(0);
     expect((await signIn(SECOND, OLD)).status).toBe(200);
   });
 
@@ -103,7 +107,11 @@ describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built serve
     const letters = lettersTo(FOUNDER);
     expect(letters.length).toBe(before.letters + 1);
     expect(JSON.stringify(letters.at(-1))).toContain("emergency password");
-    expect(JSON.stringify(letters.at(-1))).toContain("Your password works until the link is used.");
+    expect(JSON.stringify(letters.at(-1))).toContain("Your old password works until a new one is set.");
+    // It is no news for visitors: the village's public feed says nothing of it, signed out or in.
+    for (const as of [undefined, session]) expect(JSON.stringify((await call("GET", "/api/game/pulse", undefined, as)).json)).not.toMatch(/emergency|break-glass/i);
+    // A village that sends email answers "forgot password" as it always did.
+    expect((await call("POST", "/api/auth/forgot-password", { email: "nobody@example.test" })).json?.sendsEmail).toBeUndefined();
 
     // Nothing has changed yet: the old password and the old session both work.
     expect((await signIn(FOUNDER, OLD)).status).toBe(200);
@@ -118,5 +126,15 @@ describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built serve
     expect((await call("POST", "/api/auth/set-password", { token, password: "a-third-password-3" })).status).toBeGreaterThanOrEqual(400);
     const [rows] = await pool!.query<any[]>("SELECT role FROM users WHERE email = ?", [FOUNDER]); // module-review-ok: reading back what this suite made
     expect(rows[0].role).toBe("founder");
+  });
+
+  it("tells a founder whose password was never confirmed that it has ended", async () => {
+    await pool!.query("UPDATE users SET email_verified_at = NULL WHERE email = ?", [FOUNDER]); // module-review-ok: fixture SQL: a founder from before addresses were proved
+    const r = await claim(FOUNDER);
+    expect(tokenIn(r.json?.claimUrl)).toBeTruthy();
+    expect((await signIn(FOUNDER, NEW)).status).toBe(401);
+    const letter = JSON.stringify(lettersTo(FOUNDER).at(-1));
+    expect(letter).toContain("emergency password");
+    expect(letter).toContain("Your old password has stopped working");
   });
 });

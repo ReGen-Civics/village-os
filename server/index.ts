@@ -140,7 +140,7 @@ import { register as registerCampRoutes } from "./routes/camp";
 import { exportCampPerson, sweepCamp } from "./lib/camp";
 import { emailKeyOf } from "../shared/comms/address";
 import { makeInviteDoor } from "./lib/inviteDoor";
-import { founderLinkFor, passwordLetter, register as registerRecoveryRoutes } from "./routes/authRecovery";
+import { claimLetterFor, mayClaim, passwordLetter, register as registerRecoveryRoutes } from "./routes/authRecovery";
 import { languageForAddress, languageOfMember } from "./lib/mailLanguage";
 import { register as registerVerifyEmailRoutes } from "./routes/verifyEmail";
 import { register as registerMemberEmailRoutes } from "./routes/memberEmails";
@@ -8248,7 +8248,7 @@ async function startServer() {
       return refuse(res, 429, "common.tooManyAttempts", "Too many attempts.");
     }
     const { password, email, name } = req.body ?? {};
-    if (!password || !email) return refuse(res, 400, "bootstrap.passwordEmailRequired", "password and email required");
+    if (!password || typeof email !== "string" || !email.trim()) return refuse(res, 400, "bootstrap.passwordEmailRequired", "password and email required");
     // Refuse BEFORE comparing. A deployment that never set ADMIN_PASSWORD is
     // running on a value printed in the source, and this route creates the
     // founder — the one account that can do everything. Say so plainly rather
@@ -8281,7 +8281,7 @@ async function startServer() {
     const all = await members.all();
     const bootstrapped = all.some((u: any) => u.role === "admin" || u.role === "founder");
     const breakGlass = (process.env.BREAK_GLASS_ADMIN_EMAIL || "").trim().toLowerCase();
-    if (bootstrapped && normEmail !== breakGlass) {
+    if (!mayClaim({ bootstrapped, address: normEmail, breakGlass })) {
       // The password's power is spent. This is the enforcement flip, and it is
       // self-sequencing: the same deploy is safe on production because nothing
       // changes until someone completes a bootstrap.
@@ -8329,19 +8329,23 @@ async function startServer() {
       }
       return "The email provider refused the message, so nothing was sent. Open the claim link below yourself, and check the server log for the provider's own reason.";
     };
+    // The emergency claim is written down before any link exists, and with no record there is no link. Who used it is
+    // not known, only that they gave the server's password, so the row names the account and no actor.
+    if (bootstrapped) {
+      await recordEvent(getPool(), { kind: "audit", text: "bootstrap:break-glass", actorUserId: null, entityType: "user", entityRef: user?.id ?? null, audience: "admin" }, { throwOnFailure: true });
+    }
     if (user) {
+      const hadPassword = !!user.passwordHash;
       // R104: a password nobody proved here may be a stranger's, planted at this address first. raiseToFounder ends it (and its sessions and agent reach) in the write that raises the role, and the claim link below then goes to the address.
       user = (await raiseToFounder(members, user, (id, change) => withAgentReachEnded(getPool(), id, change, { notify }).then((r) => r.changed))) ?? user;
-      // An account with no password gets a fresh link, and so does the break-glass founder who has lost theirs. Which
-      // of the two, and nobody else: `founderLinkFor`, server/routes/authRecovery.ts.
-      const link = founderLinkFor({ hasPassword: !!user.passwordHash, bootstrapped, address: normEmail, breakGlass });
-      if (link) {
+      const letter = claimLetterFor({ bootstrapped, hadPassword, hasPassword: !!user.passwordHash });
+      if (letter) {
         const claim = makeSetPasswordToken(AUTH_TOKEN_SECRET, user.id, user.tokenVersion ?? 0);
         claimUrl = `${(process.env.FRONTEND_URL || "").replace(/\/$/, "")}/set-password?token=${encodeURIComponent(claim)}`;
         try {
           const mail = await sendResendEmail({
             to: [normEmail],
-            ...passwordLetter(link, { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(user) }),
+            ...passwordLetter(letter.kind, { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(user), ...("old" in letter ? { old: letter.old } : {}) }),
           });
           emailed = mail.sent;
           emailNote = noteForMail(mail);
@@ -8381,15 +8385,11 @@ async function startServer() {
       }
     }
 
-    void recordEvent(getPool(), {
-      kind: "audit",
-      text: bootstrapped ? "bootstrap:break-glass" : "bootstrap:founder",
-      actorUserId: user.id,
-      entityType: "user",
-      entityRef: user.id,
-      audience: "admin",
-    });
-    await addActivity("admin", bootstrapped ? "The server's emergency password was used for a founder account" : "A founder account was established", { actorUserId: user.id, entityType: "user", entityRef: user.id });
+    if (!bootstrapped) {
+      void recordEvent(getPool(), { kind: "audit", text: "bootstrap:founder", actorUserId: user.id, entityType: "user", entityRef: user.id, audience: "admin" });
+      // The village's own news, which a visitor may read. The emergency claim is none: it stands in the admin record.
+      await addActivity("admin", `A founder account was established`, { actorUserId: user.id, entityType: "user", entityRef: user.id });
+    }
     // The claim link is ALWAYS returned to the operator when one was minted:
     // the caller already holds the bootstrap credential, so the link is not an
     // escalation — and email providers accept sends they never deliver

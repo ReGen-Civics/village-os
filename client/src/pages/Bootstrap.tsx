@@ -113,7 +113,10 @@ export default function Bootstrap() {
       setEmailed(Boolean(data?.emailed));
       if (typeof data?.claimUrl === "string") setClaimUrl(data.claimUrl);
       // Founder now, with a password they set before: there is nothing to send, and the next step is to sign in.
-      setSignIn(typeof data?.claimUrl !== "string" && !data?.emailed);
+      const nothingToSend = typeof data?.claimUrl !== "string" && !data?.emailed;
+      setSignIn(nothingToSend && data?.success === true);
+      // An answer that is not the village's own, such as a host's waiting page, says nothing about anybody.
+      if (nothingToSend && data?.success !== true) setError(t({ message: "The request did not reach the server.", context: "bootstrap page, the request did not arrive" }));
       if (typeof data?.emailNote === "string" && data.emailNote) setNote(data.emailNote);
     } catch (err) {
       setError(err instanceof Error ? err.message : t({ message: "The request did not reach the server.", context: "bootstrap page, the request did not arrive" }));

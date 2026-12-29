@@ -28,7 +28,7 @@ export interface PasswordMailWords {
   founderClaim: { subject: string };
   founderMade: { subject: string; made(village: string): string };
   /** To a founder who has a password, when the server's emergency password made a link that sets a new one. */
-  founderWayBack: { subject: string; made(village: string): string; notYou: string };
+  founderWayBack: { subject: string; made(village: string): string; works: string; ended: string; notYou: string };
   adminLink: { subject: string; sent(village: string): string };
   addressCode: {
     subject(code: string): string;
@@ -58,7 +58,9 @@ const en: PasswordMailWords = {
   founderWayBack: {
     subject: "A link to set a new password for your founder account",
     made: (village) => `Somebody used the emergency password of ${village}'s server to make a link that sets a new password for your founder account.`,
-    notYou: "If you did not ask for this, somebody who can reach the server did. Your password works until the link is used. Change the server's emergency password, and talk to whoever runs it.",
+    works: "Your old password works until a new one is set.",
+    ended: "Your old password has stopped working and every device is signed out, because that password was never confirmed from this address.",
+    notYou: "If you did not ask for this, somebody who knows that password did. Stop them now: set a new password with the link above, which ends every other link. Then have the server's emergency password changed.",
   },
   adminLink: { subject: "Set a new password", sent: (village) => `An administrator of ${village} sent you a link to set a new password.` },
   addressCode: {
@@ -89,7 +91,9 @@ const es: PasswordMailWords = {
   founderWayBack: {
     subject: "Un enlace para definir una contraseña nueva en su cuenta fundadora",
     made: (village) => `Alguien usó la contraseña de emergencia del servidor de ${village} para crear un enlace que define una contraseña nueva en su cuenta fundadora.`,
-    notYou: "Si usted no lo pidió, lo hizo alguien que tiene acceso al servidor. Su contraseña funciona hasta que se use el enlace. Cambie la contraseña de emergencia del servidor y hable con quien lo administra.",
+    works: "Su contraseña anterior funciona hasta que se defina una nueva.",
+    ended: "Su contraseña anterior dejó de funcionar y se cerró la sesión en todos los dispositivos, porque nunca se confirmó desde esta dirección.",
+    notYou: "Si usted no lo pidió, lo hizo alguien que conoce esa contraseña. Deténgalo ahora: defina una contraseña nueva con el enlace de arriba, lo que anula cualquier otro enlace. Después, haga que cambien la contraseña de emergencia del servidor.",
   },
   adminLink: { subject: "Defina una contraseña nueva", sent: (village) => `Una persona administradora de ${village} le envió un enlace para definir una contraseña nueva.` },
   addressCode: {

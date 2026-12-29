@@ -101,6 +101,15 @@ describe("claiming a village", () => {
     expect(screen.queryByText(/set a password/i)).toBeNull();
   });
 
+  it("calls nobody a founder on an answer that is not the village's own", async () => {
+    const f = mockFetch(200, {});
+    renderPage();
+    await claim(f);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(/did not reach the server/i);
+    expect(screen.queryByText(/founder\. (Sign in with|One step left)/)).toBeNull();
+  });
+
   /**
    * Each refusal gets its own next step. These four assertions are the
    * regression guard: collapsing any two of them back into one generic message

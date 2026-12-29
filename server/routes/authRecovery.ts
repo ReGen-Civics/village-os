@@ -141,7 +141,7 @@ const PASSWORD_LETTER_ORIGIN: Record<PasswordLetterKind, string> = {
  */
 export function passwordLetter(
   kind: PasswordLetterKind,
-  i: { escapeHtml(s: string): string; village: string; url: string; lang?: MailLanguage },
+  i: { escapeHtml(s: string): string; village: string; url: string; lang?: MailLanguage; /** For the emergency claim alone. */ old?: OldPassword },
 ): { origin: string; subject: string; html: string } {
   const W = passwordMailWords(i.lang);
   const village = i.escapeHtml(i.village);
@@ -159,34 +159,50 @@ export function passwordLetter(
       return { origin, subject: W.founderClaim.subject, html: [link(W.setYours, W.expires), paste].join("\n") };
     case "founder_created":
       return { origin, subject: W.founderMade.subject, html: [`<p>${W.founderMade.made(village)}</p>`, link(W.setYours, W.expires), paste].join("\n") };
-    case "founder_way_back":
-      // `notYou` says nothing has changed and may be ignored. Here somebody holds a link, so the letter says what to do.
-      return { origin, subject: W.founderWayBack.subject, html: [`<p>${W.founderWayBack.made(village)}</p>`, link(W.setNew, W.expiresOnce), paste, `<p>${W.founderWayBack.notYou}</p>`].join("\n") };
+    case "founder_way_back": {
+      // `notYou` says nothing has changed and may be ignored. Here somebody holds a link, so the letter says what ends it.
+      const old = i.old === "ended" ? W.founderWayBack.ended : i.old === "works" ? W.founderWayBack.works : null;
+      return { origin, subject: W.founderWayBack.subject, html: [`<p>${W.founderWayBack.made(village)}${old ? ` ${old}` : ""}</p>`, link(W.setNew, W.expiresOnce), paste, `<p>${W.founderWayBack.notYou}</p>`].join("\n") };
+    }
     case "admin_link":
       return { origin, subject: W.adminLink.subject, html: [`<p>${W.adminLink.sent(village)}</p>`, link(W.setNew, W.expiresOnce), paste].join("\n") };
   }
 }
 
 /**
- * THE LINK THE CLAIM HANDS OUT FOR AN ACCOUNT THAT IS THERE ALREADY (`POST /api/admin/bootstrap`), or null for none.
+ * THE EMERGENCY CLAIM (`POST /api/admin/bootstrap` once a village has a founder), decided here and used by the route.
+ * The caller has given the server's own ADMIN_PASSWORD by then, or the route has refused.
  *
- * An account with no password gets its first one, as before. An account that HAS a password gets a link only when the
- * village has a founder already and the address is the one the server names in BREAK_GLASS_ADMIN_EMAIL. The caller
- * has given the server's own ADMIN_PASSWORD by then, or the route has refused.
+ * WHY. docs/PROVISIONING.md promises a locked-out founder this way back in. The claim used to answer success and give
+ * no link to a founder who had a password and had forgotten it, and "forgot password" needs an email a village may not
+ * send. The lead, asked on 28 December 2026 "May a locked-out founder get back in with the server's emergency
+ * password?": "Yes, build it".
  *
- * WHY. docs/PROVISIONING.md promises a founder this way back in. Until December 2026 the claim answered success and
- * gave no link to a founder who had a password and had forgotten it, and "forgot password" needs an email a village
- * may not send, so the one account that can do anything was gone for good. The lead, asked on 28 December 2026 "May a
- * locked-out founder get back in with the server's emergency password?": "Yes, build it".
- *
- * WHAT IT DOES NOT DO. No other address, no other founder and no admin: the route refuses those with 403 before this
- * is asked. The link works once and for an hour, the old password works until it is used, using it signs every session
- * out, the use of the claim is in the admin record, and a letter goes to the founder when the village sends email.
+ * `mayClaim`: the first claim is open to the address the caller names. After it, only to the one address the server
+ * names in BREAK_GLASS_ADMIN_EMAIL, and to nobody on a server that names none.
  */
-export function founderLinkFor(i: { hasPassword: boolean; bootstrapped: boolean; address: string; breakGlass: string }): "founder_claim" | "founder_way_back" | null {
-  if (!i.hasPassword) return "founder_claim";
-  return i.bootstrapped && i.breakGlass !== "" && i.address === i.breakGlass ? "founder_way_back" : null;
+export function mayClaim(i: { bootstrapped: boolean; address: string; breakGlass: string }): boolean {
+  if (!i.address) return false;
+  return !i.bootstrapped || (i.breakGlass !== "" && i.address === i.breakGlass);
 }
+
+/**
+ * The letter that goes with a claim for an account that is there already, or null when there is no link to give.
+ *
+ * The first claim gives a link only to an account without a password: a founder who has one signs in. The emergency
+ * claim always gives one, and its letter says so in words, whatever became of the old password. A password that was
+ * never confirmed from its address ends with the claim itself (`raiseToFounder`), so that letter says it has ended.
+ *
+ * The link works once and for an hour, using it signs every session out and ends every other link, each use of the
+ * emergency claim is in the admin record before a link exists, and the letter goes out when the village sends email.
+ */
+export function claimLetterFor(i: { bootstrapped: boolean; hadPassword: boolean; hasPassword: boolean }): ClaimLetter | null {
+  if (!i.bootstrapped) return i.hasPassword ? null : { kind: "founder_claim" };
+  return { kind: "founder_way_back", old: i.hasPassword ? "works" : i.hadPassword ? "ended" : "none" };
+}
+export type ClaimLetter = { kind: "founder_claim" } | { kind: "founder_way_back"; old: OldPassword };
+/** What became of the founder's old password when the emergency claim was used. */
+export type OldPassword = "works" | "ended" | "none";
 
 /** What "forgot password" answers, to every address alike, on a village that sends no email. */
 export const NO_EMAIL_ANSWER =
