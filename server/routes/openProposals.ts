@@ -113,7 +113,8 @@ import { registerJob } from "../lib/scheduler";
 import { registerApplicationDraftRoutes } from "./applicationDrafts";
 import { clearAboutYouDecidedBefore } from "../repos/seatApplications";
 import { arrivalFor, confirmAndAsk, describeFor, startPlanOf, tellTheCircle } from "../lib/openProposalDecide";
-import { addressAccount, trustedAccountFor } from "../lib/applicantAccount";
+import { addressAccount, provedItsAddress, trustedAccountFor } from "../lib/applicantAccount";
+import { whenAddressProved } from "../lib/addressProved";
 import { whenInviteDescribed, whenInvitedArrives } from "../lib/inviteDoor";
 import { alignAtApplication, carryToAccount, type SigningDoor } from "../lib/applicationMembership";
 import { currentLetter } from "../lib/membershipLetter";
@@ -122,7 +123,7 @@ import { inApplicationTransaction, liveSeatingsOf } from "../repos/seatApplicati
 import { OPEN_INVITE_PREFIX, openInviteId, openProposalHref, replyPromise } from "../../shared/openProposalDecide";
 import { allEarly, confirmationEmail, keepsWhenUnsent, retryOwedConfirmations, WENT } from "../lib/openProposalKept";
 import { plainLetterHtml } from "../lib/letterHtml";
-import { inviteById } from "../repos/memberInvites";
+import { inviteById, inviteTakenBy } from "../repos/memberInvites";
 import { dbDocument } from "../repos/store-db";
 import { registerOpenProposalDecide, type DecideRouteDeps } from "./openProposalDecide";
 import { registerProposalCompare } from "./proposalCompare";
@@ -1796,13 +1797,21 @@ confirmedAt: p.confirmedAt,
    * through the invitation carries it, and queues the signing a steward accepts.
    * Registered before the placement below, because the hooks run in order and
    * the role start gate then reads the letter on the account.
+   *
+   * The alignment was made against an address, so it moves only to an account that PROVED that address
+   * (`provedItsAddress`). An account made by a link it was handed has not yet: its carry waits, and runs
+   * the moment the address is confirmed, by whichever door. Nothing at the address changes meanwhile.
    */
   if (deps.signings) {
     const signings = deps.signings;
-    whenInvitedArrives(OPEN_INVITE_PREFIX, async ({ userId }) => {
+    const carryTheirs = async (userId: string): Promise<void> => {
       const m: any = await deps.members.byId(userId);
-      if (!m?.email) return;
+      if (!m?.email || !provedItsAddress(m)) return;
       await carryToAccount(getPool(), signings, { userId, name: String(m.name ?? ""), email: String(m.email), now: now() });
+    };
+    whenInvitedArrives(OPEN_INVITE_PREFIX, ({ userId }) => carryTheirs(userId));
+    whenAddressProved(async (userId) => {
+      if ((await inviteTakenBy(getPool(), userId))?.startsWith(OPEN_INVITE_PREFIX)) await carryTheirs(userId);
     });
   }
   // Review, interviews and selection (role journey L5): scorecards, recusal, the applicant's page and the ballot fallback.

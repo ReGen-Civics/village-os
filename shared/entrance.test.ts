@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apiBehindEntrance, brochureKeysFor, cleanCode, cleanLink, lookOver, cleanWhatsapp, isUpdatesAnswer, OPEN_APIS, OPEN_PAGES, pageBehindEntrance, parseEntrance, roleSlugOf, safeNext } from "./entrance";
+import { apiBehindEntrance, brochureKeysFor, cleanCode, cleanLink, entrancePath, isApiPath, lookOver, cleanWhatsapp, isUpdatesAnswer, OPEN_APIS, OPEN_PAGES, pageBehindEntrance, parseEntrance, roleSlugOf, safeNext } from "./entrance";
 
 describe("what stands behind the entrance (an allow-list)", () => {
   it("draws the entrance in front of every page but the doors, the legal pages and the applicant's own links", () => {
@@ -38,6 +38,80 @@ describe("what stands behind the entrance (an allow-list)", () => {
     expect(apiBehindEntrance("/api/org/founding-team")).toBe(true);
     expect(brochureKeysFor("/api/org/founding-team")).toEqual(["on", "roleIds", "names"]);
     expect(brochureKeysFor("/api/org")).toBeNull();
+  });
+
+  it("reads the api prefix in any letter case, as the router matches it", () => {
+    for (const prefix of ["/API", "/Api", "/aPi", "/apI", "/api"]) {
+      for (const rest of ["/org", "/season", "/org/role-card/x", "/map/draft", "/something-new", "/game/configx"]) {
+        expect(apiBehindEntrance(`${prefix}${rest}`), `${prefix}${rest}`).toBe(true);
+      }
+      // A bare prefix is no page either.
+      expect(apiBehindEntrance(prefix), prefix).toBe(true);
+      expect(isApiPath(prefix), prefix).toBe(true);
+    }
+    // A page whose name only begins the same way is still a page.
+    for (const p of ["/apiary", "/API-docs", "/Apis/x", "/not-api", "/", "/roles"]) {
+      expect(isApiPath(p), p).toBe(false);
+      expect(apiBehindEntrance(p), p).toBe(false);
+    }
+  });
+
+  it("folds the prefix and nothing after it", () => {
+    expect(entrancePath("/API/Org/Role-Card/AbC")).toBe("/api/Org/Role-Card/AbC");
+    expect(entrancePath("/aPi")).toBe("/api");
+    expect(entrancePath("/api/org")).toBe("/api/org");
+    expect(entrancePath("/APIary/x")).toBe("/APIary/x");
+    expect(entrancePath("/Roles/API/x")).toBe("/Roles/API/x");
+  });
+
+  it("answers the same for an open path whatever the case of the prefix", () => {
+    for (const prefix of ["/API", "/Api", "/aPi"]) {
+      for (const rest of ["/entrance", "/game/config", "/modules", "/auth/me", "/public/org.json", "/events/ev-1/join", "/share-card.jpg"]) {
+        expect(apiBehindEntrance(`${prefix}${rest}`), `${prefix}${rest}`).toBe(false);
+      }
+      expect(apiBehindEntrance(`${prefix}/events/calendar.ics`, { token: "abc" })).toBe(false);
+      expect(apiBehindEntrance(`${prefix}/events/calendar.ics`, { token: "" })).toBe(true);
+    }
+  });
+
+  // FAIL CLOSED, ON PURPOSE. The open lists are compared in exact case, so an open path with a later segment in
+  // another case is on no list and waits behind the entrance. Do not "fix" this open: the router would then serve a
+  // path the list never named, and an id or a token in a path may be case sensitive.
+  it("keeps an open path behind the entrance when a later segment is in another case", () => {
+    for (const p of ["/api/Entrance", "/api/GAME/config", "/api/game/Config", "/api/Auth/me", "/api/MODULES", "/api/share-card.JPG", "/api/Public/org.json", "/api/events/ev-1/JOIN", "/API/Entrance", "/Api/Game/Config"]) {
+      expect(apiBehindEntrance(p), p).toBe(true);
+    }
+    expect(apiBehindEntrance("/api/events/Calendar.ics", { token: "abc" })).toBe(true);
+    expect(apiBehindEntrance("/api/Events/calendar.ics", { token: "abc" })).toBe(true);
+  });
+
+  it("answers the founding team's open roles under any case of the prefix, and nothing under another spelling", () => {
+    for (const p of ["/API/org/founding-team", "/Api/org/founding-team", "/aPi/org/founding-team"]) {
+      expect(apiBehindEntrance(p), p).toBe(true);
+      expect(brochureKeysFor(p), p).toEqual(["on", "roleIds", "names"]);
+    }
+    for (const p of ["/api/org/Founding-Team", "/api/ORG/founding-team", "/API/org/FOUNDING-TEAM", "/api/org/founding-team/", "/api/org//founding-team"]) {
+      expect(apiBehindEntrance(p), p).toBe(true);
+      expect(brochureKeysFor(p), p).toBeNull();
+    }
+  });
+
+  it("reads a trailing slash, a doubled slash and a percent-encoded letter on the closed side", () => {
+    // The router answers a trailing slash as it answers the path, so the gate has to: every read stays behind.
+    for (const p of ["/api/season/", "/api/org/", "/API/org/", "/api/modules/", "/api/share-card.jpg/", "/api/events/ev-1/join/"]) {
+      expect(apiBehindEntrance(p), p).toBe(true);
+    }
+    // Under an open prefix a trailing slash is the same open route.
+    expect(apiBehindEntrance("/api/entrance/")).toBe(false);
+    // A doubled slash or an encoded letter after the prefix is on no list.
+    for (const p of ["/api//season", "/api//entrance", "/api/%65ntrance", "/api/%73eason", "/API//org"]) {
+      expect(apiBehindEntrance(p), p).toBe(true);
+    }
+    // Before the prefix, these are not the api to the router either: it answers them with no api route at all
+    // (server/lib/entrance.test.ts asks a real router).
+    for (const p of ["//api/season", "/%61pi/season", "/./api/season"]) {
+      expect(isApiPath(p), p).toBe(false);
+    }
   });
 
   it("lists every page and prefix once, each a clean path", () => {

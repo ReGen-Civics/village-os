@@ -94,7 +94,7 @@ export const PROPOSAL_TOOLS: readonly ToolDef[] = [
     kind: "read",
     title: "Read what people changed before accepting",
     description:
-      "Answers recent proposals a person edited before accepting, grouped by kind and then by field: what was proposed, what was accepted, and the proposal's summary. Read it before drafting proposals, and write the next ones the way people accepted them. Optional kind narrows it to one kind; vocabulary reads the lessons on the village's words for things, and seat_terms those on a role's terms wording.",
+      "Answers recent proposals a person edited before accepting, grouped by kind and then by field: what was proposed, what was accepted, and the proposal's summary. A change to pay or to another amount names its field and carries neither value. Read it before drafting proposals, and write the next ones the way people accepted them. Optional kind narrows it to one kind; vocabulary reads the lessons on the village's words for things, and seat_terms those on a role's terms wording.",
     inputSchema: {
       type: "object",
       properties: { kind: { type: "string", enum: ALL_KINDS }, limit: { type: "number" } },

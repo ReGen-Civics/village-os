@@ -3,10 +3,23 @@
  * crowdpool is tested on the live village inside a campaign marked TEST, and every crowdpool page for that campaign
  * says so: the campaign page, the builder, the status page and the holder pages.
  *
- * One word across the centre of the screen, turned against the page, large and translucent. It stays in view as the page
+ * One word across the centre of the screen, turned against the page, large and faint. It stays in view as the page
  * scrolls (fixed), never takes a press or a tap (pointer-events none), sits under the site header and any dialog (z-40
  * against the header's z-50), and is hidden from screen readers, which hear one line instead, once, where the page
- * begins. The classes and the style are exported so the Store room (lane ROOM) draws the same banner.
+ * begins. The classes and the style are exported so the Store room (lane ROOM) draws the same banner; the room keeps a
+ * copy of them, and its test holds the copy to these.
+ *
+ * HOW FAINT (the lead, 27 Dec 2026, looking at a TEST campaign on a desktop: "we can make the 'test' in the background
+ * a little less obnoxious"). The word sits ON TOP of the page, because a word under the page's opaque cards would be
+ * hidden, so its opacity is also a tint over every line it crosses. Measured on the platform's two palettes, text and
+ * ground both under the word: at 0.3 every colour of text but the main ink fell under the 4.5 to 1 a line of text wants
+ * on a tile, in both modes (in light mode the status chip read 3.6 and a lot's price 3.8). At 0.14 the main ink, the
+ * quiet ink and the accent (titles, body, chips, prices, links) keep 4.5 on every surface in both modes, and the word
+ * is still read at a glance at 390px wide in Spanish, its smallest. Higher, quiet text on a tile goes under in light
+ * mode (4.45 at 0.16); by 0.10 the first letters are lost on a dark panel on a phone. Held green and an error on a
+ * dark tile are the two pairs 0.14 leaves under: 4.3 and 4.2, from 3.1 and 3.0. The weight stays 800: a broad stroke
+ * this faint is a wash, and a thin one reads as lines struck through the text. `rules.test.ts` measures both halves;
+ * move the number and it says which half gave.
  */
 import { useLingui } from "@lingui/react/macro";
 
@@ -15,7 +28,7 @@ export const TEST_BANNER_LAYER = "pointer-events-none fixed inset-0 z-40 flex it
 
 /** The word: the display face in the village's accent (`text-notice`), drawn by an inline style that costs no CSS. */
 export const TEST_BANNER_WORD = "font-display font-bold leading-none text-notice";
-export const TEST_BANNER_STYLE = { fontWeight: 800, transform: "rotate(-30deg)", opacity: 0.3, whiteSpace: "nowrap" } as const;
+export const TEST_BANNER_STYLE = { fontWeight: 800, transform: "rotate(-30deg)", opacity: 0.14, whiteSpace: "nowrap" } as const;
 
 /**
  * The word's size, from its length, so the whole word stays on the screen once turned: "TEST" at 30vw, "PRUEBA" at

@@ -98,6 +98,7 @@ import { AGENT_TRANSCRIPT_NAME, agentNoteAuditText, agentNoteHeader, AGENT_NOTES
 import { writeNoteFile } from "./conversationNoteFiles";
 import { servedText } from "../../shared/wholeCall";
 import { recordEvent } from "./events";
+import { askOnce, fewAtOnce, oneRead } from "./oneRead";
 
 type Db = Pool | PoolConnection;
 
@@ -712,7 +713,7 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
       mayClaim: open && mayClaimReference(referenceReader(s)),
     },
     roles: mayAssign ? await review.activeRoles(pool) : [],
-    members: s.holdsPower && !s.recused && open ? await review.membersHoldingRoles(pool) : [],
+    members: !peek && s.holdsPower && !s.recused && open ? await review.membersHoldingRoles(pool) : [],
     scorecards,
     guide: peek ? null : await guideFor(deps, ref, s, viewerId),
     conversations: peek ? [] : await conversationNotesFor(deps, ref, s, viewerId, interviews, !!opts.wholeNotes),
@@ -852,22 +853,34 @@ async function factsFrom(
   return facts;
 }
 
+/** Half the pool's connections, so the rest of the site keeps the other half while this list is worked out. */
+const PROPOSALS_AT_ONCE = 4;
+
 /**
  * MY NEXT STEPS (14 Dec 2026): every open application this reader does something next on, the acts, and which of them are
  * due now, read through the walkthrough's own rules (`walkthroughFor`, peeking: nothing is marked read). The Gate's
  * board counts "your move" from the same rows, so the two never disagree. Open proposals still in review only;
  * a member's own first-role application keeps its own page. Ordered by stage, then by the day it came in. A first name,
  * the roles and the stage: never a note, a score, a contact or a reference.
+ *
+ * The Gate draws nothing before this answer, so it is one answer for the whole list: what is the same for every
+ * proposal is asked once (server/lib/oneRead.ts), and a few proposals are worked through at a time.
  */
 export async function nextStepsFor(deps: ReviewDeps, viewerId: string): Promise<MyNextStepsRow[]> {
-  const pool = deps.getPool();
+  const pool = oneRead(deps.getPool());
+  const once: ReviewDeps = {
+    ...deps,
+    getPool: () => pool,
+    liveHoldersOf: askOnce((power) => deps.liveHoldersOf(power)),
+    members: Object.create(deps.members, { byId: { value: askOnce((id) => deps.members.byId(id)) } }),
+  };
   const open = await proposals.listOpenProposals(pool, ["confirmed"]);
-  const rows: Array<MyNextStepsRow & { at: number }> = [];
-  for (const p of open) {
-    const w = await walkthroughFor(deps, p.id, viewerId, { peek: true }).catch(() => null);
-    if (!w || !(w.yourSteps.length || w.waiting.length)) continue;
-    rows.push({ ref: p.id, firstName: String(p.name ?? "").trim().split(/\s+/)[0] ?? "", roles: await roleNamesOfApplication(pool, p.id), stage: w.track.now, acts: w.yourSteps, waiting: w.waiting, waits: w.track.waits, turn: w.track.turn, scoreRole: w.scoreRole, at: p.confirmedAt ? new Date(p.confirmedAt).getTime() : 0 });
-  }
+  const read = await fewAtOnce(open, PROPOSALS_AT_ONCE, async (p): Promise<(MyNextStepsRow & { at: number }) | null> => {
+    const w = await walkthroughFor(once, p.id, viewerId, { peek: true }).catch(() => null);
+    if (!w || !(w.yourSteps.length || w.waiting.length)) return null;
+    return { ref: p.id, firstName: String(p.name ?? "").trim().split(/\s+/)[0] ?? "", roles: await roleNamesOfApplication(pool, p.id), stage: w.track.now, acts: w.yourSteps, waiting: w.waiting, waits: w.track.waits, turn: w.track.turn, scoreRole: w.scoreRole, at: p.confirmedAt ? new Date(p.confirmedAt).getTime() : 0 };
+  });
+  const rows = read.filter((r): r is NonNullable<typeof r> => r !== null);
   rows.sort((a, b) => TRACK.indexOf(a.stage as TrackStage) - TRACK.indexOf(b.stage as TrackStage) || a.at - b.at);
   return rows.map(({ at: _at, ...r }) => r);
 }
