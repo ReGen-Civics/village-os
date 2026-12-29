@@ -44,9 +44,13 @@ on:
 # Same reasoning as the ci.yml concurrency group: a superseded run holds a
 # runner for its full length while its result can no longer matter. The event
 # name is part of the key so a push run never cancels the pull_request run.
+#
+# On main each commit gets a group of its own and nothing is cancelled, as in
+# ci.yml: the docs bot's commit a minute after a landing cancelled the scan of
+# the release's own commit.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || (github.ref == 'refs/heads/main' && github.sha) || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
