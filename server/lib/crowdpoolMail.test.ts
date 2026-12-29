@@ -139,23 +139,24 @@ describe("K63: the letter to somebody who left after confirming", () => {
     expect(letter({ running: [{ ...period, daysWorked: 0, countedMinor: 0 }] }).text).not.toContain("role period");
   });
 
-  it("K65.4: names each thing recorded as not done or not received, and says a recorded payment goes on and may still need their yes", () => {
+  it("K65.4 and K66.4: names each thing not done or with no arrival recorded, never as not received, and says a recorded payment goes on and may still need their yes", () => {
     const over = { notDone: [line("role", "Host"), line("cash", null), line("equipment", "small tractor")], payments: [line("cash", null), line("materials", null)] };
     const en = letter(over).text;
     for (const words of [
       "Your role period (Host) due 20 May 2027 was recorded as not done.",
-      "Your payment of $300, due 20 May 2027: recorded as not received.",
-      "Your small tractor, due 20 May 2027: recorded as not received.",
+      "Your payment of $300, due 20 May 2027: no arrival recorded.",
+      "Your small tractor, due 20 May 2027: no arrival recorded.",
       "Your payment of $300: already recorded, and it goes on. It may still need your yes, on the page linked below.",
       "Your materials: already recorded, and it goes on.",
     ]) expect(en, words).toContain(words);
     const es = letter(over, "es").text;
     for (const words of [
       "El período de su rol (Host) con fecha 20 de mayo de 2027 quedó registrado como no hecho.",
-      `Su pago de ${letterMoney(300_00, "USD", "es")}, con fecha 20 de mayo de 2027: registrado como no recibido.`,
-      "Su aporte (small tractor), con fecha 20 de mayo de 2027: registrado como no recibido.",
+      `Su pago de ${letterMoney(300_00, "USD", "es")}, con fecha 20 de mayo de 2027: sin llegada registrada.`,
+      "Su aporte (small tractor), con fecha 20 de mayo de 2027: sin llegada registrada.",
       `Su pago de ${letterMoney(300_00, "USD", "es")}: ya está registrado y sigue su curso. Es posible que aún necesite su sí, en la página enlazada abajo.`,
     ]) expect(es, words).toContain(words);
+    expect(`${en} ${es}`).not.toMatch(/not received|no recibid/);
     // With neither, the letter says neither.
     expect(letter().text).not.toMatch(/recorded as|already recorded/);
   });

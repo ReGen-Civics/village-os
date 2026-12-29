@@ -159,7 +159,8 @@ import {
   type OfferRecord,
 } from "../repos/crowdpoolOffers";
 import { PressRefused, underCampaignLock, type GoneRow } from "../repos/crowdpoolOffers";
-import { leaveOn, leavingFacts, leavingPlan, outOfRange, shownMark } from "../lib/crowdpoolLeaving";
+import { leaveOn, leavingFacts, leavingPlan, outOfRange, setEndedAside, shownMark } from "../lib/crowdpoolLeaving";
+import type { MoneyInSeam } from "../lib/crowdpoolDelivery";
 import { scheduleOffer } from "../lib/crowdpoolSchedule";
 
 export { CROWDPOOL_ADMIN_CODES, type CrowdpoolAdminCode } from "../../shared/crowdpoolRoutes";
@@ -187,6 +188,8 @@ export interface CrowdpoolAdminDeps {
   seasonStart?(seasonId: string): string | null;
   /** K10: the address the presser's device proved at the entrance, for the one press here that posts to a ledger (K63). */
   verifiedAddress?(req: Request): Promise<string | null>;
+  /** K66: money_in, asked what became of a record before a leaving is read. Absent or null: only what the morning's heal set aside is known. */
+  moneyIn?(): Pick<MoneyInSeam, "status"> | null;
   /** Lane FLOW's `endLotLease`, injected at composition: ends a lease and frees its units once (R19, ADV K-9). */
   endLotLease?(leaseId: string, endedBy: string): Promise<{ ok: boolean }>;
   /** A member's account, for the names the room shows beside each person (admin only). Absent: no account names. */
@@ -1414,6 +1417,13 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     // (once for each part, nothing when it stands), so a role is never read as having no period.
     try {
       await scheduleOffer(pool(), rec.offer.id, { timeZone: () => clock.timeZone, now: () => deps.now() });
+    } catch (err) {
+      if (err instanceof CampaignBusyError) return gone(res, "busy");
+      throw err;
+    }
+    // K66 point 1: a record money_in already ended is set aside first, with no connection held, so it is asked about here.
+    try {
+      await setEndedAside({ pool: pool(), moneyIn: deps.moneyIn?.() ?? null }, rec.offer.id);
     } catch (err) {
       if (err instanceof CampaignBusyError) return gone(res, "busy");
       throw err;

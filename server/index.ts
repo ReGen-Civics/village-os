@@ -13214,7 +13214,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
       campaigns: crowdpoolStatus(),
     });
   });
-  registerCrowdpoolVillage(app, { getPool, cashRefusal: (currency) => cashCurrencyRefusal(getPool(), currency), authedUser, guardCapability, overLimit, clientIp, liveHoldersOf, userById: (id) => members.byId(id), verifiedAddress: (req) => entrance.verifiedAddress(req), timezone: () => getSeasonConfig().timezone, seasonStart: (id) => seatCalendar().seasons.find((s) => s.id === id)?.startsOn ?? null, instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: () => notifyDeps.origin(),
+  registerCrowdpoolVillage(app, { getPool, cashRefusal: (currency) => cashCurrencyRefusal(getPool(), currency), authedUser, guardCapability, overLimit, clientIp, liveHoldersOf, userById: (id) => members.byId(id), verifiedAddress: (req) => entrance.verifiedAddress(req), timezone: () => getSeasonConfig().timezone, seasonStart: (id) => seatCalendar().seasons.find((s) => s.id === id)?.startsOn ?? null, moneyIn: () => moneyInSeamFrom(getPool(), { recordMoneyIn, confirmMoneyIn, signOffMoneyIn, issueMoneyIn, moneyInRecord }), instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: () => notifyDeps.origin(),
     // Lane ROLES' seams (server/lib/crowdpoolRoles.ts), wired at composition per ENGINE's final hand-over note.
     // The library route carries no request, so it reads as a visitor reads: a band shows when the village or the card shows it.
     roleLibrary: () => crowdpoolRoleLibrary(getPool(), { villageShows: boolVar("org.show_pay_ranges"), readsTerms: false, edits: false }),

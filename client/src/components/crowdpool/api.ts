@@ -187,6 +187,8 @@ export function leaseStateOf(log: readonly OfferEvent[] | undefined): LeaseState
 /** ENGINE's gate read (R32): whether this person must acknowledge, the words in force and their version. */
 export interface EngineGate {
   needed: boolean;
+  /** K66: whether the server knows who is reading, by account or by an address they proved. */
+  known?: boolean;
   text: string | null;
   version: string;
   acknowledgedAt: string | null;
@@ -201,6 +203,7 @@ export interface GateRead {
   textVersion: string;
   personRef: string;
   acknowledgement: CofounderAcknowledgement | null;
+  known?: boolean;
 }
 
 export interface EngineAgreement {
@@ -506,6 +509,7 @@ export function gateFromEngine(g: EngineGate): GateRead {
     textVersion: g.version,
     personRef: ref,
     acknowledgement: g.needed ? null : { personRef: ref, at: g.acknowledgedAt ?? "", textVersion: g.version },
+    known: g.known === true,
   };
 }
 

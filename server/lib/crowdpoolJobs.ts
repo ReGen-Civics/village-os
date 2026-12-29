@@ -178,8 +178,8 @@ export interface CrowdpoolJobStore {
    */
   offersAwaitingLease(): Promise<string[]>;
   /**
-   * K65: withdrawn, lapsed or complete offers a lease still holds for: its ending failed after the offer's own was written.
-   * Those three are endings no offer comes back from, so none of these ever stands again. Absent: the sweep ends nothing.
+   * K65: withdrawn or lapsed offers a lease still holds for: its ending failed after the offer's own was written. K66 point 3:
+   * never a complete one, whose lease is a steward's to record and to end. Absent: the sweep ends nothing.
    */
   offersOutlivedByLease?(): Promise<string[]>;
   /**
@@ -414,7 +414,7 @@ export async function runBehind(deps: CrowdpoolJobDeps): Promise<string> {
  * is skipped until tomorrow, never stopping the rest. A refusal is a state, and the door writes it to the offer's
  * history only when it changed, so a person still short of their lot's units is not written up every day.
  *
- * K65: first, every lease that outlived its offer ends (`endLeasesOfOffer`, once each: an ended one is left alone), so its
+ * K65: first, every lease that outlived a withdrawn or lapsed offer ends (`endLeasesOfOffer`, once each: an ended one is left alone), so its
  * units are free and the next person on that lot can have theirs in the same run. It releases a lock on units the person
  * already holds, and moves none.
  */

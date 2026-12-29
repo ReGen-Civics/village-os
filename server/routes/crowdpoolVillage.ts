@@ -802,7 +802,8 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const maker = await makerOf(deps, req);
     const ack = maker ? await acknowledgementOf(pool(), maker, words.version) : null;
     const ref = maker ? (maker.userId ? `user:${maker.userId}` : `addr:${maker.emailKey}`) : "";
-    res.json({ needed: needsAcknowledgement({ ref, acknowledgement: ack }, words.version), text: words.text, version: words.version, acknowledgedAt: ack?.at ?? null });
+    // `known` (K66): somebody is signed in, or proved an address here, so the page asks for the offers that name them.
+    res.json({ needed: needsAcknowledgement({ ref, acknowledgement: ack }, words.version), known: maker !== null, text: words.text, version: words.version, acknowledgedAt: ack?.at ?? null });
   });
 
   // R32: record it. The press names the version it read, so words changed since are asked again.
@@ -1430,6 +1431,8 @@ export interface CrowdpoolMountDeps {
   timezone(): string;
   /** K65: a season's first day (YYYY-MM-DD) on the village's calendar, or null for one it does not hold. */
   seasonStart?(seasonId: string): string | null;
+  /** K66: money_in, for a leaving. Not optional: forgotten, a payment that ended would be told as one that goes on. */
+  moneyIn: NonNullable<CrowdpoolAdminDeps["moneyIn"]>;
   instanceId(): string;
   villageName(): string;
   origin(): string;
@@ -1521,5 +1524,5 @@ export function registerCrowdpoolVillage(app: Express, d: CrowdpoolMountDeps): v
   const now = () => new Date();
   const today = () => todayIn(d.timezone(), now());
   register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool, d.markedForCrowdpool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
-  registerAdmin(app, { getPool: d.getPool, seasonStart: d.seasonStart, cashRefusal: d.cashRefusal, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, verifiedAddress: d.verifiedAddress, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, today, now });
+  registerAdmin(app, { getPool: d.getPool, seasonStart: d.seasonStart, moneyIn: d.moneyIn, cashRefusal: d.cashRefusal, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, verifiedAddress: d.verifiedAddress, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, today, now });
 }

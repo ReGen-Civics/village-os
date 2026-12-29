@@ -19,9 +19,9 @@ msgid "{what}: the period that began on {began} was paused, so no days in it are
 msgstr "{what}: el período que empezó el {began} estaba en pausa, así que no se cuenta ningún día de él."
 
 # needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "crowdpool status: a payment or a thing recorded as not received when the person left, K65"
-msgid "{what}, due {due}: recorded as not received."
-msgstr "{what}, con fecha {due}: registrado como no recibido."
+msgctxt "crowdpool status: a payment or a thing with no arrival recorded when the person left, K66"
+msgid "{what}, due {due}: no arrival recorded."
+msgstr "{what}, con fecha {due}: sin llegada registrada."
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "crowdpool status: a role period recorded as not done when the person left, K65"
@@ -61,12 +61,17 @@ msgstr "Su último día fue el {0}. Lo que aún estaba por venir ha terminado."
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: a co-founder who left, with their last day (K63)"
 msgid "Left. Their last day: {0}"
-msgstr "Se fue. Su último día: {0}"
+msgstr "Salida registrada. Su último día: {0}"
+
+# needs-native-review: leaving after confirming, 2026-12-28
+msgctxt "the Store, Crowdpool: a delivery's date, once its person left (K66)"
+msgid "arrived {0}"
+msgstr "llegó el {0}"
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: a delivery's state, not confirmed when its person left (K63)"
 msgid "Ended when they left"
-msgstr "Terminó cuando se fue"
+msgstr "Terminó con su salida"
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: a group"
@@ -149,14 +154,14 @@ msgid "What was confirmed before stays counted. Everything else still to come en
 msgstr "Lo que se confirmó antes sigue contando. Todo lo demás que estaba por venir termina, también los pagos y las cosas."
 
 # needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "the Store, Crowdpool: a payment or a thing answered when its person left (K65)"
-msgid "Recorded as not received"
-msgstr "Registrado como no recibido"
+msgctxt "the Store, Crowdpool: a payment or a thing answered when its person left (K66)"
+msgid "No arrival recorded"
+msgstr "Sin llegada registrada"
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: a press refused (K63)"
 msgid "A confirmed co-founder leaves through \"They are leaving\" in Confirmations, which counts the part they worked. Nothing changed."
-msgstr "La salida de una persona cofundadora confirmada se registra con «Se va» en Confirmaciones, que cuenta la parte que trabajó. No cambió nada."
+msgstr "La salida de una persona cofundadora confirmada se registra con «Registrar su salida» en Confirmaciones, que cuenta la parte que trabajó. No cambió nada."
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: a press refused (K63)"
@@ -170,8 +175,8 @@ msgstr "Ese último día no se puede usar. Nunca es antes de su confirmación, a
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: a press refused (K65)"
-msgid "Some of what was due is not confirmed. Confirm each one, or mark it as not done or not received, first. Nothing changed."
-msgstr "Algo que ya tenía fecha cumplida está sin confirmar. Primero confirme cada uno, o márquelo como no hecho o no recibido. No cambió nada."
+msgid "Something is still not confirmed. Confirm each one, or mark it as not done or with no arrival recorded, first. Nothing changed."
+msgstr "Algo sigue sin confirmar. Primero confirme cada uno, o márquelo como no hecho o sin llegada registrada. No cambió nada."
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: a role period answered when its person left (K65)"
@@ -211,12 +216,12 @@ msgstr "{0, plural, one {# carta, por correo.} other {# cartas, por correo.}}"
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: opens the record of a confirmed co-founder leaving (K63)"
 msgid "They are leaving"
-msgstr "Se va"
+msgstr "Registrar su salida"
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: recording a leaving, the second confirmation (K63)"
 msgid "Record that {names} left on {lastDay}. It cannot be undone here."
-msgstr "Registrar que {names} se fue el {lastDay}. No se puede deshacer aquí."
+msgstr "Registrar la salida de {names}, último día {lastDay}. No se puede deshacer aquí."
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: the day a co-founder leaves (K63)"
@@ -241,17 +246,17 @@ msgstr "Su salida quedó registrada: {0}"
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: the slip's heading, a co-founder leaving (K63)"
 msgid "{names}: leaving, last day {lastDay}"
-msgstr "{names}: se va, último día {lastDay}"
+msgstr "{names}: salida, último día {lastDay}"
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: the slip's press, a co-founder leaving (K63)"
 msgid "Record that {names} left on {lastDay}"
-msgstr "Registrar que {names} se fue el {lastDay}"
+msgstr "Registrar la salida de {names}, último día {lastDay}"
 
 # needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "the Store, Crowdpool: tick a payment or a thing as not received (K65)"
-msgid "Not received: {0}, due {1}, {2}"
-msgstr "No se recibió: {0}, con fecha {1}, {2}"
+msgctxt "the Store, Crowdpool: tick a payment or a thing with no arrival recorded (K66)"
+msgid "No arrival recorded: {0}, due {1}, {2}"
+msgstr "Sin llegada registrada: {0}, con fecha {1}, {2}"
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: tick an ended role period as not done (K63)"
@@ -269,9 +274,9 @@ msgid "Settled when the campaign opened. On a lot the days worked always count."
 msgstr "Se fijó cuando se abrió la campaña. En un lote, los días trabajados siempre cuentan."
 
 # needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "the Store, Crowdpool: under what to answer before a leaving is recorded (K65)"
-msgid "Confirm each one in Deliveries first, or tick it here if it was not done or did not arrive. One ticked here counts nothing."
-msgstr "Confirme cada uno primero en Entregas, o márquelo aquí si no se hizo o no llegó. Uno marcado aquí no cuenta nada."
+msgctxt "the Store, Crowdpool: under what to answer before a leaving is recorded (K66)"
+msgid "Confirm each one in Deliveries first, or tick it here if it was not done, or if no arrival of it is recorded. One ticked here counts nothing."
+msgstr "Confirme cada uno primero en Entregas, o márquelo aquí si no se hizo o si no tiene llegada registrada. Uno marcado aquí no cuenta nada."
 
 # needs-native-review: leaving after confirming, 2026-12-28
 msgctxt "the Store, Crowdpool: what a leaving issues (K65)"
@@ -304,11 +309,11 @@ msgid "That what they delivered before keeps what it earned."
 msgstr "Que lo que entregó antes conserva lo que ganó."
 
 # needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "the Store, Crowdpool: what the letter says, what was not done (K65)"
-msgid "Each one you recorded as not done or not received."
-msgstr "Cada uno que usted registró como no hecho o no recibido."
+msgctxt "the Store, Crowdpool: what the letter says, what was not done (K66)"
+msgid "Each one you marked as not done, or with no arrival recorded."
+msgstr "Cada uno que usted marcó como no hecho o sin llegada registrada."
 
 # needs-native-review: leaving after confirming, 2026-12-28
-msgctxt "the Store, Crowdpool: what to answer before a leaving is recorded (K65)"
-msgid "Due, or said to be delivered, and not confirmed"
-msgstr "Con fecha cumplida, o que dice haber entregado, y sin confirmar"
+msgctxt "the Store, Crowdpool: what to answer before a leaving is recorded (K66)"
+msgid "Not confirmed: answer each one first"
+msgstr "Sin confirmar: primero responda por cada uno"

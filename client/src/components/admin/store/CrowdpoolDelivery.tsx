@@ -255,7 +255,8 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   // K63 (J4): it ended when its person left, so nothing is confirmed, paused or said to wait on it.
   const over = d.state === "ended";
   // K65: one the steward answered as they recorded the leaving says that, never that it ended with them.
-  const answered = over && fig.facts.get(d.offerId)?.left?.notDone.some((n) => n.deliveryId === row.id);
+  const left = fig.facts.get(d.offerId)?.left;
+  const answered = over && left?.notDone.some((n) => n.deliveryId === row.id);
   const unconfirmed = !row.recordedBy && !row.confirmed && !row.paused && !over;
   const canConfirm = unconfirmed && !running;
   // K36 c: a record money in reversed never moves again, so no second key is asked for it and none is offered.
@@ -265,6 +266,8 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   // K39 e widened (FLOW 6fbae63f): a record the person disowned is declined's twin, read the same way.
   const disowned = !reversed && !declined && isDisowned(row);
   const ended = reversed || declined || disowned;
+  // K66: once its person left, a payment that arrived is told by the day it arrived, never by a due day that will not come.
+  const cameOn = left && row.confirmed && !ended && d.partKind !== "role" ? row.receivedOn : null;
   const waitingSecond = d.waitingSecondKey && !ended;
   // FLOW's second key is money in's sign-off: only once the first key put the delivery in money in (`moneyInId`).
   const canSecond = waitingSecond && !!row.moneyInId;
@@ -379,7 +382,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
     <div id={`cp-delivery-${row.id}`} tabIndex={-1} className="space-y-2" data-crowdpool-delivery={row.id} data-state={d.state}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-foreground">
-          {kindWord}: {w.money(row.valueMinor)}, {t({ message: `due ${w.day(row.dueOn)}`, context: "the Store, Crowdpool: a delivery's date" })}
+          {kindWord}: {w.money(row.valueMinor)}, {cameOn ? t({ message: `arrived ${w.day(cameOn)}`, context: "the Store, Crowdpool: a delivery's date, once its person left (K66)" }) : t({ message: `due ${w.day(row.dueOn)}`, context: "the Store, Crowdpool: a delivery's date" })}
         </p>
         <span className={CHIP_SOFT} data-crowdpool-delivery-chip="">
           {reversed
@@ -393,7 +396,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
               : answered
               ? d.partKind === "role"
                 ? t({ message: "Recorded as not done", context: "the Store, Crowdpool: a role period answered when its person left (K65)" })
-                : t({ message: "Recorded as not received", context: "the Store, Crowdpool: a payment or a thing answered when its person left (K65)" })
+                : t({ message: "No arrival recorded", context: "the Store, Crowdpool: a payment or a thing answered when its person left (K66)" })
               : w.delivery[d.state]}
         </span>
       </div>

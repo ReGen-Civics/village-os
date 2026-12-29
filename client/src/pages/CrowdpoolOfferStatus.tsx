@@ -27,7 +27,7 @@ import { tokensNoun } from "@shared/contributionToken";
 import { CofounderLine, DOOR_EDGED, DOOR_FILLED, DoorPair } from "@/components/crowdpool/Cofounder";
 import { DISOWNED_HOLD, DisownedLine, NotMineDoor } from "@/components/crowdpool/NotMineDoor";
 import { TestBanner } from "@/components/crowdpool/TestBanner";
-import { LeftNote } from "@/components/crowdpool/Leaving";
+import { keptRows, LeftNote, rowDay } from "@/components/crowdpool/Leaving";
 import OfferSummary, { NameField, partTitle } from "@/components/crowdpool/OfferSummary";
 import { moneyMinor, moneyNeeded, villageDay, villageMoment, villageToday, zonePlace } from "@/components/crowdpool/format";
 import { asContractOffer, draftPointerKey } from "@/components/crowdpool/offerDraft";
@@ -217,7 +217,7 @@ export default function CrowdpoolOfferStatus() {
     // K63: a delivery exists only once the person confirmed, so on a withdrawn offer they left after confirming.
     const offerLeft = offer.state === "withdrawn";
     // K65: once they left, what was confirmed is shown, and no date or figure for years that will not come.
-    const deliveries = read.left ? read.deliveries.filter((d) => d.confirmed) : read.deliveries;
+    const deliveries = keptRows(read.deliveries, read.left);
     /** K65: a part by its name, and whose it is on an offer that names somebody else for it. */
     const aboutPart = (id: string): string => {
       const p = offer.parts.find((x) => x.id === id);
@@ -237,7 +237,7 @@ export default function CrowdpoolOfferStatus() {
                   <li key={d.id} className={`${QUIET} flex flex-wrap items-center justify-between gap-2`} data-delivery={d.id} data-delivery-state={st}>
                     <span>
                       <span className={`${HINT} block`} data-delivery-line="">
-                        {villageDay(d.dueOn) ?? d.dueOn} · {deliveryWord(i18n, st, d)} · {moneyMinor(d.valueMinor, settings.currency)}
+                        {[rowDay(d, read.left), deliveryWord(i18n, st, d), moneyMinor(d.valueMinor, settings.currency)].filter(Boolean).join(" · ")}
                       </span>
                       {/* K8: both dates, the day it arrived and the day its units issued. */}
                       {arrived && issued && (

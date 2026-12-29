@@ -6,7 +6,8 @@
  *
  *   THE PART WORKED   floor(value x days worked / days in the period), in whole minor units. The days run from the
  *                     period before's due day (or the day the offer was confirmed) to the last day, and never from
- *                     before the work began (K65: an add-on accepted later, a role that starts in a later season).
+ *                     before the work began (K65: an add-on accepted later, a role that starts in a later season; K66:
+ *                     never later than the first period already confirmed).
  *   KEPT OR LOST      on a place that is a lot (a home) the part is always kept. On any other place the campaign says,
  *                     settled when it opens; unset reads kept (`partWorkedRule`, value.ts).
  *
@@ -74,11 +75,14 @@ export interface LeavingItem {
 
 /**
  * What nobody confirmed and the steward answers first: an ended role period, or (K65) a payment or a thing that was due or
- * that its person says they delivered. Confirmed by its own key in Deliveries, or named as not done or not received.
+ * that its person says they delivered, or (K66) one whose record ended in money in. Confirmed by its own key in Deliveries,
+ * or named as not done or with no arrival recorded.
  */
 export interface OpenItem extends LeavingItem {
   saidDelivered: boolean;
   paused: boolean;
+  /** K66: how its record ended (`declined`, `disowned`, `reversed`), when that is why it is asked about. */
+  ended: string | null;
 }
 
 /** What recording a leaving on `lastDay` does: what the dry run shows, and what the press does. */
@@ -96,7 +100,7 @@ export interface LeavingPlan {
   payments: LeavingItem[];
   /** K65: the role parts whose seat in the role system is held now. The press does not end it. */
   seats: string[];
-  /** K65: who gets a letter, by their ref on the offer: the person who made it, then each person named who held a role. */
+  /** Who gets a letter, by their ref on the offer: the person who made it, then each person named with a role or anything else in it (K65, K66). */
   told: string[];
 }
 
@@ -105,7 +109,7 @@ export interface LeftOffer {
   lastDay: string;
   rule: PartWorkedRule;
   running: RunningPeriod[];
-  /** What the steward named as not done or not received. */
+  /** What the steward named as not done or with no arrival recorded. */
   notDone: LeavingItem[];
   /** Payments and things recorded before that were still to issue. */
   payments: LeavingItem[];

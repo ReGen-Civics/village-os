@@ -143,7 +143,7 @@ function LeavingBox({ token, board, fig, w, reload, offer }: PartProps & { offer
               // K65: what the letter says, line by line as it is written.
               body: [
                 t({ message: "Their last day, your reason, and what was counted of the period they were in.", context: "the Store, Crowdpool: what the letter says, a co-founder leaving (K65)" }),
-                s.plan.open.length > 0 ? t({ message: "Each one you recorded as not done or not received.", context: "the Store, Crowdpool: what the letter says, what was not done (K65)" }) : "",
+                s.plan.open.length > 0 ? t({ message: "Each one you marked as not done, or with no arrival recorded.", context: "the Store, Crowdpool: what the letter says, what was not done (K66)" }) : "",
                 s.plan.payments.length > 0 ? t({ message: "That a payment or a thing already recorded goes on, and may still need their yes.", context: "the Store, Crowdpool: what the letter says, a payment that goes on (K65)" }) : "",
                 t({ message: "That what they delivered before keeps what it earned.", context: "the Store, Crowdpool: what the letter says, what stays (K65)" }),
                 readers.length > 1 ? t({ message: "Somebody named on the offer reads about their own part alone, without your reason.", context: "the Store, Crowdpool: what a named person's letter says (K65)" }) : "",
@@ -189,8 +189,10 @@ function LeavingBox({ token, board, fig, w, reload, offer }: PartProps & { offer
       <span>
         {p.kind === "role"
           ? t({ message: `Not done: ${labelOf(p.partId)}, due ${w.day(p.dueOn)}, ${w.money(p.valueMinor)}`, context: "the Store, Crowdpool: tick an ended role period as not done (K63)" })
-          : t({ message: `Not received: ${labelOf(p.partId)}, due ${w.day(p.dueOn)}, ${w.money(p.valueMinor)}`, context: "the Store, Crowdpool: tick a payment or a thing as not received (K65)" })}
+          : t({ message: `No arrival recorded: ${labelOf(p.partId)}, due ${w.day(p.dueOn)}, ${w.money(p.valueMinor)}`, context: "the Store, Crowdpool: tick a payment or a thing with no arrival recorded (K66)" })}
         {p.saidDelivered ? <span className={`${HINT} block`}>{t({ message: "They say it was delivered.", context: "the Store, Crowdpool: an ended role period its person says is delivered (K63)" })}</span> : null}
+        {/* K66: a payment recorded once, whose record money in ended: why it is asked about. */}
+        {p.ended ? <span className={`${HINT} block`} data-crowdpool-leaving-ended={p.ended}>{w.holdOf(p.ended)}.</span> : null}
       </span>
     </label>
   );
@@ -217,8 +219,8 @@ function LeavingBox({ token, board, fig, w, reload, offer }: PartProps & { offer
         <>
           {plan.open.length > 0 ? (
             <fieldset className="space-y-2" data-crowdpool-leaving-open-periods={plan.open.length}>
-              <legend className={LABEL}>{t({ message: "Due, or said to be delivered, and not confirmed", context: "the Store, Crowdpool: what to answer before a leaving is recorded (K65)" })}</legend>
-              <p className={HINT}>{t({ message: "Confirm each one in Deliveries first, or tick it here if it was not done or did not arrive. One ticked here counts nothing.", context: "the Store, Crowdpool: under what to answer before a leaving is recorded (K65)" })}</p>
+              <legend className={LABEL}>{t({ message: "Not confirmed: answer each one first", context: "the Store, Crowdpool: what to answer before a leaving is recorded (K66)" })}</legend>
+              <p className={HINT}>{t({ message: "Confirm each one in Deliveries first, or tick it here if it was not done, or if no arrival of it is recorded. One ticked here counts nothing.", context: "the Store, Crowdpool: under what to answer before a leaving is recorded (K66)" })}</p>
               {plan.open.map(tick)}
             </fieldset>
           ) : null}

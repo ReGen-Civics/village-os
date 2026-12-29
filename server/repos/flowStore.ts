@@ -821,8 +821,11 @@ export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campa
   };
 }
 
-/** K65: the states an offer never comes back from. A lease that holds for one of these outlived it. */
-const ENDED_WITH_LEASE: readonly string[] = ["withdrawn", "lapsed", "complete"];
+/**
+ * K65: the offers a lease that still holds for them outlived. K66 point 3: never a complete one's, whose lease is a steward's
+ * to record and to end (the move to complete ends it, and one recorded again after that stands).
+ */
+const ENDED_WITH_LEASE: readonly string[] = ["withdrawn", "lapsed"];
 
 /** The most offers one daily sweep asks about; the rest wait a day. A village's lot offers are far fewer. */
 export const LEASE_SWEEP_MAX = 500;

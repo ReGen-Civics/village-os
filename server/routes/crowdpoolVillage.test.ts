@@ -753,6 +753,8 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await call("POST", "/api/crowdpool/village/seats/acknowledgement", { ...visitor, body: { version: "ack-old" } })).status).toBe(409);
     expect((await call("POST", "/api/crowdpool/village/seats/acknowledgement", { ...visitor, body: { version: ask.body.version } })).status).toBe(200);
     expect((await call("GET", "/api/crowdpool/village/seats/acknowledgement", visitor)).body.needed).toBe(false);
+    // K66: the read says whether it knows the reader, before and after the words are acknowledged.
+    expect([ask.body.known, (await call("GET", "/api/crowdpool/village/seats/acknowledgement")).body.known]).toEqual([true, false]);
     expect((await call("POST", "/api/crowdpool/village/seats/offers", { ...visitor, body: bodyOf([roleIn()]) })).status).toBe(201);
     // The village's own words are a new version: everybody is asked again.
     const c = (await campaignById(pool, ids.seats))!;

@@ -16,6 +16,7 @@ import { balanceOf, loadTokenRegistry, lockedUnits, memberAccount } from "../lib
 import { seedEconomy } from "../lib/economySeed";
 import { EARNED_EQUITY, villageId } from "../lib/economy";
 import { recordGameStart } from "../lib/gameStart";
+import { loadFrame, moonOf } from "../lib/moonRecap";
 import { writeConfigDocument } from "../repos/appConfigDocs";
 import { loadModuleSettings } from "../lib/modules";
 import { crowdpoolLeaseDeps, crowdpoolLeaseLedger } from "../lib/crowdpoolLeaseLedger";
@@ -27,6 +28,8 @@ import { insertCampaign, leavingKey, removeTestCampaign, replaceLotTable, setPar
 import { appendOfferEvent, insertOffer, offerById, type OfferBody } from "../repos/crowdpoolOffers";
 import { jobStore } from "../repos/flowStore";
 import { defaultCampaignSettings, deliveryKey, type OfferPart, type PartWorkedRule } from "../../shared/crowdpool";
+import { LUNAR_CLOCK } from "../../shared/cycleClock";
+import { linesFromTerms } from "../../shared/moonRecap";
 import type { OutgoingEmail } from "../../shared/comms/contracts";
 import { onCrowdpoolEvent, type CrowdpoolEvent } from "./crowdpoolEvents";
 import { register as registerAdmin } from "./crowdpoolAdmin";
@@ -54,7 +57,10 @@ const PERIOD = 1500_00;
 let leaseDoor: "works" | "refuses" | "throws" = "works";
 const freed = { releaseUnits: (i: any) => crowdpoolLeaseLedger(pool)!.releaseUnits(i), now: () => NOW };
 /** The village's calendar as the server hands it: a season under way since 13 June, and one long begun. */
-const SEASONS: Record<string, string> = { "s-june": "2027-06-13", "s-past": "2027-01-01" };
+const SEASONS: Record<string, string> = { "s-june": "2027-06-13", "s-past": "2027-01-01", "s-july": "2027-07-01", "s-edge": "2027-06-11" };
+/** What money_in says became of each record, while a test has it wired; null: it is not. Each ask needs a connection of its own. */
+let moneyInSays: Record<string, string> | null = null;
+let moneyInAsked: string[] = [];
 /** The address a presser's device proved at the entrance, when a test gives one. */
 const proved = new Map<string, string>();
 const events: CrowdpoolEvent[] = [];
@@ -164,6 +170,14 @@ describe.skipIf(!configured)("K63: a confirmed co-founder leaves", () => {
       timezone: () => ZONE,
       userById: async (id) => (await q("SELECT `id`, `name`, `email` FROM `users` WHERE `id` = ?", [id]))[0] ?? null,
       seasonStart: (id) => SEASONS[id] ?? null,
+      moneyIn: () =>
+        moneyInSays && {
+          async status({ moneyInId }) {
+            await (routePool ?? pool).query("SELECT 1");
+            moneyInAsked.push(moneyInId);
+            return moneyInSays![moneyInId] ?? null;
+          },
+        },
       endLotLease: async (leaseId, endedBy) => {
         if (leaseDoor === "throws") throw new Error("the ledger is out of reach");
         return leaseDoor === "refuses" ? { ok: false } : endLotLease(pool, { leaseId, endedBy }, freed).then((r) => ({ ok: r.ok }));
@@ -472,10 +486,13 @@ describe.skipIf(!configured)("K63: a confirmed co-founder leaves", () => {
     expect(await runLeaseSweep(sweep)).not.toContain("freed");
     expect([asked, await holding(), (await units()) - before]).toEqual([gone, [stays, next].sort(), 2000]);
     // By state: only an offer that ended, never one that stands, whatever else is true of it.
-    for (const [state, listed] of [["confirmed", false], ["delivering", false], ["accepted", false], ["withdrawn", true], ["lapsed", true], ["complete", true]] as const) {
+    for (const [state, listed] of [["confirmed", false], ["delivering", false], ["accepted", false], ["withdrawn", true], ["lapsed", true], ["complete", false]] as const) {
       await q("UPDATE `crowdpool_offers` SET `state` = ? WHERE `id` = ?", [state, stays]);
       expect((await store.offersOutlivedByLease!()).includes(stays), state).toBe(listed);
     }
+    // K66 point 3: a complete offer's lease, recorded again by a steward, stands that night and holds its units.
+    expect(await runLeaseSweep(sweep)).not.toContain("freed");
+    expect([asked, (await holding()).includes(stays), (await units()) - before]).toEqual([gone, true, 2000]);
   }, 90_000);
 
   it("K65.2: a payment or a thing that was due, or that its person says they delivered, is answered before they leave; one still to come and unsaid ends without a question", async () => {
@@ -506,6 +523,106 @@ describe.skipIf(!configured)("K63: a confirmed co-founder leaves", () => {
     const left = leftOf((await campaignById(pool, c.id))!, id)!;
     expect([left.notDone.filter((n) => n.kind !== "role").map((n) => n.deliveryId), left.payments.map((p) => p.deliveryId)]).toEqual([[due.id, help.id], [said.id]]);
     expect((await rowsOf(id, "c1")).find((x) => x.id === future.id)).toEqual(future);
+  }, 60_000);
+
+  it("K66.1: a payment whose record ended is asked about, set aside by money_in's own word before the plan is read, and never told as one that goes on", async () => {
+    const c = await campaign();
+    const pay = (n: string) => ({ ...cash, id: n, amountMinor: 700_00 });
+    const kinds = ["declined", "disowned", "reversed", "taken-back", "stands", "healed"];
+    const id = await confirmed(c, { parts: [role(), ...kinds.map(pay)] as any });
+    const row = async (n: string) => (await rowsOf(id, n))[0];
+    for (const n of kinds) await q("UPDATE `crowdpool_deliveries` SET `confirmed_at` = ?, `confirmed_by` = ?, `received_on` = '2027-06-01', `money_in_id` = ?, `holds_json` = ? WHERE `id` = ?", [NOW, STEWARD, `mi-${n}`, n === "healed" ? '["declined"]' : '["awaiting-money-in"]', (await row(n)).id]);
+    // One issued, and money_in took its units back since.
+    await q("UPDATE `crowdpool_deliveries` SET `issued_at` = ?, `holds_json` = '[]' WHERE `id` = ?", [NOW, (await row("taken-back")).id]);
+    const parts = (rows: any[]) => rows.filter((p) => p.kind !== "role").map((p) => p.partId).sort();
+    // With no money_in to ask, only what the morning's heal set aside is known.
+    let shown = (await dryRun(id)).body;
+    expect([parts(shown.plan.open), parts(shown.plan.payments)]).toEqual([["healed"], ["declined", "disowned", "reversed", "stands"]]);
+    // money_in ended four since: they are set aside and asked about, on a pool of one connection (K30 c). None is due yet.
+    const [asked0, one] = [moneyInAsked.length, testPool(db!, { connectionLimit: 1 })];
+    moneyInSays = { "mi-declined": "declined", "mi-disowned": "disowned", "mi-reversed": "reversed", "mi-taken-back": "reversed", "mi-stands": "awaiting_person" };
+    routePool = one;
+    try {
+      shown = (await Promise.race([dryRun(id), new Promise<never>((_, no) => setTimeout(() => no(new Error("money_in was asked with a connection held")), 15_000))])).body;
+    } finally {
+      routePool = null;
+      await one.end();
+    }
+    const ended = ["declined", "disowned", "healed", "reversed", "taken-back"];
+    expect([parts(shown.plan.open), parts(shown.plan.payments)]).toEqual([ended, ["stands"]]);
+    expect(Object.fromEntries(shown.plan.open.filter((p: any) => p.kind === "cash").map((p: any) => [p.partId, p.ended]))).toEqual({ declined: "declined", disowned: "disowned", healed: "declined", reversed: "reversed", "taken-back": "reversed" });
+    expect(shown.plan.open.filter((p: any) => p.kind === "role").map((p: any) => p.ended)).toEqual([null, null]);
+    expect((await row("declined")).holds).toEqual(["declined"]);
+    expect(moneyInAsked.slice(asked0).sort()).toEqual(["mi-declined", "mi-disowned", "mi-reversed", "mi-stands", "mi-taken-back"]);
+    // Each is answered before the leaving: unnamed, it refuses.
+    const periods = shown.plan.open.filter((p: any) => p.kind === "role").map((p: any) => p.deliveryId);
+    const no = await leave(id, { notDone: periods });
+    expect([no.status, no.body.error, parts(no.body.periods)]).toEqual([409, "LEAVING_PERIODS_OPEN", ended]);
+    // The last one ends between what the page showed and the press: the press asks too, and shows it again.
+    const late = { lastDay: TODAY, reason: "Left.", notDone: shown.plan.open.map((p: any) => p.deliveryId), shown: shown.shown, basedOn: await markOf(id) };
+    moneyInSays["mi-stands"] = "disowned";
+    expect((await call("POST", door(id), STEWARD, late)).body).toEqual({ error: "OFFER_CHANGED", field: "shown" });
+    moneyInSays = null;
+    const held = await row("declined");
+    expect((await leave(id)).status).toBe(200);
+    const left = leftOf((await campaignById(pool, c.id))!, id)!;
+    expect([parts(left.notDone), left.payments]).toEqual([[...ended, "stands"].sort(), []]);
+    expect(Object.keys(left.notDone[0]).sort()).toEqual(["deliveryId", "dueOn", "kind", "partId", "valueMinor"]);
+    expect(await row("declined")).toEqual(held);
+    const sent: OutgoingEmail[] = [];
+    const handle = crowdpoolLetterHandler({ pool, postEmail: async (e) => (sent.push(e), { status: "sent", messageId: "m" }) as any, languageOf: async () => "en", villageName: () => "A test village", timeZone: () => ZONE, origin: () => "https://village.example.test" });
+    await handle(events.find((e) => e.kind === "offer-left" && e.offerId === id) as any);
+    expect([(sent[0].text.match(/no arrival recorded/g) ?? []).length, sent[0].text.includes("it goes on"), sent[0].text.includes("not received")]).toEqual([6, false, false]);
+  }, 90_000);
+
+  it("K66.2 and K66.6: a confirmed period settles when work began, and a period that ended before it began is not asked about", async () => {
+    const c = await campaign();
+    const parts = [
+      role({ id: "r1", startSeasonId: "s-july" }), // both periods confirmed: 5 of 30 days
+      role({ id: "r2", addOn: "accepted" }), // accepted on 14 June, the period to 11 June confirmed all the same
+      role({ id: "r3", startSeasonId: "s-july" }), // only the first confirmed: the second was under way too
+      role({ id: "r4", addOn: "accepted" }), // accepted on 14 June, nothing confirmed
+      role({ id: "r5", startSeasonId: "s-edge" }), // began on the very day the second period ended
+      role({ id: "r6", startSeasonId: "s-past" }),
+    ];
+    const id = await confirmed(c, { parts });
+    await q("UPDATE `crowdpool_offer_parts` SET `add_on` = 'accepted' WHERE `offer_id` = ? AND `id` IN ('r2', 'r4')", [id]);
+    for (const partId of ["r2", "r4"]) await appendOfferEvent(pool, { offerId: id, partId, kind: "add-on-accepted", actorRole: "steward" }, new Date("2027-06-14T18:00:00.000Z"));
+    expect(await scheduleOffer(pool, id, { timeZone: () => ZONE, now: () => NOW })).toMatchObject({ ok: true });
+    for (const [partId, n] of [["r1", 0], ["r1", 1], ["r2", 1], ["r3", 0]] as const) expect((await confirmPeriod((await rowsOf(id, partId))[n].id)).status).toBe(200);
+    const plan = (await dryRun(id)).body.plan;
+    expect(Object.fromEntries(plan.running.map((p: any) => [p.partId, [p.workedFrom, p.daysWorked, p.daysInPeriod, p.countedMinor]]))).toEqual({
+      r1: ["2027-06-11", 5, 30, 250_00],
+      r2: ["2027-06-11", 5, 30, 250_00],
+      r3: ["2027-06-11", 5, 30, 250_00],
+      r4: ["2027-06-14", 2, 30, 100_00],
+      r5: ["2027-06-11", 5, 30, 250_00],
+      r6: ["2027-06-11", 5, 30, 250_00],
+    });
+    expect(plan.open.map((p: any) => [p.partId, p.dueOn]).sort()).toEqual([["r3", "2027-06-11"], ["r6", "2027-05-11"], ["r6", "2027-06-11"]]);
+    const before = await balance();
+    expect((await leave(id)).status).toBe(200);
+    expect((await balance()) - before).toBe(5 * 250 + 100);
+    // And nobody is told that work was not done which there was none of.
+    expect(leftOf((await campaignById(pool, c.id))!, id)!.notDone.map((n) => n.partId).sort()).toEqual(["r3", "r6", "r6"]);
+  }, 60_000);
+
+  it("K66: a person who still sits in the crowdpool role after leaving gets no pay line for it at the End of Moon", async () => {
+    const c = await campaign();
+    const id = await confirmed(c);
+    const paid = JSON.stringify({ v: 1, pay: { kind: "fixed", amountMinor: 100000, currency: "XTS", per: "moon" } });
+    const terms = JSON.stringify({ v: 1, campaignId: c.id, offerId: id, partId: "r1", roleId: "role-moon", commitmentPct: 50, years: 1, from: "2027-04-11", startSeasonId: null });
+    // The same paid terms on both: only the tag tells the crowdpool role apart.
+    for (const [app, roleId, tag] of [["sa-moon-pool", "role-moon", "crowdpooling"], ["sa-moon-plain", "role-plain", null]] as const) {
+      await q("INSERT INTO `seat_applications` (`id`, `candidate_user_id`, `proposed_by`, `seat_ids`, `settings_json`, `settings_hash`, `term_ends_at`, `status`, `tag`, `tag_terms`) VALUES (?,?,?,?,?,?,?,?,?,?)", [app, PERSON, PERSON, JSON.stringify([roleId]), paid, "0".repeat(64), "2027-12-31 00:00:00", "adopted", tag, tag && terms]);
+      await q("INSERT INTO `org_role_assignments` (`id`, `org_role_id`, `holder_kind`, `user_id`, `holder_key`, `application_id`, `started_at`) VALUES (?,?,?,?,?,?,?)", [`as-${app}`, roleId, "member", PERSON, PERSON, app, "2027-04-12 00:00:00"]);
+    }
+    expect((await leave(id)).body.offer.state).toBe("withdrawn");
+    const moon = moonOf(LUNAR_CLOCK.boundsFor(NOW), ZONE);
+    const frame = await loadFrame(pool, PERSON, moon, { timeZone: ZONE, seasons: [] });
+    const lines = linesFromTerms(frame.terms, moon.days).map((l) => l.applicationId);
+    expect([lines.includes("sa-moon-plain"), lines.includes("sa-moon-pool")]).toEqual([true, false]);
+    await q("DELETE FROM `org_role_assignments` WHERE `id` IN ('as-sa-moon-pool', 'as-sa-moon-plain')");
   }, 60_000);
 
   it("K65.5: days count from the day the work began: an add-on from its acceptance, a role from the first day of its season, and from the confirmation when no such day can be read", async () => {
@@ -565,7 +682,7 @@ describe.skipIf(!configured)("K63: a confirmed co-founder leaves", () => {
     for (const o of [{ rate: null, partWorked: "lost" as const }, { rate: null, test: true }]) expect(waits((await dryRun(await confirmed(await campaign(o)))).body)).toEqual({ r1: [] });
   }, 60_000);
 
-  it("K65.7: each person named who held a role gets their own letter with their own part alone; the maker reads the whole, each line saying whose; an unconfirmed name or one with no role gets none", async () => {
+  it("K65.7 and K66.7: each person named with a role or anything else in it gets their own letter with their own part alone; the maker reads the whole, each line saying whose; an unconfirmed name, or one with nothing in it, gets none", async () => {
     const c = await campaign();
     const id = await confirmed(c, {
       seatKind: "household",
@@ -574,19 +691,23 @@ describe.skipIf(!configured)("K63: a confirmed co-founder leaves", () => {
         { ref: "h2", userId: PARTNER, name: "Pia" },
         { ref: "h3", userId: null, name: "Not yet", emailKey: "notyet@examples.invalid" },
         { ref: "h4", userId: null, name: "Payer", emailKey: "payer@examples.invalid", verifiedAt: "2027-04-01T00:00:00.000Z" },
+        // Their cash was still to come and nobody said a word of it, so nothing of theirs is in the leaving.
+        { ref: "h5", userId: null, name: "Later", emailKey: "later@examples.invalid", verifiedAt: "2027-04-01T00:00:00.000Z" },
       ] as any,
-      parts: [role(), role({ id: "r2", holderRef: "h2", band: { amount: 6000, currency: "USD", per: "month" } }), role({ id: "r3", holderRef: "h3" }), { ...cash, holderRef: "h4" }] as any,
+      parts: [role(), role({ id: "r2", holderRef: "h2", band: { amount: 6000, currency: "USD", per: "month" } }), role({ id: "r3", holderRef: "h3" }), { ...cash, holderRef: "h4" }, { ...cash, id: "c5", holderRef: "h5" }] as any,
     });
     const [payment] = await rowsOf(id, "c1");
     await q("UPDATE `crowdpool_deliveries` SET `confirmed_at` = ?, `confirmed_by` = ?, `money_in_id` = 'mi-h4', `holds_json` = '[\"awaiting-money-in\"]' WHERE `id` = ?", [NOW, STEWARD, payment.id]);
     const shown = (await dryRun(id)).body;
-    expect(shown.told).toEqual([{ name: "Name maker", email: "maker@examples.invalid" }, { name: "Name partner", email: "partner@examples.invalid" }]);
+    expect(shown.told).toEqual([{ name: "Name maker", email: "maker@examples.invalid" }, { name: "Name partner", email: "partner@examples.invalid" }, { name: "Payer", email: "payer@examples.invalid" }]);
     expect((await leave(id)).status).toBe(200);
     const sent: OutgoingEmail[] = [];
     const handle = crowdpoolLetterHandler({ pool, postEmail: async (e) => (sent.push(e), { status: "sent", messageId: "m" }) as any, languageOf: async () => "en", villageName: () => "A test village", timeZone: () => ZONE, origin: () => "https://village.example.test" });
     await handle(events.find((e) => e.kind === "offer-left" && e.offerId === id) as any);
-    expect(sent.map((e) => [e.to.email, e.idempotencyKey])).toEqual([["maker@examples.invalid", `cp:${id}:left`], ["partner@examples.invalid", `cp:${id}:left:h2`]]);
-    const [maker, partner] = sent.map((e) => e.text);
+    expect(sent.map((e) => [e.to.email, e.idempotencyKey])).toEqual([["maker@examples.invalid", `cp:${id}:left`], ["partner@examples.invalid", `cp:${id}:left:h2`], ["payer@examples.invalid", `cp:${id}:left:h4`]]);
+    const [maker, partner, payer] = sent.map((e) => e.text);
+    expect(payer).toContain("Your payment of $500: already recorded, and it goes on.");
+    for (const words of ["role period", "$250", "Moving home", "Pia"]) expect(payer, words).not.toContain(words);
     for (const words of ["Moving home to be near family.", "The role period (Pia)", "$250", "$500", "From Payer: payment of $500. Already recorded, and it goes on."]) expect(maker, words).toContain(words);
     // The partner: their own $500 for 5 of 30 days of $3,000, and nothing of anybody else's, nor the words written to the maker.
     expect(partner).toContain("That part is counted: $500.");

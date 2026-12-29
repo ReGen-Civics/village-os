@@ -331,8 +331,8 @@ export type LetterDetails =
     }
   /**
    * K63: a steward recorded that the person is leaving. The last day, the steward's reason, each role period that was
-   * running with what was counted of it (`countedMinor` 0: none of it), and (K65) each thing recorded as not done or not
-   * received and each recorded payment that goes on. `named` is a person the offer names (their ref on it), whose letter
+   * running with what was counted of it (`countedMinor` 0: none of it), and (K65) each thing recorded as not done or with no
+   * arrival recorded, and each recorded payment that goes on. `named` is a person the offer names (their ref on it), whose letter
    * holds their own parts alone and no reason: those words were written to the person who made the offer.
    */
   | { event: "left"; named: string | null; lastDay: string; reason: string; rule: PartWorkedRule; running: LeftPeriod[]; notDone: LeftLine[]; payments: LeftLine[]; currency: string };
@@ -785,7 +785,7 @@ function changeLine(c: { part: LetterPart; fromMinor?: number | null; toMinor: n
 
 /**
  * K63 and K65: what a leaving came to, one sentence each: what was counted of each role period still running on the last day,
- * what was recorded as not done or not received, and each recorded payment or thing that goes on. Every line names its role
+ * what was not done or has no arrival recorded, and each recorded payment or thing that goes on. Every line names its role
  * or its thing, and whose it is when that is somebody else on the offer. A period with no day worked in it says nothing, and
  * nothing here names a token or a sale: a figure is what the part counts for.
  */
@@ -812,7 +812,7 @@ function leftLines(d: Extract<LetterDetails, { event: "left" }>, lang: MailLangu
     ...d.notDone.map((p) =>
       p.kind === "role"
         ? es ? `${its(p)}${role(p)} con fecha ${day(p.dueOn)} quedó registrado como no hecho.` : `${its(p)}${role(p)} due ${day(p.dueOn)} was recorded as not done.`
-        : es ? `${thing(p)}, con fecha ${day(p.dueOn)}: registrado como no recibido.` : `${thing(p)}, due ${day(p.dueOn)}: recorded as not received.`,
+        : es ? `${thing(p)}, con fecha ${day(p.dueOn)}: sin llegada registrada.` : `${thing(p)}, due ${day(p.dueOn)}: no arrival recorded.`,
     ),
     ...d.payments.map((p) =>
       p.whose
@@ -1174,13 +1174,13 @@ export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolA
       return;
     }
     // K63: what the leaving came to is read where the press kept it, never from the act, and only while the offer stands left.
-    // K65 point 7: the maker first, then each person named on it who held a role, with their own parts and nobody else's.
+    // K65 point 7, K66 point 7: the maker first, then each person named on it with a role or anything else in it, with their own parts and nobody else's.
     if (e.kind === "offer-left" && typeof e.offerId === "string") {
       const [rec, c] = [await offerById(deps.pool, e.offerId), await campaignById(deps.pool, e.campaignId)];
       const whole = c ? leftOf(c, e.offerId) : null;
       if (!rec || !c || !whole || rec.offer.campaignId !== c.id || rec.offer.state !== "withdrawn") return;
       const roleName = await roleNamer(rec.offer.parts);
-      for (const reader of leavingReaders(rec)) {
+      for (const reader of leavingReaders(rec, [...whole.running, ...whole.notDone, ...whole.payments])) {
         const to = await makerOf(deps.pool, reader);
         if (!to) continue;
         const mine = reader.partIds === null ? null : new Set(reader.partIds);

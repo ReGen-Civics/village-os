@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { LeavingPlan, LeftOffer } from "@shared/crowdpool";
 import { FIXTURE_TODAY, fixtureBoard, fixtureDeliveries, fixtureEngineBoard } from "./CrowdpoolRoom.fixture";
-import type { BoardRead } from "./CrowdpoolApi";
+import type { BoardRead, DeliveryRow } from "./CrowdpoolApi";
 
 vi.mock("@/modules/ModuleProvider", async (orig) => {
   const real = await orig<typeof import("@/modules/ModuleProvider")>();
@@ -107,12 +107,13 @@ describe("K63: recording that a confirmed co-founder is leaving", () => {
   });
 
   it("J1: each ended period waits for its answer before the press opens, and those ticked are named as not done", async () => {
-    const open = ["p1", "p2"].map((deliveryId) => ({ deliveryId, partId: deliveryId === "p1" ? "o7-role" : "o7-cash", kind: deliveryId === "p1" ? "role" : "cash", dueOn: "2026-12-01", valueMinor: EUR(3_100), saidDelivered: deliveryId === "p1", paused: false }));
+    const open = ["p1", "p2"].map((deliveryId) => ({ deliveryId, partId: deliveryId === "p1" ? "o7-role" : "o7-cash", kind: deliveryId === "p1" ? "role" : "cash", dueOn: "2026-12-01", valueMinor: EUR(3_100), saidDelivered: deliveryId === "p1", paused: false, ended: deliveryId === "p1" ? null : "declined" }));
     dry = [{ status: 200, body: { plan: plan({ open }), shown: SHOWN, told: [{ name: null, email: null }] } }];
     await openBox();
     reason("Left.");
-    // K65.2: a role period is not done, a payment or a thing not received.
-    expect(["p1", "p2"].map((id) => q(`[data-crowdpool-leaving-not-done="${id}"]`)!.closest("label")!.textContent)).toEqual([expect.stringMatching(/^Not done: Role, due .*They say it was delivered\.$/), expect.stringMatching(/^Not received: Cash, due/)]);
+    // K65.2, K66.4: a role period is not done; a payment or a thing has no arrival recorded. K66.1: and why one recorded once is asked about.
+    expect(["p1", "p2"].map((id) => q(`[data-crowdpool-leaving-not-done="${id}"]`)!.closest("label")!.textContent)).toEqual([expect.stringMatching(/^Not done: Role, due .*They say it was delivered\.$/), expect.stringMatching(/^No arrival recorded: Cash, due .*Money in declined it, so nothing issues for it\.$/)]);
+    expect(q("[data-crowdpool-leaving-open-periods] legend")!.textContent).toBe("Not confirmed: answer each one first");
     fireEvent.click(q('[data-crowdpool-leaving-not-done="p1"]')!);
     expect([slipPress(), q("[data-crowdpool-leaving-needs]")?.textContent]).toEqual([null, "Answer each one above first."]);
     fireEvent.click(q('[data-crowdpool-leaving-not-done="p2"]')!);
@@ -174,8 +175,8 @@ describe("K63: recording that a confirmed co-founder is leaving", () => {
     for (const words of ["recorded as not done", "may still need their yes", "Somebody named"]) expect(told(), words).not.toContain(words);
     expect(told()).toContain("1 letter, by email.");
     cleanup();
-    await slipOf({ open: [{ ...item, saidDelivered: false, paused: false }], payments: [{ ...item, deliveryId: "d3", partId: "o7-cash", kind: "cash" }] }, [{ name: "Sade Mensah", email: "sade@example.test" }, { name: "Pia", email: "pia@example.test" }]);
-    for (const words of ["Sade Mensah", "Pia", "2 letters, by email.", "Each one you recorded as not done or not received.", "goes on, and may still need their yes.", "Somebody named on the offer reads about their own part alone, without your reason."]) expect(told(), words).toContain(words);
+    await slipOf({ open: [{ ...item, saidDelivered: false, paused: false, ended: null }], payments: [{ ...item, deliveryId: "d3", partId: "o7-cash", kind: "cash" }] }, [{ name: "Sade Mensah", email: "sade@example.test" }, { name: "Pia", email: "pia@example.test" }]);
+    for (const words of ["Sade Mensah", "Pia", "2 letters, by email.", "Each one you marked as not done, or with no arrival recorded.", "goes on, and may still need their yes.", "Somebody named on the offer reads about their own part alone, without your reason."]) expect(told(), words).toContain(words);
   });
 
   it("K65.5, K65.8: the plan says from which day the work counts, and names a role they still hold, with the door to where they are taken off it", async () => {
@@ -238,9 +239,26 @@ describe("K63 J4: what a leaver had not confirmed", () => {
     const row = q('[data-crowdpool-delivery="d5"]')!;
     const chip = (id: string) => q(`[data-crowdpool-delivery="${id}"] [data-crowdpool-delivery-chip]`)!.textContent;
     // K65: one the steward answered says so; only what was still to come ended with them.
-    expect([chip("d5"), chip("d6"), chip("d7")]).toEqual(["Recorded as not done", "Recorded as not received", "Ended when they left"]);
+    expect([chip("d5"), chip("d6"), chip("d7")]).toEqual(["Recorded as not done", "No arrival recorded", "Ended when they left"]);
     expect(row.querySelectorAll("button")).toHaveLength(0);
     expect(row.querySelector("[data-crowdpool-delivery-blocked]")).toBeNull();
+  });
+
+  it("K66.7: a payment that arrived is told by the day it arrived, never by a due day that will not come; one whose record ended, and one still standing, keep theirs", () => {
+    const line = (over: Partial<DeliveryRow>, gone = true) => {
+      const b = gone ? left() : board({ deliveries: fixtureDeliveries() });
+      room({ ...b, deliveries: b.deliveries!.map((d) => (d.id === "d6" ? { ...d, dueOn: "2027-10-01", confirmed: true, recordedBy: "st-9", moneyInId: "mi-6", receivedOn: "2026-12-02", holds: ["awaiting-money-in"], ...over } : d)) }, "deliveries");
+      document.querySelectorAll<HTMLDetailsElement>("[data-crowdpool-deliveries-rest]").forEach((d) => {
+        d.open = true;
+        fireEvent(d, new Event("toggle"));
+      });
+      const said = q('[data-crowdpool-delivery="d6"] p')!.textContent;
+      cleanup();
+      return said;
+    };
+    expect(line({})).toMatch(/, arrived Dec 2, 2026$/);
+    expect(line({ holds: ["declined"] })).toMatch(/, due Oct 1, 2027$/);
+    expect(line({}, false)).toMatch(/, due Oct 1, 2027$/);
   });
 });
 

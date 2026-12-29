@@ -9,8 +9,9 @@
  *   2. it is confirmed and settled as any role period is (`confirmWorkOn`): a blank rate, no account or no launch leaves it
  *      owed, and its first key pressed again pays it later (K60 G1, H1). A TEST campaign's issues nothing (K46 c);
  *   3. what it came to is kept with the campaign, the event is written and the offer moves to `withdrawn`.
- * Nothing already confirmed is touched. What was not confirmed ends with the offer, and what was due, or that its person says
- * they delivered, is answered first (K65): confirmed by its own key, or named here as not done or not received.
+ * Nothing already confirmed is touched. What was not confirmed ends with the offer, and what was due, that its person says
+ * they delivered (K65), or whose record money_in ended (K66), is answered first: confirmed by its own key, or named here as
+ * not done or with no arrival recorded.
  *
  * ONE PLAN. `leavingPlan` is what the dry run shows and what the press does: `leaveOn` works it out again under the lock and
  * refuses when it is no longer the one the page showed (`shownMark`), so nothing is ever done that was not shown.
@@ -35,7 +36,7 @@ import { recordLeft, type CampaignRecord } from "../repos/crowdpool";
 import { appendOfferEvent, moveOffer, offerEvents, PressRefused, type OfferRecord } from "../repos/crowdpoolOffers";
 import { liveSeatingOfApplication, taggedApplicationsOfOffer } from "../repos/crowdpoolRoles";
 import { campaignRate, cutDelivery, deliveryFactsOfOffer, deliveryStore } from "../repos/flowStore";
-import { confirmWorkOn, throughMoneyIn, waitsNow, type DeliveryDeps, type DeliveryFacts } from "./crowdpoolDelivery";
+import { confirmWorkOn, mayRecordAgain, setAsideIfEnded, throughMoneyIn, waitsNow, type DeliveryDeps, type DeliveryFacts, type MoneyInSeam } from "./crowdpoolDelivery";
 import { issuanceRefusal } from "./gameStart";
 
 export interface LeavingClock {
@@ -58,6 +59,17 @@ export interface LeavingFacts {
   terms: Awaited<ReturnType<typeof campaignRate>>;
   /** Whether the village has launched, so units can issue. */
   launched: boolean;
+}
+
+/**
+ * K66 point 1: before a leaving is read, every record of this offer's that money_in already ended is set aside, as the
+ * morning's heal would (`setAsideIfEnded`), so the plan asks about it and never says it goes on. Holds no connection while it
+ * asks money_in (K30 c), so it runs before the plan's own reads and before the press's lock.
+ */
+export async function setEndedAside(deps: { pool: Pool; moneyIn: Pick<MoneyInSeam, "status"> | null }, offerId: string): Promise<void> {
+  if (!deps.moneyIn?.status) return;
+  for (const r of await deliveryFactsOfOffer(deps.pool, offerId, false))
+    if (r.confirmedAt !== null && r.moneyInId !== null && (r.endedRecord ?? null) === null) await setAsideIfEnded({ ...deps, store: deliveryStore }, { deliveryId: r.id, moneyInId: r.moneyInId });
 }
 
 /**
@@ -94,11 +106,13 @@ export interface LeavingReader {
 }
 
 /**
- * K65 point 7: everybody who gets a letter, the maker first (when there is an account or an address to write to), then each
- * person named on the offer who confirmed they are on it and held a role that counted. One person under two refs, or the
- * maker named again, is written to once. PURE.
+ * K65 point 7 and K66 point 7: everybody who gets a letter, the maker first (when there is an account or an address to write
+ * to), then each person named on the offer who confirmed they are on it, and who held a role that counted or has anything of
+ * theirs in the leaving (`about`: its lines, by part). One person under two refs, or the maker named again, is written to
+ * once. PURE.
  */
-export function leavingReaders(rec: Pick<OfferRecord, "offer" | "userId" | "emailKey" | "holders">): LeavingReader[] {
+export function leavingReaders(rec: Pick<OfferRecord, "offer" | "userId" | "emailKey" | "holders">, about: readonly { partId: string }[]): LeavingReader[] {
+  const inIt = new Set(about.map((x) => x.partId));
   const out: LeavingReader[] = [];
   if (rec.userId || rec.emailKey) out.push({ ref: "self", userId: rec.userId, emailKey: rec.emailKey, partIds: null });
   const waiting = new Set(unverifiedHolders(rec.offer));
@@ -109,7 +123,7 @@ export function leavingReaders(rec: Pick<OfferRecord, "offer" | "userId" | "emai
   for (const h of rec.holders) {
     if (h.ref === "self" || waiting.has(h.ref) || (!h.userId && !h.emailKey)) continue;
     const partIds = rec.offer.parts.filter((p) => p.holderRef === h.ref && partCounts(p)).map((p) => p.id);
-    if (!rec.offer.parts.some((p) => p.kind === "role" && partIds.includes(p.id))) continue;
+    if (!rec.offer.parts.some((p) => partIds.includes(p.id) && (p.kind === "role" || inIt.has(p.id)))) continue;
     const known = out.find((r) => same(r, h));
     if (!known) out.push({ ref: h.ref, userId: h.userId, emailKey: h.emailKey ?? null, partIds });
     else if (known.partIds !== null) known.partIds.push(...partIds);
@@ -138,14 +152,21 @@ export function leavingPlan(
   const place = rec.offer.place;
   const rule = partWorkedRule(place, campaign.settings);
   const running: RunningPeriod[] = [];
+  const workBegan = new Map<string, string>();
   // A household may hold several roles: each part has its own period running.
   for (const partId of Array.from(new Set(roles.map((r) => r.partId)))) {
     const periods = roles.filter((r) => r.partId === partId).sort((a, b) => a.dueOn.localeCompare(b.dueOn));
+    const startOf = (i: number) => (i === 0 ? confirmedOn : periods[i - 1].dueOn);
+    // K66 point 2: work already confirmed settles when work began: no later than the first confirmed period did, whatever a
+    // season or an acceptance says, so neither shortens a period after it.
+    const given = facts.began.get(partId) ?? confirmedOn;
+    const firstDone = periods.findIndex((r) => r.confirmedAt !== null);
+    const began = firstDone >= 0 && startOf(firstDone) < given ? startOf(firstDone) : given;
+    workBegan.set(partId, began);
     const at = periods.findIndex((r) => r.dueOn > lastDay && r.confirmedAt === null);
     if (at < 0) continue;
     const row = periods[at];
-    const startOn = at === 0 ? confirmedOn : periods[at - 1].dueOn;
-    const began = facts.began.get(partId) ?? startOn;
+    const startOn = startOf(at);
     const workedFrom = began > startOn ? began : startOn;
     const part = partWorked({ valueMinor: row.valueMinor, startOn, dueOn: row.dueOn, lastDay, workedFrom });
     const paused = row.pausedAt !== null;
@@ -159,18 +180,24 @@ export function leavingPlan(
     });
   }
   const lotId = place.kind === "lot" ? place.assignedLotId : null;
-  // J1 and K65 point 2: a role period that ended, and any payment or thing that was due or is said to be delivered.
-  const unanswered = (r: DeliveryFacts) => r.confirmedAt === null && (r.dueOn <= lastDay || (r.kind !== "role" && r.saidAt !== null));
+  // J1: a role period that ended, unless it ended by the day the work began (K66 point 6: there was no work to do). K65 point 2:
+  // any payment or thing that was due or is said to be delivered. K66 point 1: one whose record ended, so it may be recorded again.
+  const unanswered = (r: DeliveryFacts): boolean =>
+    r.kind === "role"
+      ? r.confirmedAt === null && r.dueOn <= lastDay && r.dueOn > (workBegan.get(r.partId) ?? confirmedOn)
+      : mayRecordAgain({ ...r, endedRecord: r.endedRecord ?? null }) || (r.confirmedAt === null && (r.dueOn <= lastDay || r.saidAt !== null));
+  const open = rows.filter(unanswered).map((r) => ({ ...itemOf(r), saidDelivered: r.saidAt !== null, paused: r.pausedAt !== null, ended: r.confirmedAt === null ? null : r.endedRecord ?? null }));
+  const payments = rows.filter((r) => throughMoneyIn(r.kind) && r.confirmedAt !== null && r.issuedAt === null && (r.endedRecord ?? null) === null).map(itemOf);
   return {
     ok: true,
     plan: {
       lastDay, earliest, latest: clock.today, rule,
-      open: rows.filter(unanswered).map((r) => ({ ...itemOf(r), saidDelivered: r.saidAt !== null, paused: r.pausedAt !== null })),
+      open,
       running,
       lot: lotId ? { id: lotId, label: campaign.settings.lots.find((l) => l.id === lotId)?.label ?? lotId } : null,
-      payments: rows.filter((r) => throughMoneyIn(r.kind) && r.confirmedAt !== null && r.issuedAt === null && (r.endedRecord ?? null) === null).map(itemOf),
+      payments,
       seats: [...facts.seats],
-      told: leavingReaders(rec).map((r) => r.ref),
+      told: leavingReaders(rec, [...open, ...running, ...payments]).map((r) => r.ref),
     },
   };
 }
@@ -194,7 +221,7 @@ export interface LeavingPress {
   lastDay: string;
   /** What the person reads. */
   reason: string;
-  /** What the steward names as not done or not received, by delivery id. */
+  /** What the steward names as not done or with no arrival recorded, by delivery id. */
   notDone: readonly string[];
   /** The mark of the plan the page showed. */
   shown: string;
@@ -220,7 +247,7 @@ export async function leaveOn(
   const { plan } = made;
   // K63 point 7: only what the page showed is done.
   if (shownMark(plan) !== press.shown) return { ok: false, refusal: { status: 409, code: "OFFER_CHANGED", extra: { field: "shown" } } };
-  // K63 point 6 (J1), K65 point 2: each is confirmed first by its own key, or named here as not done or not received.
+  // K63 point 6 (J1), K65 point 2, K66 point 1: each is confirmed first by its own key, or named here as not done or with no arrival recorded.
   const unnamed = plan.open.filter((p) => !press.notDone.includes(p.deliveryId));
   if (unnamed.length > 0) return { ok: false, refusal: { status: 409, code: "LEAVING_PERIODS_OPEN", extra: { periods: unnamed } } };
 
@@ -235,7 +262,7 @@ export async function leaveOn(
     if (!r.ok && r.code === "OWN_DELIVERY") throw new PressRefused({ status: 403, code: "OWN_OFFER", extra: { offers: [offerId] } });
     if (!r.ok) throw new Error(`the part worked of ${row.id} could not be confirmed: ${r.code}`);
   }
-  const notDone = plan.open.map(({ saidDelivered: _said, paused: _paused, ...item }) => item);
+  const notDone = plan.open.map(({ saidDelivered: _said, paused: _paused, ended: _ended, ...item }) => item);
   const left: LeftOffer = { lastDay: plan.lastDay, rule: plan.rule, running: plan.running, notDone, payments: plan.payments };
   await recordLeft(conn, campaign.id, offerId, left, press.by, deps.now);
   await appendOfferEvent(conn, { offerId, kind: "left", fromState: rec.offer.state, toState: "withdrawn", actorRole: "steward", note: press.reason }, deps.now);

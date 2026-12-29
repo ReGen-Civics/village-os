@@ -976,13 +976,28 @@ describe("K63: leaving after confirming, as the person reads it", () => {
     expect(card.querySelector("h2")!.textContent).toBe("You left");
     await waitFor(() => expect(card.textContent).toContain("Garden lead:"));
     for (const words of [`Your last day was ${villageDay("2026-11-13")}.`, "The stewards' reason: Moving home to be near family.", `Garden lead: 12 of the 30 days of the period that began on ${villageDay("2026-11-01")} were worked. That part is counted: ${moneyMinor(EUR(1_200), "EUR")}.`, "What was still to come has ended.", "Anything you already delivered keeps what it earned."]) expect(card.textContent, words).toContain(words);
-    // K65.3: one line for each period or thing recorded as not done or not received, and never "ended when you left" for it.
-    expect(Array.from(document.querySelectorAll("[data-left] p")).map((p) => p.textContent).filter((x) => x!.includes("recorded as"))).toEqual([`Garden lead, the period due ${villageDay("2026-11-01")}: recorded as not done.`, `${cashTitle}, due ${villageDay("2026-10-05")}: recorded as not received.`]);
+    // K65.3, K66.4: one line for each period not done or thing with no arrival recorded, and never "ended when you left" for it.
+    expect(Array.from(document.querySelectorAll("[data-left] p")).map((p) => p.textContent).filter((x) => /recorded( as not done)?\.$/.test(x!))).toEqual([`Garden lead, the period due ${villageDay("2026-11-01")}: recorded as not done.`, `${cashTitle}, due ${villageDay("2026-10-05")}: no arrival recorded.`]);
     // What was confirmed is listed, and no figure or date for years that will not come: not the role's whole worth, its span or its last day.
     expect(Array.from(document.querySelectorAll<HTMLElement>("[data-delivery]")).map((d) => d.dataset.delivery)).toEqual(["a", "c"]);
     expect([q("[data-delivery-part-value]"), q("[data-delivery-span]"), q("[data-status-summary]")]).toEqual([null, null, null]);
     for (const words of ["2033", "2027", "moons", "Ended when you left", "I've delivered this", "If a part runs late"]) expect(document.body.textContent, words).not.toContain(words);
     expect(document.body.textContent).not.toMatch(/\bs(ell|old)\b/i);
+  });
+
+  it("K66.7: once they left a confirmed payment opens with the day it arrived, never a due day that will not come; one named with no arrival recorded is not listed as confirmed", async () => {
+    const base = fixtureEngineOffer("withdrawn");
+    const pay = { partId: "cash-9", kind: "cash" as const, valueMinor: EUR(500), confirmed: true };
+    const paid = [row("p", "2027-12-28", { ...pay, issued: true, issuedAt: "2026-11-02T12:00:00.000Z", receivedOn: "2026-10-26" }), row("q", "2028-12-28", { ...pay, holds: ["declined"], receivedOn: "2026-10-27" }), row("r", "2029-12-28", { ...pay, holds: ["awaiting-money-in"] })];
+    const notDone = [{ deliveryId: "q", partId: "cash-9", kind: "cash", dueOn: "2028-12-28", valueMinor: EUR(500) }];
+    await open("withdrawn", { ...left({ notDone, running: [] }), offer: { ...base.offer, parts: [...base.offer.parts, cash(500, { id: "cash-9" })] }, deliveries: paid });
+    const lines = Object.fromEntries(Array.from(document.querySelectorAll<HTMLElement>("[data-delivery]")).map((d) => [d.dataset.delivery, d.querySelector("[data-delivery-line]")!.textContent]));
+    // With no arrival day on it, a payment opens with where it stands.
+    expect(lines).toEqual({ p: `${villageDay("2026-10-26")} · Delivered and confirmed · ${moneyMinor(EUR(500), "EUR")}`, r: `Recorded, waiting for the stewards' second key · ${moneyMinor(EUR(500), "EUR")}` });
+    // While the offer stands, the due day is the plan.
+    cleanup();
+    await open("confirmed", { deliveries: [paid[0]] });
+    expect(q("[data-delivery-line]")!.textContent).toContain(villageDay("2027-12-28")!);
   });
 
   it("K65.3: no line about the lot's lease once they left, whatever its last note said", async () => {
