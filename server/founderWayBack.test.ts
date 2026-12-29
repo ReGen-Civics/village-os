@@ -98,8 +98,9 @@ describe("forgot password on a village that sends no email", () => {
     expect(known.status).toBe(200);
     expect(JSON.parse(known.body)).toEqual({ success: true, sendsEmail: false, message: NO_EMAIL_ANSWER });
     expect(stranger.body).toBe(known.body);
-    // It was said before any account was looked up, so not even the time it took tells the two apart.
-    expect([known.looked, stranger.looked, known.sent]).toEqual([[], [], []]);
+    // The request goes the way it always went, for both alike: Sent mail then shows the letter that did not go.
+    expect([known.looked.length, stranger.looked.length]).toEqual([1, 1]);
+    expect([known.sent, stranger.sent]).toEqual([[["here@example.test"]], []]);
   });
 
   it("CONTROL: with email set up it answers as before and sends the letter", async () => {

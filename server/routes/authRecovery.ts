@@ -214,17 +214,17 @@ export function register(app: Express, deps: RecoveryDeps): void {
   });
 
   app.post("/api/auth/forgot-password", async (req: Request, res: Response) => {
-    const sameAnswer = {
-      success: true,
-      message: "If an account exists for that address, a link to set a new password is on its way.",
-    };
+    // The same for every address. Where the village sends no email it says that, which is about the village and never
+    // about the address; the request goes the same way, so Sent mail still shows the letter that did not go.
+    const sameAnswer =
+      deps.sendsEmail && !deps.sendsEmail()
+        ? { success: true, sendsEmail: false, message: NO_EMAIL_ANSWER }
+        : { success: true, message: "If an account exists for that address, a link to set a new password is on its way." };
     if (await deps.overLimit(`forgot:${deps.clientIp(req)}`, Math.max(1, deps.resetPerIpHourly()), 60 * 60 * 1000)) {
       return refuse(res, 429, "auth.tooMany", "Too many attempts. Try again in a few minutes.");
     }
     const email = String(req.body?.email ?? "").trim();
     if (!email) return refuse(res, 400, "auth.emailAddressRequired", "An email address is required");
-    // Before any account is looked up, so it says something about the village and nothing about the address.
-    if (deps.sendsEmail && !deps.sendsEmail()) return res.json({ success: true, sendsEmail: false, message: NO_EMAIL_ANSWER });
     // Per-address bucket too: without it, one address can be mail-bombed
     // from a pool of IPs.
     if (await deps.overLimit(`forgot-acct:${email.toLowerCase()}`, 5, 60 * 60 * 1000)) {

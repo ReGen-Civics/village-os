@@ -33,8 +33,11 @@ let resend: FakeResend | undefined;
 let dataDir = "";
 let session = "";
 
+// Every call comes from an address of its own, as the server reads it one proxy deep: the claim allows five an hour each.
+let callers = 0;
 const call = async (method: string, url: string, body?: unknown, token?: string) => {
-  const res = await fetch(BASE + url, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); // module-review-ok: a test calling the server it started itself
+  const from = `10.9.0.${(++callers % 250) + 1}`;
+  const res = await fetch(BASE + url, { method, headers: { "Content-Type": "application/json", "X-Forwarded-For": from, ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); // module-review-ok: a test calling the server it started itself
   return { status: res.status, json: (await res.json().catch(() => null)) as any };
 };
 const claim = (email: string, password = EMERGENCY) => call("POST", "/api/admin/bootstrap", { email, password, name: "Founder" });
@@ -44,7 +47,13 @@ const uses = async () => {
   const [rows] = await pool!.query<any[]>("SELECT COUNT(*) AS n FROM health_events WHERE kind = 'audit' AND text = 'bootstrap:break-glass'"); // module-review-ok: reading back the record this door writes
   return Number(rows[0].n);
 };
-const lettersTo = (to: string) => resend!.emails().filter((m) => JSON.stringify(m).includes(to));
+const founders = async () => {
+  const [rows] = await pool!.query<any[]>("SELECT COUNT(*) AS n FROM users WHERE role = 'founder'"); // module-review-ok: reading back what this door must not make
+  return Number(rows[0].n);
+};
+const lettersTo = (to: string) => resend!.emails().filter((m) => [m.body?.to].flat().includes(to));
+/** Letters that carry a link to set a password. The welcome letter of a new account goes out on its own time, and is none. */
+const linksSent = () => resend!.emails().filter((m) => JSON.stringify(m.body).includes("/set-password?token=")).length;
 
 describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built server", () => {
   beforeAll(async () => {
@@ -81,7 +90,8 @@ describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built serve
   });
 
   it("gives nothing to a wrong emergency password, and nothing to any other address", async () => {
-    const before = { uses: await uses(), letters: resend!.emails().length };
+    const before = { uses: await uses(), links: linksSent(), founders: await founders() };
+    expect(before).toEqual({ uses: 0, links: 1, founders: 2 });
     const wrong = await claim(FOUNDER, "not-the-emergency-word-at-all");
     expect([wrong.status, wrong.json?.claimUrl]).toEqual([401, undefined]);
     for (const other of [SECOND, "nobody@example.test"]) {
@@ -90,9 +100,7 @@ describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built serve
     }
     // An empty address is none, in whatever shape it comes.
     for (const empty of [" ", [], {}, 7]) expect((await call("POST", "/api/admin/bootstrap", { email: empty, password: EMERGENCY })).status, JSON.stringify(empty)).toBe(400);
-    expect({ uses: await uses(), letters: resend!.emails().length }).toEqual(before);
-    const [nobody] = await pool!.query<any[]>("SELECT COUNT(*) AS n FROM users WHERE email = '' OR email LIKE 'nobody@%'"); // module-review-ok: reading back what this door must not make
-    expect(Number(nobody[0].n)).toBe(0);
+    expect({ uses: await uses(), links: linksSent(), founders: await founders() }).toEqual(before);
     expect((await signIn(SECOND, OLD)).status).toBe(200);
   });
 
