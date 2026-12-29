@@ -65,6 +65,7 @@ import {
   GOODS_MODES,
   inTier,
   lapseDue,
+  leftFor,
   liveLots,
   needFill,
   needsAcknowledgement,
@@ -113,6 +114,7 @@ import {
   addInterest,
   CampaignBusyError,
   campaignById,
+  leftOf,
   heldLockName,
   takeNamedLocks,
   campaignBySlug,
@@ -245,7 +247,8 @@ export async function makerOf(deps: Pick<CrowdpoolVillageDeps, "authedUser" | "v
 /** Whether this offer was made by this maker: by the same account, or the same proved address. */
 export function owns(maker: Maker, rec: Pick<OfferRecord, "userId" | "emailKey">): boolean {
   if (maker.userId && rec.userId && maker.userId === rec.userId) return true;
-  if (maker.emailKey && rec.emailKey && maker.emailKey === rec.emailKey) return true;
+  // K64: an address opens no offer another account made; addresses change hands.
+  if (maker.emailKey && rec.emailKey && maker.emailKey === rec.emailKey && !(maker.userId && rec.userId)) return true;
   return false;
 }
 
@@ -501,10 +504,11 @@ export function namedHolderRefs(rec: Pick<OfferRecord, "holders">, who: Pick<Mak
  * themselves), their own entry, their OWN parts, and the deliveries of those parts with the money-in fingerprint they
  * say yes to. Never the maker's other parts, the other holders, an address, or the status link. Pure but for the rows.
  */
-export function holderViewOf(campaign: Pick<CampaignRecord, "id" | "slug" | "title" | "test">, rec: OfferRecord, refs: readonly string[], deliveries: readonly DeliveryRow[]) {
+export function holderViewOf(campaign: Pick<CampaignRecord, "id" | "slug" | "title" | "test" | "left">, rec: OfferRecord, refs: readonly string[], deliveries: readonly DeliveryRow[]) {
   const mine = new Set(refs);
   const parts = rec.offer.parts.filter((p) => typeof p.holderRef === "string" && mine.has(p.holderRef));
   const partIds = new Set(parts.map((p) => p.id));
+  const left = leftOf(campaign, rec.offer.id);
   return {
     offer: { id: rec.offer.id, state: rec.offer.state, seatKind: rec.offer.seatKind },
     campaign: { id: campaign.id, slug: campaign.slug, title: campaign.title, test: campaign.test },
@@ -512,6 +516,8 @@ export function holderViewOf(campaign: Pick<CampaignRecord, "id" | "slug" | "tit
     holders: rec.holders.filter((h) => mine.has(h.ref)).map((h) => ({ ref: h.ref, name: h.name, verified: !!h.verifiedAt })),
     parts,
     deliveries: deliveries.filter((d) => partIds.has(d.partId)),
+    // K63: the last day, and what was counted of their own role period.
+    left: left ? leftFor(left, partIds) : null,
   };
 }
 
@@ -588,6 +594,8 @@ async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord,
       confirmWindowDays: campaign.settings.confirmWindowDays,
       editable: canEditCore(rec.offer.state),
     },
+    // K63: the last day, and what was counted of the role period that was running.
+    left: leftOf(campaign, rec.offer.id),
     showName: rec.showName,
     displayName: rec.displayName,
     agreement: rec.agreementTextId ? { id: rec.agreementTextId, hash: rec.agreementTextHash } : null,
@@ -795,7 +803,8 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const maker = await makerOf(deps, req);
     const ack = maker ? await acknowledgementOf(pool(), maker, words.version) : null;
     const ref = maker ? (maker.userId ? `user:${maker.userId}` : `addr:${maker.emailKey}`) : "";
-    res.json({ needed: needsAcknowledgement({ ref, acknowledgement: ack }, words.version), text: words.text, version: words.version, acknowledgedAt: ack?.at ?? null });
+    // `known` (K66): somebody is signed in, or proved an address here, so the page asks for the offers that name them.
+    res.json({ needed: needsAcknowledgement({ ref, acknowledgement: ack }, words.version), known: maker !== null, text: words.text, version: words.version, acknowledgedAt: ack?.at ?? null });
   });
 
   // R32: record it. The press names the version it read, so words changed since are asked again.
@@ -1421,6 +1430,10 @@ export interface CrowdpoolMountDeps {
   verifiedAddress(req: Request): Promise<string | null>;
   /** The village's zone (the season config's), for "today". */
   timezone(): string;
+  /** K65: a season's first day (YYYY-MM-DD) on the village's calendar, or null for one it does not hold. */
+  seasonStart?(seasonId: string): string | null;
+  /** K66: money_in, for a leaving. Not optional: forgotten, a payment that ended would be told as one that goes on. */
+  moneyIn: NonNullable<CrowdpoolAdminDeps["moneyIn"]>;
   instanceId(): string;
   villageName(): string;
   origin(): string;
@@ -1512,5 +1525,5 @@ export function registerCrowdpoolVillage(app: Express, d: CrowdpoolMountDeps): v
   const now = () => new Date();
   const today = () => todayIn(d.timezone(), now());
   register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool, d.markedForCrowdpool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
-  registerAdmin(app, { getPool: d.getPool, cashRefusal: d.cashRefusal, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, today, now });
+  registerAdmin(app, { getPool: d.getPool, seasonStart: d.seasonStart, moneyIn: d.moneyIn, cashRefusal: d.cashRefusal, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, verifiedAddress: d.verifiedAddress, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, today, now });
 }

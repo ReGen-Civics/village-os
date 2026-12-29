@@ -111,7 +111,73 @@ const EVERY: LetterDetails[] = [
   { event: "value-changed", mark: "f00d1234", change: { part: TRACTOR, fromMinor: 1_800_000, toMinor: 1_500_000 }, currency: "USD" },
   { event: "add-on-answered", mark: "g2.accepted", answer: "accepted", part: { kind: "equipment", unit: "tractor" } },
   CONFIRMED,
+  { event: "left", named: null, lastDay: "2027-06-16", reason: "Moving home.", rule: "kept", running: [{ name: "Permaculture Steward", whose: null, startOn: "2027-06-11", daysWorked: 5, daysInPeriod: 30, countedMinor: 250_00, paused: false }], notDone: [], payments: [], currency: "USD" },
 ];
+
+describe("K63: the letter to somebody who left after confirming", () => {
+  const period = { name: null, whose: null, startOn: "2027-06-11", daysWorked: 5, daysInPeriod: 30, countedMinor: 250_00, paused: false };
+  const line = (kind: string, name: string | null, whose: string | null = null) => ({ kind, name, whose, dueOn: "2027-05-20", valueMinor: 300_00 });
+  const letter = (over: Partial<Extract<LetterDetails, { event: "left" }>> = {}, lang: "en" | "es" = "en", test = false) =>
+    crowdpoolLetter(base({ event: "left", named: null, lastDay: "2027-06-16", reason: "Moving home.", rule: "kept", running: [period], notDone: [], payments: [], currency: "USD", ...over }, { lang, test }));
+
+  it("says the last day, the reason, the part counted, and that what was delivered before stays, in both languages", () => {
+    const en = letter({ running: [{ ...period, name: "Permaculture Steward" }] });
+    expect([en.idempotencyKey, en.origin, en.subject]).toEqual(["cp:off-1:left", "crowdpool.left", "Your leaving is recorded: Founding"]);
+    expect(en.text).toContain("A steward recorded that you are leaving Founding. Your last day: 16 June 2027.\n\nThe steward's reason: Moving home.\n\nYour role period (Permaculture Steward) that began on 11 June 2027: 5 of its 30 days were worked. That part is counted: $250.\n\nEverything you delivered before keeps what it earned.");
+    const es = letter({}, "es");
+    expect(es.subject).toBe("Su salida quedó registrada: Founding");
+    for (const words of ["Su último día: 16 de junio de 2027.", "El motivo del custodio: Moving home.", `El período de su rol que empezó el 11 de junio de 2027: 5 de sus 30 días se trabajaron. Esa parte se cuenta: ${letterMoney(250_00, "USD", "es")}.`, "Todo lo que entregó antes conserva lo que ganó."]) expect(es.text, words).toContain(words);
+  });
+
+  it("says when nothing is counted: the campaign counts no unfinished period, the period was paused, or no day of it was worked", () => {
+    const lost = { rule: "lost" as const, running: [{ ...period, countedMinor: 0 }] };
+    expect(letter(lost).text).toContain("was left unfinished, and this campaign does not count an unfinished period.");
+    expect(letter(lost, "es").text).toContain("quedó sin terminar, y esta campaña no cuenta un período sin terminar.");
+    const paused = { running: [{ ...period, paused: true, daysWorked: 0, countedMinor: 0 }] };
+    expect(letter(paused).text).toContain("was paused, so no days in it are counted.");
+    expect(letter(paused, "es").text).toContain("estaba en pausa, así que no se cuenta ningún día de él.");
+    expect(letter({ running: [{ ...period, daysWorked: 0, countedMinor: 0 }] }).text).not.toContain("role period");
+  });
+
+  it("K65.4 and K66.4: names each thing not done or with no arrival recorded, never as not received, and says a recorded payment goes on and may still need their yes", () => {
+    const over = { notDone: [line("role", "Host"), line("cash", null), line("equipment", "small tractor")], payments: [line("cash", null), line("materials", null)] };
+    const en = letter(over).text;
+    for (const words of [
+      "Your role period (Host) due 20 May 2027 was recorded as not done.",
+      "Your payment of $300, due 20 May 2027: no arrival recorded.",
+      "Your small tractor, due 20 May 2027: no arrival recorded.",
+      "Your payment of $300: already recorded, and it goes on. It may still need your yes, on the page linked below.",
+      "Your materials: already recorded, and it goes on.",
+    ]) expect(en, words).toContain(words);
+    const es = letter(over, "es").text;
+    for (const words of [
+      "El período de su rol (Host) con fecha 20 de mayo de 2027 quedó registrado como no hecho.",
+      `Su pago de ${letterMoney(300_00, "USD", "es")}, con fecha 20 de mayo de 2027: sin llegada registrada.`,
+      "Su aporte (small tractor), con fecha 20 de mayo de 2027: sin llegada registrada.",
+      `Su pago de ${letterMoney(300_00, "USD", "es")}: ya está registrado y sigue su curso. Es posible que aún necesite su sí, en la página enlazada abajo.`,
+    ]) expect(es, words).toContain(words);
+    expect(`${en} ${es}`).not.toMatch(/not received|no recibid/);
+    // With neither, the letter says neither.
+    expect(letter().text).not.toMatch(/recorded as|already recorded/);
+  });
+
+  it("K65.7: says whose each line is when it is somebody else's, and a named person's letter is about their own part, without the reason", () => {
+    const theirs = letter({ running: [{ ...period, name: "Host", whose: "Pia" }], notDone: [line("role", "Host", "Pia")], payments: [line("cash", null, "Pia")] }).text;
+    for (const words of ["The role period (Host, Pia) that began on 11 June 2027", "The role period (Host, Pia) due 20 May 2027 was recorded as not done.", "From Pia: payment of $300. Already recorded, and it goes on."]) expect(theirs, words).toContain(words);
+    expect(theirs).not.toContain("your yes");
+    const [en, es] = [letter({ named: "h2" }), letter({ named: "h2" }, "es")];
+    expect([en.idempotencyKey, en.subject, es.subject]).toEqual(["cp:off-1:left:h2", "An offer that names you has ended: Founding", "Terminó una oferta que le nombra: Founding"]);
+    expect(en.text).toContain("Your last day: 16 June 2027. This letter is about your own part of it.");
+    for (const l of [en, es]) expect(l.text).not.toContain("Moving home.");
+    // A ref no key may hold still makes one letter a person.
+    expect(letter({ named: "h 2:x" }).idempotencyKey).toMatch(/^cp:off-1:left:[0-9a-f]{32}$/);
+  });
+
+  it("K46: says TEST where it is one, and never says that anything can be sold", () => {
+    expect([letter({}, "en", true).subject, letter({}, "es", true).subject]).toEqual(["TEST: Your leaving is recorded: Founding", "PRUEBA: Su salida quedó registrada: Founding"]);
+    for (const l of [letter(), letter({}, "es")]) expect(l.text).not.toMatch(/\b(sell|sold|vend\w+|transfer\w*)\b/i);
+  });
+});
 
 describe("the letters listener returns at once (ADV at the integration head)", () => {
   const base = { postEmail: async (): Promise<PostResult> => ({ status: "sent", messageId: "m1" }), villageName: () => "V", timeZone: () => "UTC", origin: () => "https://village.example" };

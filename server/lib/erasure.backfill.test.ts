@@ -83,6 +83,7 @@ const GIVEN_TO_IT = [
   "handle-after-tombstone",
   "member-agent-after-tombstone",
   "guest-places-after-tombstone",
+  "crowdpool-after-tombstone",
   "invites-after-tombstone",
   "hidden-map-after-tombstone",
   "camp-after-tombstone",

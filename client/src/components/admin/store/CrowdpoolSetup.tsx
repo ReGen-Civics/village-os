@@ -22,7 +22,7 @@ import { KitTextBox } from "@/components/kit/textBox";
 import MicInput from "@/components/form/MicInput";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL, LINK_DOOR, TICK } from "@/components/journey/look";
 import { minorDigits } from "@shared/seatSettings";
-import { CAMPAIGN_MODES, CASH_VOICE_PCT_DEFAULT, LOT_ASSIGNMENTS, TALLY_TIERS, type TokenRate, type CampaignMode, type CampaignSettings, type LotAssignment, type PublicBasis, type TallyTier } from "@shared/crowdpool/model";
+import { CAMPAIGN_MODES, CASH_VOICE_PCT_DEFAULT, LOT_ASSIGNMENTS, TALLY_TIERS, type TokenRate, type CampaignMode, type CampaignSettings, type LotAssignment, type PartWorkedRule, type PublicBasis, type TallyTier } from "@shared/crowdpool/model";
 import { settingsProblems, testMarkChange } from "@shared/crowdpool/checks";
 import { effectiveTargets, partValueCapMinor } from "@shared/crowdpool/value";
 import { rateFraction } from "@shared/crowdpool/tokens";
@@ -167,6 +167,8 @@ export interface Draft {
   ackText: string;
   /** K46: the test mark. */
   test: boolean;
+  /** K63: what an unfinished role period counts for when somebody leaves. */
+  partWorked: PartWorkedRule;
 }
 
 export function draftOf(board: BoardRead): Draft {
@@ -202,6 +204,7 @@ export function draftOf(board: BoardRead): Draft {
     disclaimer: board.campaign.disclaimer ?? "",
     ackText: board.campaign.ackText ?? "",
     test: isTestCampaign(s),
+    partWorked: s.partWorked ?? "kept",
   };
 }
 
@@ -286,6 +289,7 @@ export function bodyOf(d: Draft, board: BoardRead): CampaignBody {
     ackText: d.ackText.trim() || null,
     investorUrl: board.campaign.investorUrl,
     test: d.test,
+    partWorked: d.partWorked,
   };
 }
 
@@ -438,6 +442,23 @@ export function SettingsPart(props: PartProps) {
         </div>
         {whole("maxYears", "cp-field-max-years", t({ message: "The most years any part may take to deliver", context: "the Store, Crowdpool: a setting" }))}
         {whole("minRoleYears", "cp-field-min-role-years", t({ message: "The fewest years a role is offered for", context: "the Store, Crowdpool: a setting" }))}
+        {/* K63 point 2: settled when the campaign opens, as the currency is; a lot always counts the part worked. */}
+        <fieldset className="space-y-2" data-crowdpool-setting="partWorked">
+          <legend className={LABEL}>{t({ message: "When a co-founder leaves partway through a role period", context: "the Store, Crowdpool: a setting (K63)" })}</legend>
+          {(["kept", "lost"] as const).map((r) => (
+            <label key={r} className="flex items-center gap-3 text-sm text-foreground">
+              <input type="radio" className={TICK} name="cp-part-worked" checked={d.partWorked === r} disabled={board.campaign.status !== "draft"} onChange={() => set("partWorked", r)} data-crowdpool-part-worked={r} />
+              {r === "kept"
+                ? t({ message: "The days they worked in it count", context: "the Store, Crowdpool: an unfinished role period is kept (K63)" })
+                : t({ message: "That unfinished period counts for nothing", context: "the Store, Crowdpool: an unfinished role period is lost (K63)" })}
+            </label>
+          ))}
+          <span className={`${HINT} block`}>
+            {board.campaign.status === "draft"
+              ? t({ message: "Everyone reads it before they confirm. On a lot the days worked always count. It is settled when the campaign opens.", context: "the Store, Crowdpool: under what an unfinished role period counts for, a draft campaign (K63)" })
+              : t({ message: "Settled when the campaign opened. On a lot the days worked always count.", context: "the Store, Crowdpool: under what an unfinished role period counts for, settled (K63)" })}
+          </span>
+        </fieldset>
       </div>
 
       <div className={`${CARD} space-y-4`}>

@@ -451,7 +451,15 @@ export interface CampaignSettings {
    * subject, no ledger, no hub, removal whole) is the lanes' work, K46 (a) to (e).
    */
   test?: boolean;
+  /**
+   * K63: whether the part of a role period somebody worked before leaving counts, on a place that is no lot
+   * (`partWorkedRule`, value.ts). Settled when the campaign opens, as its currency is. Absent reads `kept`.
+   */
+  partWorked?: PartWorkedRule;
 }
+
+/** K63: what the part worked of an unfinished role period counts for when its person leaves: itself, or nothing. */
+export type PartWorkedRule = "kept" | "lost";
 
 /**
  * The record that a campaign's approvals are in place (R33: "Each village will run council before doing a

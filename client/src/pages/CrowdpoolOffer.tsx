@@ -50,6 +50,15 @@ function writePointer(slug: string, id: string | null) {
   }
 }
 
+/**
+ * What takes the form's place takes the reader with it: pressed at the foot of the long form, it stood above the
+ * screen and left them at the footer (live QA, 25 Dec 2026). One function for the page's life, so it runs once.
+ */
+const inItsPlace = (el: HTMLElement | null) => {
+  el?.focus({ preventScroll: true });
+  el?.scrollIntoView?.({ block: "center" });
+};
+
 export default function CrowdpoolOffer() {
   const { t, i18n } = useLingui();
   const [, params] = useRoute("/crowdpool/:slug/offer");
@@ -365,7 +374,7 @@ export default function CrowdpoolOffer() {
             </p>
           )}
           {gone && (
-            <div className="flex flex-col gap-2" role="alert" data-offer-gone={gone}>
+            <div className="flex flex-col gap-2" role="alert" tabIndex={-1} ref={inItsPlace} data-offer-gone={gone}>
               <p className={NOTE}>{routeWordsFor(i18n, gone)}</p>
               {gone === "CAMPAIGN_GONE" ? (
                 <Link href="/crowdpool" className={`${LINK_DOOR} self-start`} data-offer-gone-next="">
@@ -379,7 +388,7 @@ export default function CrowdpoolOffer() {
             </div>
           )}
           {older && !gone && (
-            <div className="flex flex-col gap-3" role="alert" data-offer-older="">
+            <div className="flex flex-col gap-3" role="alert" tabIndex={-1} ref={inItsPlace} data-offer-older="">
               <p className={NOTE}>{routeWordsFor(i18n, "OFFER_CHANGED", "basedOn")}</p>
               <button
                 type="button"

@@ -149,7 +149,7 @@ export function escapeHtml(s: string): string {
  *
  * Callers that do not care may keep ignoring the result.
  */
-export type MailResult = { sent: boolean; reason?: "no_api_key" | "no_sender" | "no_recipients" | "rejected" | "failed" };
+export type MailResult = { sent: boolean; reason?: "no_api_key" | "no_sender" | "no_recipients" | "suppressed" | "rejected" | "failed" };
 
 export interface MailerDeps {
   /** The stored email-config document, unmerged. */
@@ -202,6 +202,8 @@ export function mailResultOf(r: PostResult): MailResult {
   if (r.status === "sent") return { sent: true };
   if (r.reason === "no_api_key" || r.reason === "no_sender") return { sent: false, reason: r.reason };
   if (r.status === "skipped" && r.reason === "bad_address") return { sent: false, reason: "no_recipients" };
+  // The village's own list of addresses it no longer writes to. The provider was never asked.
+  if (r.reason === "suppressed") return { sent: false, reason: "suppressed" };
   if (r.reason === "rejected") return { sent: false, reason: "rejected" };
   return { sent: false, reason: "failed" };
 }
