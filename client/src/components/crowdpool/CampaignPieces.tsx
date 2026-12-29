@@ -69,6 +69,7 @@ export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
                   <span className="block text-sm font-medium text-foreground">{c.label}</span>
                   {choosing && <ArrowRight className="size-4 shrink-0 text-notice" aria-hidden="true" />}
                 </span>
+                {/* A space between the two lines, so the card's words read as words to anything that reads its text. */}{" "}
                 <span className="block font-display text-lg text-notice" data-category-figure="" data-category-from={categoryAsksMore(c, s) ? "" : undefined}>
                   {figure}
                 </span>
@@ -81,7 +82,8 @@ export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
                   <Link
                     href={categoryHref(href, c.id)}
                     className={CHOOSE_CATEGORY}
-                    aria-label={t({ message: `Choose ${c.label}, ${figure}`, context: "crowdpool campaign: a category card's name, opens the builder with it chosen, R51" })}
+                    // Its name starts with the words drawn on it, so a person who says what they see reaches it.
+                    aria-label={t({ message: `${c.label} ${figure}: choose this category`, context: "crowdpool campaign: a category card's name, its visible words first; opens the builder with it chosen, R51" })}
                     data-choose-category={c.id}
                   >
                     {shown}

@@ -15,7 +15,7 @@ import { crowdpoolApi, type CampaignRead, type HolderView } from "./api";
 import { moneyMinor, villageDay, villageToday } from "./format";
 import { DisownedLine, NotMineDoor } from "./NotMineDoor";
 import { partTitle } from "./OfferSummary";
-import { deliveryStateWord, offerStateWords } from "./words";
+import { deliveryWord, offerStateWords } from "./words";
 
 export default function NamedOffers({ read }: { read: CampaignRead }) {
   const { t, i18n } = useLingui();
@@ -114,18 +114,23 @@ export default function NamedOffers({ read }: { read: CampaignRead }) {
                             return (
                               <span key={d.id} className="grid gap-2" data-named-delivery={d.id} data-delivery-state={st}>
                                 <span className={HINT}>
-                                  {villageDay(d.dueOn) ?? d.dueOn} · {deliveryStateWord(i18n, st)}
+                                  {villageDay(d.dueOn) ?? d.dueOn} · {deliveryWord(i18n, st, d)}
                                 </span>
                                 {d.moneyIn?.awaitingYes && (
                                   <span className="grid gap-2" data-money-in-yes="">
                                     <span className={NOTE}>
                                       {arrived
-                                        ? t({ message: `The stewards recorded ${moneyMinor(d.valueMinor, settings.currency)}, arriving ${arrived}. Its record reads ${d.moneyIn.fingerprint}. If that is your payment, say so.`, context: "crowdpool status: the person's yes to a money-in record, E1" })
-                                        : t({ message: `The stewards recorded ${moneyMinor(d.valueMinor, settings.currency)}. Its record reads ${d.moneyIn.fingerprint}. If that is your payment, say so.`, context: "crowdpool status: the person's yes to a money-in record with no arrival day, E1" })}
+                                        ? t({ message: `The stewards recorded ${moneyMinor(d.valueMinor, settings.currency)}, arriving ${arrived}. If that is your payment, say so.`, context: "crowdpool status: the person's yes to a money-in record, E1" })
+                                        : t({ message: `The stewards recorded ${moneyMinor(d.valueMinor, settings.currency)}. If that is your payment, say so.`, context: "crowdpool status: the person's yes to a money-in record with no arrival day, E1" })}
                                     </span>
                                     <button type="button" className={`${BTN_NOTICE} justify-self-start`} disabled={busy} onClick={() => void yes(d.id, d.moneyIn!.fingerprint)} data-money-in-yes-button="">
                                       {t({ message: "Yes, that is my payment", context: "crowdpool status: the person's yes, E1" })}
                                     </button>
+                                    {/* The record's own code stays on the page for the person who wants it, out of the sentence. */}
+                                    <details className={HINT} data-money-in-code="">
+                                      <summary className="min-h-11 cursor-pointer py-2">{t({ message: "The record's code", context: "crowdpool status: opens the code of the money-in record a yes answers, E1" })}</summary>
+                                      <span className="block break-all">{d.moneyIn.fingerprint}</span>
+                                    </details>
                                     {/* K41 d: the other answer, by the same fingerprint (the partner's own record). */}
                                     <NotMineDoor
                                       fingerprint={d.moneyIn.fingerprint}

@@ -87,8 +87,8 @@ export default function ThreadWeb({ entries, lit = null, fresh = null, me = null
             data-lit={on ? "true" : "false"}
             className={th.mutual || on ? "text-notice" : "text-open"}
             strokeWidth={on ? 2.2 : 1.2}
-            initial={isFresh ? { pathLength: 0, opacity: 0.4 } : false}
-            animate={{ pathLength: 1, opacity: on ? 1 : lit ? 0.25 : 0.6 }}
+            initial={isFresh ? { pathLength: 0, pathSpacing: 1, opacity: 0.4 } : false}
+            animate={{ pathLength: 1, pathSpacing: 1, opacity: on ? 1 : lit ? 0.25 : 0.6 }}
             transition={isFresh ? { duration: 1.4, ease: [0.3, 0.7, 0.3, 1] } : { duration: 0.4 }}
           />
         );

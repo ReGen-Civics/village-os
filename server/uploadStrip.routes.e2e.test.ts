@@ -28,6 +28,7 @@ import { provisionTestDb, testDbConfigured, type TestDb, waitForPortFree } from 
 import { waitForHealth } from "./db/e2eBoot";
 import { FIXTURE_CAMERA, buildGeotaggedJpeg, buildPdfEmbedding } from "./lib/exifFixture";
 import { exifBlockHasGps, pdfLocationMarkers } from "./lib/uploads";
+import { MAX_INPUT_PIXELS } from "./lib/uploadVariants";
 import { putADocumentInThePack } from "./testkit/investorPack";
 
 const DB_CONFIGURED = testDbConfigured();
@@ -60,13 +61,16 @@ async function call(method: string, route: string, body?: unknown, token = found
   return { status: res.status, json, text };
 }
 
-/** Post a file with NO Authorization header at all. That is the point. */
-async function postAttachment(bytes: Buffer, name: string, type: string, token = "") {
+/**
+ * Post a file with NO Authorization header at all. That is the point. `from` names the address the upload arrives
+ * from, for a test that must leave the door's hourly count for one address (ten) to the tests around it.
+ */
+async function postAttachment(bytes: Buffer, name: string, type: string, token = "", from = "") {
   const form = new FormData();
   form.append("file", new Blob([new Uint8Array(bytes)], { type }), name);
   const res = await fetch(`${BASE}/api/work-with-us/attachment`, { // module-review-ok: the test client dialling the built server on localhost
     method: "POST",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(from ? { "X-Forwarded-For": from } : {}) },
     body: form,
   });
   const text = await res.text();
@@ -218,6 +222,23 @@ describe.skipIf(!DB_CONFIGURED)("the public proposal attachment door", () => {
     expect(meta.width, "a scan must come out the size it went in").toBe(1600);
     expect(meta.height).toBe(1200);
     expect(meta.format).toBe("jpeg");
+  });
+
+  it("refuses a picture of more pixels than the ceiling every picture door holds, and keeps nothing of it", async () => {
+    // A real picture, 7000 by 6000 in one flat colour: 42 million pixels in a file far under the door's 10 MB.
+    const wide = await plainJpeg(7000, 6000);
+    expect(7000 * 6000, "the fixture has to be past the ceiling").toBeGreaterThan(MAX_INPUT_PIXELS);
+    expect(wide.length, "and small enough to reach it").toBeLessThan(1024 * 1024);
+    const before = attachmentsNow().length;
+    const up = await postAttachment(wide, "survey-sheet.jpg", "image/jpeg", "", "198.51.100.77");
+    expect(up.status, up.text).toBe(400);
+    expect(up.json?.filename, "a refused picture is given no name").toBeUndefined();
+    expect(attachmentsNow().length, "and nothing of it is kept").toBe(before);
+    // One step inside the ceiling, the same door keeps a picture as it always did.
+    const kept = await postAttachment(await plainJpeg(7000, 5000), "site-plan.jpg", "image/jpeg", "", "198.51.100.77");
+    expect(kept.status, kept.text).toBe(200);
+    const meta = await sharp(fs.readFileSync(path.join(attachmentsDir(), String(kept.json.filename)))).metadata();
+    expect([meta.width, meta.height]).toEqual([7000, 5000]);
   });
 
   it("refuses a PDF that hides a geotagged photograph inside it, and says why", async () => {

@@ -16,10 +16,20 @@ suppression is worse than no audit, because it looks like diligence.
 
 ## Currently accepted
 
-**Nothing.** `pnpm.auditConfig.ignoreGhsas` is an empty array, and
-`pnpm audit --prod` reports "No known vulnerabilities found" at every severity,
-not only at `high`. The gate is green because the production dependency graph
-is clean, which is the only reason a gate is allowed to be green.
+**Nothing.** `pnpm.auditConfig.ignoreGhsas` is an empty array, so the blocking
+step passes with no exception behind it: `pnpm audit --prod --audit-level high`
+reports nothing at high or critical.
+
+Below the gate's level the count moves with the registry, so a figure here is a
+measurement with a date. On 2026-12-27 `pnpm audit --prod` reported one
+moderate advisory and nothing else: GHSA-rfgr-cjwv-66j6 in `semver@6.3.1`,
+which arrives through `@lingui/core` and `@lingui/react` by way of
+`@babel/core`. `semver@6.3.2` is the patched version, and the `^6.3.1` range
+`@babel/core` asks for admits it, so the next lockfile refresh closes it with
+`pnpm update semver` ("A version bump in the manifest can be inert in the
+lockfile", below, says why the refresh has to be asked for). It has an upstream
+fix, so by this page's own rule it is not accepted and is not on the ignore
+list. Run the command to read today's count.
 
 The array is kept in `package.json` rather than deleted so that the next
 addition to it is a one-line diff on an existing structure that a reviewer can

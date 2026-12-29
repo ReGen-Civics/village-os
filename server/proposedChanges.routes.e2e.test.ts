@@ -319,11 +319,13 @@ describe.skipIf(!DB_CONFIGURED)("proposed changes, end to end", () => {
     const acc = await call("POST", "/api/admin/proposals/accept", { items: [{ id }] });
     expect(acc.json.results, acc.text).toEqual([{ id, ok: true }]);
     const items = (await call("GET", "/api/sessions")).json.library.items as any[];
+    // The list reads newest first (the lead, 7 Dec 2026: "whenever showing agenda items show latest first"), so the
+    // proposal's second item, added a moment after its first, is at the top.
     expect(items.map((i) => [i.title, i.aim, i.circleId, i.rhythmKey, i.rhythmName, i.mine])).toEqual([
-      ["Adopt the water agreement", "decide", "pc-anchor", "main", "Thursday steward sync", true],
       ["Guest house opening", "explore", "pc-anchor", "main", "Thursday steward sync", true],
+      ["Adopt the water agreement", "decide", "pc-anchor", "main", "Thursday steward sync", true],
     ]);
-    expect(items[0].note).toBe("For consent.\n\nOwner role: Water Steward.\n\nDraft is in the shared folder.");
+    expect(items.find((i) => i.title === "Adopt the water agreement").note).toBe("For consent.\n\nOwner role: Water Steward.\n\nDraft is in the shared folder.");
     // They wait for Thursday, never Monday.
     const lines = ((await call("GET", "/api/sessions")).json.comingUp.rows as any[]).find((x) => x.circleId === "pc-anchor").rhythms as any[];
     expect(Object.fromEntries(lines.map((l) => [l.name, l.waiting]))).toEqual({ "Thursday steward sync": 2, "Monday all-staff": 0 });
