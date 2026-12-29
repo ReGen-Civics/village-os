@@ -86,7 +86,7 @@ describe("forgot password on a village that sends no email", () => {
     const server = app.listen(0, "127.0.0.1");
     servers.push(server);
     await new Promise((r) => server.once("listening", r));
-    const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/auth/forgot-password`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+    const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/auth/forgot-password`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) }); // module-review-ok: a test calling the server it started itself
     const body = await res.text();
     await new Promise((r) => setTimeout(r, 20));
     return { status: res.status, body, looked, sent };

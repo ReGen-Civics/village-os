@@ -34,7 +34,7 @@ let dataDir = "";
 let session = "";
 
 const call = async (method: string, url: string, body?: unknown, token?: string) => {
-  const res = await fetch(BASE + url, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const res = await fetch(BASE + url, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); // module-review-ok: a test calling the server it started itself
   return { status: res.status, json: (await res.json().catch(() => null)) as any };
 };
 const claim = (email: string, password = EMERGENCY) => call("POST", "/api/admin/bootstrap", { email, password, name: "Founder" });
