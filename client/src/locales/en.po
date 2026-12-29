@@ -1136,6 +1136,11 @@ msgctxt "game variable progression.multiplier.participant, label"
 msgid "Sending-budget multiplier: Participant"
 msgstr "Sending-budget multiplier: Participant"
 
+#: client/src/components/crowdpool/Leaving.tsx
+msgctxt "crowdpool status: the part worked is not counted, K65"
+msgid "{what}: the period that began on {began} was left unfinished, and this campaign does not count an unfinished period."
+msgstr "{what}: the period that began on {began} was left unfinished, and this campaign does not count an unfinished period."
+
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
 msgid "Detail (optional)"
@@ -3998,6 +4003,11 @@ msgctxt "the Store, Crowdpool: what asking to issue again does"
 msgid "Asks money in to issue the village equity the second key signed off. Nothing new is signed."
 msgstr "Asks money in to issue the village equity the second key signed off. Nothing new is signed."
 
+#: client/src/pages/CrowdpoolOfferStatus.tsx
+msgctxt "crowdpool status: before confirming, an unfinished role period is lost, K63"
+msgid "If you leave partway through a role period, that unfinished period counts for nothing. The periods you finished before it keep what they earned."
+msgstr "If you leave partway through a role period, that unfinished period counts for nothing. The periods you finished before it keep what they earned."
+
 #: client/src/pages/Badges.tsx
 #~ msgctxt "Badges, h1"
 #~ msgid "Badges & Skills"
@@ -6748,6 +6758,11 @@ msgctxt "role card status pill: an open role on a paid track"
 msgid "Open paid role"
 msgstr "Open paid role"
 
+#: client/src/components/crowdpool/Leaving.tsx
+msgctxt "crowdpool status: a paused role period when the person left, K65"
+msgid "{what}: the period that began on {began} was paused, so no days in it are counted."
+msgstr "{what}: the period that began on {began} was paused, so no days in it are counted."
+
 #: client/src/components/admin/ModuleSettingsSection.tsx
 msgctxt "module settings, where a setting lives elsewhere: library"
 msgid "Selling library credits for fiat is opened on the Library screen, behind its own caution card."
@@ -7599,6 +7614,11 @@ msgstr "<0/> community dial"
 msgctxt "brand preview, state chip: the saved value could not be read"
 msgid "Could not read"
 msgstr "Could not read"
+
+#: client/src/pages/ForgotPassword.tsx
+msgctxt "forgot password: the village has no email"
+msgid "So no link can reach you. Ask an admin to set up email, then try again here."
+msgstr "So no link can reach you. Ask an admin to set up email, then try again here."
 
 #: client/src/pages/gameMechanicsDialWords.ts
 msgctxt "game variable unit"
@@ -13493,6 +13513,11 @@ msgctxt "server message: comms members"
 msgid "That's a lot of proposals in an hour. Wait a little and try again."
 msgstr "That's a lot of proposals in an hour. Wait a little and try again."
 
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: a leaving in a test campaign (K63)"
+msgid "This is a test campaign, so nothing is issued."
+msgstr "This is a test campaign, so nothing is issued."
+
 #: client/src/components/admin/SubmissionHandling.tsx
 msgctxt "SubmissionHandling, the one status system: button that takes the form back to its first status"
 msgid "Put back to new"
@@ -14081,6 +14106,11 @@ msgctxt "ReasonSheet, button"
 msgid "Cancel"
 msgstr "Cancel"
 
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: what to answer before a leaving is recorded (K66)"
+msgid "Not confirmed: answer each one first"
+msgstr "Not confirmed: answer each one first"
+
 #: client/src/components/ContributorRoutes.tsx
 msgctxt "four ways to build: a quest, what you bring"
 msgid "One piece of work you want to do."
@@ -14598,6 +14628,11 @@ msgstr "Money in ended this record, so the delivery waits for its money again. R
 msgctxt "work with us, form, label of an attached file with no name"
 msgid "Attached"
 msgstr "Attached"
+
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: the slip's heading, a co-founder leaving (K63)"
+msgid "{names}: leaving, last day {lastDay}"
+msgstr "{names}: leaving, last day {lastDay}"
 
 #: client/src/pages/Governance.tsx
 #~ msgid "Who approves each kind of decision, who is asked first, who is told, and how it is made. These answers come from the rules this village runs on today, so they change when the village changes them."
@@ -21905,6 +21940,11 @@ msgctxt "server message: launch"
 msgid "\"{title}\" has to be done, so declining it is not one of the answers"
 msgstr "\"{title}\" has to be done, so declining it is not one of the answers"
 
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: a leaving with no period running (K63)"
+msgid "No role period is running on that day."
+msgstr "No role period is running on that day."
+
 #: client/src/lib/serverWords/families/comms.ts
 msgctxt "server message: guests"
 msgid "This gathering isn't taking answers. Pick another on the calendar."
@@ -22532,6 +22572,11 @@ msgstr "Calendar layers"
 msgctxt "season page"
 msgid "Changes not filed yet"
 msgstr "Changes not filed yet"
+
+#: client/src/pages/Bootstrap.tsx
+msgctxt "Bootstrap, span"
+msgid "You are this village’s founder. Sign in with the password you have."
+msgstr "You are this village’s founder. Sign in with the password you have."
 
 #: client/src/components/LookPanel.tsx
 msgctxt "admin look, what an exact colour slot paints"
@@ -23227,6 +23272,11 @@ msgstr "What we tend"
 msgctxt "admin gate card, the comment box's label: people's notes, never sent to the applicant"
 msgid "A note for the people who see this card. {first} never sees it."
 msgstr "A note for the people who see this card. {first} never sees it."
+
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: the slip's press, a co-founder leaving (K63)"
+msgid "Record that {names} left on {lastDay}"
+msgstr "Record that {names} left on {lastDay}"
 
 #. placeholder {0}: res.status
 #: client/src/components/admin/comms/PathJourneyOptions.tsx
@@ -25282,6 +25332,11 @@ msgstr "Comms switches on for members. Welcomes, receipts and every journey you 
 msgctxt "ModuleDetail, p"
 msgid "Resting for now. It needs {needs}, which is off here, and it comes back the moment that is on again."
 msgstr "Resting for now. It needs {needs}, which is off here, and it comes back the moment that is on again."
+
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: the door to where a person is taken off a role (K65)"
+msgid "Open the org chart"
+msgstr "Open the org chart"
 
 #: client/src/components/map/statChipWords.ts
 msgctxt "map chip example hearts, label"
@@ -30354,6 +30409,11 @@ msgstr "The circle's 2 business days have passed, so answers are closed."
 #~ msgid "Open Village Settings"
 #~ msgstr "Open Village Settings"
 
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: an ended role period its person says is delivered (K63)"
+msgid "They say it was delivered."
+msgstr "They say it was delivered."
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, li"
 msgid "Prepaid credits can be a regulated product (gift-card and escheatment law in some places). This is the point to ask a lawyer, not after."
@@ -32079,6 +32139,11 @@ msgctxt "game variable progression.unlock.mechanics.propose, description"
 msgid "Which rung of the ladder grants \"mechanics.propose\" by progression alone. Roles and badges can still grant it at any stage; \"never by stage\" makes it role/badge-only. This is the constitution's parameter table, so move rungs deliberately."
 msgstr "Which rung of the ladder grants \"mechanics.propose\" by progression alone. Roles and badges can still grant it at any stage; \"never by stage\" makes it role/badge-only. This is the constitution's parameter table, so move rungs deliberately."
 
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: under what an unfinished role period counts for, settled (K63)"
+msgid "Settled when the campaign opened. On a lot the days worked always count."
+msgstr "Settled when the campaign opened. On a lot the days worked always count."
+
 #: client/src/components/profile/InvitePanel.tsx
 msgctxt "InvitePanel, h2"
 msgid "Invite somebody"
@@ -33336,6 +33401,11 @@ msgctxt "proposal versions: the kicker"
 msgid "The proposal"
 msgstr "The proposal"
 
+#: client/src/components/crowdpool/Leaving.tsx
+msgctxt "crowdpool status: a payment or a thing with no arrival recorded when the person left, K66"
+msgid "{what}, due {due}: no arrival recorded."
+msgstr "{what}, due {due}: no arrival recorded."
+
 #: client/src/components/road/panel.tsx
 #: client/src/components/road/RoadFrame.tsx
 msgctxt "road to launch, the page's name"
@@ -33420,6 +33490,11 @@ msgctxt "WizardField, label"
 msgid "Add a rule to this proposal"
 msgstr "Add a rule to this proposal"
 
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a settings save refused, settled at opening (K63)"
+msgid "What an unfinished role period counts for was settled when the campaign opened, so it stays."
+msgstr "What an unfinished role period counts for was settled when the campaign opened, so it stays."
+
 #: client/src/components/crowdpool/BuilderParts.tsx
 msgctxt "crowdpool builder: the role picker"
 msgid "Role"
@@ -33469,6 +33544,11 @@ msgstr "The agenda items didn't load. Try again in a moment."
 msgctxt "game variable redemption.tokens, label"
 msgid "Which tokens may be redeemed"
 msgstr "Which tokens may be redeemed"
+
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a delivery's state, not confirmed when its person left (K63)"
+msgid "Ended when they left"
+msgstr "Ended when they left"
 
 #: client/src/components/admin/comms/CommsSetupEditors.tsx
 msgctxt "mail settings, API key: how to make one"
@@ -36219,6 +36299,11 @@ msgctxt "EventsAdminPanel, toast"
 msgid "Slot added"
 msgstr "Slot added"
 
+#: client/src/components/crowdpool/words.ts
+msgctxt "crowdpool delivery state: not confirmed when the person left, K63"
+msgid "Ended when you left"
+msgstr "Ended when you left"
+
 #: client/src/components/roleDraft/ArchetypeStep.tsx
 #~ msgctxt "roles page archetypes"
 #~ msgid "An archetype is the kind of work you do best. Choose the one that fits you most, and you can add more on the next page. Many people play two or three, and you may choose all five."
@@ -36953,6 +37038,11 @@ msgstr "Your companions"
 msgctxt "role card panels: pasteLabel"
 msgid "Your role description, or a role card"
 msgstr "Your role description, or a role card"
+
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: what the letter says, what was not done (K66)"
+msgid "Each one you marked as not done, or with no arrival recorded."
+msgstr "Each one you marked as not done, or with no arrival recorded."
 
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: a section"
@@ -40012,6 +40102,12 @@ msgctxt "quest editor"
 msgid "Suggested {0}, likely {1} to {2}."
 msgstr "Suggested {0}, likely {1} to {2}."
 
+#. placeholder {0}: readers.length
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: how many letters a leaving sends (K65)"
+msgid "{0, plural, one {# letter, by email.} other {# letters, by email.}}"
+msgstr "{0, plural, one {# letter, by email.} other {# letters, by email.}}"
+
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.tier_structural_quorum_pct, description"
 msgid "The least share of the village's voting weight that must turn up before a structural change can be decided. Structural means it changes how the village decides or who belongs to it: the unity and quorum settings themselves, how ballots decide, who may be admitted, what the village mints, and turning a part of the Game on or off. The shipped 50 is this platform's starting number and your village may raise it. It cannot go below the platform floor."
@@ -40620,6 +40716,11 @@ msgstr "In two days, 9:00"
 #~ msgctxt "admin gate board, the confirm's kicker"
 #~ msgid "Move and send"
 #~ msgstr "Move and send"
+
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused (K63)"
+msgid "Only a confirmed co-founder's leaving is recorded here. Nothing changed."
+msgstr "Only a confirmed co-founder's leaving is recorded here. Nothing changed."
 
 #: client/src/lib/serverWords/families/ballot.ts
 msgctxt "server message: ballots"
@@ -44943,6 +45044,11 @@ msgctxt "notice term, body"
 msgid "The agreement to keep holding this role unasked has run out, and the powers that came with it have ended with it. It is the moment to say whether you want to carry on."
 msgstr "The agreement to keep holding this role unasked has run out, and the powers that came with it have ended with it. It is the moment to say whether you want to carry on."
 
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: what the letter says, what stays (K65)"
+msgid "That what they delivered before keeps what it earned."
+msgstr "That what they delivered before keeps what it earned."
+
 #: client/src/components/governance/ObjectionPanel.tsx
 msgctxt "objection panel, summary of the objections that block"
 msgid "{standing, plural, one {# objection stands, and this cannot carry while it does.} other {# objections stand, and this cannot carry while they do.}}"
@@ -47336,6 +47442,12 @@ msgctxt "notice session, title"
 msgid "{asker} decided, after asking for your advice"
 msgstr "{asker} decided, after asking for your advice"
 
+#. placeholder {0}: w.listOf(plan.seats.map(labelOf))
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: a leaving does not take the person off their role (K65)"
+msgid "Still holding their role: {0}. This press does not take them off it, and a role taken through the crowdpool pays nothing of its own. Press Unseat on the role, in the org chart."
+msgstr "Still holding their role: {0}. This press does not take them off it, and a role taken through the crowdpool pays nothing of its own. Press Unseat on the role, in the org chart."
+
 #: client/src/components/admin/SaberraSyncSchedule.tsx
 msgctxt "sera sync, save button"
 msgid "Save schedule"
@@ -47709,6 +47821,12 @@ msgstr "Its settings changed, by {0}"
 msgctxt "go live plan, step 6 (domain), why the step exists"
 msgid "Until this is done the village answers only at whatever address Railway gave it."
 msgstr "Until this is done the village answers only at whatever address Railway gave it."
+
+#. placeholder {0}: villageDay(left.lastDay)
+#: client/src/components/crowdpool/Leaving.tsx
+msgctxt "crowdpool status: the person left after confirming, K65"
+msgid "Your last day was {0}. What was still to come has ended."
+msgstr "Your last day was {0}. What was still to come has ended."
 
 #: client/src/components/crowdpool/words.ts
 #: client/src/pages/CrowdpoolOfferStatus.tsx
@@ -54948,6 +55066,11 @@ msgctxt "game variable cycle.settlement_mode, choice proposal, label"
 msgid "The village votes"
 msgstr "The village votes"
 
+#: client/src/pages/ForgotPassword.tsx
+msgctxt "forgot password: the village has no email"
+msgid "A founder who runs the village's server can use its emergency password."
+msgstr "A founder who runs the village's server can use its emergency password."
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, introductions, count tile"
 msgid "Surfaced this moon"
@@ -55119,6 +55242,11 @@ msgstr "Attraction follows the Moon. With a chosen birth time it may read differ
 msgctxt "approval inbox: a filter"
 msgid "Fix first"
 msgstr "Fix first"
+
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: opens the record of a confirmed co-founder leaving (K63)"
+msgid "They are leaving"
+msgstr "They are leaving"
 
 #: client/src/components/canvas/CanvasFrameAdopt.tsx
 msgid "Your note (optional to adopt, needed to decline)"
@@ -58141,6 +58269,11 @@ msgstr "Edit the Build Progress tracker shown on the homepage."
 msgctxt "treasury: hero, a holder by a badge before the village holds the power"
 msgid "You hold the power behind this desk through a badge."
 msgstr "You hold the power behind this desk through a badge."
+
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: a leaving that counts nothing (K63)"
+msgid "No village equity moves with this press."
+msgstr "No village equity moves with this press."
 
 #: client/src/pages/Introductions.tsx
 msgctxt "coming soon: the introductions board"
@@ -61827,6 +61960,12 @@ msgctxt "site menu: the admin's review page"
 msgid "Review"
 msgstr "Review"
 
+#. placeholder {0}: board.campaign.title
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: the letter's subject, a co-founder leaving (K63)"
+msgid "Your leaving is recorded: {0}"
+msgstr "Your leaving is recorded: {0}"
+
 #: client/src/components/camp/desk/deskWords.ts
 msgctxt "camp desk, a decision"
 msgid "Not decided"
@@ -63430,6 +63569,11 @@ msgctxt "Admin, button"
 msgid "Close credit sales"
 msgstr "Close credit sales"
 
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: a payment or a thing answered when its person left (K66)"
+msgid "No arrival recorded"
+msgstr "No arrival recorded"
+
 #: client/src/components/admin/fire/TodayView.tsx
 msgctxt "the Fire, where a waiting thing is decided"
 msgid "Decided in {place}"
@@ -63622,6 +63766,11 @@ msgstr "Each link opens the page as you, signed in, so you may see more there th
 msgctxt "server message: companions"
 msgid "A title holds up to {MAX_TITLE} characters."
 msgstr "A title holds up to {MAX_TITLE} characters."
+
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: a leaving on the day a period began (K63)"
+msgid "{role}: no day of the period from {from} to {to} was worked."
+msgstr "{role}: no day of the period from {from} to {to} was worked."
 
 #: client/src/components/fireflyPath/MoreRoles.tsx
 msgctxt "founding application, coming-soon roles under the picker"
@@ -63951,6 +64100,11 @@ msgstr "Fix the lines above in the file and choose it again. A file with any pro
 msgctxt "module redemption, description"
 msgid "A member asks for tokens they hold to become something real off the platform: cash, a service, a share. Asking holds the tokens, a steward confirms once the village has paid, and only then are the tokens destroyed; a refusal, a withdrawal or an expiry gives them back in full. Funds-bearing: read the legal card before enabling."
 msgstr "A member asks for tokens they hold to become something real off the platform: cash, a service, a share. Asking holds the tokens, a steward confirms once the village has paid, and only then are the tokens destroyed; a refusal, a withdrawal or an expiry gives them back in full. Funds-bearing: read the legal card before enabling."
+
+#: client/src/pages/CrowdpoolOfferStatus.tsx
+msgctxt "crowdpool offer state: the person left after confirming, K65"
+msgid "You left"
+msgstr "You left"
 
 #: client/src/components/canvas/ConflictAgreementEditor.tsx
 msgid "Saved as a draft. Nobody has adopted it yet."
@@ -69525,6 +69679,11 @@ msgstr "the identity pack"
 #~ msgid "Say it as a percent of yourself. The open work and the roles you see will fit it. Only you see this."
 #~ msgstr "Say it as a percent of yourself. The open work and the roles you see will fit it. Only you see this."
 
+#: client/src/pages/ForgotPassword.tsx
+msgctxt "forgot password: the village has no email"
+msgid "This village sends no email yet"
+msgstr "This village sends no email yet"
+
 #. placeholder {0}: d.segments
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, call recordings, toast after a recording is ingested"
@@ -69702,6 +69861,11 @@ msgstr "Factual note on {roleName}"
 msgctxt "CashPayoutsTab, aria-label"
 msgid "Totals"
 msgstr "Totals"
+
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: what the letter says, a co-founder leaving (K65)"
+msgid "Their last day, your reason, and what was counted of the period they were in."
+msgstr "Their last day, your reason, and what was counted of the period they were in."
 
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: a row, what deciding it does"
@@ -71155,6 +71319,11 @@ msgstr "The first time"
 msgctxt "server message: field guide"
 msgid "The guide can't answer right now. Your words are safe in the box."
 msgstr "The guide can't answer right now. Your words are safe in the box."
+
+#: client/src/components/crowdpool/Leaving.tsx
+msgctxt "crowdpool status: a role period recorded as not done when the person left, K65"
+msgid "{what}, the period due {due}: recorded as not done."
+msgstr "{what}, the period due {due}: recorded as not done."
 
 #: client/src/lib/serverWords/families/pay.ts
 msgctxt "server message: pay"
@@ -75909,6 +76078,11 @@ msgctxt "role terms: a settings check"
 msgid "This needs to be words."
 msgstr "This needs to be words."
 
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: what recording a leaving does (K63)"
+msgid "Records their last day, counts what is said above, and ends their offer."
+msgstr "Records their last day, counts what is said above, and ends their offer."
+
 #: client/src/pages/OrgDraft.tsx
 msgctxt "draft page: state"
 msgid "Under a village vote"
@@ -76498,6 +76672,11 @@ msgstr "Set yours on your profile"
 msgctxt "letter history, state badge: the letter was cancelled"
 msgid "Cancelled"
 msgstr "Cancelled"
+
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused (K65)"
+msgid "Something is still not confirmed. Confirm each one, or mark it as not done or with no arrival recorded, first. Nothing changed."
+msgstr "Something is still not confirmed. Confirm each one, or mark it as not done or with no arrival recorded, first. Nothing changed."
 
 #: client/src/components/openProposal/onboardingWords.ts
 msgctxt "applicant onboarding: referencesNone"
@@ -78091,6 +78270,14 @@ msgstr "Change {label} to {to}"
 #: client/src/pages/ChangeRequests.tsx
 #~ msgid "Step {n} of 4: {words}. Review ends {ends}"
 #~ msgstr "Step {n} of 4: {words}. Review ends {ends}"
+
+#. placeholder {0}: p.daysWorked
+#. placeholder {1}: p.daysInPeriod
+#. placeholder {2}: w.money(p.partMinor)
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: a leaving, the part worked is lost (K63)"
+msgid "{role}: {0} of {1} days worked in the period from {from} to {to}, worth {2}. This campaign does not count an unfinished period, so none of it counts."
+msgstr "{role}: {0} of {1} days worked in the period from {from} to {to}, worth {2}. This campaign does not count an unfinished period, so none of it counts."
 
 #: client/src/pages/ProposeQuest.tsx
 msgctxt "propose a quest: empties the form and what this device keeps"
@@ -80432,6 +80619,11 @@ msgctxt "ShapePicker, p"
 msgid "The village's shape"
 msgstr "The village's shape"
 
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused (K63)"
+msgid "That last day cannot be given. It is never before they confirmed, before a role period already confirmed ends, or after today."
+msgstr "That last day cannot be given. It is never before they confirmed, before a role period already confirmed ends, or after today."
+
 #: client/src/components/consent/consentWords.ts
 msgctxt "consent between meetings: what asking for a call means"
 msgid "You want to talk it through first. The clock pauses until the call is held."
@@ -80456,6 +80648,11 @@ msgstr "These stay with the founders."
 msgctxt "journeys screen, error when a step's test email could not be sent"
 msgid "The test email could not be sent"
 msgstr "The test email could not be sent"
+
+#: client/src/pages/Bootstrap.tsx
+msgctxt "Bootstrap, field note"
+msgid "This is the <0>ADMIN_PASSWORD</0> variable where this village is hosted, also called its emergency password. It is not your account password, is never stored here and never appears in a link."
+msgstr "This is the <0>ADMIN_PASSWORD</0> variable where this village is hosted, also called its emergency password. It is not your account password, is never stored here and never appears in a link."
 
 #: client/src/components/admin/AgentsPanel.tsx
 msgid "Paste the paths as JSON, in the shape the list saves: a paths list of method, path, confirm and label. Paths already on the list stay; a pasted one that is there already takes the pasted confirm and words."
@@ -89119,6 +89316,13 @@ msgctxt "the Store, Investors: investor answers waiting for a decision"
 msgid "{waiting} wait"
 msgstr "{waiting} wait"
 
+#. placeholder {0}: labelOf(p.partId)
+#. placeholder {1}: w.money(p.valueMinor)
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: a leaving, a payment or thing already recorded in money in (K63)"
+msgid "{0}, {1}: recorded before, so it goes on as it would have."
+msgstr "{0}, {1}: recorded before, so it goes on as it would have."
+
 #: client/src/components/openProposal/ProposalEdits.tsx
 msgctxt "proposal edits: an answer's name"
 msgid "Why them"
@@ -89982,6 +90186,11 @@ msgctxt "the Fire, a waiting thing that lapses undecided"
 msgid "Lapses on {lapses} if nobody decides it."
 msgstr "Lapses on {lapses} if nobody decides it."
 
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: a leaving, what stays and what ends (K63)"
+msgid "What was confirmed before stays counted. Everything else still to come ends, payments and things too."
+msgstr "What was confirmed before stays counted. Everything else still to come ends, payments and things too."
+
 #. placeholder {0}: offer.by
 #: client/src/components/camp/OfferCard.tsx
 msgctxt "camp"
@@ -90338,6 +90547,12 @@ msgstr "Where"
 msgctxt "Admin, h3"
 msgid "Shelves"
 msgstr "Shelves"
+
+#. placeholder {0}: w.money(owed)
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: a leaving whose part stays owed, and why (K65)"
+msgid "{0} is confirmed as delivered. Its village equity is not issued now and stays owed. {why}"
+msgstr "{0} is confirmed as delivered. Its village equity is not issued now and stays owed. {why}"
 
 #: client/src/pages/Roles.tsx
 #: client/src/pages/RoleShare.tsx
@@ -91466,9 +91681,9 @@ msgid "Saving..."
 msgstr "Saving..."
 
 #: client/src/pages/Bootstrap.tsx
-msgctxt "Bootstrap, field note"
-msgid "This is the <0>ADMIN_PASSWORD</0> variable where this village is hosted, not your account password. It is never stored here and never appears in a link."
-msgstr "This is the <0>ADMIN_PASSWORD</0> variable where this village is hosted, not your account password. It is never stored here and never appears in a link."
+#~ msgctxt "Bootstrap, field note"
+#~ msgid "This is the <0>ADMIN_PASSWORD</0> variable where this village is hosted, not your account password. It is never stored here and never appears in a link."
+#~ msgstr "This is the <0>ADMIN_PASSWORD</0> variable where this village is hosted, not your account password. It is never stored here and never appears in a link."
 
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, what Pause all does"
@@ -93826,6 +94041,12 @@ msgstr "Camp desk"
 msgctxt "open proposal card"
 msgid "Your time zone"
 msgstr "Your time zone"
+
+#. placeholder {0}: w.day(cameOn)
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: a delivery's date, once its person left (K66)"
+msgid "arrived {0}"
+msgstr "arrived {0}"
 
 #: client/src/components/SwapCard.tsx
 msgctxt "SwapCard, dt"
@@ -96338,6 +96559,11 @@ msgstr "Approve the invoice, {0}"
 #~ msgid "{0}{1} read, {2} {3}, {4} already seen, {5} dropped by Sera for an email{6}.{7}"
 #~ msgstr "{0}{1} read, {2} {3}, {4} already seen, {5} dropped by Sera for an email{6}.{7}"
 
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: an unfinished role period is lost (K63)"
+msgid "That unfinished period counts for nothing"
+msgstr "That unfinished period counts for nothing"
+
 #: client/src/components/FooterJoin.tsx
 msgctxt "Layout, h2"
 msgid "Join"
@@ -96598,6 +96824,12 @@ msgstr "Back to the session"
 msgctxt "the Store, Crowdpool: the launch checklist"
 msgid "Before offers open"
 msgstr "Before offers open"
+
+#. placeholder {0}: plan.lot.label
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: a leaving frees a lot (K63)"
+msgid "{0} comes free for somebody else."
+msgstr "{0} comes free for somebody else."
 
 #: client/src/pages/Governance.tsx
 msgctxt "governance page section heading"
@@ -96966,6 +97198,12 @@ msgstr "Upcoming"
 msgctxt "applicant's application status, while you wait"
 msgid "None of this is required. These are open doors to meet us."
 msgstr "None of this is required. These are open doors to meet us."
+
+#. placeholder {0}: w.money(now)
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: what a leaving issues (K65)"
+msgid "{0} is confirmed as delivered, and the village equity it earns is issued now, at the village's rate."
+msgstr "{0} is confirmed as delivered, and the village equity it earns is issued now, at the village's rate."
 
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module conflict-evolution, benefit 3"
@@ -98633,6 +98871,11 @@ msgctxt "exit policy page title"
 msgid "Leaving Well"
 msgstr "Leaving Well"
 
+#: client/src/pages/CrowdpoolOfferStatus.tsx
+msgctxt "crowdpool status: the deliveries' heading once the person left, K65"
+msgid "What was confirmed"
+msgstr "What was confirmed"
+
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable documents.model_drafts_per_day, description"
 msgid "How many times one account may ask a model to draft from a document in a day, on the village's key. A member who brings their own key is not counted. 0 means no model drafts on the village's key; the words-only draft always works."
@@ -99994,6 +100237,11 @@ msgstr "Your email: {0}. Verified {1}."
 msgctxt "server message: several places"
 msgid "Not found"
 msgstr "Not found"
+
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: under what an unfinished role period counts for, a draft campaign (K63)"
+msgid "Everyone reads it before they confirm. On a lot the days worked always count. It is settled when the campaign opens."
+msgstr "Everyone reads it before they confirm. On a lot the days worked always count. It is settled when the campaign opens."
 
 #: client/src/pages/StructureReview.tsx
 msgctxt "StructureReview, span"
@@ -102997,6 +103245,11 @@ msgctxt "server message: feedback"
 msgid "Sign in as yourself to ask a question."
 msgstr "Sign in as yourself to ask a question."
 
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: the day a co-founder leaves (K63)"
+msgid "Their last day"
+msgstr "Their last day"
+
 #: client/src/pages/ConsentProposal.tsx
 msgctxt "consent between meetings: the proposal page"
 msgid "Who was asked"
@@ -105894,6 +106147,11 @@ msgstr "Review it on the map, then publish"
 #: client/src/lib/renewalWords.ts
 msgid "Wait until {name}'s invoice is in and approved (due by {due}), then accept by {by}."
 msgstr "Wait until {name}'s invoice is in and approved (due by {due}), then accept by {by}."
+
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: a leaving, a paused period (K63)"
+msgid "{role}: the period from {from} to {to} is paused, so no days in it count. If that is wrong, resume it in Deliveries first."
+msgstr "{role}: the period from {from} to {to} is paused, so no days in it count. If that is wrong, resume it in Deliveries first."
 
 #: client/src/components/power/roleSheetMirror.ts
 msgctxt "role card"
@@ -118055,6 +118313,14 @@ msgctxt "tokens tab, toast after creating a token"
 msgid "Token \"{tokenName}\" created"
 msgstr "Token \"{tokenName}\" created"
 
+#. placeholder {0}: labelOf(p.partId)
+#. placeholder {1}: w.day(p.dueOn)
+#. placeholder {2}: w.money(p.valueMinor)
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: tick an ended role period as not done (K63)"
+msgid "Not done: {0}, due {1}, {2}"
+msgstr "Not done: {0}, due {1}, {2}"
+
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the desk, open a saved letter"
 msgid "Open"
@@ -119825,6 +120091,11 @@ msgctxt "game variable progression.unlock.member.vouch, label"
 msgid "Stage that unlocks: member.vouch"
 msgstr "Stage that unlocks: member.vouch"
 
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: recording a leaving, the second confirmation (K63)"
+msgid "Record that {names} left on {lastDay}. It cannot be undone here."
+msgstr "Record that {names} left on {lastDay}. It cannot be undone here."
+
 #: client/src/components/companionWelcome/CompanionWelcome.tsx
 msgctxt "companion welcome, lens card name"
 msgid "Vedic chart"
@@ -120153,6 +120424,11 @@ msgstr "Not chosen yet"
 #~ msgid "For {roleName}, if the village takes your application forward:"
 #~ msgstr "For {roleName}, if the village takes your application forward:"
 
+#: client/src/pages/Bootstrap.tsx
+msgctxt "Bootstrap, p"
+msgid "This page only ever creates the first founder, or recovers the account named in BREAK_GLASS_ADMIN_EMAIL. Once a village has a founder, the shared password stops authenticating anyone else."
+msgstr "This page only ever creates the first founder, or recovers the account named in BREAK_GLASS_ADMIN_EMAIL. Once a village has a founder, the shared password stops authenticating anyone else."
+
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: why a notice of this kind matters, kind payments_alert"
 msgid "Something about money needs a person: a hold lifted, a signature refused, a charge disputed."
@@ -120338,6 +120614,7 @@ msgid "{who}, accepted for {roles}"
 msgstr "{who}, accepted for {roles}"
 
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
 msgctxt "the Store, Crowdpool: the reason box"
 msgid "Your reason, which the person reads (needed)"
 msgstr "Your reason, which the person reads (needed)"
@@ -120527,6 +120804,11 @@ msgstr "Chart colour 5"
 msgctxt "sent feedback, button that withdraws a queued message"
 msgid "Withdraw"
 msgstr "Withdraw"
+
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: what the letter says, a payment that goes on (K65)"
+msgid "That a payment or a thing already recorded goes on, and may still need their yes."
+msgstr "That a payment or a thing already recorded goes on, and may still need their yes."
 
 #: client/src/pages/Governance.tsx
 msgctxt "how we work together: read"
@@ -121576,6 +121858,14 @@ msgstr "Pinned"
 msgctxt "module network, description"
 msgid "Federation with other villages running this platform: publish your needs and offers to the network, and read what peer villages share. Foundations for co-hiring, shared events and resource pooling. You choose exactly which villages to listen to; publishing an item is an explicit act, and nothing about individual members is ever shared."
 msgstr "Federation with other villages running this platform: publish your needs and offers to the network, and read what peer villages share. Foundations for co-hiring, shared events and resource pooling. You choose exactly which villages to listen to; publishing an item is an explicit act, and nothing about individual members is ever shared."
+
+#. placeholder {0}: p.daysWorked
+#. placeholder {1}: p.daysInPeriod
+#. placeholder {2}: w.money(p.countedMinor)
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: a leaving, the part worked is kept (K63)"
+msgid "{role}: {0} of {1} days worked in the period from {from} to {to}. That part counts: {2}."
+msgstr "{role}: {0} of {1} days worked in the period from {from} to {to}. That part counts: {2}."
 
 #: client/src/components/setupGame/SpringPackets.tsx
 msgctxt "SpringPackets, label"
@@ -124218,6 +124508,14 @@ msgctxt "pricing desk"
 msgid "from"
 msgstr "from"
 
+#. placeholder {0}: labelOf(p.partId)
+#. placeholder {1}: w.day(p.dueOn)
+#. placeholder {2}: w.money(p.valueMinor)
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: tick a payment or a thing with no arrival recorded (K66)"
+msgid "No arrival recorded: {0}, due {1}, {2}"
+msgstr "No arrival recorded: {0}, due {1}, {2}"
+
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
 msgid "Loading."
@@ -125834,6 +126132,11 @@ msgctxt "garden place holders, a role and the people seated in it"
 msgid "{role} ({0})"
 msgstr "{role} ({0})"
 
+#: client/src/pages/ForgotPassword.tsx
+msgctxt "forgot password: the village has no email"
+msgid "Open the emergency claim"
+msgstr "Open the emergency claim"
+
 #: client/src/components/feedback/GuideFeedback.tsx
 msgctxt "voice field label: feedback detail"
 msgid "The details"
@@ -126045,6 +126348,7 @@ msgctxt "module page, support, when the deployment answers for the module"
 msgid "Whoever runs this deployment answers for it."
 msgstr "Whoever runs this deployment answers for it."
 
+#: client/src/components/crowdpool/NamedOffers.tsx
 #: client/src/pages/CrowdpoolOfferStatus.tsx
 msgctxt "crowdpool status: open a part's folded deliveries, walk W26"
 msgid "Each date and how it stands"
@@ -127148,6 +127452,11 @@ msgctxt "Admin, p"
 msgid "Nothing moves until you press Apply. Reassignment cadence is <0>{0}</0>."
 msgstr "Nothing moves until you press Apply. Reassignment cadence is <0>{0}</0>."
 
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: a group"
+msgid "Confirmed co-founders"
+msgstr "Confirmed co-founders"
+
 #. placeholder {0}: plural(counts.unsettled, "role needs", "roles need")
 #: client/src/pages/StructureReview.tsx
 #~ msgctxt "StructureReview, b"
@@ -127357,6 +127666,11 @@ msgstr "Let {name} read the whole investor page?"
 msgctxt "GameRolesTab, toast"
 msgid "Removed"
 msgstr "Removed"
+
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: under what to answer before a leaving is recorded (K66)"
+msgid "Confirm each one in Deliveries first, or tick it here if it was not done, or if no arrival of it is recorded. One ticked here counts nothing."
+msgstr "Confirm each one in Deliveries first, or tick it here if it was not done, or if no arrival of it is recorded. One ticked here counts nothing."
 
 #: client/src/components/proposals/CodeChip.tsx
 msgctxt "proposed changes: a short code"
@@ -129302,6 +129616,11 @@ msgstr "Write the checklists on this card, or import a file of them, then switch
 msgctxt "server message: resource"
 msgid "No approval is needed under this rule. Spend it well"
 msgstr "No approval is needed under this rule. Spend it well"
+
+#: client/src/pages/Bootstrap.tsx
+msgctxt "Bootstrap, a"
+msgid "Sign in"
+msgstr "Sign in"
 
 #: client/src/components/openProposal/TermsWeOffer.tsx
 msgctxt "reviewer's terms panel for a proposal"
@@ -136157,6 +136476,13 @@ msgctxt "player card, tasks per moon range"
 msgid "{min} to {max} tasks a moon"
 msgstr "{min} to {max} tasks a moon"
 
+#. placeholder {0}: w.day(left.lastDay)
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: a co-founder who left, with their last day (K63)"
+msgid "Left. Their last day: {0}"
+msgstr "Left. Their last day: {0}"
+
 #: client/src/components/tasks/taskWords.ts
 msgctxt "task board: mail.sentAtClose"
 msgid "Sent when the session closed"
@@ -138291,6 +138617,12 @@ msgctxt "a typed answer translated on the reader's device, refusal"
 msgid "This browser can't translate Spanish on this device."
 msgstr "This browser can't translate Spanish on this device."
 
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a leaving waits for its reason (K63)"
+msgid "A reason is needed to record that somebody is leaving."
+msgstr "A reason is needed to record that somebody is leaving."
+
 #: client/src/components/admin/comms/ApplicantAudience.tsx
 msgctxt "Letters, applicant audience: aria-label"
 msgid "The proposals, in the order they arrived"
@@ -138383,6 +138715,14 @@ msgstr "Change what this village is for"
 msgctxt "admin portal visitors: email list"
 msgid "Nobody is waiting: everyone who said yes is on the list."
 msgstr "Nobody is waiting: everyone who said yes is on the list."
+
+#. placeholder {0}: p.daysWorked
+#. placeholder {1}: p.daysInPeriod
+#. placeholder {2}: moneyMinor(p.countedMinor, currency)
+#: client/src/components/crowdpool/Leaving.tsx
+msgctxt "crowdpool status: the part worked is counted, K65"
+msgid "{what}: {0} of the {1} days of the period that began on {began} were worked. That part is counted: {2}."
+msgstr "{what}: {0} of the {1} days of the period that began on {began} were worked. That part is counted: {2}."
 
 #. placeholder {0}: m.withdrawn.since
 #: client/src/components/modules/ModuleCard.tsx
@@ -138887,6 +139227,11 @@ msgctxt "gene keys lines card, heading of how someone else works best"
 msgid "How {whose} works best"
 msgstr "How {whose} works best"
 
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: an unfinished role period is kept (K63)"
+msgid "The days they worked in it count"
+msgstr "The days they worked in it count"
+
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, Now: role accounts' redemptions"
 msgid "Role accounts': 1 waiting, paid in money for the credits it holds."
@@ -138903,9 +139248,9 @@ msgid "That did not save. Try again."
 msgstr "That did not save. Try again."
 
 #: client/src/pages/Bootstrap.tsx
-msgctxt "Bootstrap, p"
-msgid "This page only ever creates the first founder, or recovers the account named in BREAK_GLASS_ADMIN_EMAIL. Once a village has a founder, the shared password stops authenticating anyone."
-msgstr "This page only ever creates the first founder, or recovers the account named in BREAK_GLASS_ADMIN_EMAIL. Once a village has a founder, the shared password stops authenticating anyone."
+#~ msgctxt "Bootstrap, p"
+#~ msgid "This page only ever creates the first founder, or recovers the account named in BREAK_GLASS_ADMIN_EMAIL. Once a village has a founder, the shared password stops authenticating anyone."
+#~ msgstr "This page only ever creates the first founder, or recovers the account named in BREAK_GLASS_ADMIN_EMAIL. Once a village has a founder, the shared password stops authenticating anyone."
 
 #: client/src/components/orgDraft/DraftChangeCard.tsx
 msgctxt "draft page"
@@ -140629,6 +140974,11 @@ msgctxt "village feed, filter chip showing all items"
 msgid "Everything"
 msgstr "Everything"
 
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: a leaving waits for what is not confirmed (K65)"
+msgid "Answer each one above first."
+msgstr "Answer each one above first."
+
 #. renewal: when it is safe. 'Both' are invoices
 #: client/src/lib/renewalWords.ts
 msgid "Wait until both are approved, then accept by {by}, and no day is lost."
@@ -140955,6 +141305,7 @@ msgid "Open the camp"
 msgstr "Open the camp"
 
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
 msgctxt "the Store, Crowdpool: the power a press uses"
 msgid "As holder of the power to run the crowdpool"
 msgstr "As holder of the power to run the crowdpool"
@@ -141084,6 +141435,11 @@ msgstr "Back to your profile"
 msgctxt "notebook add button, busy"
 msgid "Adding"
 msgstr "Adding"
+
+#: client/src/pages/CrowdpoolOfferStatus.tsx
+msgctxt "crowdpool status: before confirming, an unfinished role period is kept, K63"
+msgid "If you leave partway through a role period, the days you worked in it still count toward your {tokens}."
+msgstr "If you leave partway through a role period, the days you worked in it still count toward your {tokens}."
 
 #: client/src/components/admin/store/CrowdpoolRoom.tsx
 msgctxt "the Store, Crowdpool: while the module list loads"
@@ -148297,6 +148653,11 @@ msgctxt "admin quest safety"
 msgid "Save safety"
 msgstr "Save safety"
 
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: a press refused (K63)"
+msgid "A confirmed co-founder leaves through \"They are leaving\" in Confirmations, which counts the part they worked. Nothing changed."
+msgstr "A confirmed co-founder leaves through \"They are leaving\" in Confirmations, which counts the part they worked. Nothing changed."
+
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: ADMIN_WORDS: payers.routes"
 msgid "The routes it pays"
@@ -151762,6 +152123,13 @@ msgctxt "YourCompanions, label"
 msgid "Name"
 msgstr "Name"
 
+#. placeholder {0}: w.day(earliest)
+#. placeholder {1}: w.day(latest)
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: the last day is outside the days that may be given (K63)"
+msgid "Choose a day from {0} to {1}. It is never before they confirmed, before a role period already confirmed ends, or after today."
+msgstr "Choose a day from {0} to {1}. It is never before they confirmed, before a role period already confirmed ends, or after today."
+
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.hypha_threshold, label"
 msgid "The proposer bar: earned recognition to propose"
@@ -154462,6 +154830,12 @@ msgstr "Saved"
 #: client/src/pages/RoleDraft.tsx
 msgid "Once you are approved into a role, you align with the village's confidentiality agreement (NDA), before you see any confidential records."
 msgstr "Once you are approved into a role, you align with the village's confidentiality agreement (NDA), before you see any confidential records."
+
+#. placeholder {0}: w.day(p.workedFrom)
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: a leaving, a role that began after its period did (K65)"
+msgid "The work began on {0}, so the days count from there."
+msgstr "The work began on {0}, so the days count from there."
 
 #: client/src/components/VillagePulse.tsx
 #~ msgctxt "landing commons eyebrow"
@@ -164929,6 +165303,11 @@ msgstr "Leading now: {leading}."
 msgid "How this was worked out"
 msgstr "How this was worked out"
 
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: a role period answered when its person left (K65)"
+msgid "Recorded as not done"
+msgstr "Recorded as not done"
+
 #: client/src/components/admin/dock/ActCards.tsx
 msgctxt "guide dock, the language a letter goes in"
 msgid "In English"
@@ -168546,6 +168925,11 @@ msgctxt "admin gate inbound, forms put off with Tomorrow or Next week, hidden"
 msgid "{putOff} put off on this device until later."
 msgstr "{putOff} put off on this device until later."
 
+#: client/src/components/admin/store/CrowdpoolLeaving.tsx
+msgctxt "the Store, Crowdpool: what a named person's letter says (K65)"
+msgid "Somebody named on the offer reads about their own part alone, without your reason."
+msgstr "Somebody named on the offer reads about their own part alone, without your reason."
+
 #: client/src/pages/ReserveHome.tsx
 msgctxt "ReserveHome, Link"
 msgid "Back to housing options"
@@ -170282,6 +170666,11 @@ msgstr "Connected"
 msgctxt "role proposal: feedbackHelp"
 msgid "Up to 1000 characters. The member who wrote this proposal reads it."
 msgstr "Up to 1000 characters. The member who wrote this proposal reads it."
+
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: a setting (K63)"
+msgid "When a co-founder leaves partway through a role period"
+msgstr "When a co-founder leaves partway through a role period"
 
 #: client/src/components/admin/comms/CommsSetupEditors.tsx
 msgctxt "mail settings, API key: save button while saving"

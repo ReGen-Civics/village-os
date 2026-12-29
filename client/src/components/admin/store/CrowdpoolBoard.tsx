@@ -30,6 +30,7 @@ import { RoleSeats } from "./CrowdpoolRoles";
 import { whenText, type CrowdpoolWords } from "./CrowdpoolWords";
 import type { PartProps } from "./CrowdpoolRoom";
 import { Labelled } from "./CrowdpoolLabelled";
+import { ConfirmedPeople } from "./CrowdpoolLeaving";
 
 type Said = { text: string; alert?: boolean } | null;
 
@@ -846,7 +847,8 @@ function HoldLots({ token, board, w, reload }: { token: string; board: BoardRead
 
 // ── Confirmations and the waitlist (R12) ────────────────────────────────────
 
-export function ConfirmPart({ token, board, fig, w, reload }: PartProps) {
+export function ConfirmPart(props: PartProps) {
+  const { token, board, fig, w, reload } = props;
   const { t } = useLingui();
   const zone = board.campaign.timeZone;
   const waiting = board.offers.filter((o) => o.state === "accepted");
@@ -963,6 +965,8 @@ export function ConfirmPart({ token, board, fig, w, reload }: PartProps) {
         )}
         <SaidLine said={said} />
       </div>
+
+      <ConfirmedPeople {...props} />
 
       {lapsed.length ? (
         <div className={`${CARD} space-y-2`}>

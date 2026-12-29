@@ -28,7 +28,7 @@
    "file": "routes.json",
    "idForm": "route:<METHOD> <path>",
    "source": "every registration in server/index.ts and server/routes/, read with the TypeScript parser",
-   "count": 1892,
+   "count": 1893,
    "withoutWords": 968
   },
   "setting": {
@@ -176,7 +176,7 @@
   }
  ],
  "warnings": [
-  "81 route(s) can move value (shared/valueRoutes.ts). 13 are closed now: the connector's money rule names them, so each is a person's act. 5 were opened to an agent by a dated ruling, each with the founder's question where nothing keeps the value branch shut. 63 await the recorded-instruction check, which is not built: each is kept as the connector had it, and 33 of those read \"prepares\" today. The registry describes and gates nothing.",
+  "82 route(s) can move value (shared/valueRoutes.ts). 14 are closed now: the connector's money rule names them, so each is a person's act. 5 were opened to an agent by a dated ruling, each with the founder's question where nothing keeps the value branch shut. 63 await the recorded-instruction check, which is not built: each is kept as the connector had it, and 33 of those read \"prepares\" today. The registry describes and gates nothing.",
   "0 read(s) (GET) also show a path to the ledger. A read that posts value would be a defect; each chain is in value.chain for a person to check."
  ]
 }

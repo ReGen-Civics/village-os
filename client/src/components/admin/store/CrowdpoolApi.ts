@@ -14,9 +14,10 @@
  */
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { moduleOffOf } from "@/lib/moduleOff";
-import type { CampaignApprovals, CampaignNeed, CampaignSettings, Offer, OfferState, PartKind, TokenRate, ValueTable } from "@shared/crowdpool/model";
+import type { CampaignApprovals, CampaignNeed, CampaignSettings, Offer, OfferState, PartKind, PartWorkedRule, TokenRate, ValueTable } from "@shared/crowdpool/model";
 import { unverifiedHolders, type OfferCheck } from "@shared/crowdpool/checks";
 import type { LotImport } from "@shared/crowdpool/lots";
+import type { LeavingPlan, LeftOffer } from "@shared/crowdpool/leaving";
 
 const c = encodeURIComponent;
 
@@ -41,6 +42,8 @@ export const CROWDPOOL_ROUTES = {
   lot: (id: string) => `/admin/crowdpool/offers/${c(id)}/lot`,
   agree: (offerId: string, partId: string) => `/admin/crowdpool/offers/${c(offerId)}/parts/${c(partId)}/agree`,
   offerPlace: (id: string) => `/admin/crowdpool/offers/${c(id)}/offer-place`,
+  /** K63: a confirmed co-founder leaves; `{ dryRun: true }` shows what the press will do. */
+  leaving: (id: string) => `/admin/crowdpool/offers/${c(id)}/leaving`,
   /** R33: the approvals record, append only (ENGINE `e3669d36`). */
   approvals: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/approvals`,
   /** R23: the pinned CSV through ENGINE, as a dry run first (ENGINE-15). */
@@ -197,6 +200,8 @@ export interface StewardOffer {
   notice?: { act: string; opensAt: string; endsAt: string; stoppedAt: string | null } | null;
   /** K55: the offer as this read showed it, opaque; a press on the offer sends it back as `basedOn`. */
   mark?: string;
+  /** K63: the last day of a person who left after confirming, and what was counted. */
+  left?: LeftOffer | null;
   /**
    * ENGINE's `stewardNamesOf` (admin only, never public): the maker by their account's name, else the name they typed,
    * and each holder's account name beside the name the maker typed. Walk 3 (W17): the person's "show my name" choice is
@@ -552,6 +557,8 @@ export interface OfferFacts {
   notice: StewardOffer["notice"] | null;
   /** K55: the offer's mark as the board read it, sent back with a press on it (`basedOn`); null from an older server. */
   mark: string | null;
+  /** K63: the last day of a person who left after confirming, and what was counted. */
+  left?: LeftOffer | null;
 }
 
 /** Everything the room computes from, put together from the reads. */
@@ -667,6 +674,7 @@ export function roomReadOf(
       acknowledgements: s.acknowledgements ?? null,
       notice: s.notice ?? null,
       mark: s.mark ?? null,
+      left: s.left ?? null,
       };
     }),
     deliveries: extra.deliveries,
@@ -822,6 +830,8 @@ export interface CampaignBody {
   investorUrl: string | null;
   /** K46: the test mark, in the stored settings; it changes only while the campaign holds no offer. */
   test: boolean;
+  /** K63: what an unfinished role period counts for when somebody leaves; it changes only while the campaign is a draft. */
+  partWorked: PartWorkedRule;
 }
 
 /** A steward's answer: shortlist (with a lot, by lots), waitlist or decline, each with a reason (`canMove`). */
@@ -850,6 +860,14 @@ export const recordApprovals = (token: string, id: string, note: string) => send
 export const writeAgreement = (token: string, id: string, title: string, body: string) => send<{ agreement: AgreementVersion }>(CROWDPOOL_ROUTES.agreement(id), token, "POST", { title, body });
 export const moveOffer = (token: string, offerId: string, body: MoveBody) => send<unknown>(CROWDPOOL_ROUTES.move(offerId), token, "POST", body);
 export const holdLot = (token: string, offerId: string, lotId: string | null, basedOn?: string) => send<unknown>(CROWDPOOL_ROUTES.lot(offerId), token, "POST", { lotId, basedOn });
+/** K63: what recording a leaving will do (nothing is written), its mark, and everybody who gets a letter (K65). */
+export interface LeavingShown {
+  plan: LeavingPlan;
+  shown: string;
+  told: Array<{ name: string | null; email: string | null }>;
+}
+export const showLeaving = (token: string, offerId: string, lastDay: string, basedOn: string) => send<LeavingShown>(CROWDPOOL_ROUTES.leaving(offerId), token, "POST", { dryRun: true, lastDay, basedOn });
+export const recordLeaving = (token: string, offerId: string, body: { lastDay: string; reason: string; notDone: string[]; shown: string; basedOn?: string }) => send<unknown>(CROWDPOOL_ROUTES.leaving(offerId), token, "POST", body);
 export const offerPlace = (token: string, offerId: string, lotId: string | null, basedOn?: string) => send<unknown>(CROWDPOOL_ROUTES.offerPlace(offerId), token, "POST", lotId ? { lotId, basedOn } : { basedOn });
 /** K55: an offer's mark as the board read it, for a press on that offer; undefined from an older server (the press works as before). */
 export const markOf = (board: Pick<BoardRead, "facts">, offerId: string): string | undefined => board.facts.find((f) => f.offerId === offerId)?.mark ?? undefined;

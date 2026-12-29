@@ -53,6 +53,8 @@ export interface RecoveryDeps {
   origin(): string;
   projectName(): string;
   recordAudit(text: string, userId: string): void;
+  /** Whether the village can send an email at all: a provider key and a sender. Absent reads as yes. */
+  sendsEmail?(): boolean;
   /**
    * The account an EXTRA address belongs to, and the address as it was proved
    * (0430). Optional: a village before 0430, or a test, has none.
@@ -106,12 +108,12 @@ export async function sendRecoveryLetter(
   try {
     const mail = await deps.sendEmail({ to: [user.email], subject: letter.subject, html: letter.html, origin: letter.origin });
     if (!mail.sent) {
-      // The member has a 200 in their browser and no letter on the way.
+      // The member has a 200 in their browser and no letter on the way. On a village that sends no email the answer says so.
       // Somebody has to be able to find that, and the reason names the
       // setting to fix.
       console.error(
         `[auth] recovery email NOT SENT for ${user.id} (${kind}): reason=${mail.reason ?? "unknown"}. ` +
-          "The member got a success message and no link.",
+          "No link was sent.",
       );
     }
   } catch (e) {
@@ -120,25 +122,26 @@ export async function sendRecoveryLetter(
 }
 
 /** Which set-password letter. Each says a different fact, so each has its own first line. */
-export type PasswordLetterKind = "reset" | "first_password" | "founder_claim" | "founder_created" | "admin_link";
+export type PasswordLetterKind = "reset" | "first_password" | "founder_claim" | "founder_created" | "founder_way_back" | "admin_link";
 
 const PASSWORD_LETTER_ORIGIN: Record<PasswordLetterKind, string> = {
   reset: "auth.reset",
   first_password: "auth.first_password",
   founder_claim: "auth.founder_claim",
   founder_created: "auth.founder_claim",
+  founder_way_back: "auth.founder_claim",
   admin_link: "auth.admin_password_link",
 };
 
 /**
  * EVERY LETTER THAT CARRIES A SET-PASSWORD LINK, built in one place (the coordinator, 26 Nov 2026: "one builder,
- * not four"): the member's reset and first password here, and the founder's claim, a new founder account and an
- * administrator's link in server/index.ts. In the reader's language (shared/passwordMailWords.ts); English is
+ * not four"): the member's reset and first password here, and the founder's claim, a new founder account, the
+ * emergency claim and an administrator's link in server/index.ts. In the reader's language (shared/passwordMailWords.ts); English is
  * exactly what each letter said before. `village` and `url` arrive as plain text and are escaped here.
  */
 export function passwordLetter(
   kind: PasswordLetterKind,
-  i: { escapeHtml(s: string): string; village: string; url: string; lang?: MailLanguage },
+  i: { escapeHtml(s: string): string; village: string; url: string; lang?: MailLanguage; /** For the emergency claim alone. */ old?: OldPassword },
 ): { origin: string; subject: string; html: string } {
   const W = passwordMailWords(i.lang);
   const village = i.escapeHtml(i.village);
@@ -156,10 +159,58 @@ export function passwordLetter(
       return { origin, subject: W.founderClaim.subject, html: [link(W.setYours, W.expires), paste].join("\n") };
     case "founder_created":
       return { origin, subject: W.founderMade.subject, html: [`<p>${W.founderMade.made(village)}</p>`, link(W.setYours, W.expires), paste].join("\n") };
+    case "founder_way_back": {
+      // `notYou` says nothing has changed and may be ignored. Here somebody holds a link, so the letter says what ends it.
+      const old = i.old && i.old !== "none" ? ` ${W.founderWayBack[i.old]}` : "";
+      return { origin, subject: W.founderWayBack.subject, html: [`<p>${W.founderWayBack.made(village)}${old}</p>`, link(W.setNew, W.expiresOnce), paste, `<p>${W.founderWayBack.notYou}</p>`].join("\n") };
+    }
     case "admin_link":
       return { origin, subject: W.adminLink.subject, html: [`<p>${W.adminLink.sent(village)}</p>`, link(W.setNew, W.expiresOnce), paste].join("\n") };
   }
 }
+
+/**
+ * THE EMERGENCY CLAIM (`POST /api/admin/bootstrap` once a village has a founder), decided here and used by the route.
+ * The caller has given the server's own ADMIN_PASSWORD by then, or the route has refused.
+ *
+ * WHY. docs/PROVISIONING.md promises a locked-out founder this way back in. The claim used to answer success and give
+ * no link to a founder who had a password and had forgotten it, and "forgot password" needs an email a village may not
+ * send. The lead, asked on 28 December 2026 "May a locked-out founder get back in with the server's emergency
+ * password?": "Yes, build it".
+ *
+ * `mayClaim`: the first claim is open to the address the caller names. After it, only to the one address the server
+ * names in BREAK_GLASS_ADMIN_EMAIL, and to nobody on a server that names none.
+ */
+export function mayClaim(i: { bootstrapped: boolean; address: string; breakGlass: string }): boolean {
+  if (!i.address) return false;
+  return !i.bootstrapped || (i.breakGlass !== "" && i.address === i.breakGlass);
+}
+
+/**
+ * The letter that goes with a claim, or null when there is no link to give.
+ *
+ * The first claim gives a link to a new account and to one without a password: a founder who has one signs in. The
+ * emergency claim always gives one, and its letter names the emergency password whatever account it found or made. A
+ * password that was never confirmed from its address ends with the claim itself (`raiseToFounder`), and the letter
+ * says so.
+ *
+ * The link works once and for an hour, and using it signs every session out and ends every other link. Each use of
+ * the emergency claim is on record before a link exists. The letter goes out when the village sends email.
+ */
+export function claimLetterFor(i: { bootstrapped: boolean; isNew: boolean; hadPassword: boolean; hasPassword: boolean }): ClaimLetter | null {
+  if (!i.bootstrapped) return i.isNew ? { kind: "founder_created" } : i.hasPassword ? null : { kind: "founder_claim" };
+  return { kind: "founder_way_back", old: i.isNew ? "newAccount" : i.hasPassword ? "works" : i.hadPassword ? "ended" : "none" };
+}
+export interface ClaimLetter {
+  kind: "founder_claim" | "founder_created" | "founder_way_back";
+  old?: OldPassword;
+}
+/** What became of the old password at an emergency claim: it works, it ended, there was none, or there was no account. */
+export type OldPassword = "works" | "ended" | "none" | "newAccount";
+
+/** What "forgot password" answers, to every address alike, on a village that sends no email. */
+export const NO_EMAIL_ANSWER =
+  "This village sends no email yet, so no link can reach you. Ask an admin to set up email, then try again here. A founder who runs the server can use the emergency claim at /claim.";
 
 export function register(app: Express, deps: RecoveryDeps): void {
   app.get("/api/auth/claim-status", async (_req: Request, res: Response) => {
@@ -167,10 +218,12 @@ export function register(app: Express, deps: RecoveryDeps): void {
   });
 
   app.post("/api/auth/forgot-password", async (req: Request, res: Response) => {
-    const sameAnswer = {
-      success: true,
-      message: "If an account exists for that address, a link to set a new password is on its way.",
-    };
+    // The same for every address. Where the village sends no email it says that, which is about the village and never
+    // about the address; the request goes the same way, so Sent mail still shows the letter that did not go.
+    const sameAnswer =
+      deps.sendsEmail && !deps.sendsEmail()
+        ? { success: true, sendsEmail: false, message: NO_EMAIL_ANSWER }
+        : { success: true, message: "If an account exists for that address, a link to set a new password is on its way." };
     if (await deps.overLimit(`forgot:${deps.clientIp(req)}`, Math.max(1, deps.resetPerIpHourly()), 60 * 60 * 1000)) {
       return refuse(res, 429, "auth.tooMany", "Too many attempts. Try again in a few minutes.");
     }

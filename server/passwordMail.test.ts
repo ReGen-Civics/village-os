@@ -76,7 +76,7 @@ describe("every set-password letter in English is exactly what it was", () => {
 
 describe("in Spanish", () => {
   it("every letter keeps its link and origin, in Spanish words", () => {
-    for (const kind of ["reset", "first_password", "founder_claim", "founder_created", "admin_link"] as const) {
+    for (const kind of ["reset", "first_password", "founder_claim", "founder_created", "founder_way_back", "admin_link"] as const) {
       const en = at(kind, "en");
       const es = at(kind, "es");
       expect(es.origin, kind).toBe(en.origin);

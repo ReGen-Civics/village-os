@@ -50,6 +50,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { trimEnds } from "../../shared/trimEnds";
 
 /** What the bytes actually are, read from magic numbers and never from a name. */
 export type UploadKind = "image" | "pdf" | "font" | "other";
@@ -365,6 +366,12 @@ export function stampTail(): string {
 
 export function stampedName(prefix: string, ext: string): string {
   return `${prefix}-${Date.now()}-${stampTail()}${ext}`;
+}
+
+/** The vault keeps the document's own name in the file, so a founder can find it. */
+export function vaultBase(originalName: string): string {
+  const ext = path.extname(originalName);
+  return trimEnds(path.basename(originalName, ext).replace(/[^a-z0-9_-]+/gi, "-"), "-").slice(0, 60) || "doc";
 }
 
 /**

@@ -106,6 +106,7 @@
  * pins the rule to one spelling across the whole bridge, server and client
  * both, and fails on any line that adds the two.
  */
+import { withoutTrailingSlashes } from "../../shared/trimEnds";
 
 export interface CrowdpoolCampaignRef {
   /** The hub's numeric campaign id. Optional when `slug` can resolve it. */
@@ -279,7 +280,7 @@ export function hubContractFrom(json: unknown): HubContract {
 
 /** A tRPC GET query URL: /api/trpc/<proc>?input={"json":<input>}. */
 export function trpcQueryUrl(baseUrl: string, procedure: string, input: unknown): string {
-  const base = String(baseUrl).replace(/\/+$/, "");
+  const base = withoutTrailingSlashes(String(baseUrl));
   return `${base}/api/trpc/${procedure}?input=${encodeURIComponent(JSON.stringify({ json: input }))}`;
 }
 
@@ -477,7 +478,7 @@ export function normalizeCampaign(
   }
 
   const cover = byId?.coverImage?.url ?? byId?.projectImageUrl ?? byId?.generatedImageUrl ?? null;
-  const base = String(opts.baseUrl).replace(/\/+$/, "");
+  const base = withoutTrailingSlashes(String(opts.baseUrl));
 
   return {
     id: num(byId.id),
@@ -671,7 +672,7 @@ export async function getCampaign(
     if (!s.inflight) {
       s.inflight = (async () => {
         try {
-          const base = String(ref.hubBaseUrl ?? defaultBaseUrl).replace(/\/+$/, "");
+          const base = withoutTrailingSlashes(String(ref.hubBaseUrl ?? defaultBaseUrl));
           let id = ref.id ?? s.resolvedId ?? s.snapshot?.data.id ?? null;
           if (!id && ref.slug) id = await resolveCampaignId(deps, base, ref.slug);
           if (!id) throw new Error(`no campaign on the hub matches "${key}"`);

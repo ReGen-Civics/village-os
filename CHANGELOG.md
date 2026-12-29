@@ -43,7 +43,7 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
-## 1.9.1 (2026-12-28)
+## 1.10.1 (2026-12-29)
 
 The camp's page for its guests gets the look of the entrance.
 
@@ -61,6 +61,39 @@ Nothing. It shows once the Camp module is on.
 ### Does it touch your data
 
 No. There is no migration in this release. Going back one release is safe.
+
+---
+
+## 1.10.0 (2026-12-29)
+
+A founder who forgets the password gets back in, and a co-founder who leaves early keeps what they worked for.
+
+### What changed for your village
+
+**For founders**
+
+- **A founder who forgets the password gets back in, also on a village that sends no email.** Whoever runs the server opens `/claim` and gives the server's own `ADMIN_PASSWORD` and the one address in `BREAK_GLASS_ADMIN_EMAIL`. The page shows a link that sets a new password. It works once and for an hour, each use is on record, and a letter tells the founder when the village sends email. So whoever knows `ADMIN_PASSWORD` can sign in as that founder until it is changed. "Keep a way back in" in `docs/PROVISIONING.md` says what to do if it was not you.
+- **"Forgot your password?" says so when the village sends no email yet**, and what to do then.
+
+**Crowdpool**
+
+- **A steward can record that a confirmed co-founder is leaving.** The part of the role period they worked counts toward their shares, by days, and their offer ends. The screen shows everything that will happen before anything does, and a letter tells the person what was counted. What was confirmed earlier always stays.
+- **Each campaign says what an unfinished role period counts for**, kept or lost, while it is a draft. A person reads which before they confirm. On a place that is a home the part worked always counts.
+- **Closing an account now reaches the crowdpool**, for the offers of that account and those made from its main address. One the person never confirmed is withdrawn, so its place comes free, and their name, address, notes and private link go. One they confirmed keeps its figures, deliveries and payments, the words for what they bring, and the others who hold it, because the village still counts on it. The download of a person's data now holds their offers. No steward is told yet.
+
+**Under the hood**
+
+- Long addresses and file names are trimmed in one pass.
+
+### What you must do
+
+Look at `BREAK_GLASS_ADMIN_EMAIL` where your village is hosted. It must hold one founder's own address. A list of addresses names nobody, and the launch list now says so.
+
+### Does it touch your data
+
+Yes, in the crowdpool, once. There is no migration, but at its first start this release does the same for accounts closed earlier: offers they never confirmed are withdrawn, and their names, addresses and notes go. That cannot be undone. An offer somebody went on with after closing stays theirs. An offer they made signed out, or their name on somebody else's offer, stays too, because their address is gone and nothing can find it.
+
+A village without the crowdpool sees nothing of this. Going back one release is safe, and what was cleared stays cleared.
 
 ---
 
