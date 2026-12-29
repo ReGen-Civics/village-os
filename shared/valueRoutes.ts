@@ -208,6 +208,9 @@ export const CLOSED_NOW: readonly string[] = [
   // crowdpool.manage, never the person the delivery pays; born closed to every agent setting.
   "POST /api/admin/crowdpool/deliveries/:id/confirm",
   "POST /api/admin/crowdpool/deliveries/:id/issue",
+  // A confirmed co-founder leaves (K63, 28 Dec 2026): the part of a role period they worked posts Earned Equity as the
+  // delivery keys do. A steward's press behind crowdpool.manage, never on their own offer; born closed to every agent setting.
+  "POST /api/admin/crowdpool/offers/:id/leaving",
   // The second key on crowdpool cash and goods, which is money_in's sign-off and issues the record's units (composition,
   // 12 Dec 2026, once money_in was wired into FLOW's seam). Closed like its sibling keys: a steward's press, never an agent's.
   "POST /api/admin/crowdpool/deliveries/:id/second-key",

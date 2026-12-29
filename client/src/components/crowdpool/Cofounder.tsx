@@ -119,7 +119,7 @@ function localGate(slug: string): GateRead {
 /** The ref this browser's own record carries while the server keeps none. */
 const LOCAL_PERSON = "this-browser";
 
-export function CofounderGate({ slug, disclaimer, children, pageHeading = false }: { slug: string; disclaimer: { text: string | null; investorUrl: string | null }; children: ReactNode; /** The gate is the whole page while it stands, so its heading is the page's first. */ pageHeading?: boolean }) {
+export function CofounderGate({ slug, disclaimer, children, above, pageHeading = false }: { slug: string; disclaimer: { text: string | null; investorUrl: string | null }; children: ReactNode; /** K66: what a reader the server knows sees above the gate while it stands, and only then. */ above?: ReactNode; /** The gate is the whole page while it stands, so its heading is the page's first. */ pageHeading?: boolean }) {
   const Heading = pageHeading ? "h1" : "h2";
   const { t, i18n } = useLingui();
   const ids = useId();
@@ -174,6 +174,8 @@ export function CofounderGate({ slug, disclaimer, children, pageHeading = false 
     }
   };
   return (
+    <>
+    {g.known && above}
     <section className={CARD_FEATURED} aria-labelledby="cp-gate-heading" data-cofounder-gate={g.textVersion}>
       <p className={EYEBROW}>{t({ message: "Crowdpooling", context: "crowdpool campaign: eyebrow" })}</p>
       {/* Where the gate is the whole page while it stands, its heading is the page's first. */}
@@ -205,5 +207,6 @@ export function CofounderGate({ slug, disclaimer, children, pageHeading = false 
       )}
       {signInFirst && <WaysIn />}
     </section>
+    </>
   );
 }

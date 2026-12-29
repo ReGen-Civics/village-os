@@ -69,6 +69,14 @@ export const CROWDPOOL_ADMIN_CODES = [
   "APPROVALS_MISSING",
   "NOT_A_MOVE",
   "ACCEPT_THROUGH_ACCEPT_ALL",
+  // K63: a confirmed co-founder leaves through one door (`/offers/:id/leaving`), never by a bare move to `withdrawn`.
+  "WITHDRAW_THROUGH_LEAVING",
+  "LEAVING_NOT_CONFIRMED",
+  "LEAVING_REASON_NEEDED",
+  "LEAVING_DAY_OUT_OF_RANGE",
+  "LEAVING_PERIODS_OPEN",
+  // K63: what an unfinished role period counts for changes only while the campaign is a draft.
+  "PART_WORKED_SETTLED",
   "OWN_OFFER",
   "OWN_OFFER_NO_OTHER_HOLDER",
   // K48: a steward's write whose campaign (a TEST one, removed) or offer was gone once its locks were granted.

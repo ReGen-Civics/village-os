@@ -1013,22 +1013,10 @@ export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: 
     }
   };
   let result = await press();
-  // K41 (c), K44 (c): money_in ended the record before the morning's heal set the delivery aside. Asked with no
-  // connection held (K30 c); once set aside, the press runs once more and records it again. K44 (d): the set-aside locks
-  // the delivery by its own id first, with no plain read before it (a plain read then a lock is MariaDB's ER_CHECKREAD
-  // when another press records it between the two), and a lost race is asked again.
+  // K41 (c), K44 (c): money_in ended the record before the morning's heal set the delivery aside. Once set aside, the
+  // press runs once more and records it again.
   const ended = after.refusedRecord;
-  if (!result.ok && result.code === "ALREADY_CONFIRMED" && ended !== null && deps.moneyIn?.status) {
-    const status = await deps.moneyIn.status({ moneyInId: ended });
-    if (status === MONEY_IN_DECLINED || status === MONEY_IN_DISOWNED || status === MONEY_IN_REVERSED) {
-      try {
-        await askAgainOnARace(() => moneyInSetAsideAt(deps, { deliveryId: input.deliveryId, moneyInId: ended, mark: status }));
-      } catch (err) {
-        if (!lostConcurrencyRace(err)) throw err;
-      }
-      result = await press();
-    }
-  }
+  if (!result.ok && result.code === "ALREADY_CONFIRMED" && ended !== null && (await setAsideIfEnded(deps, { deliveryId: input.deliveryId, moneyInId: ended }))) result = await press();
   if (!result.ok) return result;
   const outcome = after.record ? await recordAfterCommit(deps, after.record, result.outcome) : result.outcome;
   await afterCommit(deps, after.issued);
@@ -1497,6 +1485,24 @@ export async function moneyInSetAsideAt(deps: Pick<DeliveryDeps, "pool" | "store
   });
 }
 
+/**
+ * Asks money_in whether a delivery's record ended before the morning's heal set the delivery aside, and sets it aside when
+ * it did. Answers whether it ended. Called with no connection held (K30 c), by a first key and, since K66, before a leaving
+ * is read. K44 (d): the set-aside locks the delivery by its own id first, with no plain read before it (a plain read then a
+ * lock is MariaDB's ER_CHECKREAD when another press records it between the two), and a lost race is asked again.
+ */
+export async function setAsideIfEnded(deps: Pick<DeliveryDeps, "pool" | "store"> & { moneyIn: Pick<MoneyInSeam, "status"> | null }, input: { deliveryId: string; moneyInId: string }): Promise<boolean> {
+  if (!deps.moneyIn?.status) return false;
+  const status = await deps.moneyIn.status({ moneyInId: input.moneyInId });
+  if (status !== MONEY_IN_DECLINED && status !== MONEY_IN_DISOWNED && status !== MONEY_IN_REVERSED) return false;
+  try {
+    await askAgainOnARace(() => moneyInSetAsideAt(deps, { ...input, mark: status }));
+  } catch (err) {
+    if (!lostConcurrencyRace(err)) throw err;
+  }
+  return true;
+}
+
 /** Sets a delivery aside under its lock, issued or not (its stamp kept), by the mark money_in's record gave it. */
 export async function moneyInSetAside(deps: Pick<DeliveryDeps, "pool" | "store">, input: { moneyInId: string; mark: SetAsideMark }): Promise<{ setAside: boolean }> {
   return deliveryTransaction<{ setAside: boolean }>(deps, { moneyInId: input.moneyInId }, async (conn) => {
@@ -1506,6 +1512,27 @@ export async function moneyInSetAside(deps: Pick<DeliveryDeps, "pool" | "store">
     if (!f) return { setAside: false };
     return { setAside: await deps.store.recordSetAside(conn, id, input.mark) };
   });
+}
+
+/**
+ * K63 point 8: a role period confirmed and settled on the CALLER's transaction, by the same step, the same settlement and
+ * the same one posting key as any first key (L1, L7 to L10, K46 c): the part of its period somebody worked before they left
+ * (`leaveOn`, crowdpoolLeaving.ts), already cut on the row. The caller holds the campaign's row, the offer's and this one. A
+ * role only: cash and goods are asked of money_in after a commit, which nothing here does.
+ */
+export async function confirmWorkOn(
+  conn: PoolConnection,
+  deps: DeliveryDeps,
+  f: DeliveryFacts,
+  input: { by: string; byEmailKeys?: readonly (string | null | undefined)[]; holders?: readonly string[] },
+): Promise<{ ok: true; outcome: DeliveryOutcome | null } | { ok: false; code: KeyRefusal }> {
+  if (f.kind !== "role") throw new Error("only a role period is confirmed on a leaving's transaction");
+  const step = confirmStep(f, input.by, { today: deps.today(), holders: input.holders, byEmailKeys: input.byEmailKeys });
+  if (!step.ok) return step;
+  const now = deps.now();
+  await deps.store.recordConfirm(conn, f.id, { confirmedBy: input.by, confirmedAt: now, receivedOn: null });
+  const { outcome } = await settleOn(conn, deps, { ...f, confirmedBy: input.by, confirmedAt: now, receivedOn: null }, "other");
+  return { ok: true, outcome };
 }
 
 export type PauseResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "ALREADY_CONFIRMED" };

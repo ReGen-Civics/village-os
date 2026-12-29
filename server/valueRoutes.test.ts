@@ -140,7 +140,8 @@ describe("every route that can move value has a place, and a new one cannot arri
     // The crowdpool's second key closed with its sibling keys once money_in was wired into FLOW's seam (composition, 12 Dec 2026).
     // Money in's reverse (lane ECON, 13 Dec 2026) was born closed: it claws units back, by a steward's press.
     // E1, the person's own yes (K30 b, 13 Dec 2026), closed under every setting like a vote.
-    expect([...CLOSED_NOW].sort()).toEqual([...FOUND_ON_28_NOV, "POST /api/governance/ballots/:id/vote", "POST /api/admin/fix-thanks/send", "POST /api/admin/crowdpool/deliveries/:id/confirm", "POST /api/admin/crowdpool/deliveries/:id/issue", "POST /api/admin/crowdpool/deliveries/:id/second-key", "POST /api/admin/crowdpool/money-in/:id/reverse", "POST /api/crowdpool/deliveries/:id/yes"].sort());
+    // A confirmed co-founder leaving (K63, 28 Dec 2026) was born closed beside the delivery keys: it posts the part worked, by a steward's press.
+    expect([...CLOSED_NOW].sort()).toEqual([...FOUND_ON_28_NOV, "POST /api/governance/ballots/:id/vote", "POST /api/admin/fix-thanks/send", "POST /api/admin/crowdpool/offers/:id/leaving", "POST /api/admin/crowdpool/deliveries/:id/confirm", "POST /api/admin/crowdpool/deliveries/:id/issue", "POST /api/admin/crowdpool/deliveries/:id/second-key", "POST /api/admin/crowdpool/money-in/:id/reverse", "POST /api/crowdpool/deliveries/:id/yes"].sort());
     expect(valueRoutesNamed()).toEqual([...CLOSED_NOW].sort());
   });
 });

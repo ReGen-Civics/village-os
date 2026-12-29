@@ -111,7 +111,7 @@ export default function CrowdpoolVillage() {
           )}
 
           {read && (
-            <CofounderGate slug={read.campaign.slug} disclaimer={read.campaign.disclaimer} pageHeading>
+            <CofounderGate slug={read.campaign.slug} disclaimer={read.campaign.disclaimer} above={<NamedOffers read={read} confirmedOnly />} pageHeading>
               <header className="flex flex-col gap-3">
                 <p className={EYEBROW}>{t({ message: "Crowdpooling", context: "crowdpool campaign: eyebrow" })}</p>
                 <h1 className={H1}>{read.campaign.title}</h1>
@@ -121,7 +121,8 @@ export default function CrowdpoolVillage() {
               </header>
 
               <MyOffer slug={read.campaign.slug} />
-              {/* REC-17: the offers others made that name the reader, with their own part and its yes. Nothing when none. */}
+              {/* REC-17: the offers others made that name the reader, with their own part and its yes. Nothing when none.
+                  K66: while the gate stands, the confirmed ones are above it instead, so none is drawn twice. */}
               <NamedOffers read={read} />
               {/* The ask first on a phone's first screen (research REC-04); the co-founder line right under it, and in the pop-up. */}
               <AskPanel read={read} href={`/crowdpool/${encodeURIComponent(read.campaign.slug)}/offer`} />
