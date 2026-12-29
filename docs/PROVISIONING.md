@@ -290,13 +290,17 @@ password, and change it when anyone who has seen it stops running the village.
 
 ### Keep a way back in
 
-`forgot-password` cannot help an account that never set a password, which is
-the exact hole both lockouts fell into. Two variables close it:
+`forgot-password` needs a village that sends email, and it says so when yours
+does not yet. Two variables let a founder back in without it:
 
 - **`BREAK_GLASS_ADMIN_EMAIL`**, which `fork-init` set to your `--admin-email`.
   Keep it, and keep `ADMIN_PASSWORD`, in Railway: if you are ever locked out,
   that one address can still claim the founder role at `/claim` with the same
-  password.
+  password. The page hands you a link that sets a password, a first one or a new
+  one in place of one you have forgotten. It works once and for an hour, your old
+  password works until you use it, and using it signs every session out. Each use
+  is in the admin record, and a letter goes to that address when the village sends
+  email. No other address gets a link this way.
 - **`FOUNDER_EMAILS=you@example.org`**, once Google sign-in works (step 6a).
   A Google sign-in from a listed address that Google has verified gives an
   existing account the founder role back, on every sign-in, so a role that

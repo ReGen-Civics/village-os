@@ -27,6 +27,8 @@ export interface PasswordMailWords {
   first: { subject: string; none(village: string): string };
   founderClaim: { subject: string };
   founderMade: { subject: string; made(village: string): string };
+  /** To a founder who has a password, when the server's emergency password made a link that sets a new one. */
+  founderWayBack: { subject: string; made(village: string): string; notYou: string };
   adminLink: { subject: string; sent(village: string): string };
   addressCode: {
     subject(code: string): string;
@@ -53,6 +55,11 @@ const en: PasswordMailWords = {
   },
   founderClaim: { subject: "Set your password" },
   founderMade: { subject: "You are the founder admin. Set your password", made: (village) => `Your founder admin account was just created on ${village}.` },
+  founderWayBack: {
+    subject: "A link to set a new password for your founder account",
+    made: (village) => `Somebody used the emergency password of ${village}'s server to make a link that sets a new password for your founder account.`,
+    notYou: "If you did not ask for this, somebody who can reach the server did. Your password works until the link is used. Change the server's emergency password, and talk to whoever runs it.",
+  },
   adminLink: { subject: "Set a new password", sent: (village) => `An administrator of ${village} sent you a link to set a new password.` },
   addressCode: {
     subject: (code) => `Your code to add this address: ${code}`,
@@ -79,6 +86,11 @@ const es: PasswordMailWords = {
   },
   founderClaim: { subject: "Defina su contraseña" },
   founderMade: { subject: "Usted es la persona administradora fundadora. Defina su contraseña", made: (village) => `Se acaba de crear su cuenta de administración fundadora en ${village}.` },
+  founderWayBack: {
+    subject: "Un enlace para definir una contraseña nueva en su cuenta fundadora",
+    made: (village) => `Alguien usó la contraseña de emergencia del servidor de ${village} para crear un enlace que define una contraseña nueva en su cuenta fundadora.`,
+    notYou: "Si usted no lo pidió, lo hizo alguien que tiene acceso al servidor. Su contraseña funciona hasta que se use el enlace. Cambie la contraseña de emergencia del servidor y hable con quien lo administra.",
+  },
   adminLink: { subject: "Defina una contraseña nueva", sent: (village) => `Una persona administradora de ${village} le envió un enlace para definir una contraseña nueva.` },
   addressCode: {
     subject: (code) => `Su código para agregar esta dirección: ${code}`,

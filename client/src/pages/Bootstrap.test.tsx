@@ -91,6 +91,16 @@ describe("claiming a village", () => {
     expect(link).toHaveAttribute("href", `${window.location.origin}/set-password?token=abc123`);
   });
 
+  it("sends a founder who has a password to sign in, where the page used to say nothing at all", async () => {
+    const f = mockFetch(200, { success: true, emailed: false, claimUrl: null });
+    renderPage();
+    await claim(f);
+
+    expect(screen.getByRole("status")).toHaveTextContent(/sign in with the password you have/i);
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
+    expect(screen.queryByText(/set a password/i)).toBeNull();
+  });
+
   /**
    * Each refusal gets its own next step. These four assertions are the
    * regression guard: collapsing any two of them back into one generic message

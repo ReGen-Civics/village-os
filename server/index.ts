@@ -140,7 +140,7 @@ import { register as registerCampRoutes } from "./routes/camp";
 import { exportCampPerson, sweepCamp } from "./lib/camp";
 import { emailKeyOf } from "../shared/comms/address";
 import { makeInviteDoor } from "./lib/inviteDoor";
-import { passwordLetter, register as registerRecoveryRoutes } from "./routes/authRecovery";
+import { founderLinkFor, passwordLetter, register as registerRecoveryRoutes } from "./routes/authRecovery";
 import { languageForAddress, languageOfMember } from "./lib/mailLanguage";
 import { register as registerVerifyEmailRoutes } from "./routes/verifyEmail";
 import { register as registerMemberEmailRoutes } from "./routes/memberEmails";
@@ -8332,16 +8332,16 @@ async function startServer() {
     if (user) {
       // R104: a password nobody proved here may be a stranger's, planted at this address first. raiseToFounder ends it (and its sessions and agent reach) in the write that raises the role, and the claim link below then goes to the address.
       user = (await raiseToFounder(members, user, (id, change) => withAgentReachEnded(getPool(), id, change, { notify }).then((r) => r.changed))) ?? user;
-      // Expired-link recovery: an account created by bootstrap that never set a
-      // password cannot log in and cannot ask for a reset. Re-running bootstrap
-      // (break-glass path) re-sends a fresh claim link for exactly that case.
-      if (!user.passwordHash) {
+      // An account with no password gets a fresh link, and so does the break-glass founder who has lost theirs. Which
+      // of the two, and nobody else: `founderLinkFor`, server/routes/authRecovery.ts.
+      const link = founderLinkFor({ hasPassword: !!user.passwordHash, bootstrapped, address: normEmail, breakGlass });
+      if (link) {
         const claim = makeSetPasswordToken(AUTH_TOKEN_SECRET, user.id, user.tokenVersion ?? 0);
         claimUrl = `${(process.env.FRONTEND_URL || "").replace(/\/$/, "")}/set-password?token=${encodeURIComponent(claim)}`;
         try {
           const mail = await sendResendEmail({
             to: [normEmail],
-            ...passwordLetter("founder_claim", { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(user) }),
+            ...passwordLetter(link, { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(user) }),
           });
           emailed = mail.sent;
           emailNote = noteForMail(mail);
@@ -8389,7 +8389,7 @@ async function startServer() {
       entityRef: user.id,
       audience: "admin",
     });
-    await addActivity("admin", `A founder account was established`, { actorUserId: user.id, entityType: "user", entityRef: user.id });
+    await addActivity("admin", bootstrapped ? "The server's emergency password was used for a founder account" : "A founder account was established", { actorUserId: user.id, entityType: "user", entityRef: user.id });
     // The claim link is ALWAYS returned to the operator when one was minted:
     // the caller already holds the bootstrap credential, so the link is not an
     // escalation — and email providers accept sends they never deliver
@@ -8423,7 +8423,7 @@ async function startServer() {
     // A member made a proved profile or proved their email: ask Sera, by keyed hash only, who they are (off by default).
     if (text === "auth:email-verified" || text === "auth:google-joined") matchOnEvent(getPool(), userId, (t) => recordAuthAudit(t, userId));
   };
-  const letters = { authSecret: AUTH_TOKEN_SECRET, sendEmail: sendResendEmail, escapeHtml, origin: notifyDeps.origin, projectName: () => mergedConfig().project.name }; // every auth letter's five
+  const letters = { authSecret: AUTH_TOKEN_SECRET, sendEmail: sendResendEmail, sendsEmail: () => commsPostOffice.hasApiKey() && !!commsPostOffice.sender(), escapeHtml, origin: notifyDeps.origin, projectName: () => mergedConfig().project.name }; // every auth letter's five
   registerRecoveryRoutes(app, {
     ...letters,
     members,

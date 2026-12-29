@@ -44,6 +44,7 @@ export default function Bootstrap() {
   const [error, setError] = useState("");
   const [hint, setHint] = useState("");
   const [claimUrl, setClaimUrl] = useState("");
+  const [signIn, setSignIn] = useState(false);
   const [note, setNote] = useState("");
   const [emailed, setEmailed] = useState(false);
 
@@ -52,6 +53,7 @@ export default function Bootstrap() {
     setError("");
     setHint("");
     setClaimUrl("");
+    setSignIn(false);
     setNote("");
     setLoading(true);
     try {
@@ -110,6 +112,8 @@ export default function Bootstrap() {
       // days.
       setEmailed(Boolean(data?.emailed));
       if (typeof data?.claimUrl === "string") setClaimUrl(data.claimUrl);
+      // Founder now, with a password they set before: there is nothing to send, and the next step is to sign in.
+      setSignIn(typeof data?.claimUrl !== "string" && !data?.emailed);
       if (typeof data?.emailNote === "string" && data.emailNote) setNote(data.emailNote);
     } catch (err) {
       setError(err instanceof Error ? err.message : t({ message: "The request did not reach the server.", context: "bootstrap page, the request did not arrive" }));
@@ -119,7 +123,7 @@ export default function Bootstrap() {
     }
   }
 
-  const done = Boolean(claimUrl) || emailed;
+  const done = Boolean(claimUrl) || emailed || signIn;
 
   return (
     <Layout>
@@ -142,9 +146,21 @@ export default function Bootstrap() {
                 <div className={TILE}>
                   <p className="flex items-start gap-2 text-sm font-medium text-open">
                     <Canopy className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span><Trans context="Bootstrap, span">You are this village&rsquo;s founder. One step left: set a password.</Trans></span>
+                    <span>
+                      {signIn ? (
+                        <Trans context="Bootstrap, span">You are this village&rsquo;s founder. Sign in with the password you have.</Trans>
+                      ) : (
+                        <Trans context="Bootstrap, span">You are this village&rsquo;s founder. One step left: set a password.</Trans>
+                      )}
+                    </span>
                   </p>
                 </div>
+
+                {signIn && (
+                  <a href="/login" className={`inline-flex min-h-11 items-center text-sm ${LINK}`}>
+                    <Trans context="Bootstrap, a">Sign in</Trans>
+                  </a>
+                )}
 
                 {emailed && (
                   <p className="text-sm text-muted-foreground">

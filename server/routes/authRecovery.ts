@@ -53,6 +53,8 @@ export interface RecoveryDeps {
   origin(): string;
   projectName(): string;
   recordAudit(text: string, userId: string): void;
+  /** Whether the village can send an email at all: a provider key and a sender. Absent reads as yes. */
+  sendsEmail?(): boolean;
   /**
    * The account an EXTRA address belongs to, and the address as it was proved
    * (0430). Optional: a village before 0430, or a test, has none.
@@ -120,13 +122,14 @@ export async function sendRecoveryLetter(
 }
 
 /** Which set-password letter. Each says a different fact, so each has its own first line. */
-export type PasswordLetterKind = "reset" | "first_password" | "founder_claim" | "founder_created" | "admin_link";
+export type PasswordLetterKind = "reset" | "first_password" | "founder_claim" | "founder_created" | "founder_way_back" | "admin_link";
 
 const PASSWORD_LETTER_ORIGIN: Record<PasswordLetterKind, string> = {
   reset: "auth.reset",
   first_password: "auth.first_password",
   founder_claim: "auth.founder_claim",
   founder_created: "auth.founder_claim",
+  founder_way_back: "auth.founder_claim",
   admin_link: "auth.admin_password_link",
 };
 
@@ -156,10 +159,38 @@ export function passwordLetter(
       return { origin, subject: W.founderClaim.subject, html: [link(W.setYours, W.expires), paste].join("\n") };
     case "founder_created":
       return { origin, subject: W.founderMade.subject, html: [`<p>${W.founderMade.made(village)}</p>`, link(W.setYours, W.expires), paste].join("\n") };
+    case "founder_way_back":
+      // `notYou` says nothing has changed and may be ignored. Here somebody holds a link, so the letter says what to do.
+      return { origin, subject: W.founderWayBack.subject, html: [`<p>${W.founderWayBack.made(village)}</p>`, link(W.setNew, W.expiresOnce), paste, `<p>${W.founderWayBack.notYou}</p>`].join("\n") };
     case "admin_link":
       return { origin, subject: W.adminLink.subject, html: [`<p>${W.adminLink.sent(village)}</p>`, link(W.setNew, W.expiresOnce), paste].join("\n") };
   }
 }
+
+/**
+ * THE LINK THE CLAIM HANDS OUT FOR AN ACCOUNT THAT IS THERE ALREADY (`POST /api/admin/bootstrap`), or null for none.
+ *
+ * An account with no password gets its first one, as before. An account that HAS a password gets a link only when the
+ * village has a founder already and the address is the one the server names in BREAK_GLASS_ADMIN_EMAIL. The caller
+ * has given the server's own ADMIN_PASSWORD by then, or the route has refused.
+ *
+ * WHY. docs/PROVISIONING.md promises a founder this way back in. Until December 2026 the claim answered success and
+ * gave no link to a founder who had a password and had forgotten it, and "forgot password" needs an email a village
+ * may not send, so the one account that can do anything was gone for good. The lead, asked on 28 December 2026 "May a
+ * locked-out founder get back in with the server's emergency password?": "Yes, build it".
+ *
+ * WHAT IT DOES NOT DO. No other address, no other founder and no admin: the route refuses those with 403 before this
+ * is asked. The link works once and for an hour, the old password works until it is used, using it signs every session
+ * out, the use of the claim is in the admin record, and a letter goes to the founder when the village sends email.
+ */
+export function founderLinkFor(i: { hasPassword: boolean; bootstrapped: boolean; address: string; breakGlass: string }): "founder_claim" | "founder_way_back" | null {
+  if (!i.hasPassword) return "founder_claim";
+  return i.bootstrapped && i.breakGlass !== "" && i.address === i.breakGlass ? "founder_way_back" : null;
+}
+
+/** What "forgot password" answers, to every address alike, on a village that sends no email. */
+export const NO_EMAIL_ANSWER =
+  "This village sends no email yet, so no link can reach you. Ask an admin to set up email, then try again here. A founder who runs the server can use the emergency claim at /claim.";
 
 export function register(app: Express, deps: RecoveryDeps): void {
   app.get("/api/auth/claim-status", async (_req: Request, res: Response) => {
@@ -176,6 +207,8 @@ export function register(app: Express, deps: RecoveryDeps): void {
     }
     const email = String(req.body?.email ?? "").trim();
     if (!email) return refuse(res, 400, "auth.emailAddressRequired", "An email address is required");
+    // Before any account is looked up, so it says something about the village and nothing about the address.
+    if (deps.sendsEmail && !deps.sendsEmail()) return res.json({ success: true, sendsEmail: false, message: NO_EMAIL_ANSWER });
     // Per-address bucket too: without it, one address can be mail-bombed
     // from a pool of IPs.
     if (await deps.overLimit(`forgot-acct:${email.toLowerCase()}`, 5, 60 * 60 * 1000)) {
