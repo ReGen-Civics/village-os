@@ -2,8 +2,10 @@
  * THE MEMBER LANE'S PURE RULES: the builder's moves, the doors, the words and the formats. Each `it` names the rule
  * it holds; MEMBER-controls.mjs (the lane's notes) breaks each rule and watches its test here turn red.
  */
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { contrastRatio } from "@shared/brandTokens";
 import { i18n, setupI18n } from "@lingui/core";
 import { formatter } from "@lingui/format-po";
 import { compileMessage } from "@lingui/message-utils/compileMessage";
@@ -16,7 +18,7 @@ import { addHolder, askedCategory, categoryHref, emptyDraft, moveLot, newRolePar
 import { crowdpoolIsOn, portalDestination } from "./doors";
 import { ROUTE_CODES } from "./routeCodes";
 import { confirmCheckFromEngine, offerBody, toCampaignRead } from "./api";
-import { testBannerFontSize } from "./TestBanner";
+import { TEST_BANNER_STYLE, testBannerFontSize } from "./TestBanner";
 import { PLATFORM_DISCLAIMER_TEXTS, disclaimerIn, categoryAsksMore, confirmWaitOf, confirmWaitOfRefusal, confirmWaitWords, lotOwnMinimumMinor, refusalWords, offerStateWords, rankWord, routeCodeOf, routeCodeWords, routeWordsFor, type ConfirmWait, type RefusalFacts } from "./words";
 import { minorFromTyped, moneyMinor, moneyNeeded, moneyRate, villageToday, zonePlace } from "./format";
 import { ENGINE_DISCLAIMER, FIXTURE_ROLES, CAT_A, fixtureEngineCampaign, fixtureSettings } from "./api.fixtures";
@@ -616,6 +618,47 @@ describe("K46: the TEST mark and its words", () => {
     expect(testBannerFontSize("TEST")).toBe("min(30vw, 16rem)");
     expect(testBannerFontSize("PRUEBA")).toBe("min(22vw, 16rem)");
     expect(testBannerFontSize("")).toBe("min(30vw, 16rem)");
+  });
+  it("is faint enough to read through and plain enough to read: 0.14, at weight 800 (the lead, 27 Dec 2026: 'a little less obnoxious')", () => {
+    expect(TEST_BANNER_STYLE).toEqual({ fontWeight: 800, transform: "rotate(-30deg)", opacity: 0.14, whiteSpace: "nowrap" });
+    // The word is drawn ON TOP of the page in the accent, so its opacity tints the text it crosses and the ground under
+    // that text alike. Measured on the platform's two palettes (index.css, THE MODE PALETTES), as WCAG measures a pair.
+    const css = readFileSync(path.resolve(__dirname, "../../index.css"), "utf8");
+    const from = css.indexOf(":root {", css.indexOf("THE MODE PALETTES"));
+    const pal: Record<string, string> = {};
+    for (const line of css.slice(from, css.indexOf("\n}", from)).split("\n")) {
+      const m = /^\s*--pal-([a-z-]+):\s*(#[0-9a-f]{6})\s*;/i.exec(line);
+      if (m) pal[m[1]] = m[2].toLowerCase();
+    }
+    const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const under = (word: string, hex: string, a: number) => `#${channels(hex).map((v, i) => Math.round(channels(word)[i] * a + v * (1 - a)).toString(16).padStart(2, "0")).join("")}`;
+    const surfaces = ["ground", "panel", "panel-raised"];
+    /** The lowest ratio the word leaves a line of text, and the lowest ratio the word itself has against a surface. */
+    const measured = (mode: "day" | "night", a: number, inks: string[]) => {
+      const c = (role: string) => {
+        if (!pal[`${mode}-${role}`]) throw new Error(`index.css's palette has no --pal-${mode}-${role}`);
+        return pal[`${mode}-${role}`];
+      };
+      const word = c("accent");
+      return {
+        text: Math.min(...surfaces.flatMap((s) => inks.map((ink) => contrastRatio(under(word, c(ink), a), under(word, c(s), a))))),
+        word: Math.min(...surfaces.map((s) => contrastRatio(under(word, c(s), a), c(s)))),
+      };
+    };
+    const INKS = ["ink", "ink-dim", "accent"]; // the title, the body, the chip, a lot's name and its price, a link
+    for (const mode of ["day", "night"] as const) {
+      const now = measured(mode, TEST_BANNER_STYLE.opacity, INKS);
+      // Quiet: every one of those lines keeps the 4.5 to 1 a line of text wants, under the word, on every surface.
+      expect(now.text, `${mode}: text under the word`).toBeGreaterThanOrEqual(4.5);
+      // Plain: the word still stands off every surface. 1.2 is a judgment from the page at 390px and 1440px, where
+      // 0.14 is read at a glance and 0.10 loses its first letters on a dark panel; it is not a standard's number.
+      expect(now.word, `${mode}: the word against its ground`).toBeGreaterThanOrEqual(1.2);
+    }
+    // On the palettes of 27 Dec 2026 the two halves bound the number from both sides: at 0.16 quiet text on a light
+    // tile reads 4.45, and at 0.10 the word stands 1.15 off a light page. At 0.3, where it was, those lines read 3.6.
+    // Stated, so nobody reads the 4.5 above as every pair: held green and an error on a dark tile sit a little under
+    // it (4.3 and 4.2 on those palettes, from 3.1 and 3.0 at 0.3), and they are held here to 4.
+    for (const mode of ["day", "night"] as const) expect(measured(mode, TEST_BANNER_STYLE.opacity, ["living", "warn"]).text, `${mode}: held green and an error under the word`).toBeGreaterThanOrEqual(4);
   });
   it("reads in Spanish from the catalog fragment: PRUEBA, and the line for screen readers", async () => {
     const dir = path.resolve(__dirname, "../../locales");

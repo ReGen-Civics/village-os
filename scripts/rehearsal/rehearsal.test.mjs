@@ -40,6 +40,16 @@ test("a walk that stands still fails by the name of what it was doing, and the n
   }
 });
 
+test("after a whole-page picture touch is switched on again, and never off", async () => {
+  const sent = [];
+  const w = new Walk({ persona: "member", vp: "phone", shotsDir: "." });
+  w.ctx = { newCDPSession: async () => ({ send: async (method, params) => void sent.push([method, params.enabled]) }) };
+  w.page = { screenshot: async () => {} };
+  await w.shot("season");
+  await w.shot("season", { full: false });
+  assert.deepEqual(sent, [["Emulation.setTouchEmulationEnabled", true]]);
+});
+
 test("a walk that ends, or breaks, in time is told as it always was", async () => {
   const fine = new Walk({ persona: "member", vp: "phone" });
   assert.equal(await fine.walk(async (w) => w.step("an act", () => 1), {}, 5000), true);

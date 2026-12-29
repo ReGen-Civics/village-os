@@ -150,6 +150,11 @@ beforeAll(async () => {
   await sql("INSERT INTO module_settings (module_id, lifecycle) VALUES ('crowdpool', 'public')"); // module-review-ok: switching a module on in the scratch schema before boot
   await sql("INSERT INTO crowdpool_campaigns (id, slug, title, currency, tokens_per_unit, status) VALUES ('camp-pa', 'founding', 'Founding', 'USD', 1, 'open')");
   for (const p of PLACES) await seed(p);
+  // Accounts and signed letters that stood here before the one-time membership job ever ran.
+  for (const [id, provedAt, granted] of [["old-own", null, 0], ["old-proved", "2026-01-01 00:00:00", 0], ["old-typed", null, 0], ["old-in", null, 1]] as const) {
+    await sql("INSERT INTO users (id, name, email, password_hash, email_verified_at, membership_granted) VALUES (?, ?, ?, 'x', ?, ?)", [id, id, `${id}@example.test`, provedAt, granted]);
+    await sql("INSERT INTO submissions (id, type, status, user_id, data) VALUES (?, 'membership-508', 'new', ?, ?)", [`sg-${id}`, id === "old-own" ? id : null, JSON.stringify({ name: id, email: `${id}@example.test` })]);
+  }
   await waitForPortFree(PORT);
   child = spawn(process.execPath, [DIST], {
     env: {
@@ -186,6 +191,13 @@ afterAll(async () => {
 });
 
 describe.skipIf(!DB_CONFIGURED)("an account's address counts as its own once it is proved", () => {
+  it("the one-time membership job admits by the signing's own account or a proved address, and names the rest for a steward", async () => {
+    const rows = await sql("SELECT id, membership_granted AS m FROM users WHERE id LIKE 'old-%' ORDER BY id");
+    expect(rows.map((r) => [r.id, Number(r.m)])).toEqual([["old-in", 1], ["old-own", 1], ["old-proved", 1], ["old-typed", 0]]);
+    const named = await until(() => sql("SELECT entity_ref, audience FROM health_events WHERE text = 'member:signed-letter-needs-a-steward'"), (r) => r.length > 0);
+    expect(named).toEqual([{ entity_ref: "old-typed", audience: "admin" }]);
+  });
+
   it("the records stand at every address before anybody reads or closes anything", async () => {
     for (const p of PLACES) expect(await standing(p), p.email).toEqual(EVERYTHING);
   });

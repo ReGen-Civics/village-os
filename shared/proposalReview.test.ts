@@ -22,6 +22,19 @@ describe("what a change is", () => {
 });
 
 describe("flags", () => {
+  it("reads a route in any letter case, as the router matches it", () => {
+    const plain = flagsOf("setting", { method: "PUT", path: "/api/admin/brand" }, {}, { tagline: "x" });
+    expect(plain).toContain("public_page");
+    for (const p of ["/api/admin/BRAND", "/api/admin/Brand", "/api/admin/Visit-Config", "/api/admin/LAND"]) {
+      expect(flagsOf("setting", { method: "PUT", path: p }, {}, { tagline: "x" }), p).toEqual(plain);
+    }
+    expect(faceOf("setting", { method: "POST", path: "/api/admin/EVENTS" })).toBe("calendar_event");
+    expect(flagsOf("setting", { method: "POST", path: "/api/admin/Events" }, {}, { title: "Potluck" })).toContain("calendar_event");
+    // The calendars list is a setting, in any case.
+    expect(faceOf("setting", { method: "PUT", path: "/api/admin/events/calendars" })).toBe("admin_setting");
+    expect(faceOf("setting", { method: "PUT", path: "/api/admin/Events/Calendars" })).toBe("admin_setting");
+  });
+
   it("a whole-document PUT on a public setting says both", () => {
     expect(flagsOf("setting", { method: "PUT", path: "/api/admin/investor-summary" }, {}, { headline: "x" })).toEqual(["whole_document", "public_page", "money_words"]);
   });
