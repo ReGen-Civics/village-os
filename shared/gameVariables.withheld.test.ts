@@ -75,3 +75,39 @@ describe("publicValueFields", () => {
     expect(JSON.stringify(out)).not.toContain("FAKE-key");
   });
 });
+
+describe("a password in the address, read in one pass", () => {
+  /** The pattern looksLikeCredential used for this, kept here only to be compared against. */
+  const oldPattern = /^[a-z][a-z0-9+.-]*:\/\/[^/?#\s@]*:[^/?#\s@]*@/i;
+
+  /** Every string of the alphabet up to a length. */
+  const everyString = (alphabet: string[], max: number): string[] => {
+    let level = [""];
+    const all = [""];
+    for (let n = 0; n < max; n += 1) {
+      level = level.flatMap((s) => alphabet.map((c) => s + c));
+      all.push(...level);
+    }
+    return all;
+  };
+
+  it("gives the same answer as before, for every short string that could tell the two apart", () => {
+    // None of these can match the other two shapes (no `/v2/`, no `=`), so the answer is this shape's alone.
+    const tails = everyString(["u", ":", "@", "/", "?", "#", " ", "\n"], 5);
+    for (const head of ["a://", "A+b.c-1://", "://", "a:/", "1a://", "a//", " a://", "a:// "]) {
+      for (const tail of tails) {
+        const value = head + tail;
+        expect(looksLikeCredential(value), JSON.stringify(value)).toBe(oldPattern.test(value));
+      }
+    }
+  });
+
+  it("still recognises a password and still leaves an address without one alone", () => {
+    expect(looksLikeCredential("https://user:FAKE@rpc.example.org/")).toBe(true);
+    expect(looksLikeCredential("postgres://u:FAKE@db.example.org:5432/x")).toBe(true);
+    expect(looksLikeCredential("https://rpc.example.org:8545/path@x:y")).toBe(false);
+    expect(looksLikeCredential("https://user@rpc.example.org/")).toBe(false);
+    expect(looksLikeCredential("mailto:someone@example.org")).toBe(false);
+    expect(looksLikeCredential("see https://user:FAKE@rpc.example.org/")).toBe(false);
+  });
+});

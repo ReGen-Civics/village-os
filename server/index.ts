@@ -472,7 +472,7 @@ import {
 } from "../shared/mapAddress";
 import { isPromiseKind, type PromiseReason, type PromiseResult } from "../shared/mapPromise";
 import { goingCountFor, missingReason, rowByMapKey } from "./lib/mapPromise";
-import { CarriesLocationData, isMemberOwnedUpload, sanitiseForVolume, stampedName, writeToVolume } from "./lib/uploads";
+import { CarriesLocationData, isMemberOwnedUpload, sanitiseForVolume, stampedName, vaultBase, writeToVolume } from "./lib/uploads";
 import {
   classifyVolume,
   humanBytes,
@@ -17505,16 +17505,6 @@ Send an empty drafts array when you are still listening. A role payload is {name
     storage: multer.memoryStorage(),
     limits: { fileSize: 50 * 1024 * 1024, files: 1 },
   });
-
-  /** The vault keeps the document's own name in the file, so a founder can find it. */
-  function vaultBase(originalName: string): string {
-    const ext = path.extname(originalName);
-    return path
-      .basename(originalName, ext)
-      .replace(/[^a-z0-9_-]+/gi, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 60) || "doc";
-  }
 
   app.get("/api/admin/investor-docs", async (req, res) => {
     if (!(await isAdmin(req))) {
