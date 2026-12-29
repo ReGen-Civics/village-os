@@ -500,6 +500,36 @@ describe("what a letter says", () => {
     expect(none).not.toContain("choice");
   });
 
+  it("the shortlisted letter carries the steward's reason when they wrote one, and no line for it when they did not", () => {
+    const withReason = crowdpoolLetter(base({ event: "shortlisted", lotLabel: "C1", preferenceRank: 2, reason: "  Your role fills a gap in the garden team.  " })).text;
+    expect(withReason).toContain("It holds C1, your second choice.\n\nThe steward's reason: Your role fills a gap in the garden team.\n\nOnce the shortlist reaches what the village needs");
+    expect(crowdpoolLetter(base({ event: "shortlisted", lotLabel: "C1", preferenceRank: 2, reason: "Su rol hace falta." }, { lang: "es" })).text).toContain("El motivo del custodio: Su rol hace falta.");
+    for (const reason of [undefined, null, "", "   "]) {
+      const none = crowdpoolLetter(base({ event: "shortlisted", lotLabel: "C1", preferenceRank: 2, reason })).text;
+      expect(none).not.toContain("reason");
+      // The settled sentences stand as they were, one after the other.
+      expect(none).toContain("It holds C1, your second choice.\n\nOnce the shortlist reaches what the village needs, we will write again and ask you to confirm.");
+    }
+    // What a steward typed never becomes markup.
+    expect(crowdpoolLetter(base({ event: "shortlisted", lotLabel: null, preferenceRank: null, reason: "<b>bold</b>" })).html).toContain("&lt;b&gt;bold&lt;/b&gt;");
+  });
+
+  it("the receipt is a record of the offer: each part by what it is and its terms, cash with its amount, and no other figure", () => {
+    const spaces = (t: string) => t.replace(/[\u00a0\u202f]/g, " ");
+    const en = crowdpoolLetter(base({ event: "receipt", editableUntil: "2027-02-01", parts: PARTS, currency: "USD" })).text;
+    expect(en).toContain("Thank you. Your offer to Founding has reached Test Village.\n\nYour offer:\n- Permaculture Steward, 50% for 7 years\n- Cash: $50,000\n- 1 small tractor, given\n\n");
+    // No value is agreed when an offer is sent, so a role and a thing carry no figure and no word about one.
+    expect(en).not.toContain("$303,029");
+    expect(en).not.toContain("$18,000");
+    expect(en).not.toContain("not agreed");
+    const es = spaces(crowdpoolLetter(base({ event: "receipt", editableUntil: "2027-02-01", parts: PARTS, currency: "USD" }, { lang: "es" })).text);
+    expect(es).toContain("Su oferta:\n- Permaculture Steward, 50 % durante 7 años\n- Efectivo: 50.000 US$\n- 1 small tractor, donado\n\n");
+    // A receipt handed no parts reads exactly as it always did.
+    const bare = crowdpoolLetter(base({ event: "receipt", editableUntil: "2027-02-01" })).text;
+    expect(bare).not.toContain("Your offer:");
+    expect(crowdpoolLetter(base({ event: "receipt", editableUntil: "2027-02-01", parts: [], currency: "USD" })).text).toBe(bare);
+  });
+
   it("names the confirm-by moment in the village's zone, with the zone said", () => {
     const e = crowdpoolLetter(base(ACCEPTED));
     // 20:00 UTC is 14:00 in Costa Rica (UTC-6, no daylight time).
@@ -677,6 +707,19 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
     expect(mine[0].text).toContain("https://village.example/crowdpool/status/tok123");
     expect(mine[0].text).toContain("until it is shortlisted");
     expect(mine[0].text).toContain("Co-founders only here.");
+    // The receipt is a record of the offer as sent: the role by its card's name and terms, with no figure.
+    expect(mine[0].text).toContain("Your offer:\n- Permaculture Steward, 50% for 2 years\n");
+    expect(mine[0].text).not.toContain("$12,000");
+  });
+
+  it("the shortlisted letter carries the reason the steward wrote with the answer", async () => {
+    const id = (await insertOffer(pool, { campaignId, userId: null, emailKey: "reason@examples.invalid", body: body(null) }))!;
+    await q("UPDATE `crowdpool_offers` SET `state` = 'submitted' WHERE `id` = ?", [id]);
+    expect(await moveOffer(pool, id, "submitted", "shortlisted", { reason: "Your role fills a gap in the garden team." })).toBe(true);
+    await listen({ kind: "offer-moved", campaignId, offerId: id, from: "submitted", to: "shortlisted" });
+    const letter = po.sent.find((e) => e.idempotencyKey === `cp:${id}:shortlisted`);
+    expect(letter?.to.email).toBe("reason@examples.invalid");
+    expect(letter?.text).toContain("The steward's reason: Your role fills a gap in the garden team.");
   });
 
   it("writes to the address the offer was made with when there is no account, and tells nobody about an act the offer has moved past", async () => {

@@ -200,11 +200,28 @@ function checkSpecifier(fileRel, spec) {
   }
 }
 
+/**
+ * A listed file's words, or null when it is gone by now: the self-tests run side by side, and one of them may keep a
+ * file of its own in the tree for a moment. Windows answers EPERM for a file on its way out, so that is asked again.
+ */
+function readIfThere(abs) {
+  for (let last = 5; ; last--) {
+    try {
+      return fs.readFileSync(abs, "utf8");
+    } catch (err) {
+      if (err.code === "ENOENT") return null;
+      if (last === 0) throw err;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    }
+  }
+}
+
 const files = [];
 for (const top of SCAN) if (fs.existsSync(path.join(ROOT, top))) walk(top, files);
 for (const f of files) {
   checkStems(path.posix.dirname(f));
-  const text = fs.readFileSync(path.join(ROOT, f), "utf8");
+  const text = readIfThere(path.join(ROOT, f));
+  if (text === null) continue;
   SPEC.lastIndex = 0;
   let m;
   while ((m = SPEC.exec(text)) !== null) checkSpecifier(f, m[2]);

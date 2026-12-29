@@ -887,7 +887,7 @@ Federation with other villages running this platform: publish your needs and off
 
 ### Crowdpool
 
-The village's hub crowdpool, told in the living map's own language: a gold funding ring, a star lantern counting toward build day, a needs shelf with claim links to the hub, partner funders, and a ledger of arrivals. The game server reads the hub's public data and shows aggregates; every pledge happens on the hub itself.
+The village's own crowdpooling campaign. People joining as co-founders offer what they bring, a role always among it, choose a lot or a place, and receive village equity as each part is delivered. Stewards answer the offers and run the campaign from the Crowdpool room in the Store. A village whose campaign lives on the hub can show that campaign here too, read only.
 
 | Fact | Value |
 | --- | --- |
@@ -1578,7 +1578,7 @@ The same facts, for anything that would rather parse than read. Regenerated with
     {
       "id": "crowdpool",
       "name": "Crowdpool",
-      "description": "The village's hub crowdpool, told in the living map's own language: a gold funding ring, a star lantern counting toward build day, a needs shelf with claim links to the hub, partner funders, and a ledger of arrivals. The game server reads the hub's public data and shows aggregates; every pledge happens on the hub itself.",
+      "description": "The village's own crowdpooling campaign. People joining as co-founders offer what they bring, a role always among it, choose a lot or a place, and receive village equity as each part is delivered. Stewards answer the offers and run the campaign from the Crowdpool room in the Store. A village whose campaign lives on the hub can show that campaign here too, read only.",
       "core": false,
       "tier": "included",
       "dataClass": "member-pii",
