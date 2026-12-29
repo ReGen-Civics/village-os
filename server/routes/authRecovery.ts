@@ -108,12 +108,12 @@ export async function sendRecoveryLetter(
   try {
     const mail = await deps.sendEmail({ to: [user.email], subject: letter.subject, html: letter.html, origin: letter.origin });
     if (!mail.sent) {
-      // The member has a 200 in their browser and no letter on the way.
+      // The member has a 200 in their browser and no letter on the way. On a village that sends no email the answer says so.
       // Somebody has to be able to find that, and the reason names the
       // setting to fix.
       console.error(
         `[auth] recovery email NOT SENT for ${user.id} (${kind}): reason=${mail.reason ?? "unknown"}. ` +
-          "The member got a success message and no link.",
+          "No link was sent.",
       );
     }
   } catch (e) {
@@ -135,8 +135,8 @@ const PASSWORD_LETTER_ORIGIN: Record<PasswordLetterKind, string> = {
 
 /**
  * EVERY LETTER THAT CARRIES A SET-PASSWORD LINK, built in one place (the coordinator, 26 Nov 2026: "one builder,
- * not four"): the member's reset and first password here, and the founder's claim, a new founder account and an
- * administrator's link in server/index.ts. In the reader's language (shared/passwordMailWords.ts); English is
+ * not four"): the member's reset and first password here, and the founder's claim, a new founder account, the
+ * emergency claim and an administrator's link in server/index.ts. In the reader's language (shared/passwordMailWords.ts); English is
  * exactly what each letter said before. `village` and `url` arrive as plain text and are escaped here.
  */
 export function passwordLetter(
@@ -161,8 +161,8 @@ export function passwordLetter(
       return { origin, subject: W.founderMade.subject, html: [`<p>${W.founderMade.made(village)}</p>`, link(W.setYours, W.expires), paste].join("\n") };
     case "founder_way_back": {
       // `notYou` says nothing has changed and may be ignored. Here somebody holds a link, so the letter says what ends it.
-      const old = i.old === "ended" ? W.founderWayBack.ended : i.old === "works" ? W.founderWayBack.works : null;
-      return { origin, subject: W.founderWayBack.subject, html: [`<p>${W.founderWayBack.made(village)}${old ? ` ${old}` : ""}</p>`, link(W.setNew, W.expiresOnce), paste, `<p>${W.founderWayBack.notYou}</p>`].join("\n") };
+      const old = i.old && i.old !== "none" ? ` ${W.founderWayBack[i.old]}` : "";
+      return { origin, subject: W.founderWayBack.subject, html: [`<p>${W.founderWayBack.made(village)}${old}</p>`, link(W.setNew, W.expiresOnce), paste, `<p>${W.founderWayBack.notYou}</p>`].join("\n") };
     }
     case "admin_link":
       return { origin, subject: W.adminLink.subject, html: [`<p>${W.adminLink.sent(village)}</p>`, link(W.setNew, W.expiresOnce), paste].join("\n") };
@@ -187,22 +187,26 @@ export function mayClaim(i: { bootstrapped: boolean; address: string; breakGlass
 }
 
 /**
- * The letter that goes with a claim for an account that is there already, or null when there is no link to give.
+ * The letter that goes with a claim, or null when there is no link to give.
  *
- * The first claim gives a link only to an account without a password: a founder who has one signs in. The emergency
- * claim always gives one, and its letter says so in words, whatever became of the old password. A password that was
- * never confirmed from its address ends with the claim itself (`raiseToFounder`), so that letter says it has ended.
+ * The first claim gives a link to a new account and to one without a password: a founder who has one signs in. The
+ * emergency claim always gives one, and its letter names the emergency password whatever account it found or made. A
+ * password that was never confirmed from its address ends with the claim itself (`raiseToFounder`), and the letter
+ * says so.
  *
- * The link works once and for an hour, using it signs every session out and ends every other link, each use of the
- * emergency claim is in the admin record before a link exists, and the letter goes out when the village sends email.
+ * The link works once and for an hour, and using it signs every session out and ends every other link. Each use of
+ * the emergency claim is on record before a link exists. The letter goes out when the village sends email.
  */
-export function claimLetterFor(i: { bootstrapped: boolean; hadPassword: boolean; hasPassword: boolean }): ClaimLetter | null {
-  if (!i.bootstrapped) return i.hasPassword ? null : { kind: "founder_claim" };
-  return { kind: "founder_way_back", old: i.hasPassword ? "works" : i.hadPassword ? "ended" : "none" };
+export function claimLetterFor(i: { bootstrapped: boolean; isNew: boolean; hadPassword: boolean; hasPassword: boolean }): ClaimLetter | null {
+  if (!i.bootstrapped) return i.isNew ? { kind: "founder_created" } : i.hasPassword ? null : { kind: "founder_claim" };
+  return { kind: "founder_way_back", old: i.isNew ? "newAccount" : i.hasPassword ? "works" : i.hadPassword ? "ended" : "none" };
 }
-export type ClaimLetter = { kind: "founder_claim" } | { kind: "founder_way_back"; old: OldPassword };
-/** What became of the founder's old password when the emergency claim was used. */
-export type OldPassword = "works" | "ended" | "none";
+export interface ClaimLetter {
+  kind: "founder_claim" | "founder_created" | "founder_way_back";
+  old?: OldPassword;
+}
+/** What became of the old password at an emergency claim: it works, it ended, there was none, or there was no account. */
+export type OldPassword = "works" | "ended" | "none" | "newAccount";
 
 /** What "forgot password" answers, to every address alike, on a village that sends no email. */
 export const NO_EMAIL_ANSWER =

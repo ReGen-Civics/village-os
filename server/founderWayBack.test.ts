@@ -6,6 +6,7 @@ import express from "express";
 import type { AddressInfo } from "node:net";
 import { afterAll, describe, expect, it } from "vitest";
 import { mailResultOf } from "./lib/comms/mailer";
+import { emergencyAddress } from "./lib/passwordDoors";
 import { claimLetterFor, mayClaim, NO_EMAIL_ANSWER, type OldPassword, passwordLetter, register, type RecoveryDeps } from "./routes/authRecovery";
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -25,17 +26,31 @@ describe("who may claim", () => {
   });
 });
 
+describe("the one address a server names", () => {
+  it("reads it past spaces and capitals, and reads a list or half an address as nobody", () => {
+    expect(emergencyAddress("  Founder@Example.Test ")).toBe("founder@example.test");
+    for (const raw of [undefined, "", "  ", "a@example.test, b@example.test", "a@example.test;b@example.test", "a@example.test b@example.test", "founder"]) {
+      expect(emergencyAddress(raw), String(raw)).toBe("");
+    }
+  });
+});
+
 describe("which letter goes with it", () => {
+  const at = (bootstrapped: boolean, account: "new" | "no password" | "ended" | "works") =>
+    claimLetterFor({ bootstrapped, isNew: account === "new", hadPassword: account === "ended" || account === "works", hasPassword: account === "works" });
+
   it("names the emergency claim every time it is one, and what became of the old password", () => {
-    const at = (hadPassword: boolean, hasPassword: boolean) => claimLetterFor({ bootstrapped: true, hadPassword, hasPassword });
-    expect(at(true, true)).toEqual({ kind: "founder_way_back", old: "works" });
-    expect(at(true, false)).toEqual({ kind: "founder_way_back", old: "ended" });
-    expect(at(false, false)).toEqual({ kind: "founder_way_back", old: "none" });
+    expect(at(true, "works")).toEqual({ kind: "founder_way_back", old: "works" });
+    expect(at(true, "ended")).toEqual({ kind: "founder_way_back", old: "ended" });
+    expect(at(true, "no password")).toEqual({ kind: "founder_way_back", old: "none" });
+    expect(at(true, "new")).toEqual({ kind: "founder_way_back", old: "newAccount" });
   });
 
   it("keeps the first claim as it was: a first password, or none to give", () => {
-    expect(claimLetterFor({ bootstrapped: false, hadPassword: false, hasPassword: false })).toEqual({ kind: "founder_claim" });
-    expect(claimLetterFor({ bootstrapped: false, hadPassword: true, hasPassword: true })).toBeNull();
+    expect(at(false, "new")).toEqual({ kind: "founder_created" });
+    expect(at(false, "no password")).toEqual({ kind: "founder_claim" });
+    expect(at(false, "ended")).toEqual({ kind: "founder_claim" });
+    expect(at(false, "works")).toBeNull();
   });
 });
 
@@ -50,15 +65,21 @@ describe("the letter to the founder", () => {
     expect(l.html).toContain("set a new password with the link above, which ends every other link");
     expect(l.html).not.toMatch(/nothing has changed|ignore/i);
     expect(letter("es", "works").html).toContain("defina una contraseña nueva con el enlace de arriba, lo que anula cualquier otro enlace");
+    // The person who asked holds the same link, and it works once: spent, it needs another way on.
+    expect(l.html).toContain("If the link no longer works, use “Forgot your password?” on the sign-in page.");
+    expect(letter("es", "works").html).toContain("Si el enlace ya no funciona, use «¿Olvidó su contraseña?» en la página de inicio de sesión.");
   });
 
   it("says of the old password only what is so", () => {
-    for (const [lang, works, ended] of [["en", "Your old password works", "Your old password has stopped working"], ["es", "Su contraseña anterior funciona", "Su contraseña anterior dejó de funcionar"]] as const) {
-      expect(letter(lang, "works").html).toContain(works);
-      expect(letter(lang, "works").html).not.toContain(ended);
-      expect(letter(lang, "ended").html).toContain(ended);
-      expect(letter(lang, "ended").html).not.toContain(works);
-      for (const s of [works, ended]) expect(letter(lang, "none").html).not.toContain(s);
+    const said = {
+      en: { works: "Your old password works", ended: "Your old password has stopped working", newAccount: "This address had no account here" },
+      es: { works: "Su contraseña anterior funciona", ended: "Su contraseña anterior dejó de funcionar", newAccount: "Esta dirección no tenía cuenta aquí" },
+    };
+    for (const lang of ["en", "es"] as const) {
+      for (const old of ["works", "ended", "newAccount", "none"] as const) {
+        const held = Object.entries(said[lang]).filter(([, s]) => letter(lang, old).html.includes(s)).map(([k]) => k);
+        expect(held, `${lang}, ${old}`).toEqual(old === "none" ? [] : [old]);
+      }
     }
   });
 });

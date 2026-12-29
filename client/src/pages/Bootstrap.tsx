@@ -273,8 +273,8 @@ export default function Bootstrap() {
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     <Trans context="Bootstrap, field note">This is the <code className="font-mono">ADMIN_PASSWORD</code> variable where
-                    this village is hosted, not your account password. It is never stored here and
-                    never appears in a link.</Trans>
+                    this village is hosted, also called its emergency password. It is not your account
+                    password, is never stored here and never appears in a link.</Trans>
                   </p>
                 </div>
 
@@ -300,7 +300,7 @@ export default function Bootstrap() {
           <p className="mt-6 text-center text-xs text-muted-foreground">
             <Trans context="Bootstrap, p">This page only ever creates the first founder, or recovers the account named in
             BREAK_GLASS_ADMIN_EMAIL. Once a village has a founder, the shared password stops
-            authenticating anyone.
+            authenticating anyone else.
           </Trans></p>
         </div>
       </div>

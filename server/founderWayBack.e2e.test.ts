@@ -44,9 +44,22 @@ const call = async (method: string, url: string, body?: unknown, token?: string)
 const claim = (email: string, password = EMERGENCY) => call("POST", "/api/admin/bootstrap", { email, password, name: "Founder" });
 const tokenIn = (url: unknown) => decodeURIComponent(String(url ?? "").match(/token=([^&]+)/)?.[1] ?? "");
 const signIn = (email: string, password: string) => call("POST", "/api/auth/login", { email, password });
-const uses = async () => {
-  const [rows] = await pool!.query<any[]>("SELECT COUNT(*) AS n FROM health_events WHERE kind = 'audit' AND text = 'bootstrap:break-glass'"); // module-review-ok: reading back the record this door writes
-  return Number(rows[0].n);
+type Use = { id: string; actor: string | null; account: string | null; audience: string };
+const uses = async (): Promise<Use[]> => {
+  const [rows] = await pool!.query<any[]>("SELECT id, actor_user_id AS actor, entity_ref AS account, audience FROM health_events WHERE kind = 'audit' AND text = 'bootstrap:break-glass'"); // module-review-ok: reading back the record this door writes
+  return rows;
+};
+/** What stands on record now that did not before. */
+const newUses = async (before: Use[]) => (await uses()).filter((u) => !before.some((b) => b.id === u.id)).map(({ actor, account, audience }) => ({ actor, account, audience }));
+const idAt = async (email: string) => {
+  const [rows] = await pool!.query<any[]>("SELECT id FROM users WHERE email = ?", [email]); // module-review-ok: reading back what this suite made
+  return rows[0]?.id as string | undefined;
+};
+/** The village's public feed, as somebody reads it. */
+const feed = async (as?: string) => {
+  const r = await call("GET", "/api/game/pulse", undefined, as);
+  expect(r.status).toBe(200);
+  return (r.json as { text: string }[]).map((l) => l.text);
 };
 const founders = async () => {
   const [rows] = await pool!.query<any[]>("SELECT COUNT(*) AS n FROM users WHERE role = 'founder'"); // module-review-ok: reading back what this door must not make
@@ -91,7 +104,7 @@ describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built serve
   });
 
   it("gives nothing to a wrong emergency password, and nothing to any other address", async () => {
-    const before = { uses: await uses(), links: linksSent(), founders: await founders() };
+    const before = { uses: (await uses()).length, links: linksSent(), founders: await founders() };
     expect(before).toEqual({ uses: 0, links: 1, founders: 2 });
     const wrong = await claim(FOUNDER, "not-the-emergency-word-at-all");
     expect([wrong.status, wrong.json?.claimUrl]).toEqual([401, undefined]);
@@ -101,24 +114,36 @@ describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built serve
     }
     // An empty address is none, in whatever shape it comes.
     for (const empty of [" ", [], {}, 7]) expect((await call("POST", "/api/admin/bootstrap", { email: empty, password: EMERGENCY })).status, JSON.stringify(empty)).toBe(400);
-    expect({ uses: await uses(), links: linksSent(), founders: await founders() }).toEqual(before);
+    expect({ uses: (await uses()).length, links: linksSent(), founders: await founders() }).toEqual(before);
     expect((await signIn(SECOND, OLD)).status).toBe(200);
   });
 
+  it("gives no link when the use cannot be written down", async () => {
+    const before = linksSent();
+    await pool!.query("RENAME TABLE health_events TO health_events_away"); // module-review-ok: fixture SQL: the record's table is gone for one claim
+    try {
+      const r = await claim(FOUNDER);
+      expect([r.status >= 500, r.json?.claimUrl, linksSent()]).toEqual([true, undefined, before]);
+    } finally {
+      await pool!.query("RENAME TABLE health_events_away TO health_events"); // module-review-ok: and back
+    }
+    expect((await signIn(FOUNDER, OLD)).status).toBe(200);
+  });
+
   it("gives the founder one link: recorded, told by letter, and good once", async () => {
-    const before = { uses: await uses(), letters: lettersTo(FOUNDER).length };
+    const before = { uses: await uses(), letters: lettersTo(FOUNDER).length, feed: [await feed(), await feed(session)] };
     const r = await claim(FOUNDER.toUpperCase());
     expect(r.status, JSON.stringify(r.json)).toBe(200);
     const token = tokenIn(r.json?.claimUrl);
     expect(token, "a founder with a password gets a link").toBeTruthy();
     expect(r.json?.emailed).toBe(true);
-    expect(await uses()).toBe(before.uses + 1);
+    expect(await newUses(before.uses)).toEqual([{ actor: null, account: await idAt(FOUNDER), audience: "admin" }]);
     const letters = lettersTo(FOUNDER);
     expect(letters.length).toBe(before.letters + 1);
     expect(JSON.stringify(letters.at(-1))).toContain("emergency password");
     expect(JSON.stringify(letters.at(-1))).toContain("Your old password works until a new one is set.");
-    // It is no news for visitors: the village's public feed says nothing of it, signed out or in.
-    for (const as of [undefined, session]) expect(JSON.stringify((await call("GET", "/api/game/pulse", undefined, as)).json)).not.toMatch(/emergency|break-glass/i);
+    // It is no news for visitors: the village's public feed reads as it did, signed out and in.
+    expect([await feed(), await feed(session)]).toEqual(before.feed);
     // A village that sends email answers "forgot password" as it always did.
     expect((await call("POST", "/api/auth/forgot-password", { email: "nobody@example.test" })).json?.sendsEmail).toBeUndefined();
 
@@ -137,14 +162,39 @@ describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built serve
     expect(rows[0].role).toBe("founder");
   });
 
-  it("tells a founder whose password was never confirmed that it has ended", async () => {
-    await pool!.query("UPDATE users SET email_verified_at = NULL WHERE email = ?", [FOUNDER]); // module-review-ok: fixture SQL: a founder from before addresses were proved
+  it("tells a founder whose password was never confirmed that it has ended, in their language", async () => {
+    await pool!.query("UPDATE users SET email_verified_at = NULL, prefs = JSON_SET(COALESCE(prefs, JSON_OBJECT()), '$.locale', 'es') WHERE email = ?", [FOUNDER]); // module-review-ok: fixture SQL: a founder from before addresses were proved, who reads Spanish
     const r = await claim(FOUNDER);
     expect(tokenIn(r.json?.claimUrl)).toBeTruthy();
     expect((await signIn(FOUNDER, NEW)).status).toBe(401);
     const letter = JSON.stringify(lettersTo(FOUNDER).at(-1));
+    expect(letter).toContain("contraseña de emergencia");
+    expect(letter).toContain("Su contraseña anterior dejó de funcionar");
+  });
+
+  it("finds the founder's own account when the address is no longer their main one", async () => {
+    const id = await idAt(FOUNDER);
+    await pool!.query("UPDATE users SET email = 'moved@example.test' WHERE id = ?", [id]); // module-review-ok: fixture SQL: another main address
+    await pool!.query("INSERT INTO member_emails (email, user_id, verified_at) VALUES (?, ?, NOW(3))", [FOUNDER, id]); // module-review-ok: fixture SQL: the old one stays, proved
+    const before = { uses: await uses(), founders: await founders() };
+    const r = await claim(FOUNDER);
+    expect([r.json?.userId, await founders()]).toEqual([id, before.founders]);
+    expect(await newUses(before.uses)).toEqual([{ actor: null, account: id, audience: "admin" }]);
+    const set = await call("POST", "/api/auth/set-password", { token: tokenIn(r.json?.claimUrl), password: NEW });
+    expect(set.status, JSON.stringify(set.json)).toBe(200);
+    expect((await signIn("moved@example.test", NEW)).status).toBe(200);
+    await pool!.query("DELETE FROM member_emails WHERE email = ?", [FOUNDER]); // module-review-ok: fixture SQL: and then it is nobody's
+  });
+
+  it("names the account it makes when the address has none, and the letter says so", async () => {
+    const before = { uses: await uses(), founders: await founders() };
+    const r = await claim(FOUNDER);
+    expect(await founders()).toBe(before.founders + 1);
+    expect(await newUses(before.uses)).toEqual([{ actor: null, account: await idAt(FOUNDER), audience: "admin" }]);
+    expect(tokenIn(r.json?.claimUrl)).toBeTruthy();
+    const letter = JSON.stringify(lettersTo(FOUNDER).at(-1));
     expect(letter).toContain("emergency password");
-    expect(letter).toContain("Your old password has stopped working");
+    expect(letter).toContain("This address had no account here");
   });
 
   it("says why no letter went when the village no longer writes to that address", async () => {

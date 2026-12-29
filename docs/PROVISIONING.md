@@ -296,16 +296,19 @@ does not yet. Two variables let a founder back in without it:
 - **`BREAK_GLASS_ADMIN_EMAIL`**, which `fork-init` set to your `--admin-email`.
   Keep it, and keep `ADMIN_PASSWORD`, in Railway: if you are ever locked out,
   that one address can still claim the founder role at `/claim` with the same
-  password. The page hands you a link that sets a password, a first one or a new
-  one in place of one you have forgotten. It works once and for an hour, and using
-  it signs every session out. Until then your old password works, unless it was
-  never confirmed from your address: that one ends with the claim. No other address
-  gets a link this way, and a server that names none gives none.
+  password, the server's emergency password. Name one address, not a list. The
+  page shows a link that sets a password, a first one or a new one in place of one
+  you have forgotten. It works once and for an hour, and using it signs every
+  session out. Until then your old password works, unless it was never confirmed
+  from your address: that one ends with the claim. No other address gets a link
+  this way, and a server that names none gives none.
 
-  **So whoever knows `ADMIN_PASSWORD` can sign in as the founder at that address**
-  until the founder takes the account back. Each use is in the admin record before a
-  link exists. A letter tells the founder when the village sends email, unless that
-  address has bounced or marked the village as spam.
+  **So whoever knows `ADMIN_PASSWORD` can sign in as the founder at that address,
+  as often as they like, until you change it in Railway.** Each use is on record
+  before a link exists: `GET /api/admin/audit`, admins only, no screen shows it yet.
+  A letter tells the founder when the village sends email, unless that address has
+  bounced or marked the village as spam. If it was not you: set a new password,
+  change `ADMIN_PASSWORD`, and look at the email addresses on your profile.
 - **`FOUNDER_EMAILS=you@example.org`**, once Google sign-in works (step 6a).
   A Google sign-in from a listed address that Google has verified gives an
   existing account the founder role back, on every sign-in, so a role that

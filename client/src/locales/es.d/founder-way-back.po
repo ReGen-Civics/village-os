@@ -5,38 +5,50 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#. needs-native-review
+# needs-native-review: the founder's way back in, 28 Dec 2026
 #: client/src/pages/Bootstrap.tsx
 msgctxt "Bootstrap, span"
 msgid "You are this village’s founder. Sign in with the password you have."
 msgstr "Usted es la persona fundadora de esta aldea. Inicie sesión con la contraseña que tiene."
 
-#. needs-native-review
+# needs-native-review: the founder's way back in, 28 Dec 2026
 #: client/src/pages/Bootstrap.tsx
 msgctxt "Bootstrap, a"
 msgid "Sign in"
 msgstr "Iniciar sesión"
 
-#. needs-native-review
+# needs-native-review: the founder's way back in, 28 Dec 2026
 #: client/src/pages/ForgotPassword.tsx
 msgctxt "forgot password: the village has no email"
 msgid "This village sends no email yet"
 msgstr "Esta aldea aún no envía correos"
 
-#. needs-native-review
+# needs-native-review: the founder's way back in, 28 Dec 2026
 #: client/src/pages/ForgotPassword.tsx
 msgctxt "forgot password: the village has no email"
 msgid "So no link can reach you. Ask an admin to set up email, then try again here."
 msgstr "Por eso no puede llegarle ningún enlace. Pida a una persona administradora que configure el correo y luego inténtelo de nuevo aquí."
 
-#. needs-native-review
+# needs-native-review: the founder's way back in, 28 Dec 2026
 #: client/src/pages/ForgotPassword.tsx
 msgctxt "forgot password: the village has no email"
 msgid "A founder who runs the village's server can use its emergency password."
-msgstr "Una persona fundadora que administra el servidor de la aldea puede usar su contraseña de emergencia."
+msgstr "Una persona fundadora que administra el servidor de la aldea puede usar la contraseña de emergencia del servidor."
 
-#. needs-native-review
+# needs-native-review: the founder's way back in, 28 Dec 2026
 #: client/src/pages/ForgotPassword.tsx
 msgctxt "forgot password: the village has no email"
 msgid "Open the emergency claim"
 msgstr "Abrir la recuperación de emergencia"
+
+# needs-native-review: the founder's way back in, 28 Dec 2026
+#: client/src/pages/Bootstrap.tsx
+msgctxt "Bootstrap, p"
+msgid "This page only ever creates the first founder, or recovers the account named in BREAK_GLASS_ADMIN_EMAIL. Once a village has a founder, the shared password stops authenticating anyone else."
+msgstr "Esta página solo crea a la primera persona fundadora, o recupera la cuenta indicada en BREAK_GLASS_ADMIN_EMAIL. Una vez que una aldea tiene una persona fundadora, la contraseña compartida ya no le da acceso a nadie más."
+
+# needs-native-review: the founder's way back in, 28 Dec 2026
+#: client/src/pages/Bootstrap.tsx
+msgctxt "Bootstrap, field note"
+msgid "This is the <0>ADMIN_PASSWORD</0> variable where this village is hosted, also called its emergency password. It is not your account password, is never stored here and never appears in a link."
+msgstr "Esta es la variable <0>ADMIN_PASSWORD</0> del lugar donde se aloja esta aldea, también llamada su contraseña de emergencia. No es la contraseña de su cuenta, nunca se guarda aquí y nunca aparece en un enlace."
