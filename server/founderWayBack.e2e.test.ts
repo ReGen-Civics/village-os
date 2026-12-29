@@ -18,7 +18,7 @@ const DB_CONFIGURED = testDbConfigured();
 if (!DB_CONFIGURED) console.warn("[founder way back] TEST_DATABASE_URL not set - DB-backed tests SKIPPED.");
 const DIST = path.resolve(process.cwd(), "dist/index.js");
 // Its window is checked by scripts/check-e2e-ports.mjs, not claimed here.
-const PORT = 25440 + (process.pid % 8);
+const PORT = 19890 + (process.pid % 8);
 const BASE = `http://localhost:${PORT}`;
 const EMERGENCY = "the-servers-own-emergency-word"; // module-review-ok: a throwaway password for a server this file starts and kills
 const FOUNDER = "founder@example.test";
