@@ -5,6 +5,7 @@
 import express from "express";
 import type { AddressInfo } from "node:net";
 import { afterAll, describe, expect, it } from "vitest";
+import { mailResultOf } from "./lib/comms/mailer";
 import { claimLetterFor, mayClaim, NO_EMAIL_ANSWER, type OldPassword, passwordLetter, register, type RecoveryDeps } from "./routes/authRecovery";
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -59,6 +60,13 @@ describe("the letter to the founder", () => {
       expect(letter(lang, "ended").html).not.toContain(works);
       for (const s of [works, ended]) expect(letter(lang, "none").html).not.toContain(s);
     }
+  });
+});
+
+describe("a letter that did not go", () => {
+  it("tells the village's own do-not-write list from a refusal by the provider", () => {
+    const at = (reason: "suppressed" | "rejected") => mailResultOf({ status: "skipped", messageId: null, reason });
+    expect([at("suppressed").reason, at("rejected").reason]).toEqual(["suppressed", "rejected"]);
   });
 });
 

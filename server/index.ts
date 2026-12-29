@@ -8327,6 +8327,9 @@ async function startServer() {
       if (r.reason === "no_recipients") {
         return "That address was not usable as an email recipient, so nothing was sent. Open the claim link below yourself.";
       }
+      if (r.reason === "suppressed") {
+        return "This village no longer writes to that address, for example because a letter came back or was marked as spam, so nothing was sent. Open the claim link below yourself.";
+      }
       return "The email provider refused the message, so nothing was sent. Open the claim link below yourself, and check the server log for the provider's own reason.";
     };
     // The emergency claim is written down before any link exists, and with no record there is no link. Who used it is

@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "mysql2/promise";
 import { waitForHealth } from "./db/e2eBoot";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb, waitForPortFree } from "./db/testDb";
+import { addSuppression } from "./lib/comms/suppressions";
 import { startFakeResend, type FakeResend } from "./testkit/fakeResend";
 
 const DB_CONFIGURED = testDbConfigured();
@@ -144,5 +145,14 @@ describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built serve
     const letter = JSON.stringify(lettersTo(FOUNDER).at(-1));
     expect(letter).toContain("emergency password");
     expect(letter).toContain("Your old password has stopped working");
+  });
+
+  it("says why no letter went when the village no longer writes to that address", async () => {
+    await addSuppression(pool!, { email: FOUNDER, reason: "bounced" });
+    const before = lettersTo(FOUNDER).length;
+    const r = await claim(FOUNDER);
+    expect([r.json?.emailed, lettersTo(FOUNDER).length]).toEqual([false, before]);
+    expect(r.json?.emailNote).toContain("no longer writes to that address");
+    expect(tokenIn(r.json?.claimUrl), "the page still hands over the link").toBeTruthy();
   });
 });
