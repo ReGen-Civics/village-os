@@ -1,6 +1,6 @@
 /**
  * The one-pass trims give the same answer as the `replace` calls they took
- * over from, on every string.
+ * over from, on every string, and stay quick on a long text.
  */
 import { describe, expect, it } from "vitest";
 import { trimEnd, trimEnds, withoutTrailingSlashes } from "./trimEnds";
@@ -33,5 +33,23 @@ describe("trimming one character from the ends", () => {
     expect(trimEnds("--plan--2026--", "-")).toBe("plan--2026");
     expect(trimEnds("----", "-")).toBe("");
     expect(trimEnd("a--", "-")).toBe("a");
+  });
+
+  it("stays quick on a long text", () => {
+    const many = 200_000;
+    const started = performance.now();
+    for (const ch of ["/", "-"]) {
+      const row = ch.repeat(many);
+      expect(trimEnd(row, ch)).toBe("");
+      expect(trimEnd(`a${row}`, ch)).toBe("a");
+      expect(trimEnd(`${row}a`, ch)).toBe(`${row}a`);
+      expect(trimEnd(`a${row}a`, ch)).toBe(`a${row}a`);
+      expect(trimEnds(row, ch)).toBe("");
+      expect(trimEnds(`a${row}`, ch)).toBe("a");
+      expect(trimEnds(`${row}a`, ch)).toBe("a");
+      expect(trimEnds(`a${row}a`, ch)).toBe(`a${row}a`);
+      expect(trimEnds(`a${ch}`.repeat(many / 2), ch)).toBe(`a${ch}`.repeat(many / 2).slice(0, -1));
+    }
+    expect(performance.now() - started).toBeLessThan(500);
   });
 });
