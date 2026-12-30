@@ -15,14 +15,14 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { checkOffer, type OfferCheck, type RefusalCode } from "@shared/crowdpool";
-import { HINT, LINK } from "@/components/journey/look";
+import { HINT, LINK, QUIET } from "@/components/journey/look";
 import type { CampaignRead, CrowdpoolRole, OfferDraft, RouteCode } from "./api";
 import { villageToday } from "./format";
 import { MAKER_REF, addPart, asContractOffer, newRolePart } from "./offerDraft";
 import { PlaceSection, WhoSection } from "./BuilderPlace";
 import { PartsSection, RoleSection, UnreadableAmounts } from "./BuilderParts";
 import { SendSection, TotalPanel, refusalFacts } from "./BuilderSend";
-import { refusalWords } from "./words";
+import { refusalWords, routeCodeWords } from "./words";
 
 export type SaveState = "idle" | "saving" | "saved" | "failed";
 
@@ -137,6 +137,12 @@ export default function Builder(props: BuilderProps) {
     <UnreadableAmounts.Provider value={markUnreadable}>
     <div className="grid gap-6" data-builder="">
       <SaveLine state={saveState} error={saveReason} onRetry={onRetrySave} sent={props.sent === true} unsaved={props.unsaved === true} unreadable={unreadable.size > 0} />
+      {/* A campaign that is not taking offers says so before anything is built; Send, below, stays shut on it. */}
+      {props.sent !== true && !read.campaign.takesOffers && (
+        <p className={`${QUIET} text-foreground`} role="status" data-builder-not-taking="">
+          {routeCodeWords(i18n, "NOT_TAKING_OFFERS")}
+        </p>
+      )}
       <PlaceSection read={read} draft={draft} onChange={onChange} check={check} />
       <WhoSection draft={draft} onChange={onChange} onCheckHolders={props.onCheckHolders} />
       <RoleSection read={read} roles={roles} draft={draft} onChange={onChange} seasons={seasonsAhead} />

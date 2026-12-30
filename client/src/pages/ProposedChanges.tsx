@@ -16,6 +16,8 @@
  * ACCEPTING IS UNCHANGED. Whatever is accepted (one change or a whole batch) is read first by each change's own
  * validator (the dry run), and a problem shows on its own field with nothing accepted. Then each change runs
  * through its own route as this person, in order; one that fails keeps its reason on its card and the rest land.
+ * WHAT BECAME OF IT IS SAID WHERE IT WAS PRESSED (PressAnswer.tsx, 23 Dec 2026): on that card while it is there, else in its
+ * place in the list, right above what comes next.
  * Edits save to the server as they type, so leaving and coming back keeps them.
  *
  * The filter row narrows by waiting or decided, by kind, by page and by who proposed. Waiting comes first, OLDEST
@@ -34,7 +36,7 @@
  * says why in one plain line (shared/proposalPutBack.ts).
  */
 import { gardenGate } from "@/lib/gardenGate";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { scrollBehavior } from "@/components/natural/scrollBehavior";
 import { Link, useLocation } from "wouter";
 import { foldedProposalsAddress } from "@/lib/proposalsFold";
@@ -48,6 +50,7 @@ import { conflictCounts, oldestFirst, staleVersionOf, waitingConflicts } from "@
 import { matchesFind, normalizeCode } from "@shared/proposedChanges";
 import BatchCard, { HistoryBatch } from "@/components/proposals/BatchCard";
 import ChangeCard, { DecidedCard, faceWords } from "@/components/proposals/ChangeCard";
+import PressAnswer, { type Answer } from "@/components/proposals/PressAnswer";
 import { setAt } from "@/components/proposals/ProposalEditor";
 import type { Batch, Decided, Problem, Proposal, ReviewPayload } from "@/components/proposals/reviewTypes";
 import MicInput from "@/components/form/MicInput";
@@ -61,7 +64,9 @@ const putDraft = (id: string, body: Record<string, unknown>) =>
   fetch(`/api/admin/proposals/${encodeURIComponent(id)}/draft`, { method: "PUT", headers: headers(), body: JSON.stringify({ body }) });
 
 type StatusFilter = "all" | "waiting" | "decided";
-type Result = { id: string; ok: boolean; error?: string; field?: string | null; note?: string; stale?: Array<{ id: string; summary: string }> };
+type Result = { id: string; ok: boolean; error?: string; code?: string; field?: string | null; note?: string; stale?: Array<{ id: string; summary: string }> };
+/** Where a press was made, so what became of it is said there. */
+type From = Pick<Answer, "batchId" | "changeId" | "batchAt" | "changeAt" | "left">;
 
 const faceOfDecided = (d: Decided) => faceOf(d.kind ?? "setting", d.route ?? { method: "PUT", path: "" });
 
@@ -86,7 +91,18 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
   const [problems, setProblems] = useState<Record<string, Problem[]>>({});
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<Record<string, "saving" | "saved" | "failed">>({});
-  const [outcome, setOutcome] = useState<{ landed: string[]; failed: number; older?: Array<{ summary: string; by: string }> } | null>(null);
+  const [answer, setAnswer] = useState<Answer | null>(null);
+  const answerBox = useRef<HTMLDivElement>(null);
+  // Each answer takes the focus once, as it is drawn, so it is read out once; wherever a filter moves it later, it stays quiet.
+  useLayoutEffect(() => {
+    const box = answerBox.current;
+    if (!answer || !box) return;
+    box.focus({ preventScroll: true });
+    // The page moves as little as it takes to show it whole. One that does not fit between the page's head and foot (300 px
+    // at most, CLEAR) is shown from its first line.
+    const long = box.offsetHeight > window.innerHeight - 300;
+    box.scrollIntoView?.({ block: long ? "start" : "nearest", behavior: scrollBehavior() });
+  }, [answer]);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [status, setStatus] = useState<StatusFilter>("all");
   const [kind, setKind] = useState<ChangeFace | "">("");
@@ -189,14 +205,26 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
     }
   };
 
+  const nameOf = (id: string) => changes.find((c) => c.id === id)?.summary ?? id;
+  const reasonsOf = (rs: Result[]): Answer["failed"] => rs.map((r) => ({ id: r.id, summary: nameOf(r.id), why: r.error ?? "" }));
+
+  /** Say what became of a press where it was made. A change that has gone leaves its answer in its batch, so the batch is open. */
+  const tell = (from: From, a: Pick<Answer, "kind" | "said"> & Partial<Answer>) => {
+    if (from.changeId) setOpen((o) => ({ ...o, [from.batchId]: true }));
+    setAnswer({ ...from, landed: [], failed: [], older: [], ...a });
+  };
+
   /**
    * Accept these changes: the dry run first, then each through its own route as this person, in order. `over` is the
    * person's choice of this one change over the others for the same thing, made on its own card.
    */
-  const accept = async (list: Proposal[], choice?: { over?: string[] }) => {
-    if (!list.length) return;
+  const accept = async (list: Proposal[], from: From, choice?: { over?: string[] }) => {
+    const nothing = t({ message: "Nothing was accepted.", context: "proposed changes, after a press" });
+    // Every change of the batch waits on a choice of its own: nothing is sent, and that is said.
+    if (!list.length) return tell(from, { kind: "accepted", said: nothing });
     setBusy(true);
-    setOutcome(null);
+    setAnswer(null);
+    let trouble = t({ message: "The check could not run. Reload and try again.", context: "proposed changes" });
     try {
       const items = list.map((c) => ({
         id: c.id,
@@ -207,28 +235,25 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
       }));
       const check = await fetch("/api/admin/proposals/check", { method: "POST", headers: headers(), body: JSON.stringify({ items }) });
       const cd = (await check.json().catch(() => ({}))) as { results?: Result[] };
-      if (!check.ok) {
-        setProblems({ _page: [{ error: t({ message: "The check could not run. Reload and try again.", context: "proposed changes" }), field: null }] });
-        return;
-      }
+      if (!check.ok) return tell(from, { kind: "trouble", said: trouble });
       const bad = (cd.results ?? []).filter((r) => !r.ok);
       if (bad.length) {
         setProblems(Object.fromEntries(bad.map((r) => [r.id, [{ error: r.error ?? "", field: r.field ?? null }]])));
         // A problem is on a change's own card, so the card is open to show it.
         setOpen((o) => ({ ...o, ...Object.fromEntries(list.map((c) => [c.batchId, true])) }));
-        return;
+        return tell(from, { kind: "accepted", said: nothing, failed: reasonsOf(bad) });
       }
+      trouble = t({ message: "The accept did not finish. Reload to see which changes landed, then try the rest again.", context: "proposed changes" });
       const r = await fetch("/api/admin/proposals/accept", { method: "POST", headers: headers(), body: JSON.stringify({ items }) });
       const d = (await r.json().catch(() => ({}))) as { results?: Result[] };
       // An answer with no results is not "none landed": it is an accept that did not run. Say so, and reload what stands.
       if (!r.ok || !Array.isArray(d.results)) {
-        setProblems({ _page: [{ error: t({ message: "The accept did not finish. Reload to see which changes landed, then try the rest again.", context: "proposed changes" }), field: null }] });
         await load();
-        return;
+        return tell(from, { kind: "trouble", said: trouble });
       }
       // A change that landed with a note (a role made whose value did not save, or made by an earlier try) shows the note beside it.
       const landed = d.results.filter((x) => x.ok).map((x) => {
-        const summary = changes.find((c) => c.id === x.id)?.summary ?? x.id;
+        const summary = nameOf(x.id);
         const note = x.note;
         return note ? t({ message: `${summary} Applied, with a warning: ${note}`, context: "proposed changes" }) : summary;
       });
@@ -236,30 +261,53 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
       // The accept read each change's staleness again as it ran: name any that went live over a newer accept.
       const older = d.results
         .filter((x) => x.ok && x.stale?.length)
-        .map((x) => ({ summary: changes.find((c) => c.id === x.id)?.summary ?? x.id, by: x.stale![x.stale!.length - 1].summary }));
-      setOutcome({ landed, failed: failed.length, older });
+        .map((x) => ({ summary: nameOf(x.id), by: x.stale![x.stale!.length - 1].summary }));
       setProblems(Object.fromEntries(failed.map((x) => [x.id, [{ error: x.error ?? "", field: x.field ?? null }]])));
       if (failed.length) setOpen((o) => ({ ...o, ...Object.fromEntries(list.map((c) => [c.batchId, true])) }));
+      // Read again first, so the answer comes once, in the place where it stays.
       await load();
+      // One the server could not tell about has not failed: it may be live already, and its reason says how to find out.
+      const unsure = failed.filter((x) => x.code === "check_target").length;
+      const down = failed.length - unsure;
+      const up = landed.length;
+      const says = [
+        up ? t({ message: `${up} accepted.`, context: "proposed changes, after a press" }) : "",
+        down ? t({ message: `${down} did not land.`, context: "proposed changes, after a press" }) : "",
+        unsure ? t({ message: `${unsure} may have landed.`, context: "proposed changes, after a press" }) : "",
+      ];
+      tell(from, { kind: "accepted", said: up || unsure ? says.filter(Boolean).join(" ") : nothing, landed, failed: reasonsOf(failed), older });
       onDecided?.();
+    } catch {
+      // No answer came at all: the same words as for one that says nothing.
+      tell(from, { kind: "trouble", said: trouble });
     } finally {
       setBusy(false);
     }
   };
 
-  const discard = async (list: Proposal[]) => {
+  const discard = async (list: Proposal[], from: From) => {
     if (!list.length) return;
     setBusy(true);
+    setAnswer(null);
+    const trouble = t({ message: "Those could not be discarded. Reload and try again.", context: "proposed changes" });
     try {
       const r = await fetch("/api/admin/proposals/discard", { method: "POST", headers: headers(), body: JSON.stringify({ ids: list.map((c) => c.id) }) });
-      if (!r.ok) {
-        setProblems({ _page: [{ error: t({ message: "Those could not be discarded. Reload and try again.", context: "proposed changes" }), field: null }] });
-        return;
-      }
-      setOutcome(null);
+      const d = (await r.json().catch(() => ({}))) as { results?: Result[] };
+      if (!r.ok || !Array.isArray(d.results)) return tell(from, { kind: "trouble", said: trouble });
       setProblems({});
       await load();
+      // One that somebody else decided meanwhile is not put aside here, and the server says so of each.
+      const kept = d.results.filter((x) => !x.ok);
+      const m = kept.length;
+      const n = d.results.length - m;
+      const says = [
+        n ? t({ message: `${n} discarded.`, context: "proposed changes, after a press" }) : "",
+        m ? t({ message: `${m} not discarded.`, context: "proposed changes, after a press" }) : t({ message: "Nothing went live.", context: "proposed changes, after a press" }),
+      ];
+      tell(from, { kind: "discarded", said: says.filter(Boolean).join(" "), failed: reasonsOf(kept) });
       onDecided?.();
+    } catch {
+      tell(from, { kind: "trouble", said: trouble });
     } finally {
       setBusy(false);
     }
@@ -329,17 +377,26 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
     const code = normalizeCode(q);
     return new Set([...batches.map((b) => ({ id: b.id, code: b.code })), ...decided.map((d) => ({ id: d.batchId ?? "", code: d.batchCode }))].filter((b) => b.id && (code ? b.code === code : b.id.toLowerCase() === q.toLowerCase())).map((b) => b.id));
   }, [find, batches, decided, foundChange]);
-  // Scroll to the first card the search names, once the cards have drawn.
+  // Scroll to the first card the search names, once the cards have drawn. Never for a batch opened later, which would take the
+  // page away from what a press was just answered.
   const firstFound = Array.from(foundChange)[0] ?? Array.from(foundBatch)[0] ?? "";
   useEffect(() => {
     if (!firstFound) return;
     const el = document.getElementById(`proposal-${firstFound}`) ?? document.getElementById(`decided-${firstFound}`) ?? document.getElementById(`batch-card-${firstFound}`);
     el?.scrollIntoView?.({ block: "center", behavior: scrollBehavior() });
-  }, [firstFound, state, open]);
+  }, [firstFound, state]);
 
   const showWaiting = status !== "decided";
   const showDecided = status !== "waiting";
   const filtered = !!(kind || page || who || searching);
+
+  // THE ANSWER STANDS WHERE THE PRESS WAS: on the pressed card while it is drawn, else in that card's place.
+  const drawn = (id: string) => state === "ok" && waiting.some((g) => isOpen(g.batch.id) && g.items.some((c) => c.id === id));
+  const told = answer ? <PressAnswer ref={answerBox} answer={answer} drawn={drawn} /> : null;
+  const batchStands = !!answer && waiting.some((g) => g.batch.id === answer.batchId);
+  const changeStands = !!answer?.changeId && drawn(answer.changeId);
+  const batchGoneAt = answer && !batchStands ? answer.batchAt : -1;
+  const lastly = batchGoneAt >= waiting.length ? told : null;
 
   const inner = (
         <div className={embedded ? "space-y-6" : "mx-auto max-w-6xl space-y-6 px-4"}>
@@ -373,6 +430,8 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
               <Trans context="proposed changes">This page is for admins and for the people who hold the powers these changes need.</Trans>
             </p>
           )}
+          {/* The list could not be read again after a press: what became of it is still said. */}
+          {state === "failed" && told}
           {state === "failed" && (
             <p className={HINT}>
               <Trans context="proposed changes">The proposed changes could not be read. Reload to try again.</Trans>
@@ -450,44 +509,6 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
             </section>
           )}
 
-          {outcome && (
-            <div className={`${CARD} space-y-2`} role="status" data-testid="accept-outcome">
-              <p className="font-display text-xl font-bold text-card-foreground">
-                {outcome.failed ? (
-                  <Trans context="proposed changes">{outcome.landed.length} accepted, {outcome.failed} did not land</Trans>
-                ) : (
-                  <Trans context="proposed changes">{outcome.landed.length} accepted</Trans>
-                )}
-              </p>
-              {outcome.landed.length > 0 && (
-                <ul className="list-disc space-y-1 pl-5 text-sm text-foreground marker:text-notice">
-                  {outcome.landed.map((s, i) => (
-                    <li key={i}>{s}</li>
-                  ))}
-                </ul>
-              )}
-              {(outcome.older ?? []).map((o, i) => {
-                const summary = o.summary;
-                const other = o.by;
-                return (
-                  <p key={`older-${i}`} className="text-sm text-foreground" data-testid="accept-older">
-                    <Trans context="proposed changes: conflict">“{summary}” was drafted before “{other}” was accepted. Look at its page to check the words.</Trans>
-                  </p>
-                );
-              })}
-              {outcome.failed > 0 && (
-                <p className={HINT}>
-                  <Trans context="proposed changes">The ones that did not land are still below, each with its reason. Fix them and accept again.</Trans>
-                </p>
-              )}
-            </div>
-          )}
-          {(problems._page ?? []).map((p, i) => (
-            <p key={i} role="alert" className="rounded-xl border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">
-              {p.error}
-            </p>
-          ))}
-
           {showWaiting && state === "ok" && (
             <section className="space-y-5" aria-labelledby="waiting-heading">
               <h2 id="waiting-heading" className="sr-only">
@@ -515,6 +536,7 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
                   </p>
                 </div>
               )}
+              {waiting.length === 0 && lastly}
               {waiting.length === 0 && (
                 <div className={CARD}>
                   <p className={HINT}>
@@ -526,42 +548,56 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
                   </p>
                 </div>
               )}
-              {waiting.map(({ batch, items }) => (
-                <BatchCard
-                  key={batch.id}
-                  batch={batch}
-                  items={items}
-                  zone={zone}
-                  expanded={isOpen(batch.id)}
-                  onToggle={() => setOpen((o) => ({ ...o, [batch.id]: !isOpen(batch.id) }))}
-                  busy={busy}
-                  // A change that waits on a choice, or on a look at what is live now, is decided on its own card.
-                  onAcceptAll={() => void accept(items.filter((c) => !(conflicts[c.id] ?? []).length && !((c.stale ?? []).length && !seenNow(c))))}
-                  onDiscardAll={() => void discard(items)}
-                  found={foundBatch.has(batch.id)}
-                  laterConflicts={items.filter((c) => (conflicts[c.id] ?? []).length || ((c.stale ?? []).length && !seenNow(c))).length}
-                  renderChange={(c) => (
-                    <ChangeCard
-                      key={c.id}
-                      change={c}
-                      found={foundChange.has(c.id)}
-                      conflicts={conflicts[c.id] ?? []}
-                      body={edits[c.id] ?? c.body}
+              {waiting.map(({ batch, items }, i) => {
+                const pressed = answer?.batchId === batch.id ? answer : null;
+                const changeGoneAt = pressed?.changeId && !changeStands ? Math.min(pressed.changeAt, items.length) : -1;
+                const free = items.filter((c) => !(conflicts[c.id] ?? []).length && !((c.stale ?? []).length && !seenNow(c)));
+                const from = (c: Proposal | null, left = 0): From => ({ batchId: batch.id, changeId: c?.id ?? null, batchAt: i, changeAt: c ? items.indexOf(c) : 0, left });
+                return (
+                  <Fragment key={batch.id}>
+                    {batchGoneAt === i ? told : null}
+                    <BatchCard
+                      answer={pressed && !pressed.changeId ? told : null}
+                      batch={batch}
+                      items={items}
                       zone={zone}
-                      problems={problems[c.id] ?? []}
-                      saved={saved[c.id]}
+                      expanded={isOpen(batch.id)}
+                      onToggle={() => setOpen((o) => ({ ...o, [batch.id]: !isOpen(batch.id) }))}
                       busy={busy}
-                      checkedPage={!!checkedPage[c.id]}
-                      onCheckedPage={(v) => setCheckedPage((p) => ({ ...p, [c.id]: v }))}
-                      onEdit={(path, next) => edit(c.id, path, next)}
-                      onAccept={(choice) => void accept([c], choice)}
-                      seenLive={seenNow(c)}
-                      onSeeLive={() => void seeLive(c.id)}
-                      onDiscard={() => void discard([c])}
+                      // A change that waits on a choice, or on a look at what is live now, is decided on its own card.
+                      onAcceptAll={() => void accept(free, from(null, items.length - free.length))}
+                      onDiscardAll={() => void discard(items, from(null))}
+                      found={foundBatch.has(batch.id)}
+                      laterConflicts={items.length - free.length}
+                      renderChange={(c) => (
+                        <Fragment key={c.id}>
+                          {changeGoneAt === items.indexOf(c) ? told : null}
+                          <ChangeCard
+                            answer={pressed?.changeId === c.id ? told : null}
+                            change={c}
+                            found={foundChange.has(c.id)}
+                            conflicts={conflicts[c.id] ?? []}
+                            body={edits[c.id] ?? c.body}
+                            zone={zone}
+                            problems={problems[c.id] ?? []}
+                            saved={saved[c.id]}
+                            busy={busy}
+                            checkedPage={!!checkedPage[c.id]}
+                            onCheckedPage={(v) => setCheckedPage((p) => ({ ...p, [c.id]: v }))}
+                            onEdit={(path, next) => edit(c.id, path, next)}
+                            onAccept={(choice) => void accept([c], from(c), choice)}
+                            seenLive={seenNow(c)}
+                            onSeeLive={() => void seeLive(c.id)}
+                            onDiscard={() => void discard([c], from(c))}
+                          />
+                          {changeGoneAt === items.length && c === items[items.length - 1] ? told : null}
+                        </Fragment>
+                      )}
                     />
-                  )}
-                />
-              ))}
+                  </Fragment>
+                );
+              })}
+              {waiting.length > 0 && lastly}
             </section>
           )}
 

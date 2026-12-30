@@ -661,6 +661,8 @@ describe("an older copy left open in another window (live QA, 23 Dec 2026)", () 
     stored = { ...stored!, body: other };
     fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "3" } });
     await waitFor(() => expect(q("[data-offer-older]")).not.toBeNull());
+    // It took the form's place, so it takes the reader too: they pressed at the foot of a long page.
+    expect(document.activeElement).toBe(q("[data-offer-older]"));
     expect(JSON.stringify(stored?.body)).toContain('"years":4');
     expect(q("[data-builder]")).toBeNull();
     fireEvent.click(q("[data-offer-newest]") as HTMLElement);

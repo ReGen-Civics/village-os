@@ -111,7 +111,8 @@ Each run is a folder under `.rehearsal/runs/<time>/` (in CI, the `rehearsal-<run
 names the person, the width and the act, and the exit code is 1 (2 when the rehearsal itself could
 not start). A walk stops at its first failed act, because the rest depend on it. A walk that is still going
 after five minutes is standing still: it fails by the name of the act or the page it stood at, and the next
-person walks on in a browser of their own.
+person walks on in a browser of their own. After a whole-page picture the emulated touch screen is switched on
+again and never off first, because switched off and on, a page stood still about once in fifty walks.
 
 **The member's walk at 390, standing still at the page "first-step":** Chrome waits on a lock of its own as the tap ruler
 first scrolls the list of roles to choose from. It is about one of these walks in seventy, and 664 walks made the way a

@@ -88,8 +88,8 @@ type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin" | "overLimit" | "
 };
 
 
-/** The role routes a `setting` may name, whose bodies can carry a role's pay or terms. */
-const ROLE_ROUTE = /^\/api\/admin\/org\/roles(\/|$)/;
+/** The role routes a `setting` may name, whose bodies can carry a role's pay or terms. Read in any letter case, as the router matches them. */
+const ROLE_ROUTE = /^\/api\/admin\/org\/roles(\/|$)/i;
 const ROLE_PAY_KEYS = ["pay", "termsOffer", "terms_offer", "valueMinor", "value_minor", "valueTokens", "value_tokens", "cashMinor", "cash_minor", "cashCurrency", "cash_currency", "valueCurrency", "value_currency"];
 
 /** The keys of a change's body that carry pay or terms: a role card's pay group, and a role route's pay fields. */
@@ -696,7 +696,7 @@ export function register(app: Express, deps: Deps): void {
       const error = `${REVIEW_WORDS.unknown} (${String((e as Error)?.message ?? e).slice(0, 200)})`;
       await store.markUnknown(pool, id, uid, error);
       await recordEvent(pool, { kind: "proposed_change", text: `A proposed change may or may not have landed, so it waits on a check: ${c.summary.slice(0, 140)}`, actorUserId: uid, actorKind: as.actorKind, entityType: "proposed_change", entityRef: id, audience: "admin" });
-      return { id, ok: false, error, field: null, ...staleOut };
+      return { id, ok: false, error, field: null, code: "check_target", ...staleOut };
     }
     if (!out.ok) {
       await store.markFailed(pool, id, uid, out.error);

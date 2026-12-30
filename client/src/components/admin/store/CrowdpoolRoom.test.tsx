@@ -47,6 +47,7 @@ vi.mock("@/lib/myCapabilities", async (orig) => {
 });
 
 import CrowdpoolRoom, { BoardReady, sharesByCategory, tallyPart, testBannerFontSize, type PartKey } from "./CrowdpoolRoom";
+import { TEST_BANNER_LAYER, TEST_BANNER_STYLE, TEST_BANNER_WORD } from "@/components/crowdpool/TestBanner";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { lastAcceptAll } from "./CrowdpoolBoard";
@@ -450,6 +451,7 @@ describe("K57: accept all names each offer as the board drew it (C5), and a chos
     const marks = Object.fromEntries(v.toAccept.map((id, i) => [id, String(i).padStart(32, "a")]));
     room({ ...b, facts: b.facts.map((f) => ({ ...f, mark: marks[f.offerId] ?? f.mark })) }, "shortlist");
     fireEvent.click(document.querySelector("[data-crowdpool-accept-press]")!);
+    fireEvent.click(document.querySelector("[data-crowdpool-accept-yes]")!);
     await waitFor(() => expect(posts().length).toBe(1));
     expect(posts()[0]!.body).toEqual({ expect: v.toAccept, marks });
   });
@@ -607,9 +609,13 @@ describe("K60: deliveries that are never paid", () => {
     const b = boardWith(confirmedRole([]));
     room({ ...b, offers: b.offers.map((o) => (o.id === "o9" ? { ...o, state: "withdrawn" as const } : o)) }, "deliveries");
     expect(rowOf("d21").querySelector("[data-crowdpool-delivery-issue-again]")).toBeTruthy();
-    // What was not confirmed before they left is not confirmed now.
+    // What was not confirmed before they left is not confirmed now. K63 (J4): it says it ended when they left, never that its
+    // person has not confirmed, and it waits in the fold with what asks for nothing.
+    expect(rowOf("d5")).toBeNull();
+    openRest("o9");
+    expect(rowOf("d5").querySelector("[data-crowdpool-delivery-chip]")!.textContent).toBe("Ended when they left");
     expect(rowOf("d5").querySelector('[data-crowdpool-delivery-open="confirm"]')).toBeNull();
-    expect(rowOf("d5").querySelector('[data-crowdpool-delivery-blocked="unconfirmed"]')).toBeTruthy();
+    expect(rowOf("d5").querySelector("[data-crowdpool-delivery-blocked]")).toBeNull();
     // Nor is money that was declined recorded afresh (J2).
     cleanup();
     const declined = boardWith({ ...confirmedCash([]), waitsNow: undefined, offerId: "o9", partId: "o9-cash", holds: ["declined"] });
@@ -823,6 +829,7 @@ describe("ROOM-5: accept all", () => {
     );
     room(b, "shortlist");
     fireEvent.click(document.querySelector("[data-crowdpool-accept-press]")!);
+    fireEvent.click(document.querySelector("[data-crowdpool-accept-yes]")!);
     await waitFor(() => expect(document.body.textContent).toContain("Done. 1 person was emailed to confirm."));
   });
   it("has no button while acceptAll is not ok, and says why with each gap", () => {
@@ -876,6 +883,7 @@ describe("ROOM-5: accept all", () => {
     const v = acceptAll(b.offers, b.settings, b.table);
     room(b, "shortlist");
     fireEvent.click(document.querySelector("[data-crowdpool-accept-press]")!);
+    fireEvent.click(document.querySelector("[data-crowdpool-accept-yes]")!);
     await waitFor(() => expect(posts().length).toBe(1));
     expect(posts()[0]!.url).toContain("/api/admin/crowdpool/campaigns/camp/accept-all");
     // K57 C5: the marks ride beside it (the K57 test below holds them).
@@ -2712,8 +2720,14 @@ describe("K46: a test campaign is safe on a live village (under R53)", () => {
     expect(word.textContent).toBe("TEST");
     expect(word.classList.contains("text-notice")).toBe(true);
     expect(word.style.transform).toBe("rotate(-30deg)");
-    expect(word.style.opacity).toBe("0.3");
+    // Faint (the lead, 27 Dec 2026: "a little less obnoxious"): 0.14, the number TestBanner.tsx gives its reasons for.
+    expect(word.style.opacity).toBe("0.14");
+    expect(word.style.fontWeight).toBe("800");
     expect(word.style.fontSize).toBe("min(30vw, 16rem)");
+    // The room's copy and MEMBER's are one banner: the same layer, the same word, the same style, whatever they become.
+    expect(banner.className).toBe(TEST_BANNER_LAYER);
+    expect(word.className).toBe(TEST_BANNER_WORD);
+    expect({ fontWeight: Number(word.style.fontWeight), transform: word.style.transform, opacity: Number(word.style.opacity), whiteSpace: word.style.whiteSpace }).toEqual(TEST_BANNER_STYLE);
     expect(document.querySelector("[data-crowdpool-test-line]")!.textContent).toBe("This is a test campaign.");
     expect(document.querySelector("[data-crowdpool-board]")!.getAttribute("data-crowdpool-test")).toBe("yes");
     // The word's size from its length, as MEMBER's: the Spanish word stays whole once turned.

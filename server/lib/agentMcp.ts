@@ -49,20 +49,28 @@
  * ── REDACTION ─────────────────────────────────────────────────────────────
  * Every tool result passes through `redactToolResult`, which drops any key
  * with a word matching the moon pack's forbidden list (`PACK_FORBIDDEN_KEY`,
- * read word by word: `NOT_MONEY_WORDS`) or naming a
- * pay route, a legal name or an address, at any depth. It runs for every
- * holder, a `cash.pay` holder included.
+ * read word by word: `NOT_MONEY_WORDS`), any key naming a pay route, a legal
+ * name or an address, and the whole names on `CONNECTOR_REDACTED_NAMES`,
+ * whose values say an amount in words, at any depth. An invoice block comes
+ * as where it stands, its two days and what stands in the way of sending it
+ * (`INVOICE_KEPT`), and nothing else of it. The note on a returned recap
+ * comes as the reviewer typed it, and is left out when it is one the site
+ * composes with a figure (`isComposedReturnNote`). A record of one field's
+ * change loses what was proposed and accepted when the field it names says
+ * pay or another amount (`namesAmountField`).
+ * It runs for every holder, a `cash.pay` holder included.
  */
 import { isShippedAgentRead, leadApprovalSubject, leadApprovedBodyProblem, leadSeatTarget, readLeadApproval, stripContactData, withoutApproval, type AgentAdminPathsDoc, type LeadApprovalSubject, type LeadApprovedKind, type LeadSeatFacts, type SeatPowerFacts } from "../../shared/agentAdmin";
-import { FULL_ACCESS_KEPT, READS_OPEN_KEPT, fullAccessBodyProblem, fullAccessDecision, fullAccessEmailSend, recipientsProblem, type FullAccessRecipients, type FullAccessSendKind } from "../../shared/agentFullAccess";
+import { FULL_ACCESS_KEPT, READS_OPEN_KEPT, DESK_BESIDE, DESK_BY, DESK_NOTE, fullAccessBodyProblem, fullAccessDecision, fullAccessDesk, fullAccessEmailSend, recordedPath, recipientsProblem, type FullAccessRecipients, type FullAccessSendKind } from "../../shared/agentFullAccess";
 import { POWER_DOOR_WORDS, powerDoorDetail, powerDoorEcho, powerDoorProblem, powerDoorWrite, type PowerDoorDetail, type PowerDoorFacts } from "../../shared/agentPowerDoor";
-import { MOON_ROUTES, PACK_FORBIDDEN_KEY } from "../../shared/moonRecap";
+import { MOON_ROUTES, PACK_FORBIDDEN_KEY, rangeChangedNote } from "../../shared/moonRecap";
+import { ACCOMPLISHED_WORDS } from "../../shared/accomplishedReview";
 import { LIBRARY_API, LIBRARY_LIMITS, libraryItemUrl, readDay } from "../../shared/sessionLibrary";
 import { ITEM_AIMS, cleanLine, cleanText } from "../../shared/sessions";
 import { HANDOFF_LIMITS, HANDOFF_REFUSALS, HANDOFFS_URL } from "../../shared/roleTaskHandoff";
 import { isDayKey } from "../../shared/memberTasks";
 import { echoHash, type AgentScope } from "./agentTokens";
-import { AGENT_CONFIRM_HREF, AGENT_CONFIRM_WORDS, LEAD_APPROVED_NEEDS_PRESS, type AgentConfirmation, type ConfirmKind, type ConfirmState } from "../../shared/agentWriteConfirm";
+import { AGENT_CONFIRM_HREF, AGENT_CONFIRM_WORDS, detailTooLong, LEAD_APPROVED_NEEDS_PRESS, type AgentConfirmation, type ConfirmKind, type ConfirmState } from "../../shared/agentWriteConfirm";
 import { boundEcho, personYesFor } from "./agentPersonYes";
 import { adminBatchTool } from "./agentMcpBatch";
 import { INBOX_TOOLS, TIER_B_TOOLS } from "./agentMcpTierB";
@@ -88,8 +96,54 @@ export const RPC = {
 
 // ── Redaction ────────────────────────────────────────────────────────────────
 
-/** Keys a connector result never carries, beside the moon pack's own list. */
-export const CONNECTOR_REDACTED_KEY = /route|legal_?name|address|private_?detail/i;
+/**
+ * Keys a connector result never carries, beside the moon pack's own list. The pack's list reads `currency`, the word
+ * for one, so the word for many is here.
+ */
+export const CONNECTOR_REDACTED_KEY = /route|legal_?name|address|private_?detail|currencies/i;
+
+/**
+ * NAMES A CONNECTOR RESULT NEVER CARRIES WHOLE, each read as a whole key, word for word: `basisLine` and `basis_line`
+ * are one name, and a longer key such as `invoiceNeeded` is another name and stays.
+ *
+ *   invoice          the invoice block of a moon and of a review queue row. A result keeps where it stands, its two
+ *                    days and what stands in the way of sending it (`INVOICE_KEPT`) and nothing else of it: no
+ *                    line, no arithmetic in words, nothing of what was agreed beside what was delivered, no payer's
+ *                    block, no work summary, and no key the block gains later
+ *   basis line       one invoice line's arithmetic, in words
+ *   authority note   what a payer may pay, in words, with its monthly ceiling
+ *
+ * A member reads each of these in the app. server/lib/agentMcp.amounts.test.ts walks every tool with a paid member's
+ * bodies and fails on a figure with a currency or a token in any value or key, so a sentence in those bodies that
+ * belongs on this list is found whatever its key is called.
+ */
+export const CONNECTOR_REDACTED_NAMES: ReadonlySet<string> = new Set(["invoice", "basis line", "authority note"]);
+
+/**
+ * What a result keeps of an invoice block: its status, its status line, the day it is expected, the day it was paid,
+ * and the sentence that says what stands in the way of sending a draft. That sentence is one of the fixed ones
+ * `invoiceSendRefusal` answers (shared/moonRecap.ts), and none of them holds an amount, a name or an address.
+ */
+export const INVOICE_KEPT: ReadonlySet<string> = new Set(["status", "statusLine", "expectedOn", "paidOn", "sendRefusal"]);
+
+/**
+ * THE NOTE ON A RETURNED RECAP. A reviewer types it, and a member's own assistant reads what the member may read (the
+ * lead, 30 Nov 2026), so a typed note comes as it was written. Two notes are composed by the site around a figure: the
+ * one that says what Finance set on a range line (`rangeChangedNote`) and the one that says what a Treasurer proposes
+ * (`ACCOMPLISHED_WORDS.returned`). Each opens with fixed words ahead of its figure, and those words are taken here
+ * from the composers themselves, so a composer that is reworded moves this with it. A note that opens with either is
+ * left out, and the member reads it in the app.
+ */
+const COMPOSED_NOTE_MARK = "{figure}";
+const COMPOSED_NOTE_OPENINGS: readonly string[] = [
+  rangeChangedNote([COMPOSED_NOTE_MARK], COMPOSED_NOTE_MARK).split(COMPOSED_NOTE_MARK)[0] ?? "",
+  ACCOMPLISHED_WORDS.returned(COMPOSED_NOTE_MARK, COMPOSED_NOTE_MARK, "").split(COMPOSED_NOTE_MARK)[0] ?? "",
+];
+
+/** True for a note the site composed around a figure: it opens with the fixed words of one of the two composers. */
+export function isComposedReturnNote(note: unknown): boolean {
+  return typeof note === "string" && COMPOSED_NOTE_OPENINGS.some((opening) => opening.trim().length > 0 && note.startsWith(opening));
+}
 
 /**
  * WORDS THAT ONLY LOOK LIKE MONEY (the coordinator, 8 Dec 2026). The money rule used to test the whole key as one
@@ -115,10 +169,53 @@ export function keyWords(key: string): string[] {
     .filter(Boolean);
 }
 
-/** True when a key is one no connector result may carry. */
+/** True when a key is one no connector result may carry whole. */
 export function isRedactedKey(key: string): boolean {
   if (CONNECTOR_REDACTED_KEY.test(key)) return true;
-  return keyWords(key).some((w) => !NOT_MONEY_WORDS.has(w) && PACK_FORBIDDEN_KEY.test(w));
+  const words = keyWords(key);
+  if (CONNECTOR_REDACTED_NAMES.has(words.join(" "))) return true;
+  return words.some((w) => !NOT_MONEY_WORDS.has(w) && PACK_FORBIDDEN_KEY.test(w));
+}
+
+/**
+ * An invoice block as a result carries it: the keys on `INVOICE_KEPT` whose value is words or nothing. A block that
+ * is null stays null, and a value under the name that is no block is left out.
+ */
+function invoiceAsKept(value: unknown): Record<string, string | null> | null | undefined {
+  if (value === null) return null;
+  if (typeof value !== "object" || Array.isArray(value)) return undefined;
+  const out: Record<string, string | null> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (INVOICE_KEPT.has(k) && (typeof v === "string" || v === null)) out[k] = v;
+  }
+  return out;
+}
+
+/** The two keys that hold a change record's values: what was proposed, and what a person accepted. */
+const CHANGE_VALUE_KEYS: ReadonlySet<string> = new Set(["proposed", "accepted"]);
+
+/** The moon pack's money words, each as a whole word: pay, amount, minor, currency and the rest of `PACK_FORBIDDEN_KEY`. */
+export const MONEY_WORDS: ReadonlySet<string> = new Set(PACK_FORBIDDEN_KEY.source.split("|"));
+
+/** A whole name that says pay and holds no money word: a role's value in tokens, which the role routes' own pay list names. */
+const AMOUNT_FIELD_NAMES: ReadonlySet<string> = new Set(["value tokens"]);
+
+/**
+ * A RECORD OF ONE FIELD'S CHANGE NAMES THE FIELD IN A VALUE: `{ field: "pay.amountMinor", proposed, accepted }` is how
+ * a lesson says what a person changed before accepting (`fieldDiffs`, shared/proposedChanges.ts). True when that dotted
+ * name says pay or another amount: one of its parts is a name on `CONNECTOR_REDACTED_NAMES` or `AMOUNT_FIELD_NAMES`, or
+ * has a money word as a whole word, one or many (`pay`, `payCeiling`, `amountMinor`, `fees`). Such a record keeps the
+ * name and loses the two values. A name that only holds a money word inside another word (`strategyLine`, `feeling`,
+ * `payerNote`) is no amount, and its record keeps both.
+ */
+export function namesAmountField(field: unknown): boolean {
+  if (typeof field !== "string") return false;
+  const money = (w: string) => MONEY_WORDS.has(w) || (w.endsWith("s") && MONEY_WORDS.has(w.slice(0, -1)));
+  return field.split(".").some((part) => {
+    const words = keyWords(part);
+    const name = words.join(" ");
+    return CONNECTOR_REDACTED_NAMES.has(name) || AMOUNT_FIELD_NAMES.has(name) || words.some(money);
+  });
 }
 
 /** The value with every redacted key removed, at any depth. Arrays keep their order. */
@@ -126,9 +223,18 @@ export function redactToolResult(value: unknown, depth = 0): unknown {
   if (depth > 40) return null;
   if (Array.isArray(value)) return value.map((v) => redactToolResult(v, depth + 1));
   if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    const hideValues = namesAmountField(record.field);
     const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    for (const [k, v] of Object.entries(record)) {
+      if (keyWords(k).join(" ") === "invoice") {
+        const kept = invoiceAsKept(v);
+        if (kept !== undefined) out[k] = kept;
+        continue;
+      }
       if (isRedactedKey(k)) continue;
+      if (keyWords(k).join(" ") === "returned note" && isComposedReturnNote(v)) continue;
+      if (hideValues && CHANGE_VALUE_KEYS.has(k)) continue;
       out[k] = redactToolResult(v, depth + 1);
     }
     return out;
@@ -213,6 +319,8 @@ export interface ToolContext {
     /** After a door write was made: one record queued for the organisational memory, with the quoted permission. Never throws. */
     remember?: (a: { writeKey: string; what: string; target: string; changed: string[]; approvedBy: string; approvalNote: string; summary: string; method: string; confirmedInAppAt?: string | null }) => Promise<void>;
   };
+  /** This write is gathered under one yes with a write to a module's own desk, so its quote may name a guest too (the lead, 29 Dec 2026). */
+  besideDesk?: true;
   /**
    * A PERSON'S YES, PRESSED IN THE APP (shared/agentWriteConfirm.ts): ask the holder for it on one write, read the
    * yes for a write (waiting, confirmed or declined, never lapsed), and spend it once. Absent: every write that needs
@@ -916,7 +1024,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     scope: "moon.review",
     kind: "read",
     title: "Role signals",
-    description: "For a member who reviews recaps: which empty roles members keep covering, ready to bring to the circle. Read only.",
+    description: "For a member who reviews recaps: role signals. This server carries no role signals, so the tool answers that it is not open here. Read only.",
     inputSchema: { type: "object", properties: { cycleId: { type: "string" } }, additionalProperties: false },
     routes: ["GET /api/moon-review/signals"],
     async run(args, ctx) {
@@ -932,7 +1040,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     kind: "write",
     title: "Call an admin path",
     description:
-      "Calls one admin path the village has opened to agents, as the holder, with the holder's own admin checks. GET answers at once. A write answers first with what it would do and a confirmToken; call again with the same arguments and the token to make it. Some writes a person makes in the app, and the answer says so. Every write also carries summary, the first argument: one plain sentence a non-technical person can read in the permission box, naming the people and roles by name, with no ids and no jargon, such as: Remove the duplicate record of Ana on the Gardener role. She keeps the role. A client that connected before summary existed, whose tool list has no summary argument, puts the same sentence in body.summary; it is taken out before the route sees the body, and summary wins when both are there. The sentence is shown to the person with the platform's own line on what the call does, and kept in the audit. A role card, org draft, wording or seating write carries approvedBy and approvalNote in its body: who approved it and their approval in this chat, quoted; it is kept in the village's audit and its organisational memory. Erasure, money, secrets, the veto, the break-glass and the agent accounts are never reachable here. With full access, the holder's agent may make a power group (name and purpose only, born with no powers and nobody in it), rename a group or reword what it is for (name and purpose only), give a power group its powers, or add or remove a group's holder, each with the holder's Yes in the app and their permission quoted in approvedBy and approvalNote, and never a never-list power (the veto, the break-glass, the admin panel, secrets, money, erasure, the agent accounts), never a group that carries one, and never an agent account as holder. With full access, an email send states who it goes to, and how many, in the first call's answer under recipients, and a refusal from the floor lists what stays a person's under stillAPersons. Always open to read: GET /api/sessions (each circle's coming meeting, its rhythms by key under comingUp.rows[].rhythms, and the waiting agenda items under library.items) and GET /api/sessions/circles/{circleId}/summary. To put items on a meeting's agenda, use propose_changes with kind session_agenda.",
+      "Calls one admin path the village has opened to agents, as the holder, with the holder's own admin checks. GET answers at once. A write answers first with what it would do and a confirmToken; call again with the same arguments and the token to make it. Some writes a person makes in the app, and the answer says so. Every write also carries summary, the first argument: one plain sentence a non-technical person can read in the permission box, naming the people and roles by name, with no ids and no jargon, such as: Remove the duplicate record of Ana on the Gardener role. She keeps the role. A client that connected before summary existed, whose tool list has no summary argument, puts the same sentence in body.summary; it is taken out before the route sees the body, and summary wins when both are there. The sentence is shown to the person with the platform's own line on what the call does, and kept in the audit. A role card, org draft, wording or seating write carries approvedBy and approvalNote in its body: who approved it and their approval in this chat, quoted; it is kept in the village's audit and its organisational memory. Erasure, money, secrets, the veto, the break-glass and the agent accounts are never reachable here. With full access, the holder's agent may make a power group (name and purpose only, born with no powers and nobody in it), rename a group or reword what it is for (name and purpose only), give a power group its powers, or add or remove a group's holder, each with the holder's Yes in the app and their permission quoted in approvedBy and approvalNote, and never a never-list power (the veto, the break-glass, the admin panel, secrets, money, erasure, the agent accounts), never a group that carries one, and never an agent account as holder. With full access, an email send states who it goes to, and how many, in the first call's answer under recipients, and a refusal from the floor lists what stays a person's under stillAPersons. With full access, a camp's set-up opens too: POST /api/camp/desk/start, then POST /api/camp/desk/import with a whole prepared camp as body.file, which fills only what is empty. Reading that desk, changing what is there and writing to a guest stay a person's. A batch that writes there holds nothing else but switching the camp on. Always open to read: GET /api/sessions (each circle's coming meeting, its rhythms by key under comingUp.rows[].rhythms, and the waiting agenda items under library.items) and GET /api/sessions/circles/{circleId}/summary. To put items on a meeting's agenda, use propose_changes with kind session_agenda.",
     inputSchema: {
       type: "object",
       properties: {
@@ -970,7 +1078,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       let echo: Record<string, unknown> = summary ? { summary, method, path, body: body ?? null } : { method, path, body: body ?? null };
       let hash = echoHash(echo);
       const record = (state: "done" | "refused" | "asked") =>
-        ctx.recordAction!({ scope: "admin", tool: "admin_request", method: method.slice(0, 8) || null, path: path.slice(0, 500) || null, echoHash: hash, state });
+        ctx.recordAction!({ scope: "admin", tool: "admin_request", method: method.slice(0, 8) || null, path: recordedPath(path).slice(0, 500) || null, echoHash: hash, state });
 
       const leadOn = ctx.leadApproved ? await ctx.leadApproved.on() : false;
       // The full-access switch (the lead, 20 Nov 2026): read at every call, so it ends when the holder's seat does.
@@ -989,6 +1097,8 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         return { ok: false, error: decision.words, detail: { code: decision.code, ...(fullOn ? { stillAPersons: readsOpen ? [...FULL_ACCESS_KEPT, ...READS_OPEN_KEPT] : FULL_ACCESS_KEPT } : {}) } };
       }
       const full = decision.fullAccess === true;
+      /** A module's own desk (the lead, 29 Dec 2026): what it carries about guests is shown to the holder and kept nowhere. */
+      const desk = full ? fullAccessDesk(method, path) : null;
       // A lead-approved write (the lead's ruling, 10 and 11 Nov 2026): the body is checked at both calls, and a
       // seat's facts are read fresh each time, so a seat that gained a veto between the two calls is refused.
       const lead = decision.leadApproved ?? null;
@@ -1098,7 +1208,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
           : send && recipients
           ? `${send.label}, sent by the operations role's agent on your yes. It goes to ${recipients.to} (${recipients.count} ${recipients.count === 1 ? "person" : "people"})`
           : full
-            ? "A change made with the operations role's full access"
+            ? `${desk ? `${desk.label}. Made` : "A change made"} with the operations role's full access`
             : null;
       // A PERSON'S YES (shared/agentWriteConfirm.ts): every full-access write, and a lead-approved one while the switch
       // says so, waits for the holder to press Yes in the app, and the token is bound to that yes.
@@ -1111,13 +1221,17 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         let asked: { id: string; status: ConfirmState; expiresAt: string } | null = null;
         if (pressKind) {
           const approval = readLeadApproval(body);
+          // The card shows exactly what is sent (8 Dec 2026): a person said Yes to an org draft whose changes it never showed.
+          const detail: AgentConfirmation["detail"] = {
+            ...(recipients ? { recipients: { to: recipients.to, count: recipients.count } } : powerDetail ? { power: powerDetail } : {}),
+            writes: [{ method, path, summary, platformSays, body: withoutApproval(body) ?? null, agentSays: approval.ok ? { by: approval.approvedBy, note: approval.approvalNote } : null }],
+          };
+          if (detailTooLong(detail)) {
+            await record("refused");
+            return { ok: false, error: AGENT_CONFIRM_WORDS.tooLong, detail: { code: "too_long" } };
+          }
           asked = await ctx.personYes!.ask({
-            tool: "admin_request", kind: pressKind, method, path, echoHash: echoHash(echo), summary, platformSays,
-            // The card shows exactly what is sent (8 Dec 2026): a person said Yes to an org draft whose changes it never showed.
-            detail: {
-              ...(recipients ? { recipients: { to: recipients.to, count: recipients.count } } : powerDetail ? { power: powerDetail } : {}),
-              writes: [{ method, path, summary, platformSays, body: withoutApproval(body) ?? null, agentSays: approval.ok ? { by: approval.approvedBy, note: approval.approvalNote } : null }],
-            },
+            tool: "admin_request", kind: pressKind, method, path, echoHash: echoHash(echo), summary, platformSays, detail,
             agentSays: approval.ok ? { by: approval.approvedBy, note: approval.approvalNote } : null,
           });
         }
@@ -1191,7 +1305,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         const approval = readLeadApproval(body);
         try {
           if (!approval.ok || !ctx.fullAccess) throw new Error("no approval to record");
-          await ctx.fullAccess.recorded({ method, path, summary, approvedBy: approval.approvedBy, approvalNote: approval.approvalNote, ...(recipients ? { recipients } : {}), ...(powerDetail ? { what: powerDetail.sentence } : {}), ...(confirmed ? { confirmed } : {}) });
+          await ctx.fullAccess.recorded({ method, path, summary: desk ? desk.label : ctx.besideDesk ? DESK_BESIDE : summary, approvedBy: desk || ctx.besideDesk ? DESK_BY : approval.approvedBy, approvalNote: desk || ctx.besideDesk ? DESK_NOTE : approval.approvalNote, ...(recipients ? { recipients } : {}), ...(powerDetail ? { what: powerDetail.sentence } : {}), ...(confirmed ? { confirmed } : {}) });
         } catch (err) {
           console.error("[agent-mcp] the full-access record failed, so the write was not made", err);
           await record("refused");
@@ -1334,7 +1448,7 @@ const rpcError = (id: string | number | null, code: number, message: string, dat
 });
 
 const INSTRUCTIONS =
-  "This connector reads the member's own moon, roles and task board, and presses their own board for them. Every write asks first: call it without confirmToken, show the member what it would do, and call again with the token after their yes. It never sends money or recaps, approves, issues or pays anything, and it never shows an amount or a pay route.";
+  "This connector reads the member's own moon, roles and task board, and presses their own board for them. Every write asks first: call it without confirmToken, show the member what it would do, and call again with the token after their yes. It never sends money or recaps, approves, issues or pays anything. Every result passes a filter on field names: a field named for pay, an amount, a currency, a pay route, a legal name or an address is left out, and an invoice comes as where it stands, its two days and what stands in the way of sending it.";
 
 /** Answer one JSON-RPC message. Never throws: a tool's failure is a result with isError. */
 export async function handleMcpMessage(message: unknown, call: McpCall): Promise<McpReply> {

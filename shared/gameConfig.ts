@@ -264,7 +264,7 @@ export interface GameConfig {
     voice: TokenRef;
   };
   /** Hero images rendered by React pages. Runtime-swappable via the brand overlay
-   * (the Setup Wizard). og:image and favicon are build-time in index.html, not here. */
+   * (the Setup Wizard). `hero` is also a shared link's picture when none is set (server/lib/pageMeta.ts). */
   images: {
     hero: string;
     investorHero: string;

@@ -171,6 +171,7 @@
     "GET /api/admin/crowdpool/money-in/debts": [401, 401, 401, 401, 200, 200],
     "GET /api/admin/crowdpool/offers/:id": [401, 401, 401, 401, 404, 404],
     "POST /api/admin/crowdpool/offers/:id/lease": [401, 401, 401, 401, 404, 404],
+    "POST /api/admin/crowdpool/offers/:id/leaving": [401, 401, 401, 401, 404, 404],
     "POST /api/admin/crowdpool/offers/:id/lot": [401, 401, 401, 401, 404, 404],
     "POST /api/admin/crowdpool/offers/:id/move": [401, 401, 401, 401, 404, 404],
     "POST /api/admin/crowdpool/offers/:id/offer-place": [401, 401, 401, 401, 404, 404],

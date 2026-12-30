@@ -173,7 +173,7 @@ export function register(app: Express, deps: Deps): void {
    * treasurer has the power to set role pay (or any founders)." Such a reader is shown Sera's pay rows, and only them,
    * on the list below. Without the reads it needs, the answer is no.
    *
-   * NEVER AN AGENT (the connector rule: an agent never sees an amount or a pay route). The holder test counts whoever
+   * NEVER AN AGENT (the connector rule: a tool result leaves out a field named for pay or an amount). The holder test counts whoever
    * a role or badge row names, and only the gate strips an agent account's powers (`capabilityCtx` in server/index.ts
    * holds role.pay as the village's for it). This read never asks the gate, so it refuses an agent account, and any
    * request the connector makes, before it counts anybody.

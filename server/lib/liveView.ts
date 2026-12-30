@@ -9,7 +9,7 @@
  * replaces.
  *
  * HOW IT WORKS. A member seated in a role that carries `qa.live_view` makes a
- * personal token with the `live.view` scope on their own profile (Your agent,
+ * personal token with the `live.view` scope at /nest (Make your token, then
  * Mint a token). It is an ordinary agent token: hashed at rest, shown once,
  * revocable, ended by a new password, and it lives a week by default
  * (`tokenTtlDays`). The browser keeps it where the app keeps its sign-in, and
@@ -39,7 +39,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { isAgentBearer, LIVE_VIEW_ADMIN_SCOPE, LIVE_VIEW_SCOPE, type AgentTokenRow } from "./agentTokens";
 import { READ_AS_MEMBER_HEADER, READ_AS_MEMBER_VALUE } from "./readAsMember";
-import { normalizePath, refusedForAdminView } from "./liveViewAdmin";
+import { normalizePath, refusedForAdminView, refusedForEveryView } from "./liveViewAdmin";
 import { outsideReadOnly, runReadOnly } from "../db/readOnlyRequest";
 
 /** Reads a browser crawl may make in an hour on one token. A page draws ten or twenty. */
@@ -113,6 +113,10 @@ export function liveViewMiddleware(deps: LiveViewDeps) {
       }
       if (asAdmin && !(deps.mayViewAdmin && (await deps.mayViewAdmin(user)))) {
         res.status(403).json({ error: "live_view_admin_not_held", message: "This token's holder no longer holds both the live view for QA and an admin's access." });
+        return;
+      }
+      if (refusedForEveryView(req.path)) {
+        res.status(403).json({ error: "live_view_refused", message: "A live view never reads what a camp's guests told their hosts." });
         return;
       }
       if (asAdmin) {

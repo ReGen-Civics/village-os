@@ -23,6 +23,7 @@ import {
   type CampaignSettings,
   type CampaignStatus,
   type CofounderAcknowledgement,
+  type LeftOffer,
   type Offer,
   type OfferCheck,
   type OfferPart,
@@ -103,6 +104,8 @@ export interface EngineOffer {
     confirmWindowDays: number | null;
     editable: boolean;
   };
+  /** K63: the last day of a person who left after confirming, and what was counted of the period they were in. */
+  left?: LeftOffer | null;
   showName: boolean;
   displayName: string | null;
   agreement: { id: string; hash: string } | null;
@@ -142,6 +145,8 @@ export interface HolderView {
   holders: Array<{ ref: string; name: string | null; verified: boolean }>;
   parts: OfferPart[];
   deliveries: DeliveryRecord[];
+  /** K63: the last day once the offer was left, and what was counted of the reader's own role period. */
+  left?: LeftOffer | null;
 }
 
 /** One entry in an offer's history, as ENGINE's maker view serves it. */
@@ -182,6 +187,8 @@ export function leaseStateOf(log: readonly OfferEvent[] | undefined): LeaseState
 /** ENGINE's gate read (R32): whether this person must acknowledge, the words in force and their version. */
 export interface EngineGate {
   needed: boolean;
+  /** K66: whether the server knows who is reading, by account or by an address they proved. */
+  known?: boolean;
   text: string | null;
   version: string;
   acknowledgedAt: string | null;
@@ -196,6 +203,7 @@ export interface GateRead {
   textVersion: string;
   personRef: string;
   acknowledgement: CofounderAcknowledgement | null;
+  known?: boolean;
 }
 
 export interface EngineAgreement {
@@ -378,6 +386,8 @@ export interface OfferRead {
   confirmCheck: ShortlistVerdict | null;
   waitlistPosition: number | null;
   reason: string | null;
+  /** K63: the last day of a person who left after confirming, and what was counted of the period they were in. */
+  left: LeftOffer | null;
   /** The stewards' one real alternative, with a decline (research REC-27). */
   alternative: string | null;
   /** For an offer holding a lot it ranked, which of its choices (1 to 3), or null. */
@@ -499,6 +509,7 @@ export function gateFromEngine(g: EngineGate): GateRead {
     textVersion: g.version,
     personRef: ref,
     acknowledgement: g.needed ? null : { personRef: ref, at: g.acknowledgedAt ?? "", textVersion: g.version },
+    known: g.known === true,
   };
 }
 
@@ -591,6 +602,7 @@ async function offerRead(v: EngineOffer): Promise<ApiResult<OfferRead>> {
       confirmCheck: confirmCheckFromEngine(v.confirmCheck),
       waitlistPosition: v.state.waitlistPosition,
       reason: v.state.reason,
+      left: v.left ?? null,
       alternative: v.state.alternative,
       preferenceRank: preferenceRankOf(v.offer.place),
       deliveries: v.deliveries ?? [],
@@ -650,6 +662,8 @@ export const crowdpoolApi = {
   /** `GET /api/crowdpool/village`: the village's own campaigns (asked of ENGINE). */
   campaigns: () => call<{ campaigns: CampaignListItem[] }>(`/village`),
   campaign: campaignRead,
+  /** `GET /api/crowdpool/village/:slug/agreement`: the co-founder agreement in force, public; refused while none is written. */
+  agreement: (slug: string) => call<EngineAgreement>(`/village/${enc(slug)}/agreement`),
   /** The crowdpool role library (lane ROLES, ROLES-3). */
   roles: (slug: string, locale = "en") => call<{ roles: CrowdpoolRole[] }>(`/village/${enc(slug)}/roles`, { ask: readerLanguage(locale).headers }),
   /** The reader's own offers in this campaign. */

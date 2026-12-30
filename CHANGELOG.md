@@ -43,7 +43,144 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
-## 1.8.0 (2026-12-26)
+## 1.10.2 (2026-12-30)
+
+The agent of the role that holds full access can set a camp up, with one Yes in the app.
+
+### What changed for your village
+
+- **Start a camp and bring in your prepared list with one Yes.** Your agent sends both, you read exactly what is sent, and you press Yes once.
+- **It only adds.** The agent cannot read the camp's desk, change or remove anything already there, email a guest or make a private link. A guest's own answers, and the marks that say somebody was invited or written to, stay with a person too.
+- **Guests' details stay in the camp.** The approval lets go of them once it is used, refused or lapsed.
+- **A live view never opens the camp's desk or its guests' page.**
+- An approval too long to show on its card is refused in words.
+
+### What you must do
+
+Nothing. It works only where a person has given a role full access, and the Camp module is on.
+
+### Does it touch your data
+
+No. There is no migration in this release. Going back one release is safe.
+
+---
+
+## 1.10.1 (2026-12-29)
+
+The camp's page for its guests gets the look of the entrance.
+
+### What changed for your village
+
+- **A guest meets the camp on your village's own film**, with its name, its days and one thing to do: choose your days.
+- **Each day says what it holds**, and after a yes a guest can add their days to their calendar.
+- **The week, the answers and the hosts read more easily on a phone**, and one press writes to a host on WhatsApp or calls them.
+- **A village with no film keeps its own ground**, and a guest who asks for less motion gets a still picture.
+
+### What you must do
+
+Nothing. It shows once the Camp module is on.
+
+### Does it touch your data
+
+No. There is no migration in this release. Going back one release is safe.
+
+---
+
+## 1.10.0 (2026-12-29)
+
+A founder who forgets the password gets back in, and a co-founder who leaves early keeps what they worked for.
+
+### What changed for your village
+
+**For founders**
+
+- **A founder who forgets the password gets back in, also on a village that sends no email.** Whoever runs the server opens `/claim` and gives the server's own `ADMIN_PASSWORD` and the one address in `BREAK_GLASS_ADMIN_EMAIL`. The page shows a link that sets a new password. It works once and for an hour, each use is on record, and a letter tells the founder when the village sends email. So whoever knows `ADMIN_PASSWORD` can sign in as that founder until it is changed. "Keep a way back in" in `docs/PROVISIONING.md` says what to do if it was not you.
+- **"Forgot your password?" says so when the village sends no email yet**, and what to do then.
+
+**Crowdpool**
+
+- **A steward can record that a confirmed co-founder is leaving.** The part of the role period they worked counts toward their shares, by days, and their offer ends. The screen shows everything that will happen before anything does, and a letter tells the person what was counted. What was confirmed earlier always stays.
+- **Each campaign says what an unfinished role period counts for**, kept or lost, while it is a draft. A person reads which before they confirm. On a place that is a home the part worked always counts.
+- **Closing an account now reaches the crowdpool**, for the offers of that account and those made from its main address. One the person never confirmed is withdrawn, so its place comes free, and their name, address, notes and private link go. One they confirmed keeps its figures, deliveries and payments, the words for what they bring, and the others who hold it, because the village still counts on it. The download of a person's data now holds their offers. No steward is told yet.
+
+**Under the hood**
+
+- Long addresses and file names are trimmed in one pass.
+
+### What you must do
+
+Look at `BREAK_GLASS_ADMIN_EMAIL` where your village is hosted. It must hold one founder's own address. A list of addresses names nobody, and the launch list now says so.
+
+### Does it touch your data
+
+Yes, in the crowdpool, once. There is no migration, but at its first start this release does the same for accounts closed earlier: offers they never confirmed are withdrawn, and their names, addresses and notes go. That cannot be undone. An offer somebody went on with after closing stays theirs. An offer they made signed out, or their name on somebody else's offer, stays too, because their address is gone and nothing can find it.
+
+A village without the crowdpool sees nothing of this. Going back one release is safe, and what was cleared stays cleared.
+
+---
+
+## 1.9.0 (2026-12-28)
+
+A lighter first page, one address for every page, and a review page that answers where you press.
+
+### What changed for your village
+
+**For everybody**
+
+- **The first page loads less.** It needs about 56 KB less code than before, and nothing looks different.
+- **A role card turns cleanly the first time**, as it does every later time.
+- **My moon shows a role as soon as it starts**, also when it starts while the page is still reading.
+- **Lists of waiting agenda items read newest first.**
+- **The TEST word across a test campaign is quieter**, so the page under it can be read.
+
+**For whoever reviews an agent's changes**
+
+- **The answer stands where you pressed.** It says how many landed, and names each one that did not, with the reason and a way to its card.
+- **A discard says what it did**, and "Accept all" says so when every change waits on a choice.
+
+**For agents and the people who hold one**
+
+- **An agent reads where a moon's invoice stands and none of its lines.** A connector result keeps of a moon's invoice its status, its status line, its two days and what stands in the way of sending it, and carries no invoice line, no line's arithmetic and no payer's authority note. The note on a returned recap comes as the reviewer typed it, and a note the site composed with a figure is left out. In the lessons an agent reads, a change to pay or to another amount shows its field without what was proposed and what was accepted. The member reads the rest in the app. The page where a member connects an assistant says that fields for pay, amounts and pay routes are left out of what it reads and that the text of a notice or a vote comes as it was written, and the line for a reviewer's scope names the review queue. The image carries the map method a founder's agent reads, a check fails when the server names a repository file the image does not carry, and the connector's sign-in refusal, the agent inbox notice and the guide's line about drafts name `/nest`.
+
+**Crowdpool**
+
+- **A campaign that has accepted offers says so, and takes new ones again in one press.**
+- **Accepting everything, and offering a freed place, ask once more first.** The agreement can be read on the campaign page and beside Send.
+- **A recorded payment reads by where it really stands**, and the receipt lists the offer as it was sent.
+
+**For search engines and link previews**
+
+- **Every page names one address, and crawlers may fetch the share card.** When `FRONTEND_URL` is an https address with nothing after the host, such as `https://village.example.org`, each page names itself at that address for search engines and link previews, and robots.txt and sitemap.xml name it too, whichever address the request came in on. It starts with the first request that arrives on that address. It is the address your village's emails already link to. With no `FRONTEND_URL`, or one that is not such an address, every page names the address it was asked on, as before. On every village, robots.txt lets crawlers fetch the three pictures a page names from under `/api/`, the share card, a quest's poster and the touch icon, and refuses the rest of `/api/`, an upload's own address included. While a village keeps an entrance, sitemap.xml leaves `/network` and `/contribute` out along with every other page behind it. **What you must do:** before you upgrade, check that `FRONTEND_URL` is the address your members use.
+
+### What you must do
+
+Check that `FRONTEND_URL` is the address your members use. With none, every page keeps naming the address it was asked on.
+
+### Does it touch your data
+
+No. There is no migration in this release. Going back one release is safe.
+
+---
+
+## 1.8.1 (2026-12-28)
+
+One repair.
+
+### What changed for your village
+
+- **What is meant to run once runs once.** Some of the site's one-time repairs ran again at every start, among them the ones that hand a role its powers. They now run once in a village's life.
+
+### What you must do
+
+Nothing. If you took a power away from a role since early November, look whether it is still gone.
+
+### Does it touch your data
+
+No. There is no migration. Going back one release is safe.
+
+---
+
+## 1.8.0 (2026-12-27)
 
 A camp module, letters to people who sent a form, a shorter Players page, and faster pages.
 
@@ -73,7 +210,13 @@ A camp module, letters to people who sent a form, a shorter Players page, and fa
 
 **For everybody**
 
+- **The Gate shows its list much sooner.** With some fifty open proposals it stood empty for about seven seconds, because the same questions were asked again for each one.
 - **Notices, lists and chat come and go faster**, because the browser no longer works out the style of the whole page each time. Nothing looks different.
+
+**Safety, so please upgrade soon**
+
+- **The visitor entrance reads an address in capitals and in small letters alike**, and so does the page where an agent's changes are reviewed: its warnings and its cut of pay figures hold for both.
+- **What was signed at an address moves to an account once that account has confirmed the address.** Until then nothing at the address changes.
 
 ### What you must do
 

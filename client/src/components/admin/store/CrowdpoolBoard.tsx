@@ -30,6 +30,7 @@ import { RoleSeats } from "./CrowdpoolRoles";
 import { whenText, type CrowdpoolWords } from "./CrowdpoolWords";
 import type { PartProps } from "./CrowdpoolRoom";
 import { Labelled } from "./CrowdpoolLabelled";
+import { ConfirmedPeople } from "./CrowdpoolLeaving";
 
 type Said = { text: string; alert?: boolean } | null;
 
@@ -114,7 +115,8 @@ type QueueFilter = (typeof QUEUE_FILTERS)[number];
 export function OffersPart(props: PartProps) {
   const { board, fig, w } = props;
   const { t } = useLingui();
-  const [filter, setFilter] = useState<QueueFilter>("submitted");
+  // A door that names one offer's card opens the queue on every offer, so the card is on the page to land on.
+  const [filter, setFilter] = useState<QueueFilter>(() => (props.anchor && board.offers.some((o) => `cp-offer-${o.id}` === props.anchor) ? "all" : "submitted"));
   const queue = queueOf(board.offers, fig.facts);
   const shown = filter === "all" ? queue : queue.filter((o) => o.state === filter);
   const label = (f: QueueFilter) => (f === "all" ? t({ message: "Every offer", context: "the Store, Crowdpool: the queue's filter" }) : w.state[f]);
@@ -431,6 +433,16 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
   if (answers.length === 0) return null;
+  // A steward named on the offer never answers it (the server refuses the press), so the card says who does and
+  // draws no answer to press.
+  const you = board.you.id;
+  if (you !== null && (board.facts.find((f) => f.offerId === offer.id)?.userIds ?? []).includes(you)) {
+    return (
+      <p className="border-t border-border pt-3 text-sm text-foreground" data-crowdpool-own-offer={offer.id}>
+        {w.pressRefused("OWN_OFFER", null)}
+      </p>
+    );
+  }
   const names = namesOf(board, offer.id, w);
   const choosesLot = to === "shortlisted" && place.kind === "lot";
   // First come gives the lot at accept all (R27); by the stewards' criteria, they hold one when they shortlist.
@@ -569,17 +581,22 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
 
 // ── The shortlist board and accept all (ROOM-5) ─────────────────────────────
 
-export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
+export function ShortlistPart({ token, board, fig, w, reload, go }: PartProps) {
   const { t } = useLingui();
   const accept = fig.accept;
   const sl = fig.tally.shortlisted;
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
+  // Accept all emails people and stops new offers, so its button asks once more before anything is sent.
+  const [asking, setAsking] = useState(false);
   const days = board.settings.confirmWindowDays;
+  // People and offers are counted apart: one person may hold two shortlisted offers, and reads one count of each.
+  const emailed = new Set(accept.toAccept.map((id) => board.facts.find((f) => f.offerId === id)?.makerEmail?.trim().toLowerCase() || id));
   const press = async () => {
     if (!accept.ok) return;
     setBusy(true);
     setSaid(null);
+    setAsking(false);
     // K57 C5: each offer as the board that drew its figures showed it.
     const r = await acceptAllNow(token, board.campaign.id, accept.toAccept, Object.fromEntries(accept.toAccept.map((id) => [id, markOf(board, id)])));
     setBusy(false);
@@ -594,6 +611,8 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
   // Walk 3 (W19): each count is its own plural phrase, so the sentence never reads "1 offers and 1 places".
   const iaOffers = t({ message: plural(ia.offers, { one: "# offer", other: "# offers" }), context: "the Store, Crowdpool: a count of offers" });
   const iaPlaces = t({ message: plural(ia.places, { one: "# place", other: "# places" }), context: "the Store, Crowdpool: a count of places" });
+  const toAcceptOffers = t({ message: plural(accept.toAccept.length, { one: "# offer", other: "# offers" }), context: "the Store, Crowdpool: a count of offers" });
+  const toEmail = t({ message: plural(emailed.size, { one: "# person", other: "# people" }), context: "the Store, Crowdpool: a count of people" });
   // Walk 3 (W20): what the last accept all did, read from the offers themselves, so it stays after the press's note.
   const last = lastAcceptAll(board, fig.confirmByOf);
   const gapValue = floorGap(sl.valueMinor, accept.floors.valueMinor);
@@ -609,8 +628,8 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
           <>
             <p className="text-sm text-foreground">
               {days !== null
-                ? t({ message: plural(accept.toAccept.length, { one: `This emails this # person to confirm their place within ${days} days:`, other: `This emails these # people to confirm their place within ${days} days:` }), context: "the Store, Crowdpool: accept all's preview" })
-                : t({ message: plural(accept.toAccept.length, { one: "This emails this # person to confirm their place:", other: "This emails these # people to confirm their place:" }), context: "the Store, Crowdpool: accept all's preview, no window" })}
+                ? t({ message: plural(emailed.size, { one: `This emails this # person to confirm their place within ${days} days:`, other: `This emails these # people to confirm their place within ${days} days:` }), context: "the Store, Crowdpool: accept all's preview" })
+                : t({ message: plural(emailed.size, { one: "This emails this # person to confirm their place:", other: "This emails these # people to confirm their place:" }), context: "the Store, Crowdpool: accept all's preview, no window" })}
             </p>
             <ul className="space-y-1" data-crowdpool-to-accept="">
               {accept.toAccept.map((id) => {
@@ -637,12 +656,27 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
             <KitAct
               kind="sends"
               does={t({ message: "Accepts every shortlisted offer together and opens each person's window to confirm. A place nobody confirms in time goes to the waitlist, in order.", context: "the Store, Crowdpool: what accept all does" })}
-              told={[t({ message: plural(accept.toAccept.length, { one: "# person, by email, with their lot, their offer, the deadline in the village's zone, and the co-founder agreement.", other: "# people, by email, each with their lot, their offer, the deadline in the village's zone, and the co-founder agreement." }), context: "the Store, Crowdpool: who accept all tells" })]}
+              told={[t({ message: plural(emailed.size, { one: "# person, by email, with their lot, their offer, the deadline in the village's zone, and the co-founder agreement.", other: "# people, by email, each with their lot, their offer, the deadline in the village's zone, and the co-founder agreement." }), context: "the Store, Crowdpool: who accept all tells" })]}
             >
-              <button type="button" className={BTN_NOTICE} disabled={busy} onClick={() => void press()} data-crowdpool-accept-press="">
+              <button type="button" className={BTN_NOTICE} disabled={busy || asking} aria-expanded={asking} onClick={() => setAsking(true)} data-crowdpool-accept-press="">
                 {t({ message: plural(accept.toAccept.length, { one: "Accept the # shortlisted offer", other: "Accept all # shortlisted offers" }), context: "the Store, Crowdpool: the accept all button" })}
               </button>
             </KitAct>
+            {asking ? (
+              <div className="space-y-2 border-t border-border pt-3" role="group" aria-labelledby="cp-accept-ask" data-crowdpool-accept-ask="">
+                <p id="cp-accept-ask" className="text-sm text-foreground">
+                  {t({ message: `Accept ${toAcceptOffers} and email ${toEmail} now? Each person is asked to confirm, and the campaign takes no new offers until you open it again in Settings.`, context: "the Store, Crowdpool: accept all asks once more, with what it sends and what stops" })}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={BTN_NOTICE} disabled={busy} onClick={() => void press()} data-crowdpool-accept-yes="">
+                    {t({ message: "Yes, accept and email them", context: "the Store, Crowdpool: accept all, the second press" })}
+                  </button>
+                  <button type="button" className={BTN_SECONDARY} onClick={() => setAsking(false)} data-crowdpool-accept-no="">
+                    {t({ message: "Not yet", context: "the Store, Crowdpool: stepping back from a press that sends" })}
+                  </button>
+                </div>
+              </div>
+            ) : null}
           </>
         ) : (
           <>
@@ -653,6 +687,18 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
                   {code === "NOTHING_SHORTLISTED" && last
                     ? t({ message: "Nothing new is shortlisted since then.", context: "the Store, Crowdpool: why accept all is shut, after an accept all (W20)" })
                     : w.acceptCode(code, { valueHave: sl.valueMinor, valueFloor: accept.floors.valueMinor, cashHave: sl.cashMinor, cashFloor: accept.floors.cashMinor })}
+                  {code === "LOT_UNASSIGNED" && accept.unassigned.length > 0 ? (
+                    <ul className="mt-2 space-y-2" data-crowdpool-unassigned={accept.unassigned.join(" ")}>
+                      {accept.unassigned.map((id) => (
+                        <li key={id} className="flex flex-wrap items-center justify-between gap-3">
+                          <span>{t({ message: `${namesOf(board, id, w)}: no lot yet. Hold a lot for this offer, or take it off the shortlist from its card.`, context: "the Store, Crowdpool: a shortlisted offer with no lot, by name" })}</span>
+                          <button type="button" className={BTN_SECONDARY} onClick={() => go("offers", `cp-offer-${id}`)} data-crowdpool-unassigned-door={id}>
+                            {t({ message: "Open this offer", context: "the Store, Crowdpool: the door to one offer's card" })}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -801,13 +847,16 @@ function HoldLots({ token, board, w, reload }: { token: string; board: BoardRead
 
 // ── Confirmations and the waitlist (R12) ────────────────────────────────────
 
-export function ConfirmPart({ token, board, fig, w, reload }: PartProps) {
+export function ConfirmPart(props: PartProps) {
+  const { token, board, fig, w, reload } = props;
   const { t } = useLingui();
   const zone = board.campaign.timeZone;
   const waiting = board.offers.filter((o) => o.state === "accepted");
   const lapsed = board.offers.filter((o) => o.state === "lapsed");
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
+  // Offering a place emails the person and opens their window, so its button asks once more before anything is sent.
+  const [asking, setAsking] = useState(false);
   const next = fig.waitlist[0] ?? null;
   /** The lot a freed place would be: the one it holds, else its highest choice still open, else any open lot of its category. */
   const lotFor = (o: Offer): string | null => {
@@ -824,6 +873,7 @@ export function ConfirmPart({ token, board, fig, w, reload }: PartProps) {
   const offer = async (id: string, lotId: string | null) => {
     setBusy(true);
     setSaid(null);
+    setAsking(false);
     const r = await offerPlace(token, id, lotId, markOf(board, id));
     setBusy(false);
     if (r.ok) {
@@ -879,9 +929,30 @@ export function ConfirmPart({ token, board, fig, w, reload }: PartProps) {
                         does={t({ message: "Offers them the freed place. Their window to confirm opens now.", context: "the Store, Crowdpool: what offering a place does" })}
                         told={[t({ message: `${namesOf(board, id, w)}, by email, with the deadline in the village's zone.`, context: "the Store, Crowdpool: who is told of an offered place" })]}
                       >
-                        <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void offer(id, lotFor(o))} data-crowdpool-offer-place={id}>
+                        <button type="button" className={BTN_PRIMARY} disabled={busy || asking} aria-expanded={asking} onClick={() => setAsking(true)} data-crowdpool-offer-place={id}>
                           {t({ message: "Offer them the place", context: "the Store, Crowdpool: a button" })}
                         </button>
+                        {asking ? (
+                          <div className="w-full space-y-2" role="group" aria-labelledby="cp-place-ask" data-crowdpool-place-ask={id}>
+                            <p id="cp-place-ask" className="text-sm text-foreground">
+                              {(() => {
+                                const who = namesOf(board, id, w);
+                                const lot = lotLabel(board, lotFor(o));
+                                return lot
+                                  ? t({ message: `Offer ${lot} to ${who} and email them now? The lot is held for them while they decide.`, context: "the Store, Crowdpool: offering a lot from the waitlist asks once more" })
+                                  : t({ message: `Offer the place to ${who} and email them now? The place is held for them while they decide.`, context: "the Store, Crowdpool: offering a place from the waitlist asks once more" });
+                              })()}
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void offer(id, lotFor(o))} data-crowdpool-place-yes={id}>
+                                {t({ message: "Yes, offer it and email them", context: "the Store, Crowdpool: offering a place, the second press" })}
+                              </button>
+                              <button type="button" className={BTN_SECONDARY} onClick={() => setAsking(false)} data-crowdpool-place-no="">
+                                {t({ message: "Not yet", context: "the Store, Crowdpool: stepping back from a press that sends" })}
+                              </button>
+                            </div>
+                          </div>
+                        ) : null}
                       </KitAct>
                     ) : (
                       <p className={HINT}>{t({ message: "First in line. No place is free for them yet.", context: "the Store, Crowdpool: the first on the waitlist, nothing free" })}</p>
@@ -894,6 +965,8 @@ export function ConfirmPart({ token, board, fig, w, reload }: PartProps) {
         )}
         <SaidLine said={said} />
       </div>
+
+      <ConfirmedPeople {...props} />
 
       {lapsed.length ? (
         <div className={`${CARD} space-y-2`}>

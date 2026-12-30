@@ -178,6 +178,11 @@ export interface CrowdpoolJobStore {
    */
   offersAwaitingLease(): Promise<string[]>;
   /**
+   * K65: withdrawn or lapsed offers a lease still holds for: its ending failed after the offer's own was written. K66 point 3:
+   * never a complete one, whose lease is a steward's to record and to end. Absent: the sweep ends nothing.
+   */
+  offersOutlivedByLease?(): Promise<string[]>;
+  /**
    * Confirmed or delivering offers with a counted part (core, or an add-on accepted) that has no delivery row yet: the
    * schedule's backfill, for an offer whose `offer-confirmed` was missed or whose part was priced later.
    */
@@ -218,8 +223,9 @@ export interface CrowdpoolJobDeps {
   /**
    * End every lease an offer holds when it lapses (R19; ENGINE ends them on withdrawal, completion and reassignment).
    * A lapsed offer never reached confirmation, so it normally holds none; the call is the guarantee. Absent: nothing to end.
+   * K65: the daily sweep asks it again for an offer that ended while its lease did not. It answers each lease's ending.
    */
-  endLeasesOf?(offerId: string): Promise<void>;
+  endLeasesOf?(offerId: string): Promise<ReadonlyArray<{ ok: boolean }> | void>;
   /**
    * Ask for an offer's lot lease and write what it came to for the stewards, once per change (`askLeaseForOffer`
    * with ECON's doors). Absent: the sweep has no door and asks nothing.
@@ -407,10 +413,27 @@ export async function runBehind(deps: CrowdpoolJobDeps): Promise<string> {
  * Ask again for every lease that may be due. Each offer on its own: one that fails (a busy place, a read that broke)
  * is skipped until tomorrow, never stopping the rest. A refusal is a state, and the door writes it to the offer's
  * history only when it changed, so a person still short of their lot's units is not written up every day.
+ *
+ * K65: first, every lease that outlived a withdrawn or lapsed offer ends (`endLeasesOfOffer`, once each: an ended one is left alone), so its
+ * units are free and the next person on that lot can have theirs in the same run. It releases a lock on units the person
+ * already holds, and moves none.
  */
 export async function runLeaseSweep(deps: CrowdpoolJobDeps): Promise<string> {
   if (!deps.moduleOn()) return OFF;
-  if (!deps.leaseDue) return "no lease door is wired, so no lease was asked for";
+  let ended = 0;
+  let stuck = 0;
+  for (const offerId of deps.endLeasesOf && deps.store.offersOutlivedByLease ? await deps.store.offersOutlivedByLease() : []) {
+    try {
+      const answers = (await deps.endLeasesOf!(offerId)) ?? [];
+      if (answers.some((a) => !a.ok)) stuck += 1;
+      else ended += 1;
+    } catch (err) {
+      stuck += 1;
+      console.warn(`[crowdpool] the lease of ended offer ${offerId} did not end, and is asked again tomorrow`, err);
+    }
+  }
+  const outlived = ended + stuck > 0 ? `; ${ended} ended offer(s) freed of their lease, ${stuck} still holding` : "";
+  if (!deps.leaseDue) return `no lease door is wired, so no lease was asked for${outlived}`;
   let leased = 0;
   let waiting = 0;
   let failed = 0;
@@ -424,7 +447,7 @@ export async function runLeaseSweep(deps: CrowdpoolJobDeps): Promise<string> {
       console.warn(`[crowdpool] the lease sweep skipped offer ${offerId} until tomorrow`, err);
     }
   }
-  return `${leased} lease(s) recorded, ${waiting} still waiting, ${failed} skipped`;
+  return `${leased} lease(s) recorded, ${waiting} still waiting, ${failed} skipped${outlived}`;
 }
 
 /**

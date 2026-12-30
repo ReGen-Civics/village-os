@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { EXPORT_WORDS, KEY_READS, LIVE_VIEW_ADMIN_REFUSED, LIVE_VIEW_ADMIN_WAIVED, normalizePath, refusedForAdminView } from "./liveViewAdmin";
+import { EXPORT_WORDS, KEY_READS, LIVE_VIEW_ADMIN_REFUSED, LIVE_VIEW_ADMIN_WAIVED, normalizePath, refusedForAdminView, refusedForEveryView } from "./liveViewAdmin";
 
 const SERVER = path.join(__dirname, "..");
 
@@ -78,6 +78,11 @@ describe("the admin live view's refused list", () => {
     expect(refusedForAdminView("/api/admin/member-tasks/u-1/export")).toBe("/api/admin/member-tasks/:userId/export");
     expect(refusedForAdminView("/api/admin/export/database?x=1")).toBe("/api/admin/export/database");
     expect(refusedForAdminView("/api/admin/agent-accounts")).toBe("/api/admin/agent-accounts");
+    for (const p of ["/api/camp/desk", "/api/camp/desk/private", "/API/camp/Desk/private/"]) expect(refusedForAdminView(p), p).toBe("/api/camp/desk");
+    expect(refusedForAdminView("/api/camp/me")).toBe("/api/camp/me");
+    expect(refusedForAdminView("/api/camp/door")).toBeNull();
+    expect(refusedForEveryView("/api/camp/desk/private")).toBe("/api/camp/desk");
+    expect(refusedForEveryView("/api/admin/integrations")).toBeNull();
     expect(refusedForAdminView("/api/admin/agent-accounts/full-access")).toBe("/api/admin/agent-accounts/full-access");
     expect(refusedForAdminView("/api/admin/players")).toBeNull();
     expect(refusedForAdminView("/api/powers/hands")).toBeNull();

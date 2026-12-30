@@ -228,7 +228,7 @@ function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: Role
       )}
 
       <YearsField id={`${ids}-years`} label={t({ message: "For how many years", context: "crowdpool builder: the role's years" })} most={s.maxYears} years={part.years} onYears={(years) => set({ years })} data-role-years="">
-        <p className={HINT}>{t({ message: `Up to ${s.maxYears} years, counted from when you confirm.`, context: "crowdpool builder: the most years, R20" })}</p>
+        <p className={HINT}>{t({ message: plural(s.maxYears, { one: "Up to # year, counted from when you confirm.", other: "Up to # years, counted from when you confirm." }), context: "crowdpool builder: the most years, R20" })}</p>
       </YearsField>
 
       {seasons.length > 0 && (
