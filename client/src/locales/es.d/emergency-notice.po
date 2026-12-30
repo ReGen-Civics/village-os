@@ -20,11 +20,29 @@ msgstr "Creó un enlace que define la contraseña de la cuenta fundadora de {nam
 # needs-native-review: the notice when the emergency password is used, 29 Dec 2026
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: why a notice of this kind matters, kind emergency_password"
-msgid "Whoever knows the server's emergency password can set the password of one founder account."
-msgstr "Quien conoce la contraseña de emergencia del servidor puede definir la contraseña de una cuenta fundadora."
+msgid "Whoever knows the server's emergency password can get into one founder account."
+msgstr "Quien conoce la contraseña de emergencia del servidor puede entrar en una cuenta fundadora."
 
 # needs-native-review: the notice when the emergency password is used, 29 Dec 2026
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: several notices of one kind batched into a line, kind emergency_password"
 msgid "The server's emergency password was used {n} times."
 msgstr "La contraseña de emergencia del servidor se usó {n} veces."
+
+# needs-native-review: the notice when the emergency password is used, 29 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "The server's emergency password made somebody a founder"
+msgstr "La contraseña de emergencia del servidor convirtió a alguien en persona fundadora"
+
+# needs-native-review: the notice when the emergency password is used, 29 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, body"
+msgid "{name} is a founder now, and there is a link that sets the password of that account. If nobody who runs the server did this, that account must not stay a founder, and ADMIN_PASSWORD has to change where the village is hosted."
+msgstr "{name} ahora es una persona fundadora, y hay un enlace que define la contraseña de esa cuenta. Si no lo hizo nadie que administre el servidor, esa cuenta no debe seguir siendo fundadora y hay que cambiar ADMIN_PASSWORD donde está alojada la aldea."
+
+# needs-native-review: the notice when the emergency password is used, 29 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, body"
+msgid "There is a new founder account, and a link that sets its password. If nobody who runs the server did this, that account must not stay, and ADMIN_PASSWORD has to change where the village is hosted."
+msgstr "Hay una cuenta fundadora nueva y un enlace que define su contraseña. Si no lo hizo nadie que administre el servidor, esa cuenta no debe quedarse y hay que cambiar ADMIN_PASSWORD donde está alojada la aldea."

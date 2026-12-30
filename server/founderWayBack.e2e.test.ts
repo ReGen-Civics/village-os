@@ -65,11 +65,16 @@ const founders = async () => {
   const [rows] = await pool!.query<any[]>("SELECT COUNT(*) AS n FROM users WHERE role = 'founder'"); // module-review-ok: reading back what this door must not make
   return Number(rows[0].n);
 };
-/** Who has been told in the village, once for each use. */
-const told = async () => {
-  const [rows] = await pool!.query<any[]>("SELECT u.email FROM notifications n JOIN users u ON u.id = n.user_id WHERE n.type = 'emergency_password' ORDER BY u.email"); // module-review-ok: reading back what this door writes
-  return rows.map((r) => String(r.email));
+type Told = { id: string; to: string; title: string; body: string };
+const told = async (): Promise<Told[]> => {
+  const [rows] = await pool!.query<any[]>("SELECT n.id, u.email AS `to`, n.title, n.body FROM notifications n JOIN users u ON u.id = n.user_id WHERE n.type = 'emergency_password' ORDER BY u.email"); // module-review-ok: reading back what this door writes
+  return rows;
 };
+/** What the village's bells hold now that they did not before: who was told, the title, and the first sentence. */
+const newlyTold = async (before: Told[]) =>
+  (await told()).filter((n) => !before.some((b) => b.id === n.id)).map((n) => [n.to, n.title, n.body.split(". ")[0]]);
+const USED = "The server's emergency password was used";
+const MADE = "The server's emergency password made somebody a founder";
 const lettersTo = (to: string) => resend!.emails().filter((m) => [m.body?.to].flat().includes(to));
 /** Letters that carry a link to set a password. The welcome letter of a new account goes out on its own time, and is none. */
 const linksSent = () => resend!.emails().filter((m) => JSON.stringify(m.body).includes("/set-password?token=")).length;
@@ -137,7 +142,7 @@ describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built serve
   });
 
   it("gives the founder one link: recorded, told by letter, and good once", async () => {
-    const before = { uses: await uses(), letters: lettersTo(FOUNDER).length, feed: [await feed(), await feed(session)] };
+    const before = { uses: await uses(), letters: lettersTo(FOUNDER).length, feed: [await feed(), await feed(session)], told: await told() };
     const r = await claim(FOUNDER.toUpperCase());
     expect(r.status, JSON.stringify(r.json)).toBe(200);
     const token = tokenIn(r.json?.claimUrl);
@@ -149,7 +154,8 @@ describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built serve
     expect(JSON.stringify(letters.at(-1))).toContain("emergency password");
     expect(JSON.stringify(letters.at(-1))).toContain("Your old password works until a new one is set.");
     // Every admin is told in the village, the founder concerned among them.
-    expect(await told()).toEqual([FOUNDER, SECOND]);
+    const says = "It made a link that sets the password of the founder account of Founder";
+    expect(await newlyTold(before.told)).toEqual([[FOUNDER, USED, says], [SECOND, USED, says]]);
     // It is no news for visitors: the village's public feed reads as it did, signed out and in.
     expect([await feed(), await feed(session)]).toEqual(before.feed);
     // A village that sends email answers "forgot password" as it always did.
@@ -171,13 +177,14 @@ describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built serve
   });
 
   it("tells a founder whose password was never confirmed that it has ended, in their language", async () => {
+    const before = await told();
     await pool!.query("UPDATE users SET email_verified_at = NULL, prefs = JSON_SET(COALESCE(prefs, JSON_OBJECT()), '$.locale', 'es') WHERE email = ?", [FOUNDER]); // module-review-ok: fixture SQL: a founder from before addresses were proved, who reads Spanish
     const r = await claim(FOUNDER);
     expect(tokenIn(r.json?.claimUrl)).toBeTruthy();
     expect((await signIn(FOUNDER, NEW)).status).toBe(401);
     const letter = JSON.stringify(lettersTo(FOUNDER).at(-1));
     expect(letter).toContain("contraseña de emergencia");
-    expect(await told(), "and told again for this use").toEqual([FOUNDER, FOUNDER, SECOND, SECOND]);
+    expect((await newlyTold(before)).map(([to]) => to), "and told again for this use").toEqual([FOUNDER, SECOND]);
     expect(letter).toContain("Su contraseña anterior dejó de funcionar");
   });
 
@@ -196,7 +203,7 @@ describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built serve
   });
 
   it("names the account it makes when the address has none, and the letter says so", async () => {
-    const before = { uses: await uses(), founders: await founders() };
+    const before = { uses: await uses(), founders: await founders(), told: await told() };
     const r = await claim(FOUNDER);
     expect(await founders()).toBe(before.founders + 1);
     expect(await newUses(before.uses)).toEqual([{ actor: null, account: await idAt(FOUNDER), audience: "admin" }]);
@@ -204,6 +211,16 @@ describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built serve
     const letter = JSON.stringify(lettersTo(FOUNDER).at(-1));
     expect(letter).toContain("emergency password");
     expect(letter).toContain("This address had no account here");
+    const says = "There is a new founder account, and a link that sets its password";
+    expect(await newlyTold(before.told)).toEqual([[FOUNDER, MADE, says], ["moved@example.test", MADE, says], [SECOND, MADE, says]]);
+  });
+
+  it("says so when it makes somebody a founder again", async () => {
+    await pool!.query("UPDATE users SET role = 'member' WHERE email = ?", [FOUNDER]); // module-review-ok: fixture SQL: a founder who was stood down
+    const before = await told();
+    await claim(FOUNDER);
+    const says = "Founder is a founder now, and there is a link that sets the password of that account";
+    expect(await newlyTold(before)).toEqual([[FOUNDER, MADE, says], ["moved@example.test", MADE, says], [SECOND, MADE, says]]);
   });
 
   it("says why no letter went when the village no longer writes to that address", async () => {
