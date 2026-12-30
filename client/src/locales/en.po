@@ -16,7 +16,7 @@ msgctxt "module introductions, benefit 3"
 msgid "Every match shows its reasons, and you can correct any sentence about you"
 msgstr "Every match shows its reasons, and you can correct any sentence about you"
 
-#: client/src/pages/Camp.tsx
+#: client/src/components/camp/Around.tsx
 msgctxt "camp"
 msgid "Only people who chose to share their name are shown."
 msgstr "Only people who chose to share their name are shown."
@@ -11175,6 +11175,11 @@ msgstr "The latest test letter was reported delivered."
 msgctxt "server message: quests"
 msgid "Change the example switch on its own, then save the quest's words separately."
 msgstr "Change the example switch on its own, then save the quest's words separately."
+
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Add my days to my calendar"
+msgstr "Add my days to my calendar"
 
 #: client/src/components/profileDash/QuestsDoor.tsx
 msgctxt "profile My work: the door to Quests, for a member with no role"
@@ -45110,7 +45115,7 @@ msgctxt "role proposal: submitted"
 msgid "Submitted. Your circle is asked now."
 msgstr "Submitted. Your circle is asked now."
 
-#: client/src/pages/Camp.tsx
+#: client/src/components/camp/Around.tsx
 msgctxt "camp"
 msgid "Talk to a person"
 msgstr "Talk to a person"
@@ -70334,6 +70339,7 @@ msgid "That did not reach the server, so the row is still there."
 msgstr "That did not reach the server, so the row is still there."
 
 #: client/src/components/camp/Practical.tsx
+#: client/src/components/camp/YourDays.tsx
 msgctxt "camp"
 msgid "Not saved yet."
 msgstr "Not saved yet."
@@ -77017,6 +77023,11 @@ msgctxt "server message: comms members"
 msgid "The village votes on this dial. Propose it on the Game Mechanics page."
 msgstr "The village votes on this dial. Propose it on the Game Mechanics page."
 
+#: client/src/components/camp/Schedule.tsx
+msgctxt "camp"
+msgid "The moon that night"
+msgstr "The moon that night"
+
 #: client/src/components/admin/comms/CommsSentMail.tsx
 msgctxt "sent mail, what became of an email: the reader marked it as spam"
 msgid "Marked as spam"
@@ -82305,6 +82316,11 @@ msgstr "Tick every quest you would fund. Nobody sees your ticks until choosing c
 msgctxt "the Store, Crowdpool: what cash still needed is (K37 c)"
 msgid "The cash target less the cash pledged at each tier, never the cash that has arrived. Only stewards read it here, whatever the public floor."
 msgstr "The cash target less the cash pledged at each tier, never the cash that has arrived. Only stewards read it here, whatever the public floor."
+
+#: client/src/components/camp/Welcome.tsx
+msgctxt "camp"
+msgid "Choose your days"
+msgstr "Choose your days"
 
 #: client/src/components/admin/comms/CommsSentMail.tsx
 msgctxt "sent mail, what became of an email: it failed"
@@ -110615,6 +110631,11 @@ msgctxt "road to launch, what is true once the purpose stone is walked"
 msgid "{village} now says what it's for."
 msgstr "{village} now says what it's for."
 
+#: client/src/components/camp/Around.tsx
+msgctxt "camp"
+msgid "Write on WhatsApp: {phone}"
+msgstr "Write on WhatsApp: {phone}"
+
 #: client/src/components/playerCard/playerCardMessages.ts
 msgctxt "player card, no next season"
 msgid "Nothing filed for next season yet"
@@ -116489,6 +116510,11 @@ msgctxt "org chart links, form field, spoken name"
 msgid "Relationship"
 msgstr "Relationship"
 
+#: client/src/components/camp/Around.tsx
+msgctxt "camp"
+msgid "Nobody has shared their name yet."
+msgstr "Nobody has shared their name yet."
+
 #: client/src/components/admin/watchtower/VitalsView.tsx
 msgctxt "the Sun Watchtower, a lantern: no decision waits here"
 msgid "Nothing waits here"
@@ -116831,7 +116857,7 @@ msgctxt "agent paths"
 msgid "Close all"
 msgstr "Close all"
 
-#: client/src/pages/Camp.tsx
+#: client/src/components/camp/Around.tsx
 msgctxt "camp"
 msgid "Who's coming"
 msgstr "Who's coming"
@@ -118325,6 +118351,11 @@ msgstr "Not done: {0}, due {1}, {2}"
 msgctxt "the Tower, the desk, open a saved letter"
 msgid "Open"
 msgstr "Open"
+
+#: client/src/components/camp/Around.tsx
+msgctxt "camp, ring a phone number"
+msgid "Call {phone}"
+msgstr "Call {phone}"
 
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
@@ -128268,6 +128299,11 @@ msgctxt "server message: power guide"
 msgid "The guide can't answer right now. The powers page lists every power and how it opens."
 msgstr "The guide can't answer right now. The powers page lists every power and how it opens."
 
+#: client/src/components/camp/Welcome.tsx
+msgctxt "camp"
+msgid "See the week"
+msgstr "See the week"
+
 #: client/src/pages/TodayCard.tsx
 msgctxt "today's card: under the card"
 msgid "A lens, never a forecast. A new card at midnight."
@@ -131601,6 +131637,11 @@ msgstr "Add Module"
 msgctxt "game variable village.satellite_provider, choice (unset), hint"
 msgid "Reads SATELLITE_PROVIDER on the host. With nothing there either, no picture is fetched and the map draws its own ground."
 msgstr "Reads SATELLITE_PROVIDER on the host. With nothing there either, no picture is fetched and the map draws its own ground."
+
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Two circles meeting: you and the village"
+msgstr "Two circles meeting: you and the village"
 
 #: client/src/components/ProfileJourney.tsx
 msgctxt "ProfileJourney, p"
@@ -161559,7 +161600,7 @@ msgctxt "admin gate, a chip that waits on this reader"
 msgid "Your move"
 msgstr "Your move"
 
-#: client/src/pages/Camp.tsx
+#: client/src/components/camp/Welcome.tsx
 #: client/src/pages/CampDesk.tsx
 msgctxt "camp, its first and last day"
 msgid "{a} to {b}"

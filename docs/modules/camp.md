@@ -22,6 +22,16 @@ Where this file and the code disagree, the code wins and this file is stale. The
 A village needs its email sender set up for codes and invitations. Without it a host can still copy each
 guest's private link.
 
+## What the page looks like
+
+`/camp` opens on the film a village set behind its entrance (the `entrance.background_*` dials, so there is
+nothing more to set), with the camp's name, days and purpose on it and one act: choose your days. A village
+with no film gets the same words on the page's own ground. Each day a guest can choose says what it holds
+(the plan's line for that day) and how many can come. A guest who said yes can put their days in their own
+calendar: the file is made in their browser and nothing is asked of anybody. A phone number in the hosts'
+contact words, written with its country in front, becomes a button to write on WhatsApp or to call; the button
+shows the number it uses, so a host can see it is the right one.
+
 ## Setting it up through the connector
 
 The agent of whoever holds the full-access role can set a camp up: switch the module on, start the camp, and bring in a
@@ -31,8 +41,9 @@ until somebody adds it there. The holder presses Yes in the app after reading ex
 gate still asks for the camp's power.
 
 A person still does the rest in the app: taking anything away, emailing a guest, a private link, a vote, an answer, and
-reading what guests told only their hosts. The approval card lets go of the guest list once it is settled, and the audit
-names the route and who pressed Yes, never a guest.
+reading what guests told only their hosts. An address already on the list, a guest's reply and days, and the marks of
+who wrote to them are a person's too. The approval card lets go of the guest list once it is pressed, or within a day
+of lapsing, and the audit names the route and who pressed Yes, never a guest.
 
 ## How a guest comes in
 

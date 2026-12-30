@@ -1,22 +1,23 @@
 /**
- * "Which days can you come?", the one thing the page asks first. Each day shows how many can be there, so a guest
- * sees where the group is gathering. A guest asked for some days only is shown those.
+ * "Which days can you come?", the one thing the page asks first. Each day says what it holds and how many can be
+ * there, so a guest sees what they would come for and where the group is gathering. A guest asked for some days only is shown those.
  */
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { CalendarPlus, Check } from "lucide-react";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { CORE_DAYS, addDays, bestRuns, type GuestView } from "@shared/camp";
+import { CAMP_PATH, CORE_DAYS, addDays, bestRuns, inLocale, type GuestView } from "@shared/camp";
 import { CARD, CARD_FEATURED, CHIP_SOFT, EYEBROW, HINT, NOTE, STATEMENT } from "@/components/journey/look";
+import Vesica from "@/components/journey/nature/Vesica";
 import { campCall } from "./campApi";
-import { dayList, longDay, shortDate, weekday } from "./campDates";
-import { Btn, ROW, Tick, type Act } from "./parts";
+import { calendarFile, dayList, lead, longDay, shortDate, weekday } from "./campDates";
+import { Btn, LANDS, ROW, Tick, type Act } from "./parts";
 
 const DAY =
-  "jw-btn flex min-h-24 flex-col items-start justify-between rounded-xl border-2 p-3 hover:border-notice text-left text-foreground";
+  "jw-btn flex min-h-16 items-start gap-3 rounded-xl border-2 p-3 text-left text-foreground hover:border-notice";
 
 export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const saved = view.me.rsvp;
   const [days, setDays] = useState<string[]>(saved.days);
   const [share, setShare] = useState(saved.shareName);
@@ -44,12 +45,29 @@ export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
   const toggle = (d: string) => setDays((now) => view.mineDays.filter((x) => (x === d ? !now.includes(x) : now.includes(x))));
   const whole = view.mineDays.length > 1 && days.length < view.mineDays.length;
   const list = dayList(saved.days);
+  const coming = saved.reply === "coming" && saved.days.length > 0;
+  const plan = (d: string) => {
+    const p = view.plan.find((x) => x.day === d);
+    return p ? inLocale(p.text, p.textEs, i18n.locale) : "";
+  };
+  /** The saved days as a file the guest's own calendar opens. Made here, so nothing is asked of anybody. */
+  const keep = () => {
+    const file = calendarFile({ title: view.title, place: view.words.place, url: `${window.location.origin}${CAMP_PATH}`, days: saved.days });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([file], { type: "text/calendar" }));
+    a.download = "camp.ics";
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  };
 
   return (
-    <section className={answered ? CARD : CARD_FEATURED} aria-labelledby="days-h">
-      <p className={EYEBROW}>{answered ? t({ message: "Your days", context: "camp" }) : t({ message: "Start here", context: "camp" })}</p>
+    <section id="days" data-on-film="" className={`${answered ? CARD : CARD_FEATURED} ${LANDS}`} aria-labelledby="days-h">
+      <p className={`${EYEBROW} flex items-center gap-3`}>
+        {coming ? <span className="flex" style={{ width: "3.125rem", marginLeft: "-0.875rem" }}><Vesica met size="sm" label={t({ message: "Two circles meeting: you and the village", context: "camp" })} /></span> : null}
+        {answered ? t({ message: "Your days", context: "camp" }) : t({ message: "Start here", context: "camp" })}
+      </p>
       <h2 id="days-h" className={`${STATEMENT} mt-2`}>
-        {saved.reply === "coming" && saved.days.length ? (
+        {coming ? (
           t({ message: `You're in, ${name}. See you ${list}.`, context: "camp" })
         ) : saved.reply === "cant" ? (
           t({ message: `Thank you for telling us, ${name}. You'll be missed.`, context: "camp" })
@@ -59,7 +77,7 @@ export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
           t({ message: `Which days can you come, ${name}?`, context: "camp" })
         )}
       </h2>
-      <p className={`${NOTE} mt-2`}>
+      <p className={`${NOTE} mt-2 max-w-2xl`}>
         {saved.reply === "cant" ? (
           t({ message: "If things change, choose your days and save.", context: "camp" })
         ) : answered ? (
@@ -71,52 +89,53 @@ export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
         ) : null}
       </p>
 
-      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <div className={`mt-5 grid gap-2 ${view.mineDays.length > 3 ? "sm:grid-cols-2 lg:grid-cols-5" : "sm:grid-cols-3"}`}>
         {view.mineDays.map((d) => {
           const on = days.includes(d);
           const n = view.perDay[d] ?? 0;
-          const isCore = core.includes(d);
           return (
-            <button key={d} type="button" className={`${DAY} ${on ? "border-open bg-open/15" : "border-border bg-muted"}`} aria-pressed={on} aria-label={longDay(d)} disabled={busy} onClick={() => toggle(d)}>
-              <span className="flex w-full items-start justify-between gap-2">
-                <span>
-                  <span className="block font-display text-base leading-tight">{weekday(d)}</span>
-                  <span className={HINT}>{shortDate(d)}</span>
+            <button key={d} type="button" className={`${DAY} ${on ? "border-open bg-open/15" : "border-border bg-muted"}`} aria-pressed={on} aria-label={longDay(d)} aria-describedby={`${d}-plan`} disabled={busy} onClick={() => toggle(d)}>
+              <span aria-hidden="true" className={`mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-open bg-open text-background" : "border-border"}`}>{on ? <Check className="size-4" /> : null}</span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm text-muted-foreground">
+                  <span><span className="font-display text-lg leading-snug text-foreground">{lead(weekday(d))}</span> <span className="whitespace-nowrap">{shortDate(d)}</span></span>
+                  {n > 0 ? <span>{t({ message: plural(n, { one: "# can come", other: "# can come" }), context: "camp, people who can come on a day" })}</span> : null}
                 </span>
-                <span aria-hidden="true" className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-open bg-open text-background" : "border-border"}`}>{on ? <Check className="size-3.5" /> : null}</span>
-              </span>
-              <span className="mt-2 flex flex-wrap items-center gap-1 text-sm">
-                {isCore ? <span className={CHIP_SOFT}>{t({ message: "Core", context: "camp, a core day" })}</span> : null}
-                {n > 0 ? <span className="text-muted-foreground">{t({ message: plural(n, { one: "# can come", other: "# can come" }), context: "camp, people who can come on a day" })}</span> : null}
+                {core.includes(d) ? <span className={`${CHIP_SOFT} my-1`}>{t({ message: "Core", context: "camp, a core day" })}</span> : null}
+                <span id={`${d}-plan`} className="mt-1 block text-sm leading-snug">{plan(d)}</span>
               </span>
             </button>
           );
         })}
       </div>
 
-      <div className={`${ROW} mt-4`}>
-        {whole ? (
-          <Btn disabled={busy} onClick={() => setDays([...view.mineDays])}>
-            {t({ message: "I can come every day", context: "camp" })}
+      {whole ? (
+        <Btn x="mt-3" disabled={busy} onClick={() => setDays([...view.mineDays])}>
+          {t({ message: "I can come every day", context: "camp" })}
+        </Btn>
+      ) : null}
+
+      <div className="mt-4"><Tick checked={share} disabled={busy} onTick={setShare}>{t({ message: "Show my first name and my days to the other guests", context: "camp" })}</Tick></div>
+
+      <div className={`${ROW} mt-4 gap-3`}>
+        {answered && !changed ? null : (
+          <Btn
+            k="main"
+            x="w-full sm:w-auto"
+            disabled={busy || !changed || (days.length === 0 && saved.reply !== "coming")}
+            onClick={() => void save({ days, reply: days.length ? "coming" : "", shareName: share }, t({ message: "Saved. Thank you.", context: "camp" }))}
+          >
+            {answered ? t({ message: "Save my changes", context: "camp" }) : t({ message: "Save my days", context: "camp" })}
           </Btn>
-        ) : null}
+        )}
+        {coming && !changed ? <Btn k="notice" onClick={keep}><CalendarPlus className="size-4" aria-hidden="true" />{t({ message: "Add my days to my calendar", context: "camp" })}</Btn> : null}
         {saved.reply !== "cant" ? (
           <Btn disabled={busy} onClick={() => void save({ reply: "cant" }, t({ message: "Thank you for telling us.", context: "camp" }))}>
             {t({ message: "I can't make it this time", context: "camp" })}
           </Btn>
         ) : null}
+        {changed && days.length ? <span className={HINT}>{t({ message: "Not saved yet.", context: "camp" })}</span> : null}
       </div>
-
-      <div className="mt-4"><Tick checked={share} disabled={busy} onTick={setShare}>{t({ message: "Show my first name and my days to the other guests", context: "camp" })}</Tick></div>
-
-      <Btn
-        k="main"
-        x="mt-4 w-full sm:w-auto"
-        disabled={busy || !changed || (days.length === 0 && saved.reply !== "coming")}
-        onClick={() => void save({ days, reply: days.length ? "coming" : "", shareName: share }, t({ message: "Saved. Thank you.", context: "camp" }))}
-      >
-        {answered ? t({ message: "Save my changes", context: "camp" }) : t({ message: "Save my days", context: "camp" })}
-      </Btn>
 
       {best && best.length > 0 && view.mineDays.length > 1 ? (
         <p className={`${HINT} mt-4`}>

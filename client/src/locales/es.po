@@ -19,7 +19,7 @@ msgid "Every match shows its reasons, and you can correct any sentence about you
 msgstr "Cada coincidencia muestra sus razones, y usted puede corregir cualquier frase sobre usted"
 
 # needs-native-review: the camp, 2026-12-25
-#: client/src/pages/Camp.tsx
+#: client/src/components/camp/Around.tsx
 msgctxt "camp"
 msgid "Only people who chose to share their name are shown."
 msgstr "Aquí aparece solo quien quiso compartir su nombre."
@@ -13274,6 +13274,12 @@ msgstr "Se informó que la última carta de prueba fue entregada."
 msgctxt "server message: quests"
 msgid "Change the example switch on its own, then save the quest's words separately."
 msgstr "Cambie el interruptor de ejemplo por separado y luego guarde por aparte las palabras de la misión."
+
+# needs-native-review: the camp page's new look, 2026-12-28
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Add my days to my calendar"
+msgstr "Agregar mis días a mi calendario"
 
 # needs-native-review: the portal's next moves, My work's door to Quests, 27 Nov 2026
 #: client/src/components/profileDash/QuestsDoor.tsx
@@ -53494,7 +53500,7 @@ msgid "Submitted. Your circle is asked now."
 msgstr "Enviada. Ahora se le consulta a su círculo."
 
 # needs-native-review: the camp, 2026-12-25
-#: client/src/pages/Camp.tsx
+#: client/src/components/camp/Around.tsx
 msgctxt "camp"
 msgid "Talk to a person"
 msgstr "Hablar con una persona"
@@ -83431,6 +83437,7 @@ msgstr "Eso no llegó al servidor, así que la fila sigue ahí."
 
 # needs-native-review: the camp, 2026-12-25
 #: client/src/components/camp/Practical.tsx
+#: client/src/components/camp/YourDays.tsx
 msgctxt "camp"
 msgid "Not saved yet."
 msgstr "Todavía sin guardar."
@@ -91363,6 +91370,12 @@ msgctxt "server message: comms members"
 msgid "The village votes on this dial. Propose it on the Game Mechanics page."
 msgstr "La aldea vota este dial. Propóngalo en la página de Mecánicas del Juego."
 
+# needs-native-review: the camp page's new look, 2026-12-28
+#: client/src/components/camp/Schedule.tsx
+msgctxt "camp"
+msgid "The moon that night"
+msgstr "La luna de esa noche"
+
 # needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
 #: client/src/components/admin/comms/CommsSentMail.tsx
 msgctxt "sent mail, what became of an email: the reader marked it as spam"
@@ -97637,6 +97650,12 @@ msgstr "Marque cada misión que financiaría. Nadie ve sus marcas hasta que cier
 msgctxt "the Store, Crowdpool: what cash still needed is (K37 c)"
 msgid "The cash target less the cash pledged at each tier, never the cash that has arrived. Only stewards read it here, whatever the public floor."
 msgstr "La meta de efectivo menos el efectivo comprometido en cada nivel, nunca el efectivo que ya llegó. Aquí solo lo leen los custodios, sea cual sea el mínimo público."
+
+# needs-native-review: the camp page's new look, 2026-12-28
+#: client/src/components/camp/Welcome.tsx
+msgctxt "camp"
+msgid "Choose your days"
+msgstr "Elija sus días"
 
 # needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
 #: client/src/components/admin/comms/CommsSentMail.tsx
@@ -131223,6 +131242,12 @@ msgctxt "road to launch, what is true once the purpose stone is walked"
 msgid "{village} now says what it's for."
 msgstr "{village} ya dice para qué es."
 
+# needs-native-review: the camp page's new look, 2026-12-28
+#: client/src/components/camp/Around.tsx
+msgctxt "camp"
+msgid "Write on WhatsApp: {phone}"
+msgstr "Escribir por WhatsApp: {phone}"
+
 # needs-native-review: player card, 26 Nov 2026
 #: client/src/components/playerCard/playerCardMessages.ts
 msgctxt "player card, no next season"
@@ -138216,6 +138241,12 @@ msgctxt "org chart links, form field, spoken name"
 msgid "Relationship"
 msgstr "Relación"
 
+# needs-native-review: the camp page's new look, 2026-12-28
+#: client/src/components/camp/Around.tsx
+msgctxt "camp"
+msgid "Nobody has shared their name yet."
+msgstr "Nadie ha compartido su nombre todavía."
+
 # needs-native-review: the Sun Watchtower holds every total, 2026-11-30
 #: client/src/components/admin/watchtower/VitalsView.tsx
 msgctxt "the Sun Watchtower, a lantern: no decision waits here"
@@ -138622,7 +138653,7 @@ msgid "Close all"
 msgstr "Cerrar todo"
 
 # needs-native-review: the camp, 2026-12-25
-#: client/src/pages/Camp.tsx
+#: client/src/components/camp/Around.tsx
 msgctxt "camp"
 msgid "Who's coming"
 msgstr "Quiénes vienen"
@@ -140384,6 +140415,12 @@ msgstr "No se hizo: {0}, con fecha {1}, {2}"
 msgctxt "the Tower, the desk, open a saved letter"
 msgid "Open"
 msgstr "Abrir"
+
+# needs-native-review: the camp page's new look, 2026-12-28
+#: client/src/components/camp/Around.tsx
+msgctxt "camp, ring a phone number"
+msgid "Call {phone}"
+msgstr "Llamar al {phone}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/ProtocolsEditor.tsx
@@ -152189,6 +152226,12 @@ msgctxt "server message: power guide"
 msgid "The guide can't answer right now. The powers page lists every power and how it opens."
 msgstr "La guía no puede responder ahora mismo. La página de poderes enumera cada poder y cómo se abre."
 
+# needs-native-review: the camp page's new look, 2026-12-28
+#: client/src/components/camp/Welcome.tsx
+msgctxt "camp"
+msgid "See the week"
+msgstr "Ver la semana"
+
 # needs-native-review: Pull a card, today's card, 27 Nov 2026
 #: client/src/pages/TodayCard.tsx
 msgctxt "today's card: under the card"
@@ -156145,6 +156188,12 @@ msgstr "Agregar módulo"
 msgctxt "game variable village.satellite_provider, choice (unset), hint"
 msgid "Reads SATELLITE_PROVIDER on the host. With nothing there either, no picture is fetched and the map draws its own ground."
 msgstr "Lee SATELLITE_PROVIDER en el servidor. Si ahí tampoco hay nada, no se trae ninguna imagen y el mapa dibuja su propio suelo."
+
+# needs-native-review: the camp page's new look, 2026-12-28
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Two circles meeting: you and the village"
+msgstr "Dos círculos que se encuentran: usted y la aldea"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/ProfileJourney.tsx
@@ -191668,7 +191717,7 @@ msgid "Your move"
 msgstr "Le toca a usted"
 
 # needs-native-review: the camp, 2026-12-25
-#: client/src/pages/Camp.tsx
+#: client/src/components/camp/Welcome.tsx
 #: client/src/pages/CampDesk.tsx
 msgctxt "camp, its first and last day"
 msgid "{a} to {b}"
