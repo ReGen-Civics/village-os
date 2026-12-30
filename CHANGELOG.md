@@ -38,9 +38,28 @@ made at the time.
 
 To word with Rye and the Legal session for the next release, left out of 1.3.0 on purpose: the invoice and pay half of the approvals module; what work states it pays, Earned Equity, cash owed, draft invoices and the cash-payouts page; and the flat role mint going blank (#776) with the seeded dues note being blanked. Everything else up to 1.3.0 is in its entry below.
 
-- **Every admin sees a notice each time the server's emergency password is used**, so nobody makes a founder's password link at `/claim` unseen, also in a village that sends no email. It says which founder account the link is for, or that somebody was made a founder, and what to do if nobody who runs the server did it.
 - **Credits that expire each month, switched off.** An admin can mark a new credit token "Expires each month" in Admin, Tokens, before it has ever moved. A member is given these usage credits and spends them at the village's ventures by the same pay page and code; they cannot pass them to another member, and they are never bought or swapped. With `ledger.usage_expiry_on` on (Admin, Game Mechanics, Ledger), what a member still holds when a month ends is gone at the start of the next. A venture's balance never expires. Ordinary credits are unchanged and never expire. The lead decided the two kinds of credits on 8 Dec 2026. Migration 0465 adds the column and two system accounts; going back leaves usage credits that simply do not expire.
 - **The guide can prepare a village-wide money setting, on unless you turn it off.** With the guide's dock on, the guide may now put a suggested value for a village-wide money setting on the save bar, and nothing changes until a person saves it. Pay, payments, anything about one person, and any setting that names where value goes stay a person's alone, and the guide never pays or moves value. Turn it off under Admin, Game Mechanics, Platform: "The guide prepares money settings" (Rye, 30 Nov 2026). It also brings the guide's advice cards and the line it shows before a press.
+
+---
+
+## 1.10.3 (2026-12-30)
+
+Two notices: a crowdpool offer that somebody sent, and each use of the server's emergency password.
+
+### What changed for your village
+
+- **The crowdpool's stewards see a notice when somebody sends an offer.** One notice for each offer, in the bell, with the campaign's title and a way to it. It names nobody and no amount.
+- **Every admin sees a notice each time the server's emergency password is used**, so nobody makes a founder's password link at `/claim` unseen, also in a village that sends no email. It says which founder account the link is for, or that somebody was made a founder, and what to do if nobody who runs the server did it.
+- **The Crowdpool module stays on while work is open.** It cannot be switched off while a campaign has an offer that is accepted, confirmed or delivering, or a payment nobody has settled. It says how many there are and where to look. A TEST campaign never holds it.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. There is no migration in this release. Going back one release is safe.
 
 ---
 
