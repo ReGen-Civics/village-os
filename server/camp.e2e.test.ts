@@ -259,6 +259,8 @@ describe.skipIf(!DB_CONFIGURED)("the camp, through the built server", () => {
     };
     expect((await call("POST", "/api/camp/me/address", { jar, body: { email: "juno.typo@example.test" } })).status).toBe(200);
     await lastMail("juno.typo@example.test", 1);
+    // One accent away from a guest on the list, and still nobody's.
+    expect((await call("POST", "/api/camp/me/address", { jar, body: { email: "fínn@example.test" } })).status).toBe(200);
     // Kept two days, so a bounce or a spam report finds whose it is.
     expect(await kept("juno.typo@example.test")).toEqual([1, 1, 0]);
     expect((await call("POST", "/api/camp/me/address", { jar, body: { email: "juno@example.test" } })).status).toBe(200);
@@ -266,9 +268,11 @@ describe.skipIf(!DB_CONFIGURED)("the camp, through the built server", () => {
     expect((await call("POST", "/api/camp/me/address/check", { jar, body: { email: "juno@example.test", code } })).status).toBe(200);
     await sweepCamp(pool!);
     expect(await kept("juno.typo@example.test"), "not yet").toEqual([1, 1, 0]);
-    await pool!.query("UPDATE comms_messages SET created_at = DATE_SUB(created_at, INTERVAL 3 DAY) WHERE email_key LIKE 'juno%'"); // module-review-ok: ages rows in the scratch schema this suite provisioned
+    await pool!.query("UPDATE comms_messages SET created_at = DATE_SUB(created_at, INTERVAL 3 DAY) WHERE email_key LIKE 'juno%' OR email_key = 'finn@example.test'"); // module-review-ok: ages rows in the scratch schema this suite provisioned
     await sweepCamp(pool!);
     expect(await kept("juno.typo@example.test")).toEqual([0, 0, 0]);
+    const [left] = await pool!.query("SELECT email_key FROM comms_messages WHERE email_key = 'finn@example.test'"); // module-review-ok: reading back the scratch schema this suite provisioned
+    expect(new Set((left as any[]).map((r) => r.email_key)), "the guest's own record stays").toEqual(new Set(["finn@example.test"]));
     expect(await kept("juno@example.test"), "the one they proved is a guest's, like any other").toEqual([1, 1, 1]);
     // It is a guest's address like any other now: their way back in, and gone with them.
     await call("POST", "/api/camp/code", { jar: {}, body: { email: "juno@example.test" } });

@@ -745,7 +745,9 @@ export function register(app: Express, deps: Deps): void {
     if (!p) return;
     if (body(req).fresh === true) {
       await repo.newPass(pool(), camp.id, p.id);
-      // An address added through the old link goes with it, or whoever had that link could still ask for a way in.
+      // An address added through the old link goes with it, or whoever had that link could still ask for a way in. Read
+      // after the pass has moved: from here the old link adds nothing more, so none slips in between.
+      p = (await repo.personById(pool(), camp.id, p.id)) ?? p;
       if (p.emailAddedAt) {
         await repo.updatePerson(pool(), camp.id, p.id, { email: null, emailKey: null, emailAddedAt: false });
         await forgetMailTo(pool(), p.email);

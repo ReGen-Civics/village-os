@@ -321,6 +321,16 @@ describe.skipIf(!DB)("the camp's routes", () => {
       expect(await onDesk(id)).toMatchObject({ hasEmail: false, emailAddedAt: null });
       expect((await call("POST /api/camp/enter", { jar: late, body: { key } })).status).toBe(200);
       expect(await adds(late, "yara@example.test"), "and the guest adds their own").toBe(200);
+      // The code pressed in the very moment a host replaces the link: whichever comes first, the old link leaves nothing.
+      for (let i = 0; i < 12; i++) {
+        await host("PATCH /api/camp/desk/people/:id", { email: "" }, { id });
+        const thief = await enter(id);
+        mail.length = 0;
+        await own(thief, { email: `quick-${i}@example.test` });
+        const code = codeIn();
+        await Promise.all([own(thief, { email: `quick-${i}@example.test`, code }, true), keyFor(id, true)]);
+        expect(await onDesk(id), `try ${i}`).toMatchObject({ hasEmail: false });
+      }
       // An address a host wrote stays through a new link, as before.
       await host("PATCH /api/camp/desk/people/:id", { email: "yara.host@example.test" }, { id });
       expect(await onDesk(id)).toMatchObject({ hasEmail: true, emailAddedAt: null });

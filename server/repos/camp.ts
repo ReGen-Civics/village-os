@@ -739,9 +739,10 @@ export async function blankCampMail(db: Db, emailKey: string): Promise<void> {
 /** Addresses a camp's code went to some days ago and nobody has: a guest typed one and never proved it. */
 export async function unprovedAddresses(db: Db, days: number): Promise<string[]> {
   const sql =
-    "SELECT DISTINCT m.email_key FROM comms_messages m WHERE m.village_id = ? AND m.origin = 'camp.code' AND m.email_key <> ? AND m.created_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ? DAY) " +
-    "AND NOT EXISTS (SELECT 1 FROM camp_people p WHERE p.email_key = m.email_key) LIMIT 1000";
-  return (await rows(db, sql, [VILLAGE, ERASED_ADDRESS, days])).map((r) => str(r.email_key));
+    "SELECT m.email_key FROM comms_messages m WHERE m.village_id = ? AND m.origin = 'camp.code' AND m.email_key <> ? AND m.created_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ? DAY) " +
+    // Letter by letter: the database reads two addresses that differ by an accent as one.
+    "AND NOT EXISTS (SELECT 1 FROM camp_people p WHERE p.email_key = m.email_key AND p.email_key COLLATE utf8mb4_bin = m.email_key COLLATE utf8mb4_bin) LIMIT 2000";
+  return Array.from(new Set((await rows(db, sql, [VILLAGE, ERASED_ADDRESS, days])).map((r) => str(r.email_key))));
 }
 
 /** An address-book entry the camp made, when nothing else holds on to it: no account, no other email, no choice about email, no letter, journey or gathering. */
