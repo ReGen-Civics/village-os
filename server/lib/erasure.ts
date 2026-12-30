@@ -161,6 +161,7 @@
  */
 import { forgetMemberEmails } from "../repos/memberEmails";
 import { forgetWaitlistOf } from "../repos/roleWaitlist";
+import { closeCrowdpoolOf } from "./crowdpoolErasure";
 import { forgetStagedOf } from "../repos/suggestionStaging";
 import { forgetAgeBand } from "../repos/questSafety";
 import { blankConfigListField } from "../repos/appConfigDocs";
@@ -1193,6 +1194,21 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       run: async () => {
         const key = realEmailKey(target);
         await forgetWaitlistOf(pool, { userId: target.id, emailKeys: key ? [key] : [] });
+      },
+    },
+    {
+      /*
+       * The village's own crowdpool (0471): the offers they never confirmed are withdrawn, and their
+       * name, address, links and words leave every offer, with their ask to be told and their
+       * acknowledgement (./crowdpoolErasure.ts). AFTER THE TOMBSTONE, for the reason the needs step
+       * gives: an offer is written for anybody signed in. The figures stay with the village.
+       */
+      name: "crowdpool-after-tombstone",
+      run: async () => {
+        const key = realEmailKey(target);
+        // Set only on a closing that finished before this step existed (the backfill): its person may have come back since.
+        const closedAt = (await erasureRecord(pool, String(target.id)))?.finishedAt ?? null;
+        await closeCrowdpoolOf(pool, { userId: String(target.id), emailKeys: key ? [key] : [], closedAt });
       },
     },
     {
@@ -2655,6 +2671,7 @@ export const BACKFILL_BY_ID: ReadonlySet<string> = new Set([
   "guest-places-after-tombstone",
   "comms",
   "needs-after-tombstone",
+  "crowdpool-after-tombstone",
   "journal-after-tombstone",
   "invites-after-tombstone",
   "hidden-map-after-tombstone",

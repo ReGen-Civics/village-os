@@ -63,11 +63,12 @@ import {
   type Day,
 } from "../../shared/camp";
 import { emailKeyOf } from "../../shared/comms/address";
-import { cleanCode } from "../../shared/entrance";
+import { backdropOf, cleanCode } from "../../shared/entrance";
 import { ipBucket } from "../../shared/openProposals";
 import type { AppDeps } from "../lib/appDeps";
 import { extraKeysOf, codeMatches, cookieHeader, daysFor, deskView, firstName, forgetMailTo, guestView, hashCode, makeCode, newId, passCookie, privateOf, readPass, removeGuest, rsvpOf, signPass } from "../lib/camp";
 import { signLink, verifyLink } from "../lib/comms/links";
+import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { cookieValue } from "../lib/entrance";
 import { effectiveLifecycle, requireModule } from "../lib/modules";
 import { refusalWords, refuse } from "../lib/refuse";
@@ -75,6 +76,8 @@ import * as repo from "../repos/camp";
 import type { CampRow, PersonPatch, PersonRow } from "../repos/camp";
 
 const HOUR = 60 * 60 * 1000;
+/** The entrance's own dials: its film, the copy for a phone, and the still image. The camp shows the same land, and adds no dial. */
+const FILM = { video: "entrance.background_video", mobile: "entrance.background_video_mobile", poster: "entrance.background_poster" };
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "mayAct" | "guardCapability" | "overLimit" | "clientIp" | "members"> & {
   secret: string;
@@ -84,6 +87,7 @@ type Deps = Pick<AppDeps, "authedUser" | "getPool" | "mayAct" | "guardCapability
   origin(): string;
   escapeHtml(s: string): string;
   mailReady(): boolean;
+  stringVar(key: string): string;
   /** Whether an address is on the village's stop list: it asked for no email, or email to it came back. */
   stopped(emailKey: string): Promise<boolean>;
   sendEmail(o: { to: string[]; subject: string; html: string; text?: string; origin?: string; replyTo?: string }): Promise<{ sent: boolean; reason?: string }>;
@@ -186,7 +190,7 @@ export function register(app: Express, deps: Deps): void {
     const camp = await repo.currentCamp(pool());
     const desk = await isDesk(req);
     const inside = !!camp && (desk || !!(await guestOf(req, camp)));
-    const door: CampDoor & { camp: boolean; mail: boolean } = { title: camp?.title ?? "", line: camp?.words.doorLine ?? "", inside, desk, camp: !!camp, mail: deps.mailReady() };
+    const door: CampDoor & { camp: boolean; mail: boolean } = { title: camp?.title ?? "", line: camp?.words.doorLine ?? "", inside, desk, camp: !!camp, mail: deps.mailReady(), film: backdropOf(deps.stringVar(FILM.video), deps.stringVar(FILM.mobile), deps.stringVar(FILM.poster)) };
     res.json(door);
   });
 
@@ -503,6 +507,8 @@ export function register(app: Express, deps: Deps): void {
     if (!title) return refuse(res, 400, "camp.campTitle", "Give the camp a name.");
     if (!isDay(b.startsOn) || !isDay(b.endsOn) || daysOf(b.startsOn, b.endsOn).length === 0 || daysOf(b.startsOn, b.endsOn).at(-1) !== b.endsOn) return refuse(res, 400, "camp.campDates", "Choose a first and last day, two weeks apart at most.");
     if (tooFar(b.endsOn)) return refuse(res, 400, "camp.tooFar", "Choose days within the next two years.");
+    // A camp that is already over is cleared by the next daily job, with everybody on it.
+    if (cameThroughAnAgent(req) && String(b.endsOn) < today()) return refuse(res, 400, "camp.campDates", "Choose a first and last day, two weeks apart at most.");
     // The pages show one camp. The next one waits for this one to end, so a guest list is out of the desk's reach for
     // the ninety days before it is cleared, and never longer.
     if (badReply(b.desk)) return refuse(res, 400, "camp.badAddress", "That email address does not look right.");
@@ -744,8 +750,12 @@ export function register(app: Express, deps: Deps): void {
   /** A pasted list. Somebody already here by name or address is updated only where the desk has nothing yet. */
   app.post("/api/camp/desk/import", asStaff("camp.host", async (req, res, { camp, userId }) => {
     const all = daysOf(camp.startsOn, camp.endsOn);
-    const raw = String(body(req).list ?? "");
-    const incoming = readImport(raw, all);
+    // Pasted words, or a prepared camp as it is: an agent sends the file itself, so its approval card reads as a file.
+    const b = body(req);
+    const raw = b.file && typeof b.file === "object" ? JSON.stringify(b.file) : String(b.list ?? "");
+    const agent = cameThroughAnAgent(req);
+    // A guest's own answer, and the marks that say somebody wrote to them, are never an agent's to state (30 Dec 2026).
+    const incoming = readImport(raw, all).map((r) => (agent ? { ...r, reply: "" as const, days: [], invited: false, emailed: false } : r));
     const file = readCampFile(raw, all);
     const filled = file ? await fillFrom(camp, file) : 0;
     if (incoming.length === 0 && filled === 0) return refuse(res, 400, "camp.emptyList", "Nothing to bring in. Paste one person a line, as name, email.");
@@ -758,7 +768,8 @@ export function register(app: Express, deps: Deps): void {
       const key = r.email ? emailKeyOf(r.email) : "";
       const old = here.find((p) => (key && p.email && emailKeyOf(p.email) === key) || p.name.toLowerCase() === r.name.toLowerCase());
       if (old) {
-        if (!old.email && key && !used.has(key)) {
+        // Whoever holds an address can ask for a way in, so an agent never gives one to somebody already here (30 Dec 2026).
+        if (!agent && !old.email && key && !used.has(key)) {
           used.add(key);
           await repo.updatePerson(pool(), camp.id, old.id, { email: r.email, emailKey: key });
           updated++;

@@ -306,6 +306,25 @@ describe("the daily lease sweep (R19)", () => {
     expect([...w.letters, ...w.notices]).toEqual([]);
   });
 
+  it("K65: first ends each lease that outlived its offer, one that refuses or throws stopping no other, then asks for those due", async () => {
+    const w = world({ awaitingLease: ["of-new"] });
+    const did: string[] = [];
+    w.deps.store.offersOutlivedByLease = async () => ["of-a", "of-b", "of-c", "of-d"];
+    w.deps.endLeasesOf = async (id) => {
+      did.push(`end:${id}`);
+      if (id === "of-b") throw new Error("the ledger is out of reach");
+      return id === "of-c" ? [{ ok: true }, { ok: false }] : [{ ok: true }];
+    };
+    w.deps.leaseDue = async (id) => (did.push(`ask:${id}`), { ok: true });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(await runLeaseSweep(w.deps)).toBe("1 lease(s) recorded, 0 still waiting, 0 skipped; 2 ended offer(s) freed of their lease, 2 still holding");
+    } finally {
+      warn.mockRestore();
+    }
+    expect(did).toEqual(["end:of-a", "end:of-b", "end:of-c", "end:of-d", "ask:of-new"]);
+  });
+
   it("with no lease door wired, nothing is read or asked", async () => {
     const w = world({ awaitingLease: ["of-a"] });
     expect(await runLeaseSweep(w.deps)).toBe("no lease door is wired, so no lease was asked for");

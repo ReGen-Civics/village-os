@@ -140,7 +140,7 @@ import { register as registerCampRoutes } from "./routes/camp";
 import { exportCampPerson, sweepCamp } from "./lib/camp";
 import { emailKeyOf } from "../shared/comms/address";
 import { makeInviteDoor } from "./lib/inviteDoor";
-import { passwordLetter, register as registerRecoveryRoutes } from "./routes/authRecovery";
+import { claimLetterFor, mayClaim, passwordLetter, register as registerRecoveryRoutes } from "./routes/authRecovery";
 import { languageForAddress, languageOfMember } from "./lib/mailLanguage";
 import { register as registerVerifyEmailRoutes } from "./routes/verifyEmail";
 import { register as registerMemberEmailRoutes } from "./routes/memberEmails";
@@ -312,6 +312,7 @@ import { register as registerCrowdpoolShareRoutes, crowdpoolShareDiscovery } fro
 import { register as registerCrowdpoolDeliveryRoutes } from "./routes/crowdpoolDeliveries"; // crowdpool lane FLOW: the delivery routes (K15)
 import { registerCrowdpoolJobs } from "./lib/crowdpoolJobs"; // crowdpool lane FLOW: lapse, reminders, behind, digest
 import { crowdpoolLanguageOf, crowdpoolLetterListener } from "./lib/crowdpoolMail"; // crowdpool lane FLOW: each letter in its recipient's language
+import { crowdpoolForMember } from "./lib/crowdpoolErasure"; // crowdpool K59: a member's own crowdpool, in the download of their data
 import { onCrowdpoolEvent } from "./routes/crowdpoolEvents"; // crowdpool lane ENGINE: the acts its routes announce, for FLOW's letters
 import { askLeaseForOffer, endLeasesOfOffer, endLotLease, markLeaseShort } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: leases end once each; a reversal marks one short; the daily sweep asks for those due
 import { holdingLeasesOf as crowdpoolLeasesHeldBy } from "./repos/placeHolds"; // crowdpool lane FLOW: the leases a leaver holds
@@ -472,7 +473,7 @@ import {
 } from "../shared/mapAddress";
 import { isPromiseKind, type PromiseReason, type PromiseResult } from "../shared/mapPromise";
 import { goingCountFor, missingReason, rowByMapKey } from "./lib/mapPromise";
-import { CarriesLocationData, isMemberOwnedUpload, sanitiseForVolume, stampedName, writeToVolume } from "./lib/uploads";
+import { CarriesLocationData, isMemberOwnedUpload, sanitiseForVolume, stampedName, vaultBase, writeToVolume } from "./lib/uploads";
 import {
   classifyVolume,
   humanBytes,
@@ -1124,7 +1125,7 @@ import { startMaintenanceServer } from "./db/maintenanceMode";
 import { clientIpConfigFromEnv, clientIpModeLine, deriveClientIp } from "./lib/clientIp";
 import { decideAuthTokenSecretAtBoot } from "./lib/secretFloors";
 import { checkPasswordUniformly, dummyHash } from "./lib/passwordCheck";
-import { adminPasswordTooShort, passwordDoorThrottled, poolCounter, recordPasswordDoorFailure, SHORT_PASSWORD_ANSWER, shortPasswordLogLine } from "./lib/passwordDoors";
+import { adminPasswordTooShort, emergencyAddress, passwordDoorThrottled, poolCounter, recordPasswordDoorFailure, SHORT_PASSWORD_ANSWER, shortPasswordLogLine } from "./lib/passwordDoors";
 import { alignTableCollations } from "./db/collation";
 import { dbCollection, dbDocument } from "./repos/store-db";
 import {
@@ -5246,7 +5247,7 @@ async function startServer() {
   registerJob("retention-sweep", 24 * 60 * 60 * 1000, async () => runRetentionSweep());
   // crowdpool lane FLOW (server/lib/crowdpoolJobs.ts): the lapse is the only timer, and no job releases value.
   const crowdpoolJobs = crowdpoolJobStore(getPool());
-  registerCrowdpoolJobs(registerJob, { store: crowdpoolJobs, endLeasesOf: async (offerId) => void (await endLeasesOfOffer(getPool(), { offerId, endedBy: "the village" }, { releaseUnits: crowdpoolLeaseLedger(getPool())?.releaseUnits ?? null, now: () => new Date() })), leaseDue: (offerId) => askLeaseForOffer(getPool(), { offerId, recordedBy: "the village" }, crowdpoolLeaseDeps(getPool(), () => new Date())), scheduleDue: (offerId) => scheduleOffer(getPool(), offerId, { timeZone: () => villageTimezone(), now: () => new Date() }), pressWaiting: () => pressWaitingCount({ pool: getPool(), store: crowdpoolDeliveryStore, context: crowdpoolCampaignRate, moneyIn: moneyInSeamFrom(getPool(), { recordMoneyIn, confirmMoneyIn, signOffMoneyIn, issueMoneyIn }) }), recordDue: (deliveryId) => healDeliveryRecord({ pool: getPool(), store: crowdpoolDeliveryStore, context: crowdpoolCampaignRate, moneyIn: moneyInSeamFrom(getPool(), { recordMoneyIn, confirmMoneyIn, signOffMoneyIn, issueMoneyIn, moneyInRecord, moneyInFor }), now: () => new Date(), today: () => civilDateKey(new Date(), villageTimezone()), afterIssue: (e) => askLeaseForOffer(getPool(), { offerId: e.offerId, userId: e.userId, recordedBy: "the village" }, crowdpoolLeaseDeps(getPool(), () => new Date())) }, deliveryId), issuedDue: (moneyInId) => healMoneyInIssued({ pool: getPool(), store: crowdpoolDeliveryStore, now: () => new Date(), moneyInOf: moneyInOfFrom(getPool(), moneyInRecord), afterIssue: (e) => askLeaseForOffer(getPool(), { offerId: e.offerId, userId: e.userId, recordedBy: "the village" }, crowdpoolLeaseDeps(getPool(), () => new Date())) }, moneyInId), issuedAmong: (ids) => issuedMoneyInAmong(getPool(), ids), reversedAmong: (ids) => reversedMoneyInAmong(getPool(), ids), declinedAmong: (ids) => declinedMoneyInAmong(getPool(), ids), disownedAmong: (ids) => disownedMoneyInAmong(getPool(), ids), submittedCount: (id) => crowdpoolJobs.submittedCount(id), mail: { postEmail: (e) => postToOffice(commsPostOffice, e), languageOf: (to) => crowdpoolLanguageOf(getPool(), to), accent: () => brandColour(getBrand().theme) }, notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])), moduleOn: () => ["members", "public"].includes(effectiveLifecycle("crowdpool")), villageName: () => mergedConfig().project.name, timeZone: () => villageTimezone(), origin: deploymentOrigin, now: () => new Date() });
+  registerCrowdpoolJobs(registerJob, { store: crowdpoolJobs, endLeasesOf: (offerId) => endLeasesOfOffer(getPool(), { offerId, endedBy: "the village" }, { releaseUnits: crowdpoolLeaseLedger(getPool())?.releaseUnits ?? null, now: () => new Date() }), leaseDue: (offerId) => askLeaseForOffer(getPool(), { offerId, recordedBy: "the village" }, crowdpoolLeaseDeps(getPool(), () => new Date())), scheduleDue: (offerId) => scheduleOffer(getPool(), offerId, { timeZone: () => villageTimezone(), now: () => new Date() }), pressWaiting: () => pressWaitingCount({ pool: getPool(), store: crowdpoolDeliveryStore, context: crowdpoolCampaignRate, moneyIn: moneyInSeamFrom(getPool(), { recordMoneyIn, confirmMoneyIn, signOffMoneyIn, issueMoneyIn }) }), recordDue: (deliveryId) => healDeliveryRecord({ pool: getPool(), store: crowdpoolDeliveryStore, context: crowdpoolCampaignRate, moneyIn: moneyInSeamFrom(getPool(), { recordMoneyIn, confirmMoneyIn, signOffMoneyIn, issueMoneyIn, moneyInRecord, moneyInFor }), now: () => new Date(), today: () => civilDateKey(new Date(), villageTimezone()), afterIssue: (e) => askLeaseForOffer(getPool(), { offerId: e.offerId, userId: e.userId, recordedBy: "the village" }, crowdpoolLeaseDeps(getPool(), () => new Date())) }, deliveryId), issuedDue: (moneyInId) => healMoneyInIssued({ pool: getPool(), store: crowdpoolDeliveryStore, now: () => new Date(), moneyInOf: moneyInOfFrom(getPool(), moneyInRecord), afterIssue: (e) => askLeaseForOffer(getPool(), { offerId: e.offerId, userId: e.userId, recordedBy: "the village" }, crowdpoolLeaseDeps(getPool(), () => new Date())) }, moneyInId), issuedAmong: (ids) => issuedMoneyInAmong(getPool(), ids), reversedAmong: (ids) => reversedMoneyInAmong(getPool(), ids), declinedAmong: (ids) => declinedMoneyInAmong(getPool(), ids), disownedAmong: (ids) => disownedMoneyInAmong(getPool(), ids), submittedCount: (id) => crowdpoolJobs.submittedCount(id), mail: { postEmail: (e) => postToOffice(commsPostOffice, e), languageOf: (to) => crowdpoolLanguageOf(getPool(), to), accent: () => brandColour(getBrand().theme) }, notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])), moduleOn: () => ["members", "public"].includes(effectiveLifecycle("crowdpool")), villageName: () => mergedConfig().project.name, timeZone: () => villageTimezone(), origin: deploymentOrigin, now: () => new Date() });
   // K17 (ECON, FLOW 9b0eb4d1): reversing the record that backed a lease's units marks the lease short and tells the stewards
   // once per reversal. `notify` goes by reference so the notice-keys gate reads it; the stewards are the jobs' own list.
   setLeaseShortListener((pool, e) => markLeaseShort(pool, e, { notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])) }));
@@ -8248,7 +8249,7 @@ async function startServer() {
       return refuse(res, 429, "common.tooManyAttempts", "Too many attempts.");
     }
     const { password, email, name } = req.body ?? {};
-    if (!password || !email) return refuse(res, 400, "bootstrap.passwordEmailRequired", "password and email required");
+    if (!password || typeof email !== "string" || !email.trim()) return refuse(res, 400, "bootstrap.passwordEmailRequired", "password and email required");
     // Refuse BEFORE comparing. A deployment that never set ADMIN_PASSWORD is
     // running on a value printed in the source, and this route creates the
     // founder — the one account that can do everything. Say so plainly rather
@@ -8280,8 +8281,8 @@ async function startServer() {
     const normEmail = String(email).trim().toLowerCase();
     const all = await members.all();
     const bootstrapped = all.some((u: any) => u.role === "admin" || u.role === "founder");
-    const breakGlass = (process.env.BREAK_GLASS_ADMIN_EMAIL || "").trim().toLowerCase();
-    if (bootstrapped && normEmail !== breakGlass) {
+    const breakGlass = emergencyAddress(process.env.BREAK_GLASS_ADMIN_EMAIL);
+    if (!mayClaim({ bootstrapped, address: normEmail, breakGlass })) {
       // The password's power is spent. This is the enforcement flip, and it is
       // self-sequencing: the same deploy is safe on production because nothing
       // changes until someone completes a bootstrap.
@@ -8289,6 +8290,12 @@ async function startServer() {
     }
 
     let user = all.find((u: any) => String(u.email).toLowerCase() === normEmail);
+    // An extra address somebody proved finds their account, as sign-in does, and never makes a second one. Letter for
+    // letter, because the column folds accents and this door raises whoever it finds.
+    if (!user) {
+      const extra = await ownerOfAddress(getPool(), normEmail);
+      if (extra && extra.email.toLowerCase() === normEmail) user = all.find((u: any) => u.id === extra.userId);
+    }
     // The example identities have fixed, public addresses and an empty
     // password hash. Login and password-reset already refuse an empty hash,
     // but bootstrap would happily promote one to founder and hand back a
@@ -8327,32 +8334,25 @@ async function startServer() {
       if (r.reason === "no_recipients") {
         return "That address was not usable as an email recipient, so nothing was sent. Open the claim link below yourself.";
       }
+      if (r.reason === "suppressed") {
+        return "This village no longer writes to that address, for example because a letter came back or was marked as spam, so nothing was sent. Open the claim link below yourself.";
+      }
       return "The email provider refused the message, so nothing was sent. Open the claim link below yourself, and check the server log for the provider's own reason.";
     };
+    const isNew = !user;
+    const accountId: string = user?.id ?? `usr-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`;
+    // The emergency claim is written down before any link exists, and with no record there is no link. Who used it is
+    // not known, only that they gave the server's password, so the row names the account and no actor.
+    if (bootstrapped) {
+      await recordEvent(getPool(), { kind: "audit", text: "bootstrap:break-glass", actorUserId: null, entityType: "user", entityRef: accountId, audience: "admin" }, { throwOnFailure: true });
+    }
+    const hadPassword = !!user?.passwordHash;
     if (user) {
       // R104: a password nobody proved here may be a stranger's, planted at this address first. raiseToFounder ends it (and its sessions and agent reach) in the write that raises the role, and the claim link below then goes to the address.
       user = (await raiseToFounder(members, user, (id, change) => withAgentReachEnded(getPool(), id, change, { notify }).then((r) => r.changed))) ?? user;
-      // Expired-link recovery: an account created by bootstrap that never set a
-      // password cannot log in and cannot ask for a reset. Re-running bootstrap
-      // (break-glass path) re-sends a fresh claim link for exactly that case.
-      if (!user.passwordHash) {
-        const claim = makeSetPasswordToken(AUTH_TOKEN_SECRET, user.id, user.tokenVersion ?? 0);
-        claimUrl = `${(process.env.FRONTEND_URL || "").replace(/\/$/, "")}/set-password?token=${encodeURIComponent(claim)}`;
-        try {
-          const mail = await sendResendEmail({
-            to: [normEmail],
-            ...passwordLetter("founder_claim", { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(user) }),
-          });
-          emailed = mail.sent;
-          emailNote = noteForMail(mail);
-        } catch {
-          emailNote = noteForMail({ sent: false, reason: "failed" });
-        }
-      }
     } else {
-      const userId = `usr-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`;
       user = {
-        id: userId,
+        id: accountId,
         name: String(name || "Founder").slice(0, 120),
         email: normEmail,
         // No password yet: login is impossible until the claim link sets one.
@@ -8367,12 +8367,15 @@ async function startServer() {
         joinedAt: new Date().toISOString(),
       };
       await members.add(user);
-      const claim = makeSetPasswordToken(AUTH_TOKEN_SECRET, userId, user.tokenVersion ?? 0);
+    }
+    const letter = claimLetterFor({ bootstrapped, isNew, hadPassword, hasPassword: !!user.passwordHash });
+    if (letter) {
+      const claim = makeSetPasswordToken(AUTH_TOKEN_SECRET, user.id, user.tokenVersion ?? 0);
       claimUrl = `${(process.env.FRONTEND_URL || "").replace(/\/$/, "")}/set-password?token=${encodeURIComponent(claim)}`;
       try {
         const mail = await sendResendEmail({
           to: [normEmail],
-          ...passwordLetter("founder_created", { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(user) }),
+          ...passwordLetter(letter.kind, { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(user), old: letter.old }),
         });
         emailed = mail.sent;
         emailNote = noteForMail(mail);
@@ -8381,15 +8384,11 @@ async function startServer() {
       }
     }
 
-    void recordEvent(getPool(), {
-      kind: "audit",
-      text: bootstrapped ? "bootstrap:break-glass" : "bootstrap:founder",
-      actorUserId: user.id,
-      entityType: "user",
-      entityRef: user.id,
-      audience: "admin",
-    });
-    await addActivity("admin", `A founder account was established`, { actorUserId: user.id, entityType: "user", entityRef: user.id });
+    if (!bootstrapped) {
+      void recordEvent(getPool(), { kind: "audit", text: "bootstrap:founder", actorUserId: user.id, entityType: "user", entityRef: user.id, audience: "admin" });
+      // The village's own news, which a visitor may read. The emergency claim is none: it stands in the admin record.
+      await addActivity("admin", `A founder account was established`, { actorUserId: user.id, entityType: "user", entityRef: user.id });
+    }
     // The claim link is ALWAYS returned to the operator when one was minted:
     // the caller already holds the bootstrap credential, so the link is not an
     // escalation — and email providers accept sends they never deliver
@@ -8423,7 +8422,7 @@ async function startServer() {
     // A member made a proved profile or proved their email: ask Sera, by keyed hash only, who they are (off by default).
     if (text === "auth:email-verified" || text === "auth:google-joined") matchOnEvent(getPool(), userId, (t) => recordAuthAudit(t, userId));
   };
-  const letters = { authSecret: AUTH_TOKEN_SECRET, sendEmail: sendResendEmail, escapeHtml, origin: notifyDeps.origin, projectName: () => mergedConfig().project.name }; // every auth letter's five
+  const letters = { authSecret: AUTH_TOKEN_SECRET, sendEmail: sendResendEmail, sendsEmail: () => commsPostOffice.hasApiKey() && !!commsPostOffice.sender(), escapeHtml, origin: notifyDeps.origin, projectName: () => mergedConfig().project.name }; // every auth letter's five
   registerRecoveryRoutes(app, {
     ...letters,
     members,
@@ -8443,7 +8442,7 @@ async function startServer() {
   registerInviteRoutes(app, { authedUser, getPool, members, guardCapability, mayAct, overLimit, clientIp, invites: inviteDoor });
   registerJoinAnswerRoutes(app, { authedUser, getPool, members, guardCapability, submissionsRepo, commsPostOffice, deploymentOrigin, projectName: notifyDeps.projectName, escapeHtml, notify }); // Accept emails the invitation, Decline a kind no (sheet A5)
   registerRitesRoutes(app, { authedUser, isAdmin, getPool, members, mayAct, overLimit, clientIp, notify, firstName, projectName: notifyDeps.projectName, deploymentOrigin, stageOf, submissionsRepo, commsPostOffice, escapeHtml, loadRoles, roleIdsFor, lapseContext, invites: inviteDoor }); // rites, the buddy, the letter and the door code (module `rites`, off by default)
-  registerCampRoutes(app, { authedUser, getPool, mayAct, guardCapability, overLimit, clientIp, members, secret: AUTH_TOKEN_SECRET, secureOf: (req) => req.secure || String(req.headers["x-forwarded-proto"] ?? "").split(",")[0].trim() === "https", timezone: () => getSeasonConfig().timezone, projectName: () => mergedConfig().project.name, origin: () => notifyDeps.origin(), escapeHtml, mailReady: () => commsPostOffice.hasApiKey() && !!commsPostOffice.sender(), stopped: (k) => suppressionsPortFor(getPool).isSuppressed(k), sendEmail: (o) => sendResendEmail(o) }); // the camp: its guests' page and its desk (module `camp`, off by default)
+  registerCampRoutes(app, { authedUser, getPool, mayAct, guardCapability, overLimit, clientIp, members, secret: AUTH_TOKEN_SECRET, secureOf: (req) => req.secure || String(req.headers["x-forwarded-proto"] ?? "").split(",")[0].trim() === "https", timezone: () => getSeasonConfig().timezone, projectName: () => mergedConfig().project.name, origin: () => notifyDeps.origin(), escapeHtml, mailReady: () => commsPostOffice.hasApiKey() && !!commsPostOffice.sender(), stringVar, stopped: (k) => suppressionsPortFor(getPool).isSuppressed(k), sendEmail: (o) => sendResendEmail(o) }); // the camp: its guests' page and its desk (module `camp`, off by default)
   registerGoogleAuthRoutes(app, {
     authSecret: AUTH_TOKEN_SECRET,
     availability: googleSignInAvailability,
@@ -13214,7 +13213,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
       campaigns: crowdpoolStatus(),
     });
   });
-  registerCrowdpoolVillage(app, { getPool, cashRefusal: (currency) => cashCurrencyRefusal(getPool(), currency), authedUser, guardCapability, overLimit, clientIp, liveHoldersOf, userById: (id) => members.byId(id), verifiedAddress: (req) => entrance.verifiedAddress(req), timezone: () => getSeasonConfig().timezone, instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: () => notifyDeps.origin(),
+  registerCrowdpoolVillage(app, { getPool, cashRefusal: (currency) => cashCurrencyRefusal(getPool(), currency), authedUser, guardCapability, overLimit, clientIp, liveHoldersOf, userById: (id) => members.byId(id), verifiedAddress: (req) => entrance.verifiedAddress(req), timezone: () => getSeasonConfig().timezone, seasonStart: (id) => seatCalendar().seasons.find((s) => s.id === id)?.startsOn ?? null, moneyIn: () => moneyInSeamFrom(getPool(), { recordMoneyIn, confirmMoneyIn, signOffMoneyIn, issueMoneyIn, moneyInRecord }), instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: () => notifyDeps.origin(),
     // Lane ROLES' seams (server/lib/crowdpoolRoles.ts), wired at composition per ENGINE's final hand-over note.
     // The library route carries no request, so it reads as a visitor reads: a band shows when the village or the card shows it.
     roleLibrary: () => crowdpoolRoleLibrary(getPool(), { villageShows: boolVar("org.show_pay_ranges"), readsTerms: false, edits: false }),
@@ -17507,16 +17506,6 @@ Send an empty drafts array when you are still listening. A role payload is {name
     storage: multer.memoryStorage(),
     limits: { fileSize: 50 * 1024 * 1024, files: 1 },
   });
-
-  /** The vault keeps the document's own name in the file, so a founder can find it. */
-  function vaultBase(originalName: string): string {
-    const ext = path.extname(originalName);
-    return path
-      .basename(originalName, ext)
-      .replace(/[^a-z0-9_-]+/gi, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 60) || "doc";
-  }
 
   app.get("/api/admin/investor-docs", async (req, res) => {
     if (!(await isAdmin(req))) {
@@ -25951,6 +25940,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
        */
       externalStores: await exportMemberEverywhere(getPool(), user.id),
       givenBeforeTheGame: await exportContributionsOf(pool, user.id), // what founders listed as given by them before the Game began (server/repos/launchContributions.ts)
+      crowdpool: await crowdpoolForMember(pool, user), // their offers in the village's own crowdpool, the agreement they accepted and the payments recorded for them (server/lib/crowdpoolErasure.ts)
       comms: await exportCommsForMember(pool, user), // Village Comms: the address book, answers, emails, journeys, paths and guest rows (server/repos/commsPeople.ts)
     };
     res.setHeader("Content-Disposition", `attachment; filename="my-data-${user.id}.json"`);

@@ -25,6 +25,7 @@
  */
 import type { Pool } from "mysql2/promise";
 import { countInWindow, recordHit } from "../repos/rateHits";
+import { singlePublicAddress } from "./publicAddress";
 import { underTestRunner } from "./secretFloors";
 
 export const ADMIN_PASSWORD_MIN_LENGTH = 20;
@@ -47,6 +48,14 @@ export const DOOR_LIMITS: Record<PasswordDoor, { perIpHour: number; globalHour: 
 export function adminPasswordTooShort(password: string | null | undefined, env: NodeJS.ProcessEnv = process.env): boolean {
   if (underTestRunner(env)) return false;
   return typeof password !== "string" || password.length < ADMIN_PASSWORD_MIN_LENGTH;
+}
+
+/**
+ * The one address `POST /api/admin/bootstrap` answers once a village has a founder, from BREAK_GLASS_ADMIN_EMAIL.
+ * "" when it names none, or several: a list is nobody's address, and its mail would reach every mailbox on it.
+ */
+export function emergencyAddress(raw: string | undefined): string {
+  return (singlePublicAddress(raw) ?? "").toLowerCase();
 }
 
 /** The log line for a refused short password. Never carries the value. */

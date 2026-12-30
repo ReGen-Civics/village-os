@@ -253,8 +253,29 @@ export function looksLikeCredential(value: unknown): boolean {
   return (
     /\/v[23]\/[A-Za-z0-9_-]{16,}/.test(value) ||
     /[?&#](?:api[-_]?key|apikey|key|token|access[-_]?token|secret|auth)=/i.test(value) ||
-    /^[a-z][a-z0-9+.-]*:\/\/[^/?#\s@]*:[^/?#\s@]*@/i.test(value)
+    passwordInAddress(value)
   );
+}
+
+/**
+ * `scheme://user:password@host`: a colon between the `//` and an `@`, with no
+ * slash, question mark, hash or space before that `@`.
+ *
+ * Read once from the left. Same answer as the single pattern it took over
+ * from, for every string (shared/gameVariables.withheld.test.ts holds the two
+ * side by side).
+ */
+function passwordInAddress(value: string): boolean {
+  const scheme = /^[a-z][a-z0-9+.-]*:\/\//i.exec(value);
+  if (!scheme) return false;
+  let colon = false;
+  for (let i = scheme[0].length; i < value.length; i += 1) {
+    const c = value[i];
+    if (c === "@") return colon;
+    if (c === "/" || c === "?" || c === "#" || /\s/.test(c)) return false;
+    if (c === ":") colon = true;
+  }
+  return false;
 }
 
 /**

@@ -106,6 +106,11 @@ describe("break-glass-email: the env-present probe", () => {
   it("reports absent when unset or blank", async () => {
     expect((await resolve("break-glass-email", prod({}))).state).toBe("missing");
     expect(breakGlassEmailProof("  ").state).toBe("missing");
+    // Two addresses are read as one text, so neither founder could claim with theirs.
+    const list = breakGlassEmailProof("a@example.test, b@example.test");
+    expect(list.state).toBe("missing");
+    expect(list.detail).toContain("not to a list");
+    expect(list.detail).not.toContain("example.test");
   });
 
   it("the guild seed reads this row, at presence strength, and no longer says the probe is to build", () => {

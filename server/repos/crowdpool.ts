@@ -51,9 +51,11 @@ import {
   type ValueTable,
   type TokenRate,
   testMarkChange,
+  type LeftOffer,
+  type PartWorkedRule,
 } from "../../shared/crowdpool";
 import { canonicalJson } from "../../shared/canonicalJson";
-import { writeConfigDocument } from "./appConfigDocs";
+import { readConfigDocument, writeConfigDocument } from "./appConfigDocs";
 
 export type Db = Pool | PoolConnection;
 
@@ -92,6 +94,8 @@ export interface CampaignRecord {
    * migration is needed and nothing reads it from a cache.
    */
   test: boolean;
+  /** K63: what each recorded leaving came to, by offer id (`leavingKey`). Absent while nobody left. */
+  left?: Readonly<Record<string, LeftOffer>>;
   createdBy: string | null;
   createdAt: string;
   updatedAt: string;
@@ -332,6 +336,7 @@ async function recordOf(db: Db, r: RowDataPacket): Promise<CampaignRecord> {
   const { categories, allLots, table } = await childRows(db, id);
   table.tokensPerUnit = rateOf(r);
   const test = await readTestMark(db, id);
+  const leaving = await readConfigDocument<LeavingDocument>(db as Pool | PoolConnection, leavingKey(id));
   return {
     id,
     slug: String(r.slug),
@@ -346,9 +351,11 @@ async function recordOf(db: Db, r: RowDataPacket): Promise<CampaignRecord> {
     answerWithinDays: num(r.answer_within_days),
     // K46: the mark rides in the settings too (the contract's `test`, v1.2.14), so every reader of the settings sees it.
     // Only when marked: the contract reads a missing mark as real, and a real campaign's settings read back as written.
-    settings: Object.assign(settingsOf(r, categories, allLots, await approvalsOf(db, id)), test ? { test: true } : {}),
+    // K63: so does the campaign's word on an unfinished role period, only when it is `lost`: absent reads `kept`.
+    settings: Object.assign(settingsOf(r, categories, allLots, await approvalsOf(db, id)), test ? { test: true } : {}, leaving?.partWorked === "lost" ? { partWorked: "lost" as const } : {}),
     table,
     test,
+    ...(leaving?.left ? { left: leaving.left } : {}),
     createdBy: r.created_by == null ? null : String(r.created_by),
     createdAt: iso(r.created_at) ?? "",
     updatedAt: iso(r.updated_at) ?? "",
@@ -596,6 +603,47 @@ export async function setTestMark(pool: Pool, campaignId: string, test: boolean,
   });
 }
 
+// ── K63: leaving after confirming ───────────────────────────────────────────
+
+/**
+ * K63 point 11: the app_config key that holds what a campaign says of an unfinished role period, and what each recorded
+ * leaving came to. One key per campaign, as the TEST mark's, gone with the campaign, and never read from a cache.
+ */
+export function leavingKey(campaignId: string): string {
+  return `crowdpool-leaving:${campaignId}`;
+}
+
+interface LeavingDocument {
+  campaignId: string;
+  /** Only `lost` is ever written: absent reads `kept`. */
+  partWorked?: "lost";
+  left?: Record<string, LeftOffer & { at: string; by: string | null }>;
+}
+
+/**
+ * K63 point 2: what the campaign says of an unfinished role period. On a connection that holds the campaign row
+ * exclusively, for a campaign still a draft (the settings route judges both), so nobody has left it yet.
+ */
+export async function setPartWorked(conn: PoolConnection, campaignId: string, rule: PartWorkedRule): Promise<void> {
+  // Said as it already is, nothing is written: an open campaign's save sends its rule back unchanged, beside its leavings.
+  const doc = await readConfigDocument<LeavingDocument>(conn, leavingKey(campaignId));
+  if ((doc?.partWorked === "lost") === (rule === "lost")) return;
+  if (rule === "lost") await writeConfigDocument(conn, leavingKey(campaignId), { ...(doc ?? {}), campaignId, partWorked: "lost" });
+  else await conn.query("DELETE FROM `app_config` WHERE `config_key` = ?", [leavingKey(campaignId)]);
+}
+
+/** K63: what one offer's leaving came to, as the pages, the room and the letter read it (never who recorded it), or null. */
+export function leftOf(c: Pick<CampaignRecord, "left">, offerId: string): LeftOffer | null {
+  const l = c.left?.[offerId];
+  return l ? { lastDay: l.lastDay, rule: l.rule, running: l.running, notDone: l.notDone, payments: l.payments } : null;
+}
+
+/** K63 point 8: what one leaving came to, beside the campaign's rule. On a connection that holds the campaign row exclusively. */
+export async function recordLeft(conn: PoolConnection, campaignId: string, offerId: string, left: LeftOffer, by: string | null, now: Date): Promise<void> {
+  const doc = (await readConfigDocument<LeavingDocument>(conn, leavingKey(campaignId))) ?? { campaignId };
+  await writeConfigDocument(conn, leavingKey(campaignId), { ...doc, left: { ...(doc.left ?? {}), [offerId]: { ...left, at: now.toISOString(), by } } });
+}
+
 /**
  * K46: the share switch under the campaign row's lock, so a TEST campaign is never shared to the hub, however the
  * switch and the mark race: "test" when it is marked and sharing was asked, and nothing is written.
@@ -705,7 +753,7 @@ export async function removeTestCampaign(pool: Pool, campaignId: string, lanes: 
       if (t === "crowdpool_lots") lots = r.affectedRows;
     }
     await conn.query("DELETE FROM `crowdpool_campaigns` WHERE `id` = ?", [campaignId]);
-    await conn.query("DELETE FROM `app_config` WHERE `config_key` = ?", [testMarkKey(campaignId)]);
+    await conn.query("DELETE FROM `app_config` WHERE `config_key` IN (?)", [[testMarkKey(campaignId), leavingKey(campaignId)]]);
     return { outcome: "removed" as const, offers: offers.affectedRows, lots, deliveries, lanes: removedByLanes };
   });
 }

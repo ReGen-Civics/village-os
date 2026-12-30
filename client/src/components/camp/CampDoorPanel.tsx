@@ -6,12 +6,14 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { CAMP_CODE_MINUTES, CAMP_PATH } from "@shared/camp";
-import { CARD_FEATURED, EYEBROW, H1, HINT, LEDE, LINK, NOTE } from "@/components/journey/look";
+import { CARD_FEATURED, H1, NOTE } from "@/components/journey/look";
 import { campCall, whyNot, type DoorView } from "./campApi";
 import { Box, Btn, Form, type Act } from "./parts";
+import { DOOR_FILM, look, OnFilm } from "./Welcome";
 
 export default function CampDoorPanel({ door, notice, onNotice, signedIn, onIn }: { door: DoorView; notice: string; onNotice(words: string): void; signedIn: boolean; onIn(): void }) {
   const { t, i18n } = useLingui();
+  const l = look(door.film);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [asked, setAsked] = useState(0);
@@ -35,18 +37,19 @@ export default function CampDoorPanel({ door, notice, onNotice, signedIn, onIn }
 
   if (!door.camp) {
     return (
-      <div className="mx-auto max-w-xl py-16 text-center">
+      <div className="container max-w-xl py-16 text-center">
         <h1 className={H1}>{t({ message: "Camp", context: "camp" })}</h1>
         <p className={`${NOTE} mt-4`}>{t({ message: "There is no camp to show yet.", context: "camp" })}</p>
       </div>
     );
   }
   return (
-    <div className="mx-auto max-w-xl py-10 sm:py-16">
-      <p className={EYEBROW}>{t({ message: "For invited guests", context: "camp" })}</p>
-      <h1 className={`${H1} mt-2`}>{door.title}</h1>
-      {door.line ? <p className={`${LEDE} mt-4`}>{door.line}</p> : null}
-      <section className={`${CARD_FEATURED} mt-8`} aria-label={t({ message: "Your way in", context: "camp" })}>
+    <OnFilm film={door.film} stand={DOOR_FILM}>
+      <div className="mx-auto max-w-xl">
+      <p className={l.eyebrow}>{t({ message: "For invited guests", context: "camp" })}</p>
+      <h1 className={`${l.h1} mt-2`}>{door.title}</h1>
+      {door.line ? <p className={`${l.lede} mt-3`}>{door.line}</p> : null}
+      <section data-on-film="" className={`${CARD_FEATURED} mt-6`} aria-label={t({ message: "Your way in", context: "camp" })}>
         {notice ? <p role="alert" className="mb-4 rounded-xl border border-destructive/60 p-3 text-destructive">{notice}</p> : null}
         {!asked ? (
           <Form act={act} go={ask} off={!email.trim()} save={t({ message: "Send me my way in", context: "camp" })} onDone={sent}>
@@ -85,10 +88,11 @@ export default function CampDoorPanel({ door, notice, onNotice, signedIn, onIn }
         )}
       </section>
       {signedIn ? null : (
-        <p className={`${HINT} mt-6`}>
-          <Trans context="camp">Already a member? <Link href={`/login?next=${encodeURIComponent(CAMP_PATH)}`} className={LINK}>Sign in</Link> and the camp opens by itself.</Trans>
+        <p className={`${l.hint} mt-5`}>
+          <Trans context="camp">Already a member? <Link href={`/login?next=${encodeURIComponent(CAMP_PATH)}`} className={l.link}>Sign in</Link> and the camp opens by itself.</Trans>
         </p>
       )}
-    </div>
+      </div>
+    </OnFilm>
   );
 }

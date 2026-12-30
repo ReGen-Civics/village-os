@@ -3,12 +3,13 @@
  * hosts shape it here, on the page everybody is looking at.
  */
 import { useEffect, useState } from "react";
-import { MapPin } from "lucide-react";
+import { Check, MapPin } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { byTime, clashes, clock, LIMITS, type CampBlock, type GuestView } from "@shared/camp";
 import { CHIP_SOFT, HINT, TAB, TAB_ON, TILE } from "@/components/journey/look";
+import MoonPhase from "@/components/journey/nature/MoonPhase";
 import { campCall } from "./campApi";
-import { blockTime, longDay, shortDate, shortWeekday, villageNow, weekday } from "./campDates";
+import { blockTime, lead, longDay, shortDate, shortWeekday, villageNow, weekday } from "./campDates";
 import BlockForm from "./BlockForm";
 import { Interest } from "./OfferCard";
 import OfferForm from "./OfferForm";
@@ -96,30 +97,37 @@ export default function Schedule({ view, act }: { view: GuestView; act: Act }) {
         </div>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap gap-1 rounded-xl border border-border p-1" role="group" aria-label={t({ message: "Choose a day", context: "camp" })}>
+      <div className="mt-4 grid gap-1 overflow-x-auto rounded-xl border border-border p-1" style={{ gridTemplateColumns: `repeat(${view.days.length}, minmax(3rem, 1fr))` }} role="group" aria-label={t({ message: "Choose a day", context: "camp" })}>
         {view.days.map((d) => (
           <button key={d} type="button" aria-pressed={d === chosen} aria-label={longDay(d)} className={`${d === chosen ? TAB_ON : TAB} max-sm:px-1! flex-col gap-0 py-1`} onClick={() => { setDay(d); close(); }}>
-            <span>{shortWeekday(d)}</span>
+            <span className="inline-flex items-center gap-1">{shortWeekday(d)}{view.me.rsvp.days.includes(d) ? <Check aria-hidden="true" className="size-3.5" /> : null}</span>
             <span className="whitespace-nowrap text-xs font-normal">{shortDate(d)}</span>
           </button>
         ))}
       </div>
 
-      <h3 className="mt-5 font-display text-xl text-foreground">{longDay(chosen)}</h3>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h3 className="font-display text-xl text-foreground sm:text-2xl">{lead(longDay(chosen))}</h3>
+        <p className={`${HINT} flex items-center gap-2`}><span aria-hidden="true"><MoonPhase size="sm" date={new Date(`${chosen}T23:59:00Z`)} /></span>{t({ message: "The moon that night", context: "camp" })}</p>
+      </div>
       {plan ? <Said en={plan.text} es={plan.textEs} quiet x="mt-1" /> : null}
 
       {blocks.length ? (
-        <ol className="mt-4 grid gap-3">
-          {blocks.map((b) => {
+        <ol className="mt-5 grid gap-4">
+          {blocks.map((b, i) => {
             const offer = view.offers.find((o) => o.id === b.offerId);
             const free = b.kind === "open" && !offer;
             const waiting = free ? view.offers.filter((o) => o.forBlock === b.id && o.state === "open") : [];
             const past = b.day < now.day || (b.day === now.day && b.start <= now.min);
+            const over = b.day < now.day || (b.day === now.day && b.end <= now.min);
             if (form === b.id) return <li key={b.id}><BlockForm days={view.days} day={b.day} block={b} act={act} onDone={close} /></li>;
             return (
-              <li key={b.id} className={`${TILE} ${free ? "border-dashed border-open" : ""} grid gap-1 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4`}>
-                <p className="font-semibold tabular-nums text-foreground">{blockTime(b)}</p>
-                <div className="min-w-0">
+              <li key={b.id} className="relative grid gap-2 pl-7 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
+                {/* A stepping stone for each time: a ring once it is behind us, filled while it happens. */}
+                {i < blocks.length - 1 ? <span aria-hidden="true" className="absolute -bottom-4 left-2 top-6 w-px bg-border sm:mt-5" /> : null}
+                <span aria-hidden="true" className={`absolute left-0 top-1 size-4 rounded-full border-2 sm:mt-5 ${over ? "border-notice" : past ? "border-notice bg-notice" : "border-border"}`} />
+                <p className="font-semibold tabular-nums text-foreground sm:pt-5">{blockTime(b)}</p>
+                <div className={`${TILE} min-w-0 ${free ? "border-dashed border-open" : ""}`}>
                   <p className={ROW}>
                     <span className="break-words font-display text-lg leading-snug text-foreground">{name(b)}</span>
                     {free ? <span className={`${CHIP_SOFT} border-open text-open`}>{t({ message: "Open", context: "camp, a time with nothing in it yet" })}</span> : null}

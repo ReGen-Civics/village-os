@@ -609,9 +609,13 @@ describe("K60: deliveries that are never paid", () => {
     const b = boardWith(confirmedRole([]));
     room({ ...b, offers: b.offers.map((o) => (o.id === "o9" ? { ...o, state: "withdrawn" as const } : o)) }, "deliveries");
     expect(rowOf("d21").querySelector("[data-crowdpool-delivery-issue-again]")).toBeTruthy();
-    // What was not confirmed before they left is not confirmed now.
+    // What was not confirmed before they left is not confirmed now. K63 (J4): it says it ended when they left, never that its
+    // person has not confirmed, and it waits in the fold with what asks for nothing.
+    expect(rowOf("d5")).toBeNull();
+    openRest("o9");
+    expect(rowOf("d5").querySelector("[data-crowdpool-delivery-chip]")!.textContent).toBe("Ended when they left");
     expect(rowOf("d5").querySelector('[data-crowdpool-delivery-open="confirm"]')).toBeNull();
-    expect(rowOf("d5").querySelector('[data-crowdpool-delivery-blocked="unconfirmed"]')).toBeTruthy();
+    expect(rowOf("d5").querySelector("[data-crowdpool-delivery-blocked]")).toBeNull();
     // Nor is money that was declined recorded afresh (J2).
     cleanup();
     const declined = boardWith({ ...confirmedCash([]), waitsNow: undefined, offerId: "o9", partId: "o9-cash", holds: ["declined"] });

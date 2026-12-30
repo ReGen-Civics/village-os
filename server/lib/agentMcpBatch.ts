@@ -23,8 +23,9 @@
  * hidden: the answer lists them. Org structure is the case that is truly all or none: put the roles in ONE draft
  * (POST /api/admin/org/drafts with changes) and publish it; a draft publishes whole.
  */
-import { AGENT_CONFIRM_HREF, AGENT_CONFIRM_WORDS, BATCH_MAX, BATCH_MIN, type ConfirmWrite } from "../../shared/agentWriteConfirm";
+import { detailTooLong, AGENT_CONFIRM_HREF, AGENT_CONFIRM_WORDS, BATCH_MAX, BATCH_MIN, type ConfirmWrite } from "../../shared/agentWriteConfirm";
 import { readLeadApproval, withoutApproval } from "../../shared/agentAdmin";
+import { besideDeskProblem, fullAccessDesk } from "../../shared/agentFullAccess";
 import type { PersonYes, ToolContext, ToolDef } from "./agentMcp";
 import { boundEcho, personYesFor } from "./agentPersonYes";
 import { echoHash } from "./agentTokens";
@@ -153,16 +154,28 @@ export function adminBatchTool(adminRequest: () => ToolDef): ToolDef {
       const batchHash = (echo: unknown) => echoHash(echo);
       const recordBatch = (state: "done" | "refused" | "asked", hash: string) =>
         ctx.recordAction!({ scope: "admin", tool: TOOL, method: null, path: null, echoHash: hash, state });
+      // The camp's set-up is recorded without its quote, since a quote may name a guest, so nothing unrelated is gathered with it.
+      const mixed = plan.ok ? besideDeskProblem(read.writes) : -1;
+      if (mixed >= 0) {
+        await recordBatch("refused", batchHash({ summary, refusedAt: mixed }));
+        return { ok: false, error: AGENT_CONFIRM_WORDS.batchCampAlone, detail: { code: "batch_refused", index: mixed } };
+      }
       if (!plan.ok) {
         await recordBatch("refused", batchHash({ summary, refusedAt: plan.index }));
         return { ok: false, error: `Write ${plan.index + 1} of ${read.writes.length} would be refused, so nothing was asked or written: ${plan.error}`, detail: { code: "batch_refused", index: plan.index, why: plan.detail ?? null } };
       }
       const echo = { summary, writes: plan.planned.map((p) => p.echo) };
       const hash = batchHash(echo);
+      const withDesk = plan.planned.some((p) => fullAccessDesk(p.write.method, p.write.path));
 
       if (args.confirmToken === undefined) {
+        if (detailTooLong({ writes: plan.planned.map((p) => p.shown) })) {
+          await recordBatch("refused", hash);
+          return { ok: false, error: AGENT_CONFIRM_WORDS.tooLong, detail: { code: "too_long" } };
+        }
         const asked = await ctx.personYes.ask({
-          tool: TOOL, kind: "batch", method: null, path: null, echoHash: hash, summary,
+          // A card that holds a guest list says so in its path, which is how its row lets go of it (server/repos/agentWriteConfirmations.ts).
+          tool: TOOL, kind: "batch", method: null, path: withDesk ? "/api/camp/desk" : null, echoHash: hash, summary,
           platformSays: `${plan.planned.length} changes, made in this order with one yes. The first one refused stops the rest`,
           detail: { writes: plan.planned.map((p) => p.shown) },
           agentSays: null,
@@ -205,6 +218,7 @@ export function adminBatchTool(adminRequest: () => ToolDef): ToolDef {
       const asWrites: ToolContext = {
         ...ctx,
         personYes: { ask: ctx.personYes.ask, find: async () => yes, spend: async () => true },
+        ...(withDesk ? { besideDesk: true as const } : {}),
       };
       const made: Array<{ index: number; summary: string; answer: unknown }> = [];
       for (let i = 0; i < plan.planned.length; i++) {

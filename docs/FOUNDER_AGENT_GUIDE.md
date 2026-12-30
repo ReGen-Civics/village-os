@@ -114,9 +114,10 @@ They need different answers, so establish which one it is before anything else.
 - **`ADMIN_PASSWORD`.** An environment variable, and the harder loss. It
   authenticates two routes. `POST /api/admin/bootstrap` in `server/index.ts`
   creates the first founder account on a village that has no admin to
-  authenticate as, and refuses once any admin exists. `GET
-  /api/admin/export/database` (`server/routes/villageExport.ts`) hands out the
-  whole database, every member's data, for as long as the value is set. Both
+  authenticate as. After that it answers for one address only, the one in
+  `BREAK_GLASS_ADMIN_EMAIL`, with a link that sets that founder's password, and
+  refuses every other. `GET /api/admin/export/database`
+  (`server/routes/villageExport.ts`) hands out the whole database, every member's data, for as long as the value is set. Both
   refuse outright while the value is still the shipped placeholder. So a leaked
   value is a leaked village on every deployment, bootstrapped or not, and there
   is no in-app revocation for an environment variable. The fix is to change it
