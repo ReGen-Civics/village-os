@@ -65,6 +65,11 @@ const founders = async () => {
   const [rows] = await pool!.query<any[]>("SELECT COUNT(*) AS n FROM users WHERE role = 'founder'"); // module-review-ok: reading back what this door must not make
   return Number(rows[0].n);
 };
+/** Who has been told in the village, once for each use. */
+const told = async () => {
+  const [rows] = await pool!.query<any[]>("SELECT u.email FROM notifications n JOIN users u ON u.id = n.user_id WHERE n.type = 'emergency_password' ORDER BY u.email"); // module-review-ok: reading back what this door writes
+  return rows.map((r) => String(r.email));
+};
 const lettersTo = (to: string) => resend!.emails().filter((m) => [m.body?.to].flat().includes(to));
 /** Letters that carry a link to set a password. The welcome letter of a new account goes out on its own time, and is none. */
 const linksSent = () => resend!.emails().filter((m) => JSON.stringify(m.body).includes("/set-password?token=")).length;
@@ -115,6 +120,7 @@ describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built serve
     // An empty address is none, in whatever shape it comes.
     for (const empty of [" ", [], {}, 7]) expect((await call("POST", "/api/admin/bootstrap", { email: empty, password: EMERGENCY })).status, JSON.stringify(empty)).toBe(400);
     expect({ uses: (await uses()).length, links: linksSent(), founders: await founders() }).toEqual(before);
+    expect(await told(), "nobody is told of a claim that gave nothing, nor of the first one").toEqual([]);
     expect((await signIn(SECOND, OLD)).status).toBe(200);
   });
 
@@ -142,6 +148,8 @@ describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built serve
     expect(letters.length).toBe(before.letters + 1);
     expect(JSON.stringify(letters.at(-1))).toContain("emergency password");
     expect(JSON.stringify(letters.at(-1))).toContain("Your old password works until a new one is set.");
+    // Every admin is told in the village, the founder concerned among them.
+    expect(await told()).toEqual([FOUNDER, SECOND]);
     // It is no news for visitors: the village's public feed reads as it did, signed out and in.
     expect([await feed(), await feed(session)]).toEqual(before.feed);
     // A village that sends email answers "forgot password" as it always did.
@@ -169,6 +177,7 @@ describe.skipIf(!DB_CONFIGURED)("the founder's way back in, over the built serve
     expect((await signIn(FOUNDER, NEW)).status).toBe(401);
     const letter = JSON.stringify(lettersTo(FOUNDER).at(-1));
     expect(letter).toContain("contraseña de emergencia");
+    expect(await told(), "and told again for this use").toEqual([FOUNDER, FOUNDER, SECOND, SECOND]);
     expect(letter).toContain("Su contraseña anterior dejó de funcionar");
   });
 

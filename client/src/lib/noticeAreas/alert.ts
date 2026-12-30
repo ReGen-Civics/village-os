@@ -41,6 +41,10 @@ export const ALERT_NOTICE_WORDS = {
   "alert.conflictAgreementNotLanded": {
     title: msg({ message: "A carried change to the conflict agreement could not land: {title}", context: "notice alert, title" }),
   },
+  "alert.emergencyPasswordUsed": {
+    title: msg({ message: "The server's emergency password was used", context: "notice alert, title" }),
+    body: msg({ message: "It made a link that sets the password of the founder account of {name}. If nobody who runs the server did this, that account needs a new password, and ADMIN_PASSWORD has to change where the village is hosted.", context: "notice alert, body" }),
+  },
   "alert.exchangeOrderDisputedUndelivered": {
     title: msg({ message: "Exchange order {orderId} was disputed but never delivered any {tokenSlug}. Nothing was clawed back. The treasury was probably short when it settled.", context: "notice alert, title" }),
   },
