@@ -367,7 +367,7 @@ export async function sweepCamp(pool: Pool): Promise<number> {
   await repo.dropSpentCodes(pool);
   for (const id of await repo.campsToTidy(pool, CAMP_FORGET_DAYS)) n += await repo.tidyCamp(pool, id);
   for (const id of await repo.campsToClear(pool, CAMP_CLEAR_DAYS)) n += await clearCamp(pool, id);
-  for (const key of await repo.unprovedAddresses(pool, UNPROVED_DAYS)) await forgetMailTo(pool, key);
+  for (const key of await repo.codedAddresses(pool, UNPROVED_DAYS)) await forgetMailTo(pool, key);
   await forgetLapsedGuestLists(pool); // last, so nothing about approvals keeps a camp from being cleared
   return n;
 }

@@ -736,12 +736,9 @@ export async function blankCampMail(db: Db, emailKey: string): Promise<void> {
   await run(db, "UPDATE comms_messages SET to_email = ?, email_key = ?, subject = ?, contact_id = NULL, reply_to = NULL, updated_at = CURRENT_TIMESTAMP WHERE id IN (?)", [ERASED_ADDRESS, ERASED_ADDRESS, ERASED_SUBJECT, ids]);
 }
 
-/** Addresses a camp's code went to some days ago and nobody has: a guest typed one and never proved it. */
-export async function unprovedAddresses(db: Db, days: number): Promise<string[]> {
-  const sql =
-    "SELECT m.email_key FROM comms_messages m WHERE m.village_id = ? AND m.origin = 'camp.code' AND m.email_key <> ? AND m.created_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ? DAY) " +
-    // Letter by letter: the database reads two addresses that differ by an accent as one.
-    "AND NOT EXISTS (SELECT 1 FROM camp_people p WHERE p.email_key = m.email_key AND p.email_key COLLATE utf8mb4_bin = m.email_key COLLATE utf8mb4_bin) LIMIT 2000";
+/** The addresses a camp's code went to some days ago. The caller lets go of those nobody has (`forgetMailTo` in server/lib/camp.ts looks, letter by letter). */
+export async function codedAddresses(db: Db, days: number): Promise<string[]> {
+  const sql = "SELECT email_key FROM comms_messages WHERE village_id = ? AND origin = 'camp.code' AND email_key <> ? AND created_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ? DAY)";
   return Array.from(new Set((await rows(db, sql, [VILLAGE, ERASED_ADDRESS, days])).map((r) => str(r.email_key))));
 }
 
