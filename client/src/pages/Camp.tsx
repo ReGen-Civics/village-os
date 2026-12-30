@@ -11,17 +11,18 @@ import { CAMP_KEY_PARAM, CAMP_MODULE, CAMP_PATH, type GuestView } from "@shared/
 import Layout from "@/components/Layout";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import ModuleGate from "@/components/modules/ModuleGate";
+import Around from "@/components/camp/Around";
 import Board from "@/components/camp/Board";
 import CampDoorPanel from "@/components/camp/CampDoorPanel";
 import Practical from "@/components/camp/Practical";
 import Schedule from "@/components/camp/Schedule";
 import Talk from "@/components/camp/Talk";
+import Welcome from "@/components/camp/Welcome";
 import YourDays from "@/components/camp/YourDays";
 import { campCall, CampRefused, whyNot, type DoorView } from "@/components/camp/campApi";
-import { dayList, span } from "@/components/camp/campDates";
-import { Btn, Panel, Said, type Act } from "@/components/camp/parts";
+import { Panel, Said, type Act } from "@/components/camp/parts";
 import { useLive } from "@/components/camp/useLive";
-import { DOOR, EYEBROW, H1, HINT, NOTE, WORLD } from "@/components/journey/look";
+import { DOOR, HINT, WORLD } from "@/components/journey/look";
 import { useAuth } from "@/contexts/AuthContext";
 import { useModules } from "@/modules/ModuleProvider";
 
@@ -111,7 +112,7 @@ export default function Camp() {
   if (!view) {
     return (
       <Layout>
-        <div className={WORLD}><div className="container"><CampDoorPanel door={door} notice={notice} onNotice={setNotice} signedIn={!!user} onIn={() => void load()} /></div></div>
+        <div className={WORLD}><CampDoorPanel door={door} notice={notice} onNotice={setNotice} signedIn={!!user} onIn={() => void load()} /></div>
       </Layout>
     );
   }
@@ -119,63 +120,47 @@ export default function Camp() {
   const w = view.words;
   const coming = view.me.rsvp.reply === "coming";
   return (
-    <Layout>
+    <Layout headerScrollsOnPhone>
       <div className={WORLD}>
-        <div className="container py-10 sm:py-14">
-          <header className="max-w-3xl">
-            <p className={EYEBROW}>{span(view.startsOn, view.endsOn, (a, b) => t({ message: `${a} to ${b}`, context: "camp, its first and last day" }))}</p>
-            <h1 className={`${H1} mt-2`}>{view.title}</h1>
-            {w.place ? <p className={`${NOTE} mt-2`}>{w.place}</p> : null}
-            <Said en={w.purpose} es={w.purposeEs} x="mt-4 max-w-2xl text-lg leading-relaxed" />
-            <Said en={w.host} es={w.hostEs} quiet x="mt-3" />
-          </header>
+        <Welcome view={view} film={door.film} />
+        <div className={`container relative z-10 grid grid-cols-1 gap-6 pb-16 ${door.film ? "" : "pt-8"}`}>
           {view.desk ? (
-            <div className="mt-6 max-w-3xl">
+            <div className="rounded-2xl border border-border bg-card p-3" data-on-film="">
               <Link href="/camp/admin" className={DOOR}><span>{t({ message: "Open the planning desk", context: "camp" })}</span><span aria-hidden="true">→</span></Link>
-              {view.host ? <p className={`${HINT} mt-2`}>{t({ message: "You host this camp, so you can change the schedule and place offers right here. Guests don't see those buttons.", context: "camp" })}</p> : null}
+              {view.host ? <p className={`${HINT} p-2 pb-0`}>{t({ message: "You host this camp, so you can change the schedule and place offers right here. Guests don't see those buttons.", context: "camp" })}</p> : null}
             </div>
           ) : null}
+          {view.onList ? <YourDays view={view} act={act} /> : null}
 
-          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
-            <div className="grid min-w-0 gap-6">
-              {view.onList ? <YourDays view={view} act={act} /> : null}
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
+            <div className="grid min-w-0 grid-cols-1 gap-6">
               {view.onList && coming ? <Practical view={view} act={act} /> : null}
               {w.about || w.expect ? (
                 <Panel id="about" title={t({ message: "What to expect", context: "camp" })}>
-                  <Said en={w.about} es={w.aboutEs} x="mt-3" />
-                  <Said en={w.expect} es={w.expectEs} x="mt-3" />
+                  <Said en={w.about} es={w.aboutEs} x="mt-3 max-w-prose leading-relaxed" />
+                  <Said en={w.expect} es={w.expectEs} x="mt-6 max-w-prose leading-relaxed" />
+                </Panel>
+              ) : null}
+              {view.answers.length ? (
+                <Panel id="know" title={t({ message: "Good to know", context: "camp" })}>
+                  <dl className="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+                    {view.answers.map((a) => (
+                      <div key={a.id}>
+                        <dt className="font-semibold"><Said en={a.text} es={a.textEs} /></dt>
+                        <dd><Said en={a.answer} es={a.answerEs} quiet x="mt-1" /></dd>
+                      </div>
+                    ))}
+                  </dl>
                 </Panel>
               ) : null}
               <Schedule view={view} act={act} />
               <Board view={view} act={act} />
               <Talk view={view} act={act} />
             </div>
-            <aside className="grid min-w-0 gap-6 lg:sticky lg:top-24">
-              {view.answers.length ? (
-                <Panel id="know" title={t({ message: "Good to know", context: "camp" })}>
-                  <dl className="mt-3 grid gap-4">
-                    {view.answers.map((a) => (
-                      <div key={a.id}>
-                        <dt className="font-semibold text-foreground"><Said en={a.text} es={a.textEs} /></dt>
-                        <dd><Said en={a.answer} es={a.answerEs} quiet /></dd>
-                      </div>
-                    ))}
-                  </dl>
-                </Panel>
-              ) : null}
-              <Panel id="who" title={t({ message: "Who's coming", context: "camp" })}>
-                {view.guests.length ? (
-                  <ul className="mt-3 grid gap-2">
-                    {view.guests.map((g, i) => <li key={`${g.name}-${i}`} className="text-foreground"><span className="font-semibold">{g.name}</span>{g.days.length ? <span className={HINT}> {dayList(g.days)}</span> : null}</li>)}
-                  </ul>
-                ) : null}
-                <p className={`${HINT} mt-3`}>{t({ message: "Only people who chose to share their name are shown.", context: "camp" })}</p>
-              </Panel>
-              {w.contact ? (
-                <Panel id="contact" title={t({ message: "Talk to a person", context: "camp" })}><Said en={w.contact} x="mt-3" /></Panel>
-              ) : null}
+            <aside className="grid min-w-0 grid-cols-1 gap-6 lg:sticky lg:top-28">
+              <Around view={view} />
               {view.onList && !user ? (
-                <Btn x="justify-self-start" onClick={() => void campCall("POST", "/leave").then(load, () => undefined)}>{t({ message: "Close the camp on this device", context: "camp" })}</Btn>
+                <button type="button" className={`${HINT} min-h-11 justify-self-start underline underline-offset-2 hover:text-foreground`} onClick={() => void campCall("POST", "/leave").then(load, () => undefined)}>{t({ message: "Close the camp on this device", context: "camp" })}</button>
               ) : null}
             </aside>
           </div>

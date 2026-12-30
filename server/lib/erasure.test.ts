@@ -510,6 +510,7 @@ describe.skipIf(!configured)("an erasure that stops part way", () => {
       "comms",
       "needs-after-tombstone",
       "role-waitlist-after-tombstone",
+      "crowdpool-after-tombstone",
       "suggestion-staging-after-tombstone",
       "journal-after-tombstone",
       "invites-after-tombstone",

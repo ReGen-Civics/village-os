@@ -242,6 +242,7 @@ export function deliveryStateWord(i18n: I18n, state: DeliveryState): string {
     confirmed: msg({ message: "Delivered and confirmed", context: "crowdpool delivery state" }),
     held: msg({ message: "Arrived and confirmed", context: "crowdpool delivery state: confirmed cash whose units wait on the village's switch, R35" }),
     paused: msg({ message: "Paused", context: "crowdpool delivery state" }),
+    ended: msg({ message: "Ended when you left", context: "crowdpool delivery state: not confirmed when the person left, K63" }),
   };
   return i18n._(words[state]);
 }

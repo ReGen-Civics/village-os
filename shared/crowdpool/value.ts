@@ -23,7 +23,7 @@
 import { ceilingAt } from "../commitmentRange";
 import { minorDigits } from "./digits";
 import { rateFraction } from "./tokens";
-import { PART_CAP_MULTIPLE, type TokenRate, type CampaignSettings, type HeldTokens, type Lot, type LotCategory, type Offer, type OfferPart, type OfferPlace, type RolePart, type ValueTable } from "./model";
+import { PART_CAP_MULTIPLE, type TokenRate, type CampaignSettings, type HeldTokens, type Lot, type LotCategory, type Offer, type OfferPart, type OfferPlace, type PartWorkedRule, type RolePart, type ValueTable } from "./model";
 
 /** Synodic months in a year: the village's moons (shared/lunar.ts SYNODIC_MONTH_DAYS = 29.53058867). */
 export const MOONS_PER_YEAR = 365.25 / 29.53058867;
@@ -238,6 +238,14 @@ export function heldValueMinor(units: number, tokenDecimals: number, currency: s
 /** Whether a part counts: every core part, and an add-on once a steward accepted it (research REC-18). */
 export function partCounts(part: OfferPart): boolean {
   return part.addOn === undefined || part.addOn === "accepted";
+}
+
+/**
+ * K63: what the part worked of an unfinished role period counts for on this place when its person leaves: always kept on a
+ * lot (a home), else as the campaign says, and kept while it says nothing. How much it is: `partWorked`, leaving.ts.
+ */
+export function partWorkedRule(place: Pick<OfferPlace, "kind">, settings: Pick<CampaignSettings, "partWorked">): PartWorkedRule {
+  return place.kind !== "lot" && settings.partWorked === "lost" ? "lost" : "kept";
 }
 
 export function offerValue(offer: Pick<Offer, "parts" | "heldUnits">, settings: ValueSettings, table: ValueTable): OfferValue {

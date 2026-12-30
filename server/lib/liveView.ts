@@ -39,7 +39,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { isAgentBearer, LIVE_VIEW_ADMIN_SCOPE, LIVE_VIEW_SCOPE, type AgentTokenRow } from "./agentTokens";
 import { READ_AS_MEMBER_HEADER, READ_AS_MEMBER_VALUE } from "./readAsMember";
-import { normalizePath, refusedForAdminView } from "./liveViewAdmin";
+import { normalizePath, refusedForAdminView, refusedForEveryView } from "./liveViewAdmin";
 import { outsideReadOnly, runReadOnly } from "../db/readOnlyRequest";
 
 /** Reads a browser crawl may make in an hour on one token. A page draws ten or twenty. */
@@ -113,6 +113,10 @@ export function liveViewMiddleware(deps: LiveViewDeps) {
       }
       if (asAdmin && !(deps.mayViewAdmin && (await deps.mayViewAdmin(user)))) {
         res.status(403).json({ error: "live_view_admin_not_held", message: "This token's holder no longer holds both the live view for QA and an admin's access." });
+        return;
+      }
+      if (refusedForEveryView(req.path)) {
+        res.status(403).json({ error: "live_view_refused", message: "A live view never reads what a camp's guests told their hosts." });
         return;
       }
       if (asAdmin) {

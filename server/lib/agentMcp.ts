@@ -62,7 +62,7 @@
  * It runs for every holder, a `cash.pay` holder included.
  */
 import { isShippedAgentRead, leadApprovalSubject, leadApprovedBodyProblem, leadSeatTarget, readLeadApproval, stripContactData, withoutApproval, type AgentAdminPathsDoc, type LeadApprovalSubject, type LeadApprovedKind, type LeadSeatFacts, type SeatPowerFacts } from "../../shared/agentAdmin";
-import { FULL_ACCESS_KEPT, READS_OPEN_KEPT, fullAccessBodyProblem, fullAccessDecision, fullAccessEmailSend, recipientsProblem, type FullAccessRecipients, type FullAccessSendKind } from "../../shared/agentFullAccess";
+import { FULL_ACCESS_KEPT, READS_OPEN_KEPT, DESK_BESIDE, DESK_BY, DESK_NOTE, fullAccessBodyProblem, fullAccessDecision, fullAccessDesk, fullAccessEmailSend, recordedPath, recipientsProblem, type FullAccessRecipients, type FullAccessSendKind } from "../../shared/agentFullAccess";
 import { POWER_DOOR_WORDS, powerDoorDetail, powerDoorEcho, powerDoorProblem, powerDoorWrite, type PowerDoorDetail, type PowerDoorFacts } from "../../shared/agentPowerDoor";
 import { MOON_ROUTES, PACK_FORBIDDEN_KEY, rangeChangedNote } from "../../shared/moonRecap";
 import { ACCOMPLISHED_WORDS } from "../../shared/accomplishedReview";
@@ -71,7 +71,7 @@ import { ITEM_AIMS, cleanLine, cleanText } from "../../shared/sessions";
 import { HANDOFF_LIMITS, HANDOFF_REFUSALS, HANDOFFS_URL } from "../../shared/roleTaskHandoff";
 import { isDayKey } from "../../shared/memberTasks";
 import { echoHash, type AgentScope } from "./agentTokens";
-import { AGENT_CONFIRM_HREF, AGENT_CONFIRM_WORDS, LEAD_APPROVED_NEEDS_PRESS, type AgentConfirmation, type ConfirmKind, type ConfirmState } from "../../shared/agentWriteConfirm";
+import { AGENT_CONFIRM_HREF, AGENT_CONFIRM_WORDS, detailTooLong, LEAD_APPROVED_NEEDS_PRESS, type AgentConfirmation, type ConfirmKind, type ConfirmState } from "../../shared/agentWriteConfirm";
 import { boundEcho, personYesFor } from "./agentPersonYes";
 import { adminBatchTool } from "./agentMcpBatch";
 import { INBOX_TOOLS, TIER_B_TOOLS } from "./agentMcpTierB";
@@ -327,6 +327,8 @@ export interface ToolContext {
     /** After a door write was made: one record queued for the organisational memory, with the quoted permission. Never throws. */
     remember?: (a: { writeKey: string; what: string; target: string; changed: string[]; approvedBy: string; approvalNote: string; summary: string; method: string; confirmedInAppAt?: string | null }) => Promise<void>;
   };
+  /** This write is gathered under one yes with a write to a module's own desk, so its quote may name a guest too (the lead, 29 Dec 2026). */
+  besideDesk?: true;
   /**
    * A PERSON'S YES, PRESSED IN THE APP (shared/agentWriteConfirm.ts): ask the holder for it on one write, read the
    * yes for a write (waiting, confirmed or declined, never lapsed), and spend it once. Absent: every write that needs
@@ -1046,7 +1048,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     kind: "write",
     title: "Call an admin path",
     description:
-      "Calls one admin path the village has opened to agents, as the holder, with the holder's own admin checks. GET answers at once. A write answers first with what it would do and a confirmToken; call again with the same arguments and the token to make it. Some writes a person makes in the app, and the answer says so. Every write also carries summary, the first argument: one plain sentence a non-technical person can read in the permission box, naming the people and roles by name, with no ids and no jargon, such as: Remove the duplicate record of Ana on the Gardener role. She keeps the role. A client that connected before summary existed, whose tool list has no summary argument, puts the same sentence in body.summary; it is taken out before the route sees the body, and summary wins when both are there. The sentence is shown to the person with the platform's own line on what the call does, and kept in the audit. A role card, org draft, wording or seating write carries approvedBy and approvalNote in its body: who approved it and their approval in this chat, quoted; it is kept in the village's audit and its organisational memory. Erasure, money, secrets, the veto, the break-glass and the agent accounts are never reachable here. With full access, the holder's agent may make a power group (name and purpose only, born with no powers and nobody in it), rename a group or reword what it is for (name and purpose only), give a power group its powers, or add or remove a group's holder, each with the holder's Yes in the app and their permission quoted in approvedBy and approvalNote, and never a never-list power (the veto, the break-glass, the admin panel, secrets, money, erasure, the agent accounts), never a group that carries one, and never an agent account as holder. With full access, an email send states who it goes to, and how many, in the first call's answer under recipients, and a refusal from the floor lists what stays a person's under stillAPersons. Always open to read: GET /api/sessions (each circle's coming meeting, its rhythms by key under comingUp.rows[].rhythms, and the waiting agenda items under library.items) and GET /api/sessions/circles/{circleId}/summary. To put items on a meeting's agenda, use propose_changes with kind session_agenda.",
+      "Calls one admin path the village has opened to agents, as the holder, with the holder's own admin checks. GET answers at once. A write answers first with what it would do and a confirmToken; call again with the same arguments and the token to make it. Some writes a person makes in the app, and the answer says so. Every write also carries summary, the first argument: one plain sentence a non-technical person can read in the permission box, naming the people and roles by name, with no ids and no jargon, such as: Remove the duplicate record of Ana on the Gardener role. She keeps the role. A client that connected before summary existed, whose tool list has no summary argument, puts the same sentence in body.summary; it is taken out before the route sees the body, and summary wins when both are there. The sentence is shown to the person with the platform's own line on what the call does, and kept in the audit. A role card, org draft, wording or seating write carries approvedBy and approvalNote in its body: who approved it and their approval in this chat, quoted; it is kept in the village's audit and its organisational memory. Erasure, money, secrets, the veto, the break-glass and the agent accounts are never reachable here. With full access, the holder's agent may make a power group (name and purpose only, born with no powers and nobody in it), rename a group or reword what it is for (name and purpose only), give a power group its powers, or add or remove a group's holder, each with the holder's Yes in the app and their permission quoted in approvedBy and approvalNote, and never a never-list power (the veto, the break-glass, the admin panel, secrets, money, erasure, the agent accounts), never a group that carries one, and never an agent account as holder. With full access, an email send states who it goes to, and how many, in the first call's answer under recipients, and a refusal from the floor lists what stays a person's under stillAPersons. With full access, a camp's set-up opens too: POST /api/camp/desk/start, then POST /api/camp/desk/import with a whole prepared camp as body.file, which fills only what is empty. Reading that desk, changing what is there and writing to a guest stay a person's. A batch that writes there holds nothing else but switching the camp on. Always open to read: GET /api/sessions (each circle's coming meeting, its rhythms by key under comingUp.rows[].rhythms, and the waiting agenda items under library.items) and GET /api/sessions/circles/{circleId}/summary. To put items on a meeting's agenda, use propose_changes with kind session_agenda.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1084,7 +1086,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       let echo: Record<string, unknown> = summary ? { summary, method, path, body: body ?? null } : { method, path, body: body ?? null };
       let hash = echoHash(echo);
       const record = (state: "done" | "refused" | "asked") =>
-        ctx.recordAction!({ scope: "admin", tool: "admin_request", method: method.slice(0, 8) || null, path: path.slice(0, 500) || null, echoHash: hash, state });
+        ctx.recordAction!({ scope: "admin", tool: "admin_request", method: method.slice(0, 8) || null, path: recordedPath(path).slice(0, 500) || null, echoHash: hash, state });
 
       const leadOn = ctx.leadApproved ? await ctx.leadApproved.on() : false;
       // The full-access switch (the lead, 20 Nov 2026): read at every call, so it ends when the holder's seat does.
@@ -1105,6 +1107,8 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         return { ok: false, error: decision.words, detail: { code: decision.code, ...(fullOn ? { stillAPersons: readsOpen || readAsked ? [...FULL_ACCESS_KEPT, ...READS_OPEN_KEPT] : FULL_ACCESS_KEPT } : {}) } };
       }
       const full = decision.fullAccess === true;
+      /** A module's own desk (the lead, 29 Dec 2026): what it carries about guests is shown to the holder and kept nowhere. */
+      const desk = full ? fullAccessDesk(method, path) : null;
       // A lead-approved write (the lead's ruling, 10 and 11 Nov 2026): the body is checked at both calls, and a
       // seat's facts are read fresh each time, so a seat that gained a veto between the two calls is refused.
       const lead = decision.leadApproved ?? null;
@@ -1214,7 +1218,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
           : send && recipients
           ? `${send.label}, sent by the operations role's agent on your yes. It goes to ${recipients.to} (${recipients.count} ${recipients.count === 1 ? "person" : "people"})`
           : full
-            ? "A change made with the operations role's full access"
+            ? `${desk ? `${desk.label}. Made` : "A change made"} with the operations role's full access`
             : null;
       // A PERSON'S YES (shared/agentWriteConfirm.ts): every full-access write, and a lead-approved one while the switch
       // says so, waits for the holder to press Yes in the app, and the token is bound to that yes.
@@ -1227,13 +1231,17 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         let asked: { id: string; status: ConfirmState; expiresAt: string } | null = null;
         if (pressKind) {
           const approval = readLeadApproval(body);
+          // The card shows exactly what is sent (8 Dec 2026): a person said Yes to an org draft whose changes it never showed.
+          const detail: AgentConfirmation["detail"] = {
+            ...(recipients ? { recipients: { to: recipients.to, count: recipients.count } } : powerDetail ? { power: powerDetail } : {}),
+            writes: [{ method, path, summary, platformSays, body: withoutApproval(body) ?? null, agentSays: approval.ok ? { by: approval.approvedBy, note: approval.approvalNote } : null }],
+          };
+          if (detailTooLong(detail)) {
+            await record("refused");
+            return { ok: false, error: AGENT_CONFIRM_WORDS.tooLong, detail: { code: "too_long" } };
+          }
           asked = await ctx.personYes!.ask({
-            tool: "admin_request", kind: pressKind, method, path, echoHash: echoHash(echo), summary, platformSays,
-            // The card shows exactly what is sent (8 Dec 2026): a person said Yes to an org draft whose changes it never showed.
-            detail: {
-              ...(recipients ? { recipients: { to: recipients.to, count: recipients.count } } : powerDetail ? { power: powerDetail } : {}),
-              writes: [{ method, path, summary, platformSays, body: withoutApproval(body) ?? null, agentSays: approval.ok ? { by: approval.approvedBy, note: approval.approvalNote } : null }],
-            },
+            tool: "admin_request", kind: pressKind, method, path, echoHash: echoHash(echo), summary, platformSays, detail,
             agentSays: approval.ok ? { by: approval.approvedBy, note: approval.approvalNote } : null,
           });
         }
@@ -1307,7 +1315,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         const approval = readLeadApproval(body);
         try {
           if (!approval.ok || !ctx.fullAccess) throw new Error("no approval to record");
-          await ctx.fullAccess.recorded({ method, path, summary, approvedBy: approval.approvedBy, approvalNote: approval.approvalNote, ...(recipients ? { recipients } : {}), ...(powerDetail ? { what: powerDetail.sentence } : {}), ...(confirmed ? { confirmed } : {}) });
+          await ctx.fullAccess.recorded({ method, path, summary: desk ? desk.label : ctx.besideDesk ? DESK_BESIDE : summary, approvedBy: desk || ctx.besideDesk ? DESK_BY : approval.approvedBy, approvalNote: desk || ctx.besideDesk ? DESK_NOTE : approval.approvalNote, ...(recipients ? { recipients } : {}), ...(powerDetail ? { what: powerDetail.sentence } : {}), ...(confirmed ? { confirmed } : {}) });
         } catch (err) {
           console.error("[agent-mcp] the full-access record failed, so the write was not made", err);
           await record("refused");
