@@ -77,7 +77,7 @@ describe("an offer is sent: each steward hears once", () => {
   it("only the first send tells anybody: a steward's move back to waiting and every other act are silent", async () => {
     const w = world();
     const handle = crowdpoolOfferSentHandler(w.deps);
-    for (const kind of ["offer-moved", "offer-withdrawn", "offer-confirmed", "place-offered", "offers-accepted", "offer-value-changed", "holder-confirm-requested"]) {
+    for (const kind of ["offer-moved", "offer-withdrawn", "offer-left", "offer-confirmed", "place-offered", "offers-accepted", "offer-value-changed", "holder-confirm-requested"]) {
       await handle({ kind, campaignId: "camp-1", offerId: "offer-1", ...{ from: "shortlisted", to: "submitted" } });
     }
     expect(w.asked).toEqual([]);

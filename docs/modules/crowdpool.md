@@ -448,9 +448,14 @@ The module refuses `off` while a campaign that is not marked TEST has something 
 A TEST campaign never holds it, whatever it carries. The admin reads the count and where to look: the
 campaigns by title (three, then a count of the rest), offers under Confirmations and Deliveries, payments
 under Deliveries. The sentence is English in every language, as every module's open-state sentence is: the
-screen translates the frame around it. The room has no press yet that completes or withdraws a confirmed or
-delivering offer (the steward's move route does both), so such an offer holds the switch until it is ended
-through that route.
+screen translates the frame around it.
+
+A confirmed or delivering offer lets go of the switch in two ways. It is complete (the steward's move route;
+the room has no press for it yet), or its person leaves, which a steward records in the room's Confirmations
+(K63, "Leaving after confirming" above) and which moves the offer to `withdrawn`. A payment of theirs that is
+recorded and still waiting holds the switch after they leave, until it is issued or ended. The part worked
+that a leaving leaves owed (a blank rate, no account, no launch) is work: it is in no money-in record and its
+offer has ended, so it does not hold the switch.
 
 ### The power and the dial
 
