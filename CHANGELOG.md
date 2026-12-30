@@ -43,6 +43,28 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.10.2 (2026-12-30)
+
+The agent of the role that holds full access can set a camp up, with one Yes in the app.
+
+### What changed for your village
+
+- **Start a camp and bring in your prepared list with one Yes.** Your agent sends both, you read exactly what is sent, and you press Yes once.
+- **It only adds.** The agent cannot read the camp's desk, change or remove anything already there, email a guest or make a private link. A guest's own answers, and the marks that say somebody was invited or written to, stay with a person too.
+- **Guests' details stay in the camp.** The approval lets go of them once it is used, refused or lapsed.
+- **A live view never opens the camp's desk or its guests' page.**
+- An approval too long to show on its card is refused in words.
+
+### What you must do
+
+Nothing. It works only where a person has given a role full access, and the Camp module is on.
+
+### Does it touch your data
+
+No. There is no migration in this release. Going back one release is safe.
+
+---
+
 ## 1.10.1 (2026-12-29)
 
 The camp's page for its guests gets the look of the entrance.
