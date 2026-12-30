@@ -112,7 +112,7 @@ describe("one yes for a batch of admin writes (8 Dec 2026)", () => {
   });
 
   it("sets up a camp with one yes: the card shows the guest list, and the audit names no guest (the lead, 29 Dec 2026)", async () => {
-    const says = { approvedBy: "The lead", approvalNote: "You do it, and leave Fila Brook out." };
+    const says = { approvedBy: "The lead, for Fila Brook", approvalNote: "You do it, and leave Fila Brook out." };
     const writes = [
       { summary: "Switch the camp on, for admins only.", method: "PUT", path: "/api/admin/modules/camp/lifecycle", body: { lifecycle: "preview", ...says } },
       { summary: "Start the winter camp.", method: "POST", path: "/api/camp/desk/start", body: { title: "Winter Camp", startsOn: "2027-01-25", endsOn: "2027-01-29", ...says } },
@@ -128,7 +128,7 @@ describe("one yes for a batch of admin writes (8 Dec 2026)", () => {
     expect(h.calls.map((c) => [c.path, c.body.approvalNote])).toEqual([["/api/admin/modules/camp/lifecycle", undefined], ["/api/camp/desk/start", undefined], ["/api/camp/desk/import", undefined]]);
     expect(h.audits.map((a) => a.path)).toEqual(["/api/admin/modules/camp/lifecycle", "/api/camp/desk/start", "/api/camp/desk/import"]);
     expect(JSON.stringify(h.audits)).not.toMatch(/Gale|gale@|Fila/);
-    expect(h.audits[2]).toMatchObject({ approvedBy: "The lead", confirmed: expect.anything() });
+    expect(h.audits[2]).toMatchObject({ approvedBy: "its holder", confirmed: expect.anything() });
   });
 
   it("gathers nothing unrelated with the camp's set-up, so every other audit keeps its quote (the coordinator, 30 Dec 2026)", async () => {
@@ -143,6 +143,17 @@ describe("one yes for a batch of admin writes (8 Dec 2026)", () => {
         expect(h.calls).toEqual([]);
       }
     }
+  });
+
+  it("refuses in words what is too long for a card (30 Dec 2026)", async () => {
+    const people = Array.from({ length: 200 }, (_, i) => ({ name: `Guest ${i}`, email: `guest-${i}@example.test`, note: "n".repeat(300) }));
+    const write = { summary: "Bring in a long list.", method: "POST", path: "/api/camp/desk/import", body: { file: { people }, ...approval } };
+    const h = holder(ok);
+    for (const r of [await ask("admin_request", write, ["admin"], h.ctx), await ask("admin_batch", batch([write, { ...write, path: "/api/camp/desk/start", body: { title: "Camp", ...approval } }]), ["admin"], h.ctx)]) {
+      expect(r.result.isError).toBe(true);
+      expect(JSON.stringify(r)).toContain("too long for one approval card");
+    }
+    expect(h.yes.rows).toEqual([]);
   });
 
   it("a camp write the route refuses, for a holder without the camp's power, is refused (29 Dec 2026)", async () => {

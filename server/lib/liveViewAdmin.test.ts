@@ -78,6 +78,8 @@ describe("the admin live view's refused list", () => {
     expect(refusedForAdminView("/api/admin/member-tasks/u-1/export")).toBe("/api/admin/member-tasks/:userId/export");
     expect(refusedForAdminView("/api/admin/export/database?x=1")).toBe("/api/admin/export/database");
     expect(refusedForAdminView("/api/admin/agent-accounts")).toBe("/api/admin/agent-accounts");
+    for (const p of ["/api/camp/desk", "/api/camp/desk/private", "/API/camp/Desk/private/"]) expect(refusedForAdminView(p), p).toBe("/api/camp/desk");
+    expect(refusedForAdminView("/api/camp/door")).toBeNull();
     expect(refusedForAdminView("/api/admin/agent-accounts/full-access")).toBe("/api/admin/agent-accounts/full-access");
     expect(refusedForAdminView("/api/admin/players")).toBeNull();
     expect(refusedForAdminView("/api/powers/hands")).toBeNull();

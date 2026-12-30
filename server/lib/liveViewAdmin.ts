@@ -41,6 +41,8 @@ export const LIVE_VIEW_ADMIN_REFUSED: Readonly<Record<string, string>> = {
   "/api/me/cash-owed/export.csv": "the holder's own cash record",
   "/api/profile/export": "the holder's whole profile",
   "/api/visitor/me/export": "a visitor's own record",
+  // A camp's guests, and what they told only their hosts.
+  "/api/camp/desk": "a camp's guest list, with the notes, votes and words only its hosts read",
   // Secrets and key state, masked or not.
   "/api/admin/integrations": "the village's secrets and their state",
   "/api/admin/identity/signing-key": "the village's signing key and its state",

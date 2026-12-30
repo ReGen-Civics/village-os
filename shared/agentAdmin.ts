@@ -350,6 +350,15 @@ export const ALWAYS_A_PERSON: ReadonlyArray<{ key: string; words: string; mode: 
     words: "The agent accounts, their admin flag and their tokens are always a person's act. Proposed changes reach a person through propose_changes, and only a person accepts them.",
     test: (_m, p) => /\/agent(s)?(\/|$)|agent-admin-paths|agent-accounts|agent-actions|ai-?agents?-?approval|agent-proposals|\/api\/agent\/|\/api\/admin\/proposals(\/|$)/i.test(p),
   },
+  {
+    // The camp (30 Dec 2026): its desk holds who is invited, notes and votes about them, and what guests told only their
+    // hosts, much of it in free text no key list can strip; its guests' page answers its reader as a guest. The set-up
+    // writes the full-access seat's agent may make are named in `FULL_ACCESS_DESKS` (shared/agentFullAccess.ts), and only there.
+    key: "camp",
+    mode: "always",
+    words: "The camp's desk and its guests' page are a person's to read and to change: who is invited, and what guests told their hosts.",
+    test: (_m, p) => /^\/api\/camp\/(me|desk)(\/|$)/i.test(p),
+  },
 ];
 
 const SEGMENT = /^[A-Za-z0-9._~-]+$/;

@@ -88,7 +88,12 @@ export interface AgentConfirmation {
   expiresAt: string;
 }
 
+/** The most an approval card can hold, in bytes: its column takes 65,535 (0449), and what does not fit is refused in words. */
+export const CONFIRM_DETAIL_MAX = 60_000;
+export const detailTooLong = (detail: unknown): boolean => new TextEncoder().encode(JSON.stringify(detail ?? null)).length > CONFIRM_DETAIL_MAX;
+
 export const AGENT_CONFIRM_WORDS = {
+  tooLong: "This is too long for one approval card, so nothing was asked. Send it in smaller parts.",
   waiting: (where: string) => `Nothing was written. This waits for the person who holds this agent to press Yes in the app, at ${where}. When they have, call again with the same arguments and this confirmToken, or, if it has lapsed, call once without it for a fresh one.`,
   pressed: "The person who holds this agent has pressed Yes for exactly this. Call again with the same arguments and this confirmToken to make it. Nothing was written yet.",
   stillWaiting: "The person who holds this agent has not pressed Yes in the app yet, so nothing was written. Ask them to, then call again with the same token.",
@@ -100,6 +105,6 @@ export const AGENT_CONFIRM_WORDS = {
   gone: "That yes is no longer waiting: it was pressed, or it lapsed after an hour.",
   batchAlone: "A power-group change or an email send goes alone, through admin_request, so the person reads it on its own card. Nothing was asked.",
   batchNoPress: "This write needs no press of its own, so it goes through admin_request. A batch carries only writes that wait for the person's yes, so each one's record names the card. Nothing was asked.",
-  batchCampAlone: "The camp's set-up goes under its own yes: a batch that holds a write to the camp's desk holds only those, and switching the camp on. Send the others on their own. Nothing was asked.",
+  batchCampAlone: "The camp's set-up goes under its own yes: a batch that holds a write to the camp's desk holds only those and the camp's own switch. Send the others on their own. Nothing was asked.",
   batchSize: `Send between ${BATCH_MIN} and ${BATCH_MAX} writes. One write goes through admin_request.`,
 } as const;

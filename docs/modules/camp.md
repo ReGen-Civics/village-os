@@ -34,16 +34,19 @@ shows the number it uses, so a host can see it is the right one.
 
 ## Setting it up through the connector
 
-The agent of whoever holds the full-access role can set a camp up: switch the module on, start the camp, and bring in a
-prepared one (`POST /api/camp/desk/import`, whose `file` is the whole camp file), gathered under one yes with
-`admin_batch`. `FULL_ACCESS_DESKS` in `shared/agentFullAccess.ts` names each route, and a new one on the desk stays shut
-until somebody adds it there. The holder presses Yes in the app after reading exactly what is sent, and each route's own
-gate still asks for the camp's power.
+The agent of whoever holds the full-access role can set a camp up: switch the module on, start the camp, bring in a
+prepared one (`POST /api/camp/desk/import`, whose `file` is the whole camp file), and add words, days, times and people.
+`admin_batch` gathers it under one yes, with nothing else in it but the camp's own switch. `FULL_ACCESS_DESKS` in
+`shared/agentFullAccess.ts` names each write. The holder presses Yes in the app after reading exactly what is sent, and
+each route's own gate still asks for the camp's power.
 
-A person still does the rest in the app: taking anything away, emailing a guest, a private link, a vote, an answer, and
-reading what guests told only their hosts. An address already on the list, a guest's reply and days, and the marks of
-who wrote to them are a person's too. The approval card lets go of the guest list once it is pressed, or within a day
-of lapsing, and the audit names the route and who pressed Yes, never a guest.
+Everything else about the camp is a person's, whatever a village's agent paths list says (the `camp` rule in
+`shared/agentAdmin.ts`): every read of the desk and of the guests' page, changing or removing what is already there, the
+camp's dates once it runs, writing to a guest, a private link and a vote. An agent's import adds people and never gives an
+address to somebody already on the list, because whoever holds the address can ask for a way in.
+
+The approval card lets go of the guest list once it is pressed, or within a day of lapsing. The audit names the route and
+who pressed Yes, never a guest.
 
 ## How a guest comes in
 

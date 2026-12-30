@@ -23,7 +23,7 @@
  * hidden: the answer lists them. Org structure is the case that is truly all or none: put the roles in ONE draft
  * (POST /api/admin/org/drafts with changes) and publish it; a draft publishes whole.
  */
-import { AGENT_CONFIRM_HREF, AGENT_CONFIRM_WORDS, BATCH_MAX, BATCH_MIN, type ConfirmWrite } from "../../shared/agentWriteConfirm";
+import { detailTooLong, AGENT_CONFIRM_HREF, AGENT_CONFIRM_WORDS, BATCH_MAX, BATCH_MIN, type ConfirmWrite } from "../../shared/agentWriteConfirm";
 import { readLeadApproval, withoutApproval } from "../../shared/agentAdmin";
 import { besideDeskProblem, fullAccessDesk } from "../../shared/agentFullAccess";
 import type { PersonYes, ToolContext, ToolDef } from "./agentMcp";
@@ -168,6 +168,10 @@ export function adminBatchTool(adminRequest: () => ToolDef): ToolDef {
       const hash = batchHash(echo);
 
       if (args.confirmToken === undefined) {
+        if (detailTooLong({ writes: plan.planned.map((p) => p.shown) })) {
+          await recordBatch("refused", hash);
+          return { ok: false, error: AGENT_CONFIRM_WORDS.tooLong, detail: { code: "too_long" } };
+        }
         const asked = await ctx.personYes.ask({
           tool: TOOL, kind: "batch", method: null, path: null, echoHash: hash, summary,
           platformSays: `${plan.planned.length} changes, made in this order with one yes. The first one refused stops the rest`,

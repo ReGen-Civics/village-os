@@ -121,6 +121,7 @@ export const FULL_ACCESS_FLOOR: ReadonlyArray<{ key: string; only?: RegExp; why:
   { key: "secrets", why: "secrets" },
   { key: "accounts", why: "a member's sign-in and admin flag" },
   { key: "agents", why: "the agent accounts and tokens" },
+  { key: "camp", why: "a camp's desk and its guests' page, but for the named set-up writes" },
   { key: "powers", only: /veto|break-?glass|override|admin-access/i, why: "the veto and the break-glass" },
   // The lead, 24 Nov 2026: the village's modules, variables and settings, and sending email with its recipients named,
   // are opened. What stays of this rule is the sending provider's keys, webhook and domain, the legacy email settings
@@ -237,6 +238,7 @@ export const FULL_ACCESS_KEPT: readonly string[] = [
   POWER_DOOR_KEPT,
   "Applicant data, read only with the Anchor's approval of AI agents and never changed; first replies and decision letters to applicants. No AI selects, ranks or judges applicants.",
   "Voice recordings, and comparing proposals side by side.",
+  "Reading a camp's desk or its guests' page, changing or removing what is already there, and writing to a guest. Setting a camp up is open.",
   "A person's own yes or no to letters, and any email whose recipients the platform cannot name before it goes.",
 ];
 
@@ -249,8 +251,7 @@ export const FULL_ACCESS_WORDS = {
   keyArea: "The village's signing key is a credential. A person replaces it in the app.",
   body: "This write names a power an agent never hands out: the steward's veto, the break-glass, money, a power a badge may never carry, or the admin panel. A person makes it in the app.",
   self: "An agent never acts on its own account through the connector.",
-  deskPerson: "On somebody already on the camp's list, a person changes the address, their answer and who has written to them, on the camp's desk: the address is their way in, and the answer is theirs. When adding somebody, leave the answer and those marks out.",
-  deskPrivate: "What guests told only their hosts is read by a person, on the camp's desk.",
+  deskField: "On the camp's desk an agent sends only what sets it up. The camp's dates once it runs, a guest's answer and the marks of who wrote to them are a person's.",
   notOn: "Full access is not on for this connector. It reaches only the agent of whoever holds the role a person named in Admin, Players, Agents.",
 } as const;
 
@@ -263,6 +264,7 @@ export function fullAccessFloor(method: string, path: string, selfUserId?: strin
   for (const r of ALWAYS_A_PERSON) {
     const f = FULL_ACCESS_FLOOR.find((x) => x.key === r.key);
     if (!f || !r.test(m, p)) continue;
+    if (r.key === "camp" && fullAccessDesk(m, p)) continue;
     if (f.only && !f.only.test(p)) continue;
     if (m === "GET" && r.mode === "writes") continue;
     if (m === "GET" && r.mode === "personal" && opts.applicantDataOpen === true) continue;
@@ -326,65 +328,63 @@ const READS_OPEN_ENTRY = (path: string): AllowedAdminPath => ({
 
 /**
  * A MODULE'S OWN DESK, OUTSIDE /api/admin/ (the lead, 29 Dec 2026). The camp's desk stands beside its guests' page
- * (server/routes/camp.ts), so full access named every other setting of the camp and could not start one. Each route is
- * named here by hand: a new one on that desk stays closed until somebody adds it, and the route's own gate still
- * asks for the camp's power. The floor is read first, so nothing here opens what the floor keeps.
+ * (server/routes/camp.ts), so full access named every other setting of the camp and could not start one. Its set-up
+ * WRITES are named here by hand, and nothing else about the camp is: a new route stays a person's until somebody adds
+ * it, and each route's own gate still asks for the camp's power.
  *
- * Left out on purpose, a person's in the app: taking anything away, sending a guest an email, making or replacing a
- * private link (it is that guest's key), a vote (it is one person's own), any answer, and the hosts' private read.
+ * A person's, always: every read of the desk (hosts-only words, notes and votes), changing or removing what is already
+ * there, the camp's dates once it runs (they decide when its guest list is cleared), writing to a guest, a private link
+ * and a vote (the `camp` rule in shared/agentAdmin.ts, and the second reader's findings of 30 Dec 2026).
  *
  * WHAT IS KEPT. These writes carry guests' names and addresses, which the camp itself clears ninety days after its last
  * day. The approval card shows them all until it is settled and then lets go of them (server/repos/agentWriteConfirmations.ts),
- * and the audit names the route, who the agent says approved it and who pressed Yes, never the agent's sentence or the quote.
+ * and the audit names the route and who pressed Yes, never the agent's sentence, its quote or the name it gives.
  */
 export const FULL_ACCESS_DESKS: readonly AllowedAdminPath[] = [
-  { method: "GET", path: "/api/camp/desk", confirm: "agent", label: "The camp's desk, without anybody's address" },
   { method: "POST", path: "/api/camp/desk/start", confirm: "agent", label: "The camp's desk: start a camp" },
-  { method: "PUT", path: "/api/camp/desk/settings", confirm: "agent", label: "The camp's desk: its name, days and words" },
+  { method: "POST", path: "/api/camp/desk/import", confirm: "agent", label: "The camp's desk: bring in a prepared camp, with its guest list" },
+  { method: "PUT", path: "/api/camp/desk/settings", confirm: "agent", label: "The camp's desk: its name and words" },
   { method: "PUT", path: "/api/camp/desk/days/:day", confirm: "agent", label: "The camp's desk: what one day holds" },
   { method: "POST", path: "/api/camp/desk/blocks", confirm: "agent", label: "The camp's desk: add a time to the week" },
-  { method: "PATCH", path: "/api/camp/desk/blocks/:id", confirm: "agent", label: "The camp's desk: change a time in the week" },
-  { method: "POST", path: "/api/camp/desk/import", confirm: "agent", label: "The camp's desk: bring in a prepared camp, with its guest list" },
   { method: "POST", path: "/api/camp/desk/people", confirm: "agent", label: "The camp's desk: add a person to the list" },
-  { method: "PATCH", path: "/api/camp/desk/people/:id", confirm: "agent", label: "The camp's desk: change a person on the list" },
 ];
 
-/** What guests told only their hosts (food, health, who comes along, a phone number): a person reads it, whatever is open. */
-const DESK_PRIVATE = /^\/api\/camp\/desk\/private(\/|$)/i;
-/** What stands in the audit where the quoted approval would, since a quote can name a guest. */
-export const DESK_NOTE = "their words are not kept here, because they may name a guest";
-/** What stands where the agent's own sentence would, for a write gathered under one yes with a desk's. */
-export const DESK_BESIDE = "Made under one yes with the camp's set-up";
+/** What an agent may send to the two that also do more than set up. A field that is not here is refused, a new one too. */
+const DESK_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  "/api/camp/desk/settings": ["title", "coreFrom", "words", "desk"],
+  "/api/camp/desk/people": ["name", "email", "greet", "role", "note", "group", "seats", "proposal", "lead", "invitedDays", "decision"],
+};
 
-/** The desk route this call is, or null. Pure. */
+/** What stands in the audit where the quote, and the name the agent gives, would: either may name a guest. */
+export const DESK_NOTE = "their words are not kept here, because they may name a guest";
+export const DESK_BY = "its holder";
+/** What stands where the agent's own sentence would, for the camp's switch gathered under one yes with its set-up. */
+export const DESK_BESIDE = "The camp's switch, under one yes with its set-up";
+
+/** The desk write this call is, or null. A day is a real one, so no other words ride in the path. Pure. */
 export function fullAccessDesk(method: string, path: string): AllowedAdminPath | null {
   const m = String(method ?? "").toUpperCase();
-  return FULL_ACCESS_DESKS.find((e) => e.method === m && pathMatches(e.path, String(path ?? ""))) ?? null;
+  const p = String(path ?? "");
+  const found = FULL_ACCESS_DESKS.find((e) => e.method === m && pathMatches(e.path, p)) ?? null;
+  return found?.path.endsWith("/:day") && !/\/\d{4}-\d{2}-\d{2}$/.test(p) ? null : found;
 }
-
-/**
- * What an agent may write about a person on the camp's list. Everything else on that row is a person's: an address once
- * it is there, because whoever holds it can ask for a way in (the coordinator, 30 Dec 2026); a guest's own reply and
- * days; and the marks that say somebody wrote to them. A new field is in here by nobody's oversight: it is refused until named.
- */
-const DESK_PERSON_FIELDS: readonly string[] = ["name", "greet", "role", "note", "group", "seats", "proposal", "lead", "invitedDays", "decision"];
 
 /** Why the body of a desk write is a person's to send, or null. Checked at both calls, before anybody is asked. Pure. */
 export function fullAccessDeskProblem(method: string, path: string, body: unknown): string | null {
-  const desk = fullAccessDesk(method, path);
-  const person = desk?.path === "/api/camp/desk/people" || desk?.path === "/api/camp/desk/people/:id";
-  if (!desk || !person || !body || typeof body !== "object") return null;
-  const may = desk.method === "POST" ? [...DESK_PERSON_FIELDS, "email"] : DESK_PERSON_FIELDS;
-  return Object.keys(body).every((k) => may.includes(k)) ? null : FULL_ACCESS_WORDS.deskPerson;
+  const may = DESK_FIELDS[fullAccessDesk(method, path)?.path ?? ""];
+  if (!may || !body || typeof body !== "object") return null;
+  return Object.keys(body).every((k) => may.includes(k)) ? null : FULL_ACCESS_WORDS.deskField;
 }
 
-/** The camp module's own two settings, the only writes gathered under one yes with its desk's. */
-const CAMP_MODULE_WRITE = /^\/api\/admin\/modules\/camp\/(lifecycle|config)$/i;
-
-/** In a batch that writes to a module's desk, the place of the first write that does not belong with it, or -1. Pure. */
+/** In a batch that writes to the camp's desk, the place of the first write that is neither that nor the camp's own switch, or -1. Pure. */
 export function besideDeskProblem(writes: ReadonlyArray<{ method: string; path: string }>): number {
   if (!writes.some((w) => fullAccessDesk(w.method, w.path))) return -1;
-  return writes.findIndex((w) => !fullAccessDesk(w.method, w.path) && !CAMP_MODULE_WRITE.test(w.path));
+  return writes.findIndex((w) => !fullAccessDesk(w.method, w.path) && w.path.toLowerCase() !== "/api/admin/modules/camp/lifecycle");
+}
+
+/** A path as the records keep it: under /api/camp/ only the route's own words, since an agent may type a guest's name there. Pure. */
+export function recordedPath(path: string): string {
+  return /^\/api\/camp(\/|$)/i.test(path) ? path.split(/[?#]/)[0]!.split("/").slice(0, 5).join("/") : path;
 }
 
 /** The read floor's categories, in plain words, for the agent and the admin panel. */
@@ -415,10 +415,9 @@ export function fullAccessDecision(
   if (!normal.ok && normal.code === "bad_path") return normal;
   const floor = fullAccessFloor(m, path, selfUserId, opts);
   if (floor) return { ok: false, code: "always_a_person", words: floor.words };
-  if (DESK_PRIVATE.test(path)) return { ok: false, code: "always_a_person", words: FULL_ACCESS_WORDS.deskPrivate };
-  // A module's own desk (the lead, 29 Dec 2026), as the holder: a plain member's read of it would be refused.
+  // A module's own desk (the lead, 29 Dec 2026): its named set-up writes, which the floor above let by.
   const desk = fullAccessDesk(m, path);
-  if (desk) return { ok: true, entry: desk, write: m !== "GET", confirm: "agent", fullAccess: true, ...(m === "GET" && opts.readsOpen === true ? { readOpen: true as const } : {}) };
+  if (desk) return { ok: true, entry: desk, write: true, confirm: "agent", fullAccess: true };
   // READS OPEN (the lead, 25 Nov 2026): any read under /api/, without the list, under the read floor. A read the
   // list or the shipped reads did not already open is made as a plain member (`asMember`) outside /api/admin/, so a
   // route that widens for an admin answers the agent as it answers a member.

@@ -109,12 +109,14 @@ export async function confirmationById(db: Db, id: string): Promise<StoredConfir
 /**
  * What a settled approval keeps of a guest list: nothing. The card shows exactly what is sent, so a write to the camp's
  * desk carries guests' names, addresses and numbers while it waits. The camp clears them ninety days after its last day
- * (server/lib/camp.ts), and a copy here would outlive that. Once it is pressed No, used or lapsed, the row keeps which
+ * (server/lib/camp.ts), and a copy here would outlive that. Which rows those are is read from the writes' own paths, never from words in them. Once it is pressed No, used or lapsed, the row keeps which
  * change it was, who decided and when. MySQL sets the columns in this order, so the one the test reads goes last.
  */
-const OF_GUESTS = "LOWER(COALESCE(`detail_json`, '')) LIKE '%/api/camp/desk%'";
+const OF_GUESTS =
+  "(LOWER(COALESCE(`path`, '')) LIKE '/api/camp/desk%' OR LOWER(COALESCE(CAST(JSON_EXTRACT(`detail_json`, '$.writes[*].path') AS CHAR), '')) LIKE '%\"/api/camp/desk%')";
 const LET_GO =
   `\`summary\` = IF(${OF_GUESTS}, COALESCE(\`platform_says\`, 'The camp desk'), \`summary\`), ` +
+  `\`approved_by_claim\` = IF(${OF_GUESTS}, NULL, \`approved_by_claim\`), ` +
   `\`approval_note\` = IF(${OF_GUESTS}, NULL, \`approval_note\`), ` +
   `\`detail_json\` = IF(${OF_GUESTS}, NULL, \`detail_json\`)`;
 
@@ -148,6 +150,6 @@ export async function spendConfirmation(db: Db, id: string): Promise<boolean> {
 
 /** An approval nobody pressed in time, or whose yes was never used, lets go of a guest list too. The daily camp job calls it (server/lib/camp.ts). */
 export async function forgetLapsedGuestLists(db: Db): Promise<number> {
-  const [res] = await db.query(`UPDATE \`agent_write_confirmations\` SET ${LET_GO} WHERE \`expires_at\` <= UTC_TIMESTAMP() AND ${OF_GUESTS}`);
+  const [res] = await db.query(`UPDATE \`agent_write_confirmations\` SET ${LET_GO} WHERE \`expires_at\` <= UTC_TIMESTAMP() AND \`detail_json\` IS NOT NULL AND ${OF_GUESTS}`);
   return Number((res as { affectedRows?: number }).affectedRows ?? 0);
 }
