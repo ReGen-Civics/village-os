@@ -32,6 +32,23 @@ calendar: the file is made in their browser and nothing is asked of anybody. A p
 contact words, written with its country in front, becomes a button to write on WhatsApp or to call; the button
 shows the number it uses, so a host can see it is the right one.
 
+## Setting it up through the connector
+
+The agent of whoever holds the full-access role can set a camp up: switch the module on, start the camp and bring in a
+prepared one (`POST /api/camp/desk/import`, whose `file` is the whole camp file). `admin_batch` gathers the three under
+one yes, with nothing else in it. `FULL_ACCESS_DESKS` in `shared/agentFullAccess.ts` names the two writes of the desk. The
+holder presses Yes in the app after reading exactly what is sent, and each route's own gate still asks for the camp's power.
+
+Everything else about the camp is a person's, whatever a village's agent paths list says (the `camp` rule in
+`shared/agentAdmin.ts`): every read of the desk and of the guests' page, every change to what is already there, writing
+to a guest, a private link and a vote. Bringing in a prepared camp fills only what is empty, and adds the answers and
+people the desk does not have. From an agent it adds people with a yes or a no, and it never states a guest's answer or
+that somebody wrote to them. It gives no address to somebody already on the list, because whoever holds the address can
+ask for a way in. No live view reads the desk or the guests' page either.
+
+The approval card lets go of the guest list once it is pressed, or within a day of lapsing. The audit names the route and
+who pressed Yes, never a guest.
+
 ## How a guest comes in
 
 - **Their private link**, `/camp#k=…`, signed, good for 120 days. The key stands after the `#`, which a browser
