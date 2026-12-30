@@ -552,6 +552,11 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
     group: "village",
     celebrate: false,
   },
+  // The server's emergency password made a link for a founder account (server/lib/emergencyNotice.ts). To every admin.
+  emergency_password: {
+    group: "village",
+    celebrate: false,
+  },
   // The failed-actions report, at most once a day. Never celebrated: a list of
   // what is broken is a chore to get through, not a moment.
   failed_action: {

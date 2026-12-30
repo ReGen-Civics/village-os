@@ -1126,6 +1126,7 @@ import { clientIpConfigFromEnv, clientIpModeLine, deriveClientIp } from "./lib/c
 import { decideAuthTokenSecretAtBoot } from "./lib/secretFloors";
 import { checkPasswordUniformly, dummyHash } from "./lib/passwordCheck";
 import { adminPasswordTooShort, emergencyAddress, passwordDoorThrottled, poolCounter, recordPasswordDoorFailure, SHORT_PASSWORD_ANSWER, shortPasswordLogLine } from "./lib/passwordDoors";
+import { tellAdminsOfEmergencyClaim } from "./lib/emergencyNotice";
 import { alignTableCollations } from "./db/collation";
 import { dbCollection, dbDocument } from "./repos/store-db";
 import {
@@ -8347,6 +8348,7 @@ async function startServer() {
       await recordEvent(getPool(), { kind: "audit", text: "bootstrap:break-glass", actorUserId: null, entityType: "user", entityRef: accountId, audience: "admin" }, { throwOnFailure: true });
     }
     const hadPassword = !!user?.passwordHash;
+    const was = !user ? "nobody" : user.role === "founder" ? "founder" : "member";
     if (user) {
       // R104: a password nobody proved here may be a stranger's, planted at this address first. raiseToFounder ends it (and its sessions and agent reach) in the write that raises the role, and the claim link below then goes to the address.
       user = (await raiseToFounder(members, user, (id, change) => withAgentReachEnded(getPool(), id, change, { notify }).then((r) => r.changed))) ?? user;
@@ -8386,9 +8388,9 @@ async function startServer() {
 
     if (!bootstrapped) {
       void recordEvent(getPool(), { kind: "audit", text: "bootstrap:founder", actorUserId: user.id, entityType: "user", entityRef: user.id, audience: "admin" });
-      // The village's own news, which a visitor may read. The emergency claim is none: it stands in the admin record.
+      // The village's own news, which a visitor may read. The emergency claim is none: the admins hear of it.
       await addActivity("admin", `A founder account was established`, { actorUserId: user.id, entityType: "user", entityRef: user.id });
-    }
+    } else await tellAdminsOfEmergencyClaim({ admins: accountsWithAdminReach, notify }, { id: user.id, name: user.name, was });
     // The claim link is ALWAYS returned to the operator when one was minted:
     // the caller already holds the bootstrap credential, so the link is not an
     // escalation — and email providers accept sends they never deliver

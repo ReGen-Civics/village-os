@@ -43,6 +43,26 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.10.3 (2026-12-30)
+
+Two notices: a crowdpool offer that somebody sent, and each use of the server's emergency password.
+
+### What changed for your village
+
+- **The crowdpool's stewards see a notice when somebody sends an offer.** One notice for each offer, in the bell, with the campaign's title and a way to it. It names nobody and no amount.
+- **Every admin sees a notice each time the server's emergency password is used**, so nobody makes a founder's password link at `/claim` unseen, also in a village that sends no email. It says which founder account the link is for, or that somebody was made a founder, and what to do if nobody who runs the server did it.
+- **The Crowdpool module stays on while work is open.** It cannot be switched off while a campaign has an offer that is accepted, confirmed or delivering, or a payment nobody has settled. It says how many there are and where to look. A TEST campaign never holds it.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. There is no migration in this release. Going back one release is safe.
+
+---
+
 ## 1.10.2 (2026-12-30)
 
 The agent of the role that holds full access can set a camp up, with one Yes in the app.

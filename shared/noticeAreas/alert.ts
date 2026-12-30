@@ -20,6 +20,9 @@ export const ALERT_NOTICE_KEYS = {
   "alert.calendarUnread": { type: "season", values: {} },
   "alert.closingPolicyNotLanded": { type: "governance", values: { title: "text" } },
   "alert.conflictAgreementNotLanded": { type: "governance", values: { title: "text" } },
+  "alert.emergencyPasswordMadeFounder": { type: "emergency_password", values: { name: "text" } },
+  "alert.emergencyPasswordNewFounder": { type: "emergency_password", values: {} },
+  "alert.emergencyPasswordUsed": { type: "emergency_password", values: { name: "text" } },
   "alert.exchangeOrderDisputedUndelivered": { type: "payment", values: { orderId: "text", tokenSlug: "text" } },
   "alert.exchangeOrderRefundedUndelivered": { type: "payment", values: { orderId: "text", tokenSlug: "text" } },
   "alert.exchangeOrdersStuck": { type: "payment", values: { count: "count", ids: "text" } },
@@ -96,6 +99,18 @@ export const ALERT_NOTICE_MESSAGES = {
   },
   "alert.conflictAgreementNotLanded": {
     title: { message: "A carried change to the conflict agreement could not land: {title}", context: "notice alert, title" },
+  },
+  "alert.emergencyPasswordMadeFounder": {
+    title: { message: "The server's emergency password made somebody a founder", context: "notice alert, title" },
+    body: { message: "{name} is a founder now, and there is a link that sets the password of that account. If nobody who runs the server did this, that account must not stay a founder, and ADMIN_PASSWORD has to change where the village is hosted.", context: "notice alert, body" },
+  },
+  "alert.emergencyPasswordNewFounder": {
+    title: { message: "The server's emergency password made somebody a founder", context: "notice alert, title" },
+    body: { message: "There is a new founder account, and a link that sets its password. If nobody who runs the server did this, that account must not stay, and ADMIN_PASSWORD has to change where the village is hosted.", context: "notice alert, body" },
+  },
+  "alert.emergencyPasswordUsed": {
+    title: { message: "The server's emergency password was used", context: "notice alert, title" },
+    body: { message: "It made a link that sets the password of the founder account of {name}. If nobody who runs the server did this, that account needs a new password, and ADMIN_PASSWORD has to change where the village is hosted.", context: "notice alert, body" },
   },
   "alert.exchangeOrderDisputedUndelivered": {
     title: { message: "Exchange order {orderId} was disputed but never delivered any {tokenSlug}. Nothing was clawed back. The treasury was probably short when it settled.", context: "notice alert, title" },

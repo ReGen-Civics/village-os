@@ -101,6 +101,7 @@ import { ackWordsOf } from "./crowdpoolAck";
 import { offerBodyMark } from "./crowdpoolVillage";
 import type { CrowdpoolAdminCode } from "../../shared/crowdpoolRoutes";
 import { emailKeyOf } from "../../shared/comms/address";
+import { offerNamesPerson } from "../lib/crowdpoolOwnOffer";
 import {
   acknowledgementOf,
   addAgreementVersion,
@@ -782,13 +783,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
    * maker matched by the verified address the offer was made with. A household member named only by a typed
    * name, with no account, cannot be matched by anything the server holds.
    */
-  const isMine = (rec: OfferRecord, who: { id: string; emailKey: string | null }) => {
-    // K26: the person, not the spelling (the contract's personKeyOf). steward+cp@ is the steward, and so is a full-width at sign.
-    const me = personKeyOf(who.emailKey);
-    return rec.userId === who.id ||
-      rec.holders.some((h) => h.userId === who.id || (me !== null && personKeyOf(h.emailKey) === me)) ||
-      (me !== null && personKeyOf(rec.emailKey) === me);
-  };
+  // K26: the person, not the spelling. The rule is `offerNamesPerson` (server/lib/crowdpoolOwnOffer.ts), which the notice of a sent offer reads too.
+  const isMine = (rec: OfferRecord, who: { id: string; emailKey: string | null }) => offerNamesPerson(rec, who);
 
   /** K16: the holders still unconfirmed. While any is, the offer is not shortlisted, valued, placed or accepted. */
   const unverified = (rec: OfferRecord) => unverifiedHolders(rec.offer);
