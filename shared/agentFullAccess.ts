@@ -362,9 +362,9 @@ export function besideDeskProblem(writes: ReadonlyArray<{ method: string; path: 
   return writes.findIndex((w) => !fullAccessDesk(w.method, w.path) && w.path.toLowerCase() !== "/api/admin/modules/camp/lifecycle");
 }
 
-/** A path as the records keep it: one that speaks of the camp outside /api/admin/ is a named write or no more than "/api/camp", since an agent may type a guest's name there. Pure. */
+/** A path as the records keep it: one of the camp's own, however it is typed, is a named write or no more than "/api/camp", since an agent may type a guest's name there. Pure. */
 export function recordedPath(path: string): string {
-  if (/^\/api\/admin\//i.test(path) || !/(^|[^a-z0-9])camp([^a-z0-9]|$)/i.test(path)) return path;
+  if (!/^\/*(api\/+)?camp(?![a-z0-9_-])/i.test(path)) return path;
   return FULL_ACCESS_DESKS.find((e) => pathMatches(e.path, path))?.path ?? "/api/camp";
 }
 

@@ -88,8 +88,8 @@ export interface AgentConfirmation {
   expiresAt: string;
 }
 
-/** The most an approval card can hold, in bytes: its column takes 65,535 (0449), and what does not fit is refused in words. */
-export const CONFIRM_DETAIL_MAX = 60_000;
+/** The most an approval card can hold, in bytes: what its column takes (0449). What does not fit is refused in words. */
+export const CONFIRM_DETAIL_MAX = 65_535;
 export const detailTooLong = (detail: unknown): boolean => new TextEncoder().encode(JSON.stringify(detail ?? null)).length > CONFIRM_DETAIL_MAX;
 
 export const AGENT_CONFIRM_WORDS = {

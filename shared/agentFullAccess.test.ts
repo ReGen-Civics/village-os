@@ -334,7 +334,8 @@ describe("what full access opens, and how", () => {
       expect(recordedPath("/api/camp/desk/import")).toBe("/api/camp/desk/import");
       for (const typed of ["/api/camp/desk/people/Gale-Winds", "/api/camp/desk/import/Gale-Winds", "/api/camp/desk/people?email=gale@example.test", "/api/camp/desk/Gale-Winds", "/api/camp/offers/Gale-Winds", "/api/camp/desk/people&name=Gale-Winds", "/camp/desk/people/Gale-Winds", "/api//camp/desk/people/Gale-Winds"]) expect(recordedPath(typed), typed).toBe("/api/camp");
       expect(recordedPath("/api/admin/modules/camp/lifecycle")).toBe("/api/admin/modules/camp/lifecycle");
-      expect(recordedPath("/api/crowdpool/campaigns/spring")).toBe("/api/crowdpool/campaigns/spring");
+      // A role, a page or a badge may be called after a camp, and its records keep their own path.
+      for (const own of ["/api/crowdpool/campaigns/spring", "/api/org/role-edit/camp-cook", "/api/org/role-edit/camp", "/api/campfire/camp"]) expect(recordedPath(own), own).toBe(own);
       expect(recordedPath("/api/admin/faqs/steward")).toBe("/api/admin/faqs/steward");
     });
   });
