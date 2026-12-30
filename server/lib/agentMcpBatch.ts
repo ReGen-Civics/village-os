@@ -166,6 +166,7 @@ export function adminBatchTool(adminRequest: () => ToolDef): ToolDef {
       }
       const echo = { summary, writes: plan.planned.map((p) => p.echo) };
       const hash = batchHash(echo);
+      const withDesk = plan.planned.some((p) => fullAccessDesk(p.write.method, p.write.path));
 
       if (args.confirmToken === undefined) {
         if (detailTooLong({ writes: plan.planned.map((p) => p.shown) })) {
@@ -173,7 +174,8 @@ export function adminBatchTool(adminRequest: () => ToolDef): ToolDef {
           return { ok: false, error: AGENT_CONFIRM_WORDS.tooLong, detail: { code: "too_long" } };
         }
         const asked = await ctx.personYes.ask({
-          tool: TOOL, kind: "batch", method: null, path: null, echoHash: hash, summary,
+          // A card that holds a guest list says so in its path, which is how its row lets go of it (server/repos/agentWriteConfirmations.ts).
+          tool: TOOL, kind: "batch", method: null, path: withDesk ? "/api/camp/desk" : null, echoHash: hash, summary,
           platformSays: `${plan.planned.length} changes, made in this order with one yes. The first one refused stops the rest`,
           detail: { writes: plan.planned.map((p) => p.shown) },
           agentSays: null,
@@ -216,7 +218,7 @@ export function adminBatchTool(adminRequest: () => ToolDef): ToolDef {
       const asWrites: ToolContext = {
         ...ctx,
         personYes: { ask: ctx.personYes.ask, find: async () => yes, spend: async () => true },
-        ...(plan.planned.some((p) => fullAccessDesk(p.write.method, p.write.path)) ? { besideDesk: true as const } : {}),
+        ...(withDesk ? { besideDesk: true as const } : {}),
       };
       const made: Array<{ index: number; summary: string; answer: unknown }> = [];
       for (let i = 0; i < plan.planned.length; i++) {

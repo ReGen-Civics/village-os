@@ -28,6 +28,7 @@ import { spawn, type ChildProcess } from "child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb, waitForPortFree } from "./db/testDb";
 import { waitForHealth } from "./db/e2eBoot";
+import { sweepCamp } from "./lib/camp";
 import { forgetLapsedGuestLists } from "./repos/agentWriteConfirmations";
 
 const DB_CONFIGURED = testDbConfigured();
@@ -662,7 +663,11 @@ describe.skipIf(!DB_CONFIGURED)("a camp set up by the operations role's agent, w
   };
   let vat = "";
   let founderId = "";
-  const run = async (name: string, args: Record<string, unknown>) => (await tool(vat, name, args)).json.result;
+  const run = async (name: string, args: Record<string, unknown>) => {
+    const r = await tool(vat, name, args);
+    if (!r.json?.result) throw new Error(`${name} answered ${r.status}: ${r.text}`);
+    return r.json.result;
+  };
   /** Every table but the camp's own, read whole: whether any still holds these words. */
   const heldOutside = async (words: string): Promise<string[]> => {
     const [tables] = await pool.query<any[]>("SELECT TABLE_NAME AS t FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME NOT LIKE 'camp%'"); // module-review-ok: the scratch schema this suite provisioned, read to prove a guest is kept nowhere else
@@ -716,25 +721,28 @@ describe.skipIf(!DB_CONFIGURED)("a camp set up by the operations role's agent, w
     expect(listed.status, "a saved list cannot open it").not.toBe(200);
     const refused: Array<[string, string, Record<string, unknown>]> = [
       ["PATCH", `people/${gale.id}`, { email: "somebody.else@example.test" }], ["PATCH", `people/${gale.id}`, { reply: "cant" }], ["DELETE", `people/${gale.id}`, {}],
-      ["POST", `people/${gale.id}/link`, {}], ["POST", `people/${gale.id}/send`, {}], ["PUT", "settings", { startsOn: "2026-01-05", endsOn: "2026-01-08" }], ["POST", "people", { name: "New Guest", reply: "coming" }],
+      ["POST", `people/${gale.id}/link`, {}], ["POST", `people/${gale.id}/send`, {}], ["PUT", "settings", { startsOn: "2026-01-05", endsOn: "2026-01-08" }], ["PUT", "settings", { words: { purpose: "" }, desk: { replyTo: "whoever.else@example.test" } }], ["PUT", `days/${day(0)}`, { text: "" }], ["POST", "people", { name: "New Guest" }], ["POST", "blocks", { day: day(0), start: 540, end: 600, title: "New" }],
     ];
     for (const [method, path, body] of refused) expect((await run("admin_request", { summary: "Change something on the camp's desk.", method, path: `/api/camp/desk/${path}`, body: { ...body, ...says } })).isError, `${method} ${path}`).toBe(true);
-    const mixed = await run("admin_batch", { summary: "Change a day and a setting.", writes: [{ summary: "Say what the first day holds.", method: "PUT", path: `/api/camp/desk/days/${day(0)}`, body: { text: "Arrive and rest.", ...says } }, { summary: "Change how many days ahead the calendar shows.", method: "PUT", path: "/api/admin/variables/events.upcoming_days", body: { value: 30, ...says } }] });
+    const mixed = await run("admin_batch", { summary: "Bring in a list and change a setting.", writes: [{ summary: "Bring in one more list.", method: "POST", path: "/api/camp/desk/import", body: { file: { people: [{ name: "New Guest" }] }, ...says } }, { summary: "Change how many days ahead the calendar shows.", method: "PUT", path: "/api/admin/variables/events.upcoming_days", body: { value: 30, ...says } }] });
     expect(mixed.isError).toBe(true);
     expect((await call("GET", "/api/agent/confirmations")).json.waiting).toEqual([]);
   });
 
   it("gives no address to somebody already on the list", async () => {
-    const again = { summary: "Bring in one more list.", method: "POST", path: "/api/camp/desk/import", body: { file: { people: [{ name: "finn moss", email: "whoever.else@example.test" }, { name: "Ivy Brook" }] }, ...says } };
+    const again = { summary: "Bring in one more list.", method: "POST", path: "/api/camp/desk/import", body: { file: { people: [{ name: "finn moss", email: "whoever.else@example.test" }, { name: "Ivy Brook", decision: "invite", invited: true, emailed: true, reply: "coming", days: [day(0)] }] }, ...says } };
     const first = (await run("admin_request", again)).structuredContent;
     expect((await call("POST", `/api/agent/confirmations/${first.personYes.id}/confirm`)).status).toBe(200);
     expect((await run("admin_request", { ...again, confirmToken: first.confirmToken })).structuredContent.answer).toMatchObject({ added: 1, updated: 0 });
     const [rows] = await sql("SELECT email FROM camp_people WHERE name = 'Finn Moss'");
     expect(rows).toEqual([{ email: null }]);
+    // What a guest answered, and who wrote to them, is never an agent's to state.
+    const ivy = (await call("GET", "/api/camp/desk")).json.people.find((p: any) => p.name === "Ivy Brook");
+    expect(ivy).toMatchObject({ decision: "invite", reply: "", days: [], invited: false, emailed: false });
   });
 
   it("keeps the guest nowhere but in the camp, whether the yes was used, a no, or never pressed", async () => {
-    const one = { summary: `Add ${GUEST.name} again.`, method: "POST", path: "/api/camp/desk/people", body: { ...GUEST, ...says } };
+    const one = { summary: `Add ${GUEST.name} again.`, method: "POST", path: "/api/camp/desk/import", body: { file: { people: [GUEST] }, ...says } };
     const no = (await run("admin_request", one)).structuredContent;
     expect(await heldOutside(GUEST.email)).toEqual(["agent_write_confirmations"]);
     expect((await call("POST", `/api/agent/confirmations/${no.personYes.id}/decline`)).status).toBe(200);
@@ -745,12 +753,26 @@ describe.skipIf(!DB_CONFIGURED)("a camp set up by the operations role's agent, w
     expect(await forgetLapsedGuestLists(pool)).toBe(1);
     expect(await forgetLapsedGuestLists(pool)).toBe(0);
 
+    // A token writes twenty times an hour, and this suite needs a few more.
+    vat = await mint(founderToken, ["admin"]);
     // An agent that types a guest where the path goes, and one that names the desk in a sentence about something else.
     await run("admin_request", { summary: "Change this guest.", method: "PATCH", path: `/api/camp/desk/people/${GUEST.name.replace(" ", "-")}`, body: { note: "x", ...says } });
     const plain = { summary: "Show thirty days ahead (/api/camp/desk).", method: "PUT", path: "/api/admin/variables/events.upcoming_days", body: { value: 30, approvedBy: "The lead", approvalNote: "Yes, thirty days." } };
     const asked = (await run("admin_request", plain)).structuredContent;
     expect((await call("POST", `/api/agent/confirmations/${asked.personYes.id}/confirm`)).status).toBe(200);
     expect((await run("admin_request", { ...plain, confirmToken: asked.confirmToken })).isError ?? false).toBe(false);
+    // A sentence cut in the middle of an emoji is JSON to JavaScript and not to MySQL: No, Yes and the daily job go on as before.
+    const cut = { ...plain, summary: `${"a".repeat(399)}\u{1F331} and on.` };
+    const odd = (await run("admin_request", { ...cut, body: { ...cut.body, value: 32 } })).structuredContent;
+    expect((await call("POST", `/api/agent/confirmations/${odd.personYes.id}/decline`)).status).toBe(200);
+    const again = (await run("admin_request", cut)).structuredContent;
+    expect((await call("POST", `/api/agent/confirmations/${again.personYes.id}/confirm`)).status).toBe(200);
+    const done = await run("admin_request", { ...cut, confirmToken: again.confirmToken });
+    expect(done.isError ?? false, JSON.stringify(done)).toBe(false);
+    await run("admin_request", { ...cut, body: { ...cut.body, value: 31 } });
+    await sql("UPDATE agent_write_confirmations SET expires_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 MINUTE) WHERE status = 'waiting'");
+    await sweepCamp(pool);
+    await sql("DELETE FROM agent_write_confirmations WHERE id IN (?)", [[odd.personYes.id, again.personYes.id]]);
     const [kept] = await sql("SELECT summary, approval_note, detail_json FROM agent_write_confirmations WHERE id = ?", [asked.personYes.id]);
     expect((kept as any[])[0]).toMatchObject({ summary: plain.summary, approval_note: "Yes, thirty days.", detail_json: expect.stringContaining("upcoming_days") });
     await sql("DELETE FROM agent_write_confirmations WHERE id = ?", [asked.personYes.id]);

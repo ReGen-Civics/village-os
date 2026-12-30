@@ -109,11 +109,10 @@ export async function confirmationById(db: Db, id: string): Promise<StoredConfir
 /**
  * What a settled approval keeps of a guest list: nothing. The card shows exactly what is sent, so a write to the camp's
  * desk carries guests' names, addresses and numbers while it waits. The camp clears them ninety days after its last day
- * (server/lib/camp.ts), and a copy here would outlive that. Which rows those are is read from the writes' own paths, never from words in them. Once it is pressed No, used or lapsed, the row keeps which
+ * (server/lib/camp.ts), and a copy here would outlive that. Which rows those are is read from the row's own path, which a batch carries too (server/lib/agentMcpBatch.ts), never from what it holds: MySQL refuses to read some of what JavaScript writes as JSON, and a row it cannot read would stop a No, a write and the camp's daily job. Once it is pressed No, used or lapsed, the row keeps which
  * change it was, who decided and when. MySQL sets the columns in this order, so the one the test reads goes last.
  */
-const OF_GUESTS =
-  "(LOWER(COALESCE(`path`, '')) LIKE '/api/camp/desk%' OR LOWER(COALESCE(CAST(JSON_EXTRACT(`detail_json`, '$.writes[*].path') AS CHAR), '')) LIKE '%\"/api/camp/desk%')";
+const OF_GUESTS = "LOWER(COALESCE(`path`, '')) LIKE '/api/camp/desk%'";
 const LET_GO =
   `\`summary\` = IF(${OF_GUESTS}, COALESCE(\`platform_says\`, 'The camp desk'), \`summary\`), ` +
   `\`approved_by_claim\` = IF(${OF_GUESTS}, NULL, \`approved_by_claim\`), ` +

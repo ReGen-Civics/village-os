@@ -261,6 +261,9 @@ function withoutWordsSegment(p: string): string {
   return p.replace(WORDS_ONLY_ROUTE, "$1_$2").replace(ROLE_EDIT_SAVE, "$1_");
 }
 
+/** Every path of the camp but its door and the number that says something moved, which answer a stranger too. */
+export const isCampPath = (path: string): boolean => /^\/api\/camp(\/|$)/i.test(path) && !/^\/api\/camp\/(door|rev)\/?$/i.test(path);
+
 export const ALWAYS_A_PERSON: ReadonlyArray<{ key: string; words: string; mode: PersonMode; test: (method: string, path: string) => boolean }> = [
   {
     key: "erasure",
@@ -357,7 +360,7 @@ export const ALWAYS_A_PERSON: ReadonlyArray<{ key: string; words: string; mode: 
     key: "camp",
     mode: "always",
     words: "The camp's desk and its guests' page are a person's to read and to change: who is invited, and what guests told their hosts.",
-    test: (_m, p) => /^\/api\/camp\/(me|desk)(\/|$)/i.test(p),
+    test: (_m, p) => isCampPath(p),
   },
 ];
 
@@ -489,9 +492,13 @@ export function effectiveAgentAdminPaths(stored: unknown): AgentAdminPathsDoc {
   if (stored === null || stored === undefined) return DEFAULT_AGENT_ADMIN_PATHS;
   // A path saved before the money rule named it (security fix, 28 Nov 2026) is left out, and the rest of the list keeps
   // working: one route that moves value never throws away a village's whole list. Every call to it is refused anyway.
+  // So is a camp path saved before the camp's own rule (30 Dec 2026).
   const r = stored && typeof stored === "object" ? (stored as Record<string, unknown>) : null;
   const kept = r && Array.isArray(r.paths)
-    ? { ...r, paths: r.paths.filter((e) => !(e && typeof e === "object" && namesValueRoute(String((e as Record<string, unknown>).method ?? ""), String((e as Record<string, unknown>).path ?? "")))) }
+    ? { ...r, paths: r.paths.filter((e) => {
+        const x = (e && typeof e === "object" ? e : {}) as Record<string, unknown>;
+        return !namesValueRoute(String(x.method ?? ""), String(x.path ?? "")) && !isCampPath(String(x.path ?? ""));
+      }) }
     : stored;
   const parsed = parseAgentAdminPaths(kept, { leadApprovedWrites: true });
   return parsed.ok ? parsed.value : DEFAULT_AGENT_ADMIN_PATHS;

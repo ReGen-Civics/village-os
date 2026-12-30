@@ -754,7 +754,8 @@ export function register(app: Express, deps: Deps): void {
     const b = body(req);
     const raw = b.file && typeof b.file === "object" ? JSON.stringify(b.file) : String(b.list ?? "");
     const agent = cameThroughAnAgent(req);
-    const incoming = readImport(raw, all);
+    // A guest's own answer, and the marks that say somebody wrote to them, are never an agent's to state (30 Dec 2026).
+    const incoming = readImport(raw, all).map((r) => (agent ? { ...r, reply: "" as const, days: [], invited: false, emailed: false } : r));
     const file = readCampFile(raw, all);
     const filled = file ? await fillFrom(camp, file) : 0;
     if (incoming.length === 0 && filled === 0) return refuse(res, 400, "camp.emptyList", "Nothing to bring in. Paste one person a line, as name, email.");

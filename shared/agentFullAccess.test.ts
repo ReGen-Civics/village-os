@@ -24,6 +24,7 @@ import { describe, expect, it } from "vitest";
 import {
   adminRequestDecision,
   ALWAYS_A_PERSON,
+  effectiveAgentAdminPaths,
   parseAgentAdminPaths,
   DEFAULT_AGENT_ADMIN_PATHS,
   isFloorCapability,
@@ -44,7 +45,6 @@ import {
   approvalCovers,
   besideDeskProblem,
   FULL_ACCESS_DESKS,
-  fullAccessDeskProblem,
   recordedPath,
   FULL_ACCESS_EMAIL_SENDS,
   FULL_ACCESS_FLOOR,
@@ -239,7 +239,7 @@ describe("the walk: every route the server registers that a floor rule names is 
       for (const open of [false, true]) {
         const key = floorRuleFor(r.method, r.path, open);
         if (!key) continue;
-        // The camp's six named set-up writes are the one hole in its rule (the lead, 29 Dec 2026), held by their own tests below.
+        // The camp's two named set-up writes are the one hole in its rule (the lead, 29 Dec 2026), held by their own tests below.
         if (key === "camp" && FULL_ACCESS_DESKS.some((e) => e.method === r.method && e.path === r.pattern)) continue;
         floored++;
         seen.add(key);
@@ -280,10 +280,10 @@ describe("what full access opens, and how", () => {
   describe("a module's own desk: the camp's (the lead, 29 Dec 2026)", () => {
     /** Every camp route the server registers, as a path that could be called. A new one is in here the day it lands. */
     const camp = Array.from(readFileSync("server/routes/camp.ts", "utf8").matchAll(/app\.(get|post|put|patch|delete)\("(\/api\/camp[^"]*)"/g), (m) => ({ method: m[1]!.toUpperCase(), route: m[2]!, path: m[2]!.replace(":day", "2027-01-25").replace(/:[A-Za-z]+/g, "x-1") }));
-    const named = ["POST /api/camp/desk/blocks", "POST /api/camp/desk/import", "POST /api/camp/desk/people", "POST /api/camp/desk/start", "PUT /api/camp/desk/days/:day", "PUT /api/camp/desk/settings"];
+    const named = ["POST /api/camp/desk/import", "POST /api/camp/desk/start"];
     const reads = { ...FULL, readsOpen: true };
 
-    it("opens the named set-up writes and not one other camp route, with open reads too", () => {
+    it("opens the two set-up writes and not one other camp route, with open reads too", () => {
       expect(camp.length).toBeGreaterThan(30);
       expect(FULL_ACCESS_DESKS.map((e) => `${e.method} ${e.path}`).sort()).toEqual(named);
       for (const opts of [FULL, reads]) {
@@ -291,7 +291,7 @@ describe("what full access opens, and how", () => {
         // The guests' door, and the number that says something moved, answer a stranger too: open reads ask them as a member.
         expect(open.filter((r) => !["GET /api/camp/door", "GET /api/camp/rev"].includes(r)).sort()).toEqual(named);
       }
-      for (const [m, path] of [["POST", "something-new"], ["POST", "start/again"], ["PUT", "days/Gale-Winds"], ["PUT", "days/2027-1-5"]] as const) {
+      for (const [m, path] of [["POST", "something-new"], ["POST", "start/again"], ["PUT", "import"], ["POST", "people"], ["PUT", "settings"]] as const) {
         expect(fullAccessDecision(m, `/api/camp/desk/${path}`, EMPTY, SELF, FULL), path).toMatchObject({ ok: false, code: "always_a_person" });
       }
     });
@@ -302,21 +302,23 @@ describe("what full access opens, and how", () => {
         for (const opts of [FULL, reads, {}, { applicantDataOpen: true }]) for (const m of ["GET", "HEAD"]) expect(fullAccessDecision(m, path, list, SELF, opts), `${m} ${path}`).toMatchObject({ ok: false });
         expect(parseAgentAdminPaths({ paths: list.paths }).ok, path).toBe(false);
       }
-      expect(parseAgentAdminPaths({ paths: [{ method: "POST", path: "/api/camp/desk/start", confirm: "agent", label: "x" }] }).ok).toBe(false);
+      for (const [method, path] of [["POST", "/api/camp/desk/start"], ["DELETE", "/api/camp/feedback/:id"], ["PATCH", "/api/camp/offers/:id"], ["DELETE", "/api/camp/harvest/:id"]]) {
+        expect(parseAgentAdminPaths({ paths: [{ method, path, confirm: "agent", label: "x" }] }).ok, path).toBe(false);
+      }
+    });
+
+    it("leaves a camp path out of a list saved before this rule, and keeps the rest of the village's list", () => {
+      const own = { method: "GET", path: "/api/admin/seasons", confirm: "agent", label: "Seasons" };
+      const stored = { paths: [{ method: "GET", path: "/api/camp/desk", confirm: "agent", label: "The camp" }, own] };
+      expect(effectiveAgentAdminPaths(stored)).toEqual({ paths: [own] });
+      // A list that never named the camp reads exactly as it did, and so do no list and one that cannot be read.
+      expect(effectiveAgentAdminPaths({ paths: [own] })).toEqual({ paths: [own] });
+      expect(effectiveAgentAdminPaths({ paths: [] })).toEqual({ paths: [] });
+      for (const odd of [null, "x", { paths: "x" }, { paths: [null, own] }]) expect(effectiveAgentAdminPaths(odd), JSON.stringify(odd)).toEqual(DEFAULT_AGENT_ADMIN_PATHS);
     });
 
     it("stays shut to any other agent, and to this one with the switch off", () => {
-      for (const e of FULL_ACCESS_DESKS) expect(fullAccessDecision(e.method, e.path.replace(":day", "2027-01-25"), EMPTY, SELF, { readsOpen: true, leadApprovedWrites: true }), e.path).toMatchObject({ ok: false, code: "always_a_person" });
-    });
-
-    it("takes only the fields that set a camp up", () => {
-      const people = "/api/camp/desk/people";
-      const settings = "/api/camp/desk/settings";
-      for (const k of ["reply", "days", "invited", "emailed", "kind", "somethingNew"]) expect(fullAccessDeskProblem("POST", people, { name: "Gale", [k]: "" }), k).toBe(FULL_ACCESS_WORDS.deskField);
-      for (const k of ["startsOn", "endsOn", "somethingNew"]) expect(fullAccessDeskProblem("PUT", settings, { title: "Camp", [k]: "2026-01-05" }), k).toBe(FULL_ACCESS_WORDS.deskField);
-      expect(fullAccessDeskProblem("POST", people, { name: "Gale", email: "gale@example.test", decision: "invite" })).toBeNull();
-      expect(fullAccessDeskProblem("PUT", settings, { title: "Camp", words: {}, desk: {}, coreFrom: null })).toBeNull();
-      expect(fullAccessDeskProblem("PUT", "/api/admin/faqs/steward", { startsOn: "x" })).toBeNull();
+      for (const e of FULL_ACCESS_DESKS) expect(fullAccessDecision(e.method, e.path, EMPTY, SELF, { readsOpen: true, leadApprovedWrites: true }), e.path).toMatchObject({ ok: false, code: "always_a_person" });
     });
 
     it("gathers only its own switch beside it, which is no lead-approved write", () => {
@@ -329,8 +331,10 @@ describe("what full access opens, and how", () => {
     });
 
     it("keeps no words of the agent's in a recorded path", () => {
-      expect(recordedPath("/api/camp/desk/people/Gale-Winds")).toBe("/api/camp/desk/people");
-      expect(recordedPath("/api/camp/desk/people?email=gale@example.test")).toBe("/api/camp/desk/people");
+      expect(recordedPath("/api/camp/desk/import")).toBe("/api/camp/desk/import");
+      for (const typed of ["/api/camp/desk/people/Gale-Winds", "/api/camp/desk/import/Gale-Winds", "/api/camp/desk/people?email=gale@example.test", "/api/camp/desk/Gale-Winds", "/api/camp/offers/Gale-Winds", "/api/camp/desk/people&name=Gale-Winds", "/camp/desk/people/Gale-Winds", "/api//camp/desk/people/Gale-Winds"]) expect(recordedPath(typed), typed).toBe("/api/camp");
+      expect(recordedPath("/api/admin/modules/camp/lifecycle")).toBe("/api/admin/modules/camp/lifecycle");
+      expect(recordedPath("/api/crowdpool/campaigns/spring")).toBe("/api/crowdpool/campaigns/spring");
       expect(recordedPath("/api/admin/faqs/steward")).toBe("/api/admin/faqs/steward");
     });
   });

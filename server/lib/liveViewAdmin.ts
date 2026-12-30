@@ -43,6 +43,7 @@ export const LIVE_VIEW_ADMIN_REFUSED: Readonly<Record<string, string>> = {
   "/api/visitor/me/export": "a visitor's own record",
   // A camp's guests, and what they told only their hosts.
   "/api/camp/desk": "a camp's guest list, with the notes, votes and words only its hosts read",
+  "/api/camp/me": "the camp as one of its guests or hosts reads it, private answers included",
   // Secrets and key state, masked or not.
   "/api/admin/integrations": "the village's secrets and their state",
   "/api/admin/identity/signing-key": "the village's signing key and its state",
@@ -97,6 +98,15 @@ const compiled = Object.keys(LIVE_VIEW_ADMIN_REFUSED).sort((a, b) => b.length - 
   // The listed path, or anything beneath it on a segment boundary; a :param is one segment.
   re: new RegExp(`^${p.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/:[a-z_]+/gi, "[^/]+")}(?:/.*)?$`),
 }));
+
+/** What no live view reads, the plain one included: its holder may host a camp through their role (30 Dec 2026). */
+const REFUSED_TO_EVERY_VIEW: readonly string[] = ["/api/camp/desk", "/api/camp/me"];
+
+/** The path this request falls under that no live view reads, or null. */
+export function refusedForEveryView(path: string): string | null {
+  const hit = refusedForAdminView(path);
+  return hit && REFUSED_TO_EVERY_VIEW.includes(hit) ? hit : null;
+}
 
 /** The listed path this request path falls under, or null when the admin live view may read it. */
 export function refusedForAdminView(path: string): string | null {

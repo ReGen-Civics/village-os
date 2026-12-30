@@ -34,16 +34,16 @@ shows the number it uses, so a host can see it is the right one.
 
 ## Setting it up through the connector
 
-The agent of whoever holds the full-access role can set a camp up: switch the module on, start the camp, bring in a
-prepared one (`POST /api/camp/desk/import`, whose `file` is the whole camp file), and add words, days, times and people.
-`admin_batch` gathers it under one yes, with nothing else in it but the camp's own switch. `FULL_ACCESS_DESKS` in
-`shared/agentFullAccess.ts` names each write. The holder presses Yes in the app after reading exactly what is sent, and
-each route's own gate still asks for the camp's power.
+The agent of whoever holds the full-access role can set a camp up: switch the module on, start the camp and bring in a
+prepared one (`POST /api/camp/desk/import`, whose `file` is the whole camp file). `admin_batch` gathers the three under
+one yes, with nothing else in it. `FULL_ACCESS_DESKS` in `shared/agentFullAccess.ts` names the two writes of the desk. The
+holder presses Yes in the app after reading exactly what is sent, and each route's own gate still asks for the camp's power.
 
 Everything else about the camp is a person's, whatever a village's agent paths list says (the `camp` rule in
-`shared/agentAdmin.ts`): every read of the desk and of the guests' page, changing or removing what is already there, the
-camp's dates once it runs, writing to a guest, a private link and a vote. An agent's import adds people and never gives an
-address to somebody already on the list, because whoever holds the address can ask for a way in.
+`shared/agentAdmin.ts`): every read of the desk and of the guests' page, every change to what is already there, writing to
+a guest, a private link and a vote. Bringing in a prepared camp fills only what is empty. From an agent it adds people with
+a yes or a no, and it never states a guest's answer or that somebody wrote to them. It gives no address to somebody already
+on the list, because whoever holds the address can ask for a way in. No live view reads the desk or the guests' page either.
 
 The approval card lets go of the guest list once it is pressed, or within a day of lapsing. The audit names the route and
 who pressed Yes, never a guest.
