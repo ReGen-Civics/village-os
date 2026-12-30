@@ -25,6 +25,7 @@
  */
 import { AGENT_CONFIRM_HREF, AGENT_CONFIRM_WORDS, BATCH_MAX, BATCH_MIN, type ConfirmWrite } from "../../shared/agentWriteConfirm";
 import { readLeadApproval, withoutApproval } from "../../shared/agentAdmin";
+import { fullAccessDesk } from "../../shared/agentFullAccess";
 import type { PersonYes, ToolContext, ToolDef } from "./agentMcp";
 import { boundEcho, personYesFor } from "./agentPersonYes";
 import { echoHash } from "./agentTokens";
@@ -205,6 +206,7 @@ export function adminBatchTool(adminRequest: () => ToolDef): ToolDef {
       const asWrites: ToolContext = {
         ...ctx,
         personYes: { ask: ctx.personYes.ask, find: async () => yes, spend: async () => true },
+        ...(plan.planned.some((p) => fullAccessDesk(p.write.method, p.write.path)) ? { besideDesk: true as const } : {}),
       };
       const made: Array<{ index: number; summary: string; answer: unknown }> = [];
       for (let i = 0; i < plan.planned.length; i++) {

@@ -744,7 +744,9 @@ export function register(app: Express, deps: Deps): void {
   /** A pasted list. Somebody already here by name or address is updated only where the desk has nothing yet. */
   app.post("/api/camp/desk/import", asStaff("camp.host", async (req, res, { camp, userId }) => {
     const all = daysOf(camp.startsOn, camp.endsOn);
-    const raw = String(body(req).list ?? "");
+    // Pasted words, or a prepared camp as it is: an agent sends the file itself, so its approval card reads as a file.
+    const b = body(req);
+    const raw = b.file && typeof b.file === "object" ? JSON.stringify(b.file) : String(b.list ?? "");
     const incoming = readImport(raw, all);
     const file = readCampFile(raw, all);
     const filled = file ? await fillFrom(camp, file) : 0;

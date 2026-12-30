@@ -22,6 +22,18 @@ Where this file and the code disagree, the code wins and this file is stale. The
 A village needs its email sender set up for codes and invitations. Without it a host can still copy each
 guest's private link.
 
+## Setting it up through the connector
+
+The agent of whoever holds the full-access role can set a camp up: switch the module on, start the camp, and bring in a
+prepared one (`POST /api/camp/desk/import`, whose `file` is the whole camp file), gathered under one yes with
+`admin_batch`. `FULL_ACCESS_DESKS` in `shared/agentFullAccess.ts` names each route, and a new one on the desk stays shut
+until somebody adds it there. The holder presses Yes in the app after reading exactly what is sent, and each route's own
+gate still asks for the camp's power.
+
+A person still does the rest in the app: taking anything away, emailing a guest, a private link, a vote, an answer, and
+reading what guests told only their hosts. The approval card lets go of the guest list once it is settled, and the audit
+names the route and who pressed Yes, never a guest.
+
 ## How a guest comes in
 
 - **Their private link**, `/camp#k=…`, signed, good for 120 days. The key stands after the `#`, which a browser

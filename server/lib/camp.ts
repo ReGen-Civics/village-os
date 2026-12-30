@@ -42,6 +42,7 @@ import {
 import { emailKeyOf } from "../../shared/comms/address";
 import { extrasFor } from "../repos/memberEmails";
 import { hasAccountAt } from "../repos/portalEntries";
+import { forgetLapsedGuestLists } from "../repos/agentWriteConfirmations";
 import * as repo from "../repos/camp";
 import type { CampRow, PersonRow } from "../repos/camp";
 
@@ -355,6 +356,7 @@ export async function exportCampPerson(pool: Pool, user: { id: unknown; email?: 
 export async function sweepCamp(pool: Pool): Promise<number> {
   let n = 0;
   await repo.dropSpentCodes(pool);
+  await forgetLapsedGuestLists(pool);
   for (const id of await repo.campsToTidy(pool, CAMP_FORGET_DAYS)) n += await repo.tidyCamp(pool, id);
   for (const id of await repo.campsToClear(pool, CAMP_CLEAR_DAYS)) n += await clearCamp(pool, id);
   return n;

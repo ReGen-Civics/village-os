@@ -111,6 +111,37 @@ describe("one yes for a batch of admin writes (8 Dec 2026)", () => {
     expect(h.actions.filter((a) => a.tool === "admin_batch").map((a) => a.state)).toEqual(["asked", "refused", "done", "refused"]);
   });
 
+  it("sets up a camp with one yes: the card shows the guest list, and the audit names no guest (the lead, 29 Dec 2026)", async () => {
+    const says = { approvedBy: "The lead", approvalNote: "You do it, and leave Fila Brook out." };
+    const writes = [
+      { ...faq(1), body: { ...faq(1).body, ...says } },
+      { summary: "Start the winter camp.", method: "POST", path: "/api/camp/desk/start", body: { title: "Winter Camp", startsOn: "2027-01-25", endsOn: "2027-01-29", ...says } },
+      { summary: "Bring in Gale Winds and the rest of the list.", method: "POST", path: "/api/camp/desk/import", body: { file: { people: [{ name: "Gale Winds", email: "gale@example.test" }] }, ...says } },
+    ];
+    const args = { summary: "Set the winter camp up.", writes };
+    const h = holder((_m, path) => (path.startsWith("/api/camp/desk/") || path.startsWith("/api/admin/faqs/") ? { status: 200, body: { ok: true } } : undefined));
+    const first = out(await ask("admin_batch", args, ["admin"], h.ctx));
+    expect(first.writes[2]).toMatchObject({ body: { file: { people: [{ name: "Gale Winds", email: "gale@example.test" }] } }, platformSays: expect.stringContaining("bring in a prepared camp") });
+    expect(h.calls).toEqual([]);
+    h.yes.press(first.personYes.id, true);
+    expect(out(await ask("admin_batch", { ...args, confirmToken: first.confirmToken }, ["admin"], h.ctx))).toMatchObject({ written: true });
+    expect(h.calls.map((c) => [c.path, c.body.approvalNote])).toEqual([["/api/admin/faqs/path-1", undefined], ["/api/camp/desk/start", undefined], ["/api/camp/desk/import", undefined]]);
+    expect(h.audits.map((a) => a.path)).toEqual(["/api/admin/faqs/path-1", "/api/camp/desk/start", "/api/camp/desk/import"]);
+    expect(JSON.stringify(h.audits)).not.toMatch(/Gale|gale@|Fila/);
+    expect(h.audits[2]).toMatchObject({ approvedBy: "The lead", confirmed: expect.anything() });
+  });
+
+  it("a camp write the route refuses, for a holder without the camp's power, is refused (29 Dec 2026)", async () => {
+    const args = { summary: "Start the winter camp.", method: "POST", path: "/api/camp/desk/start", body: { title: "Winter Camp", startsOn: "2027-01-25", endsOn: "2027-01-29", ...approval } };
+    const h = holder(() => ({ status: 403, body: { error: "Only a host starts a camp." } }), { pressed: "yes" });
+    const first = out(await ask("admin_request", args, ["admin"], h.ctx));
+    const second = (await ask("admin_request", { ...args, confirmToken: first.confirmToken }, ["admin"], h.ctx)).result;
+    expect(second.isError).toBe(true);
+    const off = holder(ok, { full: false });
+    expect((await ask("admin_request", args, ["admin"], off.ctx)).result.isError).toBe(true);
+    expect(off.calls).toEqual([]);
+  });
+
   it("a No writes nothing", async () => {
     const h = holder(ok);
     const args = batch([faq(1), faq(2)]);

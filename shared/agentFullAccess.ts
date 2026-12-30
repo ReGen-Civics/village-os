@@ -40,6 +40,10 @@
  *   agent may not hand out (`isFloorCapability`), a game variable that moves money, sends email, guards sign-in
  *   or runs the connector stays a person's, and so does a write under an admin area that moves value under a name
  *   the money rule does not carry (`FULL_ACCESS_VALUE_AREAS`) or replaces the signing key.
+ *
+ *   29 DECEMBER 2026 (the lead: "you should be able to do everything in this module to set it up, change the connector
+ *   powers if needed and it should all work with 1 approval"): a module's own desk outside /api/admin/, named route by
+ *   route in `FULL_ACCESS_DESKS`. The first is the camp's. Everything a full-access write carries, it carries too.
  */
 
 import {
@@ -245,6 +249,7 @@ export const FULL_ACCESS_WORDS = {
   keyArea: "The village's signing key is a credential. A person replaces it in the app.",
   body: "This write names a power an agent never hands out: the steward's veto, the break-glass, money, a power a badge may never carry, or the admin panel. A person makes it in the app.",
   self: "An agent never acts on its own account through the connector.",
+  deskPrivate: "What guests told only their hosts is read by a person, on the camp's desk.",
   notOn: "Full access is not on for this connector. It reaches only the agent of whoever holds the role a person named in Admin, Players, Agents.",
 } as const;
 
@@ -318,6 +323,44 @@ const READS_OPEN_ENTRY = (path: string): AllowedAdminPath => ({
   label: "Reads open: the operations role's agent reads as a plain member",
 });
 
+/**
+ * A MODULE'S OWN DESK, OUTSIDE /api/admin/ (the lead, 29 Dec 2026). The camp's desk stands beside its guests' page
+ * (server/routes/camp.ts), so full access named every other setting of the camp and could not start one. Each route is
+ * named here by hand: a new one on that desk stays closed until somebody adds it, and the route's own gate still
+ * asks for the camp's power. The floor is read first, so nothing here opens what the floor keeps.
+ *
+ * Left out on purpose, a person's in the app: taking anything away, sending a guest an email, making or replacing a
+ * private link (it is that guest's key), a vote (it is one person's own), any answer, and the hosts' private read.
+ *
+ * WHAT IS KEPT. These writes carry guests' names and addresses, which the camp itself clears ninety days after its last
+ * day. The approval card shows them all until it is settled and then lets go of them (server/repos/agentWriteConfirmations.ts),
+ * and the audit names the route, who the agent says approved it and who pressed Yes, never the agent's sentence or the quote.
+ */
+export const FULL_ACCESS_DESKS: readonly AllowedAdminPath[] = [
+  { method: "GET", path: "/api/camp/desk", confirm: "agent", label: "The camp's desk, without anybody's address" },
+  { method: "POST", path: "/api/camp/desk/start", confirm: "agent", label: "The camp's desk: start a camp" },
+  { method: "PUT", path: "/api/camp/desk/settings", confirm: "agent", label: "The camp's desk: its name, days and words" },
+  { method: "PUT", path: "/api/camp/desk/days/:day", confirm: "agent", label: "The camp's desk: what one day holds" },
+  { method: "POST", path: "/api/camp/desk/blocks", confirm: "agent", label: "The camp's desk: add a time to the week" },
+  { method: "PATCH", path: "/api/camp/desk/blocks/:id", confirm: "agent", label: "The camp's desk: change a time in the week" },
+  { method: "POST", path: "/api/camp/desk/import", confirm: "agent", label: "The camp's desk: bring in a prepared camp, with its guest list" },
+  { method: "POST", path: "/api/camp/desk/people", confirm: "agent", label: "The camp's desk: add a person to the list" },
+  { method: "PATCH", path: "/api/camp/desk/people/:id", confirm: "agent", label: "The camp's desk: change a person on the list" },
+];
+
+/** What guests told only their hosts (food, health, who comes along, a phone number): a person reads it, whatever is open. */
+const DESK_PRIVATE = /^\/api\/camp\/desk\/private(\/|$)/i;
+/** What stands in the audit where the quoted approval would, since a quote can name a guest. */
+export const DESK_NOTE = "their words are not kept here, because they may name a guest";
+/** What stands where the agent's own sentence would, for a write gathered under one yes with a desk's. */
+export const DESK_BESIDE = "Made under one yes with the camp's set-up";
+
+/** The desk route this call is, or null. Pure. */
+export function fullAccessDesk(method: string, path: string): AllowedAdminPath | null {
+  const m = String(method ?? "").toUpperCase();
+  return FULL_ACCESS_DESKS.find((e) => e.method === m && pathMatches(e.path, String(path ?? ""))) ?? null;
+}
+
 /** The read floor's categories, in plain words, for the agent and the admin panel. */
 export const READS_OPEN_KEPT: readonly string[] = READ_FLOOR.map((r) => r.words);
 
@@ -325,9 +368,9 @@ export const READS_OPEN_KEPT: readonly string[] = READ_FLOOR.map((r) => r.words)
  * Whether an agent may call `method path` through `admin_request`, with full access as the caller read it.
  *
  * Full access off: exactly `adminRequestDecision`, nothing added (pinned by a regression test over the whole
- * `ALWAYS_A_PERSON` list). Full access on: a bad path is still refused, the floor is refused, a path outside
- * `/api/admin/` answers as it would without full access, and any other admin path opens with the agent confirming
- * and the approval required. A lead-approved route keeps its body check whatever the village's switch says, which
+ * `ALWAYS_A_PERSON` list). Full access on: a bad path is still refused, the floor is refused, a module's own desk
+ * opens route by route (`FULL_ACCESS_DESKS`), any other path outside `/api/admin/` answers as it would without full
+ * access, and any other admin path opens with the agent confirming and the approval required. A lead-approved route keeps its body check whatever the village's switch says, which
  * is what keeps a seating into a seat with the veto refused.
  */
 export function fullAccessDecision(
@@ -346,6 +389,10 @@ export function fullAccessDecision(
   if (!normal.ok && normal.code === "bad_path") return normal;
   const floor = fullAccessFloor(m, path, selfUserId, opts);
   if (floor) return { ok: false, code: "always_a_person", words: floor.words };
+  if (DESK_PRIVATE.test(path)) return { ok: false, code: "always_a_person", words: FULL_ACCESS_WORDS.deskPrivate };
+  // A module's own desk (the lead, 29 Dec 2026), as the holder: a plain member's read of it would be refused.
+  const desk = fullAccessDesk(m, path);
+  if (desk) return { ok: true, entry: desk, write: m !== "GET", confirm: "agent", fullAccess: true, ...(m === "GET" && opts.readsOpen === true ? { readOpen: true as const } : {}) };
   // READS OPEN (the lead, 25 Nov 2026): any read under /api/, without the list, under the read floor. A read the
   // list or the shipped reads did not already open is made as a plain member (`asMember`) outside /api/admin/, so a
   // route that widens for an admin answers the agent as it answers a member.

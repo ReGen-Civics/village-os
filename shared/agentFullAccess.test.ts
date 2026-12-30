@@ -41,6 +41,7 @@ import {
 } from "./agentAdmin";
 import {
   approvalCovers,
+  FULL_ACCESS_DESKS,
   FULL_ACCESS_EMAIL_SENDS,
   FULL_ACCESS_FLOOR,
   FULL_ACCESS_KEPT,
@@ -268,6 +269,40 @@ describe("what full access opens, and how", () => {
     expect(fullAccessDecision("POST", "/api/sessions/1/task-emails", EMPTY, SELF, FULL)).toMatchObject({ ok: false, code: "not_allowed" });
     expect(fullAccessDecision("POST", "/api/wallet/send", EMPTY, SELF, FULL)).toMatchObject({ ok: false });
     expect(fullAccessDecision("GET", "/api/sessions", EMPTY, SELF, FULL)).toMatchObject({ ok: true, fullAccess: true });
+  });
+
+  describe("a module's own desk: the camp's (the lead, 29 Dec 2026)", () => {
+    /** Every camp route the server registers, as a path that could be called. A new one is in here the day it lands. */
+    const camp = Array.from(readFileSync("server/routes/camp.ts", "utf8").matchAll(/app\.(get|post|put|patch|delete)\("(\/api\/camp[^"]*)"/g), (m) => ({ method: m[1]!.toUpperCase(), route: m[2]!, path: m[2]!.replace(/:[A-Za-z]+/g, "x-1") }));
+    const desks = FULL_ACCESS_DESKS.map((e) => `${e.method} ${e.path}`).sort();
+
+    it("opens the named set-up routes, as the holder, and not one other camp route", () => {
+      expect(camp.length).toBeGreaterThan(30);
+      for (const opts of [FULL, { ...FULL, readsOpen: true }]) {
+        const open = camp.filter((c) => { const d = fullAccessDecision(c.method, c.path, EMPTY, SELF, opts); return d.ok && !d.asMember; });
+        expect(open.map((c) => `${c.method} ${c.route}`).sort()).toEqual(desks);
+      }
+      expect(desks).toEqual([
+        "GET /api/camp/desk", "PATCH /api/camp/desk/blocks/:id", "PATCH /api/camp/desk/people/:id", "POST /api/camp/desk/blocks", "POST /api/camp/desk/import",
+        "POST /api/camp/desk/people", "POST /api/camp/desk/start", "PUT /api/camp/desk/days/:day", "PUT /api/camp/desk/settings",
+      ]);
+      // One that is not there yet: named by nobody, so shut.
+      expect(fullAccessDecision("POST", "/api/camp/desk/something-new", EMPTY, SELF, FULL)).toMatchObject({ ok: false, code: "not_allowed" });
+      expect(fullAccessDecision("POST", "/api/camp/desk/start/again", EMPTY, SELF, FULL)).toMatchObject({ ok: false });
+    });
+
+    it("stays shut to any other agent, and to this one with the switch off", () => {
+      for (const e of FULL_ACCESS_DESKS) expect(fullAccessDecision(e.method, e.path.replace(/:[A-Za-z]+/g, "x-1"), EMPTY, SELF, { readsOpen: true }), e.path).toMatchObject({ ok: false });
+    });
+
+    it("keeps a person's what guests told only their hosts, an email, a link, a vote, an answer and every removal", () => {
+      const reads = { ...FULL, readsOpen: true };
+      expect(fullAccessDecision("GET", "/api/camp/desk/private", EMPTY, SELF, reads)).toMatchObject({ ok: false, code: "always_a_person", words: FULL_ACCESS_WORDS.deskPrivate });
+      expect(fullAccessDecision("HEAD", "/api/camp/DESK/Private", EMPTY, SELF, reads)).toMatchObject({ ok: false, code: "always_a_person" });
+      for (const [m, p] of [["POST", "people/x-1/send"], ["POST", "people/x-1/link"], ["PUT", "people/x-1/vote"], ["POST", "answers"], ["POST", "feedback/x-1/answer"], ["DELETE", "people/x-1"], ["DELETE", "blocks/x-1"], ["DELETE", "answers/x-1"]] as const) {
+        expect(fullAccessDecision(m, `/api/camp/desk/${p}`, EMPTY, SELF, reads), `${m} ${p}`).toMatchObject({ ok: false });
+      }
+    });
   });
 
   it("still refuses a bad path", () => {
