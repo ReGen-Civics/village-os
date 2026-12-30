@@ -111,10 +111,10 @@ export default function Walk({ p, at, of, desk, act, onMove, onBack, onEdit }: {
               <Reach key={p.id} p={p} desk={desk} act={act} />
               <div className={`${TWO} mt-2`}><div><Mark p={p} desk={desk} what="invited" />{by(p.invitedBy, p.invitedAt)}</div><div><Mark p={p} desk={desk} what="emailed" />{by(p.emailedBy, p.emailedAt)}</div></div>
               {p.openedAt ? <p className={`${HINT} mt-1`}>{t({ message: "They have opened the camp's page.", context: "camp desk" })}</p> : null}
-              {added ? <p className={`${HINT} mt-1`}>{t({ message: `They added their own email on ${added}.`, context: "camp desk" })} {view.host ? t({ message: "Not theirs? Clear it in Edit details. Their old link stops too, so hand them a new one.", context: "camp desk" }) : null}</p> : null}
+              {added ? <p className={`${HINT} mt-1`}>{t({ message: `They added their own email on ${added}.`, context: "camp desk" })} {view.host ? t({ message: "Not theirs? Replace their link. This email goes with the old one.", context: "camp desk" }) : null}</p> : null}
               {view.host && hasYes(p) ? (
                 <div className="mt-2">
-                  <AskTwice key={p.id} ask={t({ message: `Give ${name} a new link? The old one stops working on every device.`, context: "camp desk" })} yes={t({ message: "Replace it", context: "camp desk" })} onYes={() => void act(() => campCall("POST", `/desk/people/${p.id}/link`, { fresh: true }), t({ message: "Replaced. Copy their new link to hand it over.", context: "camp desk" }))}>
+                  <AskTwice key={p.id} ask={p.emailAddedAt ? t({ message: `Give ${name} a new link? The old one stops working on every device, and the email they added goes with it.`, context: "camp desk" }) : t({ message: `Give ${name} a new link? The old one stops working on every device.`, context: "camp desk" })} yes={t({ message: "Replace it", context: "camp desk" })} onYes={() => void act(() => campCall("POST", `/desk/people/${p.id}/link`, { fresh: true }), t({ message: "Replaced. Copy their new link to hand it over.", context: "camp desk" }))}>
                     {t({ message: "Replace their link", context: "camp desk" })}
                   </AskTwice>
                 </div>

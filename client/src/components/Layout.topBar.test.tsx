@@ -8,6 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Router } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
 
 let user: { id: string; name: string } | null = null;
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user, logout: vi.fn() }) }));
@@ -85,6 +86,19 @@ describe("the phone's top bar", () => {
     shell();
     expect(screen.getByRole("button", { name: "Paths" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Open menu" })).toBeTruthy();
+  });
+
+  it("leaves Paths out for an invited guest at the camp's door, and for nobody else", () => {
+    const paths = (path: string) => {
+      cleanup();
+      render(<Router hook={memoryLocation({ path, static: true }).hook}><Layout><p>page body</p></Layout></Router>);
+      expect(screen.getByRole("button", { name: "Open menu" }), `${path} keeps its menu`).toBeTruthy();
+      return screen.queryByRole("button", { name: "Paths" });
+    };
+    expect(paths("/camp")).toBeNull();
+    for (const path of ["/", "/camp/admin", "/campaigns", "/roles"]) expect(paths(path), path).toBeTruthy();
+    user = { id: "u1", name: "Mara Stone" };
+    for (const path of ["/camp", "/"]) expect(paths(path), `${path}, signed in`).toBeTruthy();
   });
 
   it("opens the same sheet from Menu as from the bar's More", async () => {

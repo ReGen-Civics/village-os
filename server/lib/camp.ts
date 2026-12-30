@@ -358,12 +358,16 @@ export async function exportCampPerson(pool: Pool, user: { id: unknown; email?: 
   return out;
 }
 
+/** How long the village's record of its emails keeps an address a guest typed and never proved: long enough for a bounce or a spam report to count. */
+const UNPROVED_DAYS = 2;
+
 /** The day job: practical answers go `CAMP_FORGET_DAYS` after a camp's last day, and the guest list and words to the hosts `CAMP_CLEAR_DAYS` after it (the lead, 25 Dec 2026). */
 export async function sweepCamp(pool: Pool): Promise<number> {
   let n = 0;
   await repo.dropSpentCodes(pool);
   for (const id of await repo.campsToTidy(pool, CAMP_FORGET_DAYS)) n += await repo.tidyCamp(pool, id);
   for (const id of await repo.campsToClear(pool, CAMP_CLEAR_DAYS)) n += await clearCamp(pool, id);
+  for (const key of await repo.unprovedAddresses(pool, UNPROVED_DAYS)) await forgetMailTo(pool, key);
   await forgetLapsedGuestLists(pool); // last, so nothing about approvals keeps a camp from being cleared
   return n;
 }

@@ -309,6 +309,55 @@ describe.skipIf(!DB)("the camp's routes", () => {
       await host("DELETE /api/camp/desk/people/:id", {}, { id });
     });
 
+    it("puts out whoever had the old link when a host replaces it, the address they added too", async () => {
+      const id = await add({ name: "Yara Own", decision: "invite" });
+      const jar = await enter(id);
+      const adds = async (j: Record<string, string>, email: string) => { mail.length = 0; await own(j, { email }); return (await own(j, { email, code: codeIn() }, true)).status; };
+      expect(await adds(jar, "thief@example.test")).toBe(200);
+      const late = { ...jar };
+      const key = await keyFor(id, true);
+      expect((await call("GET /api/camp/me", { jar })).status).toBe(401);
+      expect(await asksAtTheDoor("thief@example.test"), "an address added through the old link opens nothing now").toBe(0);
+      expect(await onDesk(id)).toMatchObject({ hasEmail: false, emailAddedAt: null });
+      expect((await call("POST /api/camp/enter", { jar: late, body: { key } })).status).toBe(200);
+      expect(await adds(late, "yara@example.test"), "and the guest adds their own").toBe(200);
+      // An address a host wrote stays through a new link, as before.
+      await host("PATCH /api/camp/desk/people/:id", { email: "yara.host@example.test" }, { id });
+      expect(await onDesk(id)).toMatchObject({ hasEmail: true, emailAddedAt: null });
+      await keyFor(id, true);
+      expect(await onDesk(id)).toMatchObject({ hasEmail: true });
+      await host("DELETE /api/camp/desk/people/:id", {}, { id });
+    });
+
+    it("leaves alone an address that asked for no email, and answers as for any other", async () => {
+      const id = await add({ name: "Zed Own", decision: "invite" });
+      const [a, b] = [await enter(id), await enter(id)];
+      mail.length = 0;
+      const free = await own(a, { email: "zed@example.test" });
+      const stopped = await own(b, { email: "stopped@example.test" });
+      expect([stopped.status, stopped.body, stopped.cookies.map((c) => c.replace(/=[^;]+/, "="))]).toEqual([free.status, free.body, free.cookies.map((c) => c.replace(/=[^;]+/, "="))]);
+      expect(mail.map((m) => m.to[0])).toEqual(["zed@example.test"]);
+      const long = `${"z".repeat(180)}@example.test`;
+      expect((await own(a, { email: long })).body, "longer than the record of emails can hold whole").toMatchObject({ code: "camp.badAddress" });
+      await host("DELETE /api/camp/desk/people/:id", {}, { id });
+    });
+
+    it("gives one address to one of two guests who add it in the same moment, and nothing to a link replaced meanwhile", async () => {
+      const ids = await Promise.all(["Ana Twin", "Bea Twin"].map((name) => add({ name, decision: "invite" })));
+      const jars = [await enter(ids[0]), await enter(ids[1])];
+      for (let i = 0; i < 6; i++) {
+        const email = `twins-${i}@example.test`;
+        const codes: string[] = [];
+        for (const j of jars) { await own(j, { email }); codes.push(codeIn()); }
+        const done = await Promise.all(jars.map((j, n) => own(j, { email, code: codes[n] }, true)));
+        expect(done.map((d) => d.status).sort(), email).toEqual([200, 409]);
+        for (const id of ids) await repo.updatePerson(pool, (await repo.currentCamp(pool))!.id, id, { email: null, emailKey: null, emailAddedAt: false });
+      }
+      const row = (await repo.personById(pool, (await repo.currentCamp(pool))!.id, ids[0]))!;
+      expect(await repo.addOwnAddress(pool, { ...row, passVersion: row.passVersion - 1 }, "late@example.test")).toBe(false);
+      for (const id of ids) await host("DELETE /api/camp/desk/people/:id", {}, { id });
+    });
+
     it("writes to strangers only so often: counted for the guest and for the address", async () => {
       const [a, b] = [await add({ name: "Wim Own", decision: "invite" }), await add({ name: "Xan Own", decision: "invite" })];
       const [ja, jb] = [await enter(a), await enter(b)];
@@ -757,7 +806,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
   it("starts it on the one connection that holds the turn, so nobody waiting can stall the village", async () => {
     const one = testPool(testDb!, { connectionLimit: 1 });
     try {
-      expect(await repo.startAlone(one, async (db) => !!(await repo.currentCamp(db)))).toBe(true);
+      expect(await repo.alone(one, "start", async (db) => !!(await repo.currentCamp(db)))).toBe(true);
     } finally {
       await one.end();
     }

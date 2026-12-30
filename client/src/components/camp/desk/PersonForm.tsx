@@ -41,7 +41,7 @@ export default function PersonForm({ view, person, email = "", act, onDone }: { 
         {pick("group", t({ message: "Round", context: "camp desk, which group a person is in" }), GROUPS.filter((g) => view.host || g !== "core" || f.group === g).map((g) => [g, say(GROUP_WORDS[g].name)]), { disabled: !view.host && f.group === "core" })}
         {box("seats", t({ message: "How many people", context: "camp desk" }), "number", { min: 1, max: 60 })}
         {line("greet", t({ message: "Name to use in the invite", context: "camp desk" }), { maxLength: 60, hint: t({ message: "Leave it empty to use their first name.", context: "camp desk" }) })}
-        {view.host ? box("mail", t({ message: "Email", context: "camp desk, a person's address" }), "email", { autoComplete: "off", hint: t({ message: "Only the hosts see it. It is also how they get in.", context: "camp desk" }) }) : null}
+        {view.host ? box("mail", t({ message: "Email", context: "camp desk, a person's address" }), "email", { autoComplete: "off", hint: person?.hasEmail ? t({ message: "Only the hosts see it. Changing or clearing it ends their link on every device, so hand them a new one after.", context: "camp desk" }) : t({ message: "Only the hosts see it. It is also how they get in.", context: "camp desk" }) }) : null}
       </div>
       {long("note", t({ message: "Note", context: "camp desk, about a person" }), { hint: t({ message: "Facts only. Everyone on the planning team can read it, and the person never does.", context: "camp desk" }) })}
       <div role="group" aria-label={days}>

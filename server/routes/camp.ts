@@ -96,6 +96,9 @@ type Deps = Pick<AppDeps, "authedUser" | "getPool" | "mayAct" | "guardCapability
 
 type Handler = (req: Request, res: Response) => Promise<unknown>;
 
+/** The longest address the village's record of its emails holds whole, so a longer one could not be forgotten. */
+const MAIL_KEY = 191;
+
 /** The email that proves an address a guest is adding. It carries no link: an address typed wrong must hand nobody the way in. */
 function ownEmail(es: boolean, x: { title: string; code: string }): { subject: string; lines: string[] } {
   return es
@@ -313,13 +316,14 @@ export function register(app: Express, deps: Deps): void {
   // ── A guest's own address ────────────────────────────────────────────────
   //
   // For a guest who came by their private link and has no address on the list. It stands nowhere until its owner has
-  // typed the code sent to it, since whoever holds an address on the list can ask for a way in.
+  // typed the code sent to it, since whoever holds an address on the list can ask for a way in. The village's record of
+  // that email is kept two days like any other's, so a bounce or a spam report counts, and then the day job lets it go.
   const hasOne = (res: Response) => refuse(res, 409, "camp.hasAddress", "Your email is already here. Ask a host if it needs to change.");
 
   app.post("/api/camp/me/address", asGuest(async (req, res, { camp, me }) => {
     if (me.email) return hasOne(res);
     const email = cleanAddress(body(req).email);
-    if (!email) return refuse(res, 400, "camp.badAddress", "That email address does not look right.");
+    if (!email || email.length > MAIL_KEY) return refuse(res, 400, "camp.badAddress", "That email address does not look right.");
     if (!deps.mailReady()) return refuse(res, 503, "camp.noMail", "Email is not set up here yet.");
     // A form that writes to an address somebody types is counted for the guest, for the day and for the address.
     const budgets = [[`camp-own:${me.id}`, 6, HOUR], [`camp-own-day:${me.id}`, 12, 24 * HOUR], [`camp-own-to:${budgetOf(deps.secret, emailKeyOf(email))}`, 4, HOUR], [`camp-code-camp:${camp.id}`, CODES_AN_HOUR_IN_ALL, HOUR]] as const;
@@ -327,11 +331,12 @@ export function register(app: Express, deps: Deps): void {
     const askId = newId("ca");
     const code = makeCode();
     await repo.insertCode(pool(), { id: askId, personId: me.id, hash: hashOwn(deps.secret, askId, me.passVersion, emailKeyOf(email), code), minutes: CAMP_CODE_MINUTES });
-    const mail = ownEmail(String(body(req).lang ?? "").toLowerCase().startsWith("es"), { title: camp.title, code });
-    const sent = await deps.sendEmail({ to: [email], origin: "camp.code", subject: mail.subject, text: mail.lines.join("\n\n"), html: mail.lines.map((w) => `<p>${escapeHtml(w)}</p>`).join("") }).catch(() => ({ sent: false }));
-    // Nobody has proved it yet, so the village's record of this email keeps no address.
-    await forgetMailTo(pool(), email);
-    if (!sent.sent) return refuse(res, 502, "camp.notSent", "The email did not go out. Try again in a minute.");
+    // Somebody who asked the village for no email, or whose address bounced, is left alone, and nobody is told so here.
+    if (!(await deps.stopped(emailKeyOf(email)))) {
+      const mail = ownEmail(String(body(req).lang ?? "").toLowerCase().startsWith("es"), { title: camp.title, code });
+      const sent = await deps.sendEmail({ to: [email], origin: "camp.code", subject: mail.subject, text: mail.lines.join("\n\n"), html: mail.lines.map((w) => `<p>${escapeHtml(w)}</p>`).join("") }).catch(() => ({ sent: false }));
+      if (!sent.sent) return refuse(res, 502, "camp.notSent", "The email did not go out. Try again in a minute.");
+    }
     res.setHeader("Set-Cookie", cookieHeader(CAMP_ASK_COOKIE, askId, CAMP_CODE_MINUTES * 60_000, deps.secureOf(req)));
     return res.json({ ok: true });
   }));
@@ -344,10 +349,16 @@ export function register(app: Express, deps: Deps): void {
     const wrong = () => refuse(res, 400, "camp.wrongCode", "That code didn't match. Check the newest email, or ask for a new code.");
     const row = email && /^ca-[0-9a-f]{18}$/.test(askId) ? await repo.codeById(pool(), askId) : null;
     if (!row || !row.live || row.personId !== me.id || !(await repo.spendTry(pool(), askId, CAMP_CODE_TRIES))) return wrong();
-    if (!ownMatches(deps.secret, askId, me.passVersion, emailKeyOf(email), typed, row.hash) || !(await repo.takeCode(pool(), askId))) return wrong();
-    // Proved, and still one person's way in. Whose it is already is not said.
-    if (await taken(camp, { emailKey: emailKeyOf(email) }, me.id)) return refuse(res, 409, "camp.askHost", "We can't add that email here. Ask whoever invited you.");
-    if (!(await repo.addOwnAddress(pool(), camp.id, me.id, email))) return hasOne(res);
+    if (!ownMatches(deps.secret, askId, me.passVersion, emailKeyOf(email), typed, row.hash)) return wrong();
+    // Proved, and still one person's way in, so the look and the write are one at a time. Whose it is already is not said.
+    const did = await repo.alone(pool(), "address", async (db) => {
+      if (!(await repo.takeCode(db, askId))) return "wrong";
+      if ((await repo.peopleAt(db, camp.id, emailKeyOf(email))).length > 0) return "taken";
+      return (await repo.addOwnAddress(db, me, email)) ? "added" : "wrong";
+    });
+    if (did === null) return refuse(res, 429, "camp.slowDown", "That's a lot at once. Try again in a little while.");
+    if (did === "taken") return refuse(res, 409, "camp.askHost", "We can't add that email here. Ask whoever invited you.");
+    if (did === "wrong") return wrong();
     res.setHeader("Set-Cookie", cookieHeader(CAMP_ASK_COOKIE, "", 0, deps.secureOf(req)));
     return done(res, camp);
   }));
@@ -564,7 +575,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     const id = newId("camp");
     const [startsOn, endsOn] = [b.startsOn, b.endsOn];
-    const made = await repo.startAlone(pool(), async (db) => {
+    const made = await repo.alone(pool(), "start", async (db) => {
       const running = await repo.currentCamp(db);
       if (running && running.endsOn >= today()) return false;
       await repo.insertCamp(db, { id, title, startsOn, endsOn, words: mergeWords(EMPTY_WORDS, b.words), desk: mergeWords(EMPTY_DESK_WORDS, b.desk), by: String(user?.id ?? "") });
@@ -734,6 +745,11 @@ export function register(app: Express, deps: Deps): void {
     if (!p) return;
     if (body(req).fresh === true) {
       await repo.newPass(pool(), camp.id, p.id);
+      // An address added through the old link goes with it, or whoever had that link could still ask for a way in.
+      if (p.emailAddedAt) {
+        await repo.updatePerson(pool(), camp.id, p.id, { email: null, emailKey: null, emailAddedAt: false });
+        await forgetMailTo(pool(), p.email);
+      }
       p = (await repo.personById(pool(), camp.id, p.id))!;
     }
     res.setHeader("Cache-Control", "no-store");

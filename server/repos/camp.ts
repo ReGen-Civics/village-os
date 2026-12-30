@@ -327,9 +327,9 @@ export async function updatePerson(db: Db, campId: string, id: string, patch: Pe
   return true;
 }
 
-/** The address a guest proved is theirs, on a row that has none. False when one got there first. */
-export async function addOwnAddress(db: Db, campId: string, id: string, email: string): Promise<boolean> {
-  return (await run(db, "UPDATE camp_people SET email = ?, email_key = ?, email_added_at = CURRENT_TIMESTAMP WHERE camp_id = ? AND id = ? AND COALESCE(email, '') = ''", [email, emailKeyOf(email), campId, id])) > 0;
+/** The address a guest proved is theirs, on a row that has none and whose link still stands. False when either changed meanwhile. */
+export async function addOwnAddress(db: Db, p: Pick<PersonRow, "id" | "campId" | "passVersion">, email: string): Promise<boolean> {
+  return (await run(db, "UPDATE camp_people SET email = ?, email_key = ?, email_added_at = CURRENT_TIMESTAMP WHERE camp_id = ? AND id = ? AND pass_version = ? AND COALESCE(email, '') = ''", [email, emailKeyOf(email), p.campId, p.id, p.passVersion])) > 0;
 }
 
 export async function markOpened(db: Db, id: string): Promise<void> {
@@ -422,12 +422,13 @@ export async function forgetReplyAddress(db: Db, emailKey: string): Promise<void
 }
 
 /**
- * One start at a time in a village: the look for a camp that stands and the writing of a new one happen under one lock,
- * on the one connection that holds it, so nobody waiting can keep the holder from finishing. Null when the wait ran out.
+ * One at a time in a village: the look for a camp that stands and the writing of a new one (or for an address, and the
+ * writing of it) happen under one lock, on the one connection that holds it, so nobody waiting can keep the holder from
+ * finishing. Null when the wait ran out.
  */
-export async function startAlone<T>(pool: Pool, work: (db: Db) => Promise<T>): Promise<T | null> {
+export async function alone<T>(pool: Pool, what: "start" | "address", work: (db: Db) => Promise<T>): Promise<T | null> {
   const conn = await pool.getConnection();
-  const name = "LEFT(CONCAT('camp-start:', COALESCE(DATABASE(), '')), 64)";
+  const name = `LEFT(CONCAT('camp-${what}:', COALESCE(DATABASE(), '')), 64)`;
   try {
     const got = await rows(conn, `SELECT GET_LOCK(${name}, 2) AS got`);
     if (Number(got[0]?.got) !== 1) return null;
@@ -733,6 +734,14 @@ export async function blankCampMail(db: Db, emailKey: string): Promise<void> {
   await run(db, "DELETE FROM comms_provider_events WHERE message_id IN (?)", [ids]);
   if (sent.length > 0) await run(db, "DELETE FROM comms_provider_events WHERE provider_message_id IN (?)", [sent]);
   await run(db, "UPDATE comms_messages SET to_email = ?, email_key = ?, subject = ?, contact_id = NULL, reply_to = NULL, updated_at = CURRENT_TIMESTAMP WHERE id IN (?)", [ERASED_ADDRESS, ERASED_ADDRESS, ERASED_SUBJECT, ids]);
+}
+
+/** Addresses a camp's code went to some days ago and nobody has: a guest typed one and never proved it. */
+export async function unprovedAddresses(db: Db, days: number): Promise<string[]> {
+  const sql =
+    "SELECT DISTINCT m.email_key FROM comms_messages m WHERE m.village_id = ? AND m.origin = 'camp.code' AND m.email_key <> ? AND m.created_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ? DAY) " +
+    "AND NOT EXISTS (SELECT 1 FROM camp_people p WHERE p.email_key = m.email_key) LIMIT 1000";
+  return (await rows(db, sql, [VILLAGE, ERASED_ADDRESS, days])).map((r) => str(r.email_key));
 }
 
 /** An address-book entry the camp made, when nothing else holds on to it: no account, no other email, no choice about email, no letter, journey or gathering. */

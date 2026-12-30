@@ -60,8 +60,8 @@ msgstr "Agregó su propio correo el {added}."
 # needs-native-review: a camp guest adds their own email, 30 Dec 2026
 #: client/src/components/camp/desk/Walk.tsx
 msgctxt "camp desk"
-msgid "Not theirs? Clear it in Edit details. Their old link stops too, so hand them a new one."
-msgstr "¿No es suyo? Bórrelo en Editar datos. Su enlace anterior también deja de servir, así que entréguele uno nuevo."
+msgid "Not theirs? Replace their link. This email goes with the old one."
+msgstr "¿No es suyo? Reemplace su enlace. Este correo se va con el anterior."
 
 # needs-native-review: a camp guest adds their own email, 30 Dec 2026
 #: client/src/lib/serverWords/families/camp.ts
@@ -74,3 +74,15 @@ msgstr "No podemos agregar ese correo aquí. Consulte con quien le invitó."
 msgctxt "server message: camp"
 msgid "Your email is already here. Ask a host if it needs to change."
 msgstr "Su correo ya está aquí. Si hay que cambiarlo, pídaselo al equipo anfitrión."
+
+# needs-native-review: a camp guest adds their own email, 30 Dec 2026
+#: client/src/components/camp/desk/PersonForm.tsx
+msgctxt "camp desk"
+msgid "Only the hosts see it. Changing or clearing it ends their link on every device, so hand them a new one after."
+msgstr "Solo lo ve el equipo anfitrión. Si lo cambia o lo borra, su enlace deja de servir en todos sus dispositivos, así que después entréguele uno nuevo."
+
+# needs-native-review: a camp guest adds their own email, 30 Dec 2026
+#: client/src/components/camp/desk/Walk.tsx
+msgctxt "camp desk"
+msgid "Give {name} a new link? The old one stops working on every device, and the email they added goes with it."
+msgstr "¿Darle un enlace nuevo a {name}? El anterior deja de servir en todos sus dispositivos, y el correo que agregó se va con él."
