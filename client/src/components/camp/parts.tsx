@@ -38,6 +38,8 @@ export function Choices<T extends string>({ label, value, options, onPick, clear
   );
 }
 
+/** Where a jump to a section stops: clear of the header, which scrolls away on a phone. */
+export const LANDS = "scroll-mt-4 sm:scroll-mt-28";
 /** Buttons and small things side by side, wrapping on a phone. */
 export const ROW = "flex flex-wrap items-center gap-2";
 export const TWO = "grid gap-4 sm:grid-cols-2";
@@ -134,7 +136,7 @@ export function Form({ x = "", act, go, said, off, save, onDone, onCancel, back,
 /** A section of the page: its heading, a sentence under it, and what it holds. */
 export function Panel({ id, title, note, children }: { id: string; title: ReactNode; note?: ReactNode; children?: ReactNode }) {
   return (
-    <section id={id} className={CARD} aria-labelledby={`${id}-h`}>
+    <section id={id} className={`${CARD} ${LANDS}`} aria-labelledby={`${id}-h`}>
       <h2 id={`${id}-h`} className={H2}>{title}</h2>
       {note ? <p className={`${NOTE} mt-1`}>{note}</p> : null}
       {children}

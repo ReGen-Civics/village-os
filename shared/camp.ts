@@ -21,6 +21,8 @@
  * Pure and isomorphic: no clock is read here and nothing is fetched.
  */
 
+import type { EntranceBackdrop } from "./entrance";
+
 export const CAMP_MODULE = "camp";
 export const CAMP_PATH = "/camp";
 export const CAMP_DESK_PATH = "/camp/admin";
@@ -550,6 +552,8 @@ export interface CampDoor {
   inside: boolean;
   /** Whether this reader may open the desk. */
   desk: boolean;
+  /** The village's own film of the land, the one behind its entrance, or null when it has set none. */
+  film?: EntranceBackdrop | null;
 }
 
 export interface GuestView {

@@ -18,6 +18,8 @@ export default function ForgotPassword() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  /** The village has no email set up, so nothing went anywhere. True for every address alike. */
+  const [noEmail, setNoEmail] = useState(false);
   // "Back to sign in" returns to the door the member came from. The admin card
   // links here with `?from=admin`, and the page picks between two fixed paths,
   // so nothing from the URL ever becomes the link. Taking a `next` path here
@@ -37,6 +39,7 @@ export default function ForgotPassword() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message ?? data.error ?? t({ message: "That didn't go through. Try again.", context: "forgot password: when it fails" }));
+      setNoEmail(data.sendsEmail === false);
       setSent(true);
     } catch (err: any) {
       setError(failureWords(err, t({ message: "That didn't go through. Try again.", context: "forgot password: when it fails" })));
@@ -53,7 +56,22 @@ export default function ForgotPassword() {
             animate={{ opacity: 1, y: 0 }}
             className={`${CARD} max-w-md mx-auto`}
           >
-            {sent ? (
+            {sent && noEmail ? (
+              <div className="text-center" role="status">
+                <Mail className="w-12 h-12 text-notice mx-auto mb-4" aria-hidden="true" />
+                <h1 className="font-display text-2xl font-bold text-foreground mb-2">{t({ message: "This village sends no email yet", context: "forgot password: the village has no email" })}</h1>
+                <p className="text-muted-foreground">
+                  {t({ message: "So no link can reach you. Ask an admin to set up email, then try again here.", context: "forgot password: the village has no email" })}
+                </p>
+                <p className="mt-3 text-muted-foreground">
+                  {t({ message: "A founder who runs the village's server can use its emergency password.", context: "forgot password: the village has no email" })}{" "}
+                  <a href="/claim" className={LINK}>{t({ message: "Open the emergency claim", context: "forgot password: the village has no email" })}</a>
+                </p>
+                <a href={signIn} className={`${LINK} mt-6 inline-flex min-h-11 items-center`}>
+                  {t({ message: "Back to sign in", context: "forgot password: link back" })}
+                </a>
+              </div>
+            ) : sent ? (
               <div className="text-center">
                 <CheckCircle2 className="w-12 h-12 text-open mx-auto mb-4" aria-hidden="true" />
                 <h1 className="font-display text-2xl font-bold text-foreground mb-2">{t({ message: "Check your email", context: "forgot password: after sending" })}</h1>

@@ -114,8 +114,9 @@ export type ReconfirmChange = (typeof RECONFIRM_CHANGES)[number];
  * received it) confirms it, and only a confirmed delivery issues anything; one whose units wait on a hold reads
  * `held` (R35). Behind starts a conversation and
  * changes nothing else: no seat, token or lot moves because of it.
+ * `ended` (K63): the person left after confirming, so what was not confirmed by then never falls due.
  */
-export type DeliveryState = "upcoming" | "due" | "behind" | "delivered" | "confirmed" | "held" | "paused";
+export type DeliveryState = "upcoming" | "due" | "behind" | "delivered" | "confirmed" | "held" | "paused" | "ended";
 
 export interface DeliveryFacts {
   /** YYYY-MM-DD the delivery falls due, in the village's zone. */
@@ -125,6 +126,8 @@ export interface DeliveryFacts {
   paused: boolean;
   /** Confirmed, and its units wait on a hold (R35: the village's legal switch for cash is off). */
   issueHeld?: boolean;
+  /** K63: the offer was withdrawn after its person confirmed it: they left. */
+  offerLeft?: boolean;
 }
 
 /**
@@ -145,6 +148,7 @@ export function daysBetween(fromDay: string, toDay: string): number {
 
 export function deliveryState(d: DeliveryFacts, today: string, behindAfterDays: number | null): DeliveryState {
   if (d.confirmed) return d.issueHeld === true ? "held" : "confirmed";
+  if (d.offerLeft === true) return "ended";
   if (d.saidDelivered) return "delivered";
   if (d.paused) return "paused";
   const late = daysBetween(d.dueOn, today);

@@ -402,6 +402,47 @@ describe("the offers others made that name the reader (REC-17)", () => {
     ...over,
   });
 
+  it("K66.5: while the gate stands, an offer that was confirmed is above it, with its yes; one not confirmed yet and the rest of the campaign stay behind it; past it each is drawn once", async () => {
+    const reads = () => (fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.filter((c) => String(c[0]).endsWith("/named")).length;
+    gate = { needed: true, known: true, text: null, version: "ack-1", acknowledgedAt: null };
+    const left = { lastDay: "2026-11-13", rule: "kept", running: [], notDone: [], payments: [] };
+    const states = ["confirmed", "delivering", "complete", "submitted", "accepted", "withdrawn"].map((state) => view({ offer: { id: `o-${state}`, state, seatKind: "household" }, parts: [], deliveries: [] }));
+    named = [view(), ...states, view({ offer: { id: "o-left", state: "withdrawn", seatKind: "household" }, left, parts: [], deliveries: [] })];
+    render(<CrowdpoolVillage />);
+    await waitFor(() => expect(q("[data-named-offers]")).not.toBeNull());
+    const drawn = () => Array.from(document.querySelectorAll<HTMLElement>("[data-named-offer]")).map((o) => o.dataset.namedOffer);
+    expect(drawn()).toEqual(["o-other", "o-confirmed", "o-delivering", "o-complete", "o-left"]);
+    const card = q("[data-cofounder-gate]")!;
+    expect(q("[data-named-offers]")!.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect([q("[data-ask-panel]"), q("[data-tally-panel]"), q("[data-my-offer]"), q("[data-money-in-yes-button]") !== null]).toEqual([null, null, null, true]);
+    fireEvent.click(card.querySelector("[data-gate-tick] input") as HTMLElement);
+    fireEvent.click(card.querySelector("[data-gate-acknowledge]") as HTMLElement);
+    await waitFor(() => expect(q("[data-ask-panel]")).not.toBeNull());
+    await waitFor(() => expect(drawn()).toEqual(["o-other", ...states.map((s) => s.offer.id), "o-left"]));
+    expect([document.querySelectorAll("[data-named-offers]").length, reads()]).toEqual([1, 2]);
+  });
+
+  it("K66.5: a part's dates fold, so the reader's yes and the gate are never under seven years of them; one due, or waiting for a yes, stays open", async () => {
+    gate = { needed: true, known: true, text: null, version: "ack-1", acknowledgedAt: null };
+    const row = (id: string, dueOn: string, over: Record<string, unknown> = {}) => ({ ...(view().deliveries as Record<string, unknown>[])[0], id, dueOn, saidDelivered: false, receivedOn: null, moneyIn: null, ...over });
+    const today = raw.today!;
+    named = [view({ deliveries: [row("due", today), row("next", "2028-01-01"), row("later", "2029-01-01"), row("yes", "2030-01-01", { confirmed: true, moneyIn: { fingerprint: "MI-1", awaitingYes: true } })] })];
+    render(<CrowdpoolVillage />);
+    await waitFor(() => expect(q("[data-named-fold]")).not.toBeNull());
+    const folded = Array.from(document.querySelectorAll<HTMLElement>("[data-named-delivery]")).map((d) => [d.dataset.namedDelivery, d.closest("[data-named-fold]") !== null]);
+    expect(folded).toEqual([["due", false], ["yes", false], ["next", true], ["later", true]]);
+    expect([(q("[data-named-fold]") as HTMLDetailsElement).open, q("[data-named-fold] summary")!.textContent]).toEqual([false, "Each date and how it stands"]);
+  });
+
+  it("K66.5: nothing is asked for above the gate for a reader the server does not know", async () => {
+    gate = { needed: true, known: false, text: null, version: "ack-1", acknowledgedAt: null };
+    named = [view()];
+    render(<CrowdpoolVillage />);
+    await waitFor(() => expect(q("[data-cofounder-gate]")).not.toBeNull());
+    await new Promise((r) => setTimeout(r, 20));
+    expect([q("[data-named-offers]"), (fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.some((c) => String(c[0]).endsWith("/named"))]).toEqual([null, false]);
+  });
+
   it("K41 d: beside the partner's yes, says it is not their payment by the same fingerprint, then the row says so", async () => {
     named = [view()];
     await open();

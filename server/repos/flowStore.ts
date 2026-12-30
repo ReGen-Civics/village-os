@@ -217,6 +217,23 @@ function factsOf(r: RowDataPacket, named: readonly RowDataPacket[]): DeliveryFac
   };
 }
 
+/**
+ * K63: every delivery of one offer, as facts, by its due day. `lock` for the press that records a leaving, which holds the
+ * campaign's row and the offer's already; without it, the dry run's read.
+ */
+export async function deliveryFactsOfOffer(db: Db, offerId: string, lock: boolean): Promise<DeliveryFacts[]> {
+  return (await deliveryFacts(db, "d.offer_id = ?", [offerId], lock)).sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.id.localeCompare(b.id));
+}
+
+/**
+ * K63 point 8: the running role period cut to the part worked, before it is confirmed. The row keeps its id, so its one
+ * posting key stays the same. Never a confirmed row. True when it was cut.
+ */
+export async function cutDelivery(conn: PoolConnection, deliveryId: string, to: { dueOn: string; valueMinor: number }): Promise<boolean> {
+  const [r]: any = await conn.query("UPDATE crowdpool_deliveries SET due_on = ?, value_minor = ? WHERE id = ? AND confirmed_at IS NULL", [to.dueOn, to.valueMinor, deliveryId]);
+  return Number(r?.affectedRows ?? 0) === 1;
+}
+
 export const deliveryStore: DeliveryStore = {
   // K50 finding 3: the offer first. Read on the pool before the press's transaction opens; a delivery's offer never changes.
   async offerOfDelivery(pool, of) {
@@ -804,8 +821,22 @@ export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campa
       );
       return rows.map((r) => String(r.id));
     },
+    async offersOutlivedByLease(): Promise<string[]> {
+      const [rows] = await pool.query<RowDataPacket[]>(
+        "SELECT DISTINCT o.id FROM crowdpool_lot_leases l JOIN crowdpool_offers o ON o.id = l.offer_id " +
+          "WHERE l.holds = 1 AND l.ended_at IS NULL AND o.state IN (?) ORDER BY o.id LIMIT ?",
+        [[...ENDED_WITH_LEASE], LEASE_SWEEP_MAX],
+      );
+      return rows.map((r) => String(r.id));
+    },
   };
 }
+
+/**
+ * K65: the offers a lease that still holds for them outlived. K66 point 3: never a complete one's, whose lease is a steward's
+ * to record and to end (the move to complete ends it, and one recorded again after that stands).
+ */
+const ENDED_WITH_LEASE: readonly string[] = ["withdrawn", "lapsed"];
 
 /** The most offers one daily sweep asks about; the rest wait a day. A village's lot offers are far fewer. */
 export const LEASE_SWEEP_MAX = 500;
