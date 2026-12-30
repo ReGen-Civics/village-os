@@ -22,6 +22,16 @@ Where this file and the code disagree, the code wins and this file is stale. The
 A village needs its email sender set up for codes and invitations. Without it a host can still copy each
 guest's private link.
 
+## What the page looks like
+
+`/camp` opens on the film a village set behind its entrance (the `entrance.background_*` dials, so there is
+nothing more to set), with the camp's name, days and purpose on it and one act: choose your days. A village
+with no film gets the same words on the page's own ground. Each day a guest can choose says what it holds
+(the plan's line for that day) and how many can come. A guest who said yes can put their days in their own
+calendar: the file is made in their browser and nothing is asked of anybody. A phone number in the hosts'
+contact words, written with its country in front, becomes a button to write on WhatsApp or to call; the button
+shows the number it uses, so a host can see it is the right one.
+
 ## How a guest comes in
 
 - **Their private link**, `/camp#k=…`, signed, good for 120 days. The key stands after the `#`, which a browser

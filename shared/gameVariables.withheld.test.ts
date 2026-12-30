@@ -110,4 +110,16 @@ describe("a password in the address, read in one pass", () => {
     expect(looksLikeCredential("mailto:someone@example.org")).toBe(false);
     expect(looksLikeCredential("see https://user:FAKE@rpc.example.org/")).toBe(false);
   });
+
+  it("stays quick on a long text", () => {
+    const many = 60_000;
+    const started = performance.now();
+    for (const ch of ["u", ":", "@", "/"]) {
+      const row = ch.repeat(many);
+      expect(looksLikeCredential(`a://${row}`), ch).toBe(false);
+      expect(looksLikeCredential(`a://${row}@host`), ch).toBe(ch === ":");
+      expect(looksLikeCredential(`a://${row}:FAKE@host`), ch).toBe(ch === "u" || ch === ":");
+    }
+    expect(performance.now() - started).toBeLessThan(200);
+  });
 });
