@@ -18,6 +18,8 @@ export default function WordsBar({
   count,
   paused,
   said,
+  trouble = false,
+  onUndo,
   onList,
   onPause,
   onDone,
@@ -26,6 +28,10 @@ export default function WordsBar({
   paused: boolean;
   /** A sentence read aloud once (a save went through, the ring moved). */
   said: string;
+  /** What was said is a refusal: shown in place of the bar's own line. */
+  trouble?: boolean;
+  /** Takes back the last change to the village's own words, which went live as it was saved. */
+  onUndo?: () => void;
   onList: () => void;
   onPause: () => void;
   onDone: () => void;
@@ -80,6 +86,13 @@ export default function WordsBar({
               message: "Edit words is paused. Taps work as usual.",
               context: "edit words: the bar while paused",
             })
+          ) : trouble ? (
+            <span className="text-destructive">{said}</span>
+          ) : onUndo ? (
+            t({
+              message: "Saved for everyone.",
+              context: "edit words: the bar after the village's own words were saved, beside Undo",
+            })
           ) : (
             <>
               <span className="sm:hidden">
@@ -97,6 +110,11 @@ export default function WordsBar({
             </>
           )}
         </p>
+        {onUndo && !paused ? (
+          <button type="button" onClick={onUndo} data-words-undo="" className={BAR_PAUSE}>
+            {t({ message: "Undo", context: "edit words: takes back the change to the village's own words that just went live" })}
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={onList}

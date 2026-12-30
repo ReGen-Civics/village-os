@@ -640,6 +640,20 @@ const SHOPFRONT_PAGES = /client[\\/]src[\\/]pages[\\/](Team|MasterPlan|Visit|Wor
 /** The natural interface kit, grouped into its own chunk below. */
 const NATURAL_KIT = /components[\\/]natural[\\/]|lib[\\/]celebrated|shared[\\/]capabilities/;
 /**
+ * The nature kit's drawings (client/src/components/journey/nature/), with the moon's shape they share, grouped the same way
+ * and for the same reason (30 Dec 2026): five files of 1.3 to 2.4 KB were charged 20 KB in blocks for 10 KB of drawings.
+ * Lazy pages only, as the kit's own header asks. The strip of roots is drawn by the root line alone, so the two share a file.
+ */
+const NATURE_KIT = /components[\\/]journey[\\/]nature[\\/](?!RootStrip\.)[^\\/]+\.tsx?$|components[\\/]natural[\\/]moonGeometry\./;
+/**
+ * Edit words is one file, fetched when an admin turns the switch on. Its helpers used to ride in "smallui", which every
+ * member's page fetches and nobody but that admin needs (30 Dec 2026). The four small pieces the menus draw stay where they are.
+ */
+const EDIT_WORDS = /components[\\/]words[\\/](?!EditWordsRoot|EditWordsMark|EditWordsMenuRow|EditWordsHeaderButton|wordsSwitch)[^\\/]+\.tsx?$/;
+/** What the menus fetch after the first page: where each place is (0.6 KB) and how often it is opened (2.6 KB). One file, one block. */
+const NAV_LATER = /client[\\/]src[\\/](?:config[\\/]navPlaces|lib[\\/]navVisits)\.ts$|[\\/]shared[\\/]navPopularity\.ts$/;
+const ROOT_LINE = /components[\\/](?:journey[\\/]nature[\\/]RootStrip|path[\\/]RootLine)\.tsx$/;
+/**
  * The three merged groups and where their members live. A "smalls" or
  * "tables" member is a plain module; a "smallui" member is a component. Each
  * may import only the groups listed before it and itself ("smalls", then
@@ -1636,6 +1650,10 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
   if (NATURAL_KIT.test(id) && !/natural[\\/](?:Celebration|celebrationPlan|MoonProgress|moonGeometry)\./.test(id)) {
     return "natural";
   }
+  if (NATURE_KIT.test(id) && !eagerSet(getModuleInfo, getModuleIds).has(id)) return "nature-kit";
+  if (ROOT_LINE.test(id)) return "root-line";
+  if (EDIT_WORDS.test(id)) return "edit-words";
+  if (NAV_LATER.test(id) && !eagerSet(getModuleInfo, getModuleIds).has(id)) return "nav-later";
   // SMALL SHARED MODULES, two lazy chunks: see SMALL_MODULE_BYTES above.
   // Only modules the entry does NOT import statically, so the first
   // page load fetches nothing it did not fetch before.

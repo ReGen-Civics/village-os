@@ -94,14 +94,25 @@ export type Told<T> =
  * The server's routes (5.2)
  * ------------------------------------------------------------------------------------------------------------------ */
 
-async function call<T>(
+/** One request as the signed-in person, with its answer or a plain sentence. The village's own words are read and saved through it too (villageText.ts). */
+export async function call<T>(
   path: string,
-  init?: { method: "POST"; body: unknown }
+  init?: {
+    method: "POST" | "PUT" | "PATCH";
+    body: unknown;
+    headers?: Record<string, string>;
+  }
 ): Promise<Told<T>> {
   try {
     const res = await gameFetch(
       path,
-      init ? { method: init.method, body: JSON.stringify(init.body) } : {}
+      init
+        ? {
+            method: init.method,
+            body: JSON.stringify(init.body),
+            ...(init.headers ? { headers: init.headers } : {}),
+          }
+        : {}
     );
     let body: unknown = null;
     try {
@@ -110,15 +121,20 @@ async function call<T>(
       body = null;
     }
     if (res.ok) return { ok: true, data: body as T };
-    const b = (body ?? {}) as { error?: unknown; code?: unknown };
+    const b = (body ?? {}) as {
+      error?: unknown;
+      code?: unknown;
+      message?: unknown;
+    };
+    // Some routes answer a stable code in `error` ("bad_translation") and the sentence in `message`.
+    const said = [b.message, b.error].find(
+      (x): x is string => typeof x === "string" && /\s/.test(x.trim())
+    );
     return {
       ok: false,
       status: res.status,
       code: typeof b.code === "string" ? b.code : "refused",
-      error:
-        typeof b.error === "string" && b.error
-          ? b.error
-          : failureWords(new Error("")),
+      error: said ?? failureWords(new Error("")),
     };
   } catch (err) {
     return {

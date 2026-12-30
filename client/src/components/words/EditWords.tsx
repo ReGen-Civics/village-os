@@ -15,14 +15,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLingui } from "@lingui/react/macro";
+import { useLocation } from "wouter";
 import { useWordsDesk, waitingCount } from "./wordsDesk";
-import { findWords, startWordsIndex, stopWordsIndex } from "./wordsApi";
+import { startWordsIndex, stopWordsIndex } from "./wordsApi";
 import {
   changeableWords,
+  isKnown,
   isLeftAlone,
+  pointAt,
   tapKind,
   whatItDoes,
+  type Pointed,
 } from "./wordsPointing";
+import { rereadVillageText, startVillageText, stopVillageText } from "./villageText";
+import { VILLAGE_SOURCES } from "./villageSources";
+import { useVillageRefusals, type VillageUndo } from "./VillageWords";
 import { setEditing } from "./wordsSwitch";
 import WordsBar from "./WordsBar";
 import WordsChoice from "./WordsChoice";
@@ -51,14 +58,20 @@ export function useEditWords() {
 const pagePath = () => window.location.pathname;
 
 export default function EditWords() {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
+  const [path] = useLocation();
+  const refusals = useVillageRefusals();
+  /** The last change to the village's own words, which the bar offers to take back until the next one or the next page. */
+  const [undo, setUndo] = useState<VillageUndo | null>(null);
   const state = useEditWords();
   const { paused, editor, setEditor, list, setList } = state;
   const [hover, setHover] = useState<Element | null>(null);
   const [ring, setRing] = useState<Element | null>(null);
   const [said, setSaid] = useState("");
+  /** The last thing said was a refusal, so the bar shows it as well as reading it aloud. */
+  const [trouble, setTrouble] = useState(false);
   /** Words in the navigation that can be changed: the small choice is open on this element. */
-  const [choice, setChoice] = useState<{ el: Element; act?: HTMLElement; opens?: boolean } | null>(null);
+  const [choice, setChoice] = useState<{ pointed: Pointed; opens?: boolean } | null>(null);
   const letThrough = useRef(false);
   const latest = useRef(state);
   latest.current = state;
@@ -69,17 +82,28 @@ export default function EditWords() {
     return () => stopWordsIndex();
   }, []);
 
+  // Read which of the village's own records this page shows (villageSources.ts): on, on each new page, in each language.
+  const locale = i18n.locale;
+  useEffect(() => {
+    void startVillageText(VILLAGE_SOURCES, path, locale);
+    setUndo(null);
+  }, [path, locale]);
+  useEffect(() => () => stopVillageText(), []);
+
+  /** Open the editor on what a tap, the small choice or the keyboard's ring pointed at. */
   const open = useCallback(
-    (el: Element | null, text?: string, act?: HTMLElement) => {
-      const found = el ? findWords(el) : null;
+    (p: Pointed | null) => {
       setHover(null);
       setRing(null);
       setChoice(null);
+      setTrouble(false);
+      if (!p) return;
       setEditor({
-        matches: found?.matches ?? [],
-        text: found?.text ?? text ?? el?.textContent?.trim() ?? "",
-        el,
-        act,
+        matches: p.found?.matches ?? [],
+        text: (p.found?.matches.length ? p.found.text : p.village?.text) ?? p.el.textContent?.trim() ?? "",
+        el: p.el,
+        act: p.act,
+        village: p.village ?? null,
         pagePath: pagePath(),
       });
     },
@@ -106,11 +130,11 @@ export default function EditWords() {
       e.stopImmediatePropagation();
       if (k.kind === "choice") {
         setHover(null);
-        setChoice({ el: k.pointed.el, act: k.pointed.act, opens: k.opens });
+        setChoice({ pointed: k.pointed, opens: k.opens });
         return;
       }
       setChoice(null);
-      open(k.pointed.el, undefined, k.pointed.act);
+      open(k.pointed);
     };
     // A press that opens a menu on the way down (a pointer-down handler) would act before the click; it hears nothing.
     const onDown = (e: Event) => {
@@ -159,7 +183,7 @@ export default function EditWords() {
         if (!target || isLeftAlone(target)) return setHover(null);
         const k = tapKind(target, { x: e.clientX, y: e.clientY });
         const p = k.kind === "normal" ? null : k.pointed;
-        setHover(p?.found && p.found.matches.length > 0 ? p.el : null);
+        setHover(p && isKnown(p) ? p.el : null);
       });
     };
     document.addEventListener("pointermove", onMove, true);
@@ -197,7 +221,7 @@ export default function EditWords() {
         pick.el.scrollIntoView?.({ block: "center", inline: "nearest" });
         const n = next + 1;
         const total = all.length;
-        const words = pick.found.text;
+        const words = pick.text;
         setSaid(
           t({
             message: `Words ${n} of ${total}: ${words}. Press Enter to change them.`,
@@ -215,7 +239,7 @@ export default function EditWords() {
         !isLeftAlone(e.target)
       ) {
         e.preventDefault();
-        open(ring);
+        open(pointAt(ring));
         return;
       }
       if (e.key === "Escape" && ring && !editor && !list) setRing(null);
@@ -242,12 +266,30 @@ export default function EditWords() {
   };
   const doGoThere = () => goTo(goThere);
 
+  const takeBack = async () => {
+    const last = undo;
+    if (!last) return;
+    setUndo(null);
+    const told = await last.undo();
+    void rereadVillageText();
+    setSaid(
+      told.ok
+        ? t({ message: "Taken back. The words read as they did before.", context: "edit words: read aloud after a change to the village's own words is undone" })
+        : "why" in told
+          ? refusals(told.why)
+          : told.error
+    );
+    setTrouble(!told.ok);
+  };
+
   return (
     <>
       <WordsBar
         count={state.count}
         paused={paused}
         said={said}
+        trouble={trouble}
+        onUndo={undo ? () => void takeBack() : undefined}
         onList={() => setList(true)}
         onPause={() => {
           state.setPaused(!paused);
@@ -256,7 +298,7 @@ export default function EditWords() {
         }}
         onDone={() => setEditing(false)}
       />
-      <WordsOutline el={editor ? (editor.el ?? null) : (choice?.el ?? hover)} />
+      <WordsOutline el={editor ? (editor.el ?? null) : (choice?.pointed.el ?? hover)} />
       <WordsOutline el={ring} kind="ring" />
       {/* Drawn straight into <body>, so a dialog that hides the rest of the page from a screen reader while it is open
           (it marks what was there when it opened) does not hide the editor opened on its own words. */}
@@ -268,6 +310,12 @@ export default function EditWords() {
               onClose={() => setEditor(null)}
               onGoThere={goThere ? doGoThere : undefined}
               onSaved={setSaid}
+              onVillageSaved={(words, back) => {
+                setSaid(words);
+                setTrouble(false);
+                setUndo(back);
+                void rereadVillageText();
+              }}
             />,
             document.body
           )
@@ -275,10 +323,10 @@ export default function EditWords() {
       {choice
         ? createPortal(
             <WordsChoice
-              el={choice.el}
+              el={choice.pointed.el}
               opens={choice.opens}
-              onChange={() => open(choice.el, undefined, choice.act)}
-              onGo={() => goTo(choice.act ?? whatItDoes(choice.el))}
+              onChange={() => open(choice.pointed)}
+              onGo={() => goTo(choice.pointed.act ?? whatItDoes(choice.pointed.el))}
               onClose={() => setChoice(null)}
             />,
             document.body

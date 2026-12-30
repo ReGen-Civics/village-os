@@ -50,7 +50,8 @@ With it on, a slim bar sits at the top of the page: **"Edit words is on. Tap any
 - A tap or click on such words opens the editor (2.3) and does NOT press the button or follow the link the words sit on. The editor has **Go there**, which does what the tap would have done.
 - Words that cannot be changed here get a small plain note in place of the editor, one of:
   - "These words are part of a binding screen and are changed elsewhere." (section 6)
-  - "These words come from your village's own content or cannot be changed here yet." with a button **Ask for a change** that opens Fixes & features with the words filled in.
+    Since 30 Dec 2026 it also says why (people sign in, pay, agree or vote on the strength of them) and offers **Ask for a change**, so it is never a dead end.
+  - Words that are not one of the app's sentences are looked for in the village's own records (section 13). Only when no record holds them: "Edit words can't find where these words are kept...", with **Ask for a change**, which opens Fixes & features with the words filled in.
 
 ### 2.3 The editor
 
@@ -254,5 +255,27 @@ Member-facing look (`docs/DESIGN_RULE.md`, the class strings in `client/src/comp
 - A member suggesting wording by tapping a sentence inside Fixes & features (the report carrying the message's id). Next.
 - The guide preparing wording changes for a yes. Next.
 - Sending a village's wording to the platform so every village gets it. Next.
-- Text that is not a Lingui message: village content (it has its own editors), text the server sends, and plain strings not yet wrapped.
+- Text that is not a Lingui message: text the server sends, and plain strings not yet wrapped. (Village content was on this line until 30 Dec 2026: section 13.)
 - Emails and notifications the server writes.
+
+## 13. The village's own words (30 Dec 2026)
+
+Asked for on 30 Dec 2026: every word should be changeable this way, because this is how a team goes through the language of its site and app together. The note that words "cannot be changed here yet" was coming up far too often.
+
+**What was wrong.** Edit words knew the app's own sentences (31,698 of 31,766 can be edited by their shape) and nothing else. Every word a village writes lives in the village's records, so the camp, the story pages, the quests and the tools all ended in the same dead end. A sweep of 116 pages of a test village as a founder found 3,682 pieces of text with no match, against 8,115 that could be edited.
+
+**The three files.**
+- `client/src/components/words/villageText.ts`: the index of the village's words on this page, which record an element's words come from, the preview, and the save.
+- `client/src/components/words/villageSources.ts`: one entry per kind of record. A new kind joins by adding an entry.
+- `client/src/components/words/VillageWords.tsx`: what the editor shows for them.
+
+**The rules.**
+1. **No new power and no new route.** Every save goes to the record's OWN route as the signed-in person, so its permission, limits and checks are unchanged. `villageSources.test.ts` holds every save to a route the server has.
+2. **Live at once, and it says so.** These records have always gone live as they are saved. The button reads **Save for everyone**, and the bar offers **Undo** until the next change or the next page. The app's own sentences still wait for the daily publish.
+3. **Never over somebody else's words.** A save reads the record again and refuses when it moved.
+4. **A door, not a box, where changing the words does more than read differently**: a page people agree to (the letter, the rights pages, the good neighbor agreement) and the leaving policy; a role or a circle; a season; the village's name, paths and stages; an email; a team card; an event's title, whose change writes to everybody who is coming; the name on a receipt; an example. The editor says why and links to the record's own editor.
+5. **The page's text is written into, never added to or taken from**, so the page's own drawing still owns it. Words drawn in several pieces are not previewed; the page is read again after the save.
+6. **The editor stands beside the words** on a computer (`wordsPlace.ts`), never over them.
+7. **Another language.** The camp's Spanish and a page's translation are saved as that language's words. Where there is none, the editor says it is the English that is being changed.
+
+**What still has no way in**, from the same sweep after the change: a member's own words (a post, a name, a thank-you), dates, numbers and counts the app fills in, and about 250 fixed phrases in some 40 files of `shared/` and `server/` that no screen draws through the word list yet (the powers page, Live Sessions, the journal, role discovery, the path). Those are the next step: each table needs a mirror (`client/src/i18n/wordTable.ts`) and its Spanish.

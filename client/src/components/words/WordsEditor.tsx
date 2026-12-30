@@ -2,14 +2,14 @@
  * THE EDITOR (docs/EDIT_WORDS_SPEC.md 2.3): a small panel anchored to the words on a computer, a bottom sheet on a phone.
  *
  * It opens on what a tap found, asks the server about each message (`GET /api/words-desk/message/:id`), and then is one of
- * four things: a note that the words belong to a binding screen, a note that they cannot be changed here, the boxes, or
- * (while it waits) a quiet line. The boxes come from the shared rules (`toFields`) and go back through them
+ * four things: a note that the words belong to a binding screen, the village's own words (VillageWords.tsx, for words that
+ * are not one of the app's sentences), the boxes, or (while it waits) a quiet line. The boxes come from the shared rules (`toFields`) and go back through them
  * (`fromFields`) on every key, so the page changes as the person types (`previewWords`) and a sentence that would break a
  * moving part is refused in plain words before it is sent. Save sends exactly the body 5.2 gives.
  *
  * Esc closes it, focus goes back where it was, and every refusal is in a live region so a screen reader hears it.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { X } from "lucide-react";
 import VoiceArea from "@/components/voice/VoiceArea";
@@ -53,8 +53,11 @@ import {
   waitingRowFor,
 } from "./wordsDesk";
 import { useEscape, useFocusBack } from "./wordsKeys";
+import { besideTheWords, wordsBox } from "./wordsPlace";
 import { sitsOnAButton } from "./wordsPointing";
 import { exampleText, useSentences } from "./wordsSentences";
+import type { VillageFound } from "./villageText";
+import VillageWords, { type VillageUndo } from "./VillageWords";
 
 /** What opened the editor: the words a tap found, or a change the list sent here. */
 export interface EditorTarget {
@@ -65,6 +68,8 @@ export interface EditorTarget {
   el: Element | null;
   /** What a tap on them would have pressed, when it is not the words' own link or button (a card's covering link). */
   act?: HTMLElement;
+  /** The village's own record that holds them, when they are not one of the app's sentences and it was already read. */
+  village?: VillageFound | null;
   /** The language to change; the page's own when missing. */
   locale?: string;
   pagePath: string;
@@ -96,6 +101,7 @@ export default function WordsEditor({
   onClose,
   onGoThere,
   onSaved,
+  onVillageSaved,
 }: {
   target: EditorTarget;
   onClose: () => void;
@@ -103,6 +109,8 @@ export default function WordsEditor({
   onGoThere?: () => void;
   /** Said once a save or a put back has gone through, with the sentence the bar reads aloud. */
   onSaved: (said: string) => void;
+  /** The village's own words were saved, live at once, with the way to take it back. */
+  onVillageSaved?: (said: string, undo: VillageUndo) => void;
 }) {
   const { t, i18n } = useLingui();
   const { problemSentence, boxLabel } = useSentences();
@@ -392,21 +400,29 @@ export default function WordsEditor({
     (shown.waiting[locale] !== undefined || shown.live[locale] !== undefined);
   const liveText = shown?.live[locale] ? plainText(shown.live[locale]!) : null;
 
-  // Where it stands: beside the words on a computer, as a sheet on a phone.
-  const place: React.CSSProperties | undefined = (() => {
-    if (!wide) return undefined;
-    const r = target.el?.getBoundingClientRect();
-    const w = Math.min(448, window.innerWidth - 16);
-    if (!r) return { left: (window.innerWidth - w) / 2, top: 64, width: w };
-    const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
-    return r.bottom + 460 < window.innerHeight
-      ? { left, top: r.bottom + 10, width: w }
-      : {
-          left,
-          bottom: Math.max(8, window.innerHeight - r.top + 10),
-          width: w,
-        };
-  })();
+  // Where it stands: beside the words on a computer, as a sheet on a phone. Measured once drawn and again as it grows; the
+  // place is decided from where the words were when it opened, so it never jumps about as they change.
+  const [place, setPlace] = useState<React.CSSProperties | undefined>(
+    wide ? { visibility: "hidden", left: 0, top: 0, width: Math.min(448, window.innerWidth - 16) } : undefined
+  );
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!wide || !el) return;
+    const width = Math.min(448, window.innerWidth - 16);
+    const words = target.el ? wordsBox(target.el) : null;
+    const bar = document.querySelector("[data-words-bar]")?.getBoundingClientRect().bottom ?? 0;
+    const stand = () =>
+      setPlace({
+        width,
+        ...(words
+          ? besideTheWords(words, { width, height: el.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }, bar)
+          : { left: (window.innerWidth - width) / 2, top: bar + 12 }),
+      });
+    stand();
+    const watch = typeof ResizeObserver === "function" ? new ResizeObserver(stand) : null;
+    watch?.observe(el);
+    return () => watch?.disconnect();
+  }, [wide, target.el]);
 
   const title = t({
     message: "Change these words",
@@ -427,7 +443,7 @@ export default function WordsEditor({
       style={place}
       className={`sheet-night pointer-events-auto fixed z-[111] overflow-y-auto border border-border bg-background p-4 shadow-sm ${
         wide
-          ? "max-h-[min(34rem,calc(100vh-1rem))] rounded-2xl"
+          ? "max-h-[min(34rem,calc(100vh-5rem))] rounded-2xl"
           : "inset-x-0 bottom-0 max-h-[min(80vh,calc(var(--vvh,100vh)-1rem))] rounded-t-2xl"
       }`}
     >
@@ -479,17 +495,11 @@ export default function WordsEditor({
               context: "edit words: the note for words on a binding screen",
             })}
           </p>
-        </div>
-      ) : null}
-
-      {loaded.state === "ready" && !binding && stuck ? (
-        <div className={noteStyle} data-words-note="other">
-          <p className={NOTE}>
+          <p className={HINT}>
             {t({
               message:
-                "These words come from your village's own content or cannot be changed here yet.",
-              context:
-                "edit words: the note for words that cannot be changed here",
+                "People sign in, pay, agree or vote on the strength of these words, so a change to them is read by others first.",
+              context: "edit words: why words on a binding screen are changed elsewhere",
             })}
           </p>
           <button
@@ -504,6 +514,17 @@ export default function WordsEditor({
             })}
           </button>
         </div>
+      ) : null}
+
+      {loaded.state === "ready" && !binding && stuck ? (
+        <VillageWords
+          el={target.el}
+          first={target.village ?? null}
+          wide={wide}
+          onAsk={askForAChange}
+          onClose={onClose}
+          onSaved={(said, undo) => onVillageSaved?.(said, undo)}
+        />
       ) : null}
 
       {loaded.state === "ready" && !binding && !stuck && shown ? (
