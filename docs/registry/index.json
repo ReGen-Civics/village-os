@@ -56,7 +56,7 @@
    "file": "notices.json",
    "idForm": "notice:<type>",
    "source": "NOTIFICATION_KINDS in shared/notificationKinds.ts, with words from shared/notificationKindWords.ts",
-   "count": 144,
+   "count": 145,
    "withoutWords": 0
   },
   "vote": {

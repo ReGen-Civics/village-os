@@ -8629,6 +8629,11 @@ msgctxt "player card, bonus cadence"
 msgid "Cadence: {w}"
 msgstr "Cadence: {w}"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, body"
+msgid "{name} is a founder now, and there is a link that sets the password of that account. If nobody who runs the server did this, that account must not stay a founder, and ADMIN_PASSWORD has to change where the village is hosted."
+msgstr "{name} is a founder now, and there is a link that sets the password of that account. If nobody who runs the server did this, that account must not stay a founder, and ADMIN_PASSWORD has to change where the village is hosted."
+
 #: client/src/components/health/healthWords.ts
 msgctxt "health metric unit, tokens"
 msgid "tokens"
@@ -45979,6 +45984,11 @@ msgctxt "review inbox"
 msgid "This page is for people who decide suggestions here."
 msgstr "This page is for people who decide suggestions here."
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "The server's emergency password made somebody a founder"
+msgstr "The server's emergency password made somebody a founder"
+
 #: client/src/components/admin/PortalVisitorsTab.tsx
 msgctxt "admin portal visitors"
 msgid "Portal visitors"
@@ -53325,6 +53335,11 @@ msgctxt "mail settings, investor words: toast after clearing the review"
 msgid "Review cleared"
 msgstr "Review cleared"
 
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: why a notice of this kind matters, kind emergency_password"
+msgid "Whoever knows the server's emergency password can get into one founder account."
+msgstr "Whoever knows the server's emergency password can get into one founder account."
+
 #: client/src/components/camp/Practical.tsx
 msgctxt "camp"
 msgid "Your WhatsApp number"
@@ -58976,6 +58991,11 @@ msgctxt "the Tower, a step that is done"
 msgid "Done"
 msgstr "Done"
 
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, title"
+msgid "TEST: An offer was sent in {title}"
+msgstr "TEST: An offer was sent in {title}"
+
 #: client/src/components/journal/FeedbackGive.tsx
 msgctxt "FeedbackGive, p"
 msgid "Nobody has said yes to feedback yet. When someone does, they appear here."
@@ -64048,6 +64068,11 @@ msgstr "Text on the second button"
 msgctxt "task board: mail.lastTried"
 msgid "Tried {when} by {name}. No email went out."
 msgstr "Tried {when} by {name}. No email went out."
+
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, body"
+msgid "It waits for a steward's answer. Read it in the Crowdpool room, under Offers."
+msgstr "It waits for a steward's answer. Read it in the Crowdpool room, under Offers."
 
 #: client/src/config/navWords.ts
 msgctxt "site menu"
@@ -80645,6 +80670,11 @@ msgctxt "launch contributions panel"
 msgid "What they gave, in this token"
 msgstr "What they gave, in this token"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "The server's emergency password was used"
+msgstr "The server's emergency password was used"
+
 #: client/src/pages/GameMechanics.tsx
 msgctxt "GameMechanics, p"
 msgid "These stay with the founders."
@@ -95662,6 +95692,11 @@ msgstr "Message"
 msgctxt "admin gate inbound, said to a reader who may not move these forms"
 msgid "You can vote, comment and read each timeline here. Moving a form takes the power over the forms people send, which an admin can give."
 msgstr "You can vote, comment and read each timeline here. Moving a form takes the power over the forms people send, which an admin can give."
+
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, title"
+msgid "An offer was sent in {title}"
+msgstr "An offer was sent in {title}"
 
 #: client/src/components/admin/gate/ProposalSteps.tsx
 msgctxt "admin gate application, open the proposal above this one on the board"
@@ -154814,6 +154849,11 @@ msgctxt "server message: member emails"
 msgid "No such account."
 msgstr "No such account."
 
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: several notices of one kind batched into a line, kind emergency_password"
+msgid "The server's emergency password was used {n} times."
+msgstr "The server's emergency password was used {n} times."
+
 #: client/src/pages/Review.tsx
 msgctxt "review queue, who still owes a deletion when no service is named"
 msgid "A connected service"
@@ -165310,6 +165350,11 @@ msgctxt "PathsStagesEditor, button"
 msgid "<0/> Reset to default"
 msgstr "<0/> Reset to default"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, body"
+msgid "It made a link that sets the password of the founder account of {name}. If nobody who runs the server did this, that account needs a new password, and ADMIN_PASSWORD has to change where the village is hosted."
+msgstr "It made a link that sets the password of the founder account of {name}. If nobody who runs the server did this, that account needs a new password, and ADMIN_PASSWORD has to change where the village is hosted."
+
 #: client/src/components/places/PhotoReportsPanel.tsx
 msgctxt "photo reports queue"
 msgid "Report status"
@@ -173114,6 +173159,11 @@ msgstr "{0, plural, one {One ask waiting on you} other {# asks waiting on you}}"
 msgctxt "server message: approval inbox"
 msgid "There is no module by that id that can be switched."
 msgstr "There is no module by that id that can be switched."
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, body"
+msgid "There is a new founder account, and a link that sets its password. If nobody who runs the server did this, that account must not stay, and ADMIN_PASSWORD has to change where the village is hosted."
+msgstr "There is a new founder account, and a link that sets its password. If nobody who runs the server did this, that account must not stay, and ADMIN_PASSWORD has to change where the village is hosted."
 
 #: client/src/components/openProposal/decideWords.ts
 #~ msgctxt "open proposal decide: moonEnded"

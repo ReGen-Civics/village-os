@@ -10259,6 +10259,12 @@ msgctxt "player card, bonus cadence"
 msgid "Cadence: {w}"
 msgstr "Frecuencia: {w}"
 
+# needs-native-review: the notice when the emergency password is used, 29 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, body"
+msgid "{name} is a founder now, and there is a link that sets the password of that account. If nobody who runs the server did this, that account must not stay a founder, and ADMIN_PASSWORD has to change where the village is hosted."
+msgstr "{name} ahora es una persona fundadora, y hay un enlace que define la contraseña de esa cuenta. Si no lo hizo nadie que administre el servidor, esa cuenta no debe seguir siendo fundadora y hay que cambiar ADMIN_PASSWORD donde está alojada la aldea."
+
 # needs-native-review: village health metrics, 26 Nov 2026
 #: client/src/components/health/healthWords.ts
 msgctxt "health metric unit, tokens"
@@ -54525,6 +54531,12 @@ msgctxt "review inbox"
 msgid "This page is for people who decide suggestions here."
 msgstr "Esta página es para quienes deciden sugerencias aquí."
 
+# needs-native-review: the notice when the emergency password is used, 29 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "The server's emergency password made somebody a founder"
+msgstr "La contraseña de emergencia del servidor convirtió a alguien en persona fundadora"
+
 #: client/src/components/admin/PortalVisitorsTab.tsx
 msgctxt "admin portal visitors"
 msgid "Portal visitors"
@@ -63244,6 +63256,12 @@ msgctxt "mail settings, investor words: toast after clearing the review"
 msgid "Review cleared"
 msgstr "Revisión borrada"
 
+# needs-native-review: the notice when the emergency password is used, 29 Dec 2026
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: why a notice of this kind matters, kind emergency_password"
+msgid "Whoever knows the server's emergency password can get into one founder account."
+msgstr "Quien conoce la contraseña de emergencia del servidor puede entrar en una cuenta fundadora."
+
 # needs-native-review: the camp, 2026-12-25
 #: client/src/components/camp/Practical.tsx
 msgctxt "camp"
@@ -69946,6 +69964,12 @@ msgctxt "the Tower, a step that is done"
 msgid "Done"
 msgstr "Hecho"
 
+# needs-native-review: the stewards' notice when an offer is sent, 2026-12-28
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, title"
+msgid "TEST: An offer was sent in {title}"
+msgstr "PRUEBA: Se envió una oferta en {title}"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/journal/FeedbackGive.tsx
 msgctxt "FeedbackGive, p"
@@ -75965,6 +75989,12 @@ msgstr "Texto sobre el segundo botón"
 msgctxt "task board: mail.lastTried"
 msgid "Tried {when} by {name}. No email went out."
 msgstr "Intentado {when} por {name}. No salió ningún correo."
+
+# needs-native-review: the stewards' notice when an offer is sent, 2026-12-28
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, body"
+msgid "It waits for a steward's answer. Read it in the Crowdpool room, under Offers."
+msgstr "Espera la respuesta de un custodio. Léala en la sala del fondo colectivo, en Ofertas."
 
 # needs-native-review: the site menu, 26 Nov 2026
 #: client/src/config/navWords.ts
@@ -95666,6 +95696,12 @@ msgctxt "launch contributions panel"
 msgid "What they gave, in this token"
 msgstr "Lo que aportó, en este token"
 
+# needs-native-review: the notice when the emergency password is used, 29 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "The server's emergency password was used"
+msgstr "Se usó la contraseña de emergencia del servidor"
+
 # needs-native-review: fold of Game Mechanics into How we work together, 26 Nov 2026
 #: client/src/pages/GameMechanics.tsx
 msgctxt "GameMechanics, p"
@@ -113470,6 +113506,12 @@ msgstr "Mensaje"
 msgctxt "admin gate inbound, said to a reader who may not move these forms"
 msgid "You can vote, comment and read each timeline here. Moving a form takes the power over the forms people send, which an admin can give."
 msgstr "Aquí puedes votar, comentar y leer cada cronología. Mover un formulario requiere el poder sobre los formularios que envía la gente, que un administrador puede dar."
+
+# needs-native-review: the stewards' notice when an offer is sent, 2026-12-28
+#: client/src/lib/noticeAreas/crowdpool.ts
+msgctxt "notice crowdpool, title"
+msgid "An offer was sent in {title}"
+msgstr "Se envió una oferta en {title}"
 
 # needs-native-review: the goodbyes' language, the settings and Previous/Next (interview-order), usted, 11 Dec 2026
 #: client/src/components/admin/gate/ProposalSteps.tsx
@@ -183671,6 +183713,12 @@ msgctxt "server message: member emails"
 msgid "No such account."
 msgstr "No existe esa cuenta."
 
+# needs-native-review: the notice when the emergency password is used, 29 Dec 2026
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: several notices of one kind batched into a line, kind emergency_password"
+msgid "The server's emergency password was used {n} times."
+msgstr "La contraseña de emergencia del servidor se usó {n} veces."
+
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
 #: client/src/pages/Review.tsx
 msgctxt "review queue, who still owes a deletion when no service is named"
@@ -196102,6 +196150,12 @@ msgctxt "PathsStagesEditor, button"
 msgid "<0/> Reset to default"
 msgstr "<0/> Volver a lo predeterminado"
 
+# needs-native-review: the notice when the emergency password is used, 29 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, body"
+msgid "It made a link that sets the password of the founder account of {name}. If nobody who runs the server did this, that account needs a new password, and ADMIN_PASSWORD has to change where the village is hosted."
+msgstr "Creó un enlace que define la contraseña de la cuenta fundadora de {name}. Si no lo hizo nadie que administre el servidor, esa cuenta necesita una contraseña nueva y hay que cambiar ADMIN_PASSWORD donde está alojada la aldea."
+
 # needs-native-review: the places fold, 26 Nov 2026
 #: client/src/components/places/PhotoReportsPanel.tsx
 msgctxt "photo reports queue"
@@ -205359,6 +205413,12 @@ msgstr "{0, plural, one {Una solicitud espera por usted} other {# solicitudes es
 msgctxt "server message: approval inbox"
 msgid "There is no module by that id that can be switched."
 msgstr "No hay ningún módulo con ese id que se pueda activar."
+
+# needs-native-review: the notice when the emergency password is used, 29 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, body"
+msgid "There is a new founder account, and a link that sets its password. If nobody who runs the server did this, that account must not stay, and ADMIN_PASSWORD has to change where the village is hosted."
+msgstr "Hay una cuenta fundadora nueva y un enlace que define su contraseña. Si no lo hizo nadie que administre el servidor, esa cuenta no debe quedarse y hay que cambiar ADMIN_PASSWORD donde está alojada la aldea."
 
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/openProposal/decideWords.ts
