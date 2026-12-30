@@ -25,7 +25,7 @@
  */
 import { AGENT_CONFIRM_HREF, AGENT_CONFIRM_WORDS, BATCH_MAX, BATCH_MIN, type ConfirmWrite } from "../../shared/agentWriteConfirm";
 import { readLeadApproval, withoutApproval } from "../../shared/agentAdmin";
-import { fullAccessDesk } from "../../shared/agentFullAccess";
+import { besideDeskProblem, fullAccessDesk } from "../../shared/agentFullAccess";
 import type { PersonYes, ToolContext, ToolDef } from "./agentMcp";
 import { boundEcho, personYesFor } from "./agentPersonYes";
 import { echoHash } from "./agentTokens";
@@ -154,6 +154,12 @@ export function adminBatchTool(adminRequest: () => ToolDef): ToolDef {
       const batchHash = (echo: unknown) => echoHash(echo);
       const recordBatch = (state: "done" | "refused" | "asked", hash: string) =>
         ctx.recordAction!({ scope: "admin", tool: TOOL, method: null, path: null, echoHash: hash, state });
+      // The camp's set-up is recorded without its quote, since a quote may name a guest, so nothing unrelated is gathered with it.
+      const mixed = plan.ok ? besideDeskProblem(read.writes) : -1;
+      if (mixed >= 0) {
+        await recordBatch("refused", batchHash({ summary, refusedAt: mixed }));
+        return { ok: false, error: AGENT_CONFIRM_WORDS.batchCampAlone, detail: { code: "batch_refused", index: mixed } };
+      }
       if (!plan.ok) {
         await recordBatch("refused", batchHash({ summary, refusedAt: plan.index }));
         return { ok: false, error: `Write ${plan.index + 1} of ${read.writes.length} would be refused, so nothing was asked or written: ${plan.error}`, detail: { code: "batch_refused", index: plan.index, why: plan.detail ?? null } };

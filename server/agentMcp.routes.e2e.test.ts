@@ -713,6 +713,15 @@ describe.skipIf(!DB_CONFIGURED)("a camp set up by the operations role's agent, w
     expect(JSON.stringify(read)).not.toContain(GUEST.email);
     expect((await run("admin_request", { method: "GET", path: "/api/camp/desk/private" })).isError).toBe(true);
     const id = read.structuredContent.people.find((p: any) => p.name === GUEST.name).id;
+    // Their way in and their answer are not an agent's to change, and nobody is asked for a yes on it.
+    for (const change of [{ email: "somebody.else@example.test" }, { email: "" }, { reply: "cant" }, { days: [] }]) {
+      const r = await run("admin_request", { summary: "Change this guest on the list.", method: "PATCH", path: `/api/camp/desk/people/${id}`, body: { ...change, ...says } });
+      expect(r.isError, JSON.stringify(change)).toBe(true);
+      expect(JSON.stringify(r)).toContain("the address is their way in");
+    }
+    const mixed = await run("admin_batch", { summary: "Change a day and a setting.", writes: [{ summary: "Say what the first day holds.", method: "PUT", path: `/api/camp/desk/days/${day(0)}`, body: { text: "Arrive and rest.", ...says } }, { summary: "Change the calendar's year.", method: "PUT", path: "/api/admin/variables/events.upcoming_days", body: { value: 30, ...says } }] });
+    expect(mixed.isError).toBe(true);
+    expect((await call("GET", "/api/agent/confirmations")).json.waiting).toEqual([]);
     for (const route of [`people/${id}/link`, `people/${id}/send`]) expect((await run("admin_request", { summary: "Send this guest their link.", method: "POST", path: `/api/camp/desk/${route}`, body: { ...says } })).isError, route).toBe(true);
   });
 

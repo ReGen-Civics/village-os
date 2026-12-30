@@ -249,6 +249,7 @@ export const FULL_ACCESS_WORDS = {
   keyArea: "The village's signing key is a credential. A person replaces it in the app.",
   body: "This write names a power an agent never hands out: the steward's veto, the break-glass, money, a power a badge may never carry, or the admin panel. A person makes it in the app.",
   self: "An agent never acts on its own account through the connector.",
+  deskPerson: "On somebody already on the camp's list, a person changes the address, their answer and who has written to them, on the camp's desk: the address is their way in, and the answer is theirs. When adding somebody, leave the answer and those marks out.",
   deskPrivate: "What guests told only their hosts is read by a person, on the camp's desk.",
   notOn: "Full access is not on for this connector. It reaches only the agent of whoever holds the role a person named in Admin, Players, Agents.",
 } as const;
@@ -359,6 +360,31 @@ export const DESK_BESIDE = "Made under one yes with the camp's set-up";
 export function fullAccessDesk(method: string, path: string): AllowedAdminPath | null {
   const m = String(method ?? "").toUpperCase();
   return FULL_ACCESS_DESKS.find((e) => e.method === m && pathMatches(e.path, String(path ?? ""))) ?? null;
+}
+
+/**
+ * What an agent may write about a person on the camp's list. Everything else on that row is a person's: an address once
+ * it is there, because whoever holds it can ask for a way in (the coordinator, 30 Dec 2026); a guest's own reply and
+ * days; and the marks that say somebody wrote to them. A new field is in here by nobody's oversight: it is refused until named.
+ */
+const DESK_PERSON_FIELDS: readonly string[] = ["name", "greet", "role", "note", "group", "seats", "proposal", "lead", "invitedDays", "decision"];
+
+/** Why the body of a desk write is a person's to send, or null. Checked at both calls, before anybody is asked. Pure. */
+export function fullAccessDeskProblem(method: string, path: string, body: unknown): string | null {
+  const desk = fullAccessDesk(method, path);
+  const person = desk?.path === "/api/camp/desk/people" || desk?.path === "/api/camp/desk/people/:id";
+  if (!desk || !person || !body || typeof body !== "object") return null;
+  const may = desk.method === "POST" ? [...DESK_PERSON_FIELDS, "email"] : DESK_PERSON_FIELDS;
+  return Object.keys(body).every((k) => may.includes(k)) ? null : FULL_ACCESS_WORDS.deskPerson;
+}
+
+/** The camp module's own two settings, the only writes gathered under one yes with its desk's. */
+const CAMP_MODULE_WRITE = /^\/api\/admin\/modules\/camp\/(lifecycle|config)$/i;
+
+/** In a batch that writes to a module's desk, the place of the first write that does not belong with it, or -1. Pure. */
+export function besideDeskProblem(writes: ReadonlyArray<{ method: string; path: string }>): number {
+  if (!writes.some((w) => fullAccessDesk(w.method, w.path))) return -1;
+  return writes.findIndex((w) => !fullAccessDesk(w.method, w.path) && !CAMP_MODULE_WRITE.test(w.path));
 }
 
 /** The read floor's categories, in plain words, for the agent and the admin panel. */

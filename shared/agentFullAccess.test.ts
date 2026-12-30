@@ -42,6 +42,7 @@ import {
 import {
   approvalCovers,
   FULL_ACCESS_DESKS,
+  fullAccessDeskProblem,
   FULL_ACCESS_EMAIL_SENDS,
   FULL_ACCESS_FLOOR,
   FULL_ACCESS_KEPT,
@@ -289,6 +290,19 @@ describe("what full access opens, and how", () => {
       // One that is not there yet: named by nobody, so shut.
       expect(fullAccessDecision("POST", "/api/camp/desk/something-new", EMPTY, SELF, FULL)).toMatchObject({ ok: false, code: "not_allowed" });
       expect(fullAccessDecision("POST", "/api/camp/desk/start/again", EMPTY, SELF, FULL)).toMatchObject({ ok: false });
+    });
+
+    it("leaves an address already on the list, a guest's answer and the marks of who wrote to them to a person", () => {
+      const one = "/api/camp/desk/people/x-1";
+      const all = "/api/camp/desk/people";
+      for (const k of ["email", "reply", "days", "invited", "emailed", "kind", "somethingNew"]) {
+        expect(fullAccessDeskProblem("PATCH", one, { name: "Gale", [k]: "" }), `PATCH ${k}`).toBe(FULL_ACCESS_WORDS.deskPerson);
+        if (k !== "email") expect(fullAccessDeskProblem("POST", all, { name: "Gale", [k]: "" }), `POST ${k}`).toBe(FULL_ACCESS_WORDS.deskPerson);
+      }
+      expect(fullAccessDeskProblem("PATCH", one, { name: "Gale", note: "", role: "", group: "first", decision: "no", seats: 2, invitedDays: [], lead: "", proposal: "", greet: "" })).toBeNull();
+      expect(fullAccessDeskProblem("POST", all, { name: "Gale", email: "gale@example.test", decision: "invite" })).toBeNull();
+      expect(fullAccessDeskProblem("POST", "/api/camp/desk/import", { file: { people: [{ name: "Gale", reply: "coming" }] } })).toBeNull();
+      expect(fullAccessDeskProblem("PUT", "/api/admin/faqs/steward", { email: "x" })).toBeNull();
     });
 
     it("stays shut to any other agent, and to this one with the switch off", () => {
