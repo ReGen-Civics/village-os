@@ -44,6 +44,8 @@ import { civilDate, civilDateKey, zonedTimeToUtc } from "../../shared/lunar";
 import { lostConcurrencyRace } from "../db/concurrency";
 import { CampaignBusyError } from "../repos/crowdpool";
 import { sendCrowdpoolLetter, type CrowdpoolMailDeps, type ReminderMark } from "./crowdpoolMail";
+import { crowdpoolOfferSentListener, type OfferSentStore } from "./crowdpoolOfferSent";
+import { onCrowdpoolEvent } from "../routes/crowdpoolEvents";
 
 export const CROWDPOOL_JOBS = {
   lapse: "crowdpool-lapse",
@@ -205,6 +207,12 @@ export interface CrowdpoolJobStore {
    * issued sets its delivery aside, so it leaves every delivered figure.
    */
   moneyInIssuedStillCounted(after?: string | null): Promise<string[]>;
+  /**
+   * The two reads the notice of a sent offer makes (server/lib/crowdpoolOfferSent.ts): the offer with its campaign, and a
+   * steward's own address. Absent: no steward is told when an offer is sent.
+   */
+  sentOffer?: OfferSentStore["sentOffer"];
+  accountAddress?: OfferSentStore["accountAddress"];
 }
 
 export interface StewardNotice {
@@ -700,4 +708,23 @@ export function registerCrowdpoolJobs(registerJob: RegisterJob, deps: CrowdpoolJ
   registerJob(CROWDPOOL_JOBS.reminders, HOUR_MS, () => runReminders(deps));
   registerJob(CROWDPOOL_JOBS.behind, DAY_MS, () => runDaily(deps));
   registerJob(CROWDPOOL_JOBS.digest, 7 * DAY_MS, () => runDigest(deps));
+  listenForSentOffers(deps);
+}
+
+/**
+ * The stewards' notice when an offer is sent (server/lib/crowdpoolOfferSent.ts) listens from here because this is where
+ * the server already hands the crowdpool its notification spine and its list of stewards: the same `notify` and the
+ * same `stewards` the three notices above go through. No job: it runs when a person sends, on ENGINE's act. A store
+ * without the two reads tells nobody. Returns the way to stop listening (tests use it), or null when it never began.
+ */
+export function listenForSentOffers(deps: Pick<CrowdpoolJobDeps, "store" | "notify" | "stewards">): (() => void) | null {
+  const { sentOffer, accountAddress } = deps.store;
+  if (!sentOffer || !accountAddress) return null;
+  return onCrowdpoolEvent(
+    crowdpoolOfferSentListener({
+      store: { sentOffer: (id) => sentOffer.call(deps.store, id), accountAddress: (id) => accountAddress.call(deps.store, id) },
+      notify: deps.notify,
+      stewards: deps.stewards,
+    }),
+  );
 }

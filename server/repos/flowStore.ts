@@ -20,7 +20,7 @@ import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { EMPTY_CARRY, GOODS_KINDS, inTier, type CampaignStatus, type CofounderEntry, type Offer, type PartKind, type TokenRate } from "../../shared/crowdpool";
 import { campaignById, campaignBySlug, inTransaction, listCampaigns, needsOf } from "./crowdpool";
 import { campaignIsTest } from "../lib/crowdpoolTestMark";
-import { appendOfferEvent, moveOffer, offersOfCampaign } from "./crowdpoolOffers";
+import { appendOfferEvent, moveOffer, offerById, offersOfCampaign } from "./crowdpoolOffers";
 import type { DeliveryFacts, DeliveryOutcome, DeliveryStore, EndedRecord, SecondKeyCandidate, SetAsideMark } from "../lib/crowdpoolDelivery";
 import type { AcceptedOffer, Addressee, CrowdpoolJobStore, JobCampaign, LapsedOffer, OpenDelivery } from "../lib/crowdpoolJobs";
 import type { ShareSourceCampaign } from "../routes/crowdpoolShare";
@@ -745,6 +745,17 @@ export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campa
     async submittedCount(campaignId) {
       const [[r]] = await pool.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM crowdpool_offers WHERE campaign_id = ? AND state = 'submitted'", [campaignId]);
       return Number(r?.n ?? 0);
+    },
+    // The stewards' notice of a sent offer (server/lib/crowdpoolOfferSent.ts): ENGINE's own reads of the offer and its
+    // campaign, the TEST mark merged in as every campaign read merges it, and a steward's account address.
+    async sentOffer(offerId) {
+      const rec = await offerById(pool, offerId);
+      const c = rec ? await campaignById(pool, rec.offer.campaignId) : null;
+      if (!rec || !c) return null;
+      return { campaignId: c.id, title: c.title, test: campaignIsTest(c), names: { userId: rec.userId, emailKey: rec.emailKey, holders: rec.holders } };
+    },
+    async accountAddress(userId) {
+      return (await crowdpoolMakerAccount(pool, userId))?.email ?? null;
     },
     async moneyInAwaitingIssueStamp(after?: string | null): Promise<string[]> {
       // A delivery money_in recorded whose row still says it has not issued: money_in may have issued it while the

@@ -99,13 +99,14 @@ import { ownsItsAddress } from "../lib/applicantAccount";
 import { ipBucket } from "../../shared/openProposals";
 import { OFFER_WORDS_MAX, PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER, type CrowdpoolRouteCode } from "../../shared/crowdpoolRoutes";
 import type { Capability } from "../../shared/capabilities";
-import type { ModuleLifecycle } from "../../shared/modules";
+import { MODULES_BY_ID, type ModuleLifecycle } from "../../shared/modules";
 import { todayIn } from "../../shared/canvasSeason";
 import { listOrgRoles } from "../lib/orgChart";
 import { balanceOf, memberAccount, tokenDef } from "../lib/ledger";
 import { sectionsForMany } from "../lib/roleCardSections";
 import { register as registerAdmin, type CrowdpoolAdminDeps } from "./crowdpoolAdmin";
 import { emitCrowdpoolEvent } from "./crowdpoolEvents";
+import { crowdpoolOpenState } from "../lib/crowdpoolOpenState";
 import { ackWordsOf } from "./crowdpoolAck";
 import type { PayCeiling } from "../../shared/crowdpool";
 import {
@@ -1524,6 +1525,9 @@ export function placeInLineAfterEdit(
 export function registerCrowdpoolVillage(app: Express, d: CrowdpoolMountDeps): void {
   const now = () => new Date();
   const today = () => todayIn(d.timezone(), now());
+  // The switch is held while a campaign that is not TEST has an offer or a payment in the middle (server/lib/crowdpoolOpenState.ts).
+  // Attached here, at registration, because the check needs the pool, as the redemption module attaches its own.
+  MODULES_BY_ID["crowdpool"].openStateCheck = () => crowdpoolOpenState(d.getPool());
   register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool, d.markedForCrowdpool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
   registerAdmin(app, { getPool: d.getPool, seasonStart: d.seasonStart, moneyIn: d.moneyIn, cashRefusal: d.cashRefusal, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, verifiedAddress: d.verifiedAddress, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, today, now });
 }
