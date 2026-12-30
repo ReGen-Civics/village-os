@@ -92,6 +92,8 @@ export interface PersonRow {
   forHosts: string;
   passVersion: number;
   openedAt: string | null;
+  /** When the guest put the address here themselves. Null when a host did, or there is none. */
+  emailAddedAt: string | null;
 }
 
 const list = (v: unknown): string[] => {
@@ -182,7 +184,7 @@ export async function bump(db: Db, campId: string): Promise<void> {
 const PERSON =
   "id, camp_id, name, greet, role, note, grp, sort, seats, email, decision, decided_by, UNIX_TIMESTAMP(decided_at) AS decided_at, proposal, lead_name, " +
   "invited, invited_by, UNIX_TIMESTAMP(invited_at) AS invited_at, emailed, emailed_by, UNIX_TIMESTAMP(emailed_at) AS emailed_at, (email_try_at IS NOT NULL AND email_try_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 2 MINUTE)) AS email_unsure, kind_sent, kind_by, UNIX_TIMESTAMP(kind_at) AS kind_at, " +
-  "invited_days, reply, days, share_name, sleeping, ride, ride_seats, ride_from, with_count, with_note, food, photos, whatsapp, for_hosts, pass_version, UNIX_TIMESTAMP(opened_at) AS opened_at";
+  "invited_days, reply, days, share_name, sleeping, ride, ride_seats, ride_from, with_count, with_note, food, photos, whatsapp, for_hosts, pass_version, UNIX_TIMESTAMP(opened_at) AS opened_at, UNIX_TIMESTAMP(email_added_at) AS email_added_at";
 
 const toPerson = (r: RowDataPacket): PersonRow => ({
   id: str(r.id),
@@ -226,6 +228,7 @@ const toPerson = (r: RowDataPacket): PersonRow => ({
   forHosts: str(r.for_hosts),
   passVersion: Number(r.pass_version),
   openedAt: at(r.opened_at),
+  emailAddedAt: at(r.email_added_at),
 });
 
 export async function peopleOf(db: Db, campId: string): Promise<PersonRow[]> {
@@ -257,6 +260,7 @@ const COLS = {
   seats: "seats",
   email: "email",
   emailKey: "email_key",
+  emailAddedAt: "email_added_at",
   decision: "decision",
   decidedBy: "decided_by",
   decidedAt: "decided_at",
@@ -291,7 +295,7 @@ export type PersonPatch = Partial<Record<keyof typeof COLS, unknown>>;
 
 const JSON_COLS: ReadonlySet<string> = new Set(["invitedDays", "days"]);
 /** Stamped by the database's own clock when a write says true, and cleared when it says false. */
-const STAMPS: ReadonlySet<string> = new Set(["decidedAt", "invitedAt", "emailedAt", "emailTryAt", "kindAt"]);
+const STAMPS: ReadonlySet<string> = new Set(["decidedAt", "invitedAt", "emailedAt", "emailTryAt", "kindAt", "emailAddedAt"]);
 
 function parts(patch: PersonPatch): { cols: string[]; marks: string[]; args: unknown[] } {
   const cols: string[] = [];
@@ -321,6 +325,11 @@ export async function updatePerson(db: Db, campId: string, id: string, patch: Pe
   if (p.cols.length === 0) return true;
   await run(db, `UPDATE camp_people SET ${p.cols.map((c, i) => `${c} = ${p.marks[i]}`).join(", ")} WHERE camp_id = ? AND id = ?`, [...p.args, campId, id]);
   return true;
+}
+
+/** The address a guest proved is theirs, on a row that has none. False when one got there first. */
+export async function addOwnAddress(db: Db, campId: string, id: string, email: string): Promise<boolean> {
+  return (await run(db, "UPDATE camp_people SET email = ?, email_key = ?, email_added_at = CURRENT_TIMESTAMP WHERE camp_id = ? AND id = ? AND COALESCE(email, '') = ''", [email, emailKeyOf(email), campId, id])) > 0;
 }
 
 export async function markOpened(db: Db, id: string): Promise<void> {

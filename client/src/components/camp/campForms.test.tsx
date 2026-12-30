@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { BringIn } from "./desk/SettingsForm";
+import YourEmail from "./YourEmail";
 import { AskTwice, Form, useFields } from "./parts";
 
 const sent = vi.hoisted(() => vi.fn(async () => ({ added: 39, updated: 0, filled: 0 })));
@@ -39,6 +40,19 @@ describe("the camp's forms", () => {
     expect((screen.getByLabelText("Places") as HTMLInputElement).value, "a nought reads as empty").toBe("");
     fireEvent.change(screen.getByLabelText("Places"), { target: { value: "3" } });
     expect(held).toEqual({ title: "", titleEs: "", seats: 3 });
+  });
+
+  it("adds a guest's own email in two steps: the address, then the code sent to it", async () => {
+    sent.mockClear();
+    wrap(<YourEmail next act={act} />);
+    fireEvent.change(screen.getByLabelText("Your email"), { target: { value: "tara@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send me a code" }));
+    const code = await screen.findByLabelText("Your 6-digit code");
+    expect(sent).toHaveBeenCalledWith("POST", "/me/address", { email: "tara@example.test", lang: "en" });
+    expect(screen.getByText("We sent a code to tara@example.test.")).toBeTruthy();
+    fireEvent.change(code, { target: { value: "123 456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add my email" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledWith("POST", "/me/address/check", { email: "tara@example.test", code: "123 456" }));
   });
 
   it("asks once more before an act, puts the focus on the way back, and stays put when a save is refused", async () => {

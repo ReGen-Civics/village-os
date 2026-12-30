@@ -244,6 +244,95 @@ describe.skipIf(!DB)("the camp's routes", () => {
     await host("DELETE /api/camp/desk/people/:id", {}, { id });
   });
 
+  describe("a guest who came by their link adds their own address (the lead, 30 Dec 2026)", () => {
+    const own = (jar: Record<string, string>, body: unknown, check = false) => call(`POST /api/camp/me/address${check ? "/check" : ""}`, { jar, body });
+    const codeIn = (m = mail[mail.length - 1]) => /(?:Your code is|Su código es) (\d{6})/.exec(m.text!)![1];
+    const other = (c: string) => (c === "000000" ? "000001" : "000000");
+    const onDesk = async (id: string) => (await host("GET /api/camp/desk")).body.people.find((x: any) => x.id === id);
+    const asksAtTheDoor = async (email: string) => { mail.length = 0; await call("POST /api/camp/code", { jar: {}, body: { email } }); return mail.length; };
+
+    it("opens nothing until its owner has typed the code, then is theirs, and a host can undo it", async () => {
+      const id = await add({ name: "Tara Own", decision: "invite" });
+      const key = await keyFor(id);
+      const jar = await enter(id);
+      expect((await call("GET /api/camp/me", { jar })).body.me).toMatchObject({ name: "Tara", hasEmail: false });
+      expect((await own(jar, { email: "not an address" })).status).toBe(400);
+
+      mail.length = 0;
+      expect((await own(jar, { email: "tara@example.test" })).status).toBe(200);
+      expect(mail.map((m) => m.to)).toEqual([["tara@example.test"]]);
+      expect(mail[0].subject).not.toMatch(/\d{6}/);
+      expect(`${mail[0].text}${mail[0].html}`, "an address typed wrong must hand nobody the way in").not.toMatch(/https?:|#k=|Tara/);
+      const code = codeIn();
+      expect(await onDesk(id)).toMatchObject({ hasEmail: false, emailAddedAt: null });
+      expect(await asksAtTheDoor("tara@example.test"), "not proved yet, so the door writes to nobody").toBe(0);
+
+      // Another code, another address, another guest, the camp's own door: none of them takes it.
+      expect((await own({ ...jar }, { email: "tara@example.test", code: other(code) }, true)).body).toMatchObject({ code: "camp.wrongCode" });
+      expect((await own({ ...jar }, { email: "tara.typo@example.test", code }, true)).status).toBe(400);
+      expect((await own({ ...jar, ...(await enter(finn)) }, { email: "tara@example.test", code }, true)).status).toBe(409);
+      const second = await add({ name: "Ulla Other", decision: "invite" });
+      expect((await own({ ...jar, ...(await enter(second)) }, { email: "tara@example.test", code }, true)).status).toBe(400);
+      expect((await call("POST /api/camp/code/check", { jar: { ...jar }, body: { code } })).status).toBe(401);
+      expect(await onDesk(id)).toMatchObject({ hasEmail: false });
+
+      expect((await own(jar, { email: "tara@example.test", code }, true)).status).toBe(200);
+      expect((await call("GET /api/camp/me", { jar })).body.me.hasEmail).toBe(true);
+      expect((await call("POST /api/camp/enter", { body: { key } })).status, "their private link goes on working").toBe(200);
+      expect(await asksAtTheDoor("tara@example.test"), "and now the address is a way in").toBe(1);
+      const seen = await onDesk(id);
+      expect(seen.hasEmail).toBe(true);
+      expect(Date.now() - Date.parse(seen.emailAddedAt)).toBeLessThan(120_000);
+      expect((await own(jar, { email: "somebody@example.test" })).body, "changing one stays the hosts'").toMatchObject({ code: "camp.hasAddress" });
+
+      await host("PATCH /api/camp/desk/people/:id", { email: "" }, { id });
+      expect(await onDesk(id)).toMatchObject({ hasEmail: false, emailAddedAt: null });
+      expect((await call("GET /api/camp/me", { jar })).status, "whoever added it is let out").toBe(401);
+      expect((await call("POST /api/camp/enter", { body: { key } })).status).toBe(401);
+      expect(await asksAtTheDoor("tara@example.test")).toBe(0);
+      for (const x of [id, second]) await host("DELETE /api/camp/desk/people/:id", {}, { id: x });
+    });
+
+    it("tells nobody whose address it is already, and leaves both rows as they were", async () => {
+      const id = await add({ name: "Vera Own", decision: "invite" });
+      const jar = await enter(id);
+      mail.length = 0;
+      const free = await own({ ...jar }, { email: "nobody.has@example.test" });
+      const held = await own(jar, { email: "gale@example.test", lang: "es" });
+      expect([held.status, held.body]).toEqual([free.status, free.body]);
+      expect(mail.map((m) => m.to[0])).toEqual(["nobody.has@example.test", "gale@example.test"]);
+      const r = await own(jar, { email: "gale@example.test", code: codeIn() }, true);
+      expect(r).toMatchObject({ status: 409, body: { code: "camp.askHost" } });
+      expect(JSON.stringify(r.body)).not.toMatch(/list|somebody|Gale/i);
+      expect(await onDesk(id)).toMatchObject({ hasEmail: false });
+      expect(await onDesk(gale)).toMatchObject({ hasEmail: true, emailAddedAt: null });
+      await host("DELETE /api/camp/desk/people/:id", {}, { id });
+    });
+
+    it("writes to strangers only so often: counted for the guest and for the address", async () => {
+      const [a, b] = [await add({ name: "Wim Own", decision: "invite" }), await add({ name: "Xan Own", decision: "invite" })];
+      const [ja, jb] = [await enter(a), await enter(b)];
+      counting = true;
+      hits.clear();
+      mail.length = 0;
+      for (let i = 0; i < 9; i++) await own(ja, { email: `stranger-${i}@example.test` });
+      expect(mail).toHaveLength(6);
+      hits.clear();
+      mail.length = 0;
+      for (const j of [ja, ja, jb, jb, jb]) await own(j, { email: "one.stranger@example.test" });
+      expect(mail).toHaveLength(4);
+      expect(Array.from(hits.keys()).join(), "no budget holds the address").not.toContain("stranger");
+      counting = false;
+      mailFails = true;
+      expect(await own(ja, { email: "wim@example.test" })).toMatchObject({ status: 502, cookies: [] });
+      mailFails = false;
+      mailReady = false;
+      expect((await own(ja, { email: "wim@example.test" })).status).toBe(503);
+      mailReady = true;
+      for (const x of [a, b]) await host("DELETE /api/camp/desk/people/:id", {}, { id: x });
+    });
+  });
+
   it("never writes the code in a subject, which the village keeps, and never puts a key where a server's log could hold it", async () => {
     mail.length = 0;
     await call("POST /api/camp/code", { jar: {}, body: { email: "gale@example.test" } });
@@ -372,7 +461,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
     const jar = await enter(gale);
     const v = (await call("GET /api/camp/me", { jar })).body;
     expect(Object.keys(v).sort()).toEqual(["answers", "blocks", "coreFrom", "days", "desk", "endsOn", "feedback", "guests", "harvest", "host", "me", "mineDays", "offers", "onList", "perDay", "plan", "rev", "runs", "startsOn", "timezone", "title", "words"].sort());
-    expect(Object.keys(v.me)).toEqual(["name", "seats", "rsvp"]);
+    expect(Object.keys(v.me)).toEqual(["name", "seats", "hasEmail", "rsvp"]);
     expect(v.answers.map((a: any) => a.text)).toEqual(["What do I bring?"]);
     expect([v.host, v.desk]).toEqual([false, false]);
     const all = JSON.stringify(v);

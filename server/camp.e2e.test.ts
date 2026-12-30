@@ -247,6 +247,29 @@ describe.skipIf(!DB_CONFIGURED)("the camp, through the built server", () => {
     expect((await host("GET", "")).json.people.some((p: any) => p.id === id)).toBe(false);
   });
 
+  it("a guest with only a link adds their own address, and one nobody proved stays nowhere", async () => {
+    const id = (await host("POST", "/people", { name: "Juno Hale", decision: "invite" })).json.id;
+    const jar: Jar = {};
+    const link = (await host("POST", `/people/${id}/link`, {})).json.link;
+    expect((await call("POST", "/api/camp/enter", { jar, body: { key: keyIn(link) } })).status).toBe(200);
+    const kept = async (email: string) => {
+      const one = async (sql: string) => Number(((await pool!.query(sql, [email]))[0] as any)[0].n); // module-review-ok: reading back the scratch schema this suite provisioned
+      return [await one("SELECT COUNT(*) AS n FROM comms_messages WHERE email_key = ?"), await one("SELECT COUNT(*) AS n FROM comms_contacts WHERE email_key = ?"), await one("SELECT COUNT(*) AS n FROM camp_people WHERE email_key = ?")];
+    };
+    expect((await call("POST", "/api/camp/me/address", { jar, body: { email: "juno.typo@example.test" } })).status).toBe(200);
+    await lastMail("juno.typo@example.test", 1);
+    expect(await kept("juno.typo@example.test")).toEqual([0, 0, 0]);
+    expect((await call("POST", "/api/camp/me/address", { jar, body: { email: "juno@example.test" } })).status).toBe(200);
+    const code = /Your code is (\d{6})/.exec((await lastMail("juno@example.test", 1)).text)![1];
+    expect((await call("POST", "/api/camp/me/address/check", { jar, body: { email: "juno@example.test", code } })).status).toBe(200);
+    expect(await kept("juno@example.test")).toEqual([0, 0, 1]);
+    // It is a guest's address like any other now: their way back in, and gone with them.
+    await call("POST", "/api/camp/code", { jar: {}, body: { email: "juno@example.test" } });
+    await lastMail("juno@example.test", 2);
+    expect((await host("DELETE", `/people/${id}`)).status).toBe(200);
+    expect(await kept("juno@example.test")).toEqual([0, 0, 0]);
+  });
+
   it("removing a guest leaves nothing of theirs in the village's record of its emails", async () => {
     const id = (await host("POST", "/people", { name: "Ivy Brook", email: "ivy@example.test", decision: "invite" })).json.id;
     expect((await host("POST", `/people/${id}/send`)).status).toBe(200);

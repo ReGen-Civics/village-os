@@ -12,6 +12,7 @@ export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "camp.alreadySent": msg({ message: "They have had this email. Press send again to send it once more.", context: "server message: camp" }),
+  "camp.askHost": msg({ message: "We can't add that email here. Ask whoever invited you.", context: "server message: camp" }),
   "camp.badAddress": msg({ message: "That email address does not look right.", context: "server message: camp" }),
   "camp.badVote": msg({ message: "Up, down, or sit out.", context: "server message: camp" }),
   "camp.blockDay": msg({ message: "Choose one of the camp's days.", context: "server message: camp" }),
@@ -24,6 +25,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "camp.codeShape": msg({ message: "The code is 6 digits.", context: "server message: camp" }),
   "camp.coreDays": msg({ message: "The core days have to fit inside the camp.", context: "server message: camp" }),
   "camp.deskDoor": msg({ message: "This desk is for the people planning the camp.", context: "server message: camp" }),
+  "camp.hasAddress": msg({ message: "Your email is already here. Ask a host if it needs to change.", context: "server message: camp" }),
   "camp.hostsDoor": msg({ message: "That is for the people who host the camp.", context: "server message: camp" }),
   "camp.emptyList": msg({ message: "Nothing to bring in. Paste one person a line, as name, email.", context: "server message: camp" }),
   "camp.feedbackFull": msg({ message: "You have written a lot already. Take one down to add another.", context: "server message: camp" }),
