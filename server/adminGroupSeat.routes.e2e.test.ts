@@ -181,7 +181,8 @@ describe.skipIf(!DB_CONFIGURED)("admin access is a power the seater must hold", 
 
 describe.skipIf(!DB_CONFIGURED)("appointing somebody whose place has ended, or still runs", () => {
   const SOON = dayFromNow(40);
-  const LATER = dayFromNow(80);
+  /** Never the day a season ends, or the place would end there already and nothing would move (30 December plus 80 days is 20 March). */
+  const LATER = dayFromNow(/-(03|06|09|12)-(19|2[0-3])$/.test(dayFromNow(80)) ? 86 : 80);
   const LAST = dayFromNow(120);
   const ended = new Date(Math.floor((Date.now() - 864e5) / 1000) * 1000);
 
