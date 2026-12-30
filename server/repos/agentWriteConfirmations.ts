@@ -106,6 +106,19 @@ export async function confirmationById(db: Db, id: string): Promise<StoredConfir
   return rows[0] ? rowOf(rows[0]) : null;
 }
 
+/**
+ * What a settled approval keeps of a guest list: nothing. The card shows exactly what is sent, so a write to the camp's
+ * desk carries guests' names, addresses and numbers while it waits. The camp clears them ninety days after its last day
+ * (server/lib/camp.ts), and a copy here would outlive that. Which rows those are is read from the row's own path, which a batch carries too (server/lib/agentMcpBatch.ts), never from what it holds: MySQL refuses to read some of what JavaScript writes as JSON, and a row it cannot read would stop a No, a write and the camp's daily job. Once it is pressed No, used or lapsed, the row keeps which
+ * change it was, who decided and when. MySQL sets the columns in this order, so the one the test reads goes last.
+ */
+const OF_GUESTS = "LOWER(COALESCE(`path`, '')) LIKE '/api/camp/desk%'";
+const LET_GO =
+  `\`summary\` = IF(${OF_GUESTS}, COALESCE(\`platform_says\`, 'The camp desk'), \`summary\`), ` +
+  `\`approved_by_claim\` = IF(${OF_GUESTS}, NULL, \`approved_by_claim\`), ` +
+  `\`approval_note\` = IF(${OF_GUESTS}, NULL, \`approval_note\`), ` +
+  `\`detail_json\` = IF(${OF_GUESTS}, NULL, \`detail_json\`)`;
+
 /** The holder's waiting yeses, oldest first. */
 export async function waitingConfirmations(db: Db, holderUserId: string): Promise<StoredConfirmation[]> {
   const [rows] = await db.query<RowDataPacket[]>(
@@ -121,7 +134,8 @@ export async function waitingConfirmations(db: Db, holderUserId: string): Promis
  */
 export async function decideConfirmation(db: Db, id: string, holderUserId: string, decision: "confirmed" | "declined", goodForMs: number = YES_GOOD_FOR_MS): Promise<boolean> {
   const [res] = await db.query(
-    "UPDATE `agent_write_confirmations` SET `status` = ?, `decided_by_user_id` = ?, `decided_at` = UTC_TIMESTAMP(), `expires_at` = DATE_ADD(UTC_TIMESTAMP(), INTERVAL ? SECOND) WHERE `id` = ? AND `holder_user_id` = ? AND `status` = 'waiting' AND `expires_at` > UTC_TIMESTAMP()",
+    `UPDATE \`agent_write_confirmations\` SET \`status\` = ?, \`decided_by_user_id\` = ?, \`decided_at\` = UTC_TIMESTAMP(), \`expires_at\` = DATE_ADD(UTC_TIMESTAMP(), INTERVAL ? SECOND)${decision === "declined" ? `, ${LET_GO}` : ""} ` +
+      "WHERE `id` = ? AND `holder_user_id` = ? AND `status` = 'waiting' AND `expires_at` > UTC_TIMESTAMP()",
     [decision, holderUserId, Math.max(1, Math.round(goodForMs / 1000)), id, holderUserId],
   );
   return Number((res as { affectedRows?: number }).affectedRows ?? 0) === 1;
@@ -129,6 +143,12 @@ export async function decideConfirmation(db: Db, id: string, holderUserId: strin
 
 /** The write spends the holder's yes, once, while it is still good. True only for the spend that moved it. */
 export async function spendConfirmation(db: Db, id: string): Promise<boolean> {
-  const [res] = await db.query("UPDATE `agent_write_confirmations` SET `status` = 'spent' WHERE `id` = ? AND `status` = 'confirmed' AND `expires_at` > UTC_TIMESTAMP()", [id]);
+  const [res] = await db.query(`UPDATE \`agent_write_confirmations\` SET \`status\` = 'spent', ${LET_GO} WHERE \`id\` = ? AND \`status\` = 'confirmed' AND \`expires_at\` > UTC_TIMESTAMP()`, [id]);
   return Number((res as { affectedRows?: number }).affectedRows ?? 0) === 1;
+}
+
+/** An approval nobody pressed in time, or whose yes was never used, lets go of a guest list too. The daily camp job calls it (server/lib/camp.ts). */
+export async function forgetLapsedGuestLists(db: Db): Promise<number> {
+  const [res] = await db.query(`UPDATE \`agent_write_confirmations\` SET ${LET_GO} WHERE \`expires_at\` <= UTC_TIMESTAMP() AND \`detail_json\` IS NOT NULL AND ${OF_GUESTS}`);
+  return Number((res as { affectedRows?: number }).affectedRows ?? 0);
 }

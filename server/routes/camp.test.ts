@@ -132,6 +132,17 @@ describe.skipIf(!DB)("the camp's routes", () => {
     for (const k of Object.keys(film)) delete film[k];
   });
 
+  it("takes a prepared camp as a file as well as pasted words", async () => {
+    const file = { words: { place: "The far meadow" }, people: [{ name: "Fila Brook", email: "fila@example.test", decision: "invite" }] };
+    const r = await call("POST /api/camp/desk/import", { as: HOST, body: { file } });
+    expect(r.body).toMatchObject({ added: 1 });
+    const again = await call("POST /api/camp/desk/import", { as: HOST, body: { list: JSON.stringify(file) } });
+    expect(again.body).toMatchObject({ added: 0, filled: 0 });
+    const one = (await call("GET /api/camp/desk", { as: HOST })).body.people.find((p: any) => p.name === "Fila Brook");
+    expect(one).toMatchObject({ decision: "invite" });
+    await call("DELETE /api/camp/desk/people/:id", { as: HOST, params: { id: one.id } });
+  });
+
   it("lets the desk plan and only a host decide", async () => {
     gale = await add({ name: "Gale Winds", email: "Gale@Example.test", decision: "invite", role: "SECRET ROLE", note: "SECRET NOTE" });
     finn = await add({ name: "Finn Moss", email: "finn@example.test", decision: "invite", seats: 2 });
