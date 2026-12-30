@@ -29,7 +29,7 @@ import { adminReadKept, callsWriteTool, handleMcpMessage, leavesAuditLine, MCP_T
 import type { AgentScope } from "./agentTokens";
 import { ADMIN_PATH_TOOLS, ADMIN_READ_METHODS, DEFAULT_AGENT_ADMIN_PATHS, isAdminPathTool, READ_FLOOR, readFloor, SHIPPED_AGENT_READS, type AgentAdminPathsDoc } from "../../shared/agentAdmin";
 import { LIVE_VIEW_ADMIN_REFUSED, refusedForAdminView } from "./liveViewAdmin";
-import { FULL_ACCESS_KEPT, READS_OPEN_KEPT } from "../../shared/agentFullAccess";
+import { FULL_ACCESS_KEPT, READS_OPEN_KEPT, recordedPath } from "../../shared/agentFullAccess";
 
 const info = { name: "Example Village", version: "1.8.0" };
 const rpc = (name: string, args: Record<string, unknown>) => ({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } });
@@ -381,7 +381,8 @@ describe("admin_read is the stricter of the two: a read kept for a person's yes 
     expect(read.reply.result.isError, where).toBe(true);
     expect(read.calls, where).toEqual([]);
     expect(read.touched, where).toEqual([]);
-    expect(read.actions.map((a) => [a.tool, a.method, a.path, a.state]), where).toEqual([["admin_read", method, path, "refused"]]);
+    // The action log keeps a path as every record does (`recordedPath`): one of the camp's own is kept as the camp's.
+    expect(read.actions.map((a) => [a.tool, a.method, a.path, a.state]), where).toEqual([["admin_read", method, recordedPath(path), "refused"]]);
     if (request.reply.result.isError) {
       expect(read.reply, where).toEqual(request.reply);
       return String(out(request.reply).detail?.code ?? "refused");
@@ -470,6 +471,18 @@ describe("admin_read is the stricter of the two: a read kept for a person's yes 
       const r = await call("admin_read", { method: "GET", path }, { doc: named(path), applicantDataOpen: true });
       expect(out(r.reply).detail.code, path).toBe("kept_for_a_person");
       expect(out(r.reply).error, path).toContain(LIVE_VIEW_ADMIN_REFUSED[path]!);
+    }
+  });
+
+  it("records a camp's path as the camp's, from both tools, and never the name a caller typed into it", async () => {
+    for (const tool of ["admin_read", "admin_request"] as const) {
+      for (const opts of [{}, { full: true }, { full: true, readsOpen: true }] as Opts[]) {
+        const r = await call(tool, { method: "GET", path: "/api/camp/desk/people/Gale-Winds" }, opts);
+        const where = `${tool} ${JSON.stringify(opts)}`;
+        expect(r.reply.result.isError, where).toBe(true);
+        expect(r.calls, where).toEqual([]);
+        expect(r.actions.map((x) => [x.tool, x.path, x.state]), where).toEqual([[tool, "/api/camp", "refused"]]);
+      }
     }
   });
 
