@@ -294,6 +294,10 @@ export const NOTIFICATION_KIND_WORDS: Record<string, NotificationKindWords> = {
     blurb: "Something broke in the village's software, and the people who look after it are told.",
     many: "{n} things broke in the village's software.",
   },
+  emergency_password: {
+    blurb: "Whoever knows the server's emergency password can set the password of one founder account.",
+    many: "The server's emergency password was used {n} times.",
+  },
   failed_action: {
     blurb: "Something in the village keeps failing, and the report says what to do about it.",
     many: "{n} reports of things failing in the village.",

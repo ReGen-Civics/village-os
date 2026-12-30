@@ -16,3 +16,15 @@ msgstr "Se usó la contraseña de emergencia del servidor"
 msgctxt "notice alert, body"
 msgid "It made a link that sets the password of the founder account of {name}. If nobody who runs the server did this, that account needs a new password, and ADMIN_PASSWORD has to change where the village is hosted."
 msgstr "Creó un enlace que define la contraseña de la cuenta fundadora de {name}. Si no lo hizo nadie que administre el servidor, esa cuenta necesita una contraseña nueva y hay que cambiar ADMIN_PASSWORD donde está alojada la aldea."
+
+# needs-native-review: the notice when the emergency password is used, 29 Dec 2026
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: why a notice of this kind matters, kind emergency_password"
+msgid "Whoever knows the server's emergency password can set the password of one founder account."
+msgstr "Quien conoce la contraseña de emergencia del servidor puede definir la contraseña de una cuenta fundadora."
+
+# needs-native-review: the notice when the emergency password is used, 29 Dec 2026
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: several notices of one kind batched into a line, kind emergency_password"
+msgid "The server's emergency password was used {n} times."
+msgstr "La contraseña de emergencia del servidor se usó {n} veces."

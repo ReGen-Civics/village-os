@@ -291,6 +291,10 @@ export const KIND_WORDS_MSG: Readonly<Record<string, Pair>> = {
     blurb: msg({ message: "Something broke in the village's software, and the people who look after it are told.", context: "the bell: why a notice of this kind matters, kind crash_alert" }),
     many: msg({ message: "{n} things broke in the village's software.", context: "the bell: several notices of one kind batched into a line, kind crash_alert" }),
   },
+  "emergency_password": {
+    blurb: msg({ message: "Whoever knows the server's emergency password can set the password of one founder account.", context: "the bell: why a notice of this kind matters, kind emergency_password" }),
+    many: msg({ message: "The server's emergency password was used {n} times.", context: "the bell: several notices of one kind batched into a line, kind emergency_password" }),
+  },
   "failed_action": {
     blurb: msg({ message: "Something in the village keeps failing, and the report says what to do about it.", context: "the bell: why a notice of this kind matters, kind failed_action" }),
     many: msg({ message: "{n} reports of things failing in the village.", context: "the bell: several notices of one kind batched into a line, kind failed_action" }),
