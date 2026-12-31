@@ -95,7 +95,7 @@ import { Link, useLocation } from "wouter";
 import { LogIn, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { hasAdminAccess } from "@/lib/adminAccess";
-import { FabTriggerIcon } from "@/config/mobileNav";
+import { FabTriggerIcon, isGuestRoute } from "@/config/mobileNav";
 import { haptic } from "@/lib/haptics";
 import { useGuideName } from "@/hooks/useGuideName";
 import { CompanionsDialog, Face, Standing, STANDING, draftsWaiting, useCompanions, type GuideDoor } from "@/components/profileDash/companionStanding";
@@ -445,7 +445,7 @@ export default function MobileFab({ overAdmin }: { overAdmin?: React.CSSProperti
   // The screens that render no tab bar render no FAB either: the trigger is a
   // 56px circle in the bottom-right, and on /login it sat over the right end
   // of the full-width sign-in button. Same list, same reason (mobileNav.ts).
-  if (isBareRoute(location)) return guidePanel;
+  if (isBareRoute(location) || isGuestRoute(location, !!user)) return guidePanel;
   // The founding team's pages keep their own quiet register and their one act;
   // the button sat over their hero words on a phone (go-live pass, M4).
   if (isFoundingRoute(location)) return guidePanel;

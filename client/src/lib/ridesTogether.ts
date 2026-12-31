@@ -32,8 +32,8 @@ export const RIDES_TOGETHER: Readonly<Record<string, readonly string[]>> = {
   "keyset-ProposeARole": ["shared/voiceNotes.ts"],
   // The import lists put this on every front door, and only /roles and /steward use it. It is 18 KB, so it stays by itself.
   "seat-settings": ["shared/seatSettings.ts"],
-  // Two small drawings of the land. The vesica's file already loads the fireflies' one; the pages with fireflies alone gain half a KB gzipped.
-  "land-drawings": ["client/src/components/journey/nature/Fireflies.tsx", "client/src/components/journey/nature/Vesica.tsx"],
+  // Small drawings of the land. The files of the vesica and the fern already load the one of the fireflies; a page with fireflies alone gains about 1 KB gzipped.
+  "land-drawings": ["client/src/components/journey/nature/Fireflies.tsx", "client/src/components/journey/nature/Vesica.tsx", "client/src/components/journey/nature/FernUnfurl.tsx"],
   // THE GARDEN, AND THE GUIDE'S DOCK. The dock also opens outside the garden, on the road to launch, so only what it draws with rides here.
   "garden-scope": [
     "client/src/components/admin/garden/Garden.tsx",

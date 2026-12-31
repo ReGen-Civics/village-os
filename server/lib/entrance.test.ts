@@ -3,10 +3,11 @@
  * record faked: no database is needed to prove who passes.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import crypto from "node:crypto";
 import express from "express";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
-import { cookieValue, entranceMiddleware, entryChecker, entryCookieHeader, ENTRY_MS, eventPassOpens, fallbackHuman, pickKeys, readEntry, readEventPass, signEntry, signEventPass, verifyTurnstile, type EntryState } from "./entrance";
+import { cookieValue, entranceMiddleware, entryChecker, entryCookieHeader, ENTRY_MS, eventPassOpens, fallbackHuman, pickKeys, readCodeStep, readEntry, readEventPass, signCodeStep, signEntry, signEventPass, verifyTurnstile, type EntryState } from "./entrance";
 
 const SECRET = "test-secret-that-is-long-enough-for-hmac"; // module-review-ok: a test fixture key for the HMAC, never a real credential
 const ID = "pe-0123456789abcdef0123";
@@ -28,6 +29,24 @@ describe("the entry cookie", () => {
     expect(readEntry(SECRET, `pe-ffffffffffffffffffff.${exp}.${sig}`, now)).toBeNull();
     expect(readEntry(SECRET, "nonsense", now)).toBeNull();
     expect(readEntry(SECRET, null, now)).toBeNull();
+  });
+
+  it("a waiting sign-in has a signature of its own, good for its own few minutes", () => {
+    const now = 1_800_000_000_000;
+    const waiting = signCodeStep(SECRET, ID, now, 15 * 60_000);
+    expect(readCodeStep(SECRET, waiting, now + 14 * 60_000)).toBe(ID);
+    expect(readCodeStep(SECRET, waiting, now + 15 * 60_000 + 1)).toBeNull();
+    expect(readEntry(SECRET, waiting, now)).toBeNull();
+    expect(readCodeStep(SECRET, signEntry(SECRET, ID, now), now)).toBeNull();
+  });
+
+  it("an entry cookie from before the key had a new number is read no more", () => {
+    const now = 1_800_000_000_000;
+    const exp = now + ENTRY_MS;
+    const key = crypto.createHmac("sha256", SECRET).update("village-os/portal-entry/v1").digest();
+    const old = `${ID}.${exp}.${crypto.createHmac("sha256", key).update(`${ID}.${exp}`).digest("base64url")}`;
+    expect(readEntry(SECRET, old, now)).toBeNull();
+    expect(readCodeStep(SECRET, old, now)).toBeNull();
   });
 
   it("is set HttpOnly and SameSite=Lax for ninety days, and Secure behind https", () => {

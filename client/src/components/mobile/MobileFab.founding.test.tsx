@@ -9,7 +9,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
+const who = vi.hoisted(() => ({ user: null as { id: string; name: string } | null }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => who }));
 vi.mock("@/modules/ModuleProvider", () => ({ useModules: () => ({ modules: [] }) }));
 vi.mock("@/lib/brochure", () => ({ useStoryPageShown: () => () => true }));
 
@@ -45,5 +46,23 @@ describe("the shortcuts button on the founding team's pages", () => {
     expect(screen.getByRole("button", { name: "Open help" })).toBeTruthy();
     // Fixes & features is a row of the corner's menu since 7 Dec 2026.
     expect(screen.getByRole("menuitem", { name: /Fixes & features/, hidden: true })).toBeTruthy();
+  });
+});
+
+describe("the corner at a camp's door (30 Dec 2026)", () => {
+  afterEach(() => {
+    who.user = null;
+  });
+  const help = (path: string) => {
+    cleanup();
+    at(path);
+    return screen.queryByRole("button", { name: "Open help" });
+  };
+
+  it("stays off the door for a guest with no account, and is there for a member and on every other page", () => {
+    expect(help("/camp")).toBeNull();
+    for (const path of ["/", "/camp/admin", "/campaigns"]) expect(help(path), path).toBeTruthy();
+    who.user = { id: "u1", name: "Mara Stone" };
+    for (const path of ["/camp", "/"]) expect(help(path), `${path}, signed in`).toBeTruthy();
   });
 });

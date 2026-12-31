@@ -89,7 +89,7 @@ export default function Schedule({ view, act }: { view: GuestView; act: Act }) {
   const next = today.find((b) => b.start > now.min);
 
   return (
-    <Panel id="week" title={t({ message: "The week", context: "camp" })} note={t({ message: "This changes as people offer things. What you see is how it stands now.", context: "camp" })}>
+    <Panel id="week" title={t({ message: "The week", context: "camp" })} note={now.day <= view.endsOn ? t({ message: "This is a tentative schedule, subject to change as we co-create it.", context: "camp" }) : undefined}>
       {current.length || next ? (
         <div className={`${TILE} mt-4 border-open text-foreground`} role="status">
           {current.map((b) => <p key={b.id}><Trans context="camp, on the schedule"><strong>Now:</strong> {name(b)}, until {clock(b.end)}</Trans>{b.place ? ` · ${b.place}` : ""}</p>)}

@@ -46,6 +46,29 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.10.4 (2026-12-31)
+
+A camp guest adds their own email, and the visitors' door is stronger. Please take this release soon.
+
+### What changed for your village
+
+- **A camp guest who came by their private link can add their own email.** It counts once they have typed the code sent to it. The hosts see who added one and when, and a new link takes it off again.
+- **The camp's page says its schedule is tentative**, until the camp's last day.
+- **"Who's coming" shows once seven people are coming.** Until then the page says nothing of it. The hosts' desk shows everybody, as before.
+- **Somebody not signed in sees the camp's page without the members' bar and buttons.**
+- **Every visitor comes through the entrance once more** after this release, with the same email. Words saved on their device come back then. Members stay signed in.
+- One package the site is built with (`ws`) is on its newest version.
+
+### What you must do
+
+Nothing. If you can, start it at a quiet hour: a visitor who is filling in a form at that moment is asked to come through the entrance before it sends.
+
+### Does it touch your data
+
+A little. Migration 0478 adds one empty column to the camp's list of people. Going back one release is safe, and leaves the column unused.
+
+---
+
 ## 1.10.3 (2026-12-30)
 
 Two notices: a crowdpool offer that somebody sent, and each use of the server's emergency password.
