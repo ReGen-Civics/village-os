@@ -466,7 +466,7 @@ export function sendableEmail(raw: string | undefined): string | null {
 export function offerBody(d: OfferDraft) {
   return {
     seatKind: d.seatKind,
-    holders: d.holders.map((h) => (h.ref === "self" ? { ref: h.ref, name: d.holderLabels[h.ref]?.trim() || null } : { ref: h.ref, name: d.holderLabels[h.ref]?.trim() || null, email: sendableEmail(d.holderEmails[h.ref]) })),
+    holders: d.holders.map(({ ref }) => ({ ref, name: d.holderLabels[ref]?.trim() || null, ...(ref !== "self" && { email: sendableEmail(d.holderEmails[ref]) }) })),
     place: d.place,
     // Walk 3 W12: a role part waiting for its role is kept on the page and saved once a role is chosen.
     parts: d.parts.filter((p) => !(p.kind === "role" && p.roleId === "")).map(finishedDates),
