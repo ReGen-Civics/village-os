@@ -28,7 +28,7 @@ export default function SettingsForm({ view, act, onDone }: { view?: DeskView; a
   const { title = "", startsOn = "", endsOn = "", coreFrom, words: said = EMPTY_WORDS, desk: ours = EMPTY_DESK_WORDS } = view ?? {};
   const camp = useFields({ title, startsOn, endsOn, coreFrom: coreFrom ?? "", leads: ours.leads.join(", ") }, () => true);
   const { f, line, box, pick } = camp;
-  const w = useFields<CampWords>(said, (k) => k !== "contact");
+  const w = useFields<CampWords>(said, (k) => !["contact", "whatsapp", "email"].includes(k));
   const d = useFields<CampDeskWords>(ours, (k) => k !== "replyTo");
   const all = daysOf(f.startsOn, f.endsOn);
   const runs = all.slice(CORE_DAYS - 1).map((_, i) => all.slice(i, i + CORE_DAYS));
@@ -77,6 +77,8 @@ export default function SettingsForm({ view, act, onDone }: { view?: DeskView; a
           {w.line("hostEs", t({ message: "Who holds the camp, in Spanish", context: "camp desk" }))}
           {w.line("place", t({ message: "Where it is", context: "camp desk" }), { maxLength: LIMITS.short })}
           {w.line("contact", t({ message: "Who to call or write to", context: "camp desk" }))}
+          {w.line("whatsapp", t({ message: "WhatsApp button", context: "camp desk" }), { hint: t({ message: "The number it writes to, with its country code first. Empty means no button.", context: "camp desk" }) })}
+          {w.line("email", t({ message: "Email button", context: "camp desk" }), { hint: t({ message: "The address it writes to, or a few with commas between them. Empty means no button.", context: "camp desk" }) })}
         </div>
       </Part>
       <Part title={t({ message: "For the planning team", context: "camp desk" })}>

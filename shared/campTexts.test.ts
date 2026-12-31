@@ -26,7 +26,7 @@ describe("the camp's words, one by one (the lead, 31 Dec 2026)", () => {
 
   it("is a closed list: every field left out is named here, and a new one is out until somebody opens it", () => {
     const out = (group: string, base: object) => Object.keys(base).filter((k) => !at(`${group}.${k}`)).sort();
-    expect(out("page", EMPTY_WORDS)).toEqual(["contact", "place"]);
+    expect(out("page", EMPTY_WORDS)).toEqual(["contact", "email", "place", "whatsapp"]);
     expect(out("invitation", EMPTY_DESK_WORDS)).toEqual(["leads", "notice", "replyTo", "stepDecide", "stepInvite", "stepReply", "stepVote"]);
     expect(out("time 2027-01-26 8:00 Breakfast", camp.blocks[0]!)).toEqual(["day", "end", "id", "kind", "offerId", "place", "start"]);
     expect(out("answer Is there food?", camp.answers[0]!)).toEqual(["id", "shown", "sort", "text"]);

@@ -3,17 +3,16 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { GuestView } from "@shared/camp";
 import { BTN_SECONDARY, HINT, RING } from "@/components/journey/look";
-import { dayList, phoneIn } from "./campDates";
+import { dayList } from "./campDates";
 import { Panel, Said } from "./parts";
-import { emailsIn, letterTo } from "./writeTo";
+import { letterTo } from "./writeTo";
 
 export default function Around({ view }: { view: GuestView }) {
   const { t } = useLingui();
   const { contact } = view.words;
+  const { whatsapp, emails, call } = view.reach;
   const n = view.confirmed;
-  const phone = phoneIn(contact);
-  const emails = emailsIn(contact);
-  const whatsapp = /whatsapp/i.test(contact);
+  const digits = (phone: string) => phone.replace(/\D/g, "");
   return (
     <>
       {/* Nothing until a few people are coming, so nobody meets an empty room (WHO_FROM in shared/camp.ts). */}
@@ -34,16 +33,13 @@ export default function Around({ view }: { view: GuestView }) {
         ) : null}
         <p className={`${HINT} mt-3`}>{t({ message: "Only people who chose to share their name are shown.", context: "camp" })}</p>
       </Panel> : null}
-      {contact ? (
+      {contact || whatsapp || emails.length ? (
         <Panel id="contact" title={t({ message: "Talk to a person", context: "camp" })}>
           <Said en={contact} x="mt-3" />
-          {phone ? (
-            <a href={whatsapp ? `https://wa.me/${phone.replace(/\D/g, "")}` : `tel:+${phone.replace(/\D/g, "")}`} target={whatsapp ? "_blank" : undefined} rel="noreferrer" className={`${BTN_SECONDARY} mt-4 w-full`}>
-              {whatsapp ? t({ message: `Write on WhatsApp: ${phone}`, context: "camp" }) : t({ message: `Call ${phone}`, context: "camp, ring a phone number" })}
-            </a>
-          ) : null}
-          {/* The addresses stand in the hosts' words above, for whoever's mail does not open from a page. */}
+          {/* Each opens the guest's own app with the camp's name in it, and nothing goes until they send it. */}
+          {whatsapp ? <a href={`https://wa.me/${digits(whatsapp)}?text=${encodeURIComponent(`${view.title}: `)}`} target="_blank" rel="noreferrer" className={`${BTN_SECONDARY} mt-4 w-full`}>{t({ message: `Write on WhatsApp: ${whatsapp}`, context: "camp" })}</a> : null}
           {emails.length ? <a href={letterTo(emails, view.title)} className={`${BTN_SECONDARY} mt-3 w-full`}>{t({ message: "Write an email", context: "camp" })}</a> : null}
+          {call ? <a href={`tel:+${digits(call)}`} className={`${BTN_SECONDARY} mt-3 w-full`}>{t({ message: `Call ${call}`, context: "camp, ring a phone number" })}</a> : null}
         </Panel>
       ) : null}
     </>

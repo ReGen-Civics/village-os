@@ -70,6 +70,7 @@ import {
   type Day,
   isComing,
 } from "../../shared/camp";
+import { contactProblem } from "../../shared/campContact";
 import { REPLIES_AT_ONCE, nameKey, readReplies } from "../../shared/campReplies";
 import { campSchedule, readSchedule, timeName, TIMES_AT_ONCE } from "../../shared/campSchedule";
 import { UNSEEN, campTexts, otherLanguageLeft, readTextChanges } from "../../shared/campTexts";
@@ -719,7 +720,9 @@ export function register(app: Express, deps: Deps): void {
     if (cameThroughAnAgent(req) && String(b.endsOn) < today()) return refuse(res, 400, "camp.campDates", "Choose a first and last day, two weeks apart at most.");
     // The pages show one camp. The next one waits for this one to end, so a guest list is out of the desk's reach for
     // the ninety days before it is cleared, and never longer.
-    if (badReply(b.desk)) return refuse(res, 400, "camp.badAddress", "That email address does not look right.");
+    const wrong = contactProblem(b.words);
+    if (wrong === "whatsapp") return refuse(res, 400, "camp.badWhatsapp", "Write the WhatsApp number with its country code first, like +506 0000 0000.");
+    if (wrong === "email" || badReply(b.desk)) return refuse(res, 400, "camp.badAddress", "That email address does not look right.");
     const user = await authedUser(req);
     const id = newId("camp");
     const [startsOn, endsOn] = [b.startsOn, b.endsOn];
@@ -741,7 +744,9 @@ export function register(app: Express, deps: Deps): void {
     const all = daysOf(startsOn, endsOn);
     if (all.length === 0 || all.at(-1) !== endsOn) return refuse(res, 400, "camp.campDates", "Choose a first and last day, two weeks apart at most.");
     if (tooFar(endsOn)) return refuse(res, 400, "camp.tooFar", "Choose days within the next two years.");
-    if (badReply(b.desk)) return refuse(res, 400, "camp.badAddress", "That email address does not look right.");
+    const wrong = contactProblem(b.words);
+    if (wrong === "whatsapp") return refuse(res, 400, "camp.badWhatsapp", "Write the WhatsApp number with its country code first, like +506 0000 0000.");
+    if (wrong === "email" || badReply(b.desk)) return refuse(res, 400, "camp.badAddress", "That email address does not look right.");
     const core = "coreFrom" in b ? (typeof b.coreFrom === "string" && b.coreFrom ? b.coreFrom : null) : camp.coreFrom;
     if (core && !all.slice(0, Math.max(1, all.length - 2)).includes(core)) return refuse(res, 400, "camp.coreDays", "The core days have to fit inside the camp.");
     await repo.updateCamp(pool(), camp.id, { title: line(b.title, 160) || camp.title, startsOn, endsOn, coreFrom: core, words: mergeWords(camp.words, b.words), desk: mergeWords(camp.desk, b.desk) });

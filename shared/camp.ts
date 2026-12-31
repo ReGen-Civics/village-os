@@ -24,6 +24,7 @@
  * Pure and isomorphic: no clock is read here and nothing is fetched.
  */
 
+import type { CampReach } from "./campContact";
 import type { CampPicture } from "./campPictures";
 import type { EntranceBackdrop } from "./entrance";
 
@@ -342,6 +343,9 @@ export interface CampWords {
   host: string;
   hostEs: string;
   contact: string;
+  /** The number the WhatsApp button writes to, and the addresses the email button does. Empty is no button (shared/campContact.ts). */
+  whatsapp: string;
+  email: string;
   place: string;
   /** A picture on each line, with its day (shared/campPictures.ts). */
   pictures: string;
@@ -362,7 +366,7 @@ export interface CampDeskWords {
   replyTo: string;
 }
 
-export const EMPTY_WORDS: CampWords = { doorLine: "", purpose: "", purposeEs: "", about: "", aboutEs: "", expect: "", expectEs: "", host: "", hostEs: "", contact: "", place: "", pictures: "" };
+export const EMPTY_WORDS: CampWords = { doorLine: "", purpose: "", purposeEs: "", about: "", aboutEs: "", expect: "", expectEs: "", host: "", hostEs: "", contact: "", whatsapp: "", email: "", place: "", pictures: "" };
 export const EMPTY_DESK_WORDS: CampDeskWords = { notice: "", stepVote: "", stepDecide: "", stepInvite: "", stepReply: "", leads: [], subject: "", message: "", shortText: "", replyTo: "" };
 
 const LONG_WORDS: ReadonlySet<string> = new Set(["purpose", "purposeEs", "about", "aboutEs", "expect", "expectEs", "pictures", "message"]);
@@ -616,6 +620,7 @@ export interface GuestView {
   /** Guests who said their name may be shown: a first name and their days. Empty until `confirmed` says a number. */
   guests: { name: string; days: Day[] }[];
   pictures: CampPicture[];
+  reach: CampReach;
   perDay: Record<Day, number>;
   runs: Run[];
   /** `hasEmail` is false for a guest the village has no address for: they came by their private link, and may add their own. */

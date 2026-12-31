@@ -1204,6 +1204,24 @@ describe.skipIf(!DB)("the camp's routes", () => {
     await host("DELETE /api/camp/desk/people/:id", {}, { id });
   });
 
+  it("gives each contact button its own field, keeps the buttons of a camp from before, and says a wrong one so", async () => {
+    const words = (await call("GET /api/camp/desk", { as: HOST })).body.words;
+    const set = (w: object) => host("PUT /api/camp/desk/settings", { words: w });
+    const jar = await enter(gale);
+    const reach = async () => (await call("GET /api/camp/me", { jar })).body.reach;
+    const id = (await repo.currentCamp(pool))!.id;
+    // As a camp stands in the row from before the two fields.
+    await pool.query("UPDATE camps SET words = JSON_REMOVE(JSON_SET(words, '$.contact', 'Nia on WhatsApp: +000 0000 0000, or camp@example.test'), '$.whatsapp', '$.email') WHERE id = ?", [id]); // module-review-ok: this suite's own scratch schema, a row from an older release
+    expect(await reach()).toEqual({ whatsapp: "+000 0000 0000", emails: ["camp@example.test"], call: "" });
+    expect((await call("GET /api/camp/desk", { as: HOST })).body.words).toMatchObject({ whatsapp: "+000 0000 0000", email: "camp@example.test" });
+    expect((await set({ whatsapp: "" })).status).toBe(200);
+    expect(await reach(), "emptied, and it stays gone").toEqual({ whatsapp: "", emails: ["camp@example.test"], call: "" });
+    expect(await set({ whatsapp: "0000 0000" })).toMatchObject({ status: 400, body: { code: "camp.badWhatsapp" } });
+    expect(await set({ email: "camp@example" })).toMatchObject({ status: 400, body: { code: "camp.badAddress" } });
+    expect((await call("GET /api/camp/me", { jar })).body.words, "the fields themselves stay on the desk").toMatchObject({ whatsapp: "", email: "" });
+    await set(words);
+  });
+
   it("shows a guest the hosts' pictures by day, and drops a line that is none", async () => {
     const words = (await call("GET /api/camp/desk", { as: HOST })).body.words;
     expect((await host("PUT /api/camp/desk/settings", { words: { pictures: `${DAYS[0]} | https://example.test/a.webp | Walk the land | Caminar\n| javascript:alert(1) | No\n | /uploads/tent.webp | The tent` } })).status).toBe(200);
@@ -1219,7 +1237,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
     await host("PUT /api/camp/desk/settings", { desk: { notice: "SECRET NOTICE" }, words: { host: "Nia holds the camp." } });
     const jar = await enter(gale);
     const v = (await call("GET /api/camp/me", { jar })).body;
-    expect(Object.keys(v).sort()).toEqual(["answers", "blocks", "confirmed", "coreFrom", "days", "desk", "endsOn", "feedback", "guests", "harvest", "host", "me", "mineDays", "offers", "onList", "perDay", "pictures", "plan", "rev", "runs", "startsOn", "timezone", "title", "words"].sort());
+    expect(Object.keys(v).sort()).toEqual(["answers", "blocks", "confirmed", "coreFrom", "days", "desk", "endsOn", "feedback", "guests", "harvest", "host", "me", "mineDays", "offers", "onList", "perDay", "pictures", "plan", "reach", "rev", "runs", "startsOn", "timezone", "title", "words"].sort());
     expect(Object.keys(v.me)).toEqual(["name", "seats", "hasEmail", "rsvp", "calendar"]);
     expect(v.answers.map((a: any) => a.text)).toEqual(["What do I bring?"]);
     expect([v.host, v.desk]).toEqual([false, false]);
@@ -1518,7 +1536,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
     await call("POST /api/camp/feedback", { jar, body: { text: "For everyone", open: true } });
     await call("POST /api/camp/offers", { jar, body: { title: "Bread at dawn" } });
     const endedDaysAgo = (n: number) => pool.query("UPDATE camps SET starts_on = DATE_SUB(CURRENT_DATE, INTERVAL ? DAY), ends_on = DATE_SUB(CURRENT_DATE, INTERVAL ? DAY) WHERE id = ?", [n + 4, n, camp.id]); // module-review-ok: moving a camp into the past in the scratch schema this suite provisioned
-    await repo.updateCamp(pool, camp.id, { ...camp, desk: { ...camp.desk, replyTo: "hosts@example.test", leads: ["Nia"] }, words: { ...camp.words, contact: "Nia, +000" } });
+    await repo.updateCamp(pool, camp.id, { ...camp, desk: { ...camp.desk, replyTo: "hosts@example.test", leads: ["Nia"] }, words: { ...camp.words, contact: "Nia, +000", whatsapp: "+000 0000 0000", email: "nia@example.test" } });
     await endedDaysAgo(90);
     await sweepCamp(pool);
     expect(await repo.personById(pool, camp.id, id), "day 90 itself is still kept").not.toBeNull();
@@ -1528,7 +1546,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect(await repo.votesOf(pool, camp.id)).toEqual([]);
     expect((await call("GET /api/camp/me", { jar })).status, "their device is out with them").toBe(401);
     const after = (await repo.currentCamp(pool))!;
-    expect([after.desk.replyTo, after.desk.leads, after.words.contact], "and the hosts' own details").toEqual(["", [], ""]);
+    expect([after.desk.replyTo, after.desk.leads, after.words.contact, after.words.whatsapp, after.words.email], "and the hosts' own details").toEqual(["", [], "", "", ""]);
     const left = (await call("GET /api/camp/desk", { as: HOST })).body;
     expect(left.feedback.map((f: any) => f.text)).toContain("For everyone");
     expect(JSON.stringify(left)).not.toMatch(/For the hosts alone|Last Guest|A note/);

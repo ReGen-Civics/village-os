@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: a field for each contact button, 31 Dec 2026
+#: client/src/components/camp/desk/SettingsForm.tsx
+msgctxt "camp desk"
+msgid "WhatsApp button"
+msgstr "Botón de WhatsApp"
+
+# needs-native-review: a field for each contact button, 31 Dec 2026
+#: client/src/components/camp/desk/SettingsForm.tsx
+msgctxt "camp desk"
+msgid "The number it writes to, with its country code first. Empty means no button."
+msgstr "El número al que escribe, con el código del país primero. Si queda vacío, no hay botón."
+
+# needs-native-review: a field for each contact button, 31 Dec 2026
+#: client/src/components/camp/desk/SettingsForm.tsx
+msgctxt "camp desk"
+msgid "Email button"
+msgstr "Botón de correo"
+
+# needs-native-review: a field for each contact button, 31 Dec 2026
+#: client/src/components/camp/desk/SettingsForm.tsx
+msgctxt "camp desk"
+msgid "The address it writes to, or a few with commas between them. Empty means no button."
+msgstr "La dirección a la que escribe, o varias separadas por comas. Si queda vacío, no hay botón."
+
+# needs-native-review: a field for each contact button, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "Write the WhatsApp number with its country code first, like +506 0000 0000."
+msgstr "Escriba el número de WhatsApp con el código del país primero, como +506 0000 0000."

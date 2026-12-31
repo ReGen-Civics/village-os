@@ -33,13 +33,14 @@ and how many can come. A guest who said yes can put their days in their own cale
 days filled in, and any other takes a file made in their browser (`shared/campCalendar.ts`). An iPhone offers "Add to
 calendar" only for an address, so while the camp is public Apple's button opens `GET /api/camp/calendar.ics`. Its key
 opens that one file, lets nobody in, and ends in two days or when a host replaces the guest's link. No entry says
-where the camp is, since a calendar may be shared. A phone number in the hosts' contact words, written with its
-country in front, becomes a button to write on WhatsApp or to call; the button shows the number it uses, so a host can
-see it is the right one.
+where the camp is, since a calendar may be shared.
 
-Email addresses in the same words become one button, "Write an email": the guest's own mail opens a letter to all of
-them, with the camp's name as its subject (`client/src/components/camp/writeTo.ts`). A host adds or takes away an
-address in "Who to call or write to" on the desk.
+**Talking to a person.** Camp settings has a line for who to call or write to, and a field each for two buttons: one opens
+WhatsApp with the number there, one opens a letter in the guest's own mail to the addresses there, both with the camp's
+name in them. An empty field is no button (`shared/campContact.ts`). The WhatsApp button shows the number it uses, so a
+host sees it is the right one. A number in the line itself, when the line says nothing of WhatsApp, is one to ring. A camp
+from before it had the two fields reads them out of its line until a host saves its settings. An agent changes none of it:
+where guests write is a person's to say.
 
 ## Setting it up through the connector
 
