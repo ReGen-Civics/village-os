@@ -33,7 +33,7 @@ import { emailKeyOf } from "../../shared/comms/address";
 import { cleanCode, cleanLink, cleanWhatsapp, isInterest, isUpdatesAnswer, LINK_MAX } from "../../shared/entrance";
 import { askAgainFrom, DELETE_WORD, INVITE_NOTE_MAX, mayRequestInvite, type InviteRequest, type VisitorProfile } from "../../shared/visitorProfile";
 import { ipBucket } from "../../shared/openProposals";
-import { cookieValue, endVisit, entryCookieHeader, readEntry, signEntry } from "../lib/entrance";
+import { cookieValue, endVisit, entryCookieHeader, readCodeStep, signCodeStep, signEntry } from "../lib/entrance";
 import { makeSetPasswordToken } from "../lib/memberTokens";
 import { commsSink } from "../lib/commsSink";
 import { removeFromBrevo, type BrevoDeps } from "../lib/portalSync";
@@ -138,7 +138,7 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     if (!entry || !ctx.mailReady()) return res.json(answer);
     if ((await codesSentTo(pool(), key, new Date(ctx.now() - 60 * 60 * 1000))) >= 6) return res.json(answer);
     await ctx.sendNewCode(entry.id, entry.email);
-    res.setHeader("Set-Cookie", `${SIGN_IN_COOKIE}=${encodeURIComponent(signEntry(ctx.secret, entry.id, ctx.now()))}; Path=/api/visitor; HttpOnly; SameSite=Lax; Max-Age=${SIGN_IN_MS / 1000}${ctx.secureOf(req) ? "; Secure" : ""}`);
+    res.setHeader("Set-Cookie", `${SIGN_IN_COOKIE}=${encodeURIComponent(signCodeStep(ctx.secret, entry.id, ctx.now(), SIGN_IN_MS))}; Path=/api/visitor; HttpOnly; SameSite=Lax; Max-Age=${SIGN_IN_MS / 1000}${ctx.secureOf(req) ? "; Secure" : ""}`);
     res.json(answer);
   });
 
@@ -146,9 +146,9 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     if (await ctx.overLimit(`visitor-sign-in-code:${ipBucket(ctx.clientIp(req))}`, 30, 60 * 60 * 1000)) {
       return res.status(429).json({ error: "slow_down", message: "Too many tries from this connection. Try again in an hour." });
     }
-    // The pending sign-in, signed by us; its own expiry is the code's, so the cookie's is checked against the sign-in window.
+    // The pending sign-in, signed by us for this step alone (server/lib/entrance.ts `signCodeStep`) and for as long as it stands.
     const raw = cookieValue(req, SIGN_IN_COOKIE);
-    const entryId = raw ? readEntry(ctx.secret, raw, ctx.now()) : null;
+    const entryId = raw ? readCodeStep(ctx.secret, raw, ctx.now()) : null;
     if (!entryId) return res.status(401).json({ error: "sign_in_expired", message: "Ask for a new code: the last one has run out or was for another device." });
     const typed = cleanCode(req.body?.code);
     if (!typed) return res.status(400).json({ error: "invalid", message: "The code is 6 digits." });
