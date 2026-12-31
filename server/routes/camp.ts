@@ -20,7 +20,7 @@
  * EVERY WRITE MOVES THE CAMP'S `rev`, which an open page asks for every few seconds.
  */
 import type { Express, Request, Response } from "express";
-import type { Pool } from "mysql2/promise";
+import type { Pool, PoolConnection } from "mysql2/promise";
 import {
   CAMP_AHEAD_DAYS,
   CAMP_ASK_COOKIE,
@@ -62,6 +62,7 @@ import {
   type CampDoor,
   type Day,
 } from "../../shared/camp";
+import { campTexts, otherLanguageLeft, readTextChanges } from "../../shared/campTexts";
 import { emailKeyOf } from "../../shared/comms/address";
 import { backdropOf, cleanCode } from "../../shared/entrance";
 import { ipBucket } from "../../shared/openProposals";
@@ -598,6 +599,71 @@ export function register(app: Express, deps: Deps): void {
     if (core && !all.slice(0, Math.max(1, all.length - 2)).includes(core)) return refuse(res, 400, "camp.coreDays", "The core days have to fit inside the camp.");
     await repo.updateCamp(pool(), camp.id, { title: line(b.title, 160) || camp.title, startsOn, endsOn, coreFrom: core, words: mergeWords(camp.words, b.words), desk: mergeWords(camp.desk, b.desk) });
     return done(res, camp);
+  }));
+
+  // ── The camp's words, one by one ─────────────────────────────────────────
+  //
+  // For the agent of whoever holds full access (shared/campTexts.ts says which texts, and which never). A change
+  // names what stands there now, so the approval shows old and new, and words that moved since are left alone.
+  const textsNow = async (db: Pool | PoolConnection, camp: CampRow) => {
+    const [plan, blocks, answers] = [await repo.dayPlans(db, camp.id), await repo.blocksOf(db, camp.id), await repo.answersOf(db, camp.id)];
+    return { plan, blocks, answers, texts: campTexts({ title: camp.title, words: camp.words, desk: camp.desk, days: daysOf(camp.startsOn, camp.endsOn), plan, blocks, answers }) };
+  };
+
+  app.get("/api/camp/desk/words", asStaff("camp.host", async (_req, res, { camp }) => {
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({ texts: (await textsNow(pool(), camp)).texts.map((x) => ({ where: x.where, now: x.value })) });
+  }));
+
+  app.patch("/api/camp/desk/words", asStaff("camp.host", async (req, res, { camp: asked }) => {
+    const did = await repo.alone(pool(), "words", async (db) => {
+      const conn = db as PoolConnection;
+      await conn.beginTransaction();
+      try {
+        await repo.holdWords(conn, asked.id);
+        const camp = await repo.currentCamp(conn);
+        const { plan, blocks, answers, texts } = await textsNow(conn, camp ?? asked);
+        const read = readTextChanges(body(req).changes, texts);
+        if (!camp || !read.ok) {
+          await conn.rollback();
+          return { refusal: read.ok ? { code: "none" as const, where: "" } : read.refusal };
+        }
+        const next = { title: camp.title, words: { ...camp.words }, desk: { ...camp.desk } };
+        const [days, times, answered] = [new Map(plan.map((x) => [x.day, x])), new Map(blocks.map((x) => [x.id, x])), new Map(answers.map((x) => [x.id, x]))];
+        const touched = new Set<string>();
+        for (const { home: h, now } of read.changes) {
+          if (h.in === "title") next.title = now;
+          else if (h.in === "words") next.words[h.key] = now;
+          else if (h.in === "desk") next.desk[h.key] = now;
+          else if (h.in === "day") days.set(h.day, { ...(days.get(h.day) ?? { day: h.day, text: "", textEs: "" }), [h.key]: now });
+          else if (h.in === "time") times.set(h.id, { ...times.get(h.id)!, [h.key]: now });
+          else answered.set(h.id, { ...answered.get(h.id)!, [h.key]: now });
+          touched.add(h.in === "day" ? h.day : h.in === "time" || h.in === "answer" ? h.id : "camp");
+        }
+        if (touched.has("camp")) await repo.updateCamp(conn, camp.id, { startsOn: camp.startsOn, endsOn: camp.endsOn, coreFrom: camp.coreFrom, ...next });
+        for (const id of Array.from(touched)) {
+          const [d, b, a] = [days.get(id), times.get(id), answered.get(id)];
+          if (d) await repo.setDayPlan(conn, camp.id, d);
+          if (b) await repo.saveBlock(conn, camp.id, b);
+          if (a) await repo.saveAnswer(conn, camp.id, a);
+        }
+        await conn.commit();
+        return { camp, changed: read.changes.length, otherLanguageLeft: otherLanguageLeft(read.changes, texts) };
+      } catch (e) {
+        await conn.rollback();
+        throw e;
+      }
+    });
+    if (did === null) return refuse(res, 429, "camp.slowDown", "That's a lot at once. Try again in a little while.");
+    if (did.refusal) {
+      const { code, where } = did.refusal;
+      if (code === "moved") return refuse(res, 409, "camp.wordsMoved", "The words at {where} are not the ones you named. Read them again first. Nothing was changed.", { where });
+      if (code === "empty") return refuse(res, 400, "camp.wordsEmpty", "Say what {where} should read. Only a person empties a text. Nothing was changed.", { where });
+      if (code === "long") return refuse(res, 400, "camp.wordsLong", "That is too long for {where}. Nothing was changed.", { where });
+      if (code === "unknown") return refuse(res, 400, "camp.wordsUnknown", "No words of the camp are called {where}. Nothing was changed.", { where });
+      return refuse(res, 400, "camp.wordsNone", "Name the words to change, each with what it says and what it should say.");
+    }
+    return done(res, did.camp, { changed: did.changed, otherLanguageLeft: did.otherLanguageLeft });
   }));
 
   app.put("/api/camp/desk/days/:day", asStaff("camp.desk", async (req, res, { camp }) => {

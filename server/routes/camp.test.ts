@@ -394,6 +394,34 @@ describe.skipIf(!DB)("the camp's routes", () => {
     });
   });
 
+  it("changes the camp's own words from what they say now, all of a list or none of it (the lead, 31 Dec 2026)", async () => {
+    const words = async () => Object.fromEntries((await host("GET /api/camp/desk/words")).body.texts.map((x: any) => [x.where, x.now])) as Record<string, string>;
+    const { words: words0, desk: desk0 } = (await host("GET /api/camp/desk")).body;
+    await host("PUT /api/camp/desk/settings", { words: { about: "Five days.", aboutEs: "Cinco días.", contact: "Nia +000 1111", place: "Gate code 4711" }, desk: { message: "Hi {name}", replyTo: "hosts@example.test" } });
+    const q = (await host("POST /api/camp/desk/answers", { text: "Is there food?", answer: "Breakfast.", shown: true })).body.id;
+    const b = (await host("POST /api/camp/desk/blocks", { day: DAYS[1], start: 480, end: 540, title: "Breakfast", kind: "meal" })).body.id;
+    const now = await words();
+    expect(now).toMatchObject({ "page.about": "Five days.", "invitation.message": "Hi {name}", "answer Is there food?.answer": "Breakfast.", [`time ${DAYS[1]} 8:00.title`]: "Breakfast" });
+    expect(JSON.stringify(now)).not.toMatch(/\+000 1111|hosts@example|4711/);
+    const change = (where: string, to: string, was = now[where]) => ({ where, was, now: to });
+    const list = [change("page.about", "Hello, beautiful humans!"), change("invitation.message", "Dear {name}"), change("answer Is there food?.answer", "Brunch and dinner."), change(`time ${DAYS[1]} 8:00.title`, "Fruit and coffee"), change(`day ${DAYS[4]}.text`, "Harvest.")];
+    expect((await host("PATCH /api/camp/desk/words", { changes: [...list, change("page.host", "Ari", "somebody else")] })).body).toMatchObject({ code: "camp.wordsMoved" });
+    expect(await words(), "one wrong, and none is written").toEqual(now);
+    expect((await call("PATCH /api/camp/desk/words", { as: PLANNER, body: { changes: list } })).status).toBe(403);
+    expect((await host("PATCH /api/camp/desk/words", { changes: list })).body).toEqual({ ok: true, changed: 5, otherLanguageLeft: ["page.aboutEs"] });
+    expect(await words()).toMatchObject(Object.fromEntries(list.map((x) => [x.where, x.now])));
+    const desk = (await host("GET /api/camp/desk")).body;
+    expect([desk.words.contact, desk.desk.replyTo, desk.startsOn], "what the list never touches").toEqual(["Nia +000 1111", "hosts@example.test", DAYS[0]]);
+    expect(desk.blocks.find((x: any) => x.id === b)).toMatchObject({ start: 480, end: 540, kind: "meal" });
+    expect((await host("PATCH /api/camp/desk/words", { changes: list })).body, "sent again, they say something else now").toMatchObject({ code: "camp.wordsMoved" });
+    const two = await Promise.all(["One", "Two"].map((to) => host("PATCH /api/camp/desk/words", { changes: [change("page.about", to, "Hello, beautiful humans!")] })));
+    expect(two.map((x) => x.status).sort(), "two at once: one of them").toEqual([200, 409]);
+    await host("DELETE /api/camp/desk/answers/:id", {}, { id: q });
+    await host("DELETE /api/camp/desk/blocks/:id", {}, { id: b });
+    await host("PUT /api/camp/desk/settings", { words: words0, desk: desk0 });
+    await host("PUT /api/camp/desk/days/:day", { text: "" }, { day: DAYS[4] });
+  });
+
   it("never writes the code in a subject, which the village keeps, and never puts a key where a server's log could hold it", async () => {
     mail.length = 0;
     await call("POST /api/camp/code", { jar: {}, body: { email: "gale@example.test" } });

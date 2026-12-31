@@ -729,6 +729,21 @@ describe.skipIf(!DB_CONFIGURED)("a camp set up by the operations role's agent, w
     expect((await call("GET", "/api/agent/confirmations")).json.waiting).toEqual([]);
   });
 
+  it("changes the camp's words with one yes, from what they say now, and reads no more than those words", async () => {
+    // A fresh token: one makes 20 writes an hour, and this suite is near it.
+    vat = await mint(founderToken, ["admin"]);
+    const texts = async () => (await run("admin_request", { method: "GET", path: "/api/camp/desk/words" })).structuredContent.texts as { where: string; now: string }[];
+    const was = (await texts()).find((x) => x.where === "title")!.now;
+    expect(JSON.stringify(await texts())).not.toMatch(new RegExp(`${GUEST.name}|@example|000 0000`));
+    const write = { summary: "Rename the camp.", method: "PATCH", path: "/api/camp/desk/words", body: { changes: [{ where: "title", was, now: "Riverside Camp" }], ...says } };
+    const asked = (await run("admin_request", write)).structuredContent;
+    expect((await texts()).find((x) => x.where === "title")!.now, "nothing before the yes").toBe(was);
+    expect((await call("GET", "/api/agent/confirmations")).json.waiting[0].detail.writes[0].body).toEqual({ changes: [{ where: "title", was, now: "Riverside Camp" }] });
+    expect((await call("POST", `/api/agent/confirmations/${asked.personYes.id}/confirm`)).status).toBe(200);
+    expect((await run("admin_request", { ...write, confirmToken: asked.confirmToken })).structuredContent.answer).toMatchObject({ ok: true, changed: 1 });
+    expect((await call("GET", "/api/camp/desk")).json.title).toBe("Riverside Camp");
+  });
+
   it("gives no address to somebody already on the list", async () => {
     const again = { summary: "Bring in one more list.", method: "POST", path: "/api/camp/desk/import", body: { file: { people: [{ name: "finn moss", email: "whoever.else@example.test" }, { name: "Ivy Brook", decision: "invite", invited: true, emailed: true, reply: "coming", days: [day(0)] }] }, ...says } };
     const first = (await run("admin_request", again)).structuredContent;
@@ -781,8 +796,8 @@ describe.skipIf(!DB_CONFIGURED)("a camp set up by the operations role's agent, w
     expect(logs.join("")).not.toMatch(/winterbourne/i);
     // What is kept says which change, who decided and when.
     const [rows] = await sql("SELECT status, summary, decided_by_user_id FROM agent_write_confirmations WHERE status = 'spent'");
-    expect(rows).toHaveLength(2);
-    for (const words of ["3 changes", "bring in a prepared camp"]) expect(rows).toContainEqual({ status: "spent", summary: expect.stringContaining(words), decided_by_user_id: founderId });
+    expect(rows).toHaveLength(3);
+    for (const words of ["3 changes", "bring in a prepared camp", "change the camp's own words"]) expect(rows).toContainEqual({ status: "spent", summary: expect.stringContaining(words), decided_by_user_id: founderId });
     expect((await call("PUT", "/api/admin/agent-accounts/full-access", { roleId: null })).status).toBe(200);
   });
 });

@@ -426,7 +426,7 @@ export async function forgetReplyAddress(db: Db, emailKey: string): Promise<void
  * writing of it) happen under one lock, on the one connection that holds it, so nobody waiting can keep the holder from
  * finishing. Null when the wait ran out.
  */
-export async function alone<T>(pool: Pool, what: "start" | "address", work: (db: Db) => Promise<T>): Promise<T | null> {
+export async function alone<T>(pool: Pool, what: "start" | "address" | "words", work: (db: Db) => Promise<T>): Promise<T | null> {
   const conn = await pool.getConnection();
   const name = `LEFT(CONCAT('camp-${what}:', COALESCE(DATABASE(), '')), 64)`;
   try {
@@ -440,6 +440,12 @@ export async function alone<T>(pool: Pool, what: "start" | "address", work: (db:
   } finally {
     conn.release();
   }
+}
+
+/** Inside a transaction: nobody else changes the camp's words, its days, its times or its answers until it ends. What is read next is what stands. */
+export async function holdWords(conn: Db, campId: string): Promise<void> {
+  await rows(conn, "SELECT id FROM camps WHERE id = ? FOR UPDATE", [campId]);
+  for (const table of ["camp_days", "camp_blocks", "camp_answers"]) await rows(conn, `SELECT camp_id FROM ${table} WHERE camp_id = ? FOR UPDATE`, [campId]);
 }
 
 // ── Votes ───────────────────────────────────────────────────────────────────

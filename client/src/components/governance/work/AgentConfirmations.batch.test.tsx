@@ -51,6 +51,25 @@ describe("the Yes for a batch", () => {
     expect(screen.getAllByRole("button", { name: "Yes, make it" })).toHaveLength(1);
   });
 
+  it("shows a change of words open, the new beside the old, as they read", async () => {
+    const changes = [{ where: "page.about", was: "Five days.", now: "Hello, beautiful humans!\n\nCome." }, { where: "page.expect", was: "", now: "Two meals a day." }];
+    const one = (body: unknown) => ({
+      id: "awc_3", kind: "full_access", tool: "admin_request", method: "PATCH", path: "/api/camp/desk/words", summary: "Change two texts.", platformSays: null,
+      detail: { writes: [{ method: "PATCH", path: "/api/camp/desk/words", summary: "Change two texts.", platformSays: null, body, agentSays: null }] }, agentSays: null,
+      createdAt: "2026-12-31T19:00:00.000Z", expiresAt: "2026-12-31T20:00:00.000Z",
+    });
+    stub([one({ changes })]);
+    render(<AgentConfirmations headers={() => ({})} />);
+    const exact = await screen.findByTestId("agent-confirmation-exact");
+    expect((exact as HTMLDetailsElement).open).toBe(true);
+    for (const words of ["page.about", "Five days.", "Hello, beautiful humans!\n\nCome.", "page.expect", "Two meals a day.", "Nothing yet"]) expect(exact.textContent).toContain(words);
+    cleanup();
+    // Anything beside the three fields is shown raw, so nothing sent is left off the card.
+    stub([one({ changes: [{ ...changes[0], shown: true }] })]);
+    render(<AgentConfirmations headers={() => ({})} />);
+    expect((await screen.findByTestId("agent-confirmation-exact")).textContent).toContain('"shown": true');
+  });
+
   it("shows a single write's body too", async () => {
     stub([{
       id: "awc_2", kind: "full_access", tool: "admin_request", method: "POST", path: "/api/admin/org/drafts/d1/changes",
