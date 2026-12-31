@@ -22,14 +22,14 @@ import PersonForm from "@/components/camp/desk/PersonForm";
 import SettingsForm, { BringIn } from "@/components/camp/desk/SettingsForm";
 import Walk from "@/components/camp/desk/Walk";
 import { Answers, WeekShape } from "@/components/camp/desk/WeekAndAnswers";
-import { PANEL } from "@/components/camp/desk/DeskForm";
+import { KeptWords, PANEL } from "@/components/camp/desk/DeskForm";
 import type { Desk } from "@/components/camp/desk/deskParts";
 import { GROUP_ORDER, PROPOSAL_WORDS, STEP_WORDS, say } from "@/components/camp/desk/deskWords";
 import { Btn, ROW, type Act } from "@/components/camp/parts";
 import { useLive } from "@/components/camp/useLive";
 import { BTN_SECONDARY, CARD, EYEBROW, FIELD, H1, HINT, LINK, NOTE, TAB, TAB_ON, WORLD } from "@/components/journey/look";
 import { useAuth } from "@/contexts/AuthContext";
-import { confirmLeave, unsavedCount } from "@/lib/unsavedChanges";
+import { confirmLeave, wordsWaiting, type SaveChange } from "@/lib/unsavedChanges";
 import { useModules } from "@/modules/ModuleProvider";
 
 type Open = "" | "add" | "edit" | "settings" | "import" | "next";
@@ -42,7 +42,7 @@ export default function CampDesk() {
   const modules = useModules();
   const on = modules.modules.some((m) => m.id === CAMP_MODULE);
   const [view, setView] = useState<DeskView | null>(null);
-  const [closed, setClosed] = useState<{ words: string; start: boolean } | null>(null);
+  const [closed, setClosed] = useState<{ words: string; kept: SaveChange[]; start: boolean } | null>(null);
   const [step, setStep] = useState<DeskStep>("all");
   const [find, setFind] = useState("");
   const [filter, setFilter] = useState("*");
@@ -65,10 +65,10 @@ export default function CampDesk() {
       const no = e instanceof CampRefused ? e : null;
       // Only a door that closed takes the desk away. A server that stumbled, or was out of reach, leaves it as it is, with whatever is being written on it.
       if (no?.status === 0 || (here.current && ![401, 403, 404, 409].includes(no?.status ?? 0))) return;
-      // The door closed on somebody who is writing: they keep their words until they let them go, and are told.
-      if (here.current && unsavedCount() > 0) { toast.error(whyNot(e), { id: "camp-desk-closed" }); return; }
+      // The door closed: everything about the guests leaves the screen at once, and only what this person was writing stays, to copy.
+      const kept = wordsWaiting();
       setView(null);
-      setClosed({ words: no?.message ?? "", start: no?.code === "camp.noCamp" && no.host });
+      setClosed({ words: no?.message ?? "", kept, start: no?.code === "camp.noCamp" && no.host });
     }
   }, []);
   useEffect(() => {
@@ -152,6 +152,7 @@ export default function CampDesk() {
       <World>
         <h1 className={H1}>{title}</h1>
         {closed.start ? <SettingsForm act={act} /> : <p className={NOTE}>{closed.words || t({ message: "This desk is for the people planning the camp.", context: "camp desk" })}</p>}
+        <KeptWords kept={closed.kept} />
       </World>
     );
   }

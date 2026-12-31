@@ -35,7 +35,7 @@ import { i18n } from "@lingui/core";
 import { useSaveBarRoom } from "@/lib/saveBarRoom";
 import SaveBarList, { SaveBarAsk, SaveBarTrouble } from "./SaveBarList";
 import { goToField } from "@/lib/goToField";
-import { dirtySurfaces, surfaceNow, useSaveSurface, useUnsavedTotal, type SaveChange } from "@/lib/unsavedChanges";
+import { dirtySurfaces, surfaceNow, useSaveSurface, wasSettled, useUnsavedTotal, type SaveChange } from "@/lib/unsavedChanges";
 
 export type SaveFailure = { label: string; reason: string };
 export type SaveResult = { ok: true } | { ok: false; reason?: string; failed?: SaveFailure[] };
@@ -93,6 +93,7 @@ export default function SaveBar({
     for (const { id, what: name } of dirty) {
       // Read again when its turn comes: what was written, or read from the village, while the one before was sent is what goes.
       const one = surfaceNow(id);
+      if (!one && wasSettled(id)) continue;
       if (!one || one.guards) {
         // It left the page, or what it was about was removed, before its turn: that was not saved, and must not pass for it.
         wentAway.current = true;

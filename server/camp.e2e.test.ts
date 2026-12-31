@@ -183,6 +183,13 @@ describe.skipIf(!DB_CONFIGURED)("the camp, through the built server", () => {
     expect((await host("PUT", "/settings", { words: { place: "" }, desk: { subject: "You're invited" } })).status).toBe(200);
   });
 
+  it("a question somebody removed does not come back as the few words another form changed", async () => {
+    const { id } = (await host("POST", "/answers", { text: "Is there wifi?", answer: "By the kitchen." })).json;
+    expect((await host("DELETE", `/answers/${id}`)).status).toBe(200);
+    expect((await host("POST", "/answers", { id, text: "Is there wifi at night?" })).status).toBe(404);
+    expect((await host("GET", "")).json.answers.map((a: { text: string }) => a.text)).not.toContain("Is there wifi at night?");
+  });
+
   it("nobody uninvited reads anything past the door", async () => {
     for (const as of ["", token.outsider]) {
       for (const [m, r] of [["GET", "/me"], ["GET", "/rev"], ["PUT", "/me/rsvp"], ["POST", "/offers"], ["GET", "/desk"], ["GET", "/desk/private"], ["POST", "/desk/import"]] as const) {

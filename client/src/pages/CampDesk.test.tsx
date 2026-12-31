@@ -7,7 +7,7 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { EMPTY_DESK_WORDS, EMPTY_WORDS } from "@shared/camp";
 import { CampRefused } from "@/components/camp/campApi";
-import { resetUnsavedForTests } from "@/lib/unsavedChanges";
+import { resetUnsavedForTests, unsavedCount } from "@/lib/unsavedChanges";
 import { toast } from "sonner";
 import CampDesk from "./CampDesk";
 
@@ -32,6 +32,7 @@ let answers: Record<string, () => Promise<unknown>>;
 const ask = vi.fn(() => false);
 const said = vi.spyOn(toast, "success");
 const refused = vi.spyOn(toast, "error");
+const told = vi.spyOn(toast, "message");
 const bar = () => document.querySelector("[data-save-bar]") as HTMLElement;
 const write = (label: string, value: string, at = 0) => fireEvent.change(screen.getAllByLabelText(label)[at], { target: { value } });
 const edit = (question: string) => fireEvent.click(within(screen.getByText(question).closest("li")!).getByRole("button", { name: "Edit" }));
@@ -40,7 +41,7 @@ describe("the camp's desk", () => {
   beforeEach(async () => {
     answers = { "/desk": async () => VIEW, "/desk/private": async () => ({ people: [] }), "/rev": async () => ({ rev: 1 }) };
     sent.mockReset().mockImplementation((_method: string, path: string) => (answers[path] ?? (async () => ({})))());
-    for (const one of [ask, said, refused]) one.mockClear();
+    for (const one of [ask, said, refused, told]) one.mockClear();
     vi.stubGlobal("confirm", ask);
     Element.prototype.scrollIntoView = vi.fn();
     render(<I18nProvider i18n={i18n}><CampDesk /></I18nProvider>);
@@ -137,13 +138,41 @@ describe("the camp's desk", () => {
     expect(bar()).toBeTruthy();
   });
 
-  it("keeps what is being written when the desk closes to this person", async () => {
-    fireEvent.click(screen.getByText("Camp settings"));
-    write("How the days work", "Slowly");
+  it("takes every guest off the screen when access ends, and leaves only what this person was writing, to copy", async () => {
+    answers["/desk/private"] = async () => ({ people: [{ id: "p1", email: "nia@example.test" }] });
+    edit("Where do we sleep?");
+    write("What we say", "In the big house");
+    fireEvent.click(screen.getByText("Walk the list"));
+    fireEvent.click(await screen.findByText("Edit details"));
+    fireEvent.change(await screen.findByLabelText("Role we are exploring"), { target: { value: "Cook" } });
+    expect(screen.getByDisplayValue("Nia")).toBeTruthy();
     answers["/desk"] = async () => { throw new CampRefused("Sign in again.", 401, ""); };
     answers["/rev"] = answers["/desk"];
     await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
-    expect((screen.getByLabelText("How the days work") as HTMLTextAreaElement).value).toBe("Slowly");
+    expect(screen.getByText("Sign in again.")).toBeTruthy();
+    expect(screen.getByText("In the big house")).toBeTruthy();
+    expect(screen.getByText("Cook")).toBeTruthy();
+    expect(document.activeElement?.textContent, "brought to the person, wherever on the desk they were").toContain("This was not saved.");
+    expect(unsavedCount(), "leaving still asks").toBe(2);
+    expect(document.body.textContent).not.toMatch(/Nia|Tomas|What do we eat|example\.test/);
+    expect(document.querySelectorAll("input, textarea")).toHaveLength(0);
+  });
+
+  it("does not say a form was taken away when its own Save sent it during a Save all", async () => {
+    edit("Where do we sleep?");
+    edit("What do we eat?");
+    write("What we say", "In the big house");
+    write("What we say", "Beans", 1);
+    let land = (_: unknown) => {};
+    let posts = 0;
+    answers["/desk/answers"] = () => (++posts === 1 ? new Promise((ok) => { land = ok; }) : Promise.resolve({}));
+    fireEvent.click(await within(bar()).findByRole("button", { name: "Save all" }));
+    await act(async () => { fireEvent.submit(screen.getAllByLabelText("What we say")[1].closest("form")!); });
+    await waitFor(() => expect(screen.getAllByLabelText("What we say")).toHaveLength(1));
+    await act(async () => land({}));
+    await waitFor(() => expect(bar().textContent).toContain("Saved"));
+    expect(within(bar()).queryByRole("alert")).toBeNull();
+    expect(posts).toBe(2);
   });
 
   it("sends only what was changed about a person, and about an answer", async () => {
@@ -189,5 +218,6 @@ describe("the camp's desk", () => {
     await act(async () => land({}));
     expect(screen.queryByLabelText("What guests ask")).toBeNull();
     expect(sent.mock.calls.filter(([m]) => m === "POST")).toHaveLength(1);
+    expect(told, "the late words are not in it, and the person hears so").toHaveBeenCalledOnce();
   });
 });

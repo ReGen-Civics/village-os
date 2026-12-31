@@ -39,6 +39,8 @@ export interface SaveChange {
   label: string;
   was?: string;
   now?: string;
+  /** What the person has typed, for them alone to copy when the page they typed it on closes to them. A function, so nothing shows it that did not ask. */
+  typed?: () => string;
   /** The field's id. */
   at?: string;
   /** Opens the tab or section the field is in, when the page draws it only while it is open. */
@@ -107,8 +109,16 @@ export function dirtySurfaces(): DirtySurface[] {
   return out;
 }
 
+/** Surfaces that went by their own save or with the person's yes: nothing of theirs was lost. */
+const settled = new Set<string>();
+export const settle = (id: string) => { settled.add(id); };
+export const wasSettled = (id: string): boolean => settled.has(id);
+
 /** One surface as it is now, or nothing once it has left the page. */
 export const surfaceNow = (id: string): DirtySurface | undefined => surfaces.get(id);
+
+/** Everything typed and not saved, by its field, from the surfaces that report their changes by name. */
+export const wordsWaiting = (): SaveChange[] => Array.from(surfaces.values()).flatMap((v) => (v.count > 0 ? v.changes?.() ?? [] : [])).filter((c) => c.typed?.());
 
 /** Every unsaved change on screen, across every surface that registered. */
 export function unsavedCount(): number {
@@ -137,7 +147,7 @@ export function confirmLeave(only?: string): boolean {
   if (go) {
     // Zero the counts and keep the registrations: the surfaces are about to
     // unmount and remove themselves, and the bar must not ask twice.
-    going.forEach(([k, v]) => surfaces.set(k, { ...v, count: 0 }));
+    going.forEach(([k, v]) => { surfaces.set(k, { ...v, count: 0 }); settle(k); });
     emit();
   }
   return go;
@@ -283,11 +293,3 @@ export function docChangeCount(baseline: string | null, raw: string): number {
   }
   return JSON.stringify(a) === JSON.stringify(b) ? 0 : 1;
 }
-
-/** The names of the fields that hold a form back: empty where they must not be, or not what they should be. */
-export const namesAtFault = (form: HTMLFormElement | null) =>
-  Array.from(form?.querySelectorAll<HTMLInputElement>("input, textarea, select") ?? [])
-    .filter((el) => !el.validity.valid || (el.required && !el.value.trim()))
-    .map((el) => el.labels?.[0]?.textContent ?? "")
-    .filter(Boolean)
-    .join(", ");

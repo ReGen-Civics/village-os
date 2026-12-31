@@ -1,8 +1,9 @@
 /** The desk's forms, joined to the page's one save bar. */
-import { useRef, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { toast } from "sonner";
 import { useLingui } from "@lingui/react/macro";
-import { confirmLeave, namesAtFault, useSaveSurface, type SaveChange } from "@/lib/unsavedChanges";
+import { confirmLeave, settle, useSaveSurface, type SaveChange } from "@/lib/unsavedChanges";
+import { CARD } from "@/components/journey/look";
 import { whyNot } from "../campApi";
 import { Form } from "../parts";
 
@@ -18,6 +19,14 @@ interface Fields {
 }
 type Went = { ok: true } | { ok: false; reason: string };
 
+/** The names of the fields that hold a form back: empty where they must not be, or not what they should be. */
+const namesAtFault = (form: HTMLFormElement | null) =>
+  Array.from(form?.querySelectorAll<HTMLInputElement>("input, textarea, select") ?? [])
+    .filter((el) => !el.validity.valid || (el.required && !el.value.trim()))
+    .map((el) => el.labels?.[0]?.textContent ?? "")
+    .filter(Boolean)
+    .join(", ");
+
 /**
  * A desk form that tells the page's save bar (components/SaveBar.tsx) what it holds, so Save is in view from the first
  * change however long the form is, and asks before its words are thrown away.
@@ -29,6 +38,7 @@ type Went = { ok: true } | { ok: false; reason: string };
 export function DeskForm({ fields, what, place, guards, fresh = guards, ...p }: ComponentProps<typeof Form> & { onDone(): void; fields: Fields[]; what: string; place?: string; guards?: boolean; fresh?: boolean }) {
   const { t } = useLingui();
   const form = useRef<HTMLFormElement>(null);
+  const id = useRef("");
   const running = useRef<Promise<Went> | null>(null);
   const [sending, setSending] = useState<boolean | undefined>(false);
   const edits = () => fields.reduce((n, one) => n + one.edits.current, 0);
@@ -47,7 +57,7 @@ export function DeskForm({ fields, what, place, guards, fresh = guards, ...p }: 
     // Written on while it was sent: the form stays, and what was added is still waiting. A new one is there already, so
     // its form closes all the same: left open, its next Save would add a second.
     const more = edits() !== at;
-    if (fresh || !more) p.onDone();
+    if (fresh || !more) { settle(id.current); p.onDone(); }
     if (fresh && more) toast.message(t({ message: "Added. What came in while it was being sent is not in it.", context: "camp desk, words that arrived, by voice for one, after a new question or person was sent" }));
     return { ok: true };
   };
@@ -59,7 +69,7 @@ export function DeskForm({ fields, what, place, guards, fresh = guards, ...p }: 
     }
     return running.current;
   };
-  const { id } = useSaveSurface({
+  const surface = useSaveSurface({
     count: fields.reduce((n, one) => n + one.changed, 0),
     changes: () => fields.flatMap((one) => one.changes()),
     save: () => save(true),
@@ -68,5 +78,23 @@ export function DeskForm({ fields, what, place, guards, fresh = guards, ...p }: 
     place,
     guards,
   });
-  return <Form {...p} formRef={form} inert={sending} act={async () => (await save(false)).ok} onDone={undefined} onCancel={p.onCancel ? () => { if (confirmLeave(id)) p.onCancel!(); } : undefined} />;
+  id.current = surface.id;
+  return <Form {...p} formRef={form} inert={sending} act={async () => (await save(false)).ok} onDone={undefined} onCancel={p.onCancel ? () => { if (confirmLeave(surface.id)) p.onCancel!(); } : undefined} />;
+}
+
+/** What somebody was writing when the desk closed to them: their own words by field, to copy, and nothing else of the desk's. */
+export function KeptWords({ kept }: { kept: SaveChange[] }) {
+  const { t } = useLingui();
+  const top = useRef<HTMLElement>(null);
+  // Leaving still asks: these are the only copy.
+  useSaveSurface({ count: kept.length, guards: true, save: async () => ({ ok: false }), discard: () => undefined });
+  // The desk that stood above is gone, so the screen may be far below what is left.
+  useEffect(() => { top.current?.focus(); top.current?.scrollIntoView?.({ block: "center" }); }, []);
+  if (!kept.length) return null;
+  return (
+    <section ref={top} tabIndex={-1} className={CARD}>
+      <p className="text-foreground">{t({ message: "This was not saved. It is here for you to copy.", context: "camp desk, when it closes to somebody who is writing" })}</p>
+      {kept.map((c, i) => <div key={i} className="mt-4"><h2 className="font-semibold text-foreground">{c.label}</h2><p className="whitespace-pre-line break-words text-foreground">{c.typed?.()}</p></div>)}
+    </section>
+  );
 }

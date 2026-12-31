@@ -92,3 +92,8 @@ msgstr "Se quitó antes de poder guardarlo. Sus palabras siguen en su formulario
 # needs-native-review: the save bar's list and question, 2026-12-31
 msgid "{0, plural, one {# change did not save.} other {# changes did not save.}}"
 msgstr "{0, plural, one {# cambio no se guardó.} other {# cambios no se guardaron.}}"
+
+# needs-native-review: the camp desk's words in the save bar, 2026-12-31
+msgctxt "camp desk, when it closes to somebody who is writing"
+msgid "This was not saved. It is here for you to copy."
+msgstr "Esto no se guardó. Está aquí para que lo copie."
