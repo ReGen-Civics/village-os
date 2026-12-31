@@ -139,7 +139,7 @@ export default function Camp() {
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
             <div className="grid min-w-0 grid-cols-1 gap-6">
-              {view.onList && coming ? <Practical view={view} act={act} /> : null}
+              {view.onList && (coming || view.me.rsvp.forHosts) ? <Practical view={view} act={act} /> : null}
               {w.about || w.expect ? (
                 <Panel id="about" title={t({ message: "What to expect", context: "camp" })}>
                   <Said en={w.about} es={w.aboutEs} x="mt-3 max-w-prose leading-relaxed" />

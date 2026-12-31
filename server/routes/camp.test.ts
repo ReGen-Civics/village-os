@@ -659,6 +659,22 @@ describe.skipIf(!DB)("the camp's routes", () => {
     });
   });
 
+  it("adds a few hours under the words a guest left the hosts, and counts nobody for it (the lead, 31 Dec 2026)", async () => {
+    const id = await add({ name: "Hal Hours", decision: "invite" });
+    const jar = await enter(id);
+    const counts = async () => { const d = (await host("GET /api/camp/desk")).body; return [d.totals.coming, d.perDay, d.people.find((p: any) => p.id === id)]; };
+    const [coming, perDay] = await counts();
+    const says = async (body: unknown) => (await call("PUT /api/camp/me/rsvp", { jar, body })).body.rsvp;
+    expect(await says({ moreForHosts: " Only for a few hours: Tuesday,\n 9 to 12 " })).toMatchObject({ reply: "", days: [], forHosts: "Only for a few hours: Tuesday, 9 to 12" });
+    expect(await counts()).toEqual([coming, perDay, expect.objectContaining({ reply: "", days: [] })]);
+    await says({ forHosts: "I snore", food: "No nuts" });
+    expect(await says({ moreForHosts: "Only for a few hours: Friday" })).toMatchObject({ reply: "", food: "No nuts", forHosts: "I snore\nOnly for a few hours: Friday" });
+    expect((await host("GET /api/camp/desk/private")).body.people.find((p: any) => p.id === id).forHosts).toBe("I snore\nOnly for a few hours: Friday");
+    await says({ days: [DAYS[1]] });
+    expect(await says({ moreForHosts: "And Monday morning" }), "with a day chosen, the day stays as it is").toMatchObject({ reply: "coming", days: [DAYS[1]], forHosts: "I snore\nOnly for a few hours: Friday\nAnd Monday morning" });
+    await host("DELETE /api/camp/desk/people/:id", {}, { id });
+  });
+
   it("changes the camp's own words from what they say now, all of a list or none of it (the lead, 31 Dec 2026)", async () => {
     const words = async () => Object.fromEntries((await host("GET /api/camp/desk/words")).body.texts.map((x: any) => [x.where, x.now])) as Record<string, string>;
     const { words: words0, desk: desk0 } = (await host("GET /api/camp/desk")).body;

@@ -543,7 +543,12 @@ export const EMPTY_RSVP: CampRsvp = { reply: "", days: [], shareName: false, sle
 
 const count = (v: unknown, max: number): number => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(0, Math.round(v))) : 0);
 
-/** A guest's answer, cleaned against the days they are asked for. Naming a day is a yes; a no names none. */
+/**
+ * A guest's answer, cleaned against the days they are asked for. Naming a day is a yes; a no names none.
+ *
+ * `moreForHosts` adds a line under the words a guest already left the hosts, as they stand here, and changes no other
+ * answer: somebody who can only come for a few hours says which, and nobody counts them as coming.
+ */
 export function cleanRsvp(v: unknown, allowed: readonly Day[], before: CampRsvp = EMPTY_RSVP): CampRsvp {
   const b = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
   const has = (k: string) => k in b;
@@ -551,6 +556,8 @@ export function cleanRsvp(v: unknown, allowed: readonly Day[], before: CampRsvp 
   let days = has("days") ? cleanDays(b.days, allowed) : cleanDays(before.days, allowed);
   if (reply === "cant") days = [];
   else if (days.length > 0) reply = "coming";
+  const forHosts = has("forHosts") ? prose(b.forHosts, LIMITS.text) : before.forHosts;
+  const more = line(b.moreForHosts, LIMITS.short);
   return {
     reply,
     days,
@@ -564,7 +571,7 @@ export function cleanRsvp(v: unknown, allowed: readonly Day[], before: CampRsvp 
     food: has("food") ? prose(b.food, LIMITS.note) : before.food,
     photos: has("photos") ? (oneOf(PHOTOS, b.photos) ? b.photos : "") : before.photos,
     whatsapp: has("whatsapp") ? line(b.whatsapp, 40) : before.whatsapp,
-    forHosts: has("forHosts") ? prose(b.forHosts, LIMITS.text) : before.forHosts,
+    forHosts: more ? prose(`${forHosts}\n${more}`, LIMITS.text) : forHosts,
   };
 }
 

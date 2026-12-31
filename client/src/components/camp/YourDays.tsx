@@ -1,25 +1,56 @@
 /**
  * The one thing the page asks first: can you come for the whole camp? One press says yes. Under it are the days, for
  * somebody who can't make it all (the lead, 31 Dec 2026: "Whole camp first, or pick which days would work for you").
- * Each day says what it holds and how many can be there. A guest asked for some days only is shown those.
+ * Each day says what it holds and how many can be there. A guest asked for some days only is shown those. Somebody with
+ * only a few hours tells the hosts which, in their words for the hosts: no day is chosen by it, and nobody counts them.
  */
 import { useEffect, useState } from "react";
 import { CalendarPlus, Check } from "lucide-react";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { CAMP_PATH, CORE_DAYS, addDays, inLocale, type GuestView } from "@shared/camp";
+import { CAMP_PATH, CORE_DAYS, LIMITS, addDays, inLocale, type GuestView } from "@shared/camp";
 import { calendarFile, daysTogether, googleLink } from "@shared/campCalendar";
 import { CARD, CARD_FEATURED, CHIP_SOFT, EYEBROW, HINT, LABEL, NOTE, STATEMENT } from "@/components/journey/look";
 import Vesica from "@/components/journey/nature/Vesica";
 import { campCall } from "./campApi";
 import { dayList, lead, longDay, runName, shortDate, weekday } from "./campDates";
-import { Btn, Go, LANDS, ROW, Tick, type Act } from "./parts";
+import { Btn, Form, Go, LANDS, Line, ROW, Tick, type Act } from "./parts";
 
 /** On a phone the calendars share a row, two by two; on a computer each is as wide as its words. */
 const SIDE = "whitespace-nowrap max-sm:flex-1 max-sm:px-2";
 
 const DAY =
   "jw-btn flex min-h-16 items-start gap-3 rounded-xl border-2 p-3 text-left text-foreground hover:border-notice";
+
+/** One quiet line for somebody who can't give a whole day. What they say goes under the words the hosts already have from them, however many times they say it. */
+function FewHours({ act, room }: { act: Act; room: number }) {
+  const { t } = useLingui();
+  const [open, setOpen] = useState(false);
+  const [said, setSaid] = useState(false);
+  const [words, setWords] = useState("");
+  const ask = t({ message: "Can only come for a few hours? Tell us which, and we'll plan around you.", context: "camp" });
+  const only = t({ message: "Only for a few hours:", context: "camp, what the hosts read before the hours a guest typed" });
+  return (
+    <div className="mt-4">
+      <p role="status" className="font-semibold text-open">{said ? t({ message: "Saved. The hosts can see it now.", context: "camp" }) : null}</p>
+      {open ? (
+        <Form
+          x="max-w-xl"
+          act={act}
+          go={() => campCall("PUT", "/me/rsvp", { moreForHosts: `${only} ${words}` })}
+          off={!words.trim()}
+          save={t({ message: "Tell the hosts", context: "camp" })}
+          onDone={() => { setWords(""); setSaid(true); setOpen(false); }}
+          onCancel={() => setOpen(false)}
+        >
+          <Line label={ask} hint={t({ message: "The day and the hours, like Tuesday from 9 to 12.", context: "camp" })} name="hours" required autoFocus maxLength={Math.min(LIMITS.short, room) - only.length - 1} value={words} onText={setWords} />
+        </Form>
+      ) : (
+        <button type="button" className={`${HINT} min-h-11 text-left underline underline-offset-2 hover:text-foreground`} onClick={() => { setSaid(false); setOpen(true); }}>{ask}</button>
+      )}
+    </div>
+  );
+}
 
 export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
   const { t, i18n } = useLingui();
@@ -52,6 +83,8 @@ export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
   const some = view.mineDays.length > 1 && days.length < view.mineDays.length;
   const list = dayList(saved.days);
   const coming = saved.reply === "coming" && saved.days.length > 0;
+  /** How many letters still fit under what they have written to the hosts. */
+  const room = LIMITS.text - saved.forHosts.length - 1;
   const plan = (d: string) => {
     const p = view.plan.find((x) => x.day === d);
     return p ? inLocale(p.text, p.textEs, i18n.locale) : "";
@@ -168,6 +201,7 @@ export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
         ) : null}
         {changed && days.length ? <span className={HINT}>{t({ message: "Not saved yet.", context: "camp" })}</span> : null}
       </div>
+      {saved.reply !== "cant" && room > 80 ? <FewHours act={act} room={room} /> : null}
     </section>
   );
 }

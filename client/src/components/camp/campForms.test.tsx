@@ -4,11 +4,13 @@ import { useState } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import { EMPTY_DESK_WORDS, EMPTY_WORDS, type DeskView, type GuestView } from "@shared/camp";
+import { EMPTY_DESK_WORDS, EMPTY_RSVP, EMPTY_WORDS, LIMITS, type CampRsvp, type DeskView, type GuestView } from "@shared/camp";
 import SaveBar from "@/components/SaveBar";
 import Around from "./Around";
 import CampDoorPanel from "./CampDoorPanel";
 import { CampRefused, type DoorView } from "./campApi";
+import ForHosts from "./desk/ForHosts";
+import Practical from "./Practical";
 import SettingsForm, { BringIn } from "./desk/SettingsForm";
 import PersonForm from "./desk/PersonForm";
 import { DeskForm } from "./desk/DeskForm";
@@ -224,7 +226,7 @@ describe("the camp's forms", () => {
 
   it("asks for the whole camp first, in one press, and for days from whoever can't make it all", async () => {
     const days = ["2027-01-25", "2027-01-26", "2027-01-27"];
-    const view = (rsvp: object, mineDays = days) => ({ title: "Camp", days, mineDays, coreFrom: null, plan: [], perDay: {}, runs: [], words: { place: "" }, me: { name: "Tara", rsvp: { reply: "", days: [], shareName: false, ...rsvp } } }) as unknown as GuestView;
+    const view = (rsvp: object, mineDays = days) => ({ title: "Camp", days, mineDays, coreFrom: null, plan: [], perDay: {}, runs: [], words: { place: "" }, me: { name: "Tara", rsvp: { reply: "", days: [], shareName: false, forHosts: "", ...rsvp } } }) as unknown as GuestView;
     sent.mockClear();
     const page = wrap(<YourDays view={view({})} act={act} />);
     expect(screen.getByRole("heading", { name: "Can you join us for the whole camp, Tara?" })).toBeTruthy();
@@ -245,7 +247,7 @@ describe("the camp's forms", () => {
 
   it("puts a guest's saved days in Google or Apple Calendar in one press, each run of days on its own (the lead, 31 Dec 2026)", () => {
     const days = ["2027-01-25", "2027-01-26", "2027-01-27", "2027-01-28", "2027-01-29"];
-    const view = (mine: string[], reply = "coming", address = "/api/camp/calendar.ics?k=x") => ({ title: "Camp", days, mineDays: days, coreFrom: null, plan: [], perDay: {}, runs: [], words: { place: "By the river" }, me: { name: "Tara", calendar: address, rsvp: { reply, days: mine, shareName: false } } }) as unknown as GuestView;
+    const view = (mine: string[], reply = "coming", address = "/api/camp/calendar.ics?k=x") => ({ title: "Camp", days, mineDays: days, coreFrom: null, plan: [], perDay: {}, runs: [], words: { place: "By the river" }, me: { name: "Tara", calendar: address, rsvp: { reply, days: mine, shareName: false, forHosts: "" } } }) as unknown as GuestView;
     const page = wrap(<YourDays view={view(days)} act={act} />);
     const google = screen.getByRole("link", { name: "Google Calendar" }) as HTMLAnchorElement;
     expect(new URL(google.href).searchParams.get("dates")).toBe("20270125/20270130");
@@ -266,6 +268,66 @@ describe("the camp's forms", () => {
     inside.unmount();
     wrap(<YourDays view={view([], "")} act={act} />);
     expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("takes a few hours from somebody who can't give a whole day, as words for the hosts and no day of theirs (the lead, 31 Dec 2026)", async () => {
+    const days = ["2027-01-25", "2027-01-26"];
+    const view = (rsvp: Partial<CampRsvp> = {}) => ({ title: "Camp", days, mineDays: days, coreFrom: null, plan: [], perDay: {}, runs: [], words: { place: "" }, me: { name: "Tara", calendar: "", rsvp: { ...EMPTY_RSVP, ...rsvp } } }) as unknown as GuestView;
+    const line = "Can only come for a few hours? Tell us which, and we'll plan around you.";
+    sent.mockClear();
+    const page = wrap(<YourDays view={view()} act={act} />);
+    expect(screen.queryByRole("textbox"), "one quiet line until it is pressed").toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: line }));
+    const field = screen.getByRole("textbox", { name: line });
+    expect(document.activeElement).toBe(field);
+    expect((screen.getByRole("button", { name: "Tell the hosts" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(field, { target: { value: "Tuesday from 9 to 12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tell the hosts" }));
+    await waitFor(() => expect(sent.mock.calls).toEqual([["PUT", "/me/rsvp", { moreForHosts: "Only for a few hours: Tuesday from 9 to 12" }]]));
+    expect((await screen.findByText("Saved. The hosts can see it now.")).getAttribute("role")).toBe("status");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    page.unmount();
+    const no = wrap(<YourDays view={view({ reply: "cant" })} act={act} />);
+    expect(screen.queryByRole("button", { name: line }), "they have said they can't").toBeNull();
+    no.unmount();
+    // What fits under the words already there is all the field takes, so nothing is cut that was said to be saved.
+    const full = wrap(<YourDays view={view({ forHosts: "x".repeat(LIMITS.text - 100) })} act={act} />);
+    fireEvent.click(screen.getByRole("button", { name: line }));
+    expect(Number(screen.getByRole("textbox").getAttribute("maxlength")) + "Only for a few hours: ".length + 1).toBe(100);
+    full.unmount();
+    wrap(<YourDays view={view({ forHosts: "x".repeat(LIMITS.text) })} act={act} />);
+    expect(screen.queryByRole("button", { name: line })).toBeNull();
+  });
+
+  it("keeps what a guest is typing for the hosts when the days card adds a line, and keeps the line in the next save", async () => {
+    const view = (rsvp: Partial<CampRsvp>) => ({ me: { rsvp: { ...EMPTY_RSVP, reply: "coming", ...rsvp } } }) as unknown as GuestView;
+    const words = () => screen.getByLabelText("Anything else for the hosts") as HTMLTextAreaElement;
+    const food = () => screen.getByLabelText("Food we should know about") as HTMLTextAreaElement;
+    sent.mockClear();
+    const page = wrap(<Practical view={view({ forHosts: "I snore" })} act={act} />);
+    const reads = (rsvp: Partial<CampRsvp>) => page.rerender(<I18nProvider i18n={i18n}><Practical view={view(rsvp)} act={act} /></I18nProvider>);
+    fireEvent.click(screen.getByRole("button", { name: /Sleeping, food/ }));
+    reads({ forHosts: "I snore\nOnly for a few hours: Friday" });
+    expect(words().value, "nothing typed here: the page shows what is saved").toBe("I snore\nOnly for a few hours: Friday");
+    fireEvent.change(words(), { target: { value: "I snore loudly" } });
+    fireEvent.change(food(), { target: { value: "No nuts" } });
+    reads({ forHosts: "I snore\nOnly for a few hours: Friday\nAnd Monday" });
+    expect([words().value, food().value]).toEqual(["I snore loudly\nAnd Monday", "No nuts"]);
+    fireEvent.change(food(), { target: { value: "No nuts  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save for the hosts" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledWith("PUT", "/me/rsvp", expect.objectContaining({ forHosts: "I snore loudly\nAnd Monday" })));
+    reads({ forHosts: "I snore loudly\nAnd Monday", food: "No nuts" });
+    await waitFor(() => expect(screen.queryByText("Not saved yet."), "its own answers come back as the village kept them").toBeNull());
+  });
+
+  it("shows the hosts the words of somebody who chose no day, and counts them nowhere", async () => {
+    const row = (id: string, forHosts: string) => ({ ...EMPTY_RSVP, id, email: "", forHosts, food: "SECRET FOOD" });
+    sent.mockImplementationOnce(async () => ({ people: [row("p1", "Only for a few hours: Friday"), row("p2", "")] }) as never);
+    const person = (id: string, name: string) => ({ id, name, group: "first", decision: "invite", reply: "", seats: 1, days: [] });
+    wrap(<ForHosts view={{ title: "Camp", rev: 1, days: ["2027-01-25"], people: [person("p1", "Hal"), person("p2", "Nia")], blocks: [], offers: [], harvest: [] } as unknown as DeskView} />);
+    expect(await screen.findByText("Hal: Only for a few hours: Friday")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/SECRET FOOD|Nia/);
+    expect(screen.getByRole("region", { name: "For the hosts" }).textContent).toContain("Mon 0");
   });
 
   describe("the door, for somebody with the camp's open link (the lead, 31 Dec 2026)", () => {

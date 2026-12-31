@@ -46,6 +46,16 @@ describe("a guest's answer", () => {
     expect(cleanRsvp({ sleeping: "own_tent" }, [THU], before)).toMatchObject({ reply: "coming", days: [THU], food: "No nuts", sleeping: "own_tent" });
     expect(cleanRsvp({ sleeping: "palace", rideSeats: 9000 }, DAYS)).toMatchObject({ sleeping: "", rideSeats: 20 });
   });
+
+  it("takes a few hours as one more line for the hosts, and never as a day or a yes", () => {
+    const first = cleanRsvp({ moreForHosts: "  Friday,\n 9 to 12 " }, DAYS);
+    expect(first).toEqual({ ...EMPTY_RSVP, forHosts: "Friday, 9 to 12" });
+    const said = { ...EMPTY_RSVP, forHosts: "I snore.\n\nLoudly.", food: "No nuts" };
+    expect(cleanRsvp({ moreForHosts: "Friday" }, DAYS, said)).toEqual({ ...said, forHosts: "I snore.\n\nLoudly.\nFriday" });
+    for (const odd of [undefined, null, "  ", 7, {}]) expect(cleanRsvp({ moreForHosts: odd }, DAYS, said)).toEqual(said);
+    expect(cleanRsvp({ moreForHosts: "x".repeat(5000) }, DAYS, said).forHosts.length).toBeLessThanOrEqual(LIMITS.text);
+    expect(cleanRsvp({ moreForHosts: "Friday" }, DAYS, { ...EMPTY_RSVP, reply: "cant" }).reply).toBe("cant");
+  });
 });
 
 describe("the desk", () => {

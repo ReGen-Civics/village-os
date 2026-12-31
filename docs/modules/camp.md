@@ -164,6 +164,11 @@ The page asks a guest for the whole camp first, in one press, and for the days t
 it all. The desk counts how many can be there for each three days running, and a host chooses which three are the
 core. All the camp's days stay open.
 
+Somebody who can only come for a few hours says which, on the same card. It is added as one more line under what they
+already told the hosts (`moreForHosts` in `PUT /api/camp/me/rsvp`, kept in `for_hosts`), and it chooses no day, so nobody
+is counted as coming by it. The hosts read those words from everybody on the list, whether they are coming or not. A
+guest who wrote any finds them under "Sleeping, food and getting there", to change or clear.
+
 ## What is kept, and for how long
 
 Sleeping, rides, food, who comes along and a phone number are cleared 30 days after the last day by the
