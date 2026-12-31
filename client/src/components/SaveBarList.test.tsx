@@ -148,7 +148,7 @@ describe("the save bar's list of changes", () => {
     fireEvent.click(screen.getByText("Take it away"));
     await act(async () => land());
     expect(second).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert").textContent).toContain("Second: It was taken away before it could be saved.");
+    expect(screen.getByRole("alert").textContent).toBe("1 change did not save.Second: It was taken away before it could be saved.");
     expect(screen.queryByText("Saved")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(document.querySelector("[data-save-bar]")).toBeNull();

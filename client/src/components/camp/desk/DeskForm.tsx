@@ -32,7 +32,7 @@ export function DeskForm({ fields, what, place, guards, fresh = guards, ...p }: 
   const running = useRef<Promise<Went> | null>(null);
   const [sending, setSending] = useState<boolean | undefined>(false);
   const edits = () => fields.reduce((n, one) => n + one.edits.current, 0);
-  const send = async (): Promise<Went> => {
+  const send = async (byBar: boolean): Promise<Went> => {
     const names = namesAtFault(form.current);
     if (names) {
       // The browser takes the person to the field, as the form's own Save does.
@@ -40,9 +40,10 @@ export function DeskForm({ fields, what, place, guards, fresh = guards, ...p }: 
       return { ok: false, reason: t({ message: `Look at this first: ${names}`, context: "camp desk, why the save bar could not save, then the names of the fields" }) };
     }
     const at = edits();
-    let reason = "";
-    const ok = await p.act(() => p.go().catch((e) => { reason = whyNot(e); throw e; }), p.said);
-    if (!ok) return { ok: false, reason };
+    let reason: string | undefined;
+    // The bar speaks for every form it saves, so none raises a notice of its own beside it.
+    const ran = await p.act(() => p.go().catch((e) => { reason = whyNot(e); if (!byBar) throw e; }), byBar ? undefined : p.said);
+    if (!ran || reason !== undefined) return { ok: false, reason: reason ?? "" };
     // Written on while it was sent: the form stays, and what was added is still waiting. A new one is there already, so
     // its form closes all the same: left open, its next Save would add a second.
     const more = edits() !== at;
@@ -51,21 +52,21 @@ export function DeskForm({ fields, what, place, guards, fresh = guards, ...p }: 
     return { ok: true };
   };
   /** The bar's Save and the form's own are one: a second press while the first runs waits for the same answer. */
-  const save = () => {
+  const save = (byBar: boolean) => {
     if (!running.current) {
       setSending(fresh);
-      running.current = send().finally(() => { running.current = null; setSending(false); });
+      running.current = send(byBar).finally(() => { running.current = null; setSending(false); });
     }
     return running.current;
   };
   const { id } = useSaveSurface({
     count: fields.reduce((n, one) => n + one.changed, 0),
     changes: () => fields.flatMap((one) => one.changes()),
-    save,
+    save: () => save(true),
     discard: () => fields.forEach((one) => one.reset()),
     what,
     place,
     guards,
   });
-  return <Form {...p} formRef={form} inert={sending} act={async () => (await save()).ok} onDone={undefined} onCancel={p.onCancel ? () => { if (confirmLeave(id)) p.onCancel!(); } : undefined} />;
+  return <Form {...p} formRef={form} inert={sending} act={async () => (await save(false)).ok} onDone={undefined} onCancel={p.onCancel ? () => { if (confirmLeave(id)) p.onCancel!(); } : undefined} />;
 }

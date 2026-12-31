@@ -62,7 +62,7 @@ export default function SaveBar({
 }) {
   const { t } = useLingui();
   const [status, setStatus] = useState<Status>("idle");
-  const [failure, setFailure] = useState<{ reason?: string; failed?: SaveFailure[] } | null>(null);
+  const [failure, setFailure] = useState<{ reason?: string; failed?: SaveFailure[]; away?: boolean } | null>(null);
   const [shown, setShown] = useState(false);
   const [said, setSaid] = useState("");
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -96,7 +96,9 @@ export default function SaveBar({
       if (!one || one.guards) {
         // It left the page, or what it was about was removed, before its turn: that was not saved, and must not pass for it.
         wentAway.current = true;
-        failed.push({ label: name ?? t({ message: "This section", context: "save bar, a part of the page that did not save" }), reason: t({ message: "It was taken away before it could be saved.", context: "save bar, a part of the page that went away while another was being saved" }) });
+        failed.push({ label: name ?? t({ message: "This section", context: "save bar, a part of the page that did not save" }), reason: one
+          ? t({ message: "It was taken away before it could be saved. Your words are still in its form.", context: "save bar, a part of the page whose subject somebody removed while another part was being saved" })
+          : t({ message: "It was taken away before it could be saved.", context: "save bar, a part of the page that went away while another was being saved" }) });
         continue;
       }
       if (one.count === 0) continue;
@@ -175,7 +177,7 @@ export default function SaveBar({
       savedTimer.current = setTimeout(() => setStatus((s) => (s === "saved" ? "idle" : s)), 2500);
     } else {
       setStatus("failed");
-      setFailure({ reason: result.reason, failed: result.failed });
+      setFailure({ reason: result.reason, failed: result.failed, away: wentAway.current });
       setSaid("");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

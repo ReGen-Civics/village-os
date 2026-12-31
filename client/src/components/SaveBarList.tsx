@@ -80,14 +80,15 @@ export function SaveBarAsk({ by, quiet, loud, onKeep, onThrow }: { by: string; q
 }
 
 /** What did not land, by name, in the server's words. */
-export function SaveBarTrouble({ reason, failed }: { reason?: string; failed?: { label: string; reason: string }[] }) {
+export function SaveBarTrouble({ reason, failed, away }: { reason?: string; failed?: { label: string; reason: string }[]; away?: boolean }) {
   const { t } = useLingui();
   return (
     <div role="alert" className="mt-2 rounded-lg border border-destructive bg-background px-3 py-2 text-sm text-destructive">
       {failed && failed.length > 0 ? (
         <>
           <p className="font-medium">
-            {plural(failed.length, { one: "# change did not save. It is still here to try again.", other: "# changes did not save. They are still here to try again." })}
+            {/* What went away cannot be tried again from here, so nothing says it can. */}
+            {away ? plural(failed.length, { one: "# change did not save.", other: "# changes did not save." }) : plural(failed.length, { one: "# change did not save. It is still here to try again.", other: "# changes did not save. They are still here to try again." })}
           </p>
           <ul className="mt-1 list-disc pl-5">
             {failed.map((f, i) => (

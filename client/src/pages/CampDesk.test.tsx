@@ -8,6 +8,7 @@ import { I18nProvider } from "@lingui/react";
 import { EMPTY_DESK_WORDS, EMPTY_WORDS } from "@shared/camp";
 import { CampRefused } from "@/components/camp/campApi";
 import { resetUnsavedForTests } from "@/lib/unsavedChanges";
+import { toast } from "sonner";
 import CampDesk from "./CampDesk";
 
 const sent = vi.hoisted(() => vi.fn());
@@ -29,6 +30,8 @@ const down = async () => { throw new CampRefused("The village did not answer.", 
 /** What each address answers. A test changes one while the desk is open. */
 let answers: Record<string, () => Promise<unknown>>;
 const ask = vi.fn(() => false);
+const said = vi.spyOn(toast, "success");
+const refused = vi.spyOn(toast, "error");
 const bar = () => document.querySelector("[data-save-bar]") as HTMLElement;
 const write = (label: string, value: string, at = 0) => fireEvent.change(screen.getAllByLabelText(label)[at], { target: { value } });
 const edit = (question: string) => fireEvent.click(within(screen.getByText(question).closest("li")!).getByRole("button", { name: "Edit" }));
@@ -37,7 +40,7 @@ describe("the camp's desk", () => {
   beforeEach(async () => {
     answers = { "/desk": async () => VIEW, "/desk/private": async () => ({ people: [] }), "/rev": async () => ({ rev: 1 }) };
     sent.mockReset().mockImplementation((_method: string, path: string) => (answers[path] ?? (async () => ({})))());
-    ask.mockClear();
+    for (const one of [ask, said, refused]) one.mockClear();
     vi.stubGlobal("confirm", ask);
     Element.prototype.scrollIntoView = vi.fn();
     render(<I18nProvider i18n={i18n}><CampDesk /></I18nProvider>);
@@ -69,6 +72,7 @@ describe("the camp's desk", () => {
     const alert = await within(bar()).findByRole("alert");
     expect(alert.textContent).toContain("What do we eat?");
     expect(alert.textContent).toContain("The village did not answer.");
+    expect(refused, "said once, in the bar").not.toHaveBeenCalled();
     expect(screen.getAllByLabelText("What we say").map((el) => (el as HTMLTextAreaElement).value)).toEqual(["Beans"]);
   });
 
@@ -113,12 +117,15 @@ describe("the camp's desk", () => {
     await hears({ answers: [ANSWERS[0]] });
     await act(async () => land({}));
     const alert = await within(bar()).findByRole("alert");
-    expect(alert.textContent).toContain("What do we eat?");
+    expect(alert.textContent).toBe("1 change did not save.What we tell guests: What do we eat?: It was taken away before it could be saved. Your words are still in its form.");
+    expect(said, "the bar speaks for all of them, so the first form says nothing of its own").not.toHaveBeenCalled();
     expect(bar().querySelector("[data-save-bar-status]")!.textContent).not.toMatch(/^Saved/);
     expect(sent.mock.calls.filter(([m]) => m === "POST"), "another host removed it, so it is not put back by itself").toHaveLength(1);
     expect((screen.getByLabelText("What we say") as HTMLTextAreaElement).value).toBe("Beans");
+    answers["/desk/answers"] = async () => ({});
     fireEvent.submit(screen.getByLabelText("What we say").closest("form")!);
-    await waitFor(() => expect(sent).toHaveBeenLastCalledWith("POST", "/desk/answers", expect.objectContaining({ text: "What do we eat?", answer: "Beans", id: undefined })));
+    await waitFor(() => expect(said, "its own Save says so itself").toHaveBeenCalledWith("Saved."));
+    await waitFor(() => expect(sent).toHaveBeenCalledWith("POST", "/desk/answers", expect.objectContaining({ text: "What do we eat?", answer: "Beans", id: undefined })));
   });
 
   it("keeps the form of a person somebody removed while they were being edited", async () => {

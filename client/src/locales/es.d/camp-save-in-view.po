@@ -83,3 +83,12 @@ msgstr "Agregado. No incluye lo que llegó mientras se enviaba."
 msgctxt "camp desk"
 msgid "Somebody removed this question while you were writing. Your words are still here. Save adds it again."
 msgstr "Alguien quitó esta pregunta mientras usted escribía. Sus palabras siguen aquí. Guardar la agrega de nuevo."
+
+# needs-native-review: the save bar's list and question, 2026-12-31
+msgctxt "save bar, a part of the page whose subject somebody removed while another part was being saved"
+msgid "It was taken away before it could be saved. Your words are still in its form."
+msgstr "Se quitó antes de poder guardarlo. Sus palabras siguen en su formulario."
+
+# needs-native-review: the save bar's list and question, 2026-12-31
+msgid "{0, plural, one {# change did not save.} other {# changes did not save.}}"
+msgstr "{0, plural, one {# cambio no se guardó.} other {# cambios no se guardaron.}}"
