@@ -11,6 +11,7 @@
  * Run `pnpm build` first: this boots the BUILT server. Skips loudly without TEST_DATABASE_URL. The cases run IN ORDER
  * and build on each other. Every person here is invented.
  */
+import { sweepCamp } from "./lib/camp";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -245,6 +246,39 @@ describe.skipIf(!DB_CONFIGURED)("the camp, through the built server", () => {
     expect((await call("GET", "/api/camp/me", { token: reg.json.token })).json.me.name).toBe("Nell");
     expect((await call("POST", "/api/profile/delete-account", { token: reg.json.token, body: { password: PASSWORD } })).status).toBe(200);
     expect((await host("GET", "")).json.people.some((p: any) => p.id === id)).toBe(false);
+  });
+
+  it("a guest with only a link adds their own address, and the record of one nobody proved goes after two days", async () => {
+    const id = (await host("POST", "/people", { name: "Juno Hale", decision: "invite" })).json.id;
+    const jar: Jar = {};
+    const link = (await host("POST", `/people/${id}/link`, {})).json.link;
+    expect((await call("POST", "/api/camp/enter", { jar, body: { key: keyIn(link) } })).status).toBe(200);
+    const kept = async (email: string) => {
+      const one = async (sql: string) => Number(((await pool!.query(sql, [email]))[0] as any)[0].n); // module-review-ok: reading back the scratch schema this suite provisioned
+      return [await one("SELECT COUNT(*) AS n FROM comms_messages WHERE email_key = ?"), await one("SELECT COUNT(*) AS n FROM comms_contacts WHERE email_key = ?"), await one("SELECT COUNT(*) AS n FROM camp_people WHERE email_key = ?")];
+    };
+    expect((await call("POST", "/api/camp/me/address", { jar, body: { email: "juno.typo@example.test" } })).status).toBe(200);
+    await lastMail("juno.typo@example.test", 1);
+    // One accent away from a guest on the list, and still nobody's.
+    expect((await call("POST", "/api/camp/me/address", { jar, body: { email: "fínn@example.test" } })).status).toBe(200);
+    // Kept two days, so a bounce or a spam report finds whose it is.
+    expect(await kept("juno.typo@example.test")).toEqual([1, 1, 0]);
+    expect((await call("POST", "/api/camp/me/address", { jar, body: { email: "juno@example.test" } })).status).toBe(200);
+    const code = /Your code is (\d{6})/.exec((await lastMail("juno@example.test", 1)).text)![1];
+    expect((await call("POST", "/api/camp/me/address/check", { jar, body: { email: "juno@example.test", code } })).status).toBe(200);
+    await sweepCamp(pool!);
+    expect(await kept("juno.typo@example.test"), "not yet").toEqual([1, 1, 0]);
+    await pool!.query("UPDATE comms_messages SET created_at = DATE_SUB(created_at, INTERVAL 3 DAY) WHERE email_key LIKE 'juno%' OR email_key = 'finn@example.test'"); // module-review-ok: ages rows in the scratch schema this suite provisioned
+    await sweepCamp(pool!);
+    expect(await kept("juno.typo@example.test")).toEqual([0, 0, 0]);
+    const [left] = await pool!.query("SELECT email_key FROM comms_messages WHERE email_key = 'finn@example.test'"); // module-review-ok: reading back the scratch schema this suite provisioned
+    expect(new Set((left as any[]).map((r) => r.email_key)), "the guest's own record stays").toEqual(new Set(["finn@example.test"]));
+    expect(await kept("juno@example.test"), "the one they proved is a guest's, like any other").toEqual([1, 1, 1]);
+    // It is a guest's address like any other now: their way back in, and gone with them.
+    await call("POST", "/api/camp/code", { jar: {}, body: { email: "juno@example.test" } });
+    await lastMail("juno@example.test", 2);
+    expect((await host("DELETE", `/people/${id}`)).status).toBe(200);
+    expect(await kept("juno@example.test")).toEqual([0, 0, 0]);
   });
 
   it("removing a guest leaves nothing of theirs in the village's record of its emails", async () => {

@@ -18,7 +18,7 @@
 import { useMobileMenuOpen } from "@/lib/mobileMenuState";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "wouter";
-import { BARE_ROUTES, CHOOSE_PATH_HREF, NEWCOMER_SLOT, NEWCOMER_SWAPPED_TABS, PATH_GLYPHS, PATH_SLOT, TAB_SLOTS, pathProgressHref, type TabSlot } from "@/config/mobileNav";
+import { BARE_ROUTES, CHOOSE_PATH_HREF, NEWCOMER_SLOT, NEWCOMER_SWAPPED_TABS, isGuestRoute, PATH_GLYPHS, PATH_SLOT, TAB_SLOTS, pathProgressHref, type TabSlot } from "@/config/mobileNav";
 import { NAV, ACCOUNT_MENU, isGroup, type NavLink } from "@/config/nav";
 import { navWord } from "@/config/navWords";
 import { Compass } from "lucide-react";
@@ -245,7 +245,7 @@ export default function MobileTabBar({ inMenu = false }: { inMenu?: boolean } = 
 
   // Sign-in and the other focused, signed-out screens render no bar at all.
   // See BARE_ROUTES for why bottom padding could not close this.
-  if (isBareRoute(location)) return null;
+  if (isBareRoute(location) || isGuestRoute(location, !!user)) return null;
 
   // The path slot is also lit on the profile, where its door leads (a path's card, or the paths).
   const slotLit = (s: TabSlot) =>

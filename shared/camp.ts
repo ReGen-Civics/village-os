@@ -208,6 +208,8 @@ export interface CampPerson {
   invitedDays: Day[];
   /** Whether an address is on file. The address itself is a host's to read. */
   hasEmail: boolean;
+  /** When the guest added the address themselves, so a host can see it and undo it. */
+  emailAddedAt: string | null;
   openedAt: string | null;
 }
 
@@ -577,7 +579,8 @@ export interface GuestView {
   guests: { name: string; days: Day[] }[];
   perDay: Record<Day, number>;
   runs: Run[];
-  me: { name: string; seats: number; rsvp: CampRsvp };
+  /** `hasEmail` is false for a guest the village has no address for: they came by their private link, and may add their own. */
+  me: { name: string; seats: number; hasEmail: boolean; rsvp: CampRsvp };
   /** False for a host who is looking in without being on the list: there is nothing of theirs to answer. */
   onList: boolean;
   /** True for a member who holds the camp: they place offers and shape the schedule. */

@@ -60,8 +60,18 @@ who pressed Yes, never a guest.
 
 They must still have a yes. Taking it back closes the page to them on their next click.
 
-Correcting somebody's address, or replacing their link, ends the old link, every device let in under it and
-any code already sent.
+**A guest the village has no address for** came by their link, handed over in a message. The page asks them for their own
+email, and it stands on the list once they have typed the code sent to it. Until then it opens nothing, so a typing
+mistake hands nobody the way in, and that email carries no link. An address somebody else on the list has is refused after
+the code, without saying whose it is. An address that asked the village for no email, or bounced, is not written to, and
+the page does not say so. A guest can ask for 6 codes an hour and 12 a day, and an address gets 4 an hour. The village's
+record of its emails keeps an address nobody proved for two days, so a bounce or a spam report still counts, and then the
+day job lets it go.
+
+A link can be forwarded, and whoever adds an address first has claimed that place. So the desk says that they added it
+themselves, and when. A host undoes it by replacing their link: the address goes with the old one, and so does every
+device let in under it. Clearing the address in Edit details does the same. Changing an address that is there stays a
+host's.
 
 ## What a guest never sees
 

@@ -87,6 +87,11 @@ export const makeCode = (): string => String(crypto.randomInt(0, 1_000_000)).pad
 /** The row's version is in the hash, so a code made before an address was corrected or a link replaced matches nothing after. */
 export const hashCode = (secret: string, askId: string, version: number, code: string): string => mac(secret, "camp-code", `${askId}.${version}.${code}`);
 export const codeMatches = (secret: string, askId: string, version: number, code: string, hash: string): boolean => same(hashCode(secret, askId, version, code), hash);
+/** A code that proves an address a guest is adding. The address is in the hash, so it proves that one alone, and it opens no door. */
+export const hashOwn = (secret: string, askId: string, version: number, emailKey: string, code: string): string => mac(secret, "camp-own-address", `${askId}.${version}.${emailKey}.${code}`);
+export const ownMatches = (secret: string, askId: string, version: number, emailKey: string, code: string, hash: string): boolean => same(hashOwn(secret, askId, version, emailKey, code), hash);
+/** An address as the hourly budgets count it, so no budget holds anybody's address. */
+export const budgetOf = (secret: string, emailKey: string): string => mac(secret, "camp-budget", emailKey).slice(0, 24);
 
 // ── What each reader is sent ────────────────────────────────────────────────
 
@@ -142,6 +147,7 @@ export const deskPerson = (p: PersonRow): CampPerson => ({
   days: p.days,
   invitedDays: p.invitedDays,
   hasEmail: p.email !== "",
+  emailAddedAt: p.emailAddedAt,
   openedAt: p.openedAt,
 });
 
@@ -229,7 +235,7 @@ export async function guestView(pool: Pool, camp: CampRow, reader: Reader & { de
     guests: people.filter((x) => x.shareName && mayEnter(x) && isComing(x) && !isAside(x)).map((x) => ({ name: firstName(x), days: x.days })),
     perDay: perDay(all, coming),
     runs: runsOf(all, coming),
-    me: p ? { name: firstName(p), seats: p.seats, rsvp: rsvpOf(p) } : { name: reader.name, seats: 0, rsvp: { ...rsvpOf(NOBODY) } },
+    me: p ? { name: firstName(p), seats: p.seats, hasEmail: p.email !== "", rsvp: rsvpOf(p) } : { name: reader.name, seats: 0, hasEmail: true, rsvp: { ...rsvpOf(NOBODY) } },
     onList: !!p,
     host: reader.host,
     desk: reader.desk,
@@ -352,12 +358,16 @@ export async function exportCampPerson(pool: Pool, user: { id: unknown; email?: 
   return out;
 }
 
+/** How long the village's record of its emails keeps an address a guest typed and never proved: long enough for a bounce or a spam report to count. */
+const UNPROVED_DAYS = 2;
+
 /** The day job: practical answers go `CAMP_FORGET_DAYS` after a camp's last day, and the guest list and words to the hosts `CAMP_CLEAR_DAYS` after it (the lead, 25 Dec 2026). */
 export async function sweepCamp(pool: Pool): Promise<number> {
   let n = 0;
   await repo.dropSpentCodes(pool);
   for (const id of await repo.campsToTidy(pool, CAMP_FORGET_DAYS)) n += await repo.tidyCamp(pool, id);
   for (const id of await repo.campsToClear(pool, CAMP_CLEAR_DAYS)) n += await clearCamp(pool, id);
+  for (const key of await repo.codedAddresses(pool, UNPROVED_DAYS)) await forgetMailTo(pool, key);
   await forgetLapsedGuestLists(pool); // last, so nothing about approvals keeps a camp from being cleared
   return n;
 }

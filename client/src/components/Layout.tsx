@@ -16,6 +16,7 @@ import { anyTreasuryDoor, useTreasuryDoors } from "@/components/treasury/useTrea
 import { altOr, useGameConfig } from "@/lib/gameApi";
 import { isGroup, navMenuId, navWord, ownWord, platformWords, type NavLink, type NavGroup } from "@/config/nav";
 import { currentFor, litFor } from "@/config/navBearings";
+import { isGuestRoute } from "@/config/mobileNav";
 import { usePlacedMenu, useVillageMenu } from "@/hooks/useVillageMenu";
 import { useSiteMenuWords } from "@/hooks/useSiteMenuWords";
 import { useTokenName } from "@/hooks/useTokenNames";
@@ -64,8 +65,9 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
   const [openMobileGroup, setOpenMobileGroup] = useState<string | null>(null);
   const accountRef = useRef<HTMLDivElement>(null);
   const [location] = useLocation();
-  const bare = isBareRoute(location);
   const { user, token, logout, loading: authLoading } = useAuth();
+  const forGuest = isGuestRoute(location, !!user); // an invited guest with no account meets no member's bar
+  const bare = isBareRoute(location) || forGuest;
   const visitor = useVerifiedVisitor(!!user); // a visitor with a profile, and no member account
   const { t, i18n } = useLingui();
   // Named, so the catalog reads "Your account, {firstName}" and not "{0}".
@@ -467,7 +469,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
               two doors can never show different menus, and a visitor with no More tab still has one. */}
           <div className="lg:hidden flex items-center gap-1 min-[360px]:gap-2 text-white">
             <SearchSlot place="phone" /><span className="hidden md:contents"><ThemeSwitch /><LanguagePicker villageDefault={cfg?.defaultLocale ?? null} /></span>
-            <button
+            {forGuest ? null : <button
               type="button"
               onClick={() => { setMobileMenuOpen(false); setPathsOpen(true); }}
               aria-haspopup="dialog"
@@ -476,7 +478,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
               className="md:hidden inline-flex min-h-11 items-center rounded-full border border-white/40 px-4 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
             >
               <Trans context="site header: the phone's Paths button">Paths</Trans>
-            </button>
+            </button>}
             {user && <Suspense fallback={<span aria-hidden="true" className="inline-block size-9 pointer-coarse:size-11 pointer-coarse:-m-1 max-md:size-11 max-md:-m-1" />}><NotificationBell memberId={user.id} /></Suspense>}
             {/* Icon-only, so it needs a spoken name and a state. On a phone it opens More's sheet (MoreSheet). */}
             <button

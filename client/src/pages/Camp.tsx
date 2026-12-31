@@ -19,6 +19,7 @@ import Schedule from "@/components/camp/Schedule";
 import Talk from "@/components/camp/Talk";
 import Welcome from "@/components/camp/Welcome";
 import YourDays from "@/components/camp/YourDays";
+import YourEmail from "@/components/camp/YourEmail";
 import { campCall, CampRefused, whyNot, type DoorView } from "@/components/camp/campApi";
 import { Panel, Said, type Act } from "@/components/camp/parts";
 import { useLive } from "@/components/camp/useLive";
@@ -131,6 +132,7 @@ export default function Camp() {
             </div>
           ) : null}
           {view.onList ? <YourDays view={view} act={act} /> : null}
+          {view.onList && !view.me.hasEmail && door.mail && view.me.rsvp.reply !== "cant" ? <YourEmail next={coming} act={act} /> : null}
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
             <div className="grid min-w-0 grid-cols-1 gap-6">
