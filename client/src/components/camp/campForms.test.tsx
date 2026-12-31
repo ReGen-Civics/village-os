@@ -11,6 +11,7 @@ import SettingsForm, { BringIn } from "./desk/SettingsForm";
 import PersonForm from "./desk/PersonForm";
 import { DeskForm } from "./desk/DeskForm";
 import { unsavedCount } from "@/lib/unsavedChanges";
+import YourDays from "./YourDays";
 import YourEmail from "./YourEmail";
 import { AskTwice, Form, useFields } from "./parts";
 
@@ -238,6 +239,27 @@ describe("the camp's forms", () => {
     expect(screen.getByText("Who's coming")).toBeTruthy();
     expect(screen.getByText("8 people so far")).toBeTruthy();
     expect(screen.queryByText(/Nobody/)).toBeNull();
+  });
+
+  it("asks for the whole camp first, in one press, and for days from whoever can't make it all", async () => {
+    const days = ["2027-01-25", "2027-01-26", "2027-01-27"];
+    const view = (rsvp: object, mineDays = days) => ({ title: "Camp", days, mineDays, coreFrom: null, plan: [], perDay: {}, runs: [], words: { place: "" }, me: { name: "Tara", rsvp: { reply: "", days: [], shareName: false, ...rsvp } } }) as unknown as GuestView;
+    sent.mockClear();
+    const page = wrap(<YourDays view={view({})} act={act} />);
+    expect(screen.getByRole("heading", { name: "Can you join us for the whole camp, Tara?" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Yes, the whole camp" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledWith("PUT", "/me/rsvp", { days, reply: "coming", shareName: false }));
+    page.unmount();
+    const some = wrap(<YourDays view={view({})} act={act} />);
+    fireEvent.click(screen.getByRole("button", { name: /Tuesday/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Save my days" }));
+    await waitFor(() => expect(sent).toHaveBeenLastCalledWith("PUT", "/me/rsvp", { days: [days[1]], reply: "coming", shareName: false }));
+    some.unmount();
+    const whole = wrap(<YourDays view={view({ reply: "coming", days })} act={act} />);
+    expect(screen.getByRole("heading", { name: "You're in for the whole camp, Tara." })).toBeTruthy();
+    whole.unmount();
+    wrap(<YourDays view={view({}, days.slice(1))} act={act} />);
+    expect(screen.queryByRole("button", { name: "Yes, the whole camp" }), "somebody asked for some days is asked for those").toBeNull();
   });
 
   it("adds a guest's own email in two steps: the address, then the code sent to it", async () => {

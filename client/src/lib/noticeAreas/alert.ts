@@ -71,6 +71,12 @@ export const ALERT_NOTICE_WORDS = {
   "alert.interviewSkipped": {
     title: msg({ message: "Nobody is left to interview for {skippedRole}, so that conversation was skipped", context: "notice alert, title" }),
   },
+  "alert.confirmationBounced": {
+    title: msg({ message: "The confirmation email for an application did not arrive: {roles}", context: "notice alert, title" }),
+  },
+  "alert.confirmationSpam": {
+    title: msg({ message: "The confirmation email for an application was marked as spam: {roles}", context: "notice alert, title" }),
+  },
   "alert.keptEmailFailed": {
     title: msg({ message: "A proposal came in, but its confirmation email failed. We kept it, marked as not confirmed, and will try the email again every hour.", context: "notice alert, title" }),
   },

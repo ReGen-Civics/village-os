@@ -1,3 +1,4 @@
+import { LETTER_LOST_WORDS } from "../../shared/confirmationLetter";
 import { describe, expect, it } from "vitest";
 import { NOTICE_KEYS, type NoticeKey } from "../../shared/noticeKeys";
 import { NOTICE_KEY_MESSAGES } from "../../shared/noticeKeyMessages";
@@ -62,6 +63,8 @@ const MAKE: Record<string, { params: Record<string, Sample>; title: string }> = 
   "alert.nobodyToDecideNoRole": { params: {}, title: OPEN_NOTICE_WORDS.nobodyToDecideTitle([]) },
   "alert.referencesIn": { params: { roles: ROLES }, title: ONBOARDING_NOTICES.referencesIn(ROLES) },
   "alert.referencesInNoRole": { params: {}, title: ONBOARDING_NOTICES.referencesIn([]) },
+  "alert.confirmationBounced": { params: { roles: ROLES }, title: LETTER_LOST_WORDS.title(false, ROLES) },
+  "alert.confirmationSpam": { params: { roles: ROLES }, title: LETTER_LOST_WORDS.title(true, ROLES) },
   "alert.keptEmailFailed": { params: {}, title: OPEN_WORDS.keptAlertTitle },
   "alert.recordReady": { params: { title: T }, title: SESSION_NOTICES.recordReady(T) },
   "alert.waitingOnAgreement": { params: {}, title: START_WORDS.noAgreement },

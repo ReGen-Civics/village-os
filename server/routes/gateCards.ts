@@ -49,6 +49,10 @@ import { decideRule } from "../lib/openProposalDecide";
 import { adoptRefusal } from "../../shared/seatApplications";
 import { COMMENT_MAX, commentOver } from "../../shared/gateCards";
 import { charactersOver, servedText } from "../../shared/wholeCall";
+import type { LetterLost, UnseenApplication } from "../../shared/confirmationLetter";
+import { OPEN_CONFIRM_HOURS } from "../../shared/openProposals";
+import { lostLetters, waitingOnAddress } from "../repos/confirmationLetters";
+import { applicationRoleNames } from "../lib/roleWords";
 
 export interface GateCardsDeps {
   getPool(): Pool;
@@ -226,7 +230,19 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     // Each card's latest step by kind (the lead, 11 Dec 2026): the status line's "First reply sent · 2 days ago".
     const latest: Record<string, LatestStep> = {};
     for (const [ref, l] of Array.from(latestRows)) latest[ref] = { kind: l.kind, at: l.at.toISOString() };
-    const body: GateCardsRead = { totals, cards, lastStep, calendarFlags, latest };
+    // A confirmation letter that was lost (shared/confirmationLetter.ts): on the card where there is one, else one line with
+    // the roles and the day it is cleared. No name, no address and no reference of an application nobody may open.
+    const waiting = await waitingOnAddress(pool);
+    const lost = await lostLetters(pool, waiting.map((w) => w.id));
+    const letterLost: Record<string, LetterLost> = {};
+    const unseen: UnseenApplication[] = [];
+    for (const w of waiting) {
+      const how = lost.get(w.id);
+      if (!how) continue;
+      if (w.kept) letterLost[w.id] = how;
+      else unseen.push({ roles: await applicationRoleNames(pool, w.roleIds, null), lost: how, clearsAt: new Date(w.createdAt.getTime() + OPEN_CONFIRM_HOURS * 60 * MINUTE).toISOString() });
+    }
+    const body: GateCardsRead = { totals, cards, lastStep, calendarFlags, latest, letterLost, unseen };
     res.set("Cache-Control", "private, no-store").json(body);
   });
 

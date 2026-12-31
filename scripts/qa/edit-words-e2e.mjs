@@ -19,7 +19,10 @@
 //   d  the member reloads and still reads the old words
 //   e  a sentence with a number in it: the fixed part cannot be removed, its refusal is plain, restoring it saves
 //   f  words on a binding screen get the plain note, no editor
-//   g  words that are not a message get the other note; "Ask for a change" opens Fixes & features with the words filled in
+//   g  words no record holds get the other note; "Ask for a change" opens Fixes & features with the words filled in
+//   gd words a record holds and its own editor changes (an example quest) say why and lead there
+//   p  the village's own words (the circles page's heading) change as the founder types, go live for a visitor on Save, and
+//      come back with Undo; the editor never covers the words it is changing on a computer
 //   h  navigation works with the switch on: the menu opens and the founder goes to another page without pausing
 //   i  Words waiting lists the changes with before and after; Undo removes one; the member still reads the old words
 //   j  Publish now: the member and a visitor read the new words; the founder's notice opens the list
@@ -458,12 +461,61 @@ async function walk(browser, width) {
   await fp.keyboard.press("Escape");
   await editorOf(fp).waitFor({ state: "detached" });
 
-  // g. Words that are not a message: the other note, and Ask for a change opens Fixes & features with the words in it.
+  // p. The village's own words, which live in its records: this was a dead end until 30 Dec 2026.
+  await fp.goto(`${BASE}/circles`, { waitUntil: "load" });
+  await settle(fp, 1500);
+  const OURS = "Our Circles";
+  const THEIRS = "How we share the work";
+  await tapWords(fp, heading(fp, OURS));
+  const own = editorOf(fp).locator("[data-words-village] textarea");
+  await own.waitFor();
+  check("p: the box holds the village's own words", (await own.inputValue()) === OURS);
+  /** On a computer the editor covers none of the words it is changing, and is all on the screen. */
+  const besideIt = async (words, when) => {
+    if (width <= 480) return;
+    const [ed, h1] = await Promise.all([editorOf(fp).boundingBox(), heading(fp, words).evaluate((el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      const b = r.getBoundingClientRect();
+      return { x: b.x, y: b.y, width: b.width, height: b.height };
+    })]);
+    const apart = ed.x >= h1.x + h1.width || ed.x + ed.width <= h1.x || ed.y >= h1.y + h1.height || ed.y + ed.height <= h1.y;
+    check(`p: the editor stands beside the words, not over them, ${when}`, apart && ed.y >= 0 && ed.y + ed.height <= 800, JSON.stringify({ ed, h1 }));
+  };
+  await besideIt(OURS, "as it opens");
+  await own.fill(THEIRS);
+  await fp.waitForTimeout(300);
+  check("p: the page changes as the founder types", (await heading(fp, THEIRS).count()) === 1);
+  await besideIt(THEIRS, "and as they grow longer");
+  await shot(fp, "p-village-words");
+  const seesNow = async (text) => {
+    await vp.goto(`${BASE}/circles`, { waitUntil: "load" });
+    await settle(vp, 1200);
+    return reads(vp, text);
+  };
+  check("p: a visitor still reads the old words before Save", await seesNow(OURS));
+  await editorOf(fp).getByRole("button", { name: "Save for everyone" }).click();
+  await editorOf(fp).waitFor({ state: "detached" });
+  check("p: a visitor reads the new words at once", await seesNow(THEIRS));
+  await shot(fp, "p-saved");
+  await press(barOf(fp).locator("[data-words-undo]"));
+  await fp.waitForTimeout(1200);
+  check("p: Undo brings the old words back for the founder and the visitor", (await heading(fp, OURS).count()) === 1 && (await seesNow(OURS)) && !(await reads(vp, THEIRS)));
+
+  // gd. Words a record holds that are changed in its own editor: why, and the way there.
   await fp.goto(`${BASE}/quests`, { waitUntil: "load" });
-  await settle(fp, 1200);
+  await settle(fp, 1500);
   await tapWords(fp, fp.getByRole("heading", { name: "Welcome someone new", exact: true }));
   await editorOf(fp).locator("[data-words-note]").waitFor();
-  check("g: words that are not a message get the other note", (await editorOf(fp).locator("[data-words-note=other]").count()) === 1 && (await editorOf(fp).locator("textarea").count()) === 0);
+  check("gd: an example quest says why and leads to its editor", (await editorOf(fp).locator("[data-words-note=door] a[href='/admin?tab=quests-admin']").count()) === 1 && (await editorOf(fp).locator("textarea").count()) === 0);
+  await shot(fp, "gd-door");
+  await fp.keyboard.press("Escape");
+  await editorOf(fp).waitFor({ state: "detached" });
+
+  // g. Words no record holds (a quest's circle): the other note, and Ask for a change opens Fixes & features with the words in it.
+  await tapWords(fp, fp.getByRole("heading", { name: "Community Building", exact: true }).first());
+  await editorOf(fp).locator("[data-words-note]").waitFor();
+  check("g: words no record holds get the other note", (await editorOf(fp).locator("[data-words-note=other]").count()) === 1 && (await editorOf(fp).locator("textarea").count()) === 0);
   await shot(fp, "g-other-note");
   await editorOf(fp).getByRole("button", { name: "Ask for a change" }).click();
   await fp.locator("[data-guide-feedback]").waitFor();
@@ -499,7 +551,7 @@ async function walk(browser, width) {
   await panelChoice.getByRole("button", { name: "Go there" }).click();
   await fp.locator("#guide-feedback-detail").waitFor();
   const asked = await fp.locator("#guide-feedback-detail").inputValue().catch(() => "");
-  check("g: Ask for a change opens Fixes & features with the words filled in", /Welcome someone new/.test(asked), asked.slice(0, 120));
+  check("g: Ask for a change opens Fixes & features with the words filled in", /Community Building/.test(asked), asked.slice(0, 120));
   await shot(fp, "g-ask-for-a-change");
   await fp.keyboard.press("Escape");
   await fp.goto(`${BASE}/quests`, { waitUntil: "load" });
@@ -690,7 +742,13 @@ async function openTheMenu(fp) {
   if (!(await chip.count())) return;
   const said = await chip.evaluateAll((cs) => cs.map((c) => `${c.textContent} [${c.getAttribute("style")}]`).join(" | "));
   check("h: a menu button whose words can be changed offers to change them or open the menu", (await chip.getByRole("button", { name: "Change these words" }).count()) === 1, said);
-  await chip.getByRole("button", { name: "Open the menu" }).click();
+  // At a person's pace: the pointer leaves the menu's button, which shuts a menu it only hovered open, and then presses.
+  const openIt = chip.getByRole("button", { name: "Open the menu" });
+  if (currentWidth > 480) {
+    await openIt.hover();
+    await fp.waitForTimeout(250);
+  }
+  await openIt.click();
   await fp.waitForTimeout(500);
 }
 
@@ -728,7 +786,8 @@ async function navigateWithTheSwitchOn(fp, width) {
     await openTheMenu(fp);
     await shot(fp, "h-menu-open");
     check("h: a header menu opens with the switch on", (await fp.locator("[role=menu] a, [data-radix-popper-content-wrapper] a, nav a:visible").count()) > 0);
-    const item = fp.getByRole("link", { name: "Gratitude", exact: true }).first();
+    // The open menu's own item: the foot of every page has a link with the same name.
+    const item = fp.locator("[data-nav-dropdown]").getByText("Gratitude", { exact: true }).first();
     await press(item);
     await fp.waitForTimeout(500);
     if (await fp.locator("[data-words-choice]").count()) {

@@ -55,9 +55,15 @@ interface LayoutProps {
    * 26 Nov 2026: "Header is following me on mobile"). A wide screen keeps it sticky.
    */
   headerScrollsOnPhone?: boolean;
+  /**
+   * The portal entrance is the page (pages/Entrance.tsx): the phone's tab bar and the path strip are not drawn,
+   * because every place they offer leads back to the same form, and on a short phone the bar covered the first
+   * screen's one door (the visitor audit, 27 Dec 2026). The bar's band is given back to the page with it.
+   */
+  atEntrance?: boolean;
 }
 
-export default function Layout({ children, headerScrollsOnPhone = false }: LayoutProps) {
+export default function Layout({ children, headerScrollsOnPhone = false, atEntrance = false }: LayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pathsOpen, setPathsOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -249,7 +255,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
 
   return (
     <MenuFolderNames.Provider value={menu.folders}><MenuFirefly.Provider value={firefly}><MenuWaitingFor.Provider value={waitingFor}>
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen" style={atEntrance ? ({ "--tabbar-h": "0px" } as React.CSSProperties) : undefined}>
       {/*
        * Skip link. Measured before it existed: 40 to 63 focus stops between the
        * first Tab and the page content, on every route, because the header nav
@@ -275,7 +281,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
       {/* The class stays one literal: designConsistency.test.ts reads it as the site header's known position. On a
           phone, `data-header-scrolls-on-phone` lets the header scroll away (index.css). */}
       <header className="sticky top-0 z-50 print:hidden" data-header-scrolls-on-phone={headerScrollsOnPhone ? "" : undefined}>
-      <nav className="bg-teal-deep text-white shadow-lg">
+      <nav className="bg-teal-deep text-white shadow-lg" aria-label={t({ message: "Main", context: "site header: the navigation's name, read aloud" })}>
         <div className="container py-4 flex items-center justify-between">
           {/* One anchor, not two. wouter's Link renders the <a> itself, so a
               nested <a> is invalid markup: the browser closes the outer one
@@ -626,7 +632,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
       {/* Main Content */}
       {/* R47: the Trail, a member's one next step, on every page. */}
       {/* The site's chrome stays off paper (calendar/print.css): the header and footer here, the path strip too. */}
-      <div className="contents print:hidden"><NextStepTrail /></div>
+      {!atEntrance && <div className="contents print:hidden"><NextStepTrail /></div>}
       {/* The shortcuts button floats over the page's bottom-right corner on a
           phone. The page ends with room for it, so it never sits on the last
           words (go-live pass, M4). Founding pages draw no button (MobileFab). */}
@@ -937,9 +943,9 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
           out here a second time, one border-width short of the truth, and a
           change to the bar's height would not have reached it. It is dropped
           entirely on the routes that render no bar. */}
-      {!bare && <div aria-hidden="true" style={{ height: "var(--tabbar-h)" }} />}
+      {!bare && !atEntrance && <div aria-hidden="true" style={{ height: "var(--tabbar-h)" }} />}
 
-      <MobileTabBar inMenu={!!lit} />
+      {!atEntrance && <MobileTabBar inMenu={!!lit} />}
       {pathsOpen && <Suspense fallback={null}><PathsSheet onClose={() => setPathsOpen(false)} /></Suspense>}
       {mobileMenuOpen && <Suspense fallback={null}><MoreSheet entries={navEntries} itemsOf={groupItems} account={accountItems} onClose={() => setMobileMenuOpen(false)} villageDefault={cfg?.defaultLocale ?? null} lit={lit} /></Suspense>}
       <Suspense fallback={null}><MobileFab /></Suspense>

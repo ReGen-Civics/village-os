@@ -108,6 +108,63 @@ export function refusedForEveryView(path: string): string | null {
   return hit && REFUSED_TO_EVERY_VIEW.includes(hit) ? hit : null;
 }
 
+/**
+ * WHAT A PERSON READS FOR THEMSELVES, of the paths above (30 Dec 2026). A named set of reads is refused to the
+ * full-access role's agent through the connector, with "Reads open" ticked and with it clear, and nothing is sent to
+ * the route (server/lib/agentMcp.ts, `admin_request`). The rows are of three kinds:
+ *
+ *   - the download of a village export a vote released, and of a hidden map export;
+ *   - the set-up pages of the mail provider, of the signing key and of Saberra, which show the state of a key;
+ *   - whole files put together on asking.
+ *
+ * The rule is its rows: it refuses what it names. It is the list above, named row by row, so the two cannot part: an
+ * entry here that is not listed above fails the test (`server/lib/agentNeverReads.test.ts`). What a person does in the
+ * app is unchanged.
+ */
+export const REFUSED_TO_AN_AGENT: readonly string[] = [
+  // The download of a village export a vote released, and of a hidden map export.
+  "/api/governance/village-export/:ballotId/download",
+  "/api/hidden-map/exports/:id/download",
+  // The set-up pages of the mail provider, of the signing key and of Saberra.
+  "/api/admin/comms/settings",
+  "/api/admin/comms/settings/domain",
+  "/api/admin/identity/signing-key",
+  "/api/saberra/status",
+  "/api/saberra/bridge",
+  // A whole file put together on asking.
+  "/api/admin/backup/uploads-archive",
+  "/api/admin/comms/people-export",
+  "/api/admin/entrance/entries.csv",
+  "/api/admin/export/database",
+  "/api/admin/member-tasks/:userId/export",
+  "/api/admin/submissions/export",
+];
+
+/** The row of the rule this request falls under, or null. */
+export function refusedForAnAgent(path: string): string | null {
+  const hit = refusedForAdminView(path);
+  return hit && REFUSED_TO_AN_AGENT.includes(hit) ? hit : null;
+}
+
+/**
+ * THE NAMED SET-UP PAGES OF A KEY, REFUSED TO EVERY AGENT through the connector, whichever role it serves and whatever
+ * a village's own list names. The rows of the rule above that show the state of a key, named again so the test holds
+ * the two lists together.
+ */
+export const SET_UP_PAGES_REFUSED_TO_EVERY_AGENT: readonly string[] = [
+  "/api/admin/comms/settings",
+  "/api/admin/comms/settings/domain",
+  "/api/admin/identity/signing-key",
+  "/api/saberra/status",
+  "/api/saberra/bridge",
+];
+
+/** The named set-up page of a key this request falls under, or null. */
+export function setUpPageForAnAgent(path: string): string | null {
+  const hit = refusedForAnAgent(path);
+  return hit && SET_UP_PAGES_REFUSED_TO_EVERY_AGENT.includes(hit) ? hit : null;
+}
+
 /** The listed path this request path falls under, or null when the admin live view may read it. */
 export function refusedForAdminView(path: string): string | null {
   const bare = normalizePath(path);
