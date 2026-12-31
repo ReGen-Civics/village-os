@@ -90,11 +90,13 @@ export function useFields<F extends object>(first: F, shows?: (k: keyof F & stri
   type Name = keyof F & string;
   const [f, setF] = useState(first);
   const [read, setRead] = useState(first);
-  const differs = (a: F, b: F) => (Object.keys(first) as Name[]).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+  /** The village trims what it keeps, so a space at either end is no change. */
+  const kept = (v: unknown) => JSON.stringify(typeof v === "string" ? v.trim() : v);
+  const differs = (a: F, b: F) => (Object.keys(first) as Name[]).filter((k) => kept(a[k]) !== kept(b[k]));
   if (differs(read, first)[0]) {
-    const kept = differs(f, read);
+    const touched = differs(f, read);
     setRead(first);
-    setF({ ...first, ...Object.fromEntries(kept.map((k) => [k, f[k]])) });
+    setF({ ...first, ...Object.fromEntries(touched.map((k) => [k, f[k]])) });
   }
   /** How many times this person has written here, so a save knows whether they wrote on while it ran. */
   const edits = useRef(0);

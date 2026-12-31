@@ -27,8 +27,8 @@ describe("BrevoListNumber", () => {
     await waitFor(() => expect(field.value).toBe("3"));
     expect(screen.getByText(/0 means nobody is sent to Brevo/)).toBeTruthy();
     fireEvent.change(field, { target: { value: "7" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save number" }));
-    await screen.findByText("Saved.");
+    fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+    await screen.findByText("Saved");
     const put = calls.find((c) => c.method === "PUT")!;
     expect(put.url).toContain(`/admin/variables/${encodeURIComponent(BREVO_LIST_DIAL)}`);
     expect(JSON.parse(put.body!)).toEqual({ value: "7" });
@@ -47,7 +47,7 @@ describe("BrevoListNumber", () => {
     const field = (await screen.findByLabelText("List number")) as HTMLInputElement;
     await waitFor(() => expect(field.value).toBe("0"));
     fireEvent.change(field, { target: { value: "999999999" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save number" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Save" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Must be at most");
   });
 });

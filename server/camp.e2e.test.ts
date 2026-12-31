@@ -190,6 +190,11 @@ describe.skipIf(!DB_CONFIGURED)("the camp, through the built server", () => {
     expect((await host("GET", "")).json.answers.map((a: { text: string }) => a.text)).not.toContain("Is there wifi at night?");
   });
 
+  it("the desk asks as the desk: a guest who does not plan is told no, and still reads the number as a guest", async () => {
+    expect((await call("GET", "/api/camp/rev?desk=1", { token: token.planner })).status).toBe(200);
+    expect((await call("GET", "/api/camp/rev?desk=1", { token: token.outsider })).status).toBe(401);
+  });
+
   it("nobody uninvited reads anything past the door", async () => {
     for (const as of ["", token.outsider]) {
       for (const [m, r] of [["GET", "/me"], ["GET", "/rev"], ["PUT", "/me/rsvp"], ["POST", "/offers"], ["GET", "/desk"], ["GET", "/desk/private"], ["POST", "/desk/import"]] as const) {
@@ -230,6 +235,7 @@ describe.skipIf(!DB_CONFIGURED)("the camp, through the built server", () => {
   it("guests choose days, offer a session and say they'd come; the host places it and everyone's page moves", async () => {
     expect((await call("PUT", "/api/camp/me/rsvp", { jar: gale, body: { days: DAYS.slice(1, 4), shareName: true, food: "No nuts" } })).status).toBe(200);
     expect((await call("PUT", "/api/camp/me/rsvp", { jar: finn, body: { days: DAYS } })).status).toBe(200);
+    expect((await call("GET", "/api/camp/rev?desk=1", { jar: finn })).status, "a guest is no planner").toBe(401);
     const before = (await call("GET", "/api/camp/rev", { jar: finn })).json.rev;
     const block = (await host("POST", "/blocks", { day: DAYS[1], start: 840, end: 930, title: "Open time", kind: "open", place: "The big tree" })).json.id;
     const offer = (await call("POST", "/api/camp/offers", { jar: gale, body: { title: "Seed swap", minutes: 60, forBlock: block } })).json.id;

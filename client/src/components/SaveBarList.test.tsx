@@ -224,6 +224,22 @@ describe("the save bar's list of changes", () => {
     expect(unsavedCount(), "the other one still waits").toBe(2);
   });
 
+  it("asks once for one move, however many ask and however often the bar counts itself again", async () => {
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const waiting = () => setSurface("a", { count: 1, save: ok, discard: () => {} });
+    act(waiting);
+    act(() => {
+      expect(confirmLeave()).toBe(true);
+      waiting();
+      expect(confirmLeave()).toBe(true);
+    });
+    expect(ask).toHaveBeenCalledOnce();
+    await new Promise((done) => setTimeout(done, 5));
+    ask.mockReturnValue(false);
+    act(() => { expect(confirmLeave(), "the next move is asked about afresh").toBe(false); });
+    expect(ask).toHaveBeenCalledTimes(2);
+  });
+
   it("cuts a long text to the words around the change", () => {
     const long = "The days begin with a walk to the river and breakfast under the big tree before anybody talks. ";
     const [was, now] = shortly(`${long}Then we rest.`, `${long}Then we sing.`);

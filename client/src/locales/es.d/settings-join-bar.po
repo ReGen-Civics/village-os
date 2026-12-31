@@ -1,0 +1,64 @@
+# needs-native-review: quest settings on the save bar, 2026-12-31
+msgctxt "admin quest roots, in the list of changes"
+msgid "The roots it grows from"
+msgstr "Las raíces de las que crece"
+
+# needs-native-review: quest settings on the save bar, 2026-12-31
+msgctxt "admin quest step needs, in the list of changes: this step needs its own submission"
+msgid "Needs one"
+msgstr "Necesita una entrega"
+
+# needs-native-review: quest settings on the save bar, 2026-12-31
+msgctxt "admin quest step needs, in the list of changes: this step needs no submission"
+msgid "Needs none"
+msgstr "No necesita entrega"
+
+# needs-native-review: quest settings on the save bar, 2026-12-31
+msgctxt "admin quest safety, in the list of changes"
+msgid "Yes"
+msgstr "Sí"
+
+# needs-native-review: quest settings on the save bar, 2026-12-31
+msgctxt "admin quest safety, in the list of changes"
+msgid "No"
+msgstr "No"
+
+# needs-native-review: quest settings on the save bar, 2026-12-31
+msgctxt "admin quest safety, the name on the save bar"
+msgid "Safety on site"
+msgstr "Seguridad en el sitio"
+
+# needs-native-review: the camp desk's open points, 2026-12-31
+msgctxt "camp desk, when it closes to somebody who is writing"
+msgid "This may not have been saved. Copy what you need, then open the desk again."
+msgstr "Puede que esto no se haya guardado. Copie lo que necesite y luego abra la mesa de nuevo."
+
+# needs-native-review: the camp desk's open points, 2026-12-31
+msgctxt "camp desk, after it closed to somebody who was writing"
+msgid "Open the desk again"
+msgstr "Abrir la mesa de nuevo"
+
+# needs-native-review: the camp desk's open points, 2026-12-31
+msgctxt "camp desk"
+msgid "The camp is switched off just now."
+msgstr "El campamento está apagado por ahora."
+
+# needs-native-review: the camp desk's open points, 2026-12-31
+msgctxt "camp desk"
+msgid "Another camp has started since you opened this, so it cannot be saved here. Copy the words you want to keep, then close it."
+msgstr "Empezó otro campamento desde que usted abrió esto, así que no se puede guardar aquí. Copie las palabras que quiera conservar y luego ciérrelo."
+
+# needs-native-review: the camp desk's open points, 2026-12-31
+msgctxt "camp desk"
+msgid "Somebody removed this question. Save adds it again."
+msgstr "Alguien quitó esta pregunta. Guardar la agrega de nuevo."
+
+# needs-native-review: settings on the save bar, 2026-12-31
+msgctxt "admin integrations: Brevo list number"
+msgid "Write a number, or 0 for none."
+msgstr "Escriba un número, o 0 si no hay ninguno."
+
+# needs-native-review: settings on the save bar, 2026-12-31
+msgctxt "MapVocabularyPanel, why the words did not save"
+msgid "That did not save"
+msgstr "Eso no se guardó"

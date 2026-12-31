@@ -5,26 +5,27 @@
  * document with any is not sent. Saving replaces the document whole through
  * `PUT /api/admin/modules/rites/config`, so a removed rite is really gone.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { parseRitesConfig, RITES_FORMAT } from "@shared/rites";
+import SaveBar, { type SaveResult } from "@/components/SaveBar";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
+import { docChangeCount } from "@/lib/unsavedChanges";
 import { useModuleConfig } from "./ModuleConfigPanels";
-
-const btnCls =
-  "min-h-[44px] px-3 text-sm rounded-lg border border-border text-foreground hover:bg-muted focus:outline-none focus:ring-2 focus:ring-teal-deep disabled:opacity-40";
-const saveCls =
-  "min-h-[44px] px-4 text-sm rounded-lg bg-teal-deep text-white font-medium focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-teal-deep disabled:opacity-40";
 
 export default function RitesConfigPanel({ password }: { password: string }) {
   const { t } = useLingui();
-  const { config, loading, reload } = useModuleConfig("rites", password);
+  const { config, loading } = useModuleConfig("rites", password);
   const [text, setText] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [base, setBase] = useState("");
+  const id = useId();
 
   useEffect(() => {
-    if (!loading) setText(JSON.stringify(config && Object.keys(config).length ? config : { format: RITES_FORMAT, rites: [] }, null, 2));
+    if (loading) return;
+    const read = JSON.stringify(config && Object.keys(config).length ? config : { format: RITES_FORMAT, rites: [] }, null, 2);
+    setBase(read);
+    setText(read);
   }, [config, loading]);
 
   const read = useMemo(() => {
@@ -37,24 +38,24 @@ export default function RitesConfigPanel({ password }: { password: string }) {
   const problems = read.error ? [t({ message: `This is not JSON yet: ${read.error}`, context: "rites admin" })] : parseRitesConfig(read.parsed).problems;
   const rites = read.error ? [] : parseRitesConfig(read.parsed).config.rites;
 
-  async function save() {
-    setSaving(true);
+  const failed = t({ message: "That did not save", context: "rites admin" });
+  const save = async (): Promise<SaveResult> => {
+    if (problems.length) return { ok: false, reason: problems[0] };
+    const sent = text;
     try {
       const res = await fetch(`${API_BASE}/admin/modules/rites/config`, {
         method: "PUT",
         headers: authHeaders(password, { "Content-Type": "application/json" }),
         body: JSON.stringify({ config: read.parsed }),
       });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) toast.error(refusal(d, t({ message: "That did not save", context: "rites admin" })));
-      else {
-        toast.success(t({ message: "The rites document is saved", context: "rites admin" }));
-        await reload();
-      }
-    } finally {
-      setSaving(false);
+      if (!res.ok) return { ok: false, reason: refusal(await res.json().catch(() => ({})), failed) };
+      toast.success(t({ message: "The rites document is saved", context: "rites admin" }));
+      setBase(sent);
+      return { ok: true };
+    } catch {
+      return { ok: false, reason: failed };
     }
-  }
+  };
 
   if (loading) return <p className="text-sm text-muted-foreground"><Trans context="rites admin">Reading the document...</Trans></p>;
   return (
@@ -65,6 +66,7 @@ export default function RitesConfigPanel({ password }: { password: string }) {
         </Trans>
       </p>
       <textarea
+        id={id}
         className="w-full min-h-[320px] font-mono text-xs border border-border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-teal-deep"
         value={text}
         spellCheck={false}
@@ -82,14 +84,13 @@ export default function RitesConfigPanel({ password }: { password: string }) {
           <Trans context="rites admin">Reads clean: {rites.length} rites, in this order: {rites.map((r) => r.todo).join(", ")}.</Trans>
         </p>
       )}
-      <div className="flex gap-2">
-        <button type="button" className={saveCls} disabled={saving || problems.length > 0} onClick={() => void save()}>
-          <Trans context="rites admin">Save the document</Trans>
-        </button>
-        <button type="button" className={btnCls} disabled={saving} onClick={() => void reload()}>
-          <Trans context="rites admin">Undo my edits</Trans>
-        </button>
-      </div>
+      <SaveBar
+        count={docChangeCount(base, text)}
+        changes={() => [{ label: t({ message: "The rites document", context: "rites admin" }), at: id }]}
+        onSave={save}
+        onDiscard={() => setText(base)}
+        what={t({ message: "The rites document", context: "rites admin" })}
+      />
     </div>
   );
 }

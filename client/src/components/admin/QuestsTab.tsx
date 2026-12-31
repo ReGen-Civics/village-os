@@ -401,6 +401,7 @@ export default function QuestsTab({ password }: { password: string }) {
                     <div className="mt-3">
                       <QuestRootsEditor
                         questId={q.id}
+                        quest={q.title}
                         roots={Array.isArray(q.archetypes) ? q.archetypes : []}
                         suggested={q.archetypesSuggested === true}
                         password={password}
@@ -419,6 +420,7 @@ export default function QuestsTab({ password }: { password: string }) {
                       <QuestStepNeedsEditor
                         key={JSON.stringify([q.id, q.steps ?? [], q.stepNeeds ?? []])}
                         questId={q.id}
+                        quest={q.title}
                         steps={Array.isArray(q.steps) ? q.steps : []}
                         stepNeeds={Array.isArray(q.stepNeeds) ? q.stepNeeds : []}
                         password={password}
@@ -434,7 +436,7 @@ export default function QuestsTab({ password }: { password: string }) {
                       <Trans context="admin quest safety">Safety on site: age, badges and note</Trans>
                     </summary>
                     <div className="mt-3">
-                      <QuestSafetyEditor questId={q.id} password={password} />
+                      <QuestSafetyEditor questId={q.id} quest={q.title} password={password} />
                     </div>
                   </details>
                 )}

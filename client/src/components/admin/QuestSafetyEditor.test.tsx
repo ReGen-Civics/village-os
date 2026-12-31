@@ -36,7 +36,7 @@ describe("QuestSafetyEditor", () => {
     expect(screen.queryByLabelText("Likes tools"), "a badge members give themselves gates nothing").toBeNull();
     fireEvent.click(screen.getByLabelText("Saw ticket"));
     fireEvent.change(screen.getByLabelText("Safety note, shown as written"), { target: { value: "Boots on site." } });
-    fireEvent.click(screen.getByText("Save safety"));
+    fireEvent.click(await screen.findByRole("button", { name: /^Save( all)?$/ }));
 
     await waitFor(() => expect(fetchMock.mock.calls.some(([u, i]) => String(u).endsWith("/admin/quests/q1/safety") && i?.method === "PUT")).toBe(true));
     const [, init] = fetchMock.mock.calls.find(([u, i]) => String(u).endsWith("/admin/quests/q1/safety") && i?.method === "PUT")!;
@@ -56,7 +56,7 @@ describe("QuestSafetyEditor", () => {
     expect(age.value).toBe("16");
     expect(Array.from(age.options).map((o) => o.value)).toEqual(["", "16", "18"]);
     fireEvent.change(age, { target: { value: "18" } });
-    fireEvent.click(screen.getByText("Save safety"));
+    fireEvent.click(await screen.findByRole("button", { name: /^Save( all)?$/ }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([, i]) => i?.method === "PUT")).toBe(true));
     const [, init] = fetchMock.mock.calls.find(([, i]) => i?.method === "PUT")!;
     expect(JSON.parse(String(init.body)).minAge).toBe(18);

@@ -52,6 +52,8 @@ export interface SaveSurface {
   changes?: () => SaveChange[];
   /** Asks before its words are lost, and never saves from the bar: a form whose button starts or adds something. */
   guards?: boolean;
+  /** A save of its own is on its way, so the bar holds its buttons until that has landed. */
+  busy?: boolean;
   /** This surface has a bar to draw. One that only reports leaves the drawing to the first that does. */
   draws?: boolean;
   /** Surfaces that share one place on the page, so opening another there asks about this one (`confirmLeave`). */
@@ -86,7 +88,7 @@ export function setSurface(id: string, next: SaveSurface | null) {
     surfaces.set(id, { ...next, id, trail });
   } else surfaces.delete(id);
   // A form that turns into one the bar may not save keeps its number, and the bar still has to be drawn again.
-  if (before !== (next?.count ?? 0) || !next || !held?.guards !== !next.guards) emit();
+  if (before !== (next?.count ?? 0) || !next || !held?.guards !== !next.guards || !held?.busy !== !next.busy) emit();
 }
 
 /** Record how many unsaved changes one surface holds, for a surface with no bar of its own. */
@@ -133,6 +135,9 @@ export function subscribeUnsaved(fn: () => void): () => void {
   return () => { listeners.delete(fn); };
 }
 
+/** The person has just said yes to leaving, in this same turn of the page. */
+let agreed = false;
+
 /**
  * Ask before leaving. True means go ahead: nothing is unsaved, or the person
  * said to leave anyway. When they leave anyway the registry is cleared, since
@@ -142,10 +147,13 @@ export function subscribeUnsaved(fn: () => void): () => void {
  * act that closes that one and leaves the rest of the page where it is.
  */
 export function confirmLeave(only?: string): boolean {
+  if (agreed) return true;
   const going = Array.from(surfaces).filter(([k, v]) => v.count > 0 && (!only || k === only || v.place === only));
   if (going.length === 0) return true;
   const go = window.confirm(i18n._(LEAVE_QUESTION));
   if (go) {
+    // One move, one question: Admin asks for itself as well, and by then a bar drawn again has counted its words again.
+    if (!only) { agreed = true; setTimeout(() => { agreed = false; }, 0); }
     // Zero the counts and keep the registrations: the surfaces are about to
     // unmount and remove themselves, and the bar must not ask twice.
     going.forEach(([k, v]) => { surfaces.set(k, { ...v, count: 0 }); settle(k); });
@@ -157,6 +165,7 @@ export function confirmLeave(only?: string): boolean {
 /** Test seam: forget every registration. */
 export function resetUnsavedForTests() {
   surfaces.clear();
+  agreed = false;
   emit();
 }
 
@@ -176,6 +185,8 @@ export function installLeaveGuard() {
     // Older engines only show the prompt when returnValue is set.
     e.returnValue = "";
   });
+  // The browser's Back and Forward ask this before the router hears of them (lib/pageLocation.ts).
+  window.mayLeave = confirmLeave;
   const touch = (e: Event) => { if (e.target instanceof Element && !e.target.closest("[data-save-bar]")) touched = e.target; };
   for (const kind of ["input", "change", "click"]) document.addEventListener(kind, touch, true);
   document.addEventListener(
@@ -271,7 +282,9 @@ export function useDraftDoc<T extends Record<string, unknown>>(loaded: T | null,
   const patch = useCallback((p: Partial<T>) => setDraft((d) => (d ? { ...d, ...p } : d)), []);
   const discard = useCallback(() => setDraft(base), [base]);
   const accept = useCallback((saved?: T) => { const next = saved ?? draft; setBase(next); setDraft(next); }, [draft]);
-  return { base, draft, setDraft, patch, changed, count: changed.length, dirty: changed.length > 0, discard, accept };
+  /** The server took `sent`: it is the new baseline, and anything typed since then is still waiting. */
+  const saved = useCallback((sent: T) => { setBase(sent); }, []);
+  return { base, draft, setDraft, patch, saved, changed, count: changed.length, dirty: changed.length > 0, discard, accept };
 }
 
 /**
