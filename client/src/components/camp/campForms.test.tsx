@@ -241,6 +241,31 @@ describe("the camp's forms", () => {
     expect(screen.queryByRole("button", { name: "Yes, the whole camp" }), "somebody asked for some days is asked for those").toBeNull();
   });
 
+  it("puts a guest's saved days in Google or Apple Calendar in one press, each run of days on its own (the lead, 31 Dec 2026)", () => {
+    const days = ["2027-01-25", "2027-01-26", "2027-01-27", "2027-01-28", "2027-01-29"];
+    const view = (mine: string[], reply = "coming", address = "/api/camp/calendar.ics?k=x") => ({ title: "Camp", days, mineDays: days, coreFrom: null, plan: [], perDay: {}, runs: [], words: { place: "By the river" }, me: { name: "Tara", calendar: address, rsvp: { reply, days: mine, shareName: false } } }) as unknown as GuestView;
+    const page = wrap(<YourDays view={view(days)} act={act} />);
+    const google = screen.getByRole("link", { name: "Google Calendar" }) as HTMLAnchorElement;
+    expect(new URL(google.href).searchParams.get("dates")).toBe("20270125/20270130");
+    expect([google.target, google.rel]).toEqual(["_blank", "noopener noreferrer"]);
+    const apple = screen.getByRole("link", { name: "Apple Calendar" });
+    expect([apple.getAttribute("href"), apple.hasAttribute("download")], "opened, never saved as a file").toEqual(["/api/camp/calendar.ics?k=x", false]);
+    const other = screen.getByRole("link", { name: "Another calendar" });
+    expect([other.getAttribute("download"), decodeURIComponent(other.getAttribute("href")!)]).toEqual(["camp.ics", expect.stringMatching(/^data:text\/calendar;charset=utf-8,BEGIN:VCALENDAR[\s\S]*DTSTART;VALUE=DATE:20270125/)]);
+    fireEvent.click(screen.getByRole("button", { name: /Tuesday/ }));
+    expect(screen.queryByRole("link", { name: "Google Calendar" }), "not while a change waits to be saved").toBeNull();
+    page.unmount();
+    const apart = wrap(<YourDays view={view([days[0], days[1], days[4]])} act={act} />);
+    expect(screen.getAllByRole("link", { name: /^Google Calendar, / }).map((x) => new URL((x as HTMLAnchorElement).href).searchParams.get("dates"))).toEqual(["20270125/20270127", "20270129/20270130"]);
+    apart.unmount();
+    const inside = wrap(<YourDays view={view([days[0]], "coming", "")} act={act} />);
+    const kept = screen.getByRole("link", { name: "Apple Calendar" });
+    expect([kept.getAttribute("href")!.slice(0, 18), kept.getAttribute("download")], "with no address, the file made here").toEqual(["data:text/calendar", "camp.ics"]);
+    inside.unmount();
+    wrap(<YourDays view={view([], "")} act={act} />);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
   it("adds a guest's own email in two steps: the address, then the code sent to it", async () => {
     sent.mockClear();
     wrap(<YourEmail next act={act} />);

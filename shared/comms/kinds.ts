@@ -145,6 +145,7 @@ export const LINK_PURPOSES = [
   "application_status",
   "waitlist_remove",
   "camp_guest",
+  "camp_calendar",
 ] as const;
 export type LinkPurpose = (typeof LINK_PURPOSES)[number];
 

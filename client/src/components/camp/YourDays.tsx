@@ -8,11 +8,15 @@ import { CalendarPlus, Check } from "lucide-react";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { CAMP_PATH, CORE_DAYS, addDays, inLocale, type GuestView } from "@shared/camp";
-import { CARD, CARD_FEATURED, CHIP_SOFT, EYEBROW, HINT, NOTE, STATEMENT } from "@/components/journey/look";
+import { calendarFile, daysTogether, googleLink } from "@shared/campCalendar";
+import { CARD, CARD_FEATURED, CHIP_SOFT, EYEBROW, HINT, LABEL, NOTE, STATEMENT } from "@/components/journey/look";
 import Vesica from "@/components/journey/nature/Vesica";
 import { campCall } from "./campApi";
-import { calendarFile, dayList, lead, longDay, shortDate, weekday } from "./campDates";
-import { Btn, LANDS, ROW, Tick, type Act } from "./parts";
+import { dayList, lead, longDay, runName, shortDate, weekday } from "./campDates";
+import { Btn, Go, LANDS, ROW, Tick, type Act } from "./parts";
+
+/** On a phone the calendars share a row, two by two; on a computer each is as wide as its words. */
+const SIDE = "whitespace-nowrap max-sm:flex-1 max-sm:px-2";
 
 const DAY =
   "jw-btn flex min-h-16 items-start gap-3 rounded-xl border-2 p-3 text-left text-foreground hover:border-notice";
@@ -52,15 +56,11 @@ export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
     const p = view.plan.find((x) => x.day === d);
     return p ? inLocale(p.text, p.textEs, i18n.locale) : "";
   };
-  /** The saved days as a file the guest's own calendar opens. Made here, so nothing is asked of anybody. */
-  const keep = () => {
-    const file = calendarFile({ title: view.title, place: view.words.place, url: `${window.location.origin}${CAMP_PATH}`, days: saved.days });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([file], { type: "text/calendar" }));
-    a.download = "camp.ics";
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-  };
+  const entry = { title: view.title, url: `${window.location.origin}${CAMP_PATH}` };
+  const kept = coming ? saved.days.filter((d) => view.days.includes(d)) : [];
+  const together = daysTogether(kept);
+  /** Made here, for every calendar but Google's. An iPhone offers "Add to calendar" for an address and only downloads this, so Apple's button takes the address when there is one. */
+  const file = kept.length ? `data:text/calendar;charset=utf-8,${encodeURIComponent(calendarFile({ ...entry, days: kept }))}` : "";
 
   return (
     <section id="days" data-on-film="" className={`${answered ? CARD : CARD_FEATURED} ${LANDS}`} aria-labelledby="days-h">
@@ -132,6 +132,24 @@ export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
 
       <div className="mt-4"><Tick checked={share} disabled={busy} onTick={setShare}>{t({ message: "Show my first name and my days to the other guests", context: "camp" })}</Tick></div>
 
+      {file && !changed ? (
+        <div className="mt-5" role="group" aria-labelledby="days-calendar">
+          <p id="days-calendar" className={`${LABEL} flex items-center gap-2`}><CalendarPlus className="size-4 text-notice" aria-hidden="true" />{t({ message: "Add my days to my calendar", context: "camp" })}</p>
+          <div className={`${ROW} mt-2 gap-3 max-sm:gap-2`}>
+            {together.map((run) => {
+              const when = run.length > 1 ? runName({ days: run }, shortDate) : shortDate(run[0]);
+              return (
+                <Go key={run[0]} k="notice" x={SIDE} href={googleLink(entry, run)} target="_blank" rel="noopener noreferrer">
+                  {together.length > 1 ? t({ message: `Google Calendar, ${when}`, context: "camp" }) : t({ message: "Google Calendar", context: "camp" })}
+                </Go>
+              );
+            })}
+            <Go k="notice" x={SIDE} href={view.me.calendar || file} download={view.me.calendar ? undefined : "camp.ics"}>{t({ message: "Apple Calendar", context: "camp" })}</Go>
+            <Go x={SIDE} href={file} download="camp.ics">{t({ message: "Another calendar", context: "camp" })}</Go>
+          </div>
+        </div>
+      ) : null}
+
       <div className={`${ROW} mt-4 gap-3`}>
         {answered && !changed ? null : (
           <Btn
@@ -143,7 +161,6 @@ export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
             {answered ? t({ message: "Save my changes", context: "camp" }) : t({ message: "Save my days", context: "camp" })}
           </Btn>
         )}
-        {coming && !changed ? <Btn k="notice" onClick={keep}><CalendarPlus className="size-4" aria-hidden="true" />{t({ message: "Add my days to my calendar", context: "camp" })}</Btn> : null}
         {saved.reply !== "cant" ? (
           <Btn disabled={busy} onClick={() => void save({ reply: "cant" }, t({ message: "Thank you for telling us.", context: "camp" }))}>
             {t({ message: "I can't make it this time", context: "camp" })}
