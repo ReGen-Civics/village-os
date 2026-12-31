@@ -222,6 +222,18 @@ describe("no tool sends, approves, issues, pays or touches a pay route (check 32
       echo: { body: { changes: [{ op: "create_seat", payload: { name: "Steward", feedback: "ok" } }] } },
     });
   });
+
+  it("drops what an account holds, read word by word, and shows a word that only contains it", () => {
+    const held = ["balance", "balances", "recognitionBalance", "token_balance", "onchain-balances", "balanceUnits", "BALANCE"];
+    for (const k of held) expect(isRedactedKey(k), k).toBe(true);
+    const shown = ["balanced", "unbalanced", "rebalanceAt", "budget", "decimals"];
+    for (const k of shown) expect(isRedactedKey(k), k).toBe(false);
+    expect(redactToolResult({ gratitude: { balance: 5, decimals: 0, budget: 3 }, accounts: [{ name: "Kitchen", balances: { credits: 12 } }], presets: { balanced: { tier: 6 } } })).toEqual({
+      gratitude: { decimals: 0, budget: 3 },
+      accounts: [{ name: "Kitchen" }],
+      presets: { balanced: { tier: 6 } },
+    });
+  });
 });
 
 describe("admin_request (check 52)", () => {

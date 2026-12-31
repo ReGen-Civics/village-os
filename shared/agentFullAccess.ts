@@ -377,14 +377,15 @@ export function recordedPath(path: string): string {
   return FULL_ACCESS_DESKS.find((e) => pathMatches(e.path, path))?.path ?? "/api/camp";
 }
 
-/** The read floor's categories, in plain words, for the agent and the admin panel. */
+/** The read floor's categories, in plain words, for the agent and the admin panel. They hold with reads open and with reads closed. */
 export const READS_OPEN_KEPT: readonly string[] = READ_FLOOR.map((r) => r.words);
 
 /**
  * Whether an agent may call `method path` through `admin_request`, with full access as the caller read it.
  *
  * Full access off: exactly `adminRequestDecision`, nothing added (pinned by a regression test over the whole
- * `ALWAYS_A_PERSON` list). Full access on: a bad path is still refused, the floor is refused, a module's own desk
+ * `ALWAYS_A_PERSON` list). Full access on: a bad path is still refused, the floor is refused, a read the read floor
+ * keeps is refused whether "Reads open" is ticked or clear, a module's own desk
  * opens route by route (`FULL_ACCESS_DESKS`), any other path outside `/api/admin/` answers as it would without full
  * access, and any other admin path opens with the agent confirming and the approval required. A lead-approved route keeps its body check whatever the village's switch says, which
  * is what keeps a seating into a seat with the veto refused.
@@ -405,6 +406,12 @@ export function fullAccessDecision(
   if (!normal.ok && normal.code === "bad_path") return normal;
   const floor = fullAccessFloor(m, path, selfUserId, opts);
   if (floor) return { ok: false, code: "always_a_person", words: floor.words };
+  // ONE FLOOR FOR EVERY READ (27 Dec 2026; the record is in shared/agentAdmin.ts above READ_FLOOR): the read floor
+  // holds this seat's GET with "Reads open" ticked and with it clear, so clearing the tick never opens a read.
+  if (m === "GET") {
+    const readFloored = readFloor(path, opts);
+    if (readFloored) return { ok: false, code: "always_a_person", words: readFloored.words };
+  }
   // A module's own desk (the lead, 29 Dec 2026): its named set-up writes, which the floor above let by.
   const desk = fullAccessDesk(m, path);
   if (desk) return { ok: true, entry: desk, write: m !== "GET", confirm: "agent", fullAccess: true };
@@ -412,8 +419,6 @@ export function fullAccessDecision(
   // list or the shipped reads did not already open is made as a plain member (`asMember`) outside /api/admin/, so a
   // route that widens for an admin answers the agent as it answers a member.
   if (opts.readsOpen === true && m === "GET") {
-    const readFloored = readFloor(path, opts);
-    if (readFloored) return { ok: false, code: "always_a_person", words: readFloored.words };
     if (!path.toLowerCase().startsWith("/api/") || path.toLowerCase().startsWith("/api/agent/") || !path.split("/").every((s, i) => i === 0 || SEGMENT.test(s))) return normal;
     if (normal.ok) return { ...normal, fullAccess: true, readOpen: true };
     const admin = path.toLowerCase().startsWith("/api/admin/");

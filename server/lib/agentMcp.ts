@@ -49,7 +49,8 @@
  * ── REDACTION ─────────────────────────────────────────────────────────────
  * Every tool result passes through `redactToolResult`, which drops any key
  * with a word matching the moon pack's forbidden list (`PACK_FORBIDDEN_KEY`,
- * read word by word: `NOT_MONEY_WORDS`), any key naming a pay route, a legal
+ * read word by word: `NOT_MONEY_WORDS`), any key naming what an account
+ * holds (`CONNECTOR_HOLDING_WORDS`), any key naming a pay route, a legal
  * name or an address, and the whole names on `CONNECTOR_REDACTED_NAMES`,
  * whose values say an amount in words, at any depth. An invoice block comes
  * as where it stands, its two days and what stands in the way of sending it
@@ -162,6 +163,13 @@ export const NOT_MONEY_WORDS: ReadonlySet<string> = new Set([
   "curate", "curated", "curator", "curators", "celebrate", "celebrated", "decorate", "decorated", "integrate", "integrated",
 ]);
 
+/**
+ * WHAT AN ACCOUNT HOLDS (27 Dec 2026). A key with one of these as a whole word is dropped as a money key is:
+ * `balance`, `tokenBalance`, `onchain_balances`. Whole words, read as `keyWords` reads them, so a word that only
+ * contains one shows: the task list's `balanced` preset stays.
+ */
+export const CONNECTOR_HOLDING_WORDS: ReadonlySet<string> = new Set(["balance", "balances"]);
+
 /** A key's words, lower-cased: `payloadAmount` is payload and amount, `pay_route` is pay and route. */
 export function keyWords(key: string): string[] {
   return key
@@ -198,7 +206,7 @@ export function isRedactedKey(key: string): boolean {
   if (namesLastCharacters(key)) return true;
   const words = keyWords(key);
   if (CONNECTOR_REDACTED_NAMES.has(words.join(" "))) return true;
-  return words.some((w) => !NOT_MONEY_WORDS.has(w) && PACK_FORBIDDEN_KEY.test(w));
+  return words.some((w) => CONNECTOR_HOLDING_WORDS.has(w) || (!NOT_MONEY_WORDS.has(w) && PACK_FORBIDDEN_KEY.test(w)));
 }
 
 /**
@@ -1125,8 +1133,10 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       });
       if (!decision.ok) {
         await record("refused");
-        // The full-access role's agent is told, in plain words, what the floor still keeps (the lead, 24 Nov 2026).
-        return { ok: false, error: decision.words, detail: { code: decision.code, ...(fullOn ? { stillAPersons: readsOpen ? [...FULL_ACCESS_KEPT, ...READS_OPEN_KEPT] : FULL_ACCESS_KEPT } : {}) } };
+        // The full-access role's agent is told, in plain words, what the floor still keeps (the lead, 24 Nov 2026). A
+        // read is held to the read floor with "Reads open" ticked or clear, so a refused read carries its words too.
+        const readAsked = method === "GET" || method === "HEAD";
+        return { ok: false, error: decision.words, detail: { code: decision.code, ...(fullOn ? { stillAPersons: readsOpen || readAsked ? [...FULL_ACCESS_KEPT, ...READS_OPEN_KEPT] : FULL_ACCESS_KEPT } : {}) } };
       }
       const full = decision.fullAccess === true;
       // What a person reads for themselves (30 Dec 2026): a read the rule names (`REFUSED_TO_AN_AGENT`,

@@ -508,6 +508,22 @@ describe("admin_request, 25 Nov 2026: reads open for the full-access seat", () =
     expect(h.calls).toEqual([]);
   });
 
+  it("refuses the read floor with reads closed too, reaches no route, and lists what stays closed", async () => {
+    const h = holder(routes, { full: true, readsOpen: false });
+    for (const path of ["/api/admin/email-config", "/api/admin/comms/people", "/api/admin/audit", "/api/admin/exits", "/api/admin/comms/messages/m-1", "/api/admin/stays"]) {
+      for (const method of ["GET", "HEAD"]) {
+        const r = out(await ask("admin_request", { method, path }, ["admin"], h.ctx));
+        expect(r.detail?.code, `${method} ${path}`).toBe("always_a_person");
+        expect(r.detail?.stillAPersons, `${method} ${path}`).toEqual([...FULL_ACCESS_KEPT, ...READS_OPEN_KEPT]);
+      }
+    }
+    expect(h.calls).toEqual([]);
+    // Control: a read the floor does not keep still reaches its route for the seat, with reads closed.
+    const ok = out(await ask("admin_request", { method: "GET", path: "/api/admin/events" }, ["admin"], h.ctx));
+    expect(ok.detail?.code).toBeUndefined();
+    expect(h.calls.map((c) => c.path)).toEqual(["/api/admin/events"]);
+  });
+
   it("still asks first for a write, and with no list a write stays closed", async () => {
     const h = holder(routes, { full: true, readsOpen: true });
     const r = out(await ask("admin_request", { summary: "Add a potluck on Friday.", method: "POST", path: "/api/events", body: { title: "Potluck" } }, ["admin"], h.ctx));

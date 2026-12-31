@@ -134,7 +134,7 @@ export default function AgentFullAccessPanel({ password, landed = false }: { pas
         <div className="space-y-2 border-t border-border pt-3">
           <p className="text-sm font-semibold text-foreground"><Trans context="agents panel, the reads open switch heading">Reads open</Trans></p>
           <p className="text-sm text-foreground">
-            <Trans>With this on, the same agent may read the village's pages without a listed path, as a plain member reads them, so an admin's wider view never reaches it. Writes still need your yes in Your work. Secrets and keys, money and pay, applicant data, members' contact details and legal names, sign-in and tokens, the agent list, voice recordings and erasure records stay closed.</Trans>
+            <Trans>With this on, the same agent may read the village's pages without a listed path, as a plain member reads them, so an admin's wider view never reaches it. Writes still need your yes in Your work. Secrets and keys, money and pay, applicant data, members' contact details and legal names, sign-in and tokens, the agent list, voice recordings, erasure records, private messages and the audit record stay closed, and so do people's records until the Anchor Circle records its approval of AI agents. These stay closed to this agent with the tick clear too.</Trans>
           </p>
           <label className="flex min-h-11 items-center gap-2 text-sm text-foreground">
             <input

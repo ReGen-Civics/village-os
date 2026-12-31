@@ -1,0 +1,8 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the reads open switch, the kinds the read floor keeps, 27 Dec 2026
+msgid "With this on, the same agent may read the village's pages without a listed path, as a plain member reads them, so an admin's wider view never reaches it. Writes still need your yes in Your work. Secrets and keys, money and pay, applicant data, members' contact details and legal names, sign-in and tokens, the agent list, voice recordings, erasure records, private messages and the audit record stay closed, and so do people's records until the Anchor Circle records its approval of AI agents. These stay closed to this agent with the tick clear too."
+msgstr "Con esto activado, el mismo agente puede leer las páginas de la aldea sin una ruta en la lista, como las lee un miembro común, así que la vista más amplia de un admin nunca le llega. Las escrituras siguen necesitando tu sí en Tu trabajo. Los secretos y las claves, el dinero y la paga, los datos de postulantes, los contactos y nombres legales de los miembros, el inicio de sesión y los tokens, la lista de agentes, las grabaciones de voz, los registros de borrado, los mensajes privados y el registro de auditoría siguen cerrados, y también los registros de las personas hasta que el Círculo Ancla registre su aprobación de los agentes de IA. Todo esto sigue cerrado para este agente también con la casilla sin marcar."

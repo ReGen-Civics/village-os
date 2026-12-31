@@ -81,7 +81,7 @@ describe("reads open, beside the switch", () => {
     const box = (await screen.findByLabelText("Reads open for the full-access role's agent")) as HTMLInputElement;
     expect(box.checked).toBe(false);
     expect(document.body.textContent).toContain("as a plain member reads them");
-    expect(document.body.textContent).toContain("Secrets and keys, money and pay, applicant data, members' contact details and legal names, sign-in and tokens, the agent list, voice recordings and erasure records stay closed.");
+    expect(document.body.textContent).toContain("Secrets and keys, money and pay, applicant data, members' contact details and legal names, sign-in and tokens, the agent list, voice recordings, erasure records, private messages and the audit record stay closed, and so do people's records until the Anchor Circle records its approval of AI agents. These stay closed to this agent with the tick clear too.");
     fireEvent.click(box);
     await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
     const put = calls.find((c) => c.method === "PUT")!;

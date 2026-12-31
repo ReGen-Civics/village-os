@@ -162,29 +162,52 @@ export function stripContactData(value: unknown, depth = 0): unknown {
 //   and the floor is what keeps money and secrets out of them.
 //
 //   AUDIT: each open read keeps the connector's audit line, marked "read (open)".
+//
+//   ONE FLOOR FOR EVERY READ OF THE SEAT'S AGENT (27 Dec 2026, waiting for the lead's own words): the floor below
+//   holds a GET of the full-access role's agent with "Reads open" ticked and with it clear, so clearing the tick
+//   never opens a read the tick keeps. The floor also keeps more kinds of record for a person: private messages, the
+//   audit record, an access key, money under an area's own name, the cards on an application, and people's records
+//   (entrance and invitation records, waiting lists, a member's leaving, a member's report), which open with the
+//   Anchor's approval of AI agents as applicant data does. The forms people sent stay readable without that approval
+//   (Rye, 30 Nov 2026: "should be able to read"; server/routes/reviewInbox.ts). `server/lib/readFloorGuard.test.ts`
+//   reads every admin GET handler and fails when one reads such a record under a path the floor does not keep.
 
 /**
- * THE READ FLOOR, for the full-access role's agent with "Reads open" on (shared/agentFullAccess.ts): a deny-list of
- * path patterns, one per category, checked before any open read. A category refuses the read whatever the route
- * would answer. Applicant data alone opens with the Anchor's approval of AI agents, as it always has.
+ * Admin areas whose reads carry purchases, members' balances, the ledger's health or the treasury under a name the
+ * money words do not carry. Read off the handlers; the guard test holds a new one to the floor on the day it lands.
+ */
+export const READ_FLOOR_MONEY_AREAS: readonly string[] = ["stays", "products", "library", "resources", "org-accounts", "command-centre"];
+
+/** Whether a path is in one of these areas of /api/admin/, compared without regard to case, as Express matches. */
+function inAdminArea(path: string, areas: readonly string[]): boolean {
+  const segs = path.toLowerCase().split("/");
+  return segs[1] === "api" && segs[2] === "admin" && areas.includes(segs[3] ?? "");
+}
+
+/**
+ * THE READ FLOOR, for every read of the full-access role's agent (shared/agentFullAccess.ts): a deny-list of path
+ * patterns, one per category, checked before the read. A category refuses the read whatever the route would answer.
+ * Applicant data and people's records open with the Anchor's approval of AI agents; nothing else here opens.
  */
 export const READ_FLOOR: ReadonlyArray<{ key: string; words: string; test: (path: string) => boolean; anchorOpens?: true }> = [
   {
     key: "secrets",
-    words: "Secrets and integration keys, masked or not, are never read by an agent.",
-    test: (p) => /secret|integration|api-?key|credential|\/keys?(\/|$)|signing|webhook|email-?config|key-rights|vault/i.test(p),
+    words: "Secrets, integration keys and access keys, masked or not, are never read by an agent.",
+    test: (p) => /secret|integration|api-?key|credential|\/keys?(\/|$)|signing|webhook|email-?config|key-rights|vault|investor-access|access-?keys?/i.test(p),
   },
   {
     key: "applicants",
     words: "Applicant data is closed to agents until the Anchor records its approval of AI agents.",
-    test: (p) => /applicant|applications?|join-?requests?|open-?proposals?|score-?cards?|\/scores?(\/|$)|interviews?|recusals?|first-?repl|decision-?letter|letter-?drafts?/i.test(p),
+    test: (p) => /applicant|applications?|join-?requests?|open-?proposals?|score-?cards?|\/scores?(\/|$)|interviews?|recusals?|first-?repl|decision-?letter|letter-?drafts?|gate-?cards?|waiting-on-me/i.test(p),
     anchorOpens: true,
   },
   {
     key: "money",
-    words: "Money is never read by an agent: pay amounts, payers, invoices, payments, ledger rows and the treasury.",
+    words: "Money is never read by an agent: pay amounts, payers, invoices, payments, purchases, balances, ledger rows, the treasury, and what people offer or pay in to a crowdpool.",
     test: (p) =>
-      /launch\/contributions|pay|invoice|ledger|treasury|wallet|cash|settle|exchange|mint|refund|purchase|budget|owed|economy|\/terms?(\/|$)|terms-?offer|\/comps?(\/|$)|\/api\/(admin\/)?tokens?(\/|$)|token-jobs|\/moon-review\/(?!rhythm$)|\/cycles?(\/|$)|redemption|balances?/i.test(p),
+      /launch\/contributions|pay|invoice|ledger|treasur|wallet|cash|settle|exchange|mint|refund|purchase|budget|owed|economy|\/terms?(\/|$)|terms-?offer|\/comps?(\/|$)|\/api\/(admin\/)?tokens?(\/|$)|token-jobs|\/moon-review\/(?!rhythm$)|\/cycles?(\/|$)|redemption|balances?/i.test(p) ||
+      /crowdpool\/(.+\/)?(money|offers?|board|deliveries|second-key|debts?)/i.test(p) ||
+      inAdminArea(p, READ_FLOOR_MONEY_AREAS),
   },
   {
     key: "contact",
@@ -211,6 +234,22 @@ export const READ_FLOOR: ReadonlyArray<{ key: string; words: string; test: (path
     words: "Erasure records are never read by an agent.",
     test: (p) => /eras(e|ure)|anonymi[sz]|forget|hard-?delete/i.test(p),
   },
+  {
+    key: "messages",
+    words: "Private messages, and the email the village sent to one person, are never read by an agent.",
+    test: (p) => /\/messages(\/|$)/i.test(p),
+  },
+  {
+    key: "audit",
+    words: "The audit record is read by a person.",
+    test: (p) => /\/audit(\/|$)|audit-?(log|record|trail)/i.test(p),
+  },
+  {
+    key: "people",
+    words: "People's records (entrance and invitation records, waiting lists, a member's leaving, a member's report) are closed to agents until the Anchor records its approval of AI agents.",
+    test: (p) => /entrance\/entries|invit|\/exits?(\/|$)|\/waitlist(\/|$)|\/forum\/reports/i.test(p),
+    anchorOpens: true,
+  },
 ];
 
 /**
@@ -218,7 +257,7 @@ export const READ_FLOOR: ReadonlyArray<{ key: string; words: string; test: (path
  * route added tomorrow under one of these names is closed on the day it lands. Applicant words alone pass with the
  * Anchor's approval.
  */
-export const READ_FLOOR_WORDS = /pay|secret|token|invoice|ledger|treasury|payout|voice|erasure|contact|e-?mail-?address/i;
+export const READ_FLOOR_WORDS = /pay|secret|token|invoice|ledger|treasur|payout|voice|erasure|contact|e-?mail-?address|audit/i;
 const READ_FLOOR_APPLICANT_WORDS = /applicant|application/i;
 
 /** The read-floor category this read falls under, with its words, or null. Pure. */
@@ -228,7 +267,7 @@ export function readFloor(path: string, opts: { applicantDataOpen?: boolean } = 
     if (r.anchorOpens && opts.applicantDataOpen === true) continue;
     if (r.test(p)) return { key: r.key, words: r.words };
   }
-  if (READ_FLOOR_WORDS.test(p)) return { key: "floor_word", words: "This read names something that stays a person's to read: money, secrets, sign-in, voice, erasure or contact details." };
+  if (READ_FLOOR_WORDS.test(p)) return { key: "floor_word", words: "This read names something that stays a person's to read: money, secrets, sign-in, voice, erasure, contact details or the audit record." };
   if (opts.applicantDataOpen !== true && READ_FLOOR_APPLICANT_WORDS.test(p)) return { key: "applicants", words: READ_FLOOR[1]!.words };
   return null;
 }
