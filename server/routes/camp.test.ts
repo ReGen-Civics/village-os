@@ -7,6 +7,7 @@
  *   - the guest's view carries exactly the keys it is meant to, and no address, vote, decision, role or note
  *   - the desk plans and only a host decides, reads private answers, makes links and sends
  *   - the words and the week change from what stands there, whole or not at all, and never over a guest's own
+ *   - an answer given by email fills only an empty one, names whoever is left out and never why, and a guest's own wins
  *   - an offer is placed, merged and taken down with its interest following it
  *   - a new link puts every older device out
  *   - the open link: a host alone opens and reads it, nothing is written before a code is proved, a code is bound to the
@@ -904,6 +905,128 @@ describe.skipIf(!DB)("the camp's routes", () => {
       await call("DELETE /api/camp/feedback/:id", { jar: g, params: { id: said.body.id } });
       expect(await while_((blockId, id) => host("POST /api/camp/desk/offers/:id/place", { blockId }, { id }))).toMatchObject({ status: 409, body: { code: "camp.notOpen" } });
       expect(await while_((id) => host("PATCH /api/camp/desk/blocks/:id", { text: "A person's words." }, { id }))).toMatchObject({ status: 404, body: { code: "camp.blockGone" } });
+    });
+  });
+
+  describe("answers guests gave by email (the lead, 31 Dec 2026)", () => {
+    const put = (replies: unknown) => host("PUT /api/camp/desk/replies", { replies });
+    const coming = (name: string, ...days: string[]) => ({ name, reply: "coming", days });
+    const cant = (name: string) => ({ name, reply: "cant", days: [] as string[] });
+    /** Every row of the list as the database has it, each column of it. */
+    const rows = async () => { const [r] = await pool.query<any[]>("SELECT * FROM camp_people ORDER BY id"); return new Map(r.map((x) => [x.id as string, JSON.parse(JSON.stringify(x))])); }; // module-review-ok: this suite's own scratch schema, read whole to prove what stayed as it was
+    const rev = async () => (await call("GET /api/camp/rev", { as: HOST })).body.rev as number;
+    const onDesk = async (id: string) => { const p = (await host("GET /api/camp/desk")).body.people.find((x: any) => x.id === id); return [p.reply, p.days]; };
+    let reed = "";
+    let otto = "";
+    const made: string[] = [];
+    const guest = async (p: Record<string, unknown>) => { const id = await add({ decision: "invite", ...p }); made.push(id); return id; };
+
+    beforeAll(async () => {
+      reed = await guest({ name: "Reed Marsh", email: "reed@example.test", role: "SECRET ROLE", note: "SECRET NOTE", seats: 2 });
+      otto = await guest({ name: "Otto Fern", email: "otto@example.test" });
+    });
+    afterAll(async () => { for (const id of made) await host("DELETE /api/camp/desk/people/:id", {}, { id }); });
+
+    it("is for a host alone: a planner, a member and a stranger write nothing", async () => {
+      const before = await rows();
+      for (const [as, status] of [[PLANNER, 403], [MEMBER, 403], [null, 401]] as const) expect((await call("PUT /api/camp/desk/replies", { as, body: { replies: [cant("Otto Fern")] } })).status, String(as?.id)).toBe(status);
+      expect(await rows()).toEqual(before);
+      expect((await put([cant("Nobody Known")])).status).toBe(200);
+    });
+
+    it("fills only the empty, with what a host's own press on the days writes, and names whom it left out with no reason", async () => {
+      const [core, pressed, onPage, open] = [await guest({ name: "Wren Core", decision: "" }), await guest({ name: "Cleo Dune" }), await guest({ name: "Paz Ridge", email: "paz@example.test" }), await guest({ name: "Lou Brook" })];
+      await host("PATCH /api/camp/desk/people/:id", { group: "core" }, { id: core });
+      // A host's own press, to compare with. A guest who answered on their page, and one a host marked coming with no days yet.
+      await host("PATCH /api/camp/desk/people/:id", { days: [DAYS[1], DAYS[2]], reply: "coming" }, { id: pressed });
+      await call("PUT /api/camp/me/rsvp", { jar: await enter(onPage), body: { days: [DAYS[4]], food: "SECRET FOOD", forHosts: "SECRET WORDS" } });
+      await host("PATCH /api/camp/desk/people/:id", { reply: "coming" }, { id: open });
+      const oneDay = await guest({ name: "Ira Day", invitedDays: [DAYS[3]] });
+      for (const [name, decision] of [["Una Asked", ""], ["Wes Later", "wait"], ["Nor Not", "no"]]) await guest({ name, decision });
+      for (const _ of [1, 2]) await guest({ name: "Sam Vale" });
+      const [before, count, at] = [await rows(), (await host("GET /api/camp/desk")).body.perDay, await rev()];
+
+      const left = [coming(" paz  RIDGE ", ...DAYS), cant("Lou Brook"), coming("Ira Day", DAYS[2], DAYS[3]), cant("Una Asked"), cant("Wes Later"), coming("Nor Not", DAYS[0]), cant("Sam Vale"), cant("Nobody Known"), cant("reed@example.test")];
+      const r = await put([coming(" reed \n MARSH ", DAYS[2], DAYS[1]), cant("Wren Core"), ...left]);
+      expect(r.status).toBe(200);
+      expect(r.body, "these three keys, and the names as they were sent").toEqual({ ok: true, saved: 2, notSaved: left.map((x) => x.name) });
+      expect(JSON.stringify({ ...r.body, notSaved: [] })).toBe('{"ok":true,"saved":2,"notSaved":[]}');
+      expect(JSON.stringify(r.body)).not.toMatch(/SECRET|otto|paz@|cp-|\d{4}-\d{2}|yes|answered|twice/i);
+
+      const after = await rows();
+      expect(after.get(reed), "their two answers and nothing else of theirs, the name as the hosts wrote it").toEqual({ ...before.get(reed), reply: "coming", days: [DAYS[1], DAYS[2]] });
+      expect([after.get(reed).reply, after.get(reed).days]).toEqual([after.get(pressed).reply, after.get(pressed).days]);
+      expect(after.get(core)).toEqual({ ...before.get(core), reply: "cant", days: [] });
+      for (const id of [reed, core]) { before.delete(id); after.delete(id); }
+      expect(after, "everybody else is as they were").toEqual(before);
+      expect((await host("GET /api/camp/desk")).body.perDay).toEqual({ ...count, [DAYS[1]]: count[DAYS[1]] + 2, [DAYS[2]]: count[DAYS[2]] + 2 });
+      expect(await rev(), "an open page is told").toBeGreaterThan(at);
+
+      // The guest finds it on their page, changes it there, and what comes by email later leaves that alone.
+      const jar = await enter(reed);
+      expect((await call("GET /api/camp/me", { jar })).body.me.rsvp).toMatchObject({ reply: "coming", days: [DAYS[1], DAYS[2]], food: "", forHosts: "" });
+      await call("PUT /api/camp/me/rsvp", { jar, body: { reply: "cant" } });
+      expect((await put([coming("Reed Marsh", DAYS[1])])).body).toEqual({ ok: true, saved: 0, notSaved: ["Reed Marsh"] });
+      expect(await onDesk(reed)).toEqual(["cant", []]);
+      expect((await put([coming("Ira Day", DAYS[3])])).body, "on the day they were asked for").toEqual({ ok: true, saved: 1, notSaved: [] });
+      expect(await onDesk(oneDay)).toEqual(["coming", [DAYS[3]]]);
+    });
+
+    it("refuses a list with anything wrong in it whole, each with its own code, and writes nothing", async () => {
+      const good = coming("Otto Fern", DAYS[0]);
+      const [before, at] = [await rows(), await rev()];
+      const shape: [string, unknown][] = [
+        ["nothing", {}], ["a bare list", [good]], ["no list", { replies: good }], ["an empty list", { replies: [] }], ["words beside it", { replies: [good], note: "x" }],
+        ["forty-one", { replies: [good, ...Array.from({ length: 40 }, (_, i) => cant(`Guest ${i}`))] }],
+        ...([
+          ["a word about food", { ...cant("Reed Marsh"), food: "No nuts" }], ["no days", { name: "Reed Marsh", reply: "cant" }], ["no answer", { name: "Reed Marsh", days: [] }], ["no name", { reply: "cant", days: [] }], ["null", null], ["text", "Reed Marsh"],
+          ["another answer", { ...cant("Reed Marsh"), reply: "maybe" }], ["an empty answer", { ...cant("Reed Marsh"), reply: "" }], ["coming on no day", coming("Reed Marsh")], ["can't come, with a day", { ...cant("Reed Marsh"), days: [DAYS[0]] }],
+          ["an empty name", cant(" \n ")], ["a name that is no text", { ...cant("x"), name: 7 }], ["a name with a letter in it", cant("Reed Marsh, who wrote that ".repeat(5))],
+          ["days as text", { ...coming("Reed Marsh"), days: DAYS[0] }], ["a day that is a number", { ...coming("Reed Marsh"), days: [1] }], ["a day no calendar has", coming("Reed Marsh", "2027-02-31")], ["one day twice", coming("Reed Marsh", DAYS[0], DAYS[0])],
+        ] as [string, unknown][]).map(([what, bad]): [string, unknown] => [what, { replies: [good, bad] }]),
+      ];
+      for (const [what, body] of shape) expect(await host("PUT /api/camp/desk/replies", body), what).toMatchObject({ status: 400, body: { code: "camp.repliesShape", values: { count: 40 } } });
+      expect(await put([good, coming("Reed Marsh", DAYS[1], inDays(35))])).toMatchObject({ status: 400, body: { code: "camp.repliesDay", values: { n: 2 }, error: "Answer 2 names a day that is not one of the camp's. Nothing was saved." } });
+      expect(await put([good, cant("Reed Marsh"), cant(" otto  FERN")])).toMatchObject({ status: 400, body: { code: "camp.repliesTwice", values: { n: 3 } } });
+      expect(await rows()).toEqual(before);
+      expect(await rev()).toBe(at);
+      expect((await put(Array.from({ length: 40 }, (_, i) => cant(`Guest ${i}`)))).body).toMatchObject({ saved: 0 });
+    });
+
+    it("lets a guest who answers in the same moment win, and keeps nothing of a list that fails halfway", async () => {
+      for (const id of [otto, reed]) await host("PATCH /api/camp/desk/people/:id", { reply: "" }, { id });
+      // Their answer is being written, the list waits behind it, and then finds it there.
+      const theirs = await pool.getConnection();
+      await theirs.beginTransaction();
+      await theirs.query("UPDATE camp_people SET reply = 'cant' WHERE id = ?", [otto]); // module-review-ok: this suite's own scratch schema, a guest's answer on a connection of its own
+      const agent = put([coming("Otto Fern", ...DAYS)]);
+      await new Promise((r) => setTimeout(r, 300));
+      await theirs.commit();
+      theirs.release();
+      expect((await agent).body).toEqual({ ok: true, saved: 0, notSaved: ["Otto Fern"] });
+      expect(await onDesk(otto)).toEqual(["cant", []]);
+
+      // On their page and by the list at once, whichever comes first: theirs stands.
+      const jar = await enter(otto);
+      for (let i = 0; i < 4; i++) {
+        await host("PATCH /api/camp/desk/people/:id", { reply: "" }, { id: otto });
+        const press = call("PUT /api/camp/me/rsvp", { jar, body: { days: [DAYS[i]] } });
+        await Promise.all([press, put([coming("Otto Fern", ...DAYS)])]);
+        expect(await onDesk(otto), String(i)).toEqual(["coming", [DAYS[i]]]);
+      }
+      await host("PATCH /api/camp/desk/people/:id", { reply: "" }, { id: otto });
+      const two = await Promise.all([put([coming("Otto Fern", DAYS[0])]), put([cant("Otto Fern")])]);
+      expect(two.map((x) => x.body.saved).sort(), "two lists at once: one of them").toEqual([0, 1]);
+
+      for (const id of [otto, reed]) await host("PATCH /api/camp/desk/people/:id", { reply: "" }, { id });
+      const before = await rows();
+      await pool.query("CREATE TRIGGER camp_reply_stop BEFORE UPDATE ON camp_people FOR EACH ROW BEGIN IF NEW.name = 'Reed Marsh' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'no'; END IF; END"); // module-review-ok: this suite's own scratch schema, to make the second write fail
+      try {
+        await expect(put([cant("Otto Fern"), cant("Reed Marsh")])).rejects.toThrow();
+      } finally {
+        await pool.query("DROP TRIGGER camp_reply_stop"); // module-review-ok: as above
+      }
+      expect(await rows()).toEqual(before);
     });
   });
 

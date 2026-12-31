@@ -4,7 +4,8 @@
  *
  *   1. A batch card lists every write in order, with the platform's line, the approval quoted, and exactly what is sent.
  *   2. A single write's card shows exactly what is sent too: an org draft's payload is on the card, never hidden.
- *   3. A camp's texts and its new week are drawn as they read, and any other shape is shown raw.
+ *   3. A camp's texts, its new week and the answers its guests gave by email are drawn as they read, and any other shape
+ *      is shown raw.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -108,6 +109,32 @@ describe("the Yes for a batch", () => {
       [{ was, now: [{ ...lunch, place: "Rancho" }] }, '"place": "Rancho"'], [{ was, now, force: true }, '"force": true'], [{ was, now: [{ ...lunch, text: 7 }] }, '"text": 7'], [{ was, now: "all" }, '"now": "all"'],
       [{ was, now: [{ ...lunch, day: "2027-02-31" }] }, "2027-02-31"], [{ was, now: [{ ...lunch, start: "noon" }] }, "noon"], [{ was, now: [{ ...lunch, kind: "party" }] }, "party"], [{ was, now: [lunch, { ...lunch, text: "Twice." }] }, "Twice."], [{ was: [side, side], now: [side] }, "Open time"],
       [{ was: [arrive], now }, '"was"'], [{ was: [{ ...stood(lunch), placeMark: 7 }], now }, '"placeMark": 7'],
+    ] as const) expect((await card(body)).querySelector("pre")?.textContent, raw).toContain(raw);
+  });
+
+  it("shows the answers guests gave by email open, each name with its days, or that they can't come", async () => {
+    const card = async (body: unknown) => {
+      cleanup();
+      stub([{
+        id: "awc_5", kind: "full_access", tool: "admin_request", method: "PUT", path: "/api/camp/desk/replies", summary: "Write down three answers.", platformSays: null,
+        detail: { writes: [{ method: "PUT", path: "/api/camp/desk/replies", summary: "Write down three answers.", platformSays: null, body, agentSays: null }] }, agentSays: null,
+        createdAt: "2026-12-31T19:00:00.000Z", expiresAt: "2026-12-31T20:00:00.000Z",
+      }]);
+      render(<AgentConfirmations headers={() => ({})} />);
+      return (await screen.findByTestId("agent-confirmation-exact")) as HTMLDetailsElement;
+    };
+    const gale = { name: "Gale Winds", reply: "coming", days: ["2027-01-25", "2027-01-26"] };
+    const finn = { name: "Finn Moss", reply: "cant", days: [] as string[] };
+    const exact = await card({ replies: [gale, finn, { ...gale, name: "gale winds", days: ["2027-01-29"] }] });
+    expect(exact.open).toBe(true);
+    expect(Array.from(exact.querySelectorAll("li"), (li) => [li.querySelector("strong")?.textContent, ...Array.from(li.querySelectorAll("p"), (p) => p.textContent)])).toEqual([
+      ["Gale Winds", "Monday 25 January", "Tuesday 26 January"], ["Finn Moss", "Can't come"], ["gale winds", "Friday 29 January"],
+    ]);
+    expect(exact.querySelector("pre")).toBeNull();
+    // Anything the card could not draw whole is shown raw, so nothing sent is left off it.
+    for (const [body, raw] of [
+      [{ replies: [{ ...gale, food: "No nuts" }] }, '"food": "No nuts"'], [{ replies: [gale], note: "x" }, '"note": "x"'], [{ replies: [{ ...finn, days: ["2027-01-25"] }] }, "2027-01-25"], [{ replies: [{ ...gale, days: [] }] }, '"coming"'],
+      [{ replies: [{ ...gale, days: ["2027-02-31"] }] }, "2027-02-31"], [{ replies: [{ ...gale, name: " " }] }, '"name": " "'], [{ replies: [{ ...finn, reply: "maybe" }] }, "maybe"], [{ replies: "all" }, '"replies": "all"'],
     ] as const) expect((await card(body)).querySelector("pre")?.textContent, raw).toContain(raw);
   });
 

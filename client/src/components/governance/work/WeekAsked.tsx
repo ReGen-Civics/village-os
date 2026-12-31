@@ -1,10 +1,12 @@
 /**
  * A camp's whole new week on the approval card (shared/campSchedule.ts): what the holder says Yes to, as it will read.
  * Everything the write sends is drawn, old and new. What this could not draw whole, the card shows raw (`newWeek`).
+ * Beside it, the answers a camp's guests gave by email (shared/campReplies.ts).
  */
 import type { ReactNode } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { BLOCK_KINDS, isDay, minutesOf, oneOf, type CampBlock } from "@shared/camp";
+import type { EmailReply } from "@shared/campReplies";
 import type { CampTime } from "@shared/campSchedule";
 import { blockTime, lead, longDay } from "@/components/camp/campDates";
 
@@ -85,5 +87,20 @@ export default function WeekAsked({ was, now }: { was: Slot[]; now: Slot[] }) {
       {gone.length ? <p className="text-base font-semibold">{t({ message: "Goes away", context: "agent confirmations, times on a camp's schedule that will be gone" })}</p> : null}
       {byDay(gone, (x) => <><OneTime x={x} />{x.placed ? <p className={mark}>{t({ message: "Its place goes with it. Somebody writes it again by hand.", context: "agent confirmations, a time on a camp's schedule that will be gone" })}</p> : null}</>)}
     </div>
+  );
+}
+
+/** Answers guests gave by email: each name, and under it the days, or that they can't come. */
+export function RepliesAsked({ replies }: { replies: EmailReply[] }) {
+  const { t } = useLingui();
+  return (
+    <ul className="mt-2 grid gap-3">
+      {replies.map((r, i) => (
+        <li key={i} className="rounded-lg border border-border p-3 text-foreground">
+          <strong className="break-words">{r.name}</strong>
+          {r.days.length ? r.days.map((d) => <p key={d}>{lead(longDay(d))}</p>) : <p>{t({ message: "Can't come", context: "camp desk" })}</p>}
+        </li>
+      ))}
+    </ul>
   );
 }

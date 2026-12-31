@@ -1,0 +1,22 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: answers guests gave by email reach the camp's list, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "Answer {n} names a day that is not one of the camp's. Nothing was saved."
+msgstr "La respuesta {n} nombra un día que no es del campamento. No se guardó nada."
+
+# needs-native-review: answers guests gave by email reach the camp's list, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "Send replies as a list of 1 to {count} answers, each with name, reply and days, and nothing else. A reply is coming, with each day once, or cant, with no days. Nothing was saved."
+msgstr "Envíe replies como una lista de 1 a {count} respuestas, cada una con name, reply y days, y nada más. En reply va coming, con cada día una sola vez, o cant, sin días. No se guardó nada."
+
+# needs-native-review: answers guests gave by email reach the camp's list, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "Answer {n} has the same name as one before it. Nothing was saved."
+msgstr "La respuesta {n} tiene el mismo nombre que una anterior. No se guardó nada."
