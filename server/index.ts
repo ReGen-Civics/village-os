@@ -8377,10 +8377,8 @@ async function startServer() {
       const claim = makeSetPasswordToken(AUTH_TOKEN_SECRET, user.id, user.tokenVersion ?? 0);
       claimUrl = `${(process.env.FRONTEND_URL || "").replace(/\/$/, "")}/set-password?token=${encodeURIComponent(claim)}`;
       try {
-        const mail = await sendResendEmail({
-          to: [normEmail],
-          ...passwordLetter(letter.kind, { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(user), old: letter.old }),
-        });
+        const { origin, subject, html } = passwordLetter(letter.kind, { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(user), old: letter.old });
+        const mail = await sendResendEmail({ to: [normEmail], origin, subject, html });
         emailed = mail.sent;
         emailNote = noteForMail(mail);
       } catch {
@@ -8548,10 +8546,8 @@ async function startServer() {
     const claimUrl = `${notifyDeps.origin()}/set-password?token=${encodeURIComponent(claim)}`;
     let emailed = false; // what the post office did, never "it did not throw"
     try {
-      const mail = await sendResendEmail({
-        to: [target.email],
-        ...passwordLetter("admin_link", { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(target) }),
-      });
+      const { origin, subject, html } = passwordLetter("admin_link", { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(target) });
+      const mail = await sendResendEmail({ to: [target.email], origin, subject, html });
       emailed = mail.sent;
       if (!mail.sent) console.error(`[auth] admin password link NOT SENT for ${target.id}: reason=${mail.reason ?? "unknown"}`);
     } catch (e) {

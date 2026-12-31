@@ -17,7 +17,7 @@ describe("the camp's invitation (the lead, 31 Dec 2026)", () => {
     const seen = read(html);
     expect(seen.indexOf("Open your camp page")).toBeGreaterThan(-1);
     expect(seen.indexOf("Hi Gale,")).toBe(seen.indexOf("Open your camp page") + 1);
-    expect(html).toMatch(new RegExp(`<a href="${LINK.replace(/[.#]/g, "\\$&")}" class="vl-btn-text" style="[^"]*font-size:20px`));
+    expect(html).toMatch(new RegExp(`<a href="${LINK.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}" class="vl-btn-text" style="[^"]*font-size:20px`));
     expect(text.startsWith(`Open your camp page: ${LINK}\n\nHi Gale,`)).toBe(true);
   });
 
