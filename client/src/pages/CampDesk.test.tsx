@@ -9,6 +9,7 @@ import { EMPTY_DESK_WORDS, EMPTY_WORDS } from "@shared/camp";
 import { CampRefused } from "@/components/camp/campApi";
 import { resetUnsavedForTests, unsavedCount } from "@/lib/unsavedChanges";
 import { toast } from "sonner";
+import "@/lib/pageLocation";
 import CampDesk from "./CampDesk";
 
 const sent = vi.hoisted(() => vi.fn());
@@ -37,10 +38,18 @@ const bar = () => document.querySelector("[data-save-bar]") as HTMLElement;
 const write = (label: string, value: string, at = 0) => fireEvent.change(screen.getAllByLabelText(label)[at], { target: { value } });
 const edit = (question: string) => fireEvent.click(within(screen.getByText(question).closest("li")!).getByRole("button", { name: "Edit" }));
 
+/** The page comes back in front of somebody and asks whether anything moved. The desk starts listening a moment after it is drawn, so this waits until it has asked. */
+const comesBack = async () => {
+  const asks = () => sent.mock.calls.filter(([, path]) => String(path).startsWith("/rev")).length;
+  const before = asks();
+  await waitFor(() => { document.dispatchEvent(new Event("visibilitychange")); expect(asks()).toBeGreaterThan(before); });
+  await act(async () => {});
+};
+
 describe("the camp's desk", () => {
   beforeEach(async () => {
     answers = { "/desk": async () => VIEW, "/desk/private": async () => ({ people: [] }), "/rev": async () => ({ rev: 1 }) };
-    sent.mockReset().mockImplementation((_method: string, path: string) => (answers[path] ?? (async () => ({})))());
+    sent.mockReset().mockImplementation((_method: string, path: string) => (answers[path.split("?")[0]] ?? (async () => ({})))());
     for (const one of [ask, said, refused, told]) one.mockClear();
     vi.stubGlobal("confirm", ask);
     Element.prototype.scrollIntoView = vi.fn();
@@ -104,7 +113,7 @@ describe("the camp's desk", () => {
   const hears = async (now: Partial<typeof VIEW>) => {
     answers["/desk"] = async () => ({ ...VIEW, rev: 2, ...now });
     answers["/rev"] = async () => ({ rev: 2 });
-    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    await comesBack();
   };
 
   it("does not say Saved for a question somebody removed while the one before it was sent, and keeps its words", async () => {
@@ -141,7 +150,8 @@ describe("the camp's desk", () => {
     await waitFor(() => expect(screen.getAllByLabelText("What we say")).toHaveLength(1));
     expect(sent.mock.calls.filter(([m]) => m === "POST")).toHaveLength(1);
     expect(screen.getByText(/Somebody removed this question/)).toBeTruthy();
-    expect(unsavedCount(), "leaving still asks for the other's words").toBe(1);
+    // The form leaves the page a moment before React has tidied up after it.
+    await waitFor(() => expect(unsavedCount(), "leaving still asks for the other's words").toBe(1));
   });
 
   it("offers no Save for a removed question alone, and Ctrl+S never says Saved", async () => {
@@ -198,11 +208,11 @@ describe("the camp's desk", () => {
     expect(screen.getByDisplayValue("Nia")).toBeTruthy();
     answers["/desk"] = async () => { throw new CampRefused("Sign in again.", 401, ""); };
     answers["/rev"] = answers["/desk"];
-    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    await comesBack();
     expect(screen.getByText("Sign in again.")).toBeTruthy();
     expect(screen.getByText("In the big house")).toBeTruthy();
     expect(screen.getByText("Cook")).toBeTruthy();
-    expect(document.activeElement?.textContent, "brought to the person, wherever on the desk they were").toContain("This was not saved.");
+    expect(document.activeElement?.textContent, "brought to the person, wherever on the desk they were").toContain("This may not have been saved.");
     expect(unsavedCount(), "leaving still asks").toBe(2);
     expect(document.body.textContent).not.toMatch(/Nia|Tomas|What do we eat|example\.test/);
     expect(document.querySelectorAll("input, textarea")).toHaveLength(0);
@@ -231,7 +241,7 @@ describe("the camp's desk", () => {
     const back: { ok(v: unknown): void; no(e: unknown): void }[] = [];
     answers["/desk"] = () => new Promise((ok, no) => { back.push({ ok, no }); });
     answers["/rev"] = async () => ({ rev: 2 });
-    for (let i = 0; i < 3; i++) await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    for (let i = 0; i < 3; i++) await comesBack();
     expect(back).toHaveLength(3);
     const no = new CampRefused("Sign in again.", 401, "");
     await act(async () => back[0].no(no));
@@ -239,8 +249,19 @@ describe("the camp's desk", () => {
     await act(async () => back[1].no(no));
     expect(screen.getByText("Slowly"), "a second refusal finds no form, and must not empty the card").toBeTruthy();
     await act(async () => back[2].ok(VIEW));
-    expect(screen.getByText("Slowly"), "an answer from before it closed does not open it again").toBeTruthy();
+    expect(screen.getByText("Slowly"), "a yes does not open the desk over the card").toBeTruthy();
     expect(document.body.textContent).not.toMatch(/Nia|Tomas/);
+    answers["/desk"] = async () => VIEW;
+    ask.mockReturnValueOnce(true);
+    fireEvent.click(screen.getByRole("button", { name: "Open the desk again" }));
+    expect(await screen.findByText("Walk the list")).toBeTruthy();
+    expect(screen.queryByText("Slowly"), "the old words went with the person's yes").toBeNull();
+    write("Where it is", "River");
+    answers["/desk"] = shutOut;
+    answers["/rev"] = shutOut;
+    await comesBack();
+    expect(await screen.findByText("River")).toBeTruthy();
+    expect(screen.queryByText("Slowly"), "and do not come back on the next card").toBeNull();
   });
 
   it("does not say a form was taken away when the person closed it with their yes during a Save all", async () => {
@@ -317,5 +338,83 @@ describe("the camp's desk", () => {
     expect(screen.queryByLabelText("What guests ask")).toBeNull();
     expect(sent.mock.calls.filter(([m]) => m === "POST")).toHaveLength(1);
     expect(told, "the late words are not in it, and the person hears so").toHaveBeenCalledOnce();
+  });
+
+  it("lets an older refusal go when a newer reading has been drawn", async () => {
+    const back: { ok(v: unknown): void; no(e: unknown): void }[] = [];
+    answers["/desk"] = () => new Promise((ok, no) => { back.push({ ok, no }); });
+    answers["/rev"] = async () => ({ rev: 2 });
+    for (let i = 0; i < 2; i++) await comesBack();
+    await act(async () => back[1].ok(VIEW));
+    await act(async () => back[0].no(new CampRefused("Sign in again.", 401, "")));
+    expect(screen.getByText("Walk the list")).toBeTruthy();
+  });
+
+  it("asks as the desk, and closes when the desk is no longer this person's", async () => {
+    await hears({});
+    expect(sent).toHaveBeenCalledWith("GET", "/rev?desk=1");
+    const no = async () => { throw new CampRefused("This desk is for the people planning the camp.", 403, "camp.deskDoor"); };
+    answers["/desk"] = no;
+    answers["/rev"] = no;
+    await comesBack();
+    await waitFor(() => expect(screen.queryByText("Walk the list")).toBeNull());
+    expect(document.body.textContent).not.toMatch(/Nia|Tomas/);
+  });
+
+  it("holds the bar's buttons while a form sends itself, so Discard never says it took back what was saved", async () => {
+    both();
+    let land = (_: unknown) => {};
+    answers["/desk/answers"] = () => new Promise((ok) => { land = ok; });
+    fireEvent.submit(screen.getAllByLabelText("What we say")[0].closest("form")!);
+    await waitFor(() => expect((within(bar()).getByRole("button", { name: "Discard" }) as HTMLButtonElement).disabled).toBe(true));
+    await act(async () => land({}));
+    await waitFor(() => expect((within(bar()).getByRole("button", { name: "Discard" }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it("puts a day's words on the bar, and keeps and names the day that was refused", async () => {
+    write("Monday", "Arrive and rest ");
+    fireEvent.click(await within(bar()).findByRole("button", { name: /1 change/ }));
+    expect(document.querySelector("[data-save-bar-list]")!.textContent).toContain("The shape of the weekMondayWas: emptyNow: Arrive and rest");
+    answers["/desk/days/2027-01-25"] = down;
+    fireEvent.click(within(bar()).getByRole("button", { name: "Save" }));
+    expect((await within(bar()).findByRole("alert")).textContent).toContain("Monday: The village did not answer.");
+    expect((screen.getByLabelText("Monday") as HTMLTextAreaElement).value).toBe("Arrive and rest ");
+    answers["/desk/days/2027-01-25"] = async () => ({});
+    answers["/desk"] = async () => ({ ...VIEW, plan: [{ day: "2027-01-25", text: "Arrive and rest", textEs: "" }] });
+    fireEvent.click(within(bar()).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(unsavedCount()).toBe(0));
+    expect(sent).toHaveBeenCalledWith("PUT", "/desk/days/2027-01-25", { text: "Arrive and rest" });
+  });
+
+  it("does not save a settings form over a camp somebody else has started since", async () => {
+    fireEvent.click(screen.getByText("Camp settings"));
+    write("How the days work", "Slowly");
+    await waitFor(() => expect(bar()).toBeTruthy());
+    await hears({ id: "c2", title: "The next camp" });
+    expect(await screen.findByText(/Another camp has started since you opened this/)).toBeTruthy();
+    expect(bar()).toBeNull();
+    expect((screen.getByLabelText("How the days work") as HTMLTextAreaElement).value).toBe("Slowly");
+    expect((within(screen.getByLabelText("How the days work").closest("form")!).getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("asks before the browser's Back leaves unsaved words, and stays on a no", async () => {
+    window.history.replaceState({}, "", "/roles");
+    window.dispatchEvent(new Event("replaceState"));
+    window.history.pushState({}, "", "/camp/admin");
+    window.dispatchEvent(new Event("pushState"));
+    const router = vi.fn();
+    window.addEventListener("popstate", router);
+    fireEvent.click(screen.getByText("Camp settings"));
+    write("How the days work", "Slowly");
+    await waitFor(() => expect(unsavedCount()).toBe(1));
+    await act(async () => { window.history.back(); await new Promise((r) => setTimeout(r, 50)); });
+    expect(ask).toHaveBeenCalledOnce();
+    expect(router, "nobody else heard of it").not.toHaveBeenCalled();
+    expect(window.location.pathname).toBe("/camp/admin");
+    ask.mockReturnValueOnce(true);
+    await act(async () => { window.history.back(); await new Promise((r) => setTimeout(r, 50)); });
+    expect(window.location.pathname).toBe("/roles");
+    expect(router).toHaveBeenCalledOnce();
+    window.removeEventListener("popstate", router);
   });
 });

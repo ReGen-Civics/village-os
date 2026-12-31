@@ -303,7 +303,8 @@ export function register(app: Express, deps: Deps): void {
     res.setHeader("Cache-Control", "no-store");
     const camp = await repo.currentCamp(pool());
     if (!camp) return noCamp(res);
-    if (!(await guestOf(req, camp)) && !(await isDesk(req))) return stranger(res);
+    // The desk asks as the desk, so it closes when that power ends, for somebody who is a guest as well.
+    if (!(await isDesk(req)) && (req.query.desk || !(await guestOf(req, camp)))) return stranger(res);
     res.json({ rev: camp.rev });
   });
 

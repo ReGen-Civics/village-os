@@ -27,3 +27,28 @@ msgstr "No"
 msgctxt "admin quest safety, the name on the save bar"
 msgid "Safety on site"
 msgstr "Seguridad en el sitio"
+
+# needs-native-review: the camp desk's open points, 2026-12-31
+msgctxt "camp desk, when it closes to somebody who is writing"
+msgid "This may not have been saved. Copy what you need, then open the desk again."
+msgstr "Puede que esto no se haya guardado. Copie lo que necesite y luego abra la mesa de nuevo."
+
+# needs-native-review: the camp desk's open points, 2026-12-31
+msgctxt "camp desk, after it closed to somebody who was writing"
+msgid "Open the desk again"
+msgstr "Abrir la mesa de nuevo"
+
+# needs-native-review: the camp desk's open points, 2026-12-31
+msgctxt "camp desk"
+msgid "The camp is switched off just now."
+msgstr "El campamento está apagado por ahora."
+
+# needs-native-review: the camp desk's open points, 2026-12-31
+msgctxt "camp desk"
+msgid "Another camp has started since you opened this, so it cannot be saved here. Copy the words you want to keep, then close it."
+msgstr "Empezó otro campamento desde que usted abrió esto, así que no se puede guardar aquí. Copie las palabras que quiera conservar y luego ciérrelo."
+
+# needs-native-review: the camp desk's open points, 2026-12-31
+msgctxt "camp desk"
+msgid "Somebody removed this question. Save adds it again."
+msgstr "Alguien quitó esta pregunta. Guardar la agrega de nuevo."

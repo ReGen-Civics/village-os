@@ -57,35 +57,38 @@ export default function CampDesk() {
   const here = useRef(false);
   const lastPerson = useRef<CampPerson | undefined>(undefined);
   here.current = !!view;
-  /** What somebody was writing when the desk closed. The first reading that is refused collects it, and the ones behind it find no form left to ask. */
+  /** What somebody was writing when the desk closed. While it holds words, only the person opens the desk again. */
   const card = useRef<SaveChange[]>([]);
-  /** How often the desk has closed, so a reading asked for before it closed cannot open it again over the card. */
-  const closings = useRef(0);
+  /** Readings are numbered as they are asked for, and one that comes back after a newer has been drawn is let go. */
+  const asked = useRef(0);
+  const drawn = useRef(0);
   const load = useCallback(async () => {
-    const at = closings.current;
+    const n = ++asked.current;
+    const late = () => n < drawn.current;
     try {
       const read = await campCall<DeskView>("GET", "/desk");
-      if (closings.current !== at) return;
-      card.current = [];
+      if (late() || card.current.length) return;
+      drawn.current = n;
       setView(read);
       setClosed(null);
     } catch (e) {
+      if (late()) return;
       const no = e instanceof CampRefused ? e : null;
       // Only a door that closed takes the desk away. A server that stumbled, or was out of reach, leaves it as it is, with whatever is being written on it.
       if (no?.status === 0 || (here.current && ![401, 403, 404, 409].includes(no?.status ?? 0))) return;
       // The door closed: everything about the guests leaves the screen at once, and only what this person was writing stays, to copy.
-      closings.current += 1;
+      drawn.current = n;
       const found = wordsWaiting();
       if (found.length) card.current = found;
       setView(null);
-      setClosed({ words: no?.message ?? "", kept: card.current, start: no?.code === "camp.noCamp" && no.host });
+      setClosed({ words: no?.message === "module_disabled" ? t({ message: "The camp is switched off just now.", context: "camp desk" }) : no?.message ?? "", kept: card.current, start: no?.code === "camp.noCamp" && no.host });
     }
-  }, []);
+  }, [t]);
   useEffect(() => {
     if (on && userId) void load();
   }, [on, userId, load]);
   const reload = useCallback(() => void load(), [load]);
-  useLive(view?.rev ?? null, reload, reload);
+  useLive(view?.rev ?? null, reload, reload, true);
 
   const act: Act = useCallback(
     async (run, said) => {
@@ -162,7 +165,7 @@ export default function CampDesk() {
       <World>
         <h1 className={H1}>{title}</h1>
         {closed.start ? <SettingsForm act={act} /> : <p className={NOTE}>{closed.words || t({ message: "This desk is for the people planning the camp.", context: "camp desk" })}</p>}
-        <KeptWords kept={closed.kept} />
+        <KeptWords kept={closed.kept} onAgain={() => { card.current = []; void load(); }} />
       </World>
     );
   }

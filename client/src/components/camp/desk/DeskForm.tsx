@@ -5,7 +5,7 @@ import { useLingui } from "@lingui/react/macro";
 import { confirmLeave, everySurface, settle, useSaveSurface, type SaveChange } from "@/lib/unsavedChanges";
 import { CARD } from "@/components/journey/look";
 import { whyNot } from "../campApi";
-import { Form } from "../parts";
+import { Btn, Form } from "../parts";
 
 /** The one form open under the desk's head, or in the walk: opening another there closes it. */
 export const PANEL = "camp-panel";
@@ -40,7 +40,7 @@ export function DeskForm({ fields, what, place, guards, fresh = guards, ...p }: 
   const form = useRef<HTMLFormElement>(null);
   const id = useRef("");
   const running = useRef<Promise<Went> | null>(null);
-  const [sending, setSending] = useState<boolean | undefined>(false);
+  const [sending, setSending] = useState(false);
   const edits = () => fields.reduce((n, one) => n + one.edits.current, 0);
   const send = async (byBar: boolean): Promise<Went> => {
     const names = namesAtFault(form.current);
@@ -67,7 +67,7 @@ export function DeskForm({ fields, what, place, guards, fresh = guards, ...p }: 
   /** The bar's Save and the form's own are one: a second press while the first runs waits for the same answer. */
   const save = (byBar: boolean) => {
     if (!running.current) {
-      setSending(fresh);
+      setSending(true);
       running.current = send(byBar).finally(() => { running.current = null; setSending(false); });
     }
     return running.current;
@@ -80,27 +80,29 @@ export function DeskForm({ fields, what, place, guards, fresh = guards, ...p }: 
     what,
     place,
     guards,
+    busy: sending,
   });
   id.current = surface.id;
-  return <Form {...p} formRef={form} inert={sending} act={async () => (await save(false)).ok} onDone={undefined} onCancel={p.onCancel ? () => { if (confirmLeave(surface.id)) p.onCancel!(); } : undefined} />;
+  return <Form {...p} formRef={form} inert={fresh && sending} act={async () => (await save(false)).ok} onDone={undefined} onCancel={p.onCancel ? () => { if (confirmLeave(surface.id)) p.onCancel!(); } : undefined} />;
 }
 
 /** Everything typed and not saved, by its field, from the surfaces that report their changes by name. */
 export const wordsWaiting = (): SaveChange[] => everySurface().flatMap((v) => (v.count > 0 ? v.changes?.() ?? [] : [])).filter((c) => c.typed?.());
 
 /** What somebody was writing when the desk closed to them: their own words by field, to copy, and nothing else of the desk's. */
-export function KeptWords({ kept }: { kept: SaveChange[] }) {
+export function KeptWords({ kept, onAgain }: { kept: SaveChange[]; onAgain(): void }) {
   const { t } = useLingui();
   const top = useRef<HTMLElement>(null);
   // Leaving still asks: these are the only copy.
-  useSaveSurface({ count: kept.length, guards: true, save: async () => ({ ok: false }), discard: () => undefined });
+  const { id } = useSaveSurface({ count: kept.length, guards: true, save: async () => ({ ok: false }), discard: () => undefined });
   // The desk that stood above is gone, so the screen may be far below what is left.
   useEffect(() => { top.current?.focus(); top.current?.scrollIntoView?.({ block: "center" }); }, []);
   if (!kept.length) return null;
   return (
     <section ref={top} tabIndex={-1} className={CARD}>
-      <p className="text-foreground">{t({ message: "This was not saved. It is here for you to copy.", context: "camp desk, when it closes to somebody who is writing" })}</p>
+      <p className="text-foreground">{t({ message: "This may not have been saved. Copy what you need, then open the desk again.", context: "camp desk, when it closes to somebody who is writing" })}</p>
       {kept.map((c, i) => <div key={i} className="mt-4"><h2 className="font-semibold text-foreground">{c.label}</h2><p className="whitespace-pre-line break-words text-foreground">{c.typed?.()}</p></div>)}
+      <Btn x="mt-4" onClick={() => { if (confirmLeave(id)) onAgain(); }}>{t({ message: "Open the desk again", context: "camp desk, after it closed to somebody who was writing" })}</Btn>
     </section>
   );
 }

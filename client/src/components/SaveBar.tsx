@@ -27,7 +27,7 @@
  * start waiting and when they are saved; a failure is announced as an alert.
  * Motion is a short slide and fade, only under `motion-safe`.
  */
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useReducer, useRef, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg, plural } from "@lingui/core/macro";
@@ -35,7 +35,7 @@ import { i18n } from "@lingui/core";
 import { useSaveBarRoom } from "@/lib/saveBarRoom";
 import SaveBarList, { SaveBarAsk, SaveBarTrouble } from "./SaveBarList";
 import { goToField } from "@/lib/goToField";
-import { dirtySurfaces, surfaceNow, useSaveSurface, useUnsavedTotal, wasSettled, type SaveChange } from "@/lib/unsavedChanges";
+import { dirtySurfaces, subscribeUnsaved, surfaceNow, useSaveSurface, useUnsavedTotal, wasSettled, type SaveChange } from "@/lib/unsavedChanges";
 
 export type SaveFailure = { label: string; reason: string };
 export type SaveResult = { ok: true } | { ok: false; reason?: string; failed?: SaveFailure[] };
@@ -81,6 +81,9 @@ export default function SaveBar({
   // surface holding changes (lib/unsavedChanges.ts); the rest only register.
   const { leader } = useSaveSurface({ count: ownCount, save: ownSave, discard: ownDiscard, what: ownWhat, changes: ownChanges, draws: true });
   const total = useUnsavedTotal();
+  // Drawn again on every change a surface reports, not only when the total moves: one that starts to send itself, or can no longer be saved here, keeps its number.
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => subscribeUnsaved(redraw), []);
   const count = leader ? total : 0;
   const dirtyNow = leader ? dirtySurfaces() : [];
   /** Everywhere something waits, by name, so one Save for all of it says what it saves. */
@@ -121,6 +124,8 @@ export default function SaveBar({
   };
   const onDiscard = () => dirtySurfaces().forEach((one) => one.discard());
 
+  /** A form on the page is sending itself: Save would send it twice, and Discard could not take it back. */
+  const sending = status === "saving" || dirtyNow.some((one) => one.busy);
   /** What did not save is no longer waiting here: the bar stays to say so until it is read. */
   const away = status === "failed" && refused.current.some(isAway);
   const lost = away && count === 0;
@@ -168,7 +173,7 @@ export default function SaveBar({
   useEffect(() => () => { if (savedTimer.current) clearTimeout(savedTimer.current); }, []);
 
   const save = useCallback(async () => {
-    if (status === "saving" || count === 0) return;
+    if (sending || count === 0) return;
     setStatus("saving");
     setListed(false);
     setAsking(false);
@@ -191,7 +196,7 @@ export default function SaveBar({
       setSaid("");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count, status, t]);
+  }, [count, status, sending, t]);
 
   useEffect(() => {
     if (count === 0) return;
@@ -271,13 +276,13 @@ export default function SaveBar({
                   : status === "saved" && count === 0 ? null
                   : lost ? <button type="button" onClick={() => setStatus("idle")} className={loud}><Trans context="save bar, puts away what it says did not save">Close</Trans></button> : (
                   <div className="flex w-full items-center gap-2 sm:w-auto">
-                    <button type="button" onClick={() => { setListed(false); setAsking(true); }} disabled={status === "saving" || count === 0} className={quiet}>
+                    <button type="button" onClick={() => { setListed(false); setAsking(true); }} disabled={sending || count === 0} className={quiet}>
                       <Trans context="save bar">Discard</Trans>
                     </button>
                     <button
                       type="button"
                       onClick={() => void save()}
-                      disabled={status === "saving" || count === 0}
+                      disabled={sending || count === 0}
                       aria-keyshortcuts="Control+S Meta+S" /* i18n-ok: key names the browser reads, not words */
                       className={`${loud} flex-1 sm:flex-none`}
                     >

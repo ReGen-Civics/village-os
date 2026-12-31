@@ -185,6 +185,27 @@ describe("the camp's forms", () => {
     expect(sent.mock.calls).toEqual([["first", "River"], ["second", "Hill top"]]);
   });
 
+  it("lets the core days go where the person sees it, when new days leave them out", async () => {
+    sent.mockClear();
+    wrap(<><Bar /><SettingsForm view={{ ...DESK, coreFrom: "2027-01-25" }} act={act} onDone={() => {}} /></>);
+    fireEvent.change(screen.getByLabelText("First day"), { target: { value: "2027-01-26" } });
+    fireEvent.click(await screen.findByRole("button", { name: "2 changes not saved yet" }));
+    expect(document.querySelector("[data-save-bar-list]")!.textContent).toContain("The core days");
+    fireEvent.click(within(theBar()!).getByRole("button", { name: "Save all" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledWith("PUT", "/desk/settings", { startsOn: "2027-01-26", coreFrom: null, words: {}, desk: {} }));
+  });
+
+  it("holds a pasted list still while it is sent, so nothing typed then is lost", async () => {
+    const land = slow();
+    wrap(<BringIn act={act} onDone={() => {}} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Nia, nia@example.test" } });
+    const form = screen.getByRole("textbox").closest("form")!;
+    fireEvent.submit(form);
+    await waitFor(() => expect(form.hasAttribute("inert")).toBe(true));
+    land();
+    await waitFor(() => expect(form.hasAttribute("inert")).toBe(false));
+  });
+
   it("lists a day whose year is still being typed", async () => {
     wrap(<><Bar /><SettingsForm view={DESK} act={act} onDone={() => {}} /></>);
     fireEvent.change(screen.getByLabelText("Last day"), { target: { value: "20277-01-29" } });

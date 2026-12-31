@@ -52,6 +52,8 @@ export interface SaveSurface {
   changes?: () => SaveChange[];
   /** Asks before its words are lost, and never saves from the bar: a form whose button starts or adds something. */
   guards?: boolean;
+  /** A save of its own is on its way, so the bar holds its buttons until that has landed. */
+  busy?: boolean;
   /** This surface has a bar to draw. One that only reports leaves the drawing to the first that does. */
   draws?: boolean;
   /** Surfaces that share one place on the page, so opening another there asks about this one (`confirmLeave`). */
@@ -86,7 +88,7 @@ export function setSurface(id: string, next: SaveSurface | null) {
     surfaces.set(id, { ...next, id, trail });
   } else surfaces.delete(id);
   // A form that turns into one the bar may not save keeps its number, and the bar still has to be drawn again.
-  if (before !== (next?.count ?? 0) || !next || !held?.guards !== !next.guards) emit();
+  if (before !== (next?.count ?? 0) || !next || !held?.guards !== !next.guards || !held?.busy !== !next.busy) emit();
 }
 
 /** Record how many unsaved changes one surface holds, for a surface with no bar of its own. */
@@ -176,6 +178,19 @@ export function installLeaveGuard() {
     // Older engines only show the prompt when returnValue is set.
     e.returnValue = "";
   });
+  // THE BROWSER'S BACK AND FORWARD. The address has moved by the time a page hears of it, and the router would follow, so
+  // lib/pageLocation.ts asks this first. On a no the address is put back before anybody else hears.
+  const place = () => window.location.pathname + window.location.search;
+  let at = place();
+  let href = window.location.href;
+  const moved = () => { at = place(); href = window.location.href; };
+  for (const kind of ["pushState", "replaceState", "hashchange"]) window.addEventListener(kind, moved);
+  window.askBeforeBack = () => {
+    const stay = place() !== at && !confirmLeave();
+    if (stay) window.history.pushState(window.history.state, "", href);
+    else moved();
+    return stay;
+  };
   const touch = (e: Event) => { if (e.target instanceof Element && !e.target.closest("[data-save-bar]")) touched = e.target; };
   for (const kind of ["input", "change", "click"]) document.addEventListener(kind, touch, true);
   document.addEventListener(
