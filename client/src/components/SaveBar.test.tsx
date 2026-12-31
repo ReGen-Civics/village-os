@@ -42,6 +42,7 @@ describe("SaveBar", () => {
     expect(screen.getByText("1 change not saved yet")).toBeTruthy();
     expect(unsavedCount()).toBe(1);
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    fireEvent.click(screen.getByRole("button", { name: "Throw away" }));
     expect(bar()).toBeNull();
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Hearth");
     expect(unsavedCount()).toBe(0);
@@ -56,6 +57,7 @@ describe("SaveBar", () => {
     // No spacer in the flow where the surface sits: that opened a gap mid-page.
     expect(document.querySelector(".h-28")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    fireEvent.click(screen.getByRole("button", { name: "Throw away" }));
     expect(document.body.style.paddingBottom).toBe("");
   });
 
@@ -157,7 +159,7 @@ describe("SaveBar", () => {
     fireEvent.click(screen.getByText("edit"));
     await waitFor(() => expect(screen.getByText("3 changes not saved yet")).toBeTruthy());
     expect(document.querySelectorAll("[data-save-bar]")).toHaveLength(1);
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save all" })); });
     expect(a).toHaveBeenCalledTimes(1);
     expect(b).toHaveBeenCalledTimes(1);
     const alert = screen.getByRole("alert").textContent ?? "";

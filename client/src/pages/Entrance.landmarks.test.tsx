@@ -20,6 +20,7 @@ vi.mock("@/components/auth/GoogleSignInButton", () => ({ default: () => null }))
 
 import Entrance, { KeepInTouch } from "./Entrance";
 import EntranceCode from "./EntranceCode";
+import VisitorSignIn from "./VisitorSignIn";
 
 afterEach(() => cleanup());
 
@@ -28,6 +29,8 @@ describe("the portal's landmarks", () => {
     ["the entrance", <Entrance key="e" next="/roles" siteKey={null} />],
     ["the keep-in-touch question", <KeepInTouch key="k" village="Hollow Oak" goTo="/roles" />],
     ["the code step", <EntranceCode key="c" sentTo="wren@example.test" next="/roles" onChangeEmail={() => {}} />],
+    // The returning visitor's page drew a main of its own inside the page's (the visitor audit, 27 Dec 2026).
+    ["the visitor's sign-in", <VisitorSignIn key="v" />],
   ] as const) {
     it(`${what} draws one main landmark, the page's own`, () => {
       render(<Router>{el}</Router>);

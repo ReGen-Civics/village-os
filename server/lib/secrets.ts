@@ -795,7 +795,12 @@ export interface SecretStatus {
   configured: boolean;
   /** Where the live value comes from: the admin panel beats the host env. */
   source: "admin" | "env" | "none";
-  /** Enough to recognize a key, not enough to use one. */
+  /**
+   * Enough to recognize a key, not enough to use one. For a person. `last4` is the one field here that holds any
+   * character of a key, and the connector leaves a field of that name out of every result it hands an agent
+   * (server/lib/agentMcp.ts, `namesLastCharacters`). server/lib/agentKeyParts.test.ts reads this answer field by
+   * field, so a part of a key under another name fails there.
+   */
   last4: string | null;
   setBy: string | null;
   setAt: string | null;

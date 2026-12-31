@@ -38,16 +38,27 @@ see it is the right one.
 ## Setting it up through the connector
 
 The agent of whoever holds the full-access role can set a camp up: switch the module on, start the camp and bring in a
-prepared one (`POST /api/camp/desk/import`, whose `file` is the whole camp file). `admin_batch` gathers the three under
-one yes, with nothing else in it. `FULL_ACCESS_DESKS` in `shared/agentFullAccess.ts` names the two writes of the desk. The
-holder presses Yes in the app after reading exactly what is sent, and each route's own gate still asks for the camp's power.
+prepared one (`POST /api/camp/desk/import`, whose `file` is the whole camp file). `admin_batch` gathers the three
+under one yes, with nothing else in it. `FULL_ACCESS_DESKS` in `shared/agentFullAccess.ts` names the desk's two set-up
+writes and its words, below. The holder presses Yes in the app after reading exactly what is sent, and each route's
+own gate still asks for the camp's power.
 
-Everything else about the camp is a person's, whatever a village's agent paths list says (the `camp` rule in
+Everything but these is a person's, whatever a village's agent paths list says (the `camp` rule in
 `shared/agentAdmin.ts`): every read of the desk and of the guests' page, every change to what is already there, writing
 to a guest, a private link and a vote. Bringing in a prepared camp fills only what is empty, and adds the answers and
 people the desk does not have. From an agent it adds people with a yes or a no, and it never states a guest's answer or
 that somebody wrote to them. It gives no address to somebody already on the list, because whoever holds the address can
 ask for a way in. No live view reads the desk or the guests' page either.
+
+**The camp's own words** it can read and change too (the lead, 31 December 2026). `GET /api/camp/desk/words` lists
+each text with the name of its place: the title, what guests read on the page, the days, the names and lines of the
+times, the answers guests see, and the invitation's subject, email and short text. `PATCH` takes a list of changes,
+each with what the text says and what it should say. The holder sees both before the Yes, and nothing is changed
+unless every old text is still what stands there. The answer names a text whose other language was left as it was.
+`shared/campTexts.ts` says which texts, and leaves out dates and times, places, who to call, where replies go, the
+hosts' notice and steps, answers guests don't see, and anything about a guest. An agent empties no text. A time is
+named by its day, its hour and its title, so one that moved while an approval waited is refused. A name two texts
+share is listed and left to a person.
 
 The approval card lets go of the guest list once it is pressed, or within a day of lapsing. The audit names the route and
 who pressed Yes, never a guest.

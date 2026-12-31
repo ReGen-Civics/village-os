@@ -7465,10 +7465,11 @@ async function startServer() {
    * future. One registration instead of forty hand-placed calls: any non-GET
    * under /api/admin that succeeds with an attached admin account writes an
    * audit row naming the person. Endpoints with richer context (bootstrap,
-   * role changes) still write their own, more specific rows.
+   * role changes) still write their own, more specific rows. A HEAD is
+   * answered by the GET handler, so it is a read here too.
    */
   app.use("/api/admin", (req, res, next) => {
-    if (req.method === "GET" || req.method === "OPTIONS") return next();
+    if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return next();
     res.on("finish", () => {
       const actor = adminActor(req);
       if (!actor || res.statusCode >= 400) return;

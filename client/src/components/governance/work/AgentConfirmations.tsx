@@ -19,19 +19,46 @@ import { authToken } from "@/lib/gameApi";
 import type { AgentConfirmation } from "@shared/agentWriteConfirm";
 import MoveOnAskCard from "./MoveOnAskCard";
 
+interface Reword { where: string; was: string; now: string }
+/** A write that only changes texts, each from what it says to what it should say (shared/campTexts.ts), or null. */
+function rewords(body: unknown): Reword[] | null {
+  const b = (body && typeof body === "object" ? body : {}) as { changes?: unknown };
+  if (Object.keys(b).join() !== "changes" || !Array.isArray(b.changes) || b.changes.length === 0) return null;
+  const plain = (c: unknown): c is Reword => !!c && typeof c === "object" && Object.keys(c).sort().join() === "now,was,where" && Object.values(c).every((v) => typeof v === "string");
+  return b.changes.every(plain) ? b.changes : null;
+}
+
+/** Old words beside new ones, as they read, so a yes to a long text is a yes to what it says. */
+function Rewords({ changes }: { changes: Reword[] }) {
+  const { t } = useLingui();
+  return (
+    <ul className="mt-2 grid gap-3">
+      {changes.map((c) => (
+        <li key={c.where} className="rounded-lg bg-muted p-3">
+          <p className="break-words font-mono text-xs text-muted-foreground">{c.where}</p>
+          <p className="mt-2 text-xs font-semibold text-foreground">{t({ message: "It will say", context: "agent confirmations, the new words of a text" })}</p>
+          <p className="whitespace-pre-line break-words text-sm text-foreground">{c.now}</p>
+          <p className="mt-2 text-xs font-semibold text-foreground">{t({ message: "It says now", context: "agent confirmations, the old words of a text" })}</p>
+          <p className="whitespace-pre-line break-words text-sm text-muted-foreground">{c.was || t({ message: "Nothing yet", context: "agent confirmations, a text that is empty now" })}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * Exactly what one write sends, folded away but never hidden (8 Dec 2026): a person once pressed Yes on an org draft
- * whose changes the card did not show.
+ * whose changes the card did not show. A change of words stands open, old beside new.
  */
 function WriteExactly({ method, path, body }: { method: string | null; path: string | null; body: unknown }) {
   const empty = body == null || (typeof body === "object" && Object.keys(body as object).length === 0);
   return (
-    <details className={HINT} data-testid="agent-confirmation-exact">
+    <details className={HINT} data-testid="agent-confirmation-exact" open={!!rewords(body)}>
       <summary className="cursor-pointer">
         <Trans context="your work: agent's yes, what is sent exactly">What is sent, exactly</Trans>
       </summary>
       {method && path ? <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{method} {path}</p> : null}
-      {empty ? null : <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-muted p-2 font-mono text-xs text-foreground">{JSON.stringify(body, null, 2)}</pre>}
+      {rewords(body) ? <Rewords changes={rewords(body)!} /> : empty ? null : <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-muted p-2 font-mono text-xs text-foreground">{JSON.stringify(body, null, 2)}</pre>}
     </details>
   );
 }

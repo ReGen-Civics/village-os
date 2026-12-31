@@ -179,6 +179,10 @@ export const KIND_WORDS_MSG: Readonly<Record<string, Pair>> = {
     blurb: msg({ message: "An applicant is waiting to talk with a role you hold. Book the conversation, then write your scorecard alone.", context: "the bell: why a notice of this kind matters, kind application_interview_turn" }),
     many: msg({ message: "{n} applicants wait to talk with you.", context: "the bell: several notices of one kind batched into a line, kind application_interview_turn" }),
   },
+  "application_unconfirmed": {
+    blurb: msg({ message: "An application is still not confirmed, because the email that asks for it did not arrive or was marked as spam. You help decide applications, so you are told.", context: "the bell: why a notice of this kind matters, kind application_unconfirmed" }),
+    many: msg({ message: "{n} applications' confirmation emails were lost.", context: "the bell: several notices of one kind batched into a line, kind application_unconfirmed" }),
+  },
   "application_arrived": {
     blurb: msg({ message: "An application arrived for a role in a circle you hold a role in. You are asked to consent after the conversations.", context: "the bell: why a notice of this kind matters, kind application_arrived" }),
     many: msg({ message: "{n} applications arrived in your circles.", context: "the bell: several notices of one kind batched into a line, kind application_arrived" }),

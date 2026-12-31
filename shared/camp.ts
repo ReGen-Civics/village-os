@@ -351,6 +351,10 @@ export const line = (v: unknown, max: number): string => (typeof v === "string" 
 /** Text with its own line breaks, trimmed and cut to a length. */
 export const prose = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max) : "");
 
+/** How one of the camp's words is kept: with its line breaks or on one line, and how long it may be. */
+export const wordRule = (k: string): { long: boolean; max: number } =>
+  LONG_WORDS.has(k) ? { long: true, max: LIMITS.long } : k === "shortText" || k === "notice" ? { long: true, max: LIMITS.text } : { long: false, max: LIMITS.short };
+
 /** The fields of `patch` that belong to `base`, cleaned; anything else a caller sends is dropped. */
 export function mergeWords<T extends CampWords | CampDeskWords>(base: T, patch: unknown): T {
   const out = { ...base } as Record<string, unknown>;
@@ -365,7 +369,8 @@ export function mergeWords<T extends CampWords | CampDeskWords>(base: T, patch: 
       out[k] = cleanAddress(p[k]);
       continue;
     }
-    out[k] = LONG_WORDS.has(k) || k === "shortText" || k === "notice" ? prose(p[k], LONG_WORDS.has(k) ? LIMITS.long : LIMITS.text) : line(p[k], LIMITS.short);
+    const { long, max } = wordRule(k);
+    out[k] = (long ? prose : line)(p[k], max);
   }
   return out as unknown as T;
 }
