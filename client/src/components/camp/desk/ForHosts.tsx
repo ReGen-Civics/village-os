@@ -23,10 +23,11 @@ export default function ForHosts({ view }: { view: DeskView }) {
   const coming = view.people.filter((p) => isComing(p) && !isAside(p)).map((p) => ({ p, d: of.get(p.id)! })).filter((x) => x.d);
   const mouths = (day: string) => coming.reduce((n, { p, d }) => n + (p.days.includes(day) ? p.seats + d.withCount : 0), 0);
   /** One line a person: their name, and what they said where there are words to it. */
-  const lines = (keep: (d: CampPrivate) => unknown, more: (d: CampPrivate) => string = () => "") => coming.filter((x) => keep(x.d)).map(({ p, d }) => [p.name, more(d)].filter(Boolean).join(": ")).join("\n");
+  const lines = (keep: (d: CampPrivate) => unknown, more: (d: CampPrivate) => string = () => "", from = coming) => from.filter((x) => keep(x.d)).map(({ p, d }) => [p.name, more(d)].filter(Boolean).join(": ")).join("\n");
   const groups = [
     [t({ message: "Food to know about", context: "camp desk" }), lines((d) => d.food, (d) => d.food)],
-    [t({ message: "Words for you", context: "camp desk" }), lines((d) => d.forHosts, (d) => d.forHosts)],
+    // From everybody on the list: somebody who can only come for a few hours has said so here, and is not counted as coming.
+    [t({ message: "Words for you", context: "camp desk" }), lines((d) => d.forHosts, (d) => d.forHosts, view.people.map((p) => ({ p, d: of.get(p.id)! })).filter((x) => x.d))],
     [t({ message: "Need a tent from us", context: "camp desk" }), lines((d) => d.sleeping === "our_tent")],
     [t({ message: "Bring their own tent", context: "camp desk" }), lines((d) => d.sleeping === "own_tent")],
     [t({ message: "Sleep somewhere else", context: "camp desk" }), lines((d) => d.sleeping === "own_place")],

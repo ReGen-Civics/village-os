@@ -1,5 +1,5 @@
 /** The practical questions, asked once and read only by the people hosting. Shown to a guest who is coming. */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { CAMP_FORGET_DAYS, LIMITS, type CampPhotos, type CampRide, type CampRsvp, type CampSleeping, type GuestView } from "@shared/camp";
@@ -15,15 +15,25 @@ export default function Practical({ view, act }: { view: GuestView; act: Act }) 
   const { t } = useLingui();
   const saved = pick(view.me.rsvp);
   const key = JSON.stringify(saved);
-  const { f, put, line, long, box } = useFields<Mine>(saved);
+  const { f, put, line, long, box, edits } = useFields<Mine>(saved);
   const [open, setOpen] = useState(!told(saved));
+  /** How much had been written here when this form last sent its answers, and the words for the hosts as they stood saved. */
+  const sentAt = useRef(0);
+  const words = useRef(saved.forHosts);
   useEffect(() => {
-    put(JSON.parse(key) as Mine);
-    // The saved answer, by its value: a page redrawn with the same answer leaves what is being typed alone.
+    const now = JSON.parse(key) as Mine;
+    const more = now.forHosts.startsWith(words.current) ? now.forHosts.slice(words.current.length).trim() : "";
+    words.current = now.forHosts;
+    // Its own answers, back as the village kept them. Anything else leaves what is being typed alone, and a line the days
+    // card added under these words goes under the ones being typed too, so the next Save here never takes it away.
+    if (edits.current === sentAt.current) put(now);
+    else if (more && !f.forHosts.includes(more)) put({ forHosts: [f.forHosts, more].filter(Boolean).join("\n") });
+    // By their value: a page redrawn with the same answer changes nothing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   const changed = JSON.stringify(f) !== key;
   const clear = async () => {
+    sentAt.current = edits.current;
     await act(() => campCall("DELETE", "/me/practical"), t({ message: "Cleared. Your days are kept.", context: "camp" }));
     setOpen(false);
   };
@@ -43,7 +53,10 @@ export default function Practical({ view, act }: { view: GuestView; act: Act }) 
         <Form
           x="mt-5"
           act={act}
-          go={() => campCall("PUT", "/me/rsvp", f)}
+          go={() => {
+            sentAt.current = edits.current;
+            return campCall("PUT", "/me/rsvp", f);
+          }}
           said={t({ message: "Saved. The hosts can see it now.", context: "camp" })}
           off={!changed}
           save={t({ message: "Save for the hosts", context: "camp" })}

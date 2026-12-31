@@ -2,6 +2,7 @@
 import { cloneElement, useId, useRef, useState, type ButtonHTMLAttributes, type ComponentProps, type ComponentType, type ElementType, type InputHTMLAttributes, type ReactElement, type ReactNode, type Ref, type SelectHTMLAttributes } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { LIMITS, inLocale, type CampBlock, type CampOffer } from "@shared/camp";
+import type { CampPicture } from "@shared/campPictures";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput, { type MicInputProps } from "@/components/form/MicInput";
 import type { SaveChange } from "@/lib/unsavedChanges";
@@ -208,6 +209,26 @@ export function Said({ en, es = "", x = "", quiet }: { en: string; es?: string; 
   const { i18n } = useLingui();
   const text = inLocale(en, es, i18n.locale);
   return text ? <p className={`whitespace-pre-line break-words ${quiet ? NOTE : "text-foreground"} ${x}`}>{text}</p> : null;
+}
+
+/** One picture, cut to its frame, and under it what it shows when it is `named`. One that can't be loaded goes away whole. */
+export function Photo({ p, x, named }: { p?: CampPicture; x: string; named?: boolean }) {
+  const { i18n } = useLingui();
+  const [gone, setGone] = useState("");
+  if (!p || gone === p.url) return null;
+  const shows = named ? inLocale(p.alt, p.altEs, i18n.locale) : "";
+  return (
+    <>
+      <img src={p.url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" className={`bg-muted object-cover ${x}`} onError={() => setGone(p.url)} />
+      {shows ? <p className={`${HINT} mt-1`}>{shows}</p> : null}
+    </>
+  );
+}
+
+/** A day's pictures side by side, or with no day the camp's own, each over the words for what it shows. */
+export function Photos({ all, day }: { all: readonly CampPicture[]; day: string }) {
+  const mine = all.filter((p) => p.day === day);
+  return mine.length ? <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">{mine.map((p) => <li key={p.url}><Photo p={p} named x="aspect-4/5 w-full rounded-xl" /></li>)}</ul> : null;
 }
 
 /** Who wrote something: the reader, somebody who shares their name, or nobody named. */

@@ -46,6 +46,8 @@ export interface CampRow {
   coreFrom: Day | null;
   words: CampWords;
   desk: CampDeskWords;
+  /** The secret in the camp's open link, and empty while it is closed. It stands beside the desk's words and never among them, so nothing that reads or sends those words carries it. */
+  join: string;
   rev: number;
 }
 
@@ -126,16 +128,25 @@ async function run(db: Db, sql: string, args: unknown[] = []): Promise<number> {
 
 // ── The camp ────────────────────────────────────────────────────────────────
 
-const toCamp = (r: RowDataPacket): CampRow => ({
-  id: str(r.id),
-  title: str(r.title),
-  startsOn: str(r.starts_on),
-  endsOn: str(r.ends_on),
-  coreFrom: orNull(r.core_from),
-  words: { ...EMPTY_WORDS, ...(doc(r.words) as Partial<CampWords>) },
-  desk: { ...EMPTY_DESK_WORDS, ...(doc(r.desk_words) as Partial<CampDeskWords>) },
-  rev: Number(r.rev),
-});
+const toCamp = (r: RowDataPacket): CampRow => {
+  const { join, ...desk } = doc(r.desk_words);
+  return {
+    id: str(r.id),
+    title: str(r.title),
+    startsOn: str(r.starts_on),
+    endsOn: str(r.ends_on),
+    coreFrom: orNull(r.core_from),
+    words: { ...EMPTY_WORDS, ...(doc(r.words) as Partial<CampWords>) },
+    desk: { ...EMPTY_DESK_WORDS, ...(desk as Partial<CampDeskWords>) },
+    join: typeof join === "string" ? join : "",
+    rev: Number(r.rev),
+  };
+};
+
+/** The open link's secret as it stands in the row, or an empty text. */
+const JOIN = "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(desk_words, '$.join')), '')";
+/** The desk's words written whole, with the open link as the row has it: whatever a caller read or sent, only `openJoin` and `closeJoin` change it. */
+const DESK_WORDS = `desk_words = JSON_SET(?, '$.join', ${JOIN})`;
 
 /** The camp the page shows: the newest one. */
 export async function currentCamp(db: Db): Promise<CampRow | null> {
@@ -164,7 +175,7 @@ export async function insertCamp(db: Db, c: { id: string; title: string; startsO
 }
 
 export async function updateCamp(db: Db, id: string, c: { title: string; startsOn: Day; endsOn: Day; coreFrom: Day | null; words: CampWords; desk: CampDeskWords }): Promise<void> {
-  await run(db, "UPDATE camps SET title = ?, starts_on = ?, ends_on = ?, core_from = ?, words = ?, desk_words = ? WHERE id = ?", [
+  await run(db, `UPDATE camps SET title = ?, starts_on = ?, ends_on = ?, core_from = ?, words = ?, ${DESK_WORDS} WHERE id = ?`, [
     c.title,
     c.startsOn,
     c.endsOn,
@@ -177,6 +188,15 @@ export async function updateCamp(db: Db, id: string, c: { title: string; startsO
 
 export async function bump(db: Db, campId: string): Promise<void> {
   await run(db, "UPDATE camps SET rev = rev + 1 WHERE id = ?", [campId]);
+}
+
+/** Opens the camp's link with this secret, unless one is open already: two hosts who press at once share the one that came first. */
+export async function openJoin(db: Db, campId: string, secret: string): Promise<void> {
+  await run(db, `UPDATE camps SET desk_words = JSON_SET(desk_words, '$.join', ?) WHERE id = ? AND ${JOIN} = ''`, [secret, campId]);
+}
+/** Closes it. The secret is gone, so the link that carried it opens nothing again. */
+export async function closeJoin(db: Db, campId: string): Promise<void> {
+  await run(db, "UPDATE camps SET desk_words = JSON_SET(desk_words, '$.join', '') WHERE id = ?", [campId]);
 }
 
 // ── People ──────────────────────────────────────────────────────────────────
@@ -391,7 +411,8 @@ export async function campsToClear(db: Db, days: number): Promise<string[]> {
     await rows(
       db,
       "SELECT id FROM camps WHERE ends_on < DATE_SUB(CURRENT_DATE, INTERVAL ? DAY) AND (EXISTS (SELECT 1 FROM camp_people p WHERE p.camp_id = camps.id) OR EXISTS (SELECT 1 FROM camp_votes v WHERE v.camp_id = camps.id) OR EXISTS (SELECT 1 FROM camp_feedback f WHERE f.camp_id = camps.id AND f.open_to_all = 0) " +
-        "OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(words, '$.contact')), '') <> '' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(desk_words, '$.replyTo')), '') <> '' OR COALESCE(JSON_LENGTH(JSON_EXTRACT(desk_words, '$.leads')), 0) > 0)",
+        "OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(words, '$.contact')), '') <> '' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(desk_words, '$.replyTo')), '') <> '' OR COALESCE(JSON_LENGTH(JSON_EXTRACT(desk_words, '$.leads')), 0) > 0 " +
+        `OR ${JOIN} <> '')`,
       [days],
     )
   ).map((r) => str(r.id));
@@ -408,10 +429,11 @@ export async function dropSpentCodes(db: Db): Promise<void> {
   await run(db, "DELETE FROM camp_codes WHERE expires_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 DAY)");
 }
 
-const setWords = (db: Db, id: string, words: CampWords, desk: CampDeskWords) => run(db, "UPDATE camps SET words = ?, desk_words = ? WHERE id = ?", [JSON.stringify(words), JSON.stringify(desk), id]);
+const setWords = (db: Db, id: string, words: CampWords, desk: CampDeskWords) => run(db, `UPDATE camps SET words = ?, ${DESK_WORDS} WHERE id = ?`, [JSON.stringify(words), JSON.stringify(desk), id]);
 
-/** The hosts' own details go with the guest list: where replies went, who reached out, and who to call. */
+/** The hosts' own details go with the guest list: where replies went, who reached out, who to call, and the open link. */
 export async function clearHostDetails(db: Db, id: string): Promise<void> {
+  await closeJoin(db, id);
   const r = (await rows(db, "SELECT words, desk_words FROM camps WHERE id = ?", [id]))[0];
   if (r) await setWords(db, id, { ...EMPTY_WORDS, ...(doc(r.words) as Partial<CampWords>), contact: "" }, { ...EMPTY_DESK_WORDS, ...(doc(r.desk_words) as Partial<CampDeskWords>), replyTo: "", leads: [] });
 }
@@ -718,11 +740,12 @@ export async function deleteHarvest(db: Db, campId: string, id: string, personId
  * Takes the right to send one person their invitation, before it is sent, so two presses at once send one email. Nothing says
  * it was sent until `emailed` is written after the mail door answered: a server that stops in between leaves `email_try_at`
  * standing, which the desk reads as "not known" (`emailUnsure`). `again` is a second send, never within half a minute of the
- * last. False when somebody else just took it, or when it was sent and `again` was not asked.
+ * last. A first send is only ever for somebody no send was started for: after one in doubt, it takes `again`. False when
+ * somebody else just took it, or when it was sent or started and `again` was not asked.
  */
 export async function claimInvitation(db: Db, campId: string, id: string, again: boolean): Promise<boolean> {
   const rested = (col: string) => `(${col} IS NULL OR ${col} < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 30 SECOND))`;
-  return (await run(db, `UPDATE camp_people SET email_try_at = CURRENT_TIMESTAMP WHERE camp_id = ? AND id = ? AND ${rested("email_try_at")} AND ${again ? `(emailed = 0 OR ${rested("emailed_at")})` : "emailed = 0"}`, [campId, id])) === 1;
+  return (await run(db, `UPDATE camp_people SET email_try_at = CURRENT_TIMESTAMP WHERE camp_id = ? AND id = ? AND ${again ? `${rested("email_try_at")} AND (emailed = 0 OR ${rested("emailed_at")})` : "email_try_at IS NULL AND emailed = 0"}`, [campId, id])) === 1;
 }
 
 /** Every row invited at this address, in any camp. */

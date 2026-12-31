@@ -427,7 +427,7 @@ export const POWERS: readonly PowerEntry[] = [
   {
     capability: "camp.host",
     title: "Holding the camp",
-    surface: "Starting a camp, deciding who is invited, writing its page and dates, shaping the schedule, answering guests, reading what they told only the hosts, making private links and sending the invitation to one person at a time",
+    surface: "Starting a camp, deciding who is invited, writing its page and dates, shaping the schedule, answering guests, reading what they told only the hosts, making private links, opening and closing the one link anybody may come by, and sending the invitation to one person at a time",
     routes: [
       "/api/camp/desk/start",
       "/api/camp/desk/settings",
@@ -439,6 +439,7 @@ export const POWERS: readonly PowerEntry[] = [
       "/api/camp/desk/offers/:id/merge",
       "/api/camp/desk/feedback/:id/answer",
       "/api/camp/desk/private",
+      "/api/camp/desk/open-link",
       "/api/camp/desk/people/:id/link",
       "/api/camp/desk/people/:id/send",
       "/api/camp/desk/import",

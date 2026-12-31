@@ -1,0 +1,136 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/pages/CampDesk.tsx
+msgctxt "camp desk"
+msgid "Send the email to everyone"
+msgstr "Enviar el correo a todos"
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk"
+msgid "Send the email to everyone who is ready"
+msgstr "Enviar el correo a todas las personas listas"
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk"
+msgid "Each person gets their own, with their name and a big button to their own page. Nobody sees who else got one."
+msgstr "Cada persona recibe el suyo, con su nombre y un botón grande a su propia página. Nadie ve quién más lo recibió."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, how many emails have gone"
+msgid "Sent to {sent} of {all}"
+msgstr "Enviado a {sent} de {all}"
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, an email that has gone"
+msgid "Sent"
+msgstr "Enviado"
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, opens the email"
+msgid "Read it as {firstName} will"
+msgstr "Léalo como lo verá {firstName}"
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, stands for a private link in an email"
+msgid "(their own link)"
+msgstr "(su propio enlace)"
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk"
+msgid "Everyone with a yes and an email address has had it."
+msgstr "Todas las personas con un sí y un correo ya lo recibieron."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk"
+msgid "No email on file: {bare}. Hand them their link, from their page in Walk the list."
+msgstr "Sin correo registrado: {bare}. Entrégueles su enlace, desde su página en Recorrer la lista."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk"
+msgid "{n, plural, one {Send to # person now} other {Send to # people now}}"
+msgstr "{n, plural, one {Enviar a # persona ahora} other {Enviar a # personas ahora}}"
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk"
+msgid "Stop after this one"
+msgstr "Parar después de este"
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk"
+msgid "Keep this page open until it is done."
+msgstr "Deje esta página abierta hasta que termine."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, people an email was not sent to"
+msgid "It did not go to:"
+msgstr "No se envió a:"
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk"
+msgid "No yes yet: {noYes}. Choose Invite for them first, and they join this list."
+msgstr "Todavía sin un sí: {noYes}. Elija Invitar primero, y entran en esta lista."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, emails"
+msgid "Started and never confirmed: {unsure}. Ask them, then tick Email sent or send it again, from Walk the list."
+msgstr "Se empezó y no se confirmó: {unsure}. Pregúnteles; luego marque Correo enviado o envíelo de nuevo, desde Recorrer la lista."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, emails"
+msgid "Already had it: {had}."
+msgstr "Ya lo recibieron: {had}."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, emails"
+msgid "Not written to yet: {left}. Open this again to send to them."
+msgstr "Todavía sin escribirles: {left}. Abra esto de nuevo para enviarles."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, an email that may have gone"
+msgid "No answer came back, so we don't know. Read this page again before you send to them."
+msgstr "No llegó respuesta, así que no lo sabemos. Lea esta página de nuevo antes de enviarles."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, no more emails after this one"
+msgid "Stopping"
+msgstr "Parando"
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "The email has changed since you read it. Nothing was sent. Read it again first."
+msgstr "El correo cambió desde que usted lo leyó. No se envió nada. Léalo de nuevo primero."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "An email to them was started, and we don't know whether it went. Ask them, or send it again from Walk the list."
+msgstr "Se empezó un correo para esta persona, y no sabemos si salió. Pregúntele, o envíelo de nuevo desde Recorrer la lista."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, emails"
+msgid "Already answered, or came by the open link: {told}."
+msgstr "Ya respondieron, o llegaron por el enlace abierto: {told}."

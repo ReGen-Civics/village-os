@@ -10,6 +10,10 @@
  * THE CODE. Six digits, kept only as a hash with the ask's own id in it, good for `CAMP_CODE_MINUTES` and
  * `CAMP_CODE_TRIES` tries. The door answers the same words whether or not the address is on the list.
  *
+ * THE OPEN LINK. Its secret is 192 random bits, kept in the camp's own row, a host's to read and nobody else's, and
+ * compared in constant time. The code somebody asks for by it is bound to that secret, their address and the name they
+ * typed (`hashJoin`), so it proves those three together: once the link is closed or replaced it matches nothing.
+ *
  * THE GUEST'S VIEW IS AN ALLOW-LIST. `guestView` names every field it sends. Nothing spreads a row into it,
  * so a column added to `camp_people` tomorrow reaches no guest until somebody writes it here.
  */
@@ -38,8 +42,10 @@ import {
   type Day,
   type DeskView,
   type GuestView,
+  OPEN_LINK,
   WHO_FROM,
 } from "../../shared/camp";
+import { campPictures } from "../../shared/campPictures";
 import { emailKeyOf } from "../../shared/comms/address";
 import { extrasFor } from "../repos/memberEmails";
 import { hasAccountAt } from "../repos/portalEntries";
@@ -93,6 +99,13 @@ export const placeMark = (secret: string, b: { id: string; place: string }): str
 /** A code that proves an address a guest is adding. The address is in the hash, so it proves that one alone, and it opens no door. */
 export const hashOwn = (secret: string, askId: string, version: number, emailKey: string, code: string): string => mac(secret, "camp-own-address", `${askId}.${version}.${emailKey}.${code}`);
 export const ownMatches = (secret: string, askId: string, version: number, emailKey: string, code: string, hash: string): boolean => same(hashOwn(secret, askId, version, emailKey, code), hash);
+/** A new secret for the camp's open link. */
+export const makeJoin = (): string => crypto.randomBytes(24).toString("base64url");
+/** Whether what a visitor brought is the open link's secret. A closed link has none, and matches nothing. */
+export const joinMatches = (join: string, brought: unknown): boolean => join !== "" && typeof brought === "string" && same(join, brought);
+/** A code asked for by the open link. The link's secret, the address and the name are all in the hash, each its own part of a list, so no two of them can be read as one. */
+export const hashJoin = (secret: string, x: { askId: string; join: string; emailKey: string; name: string }, code: string): string => mac(secret, "camp-join", JSON.stringify([x.askId, x.join, x.emailKey, x.name, code]));
+export const joinCodeMatches = (secret: string, x: { askId: string; join: string; emailKey: string; name: string }, code: string, hash: string): boolean => same(hashJoin(secret, x, code), hash);
 /** An address as the hourly budgets count it, so no budget holds anybody's address. */
 export const budgetOf = (secret: string, emailKey: string): string => mac(secret, "camp-budget", emailKey).slice(0, 24);
 
@@ -232,7 +245,8 @@ export async function guestView(pool: Pool, camp: CampRow, reader: Reader & { de
     mineDays,
     coreFrom: camp.coreFrom,
     timezone,
-    words: { doorLine: "", purpose: w.purpose, purposeEs: w.purposeEs, about: w.about, aboutEs: w.aboutEs, expect: w.expect, expectEs: w.expectEs, host: w.host, hostEs: w.hostEs, contact: w.contact, place: w.place },
+    words: { doorLine: "", purpose: w.purpose, purposeEs: w.purposeEs, about: w.about, aboutEs: w.aboutEs, expect: w.expect, expectEs: w.expectEs, host: w.host, hostEs: w.hostEs, contact: w.contact, place: w.place, pictures: "" },
+    pictures: campPictures(w.pictures, all),
     plan: plan.filter((d) => all.includes(d.day)),
     blocks: blocks.filter((b) => all.includes(b.day)),
     ...said,
@@ -254,7 +268,7 @@ export async function deskView(
   pool: Pool,
   camp: CampRow,
   reader: Reader & { userId: string },
-  x: { timezone: string; mailReady: boolean; guestsCanOpen: boolean; nameOf(ids: string[]): Promise<Record<string, string>> },
+  x: { timezone: string; mailReady: boolean; guestsCanOpen: boolean; openLink: string; nameOf(ids: string[]): Promise<Record<string, string>> },
 ): Promise<DeskView> {
   const all = daysOf(camp.startsOn, camp.endsOn);
   const people = await repo.peopleOf(pool, camp.id);
@@ -266,7 +280,7 @@ export async function deskView(
     (byPerson[v.personId] ??= {})[v.voterId] = v.vote;
     ids.add(v.voterId);
   }
-  for (const p of people) for (const id of [p.decidedBy, p.invitedBy, p.emailedBy, p.kindBy]) if (id) ids.add(id);
+  for (const p of people) for (const id of [p.decidedBy, p.invitedBy, p.emailedBy, p.kindBy]) if (id && id !== OPEN_LINK) ids.add(id);
   return {
     rev: camp.rev,
     id: camp.id,
@@ -292,6 +306,7 @@ export async function deskView(
     ...said,
     mailReady: x.mailReady,
     guestsCanOpen: x.guestsCanOpen,
+    ...(reader.host ? { openLink: x.openLink } : {}),
   };
 }
 
