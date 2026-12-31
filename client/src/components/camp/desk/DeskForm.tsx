@@ -1,5 +1,6 @@
 /** The desk's forms, joined to the page's one save bar. */
 import { useRef, useState, type ComponentProps } from "react";
+import { toast } from "sonner";
 import { useLingui } from "@lingui/react/macro";
 import { confirmLeave, namesAtFault, useSaveSurface, type SaveChange } from "@/lib/unsavedChanges";
 import { whyNot } from "../campApi";
@@ -42,8 +43,11 @@ export function DeskForm({ fields, what, place, guards, fresh = guards, ...p }: 
     let reason = "";
     const ok = await p.act(() => p.go().catch((e) => { reason = whyNot(e); throw e; }), p.said);
     if (!ok) return { ok: false, reason };
-    // Written on while it was sent: the form stays, and what was added is still waiting.
-    if (edits() === at) p.onDone();
+    // Written on while it was sent: the form stays, and what was added is still waiting. A new one is there already, so
+    // its form closes all the same: left open, its next Save would add a second.
+    const more = edits() !== at;
+    if (fresh || !more) p.onDone();
+    if (fresh && more) toast.message(t({ message: "Added. What came in while it was being sent is not in it.", context: "camp desk, words that arrived, by voice for one, after a new question or person was sent" }));
     return { ok: true };
   };
   /** The bar's Save and the form's own are one: a second press while the first runs waits for the same answer. */

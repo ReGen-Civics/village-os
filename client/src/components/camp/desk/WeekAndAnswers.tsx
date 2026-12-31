@@ -1,5 +1,5 @@
 /** The shape of the week, a few words a day, and the one answer everybody gives to each question guests ask. */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { CAMP_PATH, LIMITS, type DeskView } from "@shared/camp";
@@ -49,14 +49,15 @@ export function WeekShape({ view, act }: { view: DeskView; act: Act }) {
 
 const EMPTY = { text: "", textEs: "", answer: "", answerEs: "", shown: false };
 
-function AnswerForm({ a = EMPTY, act, onDone }: { a?: typeof EMPTY & { id?: string }; act: Act; onDone(): void }) {
+function AnswerForm({ a = EMPTY, gone, act, onDone }: { a?: typeof EMPTY & { id?: string }; gone?: boolean; act: Act; onDone(): void }) {
   const { t } = useLingui();
   const fields = useFields(a, () => true);
   const { f, put, line, long, mark } = fields;
   const shownWords = t({ message: "Show this on the guests' page", context: "camp desk" });
   const guests = t({ message: "What we tell guests", context: "camp desk" });
   return (
-    <DeskForm fresh={!a.id} fields={[fields]} what={a.text ? `${guests}: ${a.text}` : guests} act={act} go={() => campCall("POST", "/desk/answers", a.id ? { id: a.id, ...fields.changedOnly() } : f)} said={t({ message: "Saved.", context: "camp" })} off={!f.text.trim()} onDone={onDone} onCancel={onDone}>
+    <DeskForm guards={gone} fresh={!a.id || gone} fields={[fields]} what={a.text ? `${guests}: ${a.text}` : guests} act={act} go={() => campCall("POST", "/desk/answers", a.id && !gone ? { id: a.id, ...fields.changedOnly() } : { ...f, id: undefined })} said={t({ message: "Saved.", context: "camp" })} off={!f.text.trim()} onDone={onDone} onCancel={onDone}>
+      {gone ? <p role="status" className="text-foreground">{t({ message: "Somebody removed this question while you were writing. Your words are still here. Save adds it again.", context: "camp desk" })}</p> : null}
       {line("text", t({ message: "What guests ask", context: "camp desk" }), { required: true, autoFocus: true, maxLength: LIMITS.short })}
       {long("answer", t({ message: "What we say", context: "camp desk" }))}
       {line("textEs", t({ message: "The question in Spanish", context: "camp desk" }))}
@@ -70,14 +71,19 @@ export function Answers({ view, act }: { view: DeskView; act: Act }) {
   const { t } = useLingui();
   /** The ones being written, by id. Several can be open, and the save bar saves them together. */
   const [open, setOpen] = useState<readonly string[]>([]);
+  /** Each question as it was last read, so one that somebody removes stays open for whoever is writing in it. */
+  const known = useRef(new Map<string, DeskView["answers"][number]>());
+  view.answers.forEach((a) => known.current.set(a.id, a));
+  const here = new Set(view.answers.map((a) => a.id));
+  const gone = open.flatMap((id) => (here.has(id) ? [] : known.current.get(id) ?? []));
   const write = (id: string) => setOpen((ids) => [...ids, id]);
   const close = (id: string) => setOpen((ids) => ids.filter((one) => one !== id));
   return (
     <Panel id="answers" title={t({ message: "What we tell guests", context: "camp desk" })} note={t({ message: "Write each answer once, so everyone says the same thing. Show the ones guests should read.", context: "camp desk" })}>
       <ul className="mt-4 grid gap-3 lg:grid-cols-2">
-        {[...view.answers].sort((a, b) => a.sort - b.sort).map((a) => (
+        {[...view.answers, ...gone].sort((a, b) => a.sort - b.sort).map((a) => (
           <li key={a.id} className={TILE}>
-            {open.includes(a.id) ? <AnswerForm a={a} act={act} onDone={() => close(a.id)} /> : (
+            {open.includes(a.id) ? <AnswerForm a={a} gone={!here.has(a.id)} act={act} onDone={() => close(a.id)} /> : (
               <>
                 <p className="font-semibold text-foreground">{a.text}</p>
                 {a.answer ? <Said en={a.answer} x="mt-1" /> : <p className="mt-1 text-destructive">{t({ message: "Still open", context: "camp desk" })}</p>}

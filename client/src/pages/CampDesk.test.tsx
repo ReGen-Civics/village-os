@@ -93,4 +93,94 @@ describe("the camp's desk", () => {
     expect(ask).toHaveBeenCalledOnce();
     expect((screen.getByLabelText("Role we are exploring") as HTMLInputElement).value).toBe("Cook");
   });
+
+  const ANSWERS = VIEW.answers;
+  /** The desk as another host has left it, heard of the way the page hears of it: it comes back in front and asks. */
+  const hears = async (now: Partial<typeof VIEW>) => {
+    answers["/desk"] = async () => ({ ...VIEW, rev: 2, ...now });
+    answers["/rev"] = async () => ({ rev: 2 });
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+  };
+
+  it("does not say Saved for a question somebody removed while the one before it was sent, and keeps its words", async () => {
+    edit("Where do we sleep?");
+    edit("What do we eat?");
+    write("What we say", "In the big house");
+    write("What we say", "Beans", 1);
+    let land = (_: unknown) => {};
+    answers["/desk/answers"] = () => new Promise((ok) => { land = ok; });
+    fireEvent.click(await within(bar()).findByRole("button", { name: "Save all" }));
+    await hears({ answers: [ANSWERS[0]] });
+    await act(async () => land({}));
+    const alert = await within(bar()).findByRole("alert");
+    expect(alert.textContent).toContain("What do we eat?");
+    expect(bar().querySelector("[data-save-bar-status]")!.textContent).not.toMatch(/^Saved/);
+    expect(sent.mock.calls.filter(([m]) => m === "POST"), "another host removed it, so it is not put back by itself").toHaveLength(1);
+    expect((screen.getByLabelText("What we say") as HTMLTextAreaElement).value).toBe("Beans");
+    fireEvent.submit(screen.getByLabelText("What we say").closest("form")!);
+    await waitFor(() => expect(sent).toHaveBeenLastCalledWith("POST", "/desk/answers", expect.objectContaining({ text: "What do we eat?", answer: "Beans", id: undefined })));
+  });
+
+  it("keeps the form of a person somebody removed while they were being edited", async () => {
+    fireEvent.click(screen.getByText("Walk the list"));
+    fireEvent.click(await screen.findByText("Edit details"));
+    fireEvent.change(await screen.findByLabelText("Role we are exploring"), { target: { value: "Cook" } });
+    await hears({ people: [VIEW.people[1]] });
+    expect((screen.getByLabelText("Role we are exploring") as HTMLInputElement).value).toBe("Cook");
+    expect(bar()).toBeTruthy();
+  });
+
+  it("keeps what is being written when the desk closes to this person", async () => {
+    fireEvent.click(screen.getByText("Camp settings"));
+    write("How the days work", "Slowly");
+    answers["/desk"] = async () => { throw new CampRefused("Sign in again.", 401, ""); };
+    answers["/rev"] = answers["/desk"];
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect((screen.getByLabelText("How the days work") as HTMLTextAreaElement).value).toBe("Slowly");
+  });
+
+  it("sends only what was changed about a person, and about an answer", async () => {
+    edit("Where do we sleep?");
+    write("What we say", "In the big house");
+    fireEvent.click(await within(bar()).findByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledWith("POST", "/desk/answers", { id: "a1", answer: "In the big house" }));
+    fireEvent.click(screen.getByText("Walk the list"));
+    fireEvent.click(await screen.findByText("Edit details"));
+    fireEvent.change(await screen.findByLabelText("Role we are exploring"), { target: { value: "Cook" } });
+    fireEvent.click(await within(bar()).findByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledWith("PATCH", "/desk/people/p1", { role: "Cook" }));
+  });
+
+  it.each([["a button under the head", () => fireEvent.click(screen.getByText("Add a person"))], ["the walk", () => fireEvent.click(screen.getByText("Walk the list"))]])("asks before %s closes a form with unsaved words", async (_, go) => {
+    fireEvent.click(screen.getByText("Camp settings"));
+    write("How the days work", "Slowly");
+    await waitFor(() => expect(bar()).toBeTruthy());
+    go();
+    expect(ask).toHaveBeenCalledOnce();
+    expect((screen.getByLabelText("How the days work") as HTMLTextAreaElement).value).toBe("Slowly");
+  });
+
+  it.each([["a step", () => fireEvent.click(within(screen.getByRole("group", { name: "Steps" })).getAllByRole("button")[1])], ["the filter", () => fireEvent.change(screen.getByLabelText(/Show by role proposal/), { target: { value: "lead:" } })]])("asks before %s closes the person being edited", async (_, go) => {
+    fireEvent.click(screen.getByText("Walk the list"));
+    fireEvent.click(await screen.findByText("Edit details"));
+    fireEvent.change(await screen.findByLabelText("Role we are exploring"), { target: { value: "Cook" } });
+    await waitFor(() => expect(bar()).toBeTruthy());
+    go();
+    expect(ask).toHaveBeenCalledOnce();
+    expect(screen.getByLabelText("Role we are exploring")).toBeTruthy();
+  });
+
+  it("holds a new question still while it is sent, and never adds it twice when a voice adds words late", async () => {
+    let land = (_: unknown) => {};
+    answers["/desk/answers"] = () => new Promise((ok) => { land = ok; });
+    fireEvent.click(screen.getByText("Add a question"));
+    write("What guests ask", "Is there wifi?");
+    const form = screen.getByLabelText("What guests ask").closest("form")!;
+    fireEvent.submit(form);
+    await waitFor(() => expect(form.hasAttribute("inert")).toBe(true));
+    write("What we say", "said late");
+    await act(async () => land({}));
+    expect(screen.queryByLabelText("What guests ask")).toBeNull();
+    expect(sent.mock.calls.filter(([m]) => m === "POST")).toHaveLength(1);
+  });
 });

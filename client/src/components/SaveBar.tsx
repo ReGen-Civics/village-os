@@ -35,7 +35,7 @@ import { i18n } from "@lingui/core";
 import { useSaveBarRoom } from "@/lib/saveBarRoom";
 import SaveBarList, { SaveBarAsk, SaveBarTrouble } from "./SaveBarList";
 import { goToField } from "@/lib/goToField";
-import { dirtySurfaces, useSaveSurface, useUnsavedTotal, type SaveChange } from "@/lib/unsavedChanges";
+import { dirtySurfaces, surfaceNow, useSaveSurface, useUnsavedTotal, type SaveChange } from "@/lib/unsavedChanges";
 
 export type SaveFailure = { label: string; reason: string };
 export type SaveResult = { ok: true } | { ok: false; reason?: string; failed?: SaveFailure[] };
@@ -67,6 +67,8 @@ export default function SaveBar({
   const [said, setSaid] = useState("");
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hadChanges = useRef(false);
+  /** Something went away unsaved during the last save, so its refusal outlasts the count. */
+  const wentAway = useRef(false);
   const [listed, setListed] = useState(false);
   const [asking, setAsking] = useState(false);
   const listId = useId();
@@ -84,13 +86,20 @@ export default function SaveBar({
   const what = dirtyNow.length ? Array.from(new Set(dirtyNow.map((one) => one.what).filter(Boolean))).join(", ") : ownWhat;
 
   const onSave = async (): Promise<SaveResult> => {
+    wentAway.current = false;
     const dirty = dirtySurfaces();
     if (dirty.length === 1) return dirty[0].save();
     const failed: SaveFailure[] = [];
-    for (const { id } of dirty) {
+    for (const { id, what: name } of dirty) {
       // Read again when its turn comes: what was written, or read from the village, while the one before was sent is what goes.
-      const one = dirtySurfaces().find((now) => now.id === id);
-      if (!one) continue;
+      const one = surfaceNow(id);
+      if (!one || one.guards) {
+        // It left the page, or what it was about was removed, before its turn: that was not saved, and must not pass for it.
+        wentAway.current = true;
+        failed.push({ label: name ?? t({ message: "This section", context: "save bar, a part of the page that did not save" }), reason: t({ message: "It was taken away before it could be saved.", context: "save bar, a part of the page that went away while another was being saved" }) });
+        continue;
+      }
+      if (one.count === 0) continue;
       let r: SaveResult;
       try { r = await one.save(); } catch { r = { ok: false, reason: i18n._(UNREACHABLE) }; }
       if (r.ok) continue;
@@ -101,7 +110,9 @@ export default function SaveBar({
   };
   const onDiscard = () => dirtySurfaces().forEach((one) => one.discard());
 
-  const visible = count > 0 || status === "saving" || status === "saved";
+  /** What did not save is no longer waiting here: the bar stays to say so until it is read. */
+  const lost = status === "failed" && count === 0 && wentAway.current;
+  const visible = count > 0 || lost || status === "saving" || status === "saved";
   const lift = useSaveBarRoom(visible, banner, foot);
 
   // The list goes when the person presses or tabs anywhere else on the page, so it never shows words that have moved on.
@@ -113,7 +124,7 @@ export default function SaveBar({
     return () => document.removeEventListener("pointerdown", away, true);
   }, [listed]);
   // Nothing left to list or to throw away, and nothing left that a refusal was about.
-  useEffect(() => { if (count === 0) { setListed(false); setAsking(false); setFailure(null); setStatus((was) => (was === "failed" ? "idle" : was)); } }, [count]);
+  useEffect(() => { if (count === 0) { setListed(false); setAsking(false); if (!wentAway.current) setStatus((was) => (was === "failed" ? "idle" : was)); } }, [count]);
 
   // Enter on the next frame so the slide can run; with reduced motion the
   // classes below carry no transition and it simply appears.
@@ -138,7 +149,7 @@ export default function SaveBar({
   // the registry), and that stale number must not cancel "Saved".
   const lastCount = useRef(count);
   useEffect(() => {
-    if (status === "saved" && count > lastCount.current) setStatus("idle");
+    if (count > lastCount.current && (status === "saved" || (status === "failed" && lastCount.current === 0))) setStatus("idle");
     lastCount.current = count;
   }, [count, status]);
 
@@ -194,7 +205,7 @@ export default function SaveBar({
   const headline =
     status === "saving" ? t({ message: "Saving…", context: "save bar" })
       : status === "saved" && count === 0 ? t({ message: "Saved", context: "save bar" })
-        : countWords;
+        : lost ? t({ message: "Not everything was saved", context: "save bar" }) : countWords;
 
   /** Close the list or the question and put the focus back on the number, once it is drawn again. */
   const back = () => { setListed(false); setAsking(false); requestAnimationFrame(() => counter.current?.focus()); };
@@ -244,7 +255,8 @@ export default function SaveBar({
                   {what && status !== "saved" && !asking && <span className="hidden truncate text-sm font-normal sm:block">{what}</span>}
                 </div>
                 {asking ? <SaveBarAsk by={`${listId}-ask`} quiet={quiet} loud={loud} onKeep={back} onThrow={discard} />
-                  : status === "saved" && count === 0 ? null : (
+                  : status === "saved" && count === 0 ? null
+                  : lost ? <button type="button" onClick={() => setStatus("idle")} className={loud}><Trans context="save bar, puts away what it says did not save">Close</Trans></button> : (
                   <div className="flex w-full items-center gap-2 sm:w-auto">
                     <button type="button" onClick={() => { setListed(false); setAsking(true); }} disabled={status === "saving" || count === 0} className={quiet}>
                       <Trans context="save bar">Discard</Trans>

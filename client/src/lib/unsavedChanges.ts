@@ -107,6 +107,9 @@ export function dirtySurfaces(): DirtySurface[] {
   return out;
 }
 
+/** One surface as it is now, or nothing once it has left the page. */
+export const surfaceNow = (id: string): DirtySurface | undefined => surfaces.get(id);
+
 /** Every unsaved change on screen, across every surface that registered. */
 export function unsavedCount(): number {
   let n = 0;

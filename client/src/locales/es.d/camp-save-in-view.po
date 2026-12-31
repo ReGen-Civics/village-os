@@ -58,3 +58,28 @@ msgstr "Revise esto primero: {names}"
 msgctxt "save bar list, a field whose words are not shown here"
 msgid "Changed"
 msgstr "Con cambios"
+
+# needs-native-review: the save bar's list and question, 2026-12-31
+msgctxt "save bar, a part of the page that went away while another was being saved"
+msgid "It was taken away before it could be saved."
+msgstr "Se quitó antes de poder guardarlo."
+
+# needs-native-review: the save bar's list and question, 2026-12-31
+msgctxt "save bar"
+msgid "Not everything was saved"
+msgstr "No todo se guardó"
+
+# needs-native-review: the save bar's list and question, 2026-12-31
+msgctxt "save bar, puts away what it says did not save"
+msgid "Close"
+msgstr "Cerrar"
+
+# needs-native-review: the save bar's list and question, 2026-12-31
+msgctxt "camp desk, words that arrived, by voice for one, after a new question or person was sent"
+msgid "Added. What came in while it was being sent is not in it."
+msgstr "Agregado. No incluye lo que llegó mientras se enviaba."
+
+# needs-native-review: the save bar's list and question, 2026-12-31
+msgctxt "camp desk"
+msgid "Somebody removed this question while you were writing. Your words are still here. Save adds it again."
+msgstr "Alguien quitó esta pregunta mientras usted escribía. Sus palabras siguen aquí. Guardar la agrega de nuevo."

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { CAMP_CLEAR_DAYS, CAMP_FORGET_DAYS, CAMP_MODULE, CAMP_PATH, DESK_STEPS, PROPOSALS, inStep, type CampPrivate, type DeskStep, type DeskView } from "@shared/camp";
+import { CAMP_CLEAR_DAYS, CAMP_FORGET_DAYS, CAMP_MODULE, CAMP_PATH, DESK_STEPS, PROPOSALS, inStep, type CampPerson, type CampPrivate, type DeskStep, type DeskView } from "@shared/camp";
 import Layout from "@/components/Layout";
 import SaveBar from "@/components/SaveBar";
 import BreathingLoader from "@/components/natural/BreathingLoader";
@@ -29,7 +29,7 @@ import { Btn, ROW, type Act } from "@/components/camp/parts";
 import { useLive } from "@/components/camp/useLive";
 import { BTN_SECONDARY, CARD, EYEBROW, FIELD, H1, HINT, LINK, NOTE, TAB, TAB_ON, WORLD } from "@/components/journey/look";
 import { useAuth } from "@/contexts/AuthContext";
-import { confirmLeave } from "@/lib/unsavedChanges";
+import { confirmLeave, unsavedCount } from "@/lib/unsavedChanges";
 import { useModules } from "@/modules/ModuleProvider";
 
 type Open = "" | "add" | "edit" | "settings" | "import" | "next";
@@ -55,6 +55,7 @@ export default function CampDesk() {
 
   /** A desk is on the page. */
   const here = useRef(false);
+  const lastPerson = useRef<CampPerson | undefined>(undefined);
   here.current = !!view;
   const load = useCallback(async () => {
     try {
@@ -64,6 +65,8 @@ export default function CampDesk() {
       const no = e instanceof CampRefused ? e : null;
       // Only a door that closed takes the desk away. A server that stumbled, or was out of reach, leaves it as it is, with whatever is being written on it.
       if (no?.status === 0 || (here.current && ![401, 403, 404, 409].includes(no?.status ?? 0))) return;
+      // The door closed on somebody who is writing: they keep their words until they let them go, and are told.
+      if (here.current && unsavedCount() > 0) { toast.error(whyNot(e), { id: "camp-desk-closed" }); return; }
       setView(null);
       setClosed({ words: no?.message ?? "", start: no?.code === "camp.noCamp" && no.host });
     }
@@ -158,7 +161,10 @@ export default function CampDesk() {
   const over = view.host && villageNow(view.timezone).day > view.endsOn;
   const leads = Array.from(new Set([...view.desk.leads, ...view.people.map((p) => p.lead)].filter(Boolean)));
   const at = walking ? walking.ids.indexOf(walking.id) : -1;
-  const person = walking ? view.people.find((p) => p.id === walking.id) : undefined;
+  const found = walking ? view.people.find((p) => p.id === walking.id) : undefined;
+  if (found) lastPerson.current = found;
+  /** Somebody removed while they are being edited stays in the form, whose Save then says they are gone. */
+  const person = found ?? (panel === "edit" && lastPerson.current?.id === walking?.id ? lastPerson.current : undefined);
   const who = { vote: view.desk.stepVote, decide: view.desk.stepDecide, invite: view.desk.stepInvite, reply: view.desk.stepReply, all: "", kind: "" }[step];
   const walk = (id?: string) => {
     if (!confirmLeave(PANEL)) return;
