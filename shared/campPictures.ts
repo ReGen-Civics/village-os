@@ -16,7 +16,7 @@ export interface CampPicture {
 export const PICTURES = 40;
 
 /** An https address, or one on the village's own site. Never another scheme, and never one that breaks out of its line. */
-const LOADS = /^(?:https:\/\/[^\s/|]+\/|\/(?!\/))[^\s|]*$/;
+const LOADS = /^(?:https:\/\/[^\s/|\\]+\/|\/(?!\/))[^\s|\\]*$/;
 
 export function campPictures(text: string, days: readonly Day[]): CampPicture[] {
   return text

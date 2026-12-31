@@ -528,7 +528,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
       expect((await proves(b.jar, b.code, "ivo@example.test")).status, "five tries, then not even the right one").toBe(401);
       const c = await fresh();
       await close();
-      expect((await proves({ ...c.jar }, c.code, "ivo@example.test")).body, "closed meanwhile").toMatchObject({ code: "camp.joinClosed" });
+      expect((await proves({ ...c.jar }, c.code, "ivo@example.test")).body, "closed meanwhile, and nobody is told which").toMatchObject({ code: "camp.wrongCode" });
       key = await open();
       expect((await proves(c.jar, c.code, "ivo@example.test")).body, "and opened again as another link").toMatchObject({ code: "camp.wrongCode" });
       // The right code pressed while a host closes it: the press waits its turn, and reads the link again when it comes.
@@ -620,6 +620,22 @@ describe.skipIf(!DB)("the camp's routes", () => {
       await close();
     });
 
+    it("never says by a wrong code who is on the list, with the link open, after the camp or once it is closed", async () => {
+      const key = await open();
+      const camp = (await repo.currentCamp(pool))!;
+      const nora = await add({ name: "Nora No", email: "nora@example.test", decision: "no" });
+      const jars: Record<string, Record<string, string>> = Object.fromEntries(["gale@example.test", "nora@example.test", "stranger@example.test", "stopped@example.test"].map((e) => [e, {}]));
+      for (const [e, jar] of Object.entries(jars)) await asks(key, e, "X", jar);
+      const says = async () => new Set(await Promise.all(Object.entries(jars).map(async ([e, jar]) => (await proves({ ...jar }, "123456", e, "X")).body.code)));
+      expect(await says()).toEqual(new Set(["camp.wrongCode"]));
+      await repo.updateCamp(pool, camp.id, { ...camp, startsOn: inDays(-9), endsOn: inDays(-5) });
+      expect(await says(), "after the last day").toEqual(new Set(["camp.wrongCode"]));
+      await repo.updateCamp(pool, camp.id, camp);
+      await close();
+      expect(await says(), "closed").toEqual(new Set(["camp.wrongCode"]));
+      await host("DELETE /api/camp/desk/people/:id", {}, { id: nora });
+    });
+
     it("counts what it sends by connection, by address and for the camp, and keeps nobody's address in a count", async () => {
       const key = await open();
       counting = true;
@@ -629,7 +645,13 @@ describe.skipIf(!DB)("the camp's routes", () => {
       expect(await sentTo(33, (i) => `ivo-${i}@example.test`), "one connection").toEqual([30, 3]);
       expect(Array.from(hits.keys()).join(), "no budget holds an address").not.toMatch(/ivo|example/);
       counting = false;
-      for (const [bucket, status] of [["camp-join", 429], ["camp-join-day", 429], ["camp-own-to", 429], ["camp-join-to-day", 429], ["camp-code-camp", 429], ["camp-join-camp-day", 429]] as const) {
+      // Its count is its own, so asking the link over and over never shuts the door for a guest on the list.
+      limited.add("camp-join-camp");
+      mail.length = 0;
+      await call("POST /api/camp/code", { jar: {}, body: { email: "gale@example.test" } });
+      expect(mail.map((m) => m.to)).toEqual([["gale@example.test"]]);
+      limited.delete("camp-join-camp");
+      for (const [bucket, status] of [["camp-join", 429], ["camp-join-day", 429], ["camp-own-to", 429], ["camp-join-to-day", 429], ["camp-join-camp", 429], ["camp-join-camp-day", 429]] as const) {
         limited.add(bucket);
         for (const email of ["ivo@example.test", "gale@example.test"]) expect((await asks(key, email)).status, `${bucket}, ${email}`).toBe(status);
         limited.delete(bucket);

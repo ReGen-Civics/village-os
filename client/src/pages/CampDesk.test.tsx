@@ -423,6 +423,20 @@ describe("the camp's desk", () => {
       expect(screen.queryByText("It did not go to:"), "the answer was lost and the email was not").toBeNull();
     });
 
+    it("sends the email as it stood when the names were read, though another host changed it and the desk read it again", async () => {
+      await open(at(PEOPLE));
+      fireEvent.click(door()!);
+      answers["/desk"] = async () => ({ ...at([...PEOPLE, guest("g11", "Ona")], { rev: 2 }), desk: { ...EMPTY_DESK_WORDS, subject: "Half written", message: "Hello {link}" } });
+      answers["/rev"] = async () => ({ rev: 2 });
+      fireEvent(document, new Event("visibilitychange"));
+      await waitFor(() => expect(ticked()).toContain("-Ona"));
+      expect(screen.queryByText("Half written")).toBeNull();
+      answers["/desk/people/g1/send"] = no("The email has changed since you read it.", 409, "camp.emailMoved");
+      press("Send to 4 people now");
+      await says("Sent to 0 of 4");
+      expect(mails()).toEqual([["POST", "/desk/people/g1/send", read]]);
+    });
+
     it("ticks nobody who joined the list after it was read, and skips somebody who answered meanwhile", async () => {
       await open(at(PEOPLE));
       fireEvent.click(door()!);

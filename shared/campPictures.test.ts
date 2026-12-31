@@ -13,7 +13,7 @@ describe("the camp's pictures", () => {
   });
 
   it("draws nothing for a line it can't read, another day, or an address a page may not load", () => {
-    for (const odd of ["", "Just words", "2027-02-01 | https://example.test/a.webp", "Monday | https://example.test/a.webp", "| http://example.test/a.webp", "| javascript:alert(1)", "| data:image/png;base64,AA", "| //example.test/a.webp", "| https://", "| https://example.test/a b.webp"]) expect(campPictures(odd, DAYS), odd).toEqual([]);
+    for (const odd of ["", "Just words", "2027-02-01 | https://example.test/a.webp", "Monday | https://example.test/a.webp", "| http://example.test/a.webp", "| javascript:alert(1)", "| data:image/png;base64,AA", "| //example.test/a.webp", "| /\\example.test/a.webp", "| https://", "| https://example.test/a b.webp"]) expect(campPictures(odd, DAYS), odd).toEqual([]);
     expect(campPictures(Array.from({ length: PICTURES + 5 }, () => "| /uploads/a.jpg").join("\n"), DAYS)).toHaveLength(PICTURES);
   });
 });

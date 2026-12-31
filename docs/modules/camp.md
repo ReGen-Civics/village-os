@@ -141,10 +141,13 @@ let in and nothing about them changes: after the code they hear "We can't add th
 anybody hears once the list is full. An address that asked the village for no email is not written to, and the page does
 not say so.
 
+**Before going back to a release from before 1.10.8,** a host closes the link: the older desk would show its address to
+a planner in the data it reads.
+
 **How many.** Sixty people on a list may have come by its link (`JOIN_MOST`), inside the camp's own 400. The look and the
 write are under one lock, so two who prove one address at once make one person. The codes are counted for each
-connection (30 an hour, 90 a day), each address (4 an hour, 8 a day) and the camp (300 an hour with the door's own, 300
-a day).
+connection (30 an hour, 90 a day), each address (4 an hour, 8 a day) and the camp (300 an hour, 300 a day),
+all of them its own: however often the link is asked, a guest on the list still gets a code at the door.
 
 **What a host sees.** "Came by the open link" and the day, under the person's name in the list and on their own card, and
 how many came by it. It is read from `invited_by`, which holds `open-link` where a member's id would stand: the link is
@@ -173,6 +176,7 @@ The hosts keep a list in Camp settings, a picture on each line: its day, its add
 Spanish, with `|` between them (`shared/campPictures.ts`). The first one of a day stands on that day's card where guests
 say when they can come, all of a day's stand over its times, and those with no day stand over What to expect. A picture
 stands where it is kept, on https or in the village's own uploads, and one that can't be loaded goes away with its words.
+Every guest's browser asks that place for it, so it belongs on a site of the village's own.
 An agent changes the list as it changes the camp's other words, with the holder's yes. Whoever is in a picture has to
 agree to it, and a child's parent for a child: the page can't know, so the hosts do.
 

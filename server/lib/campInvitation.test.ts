@@ -38,8 +38,16 @@ describe("the camp's invitation (the lead, 31 Dec 2026)", () => {
     expect(read(html).slice(-3)).toEqual(["Warmly,", "The hosts", "Test Village"]);
   });
 
+  it("keeps the link whole beside a quote, a bracket or a full stop, and any name of a camp as it is", async () => {
+    for (const words of [`Hi,\n\nHere: "${LINK}".\n\nBye`, `Hi,\n\nHere: <${LINK}>\n\nBye`, `Hi,\n\nHere: ${LINK}.\n\nBye`]) {
+      const { html } = await invitationEmail({} as Pool, { origin: "https://village.example.test", village: "Test Village", subject: "Save the dates", title: "Camp $& <1>", words, link: LINK });
+      expect(Array.from(html.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g), (m) => [m[1], m[2]]), words).toEqual([[LINK, "Open your camp page"], [LINK, "Camp $&amp; &lt;1&gt;"]]);
+    }
+  });
+
   it("speaks the language the words are in", () => {
     expect(buttonWords("Hola {name}, ¡feliz año! Venga al campamento.")).toBe("Abrir su página del campamento");
+    expect(buttonWords("Hi {name}, come along.\n\nGracias,\nThe hosts")).toBe("Open your camp page");
     expect(buttonWords("Hi {name}, happy new year!")).toBe("Open your camp page");
   });
 });

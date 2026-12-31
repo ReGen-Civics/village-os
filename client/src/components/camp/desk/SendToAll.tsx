@@ -76,7 +76,9 @@ export default function SendToAll({ view, act, onDone }: { view: DeskView; act: 
     had ? t({ message: `Already had it: ${had}.`, context: "camp desk, emails" }) : "",
     told ? t({ message: `Already answered, or came by the open link: ${told}.`, context: "camp desk, emails" }) : "",
   ].filter(Boolean);
-  const { subject, message, replyTo } = view.desk;
+  /** The email as it stood when this opened, which is the one that is read here and sent. Changed meanwhile, it is refused and nobody gets it. */
+  const [{ subject, message }] = useState(view.desk);
+  const { replyTo } = view.desk;
   const n = chosen.length;
   const first = chosen[0];
   const firstName = first?.name ?? "";

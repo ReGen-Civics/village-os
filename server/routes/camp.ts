@@ -342,7 +342,7 @@ export function register(app: Express, deps: Deps): void {
     if (!deps.mailReady()) return refuse(res, 503, "camp.noMail", "Email is not set up here yet.");
     const emailKey = emailKeyOf(email);
     const to = budgetOf(deps.secret, emailKey);
-    const budgets = [[`camp-join-day:${from}`, 90, DAY], [`camp-own-to:${to}`, 4, HOUR], [`camp-join-to-day:${to}`, 8, DAY], [`camp-code-camp:${camp.id}`, CODES_AN_HOUR_IN_ALL, HOUR], [`camp-join-camp-day:${camp.id}`, 300, DAY]] as const;
+    const budgets = [[`camp-join-day:${from}`, 90, DAY], [`camp-own-to:${to}`, 4, HOUR], [`camp-join-to-day:${to}`, 8, DAY], [`camp-join-camp:${camp.id}`, CODES_AN_HOUR_IN_ALL, HOUR], [`camp-join-camp-day:${camp.id}`, 300, DAY]] as const;
     for (const [bucket, max, ms] of budgets) if (await overLimit(bucket, max, ms)) return refuse(res, 429, "camp.slowDown", "That's a lot at once. Try again in a little while.");
     const askId = newId("ca");
     res.setHeader("Set-Cookie", cookieHeader(CAMP_ASK_COOKIE, askId, CAMP_CODE_MINUTES * 60_000, deps.secureOf(req)));
@@ -365,11 +365,12 @@ export function register(app: Express, deps: Deps): void {
   /** The code from the open link, typed back. They are on the list from here, or let in where they already have the yes. */
   async function joins(req: Request, res: Response, x: { camp: CampRow; askId: string; typed: string; hash: string; wrong(): Response }): Promise<unknown> {
     const { camp, askId } = x;
-    const join = openSecret(camp);
-    if (!join) return linkClosed(res);
+    // A link closed meanwhile is said only to somebody whose code is right: a wrong one hears the same whoever is on the list.
+    const join = camp.join;
     const { name, email } = joiner(req);
     const emailKey = emailKeyOf(email);
     if (!joinCodeMatches(deps.secret, { askId, join, emailKey, name }, x.typed, x.hash)) return x.wrong();
+    if (!openSecret(camp)) return linkClosed(res);
     // One address is one person's way in, so the look and the write are one at a time, and the link is read again: a host
     // may have closed it while this waited.
     const did = await repo.alone(pool(), "address", async (db) => {
