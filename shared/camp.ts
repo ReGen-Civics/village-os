@@ -590,7 +590,7 @@ export interface GuestView {
   perDay: Record<Day, number>;
   runs: Run[];
   /** `hasEmail` is false for a guest the village has no address for: they came by their private link, and may add their own. */
-  me: { name: string; seats: number; hasEmail: boolean; rsvp: CampRsvp };
+  me: { name: string; seats: number; hasEmail: boolean; rsvp: CampRsvp; /** Where their own days open as a calendar file, once they are coming and while the camp is open to anybody: a link carries nobody's sign-in. */ calendar: string };
   /** False for a host who is looking in without being on the list: there is nothing of theirs to answer. */
   onList: boolean;
   /** True for a member who holds the camp: they place offers and shape the schedule. */

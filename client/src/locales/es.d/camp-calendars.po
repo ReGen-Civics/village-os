@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: a guest's days go into Google or Apple Calendar in one press, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Google Calendar, {when}"
+msgstr "Google Calendar, {when}"
+
+# needs-native-review: a guest's days go into Google or Apple Calendar in one press, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Another calendar"
+msgstr "Otro calendario"
+
+# needs-native-review: a guest's days go into Google or Apple Calendar in one press, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "There are no days here any more. Open the camp's page and press the button again."
+msgstr "Aquí ya no hay días. Abra la página del campamento y presione el botón de nuevo."
+
+# needs-native-review: the calendar keeps its own name, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Google Calendar"
+msgstr "Google Calendar"
+
+# needs-native-review: the calendar keeps its own name, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Apple Calendar"
+msgstr "Apple Calendar"

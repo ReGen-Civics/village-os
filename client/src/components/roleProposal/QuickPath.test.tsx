@@ -205,7 +205,8 @@ describe("a reload, and a draft nobody wants any more", () => {
     fireEvent.click(await button(FRONT.onToRoles));
     fireEvent.click(await button("Step 4: Your season"));
     await screen.findByText(RP_WORDS.seasonLede);
-    expect(window.location.search).toBe("?path=quick&step=season");
+    // The step is drawn first and the address follows in an effect, so the address is waited for.
+    await waitFor(() => expect(window.location.search).toBe("?path=quick&step=season"));
     reload({ roles: [] });
     expect(await screen.findByText(RP_WORDS.seasonLede)).toBeTruthy();
     expect(screen.queryByText(FRONT.welcomeLede)).toBeNull();

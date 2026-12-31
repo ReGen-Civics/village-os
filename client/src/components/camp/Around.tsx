@@ -5,12 +5,14 @@ import type { GuestView } from "@shared/camp";
 import { BTN_SECONDARY, HINT, RING } from "@/components/journey/look";
 import { dayList, phoneIn } from "./campDates";
 import { Panel, Said } from "./parts";
+import { emailsIn, letterTo } from "./writeTo";
 
 export default function Around({ view }: { view: GuestView }) {
   const { t } = useLingui();
   const { contact } = view.words;
   const n = view.confirmed;
   const phone = phoneIn(contact);
+  const emails = emailsIn(contact);
   const whatsapp = /whatsapp/i.test(contact);
   return (
     <>
@@ -40,6 +42,8 @@ export default function Around({ view }: { view: GuestView }) {
               {whatsapp ? t({ message: `Write on WhatsApp: ${phone}`, context: "camp" }) : t({ message: `Call ${phone}`, context: "camp, ring a phone number" })}
             </a>
           ) : null}
+          {/* The addresses stand in the hosts' words above, for whoever's mail does not open from a page. */}
+          {emails.length ? <a href={letterTo(emails, view.title)} className={`${BTN_SECONDARY} mt-3 w-full`}>{t({ message: "Write an email", context: "camp" })}</a> : null}
         </Panel>
       ) : null}
     </>
