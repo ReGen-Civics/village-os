@@ -82,6 +82,9 @@ const MOST: Record<string, number> = { ...LIMITS, titleEs: LIMITS.title };
 export function useFields<F extends object>(first: F) {
   const [f, setF] = useState(first);
   const put = (p: Partial<F>) => setF((now) => ({ ...now, ...p }));
+  /** How many fields differ from what was read, and the way back to it. */
+  const changed = (Object.keys(first) as (keyof F)[]).filter((k) => JSON.stringify(f[k]) !== JSON.stringify(first[k])).length;
+  const reset = () => setF(first);
   const of = (k: keyof F & string, label: string) => ({
     label,
     ...(k in MOST ? { maxLength: MOST[k] } : {}),
@@ -96,6 +99,8 @@ export function useFields<F extends object>(first: F) {
   return {
     f,
     put,
+    changed,
+    reset,
     line: draw(Line),
     long: draw(Long),
     box: (k: Name, label: string, type: string, more?: Parameters<typeof box>[2]) => box(k, label, { type, ...more }),

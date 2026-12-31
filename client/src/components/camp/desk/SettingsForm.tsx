@@ -7,6 +7,7 @@ import { CARD, H2, HINT, NOTE } from "@/components/journey/look";
 import { campCall } from "../campApi";
 import { runName, weekday } from "../campDates";
 import { Form, Long, TWO, useFields, type Act } from "../parts";
+import { DeskForm } from "./deskParts";
 
 /** The marks an invitation is written with (shared/camp.ts `fillMessage`). */
 const MARKS = { name: "{name}", role: "{role}", from: "{from}", link: "{link}" }; // i18n-ok: marks the server fills in, the same in every language
@@ -21,14 +22,17 @@ const Part = ({ title, children }: { title: ReactNode; children: ReactNode }) =>
 export default function SettingsForm({ view, act, onDone }: { view?: DeskView; act: Act; onDone?(): void }) {
   const { t } = useLingui();
   const { title = "", startsOn = "", endsOn = "", coreFrom, words: said = EMPTY_WORDS, desk: ours = EMPTY_DESK_WORDS } = view ?? {};
-  const { f, line, box, pick } = useFields({ title, startsOn, endsOn, coreFrom: coreFrom ?? "", leads: ours.leads.join(", ") });
+  const { f, line, box, pick, changed, reset } = useFields({ title, startsOn, endsOn, coreFrom: coreFrom ?? "", leads: ours.leads.join(", ") });
   const w = useFields<CampWords>(said);
   const d = useFields<CampDeskWords>(ours);
   const all = daysOf(f.startsOn, f.endsOn);
   const runs = all.slice(CORE_DAYS - 1).map((_, i) => all.slice(i, i + CORE_DAYS));
   const three = { rows: 3, maxLength: LIMITS.long };
   return (
-    <Form
+    <DeskForm
+      changed={changed + w.changed + d.changed}
+      reset={() => { reset(); w.reset(); d.reset(); }}
+      what={view ? t({ message: "Camp settings", context: "camp desk" }) : t({ message: "Start a camp", context: "camp desk" })}
       x={CARD}
       act={act}
       go={() => campCall(view ? "PUT" : "POST", view ? "/desk/settings" : "/desk/start", { ...f, coreFrom: all.includes(f.coreFrom) ? f.coreFrom : null, words: w.f, desk: { ...d.f, leads: f.leads.split(",") } })}
@@ -78,7 +82,7 @@ export default function SettingsForm({ view, act, onDone }: { view?: DeskView; a
         {d.long("shortText", t({ message: "Short text for WhatsApp", context: "camp desk" }), { rows: 3 })}
         <p className={HINT}>{t({ message: "Saving sends nothing.", context: "camp desk" })}</p>
       </Part>
-    </Form>
+    </DeskForm>
   );
 }
 

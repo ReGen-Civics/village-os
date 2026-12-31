@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { CAMP_CLEAR_DAYS, CAMP_FORGET_DAYS, CAMP_MODULE, CAMP_PATH, DESK_STEPS, PROPOSALS, inStep, type CampPrivate, type DeskStep, type DeskView } from "@shared/camp";
 import Layout from "@/components/Layout";
+import SaveBar from "@/components/SaveBar";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import ModuleGate, { SignInToSee } from "@/components/modules/ModuleGate";
 import MicInput from "@/components/form/MicInput";
@@ -27,6 +28,7 @@ import { Btn, ROW, type Act } from "@/components/camp/parts";
 import { useLive } from "@/components/camp/useLive";
 import { BTN_SECONDARY, CARD, EYEBROW, FIELD, H1, HINT, LINK, NOTE, TAB, TAB_ON, WORLD } from "@/components/journey/look";
 import { useAuth } from "@/contexts/AuthContext";
+import { confirmLeave } from "@/lib/unsavedChanges";
 import { useModules } from "@/modules/ModuleProvider";
 
 type Open = "" | "add" | "edit" | "settings" | "import" | "next";
@@ -151,6 +153,7 @@ export default function CampDesk() {
   const person = walking ? view.people.find((p) => p.id === walking.id) : undefined;
   const who = { vote: view.desk.stepVote, decide: view.desk.stepDecide, invite: view.desk.stepInvite, reply: view.desk.stepReply, all: "", kind: "" }[step];
   const walk = (id?: string) => {
+    if (!confirmLeave()) return;
     const ids = shown.map((p) => p.id);
     const first = id ?? ids[0];
     if (first) setWalking({ ids: ids.includes(first) ? ids : people.map((p) => p.id), id: first });
@@ -158,9 +161,11 @@ export default function CampDesk() {
   };
   const close = () => setPanel("");
   /** A button that opens its form under the head, and closes it again. */
-  const door = (to: Open, words: ReactNode) => <Btn aria-expanded={panel === to} onClick={() => { setPanel(panel === to ? "" : to); if (to === "add") setWalking(null); }}>{words}</Btn>;
+  const door = (to: Open, words: ReactNode) => <Btn aria-expanded={panel === to} onClick={() => { if (!confirmLeave()) return; setPanel(panel === to ? "" : to); if (to === "add") setWalking(null); }}>{words}</Btn>;
   return (
     <World>
+      {/* First on the page, so it draws the one Save for every form below and still says "Saved" when that form has closed. */}
+      <SaveBar count={0} onSave={async () => ({ ok: true })} onDiscard={() => undefined} />
       <header>
         <p className={EYEBROW}>{span(view.startsOn, view.endsOn, (a, b) => t({ message: `${a} to ${b}`, context: "camp, its first and last day" }))}</p>
         <h1 className={`${H1} mt-2`}>{view.title}</h1>
@@ -186,12 +191,12 @@ export default function CampDesk() {
 
       <div>
         <div className="flex flex-wrap gap-1 rounded-xl border border-border p-1" role="group" aria-label={t({ message: "Steps", context: "camp desk" })}>
-          {DESK_STEPS.map((s) => <button key={s} type="button" aria-pressed={s === step} className={s === step ? TAB_ON : TAB} onClick={() => openStep(s)}>{say(STEP_WORDS[s].name)} <span className="tabular-nums">{inThis(s).length}</span></button>)}
+          {DESK_STEPS.map((s) => <button key={s} type="button" aria-pressed={s === step} className={s === step ? TAB_ON : TAB} onClick={() => { if (confirmLeave()) openStep(s); }}>{say(STEP_WORDS[s].name)} <span className="tabular-nums">{inThis(s).length}</span></button>)}
         </div>
         <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
           <p className={NOTE}>{who ? <strong className="text-foreground">{who}. </strong> : null}{say(STEP_WORDS[step].how)}</p>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <select className={FIELD} aria-label={t({ message: "Show by role proposal or by who reaches out", context: "camp desk" })} value={filter} onChange={(e) => { setFilter(e.target.value); setWalking(null); }}>
+            <select className={FIELD} aria-label={t({ message: "Show by role proposal or by who reaches out", context: "camp desk" })} value={filter} onChange={(e) => { if (!confirmLeave()) return; setFilter(e.target.value); setWalking(null); }}>
               <option value="*">{t({ message: "Show all", context: "camp desk" })}</option>
               <optgroup label={t({ message: "Who reaches out", context: "camp desk" })}>
                 {leads.map((l) => <option key={l} value={`lead:${l}`}>{l}</option>)}

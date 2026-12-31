@@ -1,13 +1,14 @@
 /** What the desk's pieces share: the running of an act, and one person's controls. */
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { MessageDescriptor } from "@lingui/core";
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { CORE_DAYS, DECISIONS, PROPOSALS, isCore, nextStep, type CampPerson, type CampVote, type DeskView } from "@shared/camp";
 import { FIELD, HINT } from "@/components/journey/look";
+import { confirmLeave, useSaveSurface } from "@/lib/unsavedChanges";
 import { useLocaleRerender } from "@/lib/useLocaleRerender";
 import { dayList, longDay, shortWeekday } from "../campDates";
-import { Choice, ROW, Tick } from "../parts";
+import { Choice, Form, ROW, Tick } from "../parts";
 import { DECISION_WORDS, NEXT_WORDS, PROPOSAL_WORDS, say } from "./deskWords";
 
 export type Patch = Partial<Pick<CampPerson, "name" | "greet" | "role" | "note" | "group" | "seats" | "decision" | "proposal" | "lead" | "invited" | "emailed" | "kind" | "reply" | "days" | "invitedDays">> & { email?: string };
@@ -19,6 +20,20 @@ export interface Desk {
   vote(p: CampPerson, v: CampVote): Promise<void>;
   /** Anything else the desk does: run it, say it, read the desk again. */
   act(run: () => Promise<unknown>, said?: string): Promise<boolean>;
+}
+
+/**
+ * A desk form that tells the page's save bar (components/SaveBar.tsx) what it holds, so Save is in view from the first
+ * change however long the form is, and asks before its words are thrown away.
+ */
+export function DeskForm({ changed, reset, what, ...p }: ComponentProps<typeof Form> & { changed: number; reset(): void; what: string }) {
+  const save = async () => {
+    if (p.off || !(await p.act(p.go, p.said))) return { ok: false as const };
+    p.onDone();
+    return { ok: true as const };
+  };
+  useSaveSurface({ count: changed, save, discard: reset, what });
+  return <Form {...p} onCancel={p.onCancel ? () => { if (confirmLeave()) p.onCancel!(); } : undefined} />;
 }
 
 /** The ids of who marked or voted, as names. The reader is "you". */

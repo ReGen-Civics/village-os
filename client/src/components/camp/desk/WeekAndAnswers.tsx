@@ -5,9 +5,11 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { CAMP_PATH, LIMITS, type DeskView } from "@shared/camp";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import { CHIP_SOFT, FIELD, HINT, LINK, TILE } from "@/components/journey/look";
+import { confirmLeave } from "@/lib/unsavedChanges";
 import { campCall } from "../campApi";
 import { weekday } from "../campDates";
-import { AskTwice, Btn, Form, Panel, ROW, Said, Tick, useFields, type Act } from "../parts";
+import { AskTwice, Btn, Panel, ROW, Said, Tick, useFields, type Act } from "../parts";
+import { DeskForm } from "./deskParts";
 
 /** A box that saves when it is left, and takes up what somebody else saved while nobody is writing in it. */
 function Kept({ value, label, rows = 3, lang, onSave }: { value: string; label: string; rows?: number; lang?: string; onSave(v: string): void }) {
@@ -50,15 +52,15 @@ const EMPTY = { text: "", textEs: "", answer: "", answerEs: "", shown: false };
 
 function AnswerForm({ a = EMPTY, act, onDone }: { a?: typeof EMPTY & { id?: string }; act: Act; onDone(): void }) {
   const { t } = useLingui();
-  const { f, put, line, long } = useFields(a);
+  const { f, put, line, long, changed, reset } = useFields(a);
   return (
-    <Form act={act} go={() => campCall("POST", "/desk/answers", f)} said={t({ message: "Saved.", context: "camp" })} off={!f.text.trim()} onDone={onDone} onCancel={onDone}>
+    <DeskForm changed={changed} reset={reset} what={t({ message: "What we tell guests", context: "camp desk" })} act={act} go={() => campCall("POST", "/desk/answers", f)} said={t({ message: "Saved.", context: "camp" })} off={!f.text.trim()} onDone={onDone} onCancel={onDone}>
       {line("text", t({ message: "What guests ask", context: "camp desk" }), { required: true, autoFocus: true, maxLength: LIMITS.short })}
       {long("answer", t({ message: "What we say", context: "camp desk" }))}
       {line("textEs", t({ message: "The question in Spanish", context: "camp desk" }))}
       {long("answerEs", t({ message: "The answer in Spanish", context: "camp desk" }))}
       <Tick checked={f.shown} onTick={(shown) => put({ shown })}>{t({ message: "Show this on the guests' page", context: "camp desk" })}</Tick>
-    </Form>
+    </DeskForm>
   );
 }
 
@@ -77,7 +79,7 @@ export function Answers({ view, act }: { view: DeskView; act: Act }) {
                 {a.answer ? <Said en={a.answer} x="mt-1" /> : <p className="mt-1 text-destructive">{t({ message: "Still open", context: "camp desk" })}</p>}
                 <div className={`${ROW} mt-3`}>
                   <span className={CHIP_SOFT}>{a.shown && a.answer ? t({ message: "Guests see it", context: "camp desk" }) : t({ message: "Team only", context: "camp desk" })}</span>
-                  <Btn onClick={() => setOpen(a.id)}>{t({ message: "Edit", context: "camp" })}</Btn>
+                  <Btn onClick={() => { if (confirmLeave()) setOpen(a.id); }}>{t({ message: "Edit", context: "camp" })}</Btn>
                   <AskTwice ask={t({ message: "Remove this question and its answer?", context: "camp desk" })} yes={t({ message: "Remove it", context: "camp" })} onYes={() => void act(() => campCall("DELETE", `/desk/answers/${a.id}`), t({ message: "Removed.", context: "camp desk" }))}>{t({ message: "Remove", context: "camp" })}</AskTwice>
                 </div>
               </>
@@ -86,7 +88,7 @@ export function Answers({ view, act }: { view: DeskView; act: Act }) {
         ))}
         {open === "new" ? <li className={TILE}><AnswerForm act={act} onDone={close} /></li> : null}
       </ul>
-      {open === "new" ? null : <Btn k="notice" x="mt-4" onClick={() => setOpen("new")}>{t({ message: "Add a question", context: "camp desk" })}</Btn>}
+      {open === "new" ? null : <Btn k="notice" x="mt-4" onClick={() => { if (confirmLeave()) setOpen("new"); }}>{t({ message: "Add a question", context: "camp desk" })}</Btn>}
     </Panel>
   );
 }

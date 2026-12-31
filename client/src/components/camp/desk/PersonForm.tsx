@@ -4,16 +4,20 @@ import { GROUPS, type CampGroup, type CampPerson, type DeskView } from "@shared/
 import { CARD, H2, HINT, LABEL } from "@/components/journey/look";
 import { campCall } from "../campApi";
 import { longDay, shortWeekday } from "../campDates";
-import { AskTwice, Choice, Form, ROW, TWO, useFields, type Act } from "../parts";
+import { AskTwice, Choice, ROW, TWO, useFields, type Act } from "../parts";
+import { DeskForm } from "./deskParts";
 import { GROUP_WORDS, say } from "./deskWords";
 
 export default function PersonForm({ view, person, email = "", act, onDone }: { view: DeskView; person?: CampPerson; email?: string; act: Act; onDone(removed?: boolean): void }) {
   const { t } = useLingui();
   const { name = "", role = "", group = "first", seats = 1, greet = "", note = "", invitedDays = [] } = person ?? {};
-  const { f, put, line, long, box, pick } = useFields({ name, role, group: group as CampGroup, seats, greet, note, invitedDays, mail: email });
+  const { f, put, line, long, box, pick, changed, reset } = useFields({ name, role, group: group as CampGroup, seats, greet, note, invitedDays, mail: email });
   const days = t({ message: "Days they are asked for", context: "camp desk" });
   return (
-    <Form
+    <DeskForm
+      changed={changed}
+      reset={reset}
+      what={person ? name : t({ message: "Add a person", context: "camp desk" })}
       x={CARD}
       act={act}
       go={() => campCall(person ? "PATCH" : "POST", `/desk/people${person ? `/${person.id}` : ""}`, { ...f, ...(view.host && f.mail !== email ? { email: f.mail } : {}) })}
@@ -54,6 +58,6 @@ export default function PersonForm({ view, person, email = "", act, onDone }: { 
           })}
         </div>
       </div>
-    </Form>
+    </DeskForm>
   );
 }
