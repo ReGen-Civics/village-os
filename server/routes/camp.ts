@@ -70,6 +70,7 @@ import { backdropOf, cleanCode } from "../../shared/entrance";
 import { calendarFile } from "../../shared/campCalendar";
 import { ipBucket } from "../../shared/openProposals";
 import type { AppDeps } from "../lib/appDeps";
+import { invitationEmail } from "../lib/campInvitation";
 import { budgetOf, extraKeysOf, codeMatches, cookieHeader, daysFor, deskView, firstName, forgetMailTo, guestView, hashCode, hashOwn, makeCode, newId, ownMatches, passCookie, placeMark, privateOf, readPass, removeGuest, rsvpOf, signPass } from "../lib/camp";
 import { signLink, verifyLink } from "../lib/comms/links";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
@@ -908,11 +909,7 @@ export function register(app: Express, deps: Deps): void {
     if (await overLimit(`camp-send:${camp.id}`, 150, HOUR)) return refuse(res, 429, "camp.tooMuchMail", "That's a lot of email in an hour. Try again in a little while.");
     const link = linkFor(p);
     const filled = fillMessage(camp.desk.message, p, link, deps.projectName());
-    const text = filled.includes(link) ? filled : `${filled}\n\n${link}`;
-    const html = text
-      .split(/\n{2,}/)
-      .map((para) => `<p>${escapeHtml(para).replaceAll("\n", "<br>").replaceAll(escapeHtml(link), `<a href="${escapeHtml(link)}">${escapeHtml(camp.title)}</a>`)}</p>`)
-      .join("");
+    const { text, html } = await invitationEmail(pool(), { origin: deps.origin(), village: deps.projectName(), subject: camp.desk.subject, title: camp.title, words: filled, link });
     // Claimed before it goes, so a second press while this one is on its way sends nothing.
     if (!(await repo.claimInvitation(pool(), camp.id, p.id, body(req).again === true))) return refuse(res, 409, "camp.alreadySent", "They have had this email. Press send again to send it once more.");
     const sent = await deps.sendEmail({ to: [p.email], origin: "camp.invite", subject: camp.desk.subject, text, html, ...(camp.desk.replyTo ? { replyTo: camp.desk.replyTo } : {}) }).catch(() => ({ sent: false }));

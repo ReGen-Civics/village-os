@@ -885,6 +885,13 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect(mail).toHaveLength(1);
     expect(mail[0]).toMatchObject({ to: ["gale@example.test"], subject: "Come along" });
     expect(mail[0].html).toContain("Bring &lt;boots&gt; &amp; water.");
+    // First of all, one big button to the guest's own page, in the village's letter.
+    const own = /https:\/\/\S+/.exec(mail[0].text!)![0];
+    expect(mail[0].text).toMatch(/^Open your camp page: https:/);
+    const opens = Array.from(mail[0].html.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g), (m) => [m[1], m[2]]);
+    expect(opens[0]).toEqual([own, "Open your camp page"]);
+    expect(opens.map(([url]) => url), "every link in it is their own").toEqual(opens.map(() => own));
+    expect(mail[0].html.indexOf("Open your camp page")).toBeLessThan(mail[0].html.indexOf("Hi Gale"));
     const key = new URLSearchParams(new URL(/https:\/\/\S+/.exec(mail[0].text!)![0]).hash.slice(1)).get("k")!;
     expect((await call("POST /api/camp/enter", { jar: {}, body: { key } })).status).toBe(200);
     expect((await host("POST /api/camp/desk/people/:id/send", {}, { id: gale })).status).toBe(409);
