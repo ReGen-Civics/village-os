@@ -89,10 +89,20 @@ export default function WordsBar({
           ) : trouble ? (
             <span className="text-destructive">{said}</span>
           ) : onUndo ? (
-            t({
-              message: "Saved for everyone.",
-              context: "edit words: the bar after the village's own words were saved, beside Undo",
-            })
+            <>
+              <span className="sm:hidden">
+                {t({
+                  message: "Saved.",
+                  context: "edit words: the bar on a phone after the village's own words were saved, beside Undo",
+                })}
+              </span>
+              <span className="hidden sm:inline">
+                {t({
+                  message: "Saved for everyone.",
+                  context: "edit words: the bar after the village's own words were saved, beside Undo",
+                })}
+              </span>
+            </>
           ) : (
             <>
               <span className="sm:hidden">

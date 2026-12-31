@@ -337,3 +337,8 @@ msgstr "La gente decide sobre dinero con esta cifra, así que se cambia en su pr
 msgctxt "edit words: the page is read in another language than English and these words are kept once, for every language"
 msgid "They have no other language, so this changes them for every reader."
 msgstr "No tienen otro idioma, así que esto las cambia para todas las personas."
+
+# needs-native-review: Edit words, the village's own words, 31 Dec 2026
+msgctxt "edit words: the bar on a phone after the village's own words were saved, beside Undo"
+msgid "Saved."
+msgstr "Guardado."
