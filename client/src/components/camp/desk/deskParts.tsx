@@ -31,7 +31,7 @@ export function useNames(view: DeskView): (ids: readonly string[]) => string {
 /** The day something was marked, short: "5 Jan". */
 export const markedOn = (when: string): string => new Intl.DateTimeFormat(displayLocale(), { day: "numeric", month: "short" }).format(new Date(when));
 
-/** Somebody who is not being invited this time, and is owed a kind reply. The core team hold their place whatever is marked. */
+/** Somebody who is not being invited this time. The core team hold their place whatever is marked. */
 export const heldBack = (p: CampPerson): boolean => !isCore(p) && (p.decision === "no" || p.decision === "wait");
 
 const TONE = { good: "text-open", warn: "text-destructive", "": "text-muted-foreground" };

@@ -21,7 +21,7 @@ export const STEP_WORDS: Record<DeskStep, { name: MessageDescriptor; how: Messag
   decide: { name: msg({ message: "Decide", context: "camp desk, a step" }), how: msg({ message: "The hosts decide. The votes are there to help.", context: "camp desk" }), empty: msg({ message: "Every name has a decision.", context: "camp desk" }) },
   invite: { name: msg({ message: "Invite", context: "camp desk, a step" }), how: msg({ message: "These people have a yes. Each one gets a personal message and the email with their own link.", context: "camp desk" }), empty: msg({ message: "No invites are waiting to go out.", context: "camp desk" }) },
   reply: { name: msg({ message: "Reply", context: "camp desk, a step" }), how: msg({ message: "Guests answer on their own page, and it shows here. Mark a day yourself when somebody tells you another way.", context: "camp desk" }), empty: msg({ message: "No replies are waiting.", context: "camp desk" }) },
-  kind: { name: msg({ message: "Kind reply", context: "camp desk, a step" }), how: msg({ message: "These people are not being invited this time. Tick each one when a kind reply has gone out.", context: "camp desk" }), empty: msg({ message: "No kind replies are owed.", context: "camp desk" }) },
+  kind: { name: msg({ message: "Kind reply", context: "camp desk, a step" }), how: msg({ message: "These people heard about the camp, and are not being invited this time. Tick each one when a kind reply has gone out.", context: "camp desk" }), empty: msg({ message: "No kind replies are owed.", context: "camp desk" }) },
 };
 
 export const DECISION_WORDS: Record<CampDecision, MessageDescriptor> = {
@@ -44,9 +44,9 @@ export const NEXT_WORDS: Record<Exclude<NextStep, "coming_days">, { text: Messag
   coming_open: { text: msg({ message: "Coming. Days to confirm.", context: "camp desk" }), tone: "warn" },
   cant: { text: msg({ message: "Can't come", context: "camp desk" }), tone: "" },
   later_owed: { text: msg({ message: "Held for later. Owed a kind reply.", context: "camp desk" }), tone: "warn" },
-  later_done: { text: msg({ message: "Held for later. Kind reply sent.", context: "camp desk" }), tone: "" },
+  later_done: { text: msg({ message: "Held for later.", context: "camp desk" }), tone: "" },
   no_owed: { text: msg({ message: "Not inviting. Owed a kind reply.", context: "camp desk" }), tone: "warn" },
-  no_done: { text: msg({ message: "Not inviting. Kind reply sent.", context: "camp desk" }), tone: "" },
+  no_done: { text: msg({ message: "Not inviting this time.", context: "camp desk" }), tone: "" },
   undecided_sent: { text: msg({ message: "Invite sent, and no decision recorded yet.", context: "camp desk" }), tone: "warn" },
   waiting: { text: msg({ message: "Invited. Waiting on their days.", context: "camp desk" }), tone: "" },
   email_next: { text: msg({ message: "Personal invite sent. The email is next.", context: "camp desk" }), tone: "" },

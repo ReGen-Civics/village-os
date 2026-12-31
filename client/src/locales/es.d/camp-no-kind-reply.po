@@ -1,0 +1,22 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: a kind reply only to who heard of the camp, 31 Dec 2026
+#: client/src/components/camp/desk/deskWords.ts
+msgctxt "camp desk"
+msgid "Held for later."
+msgstr "Queda para más adelante."
+
+# needs-native-review: a kind reply only to who heard of the camp, 31 Dec 2026
+#: client/src/components/camp/desk/deskWords.ts
+msgctxt "camp desk"
+msgid "Not inviting this time."
+msgstr "Esta vez no se invita."
+
+# needs-native-review: a kind reply only to who heard of the camp, 31 Dec 2026
+#: client/src/components/camp/desk/deskWords.ts
+msgctxt "camp desk"
+msgid "These people heard about the camp, and are not being invited this time. Tick each one when a kind reply has gone out."
+msgstr "Estas personas supieron del campamento y esta vez no van invitadas. Marque cada una cuando haya salido una respuesta amable."

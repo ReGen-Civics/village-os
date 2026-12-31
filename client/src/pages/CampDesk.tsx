@@ -223,7 +223,7 @@ export default function CampDesk() {
 
       <div>
         <div className="flex flex-wrap gap-1 rounded-xl border border-border p-1" role="group" aria-label={t({ message: "Steps", context: "camp desk" })}>
-          {DESK_STEPS.map((s) => <button key={s} type="button" aria-pressed={s === step} className={s === step ? TAB_ON : TAB} onClick={() => { if (leaveWalk()) openStep(s); }}>{say(STEP_WORDS[s].name)} <span className="tabular-nums">{inThis(s).length}</span></button>)}
+          {DESK_STEPS.filter((s) => s !== "kind" || s === step || inThis(s).length).map((s) => <button key={s} type="button" aria-pressed={s === step} className={s === step ? TAB_ON : TAB} onClick={() => { if (leaveWalk()) openStep(s); }}>{say(STEP_WORDS[s].name)} <span className="tabular-nums">{inThis(s).length}</span></button>)}
         </div>
         <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
           <p className={NOTE}>{who ? <strong className="text-foreground">{who}. </strong> : null}{say(STEP_WORDS[step].how)}</p>

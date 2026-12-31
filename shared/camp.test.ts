@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_RSVP, EMPTY_WORDS, LIMITS, OPEN_LINK, bestRuns, blockRefusal, cameByLink, clashes, cleanAddress, cleanRsvp, daysOf, fillMessage, inStep, isDay, mergeWords, EMPTY_DESK_WORDS, minutesOf, nextStep, perDay, readImport, runsOf, totalsOf, readCampFile, type CampBlock, type CampPerson } from "./camp";
+import { EMPTY_RSVP, EMPTY_WORDS, LIMITS, OPEN_LINK, bestRuns, blockRefusal, cameByLink, clashes, cleanAddress, cleanRsvp, daysOf, fillMessage, inStep, isDay, mergeWords, EMPTY_DESK_WORDS, minutesOf, nextStep, owedKindly, perDay, readImport, runsOf, totalsOf, readCampFile, type CampBlock, type CampPerson } from "./camp";
 
 const DAYS = daysOf("2027-01-25", "2027-01-29");
 const [MON, TUE, WED, THU, FRI] = DAYS;
@@ -71,7 +71,10 @@ describe("the desk", () => {
     expect(nextStep(person({ decision: "invite", emailed: true }))).toBe("personal_next");
     expect(nextStep(person({ decision: "invite", invited: true, emailed: true }))).toBe("waiting");
     expect(nextStep(person({ invited: true }))).toBe("undecided_sent");
-    expect(nextStep(person({ decision: "wait" }))).toBe("later_owed");
+    expect(nextStep(person({ decision: "wait", emailed: true }))).toBe("later_owed");
+    for (const heard of [{ invited: true }, { emailed: true }, { reply: "coming" as const, days: [] }]) expect(owedKindly(person({ decision: "no", ...heard }))).toBe(true);
+    // Nobody is told no to something they never heard of.
+    expect([nextStep(person({ decision: "wait" })), nextStep(person({ decision: "no" })), inStep("kind", person({ decision: "no" }), "")]).toEqual(["later_done", "no_done", false]);
     expect(nextStep(person({ decision: "no", kind: true }))).toBe("no_done");
     expect(nextStep(person({ decision: "invite", reply: "coming" }))).toBe("coming_open");
   });
@@ -91,7 +94,7 @@ describe("the desk", () => {
     expect(inStep("invite", person({ decision: "invite", invited: true }), "")).toBe(true);
     expect(inStep("invite", person({ decision: "invite", invited: true, emailed: true }), "")).toBe(false);
     expect(inStep("reply", person({ decision: "invite", emailed: true }), "")).toBe(true);
-    expect(inStep("kind", person({ decision: "no" }), "")).toBe(true);
+    expect(inStep("kind", person({ decision: "no", invited: true }), "")).toBe(true);
   });
 
   it("fills an invitation, and leaves the role line out when there is none to explore", () => {

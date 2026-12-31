@@ -257,12 +257,16 @@ export const mayEnter = (p: Pick<CampPerson, "group" | "decision">): boolean => 
 
 export type NextStep = "coming_days" | "coming_open" | "cant" | "later_owed" | "later_done" | "no_owed" | "no_done" | "undecided_sent" | "waiting" | "email_next" | "personal_next" | "invite" | "decide";
 
+/** Not being invited this time, and they know of the camp: somebody wrote to them, or they answered. Only they are owed a kind reply: nobody is told no to something they never heard of (the lead, 31 Dec 2026). */
+export const owedKindly = (p: Pick<CampPerson, "group" | "decision" | "reply" | "invited" | "emailed">): boolean => !isCore(p) && (p.decision === "no" || p.decision === "wait") && (p.invited || p.emailed || !!p.reply);
+
 /** The one thing that is next for a person. */
 export function nextStep(p: Pick<CampPerson, "group" | "decision" | "reply" | "days" | "kind" | "invited" | "invitedBy" | "emailed">): NextStep {
   if (p.reply === "cant") return "cant";
   if (isComing(p)) return p.days.length ? "coming_days" : "coming_open";
-  if (p.decision === "no") return p.kind ? "no_done" : "no_owed";
-  if (p.decision === "wait") return p.kind ? "later_done" : "later_owed";
+  const owed = owedKindly(p) && !p.kind;
+  if (p.decision === "no") return owed ? "no_owed" : "no_done";
+  if (p.decision === "wait") return owed ? "later_owed" : "later_done";
   if (p.invited || p.emailed) {
     if (!hasYes(p)) return "undecided_sent";
     if (isAsked(p)) return "waiting";
@@ -287,7 +291,7 @@ export function inStep(step: DeskStep, p: CampPerson, myVote: CampVote | ""): bo
     case "reply":
       return p.reply ? isComing(p) && p.days.length === 0 : p.invited || p.emailed;
     case "kind":
-      return !isCore(p) && (p.decision === "no" || p.decision === "wait") && !p.kind;
+      return owedKindly(p) && !p.kind;
   }
 }
 
