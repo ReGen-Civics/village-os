@@ -4,8 +4,8 @@
  * The lead (2026-11-11): "A save button should pop up every time I make a
  * change ... It's something that pops up on the screen for both phone and
  * desktop so it's really obvious." So it is fixed to the bottom of the
- * viewport on every width, lifted above whichever bottom bar the page already
- * has (Admin's Sections bar, the member tab bar), and it says how many changes
+ * viewport on every width, a banner from edge to edge, lifted above whichever
+ * bottom bar the page already has (Admin's Sections bar, the member tab bar), and it says how many changes
  * are waiting.
  *
  * IT SAYS ONLY WHAT THE SERVER SAID (scripts/check-save-honesty.mjs). The
@@ -31,7 +31,7 @@ type Status = "idle" | "saving" | "saved" | "failed";
 
 const UNREACHABLE = msg`The save could not reach the server.`;
 
-const BOTTOM_BARS = "[data-admin-bottom-bar], [data-mobile-tabbar]";
+const BOTTOM_BARS = "[data-admin-bottom-bar], [data-kit-foot], [data-mobile-tabbar]";
 
 /** The room the bar keeps at the end of the page while it shows: the old spacer's 7rem. */
 export const SAVE_BAR_ROOM = "7rem";
@@ -74,7 +74,8 @@ export default function SaveBar({
   const total = useUnsavedTotal();
   const count = leader ? total : 0;
   const dirtyNow = leader ? dirtySurfaces() : [];
-  const what = dirtyNow.length > 1 ? undefined : dirtyNow[0]?.what ?? ownWhat;
+  /** Everywhere something waits, by name, so one Save for all of it says what it saves. */
+  const what = dirtyNow.length ? Array.from(new Set(dirtyNow.map((one) => one.what).filter(Boolean))).join(", ") : ownWhat;
 
   const onSave = async (): Promise<SaveResult> => {
     const dirty = dirtySurfaces();
@@ -201,26 +202,29 @@ export default function SaveBar({
       <p className="sr-only" aria-live="polite" aria-atomic="true">{said}</p>
       {visible && (
         <>
+          {/* A banner across the whole screen in the one act's colour (the lead, 31 Dec 2026: it "follows me and shows how
+              many changes it's tracking and I can make them all at once"). The corner's button steps aside for it. */}
           <div
             data-save-bar=""
+            data-hides-fab=""
             role="region"
             aria-label={t({ message: "Unsaved changes", context: "save bar region" })}
             style={{ bottom: lift }}
-            className={`fixed inset-x-0 z-[55] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] motion-safe:transition-[transform,opacity] motion-safe:duration-300 motion-safe:ease-out ${shown ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0 motion-reduce:translate-y-0 motion-reduce:opacity-100"}`}
+            className={`fixed inset-x-0 z-[55] bg-notice pb-[env(safe-area-inset-bottom)] text-background shadow-sm motion-safe:transition-[transform,opacity] motion-safe:duration-300 motion-safe:ease-out print:hidden ${shown ? "translate-y-0 opacity-100" : "motion-safe:translate-y-4 motion-safe:opacity-0"}`}
           >
             {/* The width is inline: Admin's `.admin-fit` sets max-width outside any layer, which beats a utility class. */}
-            <div style={{ maxWidth: "48rem" }} className="mx-auto rounded-2xl border border-border bg-card px-4 py-3 text-card-foreground shadow-sm">
+            <div style={{ maxWidth: "80rem" }} className="mx-auto px-4 py-3 sm:px-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm font-medium" data-save-bar-status={status}>
+                <p className="min-w-0 text-lg font-semibold leading-snug" data-save-bar-status={status}>
                   {headline}
-                  {what && status !== "saved" && <span className="text-muted-foreground"> · {what}</span>}
+                  {what && status !== "saved" && <span className="block text-sm font-normal">{what}</span>}
                 </p>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={discard}
                     disabled={status === "saving" || count === 0}
-                    className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center justify-center rounded-lg border border-background px-4 py-2 text-sm font-medium text-background hover:bg-background/15 active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-background disabled:opacity-50"
                   >
                     <Trans context="save bar">Discard</Trans>
                   </button>
@@ -229,14 +233,14 @@ export default function SaveBar({
                     onClick={() => void save()}
                     disabled={status === "saving" || count === 0}
                     aria-keyshortcuts="Control+S Meta+S" /* i18n-ok: key names the browser reads, not words */
-                    className="inline-flex min-h-11 items-center justify-center rounded-xl bg-notice px-5 py-2 text-sm font-semibold text-background hover:bg-notice/90 active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl bg-background px-6 py-2 text-base font-semibold text-notice hover:bg-background/90 active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-background focus-visible:ring-offset-2 focus-visible:ring-offset-notice disabled:opacity-60"
                   >
-                    {status === "saving" ? <Trans context="save bar">Saving…</Trans> : <Trans context="save bar">Save</Trans>}
+                    {status === "saving" ? <Trans context="save bar">Saving…</Trans> : count > 1 ? <Trans context="save bar, every change at once">Save all</Trans> : <Trans context="save bar">Save</Trans>}
                   </button>
                 </div>
               </div>
               {status === "failed" && failure && (
-                <div role="alert" className="mt-2 rounded-lg border border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                <div role="alert" className="mt-2 rounded-lg border border-destructive bg-background px-3 py-2 text-sm text-destructive">
                   {failure.failed && failure.failed.length > 0 ? (
                     <>
                       <p className="font-medium">
