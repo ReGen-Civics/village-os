@@ -43,6 +43,26 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.10.6 (2026-12-31)
+
+Two buttons for camp guests, and a small crash put right.
+
+### What changed for your village
+
+- **A camp guest puts their days in Google or Apple Calendar in one press.** Any other calendar can take the file. The entry names the camp and the days, and leaves the place out.
+- **A camp guest can write to the hosts by email.** The addresses in the hosts' own contact words become one "Write an email" button. It opens the guest's own mail, and nothing is sent until they send it.
+- A page no longer reports a crash when the browser's window gets the focus back.
+
+### What you must do
+
+Nothing. If you host a camp and would like the email button, put your address in "Who to call or write to" on the camp's desk.
+
+### Does it touch your data
+
+No. No migration, and going back one release is safe.
+
+---
+
 ## 1.10.5 (2026-12-31)
 
 A banner that keeps your changes, and Edit words on many more pages.
