@@ -607,12 +607,14 @@ export function register(app: Express, deps: Deps): void {
   // names what stands there now, so the approval shows old and new, and words that moved since are left alone.
   const textsNow = async (db: Pool | PoolConnection, camp: CampRow) => {
     const [plan, blocks, answers] = [await repo.dayPlans(db, camp.id), await repo.blocksOf(db, camp.id), await repo.answersOf(db, camp.id)];
-    return { plan, blocks, answers, texts: campTexts({ title: camp.title, words: camp.words, desk: camp.desk, days: daysOf(camp.startsOn, camp.endsOn), plan, blocks, answers }) };
+    return { plan, blocks, answers, ...campTexts({ title: camp.title, words: camp.words, desk: camp.desk, days: daysOf(camp.startsOn, camp.endsOn), plan, blocks, answers }) };
   };
 
   app.get("/api/camp/desk/words", asStaff("camp.host", async (_req, res, { camp }) => {
     res.setHeader("Cache-Control", "no-store");
-    return res.json({ texts: (await textsNow(pool(), camp)).texts.map((x) => ({ where: x.where, now: x.value })) });
+    const { texts, shared } = await textsNow(pool(), camp);
+    // A name two texts share is said, so nobody believes the whole camp was read.
+    return res.json({ texts: texts.map((x) => ({ where: x.where, now: x.value })), sharedNames: shared });
   }));
 
   app.patch("/api/camp/desk/words", asStaff("camp.host", async (req, res, { camp: asked }) => {

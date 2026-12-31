@@ -7,7 +7,7 @@
  * where replies go, the hosts' notice and steps, who reaches out, a place (it may hold an address or a door code), an
  * answer guests don't see, and anything about a person. The list is closed: `campTexts.test.ts` names every field left out.
  */
-import { clock, mergeWords, line, prose, LIMITS, type CampAnswer, type CampBlock, type CampDayPlan, type CampDeskWords, type CampWords, type Day } from "./camp";
+import { clock, line, prose, wordRule, LIMITS, type CampAnswer, type CampBlock, type CampDayPlan, type CampDeskWords, type CampWords, type Day } from "./camp";
 
 const PAGE = ["doorLine", "purpose", "purposeEs", "about", "aboutEs", "expect", "expectEs", "host", "hostEs"] as const satisfies readonly (keyof CampWords)[];
 const INVITE = ["subject", "message", "shortText"] as const satisfies readonly (keyof CampDeskWords)[];
@@ -36,23 +36,29 @@ export interface CampText {
   where: string;
   value: string;
   home: TextHome;
-  /** The text as this place keeps it: its line breaks, its trimming and its length. */
-  clean(v: unknown): string;
+  /** Keeps its line breaks, or stands on one line. */
+  long: boolean;
+  max: number;
 }
 
-/** Every text an agent may read and change, each under one name. Two times or two questions that share a name have none, so a change never lands on the wrong one. */
-export function campTexts(c: CampOfWords): CampText[] {
-  const all: CampText[] = [{ where: "title", value: c.title, home: { in: "title" }, clean: (v) => line(v, 160) }];
-  const word = (k: keyof CampWords) => (v: unknown) => String(mergeWords(c.words, { [k]: v })[k]);
-  const invite = (k: (typeof INVITE)[number]) => (v: unknown) => String(mergeWords(c.desk, { [k]: v })[k]);
-  for (const key of PAGE) all.push({ where: `page.${key}`, value: c.words[key], home: { in: "words", key }, clean: word(key) });
-  for (const key of INVITE) all.push({ where: `invitation.${key}`, value: c.desk[key], home: { in: "desk", key }, clean: invite(key) });
-  for (const day of c.days) for (const key of ["text", "textEs"] as const) all.push({ where: `day ${day}.${key}`, value: c.plan.find((p) => p.day === day)?.[key] ?? "", home: { in: "day", day, key }, clean: (v) => prose(v, LIMITS.text) });
-  for (const b of c.blocks) for (const key of TIME) all.push({ where: `time ${b.day} ${clock(b.start)}.${key}`, value: b[key], home: { in: "time", id: b.id, key }, clean: (v) => (key === "text" || key === "textEs" ? prose(v, LIMITS.text) : line(v, LIMITS.title)) });
-  for (const a of c.answers.filter((x) => x.shown)) for (const key of ANSWER) all.push({ where: `answer ${a.text}.${key}`, value: a[key], home: { in: "answer", id: a.id, key }, clean: (v) => (key === "textEs" ? line(v, LIMITS.short) : prose(v, LIMITS.text)) });
+function everyText(c: CampOfWords): CampText[] {
+  const all: CampText[] = [{ where: "title", value: c.title, home: { in: "title" }, long: false, max: 160 }];
+  for (const key of PAGE) all.push({ where: `page.${key}`, value: c.words[key], home: { in: "words", key }, ...wordRule(key) });
+  for (const key of INVITE) all.push({ where: `invitation.${key}`, value: c.desk[key], home: { in: "desk", key }, ...wordRule(key) });
+  const body = { long: true, max: LIMITS.text };
+  for (const day of c.days) for (const key of ["text", "textEs"] as const) all.push({ where: `day ${day}.${key}`, value: c.plan.find((p) => p.day === day)?.[key] ?? "", home: { in: "day", day, key }, ...body });
+  // A time carries its title in its name: two times that change places while an approval waits then answer to neither name.
+  for (const b of c.blocks.filter((x) => c.days.includes(x.day))) for (const key of TIME) all.push({ where: `time ${b.day} ${clock(b.start)} ${b.title}.${key}`, value: b[key], home: { in: "time", id: b.id, key }, ...(key === "text" || key === "textEs" ? body : { long: false, max: LIMITS.title }) });
+  for (const a of c.answers.filter((x) => x.shown)) for (const key of ANSWER) all.push({ where: `answer ${a.text}.${key}`, value: a[key], home: { in: "answer", id: a.id, key }, ...(key === "textEs" ? { long: false, max: LIMITS.short } : body) });
+  return all;
+}
+
+/** Every text an agent may read and change, each under one name, and the names two texts share: those a person changes, so a change never lands on the wrong one. */
+export function campTexts(c: CampOfWords): { texts: CampText[]; shared: string[] } {
+  const all = everyText(c);
   const named = new Map<string, number>();
   for (const x of all) named.set(x.where, (named.get(x.where) ?? 0) + 1);
-  return all.filter((x) => named.get(x.where) === 1);
+  return { texts: all.filter((x) => named.get(x.where) === 1), shared: Array.from(named.keys()).filter((k) => named.get(k)! > 1) };
 }
 
 export interface TextChange {
@@ -74,6 +80,11 @@ export function otherLanguageLeft(changes: readonly { where: string }[], texts: 
   return left.filter((w, i) => left.indexOf(w) === i);
 }
 
+/** A text cleaned as its place keeps it, and never cut: what differs or runs too long is said, and nothing is trimmed away unseen. */
+const whole = (x: CampText, v: unknown): string => (x.long ? prose : line)(v, Infinity);
+/** Characters that draw nothing: a text made of them alone is an empty text. */
+const UNSEEN = /[\s\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0]/g;
+
 /** A caller's list against the texts as they stand: every change, or the first thing wrong with it. Nothing is taken in part. Pure. */
 export function readTextChanges(sent: unknown, texts: readonly CampText[]): { ok: true; changes: TextChange[] } | { ok: false; refusal: TextRefusal } {
   const no = (code: TextRefusal["code"], where = "") => ({ ok: false as const, refusal: { code, where: where.slice(0, 200) } });
@@ -86,11 +97,10 @@ export function readTextChanges(sent: unknown, texts: readonly CampText[]): { ok
     const text = texts.find((x) => x.where === where);
     if (!text || seen.has(where) || Object.keys(c).some((k) => !["where", "was", "now"].includes(k))) return no("unknown", where);
     seen.add(where);
-    if (typeof c.was !== "string" || text.clean(c.was) !== text.value) return no("moved", where);
-    const now = text.clean(c.now);
-    if (!now) return no("empty", where);
-    // Cut to fit, it would not say what the approval showed.
-    if (text.clean(`${String(c.now).trim()}x`) === now) return no("long", where);
+    if (typeof c.was !== "string" || whole(text, c.was) !== whole(text, text.value)) return no("moved", where);
+    const now = whole(text, c.now);
+    if (!now.replace(UNSEEN, "")) return no("empty", where);
+    if (now.length > text.max) return no("long", where);
     changes.push({ where, home: text.home, now });
   }
   return { ok: true, changes };

@@ -401,25 +401,57 @@ describe.skipIf(!DB)("the camp's routes", () => {
     const q = (await host("POST /api/camp/desk/answers", { text: "Is there food?", answer: "Breakfast.", shown: true })).body.id;
     const b = (await host("POST /api/camp/desk/blocks", { day: DAYS[1], start: 480, end: 540, title: "Breakfast", kind: "meal" })).body.id;
     const now = await words();
-    expect(now).toMatchObject({ "page.about": "Five days.", "invitation.message": "Hi {name}", "answer Is there food?.answer": "Breakfast.", [`time ${DAYS[1]} 8:00.title`]: "Breakfast" });
+    expect(now).toMatchObject({ "page.about": "Five days.", "invitation.message": "Hi {name}", "answer Is there food?.answer": "Breakfast.", [`time ${DAYS[1]} 8:00 Breakfast.title`]: "Breakfast" });
     expect(JSON.stringify(now)).not.toMatch(/\+000 1111|hosts@example|4711/);
     const change = (where: string, to: string, was = now[where]) => ({ where, was, now: to });
-    const list = [change("page.about", "Hello, beautiful humans!"), change("invitation.message", "Dear {name}"), change("answer Is there food?.answer", "Brunch and dinner."), change(`time ${DAYS[1]} 8:00.title`, "Fruit and coffee"), change(`day ${DAYS[4]}.text`, "Harvest.")];
+    const list = [change("page.about", "Hello, beautiful humans!"), change("invitation.message", "Dear {name}"), change("answer Is there food?.answer", "Brunch and dinner."), change(`time ${DAYS[1]} 8:00 Breakfast.title`, "Fruit and coffee"), change(`day ${DAYS[4]}.text`, "Harvest.")];
     expect((await host("PATCH /api/camp/desk/words", { changes: [...list, change("page.host", "Ari", "somebody else")] })).body).toMatchObject({ code: "camp.wordsMoved" });
     expect(await words(), "one wrong, and none is written").toEqual(now);
     expect((await call("PATCH /api/camp/desk/words", { as: PLANNER, body: { changes: list } })).status).toBe(403);
     expect((await host("PATCH /api/camp/desk/words", { changes: list })).body).toEqual({ ok: true, changed: 5, otherLanguageLeft: ["page.aboutEs"] });
-    expect(await words()).toMatchObject(Object.fromEntries(list.map((x) => [x.where, x.now])));
+    // The renamed time answers to its new name now.
+    expect(await words()).toMatchObject(Object.fromEntries(list.map((x) => [x.where.replace("Breakfast", "Fruit and coffee"), x.now])));
     const desk = (await host("GET /api/camp/desk")).body;
     expect([desk.words.contact, desk.desk.replyTo, desk.startsOn], "what the list never touches").toEqual(["Nia +000 1111", "hosts@example.test", DAYS[0]]);
     expect(desk.blocks.find((x: any) => x.id === b)).toMatchObject({ start: 480, end: 540, kind: "meal" });
     expect((await host("PATCH /api/camp/desk/words", { changes: list })).body, "sent again, they say something else now").toMatchObject({ code: "camp.wordsMoved" });
+    expect((await call("GET /api/camp/desk/words", { as: PLANNER })).status, "only a host, or a host's agent, reads the list").toBe(403);
     const two = await Promise.all(["One", "Two"].map((to) => host("PATCH /api/camp/desk/words", { changes: [change("page.about", to, "Hello, beautiful humans!")] })));
     expect(two.map((x) => x.status).sort(), "two at once: one of them").toEqual([200, 409]);
     await host("DELETE /api/camp/desk/answers/:id", {}, { id: q });
     await host("DELETE /api/camp/desk/blocks/:id", {}, { id: b });
     await host("PUT /api/camp/desk/settings", { words: words0, desk: desk0 });
     await host("PUT /api/camp/desk/days/:day", { text: "" }, { day: DAYS[4] });
+  });
+
+  it("lets a person's newer words stand when both write at once, and keeps nothing of a list that fails halfway", async () => {
+    const words = async () => Object.fromEntries((await host("GET /api/camp/desk/words")).body.texts.map((x: any) => [x.where, x.now])) as Record<string, string>;
+    const words0 = (await host("GET /api/camp/desk")).body.words;
+    await host("PUT /api/camp/desk/settings", { words: { about: "Old words." } });
+    // A person holds the camp's row, the agent's change waits behind it, the person saves and lets go.
+    const person = await pool.getConnection();
+    await person.beginTransaction();
+    const [[row]] = (await person.query("SELECT id FROM camps ORDER BY created_at DESC, id DESC LIMIT 1 FOR UPDATE")) as any;
+    const agent = host("PATCH /api/camp/desk/words", { changes: [{ where: "page.about", was: "Old words.", now: "The agent's words." }] });
+    await new Promise((r) => setTimeout(r, 300));
+    await person.query("UPDATE camps SET words = JSON_SET(words, '$.about', 'A person was newer.') WHERE id = ?", [row.id]);
+    await person.commit();
+    person.release();
+    expect((await agent).body).toMatchObject({ code: "camp.wordsMoved" });
+    expect((await words())["page.about"]).toBe("A person was newer.");
+
+    const b = (await host("POST /api/camp/desk/blocks", { day: DAYS[1], start: 480, end: 540, title: "Breakfast", kind: "meal" })).body.id;
+    const before = await words();
+    await pool.query("CREATE TRIGGER camp_words_stop BEFORE UPDATE ON camp_blocks FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'no'"); // module-review-ok: this suite's own scratch schema, to make the second write fail
+    try {
+      const half = host("PATCH /api/camp/desk/words", { changes: [{ where: "title", was: before.title, now: "Half written" }, { where: `time ${DAYS[1]} 8:00 Breakfast.title`, was: "Breakfast", now: "Fruit" }] });
+      await expect(half).rejects.toThrow();
+    } finally {
+      await pool.query("DROP TRIGGER camp_words_stop"); // module-review-ok: as above
+    }
+    expect(await words(), "the first write went back with the second").toEqual(before);
+    await host("DELETE /api/camp/desk/blocks/:id", {}, { id: b });
+    await host("PUT /api/camp/desk/settings", { words: words0 });
   });
 
   it("never writes the code in a subject, which the village keeps, and never puts a key where a server's log could hold it", async () => {
