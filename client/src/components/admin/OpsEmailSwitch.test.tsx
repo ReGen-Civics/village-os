@@ -63,6 +63,7 @@ describe("OpsEmailSwitch", () => {
     expect(screen.getByText("1 change not saved yet")).toBeTruthy();
     // Discard puts the stored value back.
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    fireEvent.click(screen.getByRole("button", { name: "Throw away" }));
     await waitFor(() => expect(select.value).toBe("off"));
   });
 });

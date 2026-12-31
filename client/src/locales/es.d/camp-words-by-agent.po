@@ -1,0 +1,52 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: an agent changes the camp's words with the holder's yes, 31 Dec 2026
+#: client/src/components/governance/work/AgentConfirmations.tsx
+msgctxt "agent confirmations, the new words of a text"
+msgid "It will say"
+msgstr "Dirá"
+
+# needs-native-review: an agent changes the camp's words with the holder's yes, 31 Dec 2026
+#: client/src/components/governance/work/AgentConfirmations.tsx
+msgctxt "agent confirmations, the old words of a text"
+msgid "It says now"
+msgstr "Ahora dice"
+
+# needs-native-review: an agent changes the camp's words with the holder's yes, 31 Dec 2026
+#: client/src/components/governance/work/AgentConfirmations.tsx
+msgctxt "agent confirmations, a text that is empty now"
+msgid "Nothing yet"
+msgstr "Nada todavía"
+
+# needs-native-review: an agent changes the camp's words with the holder's yes, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "Say what {where} should read. Only a person empties a text. Nothing was changed."
+msgstr "Indique qué debe decir {where}. Solo una persona deja vacío un texto. No se cambió nada."
+
+# needs-native-review: an agent changes the camp's words with the holder's yes, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "That is too long for {where}. Nothing was changed."
+msgstr "Eso es demasiado largo para {where}. No se cambió nada."
+
+# needs-native-review: an agent changes the camp's words with the holder's yes, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "The words at {where} are not the ones you named. Read them again first. Nothing was changed."
+msgstr "El texto de {where} no es el que usted indicó. Léalo de nuevo primero. No se cambió nada."
+
+# needs-native-review: an agent changes the camp's words with the holder's yes, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "Name the words to change, each with what it says and what it should say."
+msgstr "Indique los textos por cambiar, cada uno con lo que dice y lo que debe decir."
+
+# needs-native-review: an agent changes the camp's words with the holder's yes, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "No words of the camp are called {where}. Nothing was changed."
+msgstr "Ningún texto del campamento se llama {where}. No se cambió nada."

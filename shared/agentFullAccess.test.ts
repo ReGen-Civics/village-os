@@ -56,7 +56,7 @@ import {
   READS_OPEN_KEPT,
   recipientsProblem,
   fullAccessBodyProblem,
-  fullAccessDecision,
+  fullAccessDesk, fullAccessDecision,
   fullAccessFloor,
   namesCode,
   parseFullAccessDoc,
@@ -239,7 +239,7 @@ describe("the walk: every route the server registers that a floor rule names is 
       for (const open of [false, true]) {
         const key = floorRuleFor(r.method, r.path, open);
         if (!key) continue;
-        // The camp's two named set-up writes are the one hole in its rule (the lead, 29 Dec 2026), held by their own tests below.
+        // The camp's named routes are the one hole in its rule (the lead, 29 Dec 2026), held by their own tests below.
         if (key === "camp" && FULL_ACCESS_DESKS.some((e) => e.method === r.method && e.path === r.pattern)) continue;
         floored++;
         seen.add(key);
@@ -280,10 +280,10 @@ describe("what full access opens, and how", () => {
   describe("a module's own desk: the camp's (the lead, 29 Dec 2026)", () => {
     /** Every camp route the server registers, as a path that could be called. A new one is in here the day it lands. */
     const camp = Array.from(readFileSync("server/routes/camp.ts", "utf8").matchAll(/app\.(get|post|put|patch|delete)\("(\/api\/camp[^"]*)"/g), (m) => ({ method: m[1]!.toUpperCase(), route: m[2]!, path: m[2]!.replace(":day", "2027-01-25").replace(/:[A-Za-z]+/g, "x-1") }));
-    const named = ["POST /api/camp/desk/import", "POST /api/camp/desk/start"];
+    const named = ["GET /api/camp/desk/words", "PATCH /api/camp/desk/words", "POST /api/camp/desk/import", "POST /api/camp/desk/start"];
     const reads = { ...FULL, readsOpen: true };
 
-    it("opens the two set-up writes and not one other camp route, with open reads too", () => {
+    it("opens the set-up writes and the camp's own words, and not one other camp route, with open reads too", () => {
       expect(camp.length).toBeGreaterThan(30);
       expect(FULL_ACCESS_DESKS.map((e) => `${e.method} ${e.path}`).sort()).toEqual(named);
       for (const opts of [FULL, reads]) {
@@ -291,7 +291,7 @@ describe("what full access opens, and how", () => {
         // The guests' door, and the number that says something moved, answer a stranger too: open reads ask them as a member.
         expect(open.filter((r) => !["GET /api/camp/door", "GET /api/camp/rev"].includes(r)).sort()).toEqual(named);
       }
-      for (const [m, path] of [["POST", "something-new"], ["POST", "start/again"], ["PUT", "import"], ["POST", "people"], ["PUT", "settings"]] as const) {
+      for (const [m, path] of [["POST", "something-new"], ["POST", "start/again"], ["PUT", "import"], ["POST", "people"], ["PUT", "settings"], ["POST", "words"], ["PATCH", "words/x"], ["DELETE", "words"]] as const) {
         expect(fullAccessDecision(m, `/api/camp/desk/${path}`, EMPTY, SELF, FULL), path).toMatchObject({ ok: false, code: "always_a_person" });
       }
     });
@@ -315,6 +315,11 @@ describe("what full access opens, and how", () => {
       expect(effectiveAgentAdminPaths({ paths: [own] })).toEqual({ paths: [own] });
       expect(effectiveAgentAdminPaths({ paths: [] })).toEqual({ paths: [] });
       for (const odd of [null, "x", { paths: "x" }, { paths: [null, own] }]) expect(effectiveAgentAdminPaths(odd), JSON.stringify(odd)).toEqual(DEFAULT_AGENT_ADMIN_PATHS);
+    });
+
+    it("reads the camp's own words as a read, and changes them only as a write the holder confirms", () => {
+      expect(fullAccessDecision("GET", "/api/camp/desk/words", EMPTY, SELF, FULL)).toMatchObject({ ok: true, write: false });
+      expect(fullAccessDecision("PATCH", "/api/camp/desk/words", EMPTY, SELF, FULL)).toMatchObject({ ok: true, write: true, confirm: "agent", fullAccess: true });
     });
 
     it("stays shut to any other agent, and to this one with the switch off", () => {
@@ -699,7 +704,8 @@ describe("25 Nov 2026: reads open for the full-access seat", () => {
         expect(d, r.pattern).toMatchObject({ ok: false });
       } else if (d.ok) {
         opened++;
-        expect(d, r.pattern).toMatchObject({ readOpen: true, write: false });
+        // A module's own named read is opened by name, with the switch on or off (DESK in shared/agentFullAccess.ts).
+        expect(d, r.pattern).toMatchObject(fullAccessDesk("GET", r.path) ? { fullAccess: true, write: false } : { readOpen: true, write: false });
       }
     }
     expect(opened).toBeGreaterThan(100);

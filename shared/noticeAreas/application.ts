@@ -10,6 +10,10 @@ import type { NoticeKeyDef } from "../noticeKeyDefs";
 import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const APPLICATION_NOTICE_KEYS = {
+  "application.keptConfirmBounced": { type: "application_unconfirmed", values: { roles: "commaList" } },
+  "application.keptConfirmSpam": { type: "application_unconfirmed", values: { roles: "commaList" } },
+  "application.unseenConfirmBounced": { type: "application_unconfirmed", values: { roles: "commaList" } },
+  "application.unseenConfirmSpam": { type: "application_unconfirmed", values: { roles: "commaList" } },
   "application.arrived": { type: "application_arrived", values: { roles: "commaList" } },
   "application.closingWarning": { type: "application_stale", values: { roles: "text", days: "count" } },
   "application.conversationNotes": { type: "application_conversation_notes", values: { roles: "commaList" } },
@@ -34,6 +38,22 @@ export const APPLICATION_NOTICE_KEYS = {
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const APPLICATION_NOTICE_MESSAGES = {
+  "application.keptConfirmBounced": {
+    title: { message: "The confirmation email for an application did not arrive: {roles}", context: "notice application, title" },
+    body: { message: "The address on it is still not confirmed, so other emails to it may not arrive. Open the application to read it.", context: "notice application, body" },
+  },
+  "application.keptConfirmSpam": {
+    title: { message: "The confirmation email for an application was marked as spam: {roles}", context: "notice application, title" },
+    body: { message: "The address on it is still not confirmed, so other emails to it may not arrive. Open the application to read it.", context: "notice application, body" },
+  },
+  "application.unseenConfirmBounced": {
+    title: { message: "The confirmation email for an application did not arrive: {roles}", context: "notice application, title" },
+    body: { message: "Nobody has confirmed the address, so the application can't be opened. It is cleared 48 hours after it was sent unless they confirm.", context: "notice application, body" },
+  },
+  "application.unseenConfirmSpam": {
+    title: { message: "The confirmation email for an application was marked as spam: {roles}", context: "notice application, title" },
+    body: { message: "Nobody has confirmed the address, so the application can't be opened. It is cleared 48 hours after it was sent unless they confirm.", context: "notice application, body" },
+  },
   "application.arrived": {
     title: { message: "A proposal arrived for {roles}", context: "notice application, title" },
     body: { message: "The circle will be asked once the conversations are written up.", context: "notice application, body" },

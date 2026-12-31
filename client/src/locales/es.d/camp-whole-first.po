@@ -1,0 +1,46 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the camp asks for the whole of it first, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "You're in for the whole camp, {name}."
+msgstr "{name}, nos vemos todo el campamento."
+
+# needs-native-review: the camp asks for the whole of it first, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Can you join us for the whole camp, {name}?"
+msgstr "{name}, ¿puede acompañarnos todo el campamento?"
+
+# needs-native-review: the camp asks for the whole of it first, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "We'd love you with us from start to finish. If you can't make it all, pick the days that work for you."
+msgstr "Nos encantaría tenerle de principio a fin. Si no puede venir a todo, elija los días que le sirvan."
+
+# needs-native-review: the camp asks for the whole of it first, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Choose every day you could make."
+msgstr "Elija todos los días en que podría venir."
+
+# needs-native-review: the camp asks for the whole of it first, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Yes, the whole camp"
+msgstr "Sí, todo el campamento"
+
+# needs-native-review: the camp asks for the whole of it first, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Or pick the days that work for you"
+msgstr "O elija los días que le sirvan"
+
+# needs-native-review: the camp asks for the whole of it first, 31 Dec 2026
+#: client/src/components/camp/Welcome.tsx
+msgctxt "camp"
+msgid "Say you're coming"
+msgstr "Cuéntenos si viene"

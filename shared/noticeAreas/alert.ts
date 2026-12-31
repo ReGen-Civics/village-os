@@ -29,6 +29,8 @@ export const ALERT_NOTICE_KEYS = {
   "alert.forumPostFlagged": { type: "moderation", values: {} },
   "alert.forumReportSerious": { type: "moderation", values: {} },
   "alert.interviewSkipped": { type: "governance", values: { skippedRole: "text" } },
+  "alert.confirmationBounced": { type: "application_unconfirmed", values: { roles: "commaList" } },
+  "alert.confirmationSpam": { type: "application_unconfirmed", values: { roles: "commaList" } },
   "alert.keptEmailFailed": { type: "governance", values: {} },
   "alert.launchVoteNotLanded": { type: "governance", values: { title: "text" } },
   "alert.libraryDigest": { type: "library", values: { overdue: "count" } },
@@ -129,6 +131,12 @@ export const ALERT_NOTICE_MESSAGES = {
   },
   "alert.interviewSkipped": {
     title: { message: "Nobody is left to interview for {skippedRole}, so that conversation was skipped", context: "notice alert, title" },
+  },
+  "alert.confirmationBounced": {
+    title: { message: "The confirmation email for an application did not arrive: {roles}", context: "notice alert, title" },
+  },
+  "alert.confirmationSpam": {
+    title: { message: "The confirmation email for an application was marked as spam: {roles}", context: "notice alert, title" },
   },
   "alert.keptEmailFailed": {
     title: { message: "A proposal came in, but its confirmation email failed. We kept it, marked as not confirmed, and will try the email again every hour.", context: "notice alert, title" },
