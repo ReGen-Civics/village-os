@@ -82,4 +82,14 @@ describe("the camp's forms", () => {
     await waitFor(() => expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(false));
     expect(done).not.toHaveBeenCalled();
   });
+
+  it("offers a letter to every address in the hosts' contact words, beside the call, and none when there is none", () => {
+    const view = (contact: string) => ({ title: "Fireside Camp", words: { contact }, confirmed: 0, guests: [] }) as unknown as GuestView;
+    const page = wrap(<Around view={view("Nia on WhatsApp: +000 0000 0000. Or email camp@village.example and hosts@village.example.")} />);
+    expect(screen.getByRole("link", { name: "Write an email" }).getAttribute("href")).toBe("mailto:camp@village.example,hosts@village.example?subject=Fireside%20Camp");
+    expect(screen.getByRole("link", { name: "Write on WhatsApp: +000 0000 0000" })).toBeTruthy();
+    page.unmount();
+    wrap(<Around view={view("Nia on WhatsApp: +000 0000 0000")} />);
+    expect(screen.queryByRole("link", { name: "Write an email" })).toBeNull();
+  });
 });
