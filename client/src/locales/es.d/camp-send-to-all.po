@@ -128,3 +128,9 @@ msgstr "El correo cambió desde que usted lo leyó. No se envió nada. Léalo de
 msgctxt "server message: camp"
 msgid "An email to them was started, and we don't know whether it went. Ask them, or send it again from Walk the list."
 msgstr "Se empezó un correo para esta persona, y no sabemos si salió. Pregúntele, o envíelo de nuevo desde Recorrer la lista."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, emails"
+msgid "Already answered, or came by the open link: {told}."
+msgstr "Ya respondieron, o llegaron por el enlace abierto: {told}."

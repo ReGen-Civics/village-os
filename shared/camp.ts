@@ -24,6 +24,7 @@
  * Pure and isomorphic: no clock is read here and nothing is fetched.
  */
 
+import type { CampPicture } from "./campPictures";
 import type { EntranceBackdrop } from "./entrance";
 
 export const CAMP_MODULE = "camp";
@@ -338,6 +339,8 @@ export interface CampWords {
   hostEs: string;
   contact: string;
   place: string;
+  /** A picture on each line, with its day (shared/campPictures.ts). */
+  pictures: string;
 }
 
 export interface CampDeskWords {
@@ -355,10 +358,10 @@ export interface CampDeskWords {
   replyTo: string;
 }
 
-export const EMPTY_WORDS: CampWords = { doorLine: "", purpose: "", purposeEs: "", about: "", aboutEs: "", expect: "", expectEs: "", host: "", hostEs: "", contact: "", place: "" };
+export const EMPTY_WORDS: CampWords = { doorLine: "", purpose: "", purposeEs: "", about: "", aboutEs: "", expect: "", expectEs: "", host: "", hostEs: "", contact: "", place: "", pictures: "" };
 export const EMPTY_DESK_WORDS: CampDeskWords = { notice: "", stepVote: "", stepDecide: "", stepInvite: "", stepReply: "", leads: [], subject: "", message: "", shortText: "", replyTo: "" };
 
-const LONG_WORDS: ReadonlySet<string> = new Set(["purpose", "purposeEs", "about", "aboutEs", "expect", "expectEs", "message"]);
+const LONG_WORDS: ReadonlySet<string> = new Set(["purpose", "purposeEs", "about", "aboutEs", "expect", "expectEs", "pictures", "message"]);
 
 /** One line of text, trimmed and cut to a length. */
 export const line = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -608,6 +611,7 @@ export interface GuestView {
   confirmed: number;
   /** Guests who said their name may be shown: a first name and their days. Empty until `confirmed` says a number. */
   guests: { name: string; days: Day[] }[];
+  pictures: CampPicture[];
   perDay: Record<Day, number>;
   runs: Run[];
   /** `hasEmail` is false for a guest the village has no address for: they came by their private link, and may add their own. */

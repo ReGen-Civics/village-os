@@ -167,6 +167,15 @@ A guest's name is shown to other guests only when they say so. Who is coming sho
 in `shared/camp.ts`): how many, and the names of those who chose to share theirs. Until then neither reaches the page,
 so nobody meets an empty room.
 
+## Its pictures
+
+The hosts keep a list in Camp settings, a picture on each line: its day, its address, what it shows, and the same in
+Spanish, with `|` between them (`shared/campPictures.ts`). The first one of a day stands on that day's card where guests
+say when they can come, all of a day's stand over its times, and those with no day stand over What to expect. A picture
+stands where it is kept, on https or in the village's own uploads, and one that can't be loaded goes away with its words.
+An agent changes the list as it changes the camp's other words, with the holder's yes. Whoever is in a picture has to
+agree to it, and a child's parent for a child: the page can't know, so the hosts do.
+
 ## The schedule
 
 `held` blocks are fixed by the hosts, `meal` is a meal, and `open` waits for its guests. A guest offers a

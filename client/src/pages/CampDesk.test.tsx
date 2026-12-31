@@ -355,7 +355,7 @@ describe("the camp's desk", () => {
       fireEvent.click(door()!);
       const panel = screen.getByRole("region", { name: "Send the email to everyone who is ready" });
       expect(ticked()).toEqual(["+Gale", "+Finn", "+Lake", "+Moss"]);
-      for (const out of ["No yes yet: Nia.", "No email on file: Ivy.", "Started and never confirmed: Ash.", "Already had it: Sol.", "Save the dates", "Hi Gale, come: (their own link)"]) expect(panel.textContent).toContain(out);
+      for (const out of ["No yes yet: Nia.", "No email on file: Ivy.", "Started and never confirmed: Ash.", "Already had it: Sol.", "Already answered, or came by the open link: Bay and Came by the link.", "Save the dates", "Hi Gale, come: (their own link)"]) expect(panel.textContent).toContain(out);
       fireEvent.click(within(panel).getByRole("checkbox", { name: "Finn" }));
       let [on, most] = [0, 0];
       for (const id of ["g1", "g8", "g9"]) answers[`/desk/people/${id}/send`] = async () => { most = Math.max(most, ++on); await new Promise((r) => setTimeout(r, 5)); on--; if (id === "g8") return no("They asked this village for no email.", 409, "camp.stopped")(); return {}; };
@@ -426,17 +426,16 @@ describe("the camp's desk", () => {
     it("ticks nobody who joined the list after it was read, and skips somebody who answered meanwhile", async () => {
       await open(at(PEOPLE));
       fireEvent.click(door()!);
-      answers["/desk"] = async () => at(PEOPLE.map((p) => (p.id === "p1" ? guest("p1", "Nia") : p.id === "g8" ? { ...p, reply: "cant" } : p)));
-      answers["/rev"] = async () => ({ rev: 2 });
-      fireEvent.click(screen.getAllByRole("button", { name: "Add a person" })[0]!);
-      fireEvent.click(door()!);
-      expect(ticked()).toEqual(["+Gale", "+Finn", "+Lake", "+Moss"]);
-      answers["/desk/people/g1/send"] = async () => { await act(async () => { window.dispatchEvent(new Event("focus")); document.dispatchEvent(new Event("visibilitychange")); }); return {}; };
-      await waitFor(() => expect(ticked()).toEqual(["-Nia", "+Gale", "+Finn", "+Moss"].sort((a, b) => ticked().indexOf(a) - ticked().indexOf(b))), { timeout: 8000 });
-      press("Send to 3 people now");
-      await says("Sent to 3 of 3");
-      expect(mails().map(([, path]) => String(path).split("/")[3])).toEqual(expect.not.arrayContaining(["p1", "g8"]));
-    }, 15_000);
+      /** The page comes back to the front, and reads the desk again because its number moved. */
+      const reads = (people: object[], rev: number) => { answers["/desk"] = async () => at(people, { rev }); answers["/rev"] = async () => ({ rev }); fireEvent(document, new Event("visibilitychange")); };
+      const joined = PEOPLE.map((p) => (p.id === "p1" ? guest("p1", "Nia") : p));
+      reads(joined, 2);
+      await waitFor(() => expect(ticked()).toEqual(["+Gale", "+Finn", "+Lake", "+Moss", "-Nia"]));
+      press("Send to 4 people now");
+      reads(joined.map((p) => (p.id === "g8" ? { ...p, reply: "cant" } : p)), 3);
+      await says("Sent to 3 of 4");
+      expect(mails().map(([, path]) => String(path).split("/")[3])).toEqual(["g1", "g2", "g9"]);
+    });
   });
 });
 

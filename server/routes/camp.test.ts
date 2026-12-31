@@ -1045,13 +1045,22 @@ describe.skipIf(!DB)("the camp's routes", () => {
     await host("DELETE /api/camp/desk/people/:id", {}, { id });
   });
 
+  it("shows a guest the hosts' pictures by day, and drops a line that is none", async () => {
+    const words = (await call("GET /api/camp/desk", { as: HOST })).body.words;
+    expect((await host("PUT /api/camp/desk/settings", { words: { pictures: `${DAYS[0]} | https://example.test/a.webp | Walk the land | Caminar\n| javascript:alert(1) | No\n | /uploads/tent.webp | The tent` } })).status).toBe(200);
+    const v = (await call("GET /api/camp/me", { jar: await enter(gale) })).body;
+    expect(v.pictures).toEqual([{ day: DAYS[0], url: "https://example.test/a.webp", alt: "Walk the land", altEs: "Caminar" }, { day: "", url: "/uploads/tent.webp", alt: "The tent", altEs: "" }]);
+    expect(v.words.pictures, "the hosts' own list stays with them").toBe("");
+    await host("PUT /api/camp/desk/settings", { words });
+  });
+
   it("sends a guest exactly what a guest may read", async () => {
     await host("POST /api/camp/desk/answers", { text: "Is the budget settled?", answer: "SECRET BUDGET", shown: false });
     await host("POST /api/camp/desk/answers", { text: "What do I bring?", answer: "Boots", shown: true });
     await host("PUT /api/camp/desk/settings", { desk: { notice: "SECRET NOTICE" }, words: { host: "Nia holds the camp." } });
     const jar = await enter(gale);
     const v = (await call("GET /api/camp/me", { jar })).body;
-    expect(Object.keys(v).sort()).toEqual(["answers", "blocks", "confirmed", "coreFrom", "days", "desk", "endsOn", "feedback", "guests", "harvest", "host", "me", "mineDays", "offers", "onList", "perDay", "plan", "rev", "runs", "startsOn", "timezone", "title", "words"].sort());
+    expect(Object.keys(v).sort()).toEqual(["answers", "blocks", "confirmed", "coreFrom", "days", "desk", "endsOn", "feedback", "guests", "harvest", "host", "me", "mineDays", "offers", "onList", "perDay", "pictures", "plan", "rev", "runs", "startsOn", "timezone", "title", "words"].sort());
     expect(Object.keys(v.me)).toEqual(["name", "seats", "hasEmail", "rsvp", "calendar"]);
     expect(v.answers.map((a: any) => a.text)).toEqual(["What do I bring?"]);
     expect([v.host, v.desk]).toEqual([false, false]);

@@ -67,13 +67,14 @@ export default function SendToAll({ view, act, onDone }: { view: DeskView; act: 
   const chosen = ready.filter((p) => picked.includes(p.id));
   const list = (all: readonly CampPerson[]) => new Intl.ListFormat(displayLocale()).format(all.map((p) => p.name));
   const names = (who: (p: CampPerson) => boolean) => list(view.people.filter(who));
-  const [bare, unsure, noYes, had] = [names((p) => waits(p) && !p.hasEmail), names((p) => p.emailUnsure), names((p) => !hasYes(p) && !p.decision && !isAside(p)), names((p) => p.emailed)];
+  const [bare, unsure, noYes, had, told] = [names((p) => waits(p) && !p.hasEmail), names((p) => p.emailUnsure), names((p) => !hasYes(p) && !p.decision && !isAside(p)), names((p) => p.emailed), names((p) => hasYes(p) && !p.emailed && !p.emailUnsure && (!!p.reply || cameByLink(p)))];
   /** Who it leaves out, and why, so a yes to the list is a yes to what will happen. */
   const others = [
     noYes ? t({ message: `No yes yet: ${noYes}. Choose Invite for them first, and they join this list.`, context: "camp desk" }) : "",
     bare ? t({ message: `No email on file: ${bare}. Hand them their link, from their page in Walk the list.`, context: "camp desk" }) : "",
     unsure ? t({ message: `Started and never confirmed: ${unsure}. Ask them, then tick Email sent or send it again, from Walk the list.`, context: "camp desk, emails" }) : "",
     had ? t({ message: `Already had it: ${had}.`, context: "camp desk, emails" }) : "",
+    told ? t({ message: `Already answered, or came by the open link: ${told}.`, context: "camp desk, emails" }) : "",
   ].filter(Boolean);
   const { subject, message, replyTo } = view.desk;
   const n = chosen.length;

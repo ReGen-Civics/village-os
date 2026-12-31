@@ -45,6 +45,7 @@ import {
   OPEN_LINK,
   WHO_FROM,
 } from "../../shared/camp";
+import { campPictures } from "../../shared/campPictures";
 import { emailKeyOf } from "../../shared/comms/address";
 import { extrasFor } from "../repos/memberEmails";
 import { hasAccountAt } from "../repos/portalEntries";
@@ -244,7 +245,8 @@ export async function guestView(pool: Pool, camp: CampRow, reader: Reader & { de
     mineDays,
     coreFrom: camp.coreFrom,
     timezone,
-    words: { doorLine: "", purpose: w.purpose, purposeEs: w.purposeEs, about: w.about, aboutEs: w.aboutEs, expect: w.expect, expectEs: w.expectEs, host: w.host, hostEs: w.hostEs, contact: w.contact, place: w.place },
+    words: { doorLine: "", purpose: w.purpose, purposeEs: w.purposeEs, about: w.about, aboutEs: w.aboutEs, expect: w.expect, expectEs: w.expectEs, host: w.host, hostEs: w.hostEs, contact: w.contact, place: w.place, pictures: "" },
+    pictures: campPictures(w.pictures, all),
     plan: plan.filter((d) => all.includes(d.day)),
     blocks: blocks.filter((b) => all.includes(b.day)),
     ...said,

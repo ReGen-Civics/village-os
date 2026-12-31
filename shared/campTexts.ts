@@ -9,7 +9,7 @@
  */
 import { clock, line, prose, wordRule, LIMITS, type CampAnswer, type CampBlock, type CampDayPlan, type CampDeskWords, type CampWords, type Day } from "./camp";
 
-const PAGE = ["doorLine", "purpose", "purposeEs", "about", "aboutEs", "expect", "expectEs", "host", "hostEs"] as const satisfies readonly (keyof CampWords)[];
+const PAGE = ["doorLine", "purpose", "purposeEs", "about", "aboutEs", "expect", "expectEs", "host", "hostEs", "pictures"] as const satisfies readonly (keyof CampWords)[];
 const INVITE = ["subject", "message", "shortText"] as const satisfies readonly (keyof CampDeskWords)[];
 const TIME = ["title", "titleEs", "text", "textEs"] as const satisfies readonly (keyof CampBlock)[];
 const ANSWER = ["textEs", "answer", "answerEs"] as const satisfies readonly (keyof CampAnswer)[];

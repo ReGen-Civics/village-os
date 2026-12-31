@@ -18,7 +18,7 @@ import { DeskForm } from "./desk/DeskForm";
 import { unsavedCount } from "@/lib/unsavedChanges";
 import YourDays from "./YourDays";
 import YourEmail from "./YourEmail";
-import { AskTwice, Choices, Form, useFields } from "./parts";
+import { AskTwice, Choices, Form, useFields, Photos } from "./parts";
 
 const sent = vi.hoisted(() => vi.fn(async () => ({ added: 39, updated: 0, filled: 0 })));
 vi.mock("./campApi", async (real) => ({ ...((await real()) as object), campCall: sent, whyNot: (e: Error) => e.message }));
@@ -227,7 +227,7 @@ describe("the camp's forms", () => {
 
   it("asks for the whole camp first, in one press, and for days from whoever can't make it all", async () => {
     const days = ["2027-01-25", "2027-01-26", "2027-01-27"];
-    const view = (rsvp: object, mineDays = days) => ({ title: "Camp", days, mineDays, coreFrom: null, plan: [], perDay: {}, runs: [], words: { place: "" }, me: { name: "Tara", rsvp: { reply: "", days: [], shareName: false, forHosts: "", ...rsvp } } }) as unknown as GuestView;
+    const view = (rsvp: object, mineDays = days) => ({ title: "Camp", days, mineDays, coreFrom: null, plan: [], perDay: {}, runs: [], pictures: [], words: { place: "" }, me: { name: "Tara", rsvp: { reply: "", days: [], shareName: false, forHosts: "", ...rsvp } } }) as unknown as GuestView;
     sent.mockClear();
     const page = wrap(<YourDays view={view({})} act={act} />);
     expect(screen.getByRole("heading", { name: "Can you join us for the whole camp, Tara?" })).toBeTruthy();
@@ -248,7 +248,7 @@ describe("the camp's forms", () => {
 
   it("puts a guest's saved days in Google or Apple Calendar in one press, each run of days on its own (the lead, 31 Dec 2026)", () => {
     const days = ["2027-01-25", "2027-01-26", "2027-01-27", "2027-01-28", "2027-01-29"];
-    const view = (mine: string[], reply = "coming", address = "/api/camp/calendar.ics?k=x") => ({ title: "Camp", days, mineDays: days, coreFrom: null, plan: [], perDay: {}, runs: [], words: { place: "By the river" }, me: { name: "Tara", calendar: address, rsvp: { reply, days: mine, shareName: false, forHosts: "" } } }) as unknown as GuestView;
+    const view = (mine: string[], reply = "coming", address = "/api/camp/calendar.ics?k=x") => ({ title: "Camp", days, mineDays: days, coreFrom: null, plan: [], perDay: {}, runs: [], pictures: [], words: { place: "By the river" }, me: { name: "Tara", calendar: address, rsvp: { reply, days: mine, shareName: false, forHosts: "" } } }) as unknown as GuestView;
     const page = wrap(<YourDays view={view(days)} act={act} />);
     const google = screen.getByRole("link", { name: "Google Calendar" }) as HTMLAnchorElement;
     expect(new URL(google.href).searchParams.get("dates")).toBe("20270125/20270130");
@@ -273,7 +273,7 @@ describe("the camp's forms", () => {
 
   it("takes a few hours from somebody who can't give a whole day, as words for the hosts and no day of theirs (the lead, 31 Dec 2026)", async () => {
     const days = ["2027-01-25", "2027-01-26"];
-    const view = (rsvp: Partial<CampRsvp> = {}) => ({ title: "Camp", days, mineDays: days, coreFrom: null, plan: [], perDay: {}, runs: [], words: { place: "" }, me: { name: "Tara", calendar: "", rsvp: { ...EMPTY_RSVP, ...rsvp } } }) as unknown as GuestView;
+    const view = (rsvp: Partial<CampRsvp> = {}) => ({ title: "Camp", days, mineDays: days, coreFrom: null, plan: [], perDay: {}, runs: [], pictures: [], words: { place: "" }, me: { name: "Tara", calendar: "", rsvp: { ...EMPTY_RSVP, ...rsvp } } }) as unknown as GuestView;
     const line = "Can only come for a few hours? Tell us which, and we'll plan around you.";
     sent.mockClear();
     const page = wrap(<YourDays view={view()} act={act} />);
@@ -434,6 +434,20 @@ describe("the camp's forms", () => {
     wrap(<Board view={{ ...view, onList: false }} act={act} />);
     expect(screen.queryByRole("button", { name: "Morning movement" }), "a host who is not on the list has nothing of their own to offer").toBeNull();
     clock.mockRestore();
+  });
+
+  it("draws a day's pictures over what each shows, and takes away one that can't be loaded with its words (the lead, 31 Dec 2026)", () => {
+    const all = [{ day: "2027-01-25", url: "https://example.test/a.webp", alt: "Walk the land", altEs: "Caminar" }, { day: "2027-01-25", url: "/uploads/b.webp", alt: "", altEs: "" }, { day: "", url: "https://example.test/tent.webp", alt: "The tent", altEs: "" }];
+    const page = wrap(<Photos all={all} day="2027-01-25" />);
+    const imgs = () => Array.from(document.querySelectorAll("img"));
+    expect(imgs().map((x) => [x.getAttribute("src"), x.getAttribute("loading"), x.getAttribute("referrerpolicy")])).toEqual([["https://example.test/a.webp", "lazy", "no-referrer"], ["/uploads/b.webp", "lazy", "no-referrer"]]);
+    expect(document.body.textContent).toContain("Walk the land");
+    fireEvent.error(imgs()[0]!);
+    expect(imgs()).toHaveLength(1);
+    expect(document.body.textContent).not.toContain("Walk the land");
+    page.unmount();
+    wrap(<Photos all={all} day="2027-01-26" />);
+    expect(document.querySelector("ul"), "a day with none has no empty row").toBeNull();
   });
 
   it("takes a double press on a choice as one, and lets go of the choice on a later press", () => {

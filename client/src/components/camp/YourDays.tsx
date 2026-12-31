@@ -14,13 +14,13 @@ import { CARD, CARD_FEATURED, CHIP_SOFT, EYEBROW, HINT, LABEL, NOTE, STATEMENT }
 import Vesica from "@/components/journey/nature/Vesica";
 import { campCall } from "./campApi";
 import { dayList, lead, longDay, runName, shortDate, weekday } from "./campDates";
-import { Btn, Form, Go, LANDS, Line, ROW, Tick, type Act } from "./parts";
+import { Btn, Form, Go, LANDS, Line, Photo, ROW, Tick, type Act } from "./parts";
 
 /** On a phone the calendars share a row, two by two; on a computer each is as wide as its words. */
 const SIDE = "whitespace-nowrap max-sm:flex-1 max-sm:px-2";
 
 const DAY =
-  "jw-btn flex min-h-16 items-start gap-3 rounded-xl border-2 p-3 text-left text-foreground hover:border-notice";
+  "jw-btn flex min-h-16 flex-wrap content-start items-start gap-3 overflow-hidden rounded-xl border-2 p-3 text-left text-foreground hover:border-notice";
 
 /** One quiet line for somebody who can't give a whole day. What they say goes under the words the hosts already have from them, however many times they say it. */
 function FewHours({ act, room }: { act: Act; room: number }) {
@@ -143,6 +143,7 @@ export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
           const n = view.perDay[d] ?? 0;
           return (
             <button key={d} type="button" className={`${DAY} ${on ? "border-open bg-open/15" : "border-border bg-muted"}`} aria-pressed={on} aria-label={longDay(d)} aria-describedby={`${d}-plan`} disabled={busy} onClick={() => toggle(d)}>
+              <Photo p={view.pictures.find((x) => x.day === d)} x="-mx-3 -mt-3 h-28 w-[calc(100%+1.5rem)] max-w-none" />
               <span aria-hidden="true" className={`mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-open bg-open text-background" : "border-border"}`}>{on ? <Check className="size-4" /> : null}</span>
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm text-muted-foreground">
