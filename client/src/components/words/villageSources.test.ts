@@ -94,6 +94,21 @@ describe("words changed from the page", () => {
       expect(got.body).toEqual(body);
     }
   });
+  it("the camp's words are named as a guest meets them, and nobody on its list is ever offered as words (1.10.4)", async () => {
+    // What the desk calls "How the days work" (`about`) is what guests read under "What to expect", as `expect` is.
+    for (const t of ["Seven days", "Bring a lantern"]) expect((await find(t))[0]!.where, t).toBe("The camp: What to expect");
+    Object.assign(reads["/api/camp/desk"] as object, {
+      people: [{ id: "p1", name: "Ana Ruiz", greet: "Ana", note: "Vegetarian", emailAddedAt: "2027-01-02" }],
+      guests: [{ name: "Ana", days: ["2027-01-26"] }],
+      confirmed: 7,
+      names: { u1: "Bram" },
+      feedback: [{ id: "f1", text: "A word to the hosts" }],
+      offers: [{ id: "o1", title: "A guest's own session" }],
+    });
+    const texts = (await all()).filter(p => p.id.startsWith("camp:")).map(p => p.text);
+    expect(texts).toContain("Bring a lantern");
+    for (const t of ["Ana Ruiz", "Ana", "Vegetarian", "Bram", "A word to the hosts", "A guest's own session", "7"]) expect(texts).not.toContain(t);
+  });
   it("the camp's Spanish where there is some, and the English, said to be English, where there is none", async () => {
     const [es] = await find("Para reunirnos", "es");
     expect(es!.english).toBe(false);
