@@ -28,6 +28,7 @@
 import type { Pool } from "mysql2/promise";
 import { composeEmail, type EmailVillage } from "../../../shared/comms/letterHtml";
 import type { EmailKind } from "../../../shared/comms/kinds";
+import { resolveMailLook } from "../../../shared/comms/mailLook";
 import { kindForTemplate, type MergeValues } from "../../../shared/comms/mergeFields";
 import { GAME_CONFIG } from "../../../shared/gameConfig";
 import { readConfigDocument } from "../../repos/appConfigDocs";
@@ -187,7 +188,10 @@ export async function loadEmailVillage(pool: Pool, origin: string): Promise<Emai
   };
   const [brand, settings] = await Promise.all([read("brand"), read("comms-settings")]);
   const site = bareOrigin(origin);
+  // The village's own email look (Admin, Look). The key is absent unless one is turned on.
+  const mail = resolveMailLook(brand?.theme?.email, { seed: nonBlank(brand?.theme?.seed) || null, character: nonBlank(brand?.theme?.character) || null });
   return {
+    ...(mail ? { mail } : {}),
     name: nonBlank(brand?.project?.name) || GAME_CONFIG.project.name,
     url: site,
     logoUrl: absoluteLogo(nonBlank(brand?.images?.logo) || GAME_CONFIG.images.logo, site),

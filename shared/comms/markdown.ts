@@ -33,6 +33,7 @@
  *
  * Pure and isomorphic.
  */
+import { houseButton, type MailLook } from "./houseMail";
 import {
   blockValue,
   escapeHtml,
@@ -313,6 +314,8 @@ export interface EmailStyle {
   /** Font stacks, with no double quotes in them. */
   fontBody: string;
   fontDisplay: string;
+  /** The village's own email look, when it set one: the button is then the house button. */
+  house?: MailLook;
 }
 
 /** How a renderer turns what an author wrote into addresses and attribute text. */
@@ -349,7 +352,7 @@ function inlineHtmlWith(text: string, ctx: InlineContext, links: boolean): strin
     out += escapeHtml(text.slice(last, at));
     last = at + m[0].length;
     if (m[1] !== undefined) {
-      out += `<code style="font-family:Menlo,Consolas,monospace;font-size:0.9em;background-color:${s.tint};padding:1px 4px;border-radius:3px;">${escapeHtml(m[1])}</code>`;
+      out += `<code style="font-family:${s.house ? s.fontBody : "Menlo,Consolas,monospace"};font-size:0.9em;background-color:${s.tint};padding:1px 4px;border-radius:3px;">${escapeHtml(m[1])}</code>`;
     } else if (m[3] !== undefined) {
       const src = ctx.src(m[3]);
       const alt = ctx.attr(m[2] ?? "");
@@ -396,11 +399,15 @@ export function inlineText(text: string, ctx: InlineContext): string {
   return out + String(text ?? "").slice(last);
 }
 
+/** The size of the words: the house mail's own when a village set a look. */
+const bodySize = (s: EmailStyle): string => (s.house ? "font-size:17px;line-height:28px;" : "font-size:16px;line-height:1.6;");
+
 const paragraphStyle = (s: EmailStyle): string =>
-  `margin:0 0 16px 0;font-family:${s.fontBody};font-size:16px;line-height:1.6;color:${s.ink};`;
+  `margin:0 0 16px 0;font-family:${s.fontBody};${bodySize(s)}color:${s.ink};`;
 
 /** The one button an email carries: a table, because that is what every client draws. */
 export function buttonHtml(label: string, href: string, s: EmailStyle): string {
+  if (s.house) return houseButton(s.house, label, href);
   return (
     `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:4px 0 20px 0;border-collapse:separate;">` +
     `<tr><td align="center" bgcolor="${s.brand}" style="border-radius:${s.radiusPx}px;background-color:${s.brand};">` +
@@ -415,7 +422,7 @@ function listHtml(node: ListNode, ctx: InlineContext): string {
   const items = node.items
     .map(
       (item) =>
-        `<li style="margin:0 0 6px 0;font-family:${s.fontBody};font-size:16px;line-height:1.6;color:${s.ink};">${inlineHtml(item.text, ctx)}${
+        `<li style="margin:0 0 6px 0;font-family:${s.fontBody};${bodySize(s)}color:${s.ink};">${inlineHtml(item.text, ctx)}${
           item.children ? listHtml(item.children, ctx) : ""
         }</li>`,
     )
@@ -433,17 +440,17 @@ export function blocksHtml(blocks: Block[], ctx: InlineContext): string {
           return `<p style="${paragraphStyle(s)}">${inlineHtml(block.text, ctx)}</p>`;
         case "h": {
           const size = block.level === 1 ? 24 : block.level === 2 ? 20 : 17;
-          return `<h${block.level} style="margin:24px 0 12px 0;font-family:${s.fontDisplay};font-size:${size}px;line-height:1.3;font-weight:bold;color:${s.ink};">${inlineHtml(block.text, ctx)}</h${block.level}>`;
+          return `<h${block.level} style="margin:24px 0 12px 0;font-family:${s.fontDisplay};font-size:${size}px;line-height:1.3;font-weight:${s.house ? 500 : "bold"};color:${s.house?.title ?? s.ink};">${inlineHtml(block.text, ctx)}</h${block.level}>`;
         }
         case "list":
           return listHtml(block.node, ctx);
         case "quote":
-          return `<blockquote style="margin:0 0 16px 0;padding:2px 0 2px 14px;border-left:3px solid ${s.brand};font-family:${s.fontBody};font-size:16px;line-height:1.6;color:${s.ink};">${inlineHtml(block.text, ctx)}</blockquote>`;
+          return `<blockquote style="margin:0 0 16px 0;padding:2px 0 2px 14px;border-left:3px solid ${s.house?.rule ?? s.brand};font-family:${s.fontBody};${bodySize(s)}color:${s.ink};">${inlineHtml(block.text, ctx)}</blockquote>`;
         case "callout":
           return (
             `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 16px 0;">` +
-            `<tr><td style="background-color:${s.tint};border-left:4px solid ${s.brand};padding:12px 16px;">` +
-            `<p style="margin:0;font-family:${s.fontBody};font-size:16px;line-height:1.6;color:${s.ink};">${inlineHtml(block.text, ctx)}</p>` +
+            `<tr><td style="background-color:${s.tint};border-left:4px solid ${s.house?.rule ?? s.brand};padding:12px 16px;">` +
+            `<p style="margin:0;font-family:${s.fontBody};${bodySize(s)}color:${s.ink};">${inlineHtml(block.text, ctx)}</p>` +
             `</td></tr></table>`
           );
         case "hr":
@@ -463,7 +470,7 @@ export function blocksHtml(blocks: Block[], ctx: InlineContext): string {
           return `<ul style="margin:0 0 16px 0;padding:0 0 0 24px;">${block.links
             .map(
               (l) =>
-                `<li style="margin:0 0 8px 0;font-family:${s.fontBody};font-size:16px;line-height:1.6;color:${s.ink};"><a href="${escapeHtml(l.href)}" style="${linkStyle(s)}">${escapeHtml(l.label)}</a></li>`,
+                `<li style="margin:0 0 8px 0;font-family:${s.fontBody};${bodySize(s)}color:${s.ink};"><a href="${escapeHtml(l.href)}" style="${linkStyle(s)}">${escapeHtml(l.label)}</a></li>`,
             )
             .join("")}</ul>`;
         default:

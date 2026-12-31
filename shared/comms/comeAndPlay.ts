@@ -254,8 +254,8 @@ export interface ComeAndPlayContext extends PlayFacts {
 function artHtml(p: LetterPalette, art: string, alt: string, picture: string): string {
   const d = p.day;
   const r = Math.max(0, p.radiusPx - 1);
-  return `<!--[if !mso]><!--><tr><td style="padding:0;line-height:0;font-size:0;"><img src="${escapeHtml(art)}" alt="${escapeHtml(alt)}" width="248" style="display:block;width:100%;height:auto;border:0;outline:none;text-decoration:none;border-radius:${r}px ${r}px 0 0;font-family:${p.fontBody};font-size:13px;line-height:18px;color:${d.muted};" /></td></tr><!--<![endif]-->
-<!--[if mso]><tr><td style="padding:18px 18px 0 18px;"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" valign="middle" width="44" height="44" bgcolor="${d.dot}" style="font-size:22px;line-height:44px;"><span aria-hidden="true">${picture}</span></td></tr></table></td></tr><![endif]-->`;
+  return `<!--[if !mso]><!--><tr><td style="padding:0;line-height:0;font-size:0;"><img src="${escapeHtml(art)}" alt="${escapeHtml(alt)}" width="248" style="display:block;width:100%;height:auto;border:0;outline:none;text-decoration:none;border-radius:${r}px ${r}px 0 0;font-family:${p.fontBody};font-size:13px;line-height:18px;color:${d.muted};" /></td></tr><!--<![endif]-->${p.house ? "" : `
+<!--[if mso]><tr><td style="padding:18px 18px 0 18px;"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" valign="middle" width="44" height="44" bgcolor="${d.dot}" style="font-size:22px;line-height:44px;"><span aria-hidden="true">${picture}</span></td></tr></table></td></tr><![endif]-->`}`;
 }
 
 /** One card: the painting, the title as the link, one line under it. */
@@ -263,7 +263,7 @@ function cardHtml(p: LetterPalette, art: string | null, alt: string, picture: st
   const d = p.day;
   const top = art
     ? artHtml(p, art, alt, picture)
-    : `<tr><td style="padding:18px 18px 0 18px;"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td class="vl-dot" align="center" valign="middle" width="44" height="44" bgcolor="${d.dot}" style="width:44px;height:44px;background-color:${d.dot};border-radius:22px;font-size:22px;line-height:44px;text-align:center;"><span aria-hidden="true" style="font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;">${picture}</span></td></tr></table></td></tr>`;
+    : p.house ? "" : `<tr><td style="padding:18px 18px 0 18px;"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td class="vl-dot" align="center" valign="middle" width="44" height="44" bgcolor="${d.dot}" style="width:44px;height:44px;background-color:${d.dot};border-radius:22px;font-size:22px;line-height:44px;text-align:center;"><span aria-hidden="true" style="font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;">${picture}</span></td></tr></table></td></tr>`;
   return `<table role="presentation" class="vl-tile" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${d.card}" style="width:100%;background-color:${d.card};border:1px solid ${d.line};border-radius:${p.radiusPx}px;border-collapse:separate;">
 ${top}
 <tr><td class="vl-tile-body" valign="top" style="padding:14px 18px 18px 18px;height:94px;">
@@ -327,8 +327,8 @@ export function renderComeAndPlay(ctx: ComeAndPlayContext): LetterBody {
   const html = `<table role="presentation" class="vl-wash" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${d.wash}" style="width:100%;background-color:${d.wash};border:1px solid ${d.line};border-radius:${p.radiusPx + 2}px;border-collapse:separate;">
 ${heroHtml}
 <tr><td align="center" style="padding:28px 14px 6px 14px;text-align:center;">
-<p style="margin:0 0 6px 0;font-size:28px;line-height:32px;"><span aria-hidden="true" style="font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;">&#127807;</span></p>
-<h2 class="vl-ink vl-h2" style="margin:0 0 8px 0;font-family:${p.fontDisplay};font-size:28px;line-height:34px;font-weight:bold;color:${d.ink};">${escapeHtml(w.heading)}</h2>
+${p.house ? "" : `<p style="margin:0 0 6px 0;font-size:28px;line-height:32px;"><span aria-hidden="true" style="font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;">&#127807;</span></p>
+`}<h2 class="vl-ink vl-h2" style="margin:0 0 8px 0;font-family:${p.fontDisplay};font-size:28px;line-height:34px;font-weight:${p.house ? 500 : "bold"};color:${p.house?.title ?? d.ink};">${escapeHtml(w.heading)}</h2>
 <p class="vl-muted" style="margin:0 auto 18px auto;max-width:420px;font-family:${p.fontBody};font-size:16px;line-height:24px;color:${d.muted};">${escapeHtml(w.intro)}</p>
 </td></tr>
 ${
