@@ -1,25 +1,29 @@
 /**
  * WHICH STEPS NEED THEIR OWN SUBMISSION (0439; the lead, 27 Nov 2026). The
- * door to `PUT /api/admin/quests/:id/step-needs`, with its own Save so it never
- * rides an unrelated edit, the way the roots editor beside it works.
+ * door to `PUT /api/admin/quests/:id/step-needs`, a request of its own so it never
+ * rides an unrelated edit, saved from the save bar.
  *
  * One box per step. A ticked step asks the member for a photo, a document or a
  * few words before the quest can be turned in. Nothing ticked is a quest that
  * behaves as it always did. The boxes follow the saved steps, so a step added
  * in the story editor shows here once that edit is saved.
  */
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { toast } from "sonner";
+import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { named } from "./questName";
 import { API_BASE, authHeaders } from "./adminApi";
 
 export default function QuestStepNeedsEditor({
   questId,
+  quest,
   steps,
   stepNeeds,
   password,
 }: {
   questId: string;
+  quest?: string;
   steps: string[];
   stepNeeds: boolean[];
   password: string;
@@ -28,12 +32,11 @@ export default function QuestStepNeedsEditor({
   const initial = steps.map((_, i) => stepNeeds[i] === true);
   const [value, setValue] = useState<boolean[]>(initial);
   const [start, setStart] = useState<boolean[]>(initial);
-  const [saving, setSaving] = useState(false);
-  const dirty = value.some((v, i) => v !== start[i]);
+  const id = useId();
+  const changed = steps.map((_, i) => i).filter((i) => value[i] !== start[i]);
   const failed = t({ message: "The steps did not save. Try again.", context: "admin quest step needs" });
 
-  const save = async () => {
-    setSaving(true);
+  const save = async (): Promise<SaveResult> => {
     try {
       const res = await fetch(`${API_BASE}/admin/quests/${encodeURIComponent(questId)}/step-needs`, {
         method: "PUT",
@@ -41,17 +44,19 @@ export default function QuestStepNeedsEditor({
         body: JSON.stringify({ stepNeeds: value }),
       });
       const body = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(body?.error || failed);
+      if (!res.ok) return { ok: false, reason: body?.error || failed };
       const saved: boolean[] = Array.isArray(body?.stepNeeds) ? body.stepNeeds : value;
       setStart(saved);
-      setValue(saved);
+      // Changed again while it was sent: that stays, and is still waiting.
+      setValue((now) => (now === value ? saved : now));
       toast.success(t({ message: "Steps saved", context: "admin quest step needs" }));
-    } catch (e: any) {
-      toast.error(e?.message || failed);
-    } finally {
-      setSaving(false);
+      return { ok: true };
+    } catch {
+      return { ok: false, reason: failed };
     }
   };
+
+  const said = (on: boolean) => (on ? t({ message: "Needs one", context: "admin quest step needs, in the list of changes: this step needs its own submission" }) : t({ message: "Needs none", context: "admin quest step needs, in the list of changes: this step needs no submission" }));
 
   if (steps.length === 0) {
     return <p className="text-xs text-muted-foreground">{t({ message: "This quest has no steps yet. Add them under Story, effort, steps, and poster, and save.", context: "admin quest step needs" })}</p>;
@@ -65,6 +70,7 @@ export default function QuestStepNeedsEditor({
             <label className="flex min-h-11 items-start gap-2 text-sm">
               <input
                 type="checkbox"
+                id={`${id}-${i}`}
                 checked={value[i] === true}
                 onChange={(e) => setValue(value.map((v, j) => (j === i ? e.target.checked : v)))}
                 className="mt-1 size-4"
@@ -76,17 +82,13 @@ export default function QuestStepNeedsEditor({
           </li>
         ))}
       </ol>
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={save}
-          disabled={saving || !dirty}
-          className="min-h-11 rounded-lg bg-teal-deep px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
-        >
-          {t({ message: "Save steps", context: "admin quest step needs" })}
-        </button>
-        {!dirty ? <span className="text-xs text-muted-foreground">{t({ message: "Nothing to save. Change a box first.", context: "admin quest step needs" })}</span> : null}
-      </div>
+      <SaveBar
+        count={changed.length}
+        changes={() => changed.map((i) => ({ label: steps[i], was: said(start[i]), now: said(value[i]), at: `${id}-${i}` }))}
+        onSave={save}
+        onDiscard={() => setValue(start)}
+        what={named(quest, t({ message: "Steps that need a photo, document or words", context: "admin quest step needs" }))}
+      />
     </div>
   );
 }

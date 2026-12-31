@@ -5,20 +5,25 @@
  * wears a thin dotted underline (the lead, 27 Nov 2026: tooltips on the word). Blank leaves the word plain. Saved as the content section `app-glossary`, apart from the boxes
  * above it, so saving one never writes over the other.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { GLOSSARY_SECTION, GLOSSARY_SLOTS, GLOSSARY_SLOT_IDS, MEANING_MAX, glossaryOf, type Glossary, type GlossarySlot } from "@shared/glossary";
+import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { changedKeys } from "@/lib/unsavedChanges";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 
 export default function GlossaryPanel({ password }: { password: string }) {
   const { t } = useLingui();
   const [draft, setDraft] = useState<Glossary | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [base, setBase] = useState<Glossary | null>(null);
+  const id = useId();
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/content/${GLOSSARY_SECTION}`, { cache: "no-cache" }).catch(() => null);
-    setDraft(glossaryOf(res?.ok ? await res.json().catch(() => null) : null));
+    const read = glossaryOf(res?.ok ? await res.json().catch(() => null) : null);
+    setBase(read);
+    setDraft(read);
   }, []);
   useEffect(() => {
     void load();
@@ -27,16 +32,19 @@ export default function GlossaryPanel({ password }: { password: string }) {
   if (!draft) return null;
   const set = (slot: GlossarySlot, v: string) => setDraft({ ...draft, [slot]: v.slice(0, MEANING_MAX) });
 
-  const save = async () => {
-    setSaving(true);
+  const changed = changedKeys(base, draft, GLOSSARY_SLOT_IDS);
+
+  const save = async (): Promise<SaveResult> => {
+    const sent = draft;
     const res = await fetch(`${API_BASE}/admin/content/${GLOSSARY_SECTION}`, {
       method: "PUT",
       headers: authHeaders(password, { "Content-Type": "application/json" }),
       body: JSON.stringify(glossaryOf(draft)),
     }).catch(() => null);
-    setSaving(false);
-    if (!res?.ok) return toast.error(refusal(await res?.json().catch(() => null), t`Your explanations did not save.`));
+    if (!res?.ok) return { ok: false, reason: refusal(await res?.json().catch(() => null), t`Your explanations did not save.`) };
+    setBase(sent);
     toast.success(t`Your explanations are saved. Pages show them from the next page a visitor opens.`);
+    return { ok: true };
   };
 
   return (
@@ -54,6 +62,7 @@ export default function GlossaryPanel({ password }: { password: string }) {
           <label key={slot} className="grid gap-1">
             <span className="text-xs text-muted-foreground">{GLOSSARY_SLOTS[slot].what}</span>
             <textarea
+              id={`${id}-${slot}`}
               value={draft[slot] ?? ""}
               onChange={(e) => set(slot, e.target.value)}
               rows={2}
@@ -63,14 +72,13 @@ export default function GlossaryPanel({ password }: { password: string }) {
           </label>
         ))}
       </div>
-      <button
-        type="button"
-        onClick={() => void save()}
-        disabled={saving}
-        className="mt-3 min-h-[44px] px-4 text-sm rounded-lg bg-primary text-primary-foreground font-medium disabled:opacity-40"
-      >
-        {saving ? <Trans context="admin identity: while the explanations save">Saving…</Trans> : <Trans context="admin identity: save the explanations">Save your explanations</Trans>}
-      </button>
+      <SaveBar
+        count={changed.length}
+        changes={() => changed.map((slot) => ({ label: GLOSSARY_SLOTS[slot].what, was: base?.[slot] ?? "", now: draft[slot] ?? "", at: `${id}-${slot}` }))}
+        onSave={save}
+        onDiscard={() => setDraft(base)}
+        what={t({ message: "Words you explain", context: "admin identity: the words the village explains" })}
+      />
     </div>
   );
 }

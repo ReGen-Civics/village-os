@@ -1,0 +1,29 @@
+# needs-native-review: quest settings on the save bar, 2026-12-31
+msgctxt "admin quest roots, in the list of changes"
+msgid "The roots it grows from"
+msgstr "Las raíces de las que crece"
+
+# needs-native-review: quest settings on the save bar, 2026-12-31
+msgctxt "admin quest step needs, in the list of changes: this step needs its own submission"
+msgid "Needs one"
+msgstr "Necesita una entrega"
+
+# needs-native-review: quest settings on the save bar, 2026-12-31
+msgctxt "admin quest step needs, in the list of changes: this step needs no submission"
+msgid "Needs none"
+msgstr "No necesita entrega"
+
+# needs-native-review: quest settings on the save bar, 2026-12-31
+msgctxt "admin quest safety, in the list of changes"
+msgid "Yes"
+msgstr "Sí"
+
+# needs-native-review: quest settings on the save bar, 2026-12-31
+msgctxt "admin quest safety, in the list of changes"
+msgid "No"
+msgstr "No"
+
+# needs-native-review: quest settings on the save bar, 2026-12-31
+msgctxt "admin quest safety, the name on the save bar"
+msgid "Safety on site"
+msgstr "Seguridad en el sitio"
