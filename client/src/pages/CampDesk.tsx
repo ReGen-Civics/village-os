@@ -22,6 +22,7 @@ import PersonForm from "@/components/camp/desk/PersonForm";
 import SettingsForm, { BringIn } from "@/components/camp/desk/SettingsForm";
 import Walk from "@/components/camp/desk/Walk";
 import { Answers, WeekShape } from "@/components/camp/desk/WeekAndAnswers";
+import { PANEL } from "@/components/camp/desk/DeskForm";
 import type { Desk } from "@/components/camp/desk/deskParts";
 import { GROUP_ORDER, PROPOSAL_WORDS, STEP_WORDS, say } from "@/components/camp/desk/deskWords";
 import { Btn, ROW, type Act } from "@/components/camp/parts";
@@ -32,6 +33,9 @@ import { confirmLeave } from "@/lib/unsavedChanges";
 import { useModules } from "@/modules/ModuleProvider";
 
 type Open = "" | "add" | "edit" | "settings" | "import" | "next";
+
+/** First on the page, so it draws the one Save for every form below and still says "Saved" when that form has closed. */
+const Bar = () => <SaveBar count={0} onSave={async () => ({ ok: true })} onDiscard={() => undefined} />;
 
 const World = ({ children }: { children: ReactNode }) => <Layout><div className={WORLD}><div className="container grid gap-6 py-10 sm:py-14">{children}</div></div></Layout>;
 
@@ -128,6 +132,7 @@ export default function CampDesk() {
 
   /** The form for one person. A host's has their address in it, which only a host may read. */
   const edit = async (id: string) => {
+    if (!confirmLeave(PANEL)) return;
     const all = view?.host ? await campCall<{ people: CampPrivate[] }>("GET", "/desk/private").catch(() => null) : null;
     setEmail(all?.people.find((x) => x.id === id)?.email ?? "");
     setPanel("edit");
@@ -139,6 +144,7 @@ export default function CampDesk() {
   if (closed) {
     return (
       <World>
+        <Bar />
         <h1 className={H1}>{title}</h1>
         {closed.start ? <SettingsForm act={act} /> : <p className={NOTE}>{closed.words || t({ message: "This desk is for the people planning the camp.", context: "camp desk" })}</p>}
       </World>
@@ -153,19 +159,20 @@ export default function CampDesk() {
   const person = walking ? view.people.find((p) => p.id === walking.id) : undefined;
   const who = { vote: view.desk.stepVote, decide: view.desk.stepDecide, invite: view.desk.stepInvite, reply: view.desk.stepReply, all: "", kind: "" }[step];
   const walk = (id?: string) => {
-    if (!confirmLeave()) return;
+    if (!confirmLeave(PANEL)) return;
     const ids = shown.map((p) => p.id);
     const first = id ?? ids[0];
     if (first) setWalking({ ids: ids.includes(first) ? ids : people.map((p) => p.id), id: first });
     setPanel("");
   };
   const close = () => setPanel("");
+  /** Leaving the walk closes the person being edited in it, so it asks first. A form under the head stays open. */
+  const leaveWalk = () => !(walking && panel === "edit") || confirmLeave(PANEL);
   /** A button that opens its form under the head, and closes it again. */
-  const door = (to: Open, words: ReactNode) => <Btn aria-expanded={panel === to} onClick={() => { if (!confirmLeave()) return; setPanel(panel === to ? "" : to); if (to === "add") setWalking(null); }}>{words}</Btn>;
+  const door = (to: Open, words: ReactNode) => <Btn aria-expanded={panel === to} onClick={() => { if (!confirmLeave(PANEL)) return; setPanel(panel === to ? "" : to); if (to === "add") setWalking(null); }}>{words}</Btn>;
   return (
     <World>
-      {/* First on the page, so it draws the one Save for every form below and still says "Saved" when that form has closed. */}
-      <SaveBar count={0} onSave={async () => ({ ok: true })} onDiscard={() => undefined} />
+      <Bar />
       <header>
         <p className={EYEBROW}>{span(view.startsOn, view.endsOn, (a, b) => t({ message: `${a} to ${b}`, context: "camp, its first and last day" }))}</p>
         <h1 className={`${H1} mt-2`}>{view.title}</h1>
@@ -191,12 +198,12 @@ export default function CampDesk() {
 
       <div>
         <div className="flex flex-wrap gap-1 rounded-xl border border-border p-1" role="group" aria-label={t({ message: "Steps", context: "camp desk" })}>
-          {DESK_STEPS.map((s) => <button key={s} type="button" aria-pressed={s === step} className={s === step ? TAB_ON : TAB} onClick={() => { if (confirmLeave()) openStep(s); }}>{say(STEP_WORDS[s].name)} <span className="tabular-nums">{inThis(s).length}</span></button>)}
+          {DESK_STEPS.map((s) => <button key={s} type="button" aria-pressed={s === step} className={s === step ? TAB_ON : TAB} onClick={() => { if (leaveWalk()) openStep(s); }}>{say(STEP_WORDS[s].name)} <span className="tabular-nums">{inThis(s).length}</span></button>)}
         </div>
         <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
           <p className={NOTE}>{who ? <strong className="text-foreground">{who}. </strong> : null}{say(STEP_WORDS[step].how)}</p>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <select className={FIELD} aria-label={t({ message: "Show by role proposal or by who reaches out", context: "camp desk" })} value={filter} onChange={(e) => { if (!confirmLeave()) return; setFilter(e.target.value); setWalking(null); }}>
+            <select className={FIELD} aria-label={t({ message: "Show by role proposal or by who reaches out", context: "camp desk" })} value={filter} onChange={(e) => { if (!leaveWalk()) return; setFilter(e.target.value); setWalking(null); }}>
               <option value="*">{t({ message: "Show all", context: "camp desk" })}</option>
               <optgroup label={t({ message: "Who reaches out", context: "camp desk" })}>
                 {leads.map((l) => <option key={l} value={`lead:${l}`}>{l}</option>)}
@@ -204,7 +211,7 @@ export default function CampDesk() {
               </optgroup>
               <optgroup label={t({ message: "Role proposal", context: "camp desk" })}>{PROPOSALS.map((p) => <option key={p} value={`proposal:${p}`}>{say(PROPOSAL_WORDS[p])}</option>)}</optgroup>
             </select>
-            <MicInput type="search" className={FIELD} placeholder={t({ message: "Name or role", context: "camp desk" })} aria-label={t({ message: "Find a name or role", context: "camp desk" })} value={find} onChange={(e) => { setFind(e.target.value); setWalking(null); }} />
+            <MicInput type="search" className={FIELD} placeholder={t({ message: "Name or role", context: "camp desk" })} aria-label={t({ message: "Find a name or role", context: "camp desk" })} value={find} onChange={(e) => { if (!leaveWalk()) return; setFind(e.target.value); setWalking(null); }} />
           </div>
         </div>
       </div>

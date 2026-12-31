@@ -29,13 +29,32 @@ import { msg } from "@lingui/core/macro";
  * the FIRST one mounted draws the bar for all of them: one count, one Save
  * that saves every surface, one Discard. The rest only register.
  */
+/** One change, as the bar's list shows it: which field, what it was, what it is now, and the way back to it. */
+export interface SaveChange {
+  label: string;
+  was?: string;
+  now?: string;
+  /** The field's id. */
+  at?: string;
+  /** Opens the tab or section the field is in, when the page draws it only while it is open. */
+  open?: () => void;
+}
 export interface SaveSurface {
   count: number;
+  /** Each change by name. A surface that leaves this out is one row in the list: its name and its number. */
+  changes?: () => SaveChange[];
+  /** This surface has a bar to draw. One that only reports leaves the drawing to the first that does. */
+  draws?: boolean;
+  /** Surfaces that share one place on the page, so opening another there asks about this one (`confirmLeave`). */
+  place?: string;
   save: () => Promise<{ ok: true } | { ok: false; reason?: string; failed?: { label: string; reason: string }[] }>;
   discard: () => void;
   what?: string;
 }
-const surfaces = new Map<string, SaveSurface>();
+/** `trail` is where the person last touched this surface: the field, then everything around it. */
+export type DirtySurface = SaveSurface & { trail?: Element[] };
+const surfaces = new Map<string, DirtySurface>();
+let touched: Element | null = null;
 const listeners = new Set<() => void>();
 
 const LEAVE_QUESTION = msg`You have changes that are not saved yet. Leave and lose them?`;
@@ -46,9 +65,17 @@ function emit() {
 
 /** Record one surface's state. Null removes it. */
 export function setSurface(id: string, next: SaveSurface | null) {
-  const before = surfaces.get(id)?.count ?? 0;
-  if (next) surfaces.set(id, next);
-  else surfaces.delete(id);
+  const held = surfaces.get(id);
+  const before = held?.count ?? 0;
+  if (next) {
+    // The count went up on a surface already here, so what was touched last is where this change was made.
+    let trail = held?.trail;
+    if (held && next.count > before && touched) {
+      trail = [];
+      for (let el: Element | null = touched; el && el !== document.body; el = el.parentElement) trail.push(el);
+    }
+    surfaces.set(id, { ...next, trail });
+  } else surfaces.delete(id);
   if (before !== (next?.count ?? 0) || !next) emit();
 }
 
@@ -59,15 +86,16 @@ export function setUnsaved(id: string, count: number) {
   setSurface(id, { save: async () => ({ ok: true }), discard: () => {}, ...cur, count });
 }
 
-/** The surface that draws the bar: the first one still mounted. */
+/** The surface that draws the bar: the first one still mounted that has a bar to draw. */
 export function leaderId(): string | null {
-  const first = surfaces.keys().next();
-  return first.done ? null : first.value;
+  let first: string | null = null;
+  surfaces.forEach((v, k) => { if (v.draws) first ??= k; });
+  return first;
 }
 
 /** Every surface holding changes right now. */
-export function dirtySurfaces(): SaveSurface[] {
-  const out: SaveSurface[] = [];
+export function dirtySurfaces(): DirtySurface[] {
+  const out: DirtySurface[] = [];
   surfaces.forEach((v) => { if (v.count > 0) out.push(v); });
   return out;
 }
@@ -88,14 +116,18 @@ export function subscribeUnsaved(fn: () => void): () => void {
  * Ask before leaving. True means go ahead: nothing is unsaved, or the person
  * said to leave anyway. When they leave anyway the registry is cleared, since
  * the surfaces holding those drafts are about to unmount.
+ *
+ * `only` narrows the question to one surface, by its id or its place, for an
+ * act that closes that one and leaves the rest of the page where it is.
  */
-export function confirmLeave(): boolean {
-  if (unsavedCount() === 0) return true;
+export function confirmLeave(only?: string): boolean {
+  const going = Array.from(surfaces).filter(([k, v]) => v.count > 0 && (!only || k === only || v.place === only));
+  if (going.length === 0) return true;
   const go = window.confirm(i18n._(LEAVE_QUESTION));
   if (go) {
     // Zero the counts and keep the registrations: the surfaces are about to
     // unmount and remove themselves, and the bar must not ask twice.
-    surfaces.forEach((v, k) => surfaces.set(k, { ...v, count: 0 }));
+    going.forEach(([k, v]) => surfaces.set(k, { ...v, count: 0 }));
     emit();
   }
   return go;
@@ -123,6 +155,8 @@ export function installLeaveGuard() {
     // Older engines only show the prompt when returnValue is set.
     e.returnValue = "";
   });
+  const touch = (e: Event) => { if (e.target instanceof Element && !e.target.closest("[data-save-bar]")) touched = e.target; };
+  for (const kind of ["input", "change", "click"]) document.addEventListener(kind, touch, true);
   document.addEventListener(
     "click",
     (e) => {
@@ -144,7 +178,12 @@ export function installLeaveGuard() {
 /** Live total of unsaved changes, for a component that wants to show it. */
 export function useUnsavedTotal(): number {
   const [n, setN] = useState(unsavedCount);
-  useEffect(() => subscribeUnsaved(() => setN(unsavedCount())), []);
+  useEffect(() => {
+    const read = () => setN(unsavedCount());
+    // Once at the start: a surface that mounted with changes in it reported them before this was listening.
+    read();
+    return subscribeUnsaved(read);
+  }, []);
   return n;
 }
 

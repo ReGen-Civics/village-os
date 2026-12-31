@@ -5,12 +5,15 @@ import { useLingui } from "@lingui/react/macro";
 import { CORE_DAYS, EMPTY_DESK_WORDS, EMPTY_WORDS, LIMITS, daysOf, type CampDeskWords, type CampWords, type DeskView } from "@shared/camp";
 import { CARD, H2, HINT, NOTE } from "@/components/journey/look";
 import { campCall } from "../campApi";
-import { runName, weekday } from "../campDates";
+import { longDay, runName, weekday } from "../campDates";
 import { Form, Long, TWO, useFields, type Act } from "../parts";
-import { DeskForm } from "./deskParts";
+import { DeskForm, PANEL } from "./DeskForm";
 
 /** The marks an invitation is written with (shared/camp.ts `fillMessage`). */
 const MARKS = { name: "{name}", role: "{role}", from: "{from}", link: "{link}" }; // i18n-ok: marks the server fills in, the same in every language
+
+/** A day as the list of changes says it. */
+const day = (d: string | null) => (d ? longDay(d) : "");
 
 const Part = ({ title, children }: { title: ReactNode; children: ReactNode }) => (
   <fieldset className="grid gap-4 border-t border-border pt-4">
@@ -22,7 +25,8 @@ const Part = ({ title, children }: { title: ReactNode; children: ReactNode }) =>
 export default function SettingsForm({ view, act, onDone }: { view?: DeskView; act: Act; onDone?(): void }) {
   const { t } = useLingui();
   const { title = "", startsOn = "", endsOn = "", coreFrom, words: said = EMPTY_WORDS, desk: ours = EMPTY_DESK_WORDS } = view ?? {};
-  const { f, line, box, pick, changed, reset } = useFields({ title, startsOn, endsOn, coreFrom: coreFrom ?? "", leads: ours.leads.join(", ") });
+  const camp = useFields({ title, startsOn, endsOn, coreFrom: coreFrom ?? "", leads: ours.leads.join(", ") });
+  const { f, line, box, pick } = camp;
   const w = useFields<CampWords>(said);
   const d = useFields<CampDeskWords>(ours);
   const all = daysOf(f.startsOn, f.endsOn);
@@ -30,8 +34,8 @@ export default function SettingsForm({ view, act, onDone }: { view?: DeskView; a
   const three = { rows: 3, maxLength: LIMITS.long };
   return (
     <DeskForm
-      changed={changed + w.changed + d.changed}
-      reset={() => { reset(); w.reset(); d.reset(); }}
+      fields={[camp, w, d]}
+      place={PANEL}
       what={view ? t({ message: "Camp settings", context: "camp desk" }) : t({ message: "Start a camp", context: "camp desk" })}
       x={CARD}
       act={act}
@@ -45,8 +49,8 @@ export default function SettingsForm({ view, act, onDone }: { view?: DeskView; a
       <h2 className={H2}>{view ? t({ message: "Camp settings", context: "camp desk" }) : t({ message: "Start a camp", context: "camp desk" })}</h2>
       <div className="grid gap-4 sm:grid-cols-3">
         {line("title", t({ message: "Its name", context: "camp desk, the camp's name" }), { required: true, hint: t({ message: "Anyone at the door can read it, so leave out the dates and the place.", context: "camp desk" }) })}
-        {box("startsOn", t({ message: "First day", context: "camp desk" }), "date", { required: true })}
-        {box("endsOn", t({ message: "Last day", context: "camp desk" }), "date", { required: true, min: f.startsOn })}
+        {box("startsOn", t({ message: "First day", context: "camp desk" }), "date", { required: true }, day)}
+        {box("endsOn", t({ message: "Last day", context: "camp desk" }), "date", { required: true, min: f.startsOn }, day)}
       </div>
       {runs.length > 1 ? pick("coreFrom", t({ message: "The core days", context: "camp desk" }), [["", t({ message: "Not chosen yet", context: "camp desk, the core days" })], ...runs.map((days) => [days[0], runName({ days }, weekday)] as const)], { hint: t({ message: "Leave this open until enough people have answered.", context: "camp desk" }) }) : null}
       <Part title={t({ message: "What guests read", context: "camp desk" })}>

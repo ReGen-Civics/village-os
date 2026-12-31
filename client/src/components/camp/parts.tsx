@@ -1,9 +1,10 @@
 /** Small pieces both camp pages draw with. The look is the sheet's (components/journey/look.ts). */
-import { cloneElement, useId, useState, type ButtonHTMLAttributes, type ComponentProps, type ComponentType, type ElementType, type InputHTMLAttributes, type ReactElement, type ReactNode, type SelectHTMLAttributes } from "react";
+import { cloneElement, useId, useRef, useState, type ButtonHTMLAttributes, type ComponentProps, type ComponentType, type ElementType, type InputHTMLAttributes, type ReactElement, type ReactNode, type Ref, type SelectHTMLAttributes } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { LIMITS, inLocale, type CampBlock, type CampOffer } from "@shared/camp";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput, { type MicInputProps } from "@/components/form/MicInput";
+import type { SaveChange } from "@/lib/unsavedChanges";
 import { BTN_DANGER, BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, FIELD, H2, HINT, LABEL, NOTE, TICK } from "@/components/journey/look";
 
 /** A choice that shows whether it is on by its fill, its edge and its pressed state. */
@@ -50,7 +51,8 @@ interface Told {
 }
 /** A labelled field. The label holds only its words and the help describes the field, so a screen reader reads each once. */
 export function Field({ label, hint, children }: Told & { children: ReactElement<{ id?: string; "aria-describedby"?: Maybe }> }) {
-  const id = useId();
+  const own = useId();
+  const id = children.props.id ?? own;
   return (
     <div>
       <label htmlFor={id} className={`${LABEL} mb-1 block`}>{label}</label>
@@ -78,33 +80,58 @@ const MOST: Record<string, number> = { ...LIMITS, titleEs: LIMITS.title };
 /**
  * What a form holds, and each of its fields drawn by name: `line("title", "Give it a name")`. A name ending in Es is
  * Spanish, one the limits name is held to its limit, a number stays a number, and a nought shows as an empty box.
+ *
+ * What was read can be read again while the form is open, when somebody else saves. A field nobody has touched here
+ * takes the new words, and one that was touched keeps what was typed, so only this person's changes count as theirs.
  */
 export function useFields<F extends object>(first: F) {
+  type Name = keyof F & string;
   const [f, setF] = useState(first);
+  const [read, setRead] = useState(first);
+  const differs = (a: F, b: F) => (Object.keys(first) as Name[]).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+  if (differs(read, first).length) {
+    const mine = differs(f, read);
+    setRead(first);
+    setF({ ...f, ...first, ...Object.fromEntries(mine.map((k) => [k, f[k]])) });
+  }
   const put = (p: Partial<F>) => setF((now) => ({ ...now, ...p }));
-  /** How many fields differ from what was read, and the way back to it. */
-  const changed = (Object.keys(first) as (keyof F)[]).filter((k) => JSON.stringify(f[k]) !== JSON.stringify(first[k])).length;
   const reset = () => setF(first);
-  const of = (k: keyof F & string, label: string) => ({
+  const uid = useId();
+  /** What each field is called on the form and how its value reads, kept as they are drawn. */
+  const drawn = useRef<{ [K in Name]?: { label: string; say?: (v: F[K]) => string } }>({});
+  /** The id of a field drawn by hand, and its name for the list of changes. */
+  const mark = <K extends Name>(k: K, label: string, say?: (v: F[K]) => string) => {
+    drawn.current[k] = { label, say };
+    return { id: `${uid}-${k}` };
+  };
+  /** The fields that differ from what was read, by name, for the save bar's list. */
+  const changes = (): SaveChange[] =>
+    differs(f, first).map((k) => {
+      const { label = k, say = (v: F[Name]) => String(v || "") } = drawn.current[k] ?? {};
+      return { label, was: say(first[k]), now: say(f[k]), at: `${uid}-${k}` };
+    });
+  const of = (k: Name, label: string, say?: (v: F[Name]) => string) => ({
     label,
+    ...mark(k, label, say),
     ...(k in MOST ? { maxLength: MOST[k] } : {}),
     lang: k.endsWith("Es") ? "es" : undefined,
     value: (f[k] || "") as string | number,
     onText: (v: string) => put({ [k]: typeof first[k] === "number" ? Number(v) : v } as Partial<F>),
   });
-  type Name = keyof F & string;
   type More<P> = Partial<Omit<P, "value" | "label" | "onText">>;
-  const draw = <P extends object>(Kind: ComponentType<P>) => (k: Name, label: string, more?: More<P>) => <Kind {...({ ...of(k, label), ...more } as unknown as P)} />;
+  const draw = <P extends object>(Kind: ComponentType<P>) => (k: Name, label: string, more?: More<P>, say?: (v: F[Name]) => string) => <Kind {...({ ...of(k, label, say), ...more } as unknown as P)} />;
   const [box, pick] = [draw(Box), draw(Pick)];
   return {
     f,
     put,
-    changed,
+    mark,
+    changed: differs(f, first).length,
+    changes,
     reset,
     line: draw(Line),
     long: draw(Long),
-    box: (k: Name, label: string, type: string, more?: Parameters<typeof box>[2]) => box(k, label, { type, ...more }),
-    pick: (k: Name, label: string, options: Options, more?: Parameters<typeof pick>[2]) => pick(k, label, { options, ...more }),
+    box: (k: Name, label: string, type: string, more?: Parameters<typeof box>[2], say?: (v: F[Name]) => string) => box(k, label, { type, ...more }, say),
+    pick: (k: Name, label: string, options: Options, more?: Parameters<typeof pick>[2]) => pick(k, label, { options, ...more }, (v) => options.find(([id]) => id === v)?.[1] ?? ""),
   };
 }
 
@@ -114,11 +141,12 @@ export const Tick = ({ children, onTick, ...p }: Omit<InputHTMLAttributes<HTMLIn
 );
 
 /** A form that runs one act, holds its button while it runs, and is done when it went through. */
-export function Form({ x = "", act, go, said, off, save, onDone, onCancel, back, more, children }: { x?: string; act: Act; go(): Promise<unknown>; said?: Maybe; off?: boolean; save?: ReactNode; onDone(): void; onCancel?(): void; back?: string; more?: ReactNode; children: ReactNode }) {
+export function Form({ x = "", act, go, said, off, save, onDone, onCancel, back, more, formRef, children }: { x?: string; act: Act; go(): Promise<unknown>; said?: Maybe; off?: boolean; save?: ReactNode; onDone(): void; onCancel?(): void; back?: string; more?: ReactNode; formRef?: Ref<HTMLFormElement>; children: ReactNode }) {
   const { t } = useLingui();
   const [busy, setBusy] = useState(false);
   return (
     <form
+      ref={formRef}
       className={`grid gap-4 ${x}`}
       onSubmit={async (e) => {
         e.preventDefault();

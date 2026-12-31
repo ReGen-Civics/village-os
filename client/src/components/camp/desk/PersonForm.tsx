@@ -3,20 +3,21 @@ import { useLingui } from "@lingui/react/macro";
 import { GROUPS, type CampGroup, type CampPerson, type DeskView } from "@shared/camp";
 import { CARD, H2, HINT, LABEL } from "@/components/journey/look";
 import { campCall } from "../campApi";
-import { longDay, shortWeekday } from "../campDates";
+import { dayList, longDay, shortWeekday } from "../campDates";
 import { AskTwice, Choice, ROW, TWO, useFields, type Act } from "../parts";
-import { DeskForm } from "./deskParts";
+import { DeskForm, PANEL } from "./DeskForm";
 import { GROUP_WORDS, say } from "./deskWords";
 
 export default function PersonForm({ view, person, email = "", act, onDone }: { view: DeskView; person?: CampPerson; email?: string; act: Act; onDone(removed?: boolean): void }) {
   const { t } = useLingui();
   const { name = "", role = "", group = "first", seats = 1, greet = "", note = "", invitedDays = [] } = person ?? {};
-  const { f, put, line, long, box, pick, changed, reset } = useFields({ name, role, group: group as CampGroup, seats, greet, note, invitedDays, mail: email });
+  const fields = useFields({ name, role, group: group as CampGroup, seats, greet, note, invitedDays, mail: email });
+  const { f, put, line, long, box, pick, mark } = fields;
   const days = t({ message: "Days they are asked for", context: "camp desk" });
   return (
     <DeskForm
-      changed={changed}
-      reset={reset}
+      fields={[fields]}
+      place={PANEL}
       what={person ? name : t({ message: "Add a person", context: "camp desk" })}
       x={CARD}
       act={act}
@@ -48,7 +49,7 @@ export default function PersonForm({ view, person, email = "", act, onDone }: { 
         {view.host ? box("mail", t({ message: "Email", context: "camp desk, a person's address" }), "email", { autoComplete: "off", hint: person?.hasEmail ? t({ message: "Only the hosts see it. Changing or clearing it ends their link on every device, so hand them a new one after.", context: "camp desk" }) : t({ message: "Only the hosts see it. It is also how they get in.", context: "camp desk" }) }) : null}
       </div>
       {long("note", t({ message: "Note", context: "camp desk, about a person" }), { hint: t({ message: "Facts only. Everyone on the planning team can read it, and the person never does.", context: "camp desk" }) })}
-      <div role="group" aria-label={days}>
+      <div role="group" aria-label={days} {...mark("invitedDays", days, dayList)}>
         <p className={LABEL}>{days}</p>
         <p className={HINT}>{t({ message: "Choose none to ask for the whole camp.", context: "camp desk" })}</p>
         <div className={`${ROW} mt-2`}>

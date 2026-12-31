@@ -1,0 +1,55 @@
+# needs-native-review: the save bar's list and question, 2026-12-31
+msgctxt "save bar, yes to losing every unsaved change"
+msgid "Throw away"
+msgstr "Descartar todo"
+
+# needs-native-review: the save bar's list and question, 2026-12-31
+msgctxt "save bar, no to losing the unsaved changes"
+msgid "Keep them"
+msgstr "Conservarlos"
+
+# needs-native-review: the save bar's list and question, 2026-12-31
+msgid "{count, plural, one {Throw away # change? It can't be brought back.} other {Throw away # changes? They can't be brought back.}}"
+msgstr "{count, plural, one {¿Descartar # cambio? No se puede recuperar.} other {¿Descartar # cambios? No se pueden recuperar.}}"
+
+# needs-native-review: the save bar's list and question, 2026-12-31
+msgctxt "save bar, every change at once"
+msgid "Save all"
+msgstr "Guardar todo"
+
+# needs-native-review: the save bar's list and question, 2026-12-31
+msgctxt "save bar list"
+msgid "What is not saved yet"
+msgstr "Lo que falta guardar"
+
+# needs-native-review: the save bar's list and question, 2026-12-31
+msgctxt "save bar list, a field that held nothing"
+msgid "empty"
+msgstr "vacío"
+
+#. placeholder {0}: before || nothing
+# needs-native-review: the save bar's list and question, 2026-12-31
+msgctxt "save bar list, what a field held before"
+msgid "Was: {0}"
+msgstr "Antes: {0}"
+
+#. placeholder {0}: after || nothing
+# needs-native-review: the save bar's list and question, 2026-12-31
+msgctxt "save bar list, what a field holds now"
+msgid "Now: {0}"
+msgstr "Ahora: {0}"
+
+# needs-native-review: the camp desk's words in the save bar, 2026-12-31
+msgctxt "camp desk, a tick box in the list of changes"
+msgid "Yes"
+msgstr "Sí"
+
+# needs-native-review: the camp desk's words in the save bar, 2026-12-31
+msgctxt "camp desk, a tick box in the list of changes"
+msgid "No"
+msgstr "No"
+
+# needs-native-review: the camp desk's words in the save bar, 2026-12-31
+msgctxt "camp desk, why the save bar could not save"
+msgid "Something in this form still needs filling in."
+msgstr "A este formulario todavía le falta algo por llenar."
