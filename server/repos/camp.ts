@@ -13,6 +13,7 @@
  */
 import { emailKeyOf } from "../../shared/comms/address";
 import { ERASED_ADDRESS, ERASED_SUBJECT } from "./commsPeople";
+import { EMAIL_KEY_IS, twice } from "./exactAddress";
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import {
   EMPTY_DESK_WORDS,
@@ -266,7 +267,7 @@ const exactly = (emailKey: string, found: RowDataPacket[]): PersonRow[] => found
 /** Everybody on this list at one address. Two rows can share one: a family, or a slip. */
 export async function peopleAt(db: Db, campId: string, emailKey: string): Promise<PersonRow[]> {
   if (!emailKey) return [];
-  return exactly(emailKey, await rows(db, `SELECT ${PERSON} FROM camp_people WHERE camp_id = ? AND email_key = ? ORDER BY sort, created_at, id`, [campId, emailKey]));
+  return exactly(emailKey, await rows(db, `SELECT ${PERSON} FROM camp_people WHERE camp_id = ? AND ${EMAIL_KEY_IS} ORDER BY sort, created_at, id`, [campId, ...twice(emailKey)]));
 }
 
 /** The columns a write may name, and how each value is stored. Anything else is a programming error, not a request. */
@@ -750,7 +751,7 @@ export async function claimInvitation(db: Db, campId: string, id: string, again:
 
 /** Every row invited at this address, in any camp. */
 export async function rowsAt(db: Db, emailKey: string): Promise<PersonRow[]> {
-  return exactly(emailKey, await rows(db, `SELECT ${PERSON} FROM camp_people WHERE email_key = ?`, [emailKey]));
+  return exactly(emailKey, await rows(db, `SELECT ${PERSON} FROM camp_people WHERE ${EMAIL_KEY_IS}`, twice(emailKey)));
 }
 
 /** A member's own marks on other people's rows: their votes go, and their name comes off what they decided or sent. */
@@ -778,12 +779,9 @@ export async function wordsOf(db: Db, personId: string): Promise<{ offers: strin
 const CAMP_ORIGINS = ["camp.code", "camp.invite"];
 const VILLAGE = "local";
 
-/** The ids whose stored key is truly this address: the database compares letters without their accents (`exactly`, above). */
-const idsAt = (emailKey: string, found: RowDataPacket[]): string[] => found.filter((r) => str(r.email_key) === emailKey).map((r) => str(r.id));
-
 /** The camp's emails to one address keep their row, which counts what was sent, and lose who it was and what it said. */
 export async function blankCampMail(db: Db, emailKey: string): Promise<void> {
-  const ids = idsAt(emailKey, await rows(db, "SELECT id, email_key FROM comms_messages WHERE village_id = ? AND email_key = ? AND origin IN (?)", [VILLAGE, emailKey, CAMP_ORIGINS]));
+  const ids = (await rows(db, `SELECT id FROM comms_messages WHERE village_id = ? AND ${EMAIL_KEY_IS} AND origin IN (?)`, [VILLAGE, ...twice(emailKey), CAMP_ORIGINS])).map((r) => str(r.id));
   if (ids.length === 0) return;
   const sent = (await rows(db, "SELECT provider_message_id FROM comms_messages WHERE id IN (?) AND provider_message_id IS NOT NULL", [ids])).map((r) => str(r.provider_message_id));
   await run(db, "DELETE FROM comms_provider_events WHERE message_id IN (?)", [ids]);
@@ -799,14 +797,14 @@ export async function codedAddresses(db: Db, days: number): Promise<string[]> {
 
 /** An address-book entry the camp made, when nothing else holds on to it: no account, no other email, no choice about email, no letter, journey or gathering. */
 export async function dropCampContact(db: Db, emailKey: string): Promise<void> {
-  const mine = idsAt(emailKey, await rows(db, "SELECT id, email_key FROM comms_contacts WHERE village_id = ? AND email_key = ? AND user_id IS NULL AND first_source IN (?)", [VILLAGE, emailKey, CAMP_ORIGINS]));
+  const mine = (await rows(db, `SELECT id FROM comms_contacts WHERE village_id = ? AND ${EMAIL_KEY_IS} AND user_id IS NULL AND first_source IN (?)`, [VILLAGE, ...twice(emailKey), CAMP_ORIGINS])).map((r) => str(r.id));
   for (const id of mine) {
     const held = await rows(
       db,
       "SELECT 1 FROM comms_messages WHERE contact_id = ? UNION ALL SELECT 1 FROM comms_permissions WHERE contact_id = ? UNION ALL SELECT 1 FROM comms_enrollments WHERE contact_id = ? " +
         "UNION ALL SELECT 1 FROM comms_letter_recipients WHERE contact_id = ? UNION ALL SELECT 1 FROM path_enrollments WHERE contact_id = ? UNION ALL SELECT 1 FROM event_guest_requests WHERE contact_id = ? " +
-        "UNION ALL SELECT 1 FROM comms_suppressions WHERE village_id = ? AND email_key = ? LIMIT 1",
-      [id, id, id, id, id, id, VILLAGE, emailKey],
+        `UNION ALL SELECT 1 FROM comms_suppressions WHERE village_id = ? AND ${EMAIL_KEY_IS} LIMIT 1`,
+      [id, id, id, id, id, id, VILLAGE, ...twice(emailKey)],
     );
     if (held.length === 0) await run(db, "DELETE FROM comms_contacts WHERE id = ?", [id]);
   }

@@ -10,9 +10,11 @@
  * folded (the comms build spec 5.3). Dots and plus tags are left alone,
  * because a provider that treats them as meaningful is entitled to, and
  * merging two people into one row is worse than keeping one person twice.
+ * An accent typed as a mark of its own and one typed with its letter are one
+ * mailbox, so both are written the second way (NFC).
  */
 export function emailKeyOf(email: string): string {
-  return String(email ?? "").trim().toLowerCase();
+  return String(email ?? "").trim().toLowerCase().normalize("NFC");
 }
 
 /** The widest address a column holds (`comms_messages.to_email`). */
@@ -20,6 +22,9 @@ export const MAX_ADDRESS_LENGTH = 320;
 
 /** The widest key the unique indexes can hold. */
 export const MAX_EMAIL_KEY_LENGTH = 191;
+
+/** A letter outside the plain ones that lowercasing turns into a plain one, as it does the Kelvin sign: its key would be another address's. */
+const becomesPlain = (address: string): boolean => Array.from(address).some((ch) => ch > "\u007f" && /^[\u0000-\u007f]+$/.test(ch.toLowerCase()));
 
 /**
  * Why an address cannot be written to, or null when it can.
@@ -33,7 +38,7 @@ export function addressProblem(email: string): string | null {
   const trimmed = String(email ?? "").trim();
   if (!trimmed) return "There is no address.";
   if (trimmed.length > MAX_EMAIL_KEY_LENGTH) return "That address is too long to keep.";
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trimmed)) return "That does not look like an email address.";
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trimmed) || becomesPlain(trimmed)) return "That does not look like an email address.";
   return null;
 }
 

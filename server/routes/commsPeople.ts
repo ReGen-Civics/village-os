@@ -61,8 +61,9 @@ import {
 } from "../lib/comms/actions";
 import { ownsItsAddress } from "../lib/applicantAccount";
 import { ensureContact } from "../lib/comms/contacts";
-import { verifyLink } from "../lib/comms/links";
+import { linkSignedAt, verifyLink } from "../lib/comms/links";
 import {
+  alsoStopFor,
   answersFor,
   memberOf,
   stopEverything,
@@ -72,7 +73,7 @@ import {
   type PeopleDeps,
 } from "../lib/comms/permissions";
 import { post } from "../lib/comms/postOffice";
-import { applyPreferencesChange, preferencesToken, preferencesView, type PreferencesDeps } from "../lib/comms/preferences";
+import { applyPreferencesChange, PREFERENCES_LINK_DAYS, preferencesToken, preferencesView, stopOf, type PreferencesDeps } from "../lib/comms/preferences";
 import { renderLettersConfirm } from "../lib/comms/render";
 import { stop as stopJourney } from "../lib/comms/journeys";
 import { recordEvent } from "../lib/events";
@@ -117,6 +118,8 @@ export const BAD_LINK = "This link does not work any more. Open the newest email
 const GONE = "We no longer hold this address, so there is nothing to change.";
 
 const tokenOf = (req: Request): string => (typeof req.query.t === "string" ? req.query.t : "");
+/** When the verified link of this request was signed, in epoch seconds. */
+const signedAtOf = (req: Request): number => linkSignedAt(tokenOf(req), PREFERENCES_LINK_DAYS);
 const isKind = (v: unknown): v is PermissionKind => (PERMISSION_KINDS as readonly unknown[]).includes(v);
 
 /** The address book's dependencies, built from a route module's. */
@@ -191,7 +194,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
       kind: link.kind,
       label: link.kind === "all" ? w.unsubscribeEveryLabel : w.kindLabel[link.kind],
       done,
-      preferencesToken: preferencesToken(contact.id),
+      preferencesToken: preferencesToken(contact.id, signedAtOf(req)),
     };
     res.json({ view });
   });
@@ -204,17 +207,17 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     // Nothing is held for this address, so nothing will be sent to it: the
     // stop the person asked for is already true.
     if (!contact) return res.json({ ok: true, kind: link.kind, sentence: pageWords(await pageLang(req, null)).unsubscribeHoldNothing });
-    const result =
-      link.kind === "all"
-        ? await stopEverything(people, { contactId: contact.id })
-        : await unsubscribe(people, { contactId: contact.id, kind: link.kind, basis: "asked", source: "unsubscribe" });
+    const { kind } = link;
+    const stop = (contactId: string) => (kind === "all" ? stopEverything(people, { contactId }) : unsubscribe(people, { contactId, kind, basis: "asked", source: "unsubscribe" }));
+    const own = await stop(contact.id);
+    const result = own.ok ? await alsoStopFor(people, contact, signedAtOf(req), stop) : own;
     if (!result.ok) return res.status(result.status).json({ error: result.error });
     const lang = await pageLang(req, { contactId: contact.id });
     res.json({
       ok: true,
       kind: link.kind,
       sentence: pageWords(lang).unsubscribeDone(link.kind, villageOf(deps, lang)),
-      preferencesToken: preferencesToken(contact.id),
+      preferencesToken: preferencesToken(contact.id, signedAtOf(req)),
     });
   });
 
@@ -237,6 +240,10 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     if (!change) return refuse(res, 400, "comms.notChangePageMake", "That is not a change this page can make.");
     const outcome = await applyPreferencesChange(people, contactId, change, "link", await pageLang(req, { contactId }));
     if (!outcome.ok) return refuseWith(res, outcome.status, outcome);
+    const contact = await contactById(deps.getPool(), contactId);
+    const stop = stopOf(people, change);
+    const also = contact && stop ? await alsoStopFor(people, contact, signedAtOf(req), stop) : null;
+    if (also && !also.ok) return refuseWith(res, also.status, also);
     res.json({ view: outcome.view, notice: outcome.notice });
   });
 

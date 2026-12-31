@@ -7,7 +7,7 @@
  * planned with it, and only a steward ends one. Then everything that says who they were goes
  * (`forgetCrowdpoolPerson`).
  *
- * WHOSE ADDRESS: the caller hands in the address only when the account owns it (1.6.7's rule). Without one the
+ * WHOSE ADDRESS: the caller hands in every address the account proved, and no other (1.6.7's rule). Without one the
  * account's own rows are found, and an offer somebody else made from that address without an account is left alone.
  *
  * AN ACCOUNT CLOSED EARLIER, at the first start with this step (`closedAt`, null while a closing runs): its person may have
@@ -17,16 +17,22 @@
  */
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import { canMove } from "../../shared/crowdpool";
-import { emailKeyOf } from "../../shared/comms/address";
 import { agreementById } from "../repos/crowdpool";
+import { eachTwice, EMAIL_KEY_IN } from "../repos/exactAddress";
 import { appendOfferEvent, endCrowdpoolLinksOf, forgetCrowdpoolPerson, releaseOffersGoneOnWith, moveOffer, offerById, offersByMaker, underCampaignLock } from "../repos/crowdpoolOffers";
-import { ownsItsAddress } from "./applicantAccount";
+import { provedAddressesOf } from "./provedAddresses";
 import { crowdpoolLeaseLedger } from "./crowdpoolLeaseLedger";
 import { endLeasesOfOffer } from "./crowdpoolLots";
 import { moneyInFor } from "./moneyIn";
 
+/** Every offer a person made: on their account, and at each address given. */
+async function offersOf(pool: Pool, who: { userId: string; emailKeys: readonly string[] }) {
+  const out = new Map<string, Awaited<ReturnType<typeof offersByMaker>>[number]>();
+  for (const emailKey of who.emailKeys.length ? who.emailKeys : [null]) for (const rec of await offersByMaker(pool, { userId: who.userId, emailKey })) out.set(rec.offer.id, rec);
+  return Array.from(out.values());
+}
+
 export async function closeCrowdpoolOf(pool: Pool, who: { userId: string; emailKeys: readonly string[]; closedAt?: string | null }, now: () => Date = () => new Date()): Promise<void> {
-  const [key = null] = who.emailKeys;
   if (who.closedAt) {
     // The record keeps whole seconds, so an act within the closing's own last one is not taken for a return.
     const kept = await releaseOffersGoneOnWith(pool, who.userId, new Date(Date.parse(who.closedAt) + 1000));
@@ -34,8 +40,8 @@ export async function closeCrowdpoolOf(pool: Pool, who: { userId: string; emailK
   }
   // First, and waiting for no campaign: a busy one stops the rest until the sweep's next run, and their private links and
   // the names they show must not stand open meanwhile.
-  await endCrowdpoolLinksOf(pool, { userId: who.userId, emailKey: key });
-  for (const rec of await offersByMaker(pool, { userId: who.userId, emailKey: key })) {
+  await endCrowdpoolLinksOf(pool, who);
+  for (const rec of await offersOf(pool, who)) {
     if (!canMove(rec.offer.state, "withdrawn", "person").ok) continue;
     const done = await underCampaignLock(pool, rec.offer.campaignId, rec.offer.id, async (conn) => {
       const fresh = await offerById(conn, rec.offer.id);
@@ -54,15 +60,15 @@ export async function closeCrowdpoolOf(pool: Pool, who: { userId: string; emailK
 
 /**
  * What the crowdpool holds on a member, for the download of their own data: the offers they made, by account and by
- * the address when it is theirs, each with the agreement they accepted, the payments recorded for them, and where they
+ * every address they proved, each with the agreement they accepted, the payments recorded for them, and where they
  * asked to be told or said yes to the page's words. Who agreed a value, recorded a payment or signed it off is a
  * steward's own record, so no account of anybody else's is in it: the two accounts on a part are taken out, and a payment
  * is written field by field.
  */
 export async function crowdpoolForMember(pool: Pool, user: { id: string; email?: string | null }) {
-  const key = user.email && (await ownsItsAddress(user, pool)) ? emailKeyOf(user.email) : null;
+  const emailKeys = await provedAddressesOf(pool, user);
   const offers = [];
-  for (const { offer, holders, showName, displayName, confirmedAt, agreementTextId } of await offersByMaker(pool, { userId: user.id, emailKey: key })) {
+  for (const { offer, holders, showName, displayName, confirmedAt, agreementTextId } of await offersOf(pool, { userId: user.id, emailKeys })) {
     const text = agreementTextId ? await agreementById(pool, agreementTextId) : null;
     offers.push({
       ...offer,
@@ -78,11 +84,11 @@ export async function crowdpoolForMember(pool: Pool, user: { id: string; email?:
     units: r.units, issuedUnits: r.issuedUnits, debtUnits: r.debtUnits, voiceStatus: r.voiceStatus, voiceMinor: r.voiceMinor,
     recordedAt: r.recordedAt, confirmedAt: r.confirmedAt, signedAt: r.signedAt, issuedAt: r.issuedAt, endedAt: r.endedAt, endReason: r.endReason,
   }));
-  const mine = async (sql: string) => (await pool.query<RowDataPacket[]>(sql, [user.id, key]))[0]; // module-review-ok: a member's own rows by account or proved address, read once per download
+  const mine = async (sql: string) => (await pool.query<RowDataPacket[]>(sql, [user.id, ...eachTwice(emailKeys)]))[0]; // module-review-ok: a member's own rows by account or proved address, read once per download
   return {
     offers,
     payments,
-    askedToBeTold: await mine("SELECT `campaign_id`, `category_id`, `created_at` FROM `crowdpool_interest` WHERE `user_id` = ? OR (`user_id` IS NULL AND `email_key` = ?) ORDER BY `created_at`, `id`"),
-    acknowledged: await mine("SELECT `text_version`, `campaign_id`, `at` FROM `crowdpool_acknowledgements` WHERE `user_id` = ? OR (`user_id` IS NULL AND `email_key` = ?) ORDER BY `at`, `id`"),
+    askedToBeTold: await mine(`SELECT campaign_id, category_id, created_at FROM crowdpool_interest WHERE user_id = ? OR (user_id IS NULL AND ${EMAIL_KEY_IN}) ORDER BY created_at, id`),
+    acknowledged: await mine(`SELECT text_version, campaign_id, at FROM crowdpool_acknowledgements WHERE user_id = ? OR (user_id IS NULL AND ${EMAIL_KEY_IN}) ORDER BY at, id`),
   };
 }

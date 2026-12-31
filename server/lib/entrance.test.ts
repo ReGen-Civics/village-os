@@ -40,6 +40,17 @@ describe("the entry cookie", () => {
     expect(readCodeStep(SECRET, signEntry(SECRET, ID, now), now)).toBeNull();
   });
 
+  it("a waiting sign-in says nothing of whose it is, is new each time, and is read by no other village", () => {
+    const now = 1_800_000_000_000;
+    const [one, two] = [signCodeStep(SECRET, ID, now, 60_000), signCodeStep(SECRET, ID, now, 60_000)];
+    expect(one).not.toBe(two);
+    expect(one.length).toBe(two.length);
+    for (const v of [one, Buffer.from(one, "base64url").toString("latin1")]) expect(v).not.toContain(ID.slice(3));
+    expect(readCodeStep("another-secret", one, now)).toBeNull();
+    expect(readCodeStep(SECRET, `${one.slice(0, 30)}${one[30] === "A" ? "B" : "A"}${one.slice(31)}`, now)).toBeNull();
+    for (const bad of ["", "nonsense", "A".repeat(199), null]) expect(readCodeStep(SECRET, bad, now)).toBeNull();
+  });
+
   it("an entry cookie from before the key had a new number is read no more", () => {
     const now = 1_800_000_000_000;
     const exp = now + ENTRY_MS;

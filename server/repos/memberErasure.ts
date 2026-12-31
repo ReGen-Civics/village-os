@@ -111,12 +111,14 @@ export interface ErasedIdentity {
    * from before this was kept, which reads as not proved once the row is a tombstone.
    */
   proved?: boolean;
+  /** Every extra address the account proved (0430), as match keys: the sweep deletes that table's rows before the last steps that need them. */
+  extras?: string[];
 }
 
 /** The identity as the column stores it, or SQL NULL for "keep what is held". */
 function identityParam(identity: ErasedIdentity | null | undefined): string | null {
   if (!identity) return null;
-  return JSON.stringify({ name: String(identity.name ?? ""), email: String(identity.email ?? ""), handle: identity.handle ?? null, proved: identity.proved === true });
+  return JSON.stringify({ name: String(identity.name ?? ""), email: String(identity.email ?? ""), handle: identity.handle ?? null, proved: identity.proved === true, ...(identity.extras?.length ? { extras: identity.extras } : {}) });
 }
 
 /**
@@ -206,7 +208,7 @@ export async function erasedIdentity(pool: Pool, userId: string): Promise<Erased
   const o = v as Record<string, unknown>;
   const email = String(o.email ?? "");
   if (!email) return null;
-  return { name: String(o.name ?? ""), email, handle: o.handle == null ? null : String(o.handle), ...(typeof o.proved === "boolean" ? { proved: o.proved } : {}) };
+  return { name: String(o.name ?? ""), email, handle: o.handle == null ? null : String(o.handle), ...(typeof o.proved === "boolean" ? { proved: o.proved } : {}), ...(Array.isArray(o.extras) ? { extras: o.extras.map(String) } : {}) };
 }
 
 /**

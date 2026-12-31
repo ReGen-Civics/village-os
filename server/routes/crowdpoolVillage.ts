@@ -73,7 +73,6 @@ import {
   partCounts,
   PART_KINDS,
   nameVerdict,
-  personKeyOf,
   PREFERRED_LOTS_MAX,
   publishableDescription,
   SEAT_KINDS,
@@ -489,14 +488,14 @@ export function serveMakerDeliveries(fn: MakerDeliveries | null): void {
 
 /**
  * REC-17: the refs a person is named under on somebody else's offer: by account, or by a CONFIRMED address that is
- * theirs after the contract's `personKeyOf` (K26). Never `self` (the maker reads their own offer in the maker view),
+ * exactly theirs (`emailKeyOf`). `personKeyOf` (K26) only ever holds a steward back, so it is not asked here. Never `self` (the maker reads their own offer in the maker view),
  * and never an address nobody confirmed. Pure.
  */
 export function namedHolderRefs(rec: Pick<OfferRecord, "holders">, who: Pick<Maker, "userId" | "emailKey">): string[] {
-  const me = personKeyOf(who.emailKey);
+  const me = emailKeyOf(who.emailKey ?? "");
   return rec.holders
     .filter((h) => h.ref !== "self")
-    .filter((h) => (who.userId !== null && h.userId === who.userId) || (me !== null && !!h.verifiedAt && personKeyOf(h.emailKey ?? null) === me))
+    .filter((h) => (who.userId !== null && h.userId === who.userId) || (me !== "" && !!h.verifiedAt && emailKeyOf(h.emailKey ?? "") === me))
     .map((h) => h.ref);
 }
 

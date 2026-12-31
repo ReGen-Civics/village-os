@@ -21,9 +21,10 @@ import { verifyLink } from "../lib/comms/links";
 import http from "node:http";
 import express from "express";
 import type { Pool } from "mysql2/promise";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { portalGoogleVisitor, portalVisitorKnown, register, type EntranceHandle } from "./entrance";
+import { WRONG_CODE_MS } from "./visitorProfile";
 import nodeCrypto from "node:crypto";
 import { insertDraft } from "../repos/applicationDrafts";
 import { sourceHash } from "../repos/contentTranslations";
@@ -187,15 +188,43 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
     const stranger = await send("/api/visitor/sign-in", "POST", { email: "nobody@example.org" });
     const known = await send("/api/visitor/sign-in", "POST", { email: "ROWAN@example.org" });
     expect(await stranger.json()).toEqual(await known.clone().json());
-    expect(letters.map((l) => l.to)).toEqual(["rowan@example.org"]);
+    await vi.waitFor(() => expect(letters.map((l) => l.to)).toEqual(["rowan@example.org"]));
+    // Told apart by nothing: the same status, the same headers but for their own values, the same words.
+    const shape = (r: Response) => [r.status, Array.from(r.headers.keys()).sort(), (r.headers.getSetCookie?.() ?? []).map((c) => [c.split("=")[0], c.split(";").slice(1).join(";"), c.split(";")[0].length])];
+    expect(shape(stranger)).toEqual(shape(known));
     const pending = cookiesOf(known).find((c) => c.startsWith("vos_visitor_signin="))!;
     expect(pending).toBeTruthy();
-    expect((await send("/api/visitor/sign-in/code", "POST", { code: "000000" === codeIn(letters[0].html) ? "111111" : "000000" }, pending)).status).toBe(400);
+    // A code that does not fit is one answer too: the same words, after the same wait, whoever the address is.
+    const wrong = "000000" === codeIn(letters[0].html) ? "111111" : "000000";
+    const answers: unknown[] = [];
+    for (const held of [pending, cookiesOf(stranger).find((c) => c.startsWith("vos_visitor_signin="))!]) {
+      const from = performance.now();
+      const r = await send("/api/visitor/sign-in/code", "POST", { code: wrong }, held);
+      expect(performance.now() - from).toBeGreaterThan(WRONG_CODE_MS - 10);
+      answers.push([shape(r), await r.json()]);
+    }
+    expect(answers[0]).toEqual(answers[1]);
+    expect((answers[0] as any)[0][0]).toBe(400);
     const ok = await send("/api/visitor/sign-in/code", "POST", { code: codeIn(letters[0].html) }, pending);
     expect(ok.status).toBe(200);
     const fresh = cookiesOf(ok).find((c) => c.startsWith("vos_portal=") && c.length > "vos_portal=".length)!;
     expect((await me(fresh)).profile.email).toBe("rowan@example.org");
     cookie = fresh;
+  });
+
+  it("one address is one person's, letter for letter", async () => {
+    const [plain, accented] = ["zoe@example.org", "zoë@example.org"];
+    const body = JSON.stringify({ roles: [{ roleId: "r-gate", note: "" }], why: "TEST why", aim: "" });
+    for (const [id, email] of [["op-letterplain", plain], ["op-letteraccent", accented]])
+      await pool.query("INSERT INTO open_role_proposals (id, name, email, email_key, status, target_season_id, body_json, confirm_hash, created_at, confirmed_at) VALUES (?, 'Test Person', ?, ?, 'confirmed', 's-next', ?, ?, NOW(), NOW())", [id, email, email, body, `h-${id}`]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    for (const [id, email] of [["ad-00000000000000letta", plain], ["ad-00000000000000lettb", accented]])
+      await insertDraft(pool, { id, tokenHash: `t-${id}`, roleId: "r-gate", link: null, email, body: {}, files: [], step: 0, at: new Date() });
+    const mine = await enterAndVerify("Zoë Test", accented);
+    expect((await me(mine)).profile.applications.map((x: any) => x.id)).toEqual(["op-letteraccent"]);
+    expect((await send("/api/visitor/me/applications/op-letterplain/withdraw", "POST", {}, mine)).status).toBe(409);
+    expect((await send("/api/visitor/me", "DELETE", { confirm: "DELETE" }, mine)).status).toBe(200);
+    expect(await read("SELECT id, status FROM open_role_proposals WHERE id LIKE 'op-letter%' ORDER BY id")).toEqual([{ id: "op-letteraccent", status: "withdrawn" }, { id: "op-letterplain", status: "confirmed" }]);
+    expect(await read("SELECT id FROM application_drafts WHERE id LIKE 'ad-%lett%'")).toEqual([{ id: "ad-00000000000000letta" }]);
   });
 
   it("lets the visitor change what they gave us, and their keep-in-touch answer", async () => {
@@ -320,6 +349,25 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
       expect(accounts.get(`${who}@example.org`), who).toMatchObject({ name: "Earlier Name", passwordHash: "h-earlier", tokenVersion: 3, bio: "Earlier words", membershipGranted: true });
       expect(await read("SELECT id FROM player_characters WHERE user_id = ?", [`u-${who}`])).toHaveLength(1);
     }
+  });
+
+  it("promotes nobody onto an account whose address is another one: a plain answer, and the request still waits", async () => {
+    const theirs = await enterAndVerify("Ivy Visitor", "ivý@example.org"); // the case above made the account at ivy@example.org
+    await send("/api/visitor/me/invitation", "POST", {}, theirs);
+    steward = true;
+    const list = (await (await call("/api/admin/visitors/invitations")).json()) as { requests: any[] };
+    const req = list.requests.find((r) => r.email === "ivý@example.org");
+    expect(req.hasAccount).toBe(false);
+    letters.length = 0;
+    const res = await send("/api/admin/visitors/invitations/promote", "POST", { ids: [req.visitorId] });
+    steward = false;
+    expect(res.status).toBe(200);
+    const [out] = ((await res.json()) as any).results;
+    expect(out).toMatchObject({ id: req.visitorId, ok: false });
+    expect(out.message).not.toContain("example.org");
+    expect(letters).toEqual([]);
+    expect(await read("SELECT id FROM users WHERE email = 'ivy@example.org'")).toEqual([{ id: "u-ivy" }]);
+    expect((await me(theirs)).profile.invite.status).toBe("requested");
   });
 
   it("declines with words the visitor reads, and lets them ask again only after 30 days", async () => {
