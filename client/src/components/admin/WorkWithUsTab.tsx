@@ -24,10 +24,12 @@
  * proposal pays work tokens from the Mint panel's `proposal.accepted` rules
  * (server/lib/proposalAward.ts), and this tab says where to set them.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { API_BASE, authHeaders } from "./adminApi";
+import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { useDraftDoc, type SaveChange } from "@/lib/unsavedChanges";
+import { API_BASE, authHeaders, refusal } from "./adminApi";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 /** The token the guide's words use for its name, shown literally inside a translated sentence. */
@@ -35,26 +37,32 @@ const nameToken = "{name}";
 
 export default function WorkWithUsTab({ password }: { password: string }) {
   const { t } = useLingui();
-  const [cfg, setCfg] = useState<any>(null);
-  const [saving, setSaving] = useState(false);
+  const [read, setRead] = useState<Record<string, any> | null>(null);
+  const doc = useDraftDoc<Record<string, any>>(read);
+  const { base, draft: cfg, setDraft: setCfg } = doc;
+  const id = useId();
 
   useEffect(() => {
     fetch(`${API_BASE}/admin/work-with-us-config`, { headers: authHeaders(password) })
-      .then((r) => r.json()).then(setCfg).catch(() => toast.error(t({ message: "Failed to load", context: "WorkWithUsTab, toast" })));
+      .then((r) => r.json()).then(setRead).catch(() => toast.error(t({ message: "Failed to load", context: "WorkWithUsTab, toast" })));
   }, [password]);
 
-  const save = async () => {
-    setSaving(true);
+  const failed = t({ message: "Save failed", context: "WorkWithUsTab, toast" });
+  const save = async (): Promise<SaveResult> => {
+    if (!cfg) return { ok: false, reason: failed };
+    const sent = cfg;
     try {
       const res = await fetch(`${API_BASE}/admin/work-with-us-config`, {
         method: "PUT",
         headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify(cfg),
+        body: JSON.stringify(sent),
       });
-      if (!res.ok) throw new Error();
-      toast.success(t({ message: "Saved", context: "WorkWithUsTab, toast" }));
-    } catch { toast.error(t({ message: "Save failed", context: "WorkWithUsTab, toast" })); }
-    setSaving(false);
+      if (!res.ok) return { ok: false, reason: refusal(await res.json().catch(() => ({})), failed) };
+      doc.saved(sent);
+      return { ok: true };
+    } catch {
+      return { ok: false, reason: failed };
+    }
   };
 
   if (!cfg) return <div className="text-center py-12 text-muted-foreground"><Trans context="WorkWithUsTab, div">Loading...</Trans></div>;
@@ -62,6 +70,14 @@ export default function WorkWithUsTab({ password }: { password: string }) {
   const opts = cfg.reciprocityOptions ?? [];
   const setOpt = (i: number, patch: any) =>
     setCfg({ ...cfg, reciprocityOptions: opts.map((o: any, j: number) => (j === i ? { ...o, ...patch } : o)) });
+  const names: Record<string, string> = {
+    intro: t({ message: "Intro paragraph", context: "WorkWithUsTab, label" }),
+    assistantName: t({ message: "AI guide's name", context: "WorkWithUsTab, label" }),
+    assistantGreeting: t({ message: "Guide's opening greeting", context: "WorkWithUsTab, label" }),
+    reciprocityOptions: t({ message: "Reciprocity (exchange) options", context: "WorkWithUsTab, label" }),
+  };
+  const changes = (): SaveChange[] =>
+    doc.changed.map((k) => ({ label: names[k] ?? String(k), at: `${id}-${k}`, ...(k === "reciprocityOptions" ? {} : { was: String(base?.[k] ?? ""), now: String(cfg[k] ?? "") }) }));
   const addOpt = () => setCfg({ ...cfg, reciprocityOptions: [...opts, { value: "", title: "", desc: "" }] });
   const removeOpt = (i: number) => setCfg({ ...cfg, reciprocityOptions: opts.filter((_: any, j: number) => j !== i) });
 
@@ -72,21 +88,18 @@ export default function WorkWithUsTab({ password }: { password: string }) {
           <h2 className="text-xl font-bold text-gray-900"><Trans context="WorkWithUsTab, h2">Work With Us</Trans></h2>
           <p className="text-sm text-gray-500 mt-1"><Trans context="WorkWithUsTab, p">The intro, the reciprocity (exchange) options, and your AI guide's name and greeting.</Trans></p>
         </div>
-        <button onClick={save} disabled={saving} className="min-h-11 shrink-0 whitespace-nowrap px-4 py-2 bg-teal-deep text-white rounded-lg text-sm font-medium disabled:opacity-50">
-          {saving ? t({ message: "Saving...", context: "WorkWithUsTab, save button while it saves" }) : t({ message: "Save", context: "WorkWithUsTab, save button" })}
-        </button>
       </div>
 
       <div className="space-y-5 max-w-2xl">
         <div>
           <label className="text-sm font-medium text-gray-700 block mb-1"><Trans context="WorkWithUsTab, label">Intro paragraph</Trans></label>
-          <textarea value={cfg.intro ?? ""} onChange={(e) => setCfg({ ...cfg, intro: e.target.value })} rows={3} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg resize-y" />
+          <textarea id={`${id}-intro`} value={cfg.intro ?? ""} onChange={(e) => setCfg({ ...cfg, intro: e.target.value })} rows={3} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg resize-y" />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="text-sm font-medium text-gray-700 block mb-1"><Trans context="WorkWithUsTab, label">AI guide's name</Trans></label>
-            <input type="text" value={cfg.assistantName ?? ""} onChange={(e) => setCfg({ ...cfg, assistantName: e.target.value })} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg" />
+            <input id={`${id}-assistantName`} type="text" value={cfg.assistantName ?? ""} onChange={(e) => setCfg({ ...cfg, assistantName: e.target.value })} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg" />
           </div>
           <div>
             <p className="text-sm font-medium text-gray-700 mb-1"><Trans context="WorkWithUsTab, p">What an accepted proposal pays</Trans></p>
@@ -98,7 +111,7 @@ export default function WorkWithUsTab({ password }: { password: string }) {
 
         <div>
           <label className="text-sm font-medium text-gray-700 block mb-1"><Trans context="WorkWithUsTab, label">Guide's opening greeting</Trans></label>
-          <textarea value={cfg.assistantGreeting ?? ""} onChange={(e) => setCfg({ ...cfg, assistantGreeting: e.target.value })} rows={2} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg resize-y" />
+          <textarea id={`${id}-assistantGreeting`} value={cfg.assistantGreeting ?? ""} onChange={(e) => setCfg({ ...cfg, assistantGreeting: e.target.value })} rows={2} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg resize-y" />
           <p className="text-xs text-muted-foreground mt-0.5"><Trans context="WorkWithUsTab, p">Use {nameToken} where the guide's name should appear.</Trans></p>
         </div>
 
@@ -107,7 +120,7 @@ export default function WorkWithUsTab({ password }: { password: string }) {
             <label className="text-sm font-medium text-gray-700"><Trans context="WorkWithUsTab, label">Reciprocity (exchange) options</Trans></label>
             <button onClick={addOpt} className="inline-flex min-h-11 shrink-0 items-center text-sm text-teal-deep font-medium hover:underline"><Trans context="WorkWithUsTab, button">+ Add option</Trans></button>
           </div>
-          <div className="space-y-3">
+          <div id={`${id}-reciprocityOptions`} className="space-y-3">
             {opts.map((o: any, i: number) => (
               <div key={i} className="border border-gray-200 rounded-xl p-3 space-y-2">
                 <div className="flex flex-wrap gap-2">
@@ -121,6 +134,7 @@ export default function WorkWithUsTab({ password }: { password: string }) {
           </div>
         </div>
       </div>
+      <SaveBar count={doc.count} changes={changes} onSave={save} onDiscard={doc.discard} what={t({ message: "Work With Us", context: "WorkWithUsTab, h2" })} />
     </div>
   );
 }

@@ -26,18 +26,18 @@ describe("the discover mapping in Admin", () => {
     render(<RoleDiscoverTab password="tok" />);
     const projector = (await screen.findAllByText("Projector"))[0].closest("fieldset") as HTMLElement;
     fireEvent.click(projector.querySelector("input[type=checkbox]")!);
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Save( all)?$/ }));
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(puts[0].auth).toBe("Bearer tok");
     expect(puts[0].body.mapping.humanDesign).toEqual({ Projector: ["building"] });
   });
   it("says the server's refusal and keeps the ticks", async () => {
     serve(403);
-    const { toast } = await import("sonner");
     render(<RoleDiscoverTab password="tok" />);
     fireEvent.click(((await screen.findAllByText("Projector"))[0].closest("fieldset") as HTMLElement).querySelector("input[type=checkbox]")!);
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("You do not hold the power to do this."));
+    fireEvent.click(await screen.findByRole("button", { name: /^Save( all)?$/ }));
+    expect((await screen.findByRole("alert")).textContent).toContain("You do not hold the power to do this.");
+    expect(((await screen.findAllByText("Projector"))[0].closest("fieldset") as HTMLElement).querySelector<HTMLInputElement>("input[type=checkbox]")!.checked).toBe(true);
   });
 });
 

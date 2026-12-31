@@ -8,14 +8,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { GLOSSARY_SLOTS } from "@shared/glossary";
 import { resetUnsavedForTests, unsavedCount } from "@/lib/unsavedChanges";
+import BrevoListNumber from "./BrevoListNumber";
 import GlossaryPanel from "./GlossaryPanel";
+import MapVocabularyPanel from "./MapVocabularyPanel";
 import QuestRootsEditor from "./QuestRootsEditor";
 import QuestSafetyEditor from "./QuestSafetyEditor";
 import QuestStepNeedsEditor from "./QuestStepNeedsEditor";
+import RitesConfigPanel from "./RitesConfigPanel";
+import RoleDiscoverTab from "./RoleDiscoverTab";
+import WorkWithUsTab from "./WorkWithUsTab";
 
 vi.mock("@/components/roots/RootPicker", () => ({
   default: ({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) => <button type="button" onClick={() => onChange([...value, "tending"])}>Pick tending</button>,
 }));
+
+vi.mock("@/contexts/AuthContext", () => ({ useIsAdmin: () => true, useOptionalAuth: () => null }));
+
+const RITES = { format: "village-rites/1", rites: [] };
+const type = async (label: string, value: string) => { fireEvent.change(await screen.findByLabelText(label), { target: { value } }); };
 
 interface Surface {
   what: string;
@@ -61,6 +71,49 @@ const SURFACES: Surface[] = [
     },
     rows: ["Hands-on quest on siteWas: NoNow: Yes", "Safety note, shown as writtenWas: Gloves.Now: Boots."],
     sends: ["/admin/quests/q1/safety", { physical: true, minAge: null, requiredBadges: [], safetyNote: "Boots.", estimateHours: null }],
+  },
+  {
+    what: "Brevo",
+    ui: <BrevoListNumber password="pw" />,
+    reads: { "/admin/variables": { categories: [{ variables: [{ key: "entrance.brevo_list_id", value: 4 }] }] } },
+    change: async () => { await waitFor(() => expect((screen.getByLabelText("List number") as HTMLInputElement).value).toBe("4")); await type("List number", "12"); },
+    rows: ["List numberWas: 4Now: 12"],
+    sends: ["/admin/variables/entrance.brevo_list_id", { value: "12" }],
+  },
+  {
+    what: "Work With Us",
+    ui: <WorkWithUsTab password="pw" />,
+    reads: { "/admin/work-with-us-config": { intro: "Hello.", assistantName: "Wren", assistantGreeting: "", reciprocityOptions: [] } },
+    change: async () => {
+      fireEvent.change(await screen.findByDisplayValue("Hello."), { target: { value: "Welcome." } });
+      fireEvent.click(screen.getByText("+ Add option"));
+    },
+    rows: ["Intro paragraphWas: Hello.Now: Welcome.", "Reciprocity (exchange) optionsChanged"],
+    sends: ["/admin/work-with-us-config", { intro: "Welcome.", assistantName: "Wren", assistantGreeting: "", reciprocityOptions: [{ value: "", title: "", desc: "" }] }],
+  },
+  {
+    what: "The map's words",
+    ui: <MapVocabularyPanel />,
+    reads: { "/map/vocabulary": { vocabulary: { road: ["Track"], water: ["Creek"], zone: [], media: ["Clay"], phases: { "1": "Seed" } } } },
+    change: async () => { await type("Paths and roads", "Camino\nTrack"); },
+    rows: ["Paths and roadsWas: TrackNow: Camino, Track"],
+    sends: ["/admin/map/vocabulary", { vocabulary: { road: ["Camino", "Track"], water: ["Creek"], zone: [], media: ["Clay"], phases: { "1": "Seed" } } }],
+  },
+  {
+    what: "Human Design and Gene Keys on the role draft board",
+    ui: <RoleDiscoverTab password="pw" />,
+    reads: { "/archetypes": [{ key: "building", name: "Maker" }], "/role-discover/mapping": { mapping: { humanDesign: {}, lines: {} } } },
+    change: async () => { fireEvent.click((await screen.findAllByLabelText("Maker"))[0]); },
+    rows: ["GeneratorWas: emptyNow: Maker"],
+    sends: ["/role-discover/mapping", { mapping: { humanDesign: { Generator: ["building"] }, lines: {} } }],
+  },
+  {
+    what: "The rites document",
+    ui: <RitesConfigPanel password="pw" />,
+    reads: { "/admin/modules": { modules: [{ id: "rites", config: { ...RITES, title: "Before" } }] } },
+    change: async () => { await type("The rites document", JSON.stringify({ ...RITES, title: "Ours" })); },
+    rows: ["The rites documentChanged"],
+    sends: ["/admin/modules/rites/config", { config: { ...RITES, title: "Ours" } }],
   },
 ];
 

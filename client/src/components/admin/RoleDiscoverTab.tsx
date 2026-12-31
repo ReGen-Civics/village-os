@@ -13,9 +13,11 @@
 import { useEffect, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { ChevronDown } from "lucide-react";
-import { BTN_PRIMARY, TICK } from "@/components/journey/look";
+import { TICK } from "@/components/journey/look";
 import { usePhoneWidth } from "@/components/calendar/CalendarNotes";
 import { toast } from "sonner";
+import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import type { SaveChange } from "@/lib/unsavedChanges";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 import { HD_TYPES } from "@shared/geneKeys";
 import { EMPTY_MAPPING, parseMapping, type DiscoverMapping } from "@shared/roleDiscover";
@@ -31,7 +33,7 @@ export default function RoleDiscoverTab({ password }: { password: string }) {
   const [cast, setCast] = useState<Array<{ key: string; name: string }>>([]);
   const [mapping, setMapping] = useState<DiscoverMapping>(EMPTY_MAPPING);
   const [loaded, setLoaded] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [base, setBase] = useState<DiscoverMapping>(EMPTY_MAPPING);
 
   useEffect(() => {
     let live = true;
@@ -41,7 +43,7 @@ export default function RoleDiscoverTab({ password }: { password: string }) {
       .catch(() => {});
     fetch(URL_)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => live && setMapping(parseMapping(d?.mapping)))
+      .then((d) => { if (live) { setBase(parseMapping(d?.mapping)); setMapping(parseMapping(d?.mapping)); } })
       .catch(() => {})
       .finally(() => live && setLoaded(true));
     return () => {
@@ -59,25 +61,33 @@ export default function RoleDiscoverTab({ password }: { password: string }) {
       return { ...m, [group]: table };
     });
 
-  const save = async () => {
-    setSaving(true);
+  /** One change a row: a type or a line whose characters differ, whatever order they were ticked in. */
+  const names = (m: DiscoverMapping, group: Group, row: string) => cast.filter((c) => (m[group][row] ?? []).includes(c.key)).map((c) => c.name).join(", ");
+  const lineWord = (r: string) => t({ message: `Line ${r}`, context: "role discover admin" });
+  const changes: SaveChange[] = ([["humanDesign", HD_TYPES], ["lines", LINES]] as const).flatMap(([group, rows]) =>
+    rows.filter((row) => names(base, group, row) !== names(mapping, group, row)).map((row) => ({
+      label: group === "lines" ? lineWord(row) : row, was: names(base, group, row), now: names(mapping, group, row), at: `rd-${group}-${row}`,
+    })),
+  );
+
+  const save = async (): Promise<SaveResult> => {
+    const sent = mapping;
     try {
       const res = await fetch(URL_, {
         method: "PUT",
         headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify({ mapping }),
+        body: JSON.stringify({ mapping: sent }),
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        toast.error(refusal(body, t`That did not save.`));
-        return;
-      }
-      setMapping(parseMapping(body?.mapping));
+      if (!res.ok) return { ok: false, reason: refusal(body, t`That did not save.`) };
+      const kept = parseMapping(body?.mapping);
+      setBase(kept);
+      // Ticked again while it was sent: that stays, and is still waiting.
+      setMapping((now) => (now === sent ? kept : now));
       toast.success(t`Saved. The role draft board now uses this.`);
+      return { ok: true };
     } catch {
-      toast.error(t`That did not save.`);
-    } finally {
-      setSaving(false);
+      return { ok: false, reason: t`That did not save.` };
     }
   };
 
@@ -101,7 +111,7 @@ export default function RoleDiscoverTab({ password }: { password: string }) {
                 </span>
                 <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
               </summary>
-              <div className="grid grid-cols-2 gap-x-4 px-3 pb-2">
+              <div id={`rd-${group}-${row}`} className="grid grid-cols-2 gap-x-4 px-3 pb-2">
                 {cast.map((c) => (
                   <label key={c.key} className="flex min-h-11 min-w-0 items-center gap-2 text-sm text-foreground">
                     <input type="checkbox" className={TICK} checked={(mapping[group][row] ?? []).includes(c.key)} onChange={() => toggle(group, row, c.key)} />
@@ -136,16 +146,9 @@ export default function RoleDiscoverTab({ password }: { password: string }) {
           </section>
           <section aria-labelledby="rd-lines">
             <h3 id="rd-lines" className="font-display text-lg font-bold text-foreground">{t({ message: "Profile lines", context: "role discover admin" })}</h3>
-            {table("lines", LINES, (r) => t({ message: `Line ${r}`, context: "role discover admin" }))}
+            {table("lines", LINES, lineWord)}
           </section>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={save}
-            className={BTN_PRIMARY}
-          >
-            {saving ? t({ message: "Saving…", context: "role discover admin, save button while saving" }) : t({ message: "Save", context: "role discover admin, save button" })}
-          </button>
+          <SaveBar count={changes.length} changes={() => changes} onSave={save} onDiscard={() => setMapping(base)} what={t`Human Design and Gene Keys on the role draft board`} />
         </>
       )}
     </div>

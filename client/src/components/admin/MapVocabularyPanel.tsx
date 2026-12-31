@@ -22,11 +22,13 @@
  * refusal on load. The reasoning in full is in MapSkinPanel.tsx, which moved
  * for the same reason on the same day.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import { useIsAdmin } from "@/contexts/AuthContext";
 import { gameFetch } from "@/lib/gameApi";
-import { API_BASE } from "./adminApi";
+import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import type { SaveChange } from "@/lib/unsavedChanges";
+import { API_BASE, refusal } from "./adminApi";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 const inputCls =
@@ -48,55 +50,66 @@ export default function MapVocabularyPanel() {
   const [water, setWater] = useState("");
   const [zone, setZone] = useState("");
   const [phases, setPhases] = useState<Array<[string, string]>>([]);
-  const [saving, setSaving] = useState(false);
+  const id = useId();
 
+  const take = useCallback((v: any) => {
+    setVocab(v);
+    setRoad(linesOf(v.road));
+    setWater(linesOf(v.water));
+    setZone(linesOf(v.zone));
+    setPhases(Object.entries(v.phases ?? {}).map(([k, val]) => [String(k), String(val)]));
+  }, []);
   const load = useCallback(async () => {
     if (!mayAdminister) return;
     try {
       const res = await gameFetch(`${API_BASE}/map/vocabulary`);
       const d = res.ok ? await res.json() : null;
-      const v = d?.vocabulary ?? {};
-      setVocab(v);
-      setRoad(linesOf(v.road));
-      setWater(linesOf(v.water));
-      setZone(linesOf(v.zone));
-      setPhases(Object.entries(v.phases ?? {}).map(([k, val]) => [String(k), String(val)]));
+      take(d?.vocabulary ?? {});
     } catch { setVocab(null); }
-  }, [mayAdminister]);
+  }, [mayAdminister, take]);
   useEffect(() => { void load(); }, [load]);
 
   // Nothing for a member, matching the fetch gate: every control here writes.
   if (!mayAdminister) return null;
   if (!vocab) return null;
 
-  const save = async () => {
-    setSaving(true);
-    const next = {
-      ...vocab,
-      road: wordsOf(road),
-      water: wordsOf(water),
-      zone: wordsOf(zone),
-      phases: Object.fromEntries(phases.filter(([k, v]) => k.trim() && v.trim())),
-      // Carried through untouched. Losing it here would erase every medium the
-      // village named, because the server replaces the whole document.
-      media: Array.isArray(vocab.media) ? vocab.media : [],
-    };
-    const res = await gameFetch(`${API_BASE}/admin/map/vocabulary`, {
-      method: "PUT",
-      body: JSON.stringify({ vocabulary: next }),
-    });
-    const d = await res.json().catch(() => ({}));
-    setSaving(false);
-    if (!res.ok) { toast.error(d?.message ?? d?.error ?? "That did not save"); return; }
-    // The server echoes back what SURVIVED the sanitiser, so a word it refused
-    // disappears from the boxes rather than sitting there looking saved.
-    const v = d.vocabulary ?? next;
-    setVocab(v);
-    setRoad(linesOf(v.road));
-    setWater(linesOf(v.water));
-    setZone(linesOf(v.zone));
-    setPhases(Object.entries(v.phases ?? {}).map(([k, val]) => [String(k), String(val)]));
-    toast.success(t({ message: "Words saved. The map reads them on its next load", context: "MapVocabularyPanel, toast" }));
+  const next = {
+    ...vocab,
+    road: wordsOf(road),
+    water: wordsOf(water),
+    zone: wordsOf(zone),
+    phases: Object.fromEntries(phases.filter(([k, v]) => k.trim() && v.trim())),
+    // Carried through untouched. Losing it here would erase every medium the
+    // village named, because the server replaces the whole document.
+    media: Array.isArray(vocab.media) ? vocab.media : [],
+  };
+  const NAMES = {
+    road: t({ message: "Paths and roads", context: "MapVocabularyPanel, label of the paths words box" }),
+    water: t({ message: "Water", context: "MapVocabularyPanel, label of the water words box" }),
+    zone: t({ message: "Areas and zones", context: "MapVocabularyPanel, label of the areas words box" }),
+    phases: t({ message: "Build phases", context: "MapVocabularyPanel, legend" }),
+  };
+  const said = (v: unknown) => (Array.isArray(v) ? v : Object.values(v ?? {})).join(", ");
+  const changed = (Object.keys(NAMES) as (keyof typeof NAMES)[]).filter((k) => JSON.stringify(next[k]) !== JSON.stringify(vocab[k] ?? (k === "phases" ? {} : [])));
+  const changes = (): SaveChange[] => changed.map((k) => ({ label: NAMES[k], was: said(vocab[k]), now: said(next[k]), at: `${id}-${k}` }));
+
+  const save = async (): Promise<SaveResult> => {
+    const failed = t({ message: "That did not save", context: "MapVocabularyPanel, why the words did not save" });
+    try {
+      const res = await gameFetch(`${API_BASE}/admin/map/vocabulary`, {
+        method: "PUT",
+        body: JSON.stringify({ vocabulary: next }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return { ok: false, reason: refusal(d, failed) };
+      // The server echoes back what SURVIVED the sanitiser, so a word it refused
+      // disappears from the boxes rather than sitting there looking saved.
+      take(d.vocabulary ?? next);
+      toast.success(t({ message: "Words saved. The map reads them on its next load", context: "MapVocabularyPanel, toast" }));
+      return { ok: true };
+    } catch {
+      return { ok: false, reason: failed };
+    }
   };
 
   /*
@@ -106,12 +119,12 @@ export default function MapVocabularyPanel() {
    * Track, lane, camino. The first is the default." on every focus. The hint
    * earns its place on screen; it just cannot be part of the name.
    */
-  const box = (label: string, hint: string, value: string, onChange: (v: string) => void) => {
+  const box = (k: keyof typeof NAMES, label: string, hint: string, value: string, onChange: (v: string) => void) => {
     const hintId = `map-vocab-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-hint`;
     return (
       <label className="text-xs text-gray-500 block">
         <span className="font-medium text-gray-700">{label}</span>
-        <textarea rows={5} value={value} onChange={(e) => onChange(e.target.value)}
+        <textarea id={`${id}-${k}`} rows={5} value={value} onChange={(e) => onChange(e.target.value)}
           aria-label={label}
           aria-describedby={hintId}
           className="w-full mt-1 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-deep" />
@@ -130,12 +143,12 @@ export default function MapVocabularyPanel() {
       </Trans></p>
 
       <div className="grid sm:grid-cols-3 gap-3">
-        {box(t({ message: "Paths and roads", context: "MapVocabularyPanel, label of the paths words box" }), t({ message: "Track, lane, camino. The first is the default.", context: "MapVocabularyPanel, hint under the paths words box" }), road, setRoad)}
-        {box(t({ message: "Water", context: "MapVocabularyPanel, label of the water words box" }), t({ message: "Creek, spring, quebrada.", context: "MapVocabularyPanel, hint under the water words box" }), water, setWater)}
-        {box(t({ message: "Areas and zones", context: "MapVocabularyPanel, label of the areas words box" }), t({ message: "Zone one, food forest, the flats.", context: "MapVocabularyPanel, hint under the areas words box" }), zone, setZone)}
+        {box("road", NAMES.road, t({ message: "Track, lane, camino. The first is the default.", context: "MapVocabularyPanel, hint under the paths words box" }), road, setRoad)}
+        {box("water", NAMES.water, t({ message: "Creek, spring, quebrada.", context: "MapVocabularyPanel, hint under the water words box" }), water, setWater)}
+        {box("zone", NAMES.zone, t({ message: "Zone one, food forest, the flats.", context: "MapVocabularyPanel, hint under the areas words box" }), zone, setZone)}
       </div>
 
-      <fieldset className="mt-4 border-0 p-0 m-0">
+      <fieldset id={`${id}-phases`} className="mt-4 border-0 p-0 m-0">
         <legend className="text-xs font-medium text-gray-700"><Trans context="MapVocabularyPanel, legend">Build phases</Trans></legend>
         <p className="text-[11px] text-muted-foreground mb-2">
           <Trans context="MapVocabularyPanel, p">The map keeps the numbers for its export; these are the words a person reads.
@@ -171,10 +184,7 @@ export default function MapVocabularyPanel() {
           : t({ message: "Media types are named on the map itself and travel with this document.", context: "MapVocabularyPanel, note when no media types are named" })}
       </p>
 
-      <button type="button" onClick={save} disabled={saving}
-        className="mt-3 min-h-[44px] px-4 text-sm rounded-lg bg-teal-deep text-white font-medium focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-teal-deep disabled:opacity-40">
-        {saving ? t({ message: "Saving…", context: "MapVocabularyPanel, save button while it works" }) : t({ message: "Save the words", context: "MapVocabularyPanel, save button" })}
-      </button>
+      <SaveBar count={changed.length} changes={changes} onSave={save} onDiscard={() => take(vocab)} what={t({ message: "The map's words", context: "MapVocabularyPanel, h3" })} />
     </div>
   );
 }

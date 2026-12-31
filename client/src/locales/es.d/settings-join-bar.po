@@ -52,3 +52,13 @@ msgstr "Empezó otro campamento desde que usted abrió esto, así que no se pued
 msgctxt "camp desk"
 msgid "Somebody removed this question. Save adds it again."
 msgstr "Alguien quitó esta pregunta. Guardar la agrega de nuevo."
+
+# needs-native-review: settings on the save bar, 2026-12-31
+msgctxt "admin integrations: Brevo list number"
+msgid "Write a number, or 0 for none."
+msgstr "Escriba un número, o 0 si no hay ninguno."
+
+# needs-native-review: settings on the save bar, 2026-12-31
+msgctxt "MapVocabularyPanel, why the words did not save"
+msgid "That did not save"
+msgstr "Eso no se guardó"

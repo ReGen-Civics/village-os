@@ -286,7 +286,9 @@ export function useDraftDoc<T extends Record<string, unknown>>(loaded: T | null,
   const patch = useCallback((p: Partial<T>) => setDraft((d) => (d ? { ...d, ...p } : d)), []);
   const discard = useCallback(() => setDraft(base), [base]);
   const accept = useCallback((saved?: T) => { const next = saved ?? draft; setBase(next); setDraft(next); }, [draft]);
-  return { base, draft, setDraft, patch, changed, count: changed.length, dirty: changed.length > 0, discard, accept };
+  /** The server took `sent`: it is the new baseline, and anything typed since then is still waiting. */
+  const saved = useCallback((sent: T) => { setBase(sent); }, []);
+  return { base, draft, setDraft, patch, saved, changed, count: changed.length, dirty: changed.length > 0, discard, accept };
 }
 
 /**
