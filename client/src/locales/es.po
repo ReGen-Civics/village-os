@@ -5958,6 +5958,12 @@ msgstr ""
 #~ msgid "Around the week of {when}"
 #~ msgstr "Hacia la semana del {when}"
 
+# needs-native-review: a guest's days go into Google or Apple Calendar in one press, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "There are no days here any more. Open the camp's page and press the button again."
+msgstr "Aquí ya no hay días. Abra la página del campamento y presione el botón de nuevo."
+
 # needs-native-review: first pass, shell, 24 Nov 2026
 #: client/src/components/Layout.tsx
 msgctxt "Layout, a"
@@ -19995,6 +20001,12 @@ msgstr "Su propuesta ya dice cómo su trabajo sirve al rol. Esta parte es para e
 msgctxt "EventsAdminPanel, button"
 msgid "Remove"
 msgstr "Quitar"
+
+# needs-native-review: the calendar keeps its own name, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Apple Calendar"
+msgstr "Apple Calendar"
 
 # needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
 #: client/src/components/profileSheet/SheetHorizon.tsx
@@ -50503,6 +50515,12 @@ msgstr "¿Darle un enlace nuevo a {name}? El anterior deja de servir en todos su
 msgctxt "voice transcription refusal"
 msgid "The service heard no words in this recording. Type what you said, or record again."
 msgstr "El servicio no oyó palabras en esta grabación. Escriba lo que dijo o grabe de nuevo."
+
+# needs-native-review: the calendar keeps its own name, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Google Calendar"
+msgstr "Google Calendar"
 
 # needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
 #: client/src/components/review/StructureDraft.tsx
@@ -101855,6 +101873,12 @@ msgstr "Reabrir"
 #~ msgid "Pieces of the village we're inviting people to build and run. Apply to hold one, and pitch your vision."
 #~ msgstr ""
 
+# needs-native-review: a guest's days go into Google or Apple Calendar in one press, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Google Calendar, {when}"
+msgstr "Google Calendar, {when}"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/SaberraBridgeBoard.tsx
 msgctxt "SaberraBridgeBoard, a"
@@ -142342,6 +142366,12 @@ msgctxt "a vote to seat somebody again, after the day their place ends"
 msgid "This vote is about the time after that."
 msgstr "Esta votación decide sobre el tiempo que sigue."
 
+# needs-native-review: a guest's days go into Google or Apple Calendar in one press, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Another calendar"
+msgstr "Otro calendario"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/SaberraBridgeBoard.tsx
 msgctxt "SaberraBridgeBoard, p"
@@ -146047,6 +146077,12 @@ msgstr "Leyendo el registro de sincronización…"
 #: client/src/pages/RoleDraft.tsx
 #~ msgid "What the whole village is working toward in {seasonName}"
 #~ msgstr ""
+
+# needs-native-review: a guest can write to the hosts by email, 31 Dec 2026
+#: client/src/components/camp/Around.tsx
+msgctxt "camp"
+msgid "Write an email"
+msgstr "Escribir un correo"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/canvas/DecisionMatrix.tsx

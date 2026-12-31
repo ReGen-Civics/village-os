@@ -24,13 +24,20 @@ guest's private link.
 
 ## What the page looks like
 
-`/camp` opens on the film a village set behind its entrance (the `entrance.background_*` dials, so there is
-nothing more to set), with the camp's name, days and purpose on it and one act: choose your days. A village
-with no film gets the same words on the page's own ground. Each day a guest can choose says what it holds
-(the plan's line for that day) and how many can come. A guest who said yes can put their days in their own
-calendar: the file is made in their browser and nothing is asked of anybody. A phone number in the hosts'
-contact words, written with its country in front, becomes a button to write on WhatsApp or to call; the button
-shows the number it uses, so a host can see it is the right one.
+`/camp` opens on the film a village set behind its entrance (the `entrance.background_*` dials, so there is nothing
+more to set), with the camp's name, days and purpose on it and one act: choose your days. A village with no film gets
+the same words on the page's own ground. Each day a guest can choose says what it holds (the plan's line for that day)
+and how many can come. A guest who said yes can put their days in their own calendar: Google Calendar opens with the
+days filled in, and any other takes a file made in their browser (`shared/campCalendar.ts`). An iPhone offers "Add to
+calendar" only for an address, so while the camp is public Apple's button opens `GET /api/camp/calendar.ics`. Its key
+opens that one file, lets nobody in, and ends in two days or when a host replaces the guest's link. No entry says
+where the camp is, since a calendar may be shared. A phone number in the hosts' contact words, written with its
+country in front, becomes a button to write on WhatsApp or to call; the button shows the number it uses, so a host can
+see it is the right one.
+
+Email addresses in the same words become one button, "Write an email": the guest's own mail opens a letter to all of
+them, with the camp's name as its subject (`client/src/components/camp/writeTo.ts`). A host adds or takes away an
+address in "Who to call or write to" on the desk.
 
 ## Setting it up through the connector
 

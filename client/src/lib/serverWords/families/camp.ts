@@ -19,6 +19,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "camp.blockGone": msg({ message: "That time is no longer on the schedule.", context: "server message: camp" }),
   "camp.blockTime": msg({ message: "The end has to come after the start.", context: "server message: camp" }),
   "camp.blockTitle": msg({ message: "Give it a name.", context: "server message: camp" }),
+  "camp.calendarOver": msg({ message: "There are no days here any more. Open the camp's page and press the button again.", context: "server message: camp" }),
   "camp.campDates": msg({ message: "Choose a first and last day, two weeks apart at most.", context: "server message: camp" }),
   "camp.campTitle": msg({ message: "Give the camp a name.", context: "server message: camp" }),
   "camp.closed": msg({ message: "Open your private link, or ask for a code with the email you were invited at.", context: "server message: camp" }),
