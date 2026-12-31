@@ -374,6 +374,11 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
     celebrate: false,
     waits: true,
   },
+  // An application's confirmation letter was lost after it went (server/lib/confirmationLost.ts). Bell only: no name, no address.
+  application_unconfirmed: {
+    group: "decisions",
+    celebrate: false,
+  },
   application_arrived: {
     group: "decisions",
     celebrate: false,

@@ -12,6 +12,26 @@ export const APPLICATION_NOTICE_PROOFS = {
   "application.proposalStale": { title: { src: "REVIEW_WORDS.stale(names)" }, params: { roles: "names" } },
   "application.reviewDue": { title: { src: "REVIEW_WORDS.reviewDue(names)", guards: ["reviewed"] }, params: { roles: "names" } },
   "application.reviewReminder": { title: { src: "REVIEW_WORDS.reviewReminder(names)", guards: ["reviewed"] }, params: { roles: "names" } },
+  "application.keptConfirmBounced": {
+    title: { src: "LETTER_LOST_WORDS.title(spam, names)", guards: ["kept", "!(spam)"] },
+    body: { src: "kept ? LETTER_LOST_WORDS.keptBody : LETTER_LOST_WORDS.unseenBody", guards: ["kept", "!(spam)"] },
+    params: { roles: "names" },
+  },
+  "application.keptConfirmSpam": {
+    title: { src: "LETTER_LOST_WORDS.title(spam, names)", guards: ["kept", "spam"] },
+    body: { src: "kept ? LETTER_LOST_WORDS.keptBody : LETTER_LOST_WORDS.unseenBody", guards: ["kept", "spam"] },
+    params: { roles: "names" },
+  },
+  "application.unseenConfirmBounced": {
+    title: { src: "LETTER_LOST_WORDS.title(spam, names)", guards: ["!(kept)", "!(spam)"] },
+    body: { src: "kept ? LETTER_LOST_WORDS.keptBody : LETTER_LOST_WORDS.unseenBody", guards: ["!(kept)", "!(spam)"] },
+    params: { roles: "names" },
+  },
+  "application.unseenConfirmSpam": {
+    title: { src: "LETTER_LOST_WORDS.title(spam, names)", guards: ["!(kept)", "spam"] },
+    body: { src: "kept ? LETTER_LOST_WORDS.keptBody : LETTER_LOST_WORDS.unseenBody", guards: ["!(kept)", "spam"] },
+    params: { roles: "names" },
+  },
   "application.arrived": {
     title: { src: "REVIEW_WORDS.arrived(names)" },
     body: { src: "REVIEW_WORDS.consentWaitsForInterviews" },

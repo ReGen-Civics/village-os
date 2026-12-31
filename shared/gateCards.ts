@@ -19,6 +19,7 @@
  *   - Comments are people's notes. They are never sent to the applicant. One holds a whole conversation, and a long one is
  *     read back as its opening first (shared/wholeCall.ts, one rule with a conversation's notes).
  */
+import type { LetterLost, UnseenApplication } from "./confirmationLetter";
 import type { CalendarFlag } from "./calendarBooking";
 import type { StepKind } from "./applicationReview";
 import { WHOLE_CALL_MAX, readWholeCall, type RestOfText } from "./wholeCall";
@@ -211,6 +212,10 @@ export interface GateCardsRead {
   calendarFlags?: Record<string, CalendarFlag[]>;
   /** Per application ref, its latest step by kind and time (shared/gateBoard.ts): the card's status line. */
   latest?: Record<string, { kind: StepKind; at: string }>;
+  /** Per proposal ref, how the confirmation letter to an address not confirmed yet was lost (shared/confirmationLetter.ts). */
+  letterLost?: Record<string, LetterLost>;
+  /** Applications nobody may open yet whose letter was lost: their roles and when they are cleared, never whose they are. */
+  unseen?: UnseenApplication[];
 }
 
 /** The waiting filter's choices of days, and the one it starts at. */
