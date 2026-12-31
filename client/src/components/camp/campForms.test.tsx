@@ -14,7 +14,7 @@ import { DeskForm } from "./desk/DeskForm";
 import { unsavedCount } from "@/lib/unsavedChanges";
 import YourDays from "./YourDays";
 import YourEmail from "./YourEmail";
-import { AskTwice, Form, useFields } from "./parts";
+import { AskTwice, Choices, Form, useFields } from "./parts";
 
 const sent = vi.hoisted(() => vi.fn(async () => ({ added: 39, updated: 0, filled: 0 })));
 vi.mock("./campApi", () => ({ campCall: sent, whyNot: (e: Error) => e.message }));
@@ -281,6 +281,28 @@ describe("the camp's forms", () => {
     page.unmount();
     wrap(<Board view={{ ...view, onList: false }} act={act} />);
     expect(screen.queryByRole("button", { name: "Morning movement" }), "a host who is not on the list has nothing of their own to offer").toBeNull();
+  });
+
+  it("takes a double press on a choice as one, and lets go of the choice on a later press", () => {
+    const clock = vi.spyOn(performance, "now");
+    const picked = vi.fn();
+    function Ask({ clears }: { clears?: boolean }) {
+      const [value, setValue] = useState<"" | "tent" | "place">("");
+      return <Choices clears={clears} label="Sleeping" value={value} onPick={(v) => { picked(v); setValue(v); }} options={[["tent", "A tent"], ["place", "A place"]]} />;
+    }
+    const page = wrap(<Ask clears />);
+    const press = (name: string, at: number) => { clock.mockReturnValue(at); fireEvent.click(screen.getByRole("button", { name })); return screen.getAllByRole("button").filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.textContent).join(); };
+    expect(press("A tent", 5000)).toBe("A tent");
+    expect(press("A tent", 5250), "the second half of a double click").toBe("A tent");
+    expect(press("A place", 5400), "another choice is taken at once").toBe("A place");
+    expect(press("A tent", 5500)).toBe("A tent");
+    expect(press("A tent", 6101), "a later press lets it go").toBe("");
+    expect(press("A tent", 6300), "and letting go is one press too").toBe("");
+    page.unmount();
+    wrap(<Ask />);
+    picked.mockClear();
+    expect([press("A tent", 9000), press("A tent", 9900)], "a choice that must stay stays").toEqual(["A tent", "A tent"]);
+    clock.mockRestore();
   });
 
   it("asks once more before an act, puts the focus on the way back, and stays put when a save is refused", async () => {
