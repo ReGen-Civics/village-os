@@ -173,6 +173,16 @@ describe.skipIf(!DB_CONFIGURED)("the camp, through the built server", () => {
     for (const who of ["gale", "finn"]) expect((await host("PATCH", `/people/${ids[who]}`, { decision: "invite" })).status).toBe(200);
   });
 
+  it("a form open since before somebody else's change sends only its own field, and their words stand", async () => {
+    // Another host, or an agent with their yes, changes the place while the form is open.
+    expect((await host("PUT", "/settings", { words: { place: "The river house" } })).status).toBe(200);
+    // The form sends what its person changed and nothing else (campForms.test.tsx holds that).
+    expect((await host("PUT", "/settings", { words: {}, desk: { subject: "Come and join us" } })).status).toBe(200);
+    const desk = (await host("GET", "")).json;
+    expect(desk).toMatchObject({ title: "Fireside Camp", startsOn: DAYS[0], endsOn: DAYS[4], words: { place: "The river house", doorLine: "By invitation." }, desk: { subject: "Come and join us" } });
+    expect((await host("PUT", "/settings", { words: { place: "" }, desk: { subject: "You're invited" } })).status).toBe(200);
+  });
+
   it("nobody uninvited reads anything past the door", async () => {
     for (const as of ["", token.outsider]) {
       for (const [m, r] of [["GET", "/me"], ["GET", "/rev"], ["PUT", "/me/rsvp"], ["POST", "/offers"], ["GET", "/desk"], ["GET", "/desk/private"], ["POST", "/desk/import"]] as const) {
