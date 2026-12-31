@@ -45,6 +45,10 @@ export interface VillagePlace {
   optional?: boolean;
   /** The language these words are in, when it is not the one the page is read in. */
   english?: boolean;
+  /** Read once for the whole app (the menu, the foot of the page, the village's name): a save reads the page again. */
+  everywhere?: boolean;
+  /** Undo would say more than it should: a translation a model drafted would come back as one a person approved. */
+  noUndo?: boolean;
   /** Fill the `{words}` in what is typed, for the preview. */
   fill?: (raw: string) => string;
   /** What the record holds now, or null when it could not be read or is gone. */
@@ -213,6 +217,15 @@ export function rereadVillageText(): Promise<void> {
     : Promise.resolve();
 }
 
+/** A piece by its name, as last read, or null when no record that was read holds it. */
+export function placeById(id: string): VillagePlace | null {
+  for (const places of Array.from(held.values())) {
+    const place = places.find(p => p.id === id);
+    if (place) return place;
+  }
+  return null;
+}
+
 export function stopVillageText(): void {
   round += 1;
   started = false;
@@ -230,13 +243,13 @@ export function stopVillageText(): void {
 const BARE = /^\{[a-z][a-z-]*\}$/;
 
 /**
- * The words on this page, before words shown on every page, before the same words on another page; and each place once. Another
- * page's bare `{word}` is never meant: "Gratitude" in the menu is not the title of a card on a page nobody is reading.
+ * The words of this page and the words every page shows, together: the same words in the menu and on a card are two records,
+ * and the person says which (30 Dec 2026's first cut hid the menu's behind the page's). Only with neither, the same words of
+ * another page; and never another page's bare `{word}`: "Gratitude" in the menu is not the title of a card nobody is reading.
  */
 function choose(hits: readonly VillageHit[]): VillageHit[] {
-  const here = hits.filter(h => h.place.page === where.path);
-  const everywhere = hits.filter(h => h.place.page === undefined);
-  const near = here.length ? here : everywhere.length ? everywhere : hits.filter(h => !BARE.test(h.place.raw.trim()));
+  const shown = hits.filter(h => h.place.page === where.path || h.place.page === undefined);
+  const near = shown.length ? shown : hits.filter(h => !BARE.test(h.place.raw.trim()));
   const once = new Map<string, VillageHit>();
   for (const h of near) if (!once.has(h.place.id)) once.set(h.place.id, h);
   return Array.from(once.values());
@@ -351,7 +364,8 @@ export function previewOf(found: VillageFound, hit: VillageHit): Preview {
 
 export type VillageRefusal = "blank" | "long" | "moved" | "unread";
 export type VillageSaved =
-  | { ok: true }
+  /** `kept`: what the record holds now, which may not be letter for letter what was typed (a route trims its text). */
+  | { ok: true; kept: string }
   | { ok: false; why: VillageRefusal }
   | { ok: false; error: string };
 
@@ -377,5 +391,6 @@ export async function saveVillageText(
   if (now === null) return { ok: false, why: "unread" };
   if (now !== (place.kept ?? place.raw)) return { ok: false, why: "moved" };
   const told = await place.write(next);
-  return told.ok ? { ok: true } : { ok: false, error: told.error };
+  if (!told.ok) return { ok: false, error: told.error };
+  return { ok: true, kept: (await place.read().catch(() => null)) ?? next };
 }

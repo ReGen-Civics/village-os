@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { besideTheWords, type Box } from "./wordsPlace";
+import { besideTheWords, liesOver, type Box } from "./wordsPlace";
 
 const SCREEN = { width: 1280, height: 900 };
 const SIZE = { width: 448, height: 400 };
@@ -37,6 +37,16 @@ describe("where the editor stands on a computer", () => {
       { left: 65, top: -200, right: 750, bottom: 60 },
     ])
       expect(inside(besideTheWords(words, SIZE, SCREEN, 52))).toBe(true);
+  });
+  it("knows when words that grew run under it, and finds a place clear of them (a longer heading, 31 Dec 2026)", () => {
+    const short = { left: 480, top: 380, right: 760, bottom: 440 };
+    const at = besideTheWords(short, SIZE, SCREEN, 52);
+    expect(liesOver(at, SIZE, short)).toBe(false);
+    const longer = { left: 380, top: 380, right: 900, bottom: 440 };
+    expect(liesOver(at, SIZE, longer)).toBe(true);
+    const next = besideTheWords(longer, SIZE, SCREEN, 52);
+    expect(liesOver(next, SIZE, longer)).toBe(false);
+    expect(inside(next)).toBe(true);
   });
   it("keeps to the top left of a screen smaller than the editor", () => {
     expect(besideTheWords({ left: 0, top: 0, right: 100, bottom: 20 }, SIZE, { width: 300, height: 200 }, 52)).toEqual({ left: 8, top: 60 });

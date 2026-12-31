@@ -60,6 +60,10 @@ describe("which record holds these words", () => {
     await start(place({ id: "there", text: "Welcome", page: "/there" }), place({ id: "here", text: "Welcome", page: "/here" }));
     expect(ids(draw(`<h1 data-t>Welcome</h1>`))).toEqual(["here"]);
   });
+  it("offers the menu's record beside this page's own when both hold the words, hiding neither (the review of 31 Dec 2026)", async () => {
+    await start(place({ id: "card", text: "Investor", page: "/here" }), place({ id: "menu", text: "Investor" }), place({ id: "far", text: "Investor", page: "/there" }));
+    expect(ids(draw(`<a data-t>Investor</a>`))).toEqual(["card", "menu"]);
+  });
   it("means words every page shows before another page's, and never another page's bare {word}", async () => {
     await start(place({ id: "menu", text: "Gratitude" }), place({ id: "card", text: "Gratitude", raw: "{token}", page: "/there" }), place({ id: "alone", text: "Fern", raw: "{village}", page: "/there" }));
     expect(ids(draw(`<a data-t>Gratitude</a>`))).toEqual(["menu"]);
@@ -137,13 +141,18 @@ describe("the page as the person types", () => {
 
 describe("a save", () => {
   const kept = (now: string | null, o: Partial<VillagePlace> = {}) => {
-    const write = vi.fn(async () => ({ ok: true as const, data: {} }));
-    return { write, p: place({ id: "a", text: "Old", read: async () => now, write, ...o }) };
+    let held = now;
+    // As a real route does: the words are trimmed as they are kept.
+    const write = vi.fn(async (next: string) => ((held = next.trim()), { ok: true as const, data: {} }));
+    return { write, p: place({ id: "a", text: "Old", read: async () => held, write, ...o }) };
   };
   it("writes when the record still says what the page was read with", async () => {
     const { p, write } = kept("Old");
-    expect(await saveVillageText(p, "New")).toEqual({ ok: true });
+    expect(await saveVillageText(p, "New")).toEqual({ ok: true, kept: "New" });
     expect(write).toHaveBeenCalledWith("New");
+  });
+  it("says what the record kept, which is what Undo is held to, and not what was typed", async () => {
+    expect(await saveVillageText(kept("Old").p, "New \n")).toEqual({ ok: true, kept: "New" });
   });
   it("refuses, and writes nothing, when somebody changed the words meanwhile, or they cannot be read", async () => {
     for (const [now, why] of [["Theirs", "moved"], [null, "unread"]] as const) {
@@ -154,7 +163,7 @@ describe("a save", () => {
   });
   it("compares with what the record really holds when the page shows the platform's words over a blank", async () => {
     const { p, write } = kept("", { kept: "" });
-    expect(await saveVillageText(p, "New")).toEqual({ ok: true });
+    expect(await saveVillageText(p, "New")).toMatchObject({ ok: true });
     expect(write).toHaveBeenCalledTimes(1);
   });
   it("refuses a blank and words over the limit before asking anybody, and lets an optional piece go blank", async () => {
@@ -162,7 +171,7 @@ describe("a save", () => {
     expect(await saveVillageText(p, "  ")).toEqual({ ok: false, why: "blank" });
     expect(await saveVillageText(p, "Longer than five")).toEqual({ ok: false, why: "long" });
     expect(write).not.toHaveBeenCalled();
-    expect(await saveVillageText({ ...p, optional: true }, "")).toEqual({ ok: true });
+    expect(await saveVillageText({ ...p, optional: true }, "")).toMatchObject({ ok: true });
   });
   it("hands on the record's own refusal, and never writes through a door", async () => {
     const no = place({ id: "a", text: "Old", read: async () => "Old", write: async () => ({ ok: false as const, status: 409, code: "x", error: "The village is voting on this badge." }) });

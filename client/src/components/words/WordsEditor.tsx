@@ -53,11 +53,12 @@ import {
   waitingRowFor,
 } from "./wordsDesk";
 import { useEscape, useFocusBack } from "./wordsKeys";
-import { besideTheWords, wordsBox } from "./wordsPlace";
+import { besideTheWords, liesOver, wordsBox } from "./wordsPlace";
 import { sitsOnAButton } from "./wordsPointing";
 import { exampleText, useSentences } from "./wordsSentences";
 import type { VillageFound } from "./villageText";
-import VillageWords, { type VillageUndo } from "./VillageWords";
+import VillageWords from "./VillageWords";
+import type { VillageUndo } from "./villageUndo";
 
 /** What opened the editor: the words a tap found, or a change the list sent here. */
 export interface EditorTarget {
@@ -110,7 +111,7 @@ export default function WordsEditor({
   /** Said once a save or a put back has gone through, with the sentence the bar reads aloud. */
   onSaved: (said: string) => void;
   /** The village's own words were saved, live at once, with the way to take it back. */
-  onVillageSaved?: (said: string, undo: VillageUndo) => void;
+  onVillageSaved?: (said: string, undo: VillageUndo | null) => void;
 }) {
   const { t, i18n } = useLingui();
   const { problemSentence, boxLabel } = useSentences();
@@ -400,28 +401,37 @@ export default function WordsEditor({
     (shown.waiting[locale] !== undefined || shown.live[locale] !== undefined);
   const liveText = shown?.live[locale] ? plainText(shown.live[locale]!) : null;
 
-  // Where it stands: beside the words on a computer, as a sheet on a phone. Measured once drawn and again as it grows; the
-  // place is decided from where the words were when it opened, so it never jumps about as they change.
+  // Where it stands: beside the words on a computer, as a sheet on a phone. It stays where it opened, and steps aside only
+  // when the words grow under it as they are typed, or it grows over them.
   const [place, setPlace] = useState<React.CSSProperties | undefined>(
     wide ? { visibility: "hidden", left: 0, top: 0, width: Math.min(448, window.innerWidth - 16) } : undefined
   );
   useLayoutEffect(() => {
     const el = box.current;
     if (!wide || !el) return;
+    const at = target.el;
     const width = Math.min(448, window.innerWidth - 16);
-    const words = target.el ? wordsBox(target.el) : null;
     const bar = document.querySelector("[data-words-bar]")?.getBoundingClientRect().bottom ?? 0;
-    const stand = () =>
-      setPlace({
-        width,
-        ...(words
-          ? besideTheWords(words, { width, height: el.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }, bar)
-          : { left: (window.innerWidth - width) / 2, top: bar + 12 }),
-      });
+    let now: { left: number; top: number } | null = null;
+    const stand = () => {
+      const size = { width, height: el.offsetHeight };
+      const words = at?.isConnected ? wordsBox(at) : null;
+      const inside = !!now && now.top + size.height <= window.innerHeight;
+      if (now && inside && !(words && liesOver(now, size, words))) return;
+      now = words
+        ? besideTheWords(words, size, { width: window.innerWidth, height: window.innerHeight }, bar)
+        : (now ?? { left: (window.innerWidth - width) / 2, top: bar + 12 });
+      setPlace({ width, ...now });
+    };
     stand();
-    const watch = typeof ResizeObserver === "function" ? new ResizeObserver(stand) : null;
-    watch?.observe(el);
-    return () => watch?.disconnect();
+    const sized = typeof ResizeObserver === "function" ? new ResizeObserver(stand) : null;
+    sized?.observe(el);
+    const typed = at && typeof MutationObserver === "function" ? new MutationObserver(stand) : null;
+    if (at) typed?.observe(at, { characterData: true, childList: true, subtree: true });
+    return () => {
+      sized?.disconnect();
+      typed?.disconnect();
+    };
   }, [wide, target.el]);
 
   const title = t({

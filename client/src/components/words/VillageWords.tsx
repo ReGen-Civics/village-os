@@ -20,13 +20,8 @@ import {
   type VillageFound,
   type VillageHit,
   type VillageRefusal,
-  type VillageSaved,
 } from "./villageText";
-
-/** A save that went through, so the bar can offer to take it back. */
-export interface VillageUndo {
-  undo: () => Promise<VillageSaved>;
-}
+import { rememberUndo, type VillageUndo } from "./villageUndo";
 
 /** The sentence for each way a save is refused before the server is asked. */
 export function useVillageRefusals(): (why: VillageRefusal, max?: number) => string {
@@ -59,12 +54,14 @@ export default function VillageWords({
   wide: boolean;
   onAsk: () => void;
   onClose: () => void;
-  onSaved: (said: string, undo: VillageUndo) => void;
+  /** `undo` is null for the one kind of change that is not taken back here. */
+  onSaved: (said: string, undo: VillageUndo | null) => void;
 }) {
   const { t } = useLingui();
   const [found, setFound] = useState<VillageFound | null>(first);
   const [looking, setLooking] = useState(!first && !!el);
-  const [which, setWhich] = useState(0);
+  /** Which record is meant. With more than one, nothing is chosen for the person: the first is not more likely than the rest. */
+  const [which, setWhich] = useState<number | null>(null);
 
   // Nothing in the records this page was expected to show: read every other one before saying so.
   useEffect(() => {
@@ -81,7 +78,7 @@ export default function VillageWords({
   }, [first, el]);
 
   const hits = found?.hits ?? [];
-  const hit = hits[which] ?? hits[0] ?? null;
+  const hit = which !== null ? (hits[which] ?? null) : hits.length === 1 ? hits[0]! : null;
   const place = hit?.place ?? null;
 
   if (looking)
@@ -91,7 +88,7 @@ export default function VillageWords({
       </div>
     );
 
-  if (!found || !hit || !place)
+  if (!found || hits.length === 0)
     return (
       <div className={`${TILE} flex flex-col gap-3`} data-words-note="other">
         <p className={NOTE}>
@@ -121,6 +118,9 @@ export default function VillageWords({
         ))}
       </fieldset>
     ) : null;
+
+  // More than one record holds these words: ask first. There is no box, and the page does not change, until one is picked.
+  if (!hit || !place) return picker;
 
   if (place.door)
     return (
@@ -156,11 +156,12 @@ function VillageBox({
   hit: VillageHit;
   wide: boolean;
   onClose: () => void;
-  onSaved: (said: string, undo: VillageUndo) => void;
+  /** `undo` is null for the one kind of change that is not taken back here. */
+  onSaved: (said: string, undo: VillageUndo | null) => void;
   /** Which record is meant, when more than one holds these words. */
   children: React.ReactNode;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const refusals = useVillageRefusals();
   const { place } = hit;
   const [text, setText] = useState(place.raw);
@@ -199,20 +200,16 @@ function VillageBox({
       setRefusal("why" in told ? refusals(told.why, place.max) : told.error);
       return;
     }
-    const drawn = preview.show(text);
+    const drawn = !place.everywhere && told.kept === text && preview.show(text);
     saved.current = true;
-    const before = place.kept ?? place.raw;
-    const after = text;
-    onSaved(t({ message: "Saved. Everyone reads these words now.", context: "edit words: read aloud after the village's own words are saved" }), {
-      undo: async () => {
-        // Back to exactly what the record held, blank included: a blank there means the platform's words.
-        const back = await saveVillageText({ ...place, raw: after, kept: undefined, optional: true }, before);
-        if (back.ok && !preview.show(place.raw)) window.location.reload();
-        return back;
-      },
-    });
+    const record = { placeId: place.id, path: window.location.pathname, locale: i18n.locale, before: place.kept ?? place.raw, after: told.kept };
+    rememberUndo(place.noUndo ? null : record);
+    onSaved(
+      t({ message: "Saved. Everyone reads these words now.", context: "edit words: read aloud after the village's own words are saved" }),
+      place.noUndo ? null : { record, back: () => !place.everywhere && preview.show(place.raw) }
+    );
     onClose();
-    // Words drawn in several pieces, or in a different number of paragraphs than before: the page is read again.
+    // Words drawn in several pieces, trimmed as they were saved, or read once for the whole app: the page is read again.
     if (!drawn) window.location.reload();
   };
 

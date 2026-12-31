@@ -7,8 +7,9 @@
  * `villageSources.test.ts` holds every save to a route the server's permission matrix lists.
  *
  * A DOOR, NOT A BOX, for a record whose words do something when they change: what people agreed to or voted on, a role or
- * a circle the village consented to, a price, a name used everywhere, and an event's title, because changing it writes to
- * everybody who said they are coming. Each door says so and leads to the record's own editor.
+ * a circle the village consented to, a figure people decide on, a name used everywhere, a quest's steps while some of them ask
+ * for proof (rewording one clears those asks), and an event's title, because changing it writes to everybody who said they are
+ * coming. Each door says so and leads to the record's own editor.
  */
 import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -112,6 +113,8 @@ const WHY = {
   dates: msg({ message: "Roles begin and end with a season, so it is changed in the season's own editor.", context: "edit words: why a season's words are not changed in place" }),
   sent: msg({ message: "This is an email the village sends. Its own editor shows it as people receive it.", context: "edit words: why an email's words are not changed in place" }),
   person: msg({ message: "These words are about a person. Their card has its own editor.", context: "edit words: why a team card's words are not changed in place" }),
+  ticks: msg({ message: "Some of this quest's steps ask for a photo, a document or words when they are done. Rewording a step here would clear that, so the steps are changed in the quest's own editor.", context: "edit words: why the steps of a quest are not changed in place" }),
+  figure: msg({ message: "People decide about money on this figure, so it is changed in its own editor.", context: "edit words: why a price or an investor's figure is not changed in place" }),
   example: msg({ message: "This is an example that came with the platform, and it goes when you add your own. Keep it or replace it in its editor.", context: "edit words: why an example's words are not changed in place" }),
 } as const;
 
@@ -135,6 +138,7 @@ const FIELD = {
 
 /** "Quest, Welcome someone new: Description". Any part may be missing. */
 const whereOf = (kind: string, name: string, field: string): string => [name ? `${kind}, ${name}` : kind, field].filter(Boolean).join(": ");
+const notEnglish = (locale: string): boolean => locale.split("-")[0] !== "en";
 const admin = (tab: string): string => `/admin?tab=${tab}`;
 const door = (why: MessageDescriptor, href: string): VillageDoor => ({ why: say(why), href });
 
@@ -163,6 +167,7 @@ function pagePlace(spec: PageSpec, stored: Row, e: WordEntry, vars: PageVars): V
     text: fillVars(e.now, vars),
     raw: e.now,
     page: ON_EVERY_PAGE.includes(spec.id) ? undefined : spec.path,
+    everywhere: ON_EVERY_PAGE.includes(spec.id),
     lines: e.field.kind === "long",
     max: e.field.max,
     optional: !!e.field.optional,
@@ -196,13 +201,16 @@ function pagePlace(spec: PageSpec, stored: Row, e: WordEntry, vars: PageVars): V
 async function translatedPlaces(spec: PageSpec, stored: Row, entries: readonly WordEntry[], vars: PageVars, locale: string): Promise<Map<string, VillagePlace>> {
   const ref = pageSectionKey(spec);
   const url = `${TRANSLATIONS}?kind=page_section&ref=${seg(ref)}&locale=${seg(locale)}`;
+  const drafted = new Set<string>();
   const fieldsNow = async (): Promise<Map<string, string>> => {
     const told = await get(url);
     const out = new Map<string, string>();
     for (const f of rowsOf(isRow(told) ? told.fields : null)) {
       const t = f.translation;
       // Words whose English changed since are not what a reader sees: the page shows the English.
-      if (isRow(t) && t.stale !== true && str(t.text)) out.set(str(f.field), str(t.text));
+      if (!isRow(t) || t.stale === true || !str(t.text)) continue;
+      out.set(str(f.field), str(t.text));
+      if (t.status !== "approved") drafted.add(str(f.field));
     }
     return out;
   };
@@ -222,6 +230,7 @@ async function translatedPlaces(spec: PageSpec, stored: Row, entries: readonly W
       raw: words,
       max: undefined,
       optional: false,
+      noUndo: drafted.has(field),
       read: async () => (await fieldsNow()).get(field) ?? null,
       write: next => send("PUT", TRANSLATIONS, { kind: "page_section", ref, field, locale, text: next }),
     });
@@ -237,7 +246,7 @@ const pages: VillageSource = {
     if (!isRow(content)) return [];
     const vars: PageVars = { ...config, [GOOD_NEIGHBOR_WORD]: goodNeighborNameFrom(content[pageSectionKey({ id: GOOD_NEIGHBOR_PAGE_ID })]) };
     const specs = [...PAGE_SPECS, ...((isRow(kept) && Array.isArray(kept.specs) ? kept.specs : []) as PageSpec[])];
-    const english = locale.split("-")[0] === "en";
+    const english = !notEnglish(locale);
     const all = await Promise.all(
       specs.map(async spec => {
         const stored = storedPage(content, spec);
@@ -268,22 +277,29 @@ function documentSource(o: {
   skip?: ReadonlySet<string>;
   /** Only the changed top-level key is sent: beside its name, to a route that keeps the rest ("key"), or to that key's own address ("address"). */
   partial?: "key" | "address";
+  /** The key of a figure people decide on, and the editor it is changed in. */
+  figure?: { key: string; tab: string };
 }): VillageSource {
   return {
     id: o.id,
     on: o.on,
-    load: async () => {
+    load: async ({ locale }) => {
       const doc = await get(o.url);
       if (!isRow(doc)) return [];
       return pieces(doc, o.skip ?? MACHINERY).map(({ path, text }) => {
         const row = path.length > 2 ? valueAt(doc, path.slice(0, 2)) : null;
         let latest: unknown = doc;
-        return {
+        const base = {
           id: `${o.id}:${path.join(".")}`,
           where: whereOf(say(o.kind), isRow(row) ? o.nameOf(row) : "", ""),
           text,
           raw: text,
           lines: true,
+          english: notEnglish(locale),
+        };
+        if (o.figure && path[path.length - 1] === o.figure.key) return { ...base, door: door(WHY.figure, admin(o.figure.tab)) };
+        return {
+          ...base,
           read: async () => {
             const now = await get(o.url);
             if (now === null) return null;
@@ -306,7 +322,7 @@ function documentSource(o: {
 const identity: VillageSource = {
   id: "identity",
   on: () => true,
-  load: async () => {
+  load: async ({ locale }) => {
     const url = "/api/admin/brand";
     const project = (body: unknown): Row => {
       const p = isRow(body) && isRow(body.brand) ? body.brand.project : null;
@@ -328,6 +344,8 @@ const identity: VillageSource = {
           raw,
           kept,
           lines: k !== "tagline",
+          everywhere: true,
+          english: notEnglish(locale),
           fill: (typed: string) => fillVars(typed, vars),
           read: async () => {
             const body = await get(url);
@@ -358,7 +376,10 @@ interface Field {
   optional?: boolean;
   /** A list of lines, each its own piece. */
   list?: boolean;
+  max?: number;
   door?: MessageDescriptor;
+  /** Why this row's field is a door, when it is one for some rows and not for others. */
+  doorFor?: (row: Row) => MessageDescriptor | undefined;
 }
 
 function rowSource(o: {
@@ -379,7 +400,7 @@ function rowSource(o: {
   return {
     id: o.id,
     on: o.on,
-    load: async () =>
+    load: async ({ locale }) =>
       o.rows(await get(o.url)).flatMap(row => {
         const id = str(row[key]);
         const example = row.isExample === true || row.is_example === true || row.is_example === 1;
@@ -391,9 +412,12 @@ function rowSource(o: {
             raw: text,
             lines: !!f.lines,
             optional: !!f.optional && at === null,
+            max: f.max,
+            english: notEnglish(locale),
           };
+          const why = f.door ?? f.doorFor?.(row);
           if (example) return { ...base, door: door(WHY.example, admin(o.tab)) };
-          if (f.door) return { ...base, door: door(f.door, admin(o.tab)) };
+          if (why) return { ...base, door: door(why, admin(o.tab)) };
           let latest = row;
           return {
             ...base,
@@ -516,14 +540,13 @@ export const VILLAGE_SOURCES: readonly VillageSource[] = [
   camp,
   pages,
   identity,
-  documentSource({ id: "visit", on: on("/visit", "/", "/stay"), url: "/api/admin/visit-config", kind: PLACE.visit, nameOf: r => str(r.title) }),
+  documentSource({ id: "visit", on: on("/visit", "/", "/stay"), url: "/api/admin/visit-config", kind: PLACE.visit, nameOf: r => str(r.title), figure: { key: "cost", tab: "pages" } }),
   documentSource({ id: "offers", on: on("/work-with-us", "/propose"), url: "/api/admin/work-with-us-config", kind: PLACE.offers, nameOf: r => str(r.title), partial: "key" }),
-  // A line's `value` here is words a reader sees ("Freehold, held by the association"), so only the machinery is left out.
-  documentSource({ id: "investor", on: on("/investor"), url: "/api/admin/investor-summary", kind: PLACE.investor, nameOf: r => str(r.label), skip: new Set(["id", "icon", "cta_url"]) }),
+  documentSource({ id: "investor", on: on("/investor"), url: "/api/admin/investor-summary", kind: PLACE.investor, nameOf: r => str(r.label), skip: new Set(["id", "icon", "cta_url"]), figure: { key: "value", tab: "investor-summary" } }),
   documentSource({ id: "faqs", on: on("/investor", "/steward", "/resident", "/prosperity"), url: "/api/admin/faqs", kind: PLACE.faq, nameOf: r => str(r.question), partial: "address" }),
   rowSource({
     id: "quests", on: on("/quests", "/", "/path"), url: "/api/quests", rows: b => rowsOf(b), nameKey: "title", kind: PLACE.quest, tab: "quests-admin", put: id => `/api/admin/quests/${id}`,
-    fields: [TITLE, { key: "subtitle", label: FIELD.subtitle, optional: true }, DESCRIPTION, ...["impact", "story", "firstStep", "deliverable", "duration"].map(key => ({ key, label: FIELD.words, lines: true, optional: true })), { key: "steps", label: FIELD.words, list: true }, { key: "tips", label: FIELD.words, list: true }],
+    fields: [TITLE, { key: "subtitle", label: FIELD.subtitle, optional: true }, DESCRIPTION, ...["impact", "story", "firstStep", "deliverable", "duration"].map(key => ({ key, label: FIELD.words, lines: true, optional: true })), { key: "steps", label: FIELD.words, list: true, doorFor: row => (Array.isArray(row.stepNeeds) && row.stepNeeds.includes(true) ? WHY.ticks : undefined) }, { key: "tips", label: FIELD.words, list: true }],
   }),
   rowSource({ id: "tools", on: on("/tools"), url: "/api/admin/tools", rows: inBody("tools"), nameKey: "name", kind: PLACE.tool, tab: "tools-admin", put: id => `/api/admin/tools/${id}`, fields: [NAME, { key: "purpose", label: FIELD.purpose, lines: true }, DESCRIPTION, { key: "ctaLabel", label: FIELD.button }, { key: "gettingStarted", label: FIELD.start, lines: true, optional: true }] }),
   rowSource({ id: "training", on: on("/training", "/path"), url: "/api/admin/training-modules", rows: b => rowsOf(b), nameKey: "title", kind: PLACE.lesson, tab: "training-modules", put: id => `/api/admin/training-modules/${id}`, fields: [TITLE, DESCRIPTION] }),
@@ -534,10 +557,11 @@ export const VILLAGE_SOURCES: readonly VillageSource[] = [
     fields: [NAME, { key: "subtitle", label: FIELD.subtitle, optional: true }, { key: "blurb", label: FIELD.description, lines: true, optional: true }, { key: "examples", label: FIELD.words, list: true }],
     body: (row, changed) => ({ name: row.name, subtitle: row.subtitle, blurb: row.blurb, examples: row.examples, sigil: row.sigil, ...changed }),
   }),
-  rowSource({ id: "events", on: on("/events"), url: "/api/events", rows: inBody("events"), nameKey: "title", kind: PLACE.event, tab: "events-admin", put: id => `/api/admin/events/${id}`, fields: [{ ...TITLE, door: WHY.mails }, DESCRIPTION] }),
+  // A row with a `sourceModule` came from another calendar, which writes over it at its next reading.
+  rowSource({ id: "events", on: on("/events"), url: "/api/events", rows: b => inBody("events")(b).filter(r => !r.sourceModule), nameKey: "title", kind: PLACE.event, tab: "events-admin", put: id => `/api/admin/events/${id}`, fields: [{ ...TITLE, door: WHY.mails }, DESCRIPTION] }),
   rowSource({ id: "stays", on: on("/stay"), url: "/api/stays", rows: inBody("accommodations"), nameKey: "name", kind: PLACE.stay, tab: "stays-admin", put: id => `/api/admin/stays/accommodations/${id}`, fields: [NAME, { ...DESCRIPTION, optional: false }] }),
   rowSource({ id: "library", on: on("/library"), url: "/api/library", rows: inBody("items"), nameKey: "name", kind: PLACE.item, tab: "library-admin", put: id => `/api/admin/library/items/${id}`, fields: [NAME, { ...DESCRIPTION, optional: false }] }),
-  rowSource({ id: "products", on: on("/contribute"), url: "/api/admin/products", rows: inBody("products"), nameKey: "name", kind: PLACE.product, tab: "products", put: id => `/api/admin/products/${id}`, fields: [{ ...NAME, door: WHY.receipts }, DESCRIPTION] }),
+  rowSource({ id: "products", on: on("/contribute"), url: "/api/admin/products", rows: inBody("products"), nameKey: "name", kind: PLACE.product, tab: "products", put: id => `/api/admin/products/${id}`, fields: [{ ...NAME, door: WHY.receipts }, { ...DESCRIPTION, max: 1000 }] }),
 
   doorSource({ id: "org", on: on("/roles", "/circles", "/map/circles", "/season", "/"), url: "/api/org", kind: PLACE.role, why: WHY.consented, href: admin("org-chart"), skip: ["aliases", "holders", "holderNote"], named: b => [...inBody("circles")(b).map(row => ({ name: str(row.name), row, kind: PLACE.circle })), ...inBody("roles")(b).map(row => ({ name: str(row.name), row }))] }),
   doorSource({ id: "paths", on: on("/", "/apply", "/badges", "/path", "/investor", "/steward", "/resident", "/prosperity"), url: "/api/admin/village-paths", pick: b => (isRow(b) ? b.words : null), kind: PLACE.paths, why: WHY.everywhere, href: admin("paths-stages") }),

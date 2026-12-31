@@ -652,6 +652,8 @@ const NATURE_KIT = /components[\\/]journey[\\/]nature[\\/](?!RootStrip\.)[^\\/]+
 const EDIT_WORDS = /components[\\/]words[\\/](?!EditWordsRoot|EditWordsMark|EditWordsMenuRow|EditWordsHeaderButton|wordsSwitch)[^\\/]+\.tsx?$/;
 /** What the menus fetch after the first page: where each place is (0.6 KB) and how often it is opened (2.6 KB). One file, one block. */
 const NAV_LATER = /client[\\/]src[\\/](?:config[\\/]navPlaces|lib[\\/]navVisits)\.ts$|[\\/]shared[\\/]navPopularity\.ts$/;
+/** Whether the person asked for less motion: 270 bytes both the animation library and the small components read, a whole block as a file of its own. */
+const REDUCED_MOTION = /[\\/]motion-dom[\\/]dist[\\/]es[\\/]render[\\/]utils[\\/]reduced-motion[\\/]/;
 const ROOT_LINE = /components[\\/](?:journey[\\/]nature[\\/]RootStrip|path[\\/]RootLine)\.tsx$/;
 /**
  * The three merged groups and where their members live. A "smalls" or
@@ -1652,6 +1654,7 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
   }
   if (NATURE_KIT.test(id) && !eagerSet(getModuleInfo, getModuleIds).has(id)) return "nature-kit";
   if (ROOT_LINE.test(id)) return "root-line";
+  if (REDUCED_MOTION.test(id)) return "shell-libs";
   if (EDIT_WORDS.test(id)) return "edit-words";
   if (NAV_LATER.test(id) && !eagerSet(getModuleInfo, getModuleIds).has(id)) return "nav-later";
   // SMALL SHARED MODULES, two lazy chunks: see SMALL_MODULE_BYTES above.

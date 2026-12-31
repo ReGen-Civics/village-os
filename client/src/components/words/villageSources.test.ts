@@ -27,16 +27,16 @@ const RECORDS = (): Record<string, unknown> => ({
   "/api/admin/page-specs/kept": { specs: [] },
   "/api/admin/content": { "page-visit": { hero: { title: "Come and see {village}" } }, team: [{ id: "t1", name: "Ana", bio: "Keeps the seed store" }] },
   "/api/admin/brand": { brand: { project: { name: "Fern", tagline: "Grow together", footerBlurb: "" } } },
-  "/api/admin/visit-config": { hero_subtitle: "Walk the land", visit_types: [{ id: "v1", title: "Day visit", description: "One day here", cta_url: "/x" }] },
+  "/api/admin/visit-config": { hero_subtitle: "Walk the land", visit_types: [{ id: "v1", title: "Day visit", description: "One day here", cost: "From 40 dollars", cta_url: "/x" }] },
   "/api/admin/work-with-us-config": { intro: "We grow through offers", reciprocityOptions: [{ value: "trade", title: "Trade", desc: "Swap work" }] },
   "/api/admin/investor-summary": { headline: "What it does", details: [{ id: "d1", label: "Land", value: "Held together", icon: "map" }], cta_url: "/x" },
   "/api/admin/faqs": { resident: [{ id: "f1", question: "Can I bring a dog?", answer: "Yes" }, { id: "f2", question: "Is there a shop?", answer: "No" }] },
-  "/api/quests": [{ id: "q1", title: "Mend the gate", description: "It sticks", steps: ["Look", "Mend"], gratitude: "50" }, { id: "ex", title: "An example", isExample: true }],
+  "/api/quests": [{ id: "q1", title: "Mend the gate", description: "It sticks", steps: ["Look", "Mend"], stepNeeds: [false, false], gratitude: "50" }, { id: "q2", title: "Plant the hedge", steps: ["Dig", "Send a photo"], stepNeeds: [false, true] }, { id: "ex", title: "An example", isExample: true }],
   "/api/admin/tools": { tools: [{ id: "t1", name: "Chat", purpose: "Talk", ctaLabel: "Join" }] },
   "/api/admin/training-modules": [{ id: "l1", title: "Listening", description: "How to hear" }],
   "/api/admin/badges": { badges: [{ id: "b1", name: "Mapmaker", description: "Draws the land" }] },
   "/api/admin/archetypes": { archetypes: [{ key: "building", name: "The Builder", subtitle: "Builds", blurb: "Makes things", examples: ["Homes", "Tools"], sigil: "hammer" }] },
-  "/api/events": { events: [{ id: "e1", title: "Supper", description: "Bring a dish" }] },
+  "/api/events": { events: [{ id: "e1", title: "Supper", description: "Bring a dish" }, { id: "g1", title: "From elsewhere", description: "Another calendar's words", sourceModule: "google" }] },
   "/api/stays": { accommodations: [{ id: "s1", name: "Ridge cabin", description: "One room" }] },
   "/api/library": { items: [{ id: "i1", name: "Broadfork", description: "Opens beds" }] },
   "/api/admin/products": { products: [{ id: "p1", name: "Land fund", description: "For the land" }] },
@@ -74,7 +74,7 @@ const change = async (text: string, next: string) => {
   const [p] = await find(text);
   expect(p, text).toBeDefined();
   expect(p!.door, text).toBeUndefined();
-  expect(await saveVillageText(p!, next)).toEqual({ ok: true });
+  expect(await saveVillageText(p!, next)).toMatchObject({ ok: true });
   expect(sent).toHaveLength(1);
   return sent[0]!;
 };
@@ -106,7 +106,7 @@ describe("words changed from the page", () => {
     const stored = (reads["/api/admin/content"] as any)["page-visit"];
     const got = (await all()).find(p => p.id.startsWith("page:visit:hero:"))!;
     expect(got.page).toBe("/visit");
-    expect(await saveVillageText(got, "Come by")).toEqual({ ok: true });
+    expect(await saveVillageText(got, "Come by")).toMatchObject({ ok: true });
     expect(sent[0]).toMatchObject({ method: "PUT", path: "/api/admin/content/page-visit", headers: { "x-content-was": contentVersion(stored) } });
     expect(JSON.stringify(sent[0]!.body)).toContain("Come by");
   });
@@ -130,7 +130,7 @@ describe("words changed from the page", () => {
     sent = [];
     expect((await change("We grow through offers", "New")).body).toEqual({ intro: "New" });
     sent = [];
-    expect((await change("Held together", "Held for good")).body.details[0]).toEqual({ id: "d1", label: "Land", value: "Held for good", icon: "map" });
+    expect((await change("Land", "The land")).body.details[0]).toEqual({ id: "d1", label: "The land", value: "Held together", icon: "map" });
     sent = [];
     const faq = await change("Yes", "Yes, on a lead");
     expect(faq).toMatchObject({ path: "/api/admin/faqs/resident" });
@@ -174,6 +174,11 @@ describe("doors: found, and changed in their own editor", () => {
     ["Land fund", "products"],
     ["Keeps the seed store", "team"],
     ["An example", "quests-admin"],
+    // Rewording one step clears which steps ask for proof (server/repos/quests.ts), so with any asked for, all are a door.
+    ["Dig", "quests-admin"],
+    ["Send a photo", "quests-admin"],
+    ["From 40 dollars", "pages"],
+    ["Held together", "investor-summary"],
   ])("%s", async (text, tab) => {
     const [p] = await find(text);
     expect(p!.door!.href).toBe(`/admin?tab=${tab}`);
@@ -194,6 +199,34 @@ describe("doors: found, and changed in their own editor", () => {
     const binding = (await all()).filter(p => /^page:(love-letter|rights-resident|rights-steward|good-neighbor):/.test(p.id));
     expect(binding.length).toBeGreaterThan(20);
     expect(binding.filter(p => !p.door)).toEqual([]);
+  });
+});
+
+describe("what a save could undo or lose (the review of 31 Dec 2026)", () => {
+  it("offers nothing of an event another calendar writes over at its next reading", async () => {
+    const texts = (await all()).map(p => p.text);
+    for (const t of ["From elsewhere", "Another calendar's words"]) expect(texts).not.toContain(t);
+  });
+  it("says it is the English that is being changed, for every kind of record", async () => {
+    for (const t of ["Talk", "It sticks", "Walk the land", "Grow together"]) expect((await find(t, "es"))[0]!.english, t).toBe(true);
+    for (const t of ["Talk", "It sticks", "Walk the land", "Grow together"]) expect((await find(t))[0]!.english, t).toBe(false);
+  });
+  it("offers no Undo on a translation a model drafted, which would come back as approved, and does on a person's", async () => {
+    const field = "hero.title";
+    const url = "/api/admin/content-translations?kind=page_section&ref=page-visit&locale=es";
+    const page = (await all()).find(p => p.id === "page:visit:hero:title") ?? (await all()).find(p => p.id.startsWith("page:visit:hero:"))!;
+    const key = page.id.split(":")[3];
+    for (const [status, noUndo] of [["ai_draft", true], ["approved", false]] as const) {
+      reads[url] = { fields: [{ field: `hero.${key}`, translation: { text: "Venga", status, stale: false } }] };
+      const got = (await all("es", "/visit")).find(p => p.text === "Venga")!;
+      expect(got.noUndo, field).toBe(noUndo);
+    }
+  });
+  it("reads the page again after words the whole app read once: the menu, the foot of the page, the village's lines", async () => {
+    const places = await all();
+    expect(places.filter(p => p.id.startsWith("page:site:")).every(p => p.everywhere)).toBe(true);
+    expect((await find("Grow together")).every(p => p.everywhere)).toBe(true);
+    expect((await find("Talk"))[0]!.everywhere).toBeFalsy();
   });
 });
 

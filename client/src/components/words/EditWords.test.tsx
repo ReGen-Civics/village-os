@@ -570,6 +570,20 @@ describe("a tap on the village's own words (30 Dec 2026)", () => {
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
+  it("still offers Undo after the page was read again, and only while the words say what the change left", async () => {
+    const { now } = records([{ id: "t1", name: "Notice board", purpose: "Come in" }]);
+    const kept = { placeId: "tools:t1:purpose", path: "/quests", locale: "en", before: GARDEN, after: "Come in" };
+    window.sessionStorage.setItem("village:edit-words-undo", JSON.stringify(kept));
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(now()[0]!.purpose).toBe(GARDEN));
+    cleanup();
+    window.sessionStorage.setItem("village:edit-words-undo", JSON.stringify({ ...kept, after: "Something somebody changed since" }));
+    draw();
+    await waitFor(() => expect(window.sessionStorage.getItem("village:edit-words-undo")).toBeNull());
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
   it("Cancel puts the page back and saves nothing", async () => {
     const { puts } = records([{ id: "t1", name: "Notice board", purpose: GARDEN }]);
     draw();
@@ -584,7 +598,13 @@ describe("a tap on the village's own words (30 Dec 2026)", () => {
     const { puts } = records([{ id: "t1", name: "Notice board", purpose: GARDEN, description: GARDEN }]);
     draw();
     const dialog = await open("village");
-    fireEvent.click(await within(dialog).findByRole("radio", { name: "Tool, Notice board: Description" }));
+    const second = await within(dialog).findByRole("radio", { name: "Tool, Notice board: Description" });
+    // Nothing is chosen for the person, and there is no box and no Save until they choose (the review of 31 Dec 2026: the
+    // first was chosen already, so a save could land on the wrong record).
+    for (const r of within(dialog).getAllByRole("radio")) expect(r).not.toBeChecked();
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Save for everyone" })).toBeNull();
+    fireEvent.click(second);
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "New" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save for everyone" }));
     await waitFor(() => expect(puts).toHaveLength(1));

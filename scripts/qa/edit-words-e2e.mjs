@@ -470,19 +470,23 @@ async function walk(browser, width) {
   const own = editorOf(fp).locator("[data-words-village] textarea");
   await own.waitFor();
   check("p: the box holds the village's own words", (await own.inputValue()) === OURS);
-  if (width > 480) {
-    const [ed, h1] = await Promise.all([editorOf(fp).boundingBox(), heading(fp, OURS).evaluate((el) => {
+  /** On a computer the editor covers none of the words it is changing, and is all on the screen. */
+  const besideIt = async (words, when) => {
+    if (width <= 480) return;
+    const [ed, h1] = await Promise.all([editorOf(fp).boundingBox(), heading(fp, words).evaluate((el) => {
       const r = document.createRange();
       r.selectNodeContents(el);
       const b = r.getBoundingClientRect();
       return { x: b.x, y: b.y, width: b.width, height: b.height };
     })]);
     const apart = ed.x >= h1.x + h1.width || ed.x + ed.width <= h1.x || ed.y >= h1.y + h1.height || ed.y + ed.height <= h1.y;
-    check("p: the editor stands beside the words, not over them, and inside the screen", apart && ed.y >= 0 && ed.y + ed.height <= 800, JSON.stringify({ ed, h1 }));
-  }
+    check(`p: the editor stands beside the words, not over them, ${when}`, apart && ed.y >= 0 && ed.y + ed.height <= 800, JSON.stringify({ ed, h1 }));
+  };
+  await besideIt(OURS, "as it opens");
   await own.fill(THEIRS);
   await fp.waitForTimeout(300);
   check("p: the page changes as the founder types", (await heading(fp, THEIRS).count()) === 1);
+  await besideIt(THEIRS, "and as they grow longer");
   await shot(fp, "p-village-words");
   const seesNow = async (text) => {
     await vp.goto(`${BASE}/circles`, { waitUntil: "load" });

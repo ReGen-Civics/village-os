@@ -44,6 +44,10 @@ export function besideTheWords(
   ].reduce((best, p) => (covered(p) < covered(best) ? p : best));
 }
 
+/** Does the editor, standing here, lie over any of the words? */
+export const liesOver = (at: { left: number; top: number }, size: { width: number; height: number }, words: Box): boolean =>
+  at.left < words.right && at.left + size.width > words.left && at.top < words.bottom && at.top + size.height > words.top;
+
 /** The words themselves, not the full width of the block that holds them. */
 export function wordsBox(el: Element): Box {
   try {

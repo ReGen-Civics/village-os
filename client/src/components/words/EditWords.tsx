@@ -29,7 +29,8 @@ import {
 } from "./wordsPointing";
 import { rereadVillageText, startVillageText, stopVillageText } from "./villageText";
 import { VILLAGE_SOURCES } from "./villageSources";
-import { useVillageRefusals, type VillageUndo } from "./VillageWords";
+import { useVillageRefusals } from "./VillageWords";
+import { recallUndo, rememberUndo, takeItBack, type VillageUndo } from "./villageUndo";
 import { setEditing } from "./wordsSwitch";
 import WordsBar from "./WordsBar";
 import WordsChoice from "./WordsChoice";
@@ -85,8 +86,15 @@ export default function EditWords() {
   // Read which of the village's own records this page shows (villageSources.ts): on, on each new page, in each language.
   const locale = i18n.locale;
   useEffect(() => {
-    void startVillageText(VILLAGE_SOURCES, path, locale);
+    let here = true;
     setUndo(null);
+    // A save that had to read the page again still offers Undo once the page is back.
+    void startVillageText(VILLAGE_SOURCES, path, locale).then(() => {
+      if (here) setUndo(now => now ?? recallUndo(path, locale));
+    });
+    return () => {
+      here = false;
+    };
   }, [path, locale]);
   useEffect(() => () => stopVillageText(), []);
 
@@ -270,7 +278,11 @@ export default function EditWords() {
     const last = undo;
     if (!last) return;
     setUndo(null);
-    const told = await last.undo();
+    const told = await takeItBack(last);
+    if (told.ok) {
+      rememberUndo(null);
+      if (!last.back?.()) return window.location.reload();
+    }
     void rereadVillageText();
     setSaid(
       told.ok

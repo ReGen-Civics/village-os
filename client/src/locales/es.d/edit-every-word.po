@@ -322,3 +322,13 @@ msgstr "La gente entra, paga, acepta o vota confiando en estas palabras, así qu
 msgctxt "edit words: words in braces in the village's own words"
 msgid "The app fills in {tokens}, so keep it as it is."
 msgstr "La aplicación completa {tokens}, así que déjelo como está."
+
+# needs-native-review: Edit words, the village's own words, 31 Dec 2026
+msgctxt "edit words: why the steps of a quest are not changed in place"
+msgid "Some of this quest's steps ask for a photo, a document or words when they are done. Rewording a step here would clear that, so the steps are changed in the quest's own editor."
+msgstr "Algunos pasos de esta misión piden una foto, un documento o unas palabras al terminarlos. Cambiar un paso aquí borraría eso, así que los pasos se cambian en el editor de la misión."
+
+# needs-native-review: Edit words, the village's own words, 31 Dec 2026
+msgctxt "edit words: why a price or an investor's figure is not changed in place"
+msgid "People decide about money on this figure, so it is changed in its own editor."
+msgstr "La gente decide sobre dinero con esta cifra, así que se cambia en su propio editor."
