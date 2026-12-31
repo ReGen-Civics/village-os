@@ -729,6 +729,27 @@ describe.skipIf(!DB_CONFIGURED)("a camp set up by the operations role's agent, w
     expect((await call("GET", "/api/agent/confirmations")).json.waiting).toEqual([]);
   });
 
+  it("refuses a named read on the built server, and a HEAD leaves no audit row, through the connector or by hand", async () => {
+    const rows = async (like: string) => Number(((await sql("SELECT COUNT(*) AS n FROM health_events WHERE kind = 'audit' AND text LIKE ?", [like]))[0] as any[])[0].n);
+    // Full access is on with reads open here. A read the rule names is refused, and the read beside it answers.
+    const named = await run("admin_request", { method: "GET", path: "/api/admin/comms/settings" });
+    expect([named.isError, named.structuredContent?.detail?.code]).toEqual([true, "always_a_person"]);
+    expect((await run("admin_request", { method: "GET", path: "/api/admin/modules" })).isError).toBe(false);
+
+    const heads = await rows("HEAD %");
+    const change = `PUT /api/admin/players/${ben.id}/stage`;
+    const changes = await rows(change);
+    for (const path of ["/api/admin/modules", "/api/admin/variables"]) {
+      expect((await run("admin_request", { method: "HEAD", path })).isError, path).toBe(false);
+      expect((await call("HEAD", path)).status, path).toBe(200);
+    }
+    // A change made after them still leaves its row. Once that row is there, the rows before it have had their time.
+    expect((await call("PUT", `/api/admin/players/${ben.id}/stage`, { stageId: "member" })).status).toBe(200);
+    for (let i = 0; i < 50 && (await rows(change)) === changes; i++) await new Promise((r) => setTimeout(r, 100));
+    expect(await rows(change)).toBe(changes + 1);
+    expect(await rows("HEAD %")).toBe(heads);
+  });
+
   it("changes the camp's words with one yes, from what they say now, and reads no more than those words", async () => {
     // A fresh token: one makes 20 writes an hour, and this suite is near it.
     vat = await mint(founderToken, ["admin"]);

@@ -240,6 +240,7 @@ export const FULL_ACCESS_KEPT: readonly string[] = [
   "Voice recordings, and comparing proposals side by side.",
   "Reading a camp's desk or its guests' page, changing anything already there, and writing to a guest. Starting a camp, bringing in a prepared one, and reading and changing the camp's own words are open.",
   "A person's own yes or no to letters, and any email whose recipients the platform cannot name before it goes.",
+  "A named set of reads: the download of a village export a vote released or of a hidden map export; named whole files put together on asking (the uploads archive, the database, and the people, entrance, submissions and member-task files); and the set-up pages of the mail provider (the mail settings and its domain page), of the signing key, and of Saberra (its status and bridge). A person reads these in the app.",
 ];
 
 export const FULL_ACCESS_WORDS = {
@@ -251,6 +252,7 @@ export const FULL_ACCESS_WORDS = {
   keyArea: "The village's signing key is a credential. A person replaces it in the app.",
   body: "This write names a power an agent never hands out: the steward's veto, the break-glass, money, a power a badge may never carry, or the admin panel. A person makes it in the app.",
   self: "An agent never acts on its own account through the connector.",
+  neverRead: "A person reads this in the app. It is a download a person takes for themselves, a whole file put together on asking, or the state of a key.",
   notOn: "Full access is not on for this connector. It reaches only the agent of whoever holds the role a person named in Admin, Players, Agents.",
 } as const;
 
