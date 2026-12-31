@@ -66,6 +66,8 @@ const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString(
 const DAYS = [30, 31, 32, 33, 34].map(inDays);
 const host = (route: string, body?: unknown, params?: Record<string, string>) => call(route, { as: HOST, body, params });
 const add = async (p: Record<string, unknown>): Promise<string> => (await host("POST /api/camp/desk/people", p)).body.id;
+/** A choir of so many, coming with no days named: enough people for the page to say who is coming, and no count of a day moves. */
+const choir = async (seats: number): Promise<string> => { const id = await add({ name: "The Choir", decision: "invite", seats }); await host("PATCH /api/camp/desk/people/:id", { reply: "coming" }, { id }); return id; };
 const keyFor = async (id: string, fresh = false): Promise<string> => new URLSearchParams(new URL((await host("POST /api/camp/desk/people/:id/link", { fresh }, { id })).body.link).hash.slice(1)).get("k")!;
 const enter = async (id: string): Promise<Record<string, string>> => { const jar = {}; expect((await call("POST /api/camp/enter", { jar, body: { key: await keyFor(id) } })).status).toBe(200); return jar; };
 
@@ -519,7 +521,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
     await host("PUT /api/camp/desk/settings", { desk: { notice: "SECRET NOTICE" }, words: { host: "Nia holds the camp." } });
     const jar = await enter(gale);
     const v = (await call("GET /api/camp/me", { jar })).body;
-    expect(Object.keys(v).sort()).toEqual(["answers", "blocks", "coreFrom", "days", "desk", "endsOn", "feedback", "guests", "harvest", "host", "me", "mineDays", "offers", "onList", "perDay", "plan", "rev", "runs", "startsOn", "timezone", "title", "words"].sort());
+    expect(Object.keys(v).sort()).toEqual(["answers", "blocks", "confirmed", "coreFrom", "days", "desk", "endsOn", "feedback", "guests", "harvest", "host", "me", "mineDays", "offers", "onList", "perDay", "plan", "rev", "runs", "startsOn", "timezone", "title", "words"].sort());
     expect(Object.keys(v.me)).toEqual(["name", "seats", "hasEmail", "rsvp"]);
     expect(v.answers.map((a: any) => a.text)).toEqual(["What do I bring?"]);
     expect([v.host, v.desk]).toEqual([false, false]);
@@ -537,8 +539,16 @@ describe.skipIf(!DB)("the camp's routes", () => {
     const v = (await call("GET /api/camp/me", { jar: f })).body;
     expect(v.perDay).toEqual({ [DAYS[0]]: 2, [DAYS[1]]: 3, [DAYS[2]]: 3, [DAYS[3]]: 3, [DAYS[4]]: 2 });
     expect(v.runs.map((r: any) => r.count)).toEqual([2, 3, 2]);
-    expect(v.guests).toEqual([{ name: "Gale", days: DAYS.slice(1, 4) }]);
-    expect(JSON.stringify(v)).not.toMatch(/nuts|snore/);
+    // Nobody's name and no count of people until seven are coming (the lead, 31 Dec 2026).
+    const who = async () => { const x = (await call("GET /api/camp/me", { jar: f })).body; return [x.confirmed, x.guests]; };
+    expect([v.confirmed, v.guests]).toEqual([0, []]);
+    let more = await choir(3);
+    expect(await who(), "six").toEqual([0, []]);
+    await host("DELETE /api/camp/desk/people/:id", {}, { id: more });
+    more = await choir(4);
+    expect(await who(), "seven").toEqual([7, [{ name: "Gale", days: DAYS.slice(1, 4) }]]);
+    await host("DELETE /api/camp/desk/people/:id", {}, { id: more });
+    expect(JSON.stringify(v)).not.toMatch(/nuts|snore|Gale/);
     expect((await host("GET /api/camp/desk/private")).body.people.find((p: any) => p.id === gale)).toMatchObject({ email: "gale@example.test", food: "No nuts", forHosts: "I snore" });
   });
 
@@ -708,6 +718,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
     const jar = await enter(finn);
     await call("PUT /api/camp/me/rsvp", { jar, body: { days: DAYS, shareName: true } });
     const g = await enter(gale);
+    const more = await choir(9);
     const named = async () => { const v = (await call("GET /api/camp/me", { jar: g })).body; return [v.guests.some((x: any) => x.name === "Finn"), v.perDay[DAYS[0]]]; };
     expect(await named()).toEqual([true, 2]);
     await host("PATCH /api/camp/desk/people/:id", { decision: "" }, { id: finn });
@@ -718,6 +729,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect((await call("PUT /api/camp/me/rsvp", { jar, body: { days: DAYS } })).status).toBe(401);
     await host("PATCH /api/camp/desk/people/:id", { decision: "invite" }, { id: finn });
     expect((await call("GET /api/camp/me", { jar })).status).toBe(200);
+    await host("DELETE /api/camp/desk/people/:id", {}, { id: more });
   });
 
   it("holds every door that writes or mails to a budget", async () => {

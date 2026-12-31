@@ -38,6 +38,7 @@ import {
   type Day,
   type DeskView,
   type GuestView,
+  WHO_FROM,
 } from "../../shared/camp";
 import { emailKeyOf } from "../../shared/comms/address";
 import { extrasFor } from "../repos/memberEmails";
@@ -218,6 +219,8 @@ export async function guestView(pool: Pool, camp: CampRow, reader: Reader & { de
   const p = reader.person;
   const mineDays = p ? daysFor(p, all) : all;
   const w = camp.words;
+  const confirmed = coming.reduce((n, c) => n + c.seats, 0);
+  const enough = confirmed >= WHO_FROM;
   return {
     rev: camp.rev,
     title: camp.title,
@@ -232,7 +235,8 @@ export async function guestView(pool: Pool, camp: CampRow, reader: Reader & { de
     blocks: blocks.filter((b) => all.includes(b.day)),
     ...said,
     answers: answers.filter((a) => a.shown && a.answer).map((a) => ({ id: a.id, text: a.text, textEs: a.textEs, answer: a.answer, answerEs: a.answerEs })),
-    guests: people.filter((x) => x.shareName && mayEnter(x) && isComing(x) && !isAside(x)).map((x) => ({ name: firstName(x), days: x.days })),
+    confirmed: enough ? confirmed : 0,
+    guests: enough ? people.filter((x) => x.shareName && mayEnter(x) && isComing(x) && !isAside(x)).map((x) => ({ name: firstName(x), days: x.days })) : [],
     perDay: perDay(all, coming),
     runs: runsOf(all, coming),
     me: p ? { name: firstName(p), seats: p.seats, hasEmail: p.email !== "", rsvp: rsvpOf(p) } : { name: reader.name, seats: 0, hasEmail: true, rsvp: { ...rsvpOf(NOBODY) } },

@@ -299,6 +299,9 @@ export function totalsOf(people: readonly Pick<CampPerson, "group" | "decision" 
   return t;
 }
 
+/** How many people have to be coming before the guests' page says who is, so it never shows an empty room (the lead, 31 Dec 2026). */
+export const WHO_FROM = 7;
+
 export const comingOf = (people: readonly Pick<CampPerson, "group" | "decision" | "reply" | "days" | "seats">[]): Coming[] =>
   people.filter((p) => isComing(p) && !isAside(p)).map((p) => ({ days: p.days, seats: p.seats }));
 
@@ -575,7 +578,9 @@ export interface GuestView {
   feedback: CampFeedback[];
   harvest: CampHarvest[];
   answers: Pick<CampAnswer, "id" | "text" | "textEs" | "answer" | "answerEs">[];
-  /** Guests who said their name may be shown: a first name and their days. */
+  /** How many people are coming, once there are `WHO_FROM` of them. 0 until then, and the page says nothing of who comes. */
+  confirmed: number;
+  /** Guests who said their name may be shown: a first name and their days. Empty until `confirmed` says a number. */
   guests: { name: string; days: Day[] }[];
   perDay: Record<Day, number>;
   runs: Run[];
