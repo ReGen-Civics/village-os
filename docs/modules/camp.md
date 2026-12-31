@@ -111,7 +111,8 @@ so nobody meets an empty room.
 ## The schedule
 
 `held` blocks are fixed by the hosts, `meal` is a meal, and `open` waits for its guests. A guest offers a
-session or asks for one, with an open time in mind or without. Others say they would come. The number
+session or asks for one, with an open time in mind or without. Three buttons begin one with a name to change (morning
+movement, team building or connection, a workshop or wisdom share), and a fourth with none. Others say they would come. The number
 sits beside the offer and orders nothing. A host places it in an open time, joins two that belong
 together, or gives the time back. The page asks for the camp's `rev` every few seconds and reads the rest
 only when it moved.
