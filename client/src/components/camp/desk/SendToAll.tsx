@@ -13,7 +13,7 @@ import { CARD, H2, HINT, NOTE, TILE } from "@/components/journey/look";
 import { useVillageName } from "@/hooks/useVillageName";
 import { displayLocale } from "@/lib/displayLocale";
 import { campCall, CampRefused, whyNot } from "../campApi";
-import { Btn, ROW, Tick, type Act } from "../parts";
+import { Btn, LANDS, ROW, Tick, type Act } from "../parts";
 
 /** The mail provider takes two emails a second. */
 const PACE_MS = 600;
@@ -59,10 +59,12 @@ export default function SendToAll({ view, act, onDone }: { view: DeskView; act: 
     window.addEventListener("beforeunload", ask);
     return () => window.removeEventListener("beforeunload", ask);
   }, [going]);
-  /** The pressed button goes, so the reader's place is kept here, unless they are already somewhere else on the page. */
-  const stay = () => {
+  /** The pressed button goes, so the reader's place is kept here, unless they are already somewhere else on the page. At the end the list goes too, and what stands at the top is brought into view. */
+  const stay = (atTheEnd = false) => {
     const at = document.activeElement;
-    if (!at || at === document.body || panel.current?.contains(at)) head.current?.focus({ preventScroll: true });
+    if (at && at !== document.body && !panel.current?.contains(at)) return;
+    head.current?.focus({ preventScroll: true });
+    if (atTheEnd) requestAnimationFrame(() => head.current?.scrollIntoView?.({ block: "nearest" }));
   };
 
   const ready = going ? run.people : readyForEmail(view);
@@ -117,13 +119,13 @@ export default function SendToAll({ view, act, onDone }: { view: DeskView; act: 
     // Another form was opened over this one, so nobody saw it stop.
     if (away.current) toast.message(soFar(now));
     setRun({ ...now, going: false });
-    stay();
+    stay(true);
   };
 
   return (
     <section ref={panel} className={`${CARD} grid gap-4`} aria-labelledby="send-all-h">
       <div>
-        <h2 id="send-all-h" ref={head} tabIndex={-1} className={`${H2} outline-none`}>{t({ message: "Send the email to everyone who is ready", context: "camp desk" })}</h2>
+        <h2 id="send-all-h" ref={head} tabIndex={-1} className={`${H2} ${LANDS} outline-none`}>{t({ message: "Send the email to everyone who is ready", context: "camp desk" })}</h2>
         <p className={`${NOTE} mt-1`}>{t({ message: "Each person gets their own, with their name and a big button to their own page. Nobody sees who else got one.", context: "camp desk" })} {replyTo ? t({ message: `Replies go to ${replyTo}.`, context: "camp desk" }) : t({ message: "Replies go to the address the village sends from.", context: "camp desk" })}</p>
       </div>
       <div role="status" className="empty:hidden">

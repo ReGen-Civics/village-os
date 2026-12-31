@@ -363,7 +363,10 @@ describe("the camp's desk", () => {
       fireEvent.click(button);
       fireEvent.click(button);
       answers["/desk"] = async () => at(PEOPLE.map((p) => (["g1", "g9"].includes(p.id) ? { ...p, emailed: true } : p)));
+      const shown = vi.fn();
+      HTMLElement.prototype.scrollIntoView = shown;
       await says("Sent to 2 of 3");
+      await waitFor(() => expect(shown.mock.contexts, "the result is brought into view").toContain(within(panel).getByRole("heading", { name: "Send the email to everyone who is ready" })));
       expect(mails()).toEqual(["g1", "g8", "g9"].map((id) => ["POST", `/desk/people/${id}/send`, read]));
       expect(most, "never two at once").toBe(1);
       await says("Lake: They asked this village for no email.");
