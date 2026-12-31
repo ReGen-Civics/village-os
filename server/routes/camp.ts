@@ -903,7 +903,11 @@ export function register(app: Express, deps: Deps): void {
     if (!p.email) return refuse(res, 409, "camp.noAddress", "There is no email for them yet.");
     if (!camp.desk.subject || !camp.desk.message) return refuse(res, 409, "camp.noEmailWords", "Write the email first, in Camp settings.");
     if (!deps.mailReady()) return refuse(res, 503, "camp.noMail", "Email is not set up here yet.");
-    if (p.emailed && body(req).again !== true) return refuse(res, 409, "camp.alreadySent", "They have had this email. Press send again to send it once more.");
+    // Somebody who read the email before pressing sends the one they read, or nothing.
+    const { again, subject, message } = body(req);
+    if ((typeof subject === "string" && subject !== camp.desk.subject) || (typeof message === "string" && message !== camp.desk.message)) return refuse(res, 409, "camp.emailMoved", "The email has changed since you read it. Nothing was sent. Read it again first.");
+    const unsure = () => refuse(res, 409, "camp.sendUnsure", "An email to them was started, and we don't know whether it went. Ask them, or send it again from Walk the list.");
+    if (p.emailed && again !== true) return refuse(res, 409, "camp.alreadySent", "They have had this email. Press send again to send it once more.");
     // An invitation is the village writing first, so a person who asked it to stop, or whose address bounced, is left alone.
     if (await deps.stopped(emailKeyOf(p.email))) return refuse(res, 409, "camp.stopped", "They asked this village for no email, or email to them came back. Reach them another way.");
     if (await overLimit(`camp-send:${camp.id}`, 150, HOUR)) return refuse(res, 429, "camp.tooMuchMail", "That's a lot of email in an hour. Try again in a little while.");
@@ -911,9 +915,16 @@ export function register(app: Express, deps: Deps): void {
     const filled = fillMessage(camp.desk.message, p, link, deps.projectName());
     const { text, html } = await invitationEmail(pool(), { origin: deps.origin(), village: deps.projectName(), subject: camp.desk.subject, title: camp.title, words: filled, link });
     // Claimed before it goes, so a second press while this one is on its way sends nothing.
-    if (!(await repo.claimInvitation(pool(), camp.id, p.id, body(req).again === true))) return refuse(res, 409, "camp.alreadySent", "They have had this email. Press send again to send it once more.");
-    const sent = await deps.sendEmail({ to: [p.email], origin: "camp.invite", subject: camp.desk.subject, text, html, ...(camp.desk.replyTo ? { replyTo: camp.desk.replyTo } : {}) }).catch(() => ({ sent: false }));
-    // Sent, or refused by the mail door: either way it is known now. Only a server that stopped in between leaves it open.
+    if (!(await repo.claimInvitation(pool(), camp.id, p.id, again === true))) {
+      return again === true || (await repo.personById(pool(), camp.id, p.id))?.emailed ? refuse(res, 409, "camp.alreadySent", "They have had this email. Press send again to send it once more.") : unsure();
+    }
+    const sent = await deps.sendEmail({ to: [p.email], origin: "camp.invite", subject: camp.desk.subject, text, html, ...(camp.desk.replyTo ? { replyTo: camp.desk.replyTo } : {}) }).catch(() => ({ sent: false, reason: "failed" }));
+    // The provider gave no answer in time, so nobody knows: it stays open, as when a server stops in between, and is never sent a second time unasked.
+    if (!sent.sent && sent.reason === "failed") {
+      await leftMeanwhile(camp, p);
+      return unsure();
+    }
+    // Sent, or refused by the mail door: either way it is known now.
     await repo.updatePerson(pool(), camp.id, p.id, sent.sent ? { emailed: true, emailedBy: userId, emailedAt: true, emailTryAt: false } : { emailTryAt: false });
     await leftMeanwhile(camp, p);
     if (!sent.sent) return refuse(res, 502, "camp.notSent", "The email did not go out. Try again in a minute.");

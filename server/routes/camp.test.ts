@@ -37,7 +37,8 @@ const mail: { to: string[]; subject: string; html: string; text?: string; replyT
 let mailReady = true;
 /** The entrance's dials, as the village set them. */
 const film: Record<string, string> = {};
-let mailFails = false;
+/** Why the mail door sends nothing: the provider refused, or never answered. */
+let mailFails: "" | "rejected" | "failed" = "";
 let mailSlow = 0;
 let pool: mysql.Pool;
 let testDb: TestDb | undefined;
@@ -107,7 +108,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
       escapeHtml: (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"),
       mailReady: () => mailReady,
       stringVar: (k: string) => film[k] ?? "",
-      sendEmail: async (o: any) => { if (mailSlow) await new Promise((r) => setTimeout(r, mailSlow)); if (mailFails) return { sent: false, reason: "failed" }; mail.push(o); return { sent: true }; },
+      sendEmail: async (o: any) => { if (mailSlow) await new Promise((r) => setTimeout(r, mailSlow)); if (mailFails) return { sent: false, reason: mailFails }; mail.push(o); return { sent: true }; },
     } as any);
   }, 120_000);
 
@@ -386,9 +387,9 @@ describe.skipIf(!DB)("the camp's routes", () => {
       expect(mail).toHaveLength(4);
       expect(Array.from(hits.keys()).join(), "no budget holds the address").not.toContain("stranger");
       counting = false;
-      mailFails = true;
+      mailFails = "rejected";
       expect(await own(ja, { email: "wim@example.test" })).toMatchObject({ status: 502, cookies: [] });
-      mailFails = false;
+      mailFails = "";
       mailReady = false;
       expect((await own(ja, { email: "wim@example.test" })).status).toBe(503);
       mailReady = true;
@@ -918,15 +919,41 @@ describe.skipIf(!DB)("the camp's routes", () => {
 
   it("sends one email for two presses at once, and leaves the mark off when it could not go", async () => {
     mail.length = 0;
-    mailFails = true;
+    mailFails = "rejected";
     expect((await host("POST /api/camp/desk/people/:id/send", {}, { id: finn })).status).toBe(502);
     expect((await call("GET /api/camp/desk", { as: HOST })).body.people.find((p: any) => p.id === finn)).toMatchObject({ emailed: false, emailedBy: null });
-    mailFails = false;
+    mailFails = "";
     mailSlow = 60;
     const both = await Promise.all([1, 2, 3].map(() => host("POST /api/camp/desk/people/:id/send", {}, { id: finn })));
     mailSlow = 0;
     expect(both.map((r) => r.status).sort()).toEqual([200, 409, 409]);
     expect(mail.map((m) => m.to)).toEqual([["finn@example.test"]]);
+  });
+
+  it("never writes twice to somebody the provider gave no answer for, unless a host asks for it", async () => {
+    mail.length = 0;
+    const id = await add({ name: "Lost Answer", email: "lost@example.test", decision: "invite" });
+    const send = (b: object = {}) => host("POST /api/camp/desk/people/:id/send", b, { id });
+    mailFails = "failed";
+    expect(await send()).toMatchObject({ status: 409, body: { code: "camp.sendUnsure" } });
+    mailFails = "";
+    await pool.query("UPDATE camp_people SET email_try_at = DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 45 SECOND) WHERE id = ?", [id]); // module-review-ok: ageing a row in the scratch schema this suite provisioned
+    expect(await send(), "before the desk says it is in doubt, too").toMatchObject({ status: 409, body: { code: "camp.sendUnsure" } });
+    expect(mail).toHaveLength(0);
+    expect((await send({ again: true })).status).toBe(200);
+    expect(mail).toHaveLength(1);
+    await host("DELETE /api/camp/desk/people/:id", {}, { id });
+  });
+
+  it("sends the email that was read, or none", async () => {
+    mail.length = 0;
+    const id = await add({ name: "Read First", email: "read@example.test", decision: "invite" });
+    const { subject, message } = (await call("GET /api/camp/desk", { as: HOST })).body.desk;
+    for (const read of [{ subject, message: `${message} ` }, { subject: "Another", message }]) expect(await host("POST /api/camp/desk/people/:id/send", { again: false, ...read }, { id })).toMatchObject({ status: 409, body: { code: "camp.emailMoved" } });
+    expect(mail).toHaveLength(0);
+    expect((await host("POST /api/camp/desk/people/:id/send", { again: false, subject, message }, { id })).status).toBe(200);
+    expect(mail).toHaveLength(1);
+    await host("DELETE /api/camp/desk/people/:id", {}, { id });
   });
 
   it("sends a guest's reply where the hosts read it", async () => {
@@ -944,7 +971,9 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect(await row(), "a send that finished is known").toMatchObject({ emailed: true, emailUnsure: false });
     await stopped();
     expect(await row()).toMatchObject({ emailed: false, emailUnsure: true });
-    expect((await host("POST /api/camp/desk/people/:id/send", {}, { id: finn })).status).toBe(200);
+    expect(await host("POST /api/camp/desk/people/:id/send", {}, { id: finn }), "a first send is never a second one").toMatchObject({ status: 409, body: { code: "camp.sendUnsure" } });
+    expect(mail).toHaveLength(0);
+    expect((await host("POST /api/camp/desk/people/:id/send", { again: true }, { id: finn })).status).toBe(200);
     expect(mail).toHaveLength(1);
     expect(await row()).toMatchObject({ emailed: true, emailedBy: "u-host", emailUnsure: false });
     await stopped();

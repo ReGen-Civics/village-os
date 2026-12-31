@@ -18,8 +18,8 @@ msgstr "Enviar el correo a todas las personas listas"
 # needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
 #: client/src/components/camp/desk/SendToAll.tsx
 msgctxt "camp desk"
-msgid "Each person gets their own, with their own name and link in it. Nobody sees who else got one."
-msgstr "Cada persona recibe el suyo, con su nombre y su propio enlace. Nadie ve quién más lo recibió."
+msgid "Each person gets their own, with their name and a big button to their own page. Nobody sees who else got one."
+msgstr "Cada persona recibe el suyo, con su nombre y un botón grande a su propia página. Nadie ve quién más lo recibió."
 
 # needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
 #: client/src/components/camp/desk/SendToAll.tsx
@@ -98,3 +98,33 @@ msgstr "Se empezó y no se confirmó: {unsure}. Pregúnteles; luego marque Corre
 msgctxt "camp desk, emails"
 msgid "Already had it: {had}."
 msgstr "Ya lo recibieron: {had}."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, emails"
+msgid "Not written to yet: {left}. Open this again to send to them."
+msgstr "Todavía sin escribirles: {left}. Abra esto de nuevo para enviarles."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, an email that may have gone"
+msgid "No answer came back, so we don't know. Read this page again before you send to them."
+msgstr "No llegó respuesta, así que no lo sabemos. Lea esta página de nuevo antes de enviarles."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, no more emails after this one"
+msgid "Stopping"
+msgstr "Parando"
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "The email has changed since you read it. Nothing was sent. Read it again first."
+msgstr "El correo cambió desde que usted lo leyó. No se envió nada. Léalo de nuevo primero."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "An email to them was started, and we don't know whether it went. Ask them, or send it again from Walk the list."
+msgstr "Se empezó un correo para esta persona, y no sabemos si salió. Pregúntele, o envíelo de nuevo desde Recorrer la lista."

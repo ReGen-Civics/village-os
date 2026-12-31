@@ -718,11 +718,12 @@ export async function deleteHarvest(db: Db, campId: string, id: string, personId
  * Takes the right to send one person their invitation, before it is sent, so two presses at once send one email. Nothing says
  * it was sent until `emailed` is written after the mail door answered: a server that stops in between leaves `email_try_at`
  * standing, which the desk reads as "not known" (`emailUnsure`). `again` is a second send, never within half a minute of the
- * last. False when somebody else just took it, or when it was sent and `again` was not asked.
+ * last. A first send is only ever for somebody no send was started for: after one in doubt, it takes `again`. False when
+ * somebody else just took it, or when it was sent or started and `again` was not asked.
  */
 export async function claimInvitation(db: Db, campId: string, id: string, again: boolean): Promise<boolean> {
   const rested = (col: string) => `(${col} IS NULL OR ${col} < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 30 SECOND))`;
-  return (await run(db, `UPDATE camp_people SET email_try_at = CURRENT_TIMESTAMP WHERE camp_id = ? AND id = ? AND ${rested("email_try_at")} AND ${again ? `(emailed = 0 OR ${rested("emailed_at")})` : "emailed = 0"}`, [campId, id])) === 1;
+  return (await run(db, `UPDATE camp_people SET email_try_at = CURRENT_TIMESTAMP WHERE camp_id = ? AND id = ? AND ${again ? `${rested("email_try_at")} AND (emailed = 0 OR ${rested("emailed_at")})` : "email_try_at IS NULL AND emailed = 0"}`, [campId, id])) === 1;
 }
 
 /** Every row invited at this address, in any camp. */

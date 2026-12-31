@@ -339,50 +339,99 @@ describe("the camp's desk", () => {
       }
     });
 
+    const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    const ticked = () => screen.getAllByRole("checkbox").filter((x) => x.closest("[aria-labelledby=send-all-h]")).map((x) => `${(x as HTMLInputElement).checked ? "+" : "-"}${x.closest("label")!.textContent}`);
+    /** What stands under the heading: the end of a run, and whom it did not reach. */
+    const says = (words: string) => waitFor(() => expect(screen.getAllByRole("status").map((x) => x.textContent).join(" ")).toContain(words), { timeout: 5000 });
+    const read = { again: false, subject: "Save the dates", message: "Hi {name}, come: {link}" };
+    const no = (words: string, status: number, code: string) => async () => { throw new CampRefused(words, status, code); };
+
     it("names who it goes to, leaves out who is taken out, and sends one after another through the walk's own door", async () => {
       await open(at(PEOPLE));
       fireEvent.click(door()!);
       const panel = screen.getByRole("region", { name: "Send the email to everyone who is ready" });
-      expect(within(panel).getAllByRole("checkbox").map((x) => x.closest("label")!.textContent)).toEqual(["Gale", "Finn", "Lake", "Moss"]);
-      for (const left of ["No yes yet: Nia.", "No email on file: Ivy.", "Started and never confirmed: Ash.", "Already had it: Sol."]) expect(panel.textContent).toContain(left);
-      expect(panel.textContent).toContain("Hi Gale, come: (their own link)");
+      expect(ticked()).toEqual(["+Gale", "+Finn", "+Lake", "+Moss"]);
+      for (const out of ["No yes yet: Nia.", "No email on file: Ivy.", "Started and never confirmed: Ash.", "Already had it: Sol.", "Save the dates", "Hi Gale, come: (their own link)"]) expect(panel.textContent).toContain(out);
       fireEvent.click(within(panel).getByRole("checkbox", { name: "Finn" }));
       let [on, most] = [0, 0];
-      for (const id of ["g1", "g8", "g9"]) answers[`/desk/people/${id}/send`] = async () => { most = Math.max(most, ++on); await new Promise((r) => setTimeout(r, 5)); on--; if (id === "g8") throw new CampRefused("They asked this village for no email.", 409, "camp.stopped"); return {}; };
+      for (const id of ["g1", "g8", "g9"]) answers[`/desk/people/${id}/send`] = async () => { most = Math.max(most, ++on); await new Promise((r) => setTimeout(r, 5)); on--; if (id === "g8") return no("They asked this village for no email.", 409, "camp.stopped")(); return {}; };
       const button = within(panel).getByRole("button", { name: "Send to 3 people now" });
       fireEvent.click(button);
       fireEvent.click(button);
       answers["/desk"] = async () => at(PEOPLE.map((p) => (["g1", "g9"].includes(p.id) ? { ...p, emailed: true } : p)));
-      await waitFor(() => expect(within(panel).getByRole("status").textContent).toContain("Sent to 2 of 3"), { timeout: 5000 });
-      expect(mails()).toEqual(["g1", "g8", "g9"].map((id) => ["POST", `/desk/people/${id}/send`, { again: false }]));
+      await says("Sent to 2 of 3");
+      expect(mails()).toEqual(["g1", "g8", "g9"].map((id) => ["POST", `/desk/people/${id}/send`, read]));
       expect(most, "never two at once").toBe(1);
-      expect(within(panel).getByRole("status").textContent).toContain("Lake: They asked this village for no email.");
-      expect(within(panel).getAllByRole("checkbox").map((x) => x.closest("label")!.textContent), "who has had it is gone from the list").toEqual(["Finn", "Lake"]);
+      await says("Lake: They asked this village for no email.");
     });
 
-    it("stops when told to, when another form opens over it, and when the next would fail the same way", async () => {
+    it("is one run for one press: Stop says it is stopping, and what stands after it sends to nobody", async () => {
       await open(at(PEOPLE));
       fireEvent.click(door()!);
-      fireEvent.click(screen.getByRole("button", { name: "Send to 4 people now" }));
-      fireEvent.click(screen.getByRole("button", { name: "Stop after this one" }));
-      /** The end, said under the buttons: while it runs, the count stands on the button. */
-      const over = (words: string) => waitFor(() => expect(screen.getAllByRole("status").map((x) => x.textContent).join(" ")).toContain(words), { timeout: 3000 });
-      await over("Sent to 1 of 4");
+      press("Send to 4 people now");
+      press("Stop after this one");
+      expect((screen.getByRole("button", { name: "Stopping" }) as HTMLButtonElement).disabled).toBe(true);
+      answers["/desk"] = async () => at(PEOPLE.map((p) => (p.id === "g1" ? { ...p, emailed: true } : p)));
+      await says("Sent to 1 of 4");
+      await says("Not written to yet: Finn, Lake and Moss. Open this again to send to them.");
+      expect(screen.queryByRole("button", { name: /^Send to \d/ })).toBeNull();
+      press("Close");
+      fireEvent.click(door()!);
+      expect(ticked()).toEqual(["+Finn", "+Lake", "+Moss"]);
       expect(mails()).toHaveLength(1);
+    });
 
-      sent.mockClear();
-      fireEvent.click(screen.getByRole("button", { name: "Send to 4 people now" }));
+    it("stops when another form opens over it, and when the next would fail the same way", async () => {
+      await open(at(PEOPLE));
+      fireEvent.click(door()!);
+      press("Send to 4 people now");
       fireEvent.click(screen.getByText("Camp settings"));
       await waitFor(() => expect(told).toHaveBeenCalledWith("Sent to 1 of 4"), { timeout: 3000 });
       expect(mails()).toHaveLength(1);
-
-      sent.mockClear();
-      answers["/desk/people/g1/send"] = async () => { throw new CampRefused("That's a lot of email in an hour.", 429, "camp.tooMuchMail"); };
-      fireEvent.click(door()!);
-      fireEvent.click(screen.getByRole("button", { name: "Send to 4 people now" }));
-      await over("Sent to 0 of 4");
-      expect(mails()).toHaveLength(1);
-      await over("Gale: That's a lot of email in an hour.");
+      for (const [words, status, code] of [["That's a lot of email in an hour.", 429, "camp.tooMuchMail"], ["The email has changed since you read it.", 409, "camp.emailMoved"]] as const) {
+        sent.mockClear();
+        answers["/desk/people/g1/send"] = no(words, status, code);
+        fireEvent.click(door()!);
+        press("Send to 4 people now");
+        await says("Sent to 0 of 4");
+        await says(`Gale: ${words}`);
+        expect(mails()).toHaveLength(1);
+        press("Close");
+      }
     });
+
+    it("never says it did not reach somebody it did, by a lost answer or by another host's press", async () => {
+      await open(at(PEOPLE));
+      fireEvent.click(door()!);
+      answers["/desk/people/g1/send"] = no("They have had this email. Press send again to send it once more.", 409, "camp.alreadySent");
+      answers["/desk/people/g2/send"] = no("That did not reach the village.", 0, "");
+      answers["/desk"] = async () => at(PEOPLE.map((p) => (p.id === "g1" ? { ...p, emailed: true } : p)));
+      press("Send to 4 people now");
+      await says("Finn: No answer came back, so we don't know.");
+      expect(screen.getByRole("region", { name: "Send the email to everyone who is ready" }).textContent).not.toContain("Press send again");
+      expect(mails(), "and out of reach, it goes no further").toHaveLength(2);
+      cleanup();
+      await open(at(PEOPLE));
+      fireEvent.click(door()!);
+      answers["/desk"] = async () => at(PEOPLE.map((p) => (["g1", "g2"].includes(p.id) ? { ...p, emailed: true } : p)));
+      press("Send to 4 people now");
+      await says("Not written to yet: Lake and Moss.");
+      expect(screen.queryByText("It did not go to:"), "the answer was lost and the email was not").toBeNull();
+    });
+
+    it("ticks nobody who joined the list after it was read, and skips somebody who answered meanwhile", async () => {
+      await open(at(PEOPLE));
+      fireEvent.click(door()!);
+      answers["/desk"] = async () => at(PEOPLE.map((p) => (p.id === "p1" ? guest("p1", "Nia") : p.id === "g8" ? { ...p, reply: "cant" } : p)));
+      answers["/rev"] = async () => ({ rev: 2 });
+      fireEvent.click(screen.getAllByRole("button", { name: "Add a person" })[0]!);
+      fireEvent.click(door()!);
+      expect(ticked()).toEqual(["+Gale", "+Finn", "+Lake", "+Moss"]);
+      answers["/desk/people/g1/send"] = async () => { await act(async () => { window.dispatchEvent(new Event("focus")); document.dispatchEvent(new Event("visibilitychange")); }); return {}; };
+      await waitFor(() => expect(ticked()).toEqual(["-Nia", "+Gale", "+Finn", "+Moss"].sort((a, b) => ticked().indexOf(a) - ticked().indexOf(b))), { timeout: 8000 });
+      press("Send to 3 people now");
+      await says("Sent to 3 of 3");
+      expect(mails().map(([, path]) => String(path).split("/")[3])).toEqual(expect.not.arrayContaining(["p1", "g8"]));
+    }, 15_000);
   });
 });

@@ -44,7 +44,7 @@ function Reach({ p, desk, act }: { p: CampPerson; desk: Desk; act: Act }) {
             ask={<>{t({ message: `This sends "${subject}" to ${name} now, with their own link in it. Nobody else gets it.`, context: "camp desk" })} {replyTo ? t({ message: `Replies go to ${replyTo}.`, context: "camp desk" }) : t({ message: "Replies go to the address the village sends from.", context: "camp desk" })}</>}
             yes={t({ message: "Yes, send it", context: "camp desk" })}
             no={t({ message: "Not yet", context: "camp desk" })}
-            onYes={() => void act(() => campCall("POST", `/desk/people/${p.id}/send`, { again: p.emailed }), t({ message: `Sent to ${name}.`, context: "camp desk" }))}
+            onYes={() => void act(() => campCall("POST", `/desk/people/${p.id}/send`, { again: p.emailed || p.emailUnsure }), t({ message: `Sent to ${name}.`, context: "camp desk" }))}
           >
             {p.emailed ? t({ message: "Send the email again", context: "camp desk" }) : t({ message: "Send the email", context: "camp desk" })}
           </AskTwice>
