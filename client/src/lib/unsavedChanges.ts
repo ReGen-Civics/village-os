@@ -85,7 +85,8 @@ export function setSurface(id: string, next: SaveSurface | null) {
     }
     surfaces.set(id, { ...next, id, trail });
   } else surfaces.delete(id);
-  if (before !== (next?.count ?? 0) || !next) emit();
+  // A form that turns into one the bar may not save keeps its number, and the bar still has to be drawn again.
+  if (before !== (next?.count ?? 0) || !next || !held?.guards !== !next.guards) emit();
 }
 
 /** Record how many unsaved changes one surface holds, for a surface with no bar of its own. */
@@ -117,8 +118,8 @@ export const wasSettled = (id: string): boolean => settled.has(id);
 /** One surface as it is now, or nothing once it has left the page. */
 export const surfaceNow = (id: string): DirtySurface | undefined => surfaces.get(id);
 
-/** Everything typed and not saved, by its field, from the surfaces that report their changes by name. */
-export const wordsWaiting = (): SaveChange[] => Array.from(surfaces.values()).flatMap((v) => (v.count > 0 ? v.changes?.() ?? [] : [])).filter((c) => c.typed?.());
+/** Every surface, whatever it holds. */
+export const everySurface = (): DirtySurface[] => Array.from(surfaces.values());
 
 /** Every unsaved change on screen, across every surface that registered. */
 export function unsavedCount(): number {

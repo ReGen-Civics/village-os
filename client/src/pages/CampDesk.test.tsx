@@ -129,6 +129,56 @@ describe("the camp's desk", () => {
     await waitFor(() => expect(sent).toHaveBeenCalledWith("POST", "/desk/answers", expect.objectContaining({ text: "What do we eat?", answer: "Beans", id: undefined })));
   });
 
+  /** Write in both answers. */
+  const both = () => { edit("Where do we sleep?"); edit("What do we eat?"); write("What we say", "In the big house"); write("What we say", "Beans", 1); };
+
+  it("no longer counts a question the page has heard is gone, so Save is for the other alone", async () => {
+    both();
+    await within(bar()).findByText("2 changes not saved yet");
+    await hears({ answers: [ANSWERS[0]] });
+    expect(within(bar()).getByText("1 change not saved yet")).toBeTruthy();
+    fireEvent.click(within(bar()).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getAllByLabelText("What we say")).toHaveLength(1));
+    expect(sent.mock.calls.filter(([m]) => m === "POST")).toHaveLength(1);
+    expect(screen.getByText(/Somebody removed this question/)).toBeTruthy();
+    expect(unsavedCount(), "leaving still asks for the other's words").toBe(1);
+  });
+
+  it("offers no Save for a removed question alone, and Ctrl+S never says Saved", async () => {
+    edit("What do we eat?");
+    write("What we say", "Beans");
+    await waitFor(() => expect(bar()).toBeTruthy());
+    await hears({ answers: [ANSWERS[0]] });
+    expect(bar()).toBeNull();
+    fireEvent.keyDown(window, { key: "s", ctrlKey: true });
+    expect(sent.mock.calls.filter(([m]) => m === "POST")).toHaveLength(0);
+    expect(screen.queryByText(/^Saved\.?$/)).toBeNull();
+    expect((screen.getByLabelText("What we say") as HTMLTextAreaElement).value).toBe("Beans");
+  });
+
+  it("names a question the server says is gone before the page has heard, and stays until it is read", async () => {
+    both();
+    let posts = 0;
+    answers["/desk/answers"] = async () => { if (++posts === 2) { answers["/desk"] = async () => ({ ...VIEW, rev: 2, answers: [ANSWERS[0]] }); throw new CampRefused("That one is already gone.", 404, "camp.gone"); } return {}; };
+    fireEvent.click(await within(bar()).findByRole("button", { name: "Save all" }));
+    expect((await within(bar()).findByRole("alert")).textContent).toContain("What do we eat?: That one is already gone.");
+    expect(await screen.findByText(/Somebody removed this question/), "the desk was read again behind the refusal").toBeTruthy();
+    expect(within(bar()).getByRole("alert")).toBeTruthy();
+    expect(within(bar()).getByText("Not everything was saved")).toBeTruthy();
+    fireEvent.click(within(bar()).getByRole("button", { name: "Close" }));
+    expect(bar()).toBeNull();
+  });
+
+  it("tells a refusal before the desk has been read again", async () => {
+    edit("What do we eat?");
+    write("What we say", "Beans");
+    answers["/desk/answers"] = down;
+    answers["/desk"] = () => new Promise(() => {});
+    fireEvent.click(await within(bar()).findByRole("button", { name: "Save" }));
+    expect((await within(bar()).findByRole("alert")).textContent).toContain("The village did not answer.");
+    expect(sent.mock.calls.filter(([, path]) => path === "/desk")).toHaveLength(2);
+  });
+
   it("keeps the form of a person somebody removed while they were being edited", async () => {
     fireEvent.click(screen.getByText("Walk the list"));
     fireEvent.click(await screen.findByText("Edit details"));

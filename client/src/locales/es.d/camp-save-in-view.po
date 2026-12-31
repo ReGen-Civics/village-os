@@ -97,3 +97,8 @@ msgstr "{0, plural, one {# cambio no se guardó.} other {# cambios no se guardar
 msgctxt "camp desk, when it closes to somebody who is writing"
 msgid "This was not saved. It is here for you to copy."
 msgstr "Esto no se guardó. Está aquí para que lo copie."
+
+# needs-native-review: the save bar's list and question, 2026-12-31
+msgctxt "save bar, when something was written on while the save ran"
+msgid "The rest is saved."
+msgstr "Lo demás está guardado."

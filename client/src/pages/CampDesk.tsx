@@ -22,14 +22,14 @@ import PersonForm from "@/components/camp/desk/PersonForm";
 import SettingsForm, { BringIn } from "@/components/camp/desk/SettingsForm";
 import Walk from "@/components/camp/desk/Walk";
 import { Answers, WeekShape } from "@/components/camp/desk/WeekAndAnswers";
-import { KeptWords, PANEL } from "@/components/camp/desk/DeskForm";
+import { KeptWords, PANEL, wordsWaiting } from "@/components/camp/desk/DeskForm";
 import type { Desk } from "@/components/camp/desk/deskParts";
 import { GROUP_ORDER, PROPOSAL_WORDS, STEP_WORDS, say } from "@/components/camp/desk/deskWords";
 import { Btn, ROW, type Act } from "@/components/camp/parts";
 import { useLive } from "@/components/camp/useLive";
 import { BTN_SECONDARY, CARD, EYEBROW, FIELD, H1, HINT, LINK, NOTE, TAB, TAB_ON, WORLD } from "@/components/journey/look";
 import { useAuth } from "@/contexts/AuthContext";
-import { confirmLeave, wordsWaiting, type SaveChange } from "@/lib/unsavedChanges";
+import { confirmLeave, type SaveChange } from "@/lib/unsavedChanges";
 import { useModules } from "@/modules/ModuleProvider";
 
 type Open = "" | "add" | "edit" | "settings" | "import" | "next";

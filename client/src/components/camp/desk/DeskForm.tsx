@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { toast } from "sonner";
 import { useLingui } from "@lingui/react/macro";
-import { confirmLeave, settle, useSaveSurface, type SaveChange } from "@/lib/unsavedChanges";
+import { confirmLeave, everySurface, settle, useSaveSurface, type SaveChange } from "@/lib/unsavedChanges";
 import { CARD } from "@/components/journey/look";
 import { whyNot } from "../campApi";
 import { Form } from "../parts";
@@ -52,7 +52,10 @@ export function DeskForm({ fields, what, place, guards, fresh = guards, ...p }: 
     const at = edits();
     let reason: string | undefined;
     // The bar speaks for every form it saves, so none raises a notice of its own beside it.
-    const ran = await p.act(() => p.go().catch((e) => { reason = whyNot(e); if (!byBar) throw e; }), byBar ? undefined : p.said);
+    // A refusal is told at once, and the desk is read again behind it: what was refused may have changed there.
+    let refuse = (_: boolean) => {};
+    const refused = new Promise<boolean>((done) => { refuse = done; });
+    const ran = await Promise.race([refused, p.act(() => p.go().catch((e) => { reason = whyNot(e); if (!byBar) throw e; refuse(false); }), byBar ? undefined : p.said)]);
     if (!ran || reason !== undefined) return { ok: false, reason: reason ?? "" };
     // Written on while it was sent: the form stays, and what was added is still waiting. A new one is there already, so
     // its form closes all the same: left open, its next Save would add a second.
@@ -81,6 +84,9 @@ export function DeskForm({ fields, what, place, guards, fresh = guards, ...p }: 
   id.current = surface.id;
   return <Form {...p} formRef={form} inert={sending} act={async () => (await save(false)).ok} onDone={undefined} onCancel={p.onCancel ? () => { if (confirmLeave(surface.id)) p.onCancel!(); } : undefined} />;
 }
+
+/** Everything typed and not saved, by its field, from the surfaces that report their changes by name. */
+export const wordsWaiting = (): SaveChange[] => everySurface().flatMap((v) => (v.count > 0 ? v.changes?.() ?? [] : [])).filter((c) => c.typed?.());
 
 /** What somebody was writing when the desk closed to them: their own words by field, to copy, and nothing else of the desk's. */
 export function KeptWords({ kept }: { kept: SaveChange[] }) {
