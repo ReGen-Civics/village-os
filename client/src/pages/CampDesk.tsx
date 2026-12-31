@@ -57,18 +57,28 @@ export default function CampDesk() {
   const here = useRef(false);
   const lastPerson = useRef<CampPerson | undefined>(undefined);
   here.current = !!view;
+  /** What somebody was writing when the desk closed. The first reading that is refused collects it, and the ones behind it find no form left to ask. */
+  const card = useRef<SaveChange[]>([]);
+  /** How often the desk has closed, so a reading asked for before it closed cannot open it again over the card. */
+  const closings = useRef(0);
   const load = useCallback(async () => {
+    const at = closings.current;
     try {
-      setView(await campCall<DeskView>("GET", "/desk"));
+      const read = await campCall<DeskView>("GET", "/desk");
+      if (closings.current !== at) return;
+      card.current = [];
+      setView(read);
       setClosed(null);
     } catch (e) {
       const no = e instanceof CampRefused ? e : null;
       // Only a door that closed takes the desk away. A server that stumbled, or was out of reach, leaves it as it is, with whatever is being written on it.
       if (no?.status === 0 || (here.current && ![401, 403, 404, 409].includes(no?.status ?? 0))) return;
       // The door closed: everything about the guests leaves the screen at once, and only what this person was writing stays, to copy.
-      const kept = wordsWaiting();
+      closings.current += 1;
+      const found = wordsWaiting();
+      if (found.length) card.current = found;
       setView(null);
-      setClosed({ words: no?.message ?? "", kept, start: no?.code === "camp.noCamp" && no.host });
+      setClosed({ words: no?.message ?? "", kept: card.current, start: no?.code === "camp.noCamp" && no.host });
     }
   }, []);
   useEffect(() => {

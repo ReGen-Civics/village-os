@@ -157,6 +157,25 @@ describe("the save bar's list of changes", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("answers for the parts it was drawn with, when one changed and the press came before it was drawn again", async () => {
+    const [first, second] = [vi.fn(ok), vi.fn(ok)];
+    render(<SaveBar count={0} onSave={ok} onDiscard={() => {}} />);
+    act(() => {
+      setSurface("a", { count: 1, save: first, discard: () => {}, what: "First" });
+      setSurface("b", { count: 1, save: second, discard: () => {}, what: "Second" });
+    });
+    const save = screen.getByRole("button", { name: "Save all" });
+    await act(async () => {
+      // Both in one breath: the bar on the screen still says two.
+      setSurface("b", { count: 1, save: second, discard: () => {}, what: "Second", guards: true });
+      save.click();
+    });
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).not.toHaveBeenCalled();
+    expect(screen.queryByText("Saved")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain("Second: It was taken away");
+  });
+
   it("drops a refusal once what it was about is gone", async () => {
     function One() {
       const [n, setN] = useState(0);

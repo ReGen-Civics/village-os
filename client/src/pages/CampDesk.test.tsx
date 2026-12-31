@@ -208,6 +208,54 @@ describe("the camp's desk", () => {
     expect(document.querySelectorAll("input, textarea")).toHaveLength(0);
   });
 
+  const shutOut = async () => { throw new CampRefused("Sign in again.", 401, ""); };
+
+  it("keeps every word on the card when access ends and Save all is pressed, each refusal reading the desk again", async () => {
+    both();
+    // Each refusal asks for the desk, and the page is drawn again between the two answers.
+    const back: ((e: unknown) => void)[] = [];
+    answers["/desk"] = () => new Promise((_, no) => { back.push(no); });
+    answers["/desk/answers"] = shutOut;
+    fireEvent.click(await within(bar()).findByRole("button", { name: "Save all" }));
+    await waitFor(() => expect(back).toHaveLength(2));
+    for (const no of back) {
+      await act(async () => no(new CampRefused("Sign in again.", 401, "")));
+      expect(screen.getByText("In the big house")).toBeTruthy();
+    }
+    expect(screen.getByText("Beans")).toBeTruthy();
+  });
+
+  it("keeps the card when readings that were already on their way come back, refused or not", async () => {
+    fireEvent.click(screen.getByText("Camp settings"));
+    write("How the days work", "Slowly");
+    const back: { ok(v: unknown): void; no(e: unknown): void }[] = [];
+    answers["/desk"] = () => new Promise((ok, no) => { back.push({ ok, no }); });
+    answers["/rev"] = async () => ({ rev: 2 });
+    for (let i = 0; i < 3; i++) await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(back).toHaveLength(3);
+    const no = new CampRefused("Sign in again.", 401, "");
+    await act(async () => back[0].no(no));
+    expect(screen.getByText("Slowly")).toBeTruthy();
+    await act(async () => back[1].no(no));
+    expect(screen.getByText("Slowly"), "a second refusal finds no form, and must not empty the card").toBeTruthy();
+    await act(async () => back[2].ok(VIEW));
+    expect(screen.getByText("Slowly"), "an answer from before it closed does not open it again").toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/Nia|Tomas/);
+  });
+
+  it("does not say a form was taken away when the person closed it with their yes during a Save all", async () => {
+    both();
+    let land = (_: unknown) => {};
+    answers["/desk/answers"] = () => new Promise((ok) => { land = ok; });
+    fireEvent.click(await within(bar()).findByRole("button", { name: "Save all" }));
+    ask.mockReturnValueOnce(true);
+    fireEvent.click(within(screen.getAllByLabelText("What we say")[1].closest("form")!).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.getAllByLabelText("What we say")).toHaveLength(1));
+    await act(async () => land({}));
+    await waitFor(() => expect(bar().textContent).toContain("Saved"));
+    expect(within(bar()).queryByRole("alert")).toBeNull();
+  });
+
   it("does not say a form was taken away when its own Save sent it during a Save all", async () => {
     edit("Where do we sleep?");
     edit("What do we eat?");
