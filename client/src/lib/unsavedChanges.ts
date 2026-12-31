@@ -135,6 +135,9 @@ export function subscribeUnsaved(fn: () => void): () => void {
   return () => { listeners.delete(fn); };
 }
 
+/** The person has just said yes to leaving, in this same turn of the page. */
+let agreed = false;
+
 /**
  * Ask before leaving. True means go ahead: nothing is unsaved, or the person
  * said to leave anyway. When they leave anyway the registry is cleared, since
@@ -144,10 +147,13 @@ export function subscribeUnsaved(fn: () => void): () => void {
  * act that closes that one and leaves the rest of the page where it is.
  */
 export function confirmLeave(only?: string): boolean {
+  if (agreed) return true;
   const going = Array.from(surfaces).filter(([k, v]) => v.count > 0 && (!only || k === only || v.place === only));
   if (going.length === 0) return true;
   const go = window.confirm(i18n._(LEAVE_QUESTION));
   if (go) {
+    // One move, one question: Admin asks for itself as well, and by then a bar drawn again has counted its words again.
+    if (!only) { agreed = true; setTimeout(() => { agreed = false; }, 0); }
     // Zero the counts and keep the registrations: the surfaces are about to
     // unmount and remove themselves, and the bar must not ask twice.
     going.forEach(([k, v]) => { surfaces.set(k, { ...v, count: 0 }); settle(k); });
@@ -159,6 +165,7 @@ export function confirmLeave(only?: string): boolean {
 /** Test seam: forget every registration. */
 export function resetUnsavedForTests() {
   surfaces.clear();
+  agreed = false;
   emit();
 }
 
