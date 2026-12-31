@@ -38,13 +38,37 @@ made at the time.
 
 To word with Rye and the Legal session for the next release, left out of 1.3.0 on purpose: the invoice and pay half of the approvals module; what work states it pays, Earned Equity, cash owed, draft invoices and the cash-payouts page; and the flat role mint going blank (#776) with the seeded dues note being blanked. Everything else up to 1.3.0 is in its entry below.
 
+- **Credits that expire each month, switched off.** An admin can mark a new credit token "Expires each month" in Admin, Tokens, before it has ever moved. A member is given these usage credits and spends them at the village's ventures by the same pay page and code; they cannot pass them to another member, and they are never bought or swapped. With `ledger.usage_expiry_on` on (Admin, Game Mechanics, Ledger), what a member still holds when a month ends is gone at the start of the next. A venture's balance never expires. Ordinary credits are unchanged and never expire. The lead decided the two kinds of credits on 8 Dec 2026. Migration 0465 adds the column and two system accounts; going back leaves usage credits that simply do not expire.
+- **The guide can prepare a village-wide money setting, on unless you turn it off.** With the guide's dock on, the guide may now put a suggested value for a village-wide money setting on the save bar, and nothing changes until a person saves it. Pay, payments, anything about one person, and any setting that names where value goes stay a person's alone, and the guide never pays or moves value. Turn it off under Admin, Game Mechanics, Platform: "The guide prepares money settings" (Rye, 30 Nov 2026). It also brings the guide's advice cards and the line it shows before a press.
+
+---
+
+## 1.10.5 (2026-12-31)
+
+A banner that keeps your changes, and Edit words on many more pages.
+
+### What changed for your village
+
+- **A banner counts your changes and saves them in one press.** On the settings pages it covers, it stands at the foot of the screen from your first change. Its number opens a list of what you changed, and a press on a line takes you back to that field. "Saved" shows only for what the village really kept. Discard asks first. The rest of the settings pages follow in a later release.
 - **Edit words now reaches your village's own words.** With Edit words on (Ctrl Shift E), tap a word on your camp's page, a story page, a quest, a tool, a lesson, a badge, a character, a place to stay or the line under every page, and change it right there. The page changes as you type, **Save for everyone** makes it live at once, and **Undo** takes it back. Each save keeps the permission and the checks that record always had, and it never writes over words somebody else changed meanwhile. Until now these words said they could not be changed here.
 - **Words that are changed somewhere else now take you there.** A role, a circle, a season, an agreement, an email, your village's name and an event's title say why they are not changed from the page and link to their own editor. Words on a screen where people sign in, pay, agree or vote still cannot be changed from the page; they now say why and offer Ask for a change.
 - **The Edit words panel stands beside the words you are changing** on a computer. It used to cover them.
-- **Credits that expire each month, switched off.** An admin can mark a new credit token "Expires each month" in Admin, Tokens, before it has ever moved. A member is given these usage credits and spends them at the village's ventures by the same pay page and code; they cannot pass them to another member, and they are never bought or swapped. With `ledger.usage_expiry_on` on (Admin, Game Mechanics, Ledger), what a member still holds when a month ends is gone at the start of the next. A venture's balance never expires. Ordinary credits are unchanged and never expire. The lead decided the two kinds of credits on 8 Dec 2026. Migration 0465 adds the column and two system accounts; going back leaves usage credits that simply do not expire.
-- **The guide can prepare a village-wide money setting, on unless you turn it off.** With the guide's dock on, the guide may now put a suggested value for a village-wide money setting on the save bar, and nothing changes until a person saves it. Pay, payments, anything about one person, and any setting that names where value goes stay a person's alone, and the guide never pays or moves value. Turn it off under Admin, Game Mechanics, Platform: "The guide prepares money settings" (Rye, 30 Nov 2026). It also brings the guide's advice cards and the line it shows before a press.
+- **A camp's page asks for the whole camp first.** A guest says yes to the whole camp in one press, or picks the days that work for them.
+- **An agent can change a camp's words, with the holder's Yes.** The card shows the new text and what it says now. Dates, places, contacts, private answers and anything about a person stay out of its reach.
+- **The card that starts the Game can be read** in every look, and the launch vote says what the last yes does: it starts the Game at once and can't be taken back.
+- **The Gate says when an application's confirmation email did not arrive,** and the people who take applications through their steps get one notice for it.
+- **The entrance:** the video behind it has a pause button, a phone no longer shows the bottom bar there, and the Spanish speaks in usted throughout.
 - **What a person reads for themselves.** Through the connector, the agent of the role that holds full access is refused a named set of reads, with "Reads open" ticked and with it clear: the download of a village export a vote released or of a hidden map export; named whole files put together on asking (the uploads archive, the database, and the people, entrance, submissions and member-task files); and the set-up pages of the mail provider (the mail settings and its domain page), of the signing key, and of Saberra (its status and bridge). Through the connector those set-up pages are refused to every agent. What a person does in the app is the same.
 - **A key's last characters.** Through the connector, a field named for a key's last four characters is left out of every result, for every agent, and the fields beside it that say a key is set and where it lives stay. The set-up page still answers, and each handle says whether a key is planted and where from. A person in the app reads the last four as before.
+- Replacing a camp guest's private link while they are using a code no longer ends in an error.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration, and going back one release is safe.
 
 ---
 
