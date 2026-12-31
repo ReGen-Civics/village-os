@@ -1025,6 +1025,12 @@ msgctxt "moon recap: PACK_REFUSAL_WORDS: invalid"
 msgid "Part of this pack is not in the moon pack's shape."
 msgstr "Parte de este paquete no tiene la forma de un paquete de luna."
 
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk, the open link"
+msgid "The link is open. Copy it to share it."
+msgstr "El enlace está abierto. Cópielo para compartirlo."
+
 # needs-native-review: a person's own letter from the Gate card, 30 Nov 2026
 #: client/src/components/admin/FormLetter.tsx
 #: client/src/components/admin/gate/WriteLetter.tsx
@@ -2833,6 +2839,12 @@ msgctxt "road to launch, the list of contributions is loading"
 msgid "Reading the list."
 msgstr "Leyendo la lista."
 
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk"
+msgid "Stop after this one"
+msgstr "Parar después de este"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable progression.multiplier.co-creator, description"
@@ -3800,6 +3812,12 @@ msgstr "Se pregunta a la aldea si {name} conserva el rol en {who}"
 msgctxt "the bell: several notices of one kind batched into a line, kind application_first_reply_due"
 msgid "{n} applicants are owed a first reply."
 msgstr "{n} solicitantes esperan una primera respuesta."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, emails"
+msgid "Already answered, or came by the open link: {told}."
+msgstr "Ya respondieron, o llegaron por el enlace abierto: {told}."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/PinPanel.tsx
@@ -5925,6 +5943,12 @@ msgctxt "companions, a draft's editable field: the member's words"
 msgid "Your words"
 msgstr "Sus palabras"
 
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, how many emails have gone"
+msgid "Sent to {sent} of {all}"
+msgstr "Enviado a {sent} de {all}"
+
 #: client/src/components/admin/fire/TodayView.tsx
 msgctxt "the Fire, the all clear"
 msgid "The village is quiet. Nothing needs you."
@@ -6506,6 +6530,12 @@ msgstr "Pegar"
 msgctxt "admin compare saved split"
 msgid "Saved by {0} on {1}"
 msgstr "Guardado por {0} el {1}"
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/PersonForm.tsx
+msgctxt "camp desk"
+msgid "While the open link is open, they can add themselves again. To keep them out, set their decision to No."
+msgstr "Mientras el enlace abierto siga abierto, puede volver a agregarse. Para que no entre, ponga su decisión en No."
 
 # needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
 #: client/src/components/power/MapToolStrip.tsx
@@ -12688,6 +12718,7 @@ msgstr "Se alineó con la carta de membresía cuando hizo su propuesta."
 
 # needs-native-review: the camp, 2026-12-25
 #: client/src/components/camp/Practical.tsx
+#: client/src/components/camp/YourDays.tsx
 msgctxt "camp"
 msgid "Saved. The hosts can see it now."
 msgstr "Guardado. El equipo anfitrión ya puede verlo."
@@ -12862,6 +12893,12 @@ msgstr "{firstName} ya tiene un lugar en {name} por su rol en el organigrama. No
 msgctxt "WalkEditorPanel, p"
 msgid "The first words someone reads on the map, and the short walk the guide can take them on. Until you write a walk, the map offers none."
 msgstr "Las primeras palabras que alguien lee en el mapa, y el breve recorrido por el que la guía puede llevarle. Hasta que usted escriba un recorrido, el mapa no ofrece ninguno."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/pages/CampDesk.tsx
+msgctxt "camp desk"
+msgid "Send the email to everyone"
+msgstr "Enviar el correo a todos"
 
 # needs-native-review: the live sessions pages and the meeting rhythm, 26 Nov 2026
 #: client/src/components/sessions/rhythmWords.ts
@@ -21516,6 +21553,12 @@ msgstr "Ninguna clave nueva está esperando una segunda firma."
 msgctxt "Admin, p"
 msgid "No purchases yet."
 msgstr "Todavía no hay compras."
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk"
+msgid "Close the open link? It stops working for everybody who has it. Whoever came by it stays on the list."
+msgstr "¿Cerrar el enlace abierto? Deja de funcionar para todas las personas que lo tienen. Quien entró con él sigue en la lista."
 
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/agent.ts
@@ -41319,6 +41362,7 @@ msgid "Already have an account?"
 msgstr "¿Ya tiene una cuenta?"
 
 # needs-native-review: the camp, 2026-12-25
+#: client/src/components/camp/desk/SendToAll.tsx
 #: client/src/components/camp/desk/Walk.tsx
 msgctxt "camp desk"
 msgid "Replies go to {replyTo}."
@@ -44156,6 +44200,12 @@ msgstr "Su descripción del rol, o una tarjeta de rol"
 msgctxt "the Store, Crowdpool: what the letter says, what was not done (K66)"
 msgid "Each one you marked as not done, or with no arrival recorded."
 msgstr "Cada uno que usted marcó como no hecho o sin llegada registrada."
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "This camp is over, so nobody can come by a link."
+msgstr "Este campamento ya terminó, así que nadie puede entrar con un enlace."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
@@ -47575,6 +47625,12 @@ msgstr ""
 msgctxt "GameRolesTab, toast when a change threw"
 msgid "Change failed"
 msgstr "El cambio falló"
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk"
+msgid "Everyone with a yes and an email address has had it."
+msgstr "Todas las personas con un sí y un correo ya lo recibieron."
 
 #: client/src/components/fireflyPath/applyWords.ts
 msgctxt "founding application why starter"
@@ -53253,6 +53309,12 @@ msgctxt "game variable unit"
 msgid "% a cycle"
 msgstr "% por ciclo"
 
+# needs-native-review: the camp's pictures, 31 Dec 2026
+#: client/src/components/camp/desk/SettingsForm.tsx
+msgctxt "camp desk"
+msgid "One on each line: the day (like 2027-01-25), its address on the village's own site, what it shows, and the same in Spanish, with | between them. No day means the whole camp."
+msgstr "Una en cada línea: el día (como 2027-01-25), su dirección en el sitio de la propia villa, qué muestra, y lo mismo en español, con | entre cada parte. Sin día es para todo el campamento."
+
 # needs-native-review: the proposal wizard, 26 Nov 2026
 #: client/src/components/governance/wizardWords.ts
 msgctxt "proposal wizard"
@@ -57174,6 +57236,12 @@ msgctxt "LoveLetter, NextStep"
 msgid "Someone will write to you at <0>{0}</0>."
 msgstr "Alguien le escribirá a <0>{0}</0>."
 
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk, the open link"
+msgid "Copy the link"
+msgstr "Copiar el enlace"
+
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: hideCues"
@@ -57255,6 +57323,12 @@ msgstr ""
 #~ msgctxt "site menu"
 #~ msgid "🛠 Command Centre"
 #~ msgstr "🛠 Centro de mando"
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, opens the email"
+msgid "Read it as {firstName} will"
+msgstr "Léalo como lo verá {firstName}"
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
@@ -59970,6 +60044,7 @@ msgid "You can change this split for your proposal. Type a percent for each shar
 msgstr "Puede cambiar este reparto para su propuesta. Escriba un porcentaje para cada parte."
 
 # needs-native-review: the camp, 2026-12-25
+#: client/src/components/camp/desk/SendToAll.tsx
 #: client/src/components/camp/desk/Walk.tsx
 msgctxt "camp desk"
 msgid "Not yet"
@@ -65133,6 +65208,12 @@ msgctxt "village file import, what Load would send: needs"
 msgid "{needCount, plural, one {# human need} other {# human needs}}"
 msgstr "{needCount, plural, one {# necesidad humana} other {# necesidades humanas}}"
 
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "The email has changed since you read it. Nothing was sent. Read it again first."
+msgstr "El correo cambió desde que usted lo leyó. No se envió nada. Léalo de nuevo primero."
+
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/Library.tsx
 msgctxt "library, note after reserving an item"
@@ -69721,6 +69802,12 @@ msgctxt "machine translation of a voice note, refusal"
 msgid "We couldn't put this recording into English just now. The recording and its words are still kept. Try again in a moment."
 msgstr "No pudimos pasar esta grabación al inglés ahora mismo. La grabación y su transcripción siguen guardadas. Intente de nuevo en un momento."
 
+# needs-native-review: a camp guest who can come for a few hours, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Tell the hosts"
+msgstr "Avisar al equipo anfitrión"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable exit.remainder_account, description"
@@ -69963,6 +70050,12 @@ msgstr "Lo que propone"
 msgctxt "review inbox: batches view"
 msgid "Reading the batches."
 msgstr "Leyendo los lotes."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "An email to them was started, and we don't know whether it went. Ask them, or send it again from Walk the list."
+msgstr "Se empezó un correo para esta persona, y no sabemos si salió. Pregúntele, o envíelo de nuevo desde Recorrer la lista."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: nameOf(h.actorUserId)
@@ -82812,6 +82905,12 @@ msgctxt "raise a tension with a role: characters left"
 msgid "{n, plural, one {# character left} other {# characters left}}"
 msgstr "{n, plural, one {Queda # carácter} other {Quedan # caracteres}}"
 
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, emails"
+msgid "Started and never confirmed: {unsure}. Ask them, then tick Email sent or send it again, from Walk the list."
+msgstr "Se empezó y no se confirmó: {unsure}. Pregúnteles; luego marque Correo enviado o envíelo de nuevo, desde Recorrer la lista."
+
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
 msgctxt "stage, the front door row"
@@ -83599,6 +83698,12 @@ msgctxt "proposal wizard"
 msgid "Badge grant"
 msgstr "Otorgamiento de insignia"
 
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/CampDoorPanel.tsx
+msgctxt "camp"
+msgid "Come and join us"
+msgstr "Venga a acompañarnos"
+
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 #: client/src/components/crowdpool/CampaignPieces.tsx
 msgctxt "crowdpool campaign: the co-founder door while offers are closed"
@@ -83983,6 +84088,12 @@ msgstr "Envíenoslo por correo"
 msgctxt "Spring plot packet, button that saves the sender and postal address"
 msgid "Sign the letters"
 msgstr "Firmar las cartas"
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/CampDoorPanel.tsx
+msgctxt "camp"
+msgid "If {email} can come in by this link, an email with a code is on its way."
+msgstr "Si {email} puede entrar con este enlace, ya va en camino un correo con un código."
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/profile/InvitePanel.tsx
@@ -84642,6 +84753,12 @@ msgctxt "module builder journey"
 msgid "Get listed"
 msgstr "Aparezca en la lista"
 
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk, the open link"
+msgid "Open a link"
+msgstr "Abrir un enlace"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable ops.crash_spread_visitors, description"
@@ -84897,6 +85014,7 @@ msgid "This moon has closed"
 msgstr "Esta luna ha terminado"
 
 # needs-native-review: the camp, 2026-12-25
+#: client/src/components/camp/desk/SendToAll.tsx
 #: client/src/components/camp/desk/Walk.tsx
 msgctxt "camp desk"
 msgid "Replies go to the address the village sends from."
@@ -85275,6 +85393,12 @@ msgstr "No se envió: la aldea todavía no tiene clave de proveedor de correo. A
 msgctxt "mail settings, delivery reports, by-hand step 4"
 msgid "Save it, copy the signing secret Resend shows (it starts with whsec_), and paste it below."
 msgstr "Guárdelo, copie el secreto de firma que muestra Resend (empieza con whsec_) y péguelo abajo."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, emails"
+msgid "Not written to yet: {left}. Open this again to send to them."
+msgstr "Todavía sin escribirles: {left}. Abra esto de nuevo para enviarles."
 
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/open.ts
@@ -89917,6 +90041,12 @@ msgctxt "carry step, why a role is suggested: the names match"
 msgid "Same name"
 msgstr "Mismo nombre"
 
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk, the open link"
+msgid "Yes, close it"
+msgstr "Sí, cerrarlo"
+
 # needs-native-review: the guide's panel, Share feedback, 2026-11-26
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, p"
@@ -91931,6 +92061,12 @@ msgctxt "about you"
 msgid "Based in"
 msgstr "Vive en"
 
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk, the open link"
+msgid "The link is closed."
+msgstr "El enlace está cerrado."
+
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/agent.ts
 msgctxt "server message: agent mcp"
@@ -92644,6 +92780,12 @@ msgstr "Su camino"
 msgctxt "VillageHealth, p"
 msgid "Governance health"
 msgstr "Salud de la gobernanza"
+
+# needs-native-review: a camp guest who can come for a few hours, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "The day and the hours, like Tuesday from 9 to 12."
+msgstr "El día y las horas, por ejemplo el martes de 9 a 12."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/journal/EntryCard.tsx
@@ -94092,6 +94234,12 @@ msgstr "Enviado al círculo"
 #~ msgid "Let them in"
 #~ msgstr "Dejarlos pasar"
 
+# needs-native-review: the camp's pictures, 31 Dec 2026
+#: client/src/components/camp/desk/SettingsForm.tsx
+msgctxt "camp desk"
+msgid "Pictures"
+msgstr "Fotos"
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, automatic lede"
@@ -95422,6 +95570,12 @@ msgstr "Acciones"
 msgctxt "IdentityPackPanel, p"
 msgid "Photographs, a logo, a colour swatch, or a whole style guide as HTML, CSS, SVG, PDF or markdown. Up to 25 MB each."
 msgstr "Fotografías, un logo, una muestra de color o una guía de estilo completa en HTML, CSS, SVG, PDF o markdown. Hasta 25 MB cada uno."
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk, the open link"
+msgid "Close it"
+msgstr "Cerrarlo"
 
 # needs-native-review: notes and comments hold a whole conversation, 23 Dec 2026
 #: client/src/hooks/useNoteWords.ts
@@ -99190,6 +99344,12 @@ msgctxt "role sign sheet, not active"
 msgid "Not active within 7 days of joining"
 msgstr "No estuvo activa en los 7 días tras unirse"
 
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, no more emails after this one"
+msgid "Stopping"
+msgstr "Parando"
+
 # needs-native-review: hard-coded English made translatable (p2b-s1), 7 Dec 2026
 #: client/src/lib/serverWords/families/comms.ts
 msgctxt "server message: comms settings"
@@ -102583,6 +102743,7 @@ msgid "{n} proposals moved."
 msgstr "{n} propuestas avanzaron."
 
 # needs-native-review: the camp, 2026-12-25
+#: client/src/components/camp/desk/OpenLink.tsx
 #: client/src/components/camp/desk/Walk.tsx
 msgctxt "camp desk"
 msgid "Copied. Nothing has been sent."
@@ -103077,6 +103238,12 @@ msgstr "No pudimos cargar el equipo fundador en este momento."
 msgctxt "ModuleConfigPanels, button"
 msgid "Unlink"
 msgstr "Desvincular"
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk"
+msgid "Each person gets their own, with their name and a big button to their own page. Nobody sees who else got one."
+msgstr "Cada persona recibe el suyo, con su nombre y un botón grande a su propia página. Nadie ve quién más lo recibió."
 
 # needs-native-review: the button that holds the circle filter and the keyboard on Sera's list, 2026-12-08
 #: client/src/components/review/SeraDifferences.tsx
@@ -104194,6 +104361,12 @@ msgstr "Antes"
 msgctxt "server message: hypha"
 msgid "That contract did not answer with a name, a symbol and a decimals figure, so nothing was stored. Check the address and that the Base endpoint is reachable."
 msgstr "Ese contrato no respondió con un nombre, un símbolo y una cifra de decimales, así que no se guardó nada. Revise la dirección y que el punto de acceso de Base esté disponible."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, stands for a private link in an email"
+msgid "(their own link)"
+msgstr "(su propio enlace)"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/guide/GuideDataLine.tsx
@@ -108665,6 +108838,7 @@ msgid "This award would exceed the per-member intake cap for this lunation ({alr
 msgstr "Este premio superaría el tope de recepción por miembro para esta lunación ({already} de {cap})"
 
 # needs-native-review: a camp guest adds their own email, 30 Dec 2026
+#: client/src/components/camp/CampDoorPanel.tsx
 #: client/src/components/camp/YourEmail.tsx
 msgctxt "camp"
 msgid "Your email"
@@ -116160,6 +116334,12 @@ msgctxt "crowdpool builder: autosave, research REC-19"
 msgid "Saved. You can close this page and finish later."
 msgstr "Guardado. Puede cerrar esta página y terminar después."
 
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk"
+msgid "An open link"
+msgstr "Un enlace abierto"
+
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/conflict.ts
 msgctxt "server message: conflict agreement"
@@ -122317,6 +122497,7 @@ msgid "Numbers"
 msgstr "Números"
 
 # needs-native-review: the camp, 2026-12-25
+#: client/src/components/camp/desk/SendToAll.tsx
 #: client/src/components/camp/desk/SettingsForm.tsx
 msgctxt "camp desk"
 msgid "Close"
@@ -124624,6 +124805,12 @@ msgctxt "greenhouse leaf rung"
 msgid "Off"
 msgstr ""
 
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk"
+msgid "No email on file: {bare}. Hand them their link, from their page in Walk the list."
+msgstr "Sin correo registrado: {bare}. Entrégueles su enlace, desde su página en Recorrer la lista."
+
 # needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
 #: client/src/components/roleEdit/roleEditApi.ts
 msgctxt "role editor, a call that failed with no sentence from the server"
@@ -125286,6 +125473,7 @@ msgid "Done"
 msgstr "Listo"
 
 # needs-native-review: a camp guest adds their own email, 30 Dec 2026
+#: client/src/components/camp/CampDoorPanel.tsx
 #: client/src/components/camp/YourEmail.tsx
 msgctxt "camp"
 msgid "Send me a code"
@@ -140379,6 +140567,12 @@ msgctxt "server message: several places"
 msgid "Slow down a moment, then keep going."
 msgstr "Vaya más despacio un momento y luego siga."
 
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, people an email was not sent to"
+msgid "It did not go to:"
+msgstr "No se envió a:"
+
 #: client/src/components/governance/PriceAsk.tsx
 #~ msgctxt "price popup"
 #~ msgid "Why this price (optional)"
@@ -141305,6 +141499,12 @@ msgstr "Elija un día para ver lo que hay. La aldea lleva dos relojes: los doce 
 msgctxt "live session room: seedHelp"
 msgid "One sentence the circle wants to remember from this item. It goes into the record."
 msgstr "Una frase que el círculo quiere recordar de este punto. Queda en el registro."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, an email that may have gone"
+msgid "No answer came back, so we don't know. Read this page again before you send to them."
+msgstr "No llegó respuesta, así que no lo sabemos. Lea esta página de nuevo antes de enviarles."
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -144081,6 +144281,12 @@ msgctxt "role proposal: notSureLine"
 msgid "Leave these open. We'll fill them together with {partner}."
 msgstr "Déjelos abiertos. Los completaremos junto con {partner}."
 
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk"
+msgid "Keep this page open until it is done."
+msgstr "Deje esta página abierta hasta que termine."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/OpeningMoment.tsx
 msgid "Here is every place the members have logged."
@@ -146729,6 +146935,12 @@ msgstr "Horas entre correos sobre el mismo fallo"
 msgctxt "sera answers"
 msgid "it comes with its circle"
 msgstr "viene con su círculo"
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, an email that has gone"
+msgid "Sent"
+msgstr "Enviado"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/QuestCard.tsx
@@ -150040,6 +150252,12 @@ msgctxt "agent sign-in page, what a tool may do, one line per permission"
 msgid "Move an application you name on to a later step, after your Yes in the app, or on your express permission in the chat"
 msgstr "Mover a un paso posterior una solicitud que nombres, después de tu Sí en la app, o con tu permiso expreso en el chat"
 
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk"
+msgid "Send the email to everyone who is ready"
+msgstr "Enviar el correo a todas las personas listas"
+
 #: client/src/components/journey/StewardQuestionForm.tsx
 msgctxt "steward question form: sent"
 msgid "Your question is with us"
@@ -151595,6 +151813,12 @@ msgstr "No se pudo retirar ese borrador"
 msgctxt "notebook document, what the words-only draft does"
 msgid "The words-only draft cuts the document at its headings and puts each part on the canvas block whose words it uses. It sends nothing anywhere. Nothing is filed until you choose what to file."
 msgstr "El borrador solo de palabras corta el documento en sus encabezados y pone cada parte en el bloque del lienzo cuyas palabras usa. No envía nada a ningún lado. No se archiva nada hasta que usted elija qué archivar."
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "That link is closed now. If you are already on the guest list, type your email below. If not, ask whoever gave you the link."
+msgstr "Ese enlace ya está cerrado. Si usted ya está en la lista de personas invitadas, escriba su correo abajo. Si no, pregunte a quien le dio el enlace."
 
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/comms/lettersApi.ts
@@ -162962,6 +163186,7 @@ msgid "Sent when the session closed"
 msgstr "Enviado al cerrar la sesión"
 
 # needs-native-review: the camp, 2026-12-25
+#: client/src/components/camp/desk/OpenLink.tsx
 #: client/src/components/camp/desk/Walk.tsx
 msgctxt "camp desk"
 msgid "Copy the text shown below. Nothing has been sent."
@@ -164743,6 +164968,12 @@ msgstr "{by} pidió referencias."
 #: client/src/components/fundingRounds/RoundParts.tsx
 #~ msgid "These quests are held until the village decides, in a vote that closes {closes}."
 #~ msgstr ""
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/deskParts.tsx
+msgctxt "camp desk, somebody who added themselves, and the day"
+msgid "Came by the open link, {day}"
+msgstr "Entró por el enlace abierto, {day}"
 
 # needs-native-review: the guide's panel, Share feedback, 2026-11-26
 #: client/src/components/profileDash/companionStanding.tsx
@@ -166989,6 +167220,12 @@ msgstr ""
 msgctxt "VouchPanel, p"
 msgid "A vouch says you know this person and you would have them here. It cannot be taken back, so it is worth meaning."
 msgstr "Avalar dice que usted conoce a esta persona y la querría aquí. No se puede retirar, así que vale la pena hacerlo en serio."
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/CampDoorPanel.tsx
+msgctxt "camp"
+msgid "Your first name"
+msgstr "Su nombre"
 
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/need.ts
@@ -173016,6 +173253,12 @@ msgctxt "live room, the gathering flower"
 msgid "{here, plural, one {# of us is here.} other {# of us are here.}}"
 msgstr "{here, plural, one {# de nosotros está aquí.} other {# de nosotros estamos aquí.}}"
 
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk"
+msgid "{n, plural, one {Send to # person now} other {Send to # people now}}"
+msgstr "{n, plural, one {Enviar a # persona ahora} other {Enviar a # personas ahora}}"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/pages/ProposeQuest.tsx
 msgctxt "ProposeQuest, h1"
@@ -174169,6 +174412,12 @@ msgstr "Escribiendo las palabras. Una grabación de cinco minutos puede tardar u
 msgctxt "notice alert, title"
 msgid "A member cancelled a reservation, the item is free again"
 msgstr "Un miembro canceló una reserva, el artículo vuelve a estar libre"
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk, emails"
+msgid "Already had it: {had}."
+msgstr "Ya lo recibieron: {had}."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/protocols/InstallCard.tsx
@@ -178216,6 +178465,12 @@ msgctxt "server message: canvas revisit"
 msgid "The canvas moon is already on the calendar's list."
 msgstr "La luna del lienzo ya está en la lista del calendario."
 
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/CampDoorPanel.tsx
+msgctxt "camp"
+msgid "We'll email you a code. Type it here, and you're on the guest list and the camp opens. Only the hosts see your email."
+msgstr "Le enviaremos un código por correo. Escríbalo aquí y quedará en la lista de personas invitadas, y se abrirá el campamento. Solo el equipo anfitrión ve su correo."
+
 #: client/src/components/admin/spring/springWords.ts
 msgctxt "the Spring, a length of time"
 msgid "{hours} hours"
@@ -180359,6 +180614,12 @@ msgstr "Informes de operaciones"
 msgctxt "letter history, state badge: waiting for its time"
 msgid "Scheduled"
 msgstr "Programada"
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk, the open link"
+msgid "{came, plural, one {# person came by it.} other {# people came by it.}}"
+msgstr "{came, plural, one {# persona entró con él.} other {# personas entraron con él.}}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/StructureDraft.tsx
@@ -190950,6 +191211,12 @@ msgctxt "server message: journey"
 msgid "Missing fields"
 msgstr "Faltan campos"
 
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk, about the open link"
+msgid "Whoever has it can add themselves to the guest list and read the camp's page. They prove their email with a code first, and up to {JOIN_MOST} people can come by it."
+msgstr "Quien lo tenga puede agregarse a la lista de personas invitadas y leer la página del campamento. Primero comprueba su correo con un código, y pueden entrar con él hasta {JOIN_MOST} personas."
+
 # needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
 #: client/src/components/admin/PowerGroupDialogs.tsx
 msgctxt "PowerGroupDialogs, remove a holder, they lose the powers at once"
@@ -191917,6 +192184,12 @@ msgstr "Borrar mi selección"
 msgctxt "the Store, thanks for fixes: an account's total sent"
 msgid "Sent before: {sent}"
 msgstr "Enviado antes: {sent}"
+
+# needs-native-review: a camp guest who can come for a few hours, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp, what the hosts read before the hours a guest typed"
+msgid "Only for a few hours:"
+msgstr "Solo por unas horas:"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/protocols/InstallCard.tsx
@@ -197791,6 +198064,12 @@ msgctxt "gene keys lines card, your Western moon sign"
 msgid "Moon in {moonSign}"
 msgstr "Luna en {moonSign}"
 
+# needs-native-review: a camp guest who can come for a few hours, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Can only come for a few hours? Tell us which, and we'll plan around you."
+msgstr "¿Solo puede venir unas horas? Díganos cuáles y organizamos el plan con usted en mente."
+
 #: client/src/components/admin/PortalVisitorsTab.tsx
 #, needs-native-review
 msgctxt "admin portal visitors: the address is proved"
@@ -198360,6 +198639,12 @@ msgstr "Por lotes: cada cofundador toma un lote, con precio según su categoría
 msgctxt "your list card: why a task is shown"
 msgid "You added it."
 msgstr "Usted la agregó."
+
+# needs-native-review: the invitation to everybody who is ready, 31 Dec 2026
+#: client/src/components/camp/desk/SendToAll.tsx
+msgctxt "camp desk"
+msgid "No yes yet: {noYes}. Choose Invite for them first, and they join this list."
+msgstr "Todavía sin un sí: {noYes}. Elija Invitar primero, y entran en esta lista."
 
 #: client/src/components/admin/PortalVisitorsTab.tsx
 msgctxt "admin portal visitors: a later step"
