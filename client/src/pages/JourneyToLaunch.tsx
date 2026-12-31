@@ -111,7 +111,7 @@ const leftoverGroups = (items: Array<{ group?: string }>): string[] => {
 
 const headers = (): Record<string, string> => {
   const t = authToken();
-  return t ? { Authorization: `Bearer ${t}`, "Content-Type": "application/json" } : { "Content-Type": "application/json" };
+  return { "Content-Type": "application/json", ...(t && { Authorization: `Bearer ${t}` }) };
 };
 
 function StatePill({ state, severity }: { state: string; severity: string }) {

@@ -87,9 +87,10 @@ export default function CrowdpoolOfferStatus() {
   // What the last signing attempt said: the letter changed under the page, it went through, or it failed.
   const [membershipNote, setMembershipNote] = useState<"changed" | "signed" | "failed" | null>(null);
   const tokens = tokensNoun(useShareNames().equity);
-  const justSent = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("sent") === "1";
+  const cameWith = (word: string) => typeof window !== "undefined" && new URLSearchParams(window.location.search).get(word) === "1";
+  const justSent = cameWith("sent");
   // A change to a sent offer, saved from the builder (live QA, 23 Dec 2026).
-  const justChanged = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("changed") === "1";
+  const justChanged = cameWith("changed");
   const key = byId ? `id:${idParams?.id ?? ""}` : `token:${tokenParams?.token ?? ""}`;
   // The private link from the receipt reads signed out too (REC-25): ENGINE's status read takes the token as its key,
   // and a members-only module is left out of a signed-out visitor's manifest (listed in `signInToSee`).
