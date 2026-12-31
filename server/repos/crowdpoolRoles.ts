@@ -22,6 +22,7 @@
  */
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { CROWDPOOL_TAG } from "../../shared/crowdpool";
+import { EMAIL_KEY_IS, twice } from "./exactAddress";
 
 type Db = Pool | PoolConnection;
 
@@ -254,8 +255,8 @@ export async function openProposalTagOf(db: Db, proposalId: string): Promise<{ t
  */
 export async function taggedOpenProposalsOfPart(db: Db, emailKey: string, partId: string): Promise<Array<{ id: string; status: string }>> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT id, status, tag_terms FROM open_role_proposals WHERE email_key = ? AND tag = ? ORDER BY created_at, id",
-    [emailKey, CROWDPOOL_TAG],
+    `SELECT id, status, tag_terms FROM open_role_proposals WHERE ${EMAIL_KEY_IS} AND tag = ? ORDER BY created_at, id`,
+    [...twice(emailKey), CROWDPOOL_TAG],
   );
   return rows.filter((r) => tagTermsOf(r.tag_terms)?.partId === partId).map((r) => ({ id: String(r.id), status: String(r.status) }));
 }

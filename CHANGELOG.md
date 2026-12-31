@@ -43,6 +43,30 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.10.8 (2026-12-31)
+
+A camp's invitations go out in one press, guests can add themselves by a link, and every address stands for one person alone. Please take this release soon.
+
+### What changed for your village
+
+- **One press sends a camp's invitation to everybody who is ready for it.** A host reads the names and the email first, and can leave anybody out. Each person gets their own. If it stops halfway, the page says who has had it, and the next press takes only the rest.
+- **The invitation opens with one big button** to the guest's own page, in the village's letter.
+- **Pictures by day on the camp's page.** The hosts keep the list in Camp settings.
+- **An open link for a camp, off until a host opens it.** Whoever has it can add themselves with a first name and an email, and is on the list only once they have typed the code sent there. A host closes it at any time, and a closed link opens nothing again.
+- **A guest can say they come for only a few hours,** and which.
+- **An email address is compared exactly, everywhere.** Each one has its own place in the address book, its own answers about email and its own letters. A person's download and the closing of their account cover every address they proved.
+- **On a crowdpool offer, somebody named by an email address reads their part with that very address,** or with an account that is on the offer.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+A little, and no migration. The first start goes through the address book once and gives each address its own answers about email. Before going back to an older release, a host closes the camp's open link.
+
+---
+
 ## 1.10.7 (2026-12-31)
 
 A camp's whole schedule set with one Yes, and easier ways for guests to offer something.

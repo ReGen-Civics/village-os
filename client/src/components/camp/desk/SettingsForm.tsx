@@ -71,6 +71,7 @@ export default function SettingsForm({ view, act, onDone }: { view?: DeskView; a
         {w.long("aboutEs", t({ message: "How the days work, in Spanish", context: "camp desk" }), three)}
         {w.long("expect", t({ message: "What this is and is not yet", context: "camp desk" }), { ...three, hint: t({ message: "Pay, roles, travel, what is covered.", context: "camp desk" }) })}
         {w.long("expectEs", t({ message: "What this is and is not yet, in Spanish", context: "camp desk" }), three)}
+        {w.long("pictures", t({ message: "Pictures", context: "camp desk" }), { ...three, hint: t({ message: "One on each line: the day (like 2027-01-25), its address on the village's own site, what it shows, and the same in Spanish, with | between them. No day means the whole camp.", context: "camp desk" }) })}
         <div className={TWO}>
           {w.line("host", t({ message: "Who holds the camp", context: "camp desk" }))}
           {w.line("hostEs", t({ message: "Who holds the camp, in Spanish", context: "camp desk" }))}

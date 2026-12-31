@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
-/** The camp's desk never closes a form with unsaved words in it unasked: not when the server stumbles, and not for another form. */
+/**
+ * The camp's desk never closes a form with unsaved words in it unasked: not when the server stumbles, and not for another
+ * form. And the camp's open link: a host's block on the desk, and how the guests' page takes the link from its address.
+ */
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -9,6 +12,7 @@ import { EMPTY_DESK_WORDS, EMPTY_WORDS } from "@shared/camp";
 import { CampRefused } from "@/components/camp/campApi";
 import { resetUnsavedForTests, unsavedCount } from "@/lib/unsavedChanges";
 import { toast } from "sonner";
+import Camp from "./Camp";
 import CampDesk from "./CampDesk";
 
 const sent = vi.hoisted(() => vi.fn());
@@ -317,5 +321,208 @@ describe("the camp's desk", () => {
     expect(screen.queryByLabelText("What guests ask")).toBeNull();
     expect(sent.mock.calls.filter(([m]) => m === "POST")).toHaveLength(1);
     expect(told, "the late words are not in it, and the person hears so").toHaveBeenCalledOnce();
+  });
+
+  describe("the email to everyone who is ready (the lead, 31 Dec 2026)", () => {
+    const guest = (id: string, name: string, more: object = {}) => ({ ...person(id, name), decision: "invite", hasEmail: true, ...more });
+    const PEOPLE = [guest("g1", "Gale"), guest("g2", "Finn"), guest("g3", "Ivy", { hasEmail: false }), guest("g4", "Sol", { emailed: true }), guest("g5", "Bay", { reply: "coming" }), guest("g6", "Wren", { decision: "wait" }), guest("g7", "Ash", { emailUnsure: true }), guest("g8", "Lake"), guest("g10", "Came by the link", { invited: true, invitedBy: "open-link" }), guest("g9", "Moss", { group: "core", decision: "" }), person("p1", "Nia")];
+    const at = (people: object[], more: object = {}) => ({ ...VIEW, people, mailReady: true, desk: { ...EMPTY_DESK_WORDS, subject: "Save the dates", message: "Hi {name}, come: {link}" }, ...more });
+    const open = async (view: object) => {
+      cleanup();
+      answers["/desk"] = async () => view;
+      render(<I18nProvider i18n={i18n}><CampDesk /></I18nProvider>);
+      await screen.findByText("Walk the list");
+    };
+    const door = () => screen.queryByRole("button", { name: "Send the email to everyone" });
+    const mails = () => sent.mock.calls.filter(([, path]) => String(path).endsWith("/send"));
+
+    it("is there for a host with an email to send and somebody ready for it, and for nobody else", async () => {
+      for (const [view, there] of [[at(PEOPLE), true], [at(PEOPLE, { host: false }), false], [at(PEOPLE, { mailReady: false }), false], [at(PEOPLE, { desk: EMPTY_DESK_WORDS }), false], [at(PEOPLE.slice(2, 7)), false]] as const) {
+        await open(view);
+        expect(!!door()).toBe(there);
+      }
+    });
+
+    const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    const ticked = () => screen.getAllByRole("checkbox").filter((x) => x.closest("[aria-labelledby=send-all-h]")).map((x) => `${(x as HTMLInputElement).checked ? "+" : "-"}${x.closest("label")!.textContent}`);
+    /** What stands under the heading: the end of a run, and whom it did not reach. */
+    const says = (words: string) => waitFor(() => expect(screen.getAllByRole("status").map((x) => x.textContent).join(" ")).toContain(words), { timeout: 5000 });
+    const read = { again: false, subject: "Save the dates", message: "Hi {name}, come: {link}" };
+    const no = (words: string, status: number, code: string) => async () => { throw new CampRefused(words, status, code); };
+
+    it("names who it goes to, leaves out who is taken out, and sends one after another through the walk's own door", async () => {
+      await open(at(PEOPLE));
+      fireEvent.click(door()!);
+      const panel = screen.getByRole("region", { name: "Send the email to everyone who is ready" });
+      expect(ticked()).toEqual(["+Gale", "+Finn", "+Lake", "+Moss"]);
+      for (const out of ["No yes yet: Nia.", "No email on file: Ivy.", "Started and never confirmed: Ash.", "Already had it: Sol.", "Already answered, or came by the open link: Bay and Came by the link.", "Save the dates", "Hi Gale, come: (their own link)"]) expect(panel.textContent).toContain(out);
+      fireEvent.click(within(panel).getByRole("checkbox", { name: "Finn" }));
+      let [on, most] = [0, 0];
+      for (const id of ["g1", "g8", "g9"]) answers[`/desk/people/${id}/send`] = async () => { most = Math.max(most, ++on); await new Promise((r) => setTimeout(r, 5)); on--; if (id === "g8") return no("They asked this village for no email.", 409, "camp.stopped")(); return {}; };
+      const button = within(panel).getByRole("button", { name: "Send to 3 people now" });
+      fireEvent.click(button);
+      fireEvent.click(button);
+      answers["/desk"] = async () => at(PEOPLE.map((p) => (["g1", "g9"].includes(p.id) ? { ...p, emailed: true } : p)));
+      await says("Sent to 2 of 3");
+      expect(mails()).toEqual(["g1", "g8", "g9"].map((id) => ["POST", `/desk/people/${id}/send`, read]));
+      expect(most, "never two at once").toBe(1);
+      await says("Lake: They asked this village for no email.");
+    });
+
+    it("is one run for one press: Stop says it is stopping, and what stands after it sends to nobody", async () => {
+      await open(at(PEOPLE));
+      fireEvent.click(door()!);
+      press("Send to 4 people now");
+      press("Stop after this one");
+      expect((screen.getByRole("button", { name: "Stopping" }) as HTMLButtonElement).disabled).toBe(true);
+      answers["/desk"] = async () => at(PEOPLE.map((p) => (p.id === "g1" ? { ...p, emailed: true } : p)));
+      await says("Sent to 1 of 4");
+      await says("Not written to yet: Finn, Lake and Moss. Open this again to send to them.");
+      expect(screen.queryByRole("button", { name: /^Send to \d/ })).toBeNull();
+      press("Close");
+      fireEvent.click(door()!);
+      expect(ticked()).toEqual(["+Finn", "+Lake", "+Moss"]);
+      expect(mails()).toHaveLength(1);
+    });
+
+    it("stops when another form opens over it, and when the next would fail the same way", async () => {
+      await open(at(PEOPLE));
+      fireEvent.click(door()!);
+      press("Send to 4 people now");
+      fireEvent.click(screen.getByText("Camp settings"));
+      await waitFor(() => expect(told).toHaveBeenCalledWith("Sent to 1 of 4"), { timeout: 3000 });
+      expect(mails()).toHaveLength(1);
+      for (const [words, status, code] of [["That's a lot of email in an hour.", 429, "camp.tooMuchMail"], ["The email has changed since you read it.", 409, "camp.emailMoved"]] as const) {
+        sent.mockClear();
+        answers["/desk/people/g1/send"] = no(words, status, code);
+        fireEvent.click(door()!);
+        press("Send to 4 people now");
+        await says("Sent to 0 of 4");
+        await says(`Gale: ${words}`);
+        expect(mails()).toHaveLength(1);
+        press("Close");
+      }
+    });
+
+    it("never says it did not reach somebody it did, by a lost answer or by another host's press", async () => {
+      await open(at(PEOPLE));
+      fireEvent.click(door()!);
+      answers["/desk/people/g1/send"] = no("They have had this email. Press send again to send it once more.", 409, "camp.alreadySent");
+      answers["/desk/people/g2/send"] = no("That did not reach the village.", 0, "");
+      answers["/desk"] = async () => at(PEOPLE.map((p) => (p.id === "g1" ? { ...p, emailed: true } : p)));
+      press("Send to 4 people now");
+      await says("Finn: No answer came back, so we don't know.");
+      expect(screen.getByRole("region", { name: "Send the email to everyone who is ready" }).textContent).not.toContain("Press send again");
+      expect(mails(), "and out of reach, it goes no further").toHaveLength(2);
+      cleanup();
+      await open(at(PEOPLE));
+      fireEvent.click(door()!);
+      answers["/desk"] = async () => at(PEOPLE.map((p) => (["g1", "g2"].includes(p.id) ? { ...p, emailed: true } : p)));
+      press("Send to 4 people now");
+      await says("Not written to yet: Lake and Moss.");
+      expect(screen.queryByText("It did not go to:"), "the answer was lost and the email was not").toBeNull();
+    });
+
+    it("sends the email as it stood when the names were read, though another host changed it and the desk read it again", async () => {
+      await open(at(PEOPLE));
+      fireEvent.click(door()!);
+      answers["/desk"] = async () => ({ ...at([...PEOPLE, guest("g11", "Ona")], { rev: 2 }), desk: { ...EMPTY_DESK_WORDS, subject: "Half written", message: "Hello {link}" } });
+      answers["/rev"] = async () => ({ rev: 2 });
+      fireEvent(document, new Event("visibilitychange"));
+      await waitFor(() => expect(ticked()).toContain("-Ona"));
+      expect(screen.queryByText("Half written")).toBeNull();
+      answers["/desk/people/g1/send"] = no("The email has changed since you read it.", 409, "camp.emailMoved");
+      press("Send to 4 people now");
+      await says("Sent to 0 of 4");
+      expect(mails()).toEqual([["POST", "/desk/people/g1/send", read]]);
+    });
+
+    it("ticks nobody who joined the list after it was read, and skips somebody who answered meanwhile", async () => {
+      await open(at(PEOPLE));
+      fireEvent.click(door()!);
+      /** The page comes back to the front, and reads the desk again because its number moved. */
+      const reads = (people: object[], rev: number) => { answers["/desk"] = async () => at(people, { rev }); answers["/rev"] = async () => ({ rev }); fireEvent(document, new Event("visibilitychange")); };
+      const joined = PEOPLE.map((p) => (p.id === "p1" ? guest("p1", "Nia") : p));
+      reads(joined, 2);
+      await waitFor(() => expect(ticked()).toEqual(["+Gale", "+Finn", "+Lake", "+Moss", "-Nia"]));
+      press("Send to 4 people now");
+      reads(joined.map((p) => (p.id === "g8" ? { ...p, reply: "cant" } : p)), 3);
+      await says("Sent to 3 of 4");
+      expect(mails().map(([, path]) => String(path).split("/")[3])).toEqual(["g1", "g2", "g9"]);
+    });
+  });
+});
+
+describe("the camp's open link (the lead, 31 Dec 2026)", () => {
+  const LINK = "https://village.example.test/camp#join=the-secret";
+  const JOINED = { ...person("p3", "Ivo"), decision: "invite", invited: true, invitedBy: "open-link", invitedAt: "2027-01-05T12:00:00Z", hasEmail: true };
+  const copied = vi.fn(async () => {});
+  const desk = async (view: object) => {
+    answers = { "/desk": async () => ({ ...VIEW, ...view }), "/desk/private": async () => ({ people: [] }), "/rev": async () => ({ rev: 1 }) };
+    sent.mockReset().mockImplementation((_method: string, path: string) => (answers[path] ?? (async () => ({})))());
+    render(<I18nProvider i18n={i18n}><CampDesk /></I18nProvider>);
+    await screen.findByText("Walk the list");
+  };
+  const block = () => screen.queryByRole("region", { name: "An open link" });
+  const asked = () => sent.mock.calls.filter(([, path]) => path === "/desk/open-link").map(([m]) => m);
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2027-01-10T12:00:00Z"), toFake: ["Date"] });
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: copied } });
+    copied.mockClear();
+    said.mockClear();
+  });
+  afterEach(() => { cleanup(); resetUnsavedForTests(); vi.useRealTimers(); });
+
+  it("is closed until a host opens it, says what it does, and is copied whole", async () => {
+    await desk({ openLink: "" });
+    expect(block()!.textContent).toContain("Whoever has it can add themselves to the guest list and read the camp's page. They prove their email with a code first, and up to 60 people can come by it.");
+    expect(within(block()!).queryByRole("button", { name: "Copy the link" })).toBeNull();
+    answers["/desk"] = async () => ({ ...VIEW, openLink: LINK, people: [...VIEW.people, JOINED] });
+    fireEvent.click(within(block()!).getByRole("button", { name: "Open a link" }));
+    await waitFor(() => expect(asked()).toEqual(["POST"]));
+    fireEvent.click(await within(block()!).findByRole("button", { name: "Copy the link" }));
+    await waitFor(() => expect(copied).toHaveBeenCalledWith(LINK));
+    expect(within(block()!).getByText("1 person came by it.")).toBeTruthy();
+  });
+
+  it("is closed only after it is asked twice", async () => {
+    await desk({ openLink: LINK });
+    fireEvent.click(within(block()!).getByRole("button", { name: "Close it" }));
+    expect(asked()).toEqual([]);
+    fireEvent.click(within(block()!).getByRole("button", { name: "Yes, close it" }));
+    await waitFor(() => expect(asked()).toEqual(["DELETE"]));
+  });
+
+  it("is not on a planner's desk, nor on the desk of a camp that is over", async () => {
+    await desk({ host: false });
+    expect(block()).toBeNull();
+    cleanup();
+    await desk({ openLink: "", startsOn: "2027-01-02", endsOn: "2027-01-06" });
+    expect(block()).toBeNull();
+  });
+
+  it("marks who came by it, asks nobody to invite them, and says how to keep one out before a host removes them", async () => {
+    await desk({ openLink: LINK, people: [JOINED] });
+    expect(screen.getByText("Came by the open link, 5 Jan")).toBeTruthy();
+    expect(screen.getByText("Invited. Waiting on their days.")).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: /Personal invite sent/ })).toBeNull();
+    fireEvent.click(screen.getByText("Walk the list"));
+    expect(screen.getByText("Came by the open link, 5 Jan")).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: /Personal invite sent/ })).toBeNull();
+    fireEvent.click(await screen.findByText("Edit details"));
+    fireEvent.click(within((await screen.findByLabelText("Role we are exploring")).closest("form")!).getByRole("button", { name: "Remove" }));
+    expect(screen.getByRole("alertdialog").textContent).toContain("While the open link is open, they can add themselves again. To keep them out, set their decision to No.");
+  });
+
+  it("opens the door with two fields, and takes the secret out of the address", async () => {
+    sent.mockReset().mockImplementation(async (_m: string, path: string) => (path === "/door" ? { title: "Fireside Camp", line: "", inside: false, desk: false, camp: true, mail: true } : {}));
+    window.history.replaceState(null, "", "/camp#join=the-secret");
+    render(<I18nProvider i18n={i18n}><Camp /></I18nProvider>);
+    fireEvent.change(await screen.findByLabelText("Your first name"), { target: { value: "Ivo" } });
+    expect(window.location.href).not.toContain("the-secret");
+    fireEvent.change(screen.getByLabelText("Your email"), { target: { value: "ivo@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send me a code" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledWith("POST", "/join", { key: "the-secret", name: "Ivo", email: "ivo@example.test", lang: "en" }));
+    window.history.replaceState(null, "", "/");
   });
 });

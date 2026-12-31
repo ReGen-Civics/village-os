@@ -291,9 +291,12 @@ describe("what full access opens, and how", () => {
         // The guests' door, and the number that says something moved, answer a stranger too: open reads ask them as a member.
         expect(open.filter((r) => !["GET /api/camp/door", "GET /api/camp/rev"].includes(r)).sort()).toEqual(named);
       }
-      for (const [m, path] of [["POST", "something-new"], ["POST", "start/again"], ["PUT", "import"], ["POST", "people"], ["PUT", "settings"], ["POST", "words"], ["PATCH", "words/x"], ["DELETE", "words"], ["POST", "schedule"], ["PATCH", "schedule"], ["DELETE", "schedule"], ["GET", "schedule/x"], ["PUT", "schedule/x"], ["POST", "blocks"], ["PATCH", "blocks/x"], ["DELETE", "blocks/x"]] as const) {
+      for (const [m, path] of [["POST", "something-new"], ["POST", "start/again"], ["PUT", "import"], ["POST", "people"], ["PUT", "settings"], ["POST", "words"], ["PATCH", "words/x"], ["DELETE", "words"], ["POST", "schedule"], ["PATCH", "schedule"], ["DELETE", "schedule"], ["GET", "schedule/x"], ["PUT", "schedule/x"], ["POST", "blocks"], ["PATCH", "blocks/x"], ["DELETE", "blocks/x"], ["POST", "open-link"], ["DELETE", "open-link"]] as const) {
         expect(fullAccessDecision(m, `/api/camp/desk/${path}`, EMPTY, SELF, FULL), path).toMatchObject({ ok: false, code: "always_a_person" });
       }
+      // Coming by the open link is somebody's own act too.
+      for (const route of ["POST /api/camp/join", "POST /api/camp/desk/open-link", "DELETE /api/camp/desk/open-link"]) expect(camp.map((c) => `${c.method} ${c.route}`)).toContain(route);
+      for (const opts of [FULL, reads, {}]) expect(fullAccessDecision("POST", "/api/camp/join", EMPTY, SELF, opts)).toMatchObject({ ok: false });
     });
 
     it("reads nothing of the desk or the guests' page, for any agent, and a saved list cannot open one", () => {
@@ -302,7 +305,7 @@ describe("what full access opens, and how", () => {
         for (const opts of [FULL, reads, {}, { applicantDataOpen: true }]) for (const m of ["GET", "HEAD"]) expect(fullAccessDecision(m, path, list, SELF, opts), `${m} ${path}`).toMatchObject({ ok: false });
         expect(parseAgentAdminPaths({ paths: list.paths }).ok, path).toBe(false);
       }
-      for (const [method, path] of [["POST", "/api/camp/desk/start"], ["DELETE", "/api/camp/feedback/:id"], ["PATCH", "/api/camp/offers/:id"], ["DELETE", "/api/camp/harvest/:id"]]) {
+      for (const [method, path] of [["POST", "/api/camp/desk/start"], ["DELETE", "/api/camp/feedback/:id"], ["PATCH", "/api/camp/offers/:id"], ["DELETE", "/api/camp/harvest/:id"], ["POST", "/api/camp/join"], ["POST", "/api/camp/desk/open-link"], ["DELETE", "/api/camp/desk/open-link"]]) {
         expect(parseAgentAdminPaths({ paths: [{ method, path, confirm: "agent", label: "x" }] }).ok, path).toBe(false);
       }
     });

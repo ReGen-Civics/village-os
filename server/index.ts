@@ -312,6 +312,7 @@ import { register as registerCrowdpoolShareRoutes, crowdpoolShareDiscovery } fro
 import { register as registerCrowdpoolDeliveryRoutes } from "./routes/crowdpoolDeliveries"; // crowdpool lane FLOW: the delivery routes (K15)
 import { registerCrowdpoolJobs } from "./lib/crowdpoolJobs"; // crowdpool lane FLOW: lapse, reminders, behind, digest
 import { crowdpoolLanguageOf, crowdpoolLetterListener } from "./lib/crowdpoolMail"; // crowdpool lane FLOW: each letter in its recipient's language
+import { sentFromAddressesOf } from "./lib/provedAddresses"; import { fileAnswersByAddress } from "./repos/answersByAddress";
 import { crowdpoolForMember } from "./lib/crowdpoolErasure"; // crowdpool K59: a member's own crowdpool, in the download of their data
 import { onCrowdpoolEvent } from "./routes/crowdpoolEvents"; // crowdpool lane ENGINE: the acts its routes announce, for FLOW's letters
 import { askLeaseForOffer, endLeasesOfOffer, endLotLease, markLeaseShort } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: leases end once each; a reversal marks one short; the daily sweep asks for those due
@@ -2223,7 +2224,7 @@ async function ensureDataFiles() {
     await alignTableCollations(getPool(), (m) => console.log(m));
   });
   await runOnce("currency-name-into-tokens-2026-08-14", migrateCurrencyNameIntoTokens);
-  await runOnce("comms-address-book-backfill-2026-10", async () => { await backfillContacts({ getPool, members, submissions: submissionsRepo }); }); // Village Comms 5.3: grants nothing
+  await runOnce("comms-address-book-backfill-2026-10", async () => { await backfillContacts({ getPool, members, submissions: submissionsRepo }); }); await runOnce("answers-by-address-2026-12-31", () => fileAnswersByAddress(getPool()).then(() => undefined)); // Village Comms 5.3: grants nothing; then each address holds its own no (server/repos/answersByAddress.ts)
   await runOnce("cash-pay-to-treasury-2026-10-30", () => grantCashPayToTreasury(rolesRepo).then(() => undefined)); // Rye, 2026-10-30
   await runOnce("moon-review-keys-2026-11-03", () => grantMoonReviewKeys(rolesRepo, MOON_REVIEW_GRANTS).then(() => undefined)); // decisions 18 and 19
   await runOnce("role-pay-to-treasury-2026-11-06", () => grantMoonReviewKeys(rolesRepo, ROLE_PAY_GRANTS, "role.pay on the Treasury role (Rye, 2026-11-06)").then(() => undefined));
@@ -8376,10 +8377,8 @@ async function startServer() {
       const claim = makeSetPasswordToken(AUTH_TOKEN_SECRET, user.id, user.tokenVersion ?? 0);
       claimUrl = `${(process.env.FRONTEND_URL || "").replace(/\/$/, "")}/set-password?token=${encodeURIComponent(claim)}`;
       try {
-        const mail = await sendResendEmail({
-          to: [normEmail],
-          ...passwordLetter(letter.kind, { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(user), old: letter.old }),
-        });
+        const { origin, subject, html } = passwordLetter(letter.kind, { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(user), old: letter.old });
+        const mail = await sendResendEmail({ to: [normEmail], origin, subject, html });
         emailed = mail.sent;
         emailNote = noteForMail(mail);
       } catch {
@@ -8547,10 +8546,8 @@ async function startServer() {
     const claimUrl = `${notifyDeps.origin()}/set-password?token=${encodeURIComponent(claim)}`;
     let emailed = false; // what the post office did, never "it did not throw"
     try {
-      const mail = await sendResendEmail({
-        to: [target.email],
-        ...passwordLetter("admin_link", { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(target) }),
-      });
+      const { origin, subject, html } = passwordLetter("admin_link", { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(target) });
+      const mail = await sendResendEmail({ to: [target.email], origin, subject, html });
       emailed = mail.sent;
       if (!mail.sent) console.error(`[auth] admin password link NOT SENT for ${target.id}: reason=${mail.reason ?? "unknown"}`);
     } catch (e) {
@@ -25944,6 +25941,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       externalStores: await exportMemberEverywhere(getPool(), user.id),
       givenBeforeTheGame: await exportContributionsOf(pool, user.id), // what founders listed as given by them before the Game began (server/repos/launchContributions.ts)
       crowdpool: await crowdpoolForMember(pool, user), // their offers in the village's own crowdpool, the agreement they accepted and the payments recorded for them (server/lib/crowdpoolErasure.ts)
+      sentFromMyAddresses: await sentFromAddressesOf(pool, user, submissionsRepo.all()), // applications, saved drafts, visits and signed-out forms at every address they proved (server/lib/provedAddresses.ts)
       comms: await exportCommsForMember(pool, user), // Village Comms: the address book, answers, emails, journeys, paths and guest rows (server/repos/commsPeople.ts)
     };
     res.setHeader("Content-Disposition", `attachment; filename="my-data-${user.id}.json"`);

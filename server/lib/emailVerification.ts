@@ -52,6 +52,7 @@
 import crypto from "node:crypto";
 import { signTokenPayload } from "./memberTokens";
 import { holdsUnprovenPassword, isUnclaimable } from "./oauthAccounts";
+import { emailKeyOf } from "../../shared/comms/address";
 import { accountMailWords } from "../../shared/accountMailWords";
 import { languageOfMember } from "./mailLanguage";
 
@@ -62,13 +63,13 @@ const PURPOSE = "verify-email-1";
 
 /** Whether two addresses are one mailbox, as `users.email`'s collation compares them. */
 export function sameAddress(a: unknown, b: unknown): boolean {
-  const x = String(a ?? "").trim().toLowerCase();
-  return !!x && x === String(b ?? "").trim().toLowerCase();
+  const x = emailKeyOf(String(a ?? ""));
+  return !!x && x === emailKeyOf(String(b ?? ""));
 }
 
 export function makeEmailVerifyToken(secret: string, userId: string, email: string, now: number = Date.now()): string {
   const payload = Buffer.from(
-    JSON.stringify({ purpose: PURPOSE, userId, email: String(email).trim().toLowerCase(), exp: now + EMAIL_VERIFY_TTL_MS }),
+    JSON.stringify({ purpose: PURPOSE, userId, email: emailKeyOf(email), exp: now + EMAIL_VERIFY_TTL_MS }),
   ).toString("base64url");
   return `${payload}.${signTokenPayload(secret, payload)}`;
 }

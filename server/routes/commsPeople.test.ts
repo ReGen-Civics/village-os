@@ -182,6 +182,38 @@ describe.skipIf(!configured)("the address book's routes", () => {
     expect(await q("SELECT reason FROM comms_suppressions WHERE email_key = ?", [g.email])).toEqual([{ reason: "unsubscribed_all" }]);
   });
 
+  it("a link stops email for the address the email went to, from the one-click press and from the preferences page", async () => {
+    for (const [i, press] of [
+      (id: string) => call("POST", `/api/comms/unsubscribe${t(unsubscribeLink(id, "events"))}`, { form: "List-Unsubscribe=One-Click" }),
+      (id: string) => call("POST", `/api/comms/preferences${t(preferencesLink(id))}`, { body: { kind: "events", on: false } }),
+    ].entries()) {
+      const [named, reader] = [`rené-${i}@example.test`, `rene-${i}@example.test`];
+      const c = (await ensureContact({ getPool: () => pool }, { email: named, source: "test" }))!;
+      await q("INSERT INTO comms_messages (id, idempotency_key, contact_id, to_email, email_key, kind, origin, subject, status, sent_at) VALUES (?, ?, ?, ?, ?, 'events', 'test', 'x', 'sent', NOW())", [`m-also-${i}`, `k-also-${i}`, c.id, reader, reader]);
+      const done = await press(c.id);
+      expect(done.status, done.text).toBe(200);
+      const own = (await ensureContact({ getPool: () => pool }, { email: reader, source: "test" }))!;
+      expect(own.id).not.toBe(c.id);
+      for (const id of [c.id, own.id]) expect(await q("SELECT kind, state FROM comms_permissions WHERE contact_id = ?", [id])).toEqual([{ kind: "events", state: "no" }]);
+    }
+  });
+
+  it("the preferences page opened from an email's link covers what that link covers", async () => {
+    const DAY = 86_400_000;
+    const [named, reader] = ["rené-page@example.test", "rene-page@example.test"];
+    const c = (await ensureContact({ getPool: () => pool }, { email: named, source: "test" }))!;
+    await q("INSERT INTO comms_messages (id, idempotency_key, contact_id, to_email, email_key, kind, origin, subject, status, sent_at) VALUES ('m-page', 'k-page', ?, ?, ?, 'events', 'test', 'x', 'sent', NOW() - INTERVAL 1 DAY)", [c.id, reader, reader]);
+    const link = signLink("unsubscribe", { c: c.id, k: "paths" }, 365, { now: Date.now() - DAY });
+    const page = await call("GET", `/api/comms/unsubscribe${t(link)}`);
+    const pressed = await call("POST", `/api/comms/unsubscribe${t(link)}`, { form: "List-Unsubscribe=One-Click" });
+    for (const token of [page.body.view.preferencesToken, pressed.body.preferencesToken]) {
+      await q("DELETE FROM comms_permissions WHERE kind = 'events'");
+      expect((await call("POST", `/api/comms/preferences${t(token)}`, { body: { kind: "events", on: false } })).status).toBe(200);
+      const own = (await ensureContact({ getPool: () => pool }, { email: reader, source: "test" }))!;
+      for (const id of [c.id, own.id]) expect(await q("SELECT state FROM comms_permissions WHERE contact_id = ? AND kind = 'events'", [id])).toEqual([{ state: "no" }]);
+    }
+  });
+
   it("refuses a tampered, an expired and a wrong-purpose link, and writes nothing for any of them", async () => {
     const g = await stranger();
     const good = unsubscribeLink(g.id, "letters");

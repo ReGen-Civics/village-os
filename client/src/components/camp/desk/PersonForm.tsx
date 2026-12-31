@@ -32,7 +32,7 @@ export default function PersonForm({ view, person, email = "", act, onDone }: { 
         person && view.host ? (
           <AskTwice
             k="danger"
-            ask={t({ message: `Remove ${name} from the camp? Their answers go too.`, context: "camp desk" })}
+            ask={<>{t({ message: `Remove ${name} from the camp? Their answers go too.`, context: "camp desk" })}{view.openLink ? <> {t({ message: "While the open link is open, they can add themselves again. To keep them out, set their decision to No.", context: "camp desk" })}</> : null}</>}
             yes={t({ message: "Yes, remove them", context: "camp desk" })}
             onYes={async () => { if (await act(() => campCall("DELETE", `/desk/people/${person.id}`), t({ message: `${name} removed.`, context: "camp desk" }))) onDone(true); }}
           >

@@ -50,6 +50,7 @@ import {
 import type { PayCeiling } from "../../shared/crowdpool";
 import { CampaignBusyError, inTransaction, jsonOf, newCrowdpoolId, type Db } from "./crowdpool";
 import { lostConcurrencyRace } from "../db/concurrency";
+import { addressIn, eachTwice, EMAIL_KEY_IN, EMAIL_KEY_IS, NO_ADDRESS, twice } from "./exactAddress";
 
 /** Someone on the offer who may hold a role, with what only the maker and the stewards read. */
 export interface StoredHolder {
@@ -549,8 +550,8 @@ export async function holdersToAsk(db: Db, offerId: string): Promise<Array<{ ref
 /** Keeps the hash of the link sent to one holder. Only while they are still unverified at that address. */
 export async function setHolderConfirmToken(db: Db, offerId: string, ref: string, emailKey: string, tokenHash: string, now: Date = new Date()): Promise<boolean> {
   const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_offer_holders` SET `confirm_token_hash` = ?, `confirm_sent_at` = ? WHERE `offer_id` = ? AND `ref` = ? AND `email_key` = ? AND `verified_at` IS NULL",
-    [tokenHash, now, offerId, ref, emailKey],
+    `UPDATE crowdpool_offer_holders SET confirm_token_hash = ?, confirm_sent_at = ? WHERE offer_id = ? AND ref = ? AND ${EMAIL_KEY_IS} AND verified_at IS NULL`,
+    [tokenHash, now, offerId, ref, ...twice(emailKey)],
   );
   return r.affectedRows > 0;
 }
@@ -978,8 +979,8 @@ export async function offersOfCampaign(db: Db, campaignId: string, opts: { withD
 export async function offersByMaker(db: Db, maker: { userId: string | null; emailKey: string | null }, campaignId: string | null = null): Promise<OfferRecord[]> {
   if (!maker.userId && !maker.emailKey) return [];
   const [rows] = await db.query<RowDataPacket[]>(
-    `${OFFER_SELECT} WHERE ((? IS NOT NULL AND \`user_id\` = ?) OR (? IS NOT NULL AND \`email_key\` = ? AND (? IS NULL OR \`user_id\` IS NULL OR \`user_id\` = ?))) AND (? IS NULL OR \`campaign_id\` = ?) ORDER BY \`created_at\`, \`id\``,
-    [maker.userId, maker.userId, maker.emailKey, maker.emailKey, maker.userId, maker.userId, campaignId, campaignId],
+    `${OFFER_SELECT} WHERE ((? IS NOT NULL AND \`user_id\` = ?) OR (${EMAIL_KEY_IS} AND (? IS NULL OR \`user_id\` IS NULL OR \`user_id\` = ?))) AND (? IS NULL OR \`campaign_id\` = ?) ORDER BY \`created_at\`, \`id\``,
+    [maker.userId, maker.userId, ...twice(maker.emailKey ?? NO_ADDRESS), maker.userId, maker.userId, campaignId, campaignId],
   );
   return hydrate(db, rows);
 }
@@ -1070,10 +1071,10 @@ export async function releaseOffersGoneOnWith(db: Db, userId: string, since: Dat
 }
 
 /** Closing an account: every private link to the person's offers, and the names they chose to show, end at once. */
-export async function endCrowdpoolLinksOf(db: Db, who: { userId: string; emailKey: string | null }): Promise<void> {
+export async function endCrowdpoolLinksOf(db: Db, who: { userId: string; emailKeys: readonly string[] }): Promise<void> {
   await db.query(
-    "UPDATE `crowdpool_offers` SET `show_name` = 0, `display_name` = NULL, `status_token_hash` = NULL WHERE `user_id` = ? OR (`user_id` IS NULL AND ? IS NOT NULL AND `email_key` = ?)",
-    [who.userId, who.emailKey, who.emailKey],
+    `UPDATE crowdpool_offers SET show_name = 0, display_name = NULL, status_token_hash = NULL WHERE user_id = ? OR (user_id IS NULL AND ${EMAIL_KEY_IN})`,
+    [who.userId, ...eachTwice(who.emailKeys)],
   );
 }
 
@@ -1091,8 +1092,8 @@ export async function forgetCrowdpoolPerson(db: Db, who: { userId: string | null
   let changed = 0;
   const keys = who.emailKeys.filter((k) => typeof k === "string" && k.trim() !== "");
   const [offers] = await db.query<RowDataPacket[]>(
-    "SELECT `id` FROM `crowdpool_offers` WHERE (? IS NOT NULL AND `user_id` = ?) OR (`email_key` IN (?) AND (`user_id` IS NULL OR `user_id` = ?))",
-    [who.userId, who.userId, keys.length > 0 ? keys : ["\u0000"], who.userId],
+    `SELECT id FROM crowdpool_offers WHERE (? IS NOT NULL AND user_id = ?) OR (${EMAIL_KEY_IN} AND (user_id IS NULL OR user_id = ?))`,
+    [who.userId, who.userId, ...eachTwice(keys), who.userId],
   );
   const ids = offers.map((o) => String(o.id));
   if (ids.length > 0) {
@@ -1100,8 +1101,8 @@ export async function forgetCrowdpoolPerson(db: Db, who: { userId: string | null
     // other, everybody they named goes, since only their own words put them there.
     const [b] = await db.query<ResultSetHeader>(
       "UPDATE `crowdpool_offer_holders` h JOIN `crowdpool_offers` o ON o.`id` = h.`offer_id` SET h.`name` = NULL, h.`user_id` = NULL, h.`email_key` = NULL, h.`confirm_token_hash` = NULL " +
-        "WHERE h.`offer_id` IN (?) AND (o.`confirmed_at` IS NULL OR h.`ref` = 'self' OR (? IS NOT NULL AND h.`user_id` = ?) OR (h.`email_key` IN (?) AND (h.`user_id` IS NULL OR h.`user_id` = ?)))",
-      [ids, who.userId, who.userId, keys.length > 0 ? keys : ["\u0000"], who.userId],
+        `WHERE h.offer_id IN (?) AND (o.confirmed_at IS NULL OR h.ref = 'self' OR (? IS NOT NULL AND h.user_id = ?) OR (${addressIn("h.email_key")} AND (h.user_id IS NULL OR h.user_id = ?)))`,
+      [ids, who.userId, who.userId, ...eachTwice(keys), who.userId],
     );
     const [c] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_events` SET `note` = NULL WHERE `offer_id` IN (?) AND `note` IS NOT NULL", [ids]);
     const [w] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_parts` SET `unit` = NULL WHERE `unit` IS NOT NULL AND `offer_id` IN (SELECT `id` FROM `crowdpool_offers` WHERE `id` IN (?) AND `confirmed_at` IS NULL)", [ids]);
@@ -1118,9 +1119,9 @@ export async function forgetCrowdpoolPerson(db: Db, who: { userId: string | null
     changed += d.affectedRows + e.affectedRows;
   }
   if (keys.length > 0) {
-    const [f] = await db.query<ResultSetHeader>("DELETE FROM `crowdpool_interest` WHERE `email_key` IN (?) AND (`user_id` IS NULL OR `user_id` = ?)", [keys, who.userId]);
-    const [g] = await db.query<ResultSetHeader>("DELETE FROM `crowdpool_acknowledgements` WHERE `email_key` IN (?) AND (`user_id` IS NULL OR `user_id` = ?)", [keys, who.userId]);
-    const [k] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_holders` SET `name` = NULL, `email_key` = NULL, `confirm_token_hash` = NULL WHERE `email_key` IN (?) AND (`user_id` IS NULL OR `user_id` = ?)", [keys, who.userId]);
+    const [f] = await db.query<ResultSetHeader>(`DELETE FROM crowdpool_interest WHERE ${EMAIL_KEY_IN} AND (user_id IS NULL OR user_id = ?)`, [...eachTwice(keys), who.userId]);
+    const [g] = await db.query<ResultSetHeader>(`DELETE FROM crowdpool_acknowledgements WHERE ${EMAIL_KEY_IN} AND (user_id IS NULL OR user_id = ?)`, [...eachTwice(keys), who.userId]);
+    const [k] = await db.query<ResultSetHeader>(`UPDATE crowdpool_offer_holders SET name = NULL, email_key = NULL, confirm_token_hash = NULL WHERE ${EMAIL_KEY_IN} AND (user_id IS NULL OR user_id = ?)`, [...eachTwice(keys), who.userId]);
     changed += f.affectedRows + g.affectedRows + k.affectedRows;
   }
   if (who.userId) {

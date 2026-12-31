@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import type { MessageDescriptor } from "@lingui/core";
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
-import { CORE_DAYS, DECISIONS, PROPOSALS, isCore, nextStep, type CampPerson, type CampVote, type DeskView } from "@shared/camp";
+import { CORE_DAYS, DECISIONS, PROPOSALS, cameByLink, isCore, nextStep, type CampPerson, type CampVote, type DeskView } from "@shared/camp";
 import { FIELD, HINT } from "@/components/journey/look";
+import { displayLocale } from "@/lib/displayLocale";
 import { useLocaleRerender } from "@/lib/useLocaleRerender";
 import { dayList, longDay, shortWeekday } from "../campDates";
 import { Choice, ROW, Tick } from "../parts";
@@ -26,6 +27,9 @@ export function useNames(view: DeskView): (ids: readonly string[]) => string {
   const { t } = useLingui();
   return (ids) => ids.map((id) => (id === view.me ? t({ message: "you", context: "camp desk, among the names of who voted" }) : view.names[id] || t({ message: "somebody", context: "camp desk, among the names of who voted" }))).join(", ");
 }
+
+/** The day something was marked, short: "5 Jan". */
+export const markedOn = (when: string): string => new Intl.DateTimeFormat(displayLocale(), { day: "numeric", month: "short" }).format(new Date(when));
 
 /** Somebody who is not being invited this time, and is owed a kind reply. The core team hold their place whatever is marked. */
 export const heldBack = (p: CampPerson): boolean => !isCore(p) && (p.decision === "no" || p.decision === "wait");
@@ -121,6 +125,7 @@ export function LeadPick({ p, desk }: { p: CampPerson; desk: Desk }) {
 
 export function Mark({ p, desk, what }: { p: CampPerson; desk: Desk; what: "invited" | "emailed" | "kind" }) {
   const { t } = useLingui();
+  if (what === "invited" && cameByLink(p)) return null; // the link invited them, and it says so under their name
   const label = { invited: t({ message: "Personal invite sent", context: "camp desk" }), emailed: t({ message: "Email sent", context: "camp desk" }), kind: t({ message: "Kind reply sent", context: "camp desk" }) }[what];
   return <Tick checked={p[what]} aria-label={`${label}: ${p.name}`} onTick={(on) => void desk.change(p, { [what]: on }, `${p.name}: ${on ? label : t({ message: "unmarked", context: "camp desk, a tick was taken away" })}.`)}>{label}</Tick>;
 }
@@ -156,11 +161,13 @@ export function usePart(desk: Desk, named: boolean): (p: CampPerson, part: Part)
 /** Who a row is about: the name (drawn by the caller), how many come with it, the role, the note and what is next. */
 export function About({ p, view, children }: { p: CampPerson; view: DeskView; children: ReactNode }) {
   const { t } = useLingui();
+  const day = cameByLink(p) && p.invitedAt ? markedOn(p.invitedAt) : "";
   return (
     <div className="min-w-0">
       {children}
       {p.seats > 1 ? <span className={HINT}> {t({ message: `(${p.seats} people)`, context: "camp desk, how many come with one name" })}</span> : null}
       <p className="text-foreground">{p.role || t({ message: "Role to confirm", context: "camp desk" })}</p>
+      {day ? <p className={`${HINT} mt-1`}>{t({ message: `Came by the open link, ${day}`, context: "camp desk, somebody who added themselves, and the day" })}</p> : null}
       {p.note ? <p className={`${HINT} mt-1 whitespace-pre-line break-words`}>{p.note}</p> : null}
       <NextLine p={p} view={view} />
     </div>

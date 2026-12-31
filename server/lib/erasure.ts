@@ -175,10 +175,11 @@ import { eraseIntentsForMember } from "./intents";
 import { forgetMemberNeeds } from "./needs";
 import { forgetMemberJournal } from "./journal";
 import { forgetMemberHiddenMap, hiddenMapDir } from "./hiddenMap";
-import { extraKeysOf, forgetCampPerson } from "./camp";
+import { forgetCampPerson } from "./camp";
+import { extraAddressesOf } from "./provedAddresses";
 import { villageId as currentVillageId } from "./economy";
 import { forgetMemberGeneKeys } from "./geneKeys";
-import { forgetMemberRites } from "../repos/rites";
+import { forgetInterestAt, forgetMemberRites } from "../repos/rites";
 import { forgetMemberPlaces } from "../repos/seasonPlaces";
 import { forgetCircleAnswersBy } from "../repos/circlePlaces";
 import { forgetMemberCrew } from "../repos/seasonCrew";
@@ -248,6 +249,11 @@ import { releaseOpenClaimsOf } from "../repos/questClaimErasure";
 import { deleteStepSubmissionsOfMember, stepSubmissionsOfMember } from "../repos/questStepSubmissions";
 import { revokeAccessOfMember } from "../repos/investorAccess";
 import { forgetDraftsAt } from "../routes/applicationDrafts";
+import { forgetLookAt } from "../routes/visitorLook";
+import { isAddressTaken } from "../repos/exactAddress";
+import { deletePortalCodesFor } from "../repos/portalCodes";
+import { deletePortalEntriesFor } from "../repos/portalEntries";
+import { deleteVisitorAt } from "../repos/portalVisitors";
 import { clearFeedbackShotsOfMember, feedbackShotsOfMember } from "../repos/feedbackScreenshots";
 import { forgetFixDeskTracesOf } from "../repos/fixDesk";
 import { feedbackShotsDir } from "./feedback";
@@ -376,6 +382,19 @@ const realEmailKey = (target: any): string => {
   return email && !isTombstone({ email }) ? emailKeyOf(email) : "";
 };
 
+/**
+ * Every address the account proved, as match keys: the real one above when it is known, and each extra one (0430). Read
+ * before the first step and held on the record, because "member-emails" deletes the table's rows (`asTheyWere`). Every
+ * step that finds rows by an address goes over all of them, and an address nobody proved is never among them.
+ */
+const provedKeys = (target: any): string[] => Array.from(new Set([realEmailKey(target), ...((target?.extraKeys ?? []) as string[])])).filter(Boolean);
+
+/** The same, for a step that also finds rows by the account: with no address known it still runs once, with none. */
+const eachKey = (target: any): string[] => {
+  const keys = provedKeys(target);
+  return keys.length ? keys : [""];
+};
+
 /** The address an account never proved, as a match key, for the steps that must leave it out; "" when it was proved or is not known. */
 const unprovedKey = (target: any): string => String(target?.unprovedKey ?? "");
 
@@ -391,10 +410,10 @@ const realName = (target: any): string | null => {
   return name && name !== ANON ? name : null;
 };
 
-/** The real name and the real address, whichever of the two the sweep still knows. */
+/** The real name and the addresses, whichever of them the sweep still knows. */
 const knownAs = (target: any): string[] => {
   const email = String(target?.email ?? "");
-  return [realName(target) ?? "", email && !isTombstone({ email }) ? email : ""].filter(Boolean);
+  return [realName(target) ?? "", email && !isTombstone({ email }) ? email : "", ...provedKeys(target)].filter(Boolean);
 };
 
 /**
@@ -490,9 +509,6 @@ export async function endPermissionHoldings(
   });
   for (const h of gone) if (h.roleId) await closeTermOfPlace(pool, { ...h, roleId: h.roleId }, userId);
 }
-
-/** A duplicate key on the users table's address, the one collision the tombstone answers. */
-const isAddressTaken = (err: any): boolean => err?.code === "ER_DUP_ENTRY" && /users_email_unique/.test(String(err?.message ?? ""));
 
 /**
  * Close the account: the update the "tombstone" step makes, and the reason
@@ -679,7 +695,7 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       // "submission-words-after-tombstone", which every record runs.
       name: "submissions",
       run: async () => {
-        await forgetSubmissionWords(pool, submissionsRepo, { userId: target.id, emailKey: realEmailKey(target), knownAs: knownAs(target) }, (file) => unlinkAttachment(deps, file));
+        await forgetSubmissionWords(pool, submissionsRepo, { userId: target.id, emailKeys: provedKeys(target), knownAs: knownAs(target) }, (file) => unlinkAttachment(deps, file));
       },
     },
     {
@@ -796,7 +812,9 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       // gone nothing says so: their place on its list goes first, in this step.
       name: "member-emails",
       run: async () => {
-        for (const emailKey of await extraKeysOf(pool, String(target.id))) await forgetCampPerson(pool, { emailKey });
+        // One attached since the sweep began is theirs as well, and this is the last read of the table.
+        target.extraKeys = Array.from(new Set([...(target.extraKeys ?? []), ...(await extraAddressesOf(pool, String(target.id)))]));
+        for (const emailKey of target.extraKeys) await forgetCampPerson(pool, { emailKey });
         await forgetMemberEmails(pool, target.id);
       },
     },
@@ -851,7 +869,7 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       // address is still theirs. A delete keyed on them, so a resume deletes nothing twice.
       name: "investor-access",
       run: async () => {
-        await revokeAccessOfMember(pool, target.id, realEmailKey(target));
+        for (const key of eachKey(target)) await revokeAccessOfMember(pool, target.id, key);
       },
     },
     {
@@ -993,8 +1011,7 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
        */
       name: "camp-guest-list",
       run: async () => {
-        const key = realEmailKey(target);
-        if (key) await forgetCampPerson(pool, { emailKey: key });
+        for (const emailKey of provedKeys(target)) await forgetCampPerson(pool, { emailKey });
       },
     },
     {
@@ -1113,8 +1130,7 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
        */
       name: "guest-places-after-tombstone",
       run: async () => {
-        const key = realEmailKey(target);
-        for (const contact of await contactsForPerson(pool, { userId: target.id, emailKeys: key ? [key] : [], unprovedKey: unprovedKey(target) })) {
+        for (const contact of await contactsForPerson(pool, { userId: target.id, emailKeys: provedKeys(target), unprovedKey: unprovedKey(target) })) {
           await releasePlacesOf(pool, guestPersonKey(contact.id));
         }
       },
@@ -1146,9 +1162,8 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
        */
       name: "comms",
       run: async () => {
-        const key = realEmailKey(target);
         const unproved = unprovedKey(target);
-        await forgetCommsAndHandOffs(pool, { userId: target.id, emailKeys: key ? [key] : [], unprovedKey: unproved, name: String(target.name ?? "") });
+        await forgetCommsAndHandOffs(pool, { userId: target.id, emailKeys: provedKeys(target), unprovedKey: unproved, name: String(target.name ?? "") });
         if (unproved) {
           const who = { userId: String(target.id), emailKey: unproved, name: String(target.name ?? ""), joinedAt: target.joinedAt ?? null };
           await forgetNoticesByKey(pool, (await enrollmentsStartedBy(pool, who)).map(pathHandoffKey));
@@ -1192,8 +1207,7 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
        */
       name: "role-waitlist-after-tombstone",
       run: async () => {
-        const key = realEmailKey(target);
-        await forgetWaitlistOf(pool, { userId: target.id, emailKeys: key ? [key] : [] });
+        await forgetWaitlistOf(pool, { userId: target.id, emailKeys: provedKeys(target) });
       },
     },
     {
@@ -1205,10 +1219,9 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
        */
       name: "crowdpool-after-tombstone",
       run: async () => {
-        const key = realEmailKey(target);
         // Set only on a closing that finished before this step existed (the backfill): its person may have come back since.
         const closedAt = (await erasureRecord(pool, String(target.id)))?.finishedAt ?? null;
-        await closeCrowdpoolOf(pool, { userId: String(target.id), emailKeys: key ? [key] : [], closedAt });
+        await closeCrowdpoolOf(pool, { userId: String(target.id), emailKeys: provedKeys(target), closedAt });
       },
     },
     {
@@ -1416,12 +1429,11 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
        */
       name: "relayed-mail-after-tombstone",
       run: async () => {
-        const key = realEmailKey(target);
         await forgetHousingAlertsOf(pool, {
           userId: target.id,
           name: String(target.name ?? ""),
           keys: await housingAddressesOf(pool, target.id),
-          ownKeys: key ? [key] : [],
+          ownKeys: provedKeys(target),
         });
       },
     },
@@ -1463,7 +1475,7 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
        */
       name: "submission-words-after-tombstone",
       run: async () => {
-        await forgetSubmissionWords(pool, submissionsRepo, { userId: target.id, emailKey: realEmailKey(target), knownAs: knownAs(target) }, (file) => unlinkAttachment(deps, file));
+        await forgetSubmissionWords(pool, submissionsRepo, { userId: target.id, emailKeys: provedKeys(target), knownAs: knownAs(target) }, (file) => unlinkAttachment(deps, file));
       },
     },
     {
@@ -1572,12 +1584,9 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
        */
       name: "housing-reservations-after-tombstone",
       run: async () => {
-        await scrubReservationsOf(pool, {
-          userId: target.id,
-          emailKey: realEmailKey(target),
-          name: ANON,
-          address: tombstoneAddress(target.id),
-        });
+        for (const emailKey of eachKey(target)) {
+          await scrubReservationsOf(pool, { userId: target.id, emailKey, name: ANON, address: tombstoneAddress(target.id) });
+        }
       },
     },
     {
@@ -1643,7 +1652,7 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       // Orders (0032): a value row, so the order stays; the address beside the tombstone's name goes.
       name: "purchase-emails-after-tombstone",
       run: async () => {
-        await forgetPayerEmailOf(pool, { userId: target.id, emailKey: realEmailKey(target) });
+        for (const emailKey of eachKey(target)) await forgetPayerEmailOf(pool, { userId: target.id, emailKey });
       },
     },
     {
@@ -1696,7 +1705,7 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
     {
       /*
        * Their public applications (open role proposals, 0305; security sweep,
-       * 14 Nov 2026): every one made from their real address, and every one
+       * 14 Nov 2026): every one made from an address they proved, and every one
        * whose invitation reached their account. One still waiting is closed
        * as withdrawn; each is anonymised with the one list every anonymising
        * path uses (`ANONYMISE_REMOVES`: links, files, references, the check,
@@ -1708,21 +1717,38 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       name: "open-proposals-after-tombstone",
       run: async () => {
         const at = new Date();
-        for (const id of await openProposalsOfMember(pool, { emailKey: realEmailKey(target), userId: String(target.id ?? "") })) {
-          // The review's words and files go in the erasure itself, voice reflections and recordings off the disk too
-          // (QA pass 3: they waited for the next tidy). One path for this and the applicant's own erase (applicantErasure.ts).
-          await eraseOpenProposal(pool, id, at, deps.proposalFileDir);
+        for (const emailKey of eachKey(target)) {
+          for (const id of await openProposalsOfMember(pool, { emailKey, userId: String(target.id ?? "") })) {
+            // The review's words and files go in the erasure itself, voice reflections and recordings off the disk too
+            // (QA pass 3: they waited for the next tidy). One path for this and the applicant's own erase (applicantErasure.ts).
+            await eraseOpenProposal(pool, id, at, deps.proposalFileDir);
+          }
         }
       },
     },
     {
-      // A saved, unsent application at their address, with its files (7 Dec 2026): the same delete a visitor's own
+      // A saved, unsent application at an address of theirs, with its files (7 Dec 2026): the same delete a visitor's own
       // "delete my data" runs (server/lib/forgetVisitorAddress.ts). After the tombstone for the reason the step above
-      // gives, keyed on the address they had. A finished erasure is not given it (BACKFILL_LEAVES_OUT says why).
+      // gives, keyed on the addresses they had. A finished erasure is not given it (BACKFILL_LEAVES_OUT says why).
       name: "application-drafts-after-tombstone",
       run: async () => {
-        const key = realEmailKey(target);
-        if (key) await forgetDraftsAt(pool, key, deps.proposalFileDir);
+        for (const key of provedKeys(target)) await forgetDraftsAt(pool, key, deps.proposalFileDir);
+      },
+    },
+    {
+      // What the entrance kept of them as a visitor, at every address they proved: each entry with the pages it opened,
+      // the codes mailed there, the request to join, the look they filled out with its photo, and the name left at a door. The rest of a visitor's
+      // own "delete my data" is the steps above. After the tombstone for the reason they give: an entry can be made until
+      // the sessions end. A finished erasure is not given it (BACKFILL_LEAVES_OUT says why).
+      name: "visitor-rows-after-tombstone",
+      run: async () => {
+        for (const key of provedKeys(target)) {
+          await forgetLookAt(pool, key, deps.uploadsDir);
+          await deletePortalCodesFor(pool, key);
+          await deleteVisitorAt(pool, key);
+          await deletePortalEntriesFor(pool, key);
+          await forgetInterestAt(pool, key);
+        }
       },
     },
     /*
@@ -2400,11 +2426,20 @@ async function runSweep(
 /**
  * Who this row says the member is, for `member_erasures` to hold, or null when
  * the row is already a tombstone and says nothing true about them.
+ *
+ * The extra addresses are the ones in the table now, with the ones an earlier attempt held: that attempt may have deleted
+ * the table's rows and stopped before the steps that need them.
  */
 async function identityOf(pool: Pool, row: any): Promise<ErasedIdentity | null> {
   if (!isNamed(row)) return null;
   const email = String(row.email);
-  return { name: String(row?.name ?? ""), email, handle: row?.handle == null ? null : String(row.handle), proved: await ownsItsAddress(row, pool) };
+  return { name: String(row?.name ?? ""), email, handle: row?.handle == null ? null : String(row.handle), proved: await ownsItsAddress(row, pool), extras: await extrasHeld(pool, String(row.id)) };
+}
+
+/** The extra addresses an account proved: in the table now, or held by an attempt that has not finished. */
+async function extrasHeld(pool: Pool, userId: string): Promise<string[]> {
+  const held = (await erasedIdentity(pool, userId))?.extras ?? [];
+  return Array.from(new Set([...(await extraAddressesOf(pool, userId)), ...held]));
 }
 
 /** A row that still says who the member is. */
@@ -2433,6 +2468,9 @@ const isNamed = (row: any): boolean => !!row?.email && !isTombstone({ email: Str
  * the limit the comms step states; such a handle comes back null. The name
  * still comes back.
  *
+ * EVERY EXTRA ADDRESS THEY PROVED COMES BACK WITH THEM, under `extraKeys`, by the same rule: one another account
+ * holds now is left out.
+ *
  * AN ADDRESS THE ACCOUNT NEVER PROVED IS NOT HANDED BACK EITHER, on any run.
  * An address counts as the account's own once it is proved, or the account is
  * an accepted member's (`ownsItsAddress`, ./applicantAccount.ts). Until then it goes under `unprovedKey`, for the
@@ -2443,8 +2481,12 @@ const isNamed = (row: any): boolean => !!row?.email && !isTombstone({ email: Str
  */
 async function asTheyWere(pool: Pool, target: any): Promise<any> {
   const held = await erasedIdentity(pool, String(target.id));
-  if (isNamed(target)) return (held?.proved ?? (await ownsItsAddress(target, pool))) ? target : { ...target, email: "", unprovedKey: emailKeyOf(String(target.email)) };
-  if (!held) return target;
+  const extraKeys: string[] = [];
+  for (const emailKey of await extrasHeld(pool, String(target.id))) {
+    if (!(await heldByAnotherAccount(pool, String(target.id), { emailKey, handle: null })).email) extraKeys.push(emailKey);
+  }
+  if (isNamed(target)) return (held?.proved ?? (await ownsItsAddress(target, pool))) ? { ...target, extraKeys } : { ...target, extraKeys, email: "", unprovedKey: emailKeyOf(String(target.email)) };
+  if (!held) return { ...target, extraKeys };
   const unproved = held.proved === true ? {} : { unprovedKey: emailKeyOf(held.email) };
   const taken = await heldByAnotherAccount(pool, String(target.id), { emailKey: emailKeyOf(held.email), handle: held.handle });
   return {
@@ -2452,6 +2494,7 @@ async function asTheyWere(pool: Pool, target: any): Promise<any> {
     name: held.name,
     email: taken.email || held.proved !== true ? "" : held.email,
     handle: taken.handle ? null : held.handle,
+    extraKeys,
     ...unproved,
   };
 }
@@ -2743,6 +2786,8 @@ export const BACKFILL_LEAVES_OUT: Readonly<Record<string, string>> = {
     "its table is new in migration 0432, so no member whose erasure finished before it can have filed there",
   "application-drafts-after-tombstone":
     "it finds a draft by the address the tombstone took, which a finished record no longer holds, and the cleanup deletes every draft 30 days after its last save anyway",
+  "visitor-rows-after-tombstone":
+    "it finds what a visitor left by the addresses the member had, which a finished record no longer holds",
   "feedback-screenshots-after-tombstone":
     "its column is new in migration 0443, so no member whose erasure finished before it can have sent a screenshot",
   "sera-answers-after-tombstone":

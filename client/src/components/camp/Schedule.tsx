@@ -13,7 +13,7 @@ import { blockTime, lead, longDay, shortDate, shortWeekday, villageNow, weekday 
 import BlockForm from "./BlockForm";
 import { Interest } from "./OfferCard";
 import OfferForm from "./OfferForm";
-import { AskTwice, Btn, By, Form, Long, Panel, ROW, Said, titleOf, type Act } from "./parts";
+import { AskTwice, Btn, By, Form, Long, Panel, Photos, ROW, Said, titleOf, type Act } from "./parts";
 
 const LEFT = ["learned", "needed", "carried"] as const;
 const NOTHING = { learned: "", needed: "", carried: "" };
@@ -111,6 +111,7 @@ export default function Schedule({ view, act }: { view: GuestView; act: Act }) {
         <p className={`${HINT} flex items-center gap-2`}><span aria-hidden="true"><MoonPhase size="sm" date={new Date(`${chosen}T23:59:00Z`)} /></span>{t({ message: "The moon that night", context: "camp" })}</p>
       </div>
       {plan ? <Said en={plan.text} es={plan.textEs} quiet x="mt-1" /> : null}
+      <Photos all={view.pictures} day={chosen} />
 
       {blocks.length ? (
         <ol className="mt-5 grid gap-4">

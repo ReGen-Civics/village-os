@@ -35,6 +35,8 @@ import { ownsItsAddress } from "../lib/applicantAccount";
 import { teamAlertNames } from "../lib/housing";
 import { languageOfMember } from "../lib/mailLanguage";
 import { shownSubject } from "./commsMessages";
+import { addressIn, addressIs, addressOfKey, eachTwice, EMAIL_KEY_IN, EMAIL_KEY_IS, heldBesides, leftAccount, leftBy, linkedAccount, linkedAddress, NO_ADDRESS, notMistakenFor, onlyMeets, twice } from "./exactAddress";
+import { extrasFor } from "./memberEmails";
 import { requestNamesAt, type RequestNames } from "./housing";
 
 const VILLAGE = "local";
@@ -66,6 +68,19 @@ export interface PersonListRow {
   suppression: string | null;
 }
 
+/** The address a contact row is for, whichever way it is filed (./exactAddress.ts). */
+const keyOfRow = (r: RowDataPacket): string => addressOfKey(String(r.email_key), emailKeyOf(String(r.email)));
+
+/** Why mail to each of these addresses is stopped, for the ones where it is; every stopped address when `keys` is null. */
+async function reasonsStopped(pool: Pool, keys: string[] | null): Promise<Map<string, string>> {
+  if (keys && !keys.length) return new Map();
+  const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the suppressions behind one page of the address book, by address
+    `SELECT email_key, reason FROM comms_suppressions WHERE village_id = ?${keys ? ` AND ${EMAIL_KEY_IN}` : ""}`,
+    [VILLAGE, ...(keys ? eachTwice(keys) : [])],
+  );
+  return new Map(rows.map((r) => [addressOfKey(String(r.email_key)), String(r.reason)]));
+}
+
 /**
  * One page of the address book, newest first, with how many emails each
  * person has had. `q` matches the address or the name, as typed.
@@ -75,15 +90,14 @@ export async function searchPeople(
   input: { q?: string; limit: number; offset: number },
 ): Promise<{ rows: PersonListRow[]; total: number }> {
   const q = String(input.q ?? "").trim().toLowerCase();
-  const where = q ? "AND (c.email_key LIKE ? ESCAPE '\\\\' OR LOWER(c.name) LIKE ? ESCAPE '\\\\')" : "";
+  const where = q ? "AND (c.email LIKE ? ESCAPE '\\\\' OR LOWER(c.name) LIKE ? ESCAPE '\\\\')" : "";
   const like = `%${likeEscape(q)}%`;
   const params: unknown[] = q ? [VILLAGE, like, like] : [VILLAGE];
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the address book with each person's email count, bounded by LIMIT
-    "SELECT c.id, c.email, c.name, c.user_id, c.first_source, UNIX_TIMESTAMP(c.created_at) AS created_at, " +
+    `SELECT c.id, c.email_key, c.email, c.name, c.user_id, ${linkedAddress("c")}, c.first_source, UNIX_TIMESTAMP(c.created_at) AS created_at, ` +
       "(SELECT COUNT(*) FROM comms_messages m WHERE m.contact_id = c.id) AS messages, " +
-      "(SELECT UNIX_TIMESTAMP(MAX(m2.created_at)) FROM comms_messages m2 WHERE m2.contact_id = c.id) AS last_message_at, " +
-      "s.reason AS suppression " +
-      "FROM comms_contacts c LEFT JOIN comms_suppressions s ON s.village_id = c.village_id AND s.email_key = c.email_key " +
+      "(SELECT UNIX_TIMESTAMP(MAX(m2.created_at)) FROM comms_messages m2 WHERE m2.contact_id = c.id) AS last_message_at " +
+      "FROM comms_contacts c " +
       `WHERE c.village_id = ? ${where} ORDER BY c.created_at DESC, c.id LIMIT ? OFFSET ?`,
     [...params, Math.max(1, Math.trunc(input.limit)), Math.max(0, Math.trunc(input.offset))],
   );
@@ -91,17 +105,18 @@ export async function searchPeople(
     `SELECT COUNT(*) AS n FROM comms_contacts c WHERE c.village_id = ? ${where}`,
     params,
   );
+  const stopped = await reasonsStopped(pool, rows.map(keyOfRow));
   return {
     rows: rows.map((r) => ({
       id: String(r.id),
       email: String(r.email),
       name: str(r.name),
-      userId: str(r.user_id),
+      userId: linkedAccount(r),
       firstSource: String(r.first_source),
       createdAt: Number(r.created_at),
       messages: Number(r.messages ?? 0),
       lastMessageAt: num(r.last_message_at),
-      suppression: str(r.suppression),
+      suppression: stopped.get(keyOfRow(r)) ?? null,
     })),
     total: Number(count[0]?.n ?? 0),
   };
@@ -122,10 +137,10 @@ export interface PersonContact {
 
 const contactOf = (r: RowDataPacket): PersonContact => ({
   id: String(r.id),
-  emailKey: String(r.email_key),
+  emailKey: keyOfRow(r),
   email: String(r.email),
   name: str(r.name),
-  userId: str(r.user_id),
+  userId: linkedAccount(r),
   firstSource: String(r.first_source),
   timezone: str(r.timezone),
   createdAt: Number(r.created_at),
@@ -133,7 +148,7 @@ const contactOf = (r: RowDataPacket): PersonContact => ({
 });
 
 const CONTACT_COLUMNS =
-  "id, email_key, email, name, user_id, first_source, timezone, " +
+  `id, email_key, email, name, user_id, ${linkedAddress("comms_contacts")}, first_source, timezone, ` +
   "UNIX_TIMESTAMP(created_at) AS created_at, UNIX_TIMESTAMP(updated_at) AS updated_at";
 
 /** One contact with its dates, or null. */
@@ -158,13 +173,13 @@ export interface SuppressionRow {
 export async function suppressionOf(pool: Pool, emailKey: string): Promise<SuppressionRow | null> {
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: one suppression by its primary key, read for the person page
     "SELECT email_key, reason, detail, created_by, UNIX_TIMESTAMP(created_at) AS created_at " +
-      "FROM comms_suppressions WHERE village_id = ? AND email_key = ? LIMIT 1",
-    [VILLAGE, emailKey],
+      `FROM comms_suppressions WHERE village_id = ? AND ${EMAIL_KEY_IS} LIMIT 1`,
+    [VILLAGE, ...twice(emailKey)],
   );
   const r = rows[0];
   if (!r) return null;
   return {
-    emailKey: String(r.email_key),
+    emailKey: addressOfKey(String(r.email_key), emailKey),
     reason: String(r.reason),
     detail: str(r.detail),
     createdBy: str(r.created_by),
@@ -272,19 +287,19 @@ export interface PeopleCsvRow {
  */
 export async function peopleForCsv(pool: Pool): Promise<PeopleCsvRow[]> {
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the address book for an admin export, one row per contact
-    "SELECT c.email, c.name, c.user_id, c.first_source, UNIX_TIMESTAMP(c.created_at) AS created_at, " +
-      "GROUP_CONCAT(CONCAT(p.kind, ':', p.state) ORDER BY p.kind SEPARATOR ',') AS answers, s.reason AS suppression " +
+    `SELECT c.email_key, c.email, c.name, c.user_id, ${linkedAddress("c")}, c.first_source, UNIX_TIMESTAMP(c.created_at) AS created_at, ` +
+      "GROUP_CONCAT(CONCAT(p.kind, ':', p.state) ORDER BY p.kind SEPARATOR ',') AS answers " +
       "FROM comms_contacts c " +
       "LEFT JOIN comms_permissions p ON p.contact_id = c.id " +
-      "LEFT JOIN comms_suppressions s ON s.village_id = c.village_id AND s.email_key = c.email_key " +
-      "WHERE c.village_id = ? GROUP BY c.id, c.email, c.name, c.user_id, c.first_source, c.created_at, s.reason " +
+      "WHERE c.village_id = ? GROUP BY c.id, c.email_key, c.email, c.name, c.user_id, c.first_source, c.created_at " +
       "ORDER BY c.created_at, c.id",
     [VILLAGE],
   );
+  const stopped = await reasonsStopped(pool, null);
   return rows.map((r) => ({
     email: String(r.email),
     name: str(r.name),
-    userId: str(r.user_id),
+    userId: linkedAccount(r),
     firstSource: String(r.first_source),
     createdAt: Number(r.created_at),
     answers: String(r.answers ?? "")
@@ -294,7 +309,7 @@ export async function peopleForCsv(pool: Pool): Promise<PeopleCsvRow[]> {
         const [kind, state] = pair.split(":");
         return { kind: String(kind), state: String(state ?? "") };
       }),
-    suppression: str(r.suppression),
+    suppression: stopped.get(keyOfRow(r)) ?? null,
   }));
 }
 
@@ -308,6 +323,11 @@ export async function peopleForCsv(pool: Pool): Promise<PeopleCsvRow[]> {
  * two match (`upsertContact`), and the address counts as the account's own once it is proved. With it set,
  * that row is left out here, and of the mail sent there only what was written to the account counts
  * (`accountMail`).
+ *
+ * WHOSE A ROW IS. A contact is an account's when its address is one of the account's, and never when another account holds
+ * the address or when it only meets one of theirs (`linkedAccount`, ./exactAddress.ts). An email is the account's it was
+ * written to, and one written to no account is whose address it went to (`theirMail`). A contact whose address left the
+ * account is still the account's here, until somebody else uses the address (`leftAccount`).
  */
 interface Who {
   userId?: string | null;
@@ -315,17 +335,36 @@ interface Who {
   unprovedKey?: string;
 }
 
+/** Every address this read knows as the person's, the unproved one included, for telling theirs from one that only meets it. */
+const knownKeys = (who: Who): string[] => [...(who.emailKeys ?? []), who.unprovedKey ?? ""].filter(Boolean);
+
 /** The ledger rows written to this account, as SQL and its parameters. See `Who` for the address left out. */
 function accountMail(userId: string, unprovedKey?: string): { sql: string; params: unknown[] } {
   if (!unprovedKey) return { sql: "user_id = ?", params: [userId] };
   return {
-    sql: `(user_id = ? AND (email_key <> ? OR (letter_id IS NULL AND (enrollment_id IS NULL OR enrollment_id IN (SELECT e.id FROM comms_enrollments e WHERE ${STARTED_BY})))))`,
-    params: [userId, unprovedKey, userId, userId],
+    sql: `(user_id = ? AND (NOT ${EMAIL_KEY_IS} OR (letter_id IS NULL AND (enrollment_id IS NULL OR enrollment_id IN (SELECT e.id FROM comms_enrollments e WHERE ${STARTED_BY})))))`,
+    params: [userId, ...twice(unprovedKey), userId, userId],
   };
 }
 
+/** The ledger rows that are this person's (see `Who`), as SQL on `comms_messages` and its parameters. Null when nothing names them. */
+function theirMail(who: Who, k: PersonKeys): { sql: string; params: unknown[] } | null {
+  const at = [...(k.contactIds.length ? ["contact_id IN (?)"] : []), ...(k.emailKeys.length ? [EMAIL_KEY_IN] : [])].join(" OR ");
+  const atParams = [...(k.contactIds.length ? [k.contactIds] : []), ...(k.emailKeys.length ? eachTwice(k.emailKeys) : [])];
+  const mail = k.userId ? accountMail(k.userId, who.unprovedKey) : null;
+  const parts = [...(at ? [mail ? `((${at}) AND (user_id IS NULL OR user_id = ?))` : `(${at})`] : []), ...(mail ? [`(${mail.sql} AND NOT ${WRITTEN_TO_ANOTHER})`] : [])];
+  if (!parts.length) return null;
+  return {
+    sql: `((${parts.join(" OR ")}) AND ${notMistakenFor("email_key")})`,
+    params: [...atParams, ...(at && mail ? [k.userId] : []), ...(mail ? mail.params : []), ...eachTwice([...knownKeys(who), ...k.emailKeys])],
+  };
+}
+
+/** The email went to an address that an account other than the one it names held by then. */
+const WRITTEN_TO_ANOTHER = heldBesides("comms_messages.email_key", "comms_messages.user_id", "comms_messages.created_at");
+
 /** A journey this account started: its facts name the account, where one the address started signed out names nobody or a guest. */
-const STARTED_BY = "(JSON_UNQUOTE(JSON_EXTRACT(e.facts, '$.userId')) = ? OR JSON_UNQUOTE(JSON_EXTRACT(e.facts, '$.personKey')) = ?)";
+export const STARTED_BY = "(JSON_UNQUOTE(JSON_EXTRACT(e.facts, '$.userId')) = ? OR JSON_UNQUOTE(JSON_EXTRACT(e.facts, '$.personKey')) = ?)";
 
 /** The contacts that are this person: linked to their account, or filed under one of their addresses. */
 export async function contactsForPerson(
@@ -336,19 +375,25 @@ export async function contactsForPerson(
   const clauses: string[] = [];
   const params: unknown[] = [VILLAGE];
   if (who.userId) {
-    clauses.push(who.unprovedKey ? "(user_id = ? AND email_key <> ?)" : "user_id = ?");
-    params.push(who.userId, ...(who.unprovedKey ? [who.unprovedKey] : []));
+    clauses.push(who.unprovedKey ? `(user_id = ? AND NOT ${EMAIL_KEY_IS})` : "user_id = ?");
+    params.push(who.userId, ...(who.unprovedKey ? twice(who.unprovedKey) : []));
+  }
+  if (who.userId) {
+    clauses.push("user_id = ?");
+    params.push(leftBy(who.userId));
   }
   if (keys.length) {
-    clauses.push("email_key IN (?)");
-    params.push(keys);
+    clauses.push(EMAIL_KEY_IN);
+    params.push(...eachTwice(keys));
   }
   if (!clauses.length) return [];
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the address book, the rows that are one person
     `SELECT ${CONTACT_COLUMNS} FROM comms_contacts WHERE village_id = ? AND (${clauses.join(" OR ")}) ORDER BY created_at, id`,
     params,
   );
-  return rows.map(contactOf);
+  const known = knownKeys(who);
+  const left = new Set(who.userId ? rows.filter((r) => leftAccount(r, String(who.userId))).map((r) => String(r.id)) : []);
+  return rows.map(contactOf).filter((c) => known.includes(c.emailKey) || left.has(c.id) || (c.userId !== null && !known.some((k) => onlyMeets(k, c.emailKey))));
 }
 
 interface PersonKeys {
@@ -416,7 +461,7 @@ export async function exportCommsPerson(
     (await pool.query<RowDataPacket[]>(sql, params))[0]; // module-review-ok: the data export's read-only reads, each keyed on this one person
   const none = (list: unknown[]) => list.length === 0;
   const ids = k.contactIds;
-  const mail = k.userId ? accountMail(k.userId, who.unprovedKey) : null;
+  const mail = theirMail(who, k);
   const shown = (list: RowDataPacket[]) => list.map((r) => ({ ...r, subject: shownSubject(String(r.origin), String(r.subject)) }));
   return {
     contacts: none(ids)
@@ -430,25 +475,23 @@ export async function exportCommsPerson(
       : await rows("SELECT kind, state, basis, source, evidence, changed_at FROM comms_permissions WHERE contact_id IN (?)", [ids]),
     suppressions: none(k.emailKeys)
       ? []
-      : await rows(
-          "SELECT email_key, reason, detail, created_at FROM comms_suppressions WHERE village_id = ? AND email_key IN (?)",
-          [VILLAGE, k.emailKeys],
-        ),
-    emails:
-      none(ids) && !k.userId
-        ? []
-        : shown(await rows(
-            "SELECT id, to_email, kind, origin, subject, status, skip_reason, body_text, body_html, reply_to, created_at, " +
-              "sent_at, delivered_at, bounced_at, complained_at FROM comms_messages WHERE village_id = ? AND (" +
-              [...(none(ids) ? [] : ["contact_id IN (?)"]), ...(mail ? [mail.sql] : [])].join(" OR ") +
-              ") ORDER BY created_at, id",
-            [VILLAGE, ...(none(ids) ? [] : [ids]), ...(mail ? mail.params : [])],
-          )),
+      : (await rows(
+          `SELECT email_key, reason, detail, created_at FROM comms_suppressions WHERE village_id = ? AND ${EMAIL_KEY_IN}`,
+          [VILLAGE, ...eachTwice(k.emailKeys)],
+        )).map((r) => ({ ...r, email_key: addressOfKey(String(r.email_key)) })),
+    emails: !mail
+      ? []
+      : shown(await rows(
+          "SELECT id, to_email, kind, origin, subject, status, skip_reason, body_text, body_html, reply_to, created_at, " +
+            `sent_at, delivered_at, bounced_at, complained_at FROM comms_messages WHERE village_id = ? AND ${mail.sql} ORDER BY created_at, id`,
+          [VILLAGE, ...mail.params],
+        )),
     journeys: none(ids)
       ? []
       : await rows(
-          "SELECT journey_key, subject_ref, state, stop_reason, enrolled_at, updated_at FROM comms_enrollments WHERE contact_id IN (?)",
-          [ids],
+          "SELECT journey_key, subject_ref, state, stop_reason, enrolled_at, updated_at FROM comms_enrollments WHERE contact_id IN (?)" +
+            (k.userId ? " AND COALESCE(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(facts, '$.userId')), 'null'), ?) = ?" : ""),
+          [ids, ...(k.userId ? [k.userId, k.userId] : [])],
         ),
     paths: none(k.personKeys)
       ? []
@@ -491,18 +534,20 @@ export async function exportCommsPerson(
 }
 
 /**
- * The export's comms section for a signed-in member: their account's contacts, and their own address once
- * it counts as theirs. Until then the address is left out and `addressNote` says so in their language.
+ * The export's comms section for a signed-in member: their account's contacts, every extra address they proved
+ * (0430), and their main address once it counts as theirs. Until then that one is left out and `addressNote` says so
+ * in their language.
  */
 export async function exportCommsForMember(
   pool: Pool,
   member: { id: string; email?: string | null; prefs?: unknown; [field: string]: unknown },
 ): Promise<Record<string, unknown>> {
   const key = emailKeyOf(String(member.email ?? ""));
+  const extras = (await extrasFor(pool, String(member.id))).map((x) => emailKeyOf(x.email));
   if (key && !(await ownsItsAddress(member, pool))) {
-    return { addressNote: addressProofWords(languageOfMember(member)).exported, ...(await exportCommsPerson(pool, { userId: member.id, unprovedKey: key })) };
+    return { addressNote: addressProofWords(languageOfMember(member)).exported, ...(await exportCommsPerson(pool, { userId: member.id, emailKeys: extras, unprovedKey: key })) };
   }
-  return exportCommsPerson(pool, { userId: member.id, emailKeys: key ? [key] : [] });
+  return exportCommsPerson(pool, { userId: member.id, emailKeys: [...(key ? [key] : []), ...extras] });
 }
 
 // ── The erasure ─────────────────────────────────────────────────────────────
@@ -566,46 +611,31 @@ export async function forgetCommsPerson(
     counts[name] = (counts[name] ?? 0) + Number(res.affectedRows ?? 0);
   };
   const ids = k.contactIds;
-  const ledgerWhere: string[] = [];
-  const ledgerParams: unknown[] = [];
-  if (ids.length) {
-    ledgerWhere.push("contact_id IN (?)");
-    ledgerParams.push(ids);
-  }
-  if (k.emailKeys.length) {
-    ledgerWhere.push("email_key IN (?)");
-    ledgerParams.push(k.emailKeys);
-  }
-  if (k.userId) {
-    const mail = accountMail(k.userId, who.unprovedKey);
-    ledgerWhere.push(mail.sql);
-    ledgerParams.push(...mail.params);
-  }
+  const mail = theirMail(who, k);
+  const theirsOnly = notMistakenFor("email_key");
+  const known = eachTwice([...knownKeys(who), ...k.emailKeys]);
 
-  if (ledgerWhere.length) {
-    const mine = `SELECT id FROM comms_messages WHERE village_id = ? AND (${ledgerWhere.join(" OR ")})`;
-    const theirs = `SELECT provider_message_id FROM comms_messages WHERE village_id = ? AND provider_message_id IS NOT NULL AND (${ledgerWhere.join(" OR ")})`;
-    await run("providerEvents", `DELETE FROM comms_provider_events WHERE message_id IN (${mine})`, [VILLAGE, ...ledgerParams]);
-    await run("providerEvents", `DELETE FROM comms_provider_events WHERE provider_message_id IN (${theirs})`, [
-      VILLAGE,
-      ...ledgerParams,
-    ]);
+  if (mail) {
+    const mine = `SELECT id FROM comms_messages WHERE village_id = ? AND ${mail.sql}`;
+    const theirs = `SELECT provider_message_id FROM comms_messages WHERE village_id = ? AND provider_message_id IS NOT NULL AND ${mail.sql}`;
+    await run("providerEvents", `DELETE FROM comms_provider_events WHERE message_id IN (${mine})`, [VILLAGE, ...mail.params]);
+    await run("providerEvents", `DELETE FROM comms_provider_events WHERE provider_message_id IN (${theirs})`, [VILLAGE, ...mail.params]);
   }
   // A delivery report that matched no row still names the address in its
   // payload. Matched as a whole quoted JSON string, so one address is never
   // found inside a longer one.
   for (const key of k.emailKeys) {
-    await run("providerEvents", "DELETE FROM comms_provider_events WHERE LOWER(CAST(payload AS CHAR)) LIKE ? ESCAPE '\\\\'", [
+    await run("providerEvents", "DELETE FROM comms_provider_events WHERE LOWER(CAST(payload AS CHAR)) COLLATE utf8mb4_bin LIKE ? ESCAPE '\\\\'", [
       `%"${likeEscape(key)}"%`,
     ]);
   }
-  if (ledgerWhere.length) {
+  if (mail) {
     await run(
       "emails",
       "UPDATE comms_messages SET to_email = ?, email_key = ?, subject = ?, contact_id = NULL, body_html = NULL, " +
         "body_text = NULL, headers = NULL, attachments = NULL, updated_at = CURRENT_TIMESTAMP " +
-        `WHERE village_id = ? AND (${ledgerWhere.join(" OR ")})`,
-      [ERASED_ADDRESS, ERASED_ADDRESS, ERASED_SUBJECT, VILLAGE, ...ledgerParams],
+        `WHERE village_id = ? AND ${mail.sql}`,
+      [ERASED_ADDRESS, ERASED_ADDRESS, ERASED_SUBJECT, VILLAGE, ...mail.params],
     );
   }
   if (k.emailKeys.length && k.userId) {
@@ -632,14 +662,14 @@ export async function forgetCommsPerson(
     await run(
       "letters",
       "DELETE FROM comms_letter_recipients WHERE " +
-        [...(ids.length ? ["contact_id IN (?)"] : []), ...(k.emailKeys.length ? ["email_key IN (?)"] : [])].join(" OR "),
-      [...(ids.length ? [ids] : []), ...(k.emailKeys.length ? [k.emailKeys] : [])],
+        [...(ids.length ? ["contact_id IN (?)"] : []), ...(k.emailKeys.length ? [EMAIL_KEY_IN] : [])].join(" OR "),
+      [...(ids.length ? [ids] : []), ...(k.emailKeys.length ? eachTwice(k.emailKeys) : [])],
     );
   }
   const pathWhere = [
     ...(k.personKeys.length ? ["person_key IN (?)"] : []),
     ...(k.userId ? ["user_id = ?"] : []),
-    ...(ids.length ? ["contact_id IN (?)"] : []),
+    ...(ids.length ? [k.userId ? "(contact_id IN (?) AND (user_id IS NULL OR user_id = ?))" : "contact_id IN (?)"] : []),
   ];
   if (pathWhere.length) {
     await run("paths", `DELETE FROM path_enrollments WHERE village_id = ? AND (${pathWhere.join(" OR ")})`, [
@@ -647,6 +677,7 @@ export async function forgetCommsPerson(
       ...(k.personKeys.length ? [k.personKeys] : []),
       ...(k.userId ? [k.userId] : []),
       ...(ids.length ? [ids] : []),
+      ...(ids.length && k.userId ? [k.userId] : []),
     ]);
   }
   if (k.personKeys.length) {
@@ -662,10 +693,18 @@ export async function forgetCommsPerson(
     await run("hosting", "UPDATE event_comms SET host_user_id = NULL WHERE host_user_id = ?", [k.userId]);
   }
   if (k.emailKeys.length) {
-    await run("suppressions", "DELETE FROM comms_suppressions WHERE village_id = ? AND email_key IN (?)", [VILLAGE, k.emailKeys]);
+    await run("suppressions", `DELETE FROM comms_suppressions WHERE village_id = ? AND ${EMAIL_KEY_IN}`, [VILLAGE, ...eachTwice(k.emailKeys)]);
   }
   if (ids.length) {
+    // Only a row at an address that is not theirs still names one of these contacts: it stays, and names none.
+    await run("notTheirs", "UPDATE comms_messages SET contact_id = NULL WHERE village_id = ? AND contact_id IN (?)", [VILLAGE, ids]);
     await run("contacts", "DELETE FROM comms_contacts WHERE village_id = ? AND id IN (?)", [VILLAGE, ids]);
+  }
+  if (k.userId) {
+    // What still carries the account sits at an address that is not theirs: it stays, and stops naming the account.
+    // `letGoOfAddress` does the one they never proved, and its journeys.
+    await run("notTheirs", `UPDATE comms_messages SET user_id = NULL WHERE village_id = ? AND user_id = ? AND (NOT (${theirsOnly}) OR ${WRITTEN_TO_ANOTHER})`, [VILLAGE, k.userId, ...known]);
+    await run("notTheirs", `UPDATE comms_contacts SET user_id = NULL WHERE village_id = ? AND user_id IN (?) AND NOT ${EMAIL_KEY_IS}`, [VILLAGE, [k.userId, leftBy(k.userId)], ...twice(who.unprovedKey || NO_ADDRESS)]);
   }
   return counts;
 }
@@ -692,8 +731,8 @@ export async function forgetMailRepliedTo(pool: Pool, who: { emailKeys: string[]
   const except = who.exceptOrigins?.length ? who.exceptOrigins : null;
   const [res] = await pool.query<ResultSetHeader>( // module-review-ok: the comms erasure step, keyed on this one person's addresses
     "UPDATE comms_messages SET reply_to = NULL, subject = ?, body_html = NULL, body_text = NULL, headers = NULL, attachments = NULL, " +
-      `updated_at = CURRENT_TIMESTAMP WHERE village_id = ? AND LOWER(reply_to) IN (?)${except ? " AND origin NOT IN (?)" : ""}`,
-    [ERASED_SUBJECT, VILLAGE, keys, ...(except ? [except] : [])],
+      `updated_at = CURRENT_TIMESTAMP WHERE village_id = ? AND ${addressIn("LOWER(reply_to)")}${except ? " AND origin NOT IN (?)" : ""}`,
+    [ERASED_SUBJECT, VILLAGE, ...eachTwice(keys), ...(except ? [except] : [])],
   );
   return Number(res.affectedRows ?? 0);
 }
@@ -763,8 +802,8 @@ export async function forgetHousingAlertsOf(
   const keys = Array.from(new Set(who.keys.map((k) => String(k ?? "").trim().toLowerCase()).filter(Boolean)));
   if (!keys.length || !who.userId) return { blanked: 0, unlinked: 0 };
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the comms erasure step, the housing alerts at this one person's addresses
-    "SELECT id, LOWER(TRIM(reply_to)) AS k, subject FROM comms_messages WHERE village_id = ? AND origin = ? AND LOWER(TRIM(reply_to)) IN (?)",
-    [VILLAGE, HOUSING_TEAM_ALERT, keys],
+    `SELECT id, LOWER(TRIM(reply_to)) AS k, subject FROM comms_messages WHERE village_id = ? AND origin = ? AND ${addressIn("LOWER(TRIM(reply_to))")}`,
+    [VILLAGE, HOUSING_TEAM_ALERT, ...eachTwice(keys)],
   );
   if (!rows.length) return { blanked: 0, unlinked: 0 };
   const ownKeys = new Set(who.ownKeys.map((k) => String(k ?? "").trim().toLowerCase()).filter(Boolean));
@@ -816,8 +855,8 @@ export async function enrollmentIdsOf(pool: Pool, who: Who): Promise<string[]> {
 /** The journeys an account started on the row at the address it never proved, by id. Read-only. */
 export async function enrollmentsStartedBy(pool: Pool, who: { userId: string; emailKey: string }): Promise<string[]> {
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the comms erasure step, the journeys this one account started
-    `SELECT e.id FROM comms_enrollments e JOIN comms_contacts c ON c.id = e.contact_id WHERE c.village_id = ? AND c.email_key = ? AND ${STARTED_BY} ORDER BY e.id`,
-    [VILLAGE, who.emailKey, who.userId, who.userId],
+    `SELECT e.id FROM comms_enrollments e JOIN comms_contacts c ON c.id = e.contact_id WHERE c.village_id = ? AND ${addressIs("c.email_key")} AND ${STARTED_BY} ORDER BY e.id`,
+    [VILLAGE, ...twice(who.emailKey), who.userId, who.userId],
   );
   return rows.map((r) => String(r.id));
 }
@@ -841,8 +880,8 @@ export async function letGoOfAddress(
   const joined = who.joinedAt ? Math.floor(new Date(who.joinedAt).getTime() / 1000) - 2 : NaN;
   await pool.query( // module-review-ok: the comms erasure step, the one row joined to this account at that address
     "UPDATE comms_contacts SET name = CASE WHEN ? AND name = ? AND UNIX_TIMESTAMP(created_at) >= ? THEN NULL ELSE name END, user_id = NULL, " +
-      "updated_at = CURRENT_TIMESTAMP WHERE village_id = ? AND user_id = ? AND email_key = ?",
-    [Number.isFinite(joined) ? 1 : 0, who.name, Number.isFinite(joined) ? joined : 0, VILLAGE, who.userId, who.emailKey],
+      `updated_at = CURRENT_TIMESTAMP WHERE village_id = ? AND user_id = ? AND ${EMAIL_KEY_IS}`,
+    [Number.isFinite(joined) ? 1 : 0, who.name, Number.isFinite(joined) ? joined : 0, VILLAGE, who.userId, ...twice(who.emailKey)],
   );
 }
 
@@ -895,7 +934,7 @@ export async function forgetTeamAlerts(pool: Pool, alerts: readonly TeamAlertOf[
 export async function housingAddressesOf(pool: Pool, userId: string): Promise<string[]> {
   if (!userId) return [];
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: a read-only pass over one member's own housing requests for the erasure sweep
-    "SELECT DISTINCT LOWER(TRIM(email)) AS email FROM housing_reservations WHERE village_id = ? AND user_id = ?",
+    "SELECT DISTINCT LOWER(TRIM(email)) COLLATE utf8mb4_bin AS email FROM housing_reservations WHERE village_id = ? AND user_id = ?",
     [VILLAGE, userId],
   );
   return rows.map((r) => String(r.email ?? "")).filter(Boolean);

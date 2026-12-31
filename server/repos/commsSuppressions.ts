@@ -15,6 +15,9 @@
  *                     for a reason (the comms build spec 5.3).
  *   erased            the person asked to be forgotten.
  *
+ * AN ADDRESS IS COMPARED EXACTLY, and when another address already has its
+ * place in the key it is filed under its spare key (./exactAddress.ts).
+ *
  * THE WEAKER REASON NEVER OVERWRITES THE STRONGER ONE, and that is decided in
  * the statement itself, so two reports landing at the same moment cannot race
  * each other into the weaker answer.
@@ -24,6 +27,7 @@
  */
 import type { Pool, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { SUPPRESSION_REASONS, type SuppressionReason } from "../../shared/comms/kinds";
+import { addressOfKey, EMAIL_KEY_IS, NO_ADDRESS, onePerAddress, twice } from "./exactAddress";
 
 const VILLAGE = "local";
 
@@ -49,7 +53,7 @@ export interface SuppressionRow {
 }
 
 const toRow = (r: RowDataPacket): SuppressionRow => ({
-  emailKey: String(r.email_key),
+  emailKey: addressOfKey(String(r.email_key)),
   reason: String(r.reason),
   detail: r.detail == null ? null : String(r.detail),
   createdBy: r.created_by == null ? null : String(r.created_by),
@@ -61,8 +65,8 @@ const COLUMNS = "email_key, reason, detail, created_by, UNIX_TIMESTAMP(created_a
 /** The suppression on one address, or null. */
 export async function suppressionByKey(pool: Pool, emailKey: string): Promise<SuppressionRow | null> {
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the suppression list's one table, read by its key
-    `SELECT ${COLUMNS} FROM comms_suppressions WHERE village_id = ? AND email_key = ? LIMIT 1`,
-    [VILLAGE, emailKey],
+    `SELECT ${COLUMNS} FROM comms_suppressions WHERE village_id = ? AND ${EMAIL_KEY_IS} LIMIT 1`,
+    [VILLAGE, ...twice(emailKey)],
   );
   return rows[0] ? toRow(rows[0]) : null;
 }
@@ -70,36 +74,41 @@ export async function suppressionByKey(pool: Pool, emailKey: string): Promise<Su
 /**
  * Suppress an address, or strengthen the reason it is already suppressed for.
  *
- * The assignments run left to right and each one sees the columns as the ones
- * before it left them, so the reason is written LAST: every other column is
- * decided against the reason the row held when the statement started.
+ * A row that is already there is written only when the new reason is the
+ * stronger one, and its own WHERE decides that.
  */
 export async function upsertSuppression(
   pool: Pool,
   input: { emailKey: string; reason: SuppressionReason; detail: string | null; createdBy: string | null },
 ): Promise<void> {
-  const stronger = `FIELD(VALUES(reason), ${RANKED}) > FIELD(reason, ${RANKED})`;
+  const emailKey = input.emailKey.slice(0, 191);
+  const detail = input.detail ? input.detail.slice(0, 500) : null;
+  const createdBy = input.createdBy ? input.createdBy.slice(0, 64) : null;
+  const { made } = await onePerAddress(
+    emailKey,
+    () => suppressionByKey(pool, emailKey),
+    (key) =>
+      pool.query( // module-review-ok: the suppression list's one writer, one row, no cache above it
+        "INSERT INTO comms_suppressions (village_id, email_key, reason, detail, created_by) VALUES (?, ?, ?, ?, ?)",
+        [VILLAGE, key, input.reason, detail, createdBy],
+      ),
+  );
+  if (made) return;
   await pool.query( // module-review-ok: the suppression list's one writer, one row, no cache above it
-    "INSERT INTO comms_suppressions (village_id, email_key, reason, detail, created_by) VALUES (?, ?, ?, ?, ?) " +
-      `ON DUPLICATE KEY UPDATE detail = IF(${stronger}, VALUES(detail), detail), ` +
-      `created_by = IF(${stronger}, VALUES(created_by), created_by), ` +
-      `created_at = IF(${stronger}, CURRENT_TIMESTAMP, created_at), ` +
-      `reason = IF(${stronger}, VALUES(reason), reason)`,
-    [
-      VILLAGE,
-      input.emailKey.slice(0, 191),
-      input.reason,
-      input.detail ? input.detail.slice(0, 500) : null,
-      input.createdBy ? input.createdBy.slice(0, 64) : null,
-    ],
+    "UPDATE comms_suppressions SET detail = ?, created_by = ?, created_at = CURRENT_TIMESTAMP, reason = ? " +
+      `WHERE village_id = ? AND ${EMAIL_KEY_IS} AND FIELD(?, ${RANKED}) > FIELD(reason, ${RANKED})`,
+    [detail, createdBy, input.reason, VILLAGE, ...twice(emailKey), input.reason],
   );
 }
+
+/** Letters without their marks, for a search. */
+const plainly = (s: string): string => s.normalize("NFKD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase();
 
 /** Lift the suppression on one address. True when there was one to lift. */
 export async function deleteSuppression(pool: Pool, emailKey: string): Promise<boolean> {
   const [res] = await pool.query<ResultSetHeader>( // module-review-ok: the suppression list, one row by its key
-    "DELETE FROM comms_suppressions WHERE village_id = ? AND email_key = ?",
-    [VILLAGE, emailKey],
+    `DELETE FROM comms_suppressions WHERE village_id = ? AND ${EMAIL_KEY_IS}`,
+    [VILLAGE, ...twice(emailKey)],
   );
   return res.affectedRows > 0;
 }
@@ -122,8 +131,11 @@ export async function suppressionRows(
   if (search) {
     // `!` and never a backslash as the escape, because what a backslash means
     // inside a string literal depends on the server's sql_mode.
-    where.push("email_key LIKE ? ESCAPE '!'");
-    params.push(`%${search.replace(/[!%_]/g, (c) => `!${c}`)}%`);
+    // An address filed under its spare key is read back and searched as it is written, the way the index compares the others.
+    const [spare] = await pool.query<RowDataPacket[]>("SELECT email_key FROM comms_suppressions WHERE village_id = ? AND email_key LIKE '@%'", [VILLAGE]); // module-review-ok: the few rows filed under a spare key
+    const found = spare.map((r) => String(r.email_key)).filter((k) => plainly(addressOfKey(k)).includes(plainly(search)));
+    where.push("(email_key LIKE ? ESCAPE '!' OR email_key COLLATE utf8mb4_bin IN (?))");
+    params.push(`%${search.replace(/[!%_]/g, (c) => `!${c}`)}%`, found.length ? found : [NO_ADDRESS]);
   }
   const clause = where.join(" AND ");
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the suppression list, a filtered page for the admin

@@ -39,7 +39,7 @@ const KNOWN_TTL_MS = 5 * 60 * 1000;
  * What a signed value is for, by the name of its key. Each has a key of its own, so one is never read as the other. A new
  * number here retires every value signed under the last one: a visitor walks through the entrance once more.
  */
-const KEY_NAME = { entry: "portal-entry/v2", codeStep: "visitor-code-step/v1" } as const;
+const KEY_NAME = { entry: "portal-entry/v2", codeStep: "visitor-code-step/v2" } as const;
 type SignedFor = keyof typeof KEY_NAME;
 
 function keyOf(secret: string, use: SignedFor): Buffer {
@@ -61,8 +61,25 @@ export function readEntry(secret: string, value: string | undefined | null, now:
 }
 
 /** The entry a visitor's code was asked for, good for the code step alone and for `forMs` (server/routes/visitorProfile.ts). */
-export const signCodeStep = (secret: string, id: string, now: number, forMs: number): string => sign(secret, id, now + forMs, "codeStep");
-export const readCodeStep = (secret: string, value: string | undefined | null, now: number): string | null => read(secret, value, now, "codeStep");
+export function signCodeStep(secret: string, id: string, now: number, forMs: number): string {
+  const iv = crypto.randomBytes(12);
+  const box = crypto.createCipheriv("aes-256-gcm", keyOf(secret, "codeStep"), iv);
+  return Buffer.concat([iv, box.update(`${id}.${now + forMs}`, "utf8"), box.final(), box.getAuthTag()]).toString("base64url");
+}
+
+/** Sealed as well as signed, so the value says nothing of whose it is, and is a new one each time. */
+export function readCodeStep(secret: string, value: string | undefined | null, now: number): string | null {
+  if (!value || value.length > 200) return null;
+  try {
+    const raw = Buffer.from(value, "base64url");
+    const box = crypto.createDecipheriv("aes-256-gcm", keyOf(secret, "codeStep"), raw.subarray(0, 12), { authTagLength: 16 });
+    box.setAuthTag(raw.subarray(-16));
+    const [id, exp] = Buffer.concat([box.update(raw.subarray(12, -16)), box.final()]).toString("utf8").split(".");
+    return /^pe-[0-9a-f]{20}$/.test(id) && Number(exp) > now ? id : null;
+  } catch {
+    return null;
+  }
+}
 
 const sign = (secret: string, id: string, exp: number, use: SignedFor): string => `${id}.${exp}.${mac(secret, id, exp, use)}`;
 

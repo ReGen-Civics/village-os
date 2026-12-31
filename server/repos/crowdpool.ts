@@ -56,6 +56,7 @@ import {
 } from "../../shared/crowdpool";
 import { canonicalJson } from "../../shared/canonicalJson";
 import { readConfigDocument, writeConfigDocument } from "./appConfigDocs";
+import { addressIs, addressOfKey, EMAIL_KEY_IS, NO_ADDRESS, spareKeyOf, twice } from "./exactAddress";
 
 export type Db = Pool | PoolConnection;
 
@@ -943,17 +944,35 @@ export async function replaceNeeds(pool: Pool, campaignId: string, needs: Readon
 
 // ── Interest (REC-03) ───────────────────────────────────────────────────────
 
+/**
+ * One row, once, under a key that ends in an address: true when this call wrote it. A key another address has the place
+ * of is filed under its spare (./exactAddress.ts). `mine` is asked again with a locking read after a refused insert,
+ * since the row that refused it may be newer than this transaction's view.
+ */
+async function writtenOnce(key: string, mine: (lock: string) => Promise<[RowDataPacket[], unknown]>, insert: (key: string) => Promise<[ResultSetHeader, unknown]>): Promise<boolean> {
+  if ((await mine(""))[0].length > 0) return false;
+  for (const k of [key, spareKeyOf(key)]) {
+    if ((await insert(k))[0].affectedRows > 0) return true;
+    if ((await mine("LOCK IN SHARE MODE"))[0].length > 0) return false;
+  }
+  return false;
+}
+
 /** One row per address per campaign. True when this ask is new; a second ask is a no-op. */
 export async function addInterest(
   db: Db,
   i: { campaignId: string; emailKey: string; userId: string | null; categoryId: string | null },
   now: Date = new Date(),
 ): Promise<boolean> {
-  const [r] = await db.query<ResultSetHeader>(
-    "INSERT IGNORE INTO `crowdpool_interest` (`id`, `campaign_id`, `email_key`, `user_id`, `category_id`, `created_at`, `notified_at`) VALUES (?, ?, ?, ?, ?, ?, NULL)",
-    [newCrowdpoolId("ci"), i.campaignId, i.emailKey, i.userId, i.categoryId, now],
+  return writtenOnce(
+    i.emailKey,
+    (lock) => db.query<RowDataPacket[]>(`SELECT id FROM crowdpool_interest WHERE campaign_id = ? AND ${EMAIL_KEY_IS} LIMIT 1 ${lock}`, [i.campaignId, ...twice(i.emailKey)]),
+    (key) =>
+      db.query<ResultSetHeader>(
+        "INSERT IGNORE INTO `crowdpool_interest` (`id`, `campaign_id`, `email_key`, `user_id`, `category_id`, `created_at`, `notified_at`) VALUES (?, ?, ?, ?, ?, ?, NULL)",
+        [newCrowdpoolId("ci"), i.campaignId, key, i.userId, i.categoryId, now],
+      ),
   );
-  return r.affectedRows > 0;
 }
 
 /** The addresses still waiting to hear that offers are open, oldest first. */
@@ -962,7 +981,7 @@ export async function interestToTell(db: Db, campaignId: string, limit = 500): P
     "SELECT `id`, `email_key`, `user_id`, `category_id` FROM `crowdpool_interest` WHERE `campaign_id` = ? AND `notified_at` IS NULL ORDER BY `created_at`, `id` LIMIT ?",
     [campaignId, limit],
   );
-  return rows.map((r) => ({ id: String(r.id), emailKey: String(r.email_key), userId: r.user_id == null ? null : String(r.user_id), categoryId: r.category_id == null ? null : String(r.category_id) }));
+  return rows.map((r) => ({ id: String(r.id), emailKey: addressOfKey(String(r.email_key)), userId: r.user_id == null ? null : String(r.user_id), categoryId: r.category_id == null ? null : String(r.category_id) }));
 }
 
 /** Marks one row told. Only from untold, so a retried job tells nobody twice. */
@@ -1089,8 +1108,8 @@ export async function acknowledgementOf(db: Db, who: { userId: string | null; em
   const ref = personRefOf(who);
   if (!ref) return null;
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT `at` FROM `crowdpool_acknowledgements` WHERE `text_version` = ? AND ((? IS NOT NULL AND `user_id` = ?) OR (? IS NOT NULL AND `email_key` = ?) OR `person_ref` = ?) ORDER BY `at` LIMIT 1",
-    [textVersion, who.userId, who.userId, who.emailKey, who.emailKey, ref],
+    `SELECT at FROM crowdpool_acknowledgements WHERE text_version = ? AND ((? IS NOT NULL AND user_id = ?) OR ${EMAIL_KEY_IS} OR ${addressIs("person_ref")}) ORDER BY at LIMIT 1`,
+    [textVersion, who.userId, who.userId, ...twice(who.emailKey ?? NO_ADDRESS), ...twice(ref)],
   );
   return rows[0] ? { personRef: ref, at: iso(rows[0].at) ?? "", textVersion } : null;
 }
@@ -1103,11 +1122,15 @@ export async function recordAcknowledgement(
 ): Promise<boolean> {
   const ref = personRefOf(a);
   if (!ref) return false;
-  const [r] = await db.query<ResultSetHeader>(
-    "INSERT IGNORE INTO `crowdpool_acknowledgements` (`id`, `person_ref`, `user_id`, `email_key`, `text_version`, `campaign_id`, `at`) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    [newCrowdpoolId("cak"), ref, a.userId, a.emailKey, a.textVersion, a.campaignId, now],
+  return writtenOnce(
+    ref,
+    (lock) => db.query<RowDataPacket[]>(`SELECT id FROM crowdpool_acknowledgements WHERE text_version = ? AND ${addressIs("person_ref")} LIMIT 1 ${lock}`, [a.textVersion, ...twice(ref)]),
+    (key) =>
+      db.query<ResultSetHeader>(
+        "INSERT IGNORE INTO `crowdpool_acknowledgements` (`id`, `person_ref`, `user_id`, `email_key`, `text_version`, `campaign_id`, `at`) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [newCrowdpoolId("cak"), key, a.userId, a.emailKey, a.textVersion, a.campaignId, now],
+      ),
   );
-  return r.affectedRows > 0;
 }
 
 // ── Updates (REC-37) ────────────────────────────────────────────────────────

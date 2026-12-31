@@ -17,8 +17,10 @@ import { campCall, CampRefused, whyNot } from "@/components/camp/campApi";
 import { span, villageNow } from "@/components/camp/campDates";
 import DeskHead from "@/components/camp/desk/DeskHead";
 import ForHosts from "@/components/camp/desk/ForHosts";
+import OpenLink from "@/components/camp/desk/OpenLink";
 import PeopleList from "@/components/camp/desk/PeopleList";
 import PersonForm from "@/components/camp/desk/PersonForm";
+import SendToAll, { readyForEmail } from "@/components/camp/desk/SendToAll";
 import SettingsForm, { BringIn } from "@/components/camp/desk/SettingsForm";
 import Walk from "@/components/camp/desk/Walk";
 import { Answers, WeekShape } from "@/components/camp/desk/WeekAndAnswers";
@@ -32,7 +34,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { confirmLeave, type SaveChange } from "@/lib/unsavedChanges";
 import { useModules } from "@/modules/ModuleProvider";
 
-type Open = "" | "add" | "edit" | "settings" | "import" | "next";
+type Open = "" | "add" | "edit" | "settings" | "import" | "next" | "send";
 
 const World = ({ children }: { children: ReactNode }) => <Layout><div className={WORLD}><div className="container grid gap-6 py-10 sm:py-14">{children}</div></div></Layout>;
 
@@ -201,6 +203,7 @@ export default function CampDesk() {
         {view.guestsCanOpen ? null : <p className="mt-4 max-w-3xl rounded-xl border border-destructive/60 p-4 text-foreground"><Trans context="camp desk">Guests without an account can't open the camp yet. An admin makes the Camp module public in <Link href="/admin?place=greenhouse&view=shelf&module=camp" className={LINK}>the Greenhouse</Link> when you are ready.</Trans></p>}
         <div className={`${ROW} mt-5`}>
           <Btn k="main" disabled={!shown.length} onClick={() => walk()}>{t({ message: "Walk the list", context: "camp desk" })}</Btn>
+          {panel === "send" || readyForEmail(view).length ? door("send", t({ message: "Send the email to everyone", context: "camp desk" })) : null}
           {door("add", t({ message: "Add a person", context: "camp desk" }))}
           {view.host ? door("import", t({ message: "Bring in a list", context: "camp desk" })) : null}
           {view.host ? door("settings", t({ message: "Camp settings", context: "camp desk" })) : null}
@@ -210,11 +213,13 @@ export default function CampDesk() {
       </header>
 
       {panel === "add" ? <PersonForm view={view} act={act} onDone={close} /> : null}
+      {panel === "send" ? <SendToAll view={view} act={act} onDone={close} /> : null}
       {panel === "import" ? <BringIn act={act} onDone={close} /> : null}
       {panel === "next" ? <div className="grid gap-3"><p className={NOTE}>{t({ message: "Starting the next camp takes this one off both pages. Copy its harvest first.", context: "camp desk" })}</p><SettingsForm act={act} onDone={close} /></div> : null}
       {panel === "settings" ? <SettingsForm view={view} act={act} onDone={close} /> : null}
 
       <DeskHead view={view} />
+      {view.host && !over ? <OpenLink view={view} act={act} /> : null}
 
       <div>
         <div className="flex flex-wrap gap-1 rounded-xl border border-border p-1" role="group" aria-label={t({ message: "Steps", context: "camp desk" })}>
