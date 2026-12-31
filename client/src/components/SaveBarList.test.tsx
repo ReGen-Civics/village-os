@@ -128,6 +128,54 @@ describe("the save bar's list of changes", () => {
     expect(within(list()!).getByRole("button").textContent).toBe("Reply addressChanged");
   });
 
+  it("never says Saved for a part that left the page before its turn, and says so until it is read", async () => {
+    let land = () => {};
+    const second = vi.fn(ok);
+    function Two() {
+      const [n, setN] = useState(1);
+      const [there, setThere] = useState(true);
+      return (
+        <>
+          <button type="button" onClick={() => setThere(false)}>Take it away</button>
+          <button type="button" onClick={() => setN(1)}>Edit</button>
+          <SaveBar count={n} onSave={() => new Promise((done) => { land = () => { setN(0); done({ ok: true }); }; })} onDiscard={() => {}} what="First" />
+          {there ? <SaveBar count={1} onSave={second} onDiscard={() => {}} what="Second" /> : null}
+        </>
+      );
+    }
+    render(<Two />);
+    fireEvent.click(screen.getByRole("button", { name: "Save all" }));
+    fireEvent.click(screen.getByText("Take it away"));
+    await act(async () => land());
+    expect(second).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toBe("1 change did not save.Second: It was taken away before it could be saved.");
+    expect(screen.queryByText("Saved")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(document.querySelector("[data-save-bar]")).toBeNull();
+    fireEvent.click(screen.getByText("Edit"));
+    expect(screen.getByText("1 change not saved yet")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("answers for the parts it was drawn with, when one changed and the press came before it was drawn again", async () => {
+    const [first, second] = [vi.fn(ok), vi.fn(ok)];
+    render(<SaveBar count={0} onSave={ok} onDiscard={() => {}} />);
+    act(() => {
+      setSurface("a", { count: 1, save: first, discard: () => {}, what: "First" });
+      setSurface("b", { count: 1, save: second, discard: () => {}, what: "Second" });
+    });
+    const save = screen.getByRole("button", { name: "Save all" });
+    await act(async () => {
+      // Both in one breath: the bar on the screen still says two.
+      setSurface("b", { count: 1, save: second, discard: () => {}, what: "Second", guards: true });
+      save.click();
+    });
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).not.toHaveBeenCalled();
+    expect(screen.queryByText("Saved")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain("Second: It was taken away");
+  });
+
   it("drops a refusal once what it was about is gone", async () => {
     function One() {
       const [n, setN] = useState(0);

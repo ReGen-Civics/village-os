@@ -103,7 +103,7 @@ export default function SettingsForm({ view, act, onDone }: { view?: DeskView; a
 export function BringIn({ act, onDone }: { act: Act; onDone(): void }) {
   const { t } = useLingui();
   const [list, setList] = useState("");
-  const { id } = useSaveSurface({ count: list.trim() ? 1 : 0, guards: true, place: PANEL, save: async () => ({ ok: false }), discard: () => setList("") });
+  const { id } = useSaveSurface({ count: list.trim() ? 1 : 0, guards: true, place: PANEL, changes: () => [{ label: t({ message: "The list", context: "camp desk" }), typed: () => list }], save: async () => ({ ok: false }), discard: () => setList("") });
   const [n, setN] = useState<{ added: number; updated: number; filled: number } | null>(null);
   const told = n && [
     t({ message: plural(n.added, { one: "# person added", other: "# people added" }), context: "camp desk" }),

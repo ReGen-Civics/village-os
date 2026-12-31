@@ -115,7 +115,8 @@ export function useFields<F extends object>(first: F, shows?: (k: keyof F & stri
   const changes = (): SaveChange[] =>
     mine.map((k) => {
       const { label = k, say = (v: F[Name]) => String(v || "") } = drawn.current[k] ?? {};
-      return { label, at: `${uid}-${k}`, ...(shows?.(k) ? { was: say(first[k]), now: say(f[k]) } : {}) };
+      const typed = () => say(f[k]);
+      return { label, typed, at: `${uid}-${k}`, ...(shows?.(k) ? { was: say(first[k]), now: typed() } : {}) };
     });
   const of = (k: Name, label: string, say?: (v: F[Name]) => string) => ({
     label,

@@ -181,6 +181,7 @@ describe("the camp's forms", () => {
     type("second", "Hill top");
     land();
     await waitFor(() => expect(closed).toEqual(["second"]));
+    expect(await screen.findByText("The rest is saved.")).toBeTruthy();
     expect(sent.mock.calls).toEqual([["first", "River"], ["second", "Hill top"]]);
   });
 
