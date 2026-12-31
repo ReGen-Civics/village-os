@@ -3129,7 +3129,7 @@ function withRoleHolderLock<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 /** The module-local singletons and the volume path the erasure sweep cannot import. */
-const erasureDeps = { members, submissionsRepo, roleHoldersRepo, withRoleHolderLock, loadRoleHolders, uploadsDir: UPLOADS_DIR, submissionFileDir: SUBMISSION_FILES_DIR, proposalFileDir: path.join(DATA_DIR, "private-proposal-files"), notify };
+const erasureDeps = { members, submissionsRepo, roleHoldersRepo, withRoleHolderLock, loadRoleHolders, uploadsDir: UPLOADS_DIR, submissionFileDir: SUBMISSION_FILES_DIR, proposalFileDir: path.join(DATA_DIR, "private-proposal-files"), notify, brevo: { apiKey: () => secretValue("brevo_api_key"), listId: () => numberVar("entrance.brevo_list_id") } };
 
 /** The groups a member has a place in now. A place whose term is over keeps its row, and counts for nothing. */
 function roleIdsFor(userId: string): string[] {

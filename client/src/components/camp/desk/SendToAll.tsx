@@ -19,6 +19,8 @@ import { Btn, ROW, Tick, type Act } from "../parts";
 const PACE_MS = 600;
 /** Signed out, out of reach, the hourly limit, no email here, or other words than the ones read: the next one would fail the same way. */
 const endsIt = (e: unknown): boolean => !(e instanceof CampRefused) || [0, 401, 403, 429, 503].includes(e.status) || e.code === "camp.emailMoved";
+/** The mail provider gave no answer. One may be another host's press on the same person; two in a row are the provider. */
+const unanswered = (e: unknown): boolean => e instanceof CampRefused && e.code === "camp.sendUnsure";
 const rest = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** They have a yes, have not answered yet, and no email to them was sent or left in doubt. Who added themselves by the open link has read the page already. */
@@ -96,6 +98,7 @@ export default function SendToAll({ view, act, onDone }: { view: DeskView; act: 
     setRun({ ...now });
     stay();
     await act(async () => {
+      let silent = 0;
       for (const p of chosen) {
         if (stop.current) break;
         // Somebody who answered, or whose yes was taken back, since this was pressed.
@@ -107,7 +110,8 @@ export default function SendToAll({ view, act, onDone }: { view: DeskView; act: 
           now.not = [...now.not, { id: p.id, name: p.name, why: lost ? t({ message: "No answer came back, so we don't know. Read this page again before you send to them.", context: "camp desk, an email that may have gone" }) : whyNot(no.e) }];
         }
         setRun({ ...now });
-        if (no && endsIt(no.e)) break;
+        silent = no && unanswered(no.e) ? silent + 1 : 0;
+        if (no && (endsIt(no.e) || silent === 2)) break;
       }
     });
     // Another form was opened over this one, so nobody saw it stop.
