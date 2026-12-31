@@ -336,18 +336,23 @@ export async function markOpened(db: Db, id: string): Promise<void> {
   await run(db, "UPDATE camp_people SET opened_at = CURRENT_TIMESTAMP WHERE id = ? AND opened_at IS NULL", [id]);
 }
 
+/** Codes sent to somebody and not used. One by one and by id, as a guest's own press takes theirs: found by person in one statement, the two locked each other out. */
+async function dropCodes(db: Db, personId: string): Promise<void> {
+  for (const r of await rows(db, "SELECT id FROM camp_codes WHERE person_id = ?", [personId])) await run(db, "DELETE FROM camp_codes WHERE id = ?", [r.id]);
+}
+
 /** Every link and every device let in under the old one stops working. */
 export async function newPass(db: Db, campId: string, id: string): Promise<void> {
   await run(db, "UPDATE camp_people SET pass_version = pass_version + 1 WHERE camp_id = ? AND id = ?", [campId, id]);
   // A code already in somebody's inbox would otherwise still let them in, under the new version.
-  await run(db, "DELETE FROM camp_codes WHERE person_id = ?", [id]);
+  await dropCodes(db, id);
 }
 
 /** A person leaves the list, and what they wrote stays with no name on it. */
 export async function deletePerson(db: Db, campId: string, id: string): Promise<boolean> {
   await unlinkWords(db, id);
   await run(db, "DELETE FROM camp_votes WHERE person_id = ?", [id]);
-  await run(db, "DELETE FROM camp_codes WHERE person_id = ?", [id]);
+  await dropCodes(db, id);
   return (await run(db, "DELETE FROM camp_people WHERE camp_id = ? AND id = ?", [campId, id])) > 0;
 }
 
