@@ -16,11 +16,13 @@ Where this file and the code disagree, the code wins and this file is stale. The
    people who plan beside them `camp.desk`.
 2. Open `/camp/admin` and start the camp: its name, its first and last day, its words.
 3. Bring in the guest list: one person a line, as `name, email`, or add them one by one.
-4. Make the module **public** when guests without an account should reach the page. At `members` only
+4. Or open the camp's one shared link, further down the desk, and anybody who has it can add themselves (see
+   "The open link").
+5. Make the module **public** when guests without an account should reach the page. At `members` only
    somebody signed in can. At `preview` only an admin can, which is how to look it over first.
 
-A village needs its email sender set up for codes and invitations. Without it a host can still copy each
-guest's private link.
+A village needs its email sender set up for codes, invitations and the open link. Without it a host can still copy
+each guest's private link.
 
 ## What the page looks like
 
@@ -110,6 +112,51 @@ themselves, and when. A host undoes it by replacing their link: the address goes
 device let in under it. Clearing the address in Edit details does the same. Changing an address that is there stays a
 host's.
 
+## The open link
+
+A host may open **one shared link** for the camp, `/camp#join=…`, and close it again at any time (the lead, 31 December
+2026). It is off until a host opens it, and it stops with the camp's last day. Whoever has it can put themselves on the
+guest list and read the camp's page, so the desk says exactly that beside the button.
+
+**What a visitor does.** They type a first name and an email, get a 6-digit code there, and type it. From then on they
+are on the list, in "Suggested", with a yes, and the page opens as it does for any guest with a code. They come back
+the ordinary way, by a code to that address.
+
+**The secret in the link.** 192 random bits, kept as `join` in the camp's own `desk_words`, beside the desk's words and
+never among them: `toCamp` takes it out as it reads the row, and every save of those words puts back what the row has
+(`DESK_WORDS` in `server/repos/camp.ts`), so no form, camp file or agent can set it, carry it or lose it. Only
+`POST` and `DELETE /api/camp/desk/open-link` change it, and both ask for `camp.host`. A host reads it as `openLink` in
+`GET /api/camp/desk`; a planner's desk has no such field. Opened after it was closed it has a new secret, so an old link
+stays dead. What a visitor brings is compared in constant time.
+
+**What the code proves.** Its row in `camp_codes` holds a hash of the ask's own id, the link's secret, the address, the
+name and the code (`hashJoin`), and no word of who asked. The page sends the name and the address again with the code.
+So nothing is written about anybody before their code is typed back, a code proves that one address and name on that one
+browser, and once the link is closed or replaced every code that waits is worthless. That email holds no link and not
+the name that was typed, because whoever has the link could write anything there and send it to anybody.
+
+**It names nobody.** Every address gets the same answer, before the list is looked at. Somebody on the list with a yes
+is let in by the code, and their row stays as the hosts wrote it. Somebody there whose decision is anything else is not
+let in and nothing about them changes: after the code they hear "We can't add that email here", which is also what
+anybody hears once the list is full. An address that asked the village for no email is not written to, and the page does
+not say so.
+
+**How many.** Sixty people on a list may have come by its link (`JOIN_MOST`), inside the camp's own 400. The look and the
+write are under one lock, so two who prove one address at once make one person. The codes are counted for each
+connection (30 an hour, 90 a day), each address (4 an hour, 8 a day) and the camp (300 an hour with the door's own, 300
+a day).
+
+**What a host sees.** "Came by the open link" and the day, under the person's name in the list and on their own card, and
+how many came by it. It is read from `invited_by`, which holds `open-link` where a member's id would stand: the link is
+who invited them. So the mark is nobody's tick to take away, it stays when a host changes the decision, and `decided_by`
+stays empty, because no member decided. Nothing asks the team to invite them: they are waiting on their own days. Their
+address stays when a host replaces their private link, since they proved it on the way in.
+
+**Taking somebody off.** Setting the decision to **No** keeps them out, by the link and by every other way, for as long as
+their row stands. **Removing** them forgets them whole, as it does any guest, so the camp keeps nothing it could know them
+by again: while the link is open they can add themselves once more, and they are then a new person in "Suggested" with
+that day's mark. The desk says both before a host removes anybody while the link is open.
+
 ## What a guest never sees
 
 The votes, the decisions, who else was considered, the role anybody is being asked about, anybody's
@@ -137,6 +184,11 @@ The page asks a guest for the whole camp first, in one press, and for the days t
 it all. The desk counts how many can be there for each three days running, and a host chooses which three are the
 core. All the camp's days stay open.
 
+Somebody who can only come for a few hours says which, on the same card. It is added as one more line under what they
+already told the hosts (`moreForHosts` in `PUT /api/camp/me/rsvp`, kept in `for_hosts`), and it chooses no day, so nobody
+is counted as coming by it. The hosts read those words from everybody on the list, whether they are coming or not. A
+guest who wrote any finds them under "Sleeping, food and getting there", to change or clear.
+
 ## What is kept, and for how long
 
 Sleeping, rides, food, who comes along and a phone number are cleared 30 days after the last day by the
@@ -144,7 +196,8 @@ Sleeping, rides, food, who comes along and a phone number are cleared 30 days af
 
 90 days after the last day the same job clears the guest list, with its votes, decisions and notes, and words
 written to the hosts only. The village's record of the camp's emails to those people loses who they were and what
-it said, and somebody the village knew only through the camp leaves its address book. The same happens when a host
+it said, and somebody the village knew only through the camp leaves its address book. The open link's secret goes too.
+The same happens when a host
 removes one person or corrects an address. Offers, words to everyone and the harvest stay with no name on them.
 
 A member's erasure takes their row off every list when the address is their account's own (the one rule the whole
@@ -152,7 +205,7 @@ erasure follows, `ownsItsAddress` in `server/lib/applicantAccount.ts`) or an ext
 
 ## Nothing is sent by itself
 
-A code goes when somebody asks for one. An invitation goes to one person when a host presses send for
+A code goes when somebody asks for one, at the door or by the open link. An invitation goes to one person when a host presses send for
 them, or to everybody who is ready when a host reads their names and presses once: they have a yes, an address and no
 answer yet, and have had no email. Each is still one person's own, sent one after another by the same route, and the
 desk marks each as it goes. The page has to stay open for it. One press is one run, and what it leaves out is named. The

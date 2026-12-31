@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_RSVP, bestRuns, blockRefusal, clashes, cleanAddress, cleanRsvp, daysOf, fillMessage, inStep, isDay, mergeWords, EMPTY_DESK_WORDS, minutesOf, nextStep, perDay, readImport, runsOf, totalsOf, readCampFile, type CampBlock, type CampPerson } from "./camp";
+import { EMPTY_RSVP, EMPTY_WORDS, LIMITS, OPEN_LINK, bestRuns, blockRefusal, cameByLink, clashes, cleanAddress, cleanRsvp, daysOf, fillMessage, inStep, isDay, mergeWords, EMPTY_DESK_WORDS, minutesOf, nextStep, perDay, readImport, runsOf, totalsOf, readCampFile, type CampBlock, type CampPerson } from "./camp";
 
 const DAYS = daysOf("2027-01-25", "2027-01-29");
 const [MON, TUE, WED, THU, FRI] = DAYS;
@@ -46,6 +46,16 @@ describe("a guest's answer", () => {
     expect(cleanRsvp({ sleeping: "own_tent" }, [THU], before)).toMatchObject({ reply: "coming", days: [THU], food: "No nuts", sleeping: "own_tent" });
     expect(cleanRsvp({ sleeping: "palace", rideSeats: 9000 }, DAYS)).toMatchObject({ sleeping: "", rideSeats: 20 });
   });
+
+  it("takes a few hours as one more line for the hosts, and never as a day or a yes", () => {
+    const first = cleanRsvp({ moreForHosts: "  Friday,\n 9 to 12 " }, DAYS);
+    expect(first).toEqual({ ...EMPTY_RSVP, forHosts: "Friday, 9 to 12" });
+    const said = { ...EMPTY_RSVP, forHosts: "I snore.\n\nLoudly.", food: "No nuts" };
+    expect(cleanRsvp({ moreForHosts: "Friday" }, DAYS, said)).toEqual({ ...said, forHosts: "I snore.\n\nLoudly.\nFriday" });
+    for (const odd of [undefined, null, "  ", 7, {}]) expect(cleanRsvp({ moreForHosts: odd }, DAYS, said)).toEqual(said);
+    expect(cleanRsvp({ moreForHosts: "x".repeat(5000) }, DAYS, said).forHosts.length).toBeLessThanOrEqual(LIMITS.text);
+    expect(cleanRsvp({ moreForHosts: "Friday" }, DAYS, { ...EMPTY_RSVP, reply: "cant" }).reply).toBe("cant");
+  });
 });
 
 describe("the desk", () => {
@@ -64,6 +74,14 @@ describe("the desk", () => {
     expect(nextStep(person({ decision: "wait" }))).toBe("later_owed");
     expect(nextStep(person({ decision: "no", kind: true }))).toBe("no_done");
     expect(nextStep(person({ decision: "invite", reply: "coming" }))).toBe("coming_open");
+  });
+
+  it("waits on the days of somebody who came by the open link, and asks nobody to invite them", () => {
+    const p = person({ group: "suggested", decision: "invite", invited: true, invitedBy: OPEN_LINK });
+    expect([cameByLink(p), cameByLink(person({ invitedBy: "u-host" }))]).toEqual([true, false]);
+    expect(nextStep(p)).toBe("waiting");
+    expect([inStep("invite", p, ""), inStep("reply", p, ""), inStep("vote", p, ""), inStep("decide", p, "")]).toEqual([false, true, false, false]);
+    expect(totalsOf([p])).toMatchObject({ waiting: 1, toInvite: 0, coming: 0 });
   });
 
   it("puts a person in the steps that wait on them", () => {
@@ -91,6 +109,9 @@ describe("the desk", () => {
     expect(w.subject).toBe("Come along");
     expect(w.leads).toEqual(["Jo"]);
     expect(w).not.toHaveProperty("secret");
+    // The open link's secret stands beside these words in the camp's row, so no form and no file may carry one in.
+    for (const words of [EMPTY_DESK_WORDS, EMPTY_WORDS]) expect(mergeWords(words, { join: "x", openLink: "x" })).toEqual(words);
+    expect(JSON.stringify(readCampFile(JSON.stringify({ join: "SECRET", openLink: "SECRET", desk: { join: "SECRET" }, words: { join: "SECRET" } }), DAYS))).not.toContain("SECRET");
   });
 });
 

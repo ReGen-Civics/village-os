@@ -1,0 +1,136 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/CampDoorPanel.tsx
+msgctxt "camp"
+msgid "Come and join us"
+msgstr "Venga a acompañarnos"
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/CampDoorPanel.tsx
+msgctxt "camp"
+msgid "We'll email you a code. Type it here, and you're on the guest list and the camp opens. Only the hosts see your email."
+msgstr "Le enviaremos un código por correo. Escríbalo aquí y quedará en la lista de personas invitadas, y se abrirá el campamento. Solo el equipo anfitrión ve su correo."
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/CampDoorPanel.tsx
+msgctxt "camp"
+msgid "Your first name"
+msgstr "Su nombre"
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/CampDoorPanel.tsx
+msgctxt "camp"
+msgid "If {email} can come in by this link, an email with a code is on its way."
+msgstr "Si {email} puede entrar con este enlace, ya va en camino un correo con un código."
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "That link is closed now. If you are already on the guest list, type your email below. If not, ask whoever gave you the link."
+msgstr "Ese enlace ya está cerrado. Si usted ya está en la lista de personas invitadas, escriba su correo abajo. Si no, pregunte a quien le dio el enlace."
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "This camp is over, so nobody can come by a link."
+msgstr "Este campamento ya terminó, así que nadie puede entrar con un enlace."
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk"
+msgid "An open link"
+msgstr "Un enlace abierto"
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk, about the open link"
+msgid "Whoever has it can add themselves to the guest list and read the camp's page. They prove their email with a code first, and up to {JOIN_MOST} people can come by it."
+msgstr "Quien lo tenga puede agregarse a la lista de personas invitadas y leer la página del campamento. Primero comprueba su correo con un código, y pueden entrar con él hasta {JOIN_MOST} personas."
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk, the open link"
+msgid "Open a link"
+msgstr "Abrir un enlace"
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk, the open link"
+msgid "The link is open. Copy it to share it."
+msgstr "El enlace está abierto. Cópielo para compartirlo."
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk, the open link"
+msgid "Copy the link"
+msgstr "Copiar el enlace"
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk, the open link"
+msgid "Close it"
+msgstr "Cerrarlo"
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk"
+msgid "Close the open link? It stops working for everybody who has it. Whoever came by it stays on the list."
+msgstr "¿Cerrar el enlace abierto? Deja de funcionar para todas las personas que lo tienen. Quien entró con él sigue en la lista."
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk, the open link"
+msgid "Yes, close it"
+msgstr "Sí, cerrarlo"
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk, the open link"
+msgid "The link is closed."
+msgstr "El enlace está cerrado."
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/OpenLink.tsx
+msgctxt "camp desk, the open link"
+msgid "{came, plural, one {# person came by it.} other {# people came by it.}}"
+msgstr "{came, plural, one {# persona entró con él.} other {# personas entraron con él.}}"
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/deskParts.tsx
+msgctxt "camp desk, somebody who added themselves, and the day"
+msgid "Came by the open link, {day}"
+msgstr "Entró por el enlace abierto, {day}"
+
+# needs-native-review: the camp's open link, 31 Dec 2026
+#: client/src/components/camp/desk/PersonForm.tsx
+msgctxt "camp desk"
+msgid "While the open link is open, they can add themselves again. To keep them out, set their decision to No."
+msgstr "Mientras el enlace abierto siga abierto, puede volver a agregarse. Para que no entre, ponga su decisión en No."
+
+# needs-native-review: a camp guest who can come for a few hours, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Can only come for a few hours? Tell us which, and we'll plan around you."
+msgstr "¿Solo puede venir unas horas? Díganos cuáles y organizamos el plan con usted en mente."
+
+# needs-native-review: a camp guest who can come for a few hours, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp, what the hosts read before the hours a guest typed"
+msgid "Only for a few hours:"
+msgstr "Solo por unas horas:"
+
+# needs-native-review: a camp guest who can come for a few hours, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "The day and the hours, like Tuesday from 9 to 12."
+msgstr "El día y las horas, por ejemplo el martes de 9 a 12."
+
+# needs-native-review: a camp guest who can come for a few hours, 31 Dec 2026
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Tell the hosts"
+msgstr "Avisar al equipo anfitrión"

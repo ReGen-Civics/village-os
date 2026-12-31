@@ -6,7 +6,8 @@
  * member given `camp.host` by a badge starts a camp and brings a list in; an invitation goes to one guest, and its link
  * lets them in with no account; a guest who lost it types their address and gets a code; the entrance gate does not
  * stand in front of either; guests answer, offer and are placed; a member given `camp.desk` can plan and not decide;
- * an address counts only once it is proved; taking a yes back closes the page; and removing a guest leaves nothing in the record of emails.
+ * an address counts only once it is proved; somebody nobody invited comes by the open link while a host keeps it open;
+ * taking a yes back closes the page; and removing a guest leaves nothing in the record of emails.
  *
  * Run `pnpm build` first: this boots the BUILT server. Skips loudly without TEST_DATABASE_URL. The cases run IN ORDER
  * and build on each other. Every person here is invented.
@@ -296,6 +297,53 @@ describe.skipIf(!DB_CONFIGURED)("the camp, through the built server", () => {
     await lastMail("juno@example.test", 2);
     expect((await host("DELETE", `/people/${id}`)).status).toBe(200);
     expect(await kept("juno@example.test")).toEqual([0, 0, 0]);
+  });
+
+  it("somebody nobody invited adds themselves by the open link, with no account and no entrance in the way, until a host closes it", async () => {
+    const row = async (email: string) => {
+      const one = async (sql: string) => Number(((await pool!.query(sql, [email]))[0] as any)[0].n); // module-review-ok: reading back the scratch schema this suite provisioned
+      return [await one("SELECT COUNT(*) AS n FROM comms_messages WHERE email_key = ?"), await one("SELECT COUNT(*) AS n FROM comms_contacts WHERE email_key = ?"), await one("SELECT COUNT(*) AS n FROM camp_people WHERE email_key = ?")];
+    };
+    expect((await call("POST", "/api/camp/desk/open-link", { token: token.planner })).status).toBe(403);
+    expect((await call("GET", "/api/camp/desk", { token: token.planner })).json).not.toHaveProperty("openLink");
+    expect((await host("GET", "")).json.openLink).toBe("");
+    expect((await host("POST", "/open-link")).status).toBe(200);
+    const link = (await host("GET", "")).json.openLink as string;
+    const key = new URLSearchParams(new URL(link).hash.slice(1)).get("join")!;
+    expect([new URL(link).pathname, new URL(link).search, key.length]).toEqual(["/camp", "", 32]);
+    expect((await call("GET", "/api/camp/desk", { token: token.planner })).text).not.toContain(key);
+
+    const jar: Jar = {};
+    const joins = (email: string, j: Jar, name = "Ivo") => call("POST", "/api/camp/join", { jar: j, body: { key, name, email } });
+    const [a, b, c] = [await joins("ivo@example.test", jar), await joins("gale@example.test", {}), await joins("ivo.typo@example.test", {})];
+    expect([a.status, a.text]).toEqual([b.status, b.text]);
+    expect([a.status, a.text]).toEqual([c.status, c.text]);
+    const m = await lastMail("ivo@example.test", 1);
+    expect(m.text).not.toMatch(/https?:|Ivo/);
+    await lastMail("ivo.typo@example.test", 1);
+    expect((await row("ivo@example.test"))[2], "on no list before the code").toBe(0);
+    const code = /Your code is (\d{6})/.exec(m.text)![1];
+    expect((await call("POST", "/api/camp/code/check", { jar, body: { code, name: "Ivo", email: "ivo@example.test" } })).status).toBe(200);
+    expect((await call("GET", "/api/camp/me", { jar })).json).toMatchObject({ onList: true, me: { name: "Ivo", hasEmail: true } });
+    expect((await host("GET", "")).json.people.find((p: any) => p.name === "Ivo")).toMatchObject({ group: "suggested", decision: "invite", invitedBy: "open-link" });
+    expect((await call("GET", "/api/camp/me", { jar: gale })).text, "the other guests hear nothing of it").not.toMatch(new RegExp(`Ivo|${key}`));
+
+    // They come back like any guest, and a typed address nobody proved leaves the record of emails after two days.
+    const back: Jar = {};
+    await call("POST", "/api/camp/code", { jar: back, body: { email: "ivo@example.test" } });
+    expect((await call("POST", "/api/camp/code/check", { jar: back, body: { code: /Your code is (\d{6})/.exec((await lastMail("ivo@example.test", 2)).text)![1] } })).status).toBe(200);
+    await pool!.query("UPDATE comms_messages SET created_at = DATE_SUB(created_at, INTERVAL 3 DAY) WHERE email_key LIKE 'ivo%'"); // module-review-ok: ages rows in the scratch schema this suite provisioned
+    await sweepCamp(pool!);
+    expect(await row("ivo.typo@example.test")).toEqual([0, 0, 0]);
+    expect((await row("ivo@example.test"))[2]).toBe(1);
+
+    expect((await host("DELETE", "/open-link")).status).toBe(200);
+    expect((await joins("late@example.test", {})).json).toMatchObject({ code: "camp.joinClosed" });
+    expect((await call("GET", "/api/camp/me", { jar })).status, "whoever came by it stays").toBe(200);
+    const id = (await host("GET", "")).json.people.find((p: any) => p.name === "Ivo").id;
+    expect((await host("DELETE", `/people/${id}`)).status).toBe(200);
+    expect(await row("ivo@example.test"), "and leaves nothing behind").toEqual([0, 0, 0]);
+    expect((await call("GET", "/api/camp/me", { jar })).status).toBe(401);
   });
 
   it("removing a guest leaves nothing of theirs in the village's record of its emails", async () => {

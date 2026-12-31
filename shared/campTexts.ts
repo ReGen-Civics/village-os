@@ -83,7 +83,7 @@ export function otherLanguageLeft(changes: readonly { where: string }[], texts: 
 /** A text cleaned as its place keeps it, and never cut: what differs or runs too long is said, and nothing is trimmed away unseen. */
 const whole = (x: CampText, v: unknown): string => (x.long ? prose : line)(v, Infinity);
 /** Characters that draw nothing: a text made of them alone is an empty text. */
-const UNSEEN = /[\s\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0]/g;
+export const UNSEEN = /[\s\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0]/g;
 export const saysNothing = (s: string): boolean => !s.replace(UNSEEN, "");
 
 /** A caller's list against the texts as they stand: every change, or the first thing wrong with it. Nothing is taken in part. Pure. */

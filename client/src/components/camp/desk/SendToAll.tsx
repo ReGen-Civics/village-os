@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { fillMessage, hasYes, isAside, type CampPerson, type DeskView } from "@shared/camp";
+import { cameByLink, fillMessage, hasYes, isAside, type CampPerson, type DeskView } from "@shared/camp";
 import { CARD, H2, HINT, NOTE, TILE } from "@/components/journey/look";
 import { useVillageName } from "@/hooks/useVillageName";
 import { displayLocale } from "@/lib/displayLocale";
@@ -21,8 +21,8 @@ const PACE_MS = 600;
 const endsIt = (e: unknown): boolean => !(e instanceof CampRefused) || [0, 401, 403, 429, 503].includes(e.status) || e.code === "camp.emailMoved";
 const rest = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-/** They have a yes, have not answered yet, and no email to them was sent or left in doubt. */
-const waits = (p: CampPerson): boolean => hasYes(p) && !p.reply && !p.emailed && !p.emailUnsure;
+/** They have a yes, have not answered yet, and no email to them was sent or left in doubt. Who added themselves by the open link has read the page already. */
+const waits = (p: CampPerson): boolean => hasYes(p) && !p.reply && !p.emailed && !p.emailUnsure && !cameByLink(p);
 export const readyForEmail = (view: DeskView): CampPerson[] => (view.host && view.mailReady && view.desk.subject && view.desk.message ? view.people.filter((p) => waits(p) && p.hasEmail) : []);
 
 interface Run {
