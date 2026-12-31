@@ -32,6 +32,16 @@ describe("the mark a label's ring asks for", () => {
     expect(marked()).toEqual([]);
   });
 
+  it("asks nothing of the page itself, which a window may name when it gets the focus back", () => {
+    // A listener's error never reaches whoever dispatched the event: the window hears it, as the village's crash report does.
+    const heard: string[] = [];
+    const hear = (e: ErrorEvent) => { heard.push(e.message); e.preventDefault(); };
+    window.addEventListener("error", hear);
+    document.dispatchEvent(new FocusEvent("focusin"));
+    window.removeEventListener("error", hear);
+    expect(heard).toEqual([]);
+  });
+
   it("asks nothing of a field that has no label around it", () => {
     document.body.innerHTML = '<label id="a" for="name">Name</label><input id="name" />';
     byKeys = true;

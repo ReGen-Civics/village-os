@@ -11,7 +11,9 @@
  */
 export function installKeyboardRing(page: Document = document): void {
   page.addEventListener("focusin", (e) => {
-    const input = e.target as Element;
+    // A window that gets the focus back may name the page itself, which is no element and sits in no label.
+    const input = e.target;
+    if (!(input instanceof Element)) return;
     input.closest("label")?.toggleAttribute("data-by-keys", input.matches(":focus-visible"));
   });
 }
