@@ -4,6 +4,7 @@
  *
  *   1. A batch card lists every write in order, with the platform's line, the approval quoted, and exactly what is sent.
  *   2. A single write's card shows exactly what is sent too: an org draft's payload is on the card, never hidden.
+ *   3. A camp's texts and its new week are drawn as they read, and any other shape is shown raw.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -68,6 +69,46 @@ describe("the Yes for a batch", () => {
     stub([one({ changes: [{ ...changes[0], shown: true }] })]);
     render(<AgentConfirmations headers={() => ({})} />);
     expect((await screen.findByTestId("agent-confirmation-exact")).textContent).toContain('"shown": true');
+  });
+
+  it("shows a camp's new week open, day by day, with what is new, what changed and what goes away", async () => {
+    const time = (day: string, start: string, end: string, title: string, more: Record<string, unknown> = {}) => ({ day, start, end, kind: "held", title, titleEs: "", text: "", textEs: "", ...more });
+    const lunch = time("2027-01-26", "12:30", "13:30", "Lunch", { kind: "meal", text: "Beans.", textEs: "Frijoles." });
+    /** A time as the list says it, with a mark when a place is written. */
+    const stood = (x: Record<string, unknown>, placeMark = "") => ({ ...x, hasOffer: false, placeMark });
+    const arrive = time("2027-01-25", "15:00", "16:00", "Arrive", { titleEs: "Llegada" });
+    const was = [stood(time("2027-01-26", "07:30", "08:30", "Land walk", { text: "By the creek." }), "k3Jx_90aQz-1"), stood(lunch, "Zz81aa_-40Pq"), stood(arrive)];
+    const now = [{ ...lunch, end: "14:00", text: "Beans and rice." }, time("2027-01-26", "7:30", "8:30", "Morning movement", { kind: "open", titleEs: "Movimiento", text: "Bring water.", textEs: "Traiga agua." }), arrive];
+    const card = async (body: unknown) => {
+      cleanup();
+      stub([{
+        id: "awc_4", kind: "full_access", tool: "admin_request", method: "PUT", path: "/api/camp/desk/schedule", summary: "Set the week.", platformSays: null,
+        detail: { writes: [{ method: "PUT", path: "/api/camp/desk/schedule", summary: "Set the week.", platformSays: null, body, agentSays: null }] }, agentSays: null,
+        createdAt: "2026-12-31T19:00:00.000Z", expiresAt: "2026-12-31T20:00:00.000Z",
+      }]);
+      render(<AgentConfirmations headers={() => ({})} />);
+      return (await screen.findByTestId("agent-confirmation-exact")) as HTMLDetailsElement;
+    };
+    const exact = await card({ was, now });
+    expect(exact.open).toBe(true);
+    expect(Array.from(exact.querySelectorAll("h3"), (h) => h.textContent)).toEqual(["Monday 25 January", "Tuesday 26 January", "Tuesday 26 January"]);
+    expect(Array.from(exact.querySelectorAll("li"), (li) => Array.from(li.querySelectorAll("p"), (p) => p.textContent))).toEqual([
+      ["15:00 to 16:00 Arrive / Llegada", "Held by the hosts"],
+      ["New", "7:30 to 8:30 Morning movement / Movimiento", "Open for guests", "Bring water.", "Traiga agua."],
+      ["Changed", "12:30 to 14:00 Lunch", "A meal", "Beans and rice.", "Frijoles.", "It says now", "12:30 to 13:30 Lunch", "A meal", "Beans.", "Frijoles."],
+      ["7:30 to 8:30 Land walk", "Held by the hosts", "By the creek.", "Its place goes with it. Somebody writes it again by hand."],
+    ]);
+    expect(exact.textContent!.indexOf("Goes away")).toBeGreaterThan(exact.textContent!.indexOf("Beans and rice."));
+    // Two open times side by side, left as they are: both are drawn, and neither is new.
+    const side = time("2027-01-26", "14:00", "15:30", "Open time", { kind: "open" });
+    const twins = await card({ was: [stood(side), stood(lunch), stood(side)], now: [side, side, time("2027-01-26", "16:00", "17:00", "Tea")] });
+    expect(Array.from(twins.querySelectorAll("li"), (li) => li.querySelector("p")?.textContent)).toEqual(["14:00 to 15:30 Open time", "14:00 to 15:30 Open time", "New", "12:30 to 13:30 Lunch"]);
+    // Anything the card could not draw whole is shown raw, so nothing sent is left off it.
+    for (const [body, raw] of [
+      [{ was, now: [{ ...lunch, place: "Rancho" }] }, '"place": "Rancho"'], [{ was, now, force: true }, '"force": true'], [{ was, now: [{ ...lunch, text: 7 }] }, '"text": 7'], [{ was, now: "all" }, '"now": "all"'],
+      [{ was, now: [{ ...lunch, day: "2027-02-31" }] }, "2027-02-31"], [{ was, now: [{ ...lunch, start: "noon" }] }, "noon"], [{ was, now: [{ ...lunch, kind: "party" }] }, "party"], [{ was, now: [lunch, { ...lunch, text: "Twice." }] }, "Twice."], [{ was: [side, side], now: [side] }, "Open time"],
+      [{ was: [arrive], now }, '"was"'], [{ was: [{ ...stood(lunch), placeMark: 7 }], now }, '"placeMark": 7'],
+    ] as const) expect((await card(body)).querySelector("pre")?.textContent, raw).toContain(raw);
   });
 
   it("shows a single write's body too", async () => {

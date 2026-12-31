@@ -63,13 +63,14 @@ import {
   type Day,
   isComing,
 } from "../../shared/camp";
+import { campSchedule, readSchedule, timeName, TIMES_AT_ONCE } from "../../shared/campSchedule";
 import { campTexts, otherLanguageLeft, readTextChanges } from "../../shared/campTexts";
 import { emailKeyOf } from "../../shared/comms/address";
 import { backdropOf, cleanCode } from "../../shared/entrance";
 import { calendarFile } from "../../shared/campCalendar";
 import { ipBucket } from "../../shared/openProposals";
 import type { AppDeps } from "../lib/appDeps";
-import { budgetOf, extraKeysOf, codeMatches, cookieHeader, daysFor, deskView, firstName, forgetMailTo, guestView, hashCode, hashOwn, makeCode, newId, ownMatches, passCookie, privateOf, readPass, removeGuest, rsvpOf, signPass } from "../lib/camp";
+import { budgetOf, extraKeysOf, codeMatches, cookieHeader, daysFor, deskView, firstName, forgetMailTo, guestView, hashCode, hashOwn, makeCode, newId, ownMatches, passCookie, placeMark, privateOf, readPass, removeGuest, rsvpOf, signPass } from "../lib/camp";
 import { signLink, verifyLink } from "../lib/comms/links";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { cookieValue } from "../lib/entrance";
@@ -446,7 +447,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await repo.blocksOf(pool(), camp.id)).some((x) => x.id === b.blockId)) return refuse(res, 404, "camp.blockGone", "That time is no longer on the schedule.");
     if ((await repo.harvestOf(pool(), camp.id)).filter((x) => x.personId === me.id).length >= LIMITS.harvestEach) return refuse(res, 409, "camp.harvestFull", "You have written {count} already. Take one down to add another.", { count: LIMITS.harvestEach });
     const id = newId("ch");
-    await repo.insertHarvest(pool(), camp.id, { id, blockId: String(b.blockId), personId: me.id, ...h });
+    if (!(await repo.insertHarvest(pool(), camp.id, { id, blockId: String(b.blockId), personId: me.id, ...h }))) return refuse(res, 404, "camp.blockGone", "That time is no longer on the schedule.");
     return done(res, camp, { id });
   }));
 
@@ -507,7 +508,7 @@ export function register(app: Express, deps: Deps): void {
     const b = blockFrom(body(req), before.id, before);
     const no = blockRefusal(b, daysOf(camp.startsOn, camp.endsOn));
     if (no) return badBlock(res, no);
-    await repo.saveBlock(pool(), camp.id, b);
+    if (!(await repo.changeBlock(pool(), camp.id, b))) return refuse(res, 404, "camp.blockGone", "That time is no longer on the schedule.");
     return done(res, camp);
   }));
   app.delete("/api/camp/desk/blocks/:id", asStaff("camp.host", async (req, res, { camp }) => {
@@ -530,9 +531,10 @@ export function register(app: Express, deps: Deps): void {
     }
     const b = (await repo.blocksOf(pool(), camp.id)).find((x) => x.id === want);
     if (!b || b.kind !== "open") return refuse(res, 409, "camp.notOpen", "Choose an open time.");
+    // The time takes it only while it still stands open: one removed in this very moment does not come back with it.
+    if (!(await repo.placeOffer(pool(), camp.id, b.id, o.id))) return refuse(res, 409, "camp.notOpen", "Choose an open time.");
     if (b.offerId && b.offerId !== o.id) await repo.setOfferState(pool(), camp.id, b.offerId, "open");
-    await repo.unplaceOffer(pool(), camp.id, o.id);
-    await repo.saveBlock(pool(), camp.id, { ...b, offerId: o.id });
+    await repo.unplaceOffer(pool(), camp.id, o.id, b.id);
     await repo.setOfferState(pool(), camp.id, o.id, "placed");
     return done(res, camp);
   }));
@@ -633,6 +635,22 @@ export function register(app: Express, deps: Deps): void {
     return { plan, blocks, answers, ...campTexts({ title: camp.title, words: camp.words, desk: camp.desk, days: daysOf(camp.startsOn, camp.endsOn), plan, blocks, answers }) };
   };
 
+  /** One agent's change: the camp's rows are held, `work` reads what stands, and all it writes is kept or none of it is. Null when the turn did not come. */
+  const allOrNone = <D, R>(asked: CampRow, work: (conn: PoolConnection, camp: CampRow) => Promise<{ ok: false; refusal: R } | { ok: true; camp: CampRow; made: D }>) =>
+    repo.alone(pool(), "words", async (db) => {
+      const conn = db as PoolConnection;
+      await conn.beginTransaction();
+      try {
+        await repo.holdWords(conn, asked.id);
+        const did = await work(conn, (await repo.currentCamp(conn)) ?? asked);
+        await (did.ok ? conn.commit() : conn.rollback());
+        return did;
+      } catch (e) {
+        await conn.rollback();
+        throw e;
+      }
+    });
+
   app.get("/api/camp/desk/words", asStaff("camp.host", async (_req, res, { camp }) => {
     res.setHeader("Cache-Control", "no-store");
     const { texts, shared } = await textsNow(pool(), camp);
@@ -641,46 +659,33 @@ export function register(app: Express, deps: Deps): void {
   }));
 
   app.patch("/api/camp/desk/words", asStaff("camp.host", async (req, res, { camp: asked }) => {
-    const did = await repo.alone(pool(), "words", async (db) => {
-      const conn = db as PoolConnection;
-      await conn.beginTransaction();
-      try {
-        await repo.holdWords(conn, asked.id);
-        const camp = await repo.currentCamp(conn);
-        const { plan, blocks, answers, texts } = await textsNow(conn, camp ?? asked);
-        const read = readTextChanges(body(req).changes, texts);
-        if (!camp || !read.ok) {
-          await conn.rollback();
-          return { refusal: read.ok ? { code: "none" as const, where: "" } : read.refusal };
-        }
-        const next = { title: camp.title, words: { ...camp.words }, desk: { ...camp.desk } };
-        const [days, times, answered] = [new Map(plan.map((x) => [x.day, x])), new Map(blocks.map((x) => [x.id, x])), new Map(answers.map((x) => [x.id, x]))];
-        const touched = new Set<string>();
-        for (const { home: h, now } of read.changes) {
-          if (h.in === "title") next.title = now;
-          else if (h.in === "words") next.words[h.key] = now;
-          else if (h.in === "desk") next.desk[h.key] = now;
-          else if (h.in === "day") days.set(h.day, { ...(days.get(h.day) ?? { day: h.day, text: "", textEs: "" }), [h.key]: now });
-          else if (h.in === "time") times.set(h.id, { ...times.get(h.id)!, [h.key]: now });
-          else answered.set(h.id, { ...answered.get(h.id)!, [h.key]: now });
-          touched.add(h.in === "day" ? h.day : h.in === "time" || h.in === "answer" ? h.id : "camp");
-        }
-        if (touched.has("camp")) await repo.updateCamp(conn, camp.id, { startsOn: camp.startsOn, endsOn: camp.endsOn, coreFrom: camp.coreFrom, ...next });
-        for (const id of Array.from(touched)) {
-          const [d, b, a] = [days.get(id), times.get(id), answered.get(id)];
-          if (d) await repo.setDayPlan(conn, camp.id, d);
-          if (b) await repo.saveBlock(conn, camp.id, b);
-          if (a) await repo.saveAnswer(conn, camp.id, a);
-        }
-        await conn.commit();
-        return { camp, changed: read.changes.length, otherLanguageLeft: otherLanguageLeft(read.changes, texts) };
-      } catch (e) {
-        await conn.rollback();
-        throw e;
+    const did = await allOrNone(asked, async (conn, camp) => {
+      const { plan, blocks, answers, texts } = await textsNow(conn, camp);
+      const read = readTextChanges(body(req).changes, texts);
+      if (!read.ok) return read;
+      const next = { title: camp.title, words: { ...camp.words }, desk: { ...camp.desk } };
+      const [days, times, answered] = [new Map(plan.map((x) => [x.day, x])), new Map(blocks.map((x) => [x.id, x])), new Map(answers.map((x) => [x.id, x]))];
+      const touched = new Set<string>();
+      for (const { home: h, now } of read.changes) {
+        if (h.in === "title") next.title = now;
+        else if (h.in === "words") next.words[h.key] = now;
+        else if (h.in === "desk") next.desk[h.key] = now;
+        else if (h.in === "day") days.set(h.day, { ...(days.get(h.day) ?? { day: h.day, text: "", textEs: "" }), [h.key]: now });
+        else if (h.in === "time") times.set(h.id, { ...times.get(h.id)!, [h.key]: now });
+        else answered.set(h.id, { ...answered.get(h.id)!, [h.key]: now });
+        touched.add(h.in === "day" ? h.day : h.in === "time" || h.in === "answer" ? h.id : "camp");
       }
+      if (touched.has("camp")) await repo.updateCamp(conn, camp.id, { startsOn: camp.startsOn, endsOn: camp.endsOn, coreFrom: camp.coreFrom, ...next });
+      for (const id of Array.from(touched)) {
+        const [d, b, a] = [days.get(id), times.get(id), answered.get(id)];
+        if (d) await repo.setDayPlan(conn, camp.id, d);
+        if (b) await repo.saveBlock(conn, camp.id, b);
+        if (a) await repo.saveAnswer(conn, camp.id, a);
+      }
+      return { ok: true, camp, made: { changed: read.changes.length, otherLanguageLeft: otherLanguageLeft(read.changes, texts) } };
     });
     if (did === null) return refuse(res, 429, "camp.slowDown", "That's a lot at once. Try again in a little while.");
-    if (did.refusal) {
+    if (!did.ok) {
       const { code, where } = did.refusal;
       if (code === "moved") return refuse(res, 409, "camp.wordsMoved", "The words at {where} are not the ones you named. Read them again first. Nothing was changed.", { where });
       if (code === "empty") return refuse(res, 400, "camp.wordsEmpty", "Say what {where} should read. Only a person empties a text. Nothing was changed.", { where });
@@ -688,7 +693,46 @@ export function register(app: Express, deps: Deps): void {
       if (code === "unknown") return refuse(res, 400, "camp.wordsUnknown", "No words of the camp are called {where}. Nothing was changed.", { where });
       return refuse(res, 400, "camp.wordsNone", "Name the words to change, each with what it says and what it should say.");
     }
-    return done(res, did.camp, { changed: did.changed, otherLanguageLeft: did.otherLanguageLeft });
+    return done(res, did.camp, did.made);
+  }));
+
+  // ── The camp's week, as one list ─────────────────────────────────────────
+  //
+  // For the same agent (shared/campSchedule.ts says what a time holds here, and what never). It sends the week as it
+  // stands beside the whole new one, so the approval shows what changes, and a week somebody changed since is left alone.
+  const markOf = (b: CampBlock): string => placeMark(deps.secret, b);
+  app.get("/api/camp/desk/schedule", asStaff("camp.host", async (_req, res, { camp }) => {
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({ times: campSchedule(await repo.blocksOf(pool(), camp.id), daysOf(camp.startsOn, camp.endsOn), markOf) });
+  }));
+
+  app.put("/api/camp/desk/schedule", asStaff("camp.host", async (req, res, { camp: asked }) => {
+    const did = await allOrNone(asked, async (conn, camp) => {
+      const [blocks, feedback, harvest] = [await repo.blocksOf(conn, camp.id), await repo.feedbackOf(conn, camp.id), await repo.harvestOf(conn, camp.id)];
+      const read = readSchedule(req.body, blocks, daysOf(camp.startsOn, camp.endsOn), new Set([...feedback.map((f) => f.about), ...harvest.map((h) => h.blockId)]), markOf);
+      if (!read.ok) return read;
+      const { save, drop, kept } = read.plan;
+      for (const b of drop) await repo.deleteBlock(conn, camp.id, b.id);
+      for (const { before, time } of save) await repo.saveBlock(conn, camp.id, { ...(before ?? { id: newId("cb"), place: "", offerId: null }), ...time });
+      const added = save.filter((x) => !x.before).length;
+      // The card said it before the Yes: a time that goes takes its place with it, and a person writes it again.
+      return { ok: true, camp, made: { kept, changed: save.length - added, added, removed: drop.length, placesGone: drop.filter((b) => b.place).map(timeName) } };
+    });
+    if (did === null) return refuse(res, 429, "camp.slowDown", "That's a lot at once. Try again in a little while.");
+    if (!did.ok) {
+      const { code, when } = did.refusal;
+      if (code === "moved") return refuse(res, 409, "camp.scheduleMoved", "The schedule is not the one you named. Read it again first. Nothing was changed.");
+      if (code === "held") return refuse(res, 409, "camp.scheduleHeld", "Guests have put something in the time on {when}: a session, or words about it. A person changes that one by hand. Nothing was changed.", { when });
+      if (code === "twice") return refuse(res, 400, "camp.scheduleTwice", "Two times on {when} have the same name, so nobody can tell which is which. Leave both as they are, or a person changes them by hand. Nothing was changed.", { when });
+      if (code === "day") return refuse(res, 400, "camp.scheduleDay", "The time on {when} is not on one of the camp's days. Nothing was changed.", { when });
+      if (code === "time") return refuse(res, 400, "camp.scheduleTime", "The time on {when} needs a start, and an end after it. Nothing was changed.", { when });
+      if (code === "title") return refuse(res, 400, "camp.scheduleTitle", "Give the time on {when} a name. Nothing was changed.", { when });
+      if (code === "long") return refuse(res, 400, "camp.scheduleLong", "A text of the time on {when} is too long. Nothing was changed.", { when });
+      if (code === "field") return refuse(res, 400, "camp.scheduleField", "Send was as the list says it, and each new time with its day, start, end, kind, title, titleEs, text and textEs, and nothing else. The first that differs is {when}. Nothing was changed.", { when });
+      if (code === "many") return refuse(res, 400, "camp.scheduleMany", "A week holds {count} times here at most. Nothing was changed.", { count: TIMES_AT_ONCE });
+      return refuse(res, 400, "camp.scheduleNone", "Send the week as it stands as was, and the whole new week as now, and nothing else. Only a person empties a week.");
+    }
+    return done(res, did.camp, did.made);
   }));
 
   app.put("/api/camp/desk/days/:day", asStaff("camp.desk", async (req, res, { camp }) => {
