@@ -3,12 +3,13 @@
  * decision, who reaches out, what was sent, the shape of the week, and what everybody tells guests. The server asks
  * the gate for `camp.desk`, and for `camp.host` on what only a host may do.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { CAMP_CLEAR_DAYS, CAMP_FORGET_DAYS, CAMP_MODULE, CAMP_PATH, DESK_STEPS, PROPOSALS, inStep, type CampPrivate, type DeskStep, type DeskView } from "@shared/camp";
+import { CAMP_CLEAR_DAYS, CAMP_FORGET_DAYS, CAMP_MODULE, CAMP_PATH, DESK_STEPS, PROPOSALS, inStep, type CampPerson, type CampPrivate, type DeskStep, type DeskView } from "@shared/camp";
 import Layout from "@/components/Layout";
+import SaveBar from "@/components/SaveBar";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import ModuleGate, { SignInToSee } from "@/components/modules/ModuleGate";
 import MicInput from "@/components/form/MicInput";
@@ -21,12 +22,14 @@ import PersonForm from "@/components/camp/desk/PersonForm";
 import SettingsForm, { BringIn } from "@/components/camp/desk/SettingsForm";
 import Walk from "@/components/camp/desk/Walk";
 import { Answers, WeekShape } from "@/components/camp/desk/WeekAndAnswers";
+import { KeptWords, PANEL, wordsWaiting } from "@/components/camp/desk/DeskForm";
 import type { Desk } from "@/components/camp/desk/deskParts";
 import { GROUP_ORDER, PROPOSAL_WORDS, STEP_WORDS, say } from "@/components/camp/desk/deskWords";
 import { Btn, ROW, type Act } from "@/components/camp/parts";
 import { useLive } from "@/components/camp/useLive";
 import { BTN_SECONDARY, CARD, EYEBROW, FIELD, H1, HINT, LINK, NOTE, TAB, TAB_ON, WORLD } from "@/components/journey/look";
 import { useAuth } from "@/contexts/AuthContext";
+import { confirmLeave, type SaveChange } from "@/lib/unsavedChanges";
 import { useModules } from "@/modules/ModuleProvider";
 
 type Open = "" | "add" | "edit" | "settings" | "import" | "next";
@@ -39,7 +42,7 @@ export default function CampDesk() {
   const modules = useModules();
   const on = modules.modules.some((m) => m.id === CAMP_MODULE);
   const [view, setView] = useState<DeskView | null>(null);
-  const [closed, setClosed] = useState<{ words: string; start: boolean } | null>(null);
+  const [closed, setClosed] = useState<{ words: string; kept: SaveChange[]; start: boolean } | null>(null);
   const [step, setStep] = useState<DeskStep>("all");
   const [find, setFind] = useState("");
   const [filter, setFilter] = useState("*");
@@ -50,15 +53,32 @@ export default function CampDesk() {
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
   const userId = user ? String(user.id) : "";
 
+  /** A desk is on the page. */
+  const here = useRef(false);
+  const lastPerson = useRef<CampPerson | undefined>(undefined);
+  here.current = !!view;
+  /** What somebody was writing when the desk closed. The first reading that is refused collects it, and the ones behind it find no form left to ask. */
+  const card = useRef<SaveChange[]>([]);
+  /** How often the desk has closed, so a reading asked for before it closed cannot open it again over the card. */
+  const closings = useRef(0);
   const load = useCallback(async () => {
+    const at = closings.current;
     try {
-      setView(await campCall<DeskView>("GET", "/desk"));
+      const read = await campCall<DeskView>("GET", "/desk");
+      if (closings.current !== at) return;
+      card.current = [];
+      setView(read);
       setClosed(null);
     } catch (e) {
       const no = e instanceof CampRefused ? e : null;
-      if (no?.status === 0) return;
+      // Only a door that closed takes the desk away. A server that stumbled, or was out of reach, leaves it as it is, with whatever is being written on it.
+      if (no?.status === 0 || (here.current && ![401, 403, 404, 409].includes(no?.status ?? 0))) return;
+      // The door closed: everything about the guests leaves the screen at once, and only what this person was writing stays, to copy.
+      closings.current += 1;
+      const found = wordsWaiting();
+      if (found.length) card.current = found;
       setView(null);
-      setClosed({ words: no?.message ?? "", start: no?.code === "camp.noCamp" && no.host });
+      setClosed({ words: no?.message ?? "", kept: card.current, start: no?.code === "camp.noCamp" && no.host });
     }
   }, []);
   useEffect(() => {
@@ -126,7 +146,10 @@ export default function CampDesk() {
 
   /** The form for one person. A host's has their address in it, which only a host may read. */
   const edit = async (id: string) => {
+    if (!confirmLeave(PANEL)) return;
     const all = view?.host ? await campCall<{ people: CampPrivate[] }>("GET", "/desk/private").catch(() => null) : null;
+    // Another form may have been opened and written in while that was read.
+    if (!confirmLeave(PANEL)) return;
     setEmail(all?.people.find((x) => x.id === id)?.email ?? "");
     setPanel("edit");
   };
@@ -139,6 +162,7 @@ export default function CampDesk() {
       <World>
         <h1 className={H1}>{title}</h1>
         {closed.start ? <SettingsForm act={act} /> : <p className={NOTE}>{closed.words || t({ message: "This desk is for the people planning the camp.", context: "camp desk" })}</p>}
+        <KeptWords kept={closed.kept} />
       </World>
     );
   }
@@ -148,19 +172,27 @@ export default function CampDesk() {
   const over = view.host && villageNow(view.timezone).day > view.endsOn;
   const leads = Array.from(new Set([...view.desk.leads, ...view.people.map((p) => p.lead)].filter(Boolean)));
   const at = walking ? walking.ids.indexOf(walking.id) : -1;
-  const person = walking ? view.people.find((p) => p.id === walking.id) : undefined;
+  const found = walking ? view.people.find((p) => p.id === walking.id) : undefined;
+  if (found) lastPerson.current = found;
+  /** Somebody removed while they are being edited stays in the form, whose Save then says they are gone. */
+  const person = found ?? (panel === "edit" && lastPerson.current?.id === walking?.id ? lastPerson.current : undefined);
   const who = { vote: view.desk.stepVote, decide: view.desk.stepDecide, invite: view.desk.stepInvite, reply: view.desk.stepReply, all: "", kind: "" }[step];
   const walk = (id?: string) => {
+    if (!confirmLeave(PANEL)) return;
     const ids = shown.map((p) => p.id);
     const first = id ?? ids[0];
     if (first) setWalking({ ids: ids.includes(first) ? ids : people.map((p) => p.id), id: first });
     setPanel("");
   };
   const close = () => setPanel("");
+  /** Leaving the walk closes the person being edited in it, so it asks first. A form under the head stays open. */
+  const leaveWalk = () => !(walking && panel === "edit") || confirmLeave(PANEL);
   /** A button that opens its form under the head, and closes it again. */
-  const door = (to: Open, words: ReactNode) => <Btn aria-expanded={panel === to} onClick={() => { setPanel(panel === to ? "" : to); if (to === "add") setWalking(null); }}>{words}</Btn>;
+  const door = (to: Open, words: ReactNode) => <Btn aria-expanded={panel === to} onClick={() => { if (!confirmLeave(PANEL)) return; setPanel(panel === to ? "" : to); if (to === "add") setWalking(null); }}>{words}</Btn>;
   return (
     <World>
+      {/* First on the page, so it draws the one Save for every form below and still says "Saved" when that form has closed. */}
+      <SaveBar count={0} onSave={async () => ({ ok: true })} onDiscard={() => undefined} />
       <header>
         <p className={EYEBROW}>{span(view.startsOn, view.endsOn, (a, b) => t({ message: `${a} to ${b}`, context: "camp, its first and last day" }))}</p>
         <h1 className={`${H1} mt-2`}>{view.title}</h1>
@@ -186,12 +218,12 @@ export default function CampDesk() {
 
       <div>
         <div className="flex flex-wrap gap-1 rounded-xl border border-border p-1" role="group" aria-label={t({ message: "Steps", context: "camp desk" })}>
-          {DESK_STEPS.map((s) => <button key={s} type="button" aria-pressed={s === step} className={s === step ? TAB_ON : TAB} onClick={() => openStep(s)}>{say(STEP_WORDS[s].name)} <span className="tabular-nums">{inThis(s).length}</span></button>)}
+          {DESK_STEPS.map((s) => <button key={s} type="button" aria-pressed={s === step} className={s === step ? TAB_ON : TAB} onClick={() => { if (leaveWalk()) openStep(s); }}>{say(STEP_WORDS[s].name)} <span className="tabular-nums">{inThis(s).length}</span></button>)}
         </div>
         <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
           <p className={NOTE}>{who ? <strong className="text-foreground">{who}. </strong> : null}{say(STEP_WORDS[step].how)}</p>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <select className={FIELD} aria-label={t({ message: "Show by role proposal or by who reaches out", context: "camp desk" })} value={filter} onChange={(e) => { setFilter(e.target.value); setWalking(null); }}>
+            <select className={FIELD} aria-label={t({ message: "Show by role proposal or by who reaches out", context: "camp desk" })} value={filter} onChange={(e) => { if (!leaveWalk()) return; setFilter(e.target.value); setWalking(null); }}>
               <option value="*">{t({ message: "Show all", context: "camp desk" })}</option>
               <optgroup label={t({ message: "Who reaches out", context: "camp desk" })}>
                 {leads.map((l) => <option key={l} value={`lead:${l}`}>{l}</option>)}
@@ -199,7 +231,7 @@ export default function CampDesk() {
               </optgroup>
               <optgroup label={t({ message: "Role proposal", context: "camp desk" })}>{PROPOSALS.map((p) => <option key={p} value={`proposal:${p}`}>{say(PROPOSAL_WORDS[p])}</option>)}</optgroup>
             </select>
-            <MicInput type="search" className={FIELD} placeholder={t({ message: "Name or role", context: "camp desk" })} aria-label={t({ message: "Find a name or role", context: "camp desk" })} value={find} onChange={(e) => { setFind(e.target.value); setWalking(null); }} />
+            <MicInput type="search" className={FIELD} placeholder={t({ message: "Name or role", context: "camp desk" })} aria-label={t({ message: "Find a name or role", context: "camp desk" })} value={find} onChange={(e) => { if (!leaveWalk()) return; setFind(e.target.value); setWalking(null); }} />
           </div>
         </div>
       </div>

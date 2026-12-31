@@ -25,7 +25,16 @@
  */
 export const RIDES_TOGETHER: Readonly<Record<string, readonly string[]>> = {
   // The import lists put this on two front doors, and neither uses it: it is loaded by the pages that load "smalls", and by no other.
-  smalls: ["shared/beyondTheRole.ts"],
+  // The second is 469 bytes, for the voice notes.
+  smalls: ["shared/beyondTheRole.ts", "client/src/components/voice/learnLength.ts"],
+  // A picture with its frame, and what a season's plan is called: all but two of the files that load one load the other.
+  image: ["client/src/components/Image.tsx", "shared/seasonPlans.ts"],
+  // The names of the menu's places, and a small drawing: the same files load both.
+  "menu-places": [
+    "client/src/config/navPlaces.ts",
+    "client/src/components/natural/celebrationPlan.ts",
+    "client/src/components/natural/Celebration.tsx",
+  ],
   // The kinds of notice, their words and the notices' words: Admin, two of its panels and the review page load all three, and nothing else loads any.
   "notice-kinds": ["shared/notificationKinds.ts", "shared/notificationKindWords.ts", "shared/noticeWords.ts"],
   // The import lists put this on two front doors, and only /propose-a-role uses it. It is the limits and words of a voice note; the recorder itself stays out of every group.

@@ -4,8 +4,8 @@
  * The lead (2026-11-11): "A save button should pop up every time I make a
  * change ... It's something that pops up on the screen for both phone and
  * desktop so it's really obvious." So it is fixed to the bottom of the
- * viewport on every width, lifted above whichever bottom bar the page already
- * has (Admin's Sections bar, the member tab bar), and it says how many changes
+ * viewport on every width, a banner from edge to edge, lifted above whichever
+ * bottom bar the page already has (Admin's Sections bar, the member tab bar), and it says how many changes
  * are waiting.
  *
  * IT SAYS ONLY WHAT THE SERVER SAID (scripts/check-save-honesty.mjs). The
@@ -13,16 +13,29 @@
  * "Saved" only for an answer that was ok. A partial save names what did not
  * land and stays up, holding those changes, so nothing failed looks done.
  *
+ * THE NUMBER IS A BUTTON (the lead, 31 Dec 2026: "when you click on that you
+ * can go see your changes and click on them to bring you back to where you
+ * were making a change"). It opens the list: each change by its field, what it
+ * was and what it is now. A press on one closes the list and goes to the field.
+ * A surface that reports only a number is one row, and the press goes to the
+ * place it was last touched.
+ *
+ * DISCARD ASKS FIRST, in the bar itself. It throws away everything at once.
+ *
  * Keyboard: both buttons are ordinary buttons in the tab order, and Ctrl+S or
  * Cmd+S saves while the bar is up. A polite live region says when changes
  * start waiting and when they are saved; a failure is announced as an alert.
  * Motion is a short slide and fade, only under `motion-safe`.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg, plural } from "@lingui/core/macro";
 import { i18n } from "@lingui/core";
-import { dirtySurfaces, useSaveSurface, useUnsavedTotal } from "@/lib/unsavedChanges";
+import { useSaveBarRoom } from "@/lib/saveBarRoom";
+import SaveBarList, { SaveBarAsk, SaveBarTrouble } from "./SaveBarList";
+import { goToField } from "@/lib/goToField";
+import { dirtySurfaces, surfaceNow, useSaveSurface, useUnsavedTotal, wasSettled, type SaveChange } from "@/lib/unsavedChanges";
 
 export type SaveFailure = { label: string; reason: string };
 export type SaveResult = { ok: true } | { ok: false; reason?: string; failed?: SaveFailure[] };
@@ -31,26 +44,15 @@ type Status = "idle" | "saving" | "saved" | "failed";
 
 const UNREACHABLE = msg`The save could not reach the server.`;
 
-const BOTTOM_BARS = "[data-admin-bottom-bar], [data-mobile-tabbar]";
-
-/** The room the bar keeps at the end of the page while it shows: the old spacer's 7rem. */
-export const SAVE_BAR_ROOM = "7rem";
-
-/** The height of whichever bottom bar is showing, so the save bar sits above it. */
-export function bottomBarHeight(): number {
-  let h = 0;
-  document.querySelectorAll<HTMLElement>(BOTTOM_BARS).forEach((el) => {
-    const r = el.getBoundingClientRect();
-    if (r.height > 0 && getComputedStyle(el).display !== "none") h = Math.max(h, r.height);
-  });
-  return h;
-}
+/** Whether a part that was waiting left with its words unsaved, or turned into one the bar may not save. */
+const isAway = (id: string): boolean => { const now = surfaceNow(id); return now ? !!now.guards : !wasSettled(id); };
 
 export default function SaveBar({
   count: ownCount,
   onSave: ownSave,
   onDiscard: ownDiscard,
   what: ownWhat,
+  changes: ownChanges,
 }: {
   /** How many changes are waiting. Zero hides the bar. */
   count: number;
@@ -58,64 +60,83 @@ export default function SaveBar({
   onDiscard: () => void;
   /** Optional words for what is being saved, e.g. "the org chart". */
   what?: string;
+  /** Each change by name, for the list the number opens. As many as `count`. */
+  changes?: () => SaveChange[];
 }) {
   const { t } = useLingui();
   const [status, setStatus] = useState<Status>("idle");
   const [failure, setFailure] = useState<{ reason?: string; failed?: SaveFailure[] } | null>(null);
-  const [lift, setLift] = useState(0);
   const [shown, setShown] = useState(false);
   const [said, setSaid] = useState("");
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hadChanges = useRef(false);
+  const [listed, setListed] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const listId = useId();
+  const banner = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
+  const counter = useRef<HTMLButtonElement>(null);
 
   // One bar per screen: the first surface mounted draws it for every
   // surface holding changes (lib/unsavedChanges.ts); the rest only register.
-  const { leader } = useSaveSurface({ count: ownCount, save: ownSave, discard: ownDiscard, what: ownWhat });
+  const { leader } = useSaveSurface({ count: ownCount, save: ownSave, discard: ownDiscard, what: ownWhat, changes: ownChanges, draws: true });
   const total = useUnsavedTotal();
   const count = leader ? total : 0;
   const dirtyNow = leader ? dirtySurfaces() : [];
-  const what = dirtyNow.length > 1 ? undefined : dirtyNow[0]?.what ?? ownWhat;
+  /** Everywhere something waits, by name, so one Save for all of it says what it saves. */
+  const what = dirtyNow.length ? Array.from(new Set(dirtyNow.map((one) => one.what).filter(Boolean))).join(", ") : ownWhat;
 
+  /** The parts the bar was drawn with. What a person pressed Save on is what they saw, whatever has happened since. */
+  const drawn = useRef<{ id: string; what?: string }[]>([]);
+  drawn.current = dirtyNow.map(({ id, what: name }) => ({ id, what: name }));
+  /** The parts the last save was refused for, or never reached. */
+  const refused = useRef<string[]>([]);
+
+  /** "Saved" is for this alone: every part the person saw answered yes to its own save, or has nothing left to save. */
   const onSave = async (): Promise<SaveResult> => {
-    const dirty = dirtySurfaces();
-    if (dirty.length === 1) return dirty[0].save();
+    const parts = drawn.current;
     const failed: SaveFailure[] = [];
-    for (const one of dirty) {
+    refused.current = [];
+    for (const { id, what: name } of parts) {
+      // Read when its turn comes: what was written, or read from the village, while the one before was sent is what goes.
+      const one = surfaceNow(id);
+      const label = name ?? t({ message: "This section", context: "save bar, a part of the page that did not save" });
+      if (isAway(id)) {
+        refused.current.push(id);
+        failed.push({ label, reason: one
+          ? t({ message: "It was taken away before it could be saved. Your words are still in its form.", context: "save bar, a part of the page whose subject somebody removed while another part was being saved" })
+          : t({ message: "It was taken away before it could be saved.", context: "save bar, a part of the page that went away while another was being saved" }) });
+        continue;
+      }
+      if (!one || one.count === 0) continue;
       let r: SaveResult;
       try { r = await one.save(); } catch { r = { ok: false, reason: i18n._(UNREACHABLE) }; }
       if (r.ok) continue;
+      refused.current.push(id);
+      if (parts.length === 1) return r;
       if (r.failed?.length) failed.push(...r.failed);
-      else failed.push({ label: one.what ?? t({ message: "This section", context: "save bar, a part of the page that did not save" }), reason: r.reason ?? t`That did not save.` });
+      else failed.push({ label, reason: r.reason || t`That did not save.` });
     }
     return failed.length ? { ok: false, failed } : { ok: true };
   };
   const onDiscard = () => dirtySurfaces().forEach((one) => one.discard());
 
-  const visible = count > 0 || status === "saving" || status === "saved";
+  /** What did not save is no longer waiting here: the bar stays to say so until it is read. */
+  const away = status === "failed" && refused.current.some(isAway);
+  const lost = away && count === 0;
+  const visible = count > 0 || lost || status === "saving" || status === "saved";
+  const lift = useSaveBarRoom(visible, banner, foot);
 
-  // Sit above any bottom bar; measured again when the window changes size,
-  // because Admin's bar only shows below the large breakpoint.
+  // The list goes when the person presses or tabs anywhere else on the page, so it never shows words that have moved on.
   useEffect(() => {
-    if (!visible) return;
-    const measure = () => setLift(bottomBarHeight());
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [visible]);
-
-  // Room at the END of the page, so the bar never covers the last field. It
-  // used to be a spacer drawn where the leading surface sat, which opened a
-  // gap mid-page whenever that surface was near the top (Make this yours,
-  // step 1). Padding the body puts the room where it is needed, wherever the
-  // leader is mounted, and gives it back when the bar goes.
-  useEffect(() => {
-    if (!visible) return;
-    const was = document.body.style.paddingBottom;
-    document.body.style.paddingBottom = SAVE_BAR_ROOM;
-    return () => {
-      document.body.style.paddingBottom = was;
-    };
-  }, [visible]);
+    if (!listed) return;
+    banner.current?.querySelector<HTMLElement>("[data-save-bar-list] button")?.focus();
+    const away = (e: PointerEvent) => { if (!banner.current?.contains(e.target as Node)) setListed(false); };
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, [listed]);
+  // Nothing left to list or to throw away, and nothing left that a refusal was about.
+  useEffect(() => { if (count === 0) { setListed(false); setAsking(false); if (status === "failed" && !refused.current.some(isAway)) setStatus("idle"); } }, [count, status]);
 
   // Enter on the next frame so the slide can run; with reduced motion the
   // classes below carry no transition and it simply appears.
@@ -140,7 +161,7 @@ export default function SaveBar({
   // the registry), and that stale number must not cancel "Saved".
   const lastCount = useRef(count);
   useEffect(() => {
-    if (status === "saved" && count > lastCount.current) setStatus("idle");
+    if (count > lastCount.current && (status === "saved" || (status === "failed" && lastCount.current === 0))) setStatus("idle");
     lastCount.current = count;
   }, [count, status]);
 
@@ -149,6 +170,8 @@ export default function SaveBar({
   const save = useCallback(async () => {
     if (status === "saving" || count === 0) return;
     setStatus("saving");
+    setListed(false);
+    setAsking(false);
     setFailure(null);
     setSaid(t({ message: "Saving.", context: "save bar" }));
     let result: SaveResult;
@@ -183,6 +206,7 @@ export default function SaveBar({
   }, [count, save]);
 
   const discard = () => {
+    setAsking(false);
     setStatus("idle");
     setFailure(null);
     setSaid(t({ message: "Changes discarded.", context: "save bar" }));
@@ -193,7 +217,12 @@ export default function SaveBar({
   const headline =
     status === "saving" ? t({ message: "Saving…", context: "save bar" })
       : status === "saved" && count === 0 ? t({ message: "Saved", context: "save bar" })
-        : countWords;
+        : lost ? t({ message: "Not everything was saved", context: "save bar" }) : countWords;
+
+  /** Close the list or the question and put the focus back on the number, once it is drawn again. */
+  const back = () => { setListed(false); setAsking(false); requestAnimationFrame(() => counter.current?.focus()); };
+  const quiet = "inline-flex min-h-11 items-center justify-center rounded-lg border border-background px-4 py-2 text-sm font-medium text-background hover:opacity-90 active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-current disabled:opacity-50";
+  const loud = "inline-flex min-h-11 items-center justify-center rounded-xl bg-background px-6 py-2 text-base font-semibold text-notice hover:opacity-90 active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current disabled:opacity-50";
 
   if (!leader) return null;
   return (
@@ -201,57 +230,64 @@ export default function SaveBar({
       <p className="sr-only" aria-live="polite" aria-atomic="true">{said}</p>
       {visible && (
         <>
+          {/* A banner across the whole screen in the one act's colour (the lead, 31 Dec 2026: it "follows me and shows how
+              many changes it's tracking and I can make them all at once"). The corner's button steps aside for it. */}
           <div
+            ref={banner}
             data-save-bar=""
+            data-hides-fab=""
             role="region"
             aria-label={t({ message: "Unsaved changes", context: "save bar region" })}
-            style={{ bottom: lift }}
-            className={`fixed inset-x-0 z-[55] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] motion-safe:transition-[transform,opacity] motion-safe:duration-300 motion-safe:ease-out ${shown ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0 motion-reduce:translate-y-0 motion-reduce:opacity-100"}`}
+            style={{ bottom: lift, paddingBottom: "env(safe-area-inset-bottom)" }}
+            onBlur={(e) => { if (e.relatedTarget && !banner.current?.contains(e.relatedTarget)) setListed(false); }}
+            onKeyDown={(e) => {
+              if (e.key !== "Escape" || !(listed || asking)) return;
+              e.stopPropagation();
+              back();
+            }}
+            className={`fixed inset-x-0 z-[55] bg-notice text-background shadow-sm motion-safe:transition-[transform,opacity] motion-safe:duration-300 motion-safe:ease-out print:hidden ${shown ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0 motion-reduce:translate-y-0 motion-reduce:opacity-100"}`}
           >
             {/* The width is inline: Admin's `.admin-fit` sets max-width outside any layer, which beats a utility class. */}
-            <div style={{ maxWidth: "48rem" }} className="mx-auto rounded-2xl border border-border bg-card px-4 py-3 text-card-foreground shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm font-medium" data-save-bar-status={status}>
-                  {headline}
-                  {what && status !== "saved" && <span className="text-muted-foreground"> · {what}</span>}
-                </p>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={discard}
-                    disabled={status === "saving" || count === 0}
-                    className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-                  >
-                    <Trans context="save bar">Discard</Trans>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void save()}
-                    disabled={status === "saving" || count === 0}
-                    aria-keyshortcuts="Control+S Meta+S" /* i18n-ok: key names the browser reads, not words */
-                    className="inline-flex min-h-11 items-center justify-center rounded-xl bg-notice px-5 py-2 text-sm font-semibold text-background hover:bg-notice/90 active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
-                  >
-                    {status === "saving" ? <Trans context="save bar">Saving…</Trans> : <Trans context="save bar">Save</Trans>}
-                  </button>
+            {listed && (
+              <div style={{ maxWidth: "80rem" }} className="mx-auto px-4 pt-3 sm:px-6">
+                <SaveBarList id={listId} dirty={dirtyNow} onGo={(find, open) => { setListed(false); goToField(find, open); }} />
+              </div>
+            )}
+            <div ref={foot} style={{ maxWidth: "80rem" }} className="mx-auto px-4 py-2 sm:px-6 sm:py-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <div className="min-w-0 text-lg font-semibold leading-snug" data-save-bar-status={status}>
+                  {asking ? (
+                    <p id={`${listId}-ask`}>{plural(count, { one: "Throw away # change? It can't be brought back.", other: "Throw away # changes? They can't be brought back." })}</p>
+                  ) : count > 0 && status !== "saving" ? (
+                    <button ref={counter} type="button" aria-expanded={listed} aria-controls={listed ? listId : undefined} onClick={() => setListed((was) => !was)} className="inline-flex min-h-11 items-center gap-2 rounded-lg text-left underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-current">
+                      {headline}
+                      {listed ? <ChevronDown aria-hidden="true" className="size-5 shrink-0" /> : <ChevronUp aria-hidden="true" className="size-5 shrink-0" />}
+                    </button>
+                  ) : <p>{headline}</p>}
+                  {status === "saved" && count > 0 && <span className="block text-sm font-normal">{t({ message: "The rest is saved.", context: "save bar, when something was written on while the save ran" })}</span>}
+                  {what && status !== "saved" && !asking && <span className="hidden truncate text-sm font-normal sm:block">{what}</span>}
                 </div>
+                {asking ? <SaveBarAsk by={`${listId}-ask`} quiet={quiet} loud={loud} onKeep={back} onThrow={discard} />
+                  : status === "saved" && count === 0 ? null
+                  : lost ? <button type="button" onClick={() => setStatus("idle")} className={loud}><Trans context="save bar, puts away what it says did not save">Close</Trans></button> : (
+                  <div className="flex w-full items-center gap-2 sm:w-auto">
+                    <button type="button" onClick={() => { setListed(false); setAsking(true); }} disabled={status === "saving" || count === 0} className={quiet}>
+                      <Trans context="save bar">Discard</Trans>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void save()}
+                      disabled={status === "saving" || count === 0}
+                      aria-keyshortcuts="Control+S Meta+S" /* i18n-ok: key names the browser reads, not words */
+                      className={`${loud} flex-1 sm:flex-none`}
+                    >
+                      {status === "saving" ? <Trans context="save bar">Saving…</Trans> : count > 1 ? <Trans context="save bar, every change at once">Save all</Trans> : <Trans context="save bar">Save</Trans>}
+                    </button>
+                  </div>
+                )}
               </div>
               {status === "failed" && failure && (
-                <div role="alert" className="mt-2 rounded-lg border border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                  {failure.failed && failure.failed.length > 0 ? (
-                    <>
-                      <p className="font-medium">
-                        {plural(failure.failed.length, { one: "# change did not save. It is still here to try again.", other: "# changes did not save. They are still here to try again." })}
-                      </p>
-                      <ul className="mt-1 list-disc pl-5">
-                        {failure.failed.map((f, i) => (
-                          <li key={`${f.label}-${i}`}><span className="font-medium">{f.label}</span>: {f.reason}</li>
-                        ))}
-                      </ul>
-                    </>
-                  ) : (
-                    <p>{failure.reason || t`That did not save. Your changes are still here.`}</p>
-                  )}
-                </div>
+                <SaveBarTrouble {...failure} away={away} />
               )}
             </div>
           </div>

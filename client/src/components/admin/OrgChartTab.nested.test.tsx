@@ -106,7 +106,7 @@ describe("the nested org chart", () => {
     expect(unsavedCount()).toBe(3);
 
     refuse.add("/admin/org/roles/r-water");
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save all" })); });
 
     expect(puts.map((p) => p.path.replace(/^.*\/api/, ""))).toEqual([
       "/admin/circles/c-land",

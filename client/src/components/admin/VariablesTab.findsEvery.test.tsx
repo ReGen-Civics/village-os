@@ -95,6 +95,7 @@ describe("a save the server answers with propose instead", () => {
     expect(door.getAttribute("href")).toBe("/game-mechanics?dial=ledger.admin_mint_cycle_cap");
     expect(card.querySelector("[data-propose-instead]")?.textContent).toContain(SENTENCE);
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    fireEvent.click(screen.getByRole("button", { name: "Throw away" }));
     await waitFor(() => expect(card.querySelector("[data-propose-instead]")).toBeNull());
   });
 

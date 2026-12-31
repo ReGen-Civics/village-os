@@ -613,6 +613,8 @@ export function register(app: Express, deps: Deps): void {
     const b = body(req);
     const all = await repo.answersOf(pool(), camp.id);
     const before = all.find((a) => a.id === b.id);
+    // A form sends only what was changed, so a question somebody removed meanwhile must not come back as those few words.
+    if (b.id && !before) return refuse(res, 404, "camp.gone", "That one is already gone.");
     const x = { ...before, ...b } as Record<string, unknown>;
     const text = line(x.text, LIMITS.short);
     if (!text) return refuse(res, 400, "camp.noQuestion", "Write what guests ask first.");

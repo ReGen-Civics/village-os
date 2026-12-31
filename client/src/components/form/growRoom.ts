@@ -117,7 +117,8 @@ export function fitTo(natural: number, cap: number): { height: number; scrolls: 
 
 let probe: HTMLElement | undefined;
 /**
- * The phone's tab bar, measured from its own height (`--tabbar-h` in index.css, 0 from md up).
+ * The phone's tab bar, measured from its own height (`--tabbar-h` in index.css, 0 from md up), or the save banner's top
+ * while that shows and stands higher (`--save-bar-top`, components/SaveBar.tsx).
  *
  * ONE PROBE THAT STAYS IN THE PAGE, and is only read. It was put in and taken out again on every key, and each time the
  * browser worked out the style of every element on the page anew: five times a key, over 2,170 elements, on an
@@ -131,7 +132,7 @@ export function tabBarHeight(): number {
     probe.setAttribute("aria-hidden", "true");
     probe.setAttribute("data-tabbar-probe", "");
     // Fixed at the top, so it adds nothing to the page's length.
-    probe.style.cssText = "position:fixed;top:0;visibility:hidden;pointer-events:none;width:0;height:var(--tabbar-h, 0px)";
+    probe.style.cssText = "position:fixed;top:0;visibility:hidden;pointer-events:none;width:0;height:max(var(--tabbar-h, 0px), var(--save-bar-top, 0px))";
     document.body.appendChild(probe);
   }
   return probe.offsetHeight;
