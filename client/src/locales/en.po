@@ -5014,6 +5014,11 @@ msgstr "Corrections to stays and their credits move value, so they are set in th
 #~ msgid "Around the week of {when}"
 #~ msgstr "Around the week of {when}"
 
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "There are no days here any more. Open the camp's page and press the button again."
+msgstr "There are no days here any more. Open the camp's page and press the button again."
+
 #: client/src/components/Layout.tsx
 msgctxt "Layout, a"
 msgid "Main Website"
@@ -16850,6 +16855,11 @@ msgstr "Your proposal already says how your work serves the role. This part is f
 msgctxt "EventsAdminPanel, button"
 msgid "Remove"
 msgstr "Remove"
+
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Apple Calendar"
+msgstr "Apple Calendar"
 
 #: client/src/components/profileSheet/SheetHorizon.tsx
 msgctxt "sheet horizon: under the moon's name, on its last day"
@@ -42589,6 +42599,11 @@ msgstr "Give {name} a new link? The old one stops working on every device, and t
 msgctxt "voice transcription refusal"
 msgid "The service heard no words in this recording. Type what you said, or record again."
 msgstr "The service heard no words in this recording. Type what you said, or record again."
+
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Google Calendar"
+msgstr "Google Calendar"
 
 #: client/src/components/review/StructureDraft.tsx
 msgctxt "draft summary, how many roles a draft moves"
@@ -85864,6 +85879,11 @@ msgstr "Reopen"
 #~ msgid "Pieces of the village we're inviting people to build and run. Apply to hold one, and pitch your vision."
 #~ msgstr "Pieces of the village we're inviting people to build and run. Apply to hold one, and pitch your vision."
 
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Google Calendar, {when}"
+msgstr "Google Calendar, {when}"
+
 #: client/src/components/admin/SaberraBridgeBoard.tsx
 msgctxt "SaberraBridgeBoard, a"
 msgid "Open the review queue"
@@ -119972,6 +119992,11 @@ msgctxt "a vote to seat somebody again, after the day their place ends"
 msgid "This vote is about the time after that."
 msgstr "This vote is about the time after that."
 
+#: client/src/components/camp/YourDays.tsx
+msgctxt "camp"
+msgid "Another calendar"
+msgstr "Another calendar"
+
 #: client/src/components/admin/SaberraBridgeBoard.tsx
 msgctxt "SaberraBridgeBoard, p"
 msgid "From Saberra's emails of Nov 2, not read from the service."
@@ -123082,6 +123107,11 @@ msgstr "Reading the sync log…"
 #: client/src/pages/RoleDraft.tsx
 #~ msgid "What the whole village is working toward in {seasonName}"
 #~ msgstr "What the whole village is working toward in {seasonName}"
+
+#: client/src/components/camp/Around.tsx
+msgctxt "camp"
+msgid "Write an email"
+msgstr "Write an email"
 
 #: client/src/components/canvas/DecisionMatrix.tsx
 msgctxt "loading the Decision Matrix"
