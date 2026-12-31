@@ -1,12 +1,13 @@
 /**
- * "Which days can you come?", the one thing the page asks first. Each day says what it holds and how many can be
- * there, so a guest sees what they would come for and where the group is gathering. A guest asked for some days only is shown those.
+ * The one thing the page asks first: can you come for the whole camp? One press says yes. Under it are the days, for
+ * somebody who can't make it all (the lead, 31 Dec 2026: "Whole camp first, or pick which days would work for you").
+ * Each day says what it holds and how many can be there. A guest asked for some days only is shown those.
  */
 import { useEffect, useState } from "react";
 import { CalendarPlus, Check } from "lucide-react";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { CAMP_PATH, CORE_DAYS, addDays, bestRuns, inLocale, type GuestView } from "@shared/camp";
+import { CAMP_PATH, CORE_DAYS, addDays, inLocale, type GuestView } from "@shared/camp";
 import { CARD, CARD_FEATURED, CHIP_SOFT, EYEBROW, HINT, NOTE, STATEMENT } from "@/components/journey/look";
 import Vesica from "@/components/journey/nature/Vesica";
 import { campCall } from "./campApi";
@@ -34,7 +35,6 @@ export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
   const changed = days.join() !== saved.days.join() || share !== saved.shareName || (saved.reply === "cant" && days.length > 0);
   const { coreFrom } = view;
   const core = coreFrom ? view.days.filter((d) => d >= coreFrom && d < addDays(coreFrom, CORE_DAYS)) : [];
-  const best = coreFrom ? null : bestRuns(view.runs);
   const name = view.me.name;
 
   const save = async (body: Record<string, unknown>, said: string) => {
@@ -43,7 +43,9 @@ export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
     setBusy(false);
   };
   const toggle = (d: string) => setDays((now) => view.mineDays.filter((x) => (x === d ? !now.includes(x) : now.includes(x))));
-  const whole = view.mineDays.length > 1 && days.length < view.mineDays.length;
+  /** Asked for every day of the camp, and there is more than one: then the whole of it is the first thing asked. */
+  const all = view.mineDays.length > 1 && view.mineDays.length === view.days.length;
+  const some = view.mineDays.length > 1 && days.length < view.mineDays.length;
   const list = dayList(saved.days);
   const coming = saved.reply === "coming" && saved.days.length > 0;
   const plan = (d: string) => {
@@ -67,10 +69,14 @@ export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
         {answered ? t({ message: "Your days", context: "camp" }) : t({ message: "Start here", context: "camp" })}
       </p>
       <h2 id="days-h" className={`${STATEMENT} mt-2`}>
-        {coming ? (
+        {coming && all && saved.days.length === view.days.length ? (
+          t({ message: `You're in for the whole camp, ${name}.`, context: "camp" })
+        ) : coming ? (
           t({ message: `You're in, ${name}. See you ${list}.`, context: "camp" })
         ) : saved.reply === "cant" ? (
           t({ message: `Thank you for telling us, ${name}. You'll be missed.`, context: "camp" })
+        ) : all ? (
+          t({ message: `Can you join us for the whole camp, ${name}?`, context: "camp" })
         ) : view.mineDays.length === 1 ? (
           t({ message: `Can you join us, ${name}?`, context: "camp" })
         ) : (
@@ -82,14 +88,23 @@ export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
           t({ message: "If things change, choose your days and save.", context: "camp" })
         ) : answered ? (
           t({ message: "Plans change. You can change your days here any time.", context: "camp" })
-        ) : core.length ? (
-          t({ message: "The core days hold the main work. Come for as many days as you can.", context: "camp" })
+        ) : all ? (
+          t({ message: "We'd love you with us from start to finish. If you can't make it all, pick the days that work for you.", context: "camp" })
         ) : view.mineDays.length > 1 ? (
-          t({ message: "Choose every day you could make. The three days in a row that most people can make become the core.", context: "camp" })
+          t({ message: "Choose every day you could make.", context: "camp" })
         ) : null}
       </p>
 
-      <div className={`mt-5 grid gap-2 ${view.mineDays.length > 3 ? "sm:grid-cols-2 lg:grid-cols-5" : "sm:grid-cols-3"}`}>
+      {all && !answered ? (
+        <>
+          <Btn k="main" x="mt-5 w-full text-base sm:w-auto" disabled={busy} onClick={() => void save({ days: [...view.mineDays], reply: "coming", shareName: share }, t({ message: "Saved. Thank you.", context: "camp" }))}>
+            <Check className="size-5" aria-hidden="true" />{t({ message: "Yes, the whole camp", context: "camp" })}
+          </Btn>
+          <p className="mt-6 font-semibold text-foreground">{t({ message: "Or pick the days that work for you", context: "camp" })}</p>
+        </>
+      ) : null}
+
+      <div className={`${all && !answered ? "mt-3" : "mt-5"} grid gap-2 ${view.mineDays.length > 3 ? "sm:grid-cols-2 lg:grid-cols-5" : "sm:grid-cols-3"}`}>
         {view.mineDays.map((d) => {
           const on = days.includes(d);
           const n = view.perDay[d] ?? 0;
@@ -109,7 +124,7 @@ export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
         })}
       </div>
 
-      {whole ? (
+      {some && (answered || !all) ? (
         <Btn x="mt-3" disabled={busy} onClick={() => setDays([...view.mineDays])}>
           {t({ message: "I can come every day", context: "camp" })}
         </Btn>
@@ -120,7 +135,7 @@ export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
       <div className={`${ROW} mt-4 gap-3`}>
         {answered && !changed ? null : (
           <Btn
-            k="main"
+            k={all && !answered && !changed ? "second" : "main"}
             x="w-full sm:w-auto"
             disabled={busy || !changed || (days.length === 0 && saved.reply !== "coming")}
             onClick={() => void save({ days, reply: days.length ? "coming" : "", shareName: share }, t({ message: "Saved. Thank you.", context: "camp" }))}
@@ -136,16 +151,6 @@ export default function YourDays({ view, act }: { view: GuestView; act: Act }) {
         ) : null}
         {changed && days.length ? <span className={HINT}>{t({ message: "Not saved yet.", context: "camp" })}</span> : null}
       </div>
-
-      {best && best.length > 0 && view.mineDays.length > 1 ? (
-        <p className={`${HINT} mt-4`}>
-          {best.length === 1 ? (
-            t({ message: `So far most people can make ${weekday(best[0].from)} to ${weekday(best[0].days[best[0].days.length - 1])}.`, context: "camp" })
-          ) : (
-            t({ message: "So far it is close between a few sets of three days. Your answer helps.", context: "camp" })
-          )}
-        </p>
-      ) : null}
     </section>
   );
 }
