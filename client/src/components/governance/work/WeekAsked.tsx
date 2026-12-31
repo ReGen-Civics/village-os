@@ -8,7 +8,13 @@ import { BLOCK_KINDS, isDay, minutesOf, oneOf, type CampBlock } from "@shared/ca
 import type { CampTime } from "@shared/campSchedule";
 import { blockTime, lead, longDay } from "@/components/camp/campDates";
 
-type Slot = Omit<CampBlock, "id" | "place" | "offerId">;
+type Slot = Omit<CampBlock, "id" | "place" | "offerId"> & { placed?: boolean };
+/** A time that stands, as the list says it: with a mark for its place and whether a session is in it (`StandingTime`). */
+function old(v: unknown): Slot | null {
+  const { hasOffer, placeMark, ...rest } = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const x = typeof hasOffer === "boolean" && typeof placeMark === "string" ? slot(rest) : null;
+  return x && { ...x, placed: placeMark !== "" };
+}
 /** One time of a camp's week as it is sent (`CampTime`, shared/campSchedule.ts), or null when the card could not show it whole. */
 function slot(v: unknown): Slot | null {
   if (!v || typeof v !== "object" || Object.keys(v).sort().join() !== "day,end,kind,start,text,textEs,title,titleEs" || !Object.values(v).every((x) => typeof x === "string")) return null;
@@ -18,7 +24,7 @@ function slot(v: unknown): Slot | null {
 }
 /** A time is known by its day, its start and its title, as the server knows it. */
 const known = (x: Slot) => `${x.day} ${x.start} ${x.title}`;
-const says = (x: Slot) => JSON.stringify(x);
+const says = ({ placed: _, ...x }: Slot) => JSON.stringify(x);
 /**
  * A write that sets a camp's whole week, or null: what the card could not show whole is shown raw. Two times that share
  * a name are drawn when both stay as they are or both go, which is all the server takes.
@@ -26,7 +32,7 @@ const says = (x: Slot) => JSON.stringify(x);
 export function newWeek(body: unknown): { was: Slot[]; now: Slot[] } | null {
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   if (Object.keys(b).sort().join() !== "now,was") return null;
-  const [was, now] = [b.was, b.now].map((all) => (Array.isArray(all) ? all.map(slot) : [null]));
+  const [was, now] = [Array.isArray(b.was) ? b.was.map(old) : [null], Array.isArray(b.now) ? b.now.map(slot) : [null]];
   const whole = (all: (Slot | null)[]): all is Slot[] => all.every(Boolean);
   if (!whole(was) || !whole(now)) return null;
   const told = [...was, ...now].every((x) => {
@@ -66,18 +72,18 @@ export default function WeekAsked({ was, now }: { was: Slot[]; now: Slot[] }) {
     <div className="mt-2 grid gap-3 text-sm text-foreground">
       {byDay(now, (x) => {
         if (was.some((y) => says(y) === says(x))) return <OneTime x={x} />;
-        const old = was.find((y) => known(y) === known(x));
-        if (!old) return <><p className={mark}>{t({ message: "New", context: "agent confirmations, a time on a camp's schedule" })}</p><OneTime x={x} /></>;
+        const before = was.find((y) => known(y) === known(x));
+        if (!before) return <><p className={mark}>{t({ message: "New", context: "agent confirmations, a time on a camp's schedule" })}</p><OneTime x={x} /></>;
         return (
           <>
             <p className={mark}>{t({ message: "Changed", context: "agent confirmations, a time on a camp's schedule" })}</p>
             <OneTime x={x} />
-            <div className="mt-1 border-l border-border pl-3 text-muted-foreground"><p className="text-xs font-semibold">{t({ message: "It says now", context: "agent confirmations, the old words of a text" })}</p><OneTime x={old} /></div>
+            <div className="mt-1 border-l border-border pl-3 text-muted-foreground"><p className="text-xs font-semibold">{t({ message: "It says now", context: "agent confirmations, the old words of a text" })}</p><OneTime x={before} /></div>
           </>
         );
       })}
       {gone.length ? <p className="text-base font-semibold">{t({ message: "Goes away", context: "agent confirmations, times on a camp's schedule that will be gone" })}</p> : null}
-      {byDay(gone, (x) => <OneTime x={x} />)}
+      {byDay(gone, (x) => <><OneTime x={x} />{x.placed ? <p className={mark}>{t({ message: "Its place goes with it. Somebody writes it again by hand.", context: "agent confirmations, a time on a camp's schedule that will be gone" })}</p> : null}</>)}
     </div>
   );
 }

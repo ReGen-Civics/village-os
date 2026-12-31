@@ -282,6 +282,7 @@ describe("the camp's forms", () => {
 
   it("begins an offer in one of three ways, each with a name to change and a word of help, or with nothing", async () => {
     sent.mockClear();
+    const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
     const view = { offers: [], blocks: [], onList: true, host: false } as unknown as GuestView;
     const page = wrap(<Board view={view} act={act} />);
     const begin = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
@@ -295,17 +296,27 @@ describe("the camp's forms", () => {
     begin("Something else");
     expect([title().value, title().getAttribute("aria-describedby")]).toEqual(["", null]);
     expect((screen.getByRole("button", { name: "Put it on the board" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "I'd love somebody to offer this" }));
+    const ask = screen.getByRole("button", { name: "I'd love somebody to offer this" });
+    clock.mockReturnValue(1300);
+    fireEvent.click(ask);
+    expect(ask.getAttribute("aria-pressed"), "the second half of a double click lands here, and chooses nothing").toBe("false");
+    clock.mockReturnValue(1700);
+    fireEvent.click(ask);
     fireEvent.change(title(), { target: { value: "Bread by the fire" } });
     fireEvent.click(screen.getByRole("button", { name: "Put it on the board" }));
     await waitFor(() => expect(sent).toHaveBeenLastCalledWith("POST", "/offers", { title: "Bread by the fire", text: "", minutes: 0, needs: "", kind: "ask", forBlock: null }));
     begin("Morning movement");
+    const board = () => (screen.getByRole("button", { name: "Put it on the board" }) as HTMLButtonElement).disabled;
+    expect(board(), "a second Enter puts nothing on the board").toBe(true);
+    fireEvent.change(screen.getByLabelText("A few words about it"), { target: { value: "Slow stretching" } });
+    expect(board(), "its name with a few words is an offer").toBe(false);
     fireEvent.change(title(), { target: { value: "Morning movement: a slow walk" } });
     fireEvent.click(screen.getByRole("button", { name: "Put it on the board" }));
     await waitFor(() => expect(sent).toHaveBeenLastCalledWith("POST", "/offers", expect.objectContaining({ title: "Morning movement: a slow walk", kind: "offer" })));
     page.unmount();
     wrap(<Board view={{ ...view, onList: false }} act={act} />);
     expect(screen.queryByRole("button", { name: "Morning movement" }), "a host who is not on the list has nothing of their own to offer").toBeNull();
+    clock.mockRestore();
   });
 
   it("takes a double press on a choice as one, and lets go of the choice on a later press", () => {

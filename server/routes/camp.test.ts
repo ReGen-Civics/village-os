@@ -458,9 +458,10 @@ describe.skipIf(!DB)("the camp's routes", () => {
 
   describe("the week as one list (the lead, 31 Dec 2026)", () => {
     type T = { day: string; start: string; end: string; kind: string; title: string; titleEs: string; text: string; textEs: string };
-    const listed = async () => (await host("GET /api/camp/desk/schedule")).body.times as (T & { hasOffer: boolean; hasPlace?: true })[];
-    /** The week as an agent sends it back: as read, without the two marks. */
-    const sent = async (): Promise<T[]> => (await listed()).map(({ hasOffer: _o, hasPlace: _p, ...t }) => t);
+    type Stood = T & { hasOffer: boolean; placeMark: string };
+    const listed = async () => (await host("GET /api/camp/desk/schedule")).body.times as Stood[];
+    /** The times of a new week, said without the two things an agent can't set. */
+    const bare = (all: readonly Stood[]): T[] => all.map(({ hasOffer: _o, placeMark: _p, ...t }) => t);
     const time = (day: string, start: string, end: string, title: string, more: Partial<T> = {}): T => ({ day, start, end, kind: "held", title, titleEs: "", text: "", textEs: "", ...more });
     const put = (was: unknown, now: unknown) => host("PUT /api/camp/desk/schedule", { was, now });
     const blocks = async () => (await host("GET /api/camp/desk")).body.blocks as any[];
@@ -477,24 +478,34 @@ describe.skipIf(!DB)("the camp's routes", () => {
       await host("POST /api/camp/desk/offers/:id/place", { blockId: song }, { id: offer });
       const note = (await call("POST /api/camp/harvest", { jar: g, body: { blockId: food, learned: "Less salt" } })).body.id;
 
+      const MARK = expect.stringMatching(/^[\w-]{12}$/);
       expect(await listed()).toEqual([
-        { ...time(DAYS[0], "09:00", "12:00", "Land walk", { kind: "open" }), hasOffer: false, hasPlace: true },
-        { ...time(DAYS[1], "08:00", "09:00", "Breakfast", { kind: "meal", titleEs: "Desayuno" }), hasOffer: false, hasPlace: true },
-        { ...time(DAYS[1], "14:00", "15:30", "Open time", { kind: "open" }), hasOffer: true, hasPlace: true },
+        { ...time(DAYS[0], "09:00", "12:00", "Land walk", { kind: "open" }), hasOffer: false, placeMark: MARK },
+        { ...time(DAYS[1], "08:00", "09:00", "Breakfast", { kind: "meal", titleEs: "Desayuno" }), hasOffer: false, placeMark: MARK },
+        { ...time(DAYS[1], "14:00", "15:30", "Open time", { kind: "open" }), hasOffer: true, placeMark: MARK },
       ]);
       expect(JSON.stringify(await listed()), "no place and nothing of a guest's").not.toMatch(/4711|Rancho|creek|SECRET|Gale|swim|salt|co-|cb-/);
-      const was = await sent();
-      for (const route of ["GET /api/camp/desk/schedule", "PUT /api/camp/desk/schedule"]) for (const as of [PLANNER, MEMBER, null]) expect((await call(route, { as, body: { was, now: was } })).status, `${route} ${as?.id}`).toBe(as ? 403 : 401);
+      const stood = await listed();
+      expect(new Set(stood.map((x) => x.placeMark)).size, "a mark of its own for each").toBe(3);
+      const was = bare(stood);
+      for (const route of ["GET /api/camp/desk/schedule", "PUT /api/camp/desk/schedule"]) for (const as of [PLANNER, MEMBER, null]) expect((await call(route, { as, body: { was: stood, now: was } })).status, `${route} ${as?.id}`).toBe(as ? 403 : 401);
 
       const now = [{ ...was[1]!, end: "10:00", text: "Fruit and coffee." }, was[2]!, time(DAYS[2], "7:30", "8:30", "Morning movement", { titleEs: "Movimiento", text: "By the river.", textEs: "Junto al río." })];
       const before = await blocks();
-      expect(await put([was[0], was[1]], now)).toMatchObject({ status: 409, body: { code: "camp.scheduleMoved" } });
-      expect(await put(was, [...now, time(DAYS[2], "9:00", "8:00", "Backwards")])).toMatchObject({ status: 400, body: { code: "camp.scheduleTime" } });
-      expect(await host("PUT /api/camp/desk/schedule", { was, now, force: true })).toMatchObject({ status: 400, body: { code: "camp.scheduleNone" } });
+      expect(await put([stood[0], stood[1]], now)).toMatchObject({ status: 409, body: { code: "camp.scheduleMoved" } });
+      expect(await put(stood, [...now, time(DAYS[2], "9:00", "8:00", "Backwards")])).toMatchObject({ status: 400, body: { code: "camp.scheduleTime" } });
+      expect(await host("PUT /api/camp/desk/schedule", { was: stood, now, force: true })).toMatchObject({ status: 400, body: { code: "camp.scheduleNone" } });
       expect(await blocks(), "one thing wrong, and none is written").toEqual(before);
+      // A person writes a newer place while the yes is waited for: that is another week, and the place is not lost.
+      const place = (to: string) => host("PATCH /api/camp/desk/blocks/:id", { place: to }, { id: walk });
+      expect((await place("The upper gate, code 99")).status).toBe(200);
+      expect(await put(stood, now)).toMatchObject({ status: 409, body: { code: "camp.scheduleMoved" } });
+      expect((await blocks()).find((b) => b.id === walk).place).toBe("The upper gate, code 99");
+      for (const _ of [1, 2]) expect((await place("The creek")).status, "and saved again as it stands").toBe(200);
+      expect((await host("POST /api/camp/desk/offers/:id/place", { blockId: song }, { id: offer })).status, "placed again where it is").toBe(200);
 
       const rev = (await call("GET /api/camp/rev", { as: HOST })).body.rev;
-      expect((await put(was, now)).body).toEqual({ ok: true, kept: 1, changed: 1, added: 1, removed: 1, placesGone: [`${DAYS[0]} 9:00 Land walk`] });
+      expect((await put(stood, now)).body).toEqual({ ok: true, kept: 1, changed: 1, added: 1, removed: 1, placesGone: [`${DAYS[0]} 9:00 Land walk`] });
       expect((await call("GET /api/camp/rev", { as: HOST })).body.rev, "an open page is told").toBeGreaterThan(rev);
       const after = await blocks();
       expect(after).toHaveLength(3);
@@ -505,13 +516,14 @@ describe.skipIf(!DB)("the camp's routes", () => {
       expect(me.harvest).toContainEqual(expect.objectContaining({ id: note, blockId: food }));
       expect(me.offers.find((o: any) => o.id === hoping), "a session that hoped for a time that went is free for any").toMatchObject({ state: "open", forBlock: null });
 
-      expect((await put(was, now)).body, "sent again, the week is another one now").toMatchObject({ code: "camp.scheduleMoved" });
-      const next = await sent();
-      const two = await Promise.all(["One", "Two"].map((title) => put(next, [...next, time(DAYS[3], "9:00", "10:00", title)])));
+      expect((await put(stood, now)).body, "sent again, the week is another one now").toMatchObject({ code: "camp.scheduleMoved" });
+      const next = await listed();
+      const two = await Promise.all(["One", "Two"].map((title) => put(next, [...bare(next), time(DAYS[3], "9:00", "10:00", title)])));
       expect(two.map((x) => x.status).sort(), "two at once: one of them").toEqual([200, 409]);
 
       // What is left for a person: a time that holds a session or a harvest, moved, closed or dropped, and one a guest wrote about.
-      const standing = await sent();
+      const is = await listed();
+      const standing = bare(is);
       const say = (await call("POST /api/camp/feedback", { jar: g, body: { text: "Longer please", about: (await blocks()).find((b) => b.day === DAYS[2]).id } })).body.id;
       const kept = await blocks();
       const [breakfast, open, morning] = standing;
@@ -522,11 +534,14 @@ describe.skipIf(!DB)("the camp's routes", () => {
         [standing.filter((x) => x !== breakfast), `${DAYS[1]} 8:00`],
         [standing.filter((x) => x !== morning), `${DAYS[2]} 7:30`],
       ] as const) {
-        const r = await put(standing, left);
+        const r = await put(is, left);
         expect(r, when).toMatchObject({ status: 409, body: { code: "camp.scheduleHeld", error: expect.stringContaining(`the time on ${when}: a session, or words about it`) } });
         expect(JSON.stringify(r.body)).not.toMatch(/SECRET|Gale|salt|Longer/);
       }
       expect(await blocks()).toEqual(kept);
+      // The words of a time that holds a session may change, and the session stays in it.
+      expect((await put(is, standing.map((x) => (x === open ? { ...x, text: "Bring a cushion." } : x)))).body).toMatchObject({ kept: 3, changed: 1, added: 0, removed: 0 });
+      expect((await blocks()).find((b) => b.id === song)).toMatchObject({ text: "Bring a cushion.", offerId: offer, place: "Rancho" });
       await call("DELETE /api/camp/feedback/:id", { jar: g, params: { id: say } });
       await call("DELETE /api/camp/harvest/:id", { jar: g, params: { id: note } });
       for (const id of [offer, hoping]) await call("DELETE /api/camp/offers/:id", { jar: g, params: { id } });
@@ -535,12 +550,12 @@ describe.skipIf(!DB)("the camp's routes", () => {
 
     it("lets a person's newer week stand when both write at once, and keeps nothing of a week that fails halfway", async () => {
       const id = await make({ day: DAYS[1], start: 480, end: 540, title: "Breakfast", kind: "meal" });
-      const was = await sent();
+      const was = await listed();
       // A person holds the time, the agent's week waits behind it, the person saves and lets go.
       const person = await pool.getConnection();
       await person.beginTransaction();
       await person.query("SELECT id FROM camp_blocks WHERE id = ? FOR UPDATE", [id]);
-      const agent = put(was, [{ ...was[0], text: "The agent's words." }]);
+      const agent = put(was, [{ ...bare(was)[0], text: "The agent's words." }]);
       await new Promise((r) => setTimeout(r, 300));
       await person.query("UPDATE camp_blocks SET text = 'A person was newer.' WHERE id = ?", [id]); // module-review-ok: this suite's own scratch schema, a person's save on a connection of its own
       await person.commit();
@@ -548,7 +563,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
       expect((await agent).body).toMatchObject({ code: "camp.scheduleMoved" });
       expect((await blocks()).map((b) => b.text)).toEqual(["A person was newer."]);
 
-      const [before, stands] = [await blocks(), await sent()];
+      const [before, stands] = [await blocks(), await listed()];
       await pool.query("CREATE TRIGGER camp_week_stop BEFORE INSERT ON camp_blocks FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'no'"); // module-review-ok: this suite's own scratch schema, to make the second write fail
       try {
         await expect(put(stands, [time(DAYS[2], "9:00", "10:00", "A new week")])).rejects.toThrow();
@@ -557,6 +572,35 @@ describe.skipIf(!DB)("the camp's routes", () => {
       }
       expect(await blocks(), "the time that went came back").toEqual(before);
       await clear();
+    });
+
+    it("hangs nothing on a time that goes in the moment it is written, and brings none back", async () => {
+      const g = await enter(gale);
+      /** A time goes while somebody writes to it: the row is taken away on a connection of its own, and let go of once they wait. */
+      const while_ = async (write: (id: string, offer: string) => Promise<Answer>) => {
+        const id = await make({ day: DAYS[1], start: 480, end: 540, title: "Circle", kind: "open" });
+        const offer = (await call("POST /api/camp/offers", { jar: g, body: { title: "Songs" } })).body.id;
+        const week = await pool.getConnection();
+        await week.beginTransaction();
+        await week.query("DELETE FROM camp_blocks WHERE id = ?", [id]); // module-review-ok: this suite's own scratch schema, a week that drops a time and has not committed
+        const written = write(id, offer);
+        await new Promise((r) => setTimeout(r, 300));
+        await week.commit();
+        week.release();
+        const r = await written;
+        expect(await blocks(), "the time stays gone").toEqual([]);
+        expect((await call("GET /api/camp/me", { jar: g })).body.offers.find((o: any) => o.id === offer)?.state).toBe("open");
+        await call("DELETE /api/camp/offers/:id", { jar: g, params: { id: offer } });
+        return r;
+      };
+      const mine = async () => (await call("GET /api/camp/me", { jar: g })).body;
+      expect(await while_((blockId) => call("POST /api/camp/harvest", { jar: g, body: { blockId, learned: "Sing slower" } }))).toMatchObject({ status: 404, body: { code: "camp.blockGone" } });
+      expect((await mine()).harvest, "nothing is kept where nobody would read it").toEqual([]);
+      const said = await while_((about) => call("POST /api/camp/feedback", { jar: g, body: { about, text: "Longer please" } }));
+      expect((await mine()).feedback).toEqual([expect.objectContaining({ id: said.body.id, about: "camp", text: "Longer please" })]);
+      await call("DELETE /api/camp/feedback/:id", { jar: g, params: { id: said.body.id } });
+      expect(await while_((blockId, id) => host("POST /api/camp/desk/offers/:id/place", { blockId }, { id }))).toMatchObject({ status: 409, body: { code: "camp.notOpen" } });
+      expect(await while_((id) => host("PATCH /api/camp/desk/blocks/:id", { text: "A person's words." }, { id }))).toMatchObject({ status: 404, body: { code: "camp.blockGone" } });
     });
   });
 

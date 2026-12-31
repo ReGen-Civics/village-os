@@ -70,13 +70,18 @@ each time as its day, start, end, kind, and its title and text in both languages
 away. Nothing is written unless `was` is still the week as it stands, and then all of it is, in one go.
 
 A time is known by its day, its start and its title. One that keeps all three keeps its place, its session and what was
-written about it. Any other is a new time with no place, and the answer's `placesGone` names each one that went with a
-place, for a person to write again. No place is ever listed, only that there is one, because it may hold an address or a
-door code. Of a guest's session it says only that one is placed there. A time that holds a session, or that guests have
+written about it. Any other is a new time with no place. The card says beside each time that goes that its place goes
+too, and the answer's `placesGone` names them, for a person to write again. No place is ever listed, because it may hold
+an address or a door code: `placeMark` stands for it, a keyed mark that tells nothing of it and changes when it does, so
+a place somebody wrote while an approval waited is a week that moved, and is never lost unsaid. Of a guest's session it says only that one is placed there. A time that holds a session, or that guests have
 written words or a harvest about, never goes or moves this way, and one with a session stays open for guests: a host
 does that by hand. A session that only hoped for a time that goes stays on the board, for any open time. Two times
 that share a day, a start and a title, such as two open times side by side, stay as they are together or go together: a
 person changes one of them. An agent empties no week. `shared/campSchedule.ts` holds the rules.
+
+**A time that goes in the very moment somebody writes about it** takes nothing with it. A guest's harvest and feedback
+are written while the time's own row is held: gone, a harvest is refused and feedback is about the camp. An offer is
+placed, and a time is changed by hand, only where the time still stands, so neither brings one back.
 
 The approval card lets go of the guest list once it is pressed, or within a day of lapsing. The audit names the route and
 who pressed Yes, never a guest.

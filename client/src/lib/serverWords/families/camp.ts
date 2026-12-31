@@ -53,7 +53,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "camp.offersFull": msg({ message: "You have {count} on the board. Take one down to add another.", context: "server message: camp" }),
   "camp.personGone": msg({ message: "They are no longer on the list.", context: "server message: camp" }),
   "camp.scheduleDay": msg({ message: "The time on {when} is not on one of the camp's days. Nothing was changed.", context: "server message: camp" }),
-  "camp.scheduleField": msg({ message: "Say each time with its day, start, end, kind, title, titleEs, text and textEs, and nothing else. The first that differs is {when}. Nothing was changed.", context: "server message: camp" }),
+  "camp.scheduleField": msg({ message: "Send was as the list says it, and each new time with its day, start, end, kind, title, titleEs, text and textEs, and nothing else. The first that differs is {when}. Nothing was changed.", context: "server message: camp" }),
   "camp.scheduleHeld": msg({ message: "Guests have put something in the time on {when}: a session, or words about it. A person changes that one by hand. Nothing was changed.", context: "server message: camp" }),
   "camp.scheduleLong": msg({ message: "A text of the time on {when} is too long. Nothing was changed.", context: "server message: camp" }),
   "camp.scheduleMany": msg({ message: "A week holds {count} times here at most. Nothing was changed.", context: "server message: camp" }),

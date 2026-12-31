@@ -30,8 +30,8 @@ msgstr "El espacio del {when} no cae en un día del campamento. No se cambió na
 # needs-native-review: an agent sets the camp's schedule with the holder's yes, 31 Dec 2026
 #: client/src/lib/serverWords/families/camp.ts
 msgctxt "server message: camp"
-msgid "Say each time with its day, start, end, kind, title, titleEs, text and textEs, and nothing else. The first that differs is {when}. Nothing was changed."
-msgstr "Indique cada espacio con day, start, end, kind, title, titleEs, text y textEs, y nada más. El primero que no va así es {when}. No se cambió nada."
+msgid "Send was as the list says it, and each new time with its day, start, end, kind, title, titleEs, text and textEs, and nothing else. The first that differs is {when}. Nothing was changed."
+msgstr "Envíe was tal como lo dice la lista, y cada espacio nuevo con day, start, end, kind, title, titleEs, text y textEs, y nada más. El primero que no va así es {when}. No se cambió nada."
 
 # needs-native-review: an agent sets the camp's schedule with the holder's yes, 31 Dec 2026
 #: client/src/lib/serverWords/families/camp.ts
@@ -96,8 +96,8 @@ msgstr "Movimiento por la mañana"
 # needs-native-review: three ways to begin an offer on the camp's page, 31 Dec 2026
 #: client/src/components/camp/OfferForm.tsx
 msgctxt "camp"
-msgid "A practice for one of the mornings, like stretching, dance or a walk. Change the name to say which."
-msgstr "Una práctica para una de las mañanas, como estiramientos, baile o una caminata. Cambie el nombre para decir cuál."
+msgid "A practice for one of the mornings, like stretching, dance or a walk. Change the name, or say which below."
+msgstr "Una práctica para una de las mañanas, como estiramientos, baile o una caminata. Cambie el nombre, o diga cuál abajo."
 
 # needs-native-review: three ways to begin an offer on the camp's page, 31 Dec 2026
 #: client/src/components/camp/OfferForm.tsx
@@ -108,8 +108,8 @@ msgstr "Trabajo en equipo o conexión"
 # needs-native-review: three ways to begin an offer on the camp's page, 31 Dec 2026
 #: client/src/components/camp/OfferForm.tsx
 msgctxt "camp"
-msgid "An exercise that helps us know each other better. Change the name to say which."
-msgstr "Un ejercicio que nos ayude a conocernos mejor. Cambie el nombre para decir cuál."
+msgid "An exercise that helps us know each other better. Change the name, or say which below."
+msgstr "Un ejercicio que nos ayude a conocernos mejor. Cambie el nombre, o diga cuál abajo."
 
 # needs-native-review: three ways to begin an offer on the camp's page, 31 Dec 2026
 #: client/src/components/camp/OfferForm.tsx
@@ -120,11 +120,23 @@ msgstr "Taller o saberes para compartir"
 # needs-native-review: three ways to begin an offer on the camp's page, 31 Dec 2026
 #: client/src/components/camp/OfferForm.tsx
 msgctxt "camp"
-msgid "Something you learned, a skill or a talk. Change the name to say what it is about."
-msgstr "Algo que usted aprendió, una habilidad o una charla. Cambie el nombre para decir de qué se trata."
+msgid "Something you learned, a skill or a talk. Change the name, or say what it is about below."
+msgstr "Algo que usted aprendió, una habilidad o una charla. Cambie el nombre, o diga abajo de qué se trata."
 
 # needs-native-review: three ways to begin an offer on the camp's page, 31 Dec 2026
 #: client/src/components/camp/OfferForm.tsx
 msgctxt "camp, a way to begin an offer"
 msgid "Something else"
 msgstr "Otra cosa"
+
+# needs-native-review: an agent sets the camp's schedule with the holder's yes, 31 Dec 2026
+#: client/src/components/governance/work/WeekAsked.tsx
+msgctxt "agent confirmations, a time on a camp's schedule that will be gone"
+msgid "Its place goes with it. Somebody writes it again by hand."
+msgstr "Su lugar se va con él. Alguien lo escribe de nuevo a mano."
+
+# needs-native-review: three ways to begin an offer on the camp's page, 31 Dec 2026
+#: client/src/components/camp/Board.tsx
+msgctxt "camp"
+msgid "What could you bring to the group, and what would you love to ask of it? Put it here now or on the day. The hosts find a time for it."
+msgstr "¿Qué podría traer al grupo, y qué le gustaría pedirle? Póngalo aquí ahora o el mismo día. El equipo anfitrión le busca un espacio."

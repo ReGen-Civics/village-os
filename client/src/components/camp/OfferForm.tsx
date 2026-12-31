@@ -1,11 +1,12 @@
 /** Offer a session, or ask the group for one: a name, a few words, how long, and an open time if there is one in mind. */
+import { useRef } from "react";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { inLocale, type CampBlock, type CampOffer, type OfferKind } from "@shared/camp";
 import { LABEL, TILE } from "@/components/journey/look";
 import { campCall } from "./campApi";
 import { blockTime, weekday } from "./campDates";
-import { Btn, Choices, Form, ROW, TWO, useFields, type Act } from "./parts";
+import { Btn, Choices, Form, ROW, SAME_PRESS_MS, TWO, useFields, type Act } from "./parts";
 
 const LENGTHS = [30, 45, 60, 90, 120, 180];
 const EMPTY = { title: "", text: "", minutes: 0, needs: "", kind: "offer" as OfferKind };
@@ -20,9 +21,9 @@ export interface Start {
 export function OfferStarts({ onStart }: { onStart(s: Start): void }) {
   const { t } = useLingui();
   const starts: Start[] = [
-    { title: t({ message: "Morning movement", context: "camp, a way to begin an offer" }), hint: t({ message: "A practice for one of the mornings, like stretching, dance or a walk. Change the name to say which.", context: "camp" }) },
-    { title: t({ message: "Team building or connection", context: "camp, a way to begin an offer" }), hint: t({ message: "An exercise that helps us know each other better. Change the name to say which.", context: "camp" }) },
-    { title: t({ message: "Workshop or wisdom share", context: "camp, a way to begin an offer" }), hint: t({ message: "Something you learned, a skill or a talk. Change the name to say what it is about.", context: "camp" }) },
+    { title: t({ message: "Morning movement", context: "camp, a way to begin an offer" }), hint: t({ message: "A practice for one of the mornings, like stretching, dance or a walk. Change the name, or say which below.", context: "camp" }) },
+    { title: t({ message: "Team building or connection", context: "camp, a way to begin an offer" }), hint: t({ message: "An exercise that helps us know each other better. Change the name, or say which below.", context: "camp" }) },
+    { title: t({ message: "Workshop or wisdom share", context: "camp, a way to begin an offer" }), hint: t({ message: "Something you learned, a skill or a talk. Change the name, or say what it is about below.", context: "camp" }) },
   ];
   const label = t({ message: "Offer something, or ask for it", context: "camp" });
   return (
@@ -39,14 +40,17 @@ export function OfferStarts({ onStart }: { onStart(s: Start): void }) {
 export default function OfferForm({ open, offer, start, forBlock = "", act, onDone }: { open: readonly CampBlock[]; offer?: CampOffer; start?: Start; forBlock?: string; act: Act; onDone(): void }) {
   const { t, i18n } = useLingui();
   const { f, put, line, long, pick } = useFields({ ...EMPTY, title: start?.title ?? "", forBlock: forBlock as string | null, ...offer });
-  const { title, minutes, kind } = f;
+  const { title, text, minutes, kind } = f;
+  /** The form opens under the button that was pressed, so the second half of a double click would land on a choice. */
+  const opened = useRef(performance.now());
   return (
     <Form
       x={`${TILE} mt-4`}
       act={act}
       go={() => campCall(offer ? "PATCH" : "POST", `/offers${offer ? `/${offer.id}` : ""}`, { ...f, forBlock: f.forBlock || null })}
       said={offer ? t({ message: "Saved.", context: "camp" }) : t({ message: "It's on the board.", context: "camp" })}
-      off={!title.trim()}
+      // A start's own name with no words of theirs is not an offer yet: a second Enter would put it on everybody's board.
+      off={!title.trim() || (!offer && !!start?.hint && title === start.title && !text.trim())}
       save={offer ? undefined : t({ message: "Put it on the board", context: "camp" })}
       onDone={onDone}
       onCancel={onDone}
@@ -55,7 +59,7 @@ export default function OfferForm({ open, offer, start, forBlock = "", act, onDo
         <Choices<OfferKind>
           label={t({ message: "What is it?", context: "camp" })}
           value={kind}
-          onPick={(k) => k && put({ kind: k })}
+          onPick={(k) => k && performance.now() - opened.current > SAME_PRESS_MS && put({ kind: k })}
           options={[
             ["offer", t({ message: "I can offer this", context: "camp" })],
             ["ask", t({ message: "I'd love somebody to offer this", context: "camp" })],

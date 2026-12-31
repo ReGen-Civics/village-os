@@ -88,6 +88,8 @@ export const makeCode = (): string => String(crypto.randomInt(0, 1_000_000)).pad
 /** The row's version is in the hash, so a code made before an address was corrected or a link replaced matches nothing after. */
 export const hashCode = (secret: string, askId: string, version: number, code: string): string => mac(secret, "camp-code", `${askId}.${version}.${code}`);
 export const codeMatches = (secret: string, askId: string, version: number, code: string, hash: string): boolean => same(hashCode(secret, askId, version, code), hash);
+/** What stands for a time's place where the place itself is not said: it tells nothing of it, not even that two are the same, and it changes with it. */
+export const placeMark = (secret: string, b: { id: string; place: string }): string => mac(secret, "camp-place", `${b.id}.${b.place}`).slice(0, 12);
 /** A code that proves an address a guest is adding. The address is in the hash, so it proves that one alone, and it opens no door. */
 export const hashOwn = (secret: string, askId: string, version: number, emailKey: string, code: string): string => mac(secret, "camp-own-address", `${askId}.${version}.${emailKey}.${code}`);
 export const ownMatches = (secret: string, askId: string, version: number, emailKey: string, code: string, hash: string): boolean => same(hashOwn(secret, askId, version, emailKey, code), hash);

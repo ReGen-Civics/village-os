@@ -4,12 +4,13 @@
  * week: `was` and `now`. The approval card shows the new week and what goes away, and nothing is written unless `was` is
  * what stands there at that moment.
  *
- * WHAT IS HERE is what guests read of a time. WHAT IS NEVER HERE: its place (it may hold an address or a door code; only
- * that it has one is said), and anything of a guest's. A session placed in a time keeps its own title on the board, so a
+ * WHAT IS HERE is what guests read of a time. WHAT IS NEVER HERE: its place (it may hold an address or a door code; a mark
+ * stands for it, which says nothing of it and changes when it does), and anything of a guest's. A session placed in a time keeps its own title on the board, so a
  * time's title is always the hosts' words, and here it is only said that something is placed there.
  *
  * A TIME IS KNOWN BY ITS DAY, ITS START AND ITS TITLE. One in the new week that shares all three with one that stands is
- * that one: it keeps its place, its offer and what was written about it. Every other is new, and what is left over goes.
+ * that one: it keeps its place, its offer and what was written about it. Every other is new, and what is left over goes,
+ * its place with it: the card says so before the Yes, and a place written since the list was read is a week that moved.
  * One that guests have put something in never goes and never moves here: a person does that.
  *
  * A time on a day the camp no longer has is on no page, so it is neither listed nor touched.
@@ -33,6 +34,12 @@ export interface CampTime {
   textEs: string;
 }
 type Time = Pick<CampBlock, (typeof FIELDS)[number]>;
+/** A time that stands, as the list says it and as `was` sends it back. `placeMark` is empty when no place is written. */
+export interface StandingTime extends CampTime {
+  /** A guest's session is placed there. */
+  hasOffer: boolean;
+  placeMark: string;
+}
 
 /** Words as the schedule keeps them, never cut: one that is too long is said, and nothing is trimmed away unseen. */
 const whole = (clean: typeof line, v: string): string => {
@@ -51,11 +58,13 @@ interface Known {
 const known = (time: Time): Known => ({ time, all: JSON.stringify(FIELDS.map((k) => time[k])), name: JSON.stringify([time.day, time.start, time.title]) });
 const alike = (a: readonly Known[], b: readonly Known[]): boolean => a.length === b.length && a.map((x) => x.all).sort().join() === b.map((x) => x.all).sort().join();
 
+const seal = (all: string, hasOffer: boolean, placeMark: string): string => JSON.stringify([all, hasOffer, placeMark]);
+
 const standing = (blocks: readonly CampBlock[], days: readonly Day[]) => blocks.filter((b) => days.includes(b.day)).sort(byTime).map((block) => ({ block, ...known({ day: block.day, start: block.start, end: block.end, kind: block.kind, ...words(block) }) }));
 
-/** The week as it stands. `hasOffer` says a guest's session is placed there, and `hasPlace` that a place is written. */
-export function campSchedule(blocks: readonly CampBlock[], days: readonly Day[]): (CampTime & { hasOffer: boolean; hasPlace?: true })[] {
-  return standing(blocks, days).map(({ block, time }) => ({ ...time, start: hour(time.start), end: hour(time.end), hasOffer: block.offerId !== null, ...(block.place ? { hasPlace: true as const } : {}) }));
+/** The week as it stands. `markOf` gives a place's mark (server/lib/camp.ts), and is not asked when there is none. */
+export function campSchedule(blocks: readonly CampBlock[], days: readonly Day[], markOf: (b: CampBlock) => string): StandingTime[] {
+  return standing(blocks, days).map(({ block, time }) => ({ ...time, start: hour(time.start), end: hour(time.end), hasOffer: block.offerId !== null, placeMark: block.place ? markOf(block) : "" }));
 }
 
 /** What stands in the way, and where: the day and the hour, or for a field the list and the place in it. */
@@ -81,23 +90,29 @@ function read(v: unknown): Time | null {
  * What a caller sent against the week as it stands: what to write and what to drop, or the first thing wrong with it.
  * Nothing is taken in part. `hung` holds the ids of the times guests have written about. Pure.
  */
-export function readSchedule(sent: unknown, blocks: readonly CampBlock[], days: readonly Day[], hung: ReadonlySet<string>): { ok: true; plan: SchedulePlan } | { ok: false; refusal: ScheduleRefusal } {
+export function readSchedule(sent: unknown, blocks: readonly CampBlock[], days: readonly Day[], hung: ReadonlySet<string>, markOf: (b: CampBlock) => string): { ok: true; plan: SchedulePlan } | { ok: false; refusal: ScheduleRefusal } {
   const no = (code: ScheduleRefusal["code"], when = "") => ({ ok: false as const, refusal: { code, when: when.slice(0, 60) } });
   const at = (t: Pick<Time, "day" | "start">) => `${t.day} ${t.start < 0 ? "" : clock(t.start)}`.trim();
   const b = (sent && typeof sent === "object" ? sent : {}) as Record<string, unknown>;
   // An empty week is a person's to make, as an empty text is.
   if (Object.keys(b).sort().join() !== "now,was" || !Array.isArray(b.was) || !Array.isArray(b.now) || b.now.length === 0) return no("shape");
   if (b.now.length > TIMES_AT_ONCE) return no("many");
-  const [was, now]: Known[][] = [[], []];
-  for (const [list, into] of [[b.was, was], [b.now, now]] as const) {
-    for (const one of list as unknown[]) {
-      const t = read(one);
-      if (!t) return no("field", `${into === was ? "was" : "now"} ${into.length + 1}`);
-      into.push(known(t));
-    }
+  const was: string[] = [];
+  for (const one of b.was as unknown[]) {
+    const { hasOffer, placeMark, ...rest } = (one && typeof one === "object" ? one : {}) as Record<string, unknown>;
+    const t = read(rest);
+    if (!t || typeof hasOffer !== "boolean" || typeof placeMark !== "string") return no("field", `was ${was.length + 1}`);
+    was.push(seal(known(t).all, hasOffer, placeMark));
+  }
+  const now: Known[] = [];
+  for (const one of b.now as unknown[]) {
+    const t = read(one);
+    if (!t) return no("field", `now ${now.length + 1}`);
+    now.push(known(t));
   }
   const stands = standing(blocks, days);
-  if (!alike(was, stands)) return no("moved");
+  const is = stands.map((x) => seal(x.all, x.block.offerId !== null, x.block.place ? markOf(x.block) : ""));
+  if (was.sort().join() !== is.sort().join()) return no("moved");
   for (const { time: t } of now) {
     const bad = blockRefusal(t, days);
     if (bad) return no(bad, at(t));

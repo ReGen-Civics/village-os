@@ -33,7 +33,7 @@ export function Choice(p: ButtonHTMLAttributes<HTMLButtonElement>) {
 }
 
 /** A second press on the same choice this soon is one press, from somebody who double-clicks. */
-const SAME_PRESS_MS = 600;
+export const SAME_PRESS_MS = 600;
 
 /** One of several, as buttons a thumb can find. Pressing the chosen one again, a moment later, lets it go when `clears`. */
 export function Choices<T extends string>({ label, value, options, onPick, clears }: { label: string; value: T | ""; options: readonly (readonly [T, string])[]; onPick(v: T | ""): void; clears?: boolean }) {

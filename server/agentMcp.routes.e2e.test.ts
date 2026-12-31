@@ -774,15 +774,15 @@ describe.skipIf(!DB_CONFIGURED)("a camp set up by the operations role's agent, w
     await sql("UPDATE camp_blocks SET offer_id = 'co-gale' WHERE id = ?", [ids.find((b) => b.title === "Open time")!.id]);
     const read = async () => (await run("admin_request", { method: "GET", path: "/api/camp/desk/schedule" })).structuredContent.times as Record<string, unknown>[];
     const stood = await read();
-    expect(stood).toMatchObject([{ start: "09:00", title: "Land walk", hasOffer: false, hasPlace: true }, { start: "10:00", title: "Open time", hasOffer: true }]);
+    expect(stood).toMatchObject([{ start: "09:00", title: "Land walk", hasOffer: false, placeMark: expect.stringMatching(/^[\w-]{12}$/) }, { start: "10:00", title: "Open time", hasOffer: true, placeMark: "" }]);
     expect(JSON.stringify(stood)).not.toMatch(new RegExp(`${GUEST.name}|Songs|@example|4711|co-gale|cb-`));
 
-    const was = stood.map(({ hasOffer: _o, hasPlace: _p, ...t }) => t);
-    const now = [was[1], { day: day(2), start: "7:30", end: "8:30", kind: "held", title: "Morning movement", titleEs: "Movimiento", text: "", textEs: "" }];
-    const write = { summary: "Set the week as we said on the call.", method: "PUT", path: "/api/camp/desk/schedule", body: { was, now, ...says } };
+    const { hasOffer: _o, placeMark: _p, ...stays } = stood[1]!;
+    const now = [stays, { day: day(2), start: "7:30", end: "8:30", kind: "held", title: "Morning movement", titleEs: "Movimiento", text: "", textEs: "" }];
+    const write = { summary: "Set the week as we said on the call.", method: "PUT", path: "/api/camp/desk/schedule", body: { was: stood, now, ...says } };
     const asked = (await run("admin_request", write)).structuredContent;
     expect(await read(), "nothing before the yes").toEqual(stood);
-    expect((await call("GET", "/api/agent/confirmations")).json.waiting[0].detail.writes[0].body, "the card holds all of it").toEqual({ was, now });
+    expect((await call("GET", "/api/agent/confirmations")).json.waiting[0].detail.writes[0].body, "the card holds all of it").toEqual({ was: stood, now });
     expect((await call("POST", `/api/agent/confirmations/${asked.personYes.id}/confirm`)).status).toBe(200);
     expect((await run("admin_request", { ...write, confirmToken: asked.confirmToken })).structuredContent.answer).toMatchObject({ ok: true, kept: 1, changed: 0, added: 1, removed: 1 });
     expect((await read()).map((x) => [x.start, x.title, x.hasOffer])).toEqual([["10:00", "Open time", true], ["07:30", "Morning movement", false]]);

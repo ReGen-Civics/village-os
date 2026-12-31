@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CampBlock } from "./camp";
-import { campSchedule, readSchedule, timeName, TIMES_AT_ONCE, type CampTime } from "./campSchedule";
+import { campSchedule, readSchedule, timeName, TIMES_AT_ONCE, type CampTime, type StandingTime } from "./campSchedule";
 
 const [MON, TUE] = ["2027-01-25", "2027-01-26"];
 const DAYS = [MON, TUE];
@@ -12,20 +12,24 @@ const BLOCKS = [
   block("old", "2027-02-20", 480, "Another month"),
 ];
 const time = (day: string, start: string, end: string, title: string, more: Partial<CampTime> = {}): CampTime => ({ day, start, end, kind: "held", title, titleEs: "", text: "", textEs: "", ...more });
-/** What an agent sends back: the list as read, without the two marks. */
-const WAS = campSchedule(BLOCKS, DAYS).map(({ hasOffer: _o, hasPlace: _p, ...t }) => t);
+/** Another mark for another place, as the server's keyed one is (`placeMark`, server/lib/camp.ts). */
+const markOf = (b: CampBlock): string => `m${[...b.place].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7)}`;
+/** What an agent sends back as `was`: the list as read. A new week says each time without the two things it can't set. */
+const STOOD = campSchedule(BLOCKS, DAYS, markOf);
+const bare = (all: readonly StandingTime[]): CampTime[] => all.map(({ hasOffer: _o, placeMark: _p, ...t }) => t);
+const WAS = bare(STOOD);
 const [WALK, LUNCH, SONG] = WAS as [CampTime, CampTime, CampTime];
-const read = (now: unknown, was: unknown = WAS, hung: string[] = [], blocks = BLOCKS) => readSchedule({ was, now }, blocks, DAYS, new Set(hung));
+const read = (now: unknown, was: unknown = STOOD, hung: string[] = [], blocks = BLOCKS) => readSchedule({ was, now }, blocks, DAYS, new Set(hung), markOf);
 const no = (r: ReturnType<typeof read>, code: string, when?: string) => expect(r).toMatchObject({ ok: false, refusal: { code, ...(when === undefined ? {} : { when }) } });
 
 describe("the camp's week as one list (the lead, 31 Dec 2026)", () => {
   it("lists what guests read of each time, in order, with no place, no id and nothing of a guest's", () => {
-    expect(campSchedule(BLOCKS, DAYS)).toEqual([
-      { day: MON, start: "07:30", end: "08:30", kind: "held", title: "Land walk", titleEs: "", text: "", textEs: "", hasOffer: false },
-      { day: TUE, start: "12:30", end: "13:30", kind: "meal", title: "Lunch", titleEs: "", text: "Beans.", textEs: "Frijoles.", hasOffer: false, hasPlace: true },
-      { day: TUE, start: "15:00", end: "16:00", kind: "open", title: "Open time", titleEs: "", text: "", textEs: "", hasOffer: true },
+    expect(STOOD).toEqual([
+      { day: MON, start: "07:30", end: "08:30", kind: "held", title: "Land walk", titleEs: "", text: "", textEs: "", hasOffer: false, placeMark: "" },
+      { day: TUE, start: "12:30", end: "13:30", kind: "meal", title: "Lunch", titleEs: "", text: "Beans.", textEs: "Frijoles.", hasOffer: false, placeMark: expect.stringMatching(/^m\d+$/) },
+      { day: TUE, start: "15:00", end: "16:00", kind: "open", title: "Open time", titleEs: "", text: "", textEs: "", hasOffer: true, placeMark: "" },
     ]);
-    expect(JSON.stringify(campSchedule(BLOCKS, DAYS))).not.toMatch(/4711|co-1|"id"|Another month/);
+    expect(JSON.stringify(STOOD)).not.toMatch(/4711|co-1|"id"|Another month/);
   });
 
   it("keeps a time that stays on its day, its start and its title, makes the others new, and drops what is left over", () => {
@@ -43,16 +47,21 @@ describe("the camp's week as one list (the lead, 31 Dec 2026)", () => {
   });
 
   it("goes on only from the week as it stands, in any order", () => {
-    expect(read(WAS, [...WAS].reverse())).toMatchObject({ ok: true, plan: { kept: 3, save: [], drop: [] } });
-    for (const was of [WAS.slice(1), [...WAS, WALK], [WALK, WALK, SONG], [], ...(["end", "kind", "title", "titleEs", "text", "textEs"] as const).map((k) => [WALK, { ...LUNCH, [k]: k === "end" ? "13:00" : k === "kind" ? "open" : "Another" }, SONG])]) no(read(WAS, was), "moved");
+    expect(read(WAS, [...STOOD].reverse())).toMatchObject({ ok: true, plan: { kept: 3, save: [], drop: [] } });
+    const [walk, lunch, song] = STOOD as [StandingTime, StandingTime, StandingTime];
+    for (const was of [STOOD.slice(1), [...STOOD, walk], [walk, walk, song], [], ...(["end", "kind", "title", "titleEs", "text", "textEs"] as const).map((k) => [walk, { ...lunch, [k]: k === "end" ? "13:00" : k === "kind" ? "open" : "Another" }, song])]) no(read(WAS, was), "moved");
+    // A place somebody wrote, changed or took away since the list was read, and a session placed or taken out: another week.
+    for (const place of ["", "The upper gate, code 99"]) no(read(WAS, STOOD, [], BLOCKS.map((b) => (b.id === "lunch" ? { ...b, place } : b))), "moved");
+    no(read(WAS, STOOD, [], BLOCKS.map((b) => (b.id === "walk" ? { ...b, place: "Rancho" } : b))), "moved");
+    no(read(WAS, STOOD, [], BLOCKS.map((b) => (b.id === "song" ? { ...b, offerId: null } : b))), "moved");
     expect(read([WALK], [], [], []).ok, "a camp with no times yet").toBe(true);
   });
 
   it("takes two lists and their eight fields, and nothing more or less", () => {
-    for (const odd of [undefined, null, [], "x", {}, { now: WAS }, { was: WAS }, { was: WAS, now: WAS, force: true }, { was: "x", now: WAS }, { was: WAS, now: [] }]) no(readSchedule(odd, BLOCKS, DAYS, new Set()) as ReturnType<typeof read>, "shape");
+    for (const odd of [undefined, null, [], "x", {}, { now: WAS }, { was: STOOD }, { was: STOOD, now: WAS, force: true }, { was: "x", now: WAS }, { was: STOOD, now: [] }]) no(readSchedule(odd, BLOCKS, DAYS, new Set(), markOf) as ReturnType<typeof read>, "shape");
     const { textEs: _gone, ...short } = WALK;
     for (const odd of [null, 7, [], short, { ...WALK, place: "Rancho" }, { ...WALK, hasOffer: false }, { ...WALK, text: 7 }, { ...WALK, kind: "party" }, { ...WALK, day: { toString: 1 } }, JSON.parse(`{"__proto__":1,${JSON.stringify(WALK).slice(1)}`)]) no(read([SONG, odd]), "field", "now 2");
-    no(read(WAS, [{ ...WALK, id: "walk" }]), "field", "was 1");
+    for (const odd of [{ ...STOOD[1], id: "lunch" }, WALK, { ...STOOD[1], hasOffer: "no" }, { ...STOOD[1], placeMark: true }]) no(read(WAS, [STOOD[0], odd]), "field", "was 2");
     no(read(Array.from({ length: TIMES_AT_ONCE + 1 }, () => WALK)), "many");
   });
 
@@ -74,26 +83,28 @@ describe("the camp's week as one list (the lead, 31 Dec 2026)", () => {
     no(read([WALK, LUNCH, { ...SONG, start: "15:30" }]), "held", `${TUE} 15:00`);
     no(read([WALK, LUNCH, { ...SONG, title: "Song" }]), "held", `${TUE} 15:00`);
     no(read([WALK, LUNCH, { ...SONG, kind: "held" }]), "held", `${TUE} 15:00`);
-    no(read([LUNCH, SONG], WAS, ["walk"]), "held", `${MON} 7:30`);
-    expect(read([WALK, LUNCH, { ...SONG, end: "16:30", text: "Bring a cushion." }], WAS, ["walk", "camp"]).ok, "its words and its end may change").toBe(true);
+    no(read([LUNCH, SONG], STOOD, ["walk"]), "held", `${MON} 7:30`);
+    expect(read([WALK, LUNCH, { ...SONG, end: "16:30", text: "Bring a cushion." }], STOOD, ["walk", "camp"]).ok, "its words and its end may change").toBe(true);
   });
 
   it("never guesses between two times that share a day, a start and a title", () => {
     no(read([...WAS, WALK]), "twice", `${MON} 7:30`);
     no(read([...WAS, { ...WALK, end: "9:00" }]), "twice", `${MON} 7:30`);
     const twins = [block("a", MON, 600, "Workshop", { text: "Clay." }), block("b", MON, 600, "Workshop", { text: "Seeds." })];
-    const was = twins.map((b) => time(MON, "10:00", "11:00", "Workshop", { text: b.text }));
+    const stood = campSchedule(twins, DAYS, markOf);
+    const was = bare(stood);
     const tea = time(MON, "11:00", "12:00", "Tea");
-    expect(read([...was, tea], was, [], twins), "both left as they are").toMatchObject({ ok: true, plan: { kept: 2, drop: [] } });
-    expect(read([tea], was, [], twins), "both gone").toMatchObject({ ok: true, plan: { kept: 0, drop: [{ id: "a" }, { id: "b" }] } });
-    no(read([was[0], tea], was, [], twins), "twice");
-    // Two open times side by side say the same here, since what tells them apart is their places.
+    expect(read([...was, tea], stood, [], twins), "both left as they are").toMatchObject({ ok: true, plan: { kept: 2, drop: [] } });
+    expect(read([tea], stood, [], twins), "both gone").toMatchObject({ ok: true, plan: { kept: 0, drop: [{ id: "a" }, { id: "b" }] } });
+    no(read([was[0], tea], stood, [], twins), "twice");
+    // Two open times side by side read the same to a guest: what tells them apart is their places.
     const open = [block("a", MON, 600, "Open time", { kind: "open", place: "Rancho" }), block("b", MON, 600, "Open time", { kind: "open", place: "The creek", offerId: "co-1" })];
-    const both = open.map(() => time(MON, "10:00", "11:00", "Open time", { kind: "open" }));
-    expect(read([...both, tea], both, [], open)).toMatchObject({ ok: true, plan: { kept: 2, save: [{ before: null }], drop: [] } });
-    for (const now of [[both[0], tea], [...both, both[0]], [both[0], { ...both[1], end: "11:30" }]]) no(read(now, both, [], open), "twice", `${MON} 10:00`);
-    no(read([tea], both, [], open), "held", `${MON} 10:00`);
+    const side = campSchedule(open, DAYS, markOf);
+    const both = bare(side);
+    expect(read([...both, tea], side, [], open)).toMatchObject({ ok: true, plan: { kept: 2, save: [{ before: null }], drop: [] } });
+    for (const now of [[both[0], tea], [...both, both[0]], [both[0], { ...both[1], end: "11:30" }]]) no(read(now, side, [], open), "twice", `${MON} 10:00`);
+    no(read([tea], side, [], open), "held", `${MON} 10:00`);
     no(read([tea, tea], [], [], []), "twice", `${MON} 11:00`);
-    no(read([was[0], { ...was[1], text: "Bread." }], was, [], twins), "twice");
+    no(read([was[0], { ...was[1], text: "Bread." }], stood, [], twins), "twice");
   });
 });
