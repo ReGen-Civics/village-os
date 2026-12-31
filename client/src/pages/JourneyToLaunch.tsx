@@ -300,8 +300,8 @@ export default function JourneyToLaunch() {
   const askTheVillage = () => {
     // A village already issuing opens a RATIFYING vote, and is told so before it presses (Rye, 2026-11-27).
     const asking = (status?.vote as LaunchVote | undefined)?.ratifying
-      ? t({ message: "Open the vote on starting the Game? Issuance is already open and does not restart: the day this carries is the Game's birthday. It carries the moment enough of its roll have said yes, unless somebody on it has said no.", context: "JourneyToLaunch, confirm before opening the launch vote of a village already issuing" })
-      : t({ message: "Open the vote on starting the Game? It carries the moment enough of its roll have said yes, unless somebody on it has said no. It does not wait for its window to end.", context: "JourneyToLaunch, confirm before opening the launch vote" });
+      ? t({ message: "Open the vote on starting the Game? Issuance is already open and does not restart: the day this carries is the Game's birthday. The last yes it needs starts the Game right away, unless somebody on its roll has said no, and it cannot be undone.", context: "JourneyToLaunch, confirm before opening the launch vote of a village already issuing" })
+      : t({ message: "Open the vote on starting the Game? The last yes it needs starts the Game right away, unless somebody on its roll has said no. It does not wait for its window to end, and it cannot be undone.", context: "JourneyToLaunch, confirm before opening the launch vote" });
     setBusy("launch");
     setAskRefusal("");
     // The road asks the same question: what the founders' list sends is read at the press, and no vote opens unsaid.
@@ -623,6 +623,8 @@ export default function JourneyToLaunch() {
               {/* The launch selection before the Game starts, every hand-over after it (Rye, 2026-11-01). */}
               <HandOverPowers />
               {!launched && (
+                /* The sheet's colours: this page stands outside them, and the card draws in its tokens (docs/DESIGN_RULE.md). */
+                <div className="sheet-night min-w-0 rounded-xl">
                 <StartTheGame
                   status={status}
                   vote={vote}
@@ -636,6 +638,7 @@ export default function JourneyToLaunch() {
                   onToggleSlate={(id) => setSlate((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))}
                   refusal={askRefusal}
                 />
+                </div>
               )}
             </>
           )}
