@@ -729,6 +729,42 @@ describe.skipIf(!DB_CONFIGURED)("a camp set up by the operations role's agent, w
     expect((await call("GET", "/api/agent/confirmations")).json.waiting).toEqual([]);
   });
 
+  it("refuses a named read on the built server, and a HEAD leaves no audit row, through the connector or by hand", async () => {
+    const rows = async (like: string) => Number(((await sql("SELECT COUNT(*) AS n FROM health_events WHERE kind = 'audit' AND text LIKE ?", [like]))[0] as any[])[0].n);
+    // Full access is on with reads open here. A read the rule names is refused, and the read beside it answers.
+    const named = await run("admin_request", { method: "GET", path: "/api/admin/comms/settings" });
+    expect([named.isError, named.structuredContent?.detail?.code]).toEqual([true, "always_a_person"]);
+    expect((await run("admin_request", { method: "GET", path: "/api/admin/modules" })).isError).toBe(false);
+
+    const heads = await rows("HEAD %");
+    const change = `PUT /api/admin/players/${ben.id}/stage`;
+    const changes = await rows(change);
+    for (const path of ["/api/admin/modules", "/api/admin/variables"]) {
+      expect((await run("admin_request", { method: "HEAD", path })).isError, path).toBe(false);
+      expect((await call("HEAD", path)).status, path).toBe(200);
+    }
+    // A change made after them still leaves its row. Once that row is there, the rows before it have had their time.
+    expect((await call("PUT", `/api/admin/players/${ben.id}/stage`, { stageId: "member" })).status).toBe(200);
+    for (let i = 0; i < 50 && (await rows(change)) === changes; i++) await new Promise((r) => setTimeout(r, 100));
+    expect(await rows(change)).toBe(changes + 1);
+    expect(await rows("HEAD %")).toBe(heads);
+  });
+
+  it("changes the camp's words with one yes, from what they say now, and reads no more than those words", async () => {
+    // A fresh token: one makes 20 writes an hour, and this suite is near it.
+    vat = await mint(founderToken, ["admin"]);
+    const texts = async () => (await run("admin_request", { method: "GET", path: "/api/camp/desk/words" })).structuredContent.texts as { where: string; now: string }[];
+    const was = (await texts()).find((x) => x.where === "title")!.now;
+    expect(JSON.stringify(await texts())).not.toMatch(new RegExp(`${GUEST.name}|@example|000 0000`));
+    const write = { summary: "Rename the camp.", method: "PATCH", path: "/api/camp/desk/words", body: { changes: [{ where: "title", was, now: "Riverside Camp" }], ...says } };
+    const asked = (await run("admin_request", write)).structuredContent;
+    expect((await texts()).find((x) => x.where === "title")!.now, "nothing before the yes").toBe(was);
+    expect((await call("GET", "/api/agent/confirmations")).json.waiting[0].detail.writes[0].body).toEqual({ changes: [{ where: "title", was, now: "Riverside Camp" }] });
+    expect((await call("POST", `/api/agent/confirmations/${asked.personYes.id}/confirm`)).status).toBe(200);
+    expect((await run("admin_request", { ...write, confirmToken: asked.confirmToken })).structuredContent.answer).toMatchObject({ ok: true, changed: 1 });
+    expect((await call("GET", "/api/camp/desk")).json.title).toBe("Riverside Camp");
+  });
+
   it("gives no address to somebody already on the list", async () => {
     const again = { summary: "Bring in one more list.", method: "POST", path: "/api/camp/desk/import", body: { file: { people: [{ name: "finn moss", email: "whoever.else@example.test" }, { name: "Ivy Brook", decision: "invite", invited: true, emailed: true, reply: "coming", days: [day(0)] }] }, ...says } };
     const first = (await run("admin_request", again)).structuredContent;
@@ -781,8 +817,8 @@ describe.skipIf(!DB_CONFIGURED)("a camp set up by the operations role's agent, w
     expect(logs.join("")).not.toMatch(/winterbourne/i);
     // What is kept says which change, who decided and when.
     const [rows] = await sql("SELECT status, summary, decided_by_user_id FROM agent_write_confirmations WHERE status = 'spent'");
-    expect(rows).toHaveLength(2);
-    for (const words of ["3 changes", "bring in a prepared camp"]) expect(rows).toContainEqual({ status: "spent", summary: expect.stringContaining(words), decided_by_user_id: founderId });
+    expect(rows).toHaveLength(3);
+    for (const words of ["3 changes", "bring in a prepared camp", "change the camp's own words"]) expect(rows).toContainEqual({ status: "spent", summary: expect.stringContaining(words), decided_by_user_id: founderId });
     expect((await call("PUT", "/api/admin/agent-accounts/full-access", { roleId: null })).status).toBe(200);
   });
 });

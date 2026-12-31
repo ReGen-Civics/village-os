@@ -8,10 +8,25 @@
 import { Link } from "wouter";
 import { SeedGlint } from "@/components/sacred/living";
 import StewardSlatePicker, { type StewardCandidate } from "@/components/governance/StewardSlatePicker";
+import { BTN_PRIMARY, LINK } from "@/components/journey/look";
 import { useAppWords } from "@/hooks/useAppWords";
 import { useTokensWord } from "@/hooks/useTokenNames";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { launchDoors, type LaunchFacts } from "@shared/launchFacts";
+
+/**
+ * THE LAUNCH'S RULE IN THE READER'S LANGUAGE, from the two facts the server's own sentence (`why`) is made of: who votes and
+ * how many yeses it takes. The English is `launchRuleSentence` (shared/ballotSubjects.ts) and `FOUNDERS_COUNT_ONCE`, word
+ * for word, and StartTheGame.test.tsx holds it there. Null when a fact is missing, so an older server's sentence stands.
+ */
+function useLaunchRule(vote: LaunchVote | null): string | null {
+  const { t } = useLingui();
+  if (!vote?.roll || !vote.yesNeeded) return null;
+  const count = vote.yesNeeded === 3 ? t({ message: "three", context: "launch vote card, how many must say yes, inside a sentence" }) : String(vote.yesNeeded);
+  return vote.roll === "members"
+    ? t({ message: `Every member who holds a voice votes on starting the Game, each counted once. It carries the moment ${count} of them have said yes, unless one of them has said no. A no holds it until that member changes their answer. Each person on this roll counts once, whatever weight the village gives its ordinary votes.`, context: "launch vote card, the rule when every member votes" })
+    : t({ message: `Only founding members vote on starting the Game. It carries the moment ${count} of them have said yes, unless one of them has said no. A no holds it until that founding member changes their answer. Each person on this roll counts once, whatever weight the village gives its ordinary votes.`, context: "launch vote card, the rule when the founders vote" });
+}
 
 /** What `/api/admin/launch` says about the launch vote itself (R74). */
 export interface LaunchVote {
@@ -31,6 +46,8 @@ export interface LaunchVote {
    * on the launch). Absent on a server older than the field.
    */
   yesNeeded?: number | null;
+  /** Who the launch asks: the founders as shipped, or every member who holds a voice. Absent on an older server. */
+  roll?: "founders" | "members";
   /**
    * This village is already issuing and never held its launch vote, so the
    * vote it may open is a RATIFYING one: it puts the launch on the record and
@@ -117,6 +134,7 @@ export default function StartTheGame({
   const launchName = useAppWords()("launch", "name") ?? t({ message: "Start the Game", context: "launch vote card, the heading when the village has not named its launch vote" });
   // What this village calls all its tokens together, so the sentence below is in its own words.
   const tokens = useTokensWord();
+  const rule = useLaunchRule(vote);
   const running = vote?.openBallot ?? null;
   const shortOfPeople = !!vote?.tooFew;
   const governanceOff = vote?.governanceOn === false;
@@ -136,20 +154,20 @@ export default function StartTheGame({
 
   return (
     <section
-      className={`rounded-xl border p-5 ${
-        status.readyToLaunch && !shortOfPeople && !(vote?.nobodyCanOpen && !vote?.openBallot) ? "bg-teal-deep/5 border-teal-deep/30" : "bg-white border-stone-200"
+      className={`rounded-xl border bg-card p-5 text-card-foreground shadow-sm ${
+        status.readyToLaunch && !shortOfPeople && !(vote?.nobodyCanOpen && !vote?.openBallot) ? "border-notice/60" : "border-border"
       }`}
     >
       <div className="flex items-center gap-3 flex-wrap justify-between">
         <div>
-          <p className="font-semibold text-stone-900 flex items-center gap-2">
-            <SeedGlint className="w-4 h-4 text-teal-deep" /> {launchName}
+          <p className="font-semibold text-foreground flex items-center gap-2">
+            <SeedGlint className="w-4 h-4 text-notice" /> {launchName}
           </p>
           {/* One line, in one element. A village already issuing may hold this vote once (server/lib/launchRatify.ts), and it
               keeps the name (Rye, 2026-11-28: "Let's stay with start the game and have it as the 'birthday of the game'
               going forward"). So it is told what does not restart, and what begins the day the vote carries. */}
           {!running && (alreadyIssuing || governanceOff) && (
-            <p data-testid={alreadyIssuing ? "start-already-issuing" : undefined} className="text-xs text-stone-700 mt-1 max-w-md">
+            <p data-testid={alreadyIssuing ? "start-already-issuing" : undefined} className="text-xs text-muted-foreground mt-1 max-w-md">
               {alreadyIssuing && (
                 <>
                   {nobody ? (
@@ -168,7 +186,7 @@ export default function StartTheGame({
               )}
               {governanceOff && (
               <Trans context="StartTheGame, p">The vote is held in the governance module, and it is off for members.{" "}
-              <Link href="/modules/governance" className="text-teal-deep underline">
+              <Link href="/modules/governance" className={LINK}>
                 Turn it on for members first
               </Link>
               .
@@ -177,20 +195,20 @@ export default function StartTheGame({
           {nobody && !cannotBeAsked && <NobodyCanOpenLine nobody={nobody} />}
           {!cannotBeAsked && !nobody && (<>
           {!running && !status.readyToLaunch && shortOfPeople && (
-            <p className="text-xs text-stone-700 mt-1 max-w-md">{vote?.tooFew}</p>
+            <p className="text-xs text-muted-foreground mt-1 max-w-md">{vote?.tooFew}</p>
           )}
-          <p className="text-xs text-stone-500 mt-1 max-w-md">
+          <p className="text-xs text-muted-foreground mt-1 max-w-md">
             {running
               ? t({ message: `The village is voting on this now. ${voted} of ${electorateCount} have answered, and it closes on ${closesOn}.`, context: "launch vote card, a vote is open" })
               : !status.readyToLaunch
                 ? t({ message: `${blockingOpen} item(s) on the journey still block the vote. The button opens when they read done.`, context: "launch vote card, items still block the vote" })
                 : shortOfPeople
                   ? vote?.tooFew
-                  : vote?.why ?? t({ message: "This opens the village's vote on starting its Game.", context: "launch vote card, what the button does" })}
+                  : rule ?? vote?.why ?? t({ message: "This opens the village's vote on starting its Game.", context: "launch vote card, what the button does" })}
           </p>
           {running && running.silenced && running.silenced.length > 0 && <SilencedLine running={running} yesNeeded={vote?.yesNeeded ?? null} />}
           {!running && status.readyToLaunch && !shortOfPeople && vote?.onTheRoll != null && (
-            <p className="text-xs text-stone-500 mt-1 max-w-md">
+            <p className="text-xs text-muted-foreground mt-1 max-w-md">
               <Trans context="StartTheGame, p">{vote.onTheRoll} people are on its roll today, and the vote carries without waiting for its window to end.</Trans>
             </p>
           )}
@@ -199,7 +217,7 @@ export default function StartTheGame({
         {running ? (
           <Link
             href={`/governance/decisions/${running.id}`}
-            className="text-sm bg-teal-deep text-white rounded-lg px-5 py-2.5 font-semibold"
+            className={BTN_PRIMARY}
           >
             <Trans context="StartTheGame, Link">Open the vote
           </Trans></Link>
@@ -208,7 +226,7 @@ export default function StartTheGame({
             onClick={onAsk}
             disabled={!canAsk || busy}
             title={isFounder ? undefined : t({ message: "Opening this vote is a founder's act", context: "StartTheGame, title" })}
-            className="text-sm bg-teal-deep text-white rounded-lg px-5 py-2.5 font-semibold disabled:opacity-40"
+            className={BTN_PRIMARY}
           >
             <Trans context="StartTheGame, button">Ask the village
           </Trans></button>
@@ -221,7 +239,7 @@ export default function StartTheGame({
           editable list beside a frozen one would read as a list somebody could
           still change. */}
       {refusal && (
-        <p role="alert" className="mt-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+        <p role="alert" className="mt-3 rounded-lg border border-destructive bg-card px-3 py-2 text-sm text-destructive">
           {refusal}
         </p>
       )}
@@ -233,10 +251,10 @@ export default function StartTheGame({
         * so nobody has to wonder whether the last one happened.
         */}
       {vote && vote.past.length > 0 && (
-        <ul className="mt-4 border-t border-stone-900/10 pt-3 space-y-1.5">
+        <ul className="mt-4 border-t border-border pt-3 space-y-1.5">
           {vote.past.map((p) => (
-            <li key={p.id} className="text-xs text-stone-600">
-              <Link href={`/governance/decisions/${p.id}`} className="font-medium text-teal-deep hover:underline">
+            <li key={p.id} className="text-xs text-muted-foreground">
+              <Link href={`/governance/decisions/${p.id}`} className={LINK}>
                 {p.closedAt ? new Date(p.closedAt).toLocaleDateString() : t({ message: "Closed", context: "launch vote card, a past vote with no closing date" })}
               </Link>
               {": "}

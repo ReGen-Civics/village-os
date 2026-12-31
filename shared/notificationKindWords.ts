@@ -182,6 +182,10 @@ export const NOTIFICATION_KIND_WORDS: Record<string, NotificationKindWords> = {
     blurb: "An applicant is waiting to talk with a role you hold. Book the conversation, then write your scorecard alone.",
     many: "{n} applicants wait to talk with you.",
   },
+  application_unconfirmed: {
+    blurb: "An application is still not confirmed, because the email that asks for it did not arrive or was marked as spam. You help decide applications, so you are told.",
+    many: "{n} applications' confirmation emails were lost.",
+  },
   application_arrived: {
     blurb: "An application arrived for a role in a circle you hold a role in. You are asked to consent after the conversations.",
     many: "{n} applications arrived in your circles.",

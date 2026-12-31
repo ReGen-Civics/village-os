@@ -57,11 +57,13 @@
  * comes as the reviewer typed it, and is left out when it is one the site
  * composes with a figure (`isComposedReturnNote`). A record of one field's
  * change loses what was proposed and accepted when the field it names says
- * pay or another amount (`namesAmountField`).
+ * pay or another amount (`namesAmountField`). A field named for the last
+ * characters of a key is left out (`namesLastCharacters`), and the fields
+ * beside it that say whether a key is set stay.
  * It runs for every holder, a `cash.pay` holder included.
  */
 import { isShippedAgentRead, leadApprovalSubject, leadApprovedBodyProblem, leadSeatTarget, readLeadApproval, stripContactData, withoutApproval, type AgentAdminPathsDoc, type LeadApprovalSubject, type LeadApprovedKind, type LeadSeatFacts, type SeatPowerFacts } from "../../shared/agentAdmin";
-import { FULL_ACCESS_KEPT, READS_OPEN_KEPT, DESK_BESIDE, DESK_BY, DESK_NOTE, fullAccessBodyProblem, fullAccessDecision, fullAccessDesk, fullAccessEmailSend, recordedPath, recipientsProblem, type FullAccessRecipients, type FullAccessSendKind } from "../../shared/agentFullAccess";
+import { FULL_ACCESS_KEPT, FULL_ACCESS_WORDS, READS_OPEN_KEPT, DESK_BESIDE, DESK_BY, DESK_NOTE, fullAccessBodyProblem, fullAccessDecision, fullAccessDesk, fullAccessEmailSend, recordedPath, recipientsProblem, type FullAccessRecipients, type FullAccessSendKind } from "../../shared/agentFullAccess";
 import { POWER_DOOR_WORDS, powerDoorDetail, powerDoorEcho, powerDoorProblem, powerDoorWrite, type PowerDoorDetail, type PowerDoorFacts } from "../../shared/agentPowerDoor";
 import { MOON_ROUTES, PACK_FORBIDDEN_KEY, rangeChangedNote } from "../../shared/moonRecap";
 import { ACCOMPLISHED_WORDS } from "../../shared/accomplishedReview";
@@ -79,6 +81,7 @@ import { CONSENT_TOOLS } from "./agentMcpConsent";
 import { MOVE_ON_TOOLS } from "./agentMcpMoveOn";
 import { LETTER_TOOLS } from "./agentMcpLetters";
 import { refusalWords } from "./refuse";
+import { refusedForAnAgent, setUpPageForAnAgent } from "./liveViewAdmin";
 import type { AgentLetterRow } from "../../shared/agentLetters";
 
 /** The protocol revisions this server speaks, newest first. */
@@ -169,9 +172,30 @@ export function keyWords(key: string): string[] {
     .filter(Boolean);
 }
 
+/**
+ * THE LAST CHARACTERS OF A KEY (the coordinator, 30 Dec 2026, on the lead's ruling that an agent never reads a secret
+ * or an integration key, masked or not). A person setting a key up reads that it is set, where it lives and its last
+ * four characters. A result of this connector keeps the fields that say a key is set and where it lives, and leaves
+ * out a field named for its last characters, in every tool, for every agent.
+ *
+ * The server shows those characters in a field under two names: `last4` for a village key (`secretStatus`,
+ * server/lib/secrets.ts), a member's own model key, a key waiting for a co-sign and a circle's own calendar, and
+ * `urlLast4` for a calendar address. The rule reads a name word by word, so `last4`, `urlLast4`, `last_four` and
+ * `keyLast4Chars` are all such a name. It reads names only and no sentence: the two pages that say those characters
+ * in a sentence, the mail settings page and the memory service's status, are pages no agent is handed
+ * (`SET_UP_PAGES_REFUSED_TO_EVERY_AGENT`, server/lib/liveViewAdmin.ts).
+ * server/lib/agentKeyParts.test.ts holds the store's answer to this rule, field by field, and
+ * server/agentKeyParts.routes.e2e.test.ts asks a built server for each GET path the code writes whole and looks
+ * through each whole answer, by value.
+ */
+export function namesLastCharacters(key: string): boolean {
+  return /(?:^| )last ?(?:4|four)(?: (?:chars?|characters?|digits?))?$/.test(keyWords(key).join(" "));
+}
+
 /** True when a key is one no connector result may carry whole. */
 export function isRedactedKey(key: string): boolean {
   if (CONNECTOR_REDACTED_KEY.test(key)) return true;
+  if (namesLastCharacters(key)) return true;
   const words = keyWords(key);
   if (CONNECTOR_REDACTED_NAMES.has(words.join(" "))) return true;
   return words.some((w) => !NOT_MONEY_WORDS.has(w) && PACK_FORBIDDEN_KEY.test(w));
@@ -402,6 +426,14 @@ function refusal(what: string, a: RouteAnswer): ToolOutcome {
   const b = (a.body && typeof a.body === "object" ? a.body : {}) as Record<string, unknown>;
   const words = typeof b.message === "string" ? b.message : typeof b.error === "string" ? b.error : `status ${a.status}`;
   return { ok: false, error: `${what}: ${words}`, detail: { status: a.status } };
+}
+
+/** Of a write's answer on a path the rule names, the two parts that are the write's own: `changed` and `result`. */
+function ownWordsOfAWrite(body: unknown): { changed?: unknown; result?: unknown } | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const b = body as Record<string, unknown>;
+  const own = { ...("changed" in b ? { changed: b.changed } : {}), ...("result" in b ? { result: b.result } : {}) };
+  return Object.keys(own).length ? own : null;
 }
 
 /**
@@ -1040,7 +1072,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     kind: "write",
     title: "Call an admin path",
     description:
-      "Calls one admin path the village has opened to agents, as the holder, with the holder's own admin checks. GET answers at once. A write answers first with what it would do and a confirmToken; call again with the same arguments and the token to make it. Some writes a person makes in the app, and the answer says so. Every write also carries summary, the first argument: one plain sentence a non-technical person can read in the permission box, naming the people and roles by name, with no ids and no jargon, such as: Remove the duplicate record of Ana on the Gardener role. She keeps the role. A client that connected before summary existed, whose tool list has no summary argument, puts the same sentence in body.summary; it is taken out before the route sees the body, and summary wins when both are there. The sentence is shown to the person with the platform's own line on what the call does, and kept in the audit. A role card, org draft, wording or seating write carries approvedBy and approvalNote in its body: who approved it and their approval in this chat, quoted; it is kept in the village's audit and its organisational memory. Erasure, money, secrets, the veto, the break-glass and the agent accounts are never reachable here. With full access, the holder's agent may make a power group (name and purpose only, born with no powers and nobody in it), rename a group or reword what it is for (name and purpose only), give a power group its powers, or add or remove a group's holder, each with the holder's Yes in the app and their permission quoted in approvedBy and approvalNote, and never a never-list power (the veto, the break-glass, the admin panel, secrets, money, erasure, the agent accounts), never a group that carries one, and never an agent account as holder. With full access, an email send states who it goes to, and how many, in the first call's answer under recipients, and a refusal from the floor lists what stays a person's under stillAPersons. With full access, a camp's set-up opens too: POST /api/camp/desk/start, then POST /api/camp/desk/import with a whole prepared camp as body.file, which fills only what is empty. Reading that desk, changing what is there and writing to a guest stay a person's. A batch that writes there holds nothing else but switching the camp on. Always open to read: GET /api/sessions (each circle's coming meeting, its rhythms by key under comingUp.rows[].rhythms, and the waiting agenda items under library.items) and GET /api/sessions/circles/{circleId}/summary. To put items on a meeting's agenda, use propose_changes with kind session_agenda.",
+      "Calls one admin path the village has opened to agents, as the holder, with the holder's own admin checks. GET answers at once. A write answers first with what it would do and a confirmToken; call again with the same arguments and the token to make it. Some writes a person makes in the app, and the answer says so. Every write also carries summary, the first argument: one plain sentence a non-technical person can read in the permission box, naming the people and roles by name, with no ids and no jargon, such as: Remove the duplicate record of Ana on the Gardener role. She keeps the role. A client that connected before summary existed, whose tool list has no summary argument, puts the same sentence in body.summary; it is taken out before the route sees the body, and summary wins when both are there. The sentence is shown to the person with the platform's own line on what the call does, and kept in the audit. A role card, org draft, wording or seating write carries approvedBy and approvalNote in its body: who approved it and their approval in this chat, quoted; it is kept in the village's audit and its organisational memory. Erasure, money, secrets, the veto, the break-glass and the agent accounts are never reachable here. With full access, the holder's agent may make a power group (name and purpose only, born with no powers and nobody in it), rename a group or reword what it is for (name and purpose only), give a power group its powers, or add or remove a group's holder, each with the holder's Yes in the app and their permission quoted in approvedBy and approvalNote, and never a never-list power (the veto, the break-glass, the admin panel, secrets, money, erasure, the agent accounts), never a group that carries one, and never an agent account as holder. With full access, an email send states who it goes to, and how many, in the first call's answer under recipients, and a refusal from the floor lists what stays a person's under stillAPersons. With full access, a camp's set-up opens too: POST /api/camp/desk/start, then POST /api/camp/desk/import with a whole prepared camp as body.file, which fills only what is empty. GET /api/camp/desk/words reads the camp's own words, each with its place (sharedNames are places two texts share, which a person changes), and PATCH there changes them: body.changes is a list of {where, was, now}, was being exactly what stands there. A place ending in Es is the Spanish beside it: change both, and the answer's otherLanguageLeft names one left behind. Anything else on that desk, and writing to a guest, stays a person's. A batch that writes there holds nothing else but switching the camp on. Always open to read: GET /api/sessions (each circle's coming meeting, its rhythms by key under comingUp.rows[].rhythms, and the waiting agenda items under library.items) and GET /api/sessions/circles/{circleId}/summary. To put items on a meeting's agenda, use propose_changes with kind session_agenda.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1097,6 +1129,14 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         return { ok: false, error: decision.words, detail: { code: decision.code, ...(fullOn ? { stillAPersons: readsOpen ? [...FULL_ACCESS_KEPT, ...READS_OPEN_KEPT] : FULL_ACCESS_KEPT } : {}) } };
       }
       const full = decision.fullAccess === true;
+      // What a person reads for themselves (30 Dec 2026): a read the rule names (`REFUSED_TO_AN_AGENT`,
+      // server/lib/liveViewAdmin.ts) is refused to the full-access role's agent, with "Reads open" ticked and with it
+      // clear, before anything is sent. The named set-up pages of a key (`SET_UP_PAGES_REFUSED_TO_EVERY_AGENT`) are
+      // refused here to every agent, whichever role it serves and whatever the village's own list names.
+      if (!decision.write && (full ? refusedForAnAgent(path) : setUpPageForAnAgent(path))) {
+        await record("refused");
+        return { ok: false, error: FULL_ACCESS_WORDS.neverRead, detail: { code: "always_a_person", ...(full ? { stillAPersons: readsOpen ? [...FULL_ACCESS_KEPT, ...READS_OPEN_KEPT] : FULL_ACCESS_KEPT } : {}) } };
+      }
       /** A module's own desk (the lead, 29 Dec 2026): what it carries about guests is shown to the holder and kept nowhere. */
       const desk = full ? fullAccessDesk(method, path) : null;
       // A lead-approved write (the lead's ruling, 10 and 11 Nov 2026): the body is checked at both calls, and a
@@ -1336,7 +1376,9 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         }
       }
       if (a.status >= 300) return refusal("The admin path refused", a);
-      return { ok: true, result: { written: true, echo, answer: a.body } };
+      // A write to a path the rule names hands back what the write says of itself: the names of the settings it set
+      // (`changed`), and how a send went (`result`). The rest of its answer stays in the app.
+      return { ok: true, result: { written: true, echo, answer: refusedForAnAgent(path) ? ownWordsOfAWrite(a.body) : a.body } };
     },
   },
   // One yes for several admin writes (the lead, 8 Dec 2026; server/lib/agentMcpBatch.ts): admin_request, gathered.

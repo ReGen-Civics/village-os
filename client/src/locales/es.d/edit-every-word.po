@@ -1,0 +1,344 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: goes to the record's own editor in Admin"
+msgid "Open its editor"
+msgstr "Abrir su editor"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: read aloud after a change to the village's own words is undone"
+msgid "Taken back. The words read as they did before."
+msgstr "Deshecho. Las palabras se leen como antes."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: read aloud after the village's own words are saved"
+msgid "Saved. Everyone reads these words now."
+msgstr "Guardado. Ahora todos leen estas palabras."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: said under the box for the village's own words"
+msgid "These are your village's own words. Everyone reads the change as soon as you save."
+msgstr "Estas son las palabras propias de su aldea. Todos leen el cambio en cuanto usted guarda."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: saves the village's own words, live at once"
+msgid "Save for everyone"
+msgstr "Guardar para todos"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: takes back the change to the village's own words that just went live"
+msgid "Undo"
+msgstr "Deshacer"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: the bar after the village's own words were saved, beside Undo"
+msgid "Saved for everyone."
+msgstr "Guardado para todos."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: the note for words no record holds"
+msgid "Edit words can't find where these words are kept. They may be a name, a date or a number the app fills in, something a member wrote, or words still fixed in the app."
+msgstr "Editar palabras no encuentra dónde se guardan estas palabras. Pueden ser un nombre, una fecha o un número que pone la aplicación, algo que escribió un miembro, o palabras todavía fijas en la aplicación."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: the page is read in another language and these words have no translation"
+msgid "There is nothing in this language yet, so you are changing the English."
+msgstr "Todavía no hay nada en este idioma, así que está cambiando el inglés."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: the record could not be read before a save"
+msgid "These words could not be read again, so nothing was saved. Try again."
+msgstr "No se pudieron volver a leer estas palabras, así que no se guardó nada. Intente de nuevo."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: the stars in the village's own words"
+msgid "Double stars around words make them bold."
+msgstr "Dos asteriscos a cada lado de unas palabras las ponen en negrita."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: the village's own words are kept in more than one record"
+msgid "These words are kept in {places} places. Which one do you mean?"
+msgstr "Estas palabras se guardan en {places} lugares. ¿A cuál se refiere?"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: the village's own words are too long for their place"
+msgid "That is too long. Keep it under {0} characters."
+msgstr "Es demasiado largo. Use menos de {0} caracteres."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: the village's own words cannot be saved blank here"
+msgid "Write something here first."
+msgstr "Escriba algo aquí primero."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: the village's own words moved while the editor was open"
+msgid "Somebody changed these words since you opened this page. Reload it to see them, then make your change again."
+msgstr "Alguien cambió estas palabras desde que usted abrió esta página. Vuelva a cargarla para verlas y haga su cambio de nuevo."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept"
+msgid "The membership letter"
+msgstr "La carta de membresía"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept"
+msgid "Work with us details"
+msgstr "Detalles de trabajar con nosotros"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept"
+msgid "Investor summary"
+msgstr "Resumen para inversionistas"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept"
+msgid "Badge"
+msgstr "Insignia"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept"
+msgid "The village's emails"
+msgstr "Los correos de la aldea"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept"
+msgid "The leaving policy"
+msgstr "La política de salida"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept, a circle of the village"
+msgid "Circle"
+msgstr "Círculo"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept, a gathering of several days"
+msgid "The camp"
+msgstr "El campamento"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept, a page's frequent questions"
+msgid "Questions and answers"
+msgstr "Preguntas y respuestas"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept, a role in the village"
+msgid "Role"
+msgstr "Rol"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept, a room or a camping place"
+msgid "Place to stay"
+msgstr "Lugar para quedarse"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept, a season of the village's year"
+msgid "Season"
+msgstr "Temporada"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept, a thing members borrow"
+msgid "Lending library"
+msgstr "Biblioteca de préstamos"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept, a thing people pay for or give to"
+msgid "Contribution"
+msgstr "Contribución"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept, one gathering in the calendar"
+msgid "Event"
+msgstr "Evento"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept, one of the kinds of character a member plays"
+msgid "Character"
+msgstr "Personaje"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept, one of the village's tools"
+msgid "Tool"
+msgstr "Herramienta"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept, one piece of work on the board"
+msgid "Quest"
+msgstr "Misión"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept, one training lesson"
+msgid "Lesson"
+msgstr "Lección"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept, the people shown on the team page"
+msgid "Team cards"
+msgstr "Tarjetas del equipo"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept, the village's own identity"
+msgid "The village's name and words"
+msgstr "El nombre y las palabras de la aldea"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept, the visit page's list of ways to visit"
+msgid "Visiting details"
+msgstr "Detalles de las visitas"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: where these words are kept, the ways in and the steps of membership"
+msgid "Paths and stages"
+msgstr "Caminos y etapas"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: which part of a record these words are"
+msgid "What it is for"
+msgstr "Para qué es"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: which part of a record these words are"
+msgid "Question"
+msgstr "Pregunta"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: which part of a record these words are"
+msgid "Title"
+msgstr "Título"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: which part of a record these words are"
+msgid "Description"
+msgstr "Descripción"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: which part of a record these words are"
+msgid "Second line"
+msgstr "Segunda línea"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: which part of a record these words are"
+msgid "Place"
+msgstr "Lugar"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: which part of a record these words are"
+msgid "Answer"
+msgstr "Respuesta"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: which part of a record these words are, a tool's first steps"
+msgid "Getting started"
+msgstr "Primeros pasos"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: which part of a record these words are, any other piece"
+msgid "Words"
+msgstr "Palabras"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: which part of a record these words are, one day of the camp"
+msgid "What this day is for"
+msgstr "Para qué es este día"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: which part of a record these words are, one time in the camp's schedule"
+msgid "Schedule"
+msgstr "Horario"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: which part of a record these words are, the camp page's panel"
+msgid "What to expect"
+msgstr "Qué esperar"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: which part of a record these words are, the camp's hosts"
+msgid "Who holds it"
+msgstr "Quién lo sostiene"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: which part of a record these words are, the name of a tool or a badge"
+msgid "Name"
+msgstr "Nombre"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: which part of a record these words are, the words on its button"
+msgid "Button"
+msgstr "Botón"
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: why a role's or a circle's words are not changed in place"
+msgid "The village agreed on this role or circle together. Its own editor keeps the record of what changed."
+msgstr "La aldea acordó este rol o círculo en conjunto. Su propio editor guarda el registro de lo que cambió."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: why a season's words are not changed in place"
+msgid "Roles begin and end with a season, so it is changed in the season's own editor."
+msgstr "Los roles empiezan y terminan con una temporada, así que se cambia en el editor de la temporada."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: why a team card's words are not changed in place"
+msgid "These words are about a person. Their card has its own editor."
+msgstr "Estas palabras son sobre una persona. Su tarjeta tiene su propio editor."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: why an email's words are not changed in place"
+msgid "This is an email the village sends. Its own editor shows it as people receive it."
+msgstr "Este es un correo que envía la aldea. Su propio editor lo muestra como lo recibe la gente."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: why an event's title is not changed in place"
+msgid "Changing this title writes to everybody who said they are coming, so it is changed in the event's own editor."
+msgstr "Cambiar este título le escribe a todas las personas que dijeron que vienen, así que se cambia en el editor del evento."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: why an example's words are not changed in place"
+msgid "This is an example that came with the platform, and it goes when you add your own. Keep it or replace it in its editor."
+msgstr "Este es un ejemplo que vino con la plataforma y se va cuando usted agrega los suyos. Consérvelo o reemplácelo en su editor."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: why the name of a thing people paid for is not changed in place"
+msgid "People have receipts with this name on them, so it stays. You can change the description here, or make a new one in its editor."
+msgstr "Hay personas con recibos que llevan este nombre, así que se queda. Puede cambiar la descripción aquí, o crear uno nuevo en su editor."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: why the village's name, a path or a stage is not changed in place"
+msgid "These words are used all through the app and in emails, so they are changed in one place."
+msgstr "Estas palabras se usan en toda la aplicación y en los correos, así que se cambian en un solo lugar."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: why the words of a letter, a policy or a rights page are not changed in place"
+msgid "People agree to these words, so they are changed in their own editor and never from the page."
+msgstr "La gente acepta estas palabras, así que se cambian en su propio editor y nunca desde la página."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: why words on a binding screen are changed elsewhere"
+msgid "People sign in, pay, agree or vote on the strength of these words, so a change to them is read by others first."
+msgstr "La gente entra, paga, acepta o vota confiando en estas palabras, así que otras personas leen primero cualquier cambio."
+
+# needs-native-review: Edit words, the village's own words, 30 Dec 2026
+msgctxt "edit words: words in braces in the village's own words"
+msgid "The app fills in {tokens}, so keep it as it is."
+msgstr "La aplicación completa {tokens}, así que déjelo como está."
+
+# needs-native-review: Edit words, the village's own words, 31 Dec 2026
+msgctxt "edit words: why the steps of a quest are not changed in place"
+msgid "Some of this quest's steps ask for a photo, a document or words when they are done. Rewording a step here would clear that, so the steps are changed in the quest's own editor."
+msgstr "Algunos pasos de esta misión piden una foto, un documento o unas palabras al terminarlos. Cambiar un paso aquí borraría eso, así que los pasos se cambian en el editor de la misión."
+
+# needs-native-review: Edit words, the village's own words, 31 Dec 2026
+msgctxt "edit words: why a price or an investor's figure is not changed in place"
+msgid "People decide about money on this figure, so it is changed in its own editor."
+msgstr "La gente decide sobre dinero con esta cifra, así que se cambia en su propio editor."
+
+# needs-native-review: Edit words, the village's own words, 31 Dec 2026
+msgctxt "edit words: the page is read in another language than English and these words are kept once, for every language"
+msgid "They have no other language, so this changes them for every reader."
+msgstr "No tienen otro idioma, así que esto las cambia para todas las personas."
+
+# needs-native-review: Edit words, the village's own words, 31 Dec 2026
+msgctxt "edit words: the bar on a phone after the village's own words were saved, beside Undo"
+msgid "Saved."
+msgstr "Guardado."

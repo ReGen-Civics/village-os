@@ -55,9 +55,9 @@ export default function StewardSlatePicker({
   const named = chosen.length;
   if (candidates.length === 0) return null;
   return (
-    <div className="mt-4 border-t border-stone-900/10 pt-4">
-      <p className="text-sm font-semibold text-stone-900"><Trans context="StewardSlatePicker, p">Who carries the steward role</Trans></p>
-      <p className="mt-1 text-xs text-stone-600 max-w-lg leading-relaxed">
+    <div className="mt-4 border-t border-border pt-4">
+      <p className="text-sm font-semibold text-foreground"><Trans context="StewardSlatePicker, p">Who carries the steward role</Trans></p>
+      <p className="mt-1 text-xs text-muted-foreground max-w-lg leading-relaxed">
         <Trans context="StewardSlatePicker, p">You are choosing this list, and the proposal says so. Everyone you pick answers for themselves, and carrying the
         role for this first season means holding all {powerCount} of the powers this village has to give. Founding
         members only for this first season. After it, anybody can raise their hand for the role and the village votes
@@ -68,7 +68,7 @@ export default function StewardSlatePicker({
           <label
             key={c.id}
             className={`flex min-h-[44px] items-center gap-3 rounded-lg border px-3 py-2 text-sm ${
-              chosen.includes(c.id) ? "border-teal-deep bg-teal-deep/10 text-stone-900" : "border-stone-300 bg-white text-stone-700"
+              chosen.includes(c.id) ? "border-notice bg-muted text-foreground" : "border-border bg-card text-muted-foreground"
             }`}
           >
             <input
@@ -76,13 +76,13 @@ export default function StewardSlatePicker({
               checked={chosen.includes(c.id)}
               disabled={disabled}
               onChange={() => onToggle(c.id)}
-              className="h-5 w-5 shrink-0 rounded border-stone-400 text-teal-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-deep"
+              className="h-5 w-5 shrink-0 rounded border-border accent-notice focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
             <span>{c.name}</span>
           </label>
         ))}
       </div>
-      <p className="mt-2 text-xs text-stone-500">
+      <p className="mt-2 text-xs text-muted-foreground">
         {chosen.length === 0
           ? t({ message: "Nobody picked, so the village starts with the role empty. That stops nothing, and the village can vote somebody into it whenever it likes.", context: "steward slate picker, summary when nobody is picked" })
           : t({ message: `${named} named. Whoever accepts before the vote closes is seated when it carries.`, context: "steward slate picker, summary of how many are picked" })}

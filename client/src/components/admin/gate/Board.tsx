@@ -65,6 +65,7 @@ import BoardFilters from "./BoardFilters";
 import { bannerFactsOf, Card, listed, MemberCard } from "./BoardCard";
 import BoardHead from "./BoardHead";
 import CardBanner from "./CardBanner";
+import { UnseenLines } from "./LetterLost";
 import type { CardFaceFacts } from "./CardFace";
 import FirstUp, { FIRST_UP, type FirstPerson } from "./FirstUp";
 import MovePanel, { type InviteSays, type Move } from "./MovePanel";
@@ -456,7 +457,7 @@ export default function Board({
     return v ? <CardVoice id={c.ref} first={c.firstName} voice={v} transcribeOn={read.tools.transcribeOn} token={token} /> : null;
   };
   const waitingVoice = read.tools.transcribeOn ? waitingRecordings(read.tools.voices) : 0;
-  const votesOf = (ref: string) => ({ served: votes?.cards[ref], totals: !!votes?.totals, onVoted: reread, calendarFlagged: !!votes?.calendarFlags?.[ref]?.length });
+  const votesOf = (ref: string) => ({ served: votes?.cards[ref], totals: !!votes?.totals, onVoted: reread, calendarFlagged: !!votes?.calendarFlags?.[ref]?.length, letterLost: votes?.letterLost?.[ref] });
   // Every card once, outside and members' alike, ranked by people's votes; within a rank, the order they arrived (shared/gateCards.ts).
   // A VOTE IS FOR ONE ROLE APPLICATION (the lead, 8 Dec 2026): where a card stands once, it ranks by its best role.
   const best = (c: Chip | MemberChip) => bestRoleOf(c, votes);
@@ -584,6 +585,9 @@ export default function Board({
       {progressOpen ? progress : null}
 
       <p className="gate-live" role="status" aria-live="polite" data-gate-live="">{live}</p>
+
+      {/* An opened role's page is about that role alone. */}
+      {roleCard === undefined || roleCard === ALL_ROLE_CARDS ? <UnseenLines unseen={votes?.unseen} /> : null}
 
       {/* An empty tab says so (drawn in a browser, 30 Nov 2026: an empty Roles tab drew nothing under its filters). */}
       {whole.total === 0 ? (

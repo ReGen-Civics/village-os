@@ -10,6 +10,7 @@ import type { TrackStage } from "@shared/applicantOnboarding";
 import type { LatestStep } from "@shared/gateBoard";
 import type { GateCardsRead } from "@shared/gateCards";
 import type { MoveOnTarget } from "@shared/moveOn";
+import type { LetterLost } from "@shared/confirmationLetter";
 import { KitFace } from "@/components/kit/KitPieces";
 import { useApplicantPhoto } from "@/components/openProposal/ApplicantFaces";
 import { useOnboardingWords } from "@/components/openProposal/onboardingWords";
@@ -22,6 +23,7 @@ import { openFromBlank, type Door } from "./cardDoor";
 import { arrivedOn, whoOnCard, type Chip, type MemberChip } from "./comingInModel";
 import CompactCard from "./CompactCard";
 import { isNamedByAct } from "./gateActs";
+import { LetterLostLine } from "./LetterLost";
 import type { MyRow } from "./MoveOn";
 import SmallMenu, { closeMenu } from "./SmallMenu";
 import WriteLetter from "./WriteLetter";
@@ -38,6 +40,8 @@ export interface VotesProps {
   onVoted: () => void;
   /** A booking from the calendar was flagged (shared/calendarBooking.ts). */
   calendarFlagged?: boolean;
+  /** Their confirmation email was lost, and their address is not confirmed (LetterLost.tsx). */
+  letterLost?: LetterLost;
 }
 
 /** Where this reader may move one card: the next step's own act, a later step done offline, or back. */
@@ -159,11 +163,16 @@ export function Card({ chip, stageWords, door, act, votes, face, moves, latest, 
       {compact ? null : menu}
     </div>
   );
-  const flagged = votes.calendarFlagged ? (
-    <p className="gate-card-line gate-card-flag" role="note" data-gate-calendar-flag="">
-      <Trans context="admin gate board, a card whose booking from the calendar was flagged">A booking from the calendar needs a look. The timeline says why.</Trans>
-    </p>
-  ) : null;
+  const flagged = (
+    <>
+      <LetterLostLine lost={votes.letterLost} />
+      {votes.calendarFlagged ? (
+        <p className="gate-card-line gate-card-flag" role="note" data-gate-calendar-flag="">
+          <Trans context="admin gate board, a card whose booking from the calendar was flagged">A booking from the calendar needs a look. The timeline says why.</Trans>
+        </p>
+      ) : null}
+    </>
+  );
   return (
     <li
       className={compact ? "gate-card gate-card-compact" : "gate-card"}

@@ -19,8 +19,8 @@ import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { charCount, contentVersion, fillVars, pageDocumentProblems } from "@shared/pageContent/resolve";
 import { pageSectionKey, type PageSpec, type PageVars } from "@shared/pageContent/types";
 import type { LibraryWords } from "./libraryWords";
-import type { WordEntry } from "./wordIndex";
-import { withPlatformWords, withWords, withoutBlanks, wordsAt } from "./pageSave";
+import type { WordEntry } from "@/lib/pageWords/wordIndex";
+import { withPlatformWords, withWords, withoutBlanks, wordsAt } from "@/lib/pageWords/pageSave";
 
 type Doc = Record<string, any>;
 

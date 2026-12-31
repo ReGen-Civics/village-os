@@ -44,7 +44,7 @@ export default function Welcome({ view, film }: { view: GuestView; film: Film })
   const asked = view.onList && !view.me.rsvp.reply;
   const main = (
     <a href={asked ? "#days" : "#week"} className={`${BTN_PRIMARY} text-base`}>
-      {asked ? t({ message: "Choose your days", context: "camp" }) : t({ message: "See the week", context: "camp" })}
+      {asked ? t({ message: "Say you're coming", context: "camp" }) : t({ message: "See the week", context: "camp" })}
       <ArrowDown className="size-4" aria-hidden="true" />
     </a>
   );

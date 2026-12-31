@@ -55,7 +55,7 @@ const card = async (name: string) => {
 };
 const barSave = async () => {
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save( all)?$/ }));
   });
 };
 
