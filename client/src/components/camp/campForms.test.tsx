@@ -7,13 +7,14 @@ import { I18nProvider } from "@lingui/react";
 import { EMPTY_DESK_WORDS, EMPTY_WORDS, type DeskView, type GuestView } from "@shared/camp";
 import SaveBar from "@/components/SaveBar";
 import Around from "./Around";
+import Board from "./Board";
 import SettingsForm, { BringIn } from "./desk/SettingsForm";
 import PersonForm from "./desk/PersonForm";
 import { DeskForm } from "./desk/DeskForm";
 import { unsavedCount } from "@/lib/unsavedChanges";
 import YourDays from "./YourDays";
 import YourEmail from "./YourEmail";
-import { AskTwice, Form, useFields } from "./parts";
+import { AskTwice, Choices, Form, useFields } from "./parts";
 
 const sent = vi.hoisted(() => vi.fn(async () => ({ added: 39, updated: 0, filled: 0 })));
 vi.mock("./campApi", () => ({ campCall: sent, whyNot: (e: Error) => e.message }));
@@ -277,6 +278,67 @@ describe("the camp's forms", () => {
     fireEvent.change(code, { target: { value: "123 456" } });
     fireEvent.click(screen.getByRole("button", { name: "Add my email" }));
     await waitFor(() => expect(sent).toHaveBeenCalledWith("POST", "/me/address/check", { email: "tara@example.test", code: "123 456" }));
+  });
+
+  it("begins an offer in one of three ways, each with a name to change and a word of help, or with nothing", async () => {
+    sent.mockClear();
+    const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
+    const view = { offers: [], blocks: [], onList: true, host: false } as unknown as GuestView;
+    const page = wrap(<Board view={view} act={act} />);
+    const begin = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    const title = () => screen.getByLabelText("Give it a name") as HTMLInputElement;
+    for (const [name, hint] of [["Morning movement", /mornings/], ["Team building or connection", /know each other better/], ["Workshop or wisdom share", /Something you learned/]] as const) {
+      begin(name);
+      expect(title().value).toBe(name);
+      expect(document.getElementById(title().getAttribute("aria-describedby")!)?.textContent).toMatch(hint);
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    }
+    begin("Something else");
+    expect([title().value, title().getAttribute("aria-describedby")]).toEqual(["", null]);
+    expect((screen.getByRole("button", { name: "Put it on the board" }) as HTMLButtonElement).disabled).toBe(true);
+    const ask = screen.getByRole("button", { name: "I'd love somebody to offer this" });
+    clock.mockReturnValue(1300);
+    fireEvent.click(ask);
+    expect(ask.getAttribute("aria-pressed"), "the second half of a double click lands here, and chooses nothing").toBe("false");
+    clock.mockReturnValue(1700);
+    fireEvent.click(ask);
+    fireEvent.change(title(), { target: { value: "Bread by the fire" } });
+    fireEvent.click(screen.getByRole("button", { name: "Put it on the board" }));
+    await waitFor(() => expect(sent).toHaveBeenLastCalledWith("POST", "/offers", { title: "Bread by the fire", text: "", minutes: 0, needs: "", kind: "ask", forBlock: null }));
+    begin("Morning movement");
+    const board = () => (screen.getByRole("button", { name: "Put it on the board" }) as HTMLButtonElement).disabled;
+    expect(board(), "a second Enter puts nothing on the board").toBe(true);
+    fireEvent.change(screen.getByLabelText("A few words about it"), { target: { value: "Slow stretching" } });
+    expect(board(), "its name with a few words is an offer").toBe(false);
+    fireEvent.change(title(), { target: { value: "Morning movement: a slow walk" } });
+    fireEvent.click(screen.getByRole("button", { name: "Put it on the board" }));
+    await waitFor(() => expect(sent).toHaveBeenLastCalledWith("POST", "/offers", expect.objectContaining({ title: "Morning movement: a slow walk", kind: "offer" })));
+    page.unmount();
+    wrap(<Board view={{ ...view, onList: false }} act={act} />);
+    expect(screen.queryByRole("button", { name: "Morning movement" }), "a host who is not on the list has nothing of their own to offer").toBeNull();
+    clock.mockRestore();
+  });
+
+  it("takes a double press on a choice as one, and lets go of the choice on a later press", () => {
+    const clock = vi.spyOn(performance, "now");
+    const picked = vi.fn();
+    function Ask({ clears }: { clears?: boolean }) {
+      const [value, setValue] = useState<"" | "tent" | "place">("");
+      return <Choices clears={clears} label="Sleeping" value={value} onPick={(v) => { picked(v); setValue(v); }} options={[["tent", "A tent"], ["place", "A place"]]} />;
+    }
+    const page = wrap(<Ask clears />);
+    const press = (name: string, at: number) => { clock.mockReturnValue(at); fireEvent.click(screen.getByRole("button", { name })); return screen.getAllByRole("button").filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.textContent).join(); };
+    expect(press("A tent", 5000)).toBe("A tent");
+    expect(press("A tent", 5250), "the second half of a double click").toBe("A tent");
+    expect(press("A place", 5400), "another choice is taken at once").toBe("A place");
+    expect(press("A tent", 5500)).toBe("A tent");
+    expect(press("A tent", 6101), "a later press lets it go").toBe("");
+    expect(press("A tent", 6300), "and letting go is one press too").toBe("");
+    page.unmount();
+    wrap(<Ask />);
+    picked.mockClear();
+    expect([press("A tent", 9000), press("A tent", 9900)], "a choice that must stay stays").toEqual(["A tent", "A tent"]);
+    clock.mockRestore();
   });
 
   it("asks once more before an act, puts the focus on the way back, and stays put when a save is refused", async () => {

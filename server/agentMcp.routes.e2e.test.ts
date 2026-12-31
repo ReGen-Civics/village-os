@@ -765,6 +765,31 @@ describe.skipIf(!DB_CONFIGURED)("a camp set up by the operations role's agent, w
     expect((await call("GET", "/api/camp/desk")).json.title).toBe("Riverside Camp");
   });
 
+  it("sets the camp's schedule with one yes, from the week as it stands, and reads nothing of a guest's or of a place", async () => {
+    const [walk, open] = [{ day: day(0), start: 540, end: 600, title: "Land walk", place: "Gate code 4711" }, { day: day(1), start: 600, end: 660, title: "Open time", kind: "open" }];
+    for (const b of [walk, open]) expect((await call("POST", "/api/camp/desk/blocks", b)).status).toBe(200);
+    // A guest's session stands in the open time.
+    const [ids, camps] = [(await call("GET", "/api/camp/desk")).json.blocks as { id: string; title: string }[], (await sql("SELECT id FROM camps"))[0] as { id: string }[]];
+    await sql("INSERT INTO camp_offers (id, camp_id, kind, title, text, state) VALUES ('co-gale', ?, 'offer', ?, ?, 'placed')", [camps[0]!.id, `Songs with ${GUEST.name}`, GUEST.email]);
+    await sql("UPDATE camp_blocks SET offer_id = 'co-gale' WHERE id = ?", [ids.find((b) => b.title === "Open time")!.id]);
+    const read = async () => (await run("admin_request", { method: "GET", path: "/api/camp/desk/schedule" })).structuredContent.times as Record<string, unknown>[];
+    const stood = await read();
+    expect(stood).toMatchObject([{ start: "09:00", title: "Land walk", hasOffer: false, placeMark: expect.stringMatching(/^[\w-]{12}$/) }, { start: "10:00", title: "Open time", hasOffer: true, placeMark: "" }]);
+    expect(JSON.stringify(stood)).not.toMatch(new RegExp(`${GUEST.name}|Songs|@example|4711|co-gale|cb-`));
+
+    const { hasOffer: _o, placeMark: _p, ...stays } = stood[1]!;
+    const now = [stays, { day: day(2), start: "7:30", end: "8:30", kind: "held", title: "Morning movement", titleEs: "Movimiento", text: "", textEs: "" }];
+    const write = { summary: "Set the week as we said on the call.", method: "PUT", path: "/api/camp/desk/schedule", body: { was: stood, now, ...says } };
+    const asked = (await run("admin_request", write)).structuredContent;
+    expect(await read(), "nothing before the yes").toEqual(stood);
+    expect((await call("GET", "/api/agent/confirmations")).json.waiting[0].detail.writes[0].body, "the card holds all of it").toEqual({ was: stood, now });
+    expect((await call("POST", `/api/agent/confirmations/${asked.personYes.id}/confirm`)).status).toBe(200);
+    expect((await run("admin_request", { ...write, confirmToken: asked.confirmToken })).structuredContent.answer).toMatchObject({ ok: true, kept: 1, changed: 0, added: 1, removed: 1 });
+    expect((await read()).map((x) => [x.start, x.title, x.hasOffer])).toEqual([["10:00", "Open time", true], ["07:30", "Morning movement", false]]);
+    const [[kept]] = (await sql("SELECT detail_json, approval_note FROM agent_write_confirmations WHERE id = ?", [asked.personYes.id])) as any;
+    expect(kept, "a settled approval lets go of what it carried").toEqual({ detail_json: null, approval_note: null });
+  });
+
   it("gives no address to somebody already on the list", async () => {
     const again = { summary: "Bring in one more list.", method: "POST", path: "/api/camp/desk/import", body: { file: { people: [{ name: "finn moss", email: "whoever.else@example.test" }, { name: "Ivy Brook", decision: "invite", invited: true, emailed: true, reply: "coming", days: [day(0)] }] }, ...says } };
     const first = (await run("admin_request", again)).structuredContent;
@@ -817,8 +842,8 @@ describe.skipIf(!DB_CONFIGURED)("a camp set up by the operations role's agent, w
     expect(logs.join("")).not.toMatch(/winterbourne/i);
     // What is kept says which change, who decided and when.
     const [rows] = await sql("SELECT status, summary, decided_by_user_id FROM agent_write_confirmations WHERE status = 'spent'");
-    expect(rows).toHaveLength(3);
-    for (const words of ["3 changes", "bring in a prepared camp", "change the camp's own words"]) expect(rows).toContainEqual({ status: "spent", summary: expect.stringContaining(words), decided_by_user_id: founderId });
+    expect(rows).toHaveLength(4);
+    for (const words of ["3 changes", "bring in a prepared camp", "change the camp's own words", "set the times of the schedule"]) expect(rows).toContainEqual({ status: "spent", summary: expect.stringContaining(words), decided_by_user_id: founderId });
     expect((await call("PUT", "/api/admin/agent-accounts/full-access", { roleId: null })).status).toBe(200);
   });
 });

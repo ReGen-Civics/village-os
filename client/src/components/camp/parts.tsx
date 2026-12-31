@@ -32,13 +32,23 @@ export function Choice(p: ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" className={`${CHOICE} ${p["aria-pressed"] ? "border-open bg-open/15 font-semibold" : "border-border font-medium"}`} {...p} />;
 }
 
-/** One of several, as buttons a thumb can find. Pressing the chosen one again lets it go when `clears`. */
+/** A second press on the same choice this soon is one press, from somebody who double-clicks. */
+export const SAME_PRESS_MS = 600;
+
+/** One of several, as buttons a thumb can find. Pressing the chosen one again, a moment later, lets it go when `clears`. */
 export function Choices<T extends string>({ label, value, options, onPick, clears }: { label: string; value: T | ""; options: readonly (readonly [T, string])[]; onPick(v: T | ""): void; clears?: boolean }) {
+  const last = useRef({ id: "", at: 0 });
+  const press = (id: T) => {
+    const at = performance.now();
+    if (clears && last.current.id === id && at - last.current.at < SAME_PRESS_MS) return;
+    last.current = { id, at };
+    onPick(clears && value === id ? "" : id);
+  };
   return (
     <div role="group" aria-label={label}>
       <p className={LABEL}>{label}</p>
       <div className={`${ROW} mt-2`}>
-        {options.map(([id, words]) => <Choice key={id} aria-pressed={value === id} onClick={() => onPick(clears && value === id ? "" : id)}>{words}</Choice>)}
+        {options.map(([id, words]) => <Choice key={id} aria-pressed={value === id} onClick={() => press(id)}>{words}</Choice>)}
       </div>
     </div>
   );

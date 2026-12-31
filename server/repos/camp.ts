@@ -521,6 +521,20 @@ export async function saveBlock(db: Db, campId: string, b: CampBlock): Promise<v
     [b.id, campId, b.day, b.start, b.end, b.title, b.titleEs, b.text, b.textEs, b.place, b.kind, b.offerId],
   );
 }
+/** A time that stands, changed. False when it went meanwhile: a change never brings one back. */
+export async function changeBlock(db: Db, campId: string, b: CampBlock): Promise<boolean> {
+  return (
+    (await run(
+      db,
+      "UPDATE camp_blocks SET day = ?, start_min = ?, end_min = ?, title = ?, title_es = ?, text = ?, text_es = ?, place = ?, kind = ? WHERE camp_id = ? AND id = ?",
+      [b.day, b.start, b.end, b.title, b.titleEs, b.text, b.textEs, b.place, b.kind, campId, b.id],
+    )) > 0
+  );
+}
+/** An offer placed in a time, while that time stands and is open. */
+export async function placeOffer(db: Db, campId: string, blockId: string, offerId: string): Promise<boolean> {
+  return (await run(db, "UPDATE camp_blocks SET offer_id = ? WHERE camp_id = ? AND id = ? AND kind = 'open'", [offerId, campId, blockId])) > 0;
+}
 export async function deleteBlock(db: Db, campId: string, id: string): Promise<boolean> {
   await run(db, "UPDATE camp_offers SET for_block = NULL WHERE camp_id = ? AND for_block = ?", [campId, id]);
   return (await run(db, "DELETE FROM camp_blocks WHERE camp_id = ? AND id = ?", [campId, id])) > 0;
@@ -611,9 +625,9 @@ export async function updateOffer(db: Db, campId: string, o: Pick<OfferRow, "id"
 export async function setOfferState(db: Db, campId: string, id: string, state: OfferState, mergedInto: string | null = null): Promise<void> {
   await run(db, "UPDATE camp_offers SET state = ?, merged_into = ? WHERE camp_id = ? AND id = ?", [state, mergedInto, campId, id]);
 }
-/** The blocks holding this offer let go of it. */
-export async function unplaceOffer(db: Db, campId: string, offerId: string): Promise<void> {
-  await run(db, "UPDATE camp_blocks SET offer_id = NULL WHERE camp_id = ? AND offer_id = ?", [campId, offerId]);
+/** The blocks holding this offer let go of it, all but the one it was just placed in. */
+export async function unplaceOffer(db: Db, campId: string, offerId: string, but = ""): Promise<void> {
+  await run(db, "UPDATE camp_blocks SET offer_id = NULL WHERE camp_id = ? AND offer_id = ? AND id <> ?", [campId, offerId, but]);
 }
 
 export async function interestOf(db: Db, campId: string): Promise<{ offerId: string; personId: string }[]> {
@@ -650,8 +664,13 @@ export async function feedbackOf(db: Db, campId: string): Promise<FeedbackRow[]>
     createdAt: at(r.created_at) ?? "",
   }));
 }
+/** Words about a time are written while it stands: the row is held as it is read, so one going in this moment is waited for. */
+const WHILE_IT_STANDS = "FROM camp_blocks WHERE camp_id = ? AND id = ? LOCK IN SHARE MODE";
+/** About a time that went meanwhile, they are about the camp. */
 export async function insertFeedback(db: Db, campId: string, f: Omit<FeedbackRow, "answer" | "createdAt">): Promise<void> {
-  await run(db, "INSERT INTO camp_feedback (id, camp_id, person_id, about, text, open_to_all) VALUES (?, ?, ?, ?, ?, ?)", [f.id, campId, f.personId, f.about, f.text, f.open ? 1 : 0]);
+  const [cols, words] = ["INSERT INTO camp_feedback (id, camp_id, person_id, about, text, open_to_all)", [f.id, campId, f.personId, f.about, f.text, f.open ? 1 : 0]];
+  if (f.about !== "camp" && (await run(db, `${cols} SELECT ?, ?, ?, ?, ?, ? ${WHILE_IT_STANDS}`, [...words, campId, f.about])) > 0) return;
+  await run(db, `${cols} VALUES (?, ?, ?, ?, ?, ?)`, words.with(3, "camp"));
 }
 export async function answerFeedback(db: Db, campId: string, id: string, answer: string, by: string): Promise<boolean> {
   return (await run(db, "UPDATE camp_feedback SET answer = ?, answered_by = ? WHERE camp_id = ? AND id = ?", [answer || null, by, campId, id])) > 0;
@@ -682,8 +701,10 @@ export async function harvestOf(db: Db, campId: string): Promise<HarvestRow[]> {
     createdAt: at(r.created_at) ?? "",
   }));
 }
-export async function insertHarvest(db: Db, campId: string, h: Omit<HarvestRow, "createdAt">): Promise<void> {
-  await run(db, "INSERT INTO camp_harvest (id, camp_id, block_id, person_id, learned, needed, carried) VALUES (?, ?, ?, ?, ?, ?, ?)", [h.id, campId, h.blockId, h.personId, h.learned, h.needed, h.carried]);
+/** False when the time went meanwhile, and nothing is kept: words under a time that is gone stand on no page. */
+export async function insertHarvest(db: Db, campId: string, h: Omit<HarvestRow, "createdAt">): Promise<boolean> {
+  const words = [h.id, campId, h.blockId, h.personId, h.learned, h.needed, h.carried];
+  return (await run(db, `INSERT INTO camp_harvest (id, camp_id, block_id, person_id, learned, needed, carried) SELECT ?, ?, ?, ?, ?, ?, ? ${WHILE_IT_STANDS}`, [...words, campId, h.blockId])) > 0;
 }
 export async function deleteHarvest(db: Db, campId: string, id: string, personId: string | null): Promise<boolean> {
   return personId

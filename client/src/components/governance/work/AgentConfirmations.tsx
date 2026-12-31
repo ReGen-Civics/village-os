@@ -18,6 +18,7 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD, EYEBROW, H2, HINT, TILE } from "@/com
 import { authToken } from "@/lib/gameApi";
 import type { AgentConfirmation } from "@shared/agentWriteConfirm";
 import MoveOnAskCard from "./MoveOnAskCard";
+import WeekAsked, { newWeek } from "./WeekAsked";
 
 interface Reword { where: string; was: string; now: string }
 /** A write that only changes texts, each from what it says to what it should say (shared/campTexts.ts), or null. */
@@ -48,17 +49,18 @@ function Rewords({ changes }: { changes: Reword[] }) {
 
 /**
  * Exactly what one write sends, folded away but never hidden (8 Dec 2026): a person once pressed Yes on an org draft
- * whose changes the card did not show. A change of words stands open, old beside new.
+ * whose changes the card did not show. A change of words stands open, old beside new, and so does a camp's new week.
  */
 function WriteExactly({ method, path, body }: { method: string | null; path: string | null; body: unknown }) {
   const empty = body == null || (typeof body === "object" && Object.keys(body as object).length === 0);
+  const [changes, week] = [rewords(body), newWeek(body)];
   return (
-    <details className={HINT} data-testid="agent-confirmation-exact" open={!!rewords(body)}>
+    <details className={HINT} data-testid="agent-confirmation-exact" open={!!(changes || week)}>
       <summary className="cursor-pointer">
         <Trans context="your work: agent's yes, what is sent exactly">What is sent, exactly</Trans>
       </summary>
       {method && path ? <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{method} {path}</p> : null}
-      {rewords(body) ? <Rewords changes={rewords(body)!} /> : empty ? null : <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-muted p-2 font-mono text-xs text-foreground">{JSON.stringify(body, null, 2)}</pre>}
+      {changes ? <Rewords changes={changes} /> : week ? <WeekAsked {...week} /> : empty ? null : <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-muted p-2 font-mono text-xs text-foreground">{JSON.stringify(body, null, 2)}</pre>}
     </details>
   );
 }

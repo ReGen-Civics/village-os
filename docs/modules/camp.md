@@ -44,8 +44,8 @@ address in "Who to call or write to" on the desk.
 The agent of whoever holds the full-access role can set a camp up: switch the module on, start the camp and bring in a
 prepared one (`POST /api/camp/desk/import`, whose `file` is the whole camp file). `admin_batch` gathers the three
 under one yes, with nothing else in it. `FULL_ACCESS_DESKS` in `shared/agentFullAccess.ts` names the desk's two set-up
-writes and its words, below. The holder presses Yes in the app after reading exactly what is sent, and each route's
-own gate still asks for the camp's power.
+writes, its words and its schedule, below. The holder presses Yes in the app after reading exactly what is sent, and
+each route's own gate still asks for the camp's power.
 
 Everything but these is a person's, whatever a village's agent paths list says (the `camp` rule in
 `shared/agentAdmin.ts`): every read of the desk and of the guests' page, every change to what is already there, writing
@@ -63,6 +63,25 @@ unless every old text is still what stands there. The answer names a text whose 
 hosts' notice and steps, answers guests don't see, and anything about a guest. An agent empties no text. A time is
 named by its day, its hour and its title, so one that moved while an approval waited is refused. A name two texts
 share is listed and left to a person.
+
+**The times of the schedule** it can read and set as one list (31 December 2026). `GET /api/camp/desk/schedule` gives
+each time as its day, start, end, kind, and its title and text in both languages. `PUT` takes the week as it stands
+(`was`) and the whole new week (`now`). The holder sees the new week day by day, what is new or changed, and what goes
+away. Nothing is written unless `was` is still the week as it stands, and then all of it is, in one go.
+
+A time is known by its day, its start and its title. One that keeps all three keeps its place, its session and what was
+written about it. Any other is a new time with no place. The card says beside each time that goes that its place goes
+too, and the answer's `placesGone` names them, for a person to write again. No place is ever listed, because it may hold
+an address or a door code: `placeMark` stands for it, a keyed mark that tells nothing of it and changes when it does, so
+a place somebody wrote while an approval waited is a week that moved, and is never lost unsaid. Of a guest's session it says only that one is placed there. A time that holds a session, or that guests have
+written words or a harvest about, never goes or moves this way, and one with a session stays open for guests: a host
+does that by hand. A session that only hoped for a time that goes stays on the board, for any open time. Two times
+that share a day, a start and a title, such as two open times side by side, stay as they are together or go together: a
+person changes one of them. An agent empties no week. `shared/campSchedule.ts` holds the rules.
+
+**A time that goes in the very moment somebody writes about it** takes nothing with it. A guest's harvest and feedback
+are written while the time's own row is held: gone, a harvest is refused and feedback is about the camp. An offer is
+placed, and a time is changed by hand, only where the time still stands, so neither brings one back.
 
 The approval card lets go of the guest list once it is pressed, or within a day of lapsing. The audit names the route and
 who pressed Yes, never a guest.
@@ -104,7 +123,8 @@ so nobody meets an empty room.
 ## The schedule
 
 `held` blocks are fixed by the hosts, `meal` is a meal, and `open` waits for its guests. A guest offers a
-session or asks for one, with an open time in mind or without. Others say they would come. The number
+session or asks for one, with an open time in mind or without. Three buttons begin one with a name to change (morning
+movement, team building or connection, a workshop or wisdom share), and a fourth with none. Others say they would come. The number
 sits beside the offer and orders nothing. A host places it in an open time, joins two that belong
 together, or gives the time back. The page asks for the camp's `rev` every few seconds and reads the rest
 only when it moved.

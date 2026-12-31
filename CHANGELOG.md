@@ -43,6 +43,27 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.10.7 (2026-12-31)
+
+A camp's whole schedule set with one Yes, and easier ways for guests to offer something.
+
+### What changed for your village
+
+- **An agent can set a camp's whole schedule, with the holder's Yes.** The card shows the new week day by day, what is new or changed, and what goes away. All of it is written or none. A time that holds a guest's session, or words guests wrote about it, stays for a person to change. Places, dates, contacts and people stay out of the agent's reach.
+- **Three ways to begin an offer.** A guest starts with morning movement, team building or connection, or a workshop or wisdom share, and makes it their own. A fourth button starts from nothing.
+- **A double press on a choice is one press.** It used to choose and let go.
+- Words a guest writes about a time can't be left hanging on a time that was removed in that same moment.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration, and going back one release is safe.
+
+---
+
 ## 1.10.6 (2026-12-31)
 
 Two buttons for camp guests, and a small crash put right.
