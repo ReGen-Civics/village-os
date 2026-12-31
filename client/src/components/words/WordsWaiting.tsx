@@ -7,6 +7,7 @@
  *   Live          every change in force, each with Put back the platform's words
  *   Needs a look  changes whose sentence no longer exists after an update, each with Dismiss
  *   History       who changed what and when, newest first
+ *   Your own words  the same for the words the village writes itself, with Put back, and its library of writing choices
  */
 import { useState } from "react";
 import { useLingui } from "@lingui/react/macro";
@@ -39,8 +40,9 @@ import { useHolder } from "@/i18n/holderWords";
 import { useWordsDesk } from "./wordsDesk";
 import { useEscape, useFocusBack } from "./wordsKeys";
 import WordsEditor, { type EditorTarget } from "./WordsEditor";
+import VillageHistory from "./VillageHistory";
 
-type Tab = "waiting" | "live" | "lost" | "history";
+type Tab = "waiting" | "live" | "lost" | "history" | "village";
 
 /** The hour as a person reads it: 04:00. */
 export const hourText = (hour: number): string =>
@@ -247,7 +249,7 @@ export function WordsWaitingList({
   const hour = hourText(desk.publishHour);
   const day = publishDay(desk.nextPublishAt, desk.timezone);
   const offersSpanish = "es" in (desk.mine ?? {});
-  const tabs: Array<[Tab, string, number]> = [
+  const tabs: Array<[Tab, string, number | null]> = [
     [
       "waiting",
       t({
@@ -279,6 +281,14 @@ export function WordsWaitingList({
         context: "edit words: the list's tab of everything that happened",
       }),
       desk.history.length,
+    ],
+    [
+      "village",
+      t({
+        message: "Your own words",
+        context: "edit words: the list's tab of changes to the words the village writes itself",
+      }),
+      null,
     ],
   ];
 
@@ -356,7 +366,7 @@ export function WordsWaitingList({
             className={tab === key ? TAB_ON : TAB}
           >
             {label}
-            <span className={CHIP_SOFT}>{n}</span>
+            {n === null ? null : <span className={CHIP_SOFT}>{n}</span>}
           </button>
         ))}
       </div>
@@ -540,6 +550,8 @@ export function WordsWaitingList({
             </ul>
           )
         ) : null}
+
+        {tab === "village" ? <VillageHistory /> : null}
 
         {tab === "history" ? (
           desk.history.length === 0 ? (

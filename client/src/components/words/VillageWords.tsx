@@ -22,6 +22,7 @@ import {
   type VillageRefusal,
 } from "./villageText";
 import { rememberUndo, type VillageUndo } from "./villageUndo";
+import { keepVillageChange } from "./wordsApi";
 
 /** The sentence for each way a save is refused before the server is asked. */
 export function useVillageRefusals(): (why: VillageRefusal, max?: number) => string {
@@ -164,6 +165,7 @@ function VillageBox({
   const { t, i18n } = useLingui();
   const refusals = useVillageRefusals();
   const { place } = hit;
+  const [reason, setReason] = useState("");
   const [text, setText] = useState(place.raw);
   const [refusal, setRefusal] = useState("");
   const [busy, setBusy] = useState(false);
@@ -202,7 +204,10 @@ function VillageBox({
     }
     const drawn = !place.everywhere && told.kept === text && preview.show(text);
     saved.current = true;
-    const record = { placeId: place.id, path: window.location.pathname, locale: i18n.locale, before: place.kept ?? place.raw, after: told.kept };
+    const noteLocale = place.english ? "en" : i18n.locale;
+    // What the words said is kept for the history and the library (VillageHistory.tsx). The save is done either way.
+    const noted = keepVillageChange({ placeId: place.id, where: place.where, locale: noteLocale, before: place.raw, after: told.kept, reason, pagePath: window.location.pathname });
+    const record = { placeId: place.id, path: window.location.pathname, locale: i18n.locale, before: place.kept ?? place.raw, after: told.kept, shown: place.raw, where: place.where, noteLocale };
     rememberUndo(place.noUndo ? null : record);
     onSaved(
       t({ message: "Saved. Everyone reads these words now.", context: "edit words: read aloud after the village's own words are saved" }),
@@ -210,7 +215,10 @@ function VillageBox({
     );
     onClose();
     // Words drawn in several pieces, trimmed as they were saved, or read once for the whole app: the page is read again.
-    if (!drawn) window.location.reload();
+    if (!drawn) {
+      await noted;
+      window.location.reload();
+    }
   };
 
   return (
@@ -259,6 +267,14 @@ function VillageBox({
             ? ` ${t({ message: "Double stars around words make them bold.", context: "edit words: the stars in the village's own words" })}`
             : null}
         </p>
+      </div>
+      <div>
+        <label htmlFor="village-words-why" className={LABEL}>
+          {t({ message: "Why? (you can leave this blank)", context: "edit words: the label over the reason for a change to the village's own words" })}
+        </label>
+        <VoiceArea value={reason} onValue={v => setReason(v.slice(0, 400))}>
+          <textarea id="village-words-why" value={reason} rows={1} maxLength={400} onChange={e => setReason(e.target.value)} className={`${FIELD} text-base`} />
+        </VoiceArea>
       </div>
       {children}
       <div role="alert" aria-live="assertive" data-words-refusal="">

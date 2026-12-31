@@ -3,6 +3,7 @@
  * is kept for this visit, so the bar still offers Undo when the save had to read the page again. It is what the record held
  * before, and what it held after the save (its route may have trimmed what was typed), never what was in the box.
  */
+import { keepVillageChange } from "./wordsApi";
 import { keepPlace, placeById, saveVillageText, type VillageSaved } from "./villageText";
 
 export interface UndoRecord {
@@ -11,6 +12,10 @@ export interface UndoRecord {
   locale: string;
   before: string;
   after: string;
+  /** For the history: what the page said before (the platform's words over a blank), where, and in which language. */
+  shown: string;
+  where: string;
+  noteLocale: string;
 }
 export interface VillageUndo {
   record: UndoRecord;
@@ -54,5 +59,7 @@ export function recallUndo(path: string, locale: string): VillageUndo | null {
 export async function takeItBack({ record }: VillageUndo): Promise<VillageSaved> {
   const place = placeById(record.placeId);
   if (!place) return { ok: false, why: "unread" };
-  return saveVillageText({ ...place, raw: record.after, kept: undefined, optional: true }, record.before);
+  const told = await saveVillageText({ ...place, raw: record.after, kept: undefined, optional: true }, record.before);
+  if (told.ok) await keepVillageChange({ placeId: record.placeId, where: record.where, locale: record.noteLocale, before: record.after, after: record.shown, reason: "", pagePath: record.path });
+  return told;
 }

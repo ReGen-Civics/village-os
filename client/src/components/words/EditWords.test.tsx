@@ -528,8 +528,14 @@ describe("a tap on the village's own words (30 Dec 2026)", () => {
   const records = (tools: Array<Record<string, unknown>>) => {
     const base = net.fetch.getMockImplementation()!;
     const puts: Array<{ path: string; body: any }> = [];
+    const noted: any[] = [];
     let kept = tools;
     net.fetch.mockImplementation(async (path: string, init: { method?: string; body?: string } = {}) => {
+      if (path === "/api/words-desk/village-changes") {
+        if (init.method !== "POST") return answer(200, { changes: noted.map((n, i) => ({ ...n, id: `vw-${i}`, keptPrivate: false, madeBy: { name: "Ana Ruiz" }, madeAt: "2026-12-31T10:00:00.000Z" })).reverse() });
+        noted.push(JSON.parse(init.body!));
+        return answer(200, { id: "vw" });
+      }
       if (path === "/api/modules") return answer(200, { modules: [{ id: "tools" }] });
       if (path === "/api/admin/tools") return answer(200, { tools: kept });
       if (path.startsWith("/api/admin/tools/") && init.method === "PUT") {
@@ -540,7 +546,7 @@ describe("a tap on the village's own words (30 Dec 2026)", () => {
       }
       return base(path, init);
     });
-    return { puts, now: () => kept };
+    return { puts, noted, now: () => kept };
   };
   const draw = () =>
     render(
@@ -575,7 +581,7 @@ describe("a tap on the village's own words (30 Dec 2026)", () => {
     const { now } = records([{ id: "t1", name: "Notice board", purpose: "Talk", description: GARDEN }]);
     draw();
     const dialog = await open("village");
-    fireEvent.change(await within(dialog).findByRole("textbox"), { target: { value: "" } });
+    fireEvent.change(await within(dialog).findByRole("textbox", { name: /^Tool, Notice board/ }), { target: { value: "" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save for everyone" }));
     await waitFor(() => expect(now()[0]!.description).toBe(""));
     cleanup();
@@ -595,7 +601,7 @@ describe("a tap on the village's own words (30 Dec 2026)", () => {
     );
     const dialog = await open("village");
     fireEvent.click(await within(dialog).findByRole("radio", { name: "Tool, Notice board: Description" }));
-    expect(within(dialog).getByRole("textbox")).toBeInTheDocument();
+    expect(within(dialog).getByRole("textbox", { name: /^Tool, Notice board/ })).toBeInTheDocument();
     tap(screen.getByTestId("twin"));
     await waitFor(() => expect(screen.queryByRole("textbox", { name: /Notice board/ })).toBeNull());
     for (const r of screen.getAllByRole("radio")) expect(r).not.toBeChecked();
@@ -615,11 +621,39 @@ describe("a tap on the village's own words (30 Dec 2026)", () => {
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
+  it("keeps what the words said and why, and the history puts them back later, never over a newer change", async () => {
+    const { noted, now } = records([{ id: "t1", name: "Notice board", purpose: GARDEN }]);
+    draw();
+    const change = async (to: string, why: string) => {
+      const dialog = await open("village");
+      fireEvent.change(await within(dialog).findByRole("textbox", { name: "Tool, Notice board: What it is for" }), { target: { value: to } });
+      fireEvent.change(within(dialog).getByRole("textbox", { name: /^Why/ }), { target: { value: why } });
+      fireEvent.click(within(dialog).getByRole("button", { name: "Save for everyone" }));
+      await screen.findByRole("button", { name: "Undo" });
+      await waitFor(() => expect(screen.queryByRole("dialog", { name: /change these words/i })).toBeNull());
+    };
+    await change("Come in", "Shorter");
+    await waitFor(() => expect(noted).toHaveLength(1));
+    expect(noted[0]).toEqual({ placeId: "tools:t1:purpose", where: "Tool, Notice board: What it is for", locale: "en", before: GARDEN, after: "Come in", reason: "Shorter", pagePath: "/quests" });
+
+    fireEvent.click(screen.getByRole("button", { name: /Words waiting/ }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Your own words" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Put back the earlier words" }));
+    await screen.findByText(/Put back\. Everyone reads/);
+    expect(now()[0]!.purpose).toBe(GARDEN);
+    expect(noted[1]).toMatchObject({ before: "Come in", after: GARDEN });
+    // The first change is not what the words say any more: putting it back again is refused and writes nothing.
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Put back the earlier words" })).toHaveLength(2));
+    fireEvent.click(screen.getAllByRole("button", { name: "Put back the earlier words" })[1]!);
+    await screen.findByText(/changed again since/);
+    expect(now()[0]!.purpose).toBe(GARDEN);
+  });
+
   it("Cancel puts the page back and saves nothing", async () => {
     const { puts } = records([{ id: "t1", name: "Notice board", purpose: GARDEN }]);
     draw();
     const dialog = await open("village");
-    fireEvent.change(await within(dialog).findByRole("textbox"), { target: { value: "Something else" } });
+    fireEvent.change((await within(dialog).findAllByRole("textbox"))[0]!, { target: { value: "Something else" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(screen.getByTestId("village")).toHaveTextContent(GARDEN);
     expect(puts).toEqual([]);
@@ -636,7 +670,7 @@ describe("a tap on the village's own words (30 Dec 2026)", () => {
     expect(within(dialog).queryByRole("textbox")).toBeNull();
     expect(within(dialog).queryByRole("button", { name: "Save for everyone" })).toBeNull();
     fireEvent.click(second);
-    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "New" } });
+    fireEvent.change(within(dialog).getAllByRole("textbox")[0]!, { target: { value: "New" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save for everyone" }));
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(puts[0]!.body).toEqual({ description: "New" });

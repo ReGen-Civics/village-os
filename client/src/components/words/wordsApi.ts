@@ -170,3 +170,31 @@ export const publishNow = () =>
     method: "POST",
     body: {},
   });
+
+/* ------------------------------------------------------------------------------------------------------------------ *
+ * The history of the village's own words (docs/EDIT_WORDS_SPEC.md section 14)
+ * ------------------------------------------------------------------------------------------------------------------ */
+
+export interface VillageChange {
+  id: string;
+  placeId: string;
+  where: string;
+  locale: string;
+  before: string;
+  after: string;
+  reason: string;
+  pagePath: string;
+  keptPrivate: boolean;
+  madeBy: { name: string } | null;
+  madeAt: string;
+}
+export const getVillageChanges = () =>
+  call<{ changes: VillageChange[] }>("/api/words-desk/village-changes");
+/** Noted after the record's own route has saved the words. A note that does not go through never undoes the save. */
+export const keepVillageChange = (
+  c: Pick<VillageChange, "placeId" | "where" | "locale" | "before" | "after" | "reason" | "pagePath">
+) =>
+  call<{ id: string }>("/api/words-desk/village-changes", {
+    method: "POST",
+    body: c,
+  });

@@ -9,6 +9,9 @@
  *   POST /api/words-desk/yes         { changeId } a person accepts a drafted change
  *   POST /api/words-desk/dismiss     { changeId } a change that needs a look is dismissed
  *   POST /api/words-desk/publish     a founder only: publishes every waiting change that is not a draft, now
+ *   GET  /api/words-desk/village-changes  what the village's own words said before and after, newest first
+ *   POST /api/words-desk/village-changes  { placeId, where, locale, before, after, reason, pagePath } notes one such change
+ *   GET  /api/words-desk/library     the village's writing choices as one file (server/lib/writingLibrary.ts): no names in it
  *
  * EVERY PRESS IS A PERSON'S. The connector and an agent's account are refused at each route before anything is read, the
  * way server/routes/fixThanks.ts refuses them, and no job calls any of them. The power is `story.tell`, asked of the ONE
@@ -22,6 +25,7 @@ import type { AppDeps } from "../lib/appDeps";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { actsAsFounder, isAgentAccount } from "../repos/agentAccounts";
 import { deskView, dismissLost, liveWords, messageView, publishNow, saveWords, undoChange, wordsStatus, yesToDraft, type UiWordsDeps } from "../lib/uiWords";
+import { keepVillageChange, villageHistory, writingLibraryFile } from "../lib/writingLibrary";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "notify" | "overLimit"> & {
   /** server/index.ts's `guardCapability`: the one gate, with its own refusals. */
@@ -162,5 +166,29 @@ export function register(app: Express, deps: Deps): void {
     const out = await publishNow(libDeps(), me.id);
     if (!out.ok) return res.status(out.status).json({ error: out.error, code: out.code });
     res.json({ published: out.published });
+  });
+
+  // ── What the village's own words said, and the library of its writing choices ─────
+
+  app.get("/api/words-desk/village-changes", async (req, res) => {
+    if (!(await editor(req, res, "read"))) return;
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ changes: await villageHistory(getPool()) });
+  });
+
+  app.post("/api/words-desk/village-changes", async (req, res) => {
+    const me = await editor(req, res, "write");
+    if (!me) return;
+    const kept = await keepVillageChange(getPool(), me.id, deps.words.locales(), (req.body ?? {}) as Record<string, unknown>);
+    if (!kept.ok) return res.status(kept.status).json({ error: kept.error, code: kept.code });
+    res.json({ id: kept.id });
+  });
+
+  app.get("/api/words-desk/library", async (req, res) => {
+    if (!(await editor(req, res, "read"))) return;
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
+    res.setHeader("Content-Disposition", 'attachment; filename="writing-choices.jsonl"');
+    res.send(await writingLibraryFile(getPool()));
   });
 }

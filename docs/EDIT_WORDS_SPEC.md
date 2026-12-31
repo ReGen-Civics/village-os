@@ -280,3 +280,19 @@ Asked for on 30 Dec 2026: every word should be changeable this way, because this
 8. **Another language.** The camp's Spanish and a page's translation are saved as that language's words. Where there is none, the editor says it is the English that is being changed. Every other record is kept once for all readers, and the editor says so.
 
 **What still has no way in**, from the same sweep after the change: a member's own words (a post, a name, a thank-you), dates, numbers and counts the app fills in, and about 250 fixed phrases in some 40 files of `shared/` and `server/` that no screen draws through the word list yet (the powers page, Live Sessions, the journal, role discovery, the path). Those are the next step: each table needs a mirror (`client/src/i18n/wordTable.ts`) and its Spanish.
+
+## 14. The history of the village's own words, and the library of its writing choices (31 Dec 2026)
+
+Asked for on 31 Dec 2026: a history of every change of wording, and a library of the village's writing choices, to teach a writing style from later.
+
+**The history.** The app's own sentences have kept theirs in `ui_word_changes` since section 5. The village's words are saved through each record's own route, which keeps nothing of what they said, so the browser notes each change once that save has gone through: `village_word_changes` (migration 0481) holds the piece, what it said before and after, the language, who, when, and why when the person says. The box **Why?** is optional. Words waiting gains a tab, **Your own words**, with every change newest first and **Put back the earlier words** on each. Put back goes through the record's own route, and only while the words still say what that change left them saying.
+
+**The library** (`shared/writingLibrary.ts`) is both histories as one file, one JSON object a line: `before`, `after`, `why`, `where`, `language`, `kind`, `date`. `before` and `after` are the pair a training tool calls rejected and chosen. Whoever may edit words downloads it from the same tab. It never holds:
+- who made a change;
+- words that only invited people or investors read (the camp, the investor page and summary). They stay in the history, marked;
+- words a model drafted, which teach nobody how the village writes;
+- a change that was taken straight back.
+
+**A note proves nothing about the record.** It is what a person who may write the village's words says they changed, sent by their browser after the save. If the note does not go through, the save still stands.
+
+**Nothing is sent anywhere.** The file goes to the person who presses the button. Giving it to a model's maker, or putting past choices in front of the village's guide when it drafts, sends the village's words to an outside service, so each is a decision of its own and not in this build.

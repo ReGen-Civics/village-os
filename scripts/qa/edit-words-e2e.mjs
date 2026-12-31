@@ -20,6 +20,7 @@
 //   e  a sentence with a number in it: the fixed part cannot be removed, its refusal is plain, restoring it saves
 //   f  words on a binding screen get the plain note, no editor
 //   g  words no record holds get the other note; "Ask for a change" opens Fixes & features with the words filled in
+//   pb a change keeps its reason; after a reload the history puts it back; the library is a file that names nobody
 //   gd words a record holds and its own editor changes (an example quest) say why and lead there
 //   p  the village's own words (the circles page's heading) change as the founder types, go live for a visitor on Save, and
 //      come back with Undo; the editor never covers the words it is changing on a computer
@@ -285,6 +286,7 @@ async function resetWords() {
   }
   await stopServer();
   await pool.query("DELETE FROM `ui_word_changes`");
+  await pool.query("DELETE FROM `village_word_changes`");
   await pool.query("DELETE FROM `notifications` WHERE `type` = 'words_live'");
   await pool.query("DELETE FROM `scheduled_jobs` WHERE `job` = 'words-publish'");
   await startServer({ scheduler: false });
@@ -501,6 +503,31 @@ async function walk(browser, width) {
   await press(barOf(fp).locator("[data-words-undo]"));
   await fp.waitForTimeout(1200);
   check("p: Undo brings the old words back for the founder and the visitor", (await heading(fp, OURS).count()) === 1 && (await seesNow(OURS)) && !(await reads(vp, THEIRS)));
+
+  // pb. The history of the village's own words: a change with its reason, put back after a reload, and the library as a file.
+  await tapWords(fp, heading(fp, OURS));
+  await editorOf(fp).locator("[data-words-village] textarea").fill(THEIRS);
+  await editorOf(fp).locator("#village-words-why").fill("Says what circles do");
+  await editorOf(fp).getByRole("button", { name: "Save for everyone" }).click();
+  await editorOf(fp).waitFor({ state: "detached" });
+  await fp.waitForTimeout(600);
+  const file = (await (await fetch(`${BASE}/api/words-desk/library`, { headers: { Authorization: `Bearer ${F}` } })).text()).trim().split("\n").map((l) => JSON.parse(l));
+  check("pb: the library holds the choice and its reason, and names nobody", file.some((c) => c.before === OURS && c.after === THEIRS && c.why === "Says what circles do") && !JSON.stringify(file).includes(FOUNDER.name), JSON.stringify(file).slice(0, 160));
+  const memberAsks = await fetch(`${BASE}/api/words-desk/library`, { headers: { Authorization: `Bearer ${M}` } });
+  const memberGot = await memberAsks.text();
+  check("pb: a member cannot read the library", memberAsks.status >= 401 && memberAsks.status <= 403 && !memberGot.includes(OURS), `${memberAsks.status} ${memberGot.slice(0, 80)}`);
+  await fp.reload({ waitUntil: "load" });
+  await settle(fp, 1500);
+  await press(barOf(fp).getByRole("button", { name: /Words waiting/ }));
+  await press(fp.getByRole("tab", { name: "Your own words" }));
+  const newest = fp.locator("[data-words-village-row]").first();
+  await newest.waitFor();
+  check("pb: the history shows the change, its reason and who made it", /Says what circles do/.test(await newest.innerText()) && (await newest.innerText()).includes(FOUNDER.name));
+  await shot(fp, "pb-history");
+  await press(newest.getByRole("button", { name: "Put back the earlier words" }));
+  await fp.getByText("Put back. Everyone reads the earlier words now.").waitFor();
+  await fp.keyboard.press("Escape");
+  check("pb: put back from the history, a visitor reads the old words", (await seesNow(OURS)) && !(await reads(vp, THEIRS)));
 
   // gd. Words a record holds that are changed in its own editor: why, and the way there.
   await fp.goto(`${BASE}/quests`, { waitUntil: "load" });

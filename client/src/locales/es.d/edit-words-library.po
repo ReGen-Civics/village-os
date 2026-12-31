@@ -1,0 +1,54 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: Edit words, the history and the library, 31 Dec 2026
+msgctxt "edit words: a change in the history that a later one has written over"
+msgid "These words have changed again since, so there is nothing to put back here. Look for the newest change to them."
+msgstr "Estas palabras cambiaron de nuevo después, así que aquí no hay nada que devolver. Busque el cambio más reciente."
+
+# needs-native-review: Edit words, the history and the library, 31 Dec 2026
+msgctxt "edit words: after a change to the village's own words was put back from the history"
+msgid "Put back. Everyone reads the earlier words now."
+msgstr "Listo. Todos leen de nuevo las palabras anteriores."
+
+# needs-native-review: Edit words, the history and the library, 31 Dec 2026
+msgctxt "edit words: downloads the file of the village's writing choices"
+msgid "Download our writing choices"
+msgstr "Descargar nuestras decisiones de escritura"
+
+# needs-native-review: Edit words, the history and the library, 31 Dec 2026
+msgctxt "edit words: read aloud over what words said before a change"
+msgid "Before"
+msgstr "Antes"
+
+# needs-native-review: Edit words, the history and the library, 31 Dec 2026
+msgctxt "edit words: read aloud over what words say after a change"
+msgid "After"
+msgstr "Después"
+
+# needs-native-review: Edit words, the history and the library, 31 Dec 2026
+msgctxt "edit words: the file of writing choices did not download"
+msgid "The library could not be read. Try again."
+msgstr "No se pudo leer la biblioteca. Intente de nuevo."
+
+# needs-native-review: Edit words, the history and the library, 31 Dec 2026
+msgctxt "edit words: the label over the reason for a change to the village's own words"
+msgid "Why? (you can leave this blank)"
+msgstr "¿Por qué? (puede dejarlo en blanco)"
+
+# needs-native-review: Edit words, the history and the library, 31 Dec 2026
+msgctxt "edit words: the list's tab of changes to the words the village writes itself"
+msgid "Your own words"
+msgstr "Sus propias palabras"
+
+# needs-native-review: Edit words, the history and the library, 31 Dec 2026
+msgctxt "edit words: undoes one change to the village's own words from the history"
+msgid "Put back the earlier words"
+msgstr "Volver a las palabras anteriores"
+
+# needs-native-review: Edit words, the history and the library, 31 Dec 2026
+msgctxt "edit words: what the file of the village's writing choices holds"
+msgid "Every change of wording teaches how your village writes. Download the library: each choice before and after, and why. It names nobody, and leaves out the camp's and the investors' words."
+msgstr "Cada cambio de palabras enseña cómo escribe su aldea. Descargue la biblioteca: cada decisión antes y después, y por qué. No nombra a nadie, y deja fuera las palabras del campamento y las de inversionistas."

@@ -751,4 +751,49 @@ describe.skipIf(!configured)("changing the app's own words: the rehearsal", () =
       expect((await publicWords()).version).toBe(v2.version);
     });
   });
+
+  // ── The history of the village's own words, and the library of its writing choices (section 14) ─────
+
+  describe("what the village's own words said", () => {
+    const CHANGE = { placeId: "page:visit:hero:headline", where: "Visit: Headline", locale: "en", before: "Come and see", after: "Come and stay", reason: "Warmer", pagePath: "/visit?x=1" };
+    const note = (as: string | undefined, json: unknown, connector = false) => call("/api/words-desk/village-changes", { method: "POST", as, json, connector });
+    const lines = async (as = "m-editor") => (await (await call("/api/words-desk/library", { as })).text()).split("\n").filter(Boolean).map((l) => JSON.parse(l));
+    beforeEach(async () => {
+      await q("DELETE FROM `village_word_changes`");
+      await q("DELETE FROM `ui_word_changes`");
+    });
+
+    it("keeps a change for a person who may write the village's words, and nobody else reads or writes one", async () => {
+      for (const [as, connector] of [[undefined, false], ["m-member", false], ["m-bot", false], ["m-editor", true]] as const) {
+        expect((await note(as, CHANGE, connector)).status).toBeGreaterThanOrEqual(401);
+        for (const url of ["/api/words-desk/village-changes", "/api/words-desk/library"]) expect((await call(url, { as, connector })).status, `${as} ${url}`).toBeGreaterThanOrEqual(401);
+      }
+      expect(await q("SELECT * FROM `village_word_changes`")).toHaveLength(0);
+      expect((await note("m-editor", CHANGE)).status).toBe(200);
+      const { changes } = (await (await call("/api/words-desk/village-changes", { as: "m-second" })).json()) as any;
+      expect(changes).toHaveLength(1);
+      expect(changes[0]).toMatchObject({ placeId: CHANGE.placeId, where: "Visit: Headline", before: "Come and see", after: "Come and stay", reason: "Warmer", keptPrivate: false, madeBy: { name: "Name m-editor" } });
+      expect(JSON.stringify(changes)).not.toMatch(/"m-editor"|village\.test/);
+    });
+
+    it("refuses a note that says nothing, or is not about a piece of a record", async () => {
+      for (const bad of [{ ...CHANGE, after: CHANGE.before }, { ...CHANGE, placeId: "nowhere" }, { ...CHANGE, before: 3 }, { ...CHANGE, locale: "xx" }, { ...CHANGE, after: "a".repeat(20_001) }, {}]) expect((await note("m-editor", bad)).status).toBe(400);
+      expect(await q("SELECT * FROM `village_word_changes`")).toHaveLength(0);
+    });
+
+    it("the library holds a person's choices from both histories, and no name, no guest's or investor's words, no model's draft, nothing taken back", async () => {
+      expect((await sayHello()).status).toBe(200);
+      await note("m-editor", CHANGE);
+      await note("m-second", { ...CHANGE, placeId: "camp:words:about", before: "Only guests read this", after: "Only guests read that" });
+      await note("m-second", { ...CHANGE, placeId: "page:journey-investor:hero:headline", before: "Investor words", after: "Investor words two" });
+      await note("m-editor", { ...CHANGE, placeId: "tools:t1:name", before: "Chat", after: "Talk", reason: "" });
+      await note("m-editor", { ...CHANGE, placeId: "tools:t1:name", before: "Talk", after: "Chat", reason: "" });
+      await repo.insertDraft(pool, { msgId: "hello1", locale: "es", wordsJson: c("Hola {name}"), wordsText: "Hola {name}", sourceJson: c("Hello {name}, welcome"), sourceText: "Hello {name}, welcome", sourceFiles: null, pagePath: "", drafted: true, madeBy: null }, (await rows("`locale` = 'en'"))[0].id);
+      const got = await lines();
+      expect(got).toHaveLength(2);
+      expect(got.find((l) => l.kind === "app")).toMatchObject({ before: "Hello {name}, welcome", after: "Hello {name}, we are glad you are here", language: "en", why: null });
+      expect(got.find((l) => l.kind === "village")).toMatchObject({ before: "Come and see", after: "Come and stay", why: "Warmer", where: "Visit: Headline" });
+      expect(JSON.stringify(got)).not.toMatch(/guests|Investor|Name m-|Hola|Talk/);
+    });
+  });
 });
