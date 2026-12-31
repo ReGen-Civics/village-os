@@ -153,4 +153,6 @@ erasure follows, `ownsItsAddress` in `server/lib/applicantAccount.ts`) or an ext
 ## Nothing is sent by itself
 
 A code goes when somebody asks for one. An invitation goes to one person when a host presses send for
-them. No job writes to anybody.
+them, or to everybody who is ready when a host reads their names and presses once: they have a yes, an address and no
+answer yet, and have had no email. Each is still one person's own, sent one after another by the same route, and the
+desk marks each as it goes. The page has to stay open for it. An agent sends none. No job writes to anybody.

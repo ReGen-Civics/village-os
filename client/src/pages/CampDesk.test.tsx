@@ -318,4 +318,71 @@ describe("the camp's desk", () => {
     expect(sent.mock.calls.filter(([m]) => m === "POST")).toHaveLength(1);
     expect(told, "the late words are not in it, and the person hears so").toHaveBeenCalledOnce();
   });
+
+  describe("the email to everyone who is ready (the lead, 31 Dec 2026)", () => {
+    const guest = (id: string, name: string, more: object = {}) => ({ ...person(id, name), decision: "invite", hasEmail: true, ...more });
+    const PEOPLE = [guest("g1", "Gale"), guest("g2", "Finn"), guest("g3", "Ivy", { hasEmail: false }), guest("g4", "Sol", { emailed: true }), guest("g5", "Bay", { reply: "coming" }), guest("g6", "Wren", { decision: "wait" }), guest("g7", "Ash", { emailUnsure: true }), guest("g8", "Lake"), guest("g9", "Moss", { group: "core", decision: "" }), person("p1", "Nia")];
+    const at = (people: object[], more: object = {}) => ({ ...VIEW, people, mailReady: true, desk: { ...EMPTY_DESK_WORDS, subject: "Save the dates", message: "Hi {name}, come: {link}" }, ...more });
+    const open = async (view: object) => {
+      cleanup();
+      answers["/desk"] = async () => view;
+      render(<I18nProvider i18n={i18n}><CampDesk /></I18nProvider>);
+      await screen.findByText("Walk the list");
+    };
+    const door = () => screen.queryByRole("button", { name: "Send the email to everyone" });
+    const mails = () => sent.mock.calls.filter(([, path]) => String(path).endsWith("/send"));
+
+    it("is there for a host with an email to send and somebody ready for it, and for nobody else", async () => {
+      for (const [view, there] of [[at(PEOPLE), true], [at(PEOPLE, { host: false }), false], [at(PEOPLE, { mailReady: false }), false], [at(PEOPLE, { desk: EMPTY_DESK_WORDS }), false], [at(PEOPLE.slice(2, 7)), false]] as const) {
+        await open(view);
+        expect(!!door()).toBe(there);
+      }
+    });
+
+    it("names who it goes to, leaves out who is taken out, and sends one after another through the walk's own door", async () => {
+      await open(at(PEOPLE));
+      fireEvent.click(door()!);
+      const panel = screen.getByRole("region", { name: "Send the email to everyone who is ready" });
+      expect(within(panel).getAllByRole("checkbox").map((x) => x.closest("label")!.textContent)).toEqual(["Gale", "Finn", "Lake", "Moss"]);
+      for (const left of ["No yes yet: Nia.", "No email on file: Ivy.", "Started and never confirmed: Ash.", "Already had it: Sol."]) expect(panel.textContent).toContain(left);
+      expect(panel.textContent).toContain("Hi Gale, come: (their own link)");
+      fireEvent.click(within(panel).getByRole("checkbox", { name: "Finn" }));
+      let [on, most] = [0, 0];
+      for (const id of ["g1", "g8", "g9"]) answers[`/desk/people/${id}/send`] = async () => { most = Math.max(most, ++on); await new Promise((r) => setTimeout(r, 5)); on--; if (id === "g8") throw new CampRefused("They asked this village for no email.", 409, "camp.stopped"); return {}; };
+      const button = within(panel).getByRole("button", { name: "Send to 3 people now" });
+      fireEvent.click(button);
+      fireEvent.click(button);
+      answers["/desk"] = async () => at(PEOPLE.map((p) => (["g1", "g9"].includes(p.id) ? { ...p, emailed: true } : p)));
+      await waitFor(() => expect(within(panel).getByRole("status").textContent).toContain("Sent to 2 of 3"), { timeout: 5000 });
+      expect(mails()).toEqual(["g1", "g8", "g9"].map((id) => ["POST", `/desk/people/${id}/send`, { again: false }]));
+      expect(most, "never two at once").toBe(1);
+      expect(within(panel).getByRole("status").textContent).toContain("Lake: They asked this village for no email.");
+      expect(within(panel).getAllByRole("checkbox").map((x) => x.closest("label")!.textContent), "who has had it is gone from the list").toEqual(["Finn", "Lake"]);
+    });
+
+    it("stops when told to, when another form opens over it, and when the next would fail the same way", async () => {
+      await open(at(PEOPLE));
+      fireEvent.click(door()!);
+      fireEvent.click(screen.getByRole("button", { name: "Send to 4 people now" }));
+      fireEvent.click(screen.getByRole("button", { name: "Stop after this one" }));
+      /** The end, said under the buttons: while it runs, the count stands on the button. */
+      const over = (words: string) => waitFor(() => expect(screen.getAllByRole("status").map((x) => x.textContent).join(" ")).toContain(words), { timeout: 3000 });
+      await over("Sent to 1 of 4");
+      expect(mails()).toHaveLength(1);
+
+      sent.mockClear();
+      fireEvent.click(screen.getByRole("button", { name: "Send to 4 people now" }));
+      fireEvent.click(screen.getByText("Camp settings"));
+      await waitFor(() => expect(told).toHaveBeenCalledWith("Sent to 1 of 4"), { timeout: 3000 });
+      expect(mails()).toHaveLength(1);
+
+      sent.mockClear();
+      answers["/desk/people/g1/send"] = async () => { throw new CampRefused("That's a lot of email in an hour.", 429, "camp.tooMuchMail"); };
+      fireEvent.click(door()!);
+      fireEvent.click(screen.getByRole("button", { name: "Send to 4 people now" }));
+      await over("Sent to 0 of 4");
+      expect(mails()).toHaveLength(1);
+      await over("Gale: That's a lot of email in an hour.");
+    });
+  });
 });
