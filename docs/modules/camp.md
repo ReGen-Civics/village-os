@@ -95,8 +95,9 @@ Each session can leave a harvest: what was learned, what is needed, who carries 
 
 ## The core days
 
-A guest names every day they can come. The page counts how many can be there for each three days running,
-and a host chooses which three are the core. All the camp's days stay open.
+The page asks a guest for the whole camp first, in one press, and for the days that work from somebody who can't make
+it all. The desk counts how many can be there for each three days running, and a host chooses which three are the
+core. All the camp's days stay open.
 
 ## What is kept, and for how long
 
