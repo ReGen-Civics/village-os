@@ -249,6 +249,9 @@ function VillageBox({
           {place.english
             ? ` ${t({ message: "There is nothing in this language yet, so you are changing the English.", context: "edit words: the page is read in another language and these words have no translation" })}`
             : null}
+          {place.everyLanguage
+            ? ` ${t({ message: "They have no other language, so this changes them for every reader.", context: "edit words: the page is read in another language than English and these words are kept once, for every language" })}`
+            : null}
           {tokens
             ? ` ${t({ message: `The app fills in ${tokens}, so keep it as it is.`, context: "edit words: words in braces in the village's own words" })}`
             : null}

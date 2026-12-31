@@ -62,6 +62,8 @@ import type { VillageUndo } from "./villageUndo";
 
 /** What opened the editor: the words a tap found, or a change the list sent here. */
 export interface EditorTarget {
+  /** Counts the openings, so each one is an editor of its own. */
+  opening?: number;
   matches: WordsMatch[];
   /** The words as they read on the page. */
   text: string;

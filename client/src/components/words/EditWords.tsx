@@ -30,7 +30,7 @@ import {
 import { rereadVillageText, startVillageText, stopVillageText } from "./villageText";
 import { VILLAGE_SOURCES } from "./villageSources";
 import { useVillageRefusals } from "./VillageWords";
-import { recallUndo, rememberUndo, takeItBack, type VillageUndo } from "./villageUndo";
+import { expectUndo, recallUndo, rememberUndo, takeItBack, type VillageUndo } from "./villageUndo";
 import { setEditing } from "./wordsSwitch";
 import WordsBar from "./WordsBar";
 import WordsChoice from "./WordsChoice";
@@ -74,6 +74,8 @@ export default function EditWords() {
   /** Words in the navigation that can be changed: the small choice is open on this element. */
   const [choice, setChoice] = useState<{ pointed: Pointed; opens?: boolean } | null>(null);
   const letThrough = useRef(false);
+  /** Each opening is a new editor: a tap on a second card with the same words never keeps what was picked for the first. */
+  const openings = useRef(0);
   const latest = useRef(state);
   latest.current = state;
 
@@ -88,6 +90,7 @@ export default function EditWords() {
   useEffect(() => {
     let here = true;
     setUndo(null);
+    expectUndo(path, locale);
     // A save that had to read the page again still offers Undo once the page is back.
     void startVillageText(VILLAGE_SOURCES, path, locale).then(() => {
       if (here) setUndo(now => now ?? recallUndo(path, locale));
@@ -107,6 +110,7 @@ export default function EditWords() {
       setTrouble(false);
       if (!p) return;
       setEditor({
+        opening: (openings.current += 1),
         matches: p.found?.matches ?? [],
         text: (p.found?.matches.length ? p.found.text : p.village?.text) ?? p.el.textContent?.trim() ?? "",
         el: p.el,
@@ -317,7 +321,7 @@ export default function EditWords() {
       {editor
         ? createPortal(
             <WordsEditor
-              key={editor.text + String(editor.el?.tagName)}
+              key={editor.opening}
               target={editor}
               onClose={() => setEditor(null)}
               onGoThere={goThere ? doGoThere : undefined}

@@ -207,9 +207,30 @@ describe("what a save could undo or lose (the review of 31 Dec 2026)", () => {
     const texts = (await all()).map(p => p.text);
     for (const t of ["From elsewhere", "Another calendar's words"]) expect(texts).not.toContain(t);
   });
-  it("says it is the English that is being changed, for every kind of record", async () => {
-    for (const t of ["Talk", "It sticks", "Walk the land", "Grow together"]) expect((await find(t, "es"))[0]!.english, t).toBe(true);
-    for (const t of ["Talk", "It sticks", "Walk the land", "Grow together"]) expect((await find(t))[0]!.english, t).toBe(false);
+  it("says a record kept once is changed for every language, and never calls it English: a village may write it in Spanish", async () => {
+    for (const t of ["Talk", "It sticks", "Walk the land", "Grow together"]) {
+      const [es, en] = [(await find(t, "es"))[0]!, (await find(t))[0]!];
+      expect([es.everyLanguage, es.english, en.everyLanguage], t).toEqual([true, undefined, false]);
+    }
+  });
+  it("hands back an erased piece when Undo is held for it, and no other blank piece", async () => {
+    const tools = (reads["/api/admin/tools"] as any).tools;
+    tools[0].description = "";
+    tools[0].gettingStarted = "";
+    (reads["/api/camp/desk"] as any).words.expect = "";
+    (reads["/api/camp/desk"] as any).words.purposeEs = "";
+    const ids = async (keep?: string, locale = "en") => (await Promise.all(VILLAGE_SOURCES.map(s => s.load({ path: "/camp", locale, keep })))).flat().map(p => p.id);
+    for (const [id, locale] of [["tools:t1:description", "en"], ["camp:words:expect", "en"], ["camp:words:purposeEs", "es"]] as const) {
+      expect(await ids(undefined, locale)).not.toContain(id);
+      expect(await ids(id, locale)).toContain(id);
+    }
+    expect(await ids("tools:t1:description")).not.toContain("tools:t1:gettingStarted");
+  });
+  it("refuses to reword a quest's step when somebody has asked for proof since the page was read", async () => {
+    const [step] = await find("Mend");
+    (reads["/api/quests"] as any)[0].stepNeeds = [true, false];
+    expect(await saveVillageText(step!, "Mend it")).toMatchObject({ ok: false, error: expect.stringContaining("ask for a photo") });
+    expect(sent).toEqual([]);
   });
   it("offers no Undo on a translation a model drafted, which would come back as approved, and does on a person's", async () => {
     const field = "hero.title";

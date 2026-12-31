@@ -161,6 +161,12 @@ describe("a save", () => {
       expect(write).not.toHaveBeenCalled();
     }
   });
+  it("never takes somebody's newer words for its own: Undo would write over them", async () => {
+    const { p } = kept("Old");
+    let asked = 0;
+    const read = async () => (asked++ === 0 ? "Old" : "Theirs, saved a moment later");
+    expect(await saveVillageText({ ...p, read }, "New")).toEqual({ ok: true, kept: "New" });
+  });
   it("compares with what the record really holds when the page shows the platform's words over a blank", async () => {
     const { p, write } = kept("", { kept: "" });
     expect(await saveVillageText(p, "New")).toMatchObject({ ok: true });

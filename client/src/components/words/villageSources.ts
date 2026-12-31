@@ -241,7 +241,7 @@ async function translatedPlaces(spec: PageSpec, stored: Row, entries: readonly W
 const pages: VillageSource = {
   id: "pages",
   on: () => true,
-  load: async ({ path, locale }) => {
+  load: async ({ path, locale, keep }) => {
     const [content, kept, config] = await Promise.all([get(CONTENT), get("/api/admin/page-specs/kept"), varsNow()]);
     if (!isRow(content)) return [];
     const vars: PageVars = { ...config, [GOOD_NEIGHBOR_WORD]: goodNeighborNameFrom(content[pageSectionKey({ id: GOOD_NEIGHBOR_PAGE_ID })]) };
@@ -251,7 +251,7 @@ const pages: VillageSource = {
       specs.map(async spec => {
         const stored = storedPage(content, spec);
         // A link is an address and not words, and nobody reads a section that is switched off.
-        const entries = pageEntries(spec, stored).filter(e => e.field.kind !== "link" && !e.hidden && e.now.trim());
+        const entries = pageEntries(spec, stored).filter(e => e.field.kind !== "link" && !e.hidden && (e.now.trim() || e.id === keep));
         const here = !english && spec.path === path && !PROTECTED_PAGES.includes(spec.id);
         const theirs = here ? await translatedPlaces(spec, stored, entries, vars, locale) : null;
         return entries.map(e => theirs?.get(e.id) ?? { ...pagePlace(spec, stored, e, vars), english: !english });
@@ -295,7 +295,7 @@ function documentSource(o: {
           text,
           raw: text,
           lines: true,
-          english: notEnglish(locale),
+          everyLanguage: notEnglish(locale),
         };
         if (o.figure && path[path.length - 1] === o.figure.key) return { ...base, door: door(WHY.figure, admin(o.figure.tab)) };
         return {
@@ -345,7 +345,7 @@ const identity: VillageSource = {
           kept,
           lines: k !== "tagline",
           everywhere: true,
-          english: notEnglish(locale),
+          everyLanguage: notEnglish(locale),
           fill: (typed: string) => fillVars(typed, vars),
           read: async () => {
             const body = await get(url);
@@ -400,7 +400,7 @@ function rowSource(o: {
   return {
     id: o.id,
     on: o.on,
-    load: async ({ locale }) =>
+    load: async ({ locale, keep }) =>
       o.rows(await get(o.url)).flatMap(row => {
         const id = str(row[key]);
         const example = row.isExample === true || row.is_example === true || row.is_example === 1;
@@ -413,7 +413,7 @@ function rowSource(o: {
             lines: !!f.lines,
             optional: !!f.optional && at === null,
             max: f.max,
-            english: notEnglish(locale),
+            everyLanguage: notEnglish(locale),
           };
           const why = f.door ?? f.doorFor?.(row);
           if (example) return { ...base, door: door(WHY.example, admin(o.tab)) };
@@ -429,6 +429,9 @@ function rowSource(o: {
               return typeof v === "string" ? v : null;
             },
             write: next => {
+              // Asked again of the row as it stands: what makes this a door may have come since the page was read.
+              const since = f.doorFor?.(latest);
+              if (since) return Promise.resolve({ ok: false, status: 409, code: "door", error: say(since) } as const);
               const value = at === null ? next : (latest[f.key] as unknown[]).map((x, i) => (i === at ? next : x));
               const changed = { [f.key]: value };
               return send("PUT", o.put(seg(id)), o.body ? o.body(latest, changed) : changed);
@@ -438,7 +441,7 @@ function rowSource(o: {
         return o.fields.flatMap(f => {
           const v = row[f.key];
           if (f.list) return Array.isArray(v) ? v.flatMap((x, i) => (str(x).trim() ? [place(f, str(x), i)] : [])) : [];
-          return str(v).trim() ? [place(f, str(v), null)] : [];
+          return str(v).trim() || keep === `${o.id}:${id}:${f.key}` ? [place(f, str(v), null)] : [];
         });
       }),
   };
@@ -457,7 +460,7 @@ const DESK = "/api/camp/desk";
 const camp: VillageSource = {
   id: "camp",
   on: on("/camp"),
-  load: async ({ locale }) => {
+  load: async ({ locale, keep }) => {
     const desk = await get(DESK);
     if (!isRow(desk)) return [];
     const spanish = locale.toLowerCase().startsWith("es");
@@ -469,9 +472,9 @@ const camp: VillageSource = {
     const out: VillagePlace[] = [];
     /** One field and its Spanish: the one this reader sees. */
     const add = (id: string, where: string, holder: Row, key: string, pick: (d: Row) => Row | undefined, write: (key: string, next: string) => Promise<Told<unknown>>, more: Partial<VillagePlace> = {}) => {
-      const k = spanish && str(holder[`${key}Es`]).trim() ? `${key}Es` : key;
+      const k = spanish && (str(holder[`${key}Es`]).trim() || keep === `camp:${id}:${key}Es`) ? `${key}Es` : key;
       const text = str(holder[k]);
-      if (!text.trim()) return;
+      if (!text.trim() && keep !== `camp:${id}:${k}`) return;
       out.push({ id: `camp:${id}:${k}`, where, text, raw: text, english: spanish && k === key && `${key}Es` in holder, read: () => reread(d => pick(d)?.[k]), write: next => write(k, next), ...more });
     };
     const settings = (body: Row) => send("PUT", `${DESK}/settings`, body);

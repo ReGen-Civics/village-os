@@ -332,3 +332,8 @@ msgstr "Algunos pasos de esta misión piden una foto, un documento o unas palabr
 msgctxt "edit words: why a price or an investor's figure is not changed in place"
 msgid "People decide about money on this figure, so it is changed in its own editor."
 msgstr "La gente decide sobre dinero con esta cifra, así que se cambia en su propio editor."
+
+# needs-native-review: Edit words, the village's own words, 31 Dec 2026
+msgctxt "edit words: the page is read in another language than English and these words are kept once, for every language"
+msgid "They have no other language, so this changes them for every reader."
+msgstr "No tienen otro idioma, así que esto las cambia para todas las personas."

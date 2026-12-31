@@ -45,6 +45,8 @@ export interface VillagePlace {
   optional?: boolean;
   /** The language these words are in, when it is not the one the page is read in. */
   english?: boolean;
+  /** One text for every reader, whatever language they read in, seen from a page read in another language than English. */
+  everyLanguage?: boolean;
   /** Read once for the whole app (the menu, the foot of the page, the village's name): a save reads the page again. */
   everywhere?: boolean;
   /** Undo would say more than it should: a translation a model drafted would come back as one a person approved. */
@@ -82,7 +84,8 @@ export interface VillageSource {
   on: (path: string) => boolean;
   /** Read on its own pages and nowhere else: its words show nowhere else, and its route counts how often it is asked. */
   only?: boolean;
-  load: (cx: { path: string; locale: string }) => Promise<VillagePlace[]>;
+  /** `keep` is a piece to hand back even when it is blank: the one Undo may still have to fill again. */
+  load: (cx: { path: string; locale: string; keep?: string }) => Promise<VillagePlace[]>;
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ *
@@ -117,6 +120,11 @@ let round = 0;
 let behind: { round: number; done: Promise<void> } | null = null;
 let sources: readonly VillageSource[] = [];
 let where = { path: "/", locale: "en" };
+let kept: string | undefined;
+/** The piece Undo is held for, so it is still found once somebody has erased all its words. */
+export function keepPlace(id: string | null): void {
+  kept = id ?? undefined;
+}
 
 function patternOf(key: string, hit: VillageHit): (typeof patterns)[number] | null {
   const names = Array.from(key.matchAll(UNFILLED), m => m[1]!);
@@ -169,7 +177,7 @@ function lookUp(text: string): VillageHit[] | null {
 
 async function read(list: readonly VillageSource[]): Promise<void> {
   const mine = round;
-  const cx = { ...where };
+  const cx = { ...where, keep: kept };
   await Promise.all(
     list.map(async s => {
       // One source that fails (a module that is off, a power the person does not hold) never costs the others.
@@ -231,6 +239,7 @@ export function stopVillageText(): void {
   started = false;
   held.clear();
   heldFor = "";
+  kept = undefined;
   index = new Map();
   patterns = [];
 }
@@ -392,5 +401,7 @@ export async function saveVillageText(
   if (now !== (place.kept ?? place.raw)) return { ok: false, why: "moved" };
   const told = await place.write(next);
   if (!told.ok) return { ok: false, error: told.error };
-  return { ok: true, kept: (await place.read().catch(() => null)) ?? next };
+  // A route may trim or shorten what it keeps. Anything else there now is somebody's newer change, which Undo must not own.
+  const held = await place.read().catch(() => null);
+  return { ok: true, kept: held !== null && fold(next).startsWith(fold(held)) && (fold(held) !== "" || fold(next) === "") ? held : next };
 }

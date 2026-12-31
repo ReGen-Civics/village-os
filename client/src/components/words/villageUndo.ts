@@ -3,7 +3,7 @@
  * is kept for this visit, so the bar still offers Undo when the save had to read the page again. It is what the record held
  * before, and what it held after the save (its route may have trimmed what was typed), never what was in the box.
  */
-import { placeById, saveVillageText, type VillageSaved } from "./villageText";
+import { keepPlace, placeById, saveVillageText, type VillageSaved } from "./villageText";
 
 export interface UndoRecord {
   placeId: string;
@@ -20,7 +20,20 @@ export interface VillageUndo {
 
 const KEY = "village:edit-words-undo";
 
+function stored(path: string, locale: string): UndoRecord | null {
+  try {
+    const r = JSON.parse(window.sessionStorage.getItem(KEY) ?? "null") as UndoRecord | null;
+    return r && r.path === path && r.locale === locale ? r : null;
+  } catch {
+    return null; // nothing readable is kept
+  }
+}
+
+/** Before a page's records are read: say which piece Undo is held for, so it is read though it may be blank now. */
+export const expectUndo = (path: string, locale: string): void => keepPlace(stored(path, locale)?.placeId ?? null);
+
 export function rememberUndo(record: UndoRecord | null): void {
+  keepPlace(record?.placeId ?? null);
   try {
     if (record) window.sessionStorage.setItem(KEY, JSON.stringify(record));
     else window.sessionStorage.removeItem(KEY);
@@ -31,12 +44,8 @@ export function rememberUndo(record: UndoRecord | null): void {
 
 /** The change kept for this page, if its words still say what it left them saying. Anything else is forgotten. */
 export function recallUndo(path: string, locale: string): VillageUndo | null {
-  try {
-    const r = JSON.parse(window.sessionStorage.getItem(KEY) ?? "null") as UndoRecord | null;
-    if (r && r.path === path && r.locale === locale && placeById(r.placeId)?.raw === r.after) return { record: r };
-  } catch {
-    /* nothing readable is kept */
-  }
+  const r = stored(path, locale);
+  if (r && placeById(r.placeId)?.raw === r.after) return { record: r };
   rememberUndo(null);
   return null;
 }

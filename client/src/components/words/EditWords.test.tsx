@@ -253,6 +253,7 @@ beforeEach(async () => {
   forgetHolder();
   forgetCapabilities();
   forgetWordsSwitch();
+  window.sessionStorage.removeItem("village:edit-words-undo");
   srv.desk = freshDesk();
   srv.saved = [];
   srv.posts = [];
@@ -568,6 +569,36 @@ describe("a tap on the village's own words (30 Dec 2026)", () => {
     await waitFor(() => expect(now()[0]!.purpose).toBe(GARDEN));
     await waitFor(() => expect(screen.getByTestId("village")).toHaveTextContent(GARDEN));
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("Undo brings back a piece somebody erased whole, at once and after the page was read again (the review of 31 Dec 2026)", async () => {
+    const { now } = records([{ id: "t1", name: "Notice board", purpose: "Talk", description: GARDEN }]);
+    draw();
+    const dialog = await open("village");
+    fireEvent.change(await within(dialog).findByRole("textbox"), { target: { value: "" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save for everyone" }));
+    await waitFor(() => expect(now()[0]!.description).toBe(""));
+    cleanup();
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(now()[0]!.description).toBe(GARDEN));
+  });
+
+  it("asks again on a second card with the same words, though the first one's choice is still open", async () => {
+    records([{ id: "t1", name: "Notice board", purpose: GARDEN, description: GARDEN }]);
+    render(
+      <>
+        <EditWords />
+        <Page />
+        <p data-testid="twin">{GARDEN}</p>
+      </>
+    );
+    const dialog = await open("village");
+    fireEvent.click(await within(dialog).findByRole("radio", { name: "Tool, Notice board: Description" }));
+    expect(within(dialog).getByRole("textbox")).toBeInTheDocument();
+    tap(screen.getByTestId("twin"));
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: /Notice board/ })).toBeNull());
+    for (const r of screen.getAllByRole("radio")) expect(r).not.toBeChecked();
   });
 
   it("still offers Undo after the page was read again, and only while the words say what the change left", async () => {
