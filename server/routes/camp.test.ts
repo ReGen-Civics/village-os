@@ -45,17 +45,18 @@ const limited = new Set<string>();
 let counting = false;
 const hits = new Map<string, number>();
 
-interface Answer { status: number; body: any; cookies: string[] }
-async function call(route: string, o: { as?: Who | null; jar?: Record<string, string>; body?: unknown; params?: Record<string, string> } = {}): Promise<Answer> {
+interface Answer { status: number; body: any; cookies: string[]; headers: Record<string, unknown> }
+async function call(route: string, o: { as?: Who | null; jar?: Record<string, string>; body?: unknown; params?: Record<string, string>; query?: Record<string, string> } = {}): Promise<Answer> {
   const h = handlers.get(route);
   if (!h) throw new Error(`no route ${route}`);
-  const out: Answer = { status: 200, body: undefined, cookies: [] };
+  const out: Answer = { status: 200, body: undefined, cookies: [], headers: {} };
   const res: any = {
     status(c: number) { out.status = c; return res; },
     json(b: unknown) { out.body = JSON.parse(JSON.stringify(b)); return res; },
-    setHeader(k: string, v: string | string[]) { if (k.toLowerCase() === "set-cookie") out.cookies = Array.isArray(v) ? v : [v]; },
+    send(b: unknown) { out.body = b; return res; },
+    setHeader(k: string, v: string | string[]) { out.headers[k.toLowerCase()] = v; if (k.toLowerCase() === "set-cookie") out.cookies = Array.isArray(v) ? v : [v]; },
   };
-  const req: any = { body: o.body ?? {}, params: o.params ?? {}, query: {}, headers: { cookie: Object.entries(o.jar ?? {}).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("; ") }, who: o.as ?? null, ip: "10.0.0.1" };
+  const req: any = { body: o.body ?? {}, params: o.params ?? {}, query: o.query ?? {}, headers: { cookie: Object.entries(o.jar ?? {}).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("; ") }, who: o.as ?? null, ip: "10.0.0.1" };
   await h(req, res);
   if (o.jar) for (const c of out.cookies) { const [pair] = c.split(";"); const i = pair.indexOf("="); const v = decodeURIComponent(pair.slice(i + 1)); if (v) o.jar[pair.slice(0, i)] = v; else delete o.jar[pair.slice(0, i)]; }
   return out;
@@ -515,6 +516,45 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect(readPass("s", v, 1000 + 91 * 86_400_000)).toBeNull();
   });
 
+  it("opens a guest's own days as a calendar file, by a key that opens nothing else (the lead, 31 Dec 2026)", async () => {
+    const id = await add({ name: "Odile Reed", decision: "invite" });
+    const jar = await enter(id);
+    const mine = async () => (await call("GET /api/camp/me", { jar })).body.me.calendar as string;
+    const file = (k: string) => call("GET /api/camp/calendar.ics", { query: { k } });
+    const opened = async (lifecycle: string) => {
+      await pool.query("REPLACE INTO module_settings (module_id, lifecycle) VALUES ('camp', ?)", [lifecycle]); // module-review-ok: opening and shutting the camp in this suite's own scratch schema
+      await loadModuleSettings(pool);
+    };
+    await opened("public");
+    expect(await mine(), "no days yet").toBe("");
+    await call("PUT /api/camp/me/rsvp", { jar, body: { days: [DAYS[0], DAYS[1], DAYS[4]], reply: "coming" } });
+    const key = new URLSearchParams((await mine()).split("?")[1]).get("k")!;
+    const place = (await host("GET /api/camp/desk")).body.words.place;
+    await host("PUT /api/camp/desk/settings", { words: { place: "Gate code 4711" } });
+    const got = await file(key);
+    await host("PUT /api/camp/desk/settings", { words: { place } });
+    expect([got.status, got.headers["content-type"], got.headers["content-disposition"]]).toEqual([200, "text/calendar; charset=utf-8", 'inline; filename="camp.ics"']);
+    expect(String(got.body).match(/DTSTART;VALUE=DATE:\d+/g)).toEqual([DAYS[0], DAYS[4]].map((d) => `DTSTART;VALUE=DATE:${d.replace(/-/g, "")}`));
+    expect(String(got.body)).not.toMatch(/Odile|k=|LOCATION|Gate code/);
+    expect((await call("POST /api/camp/enter", { body: { key } })).status, "it lets nobody in").toBe(401);
+    for (const other of ["", "x", `${key}x`, await keyFor(id)]) expect((await file(other)).body, other.slice(0, 8)).toMatchObject({ code: "camp.calendarOver" });
+    for (const shut of ["members", "preview"]) { await opened(shut); expect(await mine(), "a link carries no sign-in, so none is given while the camp asks for one").toBe(""); }
+    await opened("public");
+    await host("PATCH /api/camp/desk/people/:id", { decision: "wait" }, { id });
+    expect((await file(key)).status, "a yes taken back").toBe(401);
+    await host("PATCH /api/camp/desk/people/:id", { decision: "invite" }, { id });
+    expect((await file(key)).status).toBe(200);
+    await keyFor(id, true);
+    expect((await file(key)).status, "a replaced link takes this with it").toBe(401);
+    const again = await enter(id);
+    const next = new URLSearchParams(((await call("GET /api/camp/me", { jar: again })).body.me.calendar as string).split("?")[1]).get("k")!;
+    await call("PUT /api/camp/me/rsvp", { jar: again, body: { reply: "cant" } });
+    expect((await file(next)).status, "nor once they can't come").toBe(401);
+    await pool.query("DELETE FROM module_settings WHERE module_id = 'camp'"); // module-review-ok: as above
+    await loadModuleSettings(pool);
+    await host("DELETE /api/camp/desk/people/:id", {}, { id });
+  });
+
   it("sends a guest exactly what a guest may read", async () => {
     await host("POST /api/camp/desk/answers", { text: "Is the budget settled?", answer: "SECRET BUDGET", shown: false });
     await host("POST /api/camp/desk/answers", { text: "What do I bring?", answer: "Boots", shown: true });
@@ -522,7 +562,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
     const jar = await enter(gale);
     const v = (await call("GET /api/camp/me", { jar })).body;
     expect(Object.keys(v).sort()).toEqual(["answers", "blocks", "confirmed", "coreFrom", "days", "desk", "endsOn", "feedback", "guests", "harvest", "host", "me", "mineDays", "offers", "onList", "perDay", "plan", "rev", "runs", "startsOn", "timezone", "title", "words"].sort());
-    expect(Object.keys(v.me)).toEqual(["name", "seats", "hasEmail", "rsvp"]);
+    expect(Object.keys(v.me)).toEqual(["name", "seats", "hasEmail", "rsvp", "calendar"]);
     expect(v.answers.map((a: any) => a.text)).toEqual(["What do I bring?"]);
     expect([v.host, v.desk]).toEqual([false, false]);
     const all = JSON.stringify(v);

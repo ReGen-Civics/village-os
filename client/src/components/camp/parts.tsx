@@ -21,6 +21,11 @@ export function Btn({ k = "second", x = "", ...p }: ButtonHTMLAttributes<HTMLBut
   return <button type="button" className={`${KIND[k]} ${x}`} {...p} />;
 }
 
+/** A way out of the page that looks like a button and is a link, so a phone offers what it can do with it. */
+export function Go({ k = "second", x = "", ...p }: ComponentProps<"a"> & { k?: keyof typeof KIND; x?: string }) {
+  return <a className={`${KIND[k]} ${x}`} {...p} />;
+}
+
 /** A choice that is on or off, as a button. */
 export function Choice(p: ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" className={`${CHOICE} ${p["aria-pressed"] ? "border-open bg-open/15 font-semibold" : "border-border font-medium"}`} {...p} />;

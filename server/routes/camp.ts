@@ -61,9 +61,11 @@ import {
   type CampBlock,
   type CampDoor,
   type Day,
+  isComing,
 } from "../../shared/camp";
 import { emailKeyOf } from "../../shared/comms/address";
 import { backdropOf, cleanCode } from "../../shared/entrance";
+import { calendarFile } from "../../shared/campCalendar";
 import { ipBucket } from "../../shared/openProposals";
 import type { AppDeps } from "../lib/appDeps";
 import { budgetOf, extraKeysOf, codeMatches, cookieHeader, daysFor, deskView, firstName, forgetMailTo, guestView, hashCode, hashOwn, makeCode, newId, ownMatches, passCookie, privateOf, readPass, removeGuest, rsvpOf, signPass } from "../lib/camp";
@@ -296,7 +298,28 @@ export function register(app: Express, deps: Deps): void {
     const [host, desk] = [await isHost(req), await isDesk(req)];
     if (!person && !desk) return stranger(res);
     const user = person ? null : await authedUser(req);
-    res.json(await guestView(pool(), camp, { person, host, desk, name: String(user?.name ?? "").split(" ")[0] }, deps.timezone()));
+    const view = await guestView(pool(), camp, { person, host, desk, name: String(user?.name ?? "").split(" ")[0] }, deps.timezone());
+    if (person && isComing(person) && rsvpOf(person).days.length && effectiveLifecycle(CAMP_MODULE) === "public") view.me.calendar = `/api/camp/calendar.ics?k=${encodeURIComponent(signLink("camp_calendar", { i: person.id, v: person.passVersion }, 2, { now: now() }))}`;
+    res.json(view);
+  });
+
+  /**
+   * One guest's own days as a calendar file, at an address, since an iPhone offers "Add to calendar" for that and only
+   * downloads a file made in the page. The key opens this and nothing else, lets nobody in, and ends in two days or when a
+   * host replaces the guest's link: it holds the camp's name, its page and those days, and never the place.
+   */
+  app.get("/api/camp/calendar.ics", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (await overLimit(`camp-calendar:${ipBucket(clientIp(req))}`, 120, HOUR)) return refuse(res, 429, "camp.slowDown", "That's a lot at once. Try again in a little while.");
+    const camp = await repo.currentCamp(pool());
+    if (!camp) return noCamp(res);
+    const got = verifyLink("camp_calendar", String(req.query.k ?? ""), { now: now() });
+    const p = got ? await repo.personById(pool(), camp.id, String(got.i ?? "")) : null;
+    const days = p && p.passVersion === Number(got?.v) && mayEnter(p) && isComing(p) ? rsvpOf(p).days.filter((d) => daysOf(camp.startsOn, camp.endsOn).includes(d)) : [];
+    if (!days.length) return refuse(res, 401, "camp.calendarOver", "There are no days here any more. Open the camp's page and press the button again.");
+    res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+    res.setHeader("Content-Disposition", 'inline; filename="camp.ics"');
+    return res.send(calendarFile({ title: camp.title, url: `${deps.origin()}${CAMP_PATH}`, days }));
   });
 
   app.get("/api/camp/rev", async (req, res) => {

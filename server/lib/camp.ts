@@ -239,7 +239,7 @@ export async function guestView(pool: Pool, camp: CampRow, reader: Reader & { de
     guests: enough ? people.filter((x) => x.shareName && mayEnter(x) && isComing(x) && !isAside(x)).map((x) => ({ name: firstName(x), days: x.days })) : [],
     perDay: perDay(all, coming),
     runs: runsOf(all, coming),
-    me: p ? { name: firstName(p), seats: p.seats, hasEmail: p.email !== "", rsvp: rsvpOf(p) } : { name: reader.name, seats: 0, hasEmail: true, rsvp: { ...rsvpOf(NOBODY) } },
+    me: p ? { name: firstName(p), seats: p.seats, hasEmail: p.email !== "", rsvp: rsvpOf(p), calendar: "" } : { name: reader.name, seats: 0, hasEmail: true, rsvp: { ...rsvpOf(NOBODY) }, calendar: "" },
     onList: !!p,
     host: reader.host,
     desk: reader.desk,
