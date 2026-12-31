@@ -185,19 +185,8 @@ export function installLeaveGuard() {
     // Older engines only show the prompt when returnValue is set.
     e.returnValue = "";
   });
-  // THE BROWSER'S BACK AND FORWARD. The address has moved by the time a page hears of it, and the router would follow, so
-  // lib/pageLocation.ts asks this first. On a no the address is put back before anybody else hears.
-  const place = () => window.location.pathname + window.location.search;
-  let at = place();
-  let href = window.location.href;
-  const moved = () => { at = place(); href = window.location.href; };
-  for (const kind of ["pushState", "replaceState", "hashchange"]) window.addEventListener(kind, moved);
-  window.askBeforeBack = () => {
-    const stay = place() !== at && !confirmLeave();
-    if (stay) window.history.pushState(window.history.state, "", href);
-    else moved();
-    return stay;
-  };
+  // The browser's Back and Forward ask this before the router hears of them (lib/pageLocation.ts).
+  window.mayLeave = confirmLeave;
   const touch = (e: Event) => { if (e.target instanceof Element && !e.target.closest("[data-save-bar]")) touched = e.target; };
   for (const kind of ["input", "change", "click"]) document.addEventListener(kind, touch, true);
   document.addEventListener(
