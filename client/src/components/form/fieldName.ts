@@ -19,7 +19,11 @@ export function useFieldName(ref: RefObject<HTMLInputElement | HTMLTextAreaEleme
     if (!el) return;
     const fromLabel = el.labels?.[0]?.textContent ?? "";
     const text = (fromLabel || el.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim();
-    setName(text.length > MAX ? `${text.slice(0, MAX - 1).trimEnd()}…` : text);
+    const next = text.length > MAX ? `${text.slice(0, MAX - 1).trimEnd()}…` : text;
+    // Asked again after every draw, because a label can change; set only when it did. Setting the same name queued one
+    // more draw behind every keystroke, and a key held down on a slow page never let that draw run: at fifty in a row
+    // React stops the page with "Maximum update depth exceeded" (a crash report from production, December 2026).
+    if (next !== name) setName(next);
   });
   return name;
 }

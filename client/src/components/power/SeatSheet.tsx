@@ -26,6 +26,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
+import { usePhoneModal } from "@/components/mobile/phoneModal";
 
 export default function SeatSheet({
   children,
@@ -41,6 +42,7 @@ export default function SeatSheet({
   className?: string;
 }) {
   const { t } = useLingui();
+  const modal = usePhoneModal();
   const padX = /(^|\s)px-/.test(className) ? "" : "px-6";
   const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -59,7 +61,7 @@ export default function SeatSheet({
       <div
         ref={panelRef}
         role="dialog"
-        aria-modal="true"
+        aria-modal={modal}
         aria-label={label}
         tabIndex={-1}
         data-scroll-contain

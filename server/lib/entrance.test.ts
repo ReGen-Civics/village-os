@@ -3,10 +3,11 @@
  * record faked: no database is needed to prove who passes.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import crypto from "node:crypto";
 import express from "express";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
-import { cookieValue, entranceMiddleware, entryChecker, entryCookieHeader, ENTRY_MS, eventPassOpens, fallbackHuman, pickKeys, readEntry, readEventPass, signEntry, signEventPass, verifyTurnstile, type EntryState } from "./entrance";
+import { cookieValue, entranceMiddleware, entryChecker, entryCookieHeader, ENTRY_MS, eventPassOpens, fallbackHuman, pickKeys, readCodeStep, readEntry, readEventPass, signCodeStep, signEntry, signEventPass, verifyTurnstile, type EntryState } from "./entrance";
 
 const SECRET = "test-secret-that-is-long-enough-for-hmac"; // module-review-ok: a test fixture key for the HMAC, never a real credential
 const ID = "pe-0123456789abcdef0123";
@@ -28,6 +29,35 @@ describe("the entry cookie", () => {
     expect(readEntry(SECRET, `pe-ffffffffffffffffffff.${exp}.${sig}`, now)).toBeNull();
     expect(readEntry(SECRET, "nonsense", now)).toBeNull();
     expect(readEntry(SECRET, null, now)).toBeNull();
+  });
+
+  it("a waiting sign-in has a signature of its own, good for its own few minutes", () => {
+    const now = 1_800_000_000_000;
+    const waiting = signCodeStep(SECRET, ID, now, 15 * 60_000);
+    expect(readCodeStep(SECRET, waiting, now + 14 * 60_000)).toBe(ID);
+    expect(readCodeStep(SECRET, waiting, now + 15 * 60_000 + 1)).toBeNull();
+    expect(readEntry(SECRET, waiting, now)).toBeNull();
+    expect(readCodeStep(SECRET, signEntry(SECRET, ID, now), now)).toBeNull();
+  });
+
+  it("a waiting sign-in says nothing of whose it is, is new each time, and is read by no other village", () => {
+    const now = 1_800_000_000_000;
+    const [one, two] = [signCodeStep(SECRET, ID, now, 60_000), signCodeStep(SECRET, ID, now, 60_000)];
+    expect(one).not.toBe(two);
+    expect(one.length).toBe(two.length);
+    for (const v of [one, Buffer.from(one, "base64url").toString("latin1")]) expect(v).not.toContain(ID.slice(3));
+    expect(readCodeStep("another-secret", one, now)).toBeNull();
+    expect(readCodeStep(SECRET, `${one.slice(0, 30)}${one[30] === "A" ? "B" : "A"}${one.slice(31)}`, now)).toBeNull();
+    for (const bad of ["", "nonsense", "A".repeat(199), null]) expect(readCodeStep(SECRET, bad, now)).toBeNull();
+  });
+
+  it("an entry cookie from before the key had a new number is read no more", () => {
+    const now = 1_800_000_000_000;
+    const exp = now + ENTRY_MS;
+    const key = crypto.createHmac("sha256", SECRET).update("village-os/portal-entry/v1").digest();
+    const old = `${ID}.${exp}.${crypto.createHmac("sha256", key).update(`${ID}.${exp}`).digest("base64url")}`;
+    expect(readEntry(SECRET, old, now)).toBeNull();
+    expect(readCodeStep(SECRET, old, now)).toBeNull();
   });
 
   it("is set HttpOnly and SameSite=Lax for ninety days, and Secure behind https", () => {
@@ -81,6 +111,16 @@ describe("a gathering's pass", () => {
     expect(readEventPass("another", v, now)).toBeNull();
     const [, exp, sig] = v.split(".");
     expect(readEventPass(SECRET, `${Buffer.from("ev-other").toString("base64url")}.${exp}.${sig}`, now)).toBeNull();
+  });
+
+  it("reads the api prefix in any letter case, and the gathering's own id exactly", () => {
+    expect(eventPassOpens("/API/events", "ev-1")).toBe("list");
+    expect(eventPassOpens("/Api/events/ev-1", "ev-1")).toBe("open");
+    expect(eventPassOpens("/aPi/events/ev-1/guest-rsvp", "ev-1")).toBe("open");
+    expect(eventPassOpens("/API/events/ev-10", "ev-1")).toBe(false);
+    expect(eventPassOpens("/api/events/EV-1", "ev-1")).toBe(false);
+    expect(eventPassOpens("/api/Events", "ev-1")).toBe(false);
+    expect(eventPassOpens("/API/org", "ev-1")).toBe(false);
   });
 
   it("opens the calendar and that gathering's own routes, and nothing else", () => {
@@ -235,6 +275,101 @@ describe("the gate, on a real server", () => {
     required = false;
     expect((await get("/roles", { headers: { cookie: "vos_gate=1" } })).headers.get("set-cookie")).toMatch(/^vos_gate=; .*Max-Age=0/);
     expect((await get("/roles")).headers.get("set-cookie")).toBeNull();
+  });
+
+  // ── The api prefix in any letter case ──────────────────────────────────────
+  // This app routes the way the server does, without regard to letter case. Each case below first shows the router
+  // reaching the handler for somebody who has entered, so the refusal beside it is the gate's and not a missing route.
+  const member = { Authorization: "Bearer member" };
+  const CASED = ["/API", "/Api", "/aPi"] as const;
+
+  it("refuses a visitor the api in any letter case of the prefix, as the router matches it", async () => {
+    required = true;
+    for (const prefix of CASED) {
+      for (const rest of ["/org", "/ORG", "/org/", "/events", "/events/ev-1"]) {
+        const p = `${prefix}${rest}`;
+        expect((await get(p, { headers: member })).status, `${p} as a member`).toBe(200);
+        const r = await get(p);
+        expect(r.status, p).toBe(401);
+        expect(((await r.json()) as { error: string }).error, p).toBe("entrance_required");
+      }
+    }
+  });
+
+  it("asks for the code under any case of the prefix once the look is over", async () => {
+    required = true;
+    const over = `vos_portal=${encodeURIComponent(signEntry(SECRET, OVER, now))}`;
+    for (const prefix of CASED) {
+      const res = await get(`${prefix}/org`, { headers: { cookie: over } });
+      expect(res.status, prefix).toBe(401);
+      expect(((await res.json()) as { error: string }).error, prefix).toBe("code_required");
+      expect((await get(`${prefix}/org`, { headers: { cookie } })).status, prefix).toBe(200);
+    }
+  });
+
+  it("answers a visitor only the brochure keys under any case of the prefix", async () => {
+    required = true;
+    for (const prefix of CASED) {
+      const r = await get(`${prefix}/org/founding-team`);
+      expect(r.status, prefix).toBe(200);
+      expect(await r.json(), prefix).toEqual({ on: true, roleIds: ["r"], names: { r: "Role" } });
+    }
+    // Another spelling of a later segment is the same route to the router, and is refused whole.
+    for (const p of ["/api/org/Founding-Team", "/API/ORG/founding-team", "/api/org/founding-team/"]) {
+      expect((await get(p, { headers: member })).status, `${p} as a member`).toBe(200);
+      expect((await get(p)).status, p).toBe(401);
+    }
+  });
+
+  it("trims the calendar to an invited guest's gathering under any case of the prefix", async () => {
+    required = true;
+    const c = `vos_event=${encodeURIComponent(signEventPass(SECRET, "ev-1"))}`;
+    for (const prefix of CASED) {
+      expect(await (await get(`${prefix}/events`, { headers: { cookie: c } })).json(), prefix).toEqual({ events: [{ id: "ev-1" }], timezone: "UTC" });
+      expect((await get(`${prefix}/events/ev-1`, { headers: { cookie: c } })).status, prefix).toBe(200);
+      expect((await get(`${prefix}/events/ev-2`, { headers: { cookie: c } })).status, prefix).toBe(401);
+      expect((await get(`${prefix}/org`, { headers: { cookie: c } })).status, prefix).toBe(401);
+    }
+  });
+
+  it("keeps an open path open under any case of the prefix, and closed when a later segment is in another case", async () => {
+    required = true;
+    for (const prefix of CASED) {
+      expect((await get(`${prefix}/game/config`)).status, prefix).toBe(200);
+      expect((await get(`${prefix}/events/ev-2/join`)).status, prefix).toBe(200);
+    }
+    // FAIL CLOSED, ON PURPOSE (shared/entrance.test.ts says why): the router reaches the open handler, the gate refuses.
+    for (const p of ["/api/GAME/config", "/api/game/Config", "/API/Game/Config", "/api/events/ev-2/JOIN"]) {
+      expect((await get(p, { headers: member })).status, `${p} as a member`).toBe(200);
+      expect((await get(p)).status, p).toBe(401);
+    }
+  });
+
+  it("never takes an api path in another case for a page", async () => {
+    required = true;
+    // A page's response carries the hint cookie. An api read never does, whoever asks and however the prefix is spelt.
+    for (const p of ["/API/org", "/Api/org", "/aPi/game/config", "/api/org", "/API", "/api"]) {
+      expect((await get(p, { headers: member })).headers.get("set-cookie"), p).toBeNull();
+    }
+    // A bare prefix is refused to a visitor like any other read under it.
+    for (const p of ["/api", "/API", "/Api"]) expect((await get(p)).status, p).toBe(401);
+    // A page whose name only begins the same way is still a page.
+    expect((await get("/apiary")).headers.get("set-cookie")).toMatch(/^vos_gate=1; /);
+  });
+
+  it("leaves no way round by a doubled slash or a percent-encoded letter, which reach no route", async () => {
+    required = true;
+    // After the prefix the gate reads them as the api and refuses a visitor; the router has no such route for anybody.
+    for (const p of ["/api//org", "/api/%6Frg", "/API//org", "/api/org//founding-team"]) {
+      expect((await get(p)).status, p).toBe(401);
+      expect((await get(p, { headers: member })).status, `${p} as a member`).toBe(404);
+    }
+    // Before or inside the prefix the gate takes them for a page, and the router has no api route for them either.
+    for (const p of ["//api/org", "/%61pi/org", "/%41PI/org", "/api%2Forg"]) {
+      const r = await get(p);
+      expect(r.status, p).toBe(404);
+      expect(await r.text(), p).not.toContain("publicPay");
+    }
   });
 
   it("stands nowhere while the village keeps no entrance", async () => {

@@ -15,7 +15,10 @@ import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/
 import { post, type CommsMode, type PostOfficeDeps } from "../lib/comms/postOffice";
 import type { Transport, TransportMessage } from "../lib/comms/transport";
 import { ADDRESS_REFUSAL } from "../lib/memberEmails";
-import { forgetMemberEmails, ownerOfAddress } from "../repos/memberEmails";
+import { ensureContact } from "../lib/comms/contacts";
+import { permissionFor, suppressionsPortFor } from "../lib/comms/permissions";
+import { contactByEmailKey } from "../repos/commsContacts";
+import { attachAddress, forgetMemberEmails, ownerOfAddress } from "../repos/memberEmails";
 import { usersRepo } from "../repos/users";
 import { register as registerRecovery } from "./authRecovery";
 import { register } from "./memberEmails";
@@ -320,6 +323,35 @@ describe.skipIf(!configured)("one account, more than one address, on a real sche
     expect(await members.byEmail("lead.personal@example.test")).toBeNull();
     const main = await call("DELETE", `/api/me/email-addresses/${encodeURIComponent("ops@village.example.test")}`, "u-lead");
     expect(main.status).toBe(400);
+  });
+
+  it("a journey goes on at the main address when the address it was at is removed, with a pause that still runs", async () => {
+    await addMember("u-moves", "old@example.test");
+    const deps = { getPool: () => pool, members, suppressions: suppressionsPortFor(() => pool) };
+    const until = new Date(Date.now() + 86_400_000).toISOString();
+    const { id: old } = (await ensureContact(deps, { email: "old@example.test", userId: "u-moves", source: "account" }))!;
+    await q("INSERT INTO path_enrollments (id, person_key, user_id, contact_id, path_id, source, state) VALUES ('pe-moves', 'u-moves', 'u-moves', ?, 'resident', 'test', 'active')", [old]);
+    for (const [id, who] of [["e-moves", "u-moves"], ["e-other", "u-lead"]])
+      await q("INSERT INTO comms_enrollments (id, journey_key, journey_version, contact_id, subject_ref, facts) VALUES (?, 'path.resident', 1, ?, ?, ?)", [id, old, id, JSON.stringify({ userId: who, personKey: who })]);
+    await attachAddress(pool, { userId: "u-moves", email: "new@example.test", verifiedAt: new Date() });
+    expect((await call("POST", "/api/me/email-addresses/main", "u-moves", { email: "new@example.test" })).status).toBe(200);
+    expect((await call("DELETE", "/api/me/email-addresses/old%40example.test", "u-moves")).status).toBe(200);
+    const own = (await contactByEmailKey(pool, "new@example.test"))!;
+    expect(own.userId).toBe("u-moves");
+    expect(await q("SELECT id, contact_id, state FROM comms_enrollments WHERE id IN ('e-moves', 'e-other') ORDER BY id")).toEqual([
+      { id: "e-moves", contact_id: own.id, state: "active" },
+      { id: "e-other", contact_id: old, state: "active" },
+    ]);
+    expect(await q("SELECT contact_id FROM path_enrollments WHERE id = 'pe-moves'")).toEqual([{ contact_id: own.id }]);
+    expect((await permissionFor(deps, "new@example.test", "paths", own.id)).allowed).toBe(true);
+
+    // Back again, with the journey paused: the pause goes with it.
+    await attachAddress(pool, { userId: "u-moves", email: "old@example.test", verifiedAt: new Date() });
+    await q("INSERT INTO comms_permissions (contact_id, kind, state, basis, source, evidence) VALUES (?, 'paths', 'no', 'asked', 'preferences.pause', ?)", [own.id, JSON.stringify({ pausedUntil: until, holdOnly: true })]);
+    await call("POST", "/api/me/email-addresses/main", "u-moves", { email: "old@example.test" });
+    await call("DELETE", "/api/me/email-addresses/new%40example.test", "u-moves");
+    expect(await q("SELECT contact_id FROM comms_enrollments WHERE id = 'e-moves'")).toEqual([{ contact_id: old }]);
+    expect(await permissionFor(deps, "old@example.test", "paths", old)).toMatchObject({ allowed: false, why: "paused by the person" });
   });
 
   it("the erasure takes every extra address and the choice with the person", async () => {

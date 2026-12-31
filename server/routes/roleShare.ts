@@ -65,7 +65,6 @@ export function roleShareMeta(role: ShareableRole, roles: readonly ShareableRole
     delete meta.imageType;
   }
   meta.type = "article";
-  meta.url = origin ? origin + path : "";
   return meta;
 }
 

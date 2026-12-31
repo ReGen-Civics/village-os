@@ -3,13 +3,15 @@
  * who've applied ... for now just a csv file for the list would be great"). The file and who may have it are the
  * server's (server/routes/applicantsExport.ts): admins and founders, a person, never an agent.
  *
+ * It stands in a small menu at the end of the board's tools (23 Dec 2026: it took a row of its own above every person).
  * It asks for the role choices first, and draws NOTHING when that is refused, so a reader who may not download sees no
- * button at all. The file carries names, addresses, what each person proposed for, its kind, its stage, the day,
+ * menu at all. The file carries names, addresses, what each person proposed for, its kind, its stage, the day,
  * whether they said yes to letters and whether they are already a member; never an answer, a reference, a note or a vote.
  */
 import { useEffect, useId, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
+import SmallMenu from "./SmallMenu";
 
 type RoleChoice = { id: string; name: string };
 
@@ -37,6 +39,7 @@ export default function ApplicantsDownload({ token }: { token: string }) {
   if (!roles) return null;
 
   const download = async () => {
+    if (busy) return;
     setBusy(true);
     setError("");
     try {
@@ -60,10 +63,10 @@ export default function ApplicantsDownload({ token }: { token: string }) {
   };
 
   return (
-    <div className="gate-chips" role="group" aria-label={t({ message: "Download applicants", context: "admin gate board, the applicants download, read aloud" })} data-gate-applicants-download="">
-      <label className="gate-filter gate-chip" htmlFor={selectId}>
-        <span>{t({ message: "Download for", context: "admin gate board, the applicants download: the label of its choice of role (one role, or every role and joining form)" })}</span>
-        <select id={selectId} value={role} onChange={(e) => setRole(e.target.value)} data-gate-applicants-role="">
+    <SmallMenu name="download" label={t({ message: "Download applicants", context: "admin gate board, the applicants download, read aloud" })}>
+      <label className="gate-field" htmlFor={selectId} data-gate-applicants-download="">
+        <span className="gate-small">{t({ message: "Download for", context: "admin gate board, the applicants download: the label of its choice of role (one role, or every role and joining form)" })}</span>
+        <select id={selectId} className="gate-input" value={role} onChange={(e) => setRole(e.target.value)} data-gate-applicants-role="">
           <option value="">{t({ message: "Every role and joining form", context: "admin gate board, the applicants download's all choice" })}</option>
           {roles.map((r) => (
             <option key={r.id} value={r.id}>
@@ -72,7 +75,8 @@ export default function ApplicantsDownload({ token }: { token: string }) {
           ))}
         </select>
       </label>
-      <button type="button" className="gate-open" onClick={() => void download()} disabled={busy} data-gate-applicants-csv="">
+      {/* Never `disabled` while it runs: a pressed button that goes dead gives its focus away, and the menu closes on it. */}
+      <button type="button" onClick={() => void download()} aria-disabled={busy} data-gate-applicants-csv="">
         {busy ? t({ message: "Preparing the list...", context: "admin gate board, the applicants download while it runs" }) : t({ message: "Download applicants (CSV)", context: "admin gate board, the applicants download button" })}
       </button>
       {error && (
@@ -80,6 +84,6 @@ export default function ApplicantsDownload({ token }: { token: string }) {
           {error}
         </p>
       )}
-    </div>
+    </SmallMenu>
   );
 }

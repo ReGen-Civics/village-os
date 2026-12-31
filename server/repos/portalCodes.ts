@@ -3,6 +3,7 @@
  * server/lib/entranceCode.ts). Read and written only by the entrance's own routes.
  */
 import type { Pool, RowDataPacket } from "mysql2/promise";
+import { EMAIL_KEY_IS, twice } from "./exactAddress";
 
 export interface PortalCode {
   id: string;
@@ -59,11 +60,11 @@ export async function takePortalCode(db: Pool, id: string, at: Date): Promise<bo
 
 /** Codes sent to one address since a moment, for the per-address limit. */
 export async function codesSentTo(db: Pool, emailKey: string, since: Date): Promise<number> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM portal_codes WHERE email_key = ? AND created_at >= ?", [emailKey, since]);
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT COUNT(*) AS n FROM portal_codes WHERE ${EMAIL_KEY_IS} AND created_at >= ?`, [...twice(emailKey), since]);
   return Number(rows[0]?.n ?? 0);
 }
 
 /** A forgotten person's codes go with their entries. */
 export async function deletePortalCodesFor(db: Pool, emailKey: string): Promise<void> {
-  await db.query("DELETE FROM portal_codes WHERE email_key = ?", [emailKey]);
+  await db.query(`DELETE FROM portal_codes WHERE ${EMAIL_KEY_IS}`, twice(emailKey));
 }

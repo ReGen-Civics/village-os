@@ -25,6 +25,7 @@ import {
 } from "./letters";
 import { journeyOutcomes } from "./outcomes";
 import { gatheringSizes, pathSizes } from "../../repos/commsLetters";
+import { attachAddress } from "../../repos/memberEmails";
 import { createPermissionFor, suppressionsPortFor, unsubscribe, type PeopleDeps } from "./permissions";
 import { drain, type CommsMode, type PostOfficeDeps } from "./postOffice";
 import type { Transport, TransportMessage } from "./transport";
@@ -182,6 +183,37 @@ describe.skipIf(!configured)("letters, against a provisioned schema", () => {
     expect(came.note).toBeNull();
     expect((await gatheringSizes(pool, ["ev-l"])).get("ev-l")).toEqual({ size: 1, came: true });
     expect((await gatheringSizes(pool, [])).size).toBe(0);
+  });
+
+  it("a member who came is written to once, at the main address when it said yes and at another of theirs when only that did", async () => {
+    const came = async (eventId: string, extra: { letters: boolean }) => {
+      const who = await person("Fern Member", { member: true });
+      await exec("UPDATE users SET email_verified_at = NOW() WHERE id = ?", [who.userId]);
+      await exec("UPDATE comms_contacts SET user_id = NULL WHERE id = ?", [who.id]);
+      const second = await person("Fern Work", { letters: extra.letters });
+      await exec("INSERT INTO event_attendance (event_id, person_key, status, marked_by) VALUES (?, ?, 'came', 'host')", [eventId, who.userId]);
+      await attachAddress(pool, { userId: who.userId as string, email: second.email, verifiedAt: new Date() });
+      return { who, second };
+    };
+    const reached = async (eventId: string) => {
+      const r = await resolveAudience(deps(), { kind: "gathering", eventId });
+      return { to: r.recipients.map((c) => c.email), leftOut: r.leftOut };
+    };
+    for (const letters of [false, true]) {
+      const { who } = await came(`ev-one-${letters}`, { letters });
+      expect(await reached(`ev-one-${letters}`), `the second said yes: ${letters}`).toEqual({ to: [who.email], leftOut: 0 });
+      await exec("UPDATE comms_contacts SET user_id = ? WHERE id = ?", [who.userId, who.id]);
+      expect(await reached(`ev-one-${letters}`)).toEqual({ to: [who.email], leftOut: 0 });
+    }
+    const { who, second } = await came("ev-other", { letters: true });
+    await exec("DELETE FROM comms_permissions WHERE contact_id = ?", [who.id]);
+    expect(await reached("ev-other")).toEqual({ to: [second.email], leftOut: 0 });
+    // Came as a guest at the second address too: still one person, and one letter.
+    const both = await came("ev-both", { letters: true });
+    await exec("INSERT INTO event_attendance (event_id, person_key, status, marked_by) VALUES (?, ?, 'came', 'host')", ["ev-both", `guest:${both.second.id}`]);
+    expect((await reached("ev-both")).to).toHaveLength(1);
+    // Nobody in the cases below is one of these.
+    await exec("DELETE FROM comms_permissions WHERE contact_id IN (SELECT id FROM comms_contacts WHERE name LIKE 'Fern%')");
   });
 
   it("refuses a stale confirmation", async () => {

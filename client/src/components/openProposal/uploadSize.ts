@@ -7,6 +7,7 @@
  * Only what is sent counts: recordings and clips go only with the applicant's tick.
  */
 import { CLIP_MAX_BYTES, FILE_MAX_BYTES, FILES_MAX, TAKE_MAX_BYTES, TAKES_MAX, UPLOAD_ENVELOPE_BYTES, uploadTotalMax } from "@shared/applyLimits";
+import { kindNamed } from "@shared/proposalAttachments";
 
 interface Sized {
   size: number;
@@ -40,6 +41,7 @@ export function attachmentRoom(clipsMax: number): number {
 export type UploadProblem =
   | { kind: "tooManyFiles"; extra: number }
   | { kind: "fileTooBig"; name: string }
+  | { kind: "fileWrongKind"; name: string }
   | { kind: "takeTooBig" }
   | { kind: "clipTooBig" }
   | { kind: "tooBigTogether"; over: number }
@@ -50,6 +52,8 @@ export function uploadProblem(files: readonly (Sized & { name: string })[], voic
   if (files.length > FILES_MAX) return { kind: "tooManyFiles", extra: files.length - FILES_MAX };
   const big = files.find((f) => f.size > FILE_MAX_BYTES);
   if (big) return { kind: "fileTooBig", name: big.name };
+  const odd = files.find((f) => !kindNamed(f.name));
+  if (odd) return { kind: "fileWrongKind", name: odd.name };
   if (voice.consent) {
     if (voice.takes.slice(0, TAKES_MAX).some((t) => t.blob.size > TAKE_MAX_BYTES)) return { kind: "takeTooBig" };
     if (voice.clips.some((c) => c.blob.size > CLIP_MAX_BYTES)) return { kind: "clipTooBig" };

@@ -140,11 +140,11 @@ export async function seatFacts(pool: Pool, input: SeatFactsInput): Promise<{ kn
   });
   if (!beings.known || beings.roleIds.length === 0 || roll.length === 0) return plain();
 
-  const representatives = new Set(await holdersOfRoles(pool, beings.roleIds));
+  const at = input.at ?? new Date();
+  const representatives = new Set(await holdersOfRoles(pool, beings.roleIds, at));
   if (representatives.size === 0) return plain();
 
   const cycles = Math.max(1, Math.trunc(Number(input.absentCycles) || ABSENT_CYCLES_DEFAULT));
-  const at = input.at ?? new Date();
   const since = input.clock.startOf(input.clock.cycleNumberAt(at) - (cycles - 1));
   const onTheRoll = roll.filter((s) => representatives.has(String(s.userId))).map((s) => String(s.userId));
   const spoken = new Set<string>();

@@ -42,6 +42,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { provisionTestDb, testDbConfigured, type TestDb, E2E_BOOT_DEADLINE_MS, waitForPortFree } from "./db/testDb";
 import { makeSetPasswordToken, SET_PASSWORD_LINK_REFUSAL, signTokenPayload } from "./lib/memberTokens";
 import { makeEmailVerifyToken } from "./lib/emailVerification";
+import { NO_EMAIL_ANSWER } from "./routes/authRecovery";
 
 const DB_CONFIGURED = testDbConfigured();
 if (!DB_CONFIGURED) {
@@ -843,8 +844,6 @@ describe.skipIf(!DB_CONFIGURED)("attacks the callback has to refuse", () => {
 });
 
 describe.skipIf(!DB_CONFIGURED)("forgot-password no longer strands an account with no password", () => {
-  const sameAnswer = "If an account exists for that address, a link to set a new password is on its way.";
-
   async function forgot(email: string) {
     const res = await fetch(`${BASE}/api/auth/forgot-password`, {
       method: "POST",
@@ -863,7 +862,8 @@ describe.skipIf(!DB_CONFIGURED)("forgot-password no longer strands an account wi
     const withoutPassword = await forgot("locked-out-founder@example.com");
     for (const r of [unknown, withPassword, withoutPassword]) {
       expect(r.status).toBe(200);
-      expect(r.body).toEqual({ success: true, message: sameAnswer });
+      // This suite's village sends no email, and the answer says that, in the same words for all three.
+      expect(r.body).toEqual({ success: true, sendsEmail: false, message: NO_EMAIL_ANSWER });
     }
   });
 
@@ -983,6 +983,8 @@ describe.skipIf(!DB_CONFIGURED)("a set-password link works once, and never outli
     const unopened = makeSetPasswordToken(TOKEN_SECRET, rowan.id, (await stored(rowan.id)).version);
     const out = await fetch(`${BASE}/api/auth/logout`, { method: "POST", headers: { Authorization: `Bearer ${newSession}` } }); // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
     expect(out.status).toBe(200);
+    // The visit at a village's entrance ends with the session, so whoever sits there next is nobody we know.
+    expect(out.headers.getSetCookie().join()).toMatch(/^vos_portal=; Max-Age=0; Path=\//);
     const after = await setPassword(unopened, "fifth-password-5");
     expect(after.status).toBe(401);
     expect(after.json?.error).toBe(SET_PASSWORD_LINK_REFUSAL.spent);

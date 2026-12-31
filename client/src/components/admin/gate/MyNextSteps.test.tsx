@@ -38,6 +38,8 @@ describe("My next steps", () => {
     const due = rowOf("op-b").querySelector("a") as HTMLAnchorElement;
     expect(due.textContent).toBe("Send them times to talk. There is no link for them to book");
     expect(due.getAttribute("href")).toMatch(/id=op-b#walk-act$/);
+    // Reading somebody opens on the person.
+    expect(rowOf("op-g").querySelector("a")?.getAttribute("href")).toMatch(/id=op-g$/);
     expect(rowOf("op-a").textContent).toContain("Ana books a time to talk first. Then:");
     expect(rowOf("op-a").textContent).toContain("Write up your conversation (Chef Lead)");
     expect(rowOf("op-c").textContent).toContain("The circle is reading it. Then:");

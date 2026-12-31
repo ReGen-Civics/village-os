@@ -57,6 +57,7 @@ export default function SeatTermField({
   describedBy,
   now,
   byVote = false,
+  sitsUntil = null,
 }: {
   /** A civil date, YYYY-MM-DD, or empty for "with the season". */
   value: string;
@@ -77,13 +78,15 @@ export default function SeatTermField({
    * season payload forecasts. Every other form seats somebody now.
    */
   byVote?: boolean;
+  /** The day their place there ends, for somebody who sits there and is asked for again: the new term starts then. */
+  sitsUntil?: string | null;
 }) {
   const { t } = useLingui();
   const season = useSeason();
   const autoId = useId();
   const id = inputId ?? autoId;
   const lineId = `${id}-term`;
-  const starts = season ? voteStartsAt(season, byVote) : null;
+  const starts = season ? voteStartsAt(season, byVote, sitsUntil) : null;
   const bounds = season ? pickerBounds(season, capAtSeasonEnd, starts) : {};
   const preview = season ? previewSeatTerm(season, { requestedEndsOn: value, capAtSeasonEnd, now, startsNoEarlierThan: starts }) : null;
 

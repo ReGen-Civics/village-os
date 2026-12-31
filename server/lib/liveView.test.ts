@@ -58,6 +58,14 @@ describe("the live view middleware", () => {
     expect(r.headers["X-Live-View"]).toBe("read-only");
   });
 
+  it("never reads what a camp's guests told their hosts, though its holder may host the camp", async () => {
+    for (const path of ["/api/camp/desk", "/api/camp/desk/private", "/api/camp/me", "/API/Camp/%64esk/"]) {
+      const r = await run(deps(), "GET", path);
+      expect([path, r.status, r.body?.error, r.next]).toEqual([path, 403, "live_view_refused", false]);
+    }
+    expect((await run(deps(), "GET", "/api/camp/door")).next).toBe(true);
+  });
+
   it("marks every read it serves to be answered as a plain member, so an admin holder reads no more than a member", async () => {
     const req: any = { method: "GET", path: "/api/org/role-card/r1", headers: { authorization: `Bearer ${TOKEN}` } };
     const res: any = { status() { return res; }, json() { return res; }, setHeader() {} };

@@ -16,6 +16,7 @@
  * body's reader (`openBodyOf`) never sees them, and they name nobody, so the
  * tidy job's anonymising leaves them as they are.
  */
+import { emailKeyOf } from "../../shared/comms/address";
 import { overLimitOf, type OverLimitStamp } from "../../shared/commitmentLimit";
 import { heldSplitsOf, type HeldSplit } from "../../shared/proposalCompare";
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
@@ -23,6 +24,7 @@ import { openBodyOf, OPEN_PROPOSAL_STATUSES, type OpenProposalBody, type OpenPro
 import { OPEN_INVITE_PREFIX, type OpenDecision } from "../../shared/openProposalDecide";
 import type { EnglishWords, WrittenWords } from "../../shared/voiceNotes";
 import { deleteReferencesOf } from "./applicantOnboarding";
+import { EMAIL_KEY_IS, twice } from "./exactAddress";
 
 type Db = Pool | PoolConnection;
 
@@ -323,8 +325,8 @@ export async function proposalsForAgent(db: Db, agentUserId: string, statuses: r
 /** Every adopted proposal from one address (its folded key), oldest decision first. */
 export async function adoptedForAddress(db: Db, emailKey: string): Promise<StoredOpenProposal[]> {
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'adopted' AND email_key = ? ORDER BY decided_at, id`,
-    [emailKey],
+    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'adopted' AND ${EMAIL_KEY_IS} ORDER BY decided_at, id`,
+    twice(emailKey),
   );
   return rows.map(rowOf);
 }
@@ -355,8 +357,8 @@ export async function buddyOf(db: Db, id: string): Promise<string | null> {
 export async function adoptedFromAddress(db: Db, emailKey: string): Promise<StoredOpenProposal[]> {
   if (!emailKey) return [];
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'adopted' AND email_key = ? AND anonymised_at IS NULL ORDER BY decided_at DESC, id LIMIT 5`,
-    [emailKey],
+    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'adopted' AND ${EMAIL_KEY_IS} AND anonymised_at IS NULL ORDER BY decided_at DESC, id LIMIT 5`,
+    twice(emailKey),
   );
   return rows.map(rowOf);
 }
@@ -371,8 +373,8 @@ export async function isAnonymised(db: Db, id: string): Promise<boolean> {
 export async function pagesAtAddress(db: Db, emailKey: string, limit = 3): Promise<StoredOpenProposal[]> {
   if (!emailKey) return [];
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status <> 'unconfirmed' AND email_key = ? AND anonymised_at IS NULL ORDER BY created_at DESC, id LIMIT ?`,
-    [emailKey, limit],
+    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status <> 'unconfirmed' AND ${EMAIL_KEY_IS} AND anonymised_at IS NULL ORDER BY created_at DESC, id LIMIT ?`,
+    [...twice(emailKey), limit],
   );
   return rows.map(rowOf);
 }
@@ -380,8 +382,8 @@ export async function pagesAtAddress(db: Db, emailKey: string, limit = 3): Promi
 export async function waitingAllFromAddress(db: Db, emailKey: string): Promise<StoredOpenProposal[]> {
   if (!emailKey) return [];
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'confirmed' AND email_key = ? AND anonymised_at IS NULL ORDER BY created_at DESC, id LIMIT 20`,
-    [emailKey],
+    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'confirmed' AND ${EMAIL_KEY_IS} AND anonymised_at IS NULL ORDER BY created_at DESC, id LIMIT 20`,
+    twice(emailKey),
   );
   return rows.map(rowOf);
 }
@@ -389,8 +391,8 @@ export async function waitingAllFromAddress(db: Db, emailKey: string): Promise<S
 export async function waitingFromAddress(db: Db, emailKey: string, roleIds: readonly string[]): Promise<StoredOpenProposal | null> {
   if (!emailKey || roleIds.length === 0) return null;
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'confirmed' AND email_key = ? AND anonymised_at IS NULL ORDER BY created_at, id LIMIT 50`,
-    [emailKey],
+    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'confirmed' AND ${EMAIL_KEY_IS} AND anonymised_at IS NULL ORDER BY created_at, id LIMIT 50`,
+    twice(emailKey),
   );
   return rows.map(rowOf).find((p) => p.body.roles.some((r) => roleIds.includes(r.roleId))) ?? null;
 }
@@ -459,6 +461,22 @@ export const ANONYMISE_KEEPS = ["kind", "roles", "why", "aim", "term", "card", "
 
 const REMOVE_PERSONAL = `JSON_REMOVE(COALESCE(body_json, JSON_OBJECT()), ${ANONYMISE_REMOVES.map((path) => `'${path}'`).join(", ")})`;
 
+/** The address each of these proposals came from, as its key. One whose address is gone is left out. */
+export async function addressesOfProposals(db: Db, ids: readonly string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const [rows] = await db.query<RowDataPacket[]>("SELECT id, email FROM open_role_proposals WHERE id IN (?) AND email IS NOT NULL", [[...ids]]);
+  return new Map(rows.map((r) => [String(r.id), emailKeyOf(String(r.email))]));
+}
+
+/** The versions of the membership letter that applications from this address aligned with, once the address was confirmed. */
+export async function letterVersionsFrom(db: Db, emailKey: string): Promise<Set<string>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT DISTINCT JSON_UNQUOTE(JSON_EXTRACT(body_json, '$.membership.letterVersion')) AS version FROM open_role_proposals WHERE ${EMAIL_KEY_IS} AND confirmed_at IS NOT NULL AND JSON_EXTRACT(body_json, '$.addressUnconfirmed') IS NULL`,
+    twice(emailKey),
+  );
+  return new Set(rows.map((r) => String(r.version ?? "")).filter(Boolean));
+}
+
 /**
  * A MEMBER'S OWN PUBLIC APPLICATIONS, for their erasure (security sweep, 14 Nov
  * 2026): every one not yet anonymised made from their address, and every one
@@ -467,7 +485,7 @@ const REMOVE_PERSONAL = `JSON_REMOVE(COALESCE(body_json, JSON_OBJECT()), ${ANONY
 export async function openProposalsOfMember(db: Db, who: { emailKey: string; userId: string }): Promise<string[]> {
   const ids = new Set<string>();
   if (who.emailKey) {
-    const [rows] = await db.query<RowDataPacket[]>("SELECT id FROM open_role_proposals WHERE email_key = ? AND anonymised_at IS NULL", [who.emailKey]);
+    const [rows] = await db.query<RowDataPacket[]>(`SELECT id FROM open_role_proposals WHERE ${EMAIL_KEY_IS} AND anonymised_at IS NULL`, twice(who.emailKey));
     for (const r of rows) ids.add(String(r.id));
   }
   if (who.userId) {

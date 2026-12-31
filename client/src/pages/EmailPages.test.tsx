@@ -164,6 +164,37 @@ describe("the pages an email links to", () => {
     expect(writes()).toEqual([{ url: "/api/comms/action?t=tok-action&lang=en", method: "POST", body: { choice: "yes", text: null } }]);
   });
 
+  it("draws a choice that is a link as a link to a path on the village's own site, and posts nothing", async () => {
+    at("/email/a?t=tok-price");
+    const described = {
+      purpose: "rsvp_next",
+      title: "This gathering has a price",
+      paragraphs: ["The price is 5 credits."],
+      choices: [{ value: "see", label: "See the gathering", primary: true, href: "/events?e=abc.def" }],
+      current: null,
+    };
+    stubFetch(() => ({ status: 200, body: { purpose: "rsvp_next", description: described } }));
+    render(<EmailAction />);
+    expect(await screen.findByRole("heading", { name: "This gathering has a price" })).toBeTruthy();
+    const link = screen.getByRole("link", { name: "See the gathering" });
+    expect(link.getAttribute("href")).toBe("/events?e=abc.def");
+    expect(screen.queryByRole("button", { name: "See the gathering" })).toBeNull();
+    await userEvent.click(link);
+    expect(writes()).toEqual([]);
+  });
+
+  it("draws no link, and no button, for an address that is not a path on the village's own site", async () => {
+    for (const bad of ["//elsewhere", "//elsewhere/events", "https://elsewhere.example/x", "javascript:alert(1)", "/\\evil", "events"]) {
+      cleanup();
+      at("/email/a?t=tok-bad");
+      stubFetch(() => ({ status: 200, body: { purpose: "rsvp_next", description: { purpose: "rsvp_next", title: "Priced", paragraphs: [], choices: [{ value: "see", label: "See the gathering", href: bad }], current: null } } }));
+      render(<EmailAction />);
+      expect(await screen.findByRole("heading", { name: "Priced" })).toBeTruthy();
+      expect(screen.queryByRole("link", { name: "See the gathering" }), bad).toBeNull();
+      expect(screen.queryByRole("button", { name: "See the gathering" }), bad).toBeNull();
+    }
+  });
+
   it("says how to get a link when there is none, and calls nothing", async () => {
     at("/email/preferences");
     stubFetch(() => ({ status: 500, body: null }));

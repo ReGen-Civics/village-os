@@ -58,6 +58,7 @@ import {
   mintConfirmation,
   recordPending,
 } from "../lib/identityConfirm";
+import { isAddressTaken } from "../repos/exactAddress";
 import { describeInvite, type InviteDoor } from "../lib/inviteDoor";
 import { readInviteToken } from "../lib/invites";
 import { refuse } from "../lib/refuse";
@@ -591,6 +592,11 @@ export function register(app: Express, deps: GoogleAuthDeps): void {
         await deps.members.add(member);
       } catch (err) {
         if (inviter && state.invite) await deps.invites.release(state.invite, userId).catch(() => undefined);
+        if (isAddressTaken(err)) {
+          // The UNIQUE key has no place for this address. Refused, and nobody is named.
+          console.warn(`[oauth] Google sign-in refused for ${identity.sub}: its address has no place of its own here`);
+          return failTo(res, "account_unavailable");
+        }
         throw err;
       }
       deps.onMemberJoined(member);

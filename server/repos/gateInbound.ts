@@ -51,3 +51,9 @@ export async function readInbound(db: Pool, id: string): Promise<InboundRow | nu
   const r = (rows as any[])[0];
   return r ? rowOf(r) : null;
 }
+
+/** Every form's id, kind and sender, and whether it carries an address at all: never the address. */
+export async function listFormSenders(db: Pool): Promise<Array<{ id: string; type: string; userId: string | null; hasAddress: boolean }>> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT id, type, status, data, user_id, user_name, submitted_at FROM submissions");
+  return (rows as any[]).map(rowOf).map((r) => ({ id: r.id, type: r.type, userId: r.userId, hasAddress: typeof r.data.email === "string" && r.data.email.trim() !== "" }));
+}

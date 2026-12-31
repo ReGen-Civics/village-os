@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { askedFor, buildAct, GUIDE_ACT_WORDS, readEdit, readGuideAct, type ActContext, type ActPermits } from "./guideActs";
+import { inventedCall } from "./wholeCall.fixture";
 
 const REF = "op-0123456789abcdef0123";
 const ALL: ActPermits = { mayReview: true, mayDecline: true, mayShortlist: true, mayAskReferences: true, mayWrite: true, mayNote: true };
@@ -33,6 +34,17 @@ describe("readGuideAct", () => {
     expect(cited.ok && cited.basis).toEqual({ kind: "comment", by: "Bea", at: "2026-12-09T10:00:00.000Z", text: "We agreed to invite Ana." });
     // A letter or a note decides nothing, so it needs no basis.
     expect(readGuideAct({ kind: "note", ref: REF, text: "Bea, could you write up your conversation with Ana?" }, ctx(ALL), "follow-ups").ok).toBe(true);
+  });
+
+  it("quotes a whole call by its opening, word for word, so the card stays a card", () => {
+    const call = inventedCall(65_000);
+    const contexts = ctx(ALL);
+    contexts.get(REF)!.comments = new Map([[`${REF}#1`, { by: "Bea", at: "2026-12-20T10:00:00.000Z", text: call }]]);
+    const cited = readGuideAct({ kind: "invite", ref: REF, because: `${REF}#1` }, contexts, "do the follow-ups");
+    if (!cited.ok || cited.basis?.kind !== "comment") throw new Error("the comment is the basis");
+    expect(cited.basis.text.length).toBeLessThan(500);
+    expect(cited.basis.text.endsWith("…")).toBe(true);
+    expect(call.startsWith(cited.basis.text.slice(0, -1))).toBe(true);
   });
 
   it("reads Spanish asks too", () => {

@@ -44,6 +44,7 @@ import { INTERESTS, OPENED_ROLE_META, safeNext, type EntranceProblem, type Inter
 import { firstDrawDone } from "@/lib/afterFirstView";
 import { useModule } from "@/modules/ModuleProvider";
 import { crowdpoolIsOn, portalDestination } from "@/components/crowdpool/doors";
+import { useColourMode } from "@/lib/colourMode";
 
 /**
  * The film behind the entrance, for the code step (EntranceCode.tsx), handed over as a value of this file's own: the
@@ -171,12 +172,17 @@ export function whenCheckNeeded(el: Element, start: () => void, win: Window & { 
   };
 }
 
-/** The Turnstile widget, rendered once the script arrives. Answers its token through `onToken`. */
+/**
+ * The Turnstile widget, rendered once the script arrives. Answers its token through `onToken`. It is drawn in the
+ * page's own look (lib/colourMode.ts) and drawn again when the visitor changes it: left to choose for itself it
+ * followed the device, and stood white inside the night card (the visitor audit, 27 Dec 2026).
+ */
 function HumanCheck({ siteKey, onToken, locale }: { siteKey: string; onToken: (token: string) => void; locale: string }) {
   const { t } = useLingui();
   const box = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const [wanted, setWanted] = useState(false);
+  const look = useColourMode();
   useEffect(() => {
     if (!box.current) return;
     return whenCheckNeeded(box.current, () => setWanted(true));
@@ -193,7 +199,7 @@ function HumanCheck({ siteKey, onToken, locale }: { siteKey: string; onToken: (t
           callback: onToken,
           "expired-callback": () => onToken(""),
           "error-callback": () => setFailed(true),
-          theme: "auto",
+          theme: look,
           language: locale,
         });
       })
@@ -202,7 +208,7 @@ function HumanCheck({ siteKey, onToken, locale }: { siteKey: string; onToken: (t
       live = false;
       if (id && window.turnstile) window.turnstile.remove(id);
     };
-  }, [wanted, siteKey, onToken, locale]);
+  }, [wanted, siteKey, onToken, locale, look]);
   return (
     <div className="flex flex-col gap-2">
       <div ref={box} className="min-h-16" />
@@ -315,7 +321,7 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
   /** The welcome: on the card, or on the video's first screen when the village set a video. */
   const intro = (onVideo: boolean) => (
     <header className={onVideo ? "flex flex-col gap-3 sm:gap-4" : "flex flex-col gap-4"}>
-      <span className={onVideo ? ON_VIDEO.ring : "inline-flex size-12 items-center justify-center rounded-full border-2 border-notice text-notice"} aria-hidden="true">
+      <span className={onVideo ? ON_VIDEO.ring : "inline-flex size-12 items-center justify-center rounded-full border-2 border-notice text-notice"} aria-hidden="true" data-entrance-ring="">
         <DoorOpen className="size-6" />
       </span>
       <p className={onVideo ? ON_VIDEO.eyebrow : EYEBROW}>{t({ message: "The portal", context: "portal entrance: eyebrow" })}</p>
@@ -351,7 +357,7 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
   const signIn = `/login?next=${encodeURIComponent(next)}`;
 
   return (
-    <Layout headerScrollsOnPhone atTheDoor>
+    <Layout headerScrollsOnPhone atEntrance>
       <div className={backdrop ? `${WORLD} ${VIDEO_WORLD}` : WORLD}>
         {backdrop && <style>{DOOR_SHEET}</style>}
         {backdrop && <EntranceBackdrop backdrop={backdrop} />}
@@ -432,7 +438,7 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
                 {INTERESTS.map((k) => (
                   <label
                     key={k}
-                    className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${interest === k ? "border-notice bg-notice text-background" : "border-border bg-muted text-foreground hover:border-notice"}`}
+                    className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors by-keys:ring-2 by-keys:ring-ring ${interest === k ? "border-notice bg-notice text-background" : "border-border bg-muted text-foreground hover:border-notice"}`}
                   >
                     <input type="radio" name="interest" value={k} checked={interest === k} onChange={() => setInterest(k)} className="sr-only" />
                     {interestWords[k]}

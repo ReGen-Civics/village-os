@@ -18,7 +18,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { fetchGameMe, type GameMe } from "@/lib/gameApi";
 import { firstViewDone } from "@/lib/afterFirstView";
 import { onProfileRefresh } from "@/lib/profileRefresh";
-import { civilDay, visitorFacts, yourPathAll, type PathAnswer, type PathMilestone, type ProposalFacts } from "@shared/yourPath";
+import { civilDay, outsidePathAll, visitorFacts, type PathAnswer, type PathMilestone, type ProposalFacts } from "@shared/yourPath";
 
 export interface PathView extends PathAnswer {
   today: string;
@@ -42,7 +42,7 @@ export function rememberPath(me: Pick<GameMe, "path"> | null | undefined): void 
 }
 
 export function visitorPath(now: Date = new Date(), proposals: ProposalFacts[] = []): PathView {
-  const all = yourPathAll(visitorFacts(now, "UTC", null, proposals));
+  const all = outsidePathAll(visitorFacts(now, "UTC", null, proposals));
   return { ...all[0], today: civilDay(now, "UTC"), also: all.slice(1), dates: {}, visitor: true };
 }
 

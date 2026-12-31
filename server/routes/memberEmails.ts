@@ -36,12 +36,12 @@ import {
   deliveryChoiceOf,
   detachAddress,
   extrasFor,
-  mainAddressOwner,
+  accountInTheWay,
   makeMainAddress,
-  ownerOfAddress,
   setDelivery,
 } from "../repos/memberEmails";
 import { refuse } from "../lib/refuse";
+import { journeysToMain } from "../repos/answersByAddress";
 
 /** What this module reaches. The complete list. */
 export interface MemberEmailsDeps {
@@ -56,7 +56,7 @@ export interface MemberEmailsDeps {
   overLimit(bucket: string, max: number, windowMs: number): Promise<boolean>;
   clientIp(req: Request): string;
   /** The one mail door, as essential mail: the post office, urgent, to exactly the address named. */
-  sendEmail(opts: { to: string[]; subject: string; html: string; text?: string; origin?: string }): Promise<{ sent: boolean; reason?: string }>;
+  sendEmail(opts: { to: string[]; subject: string; keptSubject?: string; html: string; text?: string; origin?: string }): Promise<{ sent: boolean; reason?: string }>;
   escapeHtml(s: string): string;
   projectName(): string;
   recordAudit(text: string, userId: string): void;
@@ -116,7 +116,7 @@ export function register(app: Express, deps: MemberEmailsDeps): void {
     }
     const pool = deps.getPool();
     const extras = await extrasFor(pool, me.id);
-    const owner = address ? ((await mainAddressOwner(pool, address)) ?? (await ownerOfAddress(pool, address))?.userId ?? null) : null;
+    const owner = address ? await accountInTheWay(pool, address) : null;
     const refusal = addressRefusal({ address, account: me, extras, ownerElsewhere: owner });
     if (refusal) return res.status(refusal === ADDRESS_REFUSAL.takenElsewhere ? 409 : 400).json({ error: refusal });
 
@@ -167,7 +167,7 @@ export function register(app: Express, deps: MemberEmailsDeps): void {
     // The world may have moved since the code was mailed: asked again, then the
     // table's primary key refuses a second account for the same address.
     const pool = deps.getPool();
-    const owner = (await mainAddressOwner(pool, address)) ?? (await ownerOfAddress(pool, address))?.userId ?? null;
+    const owner = await accountInTheWay(pool, address);
     const refusal = addressRefusal({ address, account: saved, extras: await extrasFor(pool, me.id), ownerElsewhere: owner });
     if (refusal) return res.status(409).json({ error: refusal });
     const attached = await attachAddress(pool, { userId: me.id, email: address, verifiedAt: new Date() });
@@ -187,6 +187,7 @@ export function register(app: Express, deps: MemberEmailsDeps): void {
     }
     const before = await extrasFor(pool, me.id);
     const wasTarget = deliveryExtra(before) === address;
+    if (before.some((e) => e.email === address)) await journeysToMain(pool, me, address);
     if (!(await detachAddress(pool, me.id, address))) return refuse(res, 404, "member.addressNotAttachedAccount", "That address is not attached to your account.");
     // Mail that went to the removed address comes home to the main one. The
     // pure rule already falls back when no extra is left; this makes the stored

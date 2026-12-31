@@ -20,8 +20,8 @@
 import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import type { Pool } from "mysql2/promise";
 import { leadApprovalSubject, type LeadApprovalSubject, type LeadApprovedKind, type LeadSeatFacts } from "../../shared/agentAdmin";
-import { APPROVAL_RECORD_KIND, approvalRecordKey, approvalRecordPayload, readApprovalRecordPayload, type ApprovalRecordPayload } from "../../shared/agentApprovalRecord";
-import { enqueue, type OutboxKind } from "../repos/memberTaskFeedback";
+import { APPROVAL_RECORD_KIND, approvalRecordKey, approvalRecordPayload, CONFIRMED_IN_APP_MARK, confirmedInAppAt, memoryReasonOf, NOT_CONFIRMED_IN_APP, readApprovalRecordPayload, type ApprovalRecordPayload, type MemoryReason } from "../../shared/agentApprovalRecord";
+import { enqueue, OUTBOX_MAX_TRIES, type OutboxKind } from "../repos/memberTaskFeedback";
 import { APPROVAL_EVENT_ENTITY, APPROVAL_REFUSED_ENTITY, approvalEventExists, approvalOutboxRows, recentApprovalEvents } from "../repos/agentApprovals";
 import { listSeatGroupLinks, liveSeatingHeader, seatHeader } from "../repos/seatPowerGroups";
 import { recordEvent } from "./events";
@@ -105,11 +105,8 @@ export const queueToMemory = (pool: Pool): QueueRecord => (key, payload) =>
  * person approved anything. Every line this file writes says "the agent says X approved", never "approved by X".
  * The lasting fix is a person confirming the change in the app; until then the record must not read as verified.
  */
-/** The words a record carries once the holder pressed Yes in the app, read back by `recentApprovedWrites`. */
-export const CONFIRMED_IN_APP_MARK = "confirmed it in the app at";
-
 export const AGENT_SAYS = {
-  audit: (what: string, by: string, note: string) => `${what}. The agent says ${by} approved it: "${note}". No person confirmed this in the app`,
+  audit: (what: string, by: string, note: string) => `${what}. The agent says ${by} approved it: "${note}". ${NOT_CONFIRMED_IN_APP}`,
   /** The same, once the holder pressed Yes in the app (shared/agentWriteConfirm.ts): the press is a fact, the approval still the agent's statement. */
   confirmed: (what: string, by: string, note: string, holderId: string, at: string) =>
     `${what}. The agent says ${by} approved it: "${note}". The person who holds the agent (${holderId}) ${CONFIRMED_IN_APP_MARK} ${at}`,
@@ -197,6 +194,7 @@ export async function settleLeadApproval(
     approvalNote: a.approvalNote,
     summary: a.summary,
     at: (deps.now ?? (() => new Date()))(),
+    confirmedInAppAt: a.confirmed?.at ?? null,
   });
   try {
     await (deps.queue ?? queueToMemory(deps.pool))(approvalRecordKey(a.writeKey), payload);
@@ -218,9 +216,15 @@ export interface ApprovedWriteItem {
   approvalNote: string | null;
   /** The event's own line, for a write whose memory record is gone or was never queued. */
   text: string;
-  /** Where the memory record is: sent (the memory confirmed it), waiting, failed (retrying), held, dropped, or none queued. */
-  memory: "sent" | "waiting" | "failed" | "held" | "dropped" | "none";
+  /**
+   * Where the memory record is: sent (the memory confirmed it), waiting, failed (still trying, next at `memoryNextAt`),
+   * blocked (the connection may not save it; no try is spent), stopped (the tries are used up), held, dropped, or none queued.
+   */
+  memory: "sent" | "waiting" | "failed" | "blocked" | "stopped" | "held" | "dropped" | "none";
+  /** What the service answered, as stored. */
   memoryError: string | null;
+  memoryReason: MemoryReason | null;
+  memoryNextAt: string | null;
 }
 
 /** The recent approved writes, read from the audit events, with what the memory outbox says about each. */
@@ -236,7 +240,11 @@ export async function recentApprovedWrites(pool: Pool, limit = 50): Promise<Appr
         ? "sent"
         : row.status === "queued"
           ? "waiting"
-          : row.status === "failed" || row.status === "held" || row.status === "dropped"
+          : row.status === "failed" && row.attempts >= OUTBOX_MAX_TRIES
+            ? "stopped"
+            : row.status === "failed" && memoryReasonOf(row.lastError) === "needs_access"
+              ? "blocked"
+              : row.status === "failed" || row.status === "held" || row.status === "dropped"
             ? row.status
             : "waiting";
     return {
@@ -247,9 +255,11 @@ export async function recentApprovedWrites(pool: Pool, limit = 50): Promise<Appr
       approvedBy: p?.approvedBy ?? null,
       approvalNote: p?.approvalNote ?? null,
       text: e.text,
-      confirmedInApp: e.text.includes(CONFIRMED_IN_APP_MARK),
+      confirmedInApp: confirmedInAppAt(e.text) !== null,
       memory,
       memoryError: row?.lastError ?? null,
+      memoryReason: memoryReasonOf(row?.lastError ?? null),
+      memoryNextAt: row && (memory === "failed" || memory === "blocked") ? row.nextAt : null,
     };
   });
 }

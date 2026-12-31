@@ -23,7 +23,7 @@
 import http from "node:http";
 import express from "express";
 import type mysql from "mysql2/promise";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { escapeHtml } from "../lib/comms/mailer";
@@ -40,6 +40,7 @@ import { EMPTY_SECTIONS } from "../../shared/roleCardSections";
 import { scorecardHref } from "../lib/applicationReview";
 import { walkthroughHref } from "../lib/applicantOnboarding";
 import { ONBOARDING_WORDS } from "../../shared/applicantOnboarding";
+import { TRACK_SAYS } from "../../shared/trackSays";
 import { askConfirmation, decideConfirmation } from "../repos/agentWriteConfirmations";
 import { echoHash } from "../lib/agentTokens";
 import { moveOnAskSays, moveOnAskSummary, moveOnEchoOf, type MoveOnPreview } from "../../shared/moveOnAsk";
@@ -215,6 +216,16 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
 
   const app = (id: string) => `/api/governance/applications/${id}`;
   const walk = (id: string, as: string) => call("GET", `${app(id)}/walkthrough`, undefined, as);
+  /** The same read by somebody whose page is in Spanish (client/src/lib/readerLanguage.ts). */
+  const walkInSpanish = async (id: string, as: string) => {
+    state.viewer = as;
+    try {
+      const res = await fetch(`${base}${app(id)}/walkthrough`, { headers: { "X-Village-Locale": "es" } }); // module-review-ok: a test calling its own local server, never an outside host
+      return (await res.json()) as any;
+    } finally {
+      state.viewer = null;
+    }
+  };
   const refRows = (id: string) => q("SELECT id, position, name, contact, owner_role_id, owner_user_id, notes, notes_by FROM application_references WHERE application_ref = ? ORDER BY position", [id]);
   const interviews = (id: string) => q("SELECT id, position, interviewer_role_id, is_final, state FROM application_interviews WHERE application_ref = ? ORDER BY position", [id]);
 
@@ -240,6 +251,14 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect(ok.status, JSON.stringify(ok.body)).toBe(200);
       // A second answer, either way, loses: the step admits one.
       expect((await call("POST", `${app(id)}/shortlist`, { answer: "no" }, FOUNDER.id)).status).toBe(409);
+    });
+
+    it("says whose move it is in the reader's own language, the same act for the same reader (23 Dec 2026)", async () => {
+      const id = await confirmed("spanish@example.test");
+      const en = (await walk(id, FOUNDER.id)).body.walkthrough.track;
+      const es = (await walkInSpanish(id, FOUNDER.id)).walkthrough.track;
+      expect([en.next, es.next]).toEqual([TRACK_SAYS.en.firstReply, TRACK_SAYS.es.firstReply]);
+      expect({ ...es, who: "", next: "" }).toEqual({ ...en, who: "", next: "" });
     });
 
     it("A NO MAY BE REOPENED (the lead, 30 Nov 2026): by a holder, recorded, and the next answer stands", async () => {
@@ -361,7 +380,7 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       const early = await confirmed("p43-refs-early@example.test");
       await call("POST", `${app(early)}/shortlist`, { answer: "yes" }, FOUNDER.id);
       const waiting = await call("POST", `${app(early)}/references/ask`, {}, FOUNDER.id);
-      expect(waiting.body).toMatchObject({ success: true, message: ONBOARDING_WORDS.referencesAsked, letter: { state: "none" } });
+      expect(waiting.body).toMatchObject({ success: true, message: ONBOARDING_WORDS.referencesAsked, said: [{ says: "referencesAsked" }], letter: { state: "none" } });
 
       // Mail not connected: the ask stands, nothing went, and the answer never says it did.
       const quiet = await confirmed("p43-refs-quiet@example.test");
@@ -380,7 +399,7 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       await call("POST", `${app(heard)}/shortlist`, { answer: "yes" }, FOUNDER.id);
       await scoreFirst(heard);
       const went = await call("POST", `${app(heard)}/references/ask`, {}, FOUNDER.id);
-      expect(went.body).toMatchObject({ success: true, message: ONBOARDING_WORDS.referencesAskedNow, letter: { state: "sent" } });
+      expect(went.body).toMatchObject({ success: true, message: ONBOARDING_WORDS.referencesAskedNow, said: [{ says: "referencesAskedNow" }], letter: { state: "sent" } });
     });
 
     it("the walkthrough says before a press whether mail can go: ready with a key and a sender, not connected without", async () => {
@@ -624,6 +643,39 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect(await reads(fresh, FOUNDER.id)).toHaveLength(0);
       await walk(fresh, FOUNDER.id);
       expect(await reads(fresh, FOUNDER.id)).toHaveLength(1);
+    });
+
+    it("asks the village no question more often because more proposals wait", async () => {
+      /** How often each question reached the database while `work` ran. */
+      const askedBy = async (work: () => Promise<unknown>) => {
+        const spy = vi.spyOn(pool, "query");
+        await work();
+        const times = new Map<string, number>();
+        for (const c of spy.mock.calls) {
+          const a = JSON.stringify([c[0], c[1] ?? null]);
+          times.set(a, (times.get(a) ?? 0) + 1);
+        }
+        spy.mockRestore();
+        return times;
+      };
+      const oftener = (now: Map<string, number>, before: Map<string, number>) => Array.from(now).filter(([a, n]) => n > Math.max(2, before.get(a) ?? 0));
+      let rows = 0;
+      const list = async () => void (rows = (await steps(FOUNDER.id)).body.rows.length);
+
+      const ids = [await confirmed("steps-once-1@example.test")];
+      const few = await askedBy(list);
+      const had = rows;
+      for (const n of [2, 3, 4]) ids.push(await confirmed(`steps-once-${n}@example.test`));
+      const more = await askedBy(list);
+      expect(rows).toBe(had + 3);
+      expect(oftener(more, few)).toEqual([]);
+      // CONTROL: read one by one, as each application's own page is, the village's questions do come again for each of
+      // them. Who is signed in is left out here: that door asks it on every request.
+      const single = await askedBy(() => walk(ids[0], FOUNDER.id));
+      const each = await askedBy(async () => {
+        for (const id of ids) await walk(id, FOUNDER.id);
+      });
+      expect(oftener(each, single).filter(([a]) => !/\busers\b/.test(a)).length).toBeGreaterThan(0);
     });
 
     it("to References and proposal: the conversation done offline, shortlisted, references asked, and that letter goes once", async () => {

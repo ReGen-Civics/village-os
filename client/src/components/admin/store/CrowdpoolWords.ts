@@ -22,6 +22,7 @@ import type { CampaignPhase, LeaseCode, MoneyInCode, MoneyInFact, MoneyInState, 
 import type { ChaseKey, TallyKey } from "./CrowdpoolFigures";
 import { dayText } from "./storeWords";
 import { zonePlace } from "@/components/crowdpool/format";
+import { displayLocale } from "@/lib/displayLocale";
 
 /**
  * The place a zone is named for, as a person says it: "Costa Rica" from "America/Costa_Rica" (the coordinator's walk 2,
@@ -118,7 +119,9 @@ export function wholeUpMinor(minor: number, currency: string): number {
 
 export function useCrowdpoolWords(currency: string) {
   const { t, i18n } = useLingui();
-  const locale = i18n.locale || "en";
+  // The reader's own conventions for a figure and a date (a Costa Rican browser reads es-CR), as the member pages write
+  // them (`displayLocale`), so one reader sees one money format on both.
+  const locale = displayLocale(i18n.locale || "en");
   const money = (minor: number) =>
     currency ? roomMoney(minor, currency, locale) : t({ message: `${minor} (no currency set yet)`, context: "the Store, Crowdpool: an amount before the campaign has a currency" });
   /**
@@ -227,6 +230,7 @@ export function useCrowdpoolWords(currency: string) {
     confirmed: t({ message: "Confirmed", context: "the Store, Crowdpool: a delivery's state" }),
     held: t({ message: "Confirmed, its units held", context: "the Store, Crowdpool: a delivery's state" }),
     paused: t({ message: "Paused", context: "the Store, Crowdpool: a delivery's state" }),
+    ended: t({ message: "Ended when they left", context: "the Store, Crowdpool: a delivery's state, not confirmed when its person left (K63)" }),
   };
 
   const hold: Record<Hold, string> = {
@@ -368,6 +372,18 @@ export function useCrowdpoolWords(currency: string) {
       NOT_FOUND: t({ message: "That record is not on file any more. Read the room again.", context: "the Store, Crowdpool: a press refused" }),
       ACCEPT_THROUGH_ACCEPT_ALL: t({ message: "An offer is accepted through accept all, or by offering it a freed place.", context: "the Store, Crowdpool: a press refused" }),
       OWN_OFFER_NO_OTHER_HOLDER: t({ message: "You are named on this offer and nobody else holds the power to answer it. It waits for a village vote on who runs the crowdpool.", context: "the Store, Crowdpool: a press refused" }),
+      CAMPAIGN_GONE: t({ message: "This campaign was removed while the press waited, so nothing changed. Read the room again.", context: "the Store, Crowdpool: a press on a campaign removed meanwhile (K48)" }),
+      OFFER_GONE: t({ message: "This offer was removed while the press waited, so nothing changed. Read the room again.", context: "the Store, Crowdpool: a press on an offer removed meanwhile (K48)" }),
+      BUSY: t({ message: "The village was busy with this just then, so nothing changed. Press again.", context: "the Store, Crowdpool: a press whose lock was not granted in time (K53)" }),
+      CURRENCY_AMOUNTS_HELD: t({ message: "Amounts here are in the old currency. Take them out first, or start a new campaign.", context: "the Store, Crowdpool: a currency with other decimals while amounts are stored (K57)" }),
+      WITHDRAW_THROUGH_LEAVING: t({ message: "A confirmed co-founder leaves through \"They are leaving\" in Confirmations, which counts the part they worked. Nothing changed.", context: "the Store, Crowdpool: a press refused (K63)" }),
+      LEAVING_NOT_CONFIRMED: t({ message: "Only a confirmed co-founder's leaving is recorded here. Nothing changed.", context: "the Store, Crowdpool: a press refused (K63)" }),
+      LEAVING_REASON_NEEDED: t({ message: "A reason is needed to record that somebody is leaving.", context: "the Store, Crowdpool: a leaving waits for its reason (K63)" }),
+      LEAVING_DAY_OUT_OF_RANGE: t({ message: "That last day cannot be given. It is never before they confirmed, before a role period already confirmed ends, or after today.", context: "the Store, Crowdpool: a press refused (K63)" }),
+      LEAVING_PERIODS_OPEN: t({ message: "Something is still not confirmed. Confirm each one, or mark it as not done or with no arrival recorded, first. Nothing changed.", context: "the Store, Crowdpool: a press refused (K65)" }),
+      PART_WORKED_SETTLED: t({ message: "What an unfinished role period counts for was settled when the campaign opened, so it stays.", context: "the Store, Crowdpool: a settings save refused, settled at opening (K63)" }),
+      CURRENCY_SETTLED: t({ message: "The currency was settled when the campaign opened, so it stays. A campaign in another currency is a new campaign.", context: "the Store, Crowdpool: a settings save refused, the currency settled at opening (K56)" }),
+      VALUE_MOVED: t({ message: "Another steward changed this value while the press waited, so nothing changed. Read the offer again.", context: "the Store, Crowdpool: a value moved since the steward read it (K53)" }),
       LOT_OUT_OF_REACH: t({ message: "The offer does not reach that lot's own minimum, so that lot cannot be held for it.", context: "the Store, Crowdpool: a press refused" }),
       LOTS_REFUSED: t({ message: "The file has problems, so no lot was kept. Read its dry run again.", context: "the Store, Crowdpool: a press refused" }),
       VALUE_OVER_CAP: t({ message: "That value is above what this part may be agreed at.", context: "the Store, Crowdpool: a press refused" }),
@@ -379,10 +395,12 @@ export function useCrowdpoolWords(currency: string) {
       OFFER_NOT_FOUND: t({ message: "That offer is not on record any more. Read the room again.", context: "the Store, Crowdpool: a press refused" }),
       CATEGORY_MINIMUM_DIFFERS: t({ message: "A category's minimum in the file differs from the one the campaign already has, so no lot was kept.", context: "the Store, Crowdpool: a press refused" }),
       PAUSED_REQUIRED: t({ message: "The press did not say whether to pause or resume. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
-      CHANNEL_INVALID: t({ message: "The way the money came in could not be read. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
+      CHANNEL_INVALID: t({ message: "Choose how the money arrived. Nothing changed.", context: "the Store, Crowdpool: a press refused, no way chosen (K58)" }),
       USER_ID_INVALID: t({ message: "The person named for the lease could not be read. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
       VALUE_NOT_AGREED: t({ message: "Agree the value of each part awaiting valuation first.", context: "the Store, Crowdpool: a press refused (K19)" }),
-      OFFER_CHANGED: t({ message: "A value on this offer changed after it was read, so that yes was refused and nothing was confirmed. The offer is read again, as it stands now, before anyone says yes to it.", context: "the Store, Crowdpool: a press refused (K35)" }),
+      // K55: a steward's press on an offer that changed since the page showed it (its `basedOn`). The person's yes answers the
+      // same code on their own page (K35), where their own words say it.
+      OFFER_CHANGED: t({ message: "This offer changed since this page showed it, so nothing was done. It is shown again as it stands now, and what you typed is kept.", context: "the Store, Crowdpool: a press on an offer that changed since the page showed it (K55)" }),
       VALUE_ABOVE_STATED: t({ message: "That is above what the person stated for this part. To go higher, the person edits their own offer.", context: "the Store, Crowdpool: a press refused (K18)" }),
       NOTICE_REQUIRED: t({ message: "Everyone who holds the power is named on this offer, so its keys wait for the village's notice.", context: "the Store, Crowdpool: a press refused" }),
       ALREADY_CONFIRMED: t({ message: "It was already confirmed. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
@@ -392,9 +410,11 @@ export function useCrowdpoolWords(currency: string) {
       NOT_THROUGH_MONEY_IN: t({ message: "Only cash and goods take a second key.", context: "the Store, Crowdpool: a press refused" }),
       NOT_RECORDED_IN_MONEY_IN: t({ message: "Money in holds no record of it yet, so its second key waits.", context: "the Store, Crowdpool: a press refused" }),
       MONEY_IN_REFUSED: t({ message: "Money in refused the second key. Nothing issued.", context: "the Store, Crowdpool: a press refused" }),
+      NOT_DUE: t({ message: "This period has not ended yet. It can be confirmed from the day it is due.", context: "the Store, Crowdpool: a press refused, a role period still running (K61)" }),
       RECEIVED_ON_REQUIRED: t({ message: "Cash needs the day it arrived.", context: "the Store, Crowdpool: a press refused" }),
       RECEIVED_ON_INVALID: t({ message: "The day it arrived must be a real day, up to today.", context: "the Store, Crowdpool: a press refused" }),
       NO_ACTOR: t({ message: "Your sign-in could not be read. Sign in again.", context: "the Store, Crowdpool: a press refused" }),
+      TEST_CAMPAIGN: t({ message: "This is a test campaign, so nothing is issued, leased or signed off. Nothing changed.", context: "the Store, Crowdpool: a press refused on a test campaign's delivery or money (K46)" }),
     };
     if (code && code in known) return known[code]!;
     if (server && !/^[A-Z_]+$/.test(server) && !/^[a-z_]+$/.test(server)) return server;

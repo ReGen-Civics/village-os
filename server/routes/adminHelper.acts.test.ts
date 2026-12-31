@@ -17,6 +17,7 @@ import { actRoute, readGuideActTicket, signGuideAct } from "../lib/guideActs";
 import { VARIABLES, type VariableDef } from "../../shared/gameVariables";
 import type { HelperDial } from "../../shared/adminHelper";
 import type { GuideComments } from "../lib/guideComments";
+import { inventedCall } from "../../shared/wholeCall.fixture";
 
 type Handler = (req: any, res: any) => Promise<unknown> | unknown;
 
@@ -43,7 +44,7 @@ function comments(may = PERMITS): GuideComments {
   };
 }
 
-function setup(o: { dock?: boolean; user?: string; agent?: boolean; route?: (path: string, body: any) => { status: number; body: any }; may?: typeof PERMITS } = {}) {
+function setup(o: { dock?: boolean; user?: string; agent?: boolean; route?: (path: string, body: any) => { status: number; body: any }; may?: typeof PERMITS; read?: Partial<Extract<GuideComments, { ok: true }>> } = {}) {
   const handlers = new Map<string, Handler>();
   const record = (method: string) => (path: string, h: Handler) => handlers.set(`${method} ${path}`, h);
   const routed: Array<{ path: string; body: any }> = [];
@@ -69,7 +70,7 @@ function setup(o: { dock?: boolean; user?: string; agent?: boolean; route?: (pat
     dockOn: () => o.dock ?? true,
     moneyDialsOn: () => false,
     readApplications: async () => ({ ok: false, error: "not used" }),
-    readComments: async () => comments(o.may),
+    readComments: async () => ({ ...comments(o.may), ...o.read }),
     callRoute: () => async (path: string, body: any) => {
       routed.push({ path, body });
       return o.route ? o.route(path, body) : { status: 200, body: { success: true, message: "Invited. The letter went." } };
@@ -176,7 +177,7 @@ describe("acts on applications, with the person's press", () => {
     expect((await setup({ agent: true }).call("/api/admin/helper/act", { ticket: card.ticket })).status).toBe(403);
     expect((await rye.call("/api/admin/helper/act", { ticket: card.ticket }, { "x-village-connector": "1" })).status).toBe(403);
     expect((await setup({ user: "u-other" }).call("/api/admin/helper/act", { ticket: card.ticket })).status).toBe(400);
-    expect((await rye.call("/api/admin/helper/act", { ticket: card.ticket.slice(0, -2) + "00" })).status).toBe(400);
+    expect((await rye.call("/api/admin/helper/act", { ticket: card.ticket.slice(0, -1) + (card.ticket.endsWith("0") ? "1" : "0") })).status).toBe(400);
     expect((await setup({ dock: false }).call("/api/admin/helper/act", { ticket: card.ticket })).status).toBe(404);
     expect(rye.routed).toEqual([]);
   });
@@ -194,6 +195,33 @@ describe("acts on applications, with the person's press", () => {
     const out = await setup({ dock: false }).call("/api/admin/helper/ask", ask("what follow-ups?"));
     expect(sent[0].tools.map((t: any) => t.name)).not.toContain(COMMENTS_TOOL.name);
     expect(out.body.acts).toBeUndefined();
+  });
+
+  it("says which long notes she read in part, whatever her answer says; and nothing when she read every word", async () => {
+    // A whole call can be one note (the lead, 23 Dec 2026). The server counts what was left out, so it is not hers to forget.
+    const inPart = [{ name: "Ana", by: "Bea", read: 29, of: 67 }];
+    const sent = wire([], "Bea wrote that Ana sends the planting list by Friday.");
+    const out = await setup({ read: { inPart } }).call("/api/admin/helper/ask", ask("what did we promise Ana?"));
+    expect(out.body.inPart).toEqual(inPart);
+    // She is told on the comment itself (`part`, guideComments.test.ts), and by rule to say it; the count is the page's.
+    expect(JSON.stringify(sent[1].messages)).not.toContain("inPart");
+    expect(sent[0].system).toContain('A long comment may carry "part"');
+    wire([]);
+    expect((await setup().call("/api/admin/helper/ask", ask("what did we promise Ana?"))).body.inPart).toBeUndefined();
+  });
+
+  it("an edited note may hold a whole conversation; past the limit it is refused in words and nothing goes", async () => {
+    wire([{ kind: "note", ref: REF, text: "first words" }]);
+    const { call, routed } = setup();
+    const card = (await call("/api/admin/helper/ask", ask("leave a note"))).body.acts[0];
+    const over = await call("/api/admin/helper/act", { ticket: card.ticket, edit: { text: inventedCall(200_001) } });
+    expect(over.status).toBe(400);
+    expect(JSON.stringify(over.body)).toContain("A note is up to 200,000 characters.");
+    expect(routed).toEqual([]);
+    wire([{ kind: "note", ref: REF, text: "first words" }]);
+    const again = (await call("/api/admin/helper/ask", ask("leave a note"))).body.acts[0];
+    expect((await call("/api/admin/helper/act", { ticket: again.ticket, edit: { text: inventedCall(65_000) } })).status).toBe(200);
+    expect(routed).toEqual([{ path: `/api/admin/gate-cards/${REF}/comments`, body: { body: inventedCall(65_000) } }]);
   });
 
   it("tells her the rules: she prepares, the person approves, and decisions are the people's", async () => {

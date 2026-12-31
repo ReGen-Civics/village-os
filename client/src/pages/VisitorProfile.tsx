@@ -8,6 +8,7 @@
  * a download of all of it, and delete. And the one way further: request an invitation to full
  * membership, which a steward answers in Admin, Portal visitors.
  */
+import { keepsAny } from "@/components/fireflyPath/draftKeyStart";
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, DoorOpen, Download, Trash2 } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
@@ -25,6 +26,7 @@ import MicInput from "@/components/form/MicInput";
 import VisitorAboutYou from "@/components/visitor/VisitorAboutYou";
 // Asking for social links, then a headshot, on an application sent before the form asked (the lead, 8 Dec 2026).
 const FacesAsk = lazy(() => import("@/components/openProposal/FacesAsk"));
+const UnfinishedProposals = lazy(() => import("@/components/fireflyPath/UnfinishedProposals")); // the way back to a proposal begun here and not sent, fetched only where this browser keeps one
 
 /** How long the page waits to be read: long enough for a slow line, and then it says so and offers to try again. */
 const READ_WAIT_MS = 20_000;
@@ -40,6 +42,7 @@ export default function VisitorProfile() {
   const { t, i18n } = useLingui();
   const village = useVillageName();
   const ids = useId();
+  const [unsent] = useState(keepsAny);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "signed_out" | "unread">("loading");
   const [tries, setTries] = useState(0);
@@ -247,6 +250,8 @@ export default function VisitorProfile() {
             )}
           </section>
 
+          {unsent && <Suspense fallback={null}><UnfinishedProposals /></Suspense>}
+
           {/* A stable address (7 Dec 2026): every screen after Send links here, /visitor#applications. */}
           <section id="applications" className={`${CARD} flex scroll-mt-28 flex-col gap-4`} aria-labelledby={`${ids}-apps`} data-visitor-applications="">
             <h2 id={`${ids}-apps`} className={H2}>
@@ -411,15 +416,21 @@ export default function VisitorProfile() {
               className="flex flex-col gap-3 border-t border-border pt-4"
               onSubmit={async (e) => {
                 e.preventDefault();
+                // Their unsent proposals in this browser go with it, whichever page they were written on (fireflyPath/unfinished.ts `forgetMine`).
+                const onDevice = Promise.all([import("@/components/fireflyPath/unfinished"), import("@/components/fireflyPath/applyFiles")]).catch(() => null);
                 const r = await send("/api/visitor/me", "DELETE", { confirm: confirmDelete.trim() });
-                if (r) window.location.assign("/");
+                if (!r) return;
+                const kept = await onDevice;
+                await kept?.[1].forgetFiles(kept[0].forgetMine(p.email.trim().toLowerCase(), "propose-quest-draft", "amora-work-with-us-draft")); // brand-ok: the work-with-us form's real key
+                window.location.assign("/");
               }}
             >
               <p className={HINT}>
                 {t({
                   message: `Delete removes your details, your answers and the pages we noted, and takes you off our email list. Applications still waiting are withdrawn; your name and address come off every application 90 days after its decision. Type ${DELETE_WORD} to confirm.`,
                   context: "visitor profile: what delete does",
-                })}
+                })}{" "}
+                {t({ message: "Your unsent proposals in this browser go too.", context: "visitor profile: what delete does, on this device" })}
               </p>
               {/* textbox-ok: the one word that confirms a deletion is typed, never spoken */}
               <input aria-label={t({ message: `Type ${DELETE_WORD} to confirm`, context: "visitor profile: delete confirmation field" })} value={confirmDelete} onChange={(e) => setConfirmDelete(e.target.value)} className={`${FIELD} min-h-11 max-w-xs`} />

@@ -92,6 +92,9 @@ async function main() {
     const usersDoc = read("users.json");
     const users: any[] = Array.isArray(usersDoc) ? usersDoc : (usersDoc?.users ?? []);
     for (const u of users) {
+      // The insert below updates the row it meets. By id that is this same account; by the address it is another one.
+      const [held] = await conn.query<any[]>("SELECT id FROM `users` WHERE email = ? AND id <> ? LIMIT 1", [str(u.email, 255), str(u.id, 64)]);
+      if (held.length > 0) throw new Error(`The address of account ${str(u.id, 64)} has its place taken by account ${held[0].id}. Settle which one keeps it, then run this again.`);
       await conn.query(
         // S6 columns included: role/handle/token_version/journeys carry the
         // admin identities, session revocation, and training progress — losing

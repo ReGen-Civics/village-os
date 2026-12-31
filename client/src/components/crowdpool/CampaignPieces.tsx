@@ -69,6 +69,7 @@ export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
                   <span className="block text-sm font-medium text-foreground">{c.label}</span>
                   {choosing && <ArrowRight className="size-4 shrink-0 text-notice" aria-hidden="true" />}
                 </span>
+                {/* A space between the two lines, so the card's words read as words to anything that reads its text. */}{" "}
                 <span className="block font-display text-lg text-notice" data-category-figure="" data-category-from={categoryAsksMore(c, s) ? "" : undefined}>
                   {figure}
                 </span>
@@ -81,7 +82,8 @@ export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
                   <Link
                     href={categoryHref(href, c.id)}
                     className={CHOOSE_CATEGORY}
-                    aria-label={t({ message: `Choose ${c.label}, ${figure}`, context: "crowdpool campaign: a category card's name, opens the builder with it chosen, R51" })}
+                    // Its name starts with the words drawn on it, so a person who says what they see reaches it.
+                    aria-label={t({ message: `${c.label} ${figure}: choose this category`, context: "crowdpool campaign: a category card's name, its visible words first; opens the builder with it chosen, R51" })}
                     data-choose-category={c.id}
                   >
                     {shown}
@@ -97,7 +99,8 @@ export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
 
       <ul className={`${NOTE} mt-4 grid gap-2`}>
         <li data-ask-role="">
-          {t({ message: `Every co-founder takes a role. It counts toward your place at the role's pay, for the years you offer, up to ${s.maxYears}.`, context: "crowdpool campaign: the role-required line, research section 13" })}
+          {/* Live QA, 23 Dec 2026: it said "at the role's pay", and on a village whose cards list no pay the person proposes the value (R55). */
+          t({ message: `Every co-founder takes a role. What it is worth over the years you offer, up to ${s.maxYears}, counts toward your place.`, context: "crowdpool campaign: the role-required line, research section 13" })}
         </li>
         <li data-ask-close="">
           {close

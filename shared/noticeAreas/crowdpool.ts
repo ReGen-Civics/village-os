@@ -21,6 +21,9 @@ export const CROWDPOOL_NOTICE_KEYS = {
   "crowdpool.deliveryBehindDeliveryDueTest": { type: "crowdpool.behind", values: { title: "text", dueOn: "day" } },
   "crowdpool.placeCameFreeTest": { type: "crowdpool.place_free", values: { title: "text" } },
   "crowdpool.weekTest": { type: "crowdpool.digest", values: { title: "text" } },
+  // An offer was sent: one notice per offer and steward, with the campaign's title and nothing of the person or the offer.
+  "crowdpool.offerSent": { type: "crowdpool.offer_sent", values: { title: "text" } },
+  "crowdpool.offerSentTest": { type: "crowdpool.offer_sent", values: { title: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const CROWDPOOL_NOTICE_MESSAGES = {
@@ -61,5 +64,13 @@ export const CROWDPOOL_NOTICE_MESSAGES = {
   },
   "crowdpool.weekTest": {
     title: { message: "TEST: This week in {title}", context: "notice crowdpool, title" },
+  },
+  "crowdpool.offerSent": {
+    title: { message: "An offer was sent in {title}", context: "notice crowdpool, title" },
+    body: { message: "It waits for a steward's answer. Read it in the Crowdpool room, under Offers.", context: "notice crowdpool, body" },
+  },
+  "crowdpool.offerSentTest": {
+    title: { message: "TEST: An offer was sent in {title}", context: "notice crowdpool, title" },
+    body: { message: "It waits for a steward's answer. Read it in the Crowdpool room, under Offers.", context: "notice crowdpool, body" },
   },
 } as const satisfies Readonly<Record<keyof typeof CROWDPOOL_NOTICE_KEYS, NoticeKeyMessages>>;

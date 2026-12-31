@@ -8,9 +8,9 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ENTRANCE_EARLY_READ, ENTRANCE_HELD_REL, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_POSTER_REL, type EntranceStatus, SIGN_IN_STORE_KEY } from "@shared/entrance";
+import { ENTRANCE_EARLY_READ, ENTRANCE_HELD_REL, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_POSTER_REL, type EntranceStatus, GATE_HINT_COOKIE, SIGN_IN_STORE_KEY } from "@shared/entrance";
 import { TOKEN_KEY } from "@/lib/gameApi";
-import { entranceAhead, entranceLikely, forgetEntranceStatusRead, readEntranceStatus } from "./entranceStatus";
+import { endVisitHere, entranceAhead, entranceLikely, forgetEntranceStatusRead, readEntranceStatus } from "./entranceStatus";
 
 const win = globalThis as unknown as Record<string, unknown>;
 const status = { required: true, entered: false } as unknown as EntranceStatus;
@@ -111,6 +111,17 @@ describe("readEntranceStatus", () => {
       expect(await readEntranceStatus()).toEqual(status);
       expect(fetch).toHaveBeenCalledTimes(1);
     }
+  });
+
+  it("ends the old visit first, and does not believe a read the page started before that", async () => {
+    document.cookie = `${GATE_HINT_COOKIE}=1`;
+    endVisitHere();
+    const fetch = answering(status);
+    vi.stubGlobal("fetch", fetch);
+    win[ENTRANCE_EARLY_READ] = Promise.resolve({ required: true, entered: true });
+    expect(await readEntranceStatus()).toEqual(status);
+    expect((fetch.mock.calls as unknown as [string][]).map(([url]) => url)).toEqual(["/api/visitor/me/sign-out", "/api/entrance"]);
+    document.cookie = `${GATE_HINT_COOKIE}=; Max-Age=0`;
   });
 });
 

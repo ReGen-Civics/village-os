@@ -449,6 +449,8 @@ export interface AppDeps {
   sendResendEmail(opts: {
     to: string[];
     subject: string;
+    /** What the ledger keeps as the subject, when that differs from the letter's own. */
+    keptSubject?: string;
     html: string;
     /** The plain-text part, when the caller rendered one. */
     text?: string;

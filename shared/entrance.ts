@@ -149,6 +149,9 @@ export const OPEN_PAGES: readonly string[] = [
   "/application-status",
   // A person named on a crowdpool offer confirming their address (K16): they may have no account.
   "/crowdpool/holders/confirm",
+  // The camp (shared/camp.ts): an invited guest may have no account and never have entered. The page itself says nothing
+  // until their own link or code lets them in, and its desk asks the capability gate.
+  "/camp",
   // The legal pages.
   "/privacy",
   "/terms",
@@ -182,6 +185,8 @@ export const OPEN_APIS: readonly string[] = [
   "/api/application-status",
   "/api/governance/applications",
   "/api/open-proposals/confirm",
+  // The camp: every read past its door asks for a guest's own pass, or a power (server/routes/camp.ts).
+  "/api/camp",
   // The builders' desk: a builder carries the desk's own token and no session or entry cookie, and every desk route
   // answers 404 or 401 to anybody without it (server/routes/fixDeskOrders.ts).
   "/api/fix-desk",
@@ -226,6 +231,27 @@ function under(path: string, prefixes: readonly string[]): boolean {
   return prefixes.some((p) => path === p || path.startsWith(p + "/") || path.startsWith(p + "."));
 }
 
+/**
+ * THE PATH AS THE GATE READS IT. The router matches a route's words without regard to letter case, so the gate reads
+ * the leading `/api` the same way: it is folded to lower case here, once, and every check on an API path reads the
+ * folded text. Both sides of the gate use this one function (server/lib/entrance.ts and the checks below), so they
+ * cannot come to read a path differently.
+ *
+ * ONLY THAT FIRST SEGMENT IS FOLDED. Everything after it stays as it was sent. The open lists are compared in exact
+ * case, so a path that spells a later segment in another case is on no list and stays behind the entrance, which is
+ * the safe direction, and an id or a token in a path may be case sensitive. shared/entrance.test.ts pins both halves.
+ */
+export function entrancePath(path: string): string {
+  const p = String(path ?? "");
+  return /^\/api(?=\/|$)/i.test(p) ? `/api${p.slice(4)}` : p;
+}
+
+/** Whether a path is under the API, in any letter case. A bare `/api` counts: it is no page. */
+export function isApiPath(path: string): boolean {
+  const p = entrancePath(path);
+  return p === "/api" || p.startsWith("/api/");
+}
+
 /** Whether a page path is behind the entrance. Query and hash are ignored. */
 export function pageBehindEntrance(path: string): boolean {
   const bare = path.split(/[?#]/)[0] || "/";
@@ -233,24 +259,27 @@ export function pageBehindEntrance(path: string): boolean {
 }
 
 /**
- * Whether an API request path is behind the entrance. `query` matters for one path: a member's
+ * Whether an API request path is behind the entrance. The leading `/api` is read in any letter case (`entrancePath`),
+ * and a bare `/api` is behind it too. `query` matters for one path: a member's
  * own calendar feed (`/api/events/calendar.ics?token=`) is read by a calendar app that carries no
  * cookie, and the route checks its token strictly itself, so it passes; the tokenless public feed
  * does not.
  */
 export function apiBehindEntrance(path: string, query: Record<string, unknown> = {}): boolean {
-  if (!path.startsWith("/api/")) return false;
-  if (Object.prototype.hasOwnProperty.call(ENTRANCE_BROCHURE_KEYS, path)) return true;
-  if (OPEN_EXACT.includes(path)) return false;
-  if (under(path, OPEN_APIS)) return false;
-  if (EXEMPT_SHAPES.some((re) => re.test(path))) return false;
-  if (path === "/api/events/calendar.ics" && typeof query.token === "string" && query.token !== "") return false;
+  if (!isApiPath(path)) return false;
+  const p = entrancePath(path);
+  if (Object.prototype.hasOwnProperty.call(ENTRANCE_BROCHURE_KEYS, p)) return true;
+  if (OPEN_EXACT.includes(p)) return false;
+  if (under(p, OPEN_APIS)) return false;
+  if (EXEMPT_SHAPES.some((re) => re.test(p))) return false;
+  if (p === "/api/events/calendar.ics" && typeof query.token === "string" && query.token !== "") return false;
   return true;
 }
 
 /** The keys a visitor who has not entered may read from this path, or null when the path is refused whole. */
 export function brochureKeysFor(path: string): readonly string[] | null {
-  return Object.prototype.hasOwnProperty.call(ENTRANCE_BROCHURE_KEYS, path) ? ENTRANCE_BROCHURE_KEYS[path] : null;
+  const p = entrancePath(path);
+  return Object.prototype.hasOwnProperty.call(ENTRANCE_BROCHURE_KEYS, p) ? ENTRANCE_BROCHURE_KEYS[p] : null;
 }
 
 /**

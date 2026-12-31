@@ -11,7 +11,7 @@
  *   - path (b): a consent, the window closing, "Consented by the circle", and
  *     the one click that records the adoption: the new role is created under
  *     its draft id with its words, the changed words are written, and the
- *     record reads "Adopted on ... after the circle consented";
+ *     record reads "Accepted on ... after the circle consented";
  *   - an objection needs a reason, writes a tension into the circle's backlog
  *     naming the roles and never a person, tells the candidate, and blocks
  *     path (b); a holder of the power can still adopt it, "by the founder's
@@ -237,7 +237,7 @@ describe.skipIf(!configured)("the circle consents to a role proposal, on a real 
     h.as(HOLDER);
     const adopted = await h.call("POST", `/api/governance/role-applications/${s.applicationId}/adopt`);
     expect(adopted.status, adopted.text).toBe(200);
-    expect(adopted.body).toMatchObject({ status: "adopted", decided: `Adopted on ${shortDay(new Date(), "UTC")} after the circle consented` });
+    expect(adopted.body).toMatchObject({ status: "adopted", decided: `Accepted on ${shortDay(new Date(), "UTC")} after the circle consented` });
     const roles = new Map((await listOrgRoles(pool)).map((r) => [r.id, r]));
     expect(roles.get(newId)).toMatchObject({ name: "Graft Keeper", circleId: "c-land", aim: "Keep every graft alive.", accountabilities: ["Graft each spring", "Label each tree", "Keep the scion wood cool"], seats: 1 });
     expect(roles.get(orchard)).toMatchObject({ domain: "The orchard, the nursery and the grafting.", existsWhile: "the village keeps fruit trees", authorities: ["Choose the rootstock", "Set the pruning days"] });
@@ -279,7 +279,7 @@ describe.skipIf(!configured)("the circle consents to a role proposal, on a real 
     h.as(HOLDER);
     const adopted = await h.call("POST", `/api/governance/role-applications/${s.applicationId}/adopt`);
     expect(adopted.status, adopted.text).toBe(200);
-    expect(adopted.body.decided).toBe(`Adopted on ${shortDay(new Date(), "UTC")} by the founder's power`);
+    expect(adopted.body.decided).toBe(`Accepted on ${shortDay(new Date(), "UTC")} by the founder`);
   });
 
   it("records an objection where the circle has not met yet, and says where it waits", async () => {
@@ -304,7 +304,7 @@ describe.skipIf(!configured)("the circle consents to a role proposal, on a real 
     h.as(HOLDER);
     const adopted = await h.call("POST", `/api/governance/role-applications/${s.applicationId}/adopt`);
     expect(adopted.status, adopted.text).toBe(200);
-    expect(adopted.body.decided).toBe(`Adopted on ${shortDay(new Date(), "UTC")} by the founder's power`);
+    expect(adopted.body.decided).toBe(`Accepted on ${shortDay(new Date(), "UTC")} by the founder`);
   });
 
   it("the village names the roles that consent and advise: their holders are asked or sent it, advice never counts", async () => {
@@ -447,13 +447,13 @@ describe.skipIf(!configured)("the circle consents to a role proposal, on a real 
         { pool, memberById: async () => null, sendEmail: async () => ({ ok: false }) as any, origin: () => "http://127.0.0.1", projectName: () => "Test village", isPresent: () => true },
         input,
       );
-    const sweep = (now: string) =>
+    const sweep = (now: string, seasons = LATER) =>
       runProposalNudges({
         pool,
         now: new Date(now),
         timeZone: "UTC",
         clock: LUNAR_CLOCK,
-        seasons: LATER,
+        seasons,
         lapse: { currentSeasonId: "s-now", cadence: "season_turn" } as any,
         members: Object.values(PEOPLE),
         isPresent: () => true,
@@ -524,10 +524,43 @@ describe.skipIf(!configured)("the circle consents to a role proposal, on a real 
         href: PROPOSE_ENTRY_HREF,
         linkWords: NUDGE_WORDS.link,
       });
+      // The same window once that season has begun: it is "this season", and the page behind the link opens on it.
+      h.state.seasons = [{ ...SEASONS[0], endsOn: today }, { ...SEASONS[1], id: "s-now", startsOn: today, planWindow: { opensOn: today, closesOn: inAMonth } }];
+      expect((await h.call("GET", `${P}/nudge`)).body).toMatchObject({ begun: true, heading: "Propose your roles for this season" });
+      expect((await h.call("GET", `${P}/mine`)).body.nextSeason).toMatchObject({ seasonId: "s-now", begun: true });
+      h.state.seasons = [SEASONS[0], { ...SEASONS[1], planWindow: { opensOn: today, closesOn: inAMonth } }];
       // A member who has submitted for that season is not asked again.
       h.as(OWNER);
       const owner = await h.call("GET", `${P}/nudge`);
       expect(owner.body.reason).not.toBe("window-open");
+    });
+
+    it("a role carried on for that season answers it: the banner, the path and the bell ask for no proposal, until it is taken back", async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const inAMonth = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+      h.state.seasons = [SEASONS[0], { ...SEASONS[1], planWindow: { opensOn: today, closesOn: inAMonth } }];
+      const env = { pool, now: new Date(), timeZone: "UTC", clock: LUNAR_CLOCK } as unknown as PathEnv;
+      const path = await role("Path Keeper", "c-land", [HOLDER]);
+      /** What "Carry on" sends: an application whose term sits in the season, and no proposal. */
+      const carryOn = (id: string, termSeasonId: string) =>
+        insertApplication(pool, {
+          id, candidateUserId: HOLDER, proposedBy: HOLDER, seatIds: [path], note: null, deliverables: null, settings: { v: 1 } as any, settingsHash: "h",
+          termEndsAt: new Date("2031-12-01T00:00:00Z"), termSeasonId, termFollowsSeason: true, startsAt: null, status: "awaiting-holder",
+        });
+      await carryOn("sa-00000000000000ab", SEASONS[1].id);
+      h.as(HOLDER);
+      const banner = async () => (await h.call("GET", `${P}/nudge`)).body;
+      expect(await banner()).toMatchObject({ show: false, reason: null });
+      expect((await pathFactsFor(env, HOLDER)).proposeWindow).toBeNull();
+      // CONTROL: taken back, it answers nothing, and they are asked again.
+      await q("UPDATE seat_applications SET status = 'withdrawn' WHERE id = 'sa-00000000000000ab'");
+      expect(await banner()).toMatchObject({ show: true, reason: "window-open" });
+
+      const AFTER = [{ ...LATER[0], id: "n-after", startsOn: "2032-03-01", endsOn: "2032-06-01", planWindow: { opensOn: "2032-02-01", closesOn: "2032-02-27" } }];
+      await carryOn("sa-00000000000000ac", "n-after");
+      await sweep("2032-02-10T09:00:00Z", AFTER);
+      const rung = async (who: string) => (await rowsOf("role_proposal_window_open", who)).filter((r: any) => String(r.dedupe_key).includes("n-after")).length;
+      expect([await rung(HOLDER), await rung(OWNER)]).toEqual([0, 1]);
     });
 
     it("the path offers the step only to somebody who may propose, so an applicant is never sent to a refusal", async () => {

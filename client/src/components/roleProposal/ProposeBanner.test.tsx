@@ -53,6 +53,12 @@ describe("the propose banner", () => {
     expect(fetchMock).toHaveBeenCalledWith(NUDGE_URL);
   });
 
+  it("says this season once the season being planned has begun", async () => {
+    fetchMock.mockResolvedValue(ok({ ...nudge("window-open"), begun: true }));
+    draw();
+    expect(await screen.findByText("Propose your roles for this season")).toBeTruthy();
+  });
+
   it("draws nothing when no nudge is due", async () => {
     fetchMock.mockResolvedValue(ok(nudge(null, false)));
     const { container } = draw();

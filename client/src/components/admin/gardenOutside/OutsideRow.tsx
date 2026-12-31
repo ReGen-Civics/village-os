@@ -7,6 +7,9 @@
  *
  * Then the place's breadcrumbs (breadcrumbs.ts): one line for each room that moved out of this place to where it
  * belongs, opening it there. A breadcrumb is drawn only when `canOpen` says this person may open its room.
+ *
+ * `part`: the Hall draws the two apart, its breadcrumbs under the room (the lead, 26 Dec 2026: four of them pushed
+ * the people down). Left out, both.
  */
 import { Link } from "wouter";
 import { useLingui } from "@lingui/react/macro";
@@ -20,6 +23,7 @@ export default function OutsideRow({
   current,
   onOpenTab,
   canOpen = () => false,
+  part,
 }: {
   place: GardenPlaceKey;
   current: string | null;
@@ -27,15 +31,16 @@ export default function OutsideRow({
   onOpenTab?: (tab: string) => void;
   /** Whether this person may open an old tab (the menu's own rows, as the rail filters them). */
   canOpen?: (tab: string) => boolean;
+  part?: "pages" | "moved";
 }) {
   const { t, i18n } = useLingui();
   const modules = useModules();
   // A tab breadcrumb needs a person who may open the tab; a door breadcrumb needs its module on, as the door does.
-  const crumbs = onOpenTab
+  const crumbs = onOpenTab && part !== "pages"
     ? breadcrumbsIn(place).filter((b) => (b.tab ? canOpen(b.tab) : !!b.href && (!b.module || !modules.loaded || moduleIsOn(modules, b.module))))
     : [];
   // A page the place draws as one of its own views is already in the place's row: it is not listed twice.
-  const entries = outsidePagesIn(place, (m) => !modules.loaded || moduleIsOn(modules, m));
+  const entries = part === "moved" ? [] : outsidePagesIn(place, (m) => !modules.loaded || moduleIsOn(modules, m));
   if (entries.length === 0 && crumbs.length === 0) return null;
   return (
     <>

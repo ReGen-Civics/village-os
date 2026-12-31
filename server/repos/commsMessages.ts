@@ -49,9 +49,11 @@
  * would have nothing to send. One left behind by a crash is marked failed, in
  * words, after ten minutes.
  */
+import { createHash } from "node:crypto";
 import type { Pool, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import type { EmailKind, MessageStatus, SkipReason } from "../../shared/comms/kinds";
 import { lostConcurrencyRace } from "../db/concurrency";
+import { EMAIL_KEY_IS, onlyMeets, twice } from "./exactAddress";
 
 const VILLAGE = "local";
 
@@ -133,15 +135,23 @@ export interface MessageRow {
 const isDuplicate = (err: unknown): boolean =>
   (err as { code?: string } | null)?.code === "ER_DUP_ENTRY";
 
+/** Where a row is filed when its key's place is another address's. */
+const digestOf = (key: string): string => createHash("sha256").update(key).digest("hex");
+
 const epoch = (v: unknown): number | null => (v == null ? null : Number(v));
 
 /**
  * Write one ledger row. A second row under the same idempotency key is a
  * duplicate, and the answer names the row that was there first.
+ *
+ * Some keys end in an address, and the key's index compares loosely. A row
+ * already there for an address that only meets this one is another person's
+ * email, so this one is written under its key's digest.
  */
 export async function insertMessage(
   pool: Pool,
   row: NewMessageRow,
+  filedUnder: string = row.idempotencyKey,
 ): Promise<{ inserted: true; id: string } | { inserted: false; existingId: string | null }> {
   try {
     await pool.query( // module-review-ok: the post office ledger's one writer of new rows, no cache above it
@@ -153,7 +163,7 @@ export async function insertMessage(
       [
         row.id,
         VILLAGE,
-        row.idempotencyKey,
+        filedUnder,
         row.contactId,
         row.userId,
         row.toEmail.slice(0, 320),
@@ -182,11 +192,46 @@ export async function insertMessage(
   } catch (err) {
     if (!isDuplicate(err)) throw err;
     const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the post office ledger, read by its idempotency key
-      "SELECT id FROM comms_messages WHERE village_id = ? AND idempotency_key = ? LIMIT 1",
-      [VILLAGE, row.idempotencyKey],
+      "SELECT id, idempotency_key FROM comms_messages WHERE village_id = ? AND idempotency_key = ? LIMIT 1",
+      [VILLAGE, filedUnder],
     );
+    if (rows[0] && onlyMeets(rows[0].idempotency_key, filedUnder)) return insertMessage(pool, row, digestOf(filedUnder));
     return { inserted: false, existingId: rows[0] ? String(rows[0].id) : null };
   }
+}
+
+/** What became of the email filed under one key, or null when none was. */
+export async function messageStatusByKey(pool: Pool, idempotencyKey: string): Promise<string | null> {
+  const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the post office ledger, read by its idempotency key
+    "SELECT status FROM comms_messages WHERE village_id = ? AND idempotency_key = ? LIMIT 1",
+    [VILLAGE, idempotencyKey],
+  );
+  return rows[0] ? String(rows[0].status) : null;
+}
+
+/**
+ * The other addresses one contact's emails went to since `since` (epoch seconds), with the account each was written to. For
+ * a link in an email, which names the contact alone.
+ */
+export async function alsoWrittenTo(pool: Pool, contact: { id: string; emailKey: string }, since: number): Promise<Array<{ emailKey: string; userId: string | null }>> {
+  const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the post office ledger, one contact's rows
+    "SELECT email_key, user_id FROM comms_messages WHERE village_id = ? AND contact_id = ? AND UNIX_TIMESTAMP(COALESCE(sent_at, created_at)) >= ?",
+    [VILLAGE, contact.id, Math.floor(since)],
+  );
+  const out = new Map<string, string | null>();
+  for (const r of rows) if (onlyMeets(r.email_key, contact.emailKey)) out.set(String(r.email_key), r.user_id == null ? out.get(String(r.email_key)) ?? null : String(r.user_id));
+  return Array.from(out, ([emailKey, userId]) => ({ emailKey, userId }));
+}
+
+/** Whether a letter about an application went to this address in the last day, whoever or whatever wrote it. */
+export async function applicantLetterInLastDay(pool: Pool, emailKey: string): Promise<boolean> {
+  const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the post office ledger, one address
+    `SELECT 1 FROM comms_messages WHERE village_id = ? AND ${EMAIL_KEY_IS} AND status IN ('queued', 'sending', 'sent', 'delivered') ` +
+      "AND (origin LIKE 'open\\_proposal%' OR origin IN ('role.letter', 'form.personal', 'role_application.update', 'role_waitlist.letter')) " +
+      "AND created_at > (CURRENT_TIMESTAMP - INTERVAL 1 DAY) LIMIT 1",
+    [VILLAGE, ...twice(emailKey)],
+  );
+  return rows.length > 0;
 }
 
 /**
@@ -501,6 +546,12 @@ export async function cappedSendsInWindow(
   return { count: Number(r?.n ?? 0), nextWindowAt: epoch(r?.next_at), now: Number(r?.now_at ?? Math.floor(Date.now() / 1000)) };
 }
 
+/** The letters whose subject line is written for the reader's inbox alone. */
+const INBOX_ONLY_SUBJECTS: ReadonlySet<string> = new Set(["entrance.code", "auth.add_email"]);
+
+/** A kept subject as any screen or file shows it: the figures of an inbox-only line read as stars, on rows of any age. */
+export const shownSubject = (origin: string, subject: string): string => (INBOX_ONLY_SUBJECTS.has(origin) ? subject.replace(/\d/g, "*") : subject);
+
 /** One ledger row by id, or null. */
 export async function messageById(pool: Pool, id: string): Promise<MessageRow | null> {
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the post office ledger, one row by id
@@ -519,7 +570,7 @@ export async function messageById(pool: Pool, id: string): Promise<MessageRow | 
     toEmail: String(r.to_email),
     kind: String(r.kind),
     origin: String(r.origin),
-    subject: String(r.subject),
+    subject: shownSubject(String(r.origin), String(r.subject)),
     status: String(r.status),
     skipReason: r.skip_reason == null ? null : String(r.skip_reason),
     attempts: Number(r.attempts ?? 0),
@@ -628,7 +679,7 @@ export async function listMessages(pool: Pool, f: MessageFilters): Promise<{ row
       toEmail: String(r.to_email),
       kind: String(r.kind),
       origin: String(r.origin),
-      subject: String(r.subject),
+      subject: shownSubject(String(r.origin), String(r.subject)),
       status: String(r.status),
       skipReason: r.skip_reason == null ? null : String(r.skip_reason),
       attempts: Number(r.attempts ?? 0),
@@ -694,7 +745,7 @@ export async function messageDetail(pool: Pool, id: string): Promise<MessageDeta
     toEmail: String(r.to_email),
     kind: String(r.kind),
     origin: String(r.origin),
-    subject: String(r.subject),
+    subject: shownSubject(String(r.origin), String(r.subject)),
     status: String(r.status),
     skipReason: text(r.skip_reason),
     attempts: Number(r.attempts ?? 0),
@@ -792,7 +843,8 @@ export async function storeProviderEvent(
       input.type.slice(0, 64),
       input.providerMessageId ? input.providerMessageId.slice(0, 128) : null,
       input.messageId ? input.messageId.slice(0, 64) : null,
-      JSON.stringify(input.payload ?? null),
+      // The provider repeats the letter's subject in every report. Nothing reads it back, so it is not kept.
+      JSON.stringify(input.payload ?? null, (key, value) => (key === "subject" ? undefined : value)),
     ],
   );
   return { stored: res.affectedRows > 0 };

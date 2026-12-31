@@ -63,6 +63,8 @@ describe("every set-password letter in English is exactly what it was", () => {
   it("the address code", () => {
     expect(addressCodeLetter(escapeHtml, village, "123456")).toEqual({
       subject: "Your code to add this address: 123456",
+      // What the record of the letter keeps: the same line without the code.
+      keptSubject: "Your code to add this address: ******",
       html: `<p>Somebody signed in to ${v} asked to add this email address to their account.</p>
 <p style="font-size:24px;letter-spacing:4px;font-weight:bold">123456</p>
 <p>If it was you, enter this code on your profile. It works for 15 minutes.</p>
@@ -74,7 +76,7 @@ describe("every set-password letter in English is exactly what it was", () => {
 
 describe("in Spanish", () => {
   it("every letter keeps its link and origin, in Spanish words", () => {
-    for (const kind of ["reset", "first_password", "founder_claim", "founder_created", "admin_link"] as const) {
+    for (const kind of ["reset", "first_password", "founder_claim", "founder_created", "founder_way_back", "admin_link"] as const) {
       const en = at(kind, "en");
       const es = at(kind, "es");
       expect(es.origin, kind).toBe(en.origin);

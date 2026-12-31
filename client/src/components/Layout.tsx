@@ -17,6 +17,7 @@ import { anyTreasuryDoor, useTreasuryDoors } from "@/components/treasury/useTrea
 import { altOr, useGameConfig } from "@/lib/gameApi";
 import { isGroup, navMenuId, navWord, ownWord, platformWords, type NavLink, type NavGroup } from "@/config/nav";
 import { currentFor, litFor } from "@/config/navBearings";
+import { isGuestRoute } from "@/config/mobileNav";
 import { usePlacedMenu, useVillageMenu } from "@/hooks/useVillageMenu";
 import { useSiteMenuWords } from "@/hooks/useSiteMenuWords";
 import { useTokenName } from "@/hooks/useTokenNames";
@@ -56,14 +57,21 @@ interface LayoutProps {
    */
   headerScrollsOnPhone?: boolean;
   /**
-   * The portal entrance is the page, whatever address was opened. The next step's strip and the breadcrumb belong to the
-   * page behind it: both lead back to this door, and above it they pushed "Come in" under a small phone's tab bar
-   * (23 Dec 2026, every shared link but `/` and `/roles`). So neither is drawn.
+   * The portal entrance is the page (pages/Entrance.tsx), whatever address was opened: the phone's tab bar is not drawn,
+   * because every place it offers leads back to the same form, and on a short phone the bar covered the first
+   * screen's one door (the visitor audit, 27 Dec 2026). The bar's band is given back to the page with it. It is at the
+   * door too, so what `atTheDoor` leaves out is left out as well.
+   */
+  atEntrance?: boolean;
+  /**
+   * The entrance or a step after it (keep in touch, the code). The next step's strip and the breadcrumb belong to the
+   * page behind the door: both lead back to it, and above it they pushed "Come in" off a small phone's first screen
+   * (23 Dec 2026, every shared link but `/` and `/roles`). So neither is drawn, nor the corner's button.
    */
   atTheDoor?: boolean;
 }
 
-export default function Layout({ children, headerScrollsOnPhone = false, atTheDoor = false }: LayoutProps) {
+export default function Layout({ children, headerScrollsOnPhone = false, atEntrance = false, atTheDoor = atEntrance }: LayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pathsOpen, setPathsOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -71,8 +79,9 @@ export default function Layout({ children, headerScrollsOnPhone = false, atTheDo
   const [openMobileGroup, setOpenMobileGroup] = useState<string | null>(null);
   const accountRef = useRef<HTMLDivElement>(null);
   const [location] = useLocation();
-  const bare = isBareRoute(location);
   const { user, token, logout, loading: authLoading } = useAuth();
+  const forGuest = isGuestRoute(location, !!user); // an invited guest with no account meets no member's bar
+  const bare = isBareRoute(location) || forGuest;
   const visitor = useVerifiedVisitor(!!user); // a visitor with a profile, and no member account
   const { t, i18n } = useLingui();
   // Named, so the catalog reads "Your account, {firstName}" and not "{0}".
@@ -254,7 +263,7 @@ export default function Layout({ children, headerScrollsOnPhone = false, atTheDo
 
   return (
     <MenuFolderNames.Provider value={menu.folders}><MenuFirefly.Provider value={firefly}><MenuWaitingFor.Provider value={waitingFor}>
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen" style={atEntrance ? ({ "--tabbar-h": "0px" } as React.CSSProperties) : undefined}>
       {/*
        * Skip link. Measured before it existed: 40 to 63 focus stops between the
        * first Tab and the page content, on every route, because the header nav
@@ -280,7 +289,7 @@ export default function Layout({ children, headerScrollsOnPhone = false, atTheDo
       {/* The class stays one literal: designConsistency.test.ts reads it as the site header's known position. On a
           phone, `data-header-scrolls-on-phone` lets the header scroll away (index.css). */}
       <header className="sticky top-0 z-50 print:hidden" data-header-scrolls-on-phone={headerScrollsOnPhone ? "" : undefined}>
-      <nav className="bg-teal-deep text-white shadow-lg">
+      <nav className="bg-teal-deep text-white shadow-lg" aria-label={t({ message: "Main", context: "site header: the navigation's name, read aloud" })}>
         <div className="container py-4 flex items-center justify-between">
           {/* One anchor, not two. wouter's Link renders the <a> itself, so a
               nested <a> is invalid markup: the browser closes the outer one
@@ -474,7 +483,7 @@ export default function Layout({ children, headerScrollsOnPhone = false, atTheDo
               two doors can never show different menus, and a visitor with no More tab still has one. */}
           <div className="lg:hidden flex items-center gap-1 min-[360px]:gap-2 text-white">
             <SearchSlot place="phone" /><span className="hidden md:contents"><ThemeSwitch /><LanguagePicker villageDefault={cfg?.defaultLocale ?? null} /></span>
-            <button
+            {forGuest ? null : <button
               type="button"
               onClick={() => { setMobileMenuOpen(false); setPathsOpen(true); }}
               aria-haspopup="dialog"
@@ -483,7 +492,7 @@ export default function Layout({ children, headerScrollsOnPhone = false, atTheDo
               className="md:hidden inline-flex min-h-11 items-center rounded-full border border-white/40 px-4 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
             >
               <Trans context="site header: the phone's Paths button">Paths</Trans>
-            </button>
+            </button>}
             {user && <Suspense fallback={<span aria-hidden="true" className="inline-block size-9 pointer-coarse:size-11 pointer-coarse:-m-1 max-md:size-11 max-md:-m-1" />}><NotificationBell memberId={user.id} /></Suspense>}
             {/* Icon-only, so it needs a spoken name and a state. On a phone it opens More's sheet (MoreSheet). */}
             <button
@@ -942,9 +951,9 @@ export default function Layout({ children, headerScrollsOnPhone = false, atTheDo
           out here a second time, one border-width short of the truth, and a
           change to the bar's height would not have reached it. It is dropped
           entirely on the routes that render no bar. */}
-      {!bare && <div aria-hidden="true" style={{ height: "var(--tabbar-h)" }} />}
+      {!bare && !atEntrance && <div aria-hidden="true" style={{ height: "var(--tabbar-h)" }} />}
 
-      <MobileTabBar inMenu={!!lit} />
+      {!atEntrance && <MobileTabBar inMenu={!!lit} />}
       {pathsOpen && <Suspense fallback={null}><PathsSheet onClose={() => setPathsOpen(false)} /></Suspense>}
       {mobileMenuOpen && <Suspense fallback={null}><MoreSheet entries={navEntries} itemsOf={groupItems} account={accountItems} onClose={() => setMobileMenuOpen(false)} villageDefault={cfg?.defaultLocale ?? null} lit={lit} /></Suspense>}
       {/* The entrance draws no corner, so at the door it is not even asked for. */}

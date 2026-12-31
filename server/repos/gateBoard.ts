@@ -21,12 +21,13 @@ const QUIET_KINDS = ["stage_mail", "cleared", "scores_in"] as const;
 
 /**
  * Each application's latest step (the last one written: steps are stamped as they happen), its kind and time. Inviting
- * somebody stamps our review's answer and the first reply at one instant: that is the invitation, and reads as it.
+ * somebody stamps our review's answer and the first reply at one instant: that is the invitation, and reads as it. A form's
+ * record of a letter (`sub-`) is no application's step, and is left out.
  */
 export async function latestSteps(db: Db): Promise<Map<string, { kind: StepKind; at: Date }>> {
   const [rows] = await db.query<RowDataPacket[]>(
     "SELECT s.application_ref, s.kind, s.stamped_at, EXISTS (SELECT 1 FROM application_steps r WHERE r.application_ref = s.application_ref AND r.kind = 'review' AND r.stamped_at = s.stamped_at) AS answered FROM application_steps s " +
-      "JOIN (SELECT MAX(id) AS id FROM application_steps WHERE kind NOT IN (?) GROUP BY application_ref) m ON m.id = s.id",
+      "JOIN (SELECT MAX(id) AS id FROM application_steps WHERE kind NOT IN (?) AND application_ref NOT LIKE 'sub-%' GROUP BY application_ref) m ON m.id = s.id",
     [[...QUIET_KINDS]],
   );
   const out = new Map<string, { kind: StepKind; at: Date }>();

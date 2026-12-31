@@ -411,10 +411,14 @@ describe.skipIf(!configured)("what a seat still held for a member who left", () 
       beforeTombstone = async () => {
         holders = [...holders, { id: "rh-wren", roleId: "steward", userId: "p10-wren" }];
       };
+      for (const who of ["wren", "ash"]) await q(`INSERT INTO \`role_holder_terms\` (\`id\`, \`role_id\`, \`user_id\`, \`term_started_at\`, \`term_ends_at\`) VALUES ('p10-term-${who}', 'steward', 'p10-${who}', '2026-01-01 00:00:00', '2036-01-01 00:00:00')`);
 
       await erase("p10-wren");
 
       expect(holders.map((h) => h.userId), "the departed member holds nothing; the neighbour keeps theirs").toEqual(["p10-ash"]);
+      // The history of terms says their leaving ended it, and no longer reads as running.
+      const terms = await q("SELECT `id`, `ended_at` IS NOT NULL AS `closed`, `ended_by` FROM `role_holder_terms` WHERE `id` LIKE 'p10-term-%' ORDER BY `id`");
+      expect(terms.map((t: any) => [t.id, Number(t.closed), t.ended_by])).toEqual([["p10-term-ash", 0, null], ["p10-term-wren", 1, "p10-wren"]]);
     });
   });
 

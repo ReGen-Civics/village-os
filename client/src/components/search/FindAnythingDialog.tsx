@@ -46,11 +46,17 @@ const auth = (): Record<string, string> => {
 /** The index, kept for the session per account, so a second open draws at once. */
 let cached: { token: string | null; index: FindIndex } | null = null;
 
-async function readIndex(): Promise<FindIndex | null> {
+/**
+ * The index, null when it could not load, or "enter-first" when the portal entrance refused it (401
+ * `entrance_required`, server/lib/entrance.ts): a visitor who has not entered is told so in plain words, where the
+ * load-failure line read as a fault (the visitor audit, 27 Dec 2026).
+ */
+async function readIndex(): Promise<FindIndex | "enter-first" | null> {
   const token = authToken();
   if (cached && cached.token === token) return cached.index;
   try {
     const r = await fetch(INDEX_URL, { headers: auth() });
+    if (r.status === 401 && ((await r.json().catch(() => null)) as { error?: string } | null)?.error === "entrance_required") return "enter-first";
     if (!r.ok) return null;
     const index = (await r.json()) as FindIndex;
     if (!Array.isArray(index?.entries)) return null;
@@ -142,6 +148,7 @@ export default function FindAnythingDialog({ onClose }: { onClose: (opts?: { ret
   const look = lookFor(location === "/admin" || location.startsWith("/admin/"));
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState<FindIndex | null | "failed">(cached && cached.token === authToken() ? cached.index : null);
+  const [enterFirst, setEnterFirst] = useState(false);
   const [guide, setGuide] = useState<Guide>({ phase: "idle" });
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -149,7 +156,11 @@ export default function FindAnythingDialog({ onClose }: { onClose: (opts?: { ret
 
   useEffect(() => {
     let live = true;
-    void readIndex().then((i) => live && setIndex(i ?? "failed"));
+    void readIndex().then((i) => {
+      if (!live) return;
+      setEnterFirst(i === "enter-first");
+      setIndex(i && i !== "enter-first" ? i : "failed");
+    });
     return () => {
       live = false;
     };
@@ -375,7 +386,11 @@ export default function FindAnythingDialog({ onClose }: { onClose: (opts?: { ret
             </p>
 
             {index === "failed" && (
-              <p className={`px-2 py-3 ${look.hint}`}><Trans context="find anything: the index could not load">Search could not load just now. The menu still has every page.</Trans></p>
+              <p className={`px-2 py-3 ${look.hint}`}>
+                {enterFirst
+                  ? <Trans context="find anything: a visitor who has not passed the portal entrance yet">Enter first, then search.</Trans>
+                  : <Trans context="find anything: the index could not load">Search could not load just now. The menu still has every page.</Trans>}
+              </p>
             )}
             {!q && index !== "failed" && (
               <p className={`px-2 py-3 ${look.hint}`}>

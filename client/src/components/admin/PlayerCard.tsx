@@ -1,19 +1,21 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ADMIN_FILTERS_ID } from "./adminFilters";
-import { CheckCircle2, Circle, LogOut, MinusCircle, Search, Trash2 } from "lucide-react";
+import { CheckCircle2, ChevronDown, Circle, LogOut, MinusCircle, Search, Trash2 } from "lucide-react";
 import type { PathLadder } from "@shared/pathLadders";
 import { formatTokenAmount } from "@/lib/tokenAmount";
 import { andList } from "@/lib/andList";
 import { StageFloorPicker } from "./StageFloorPicker";
 import { useGameConfig } from "@/lib/gameApi";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { msg } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
 import { i18n } from "@lingui/core";
 import type { MessageDescriptor } from "@lingui/core";
 
 /**
- * The Players roster, one card per person, plus the key that sits above it
- * (Rye, 2026-10-30: "be clear about what each section is doing").
+ * The Players roster: one row per person, a card behind each row, and the key
+ * (Rye, 2026-10-30: "be clear about what each section is doing"). A row says
+ * who, their stage and their paths; everything else waits behind it (the lead,
+ * 24 Dec 2026: "the players and searching names should come first").
  *
  * The old row put two unrelated things side by side with the same look: a
  * "founder" pill and a "founder" select (ACCESS, what the account may do on
@@ -75,7 +77,7 @@ export type Player = {
 };
 
 /** Keyed by the union, so a fourth access level cannot render an empty pill. */
-const ACCESS: Record<Access, { label: MessageDescriptor; pill: string; does: MessageDescriptor }> = {
+export const ACCESS: Record<Access, { label: MessageDescriptor; pill: string; does: MessageDescriptor }> = {
   member: {
     label: msg({ message: "Member", context: "player card, access level" }),
     pill: "bg-muted text-muted-foreground border-border",
@@ -93,9 +95,9 @@ const ACCESS: Record<Access, { label: MessageDescriptor; pill: string; does: Mes
   },
 };
 
-const ACCESS_ORDER: Access[] = ["member", "admin", "founder"];
+export const ACCESS_ORDER: Access[] = ["member", "admin", "founder"];
 
-const accessOf = (role: string): Access => (role in ACCESS ? (role as Access) : "member");
+export const accessOf = (role: string): Access => (role in ACCESS ? (role as Access) : "member");
 
 /**
  * The ladder's name: the one the village gave it (Admin, Paths & Stages,
@@ -110,7 +112,7 @@ export function ladderLabel(stages: LadderStage[], title?: string): string {
   return peak ? i18n._(msg({ message: `${peak.name} path`, context: "player card, the ladder's name when the village gave it none" })) : i18n._(msg({ message: "Village path", context: "player card, the ladder's name when the village gave it none" }));
 }
 
-const isGranted = (s: LadderStage) => s.rule?.type === "granted";
+export const isGranted = (s: LadderStage) => s.rule?.type === "granted";
 
 const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
@@ -240,6 +242,8 @@ export function PlayersFilters({
   paths,
   shown,
   total,
+  agents = 0,
+  children,
 }: {
   value: PlayerFilter;
   onChange: (f: PlayerFilter) => void;
@@ -247,112 +251,59 @@ export function PlayersFilters({
   paths: PathOption[];
   shown: number;
   total: number;
+  /** How many of the total are agent accounts. */
+  agents?: number;
+  /** What stands at the end of the row: the press that starts picking several. */
+  children?: ReactNode;
 }) {
   const { t } = useLingui();
+  const [open, setOpen] = useState(false);
   const field = "min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground";
   const set = (k: keyof PlayerFilter) => (e: { target: { value: string } }) => onChange({ ...value, [k]: e.target.value });
+  // A phone folds the three filters behind one press; a filter that is on is never hidden.
+  const drawn = open || !!(value.access || value.stage || value.path);
+  const people = total - agents;
   return (
-    <div role="search" id={ADMIN_FILTERS_ID} className="mb-3 flex scroll-mt-32 flex-wrap items-center gap-2">
-      <label className="relative w-full sm:w-auto sm:min-w-[12rem] sm:flex-1">
+    <div role="search" id={ADMIN_FILTERS_ID} className="mb-3 scroll-mt-32 space-y-3">
+      <label className="relative block">
         <span className="sr-only"><Trans context="PlayerCard, span">Search players</Trans></span>
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <input type="search" value={value.text} onChange={set("text")} placeholder={t({ message: "Name, handle or email", context: "PlayerCard, placeholder" })} className={`${field} w-full pl-8`} />
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <input type="search" value={value.text} onChange={set("text")} placeholder={t({ message: "Name, handle or email", context: "PlayerCard, placeholder" })} className="min-h-14 w-full rounded-xl border-2 border-border bg-card py-2 pl-11 pr-3 text-lg text-foreground" />
       </label>
-      <select aria-label={t({ message: "Filter by access", context: "PlayerCard, aria-label" })} value={value.access} onChange={set("access")} className={field}>
-        <option value="">{t({ message: "Any access", context: "players list filter, no access chosen" })}</option>
-        {ACCESS_ORDER.map((a) => <option key={a} value={a}>{i18n._(ACCESS[a].label)}</option>)}
-      </select>
-      <select aria-label={t({ message: "Filter by stage", context: "PlayerCard, aria-label" })} value={value.stage} onChange={set("stage")} className={field}>
-        <option value="">{t({ message: "Any stage", context: "players list filter, no stage chosen" })}</option>
-        {stages.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-      </select>
-      <select aria-label={t({ message: "Filter by path", context: "PlayerCard, aria-label" })} value={value.path} onChange={set("path")} className={field}>
-        <option value="">{t({ message: "Any path", context: "players list filter, no path chosen" })}</option>
-        {paths.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
-        <option value="none">{t({ message: "No path chosen", context: "players list filter, players with no path" })}</option>
-      </select>
-      <span className="text-xs text-muted-foreground" aria-live="polite">
-        {shown === total ? t({ message: `${total} players`, context: "players list filter, how many are shown" }) : t({ message: `${shown} of ${total} players`, context: "players list filter, how many are shown" })}
-      </span>
-      {shown !== total && (
-        <button type="button" onClick={() => onChange(NO_FILTER)} className="inline-flex min-h-11 items-center px-2 text-xs underline">
-          <Trans context="PlayerCard, button">Clear
-        </Trans></button>
-      )}
-    </div>
-  );
-}
-
-/** The key above the roster: what the two panels on every card mean. */
-export function PlayersKey({
-  players,
-  stages,
-  gameStarted,
-  founderRoleOpen,
-}: {
-  players: Player[];
-  stages: LadderStage[];
-  gameStarted: boolean;
-  /** A founder may still give the founder role: true until a launch vote has carried. Absent reads as "until issuance". */
-  founderRoleOpen?: boolean;
-}) {
-  const { t } = useLingui();
-  // Issuing, with the launch vote still ahead: admins set access, and the founder role is still a founder's to give.
-  const founderWindow = gameStarted && founderRoleOpen === true;
-  const count = (a: Access) => players.filter((p) => accessOf(p.role) === a).length;
-  const ceremony = stages.filter(isGranted);
-  const ladderTitle = useGameConfig()?.ladder?.title;
-  return (
-    <details open className="group mb-6 rounded-2xl border border-border bg-card">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-5 py-3 text-sm font-medium text-foreground">
-        <Trans context="PlayerCard, summary">How to read this page
-        <span className="text-xs font-normal text-muted-foreground group-open:hidden">Show</span>
-        <span className="hidden text-xs font-normal text-muted-foreground group-open:inline">Hide</span></Trans>
-      </summary>
-      <div className="grid gap-6 border-t border-border px-5 py-4 md:grid-cols-2">
-        <section>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"><Trans context="PlayerCard, h3">Access</Trans></h3>
-          <p className="mt-1 text-sm text-muted-foreground"><Trans context="PlayerCard, p">What their account may do on this site.</Trans></p>
-          <ul className="mt-3 space-y-2">
-            {ACCESS_ORDER.map((a) => (
-              <li key={a} className="flex flex-wrap items-start gap-x-3 gap-y-1 text-sm">
-                <span className={`mt-0.5 shrink-0 max-w-full rounded-full border px-2 py-0.5 text-xs font-medium ${ACCESS[a].pill}`}>
-                  {i18n._(ACCESS[a].label)} · {count(a)}
-                </span>
-                <span className="text-muted-foreground">{i18n._(ACCESS[a].does)}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-3 text-xs text-muted-foreground">
-            {founderWindow
-              ? t({ message: "Admins set access. A founder can still give the Founder access, until the village's launch vote has carried. Specific powers on top of this come from Power groups.", context: "PlayerCard, who sets access while the launch vote is still ahead" })
-              : gameStarted
-              ? t({ message: "The founder role ended when the village started its Game. Admins now set access, and nobody new can be made a founder. Specific powers on top of this come from Power groups.", context: "PlayerCard, who sets access after the Game has started" })
-              : t({ message: "Until the village starts its Game, only a founder can change access. The founder role ends at launch, and admins take it over. Specific powers on top of this come from Power groups.", context: "PlayerCard, who sets access before the Game has started" })}</p>
-        </section>
-        <section>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{ladderLabel(stages, ladderTitle)}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            <Trans context="PlayerCard, p">Where they stand in village life. Most stages arrive on their own from real acts. The ceremony stages are granted here.
-          </Trans></p>
-          <ol className="mt-3 flex flex-wrap gap-1.5">
-            {stages.map((s) => (
-              <li
-                key={s.id}
-                title={s.description}
-                className={`rounded-full px-2 py-0.5 text-xs ${isGranted(s) ? "border border-notice/60 bg-notice/10 text-notice" : "bg-muted text-muted-foreground"}`}
-              >
-                {s.name}
-              </li>
-            ))}
-          </ol>
-          <p className="mt-3 text-xs text-muted-foreground">
-            {ceremony.length > 0 && <><Trans context="player card, note under the ladder">Outlined stages are ceremonies an admin grants.</Trans>{" "}</>}
-            <Trans context="player card, note under the ladder">A grant is a floor: they stand at least there, with every stage below it, and their own acts can still lift them higher.</Trans>
-          </p>
-        </section>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className={`${drawn ? "flex" : "hidden"} order-last w-full flex-wrap gap-2 sm:order-none sm:flex sm:w-auto`} data-players-filters="">
+          <select aria-label={t({ message: "Filter by access", context: "PlayerCard, aria-label" })} value={value.access} onChange={set("access")} className={field}>
+            <option value="">{t({ message: "Any access", context: "players list filter, no access chosen" })}</option>
+            {ACCESS_ORDER.map((a) => <option key={a} value={a}>{i18n._(ACCESS[a].label)}</option>)}
+          </select>
+          <select aria-label={t({ message: "Filter by stage", context: "PlayerCard, aria-label" })} value={value.stage} onChange={set("stage")} className={field}>
+            <option value="">{t({ message: "Any stage", context: "players list filter, no stage chosen" })}</option>
+            {stages.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+          <select aria-label={t({ message: "Filter by path", context: "PlayerCard, aria-label" })} value={value.path} onChange={set("path")} className={field}>
+            <option value="">{t({ message: "Any path", context: "players list filter, no path chosen" })}</option>
+            {paths.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+            <option value="none">{t({ message: "No path chosen", context: "players list filter, players with no path" })}</option>
+          </select>
+        </div>
+        <span className="mr-auto text-sm text-muted-foreground" aria-live="polite">
+          {shown !== total
+            ? t({ message: `${shown} of ${total} players`, context: "players list filter, how many are shown" })
+            : agents > 0
+              ? t({ message: `${plural(people, { one: "# person", other: "# people" })}, ${plural(agents, { one: "# agent", other: "# agents" })}`, context: "players list, how many accounts are people's and how many are agents'" })
+              : t({ message: `${total} players`, context: "players list filter, how many are shown" })}
+          {shown !== total && (
+            <button type="button" onClick={() => onChange(NO_FILTER)} className="ml-1 inline-flex min-h-11 items-center px-2 underline">
+              <Trans context="PlayerCard, button">Clear
+            </Trans></button>
+          )}
+        </span>
+        <button type="button" aria-expanded={drawn} onClick={() => setOpen((v) => !v)} className={`${field} font-medium sm:hidden`}>
+          <Trans context="players list, on a phone: shows the access, stage and path filters">Filter</Trans>
+        </button>
+        {children}
       </div>
-    </details>
+    </div>
   );
 }
 
@@ -371,6 +322,11 @@ export function PlayerCard({
   onSignOut,
   onDelete,
   footerExtra,
+  listSwitch,
+  isAgent = false,
+  picking = false,
+  open = true,
+  onOpen,
 }: {
   player: Player;
   /** Undefined while it loads. */
@@ -393,6 +349,14 @@ export function PlayerCard({
   onDelete: () => void;
   /** More actions for the footer, drawn before Sign out everywhere. */
   footerExtra?: ReactNode;
+  /** Their own task list, on or off (yourList/PersonalListsPanel.tsx). */
+  listSwitch?: ReactNode;
+  isAgent?: boolean;
+  /** Several are being picked, so every row carries its box. */
+  picking?: boolean;
+  /** One row until it is opened; everything else about the person waits behind it. */
+  open?: boolean;
+  onOpen?: () => void;
 }) {
   const { t } = useLingui();
   const access = accessOf(p.role);
@@ -403,29 +367,42 @@ export function PlayerCard({
   const initial = (p.name || p.email).trim().charAt(0).toUpperCase();
 
   return (
-    <article className={`rounded-2xl border bg-card transition-colors ${picked ? "border-notice/60 ring-1 ring-notice/40" : "border-border"}`}>
-      <header className="flex items-center gap-3 px-5 pt-4">
-        <label className="flex h-11 w-11 shrink-0 items-center justify-center">
-          <input
-            type="checkbox"
-            aria-label={t({ message: `Select ${p.name}`, context: "player card, checkbox to pick this player" })}
-            checked={picked}
-            onChange={(e) => onPick(e.target.checked)}
-            className="h-6 w-6"
-          />
-        </label>
-        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-notice/10 font-semibold text-notice">
-          {initial}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="truncate font-medium text-foreground">{p.name}</div>
-          {p.handle && <div className="truncate text-sm text-muted-foreground">@{p.handle}</div>}
-          <div className="truncate text-xs text-muted-foreground">
-            <Trans context="PlayerCard, div">{p.email} · joined {shortDate(p.joinedAt)}</Trans>
-          </div>
-        </div>
+    <article className={`transition-colors ${picked ? "bg-notice/10" : ""}`} data-player={p.id}>
+      <header className="flex items-center gap-1 px-3">
+        {picking && (
+          <label className="flex h-11 w-11 shrink-0 items-center justify-center">
+            <input
+              type="checkbox"
+              aria-label={t({ message: `Select ${p.name}`, context: "player card, checkbox to pick this player" })}
+              checked={picked}
+              onChange={(e) => onPick(e.target.checked)}
+              className="h-6 w-6"
+            />
+          </label>
+        )}
+        <button type="button" aria-expanded={open} onClick={onOpen} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-lg px-1 py-2 text-left">
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-notice/10 font-semibold text-notice">
+            {initial}
+          </span>
+          <span className="min-w-0 flex-1 sm:grid sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_minmax(0,2fr)] sm:items-center sm:gap-3">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="min-w-0 break-words font-medium text-foreground">{p.name}</span>
+              {access !== "member" && <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${ACCESS[access].pill}`}>{i18n._(ACCESS[access].label)}</span>}
+              {isAgent && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"><Trans context="AgentsPanel, span">Agent</Trans></span>}
+              {(p.belowFloor ?? []).length > 0 && <span className="text-xs font-semibold text-notice"><Trans context="players list, a row: they hold a power group below the stage it asks for, and the card says which">Needs a look</Trans></span>}
+            </span>
+            <span className="text-sm text-muted-foreground sm:text-foreground">{stages[at]?.name ?? p.stageComputed}</span>
+            {p.paths.length > 0 && <span className="text-sm text-muted-foreground before:content-['_·_'] sm:truncate sm:before:content-none">{p.paths.map((id) => paths.find((x) => x.id === id)?.label ?? id).join(", ")}</span>}
+          </span>
+          <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground ${open ? "" : "-rotate-90"}`} aria-hidden="true" />
+        </button>
       </header>
-      <div className="px-5 pt-2 sm:pl-[5.25rem]">
+      {open && (<>
+      <p className="break-words px-5 pt-1 text-xs text-muted-foreground">
+        {p.handle && <>@{p.handle} · </>}
+        <Trans context="PlayerCard, div">{p.email} · joined {shortDate(p.joinedAt)}</Trans>
+      </p>
+      <div className="px-5 pt-2">
         <Holdings holdings={detail?.holdings} />
       </div>
 
@@ -500,9 +477,10 @@ export function PlayerCard({
           <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><Trans context="PlayerCard, h4">Paths they walk</Trans></h4>
           <PathRows chosen={p.paths} paths={paths} ladders={detail?.ladders} />
         </section>
+        {listSwitch}
       </div>
 
-      <footer className="flex flex-wrap justify-end gap-2 border-t border-border px-5 py-2.5">
+      <footer className="flex flex-wrap gap-2 border-t border-border px-5 py-2.5">
         {footerExtra}
         <button
           type="button"
@@ -522,6 +500,7 @@ export function PlayerCard({
           Delete account
         </Trans></button>
       </footer>
+      </>)}
     </article>
   );
 }

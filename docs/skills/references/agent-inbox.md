@@ -1,6 +1,6 @@
 # The agent inbox: what the village sends you, and how to check it
 
-A member may set one https URL in their profile (Your agent, Bring your agent, Agent inbox). The village then POSTs signed JSON to it: a test when the member asks for one, the week ahead, the weekly digest, and introductions once the village turns them on. Every payload is built from that member's own view; nothing in it is a row the member could not see themselves.
+A member may set one https URL at `/nest` in their village (Your agent, Bring your agent, Agent inbox). The village then POSTs signed JSON to it: a test when the member asks for one, the week ahead, the weekly digest, and introductions once the village turns them on. Every payload is built from that member's own view; nothing in it is a row the member could not see themselves.
 
 ## The secret
 

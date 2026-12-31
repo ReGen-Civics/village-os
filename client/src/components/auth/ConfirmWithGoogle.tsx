@@ -6,9 +6,11 @@
  * box is a control they can never use. This asks the server what this member
  * confirms with (`GET /api/auth/confirm-methods`) and draws the matching
  * control. The confirmation itself is a fresh Google sign-in that returns to
- * the same screen and leaves a five-minute, single-use, HttpOnly cookie the
- * page never reads (server/lib/identityConfirm.ts). The page only learns THAT
- * it happened, from `?google_confirm=<action>` on the return address.
+ * the action's one screen and leaves a five-minute, single-use, HttpOnly cookie
+ * the page never reads (server/lib/identityConfirm.ts). The page only learns
+ * THAT it happened, from `?google_confirm=<action>` on the return address.
+ * Aligning is asked for on several pages, so its screen sends the member on to
+ * the one they left, and the tab's own note says how it went (lib/confirmTrip.ts).
  *
  * A member with a password sees exactly the password box they always had.
  */
@@ -16,6 +18,7 @@ import { useEffect, useState } from "react";
 import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { endTrip, itsYou, setOut, tripFor } from "@/lib/confirmTrip";
 import { authToken } from "@/lib/gameApi";
 import { GoogleMark } from "./GoogleSignInButton";
 
@@ -31,6 +34,8 @@ export interface IdentityConfirmState {
   returnError: string;
   /** Forget the confirmation on this screen, after the server spent or refused it. */
   reset(): void;
+  /** As the member leaves for Google. */
+  leave?(): void;
 }
 
 /** Every reason the callback sends back on this path, in words. */
@@ -47,21 +52,37 @@ const RETURN_REFUSALS: Record<string, MessageDescriptor> = {
   not_configured: msg({ message: "Google sign-in is not set up on this village.", context: "confirm with Google, this village has no Google sign-in" }),
 };
 const RETURN_FALLBACK = msg({ message: "The Google confirmation did not finish. Nothing has changed. Try again.", context: "confirm with Google, any other reason it did not finish" });
-
-export const CONFIRMED_WITH_GOOGLE = msg({
-  message: "Google confirmed it is you. This lasts five minutes and works once.",
-  context: "confirm with Google, after a confirmation",
-});
+const returnWords = (reason: string): string => i18n._(RETURN_REFUSALS[reason] ?? RETURN_FALLBACK);
 
 export const NO_WAY_TO_CONFIRM = msg({
   message: "Your account has no password, and this village has no other way to confirm it is you. Set a password, then come back.",
   context: "confirm with Google, the member has no way to confirm",
 });
 
-export function useIdentityConfirm(action: ConfirmAction): IdentityConfirmState {
+/** `act`: which act on this page asks, where aligning is asked for in several places. */
+export function useIdentityConfirm(action: ConfirmAction, act = ""): IdentityConfirmState {
   const [confirmWith, setConfirmWith] = useState<ConfirmWith | null>(null);
-  const [confirmed, setConfirmed] = useState(false);
-  const [returnError, setReturnError] = useState("");
+  const [trip] = useState(() => (action === "align" ? tripFor(act) : null));
+  const [confirmed, setConfirmed] = useState(!!trip?.ready);
+  const [returnError, setReturnError] = useState(() => (trip?.why ? returnWords(trip.why) : ""));
+  // Said once: a reload does not say it again.
+  useEffect(() => {
+    if (trip?.why) endTrip();
+  }, [trip]);
+  // By the Back button, a browser may bring this page out as it was kept. Somebody who turned round finds it as they left
+  // it, with the reason. After any other end the act may have gone, so the page is loaded afresh to say where it stands.
+  useEffect(() => {
+    if (action !== "align" || confirmWith !== "google") return;
+    const again = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      const why = tripFor(act)?.why;
+      if (!why) return window.location.reload();
+      setReturnError(returnWords(why));
+      endTrip();
+    };
+    window.addEventListener("pageshow", again);
+    return () => window.removeEventListener("pageshow", again);
+  }, [action, act, confirmWith]);
 
   useEffect(() => {
     const token = authToken();
@@ -89,7 +110,7 @@ export function useIdentityConfirm(action: ConfirmAction): IdentityConfirmState 
     const word = params.get("google_confirm");
     if (word === action) setConfirmed(true);
     else if (word === "error" && params.get("for") === action) {
-      setReturnError(i18n._(RETURN_REFUSALS[params.get("reason") ?? ""] ?? RETURN_FALLBACK));
+      setReturnError(returnWords(params.get("reason") ?? ""));
     } else return;
     // Off the address bar, so a reload or a shared link does not claim a
     // confirmation the server has since spent.
@@ -100,19 +121,20 @@ export function useIdentityConfirm(action: ConfirmAction): IdentityConfirmState 
     window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`);
   }, [action]);
 
-  return { confirmWith, confirmed, returnError, reset: () => setConfirmed(false) };
+  return { confirmWith, confirmed, returnError, reset: () => setConfirmed(false), leave: action === "align" ? () => setOut(act) : undefined };
 }
 
 /**
  * A plain anchor and a full page navigation, like the sign-in button: this
  * starts a redirect to Google, so there is nothing for the router to do.
  */
-export function ConfirmWithGoogleButton({ action }: { action: ConfirmAction }) {
+export function ConfirmWithGoogleButton({ action, onLeave }: { action: ConfirmAction; onLeave?: () => void }) {
   // No destination is sent: the callback returns to the action's own screen.
   const href = `/api/auth/google/start?confirm=${action}`;
   return (
     <a
       href={href}
+      onClick={onLeave}
       className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-card-foreground hover:shadow-md transition-shadow"
     >
       <GoogleMark />
@@ -142,9 +164,9 @@ export function IdentityConfirmField({
 }) {
   if (state.confirmWith === "google") {
     return state.confirmed ? (
-      <p role="status" className="text-xs text-card-foreground">{i18n._(CONFIRMED_WITH_GOOGLE)}</p>
+      <p role="status" className="text-xs text-card-foreground">{itsYou()}</p>
     ) : (
-      <ConfirmWithGoogleButton action={action} />
+      <ConfirmWithGoogleButton action={action} onLeave={state.leave} />
     );
   }
   if (state.confirmWith === "none") {

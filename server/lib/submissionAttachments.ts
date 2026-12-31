@@ -1,7 +1,7 @@
 /**
  * A FORM'S ATTACHMENT, KEPT OFF THE PUBLIC VOLUME (audit, 15 Nov 2026).
  *
- * `POST /api/work-with-us/attachment` takes one image or PDF from anybody, with
+ * `POST /api/work-with-us/attachment` takes one file from anybody, with
  * no account, and on some forks that file is a CV or an ID scan. It used to be
  * written to the uploads volume, which `/api/uploads/:filename` serves to
  * anybody holding the name, inline. So the file now lives in its own folder
@@ -13,7 +13,7 @@
  *     submission row that names it is unchanged;
  *   - served only through `GET /api/admin/submission-attachments/:filename`, to
  *     an admin, `private, no-store`, `nosniff`, a sandboxing CSP, and as an
- *     ATTACHMENT for a PDF, so it is saved and never run in the village's origin;
+ *     ATTACHMENT for everything but a picture, so it is saved and never run in the village's origin;
  *   - and refused by the public uploads route by its prefix, including a file
  *     the door wrote to the volume before this change, which the admin door
  *     still reads from there so nothing already sent is lost;
@@ -23,13 +23,15 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { PROPOSAL_FILE_KINDS } from "../../shared/proposalAttachments";
+import { FORM_FILE_GRACE_MS, PROPOSAL_FILE_TYPES } from "../../shared/proposalFileKinds";
 import { isProposalAttachment } from "./uploadsSweep";
 
 /** The folder, beside the uploads volume and never inside it. */
 export const SUBMISSION_ATTACHMENT_DIRNAME = "private-submission-attachments";
 
 /** How long an upload nobody sent with a form is kept. */
-export const UNSENT_ATTACHMENT_GRACE_MS = 2 * 24 * 60 * 60 * 1000;
+export const UNSENT_ATTACHMENT_GRACE_MS = FORM_FILE_GRACE_MS;
 
 /** The one name this door reads or deletes: basenamed, and one the attachment door minted. Else null. */
 export function attachmentName(raw: unknown): string | null {
@@ -65,10 +67,10 @@ export function removeAttachment(privateDir: string, legacyUploadsDir: string, r
   }
 }
 
-/** The headers a kept attachment is answered with, and its type. A PDF goes as a download, an image as an image. */
+/** The headers a kept attachment is answered with, and its type. A picture goes as a picture, everything else as a download. */
 export function attachmentHeaders(name: string): Record<string, string> {
   const ext = path.extname(name).toLowerCase();
-  const types: Record<string, string> = { ".pdf": "application/pdf", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".avif": "image/avif" };
+  const types: Record<string, string> = { ".jpeg": "image/jpeg", ".avif": "image/avif", ...Object.fromEntries(PROPOSAL_FILE_KINDS.map((k) => [`.${k}`, PROPOSAL_FILE_TYPES[k]])) };
   const type = types[ext] ?? "application/octet-stream";
   return {
     "Content-Type": type,

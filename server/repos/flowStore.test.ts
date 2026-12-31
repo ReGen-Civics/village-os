@@ -510,7 +510,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
       await q("RENAME TABLE `crowdpool_token_carry_aside` TO `crowdpool_token_carry`");
     }
     await delivery("fc-1", offerId, "p1", "2027-01-31", 1550);
-    await delivery("fc-2", offerId, "p1", "2027-02-28", 1550);
+    await delivery("fc-2", offerId, "p1", "2027-02-09", 1550);
     await pressDeliveryKey(deps, { deliveryId: "fc-1", by: "fs-steward" });
     const totals = async () => {
       const [rows] = (await q("SELECT `rate_key`, `paid_minor`, `issued_units` FROM `crowdpool_token_carry` WHERE `campaign_id` = ? AND `user_id` = ?", [camp, u])) as any;

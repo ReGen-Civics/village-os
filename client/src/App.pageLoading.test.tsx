@@ -12,7 +12,7 @@ import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE } from "@shared/entrance";
 
-vi.mock("@/components/Layout", () => ({ default: ({ children, atTheDoor }: { children: ReactNode; atTheDoor?: boolean }) => <div data-testid="shell" data-door={String(!!atTheDoor)}>{children}</div> }));
+vi.mock("@/components/Layout", () => ({ default: ({ children, atEntrance }: { children: ReactNode; atEntrance?: boolean }) => <div data-testid="shell" data-door={String(!!atEntrance)}>{children}</div> }));
 vi.mock("@/components/natural/QuietLoading", () => ({ default: ({ label }: { label: string }) => <p data-testid="quiet">{label}</p> }));
 
 import { PageLoading } from "./App";

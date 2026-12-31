@@ -15,6 +15,8 @@
  * onboarding role (`mayReadCheckins`); nobody else, an admin included.
  */
 
+import { holderNames, roleWithHolders } from "./roleHolderLabel";
+
 /** Who an item belongs to. The village document maps the role keys to its own roles. */
 export type OwnerKey = "holder" | "buddy" | "onboarding" | "access" | "memory" | "appointer";
 export const OWNER_KEYS: readonly OwnerKey[] = ["holder", "buddy", "onboarding", "access", "memory", "appointer"];
@@ -253,6 +255,33 @@ export interface PathItemState extends PathItem {
 }
 
 export const openItems = (items: readonly Pick<PathItemState, "doneAt">[]): number => items.filter((i) => !i.doneAt).length;
+
+/**
+ * THE STEP A PATH STANDS ON, whoever walks it: the earliest open one. A holder's profile named two different steps on
+ * their first day, because one place read only the holder's own and another read everybody's. This is the one rule, and
+ * the path card, the strip on every page and the strip of days all read it.
+ *
+ * A step of ours stands first only until its day is over. The holder cannot take it for us, so one we are late with
+ * never stands in front of a step they can take. On the same day their own comes first. `yours` is what they may tick.
+ */
+export function standingStep<T extends Pick<PathItemState, "doneAt" | "dueDay">>(items: readonly T[], day: number, yours: (i: T) => boolean): T | null {
+  let best: T | null = null;
+  for (const i of items) {
+    if (i.doneAt || (i.dueDay < day && !yours(i))) continue;
+    if (!best || i.dueDay < best.dueDay || (i.dueDay === best.dueDay && yours(i) && !yours(best))) best = i;
+  }
+  return best;
+}
+
+/**
+ * Who a step is with, as its holder reads it: the role, with the first name of whoever holds it (the lead, 30 Oct 2026).
+ * Where the step's own words already name the role, the first name stands alone, so nothing is said twice; and nothing
+ * is left to say when nobody holds it yet.
+ */
+export function stepIsWith(title: string, ownerName: string, holders: readonly (string | null | undefined)[]): string {
+  if (!ownerName) return "";
+  return title.toLowerCase().includes(ownerName.toLowerCase()) ? holderNames(holders) : roleWithHolders(ownerName, holders);
+}
 
 /** The day number of a path on a calendar day (day 1 is the day it opened). */
 export function dayOfPath(openedOn: string, today: string): number {

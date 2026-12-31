@@ -57,7 +57,7 @@ export interface RoadItem {
   };
 }
 
-export type RoadConditionId = "door" | "opener" | "stones" | "governance" | "roll" | "stewards" | "season" | "handover" | "claimed" | "signed";
+export type RoadConditionId = "door" | "opener" | "stones" | "governance" | "roll" | "stewards" | "season" | "handover" | "claimed" | "signed" | "honour";
 
 /** A fact about the stone itself that no row carries. */
 export interface RoadCondition {

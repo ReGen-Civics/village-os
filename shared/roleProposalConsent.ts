@@ -32,12 +32,13 @@
  *
  * ── THE RECORD NAMES A ROLE, NEVER A PERSON ────────────────────────────────
  *
- * "Adopted on 4 Nov after the circle consented", "Adopted on 4 Nov by the
- * founder's power" (Rye, 2026-10-22: name the role, never the person).
+ * "Accepted on 4 November after the circle consented", "Accepted on 4 November by the
+ * founder" (Rye, 2026-10-22: name the role, never the person). The button says Accept, so the
+ * record does too (23 Dec 2026).
  */
 import { addBusinessDays, isWithinBusinessDays } from "./businessDays";
 import { civilDateKey } from "./lunar";
-import { NEW_PROPOSAL_HREF } from "./roleProposals";
+import { NEXT_SEASON_HREF } from "./roleProposals";
 import { looksLikePaymentDetails } from "./seatSettings";
 import { adoptsClause, seatList, voteWords, type AdopterFacts } from "./seatApplications";
 import { civilDayWords } from "./seasonPlans";
@@ -113,26 +114,26 @@ export function parseConsentAnswer(body: unknown): { ok: true; answer: ConsentAn
   return { ok: true, answer, reason: raw || null };
 }
 
-/** "4 Nov", the day in the village's zone. */
+/** "4 November", the day in the village's zone, as a person says it. Short because it leaves out the year. */
 export function shortDay(at: Date, timeZone: string): string {
-  return at.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: timeZone || "UTC" });
+  return at.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: timeZone || "UTC" });
 }
 
 /**
- * The power a role carries, as the record says it: "the founder's power" for a
- * one-word role, "the Operations Lead's power" for a longer title, kept as
- * written. A badge, which seats nobody in a role, says so.
+ * Whose power decided it, as the record says it: "the founder" for a one-word
+ * role, "the Operations Lead" for a longer title, kept as written. A badge,
+ * which seats nobody in a role, says so.
  */
 export function powerPhrase(roleName: string | null): string {
   const name = String(roleName ?? "").trim();
   if (!name) return "the power a badge grants";
-  return /\s/.test(name) ? `the ${name}'s power` : `the ${name.toLowerCase()}'s power`;
+  return /\s/.test(name) ? `the ${name}` : `the ${name.toLowerCase()}`;
 }
 
 /** THE DECISION RECORD IN WORDS. PURE. Names a role, never a person. */
 export function decisionWords(how: "circle" | "power", at: Date, timeZone: string, roleName: string | null): string {
   const day = shortDay(at, timeZone);
-  return how === "circle" ? `Adopted on ${day} after the circle consented` : `Adopted on ${day} by ${powerPhrase(roleName)}`;
+  return how === "circle" ? `Accepted on ${day} after the circle consented` : `Accepted on ${day} by ${powerPhrase(roleName)}`;
 }
 
 /**
@@ -166,10 +167,10 @@ export const CONSENT_WORDS = {
   stuck: (needs: number, canAnswer: number) =>
     `The village's fewest yeses is ${needs}, and only ${canAnswer} of the people asked can still answer, so this round cannot pass. It waits until more people hold the roles asked or the fewest yeses is lowered. Nothing decides it on its own.`,
   stuckTitle: "A role proposal's round cannot pass as it stands",
-  objected: "A member of the circle objected, so the proposal goes to the circle's next meeting. It can still be adopted by a holder of the power to place people in roles.",
+  objected: "A member of the circle objected, so the proposal goes to the circle's next meeting. It can still be accepted by a holder of the power to place people in roles.",
   consented: "Consented by the circle",
-  lapsed: "The circle's 2 business days passed with no consent. It can still be adopted by a holder of the power to place people in roles.",
-  noOtherHolders: "Nobody else holds a role in this circle, so the circle cannot consent. It is adopted by a holder of the power to place people in roles.",
+  lapsed: "The circle's 2 business days passed with no consent. It can still be accepted by a holder of the power to place people in roles.",
+  noOtherHolders: "Nobody else holds a role in this circle, so the circle cannot consent. It is accepted by a holder of the power to place people in roles.",
   /** The one click that records a circle's consent. */
   record: "Record the adoption",
   reasonNeeded: "Say why you object, so the circle can talk it through.",
@@ -248,7 +249,7 @@ export function consentStateWords(state: ConsentState, closesOnDay: string | nul
  * C), which start a draft from the member's current card, or open the draft
  * they already have.
  */
-export const PROPOSE_ENTRY_HREF = NEW_PROPOSAL_HREF;
+export const PROPOSE_ENTRY_HREF = NEXT_SEASON_HREF;
 
 /** Why a member is nudged to propose their roles, most pressing first. */
 export const NUDGE_REASONS = ["window-closing", "review-due", "window-open"] as const;
@@ -259,14 +260,16 @@ export const REVIEW_NUDGE_DAYS = 14;
 
 export const NUDGE_WORDS = {
   heading: "Propose your roles for next season",
+  /** Once the season has begun, while its planning is still open: "next season" would name the one after it. */
+  headingNow: "Propose your roles for this season",
   reasons: {
     "window-open": "The window is open",
     "review-due": "Your review is due",
     "window-closing": "The window closes in 2 business days",
   } satisfies Record<NudgeReason, string>,
   body: {
-    "window-open": "Planning for next season is open. Propose the roles you will hold.",
-    "review-due": "One of your roles is due its review. Propose how you will hold it next season.",
+    "window-open": "Planning is open. Propose the roles you will hold.",
+    "review-due": "One of your roles is due its review. Propose how you will hold it.",
     "window-closing": "Your role proposal is still a draft, and the window closes in 2 business days.",
   } satisfies Record<NudgeReason, string>,
   link: "Propose my roles",
@@ -275,6 +278,8 @@ export const NUDGE_WORDS = {
 /** `GET /api/governance/role-proposals/nudge`, what the profile banner reads. */
 export interface NudgePayload {
   show: boolean;
+  /** Sent only when the season being planned is running already. */
+  begun?: boolean;
   reason: NudgeReason | null;
   heading: string;
   reasonWords: string | null;
@@ -291,7 +296,7 @@ export function readNudge(v: unknown): NudgePayload | null {
   return {
     show: p.show && reason !== null,
     reason,
-    heading: NUDGE_WORDS.heading,
+    heading: p.begun === true ? NUDGE_WORDS.headingNow : NUDGE_WORDS.heading,
     reasonWords: reason ? NUDGE_WORDS.reasons[reason] : null,
     href: p.href,
     linkWords: NUDGE_WORDS.link,

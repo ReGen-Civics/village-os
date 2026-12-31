@@ -145,25 +145,6 @@ export async function holdingsForRoles(
 }
 
 /**
- * Who already holds one role, as bare member ids.
- *
- * The seating path's idempotence check, and ids are all it needs: it is asking
- * "have I already seated this person" and nothing about when or for how long.
- * Lapsed holdings are included, because the unique key `(role_id, user_id)`
- * from 0002 makes a second row impossible whether the first one has run out or
- * not — a lapsed holder who was left out of this answer would be "seated"
- * again by an INSERT that silently did nothing, and reported as freshly
- * seated.
- */
-export async function userIdsHolding(pool: Pool, roleId: string): Promise<string[]> {
-  const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT user_id FROM role_holders WHERE role_id = ?",
-    [roleId],
-  );
-  return rows.map((r) => String(r.user_id));
-}
-
-/**
  * Who holds one role and whether a village vote put each of them there (R159).
  *
  * `votedIn` is true when the holding's `granted_by` names a `role_seat` ballot
@@ -235,6 +216,30 @@ export async function insertHoldingIfAbsent(
       "ON DUPLICATE KEY UPDATE role_id = role_id",
     [input.id, input.roleId, input.userId, input.grantedBy, input.termEndsAt, input.seasonId, input.termFollowsSeason ? 1 : 0],
   );
+}
+
+/**
+ * Give a place that has ended to the same person again, in one statement: the
+ * row keeps its role and its person, and the rest is the new place's, its id
+ * included. `insertHoldingIfAbsent` leaves a row that is there as it is, and
+ * the unique key makes a second one impossible, so this is how somebody whose
+ * term is over is seated once more.
+ *
+ * A place that still runs is never touched: the statement asks for itself, so
+ * a retry after a crash, or a second writer, changes nothing. Answers whether
+ * there was an ended place to give.
+ */
+export async function giveEndedHoldingAgain(
+  pool: Pool,
+  input: { id: string; roleId: string; userId: string; grantedBy: string; termEndsAt: Date; seasonId: string | null; termFollowsSeason: boolean },
+  now: Date,
+): Promise<boolean> {
+  const [r] = await pool.query(
+    "UPDATE role_holders SET id = ?, granted_by = ?, granted_at = ?, season_id = ?, term_follows_season = ?, term_ends_at = ? " +
+      "WHERE role_id = ? AND user_id = ? AND term_ends_at <= ?",
+    [input.id, input.grantedBy, now, input.seasonId, input.termFollowsSeason ? 1 : 0, input.termEndsAt, input.roleId, input.userId, now],
+  );
+  return Number((r as { affectedRows?: number }).affectedRows ?? 0) > 0;
 }
 
 /**

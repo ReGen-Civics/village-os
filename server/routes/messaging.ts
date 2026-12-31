@@ -58,6 +58,7 @@ import { hasCapability } from "../../shared/capabilities";
 import { sortMembersByName } from "../../shared/memberOrder";
 import type { AppDeps } from "../lib/appDeps";
 import { recordEvent } from "../lib/events";
+import { findPerson } from "../lib/foundPerson";
 import {
   MAX_BODY_CHARS,
   addMembers as addConversationMembers,
@@ -207,8 +208,8 @@ export function register(app: Express, deps: Deps): void {
    * Example identities, tombstones and unclaimed accounts are refused at the
    * door, because a conversation with one is a conversation nobody will read.
    */
-  async function addressableMember(id: string): Promise<any | null> {
-    const target = await members.byId(String(id));
+  async function addressableMember(id: unknown): Promise<any | null> {
+    const target: any = await findPerson(members, id);
     if (!target || !deps.notifyDeps.isPresent(target)) return null;
     return target;
   }
@@ -317,17 +318,16 @@ export function register(app: Express, deps: Deps): void {
     if (!(await canSendMessages(user))) {
       return refuse(res, 403, "messaging.messagingOpensMemberStage", "Messaging opens at the member stage");
     }
-    const targetId = String(req.body?.userId ?? "");
-    if (!targetId || targetId === user.id) {
-      return refuse(res, 400, "messaging.nameSomeoneElseWrite", "Name someone else to write to");
-    }
+    if (!req.body?.userId) return refuse(res, 400, "messaging.nameSomeoneElseWrite", "Name someone else to write to");
     if (await overLimit(`msg-open:${user.id}`, 20, 10 * 60 * 1000)) {
       return refuse(res, 429, "messaging.lotNewConversationsOnceGive", "That is a lot of new conversations at once. Give it a few minutes");
     }
-    if (!(await addressableMember(targetId))) {
+    const target = await addressableMember(req.body.userId);
+    if (!target) {
       return refuse(res, 404, "messaging.noMemberId", "No member with that id");
     }
-    const conversation = await openDirect(getPool(), user.id, targetId);
+    if (target.id === user.id) return refuse(res, 400, "messaging.nameSomeoneElseWrite", "Name someone else to write to");
+    const conversation = await openDirect(getPool(), user.id, target.id);
     const roster = await membersOf(getPool(), conversation.id);
     res.json({
       id: conversation.id,
@@ -589,10 +589,11 @@ export function register(app: Express, deps: Deps): void {
     if (!(await canSendMessages(user))) {
       return refuse(res, 403, "messaging.messagingSuspendedAccount", "Messaging is suspended for this account");
     }
-    if (String(req.params.userId) === user.id) {
+    const person = await findPerson(members, req.params.userId);
+    if (person?.id === user.id) {
       return refuse(res, 400, "messaging.useLeaveTakeYourselfOut", "Use leave to take yourself out");
     }
-    const removed = await removeMember(getPool(), found.conversation.id, String(req.params.userId));
+    const removed = !!person && (await removeMember(getPool(), found.conversation.id, person.id));
     if (!removed) return refuse(res, 404, "messaging.personNotConversation", "That person is not in this conversation");
     res.json({ success: true });
   });
@@ -614,9 +615,9 @@ export function register(app: Express, deps: Deps): void {
     if (!(await canSendMessages(user))) {
       return refuse(res, 403, "messaging.messagingSuspendedAccount", "Messaging is suspended for this account");
     }
-    const toUserId = String(req.body?.userId ?? "");
-    if (!toUserId || toUserId === user.id) return refuse(res, 400, "messaging.nameAnotherMemberConversation", "Name another member of this conversation");
-    const ok = await transferConversationOwnership(getPool(), found.conversation.id, user.id, toUserId);
+    const person = await findPerson(members, req.body?.userId);
+    if (!req.body?.userId || person?.id === user.id) return refuse(res, 400, "messaging.nameAnotherMemberConversation", "Name another member of this conversation");
+    const ok = !!person && (await transferConversationOwnership(getPool(), found.conversation.id, user.id, person.id));
     if (!ok) return refuse(res, 400, "messaging.personNotConversation", "That person is not in this conversation");
     res.json({ success: true });
   });

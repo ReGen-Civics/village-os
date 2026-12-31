@@ -15,7 +15,11 @@
  *
  * Order-dependent: run the whole file, never a -t slice.
  */
+import { DEFAULT_AGENT_ADMIN_PATHS, SHIPPED_AGENT_READS } from "../shared/agentAdmin";
+import { AI_APPROVAL_DOC } from "../shared/agentProposals";
+import { MCP_TOOLS } from "./lib/agentMcp";
 import { openStaged } from "./repos/suggestionStaging";
+import { amountDetector, amountsIn, digitsOf, figuresIn, isReadCall, sampleArgs, type AmountHit } from "./testkit/amountWords";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -24,6 +28,8 @@ import { spawn, type ChildProcess } from "child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb, waitForPortFree } from "./db/testDb";
 import { waitForHealth } from "./db/e2eBoot";
+import { sweepCamp } from "./lib/camp";
+import { forgetLapsedGuestLists } from "./repos/agentWriteConfirmations";
 
 const DB_CONFIGURED = testDbConfigured();
 if (!DB_CONFIGURED) {
@@ -51,6 +57,14 @@ let anaReadVat = "";
 let benVat = "";
 let calendarVat = "";
 let taskId = "";
+let wren = { token: "", id: "" };
+let wrenVat = "";
+let wrenCircle = "no-circle";
+const sql = (text: string, params: unknown[] = []) => pool.query(text, params); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+/** US$731,904.62 a moon: a figure nothing else in this file holds. */
+const PAY_MINOR = 73_190_462;
+let detectAmount = amountDetector();
+const readCalls = MCP_TOOLS.map((t) => ({ tool: t, args: sampleArgs(t) })).filter((c) => isReadCall(c.tool, c.args));
 
 async function call(method: string, route: string, body?: unknown, token = founderToken): Promise<{ status: number; json: any; text: string }> {
   const res = await fetch(BASE + route, { // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
@@ -82,6 +96,35 @@ async function mint(token: string, scopes: string[]): Promise<string> {
   expect(v.startsWith("vat_")).toBe(true);
   return v;
 }
+
+/**
+ * Every read tool, and every GET the connector has in every village (the shipped list and the reads it always has),
+ * with `vat`. Fails on a figure with a currency in any value or key, and on the pay's digits however they are grouped.
+ * A figure beside a token's name is handed back with its place: a member's own count of tokens is words they typed,
+ * so it is printed for a person to read.
+ */
+async function walkReads(vat: string): Promise<{ called: number; tokenHits: AmountHit[] }> {
+  const listed = [...DEFAULT_AGENT_ADMIN_PATHS.paths, ...SHIPPED_AGENT_READS].filter((e) => e.method === "GET").map((e) => e.path.replace(":circleId", wrenCircle).replace(":id", "r-paid-water"));
+  const calls = [...readCalls.map((c) => ({ name: c.tool.name, args: c.args })), ...listed.map((path) => ({ name: "admin_request", args: { method: "GET", path } as Record<string, unknown> }))];
+  const tokenHits: AmountHit[] = [];
+  for (const c of calls) {
+    const what = c.name === "admin_request" ? `admin_request ${String(c.args.path)}` : c.name;
+    const r = await tool(vat, c.name, c.args);
+    expect(r.status, `${what}: ${r.text.slice(0, 200)}`).toBe(200);
+    const result = r.json.result;
+    for (const copy of [result.structuredContent, JSON.parse(result.content[0].text)]) {
+      const hits = amountsIn(copy, detectAmount);
+      expect(hits.filter((h) => h.kind === "currency"), what).toEqual([]);
+      expect(figuresIn(copy, [PAY_MINOR]), `${what} answers the pay's digits`).toEqual([]);
+      tokenHits.push(...hits.filter((h) => h.kind === "token").map((h) => ({ ...h, at: `${what}: ${h.at}` })));
+    }
+  }
+  return { called: calls.length, tokenHits };
+}
+const sayTokenHits = (hits: AmountHit[]) => {
+  // eslint-disable-next-line no-console
+  if (hits.length) console.warn(`[agentMcp.routes] a figure beside a token's name, for a person to read:\n${hits.map((h) => `  ${h.at}: ${h.text}`).join("\n")}`);
+};
 
 beforeAll(async () => {
   if (!DB_CONFIGURED) return;
@@ -141,6 +184,40 @@ afterAll(async () => {
 });
 
 describe.skipIf(!DB_CONFIGURED)("the village connector", () => {
+  it("counts a whole batch of letters as one write, and answers no letter without its rows' own gates", async () => {
+    const REF = "op-00000000000000000abc";
+    const on = await call("PUT", "/api/admin/modules/governance/lifecycle", { lifecycle: "members" });
+    expect(on.status, on.text).toBe(200);
+    await pool.query("INSERT INTO app_config (config_key, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [AI_APPROVAL_DOC, JSON.stringify({ approved: true, by: { userId: "u-anchor", name: "Anchor" }, at: "2026-12-01T00:00:00.000Z" })]); // module-review-ok: fixture SQL on the scratch schema
+    await pool.query("INSERT INTO open_role_proposals (id, name, email, email_key, status, body_json, confirm_hash, created_at) VALUES (?, 'Rowan Field', 'rowan@applicant.test', 'rowan@applicant.test', 'confirmed', ?, 'h', NOW())", [REF, JSON.stringify({ roles: [], why: "x", locale: "en" })]); // module-review-ok: fixture SQL on the scratch schema
+    const rows = [REF, "op-00000000000000000abd", "op-00000000000000000abe"].map((ref) => ({ ref, act: "reply", subject: "Hello", body: "Thank you." }));
+    const args = { rows, approvedBy: "Fern", approvalNote: "Yes, send these." };
+    const founderVat = await mint(founderToken, ["applications.letters"]);
+    const list = await mcp(founderVat, "tools/list");
+    expect(list.json.result.tools.map((t: any) => t.name)).toEqual(["send_applicant_letters"]);
+    // Twenty batches of three are twenty writes: a row counted by itself would stop the seventh.
+    for (let i = 0; i < 19; i++) expect((await tool(founderVat, "send_applicant_letters", args)).status, `batch ${i + 1}`).toBe(200);
+    const last = await tool(founderVat, "send_applicant_letters", args);
+    // An admin may write from Letters, so the first row reads as theirs; this server has no mail, and says so. The others are nobody's.
+    expect(last.json.result.structuredContent.rows.map((r: any) => [r.first, r.goes])).toEqual([["Rowan", false], [null, false], [null, false]]);
+    expect(last.json.result.structuredContent.rows[0].why).toContain("cannot send email yet");
+    expect(last.text).not.toContain("applicant.test");
+    const over = await tool(founderVat, "send_applicant_letters", args);
+    expect([over.status, over.json.error]).toEqual([429, "agent_rate_limited"]);
+    // Ben could press none of it.
+    const his = await tool(await mint(ben.token, ["applications.letters"]), "send_applicant_letters", args);
+    expect(his.json.result.structuredContent.rows[0]).toMatchObject({ first: null, goes: false });
+    // A form: its own permission opens the tool, and the founder may open and answer it, so only this server's missing mail stands in the way.
+    await pool.query("INSERT INTO submissions (id, type, data, status, submitted_at) VALUES ('1700000000000-e2e1', 'work-with-us', ?, 'new', NOW())", [JSON.stringify({ name: "Tam Hollis", email: "tam@applicant.test" })]); // module-review-ok: fixture SQL on the scratch schema
+    const formRow = { ...args, rows: [{ ...rows[0], ref: "sub-1700000000000-e2e1" }, rows[0]] };
+    const formVat = await mint(founderToken, ["forms.letters"]);
+    const forms = await tool(formVat, "send_applicant_letters", formRow);
+    expect(forms.json.result.structuredContent.rows.map((r: any) => r.first)).toEqual(["Tam", null]);
+    expect(forms.json.result.structuredContent.rows.map((r: any) => r.why)).toEqual([expect.stringContaining("cannot send email yet"), expect.stringContaining("not given letters to applicants")]);
+    expect(forms.text).not.toContain("applicant.test");
+    expect((await call("PUT", "/api/admin/modules/governance/lifecycle", { lifecycle: "off" })).status).toBe(200);
+  });
+
   it("refuses a token with no connector scope, and answers GET with 405", async () => {
     const r = await mcp(calendarVat, "tools/list");
     expect(r.status).toBe(403);
@@ -149,6 +226,7 @@ describe.skipIf(!DB_CONFIGURED)("the village connector", () => {
     expect(g.status).toBe(405);
     const none = await mcp("", "tools/list");
     expect(none.status).toBe(401);
+    expect(String(none.json.message)).toContain("/nest");
   });
 
   it("initializes, and lists tools by the token's scopes", async () => {
@@ -412,7 +490,7 @@ describe.skipIf(!DB_CONFIGURED)("signing a connector in with OAuth (B4, check 33
     expect(r.json.clientName).toBe("Claude");
     expect(r.json.scopes.map((s: any) => s.scope)).not.toContain("admin");
     // Only the scopes that open a connector tool are offered.
-    expect(r.json.scopes.map((s: any) => s.scope)).toEqual(["moon.read", "moon.write", "tasks.write", "moon.review", "roles.read", "roles.propose", "letters.draft", "applicants.read", "onboarding.write", "settings.propose", "listing.propose", "pages.propose", "map.propose", "sessions.write", "consent.answer", "applications.move", "applications.notes"]);
+    expect(r.json.scopes.map((s: any) => s.scope)).toEqual(["moon.read", "moon.write", "tasks.write", "moon.review", "roles.read", "roles.propose", "letters.draft", "applicants.read", "onboarding.write", "settings.propose", "listing.propose", "pages.propose", "map.propose", "sessions.write", "consent.answer", "applications.move", "applications.notes", "applications.letters", "forms.letters"]);
     // Ticked by default: reading the moon, and adding agenda items (the lead, 7 Dec 2026). Every other write is opt-in.
     expect(r.json.scopes.filter((s: any) => s.ticked).map((s: any) => s.scope)).toEqual(["moon.read", "sessions.write"]);
     // An admin is offered the admin scope too, never ticked.
@@ -518,5 +596,254 @@ describe.skipIf(!DB_CONFIGURED)("the connector's transport guards", () => {
     const narrow = await raw(body, { Authorization: `Bearer ${calendarVat}` });
     expect(narrow.status).toBe(403);
     expect(narrow.headers.get("www-authenticate")).toContain('error="insufficient_scope"');
+  });
+});
+
+describe.skipIf(!DB_CONFIGURED)("a member whose terms carry pay, through every read", () => {
+  it("is seated with paid terms while the moon review is on, and reads the figure on their own page", async () => {
+    const on = await call("PUT", "/api/admin/modules/moon-review/lifecycle", { lifecycle: "members", examples: false });
+    expect(on.status, on.text).toBe(200);
+    // The detector also reads this village's own names for its tokens, as its registry holds them.
+    const [tokens] = await sql("SELECT `name` FROM `tokens`");
+    detectAmount = amountDetector((tokens as unknown as Array<{ name: unknown }>).map((r) => String(r.name ?? "")));
+    wren = await register("Wren Alder", "wren-paid");
+    expect((await call("PUT", `/api/admin/players/${wren.id}/stage`, { stageId: "member" })).status).toBe(200);
+    // An admin, so one token can hold every scope a read tool asks for.
+    expect((await call("PUT", `/api/admin/users/${wren.id}/role`, { role: "admin", addressUnprovedOk: true })).status).toBe(200);
+    const login = await call("POST", "/api/auth/login", { email: `wren-paid-${PORT}@example.test`, password: "AgentTest123!" }, "");
+    expect(login.status, login.text).toBe(200);
+    wren.token = String(login.json?.token ?? "");
+    // The three rows server/lib/moonReview.test.ts gives a paid member: a role, an adopted application whose terms carry
+    // pay, and the seating that names it. Dates are counted from today, so the seating covers the open moon.
+    await sql("INSERT INTO `org_roles` (`id`, `name`, `accountabilities`) VALUES ('r-paid-water', 'Water keeper', ?)", [JSON.stringify(["Keep the water clean"])]);
+    await sql(
+      "INSERT INTO `seat_applications` (`id`, `candidate_user_id`, `proposed_by`, `seat_ids`, `settings_json`, `settings_hash`, `term_ends_at`, `status`) VALUES ('app-paid-wren', ?, ?, ?, ?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 180 DAY), 'adopted')",
+      [wren.id, wren.id, JSON.stringify(["a-paid-wren"]), JSON.stringify({ v: 1, pay: { kind: "fixed", currency: "USD", amountMinor: PAY_MINOR, per: "moon" } }), "0".repeat(64)],
+    );
+    await sql(
+      "INSERT INTO `org_role_assignments` (`id`, `org_role_id`, `holder_kind`, `user_id`, `holder_key`, `started_at`, `application_id`) VALUES ('a-paid-wren', 'r-paid-water', 'member', ?, ?, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 90 DAY), 'app-paid-wren')",
+      [wren.id, wren.id],
+    );
+    // The member's own page does read the figure, in words and as a number, so the walk below has something to find.
+    const web = await call("GET", "/api/me/moon", undefined, wren.token);
+    expect(web.status, web.text).toBe(200);
+    expect(web.json.invoiceNeeded).toBe(true);
+    expect(digitsOf(PAY_MINOR).test(web.text)).toBe(true);
+    expect(amountsIn(web.json, detectAmount).filter((h) => h.kind === "currency").length).toBeGreaterThan(0);
+    expect(figuresIn(web.json, [PAY_MINOR]).length).toBeGreaterThan(0);
+    wrenCircle = String((await call("GET", "/api/sessions", undefined, wren.token)).json?.circles?.[0]?.id ?? "no-circle");
+    wrenVat = await mint(wren.token, Array.from(new Set(readCalls.map((c) => c.tool.scope))));
+  });
+
+  it("answers no figure with a currency in any value or key, and none of the pay's digits", async () => {
+    expect(readCalls.length).toBeGreaterThanOrEqual(14);
+    const walked = await walkReads(wrenVat);
+    // The read tools, and the three shipped GETs and four standing reads every village's agent has.
+    expect(walked.called).toBeGreaterThanOrEqual(readCalls.length + 7);
+    sayTokenHits(walked.tokenHits);
+    // The moon did come back, with what is no amount: the invoice as where it stands, its two days and what stands in the way of sending it.
+    const moon = (await tool(wrenVat, "get_my_moon")).json.result.structuredContent.moon;
+    expect(moon).toMatchObject({ invoiceNeeded: true, invoice: { status: "draft", expectedOn: null, paidOn: null } });
+    expect(Object.keys(moon.invoice).sort()).toEqual(["expectedOn", "paidOn", "sendRefusal", "status", "statusLine"]);
+  });
+});
+
+describe.skipIf(!DB_CONFIGURED)("a camp set up by the operations role's agent, with one yes (the lead, 29 Dec 2026)", () => {
+  const GUEST = { name: "Gale Winterbourne", email: "gale.winterbourne@example.test" };
+  const day = (n: number) => new Date(Date.now() + (200 + n) * 86_400_000).toISOString().slice(0, 10);
+  const says = { approvedBy: `The lead, for ${GUEST.name}`, approvalNote: `Set it all up, with ${GUEST.name} on it, ${GUEST.email}.` };
+  const start = { summary: "Start the winter camp.", method: "POST", path: "/api/camp/desk/start", body: { title: "Winter Camp", startsOn: day(0), endsOn: day(4), words: { contact: "Nia: +000 0000 0000" }, ...says } };
+  const setUp = {
+    summary: `Switch the camp on for admins, start it and bring in ${GUEST.name} and the list.`,
+    writes: [
+      { summary: "Switch the camp on, for admins only.", method: "PUT", path: "/api/admin/modules/camp/lifecycle", body: { lifecycle: "preview", examples: false, ...says } },
+      start,
+      { summary: `Bring in ${GUEST.name} and the list.`, method: "POST", path: "/api/camp/desk/import", body: { file: { plan: [{ day: day(0), text: "Arrive." }], people: [{ ...GUEST, decision: "invite" }, { name: "Finn Moss" }] }, ...says } },
+    ],
+  };
+  let vat = "";
+  let founderId = "";
+  const run = async (name: string, args: Record<string, unknown>) => {
+    const r = await tool(vat, name, args);
+    if (!r.json?.result) throw new Error(`${name} answered ${r.status}: ${r.text}`);
+    return r.json.result;
+  };
+  /** Every table but the camp's own, read whole: whether any still holds these words. */
+  const heldOutside = async (words: string): Promise<string[]> => {
+    const [tables] = await pool.query<any[]>("SELECT TABLE_NAME AS t FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME NOT LIKE 'camp%'"); // module-review-ok: the scratch schema this suite provisioned, read to prove a guest is kept nowhere else
+    const held: string[] = [];
+    for (const { t } of tables) {
+      const [rows] = await pool.query<any[]>(`SELECT * FROM \`${t}\``); // module-review-ok: as above
+      if (JSON.stringify(rows).toLowerCase().includes(words.toLowerCase())) held.push(t);
+    }
+    return held;
+  };
+
+  it("is refused while full access is off", async () => {
+    vat = await mint(founderToken, ["admin"]);
+    founderId = String(((await sql("SELECT id FROM users WHERE email = ?", [`founder-${PORT}@example.test`]))[0] as any[])[0].id);
+    const r = await run("admin_request", start);
+    expect(r.isError).toBe(true);
+    expect(r.structuredContent?.detail?.code ?? r.content[0].text).toMatch(/always_a_person|a person's to read and to change/);
+  });
+
+  it("asks one yes that shows the list, writes nothing before it, and then sets the camp up", async () => {
+    await sql("INSERT INTO org_roles (id, circle_id, name) VALUES ('r-ops-camp', 'c-ops-camp', 'Operations Lead Steward')");
+    await sql("INSERT INTO org_role_assignments (id, org_role_id, holder_kind, user_id, holder_key) VALUES ('a-ops-camp', 'r-ops-camp', 'member', ?, ?)", [founderId, founderId]);
+    expect((await call("PUT", "/api/admin/agent-accounts/full-access", { roleId: "r-ops-camp" })).status).toBe(200);
+
+    const first = (await run("admin_batch", setUp)).structuredContent;
+    expect(first, JSON.stringify(first).slice(0, 400)).toMatchObject({ confirmRequired: true, personYes: { status: "waiting" } });
+    const card = (await call("GET", "/api/agent/confirmations")).json.waiting.find((w: any) => w.id === first.personYes.id);
+    expect(card.detail.writes[2].body.file.people[0]).toMatchObject(GUEST);
+    const early = await run("admin_batch", { ...setUp, confirmToken: first.confirmToken });
+    expect(early.isError).toBe(true);
+    expect((await call("GET", "/api/camp/desk")).status).toBe(404);
+
+    expect((await call("POST", `/api/agent/confirmations/${first.personYes.id}/confirm`)).status).toBe(200);
+    const done = (await run("admin_batch", { ...setUp, confirmToken: first.confirmToken })).structuredContent;
+    expect(done, JSON.stringify(done).slice(0, 600)).toMatchObject({ written: true });
+    expect(done.made.map((m: any) => m.index)).toEqual([0, 1, 2]);
+
+    // The camp stands, for an admin only, and nobody was written to or given a way in.
+    const desk = (await call("GET", "/api/camp/desk")).json;
+    expect(desk).toMatchObject({ title: "Winter Camp", people: expect.arrayContaining([expect.objectContaining({ name: GUEST.name, decision: "invite" })]) });
+    expect((await call("GET", "/api/camp/door", undefined, "")).status).toBe(404);
+    expect((await call("GET", "/api/camp/desk", undefined, ana.token)).status).toBe(404);
+  });
+
+  it("reads nothing back, changes nobody already there, and gathers nothing unrelated, and nobody is asked", async () => {
+    const gale = (await call("GET", "/api/camp/desk")).json.people.find((p: any) => p.name === GUEST.name);
+    // What a guest writes to the hosts only stays with them, with open reads too (the second reader, 30 Dec 2026).
+    expect((await call("PUT", "/api/admin/agent-accounts/full-access/reads-open", { on: true })).status).toBe(200);
+    for (const path of ["/api/camp/desk", "/api/camp/desk/private", "/api/camp/me"]) expect((await run("admin_request", { method: "GET", path })).isError, path).toBe(true);
+    const listed = await call("PUT", "/api/admin/agent-admin-paths", { paths: [{ method: "GET", path: "/api/camp/desk/private", confirm: "agent", label: "x" }] });
+    expect(listed.status, "a saved list cannot open it").not.toBe(200);
+    const refused: Array<[string, string, Record<string, unknown>]> = [
+      ["PATCH", `people/${gale.id}`, { email: "somebody.else@example.test" }], ["PATCH", `people/${gale.id}`, { reply: "cant" }], ["DELETE", `people/${gale.id}`, {}],
+      ["POST", `people/${gale.id}/link`, {}], ["POST", `people/${gale.id}/send`, {}], ["PUT", "settings", { startsOn: "2026-01-05", endsOn: "2026-01-08" }], ["PUT", "settings", { words: { purpose: "" }, desk: { replyTo: "whoever.else@example.test" } }], ["PUT", `days/${day(0)}`, { text: "" }], ["POST", "people", { name: "New Guest" }], ["POST", "blocks", { day: day(0), start: 540, end: 600, title: "New" }],
+    ];
+    for (const [method, path, body] of refused) expect((await run("admin_request", { summary: "Change something on the camp's desk.", method, path: `/api/camp/desk/${path}`, body: { ...body, ...says } })).isError, `${method} ${path}`).toBe(true);
+    const mixed = await run("admin_batch", { summary: "Bring in a list and change a setting.", writes: [{ summary: "Bring in one more list.", method: "POST", path: "/api/camp/desk/import", body: { file: { people: [{ name: "New Guest" }] }, ...says } }, { summary: "Change how many days ahead the calendar shows.", method: "PUT", path: "/api/admin/variables/events.upcoming_days", body: { value: 30, ...says } }] });
+    expect(mixed.isError).toBe(true);
+    expect((await call("GET", "/api/agent/confirmations")).json.waiting).toEqual([]);
+  });
+
+  it("refuses a named read on the built server, and a HEAD leaves no audit row, through the connector or by hand", async () => {
+    const rows = async (like: string) => Number(((await sql("SELECT COUNT(*) AS n FROM health_events WHERE kind = 'audit' AND text LIKE ?", [like]))[0] as any[])[0].n);
+    // Full access is on with reads open here. A read the rule names is refused, and the read beside it answers.
+    const named = await run("admin_request", { method: "GET", path: "/api/admin/comms/settings" });
+    expect([named.isError, named.structuredContent?.detail?.code]).toEqual([true, "always_a_person"]);
+    expect((await run("admin_request", { method: "GET", path: "/api/admin/modules" })).isError).toBe(false);
+
+    const heads = await rows("HEAD %");
+    const change = `PUT /api/admin/players/${ben.id}/stage`;
+    const changes = await rows(change);
+    for (const path of ["/api/admin/modules", "/api/admin/variables"]) {
+      expect((await run("admin_request", { method: "HEAD", path })).isError, path).toBe(false);
+      expect((await call("HEAD", path)).status, path).toBe(200);
+    }
+    // A change made after them still leaves its row. Once that row is there, the rows before it have had their time.
+    expect((await call("PUT", `/api/admin/players/${ben.id}/stage`, { stageId: "member" })).status).toBe(200);
+    for (let i = 0; i < 50 && (await rows(change)) === changes; i++) await new Promise((r) => setTimeout(r, 100));
+    expect(await rows(change)).toBe(changes + 1);
+    expect(await rows("HEAD %")).toBe(heads);
+  });
+
+  it("changes the camp's words with one yes, from what they say now, and reads no more than those words", async () => {
+    // A fresh token: one makes 20 writes an hour, and this suite is near it.
+    vat = await mint(founderToken, ["admin"]);
+    const texts = async () => (await run("admin_request", { method: "GET", path: "/api/camp/desk/words" })).structuredContent.texts as { where: string; now: string }[];
+    const was = (await texts()).find((x) => x.where === "title")!.now;
+    expect(JSON.stringify(await texts())).not.toMatch(new RegExp(`${GUEST.name}|@example|000 0000`));
+    const write = { summary: "Rename the camp.", method: "PATCH", path: "/api/camp/desk/words", body: { changes: [{ where: "title", was, now: "Riverside Camp" }], ...says } };
+    const asked = (await run("admin_request", write)).structuredContent;
+    expect((await texts()).find((x) => x.where === "title")!.now, "nothing before the yes").toBe(was);
+    expect((await call("GET", "/api/agent/confirmations")).json.waiting[0].detail.writes[0].body).toEqual({ changes: [{ where: "title", was, now: "Riverside Camp" }] });
+    expect((await call("POST", `/api/agent/confirmations/${asked.personYes.id}/confirm`)).status).toBe(200);
+    expect((await run("admin_request", { ...write, confirmToken: asked.confirmToken })).structuredContent.answer).toMatchObject({ ok: true, changed: 1 });
+    expect((await call("GET", "/api/camp/desk")).json.title).toBe("Riverside Camp");
+  });
+
+  it("sets the camp's schedule with one yes, from the week as it stands, and reads nothing of a guest's or of a place", async () => {
+    const [walk, open] = [{ day: day(0), start: 540, end: 600, title: "Land walk", place: "Gate code 4711" }, { day: day(1), start: 600, end: 660, title: "Open time", kind: "open" }];
+    for (const b of [walk, open]) expect((await call("POST", "/api/camp/desk/blocks", b)).status).toBe(200);
+    // A guest's session stands in the open time.
+    const [ids, camps] = [(await call("GET", "/api/camp/desk")).json.blocks as { id: string; title: string }[], (await sql("SELECT id FROM camps"))[0] as { id: string }[]];
+    await sql("INSERT INTO camp_offers (id, camp_id, kind, title, text, state) VALUES ('co-gale', ?, 'offer', ?, ?, 'placed')", [camps[0]!.id, `Songs with ${GUEST.name}`, GUEST.email]);
+    await sql("UPDATE camp_blocks SET offer_id = 'co-gale' WHERE id = ?", [ids.find((b) => b.title === "Open time")!.id]);
+    const read = async () => (await run("admin_request", { method: "GET", path: "/api/camp/desk/schedule" })).structuredContent.times as Record<string, unknown>[];
+    const stood = await read();
+    expect(stood).toMatchObject([{ start: "09:00", title: "Land walk", hasOffer: false, placeMark: expect.stringMatching(/^[\w-]{12}$/) }, { start: "10:00", title: "Open time", hasOffer: true, placeMark: "" }]);
+    expect(JSON.stringify(stood)).not.toMatch(new RegExp(`${GUEST.name}|Songs|@example|4711|co-gale|cb-`));
+
+    const { hasOffer: _o, placeMark: _p, ...stays } = stood[1]!;
+    const now = [stays, { day: day(2), start: "7:30", end: "8:30", kind: "held", title: "Morning movement", titleEs: "Movimiento", text: "", textEs: "" }];
+    const write = { summary: "Set the week as we said on the call.", method: "PUT", path: "/api/camp/desk/schedule", body: { was: stood, now, ...says } };
+    const asked = (await run("admin_request", write)).structuredContent;
+    expect(await read(), "nothing before the yes").toEqual(stood);
+    expect((await call("GET", "/api/agent/confirmations")).json.waiting[0].detail.writes[0].body, "the card holds all of it").toEqual({ was: stood, now });
+    expect((await call("POST", `/api/agent/confirmations/${asked.personYes.id}/confirm`)).status).toBe(200);
+    expect((await run("admin_request", { ...write, confirmToken: asked.confirmToken })).structuredContent.answer).toMatchObject({ ok: true, kept: 1, changed: 0, added: 1, removed: 1 });
+    expect((await read()).map((x) => [x.start, x.title, x.hasOffer])).toEqual([["10:00", "Open time", true], ["07:30", "Morning movement", false]]);
+    const [[kept]] = (await sql("SELECT detail_json, approval_note FROM agent_write_confirmations WHERE id = ?", [asked.personYes.id])) as any;
+    expect(kept, "a settled approval lets go of what it carried").toEqual({ detail_json: null, approval_note: null });
+  });
+
+  it("gives no address to somebody already on the list", async () => {
+    const again = { summary: "Bring in one more list.", method: "POST", path: "/api/camp/desk/import", body: { file: { people: [{ name: "finn moss", email: "whoever.else@example.test" }, { name: "Ivy Brook", decision: "invite", invited: true, emailed: true, reply: "coming", days: [day(0)] }] }, ...says } };
+    const first = (await run("admin_request", again)).structuredContent;
+    expect((await call("POST", `/api/agent/confirmations/${first.personYes.id}/confirm`)).status).toBe(200);
+    expect((await run("admin_request", { ...again, confirmToken: first.confirmToken })).structuredContent.answer).toMatchObject({ added: 1, updated: 0 });
+    const [rows] = await sql("SELECT email FROM camp_people WHERE name = 'Finn Moss'");
+    expect(rows).toEqual([{ email: null }]);
+    // What a guest answered, and who wrote to them, is never an agent's to state.
+    const ivy = (await call("GET", "/api/camp/desk")).json.people.find((p: any) => p.name === "Ivy Brook");
+    expect(ivy).toMatchObject({ decision: "invite", reply: "", days: [], invited: false, emailed: false });
+  });
+
+  it("keeps the guest nowhere but in the camp, whether the yes was used, a no, or never pressed", async () => {
+    const one = { summary: `Add ${GUEST.name} again.`, method: "POST", path: "/api/camp/desk/import", body: { file: { people: [GUEST] }, ...says } };
+    const no = (await run("admin_request", one)).structuredContent;
+    expect(await heldOutside(GUEST.email)).toEqual(["agent_write_confirmations"]);
+    expect((await call("POST", `/api/agent/confirmations/${no.personYes.id}/decline`)).status).toBe(200);
+    expect(await heldOutside(GUEST.email)).toEqual([]);
+
+    await run("admin_request", { ...one, summary: `Add ${GUEST.name} a third time.` });
+    await sql("UPDATE agent_write_confirmations SET expires_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 MINUTE) WHERE status = 'waiting'");
+    expect(await forgetLapsedGuestLists(pool)).toBe(1);
+    expect(await forgetLapsedGuestLists(pool)).toBe(0);
+
+    // A token writes twenty times an hour, and this suite needs a few more.
+    vat = await mint(founderToken, ["admin"]);
+    // An agent that types a guest where the path goes, and one that names the desk in a sentence about something else.
+    await run("admin_request", { summary: "Change this guest.", method: "PATCH", path: `/api/camp/desk/people/${GUEST.name.replace(" ", "-")}`, body: { note: "x", ...says } });
+    const plain = { summary: "Show thirty days ahead (/api/camp/desk).", method: "PUT", path: "/api/admin/variables/events.upcoming_days", body: { value: 30, approvedBy: "The lead", approvalNote: "Yes, thirty days." } };
+    const asked = (await run("admin_request", plain)).structuredContent;
+    expect((await call("POST", `/api/agent/confirmations/${asked.personYes.id}/confirm`)).status).toBe(200);
+    expect((await run("admin_request", { ...plain, confirmToken: asked.confirmToken })).isError ?? false).toBe(false);
+    // A sentence cut in the middle of an emoji is JSON to JavaScript and not to MySQL: No, Yes and the daily job go on as before.
+    const cut = { ...plain, summary: `${"a".repeat(399)}\u{1F331} and on.` };
+    const odd = (await run("admin_request", { ...cut, body: { ...cut.body, value: 32 } })).structuredContent;
+    expect((await call("POST", `/api/agent/confirmations/${odd.personYes.id}/decline`)).status).toBe(200);
+    const again = (await run("admin_request", cut)).structuredContent;
+    expect((await call("POST", `/api/agent/confirmations/${again.personYes.id}/confirm`)).status).toBe(200);
+    const done = await run("admin_request", { ...cut, confirmToken: again.confirmToken });
+    expect(done.isError ?? false, JSON.stringify(done)).toBe(false);
+    await run("admin_request", { ...cut, body: { ...cut.body, value: 31 } });
+    await sql("UPDATE agent_write_confirmations SET expires_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 MINUTE) WHERE status = 'waiting'");
+    await sweepCamp(pool);
+    await sql("DELETE FROM agent_write_confirmations WHERE id IN (?)", [[odd.personYes.id, again.personYes.id]]);
+    const [kept] = await sql("SELECT summary, approval_note, detail_json FROM agent_write_confirmations WHERE id = ?", [asked.personYes.id]);
+    expect((kept as any[])[0]).toMatchObject({ summary: plain.summary, approval_note: "Yes, thirty days.", detail_json: expect.stringContaining("upcoming_days") });
+    await sql("DELETE FROM agent_write_confirmations WHERE id = ?", [asked.personYes.id]);
+
+    for (const words of [GUEST.email, GUEST.name, "+000 0000 0000"]) expect(await heldOutside(words), words).toEqual([]);
+    expect(logs.join("")).not.toMatch(/winterbourne/i);
+    // What is kept says which change, who decided and when.
+    const [rows] = await sql("SELECT status, summary, decided_by_user_id FROM agent_write_confirmations WHERE status = 'spent'");
+    expect(rows).toHaveLength(4);
+    for (const words of ["3 changes", "bring in a prepared camp", "change the camp's own words", "set the times of the schedule"]) expect(rows).toContainEqual({ status: "spent", summary: expect.stringContaining(words), decided_by_user_id: founderId });
+    expect((await call("PUT", "/api/admin/agent-accounts/full-access", { roleId: null })).status).toBe(200);
   });
 });

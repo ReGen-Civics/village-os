@@ -30,27 +30,60 @@
 import crypto from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import { guardedFetchJson } from "./toolcheck";
-import { apiBehindEntrance, brochureKeysFor, ENTRANCE_HELD_REL, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_PASS_HEADER, ENTRANCE_POSTER_REL, GATE_HINT_COOKIE, ENTRY_COOKIE, ENTRY_DAYS, EVENT_PASS_COOKIE, EVENT_PASS_DAYS, EVENT_PASS_PARAM, pageBehindEntrance, safeMediaUrl } from "../../shared/entrance";
+import { apiBehindEntrance, brochureKeysFor, entrancePath, isApiPath, ENTRANCE_HELD_REL, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, ENTRANCE_PASS_HEADER, ENTRANCE_POSTER_REL, GATE_HINT_COOKIE, ENTRY_COOKIE, ENTRY_DAYS, EVENT_PASS_COOKIE, EVENT_PASS_DAYS, EVENT_PASS_PARAM, pageBehindEntrance, safeMediaUrl } from "../../shared/entrance";
 
 export const ENTRY_MS = ENTRY_DAYS * 24 * 60 * 60 * 1000;
 const KNOWN_TTL_MS = 5 * 60 * 1000;
 
-function keyOf(secret: string): Buffer {
-  return crypto.createHmac("sha256", secret).update("village-os/portal-entry/v1").digest();
+/**
+ * What a signed value is for, by the name of its key. Each has a key of its own, so one is never read as the other. A new
+ * number here retires every value signed under the last one: a visitor walks through the entrance once more.
+ */
+const KEY_NAME = { entry: "portal-entry/v2", codeStep: "visitor-code-step/v2" } as const;
+type SignedFor = keyof typeof KEY_NAME;
+
+function keyOf(secret: string, use: SignedFor): Buffer {
+  return crypto.createHmac("sha256", secret).update(`village-os/${KEY_NAME[use]}`).digest();
 }
 
-function mac(secret: string, id: string, exp: number): string {
-  return crypto.createHmac("sha256", keyOf(secret)).update(`${id}.${exp}`).digest("base64url");
+function mac(secret: string, id: string, exp: number, use: SignedFor): string {
+  return crypto.createHmac("sha256", keyOf(secret, use)).update(`${id}.${exp}`).digest("base64url");
 }
 
 /** The cookie's value for one entry. */
 export function signEntry(secret: string, id: string, now: number = Date.now()): string {
-  const exp = now + ENTRY_MS;
-  return `${id}.${exp}.${mac(secret, id, exp)}`;
+  return sign(secret, id, now + ENTRY_MS, "entry");
 }
 
 /** The entry id a cookie value carries, when the signature holds and it has not run out. */
 export function readEntry(secret: string, value: string | undefined | null, now: number = Date.now()): string | null {
+  return read(secret, value, now, "entry");
+}
+
+/** The entry a visitor's code was asked for, good for the code step alone and for `forMs` (server/routes/visitorProfile.ts). */
+export function signCodeStep(secret: string, id: string, now: number, forMs: number): string {
+  const iv = crypto.randomBytes(12);
+  const box = crypto.createCipheriv("aes-256-gcm", keyOf(secret, "codeStep"), iv);
+  return Buffer.concat([iv, box.update(`${id}.${now + forMs}`, "utf8"), box.final(), box.getAuthTag()]).toString("base64url");
+}
+
+/** Sealed as well as signed, so the value says nothing of whose it is, and is a new one each time. */
+export function readCodeStep(secret: string, value: string | undefined | null, now: number): string | null {
+  if (!value || value.length > 200) return null;
+  try {
+    const raw = Buffer.from(value, "base64url");
+    const box = crypto.createDecipheriv("aes-256-gcm", keyOf(secret, "codeStep"), raw.subarray(0, 12), { authTagLength: 16 });
+    box.setAuthTag(raw.subarray(-16));
+    const [id, exp] = Buffer.concat([box.update(raw.subarray(12, -16)), box.final()]).toString("utf8").split(".");
+    return /^pe-[0-9a-f]{20}$/.test(id) && Number(exp) > now ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+const sign = (secret: string, id: string, exp: number, use: SignedFor): string => `${id}.${exp}.${mac(secret, id, exp, use)}`;
+
+function read(secret: string, value: string | undefined | null, now: number, use: SignedFor): string | null {
   if (!value || value.length > 200) return null;
   const parts = value.split(".");
   if (parts.length !== 3) return null;
@@ -58,7 +91,7 @@ export function readEntry(secret: string, value: string | undefined | null, now:
   if (!/^pe-[0-9a-f]{20}$/.test(id)) return null;
   const exp = Number(expRaw);
   if (!Number.isFinite(exp) || exp <= now) return null;
-  const want = Buffer.from(mac(secret, id, exp));
+  const want = Buffer.from(mac(secret, id, exp, use));
   const got = Buffer.from(sig);
   if (want.length !== got.length || !crypto.timingSafeEqual(want, got)) return null;
   return id;
@@ -85,6 +118,12 @@ export function cookieValue(req: Request, name: string = ENTRY_COOKIE): string |
 /** The Set-Cookie header for an entry. `secure` follows the request's own scheme. */
 export function entryCookieHeader(value: string, secure: boolean): string {
   return `${ENTRY_COOKIE}=${encodeURIComponent(value)}; Max-Age=${Math.floor(ENTRY_MS / 1000)}; Path=/; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
+}
+
+/** End the visit on this device: a visitor signing out asks for it, and so does a member (`/api/auth/logout`), so whoever sits there next is nobody we know. */
+export function endVisit(req: Request, res: Response): void {
+  const secure = req.secure || String(req.headers["x-forwarded-proto"] ?? "").split(",")[0].trim() === "https";
+  res.append("Set-Cookie", entryCookieHeader("", secure).replace(/Max-Age=\d+/, "Max-Age=0"));
 }
 
 export interface EntranceGateDeps {
@@ -167,9 +206,11 @@ export function eventPassCookieHeader(value: string, exp: number, now: number, s
 
 /** Whether a gathering's pass opens this read: the calendar (trimmed to that gathering) and that gathering's own routes. */
 export function eventPassOpens(path: string, eventId: string): "list" | "open" | false {
-  if (path === "/api/events") return "list";
+  // The leading `/api` in any letter case, as the gate reads it; the gathering's own id stays exact.
+  const p = entrancePath(path);
+  if (p === "/api/events") return "list";
   const own = `/api/events/${encodeURIComponent(eventId)}`;
-  if (path === own || path.startsWith(own + "/") || path === "/api/events/comms-access") return "open";
+  if (p === own || p.startsWith(own + "/") || p === "/api/events/comms-access") return "open";
   return false;
 }
 
@@ -261,9 +302,12 @@ export function withEntranceHint(html: string, o: { required: boolean; path: str
 export function entranceMiddleware(deps: EntranceGateDeps, entered: (req: Request) => Promise<EntryState | false>) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
-    if (!req.path.startsWith("/api/")) {
+    // Read once, the way the router matches: the leading `/api` in any letter case (shared/entrance.ts, `entrancePath`).
+    // Every check below reads this folded path, never `req.path`, so `/API/...` is an API read here as it is there.
+    const path = entrancePath(req.path);
+    if (!isApiPath(path)) {
       // A page (no file extension): say whether the village keeps an entrance, for the client's gate to read at once.
-      if (!/\.[A-Za-z0-9]+$/.test(req.path)) {
+      if (!/\.[A-Za-z0-9]+$/.test(path)) {
         const on = deps.boolVar("entrance.required");
         const has = (cookieValue(req, GATE_HINT_COOKIE) ?? "") === "1";
         if (on && !has) res.append("Set-Cookie", `${GATE_HINT_COOKIE}=1; Path=/; SameSite=Lax; Max-Age=${ENTRY_MS / 1000}`);
@@ -271,7 +315,7 @@ export function entranceMiddleware(deps: EntranceGateDeps, entered: (req: Reques
       }
       return next();
     }
-    if (!apiBehindEntrance(req.path, req.query as Record<string, unknown>)) return next();
+    if (!apiBehindEntrance(path, req.query as Record<string, unknown>)) return next();
     if (!deps.boolVar("entrance.required")) return next();
     try {
       // Our own automation, by the pass from Integrations. Never recorded, never asked to prove it is a person.
@@ -285,7 +329,7 @@ export function entranceMiddleware(deps: EntranceGateDeps, entered: (req: Reques
         return;
       }
       const eventId = deps.eventPassFor?.(req) ?? null;
-      const opens = eventId ? eventPassOpens(req.path, eventId) : false;
+      const opens = eventId ? eventPassOpens(path, eventId) : false;
       if (eventId && opens === "open") return next();
       if (eventId && opens === "list") {
         // The calendar, as an invited guest reads it: their gathering and nothing else.
@@ -299,7 +343,7 @@ export function entranceMiddleware(deps: EntranceGateDeps, entered: (req: Reques
         }) as Response["json"];
         return next();
       }
-      const keep = brochureKeysFor(req.path);
+      const keep = brochureKeysFor(path);
       if (keep) {
         // A brochure page's share of a gated read: the listed keys, nothing else.
         const json = res.json.bind(res);

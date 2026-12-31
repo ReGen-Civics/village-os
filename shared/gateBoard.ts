@@ -15,12 +15,22 @@ import { kindOfRef, type StepKind } from "./applicationReview";
 /** The banner turns amber once a card has waited on the village more than this many days. */
 export const LATE_AFTER_DAYS = 7;
 
+/**
+ * SINCE WHEN A CARD WAITS (23 Dec 2026): the latest of its last step (or its arrival, with none), the day its role's
+ * review opened, and the time of a call that has been held. The village tells an applicant "we review proposals 1 to 2
+ * weeks after 20 December", so counting from their arrival called every card late, and nothing stood out. PURE.
+ */
+export function waitsSince(c: { latest: string | null; arrived: string | null; opens?: string | null; heldAt?: string | null }): string | null {
+  const times = [c.latest ?? c.arrived, c.opens ?? null, c.heldAt ?? null].filter((t): t is string => t !== null && !Number.isNaN(Date.parse(t)));
+  return times.reduce<string | null>((last, t) => (last === null || Date.parse(t) > Date.parse(last) ? t : last), null);
+}
+
 /** The banner's colour: the reader's own move, who else the stage waits on (`Track.waits`), or late. */
 export type BannerTone = "yours" | WaitsOn | "late";
 
 /**
  * The banner's tone. Late (amber) wins once the card has waited on the VILLAGE for more than `LATE_AFTER_DAYS` whole
- * days since its latest step, or since it arrived when it has taken none: never while it waits on the applicant, and
+ * days since it began to (`since`, `waitsSince`): never while it waits on the applicant, and
  * never while a day that is set, a booked call or its role's review opening, is still to come. A card with no date is
  * never late. PURE.
  */

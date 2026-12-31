@@ -38,7 +38,36 @@ export interface ActFacts {
   circle: string | null;
   /** The role that makes the final call, or null. */
   finalCallRole: string | null;
+  /** The conversations an invitation opens, in order; empty when the role names none, null or left out when not known. */
+  talks?: TalkFacts[] | null;
+  /** They asked only to talk ("Start a conversation"): there is no proposal for a circle yet. */
+  onlyTalk?: boolean;
 }
+
+/** One conversation an invitation opens: the role holding it, and whether they have a way to book it. */
+export interface TalkFacts {
+  roleId: string;
+  role: string;
+  minutes: number;
+  booking: boolean;
+  final: boolean;
+}
+
+/**
+ * WHAT OUR REVIEW'S YES DOES FOR THIS PROPOSAL (23 Dec 2026): it opens the conversations its role names, or, for a role that
+ * names none, it is the send to the circle; somebody who asked only to talk is invited to talk. One press, three truths, and
+ * the panel said "opens the first conversation for them to book" for all of them.
+ */
+export const inviteIs = (f: ActFacts): "talks" | "circle" | "talk" => (f.talks && !f.talks.length ? (f.onlyTalk ? "talk" : "circle") : "talks");
+
+/**
+ * THE ACTS THAT LEAVE A CARD WHERE IT STANDS (23 Dec 2026). A move to the next column runs the stage's own act, and these
+ * three do not move anybody by themselves: the board asked "Move Cy to References and proposal?", sent the first reply, and
+ * the card stood still. So the menu and the question name the act; an invitation is named by what it does (`inviteIs`).
+ */
+export const NAMED_BY_ACT = ["first_reply", "shortlist", "ask_references"] as const;
+export type NamedByAct = (typeof NAMED_BY_ACT)[number];
+export const isNamedByAct = (primary: PrimaryAction | null): primary is NamedByAct => (NAMED_BY_ACT as readonly unknown[]).includes(primary);
 
 export interface GateAct {
   key: GateActKey;
@@ -65,6 +94,19 @@ export interface GateAct {
 const letter = (kind: "references" | "final_interview" | "agreement", f: ActFacts): string => stageSubject(kind, { finalRole: f.finalCallRole, anchorCircle: f.circle, lang: "en" });
 
 const w = () => wordsIn("en");
+
+const circleOf = (f: ActFacts): string => f.circle ?? i18n._(msg({ message: "the circle", context: "admin gate, the anchor circle not named" }));
+/** The send to the circle, whoever's press it is. */
+const toCircle = {
+  does: (f: ActFacts): string => {
+    const circle = circleOf(f);
+    return i18n._(msg({ message: `Fixes the proposal as it is now and asks ${circle} to consent.`, context: "admin gate, what sending to the circle does" }));
+  },
+  told: (f: ActFacts): string[] => {
+    const circle = circleOf(f);
+    return [byEmail(f, letter("agreement", f)), i18n._(msg({ message: `Each holder in ${circle} who is asked`, context: "admin gate, who is told: the circle's holders" }))];
+  },
+};
 
 /** "{first}, by email: “subject”". */
 const byEmail = (f: ActFacts, subject: string): string => {
@@ -147,9 +189,24 @@ export const GATE_ACTS: readonly GateAct[] = [
     power: "mayReview",
     kind: "sends",
     asksFirst: false,
-    does: () => i18n._(msg({ message: "Opens the first conversation for them to book.", context: "admin gate, what inviting to the conversations does" })),
-    subject: (f) => w().invite.subject(f.village),
-    told: (f) => [byEmail(f, w().invite.subject(f.village)), i18n._(msg({ message: "The people who hold the first conversation's role: it is their turn", context: "admin gate, who is told: the role that holds the first call" }))],
+    does: (f) => {
+      const is = inviteIs(f);
+      if (is === "circle") return toCircle.does(f);
+      if (is === "talk") return i18n._(msg({ message: "Invites them to talk. We write to them with times.", context: "admin gate, what inviting somebody who asked only to talk does" }));
+      const first = f.talks?.[0];
+      if (!first) return i18n._(msg({ message: "Opens the first conversation for them to book.", context: "admin gate, what inviting to the conversations does" }));
+      const role = first.role;
+      return first.booking
+        ? i18n._(msg({ message: `Opens the conversation with ${role} for them to book.`, context: "admin gate, what inviting to the conversations does: the first conversation has a booking link" }))
+        : i18n._(msg({ message: `Opens the conversation with ${role}, who writes to them with times.`, context: "admin gate, what inviting to the conversations does: the first conversation has no booking link" }));
+    },
+    subject: (f) => (inviteIs(f) === "circle" ? letter("agreement", f) : w().invite.subject(f.village)),
+    told: (f) => {
+      const is = inviteIs(f);
+      if (is === "circle") return toCircle.told(f);
+      const them = byEmail(f, w().invite.subject(f.village));
+      return is === "talk" ? [them] : [them, i18n._(msg({ message: "The people who hold the first conversation's role: it is their turn", context: "admin gate, who is told: the role that holds the first call" }))];
+    },
   },
   {
     key: "not_invited",
@@ -219,15 +276,9 @@ export const GATE_ACTS: readonly GateAct[] = [
     power: "maySendToCircle",
     kind: "sends",
     asksFirst: true,
-    does: (f) => {
-      const circle = f.circle ?? i18n._(msg({ message: "the circle", context: "admin gate, the anchor circle not named" }));
-      return i18n._(msg({ message: `Fixes the proposal as it is now and asks ${circle} to consent.`, context: "admin gate, what sending to the circle does" }));
-    },
+    does: toCircle.does,
     subject: (f) => letter("agreement", f),
-    told: (f) => {
-      const circle = f.circle ?? i18n._(msg({ message: "the circle", context: "admin gate, the anchor circle not named" }));
-      return [byEmail(f, letter("agreement", f)), i18n._(msg({ message: `Each holder in ${circle} who is asked`, context: "admin gate, who is told: the circle's holders" }))];
-    },
+    told: toCircle.told,
   },
   {
     key: "adopt",

@@ -22,6 +22,7 @@ import {
   cleanBrought,
   cleanBroughtPatch,
   cleanIds,
+  agendaOrderFor,
   groupByCircle,
   mayTakeInto,
   offeredFor,
@@ -196,16 +197,28 @@ describe("the page's grouping", () => {
     card({ id: 5, circleId: "bees", circleName: "Bees", broughtAt: "2026-10-01T00:00:00.000Z" }),
   ];
 
-  it("puts the viewer's own circles first, then the rest by name, then no circle, each oldest first", () => {
+  // The lead, 7 Dec 2026: "whenever showing agenda items show latest first".
+  it("puts the viewer's own circles first, then the rest by name, then no circle, each newest first", () => {
     const groups = groupByCircle(items, ["kitchen"]);
     expect(groups.map((g) => g.heading)).toEqual(["Kitchen circle", "Bees circle", "Garden circle", SESSION_COPY.noCircle]);
-    expect(groups[2].items.map((i) => i.id)).toEqual([4, 3]);
+    expect(groups[2].items.map((i) => i.id)).toEqual([3, 4]);
+    // Two brought in the same moment keep one order: the higher id, which is the later one, first.
+    const twins = [card({ id: 7, circleId: "garden", broughtAt: "2026-10-05T00:00:00.000Z" }), card({ id: 8, circleId: "garden", broughtAt: "2026-10-05T00:00:00.000Z" })];
+    expect(groupByCircle(twins, [])[0].items.map((i) => i.id)).toEqual([8, 7]);
   });
 
-  it("offers the start card its circle's waiting items, then those for no circle, and only those for a session with none", () => {
+  it("offers the start card its circle's waiting items newest first, then those for no circle, and only those for a session with none", () => {
     const withTaken = [...items, card({ id: 6, circleId: "garden", status: "on_agenda" })];
-    expect(offeredFor(withTaken, "garden").map((i) => i.id)).toEqual([4, 3, 1]);
+    expect(offeredFor(withTaken, "garden").map((i) => i.id)).toEqual([3, 4, 1]);
     expect(offeredFor(withTaken, null).map((i) => i.id)).toEqual([1]);
+  });
+
+  it("keeps the order a new session's agenda takes them in as it was: the circle's own, then no circle, each oldest first", () => {
+    const withTaken = [...items, card({ id: 6, circleId: "garden", status: "on_agenda" })];
+    expect(agendaOrderFor(withTaken, "garden").map((i) => i.id)).toEqual([4, 3, 1]);
+    expect(agendaOrderFor(withTaken, null).map((i) => i.id)).toEqual([1]);
+    // The same items the card shows, in the other order inside each group.
+    expect(agendaOrderFor(withTaken, "garden").map((i) => i.id).sort()).toEqual(offeredFor(withTaken, "garden").map((i) => i.id).sort());
   });
 });
 

@@ -37,7 +37,8 @@ import { CAPABILITY_CONSEQUENCE } from "@shared/draftKinds";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGameConfig } from "@/lib/gameApi";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
-import { AppointToRole } from "@/components/admin/AppointToRole";
+import { AppointToRole, type HeldUntil } from "@/components/admin/AppointToRole";
+import { civilDayWords } from "@shared/civilDay";
 import { BelowFloorDialog, RemoveHolderDialog } from "@/components/admin/PowerGroupDialogs";
 import { useLingui } from "@lingui/react/macro";
 import { CAPABILITY_LABELS, type Capability } from "@shared/capabilities";
@@ -58,10 +59,10 @@ type Sent = { ok: boolean; status: number; data: any };
 const unstop = (s: string) => s.replace(/[.\s]+$/, "");
 
 /** An appointment waiting on "promote them, or help them get there". */
-type FloorAsk = { roleId: string; userId: string; termEndsOn: string; stageId: string; done: (ok: boolean) => void };
+type FloorAsk = { roleId: string; userId: string; termEndsOn: string; insteadOf: HeldUntil | null; stageId: string; done: (ok: boolean) => void };
 
 export default function GameRolesTab({ password }: { password: string }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const { user } = useAuth();
   const config = useGameConfig();
   const [roles, setRoles] = useState<any[]>([]);
@@ -97,15 +98,26 @@ export default function GameRolesTab({ password }: { password: string }) {
 
   useEffect(() => { load(); }, [load]);
 
-  // `termEndsOn` empty sends no date: the seat ends with the season (0199).
-  const send = async (roleId: string, userId: string, action: "add" | "remove", termEndsOn = ""): Promise<Sent> => {
-    const res = await fetch(`${API_BASE}/admin/roles/${roleId}/holders`, {
-      method: "POST",
+  /**
+   * One change, sent. When no answer comes back it says so: the change may have been made all the same. The address comes
+   * first and whole, because scripts/check-admin-reach.mjs reads there which routes this page reaches.
+   */
+  const call = async (url: string, method: "POST" | "PUT", body: unknown): Promise<Sent> => {
+    const res = await fetch(url, {
+      method,
       headers: authHeaders(password, { "Content-Type": "application/json" }),
-      body: JSON.stringify({ userId, action, ...(termEndsOn ? { termEndsOn } : {}) }),
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(20_000),
+    }).catch(() => {
+      throw new Error(t({ message: "No answer came back. Look whether it was done before you try again.", context: "GameRolesTab, a change that got no answer in 20 seconds, or lost its connection" }));
     });
     return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
   };
+
+  // `termEndsOn` empty sends no date: the seat ends with the season (0199).
+  // `insteadOf` is the yes to moving the end of a place that still runs, and names the end that was shown (server/lib/appointToGroup.ts).
+  const send = (roleId: string, userId: string, action: "add" | "remove", termEndsOn = "", insteadOf: HeldUntil | null = null) =>
+    call(`${API_BASE}/admin/roles/${roleId}/holders`, "POST", { userId, action, ...(termEndsOn ? { termEndsOn } : {}), ...(insteadOf ? { insteadOf: insteadOf.endsOn } : {}) });
 
   /*
    * Sheet 19: a group can carry admin access. Turning it on hands everyone in
@@ -116,13 +128,8 @@ export default function GameRolesTab({ password }: { password: string }) {
   const setAdminAccess = async (roleId: string, name: string, on: boolean) => {
     if (on && !confirm(t({ message: `Everyone in ${name} will be able to open the admin panel while they hold it. It gives no power the group does not already carry.`, context: "GameRolesTab, confirm before a group is given admin access" }))) return;
     try {
-      const res = await fetch(`${API_BASE}/admin/roles/${encodeURIComponent(roleId)}/admin-access`, {
-        method: "PUT",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify({ on }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(refusal(data, t({ message: "failed", context: "GameRolesTab, reason when a refusal came with no sentence" })));
+      const { ok, data } = await call(`${API_BASE}/admin/roles/${encodeURIComponent(roleId)}/admin-access`, "PUT", { on });
+      if (!ok) throw new Error(refusal(data, t({ message: "failed", context: "GameRolesTab, reason when a refusal came with no sentence" })));
       toast.success(on ? t({ message: `${name} can open the admin panel`, context: "GameRolesTab, toast after a group was given admin access" }) : t({ message: `${name} no longer opens the admin panel`, context: "GameRolesTab, toast after a group lost admin access" }));
       load();
     } catch (e: any) {
@@ -141,15 +148,20 @@ export default function GameRolesTab({ password }: { password: string }) {
     }
   };
 
-  const change = async (roleId: string, userId: string, action: "add" | "remove", termEndsOn = ""): Promise<boolean> => {
+  /** The day a place ends, as the server answered it: every place given or moved has one. */
+  const endOf = (sent: Sent) => civilDayWords(sent.data.endsOn, i18n.locale);
+
+  const change = async (roleId: string, userId: string, action: "add" | "remove", termEndsOn = "", insteadOf: HeldUntil | null = null): Promise<boolean | HeldUntil> => {
     try {
-      const sent = await send(roleId, userId, action, termEndsOn);
+      const sent = await send(roleId, userId, action, termEndsOn, insteadOf);
       // The floor refusal is the only one carrying `minStage`. It becomes a question, not a dead end.
       if (action === "add" && sent.status === 409 && sent.data?.minStage) {
         return await new Promise<boolean>((done) =>
-          setFloor({ roleId, userId, termEndsOn, stageId: String(sent.data.minStage), done }),
+          setFloor({ roleId, userId, termEndsOn, insteadOf, stageId: String(sent.data.minStage), done }),
         );
       }
+      // They hold it already: nothing was written, and the form keeps the server's sentence.
+      if (!sent.ok && sent.data?.did) return { endsOn: sent.data.endsOn ?? null, words: sent.data.error, mayMove: !!sent.data.confirmWith };
       if (!sent.ok) throw new Error(refusal(sent.data, t({ message: "failed", context: "GameRolesTab, reason when a refusal came with no sentence" })));
       // D9 (the Gate's overseer, 28 Nov 2026): the × deletes the place given here. A role seat carrying the group keeps
       // the person in it with its powers (0322), so after a removal the toast says what is still true.
@@ -158,7 +170,8 @@ export default function GameRolesTab({ password }: { password: string }) {
         const group = roles.find((r) => r.id === roleId)?.name ?? t({ message: "this group", context: "GameRolesTab, toast after a removal" });
         toast.warning(t({ message: `${name} still holds ${group} through their role on the org chart, so its powers stay with them. To end that, unseat them from the role or take the group off it.`, context: "GameRolesTab, toast after a removal" }));
       } else {
-        toast.success(action === "add" ? t({ message: "Appointed", context: "GameRolesTab, toast" }) : t({ message: "Removed", context: "GameRolesTab, toast" }));
+        const day = endOf(sent);
+        toast.success(action === "add" ? t({ message: `Appointed until ${day}`, context: "GameRolesTab, toast after somebody was given a place, given one again, or had its end moved" }) : t({ message: "Removed", context: "GameRolesTab, toast" }));
       }
       load();
       return true;
@@ -204,21 +217,16 @@ export default function GameRolesTab({ password }: { password: string }) {
     const target = stageName(floor.stageId);
     setBusy(true);
     try {
-      const res = await fetch(`${API_BASE}/admin/players/${floor.userId}/stage`, {
-        method: "PUT",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        // The key is `stageId`, and it is always sent: an absent key CLEARS the grant.
-        body: JSON.stringify({ stageId: floor.stageId }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      // The key is `stageId`, and it is always sent: an absent key CLEARS the grant.
+      const { ok, status, data: d } = await call(`${API_BASE}/admin/players/${floor.userId}/stage`, "PUT", { stageId: floor.stageId });
+      if (!ok) {
         // The stage route is admin-only; its bare "auth_required" is not a sentence anybody can act on.
-        const why = res.status === 401 ? t({ message: "Only an admin can change a stage", context: "GameRolesTab, reason a stage change was refused" }) : unstop(refusal(d, t({ message: "The stage did not change", context: "GameRolesTab, reason a stage change failed" })));
+        const why = status === 401 ? t({ message: "Only an admin can change a stage", context: "GameRolesTab, reason a stage change was refused" }) : unstop(refusal(d, t({ message: "The stage did not change", context: "GameRolesTab, reason a stage change failed" })));
         toast.error(t({ message: `${why}. Nobody was appointed.`, context: "GameRolesTab, toast when raising a stage failed" }));
         setBusy(false);
         return;
       }
-      const sent = await send(floor.roleId, floor.userId, "add", floor.termEndsOn);
+      const sent = await send(floor.roleId, floor.userId, "add", floor.termEndsOn, floor.insteadOf);
       if (!sent.ok) {
         // Said whole, because the first half did happen and the admin has to know it.
         const refused = refusal(sent.data, t({ message: "it was refused", context: "GameRolesTab, reason an appointment was refused" }));
@@ -226,7 +234,8 @@ export default function GameRolesTab({ password }: { password: string }) {
         load();
         closeFloor(false);
       } else {
-        toast.success(t({ message: `${name} is at ${target} now, and appointed`, context: "GameRolesTab, toast when the stage rose and the appointment went through" }));
+        const day = endOf(sent);
+        toast.success(t({ message: `${name} is at ${target} now, and appointed until ${day}`, context: "GameRolesTab, toast when the stage rose and the appointment went through" }));
         load();
         closeFloor(true);
       }
@@ -238,11 +247,10 @@ export default function GameRolesTab({ password }: { password: string }) {
 
   const removingRole = removing ? roles.find((r) => r.id === removing.roleId) : null;
   const removingHolder = removing ? (removingRole?.holders ?? []).find((h: any) => h.userId === removing.userId) : null;
-  const leftEmpty: string[] = removing
-    ? ((holding?.leftEmptyByRemoval?.[removing.roleId]?.[removing.userId] ?? []) as string[]).map(
-        (cap) => (holding?.powers ?? []).find((p: any) => p.capability === cap)?.title ?? cap,
-      )
-    : [];
+  /** The powers nobody would hold with this person gone from this group, on the server's word (PowerGroupDialogs.tsx). */
+  const leftEmptyBy = (roleId: string, userId: string): string[] =>
+    ((holding?.leftEmptyByRemoval?.[roleId]?.[userId] ?? []) as string[]).map((cap) => (holding?.powers ?? []).find((p: any) => p.capability === cap)?.title ?? cap);
+  const leftEmpty = removing ? leftEmptyBy(removing.roleId, removing.userId) : [];
 
   const floorRole = floor ? roles.find((r) => r.id === floor.roleId) : null;
   const floorPlayer = floor ? players.find((p) => p.id === floor.userId) : null;
@@ -312,37 +320,25 @@ export default function GameRolesTab({ password }: { password: string }) {
     try {
       let groupId = plan.groupId;
       if (plan.newGroup) {
-        const res = await fetch(`${API_BASE}/admin/roles`, {
-          method: "POST",
-          headers: authHeaders(password, { "Content-Type": "application/json" }),
-          body: JSON.stringify(plan.newGroup),
-        });
-        const d = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(refusal(d, w.ask.didNotSave));
-        groupId = String(d?.role?.id ?? "");
+        const { ok, data } = await call(`${API_BASE}/admin/roles`, "POST", plan.newGroup);
+        if (!ok) throw new Error(refusal(data, w.ask.didNotSave));
+        groupId = String(data?.role?.id ?? "");
       }
       if (!groupId) throw new Error(w.ask.didNotSave);
       if (plan.seat) {
         const sent = await send(groupId, plan.seat.userId, "add");
-        if (!sent.ok) throw new Error(refusal(sent.data, w.ask.didNotSave));
+        // Somebody who holds the group already needs no place, only the powers that follow.
+        if (!sent.ok && sent.data?.did !== "holds") throw new Error(refusal(sent.data, w.ask.didNotSave));
       }
       const before: string[] = plan.newGroup ? [] : ((roles.find((r) => r.id === groupId)?.capabilities ?? []) as string[]);
       const after = Array.from(new Set([...before.filter((c) => !plan.remove.includes(c)), ...plan.add]));
-      const put = (grantedEscalations: string[]) =>
-        fetch(`${API_BASE}/admin/roles/${encodeURIComponent(groupId!)}/capabilities`, {
-          method: "PUT",
-          headers: authHeaders(password, { "Content-Type": "application/json" }),
-          body: JSON.stringify({ capabilities: after, grantedEscalations }),
-        });
+      const put = (grantedEscalations: string[]) => call(`${API_BASE}/admin/roles/${encodeURIComponent(groupId!)}/capabilities`, "PUT", { capabilities: after, grantedEscalations });
       // Each first home was named in the question just answered, so the yes confirms it by name.
-      let res = await put(firstHomes(plan.add, groupId, roles));
-      let d = await res.json().catch(() => ({}));
-      if (res.status === 409 && d?.requiresConfirmation) {
-        const named = ((d.escalations ?? []) as Array<{ capability: string }>).map((e) => e.capability).filter((c) => plan.add.includes(c));
-        res = await put(named);
-        d = await res.json().catch(() => ({}));
+      let sent = await put(firstHomes(plan.add, groupId, roles));
+      if (sent.status === 409 && sent.data?.requiresConfirmation) {
+        sent = await put(((sent.data.escalations ?? []) as Array<{ capability: string }>).map((e) => e.capability).filter((c) => plan.add.includes(c)));
       }
-      if (!res.ok) throw new Error(refusal(d, w.ask.didNotSave));
+      if (!sent.ok) throw new Error(refusal(sent.data, w.ask.didNotSave));
       toast.success(w.ask.done);
       setAsk(null);
       setChosen(new Set());
@@ -360,13 +356,8 @@ export default function GameRolesTab({ password }: { password: string }) {
     setMakeRefused(null);
     setBusy(true);
     try {
-      const res = await fetch(`${API_BASE}/admin/roles`, {
-        method: "POST",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify({ name: makeName, purpose: makePurpose }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(refusal(d, w.ask.didNotSave));
+      const { ok, data: d } = await call(`${API_BASE}/admin/roles`, "POST", { name: makeName, purpose: makePurpose });
+      if (!ok) throw new Error(refusal(d, w.ask.didNotSave));
       toast.success(w.make.made(String(d?.role?.name ?? makeName)));
       setMaking(false);
       setMakeName("");
@@ -384,13 +375,8 @@ export default function GameRolesTab({ password }: { password: string }) {
     if (!group) return;
     setBusy(true);
     try {
-      const res = await fetch(`${API_BASE}/admin/roles/${encodeURIComponent(group.id)}/words`, {
-        method: "PUT",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify({ name: editName, purpose: editPurpose }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(refusal(d, w.ask.didNotSave));
+      const { ok, data } = await call(`${API_BASE}/admin/roles/${encodeURIComponent(group.id)}/words`, "PUT", { name: editName, purpose: editPurpose });
+      if (!ok) throw new Error(refusal(data, w.ask.didNotSave));
       toast.success(w.about.saved);
       setEditing(false);
       await load();
@@ -578,7 +564,7 @@ export default function GameRolesTab({ password }: { password: string }) {
                       );
                     })}
                   </div>
-                  <AppointToRole role={group} players={players} onAppoint={(userId, termEndsOn) => change(group.id, userId, "add", termEndsOn)} />
+                  <AppointToRole key={group.id} role={group} players={players} onAppoint={(userId, termEndsOn, insteadOf) => change(group.id, userId, "add", termEndsOn, insteadOf)} leavesEmpty={(userId) => leftEmptyBy(group.id, userId)} />
 
                   {/* No holders, nothing anyone can do through this group: the heading stays away with its empty list. */}
                   {(group.holders ?? []).length > 0 ? (

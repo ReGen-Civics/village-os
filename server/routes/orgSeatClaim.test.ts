@@ -141,8 +141,8 @@ describe.skipIf(!configured)("claiming a seat recorded under a name", () => {
         return false;
       },
       getPool: () => pool,
-      // Nobody here has left, so the departed-member check finds no row.
-      members: { all: async () => [], byId: async () => null },
+      // Everybody here has an account, and nobody has left.
+      members: { all: async () => [], byId: async (id: string) => ({ id, email: `${id}@example.test` }) },
       firstName: (n: string) => String(n).split(/\s+/)[0],
       capabilityCtx: async () => ({}),
       lapseContext: () => ({}),

@@ -37,6 +37,9 @@ export interface VotePath {
 
 const ROOM = "Admin, Store, Crowdpool room, Settings";
 const LOTS = "Admin, Store, Crowdpool room, Lots";
+/** Said once each: this table goes to every member who builds an offer. Every use copies it (`refusal` spreads the path), so none is shared by two answers. */
+const ROLE_RULE = { tier: "highest", subject: "crowdpool.role_required", where: ROOM } as const;
+const OFFER_ITSELF = { tier: "village", subject: "the offer itself", where: "the offer" } as const;
 
 export const REFUSALS = {
   /** A person named on the offer is neither an account nor a confirmed address yet (K16): no steward move until they are. */
@@ -58,23 +61,23 @@ export const REFUSALS = {
   /** More than three ranked lots, or one lot ranked twice (research REC-16). */
   TOO_MANY_PREFERENCES: { tier: "village", subject: "crowdpool.preferred_lots_max", where: ROOM },
   /** Cash and nothing else (R5; clarify Q15 for an offer taking no place). The client opens the investor door. */
-  CASH_ONLY: { tier: "highest", subject: "crowdpool.role_required", where: ROOM },
+  CASH_ONLY: ROLE_RULE,
   /**
    * Cash in an offer with no role, beside other parts (K7, confirmed R40; R5, R31). Money with no work of the
    * giver's own is an investment, and crowdpooling takes none: cash comes with a role, and the investor route is
    * the door for the rest. A no-role supporter's goods, knowledge and connections stay welcome.
    */
-  CASH_NEEDS_ROLE: { tier: "highest", subject: "crowdpool.role_required", where: ROOM },
+  CASH_NEEDS_ROLE: ROLE_RULE,
   /** An offer taking a place with no role (R5). */
-  NO_ROLE: { tier: "highest", subject: "crowdpool.role_required", where: ROOM },
+  NO_ROLE: ROLE_RULE,
   /** An offer with no parts at all. */
-  EMPTY_OFFER: { tier: "village", subject: "the offer itself", where: "the offer" },
+  EMPTY_OFFER: OFFER_ITSELF,
   /** An offer taking a place that names nobody to hold its role. */
-  NO_HOLDERS: { tier: "highest", subject: "crowdpool.role_required", where: ROOM },
+  NO_HOLDERS: ROLE_RULE,
   /** A role part names a holder who is not on the offer. */
-  ROLE_HOLDER_UNKNOWN: { tier: "village", subject: "the offer itself", where: "the offer" },
+  ROLE_HOLDER_UNKNOWN: OFFER_ITSELF,
   /** A role below one step of commitment (10%), whatever its card says (K12, R8). */
-  ROLE_TOO_SMALL: { tier: "highest", subject: "crowdpool.role_required", where: ROOM },
+  ROLE_TOO_SMALL: ROLE_RULE,
   /** A part valued above the cap: ten times the largest live place minimum, or what the village raised it to (K10, K20). */
   VALUE_ABOVE_CAP: { tier: "village", subject: "crowdpool.part_value_cap", where: ROOM },
   /** A role held for fewer years than the village's least (R8). */
@@ -88,7 +91,7 @@ export const REFUSALS = {
   /** The offer's cash is under the minimum cash per lot or seat (default 0, R2). */
   CASH_BELOW_MINIMUM: { tier: "village", subject: "crowdpool.min_cash_per_place", where: ROOM },
   /** A number that is not a whole, non-negative amount, or a kind this contract does not know. */
-  BAD_PART: { tier: "village", subject: "the offer itself", where: "the offer" },
+  BAD_PART: OFFER_ITSELF,
 } as const satisfies Record<string, VotePath>;
 
 export type RefusalCode = keyof typeof REFUSALS;

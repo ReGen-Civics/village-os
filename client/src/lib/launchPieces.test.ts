@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { LAUNCH_PIECE_FILES, isLaunchPiece } from "./launchPieces";
+import { LAUNCH_LIST_FILES, LAUNCH_PIECE_FILES, isLaunchPiece } from "./launchPieces";
 
 const SRC = path.join(process.cwd(), "client", "src");
 const COMPONENTS = path.join(SRC, "components");
@@ -33,6 +33,21 @@ describe("the launch journey's shared pieces ride one file", () => {
     expect(isLaunchPiece(`${path.join(COMPONENTS, "journey", "TestRun.tsx")}?used`)).toBe(true);
     expect(isLaunchPiece(path.join(COMPONENTS, "journey", "EconomicsView.tsx"))).toBe(false);
     expect(isLaunchPiece(path.join(COMPONENTS, "canvas", "CanvasViewer.tsx"))).toBe(false);
+  });
+
+  it("holds the launch vote's list too, which no member page imports outright", () => {
+    for (const f of LAUNCH_LIST_FILES) {
+      expect(fs.existsSync(path.join(COMPONENTS, f)), f).toBe(true);
+      expect(isLaunchPiece(path.join(COMPONENTS, f)), f).toBe(true);
+      const name = path.basename(f).replace(/\.tsx?$/, "");
+      const statics = Array.from(sources())
+        .filter(([file, text]) => !LAUNCH_LIST_FILES.some((x) => file === `components/${x}`) && new RegExp(`from\\s+["'][^"']*/${name}["']`).test(text))
+        .map(([file]) => file);
+      // The road's own files, which only an admin page loads. A member page asks for the list when it is wanted.
+      for (const file of statics) expect(file, `${file} imports ${name}`).toMatch(/^components\/road\//);
+    }
+    expect(read("pages/Decision.tsx")).toContain('import("@/components/road/LaunchListOnVote")');
+    expect(read("pages/JourneyToLaunch.tsx")).toContain('import("@/components/road/launchListWords")');
   });
 
   it("each is reached lazily by the road and by a member page too, which is why they share a group", () => {

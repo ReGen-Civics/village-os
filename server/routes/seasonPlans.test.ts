@@ -37,15 +37,15 @@ import fs from "node:fs";
 import path from "node:path";
 import express from "express";
 import mysql from "mysql2/promise";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { hasCapability, type CapabilityCtx } from "../../shared/capabilities";
 import { CALENDAR_CLOCK } from "../../shared/cycleClock";
 import type { PlanSeason } from "../../shared/seasonPlans";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
-import { createOrgRole, seatHolder } from "../lib/orgChart";
+import { createOrgRole, seatHolder, seatingsChanged, type LapseContext } from "../lib/orgChart";
 import { eraseSeasonPlanWords, planVersions } from "../repos/seasonPlans";
 import { insertApplication } from "../repos/seatApplications";
-import { register } from "./seasonPlans";
+import { haveAnswered, register } from "./seasonPlans";
 
 const LADDER = ["visitor", "guest", "member"];
 
@@ -99,6 +99,7 @@ function harness() {
   const state = {
     viewer: null as { id: string; stage: string } | null,
     seasons: SEASONS,
+    lapse: { currentSeasonId: "s-now", cadence: "never" } as LapseContext,
     pool: (): any => {
       throw new Error("the database was read before the gate answered");
     },
@@ -130,7 +131,7 @@ function harness() {
       isPresent: (m: any) => !!m && !m.isExample,
       seasonState: () => ({ seasons: state.seasons, timezone: "UTC" }),
       clock: () => CALENDAR_CLOCK,
-      lapse: () => ({ currentSeasonId: "s-now", cadence: "never" }),
+      lapse: () => state.lapse,
       moduleGate: (_req, _res, next) => next(),
       now: () => NOW,
     });
@@ -209,8 +210,9 @@ describe.skipIf(!configured)("planning a season, on a real schema", () => {
     }
     hostSeat = await createOrgRole(pool, { id: "seat-host", name: "Host", seats: 1 });
     kitchenSeat = await createOrgRole(pool, { id: "seat-kitchen", name: "Kitchen keeper", seats: 1 });
-    await seatHolder(pool, hostSeat, { userId: "u-ana", seasonId: "s-now", termEndsAt: new Date("2027-03-01T00:00:00Z") });
-    await seatHolder(pool, kitchenSeat, { userId: "u-zed", seasonId: "s-now", termEndsAt: new Date("2027-03-01T00:00:00Z") });
+    // Both end with their season, whatever day this runs on: a short term with an end of its own would run by the moon.
+    await seatHolder(pool, hostSeat, { userId: "u-ana", seasonId: "s-now", termEndsAt: new Date("2027-03-01T00:00:00Z"), termFollowsSeason: true });
+    await seatHolder(pool, kitchenSeat, { userId: "u-zed", seasonId: "s-now", termEndsAt: new Date("2027-03-01T00:00:00Z"), termFollowsSeason: true });
     const app = (id: string, who: string, seasonId: string, status: "voting" | "awaiting-holder" | "adopted", seats: string[]) =>
       insertApplication(pool, {
         id,
@@ -250,6 +252,7 @@ describe.skipIf(!configured)("planning a season, on a real schema", () => {
   beforeEach(() => {
     h.state.viewer = { id: "u-ana", stage: "member" };
     h.state.seasons = SEASONS;
+    h.state.lapse = { currentSeasonId: "s-now", cadence: "never" };
   });
 
   it("a save inserts version n+1 and stands the one before down; filing stamps the newest", async () => {
@@ -279,13 +282,20 @@ describe.skipIf(!configured)("planning a season, on a real schema", () => {
     expect((await h.call("GET", "/api/season-plans/mine")).body.plan.aim).toBe("A draft nobody else reads yet.");
   });
 
-  it("orders every card by name, counts who filed, and names who has not", async () => {
+  it("orders every card by name, counts who filed or has sent a proposal, and names who has done neither", async () => {
     const r = await h.call("GET", "/api/season-plans");
     expect(r.status).toBe(200);
     expect(r.body.people.map((p: any) => p.name)).toEqual(["Ana Quillfeather", "Gale Visitor", "Mo Brindlecap", "Zed Lanternwick"]);
-    expect(r.body.filedCount).toBe(1);
+    // Ana filed a plan. Mo sent a proposal and never pressed "File my season": that is an answer too, and Mo was told it was missing.
+    expect(r.body.people.map((p: any) => [p.filed, p.sent])).toEqual([[true, true], [false, false], [false, true], [false, false]]);
+    expect(r.body.filedCount).toBe(2);
     expect(r.body.memberCount).toBe(4);
-    expect(r.body.notFiled.map((p: any) => p.name)).toEqual(["Gale Visitor", "Mo Brindlecap", "Zed Lanternwick"]);
+    expect(r.body.notFiled.map((p: any) => p.name)).toEqual(["Gale Visitor", "Zed Lanternwick"]);
+    expect(Array.from(await haveAnswered(pool, "s-next")).sort()).toEqual(["u-ana", "u-mo"]);
+    // CONTROL: a proposal taken back or refused is no answer.
+    await pool.query("UPDATE seat_applications SET status = 'withdrawn' WHERE id = 'sa-00000000000000a2'"); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    expect(Array.from(await haveAnswered(pool, "s-next"))).toEqual(["u-ana"]);
+    await pool.query("UPDATE seat_applications SET status = 'adopted' WHERE id = 'sa-00000000000000a2'"); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
     expect(r.body.window).toMatchObject({ seasonId: "s-next", opensOn: "2027-02-01", state: "open" });
   });
 
@@ -381,6 +391,17 @@ describe.skipIf(!configured)("planning a season, on a real schema", () => {
     const all = (await h.call("GET", "/api/season-plans")).body;
     expect(all.notProposed).toEqual([]);
     expect(all.proposedCount).toBe(2);
+
+    // Zed thinks again and asks to carry on: nobody reads any more that this role is handed back.
+    // Filing is stamped by the database's own clock, so the asking is dated from today, a day either side of it.
+    const askedOn = (days: number) => pool.query("UPDATE seat_applications SET term_season_id = 's-next', created_at = ? WHERE id = 'sa-00000000000000a3'", [new Date(Date.now() + days * 86_400_000)]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    const card = async () => (await h.call("GET", "/api/season-plans?handle=zed")).body.people[0];
+    await askedOn(1);
+    expect(await card()).toMatchObject({ sent: true, handingBack: [] });
+    // CONTROL: handed back after the asking, the later word stands.
+    await askedOn(-1);
+    expect((await card()).handingBack).toEqual([{ id: "seat-kitchen", name: "Kitchen keeper" }]);
+    await pool.query("UPDATE seat_applications SET term_season_id = 's-now' WHERE id = 'sa-00000000000000a3'"); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
   });
 
   it("refuses to file a plan with no aim, and refuses everything with no season to plan", async () => {
@@ -405,6 +426,69 @@ describe.skipIf(!configured)("planning a season, on a real schema", () => {
     expect(r.body.season).toBeNull();
     expect(r.body.heldSeats.map((s: { id: string }) => s.id)).toEqual(["seat-host"]);
     expect(r.body.applications).toEqual([]);
+  });
+
+  describe('which "carry on" a held role has, and when it can be pressed', () => {
+    let k = 0;
+    /** One more role, held by these people on these days. Each test takes its own away again. */
+    const heldBy = async (name: string, rows: Array<{ user: string; from: string; to: string; season?: string; followsSeason?: boolean; ended?: string }>) => {
+      k += 1;
+      const role = await createOrgRole(pool, { id: `seat-carry-${k}`, name, seats: 1 });
+      for (let i = 0; i < rows.length; i += 1) {
+        const r = rows[i];
+        await pool.query( // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+          "INSERT INTO org_role_assignments (id, org_role_id, holder_kind, user_id, holder_key, season_id, started_at, term_ends_at, term_follows_season, ended_at) VALUES (?,?,'member',?,?,?,?,?,?,?)",
+          [`as-carry-${k}-${i}`, role, r.user, r.ended ? `${r.user}:${i}` : r.user, r.season ?? "s-now", new Date(`${r.from}T00:00:00Z`), new Date(`${r.to}T00:00:00Z`), r.followsSeason ? 1 : 0, r.ended ? new Date(`${r.ended}T00:00:00Z`) : null],
+        );
+      }
+      return role;
+    };
+    afterEach(async () => {
+      await pool.query("DELETE FROM org_role_assignments WHERE id LIKE 'as-carry-%'"); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      seatingsChanged();
+    });
+    const mine = async (role: string) => {
+      h.state.viewer = { id: "u-mo", stage: "member" };
+      const r = await h.call("GET", "/api/season-plans/mine");
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      return { season: r.body.season, row: r.body.heldSeats.find((s: any) => s.id === role) };
+    };
+
+    it("a role that runs by the moon says the day it asks, and owes the season no answer", async () => {
+      const fire = await heldBy("Fire keeper", [{ user: "u-mo", from: "2027-02-06", to: "2027-03-08" }]);
+      expect((await mine(fire)).row).toMatchObject({ lapsed: false, termOver: false, moonAsksOn: "2027-03-01" });
+      expect((await h.call("GET", "/api/season-plans")).body.holderCount).toBe(2);
+    });
+
+    it("the same days ending with the season are the season's to carry on, and Mo owes it an answer", async () => {
+      const path = await heldBy("Path keeper", [{ user: "u-mo", from: "2027-02-06", to: "2027-03-01", followsSeason: true }]);
+      expect((await mine(path)).row).not.toHaveProperty("moonAsksOn");
+      expect((await h.call("GET", "/api/season-plans")).body.holderCount).toBe(3);
+    });
+
+    it("a season that turned while the term runs on: ready to be re-chosen, and still running", async () => {
+      const gate = await heldBy("Gate keeper", [{ user: "u-mo", from: "2026-12-01", to: "2027-06-01", followsSeason: true }]);
+      expect((await mine(gate)).season.begun).toBe(false);
+      // The season to come begins, and the old one's end was moved past today with the roles that follow it.
+      h.state.seasons = [{ ...SEASONS[0], endsOn: "2027-06-01" }, { ...SEASONS[1], startsOn: "2027-02-10" }];
+      h.state.lapse = { currentSeasonId: "s-next", cadence: "season_turn" };
+      const { season, row } = await mine(gate);
+      expect(season).toMatchObject({ id: "s-next", begun: true });
+      expect(row).toMatchObject({ lapsed: true, termOver: false, termEndsOn: "2027-06-01" });
+      expect(row).not.toHaveProperty("placeTaken");
+    });
+
+    it("once the term is over: the place is said to be taken only when somebody new was chosen for it", async () => {
+      const over = { user: "u-mo", from: "2026-12-01", to: "2027-02-01" };
+      const free = await heldBy("Well keeper", [over]);
+      expect((await mine(free)).row).toMatchObject({ lapsed: true, termOver: true });
+      expect((await mine(free)).row).not.toHaveProperty("placeTaken");
+      const taken = await heldBy("Bell keeper", [over, { user: "u-zed", from: "2027-02-05", to: "2027-06-01" }]);
+      expect((await mine(taken)).row.placeTaken).toBe(true);
+      // Zed shared the place all along and was renewed first: nobody new was chosen.
+      const shared = await heldBy("Book keeper", [over, { user: "u-zed", from: "2026-12-01", to: "2027-02-01", ended: "2027-02-05" }, { user: "u-zed", from: "2027-02-05", to: "2027-06-01" }]);
+      expect((await mine(shared)).row).not.toHaveProperty("placeTaken");
+    });
   });
 
   it("the erasure step takes the member's words and leaves the seats handed back", async () => {
@@ -470,7 +554,7 @@ describe.skipIf(!configured)("your part, started from your seats (2026-10-21)", 
         status,
       });
     // Ana is seated on Front-End through adopted terms, 3 to 5, and applied for the kitchen on 2 to 7.
-    await app("sa-00000000000000b1", "u-ana", "adopted", [fe], terms(3, 5, "Bugs closed", "every reported bug by the moon's end"));
+    await app("sa-00000000000000b1", "u-ana", "adopted", [fe], { ...terms(3, 5, "Bugs closed", "every reported bug by the moon's end"), clocks: { commitmentPct: 80 } });
     await seatHolder(pool, fe, { userId: "u-ana", seasonId: "s-now", termEndsAt: new Date("2027-03-01T00:00:00Z"), applicationId: "sa-00000000000000b1" });
     await app("sa-00000000000000b2", "u-ana", "voting", [kitchen], terms(2, 7, "Meals served", "dinner every gathering"));
     // The guest and Mo both garden, on the seat's offer alone.
@@ -521,6 +605,19 @@ describe.skipIf(!configured)("your part, started from your seats (2026-10-21)", 
     expect(r.body.suggestions.measures.length).toBeGreaterThan(0);
     expect(moneyIn(r.body)).toEqual([]);
     expect(JSON.stringify(r.body)).not.toContain("readFrom");
+  });
+
+  /** "How much you give" starts here for somebody who has not said a number yet (RolesCommitment), in a season and between seasons. */
+  it("says beside each role held the commitment its own agreement names, and null where none does", async () => {
+    const heldBy = async (id: string) => {
+      h.state.viewer = { id, stage: "member" };
+      return ((await h.call("GET", "/api/season-plans/mine")).body.heldSeats as any[]).map((s) => [s.id, s.agreedPct]);
+    };
+    expect(await heldBy("u-ana")).toEqual([["seat-fe", 80]]);
+    // Mo was seated directly: no agreement, so nothing is said for Mo.
+    expect(await heldBy("u-mo")).toEqual([["seat-garden", null]]);
+    h.state.seasons = [{ id: "s-far", name: "Far Season", startsOn: "2028-01-01", endsOn: "2028-04-01" }];
+    expect(await heldBy("u-ana")).toEqual([["seat-fe", 80]]);
   });
 
   it("reads no terms for a guest: what the seat answers for, and the platform's starting point", async () => {

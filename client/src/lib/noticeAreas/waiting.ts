@@ -27,4 +27,12 @@ export const WAITING_NOTICE_WORDS = {
     title: msg({ message: "A role proposal from outside the village waits on you: a role", context: "notice waiting, title" }),
     body: msg({ message: "Open it to accept the proposal for the village or decline it. It waits under Tasks on your profile too.", context: "notice waiting, body" }),
   },
+  "waiting.renewal": {
+    title: msg({ message: "Wait for the invoice from {name} to be approved before you accept", context: "notice waiting, title" }),
+    body: msg({ message: "They hold the role now, and that invoice, due by {dueOn}, is not in yet. Accepting before it is approved could leave days of pay off it. Tasks on your profile says when to accept.", context: "notice waiting, body" }),
+  },
+  "waiting.renewalSent": {
+    title: msg({ message: "Wait for the invoice from {name} to be approved before you accept", context: "notice waiting, title" }),
+    body: msg({ message: "They hold the role now, and that invoice is sent and not approved yet. Accepting before it is approved could leave days of pay off it. Tasks on your profile says when to accept.", context: "notice waiting, body" }),
+  },
 } as const satisfies Readonly<Record<keyof typeof WAITING_NOTICE_KEYS, { title: MessageDescriptor; body?: MessageDescriptor }>>;

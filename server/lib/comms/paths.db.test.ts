@@ -160,8 +160,18 @@ describe.skipIf(!configured)("paths: the triggers", () => {
     expect(await rows("SELECT 1 FROM path_enrollments WHERE source = 'work-with-us'")).toHaveLength(0);
   });
 
+  it("an address an account has not confirmed walks the path as a guest", async () => {
+    const m = await member("Noa New");
+    await handlePathTrigger(deps(), formSubmittedTrigger("investor-call", "sub-call-0", { email: m.email, name: "Noa", commsConsent: true }) as any);
+    expect(await pathEnrollmentOf(pool, m.id, "investor")).toBeNull();
+    const contact = await contactByEmailKey(pool, m.email);
+    expect(contact?.userId).toBeNull();
+    expect(await pathEnrollmentOf(pool, `guest:${contact!.id}`, "investor")).toMatchObject({ userId: null, source: "investor-call" });
+  });
+
   it("an address that belongs to an account walks the path as that member", async () => {
     const m = await member("Mara Member");
+    await pool.query("UPDATE users SET email_verified_at = CURRENT_TIMESTAMP WHERE id = ?", [m.id]); // module-review-ok: seeding the scratch schema this suite provisioned
     await handlePathTrigger(deps(), formSubmittedTrigger("investor-call", "sub-call-1", { email: m.email, name: "Mara", commsConsent: true }) as any);
     expect(await pathEnrollmentOf(pool, m.id, "investor")).toMatchObject({ userId: m.id, source: "investor-call" });
     expect((await contactByEmailKey(pool, m.email))?.userId).toBe(m.id);

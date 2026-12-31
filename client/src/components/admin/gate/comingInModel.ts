@@ -22,7 +22,7 @@ import { OPEN_STATUSES } from "@shared/seatApplications";
 export interface DeskApplication {
   id: string;
   /** `primary`, `waits` and `turn` (the lead, 11 Dec 2026): the track's next act, who it waits on and whose turn the open conversation is, for the card's status line. */
-  stage?: { key: TrackStage; label?: string; who: string; next: string; primary?: PrimaryAction; waits?: WaitsOn; turn?: TalkTurn | null; talk?: string | null; callAt?: string | null; opensAt?: string | null; jumped?: boolean; jumpedFrom?: TrackStage | null } | null;
+  stage?: { key: TrackStage; label?: string; who: string; next: string; primary?: PrimaryAction; waits?: WaitsOn; turn?: TalkTurn | null; talk?: string | null; callAt?: string | null; opens?: string | null; talks?: number; jumped?: boolean; jumpedFrom?: TrackStage | null } | null;
   name: string | null;
   roles?: Array<{ roleId: string; name: string | null; futureVenture?: boolean }> | null;
   kind?: "conversation" | null;
@@ -112,8 +112,10 @@ export interface Chip {
   turn: TalkTurn | null;
   talk: string | null;
   callAt: string | null;
-  /** When its role's review opens (ISO), while that is still to come. */
-  opensAt: string | null;
+  /** When its role's review opens, or opened (ISO). */
+  opens: string | null;
+  /** How many conversations it has, or null when the desk did not say: with none, our review's yes sends it to the circle. */
+  talks: number | null;
   /** Moved to Agreement because the steps before were done offline (the lead, 11 Dec 2026): it may be moved back. */
   jumped: boolean;
   /** Where it stood before that move: the one column a drag back may land on. */
@@ -150,7 +152,7 @@ export interface MemberChip {
   statusWords: string;
 }
 
-/** Either kind, for the card and the oldest line. */
+/** Any kind, for the card and its door. */
 export type AnyChip = Chip | MemberChip | WaitingChip;
 
 export interface Band {
@@ -174,8 +176,6 @@ export interface ComingIn {
   waiting: WaitingChip[];
   /** The oldest application, of either kind, whose next act is the reader's, or null. The card's one answer. */
   yourTurn: AnyChip | null;
-  /** The oldest application of all, of either kind, for the card's line when nothing is the reader's. */
-  oldest: AnyChip | null;
 }
 
 /** Read when a chip is made, never at load, so it follows the reader's language. */
@@ -292,7 +292,8 @@ export function comingInOf(
       turn: (TALK_TURNS as readonly string[]).includes(p.stage?.turn ?? "") ? (p.stage!.turn as TalkTurn) : null,
       talk: p.stage?.talk?.trim() || null,
       callAt: p.stage?.callAt ?? null,
-      opensAt: p.stage?.opensAt ?? null,
+      opens: p.stage?.opens ?? null,
+      talks: typeof p.stage?.talks === "number" ? p.stage.talks : null,
       jumped: p.stage?.jumped === true,
       jumpedFrom: p.stage?.jumped === true && TRACK.includes(p.stage?.jumpedFrom as TrackStage) ? (p.stage!.jumpedFrom as TrackStage) : null,
       yours: yours.has(p.id),
@@ -370,7 +371,6 @@ export function comingInOf(
     membersWithoutRole,
     waiting,
     yourTurn: chips.find((c) => c.yours) ?? null,
-    oldest: chips[0] ?? null,
   };
 }
 

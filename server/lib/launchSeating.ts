@@ -172,6 +172,7 @@ import {
   type SeatingReport,
 } from "./stewardship";
 import { villageHeldCapabilities } from "./capabilityHolding";
+import { STEWARD_POWERS_LAST } from "./launchCarryChanges";
 import { makeSteward } from "./stewardTitle";
 import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
@@ -470,8 +471,9 @@ export async function seatFoundersAtLaunch(deps: LaunchSeatingDeps): Promise<Lau
   }
 
   if (report.seated.length > 0) {
+    // The day is the role's own, and never beside the powers: only the veto ends with it.
     await deps.addActivity(
-      `The founders this village named and who accepted hold the ${STEWARD_ROLE_NAME} role until ${term.endsOn}, with ${stewardPowersWords(report.capabilitiesMoved?.length ?? 0)}, by the vote that started the Game.`,
+      `The founders this village named and who accepted hold the ${STEWARD_ROLE_NAME} role until ${term.endsOn}, by the vote that started the Game. They hold ${stewardPowersWords(report.capabilitiesMoved?.length ?? 0)}. ${STEWARD_POWERS_LAST.en}`,
       STEWARD_ROLE_ID,
     );
   }

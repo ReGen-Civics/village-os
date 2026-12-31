@@ -5,6 +5,7 @@ import { fetchConfigCached } from "./lib/gameApi";
 import { applyPaper } from "./lib/paperLook";
 import { listenForThemeChanges } from "./lib/liveTheme";
 import { installCrashReporting } from "./lib/crashReport";
+import { installKeyboardRing } from "./lib/keyboardRing";
 import { installStaleChunkRecovery } from "./lib/staleChunk";
 import { installRouteGrowth } from "./lib/routeGrowth";
 import { installSignedReads } from "./lib/signedReads";
@@ -134,6 +135,7 @@ afterFirstView(() => {
 installStaleChunkRecovery();
 // Page to page: a root across the top and the new page arriving (lib/routeGrowth.ts). Never on the first page.
 installRouteGrowth();
+installKeyboardRing();
 installCrashReporting();
 
 // The extras wait for the page a visitor asked for to draw, and the page says when (lib/afterFirstView.ts).

@@ -43,10 +43,10 @@ describe("a role card's editors on the one save bar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Powers this role carries" }));
     fireEvent.click(await screen.findByRole("checkbox"));
     expect(await screen.findByText("2 changes not saved yet")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Save all" })).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /Save the powers|Save through a draft/ })).toBeNull();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save all" }));
     });
     await waitFor(() => expect(calls.some((c) => c.path === "/admin/org/drafts/d1/publish")).toBe(true));
     expect(calls.find((c) => c.path === "/admin/org-roles/water/power-groups" && c.method === "PUT")?.body).toEqual({ roleIds: ["g1"] });

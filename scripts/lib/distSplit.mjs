@@ -435,16 +435,20 @@ const PLACE_DIRS = /^client\/src\/components\/admin\/(fire|hall|gate|library|gre
 const MOUNT_ADDRESS = /^client\/src\/components\/admin\/gardenMount\/(placeKit|tabTable|needsBrief|useGardenDial|useMemberGarden)\.ts$/;
 /** A place's declarations (its views and first page, its door): read eagerly by placeKit, for the addresses Admin keeps. */
 const PLACE_DECLARATION = /^client\/src\/components\/admin\/[a-z]+\/(place|door)\.ts$/;
+/** The admin pages drawn inside their place (OutsideRow, OutsideInGarden): garden code, behind the garden's doors. */
+const GARDEN_OUTSIDE_DIR = "client/src/components/admin/gardenOutside/";
+/** What Admin itself reads from that folder with the dial off: the address of an outside page (a plain .ts, no garden import). */
+const OUTSIDE_ADDRESS = /^client\/src\/components\/admin\/gardenOutside\/outsideAddress\.ts$/;
 /** A module that is the garden's own code: the art table, the garden's folder, the mount's garden half, a place's folder. */
 export const isGardenModule = (id) =>
-  id === GARDEN_ART_MODULE || id.startsWith(GARDEN_DIR) || (PLACE_DIRS.test(id) && !PLACE_DECLARATION.test(id)) || (id.startsWith("client/src/components/admin/gardenMount/") && !MOUNT_ADDRESS.test(id));
+  id === GARDEN_ART_MODULE || id.startsWith(GARDEN_DIR) || (PLACE_DIRS.test(id) && !PLACE_DECLARATION.test(id)) || (id.startsWith("client/src/components/admin/gardenMount/") && !MOUNT_ADDRESS.test(id)) || (id.startsWith(GARDEN_OUTSIDE_DIR) && !OUTSIDE_ADDRESS.test(id));
 /**
  * The garden's doors: a chunk entered only when the garden is drawn. The garden's shell (Admin imports it lazily once the
  * dial is on), the member garden (Admin imports it lazily for a person who holds a place's power, the garden on), a place's own panel (placeKit imports it lazily for a place that is open), and the guide's dock (a dial
  * of its own, the dock's reach ruled apart). A chunk is a door by its entry module, so a shared group that merely
  * holds a place's piece beside pieces every viewer opens is no door.
  */
-const GARDEN_DOOR = /^client\/src\/components\/admin\/(gardenMount\/AdminGardenShell\.tsx|gardenMount\/MemberGarden\.tsx|(fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)\/panel\.tsx|dock\/GuideDock\.tsx)$/;
+const GARDEN_DOOR = /^client\/src\/components\/admin\/(gardenMount\/AdminGardenShell\.tsx|gardenMount\/MemberGarden\.tsx|gardenOutside\/(OutsideRow|OutsideInGarden)\.tsx|(fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)\/panel\.tsx|dock\/GuideDock\.tsx)$/;
 
 /**
  * THE GARDEN STAYS UNFETCHED WITH ITS DIAL OFF: every garden module that /admin can fetch while the garden is not

@@ -91,7 +91,7 @@ export const AGENT_SCOPE_WORDS: Readonly<Record<string, string>> = {
   admin: "Calls the admin paths the village has opened to agents",
   "sera.undoable": "Links people, suggests tasks and moon items, drafts agenda items and switches boards, each one undoable for 30 days",
   "moon.write": "Drafts its own moon recap, after a yes",
-  "moon.review": "Reads the review queue and the role signals, never with amounts",
+  "moon.review": "Reads the review queue, never an amount the site writes itself",
   "roles.read": "Reads the chart",
   "roles.propose": "Proposes a role change or a seating that waits for a person",
   "letters.draft": "Drafts a letter that waits for a person to send it",
@@ -105,6 +105,8 @@ export const AGENT_SCOPE_WORDS: Readonly<Record<string, string>> = {
   "consent.answer": "Answers a consent ask between meetings as its holder, after a yes",
   "applications.move": "Moves an application its holder names on to a later step: by default it asks, and the holder's Yes in the app moves it and sends its letter; on the holder's express permission, quoted from the chat, it moves it itself after showing what would happen",
   "applications.notes": "Adds cleaned notes or a transcript to one conversation of an application, on its holder's permission quoted from the chat, after showing what would be saved; marked as the agent's, for the people who hold the conversation to check",
+  "applications.letters": "Sends letters to the applicants its holder names, and closes the ones its holder names with a no, on the holder's yes quoted from the chat, after showing every letter whole; a letter cannot be taken back",
+  "forms.letters": "Sends replies to the people who sent a form that its holder names, on the holder's yes quoted from the chat, after showing every letter whole; a letter cannot be taken back",
   "live.view": "Reads the live game in a browser for QA, and changes nothing",
   "live.view.admin": "Reads the live game's Admin in a browser for QA, and changes nothing",
 };

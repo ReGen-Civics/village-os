@@ -54,6 +54,24 @@ import { cleanup, configure } from "@testing-library/react";
  */
 configure({ asyncUtilTimeout: 5000 });
 
+/*
+ * NO matchMedia UNLESS A TEST STUBS ONE.
+ *
+ * jsdom 31.3 began to ship window.matchMedia, answering every query against
+ * its fixed 1024 x 768 window. Every jsdom test here was written against a
+ * window without it, and picks a width with
+ * vi.stubGlobal("matchMedia", ...) where the width matters. With the native
+ * one in place an unstubbed test silently changes meaning: on 31.3.0 the
+ * guide dock opened docked where its tests expect the phone sheet, and the
+ * role card drew its desktop layout under phone assertions (24 tests in 7
+ * files, dependabot #2533). Clearing it keeps an unstubbed test meaning what
+ * it meant; a stub still lands on top and vi.unstubAllGlobals restores this.
+ * Guarded, so the server tests that also load this file are untouched.
+ */
+if (typeof window !== "undefined") {
+  Object.defineProperty(window, "matchMedia", { value: undefined, writable: true, configurable: true });
+}
+
 // vitest.config.ts does not set `test.globals`, so there is no ambient
 // `afterEach` for @testing-library/react to auto-detect; register cleanup
 // explicitly instead of relying on that auto-detection. Without it, a

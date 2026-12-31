@@ -48,7 +48,9 @@ import {
   partValue,
 } from "../../shared/crowdpool";
 import type { PayCeiling } from "../../shared/crowdpool";
-import { inTransaction, jsonOf, newCrowdpoolId, type Db } from "./crowdpool";
+import { CampaignBusyError, inTransaction, jsonOf, newCrowdpoolId, type Db } from "./crowdpool";
+import { lostConcurrencyRace } from "../db/concurrency";
+import { addressIn, eachTwice, EMAIL_KEY_IN, EMAIL_KEY_IS, NO_ADDRESS, twice } from "./exactAddress";
 
 /** Someone on the offer who may hold a role, with what only the maker and the stewards read. */
 export interface StoredHolder {
@@ -203,8 +205,22 @@ export interface NewOffer {
   body: OfferBody;
 }
 
-/** K47: the row a person's write found gone once its locks were granted. */
-export type GoneRow = "campaign" | "offer";
+/**
+ * K47: the row a person's write found gone once its locks were granted. K53 point 7: or `busy`, a lock not granted
+ * within `PRESS_LOCK_WAIT_SECONDS`; nothing was written either way.
+ */
+export type GoneRow = "campaign" | "offer" | "busy" | PressRefused;
+
+/**
+ * K53 point 2: a press's own check, run again inside its transaction, refused it. Thrown inside `underCampaignLock`'s
+ * `fn`, it rolls the transaction back, and the lock answers it as the row that was gone: `{ ok: false, gone }`.
+ */
+export class PressRefused extends Error {
+  constructor(readonly refusal: { status: number; code: string; extra: Record<string, unknown> }) {
+    super(refusal.code);
+    this.name = "PressRefused";
+  }
+}
 
 /**
  * K47: a person's write to a campaign's rows, in ONE transaction that takes the campaign row's shared lock first and
@@ -220,11 +236,14 @@ export async function underCampaignLock<T>(
   campaignId: string,
   offerId: string | null,
   fn: (conn: Db) => Promise<T>,
+  opts: { exclusive?: boolean } = {},
 ): Promise<{ ok: true; value: T } | { ok: false; gone: GoneRow }> {
   const run = async (conn: Db): Promise<{ ok: true; value: T } | { ok: false; gone: GoneRow }> => {
     // Both locks before any plain read, so no read view predates a lock (MariaDB's snapshot isolation refuses a locking
     // read of a row changed since). A locking read reads the row as committed now: gone once a removal committed.
-    const [c] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_campaigns` WHERE `id` = ? LOCK IN SHARE MODE", [campaignId]);
+    // K52 point 1: every steward press takes the campaign EXCLUSIVELY (`exclusive`) and runs its whole check again inside
+    // (`stewardPress`), so no two presses give one lot to two offers; a person's own presses take it shared.
+    const [c] = await conn.query<RowDataPacket[]>(`SELECT \`id\` FROM \`crowdpool_campaigns\` WHERE \`id\` = ? ${opts.exclusive ? "FOR UPDATE" : "LOCK IN SHARE MODE"}`, [campaignId]);
     if (c.length === 0) return { ok: false, gone: "campaign" };
     if (offerId !== null) {
       const [o] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `crowdpool_offers` WHERE `id` = ? AND `campaign_id` = ? FOR UPDATE", [offerId, campaignId]);
@@ -232,8 +251,24 @@ export async function underCampaignLock<T>(
     }
     return { ok: true, value: await fn(conn) };
   };
-  return typeof (db as Pool).getConnection === "function" ? inTransaction(db as Pool, run) : run(db);
+  if (typeof (db as Pool).getConnection !== "function") return run(db);
+  // K50 finding 1 (a): on a pool, a lost race (a deadlock with a removal scanning its table, MariaDB's ER_CHECKREAD) is
+  // asked again here, the whole transaction, so no door answers a 503 alone. Bounded: the last loss throws.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await inTransaction(db as Pool, run);
+    } catch (err) {
+      // K53 point 7: a lock wait that ran out already waited its 5 s; it is busy, never asked again.
+      if (err instanceof CampaignBusyError) return { ok: false, gone: "busy" };
+      // K53 point 2: the press's own check refused it inside; everything it wrote was rolled back.
+      if (err instanceof PressRefused) return { ok: false, gone: err };
+      if (attempt >= CAMPAIGN_LOCK_TRIES || !lostConcurrencyRace(err)) throw err;
+    }
+  }
 }
+
+/** K50 finding 1 (a): how many times `underCampaignLock` runs a transaction that lost a race. */
+export const CAMPAIGN_LOCK_TRIES = 3;
 
 /**
  * A new offer, as a draft. Returns its id, or null when its campaign is gone (K47: nothing is written). `also` writes
@@ -255,6 +290,8 @@ export async function insertOffer(db: Db, n: NewOffer, now: Date = new Date(), a
     await writeChildren(conn, id, n.body, now);
     if (also) await also(conn, id);
   });
+  // K53 point 7: a lock not granted in time is busy, never a campaign gone.
+  if (!made.ok && made.gone === "busy") throw new CampaignBusyError();
   return made.ok ? id : null;
 }
 
@@ -513,10 +550,27 @@ export async function holdersToAsk(db: Db, offerId: string): Promise<Array<{ ref
 /** Keeps the hash of the link sent to one holder. Only while they are still unverified at that address. */
 export async function setHolderConfirmToken(db: Db, offerId: string, ref: string, emailKey: string, tokenHash: string, now: Date = new Date()): Promise<boolean> {
   const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_offer_holders` SET `confirm_token_hash` = ?, `confirm_sent_at` = ? WHERE `offer_id` = ? AND `ref` = ? AND `email_key` = ? AND `verified_at` IS NULL",
-    [tokenHash, now, offerId, ref, emailKey],
+    `UPDATE crowdpool_offer_holders SET confirm_token_hash = ?, confirm_sent_at = ? WHERE offer_id = ? AND ref = ? AND ${EMAIL_KEY_IS} AND verified_at IS NULL`,
+    [tokenHash, now, offerId, ref, ...twice(emailKey)],
   );
   return r.affectedRows > 0;
+}
+
+/** The offer a delivery belongs to, for the own-offer check on a steward's press that names a delivery (K49 point 12). */
+export async function offerIdOfDelivery(db: Db, deliveryId: string): Promise<string | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `offer_id` FROM `crowdpool_deliveries` WHERE `id` = ? LIMIT 1", [deliveryId]);
+  return rows[0] ? String(rows[0].offer_id) : null;
+}
+
+/** K48: the offer and campaign a holder's link names, so its press can take their locks first. Null for an unknown token. */
+export async function offerOfHolderToken(db: Db, token: string): Promise<{ offerId: string; campaignId: string } | null> {
+  if (!token || token.length < 20) return null;
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT h.`offer_id`, o.`campaign_id` FROM `crowdpool_offer_holders` h JOIN `crowdpool_offers` o ON o.`id` = h.`offer_id` WHERE h.`confirm_token_hash` = ? LIMIT 1",
+    [statusTokenHash(token)],
+  );
+  const r = rows[0];
+  return r ? { offerId: String(r.offer_id), campaignId: String(r.campaign_id) } : null;
 }
 
 /** The holder's press on their link: verified, once. Answers which offer and holder, or null for an unknown token. */
@@ -637,6 +691,19 @@ export async function moveOfferIf<R, C = null>(
 }
 
 /** A steward assigns (or clears) a lot without moving the offer, only while it is in `state`. */
+/**
+ * K53 point 4: clears the lot an offer holds once the offer is no longer in that lot's category (a person's save moved
+ * it, or it asks for no lot now), or the lot is no longer in the table. True when it cleared one.
+ */
+export async function clearLotOutsideCategory(db: Db, offerId: string, now: Date = new Date()): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offers` o SET o.`assigned_lot_id` = NULL, o.`updated_at` = ? WHERE o.`id` = ? AND o.`assigned_lot_id` IS NOT NULL " +
+      "AND (o.`place_kind` <> 'lot' OR NOT EXISTS (SELECT 1 FROM `crowdpool_lots` l WHERE l.`campaign_id` = o.`campaign_id` AND l.`id` = o.`assigned_lot_id` AND l.`category_id` = o.`category_id`))",
+    [now, offerId],
+  );
+  return r.affectedRows > 0;
+}
+
 export async function assignLot(db: Db, offerId: string, state: OfferState, lotId: string | null, now: Date = new Date()): Promise<boolean> {
   const [r] = await db.query<ResultSetHeader>(
     "UPDATE `crowdpool_offers` SET `assigned_lot_id` = ?, `updated_at` = ? WHERE `id` = ? AND `state` = ? AND `place_kind` = 'lot'",
@@ -904,12 +971,16 @@ export async function offersOfCampaign(db: Db, campaignId: string, opts: { withD
   return hydrate(db, rows);
 }
 
-/** The offers one person made: by their account, or by the verified address they made them with. */
+/**
+ * The offers one person made: by their account, or by the verified address they made them with. An offer another account
+ * made is that account's, whatever address it still carries: addresses change hands (K64). Somebody known by their address
+ * alone finds every offer made from it, as an account holder coming back with a code does.
+ */
 export async function offersByMaker(db: Db, maker: { userId: string | null; emailKey: string | null }, campaignId: string | null = null): Promise<OfferRecord[]> {
   if (!maker.userId && !maker.emailKey) return [];
   const [rows] = await db.query<RowDataPacket[]>(
-    `${OFFER_SELECT} WHERE ((? IS NOT NULL AND \`user_id\` = ?) OR (? IS NOT NULL AND \`email_key\` = ?)) AND (? IS NULL OR \`campaign_id\` = ?) ORDER BY \`created_at\`, \`id\``,
-    [maker.userId, maker.userId, maker.emailKey, maker.emailKey, campaignId, campaignId],
+    `${OFFER_SELECT} WHERE ((? IS NOT NULL AND \`user_id\` = ?) OR (${EMAIL_KEY_IS} AND (? IS NULL OR \`user_id\` IS NULL OR \`user_id\` = ?))) AND (? IS NULL OR \`campaign_id\` = ?) ORDER BY \`created_at\`, \`id\``,
+    [maker.userId, maker.userId, ...twice(maker.emailKey ?? NO_ADDRESS), maker.userId, maker.userId, campaignId, campaignId],
   );
   return hydrate(db, rows);
 }
@@ -980,10 +1051,40 @@ export async function commitmentStillLive(db: Db, terms: { offerId: string; part
 // ── Erasure ─────────────────────────────────────────────────────────────────
 
 /**
+ * An account closed before its closing reached the crowdpool (the first start with that step): the offers its person went on
+ * with AFTERWARDS, from the same address, with a new account or a code. They are not the closed account's to end, so its id
+ * leaves them and they stay with whoever proves the address, as an offer made with no account does. `since` is when the
+ * closing finished. Only the maker's own acts are logged as "the person", so nobody else's act keeps an offer here. The offer
+ * row goes last: a run that stopped before it finds the offer again. Answers the offers it let go.
+ */
+export async function releaseOffersGoneOnWith(db: Db, userId: string, since: Date): Promise<string[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT o.`id` FROM `crowdpool_offers` o WHERE o.`user_id` = ? AND o.`email_key` IS NOT NULL AND EXISTS " +
+      "(SELECT 1 FROM `crowdpool_offer_events` e WHERE e.`offer_id` = o.`id` AND e.`actor_role` = 'the person' AND e.`at` > ?) ORDER BY o.`id`",
+    [userId, since],
+  );
+  const ids = rows.map((r) => String(r.id));
+  if (ids.length === 0) return [];
+  await db.query("UPDATE `crowdpool_offer_holders` SET `user_id` = NULL WHERE `user_id` = ? AND `offer_id` IN (?)", [userId, ids]);
+  await db.query("UPDATE `crowdpool_offers` SET `user_id` = NULL WHERE `user_id` = ? AND `id` IN (?)", [userId, ids]);
+  return ids;
+}
+
+/** Closing an account: every private link to the person's offers, and the names they chose to show, end at once. */
+export async function endCrowdpoolLinksOf(db: Db, who: { userId: string; emailKeys: readonly string[] }): Promise<void> {
+  await db.query(
+    `UPDATE crowdpool_offers SET show_name = 0, display_name = NULL, status_token_hash = NULL WHERE user_id = ? OR (user_id IS NULL AND ${EMAIL_KEY_IN})`,
+    [who.userId, ...eachTwice(who.emailKeys)],
+  );
+}
+
+/**
  * Takes a person out of the crowdpool's records: their name on any offer, the name they chose to
- * show, the address they made offers with, their status links, their interest rows and the notes
- * in their offers' logs. The figures and the states stay, so the village's totals and what was
- * delivered still add up (II.22), and an offer they made reads as made by nobody.
+ * show, the address they made offers with, their status links, their interest rows, and the notes and
+ * the stewards' reasons on their offers, which may name them. On an offer they never confirmed the words
+ * for what they would bring go too: nothing was planned with them. The figures and the states stay, so
+ * the village's totals and what was delivered still add up (II.22), and an offer they made reads as made
+ * by nobody.
  *
  * Returns the rows it changed, so the erasure step can record what it did.
  */
@@ -991,18 +1092,26 @@ export async function forgetCrowdpoolPerson(db: Db, who: { userId: string | null
   let changed = 0;
   const keys = who.emailKeys.filter((k) => typeof k === "string" && k.trim() !== "");
   const [offers] = await db.query<RowDataPacket[]>(
-    "SELECT `id` FROM `crowdpool_offers` WHERE (? IS NOT NULL AND `user_id` = ?) OR (`email_key` IN (?))",
-    [who.userId, who.userId, keys.length > 0 ? keys : ["\u0000"]],
+    `SELECT id FROM crowdpool_offers WHERE (? IS NOT NULL AND user_id = ?) OR (${EMAIL_KEY_IN} AND (user_id IS NULL OR user_id = ?))`,
+    [who.userId, who.userId, ...eachTwice(keys), who.userId],
   );
   const ids = offers.map((o) => String(o.id));
   if (ids.length > 0) {
+    // On an offer they confirmed, whoever holds it WITH them stays as they are: their role is still paid to them. On any
+    // other, everybody they named goes, since only their own words put them there.
+    const [b] = await db.query<ResultSetHeader>(
+      "UPDATE `crowdpool_offer_holders` h JOIN `crowdpool_offers` o ON o.`id` = h.`offer_id` SET h.`name` = NULL, h.`user_id` = NULL, h.`email_key` = NULL, h.`confirm_token_hash` = NULL " +
+        `WHERE h.offer_id IN (?) AND (o.confirmed_at IS NULL OR h.ref = 'self' OR (? IS NOT NULL AND h.user_id = ?) OR (${addressIn("h.email_key")} AND (h.user_id IS NULL OR h.user_id = ?)))`,
+      [ids, who.userId, who.userId, ...eachTwice(keys), who.userId],
+    );
+    const [c] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_events` SET `note` = NULL WHERE `offer_id` IN (?) AND `note` IS NOT NULL", [ids]);
+    const [w] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_parts` SET `unit` = NULL WHERE `unit` IS NOT NULL AND `offer_id` IN (SELECT `id` FROM `crowdpool_offers` WHERE `id` IN (?) AND `confirmed_at` IS NULL)", [ids]);
+    // LAST, because these two keys are how a second run finds the offer: a run that stopped above starts again here.
     const [a] = await db.query<ResultSetHeader>(
-      "UPDATE `crowdpool_offers` SET `user_id` = NULL, `email_key` = NULL, `show_name` = 0, `display_name` = NULL, `status_token_hash` = NULL WHERE `id` IN (?)",
+      "UPDATE `crowdpool_offers` SET `user_id` = NULL, `email_key` = NULL, `show_name` = 0, `display_name` = NULL, `status_token_hash` = NULL, `state_reason` = NULL, `state_alternative` = NULL WHERE `id` IN (?)",
       [ids],
     );
-    const [b] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_holders` SET `name` = NULL, `user_id` = NULL, `email_key` = NULL, `confirm_token_hash` = NULL WHERE `offer_id` IN (?)", [ids]);
-    const [c] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_events` SET `note` = NULL WHERE `offer_id` IN (?) AND `note` IS NOT NULL", [ids]);
-    changed += a.affectedRows + b.affectedRows + c.affectedRows;
+    changed += a.affectedRows + b.affectedRows + c.affectedRows + w.affectedRows;
   }
   if (who.userId) {
     const [d] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_holders` SET `name` = NULL, `user_id` = NULL, `email_key` = NULL, `confirm_token_hash` = NULL WHERE `user_id` = ?", [who.userId]);
@@ -1010,9 +1119,9 @@ export async function forgetCrowdpoolPerson(db: Db, who: { userId: string | null
     changed += d.affectedRows + e.affectedRows;
   }
   if (keys.length > 0) {
-    const [f] = await db.query<ResultSetHeader>("DELETE FROM `crowdpool_interest` WHERE `email_key` IN (?)", [keys]);
-    const [g] = await db.query<ResultSetHeader>("DELETE FROM `crowdpool_acknowledgements` WHERE `email_key` IN (?)", [keys]);
-    const [k] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_holders` SET `name` = NULL, `email_key` = NULL, `confirm_token_hash` = NULL WHERE `email_key` IN (?)", [keys]);
+    const [f] = await db.query<ResultSetHeader>(`DELETE FROM crowdpool_interest WHERE ${EMAIL_KEY_IN} AND (user_id IS NULL OR user_id = ?)`, [...eachTwice(keys), who.userId]);
+    const [g] = await db.query<ResultSetHeader>(`DELETE FROM crowdpool_acknowledgements WHERE ${EMAIL_KEY_IN} AND (user_id IS NULL OR user_id = ?)`, [...eachTwice(keys), who.userId]);
+    const [k] = await db.query<ResultSetHeader>(`UPDATE crowdpool_offer_holders SET name = NULL, email_key = NULL, confirm_token_hash = NULL WHERE ${EMAIL_KEY_IN} AND (user_id IS NULL OR user_id = ?)`, [...eachTwice(keys), who.userId]);
     changed += f.affectedRows + g.affectedRows + k.affectedRows;
   }
   if (who.userId) {

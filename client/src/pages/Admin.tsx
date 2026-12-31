@@ -63,7 +63,7 @@ const HomeBase = lazy(() => import("@/components/admin/HomeBase"));
 const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell"));
 // The admin pages beside /admin, drawn inside their place, and each place's row of them (components/admin/gardenOutside/).
 const OutsideInGarden = lazy(() => import("@/components/admin/gardenOutside/OutsideInGarden"));
-const OutsideRow = lazy(() => import("@/components/admin/gardenOutside/OutsideRow"));
+const OutsideRow = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell").then((m) => ({ default: m.OutsideRow }))); // in the file of the shell that draws it
 // "Return to the garden" on the old shell, from the garden's own chunk: fetched only for a person who chose the old admin.
 // The garden for a member without an admin sign-in (gardenMount/MemberGarden.tsx): fetched only for that person.
 const MemberGarden = lazy(() => import("@/components/admin/gardenMount/MemberGarden"));
@@ -92,6 +92,7 @@ import FeedbackShot from "@/components/admin/FeedbackShot";
 import FeedbackCut from "@/components/admin/FeedbackCut";
 import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
+import { savedFileName } from "@/components/admin/savedFileName";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import AdminWait from "@/components/admin/AdminWait";
@@ -840,11 +841,11 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
                                     toast.error(t({ message: "That file could not be opened. It may have been removed.", context: "Admin, toast" }));
                                     return;
                                   }
-                                  saveBlob(String(s.data.attachmentName || v), await r.blob());
+                                  saveBlob(savedFileName(String(v), s.data.attachmentName), await r.blob());
                                 }}
                                 className="text-teal-deep underline"
                               >
-                                {s.data.attachmentName || String(v)}
+                                {savedFileName(String(v), s.data.attachmentName)}
                               </button>
                             ) : Array.isArray(v) ? (
                               v.join(", ")
@@ -7293,7 +7294,7 @@ export function ModuleOff({ module, heading, children }: { module: string; headi
 
 export default function Admin() {
   const [password, setPassword] = useState<string | null>(null);
-  const { user, logout } = useAuth(); const { i18n: _words } = useLingui(); // joined to a line: Admin.tsx's length is ratcheted; navGroups() says its words when called, so a language switch re-renders this page
+  const { user, logout } = useAuth(); const signOut = async () => { await logout(); setPassword(null); }; const { i18n: _words } = useLingui(); // joined to a line: Admin.tsx's length is ratcheted; navGroups() says its words when called, so a language switch re-renders this page
   // Live config, same hook the rest of the app already reads its identity
   // from. The panel header used to hardcode "Amora Admin" over
   // "game.amora.cr" — the first screen a founder on a fresh instance opens,
@@ -7546,7 +7547,7 @@ export default function Admin() {
 
   // The village's switch is not known on this device: say so, never the old frame while waiting or when the read fails.
   if (gardenNow.phase !== "ready") {
-    return <AdminWait key={gardenNow.phase} failed={gardenNow.phase !== "reading"} refused={gardenNow.phase === "refused"} onRetry={gardenNow.retry} onSignIn={() => { logout(); setPassword(null); }} />;
+    return <AdminWait key={gardenNow.phase} failed={gardenNow.phase !== "reading"} refused={gardenNow.phase === "refused"} onRetry={gardenNow.retry} onSignIn={signOut} />;
   }
 
   // The header, the helper and the pages are named once, so today's shell and the garden's draw the very same
@@ -7565,7 +7566,7 @@ export default function Admin() {
       // In the garden the look is night and is not switched: its light look is not built yet.
       night={garden || night}
       onNight={garden ? undefined : setNight}
-      onSignOut={() => setPassword(null)}
+      onSignOut={signOut}
       extra={<AdminSeraChip password={password} />}
       defaultLocale={cfg?.defaultLocale ?? null}
       onHelper={() => setHelperOpen(true)}
@@ -7602,7 +7603,7 @@ export default function Admin() {
       {(!garden || activeTab === "home") && <TourCard wait={activeTab === "home"} />}
       <ProposedChangesLink password={password} always={activeTab === "home"} />
       {above.health && <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />}
-      {above.help && <AdminHelp tab={activeTab} quiet={above.help === "line"} />}
+      {above.help && !(activeTab === "players" && above.help === "line") && <AdminHelp tab={activeTab} quiet={above.help === "line"} />}
       {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} garden={garden} /></Suspense>}
       {activeTab === "modules" && <SeraAdminHome />}
       <AdminGoLive token={password} moduleIds={tabModules(activeTab)}
@@ -7629,7 +7630,7 @@ export default function Admin() {
       {activeTab === "uploaded-files" && <UploadedFilesTab password={password} />}
       {activeTab === "training-modules" && <TrainingModulesTab password={password} />}
       {activeTab === "quests-admin" && <QuestsTab password={password} />}
-      {activeTab === "players" && <PlayersTab password={password} />}
+      {activeTab === "players" && <PlayersTab password={password} help={above.help === "line"} />}
       {activeTab === "game-roles" && <GameRolesTab password={password} />}
       {activeTab === "handover" && <HandoverTab password={password} />}
       {activeTab === "needs-admin" && <NeedsPanel password={password} onOpenTab={setActiveTab} />}
@@ -7680,7 +7681,7 @@ export default function Admin() {
           personKey={personKey}
           villageName={villageName}
           tabs={withOutsideTab(TAB_TABLE, outside)}
-          afterRow={(place) => <Suspense fallback={null}><OutsideRow place={place} current={outside?.found?.page.path ?? null} onOpenTab={setActiveTab} canOpen={(k) => shownGroups.some((g) => g.items.some((i) => i.key === k))} /></Suspense>}
+          afterRow={(place, part) => <Suspense fallback={null}><OutsideRow place={place} part={part} current={outside?.found?.page.path ?? null} onOpenTab={setActiveTab} canOpen={(k) => shownGroups.some((g) => g.items.some((i) => i.key === k))} /></Suspense>}
           launch={launch}
           groups={shownGroups}
           tab={tabNamed ? activeTab : null}
@@ -7728,7 +7729,7 @@ export default function Admin() {
           groups={shownGroups}
           activeTab={activeTab}
           onSelect={setActiveTab}
-          onSignOut={() => setPassword(null)}
+          onSignOut={signOut}
         />
 
         {pages}

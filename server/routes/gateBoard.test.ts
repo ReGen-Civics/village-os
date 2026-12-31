@@ -175,6 +175,25 @@ describe.skipIf(!configured)("the Gate board's status line, stamps and archive, 
     expect(row.stage).toMatchObject({ primary: "first_reply", waits: "team" });
   });
 
+  it("the desk says the day the role's review opens, or opened, and how many conversations there are", async () => {
+    const id = await confirmed("gb-window@example.test", "Wim Window");
+    const stage = async () => (await call("GET", "/api/admin/open-proposals", undefined, FOUNDER.id)).body.proposals.find((p: any) => p.id === id).stage;
+    // No role of theirs names a day, and this one names no conversations: our review's yes would send it to the circle.
+    expect(await stage()).toMatchObject({ opens: null, talks: 0, waits: "team" });
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const closesOn = (d: string) => q("UPDATE application_steps SET detail_json = JSON_SET(detail_json, '$.applyBy', ?) WHERE application_ref = ? AND kind = 'confirmed'", [d, id]);
+    // Still to come (a week after applications close, ruling 17): the act is there, and nothing waits on the team yet.
+    await closesOn(day(10));
+    const ahead = await stage();
+    expect(ahead).toMatchObject({ waits: "day", primary: "first_reply" });
+    expect(Date.parse(ahead.opens)).toBeGreaterThan(Date.now());
+    // Opened: the day stays on the card, because the days it has waited are counted from it.
+    await closesOn(day(-30));
+    const past = await stage();
+    expect(past.waits).toBe("team");
+    expect(past.opens.slice(0, 10)).toBe(day(-23));
+  });
+
   it("a decided proposal is served with its stamp, who decided, and a letter that is waiting until it is sent", async () => {
     const no = await confirmed("gb-declined@example.test", "Dana Declined");
     const left = await confirmed("gb-withdrawn@example.test", "Wes Withdrew");

@@ -9,6 +9,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nProvider } from "@lingui/react";
 import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import type { NavGroup } from "./adminNavGroups";
 
 let me: { id: string } | null = { id: "u1" };
@@ -30,7 +31,7 @@ function listAnswer(counts: { decisions: number; applications?: number; blocked?
   };
 }
 
-type Answers = { inbox?: unknown | null; launch?: unknown; openProposals?: unknown; roleApplications?: unknown };
+type Answers = { inbox?: unknown | null; launch?: unknown; integrations?: unknown; openProposals?: unknown; roleApplications?: unknown };
 let inboxReads = 0;
 function serve(a: Answers = {}) {
   inboxReads = 0;
@@ -40,9 +41,10 @@ function serve(a: Answers = {}) {
       inboxReads += 1;
       return a.inbox === null ? { ok: false, status: 500, json: async () => ({ error: "boom" }) } : { ok: true, status: 200, json: async () => a.inbox ?? listAnswer({ decisions: 0 }) };
     }
-    if (u.endsWith("/admin/open-proposals")) return a.openProposals ? { ok: true, json: async () => a.openProposals } : { ok: false, json: async () => ({ error: "forbidden" }) };
-    if (u.endsWith("/governance/role-applications")) return a.roleApplications ? { ok: true, json: async () => a.roleApplications } : { ok: false, json: async () => ({ error: "forbidden" }) };
-    if (u.endsWith("/admin/launch")) return { ok: true, json: async () => a.launch ?? {} };
+    if (u.endsWith("/admin/open-proposals")) return a.openProposals !== null ? { ok: true, json: async () => a.openProposals ?? { proposals: [] } } : { ok: false, json: async () => ({ error: "forbidden" }) };
+    if (u.endsWith("/governance/role-applications")) return a.roleApplications !== null ? { ok: true, json: async () => a.roleApplications ?? { applications: [] } } : { ok: false, json: async () => ({ error: "forbidden" }) };
+    if (u.endsWith("/admin/launch")) return a.launch === null ? { ok: false, json: async () => ({ error: "boom" }) } : { ok: true, json: async () => a.launch ?? { blockingOpen: 0 } };
+    if (u.endsWith("/admin/integrations")) return { ok: true, json: async () => a.integrations ?? {} };
     return { ok: true, json: async () => ({}) };
   }));
 }
@@ -67,7 +69,7 @@ describe("home", () => {
   it("says the one count in the review page's own sentence, reads the list once, and can open the form list", async () => {
     serve({ inbox: listAnswer({ decisions: 3 }, [form(1), form(2), form(3)]) });
     const onOpenTab = show();
-    await waitFor(() => expect(count()).toBe("3 decisions waiting on you."));
+    await waitFor(() => expect(count()).toBe("3 decisions wait on you."));
     expect(screen.getByText("Waiting")).toBeTruthy();
     // The sentence at the top says the same number, in the same word.
     expect(screen.getByText(/^3 decisions, /)).toBeTruthy();
@@ -87,7 +89,7 @@ describe("home", () => {
   it("says no second total: the old 'requests' and 'things' sentences are gone", async () => {
     serve({ inbox: listAnswer({ decisions: 2 }, [form(1), form(2)]) });
     show();
-    await waitFor(() => expect(count()).toBe("2 decisions waiting on you."));
+    await waitFor(() => expect(count()).toBe("2 decisions wait on you."));
     expect(screen.queryByText(/requests? (is|are) waiting/)).toBeNull();
     expect(screen.queryByText(/things? (is|are) waiting on you/)).toBeNull();
   });
@@ -103,7 +105,7 @@ describe("home", () => {
     });
     show();
     // The count leaves them out, and says no second number for them: the list right under it is where they are.
-    await waitFor(() => expect(count()).toBe("1 decision waiting on you."));
+    await waitFor(() => expect(count()).toBe("1 decision waits on you."));
     expect(screen.getByText("2 role applications are waiting.")).toBeTruthy();
     expect(screen.getByText(/^1 decision, /)).toBeTruthy();
     const graham = screen.getByText("Graham").closest("a");
@@ -123,7 +125,7 @@ describe("home", () => {
     expect(screen.queryByText("All clear")).toBeNull();
     serve({ inbox: listAnswer({ decisions: 1 }, [form(1)]) });
     await userEvent.click(screen.getAllByRole("button", { name: "Try again" })[0]);
-    await waitFor(() => expect(count()).toBe("1 decision waiting on you."));
+    await waitFor(() => expect(count()).toBe("1 decision waits on you."));
   });
 
   it("with a queue that did not load the number is a floor, and says so", async () => {
@@ -131,7 +133,7 @@ describe("home", () => {
     answer.sections.push({ source: "quest", state: "failed", count: null as unknown as number, atLeast: 0, blocked: 0, more: false });
     serve({ inbox: answer });
     show();
-    await waitFor(() => expect(count()).toBe("At least 1 decision waiting on you. 1 queue did not load, so its number is unknown."));
+    await waitFor(() => expect(count()).toBe("At least 1 decision waits on you. 1 queue did not load, so its number is unknown."));
     // Home's top sentence says the same: a floor, never the firm "1 decision" (polish after train 148, P1).
     expect(screen.getByText(/^At least 1 decision, /)).toBeTruthy();
     expect(screen.queryByText(/^1 decision, /)).toBeNull();
@@ -153,18 +155,82 @@ describe("home", () => {
     expect(screen.queryByText("All clear")).toBeNull();
   });
 
-  it("still loads when the role application reads are refused, and says nothing is waiting only when the list is empty", async () => {
+  it("says nothing is waiting, and all clear, only when every list was read and is empty", async () => {
     serve();
     show();
     await waitFor(() => expect(count()).toBe("Nothing is waiting on you."));
     expect(screen.getByText("All clear")).toBeTruthy();
-    expect(screen.queryByText(/role application/)).toBeNull();
+    expect(screen.queryByText(/[Rr]ole (application|proposal)/)).toBeNull();
+  });
+
+  it("role proposals that did not load are said, still load the rest of Home, and can be read again (X5)", async () => {
+    serve({ openProposals: null, roleApplications: null });
+    show();
+    expect(await screen.findByText("Role proposals did not load.")).toBeTruthy();
+    expect(count()).toBe("Nothing is waiting on you.");
+    expect(screen.queryByText("All clear")).toBeNull();
+    serve({ openProposals: { proposals: [{ id: "op1", name: "TEST Ana", roles: [{ name: "TEST role" }], confirmedAt: "2026-11-16T10:05:00Z" }] } });
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("TEST Ana")).toBeTruthy();
+    expect(screen.queryByText(/did not load/)).toBeNull();
+  });
+
+  it("one door refused: what loaded is listed, and the list says it may be short (X5)", async () => {
+    serve({ openProposals: null, roleApplications: { applications: [{ id: "sa1", status: "voting", candidate: { name: "TEST Ben" }, seats: [{ name: "TEST role" }], createdAt: "2026-11-14T09:00:00Z" }] } });
+    show();
+    expect(await screen.findByText("TEST Ben")).toBeTruthy();
+    expect(screen.getByText("Some role proposals did not load, so more may be waiting.")).toBeTruthy();
+  });
+
+  it("applications alone never put 'Waiting' over 0 decisions, and never read as all clear (X7)", async () => {
+    serve({ inbox: listAnswer({ decisions: 0, applications: 1 }, [{ ...form(1), source: "application" }]) });
+    show();
+    await waitFor(() => expect(count()).toBe("0 decisions wait on you."));
+    expect(screen.queryByText("Waiting")).toBeNull();
+    expect(screen.queryByText("All clear")).toBeNull();
+  });
+
+  describe("All clear for today reads the facts (X8)", () => {
+    const well = { cards: ["email", "payments", "events", "saberra"].map((module) => ({ module, health: [{ verdict: "working" }] })) };
+    const line = () => screen.queryByText("All clear for today.");
+    const settled = () => screen.findByText(/^Nothing is waiting, and every connection is fine\./);
+
+    it("is said when nothing waits, nothing blocks the opening and every connection is fine", async () => {
+      serve({ integrations: well });
+      show();
+      await settled();
+      expect(line()).toBeTruthy();
+    });
+
+    it.each([
+      ["something blocks the opening", { launch: { blockingOpen: 3 } }],
+      ["the launch read did not load", { launch: null }],
+      ["the role proposals did not load", { openProposals: null }],
+      ["a role proposal is listed", { openProposals: { proposals: [{ id: "op1", name: "TEST Ana", roles: [], confirmedAt: "2026-11-16T10:05:00Z" }] } }],
+    ] as [string, Answers][])("is not said when %s", async (_why, answers) => {
+      serve({ integrations: well, ...answers });
+      show();
+      await settled();
+      expect(line()).toBeNull();
+      expect(screen.queryByText("All clear")).toBeNull();
+    });
+
+    it("does not depend on the sentence's words: it is said in another language too", async () => {
+      i18n.loadAndActivate({ locale: "es", messages: { [msg({ message: "Nothing is waiting, and every connection is fine.", context: "admin home, one sentence for today, all quiet" }).id]: "TEST todo tranquilo." } });
+      serve({ integrations: well });
+      show();
+      expect(await screen.findByText("TEST todo tranquilo.")).toBeTruthy();
+      expect(line()).toBeTruthy();
+    });
   });
 
   it("no decisions and a blocked row: it is said beside the count, and all clear is not", async () => {
     serve({ inbox: listAnswer({ decisions: 0, blocked: 1 }, [{ ...form(1), source: "letter" }]) });
     show();
-    await waitFor(() => expect(count()).toBe("0 decisions waiting on you. 1 blocked."));
+    await waitFor(() => expect(count()).toBe("0 decisions wait on you. 1 blocked."));
+    // A blocked row needs a hand first: "Needs you", and never "Waiting" over 0 decisions (X7).
+    expect(screen.getByText("Needs you")).toBeTruthy();
+    expect(screen.queryByText("Waiting")).toBeNull();
     expect(screen.queryByText("All clear")).toBeNull();
     expect(screen.getByText(/^0 decisions, /)).toBeTruthy();
   });

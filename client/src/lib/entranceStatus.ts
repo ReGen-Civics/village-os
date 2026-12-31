@@ -8,33 +8,32 @@
 import { useEffect, useState } from "react";
 import { ENTRANCE_EARLY_READ, ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, GATE_HINT_COOKIE, pageBehindEntrance, type EntranceStatus } from "@shared/entrance";
 import { authToken } from "@/lib/gameApi";
+import { removeStored, storedText, writeStored } from "./safeStorage";
 
 let statusRead: Promise<EntranceStatus | null> | null = null;
 
-const askStatus = (): Promise<EntranceStatus | null> =>
-  fetch("/api/entrance", { credentials: "same-origin" })
-    .then((r) => (r.ok ? (r.json() as Promise<EntranceStatus>) : null))
-    .catch(() => null);
-
 /**
  * The read the page's own script started before the bundle ran (client/index.html, shared/entrance.ts), taken once.
- * Null when the page started none: a member, a village with no entrance, an older shell.
+ * Undefined when the page started none: a member, a village with no entrance, an older shell.
  */
-function earlyRead(): Promise<EntranceStatus | null> | undefined {
+function takeEarlyRead(): Promise<EntranceStatus | null> | undefined {
   const w = globalThis as unknown as Record<string, Promise<EntranceStatus | null> | undefined>;
   const p = w[ENTRANCE_EARLY_READ];
   w[ENTRANCE_EARLY_READ] = undefined;
   return p;
 }
 
-/** The entrance's status, or null when it could not be read. */
-export function readEntranceStatus(): Promise<EntranceStatus | null> {
-  if (!statusRead) {
-    const early = earlyRead();
-    // An early read that failed is asked once more, the ordinary way.
-    statusRead = early ? early.then((s) => s ?? askStatus(), askStatus) : askStatus();
-  }
-  return statusRead;
+/** Asked of the server and not yet heard. Its name says queue, so /reset leaves it as it leaves every request still waiting (lib/deviceReset.ts). */
+const VISIT_ENDS = "village.queue.visit-ends";
+
+/**
+ * A session ended here (gameApi.ts `clearAuthToken`), and the visit ends with it. The server ends it when somebody signs
+ * out; one it was never told of is ended before anything more is asked of the entrance, however much later that is.
+ */
+export function endVisitHere(): void {
+  if (gateHinted()) writeStored("local", VISIT_ENDS, "1");
+  statusRead = null;
+  takeEarlyRead();
 }
 
 /**
@@ -47,6 +46,24 @@ export function entranceLikely(): boolean {
 
 /** The same, for the page at `location`: a few pages stand in front of the entrance (signing in, the legal pages). */
 export const entranceAhead = (location: string): boolean => entranceLikely() && pageBehindEntrance(location);
+
+async function askStatus(): Promise<EntranceStatus | null> {
+  let early = takeEarlyRead();
+  if (storedText("local", VISIT_ENDS)) {
+    // The page's own read went out before this visit was ended, so its answer is about the visit that is over.
+    early = undefined;
+    if (!(await fetch("/api/visitor/me/sign-out", { method: "POST", credentials: "same-origin" })).ok) return null;
+    removeStored("local", VISIT_ENDS);
+  }
+  // An early read that came back empty or failed is asked once more, the ordinary way.
+  const first = await early?.catch(() => null);
+  if (first) return first;
+  const r = await fetch("/api/entrance", { credentials: "same-origin" });
+  return r.ok ? ((await r.json()) as EntranceStatus) : null;
+}
+
+/** The entrance's status, or null when it could not be read. */
+export const readEntranceStatus = (): Promise<EntranceStatus | null> => (statusRead ??= askStatus().catch(() => null));
 
 /** Whether the server said, on this page's own response, that the village keeps an entrance. */
 export function gateHinted(): boolean {

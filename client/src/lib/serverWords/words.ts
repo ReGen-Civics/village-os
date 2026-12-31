@@ -18,6 +18,7 @@
 // A value import of the runtime: precompileEnglish compiles the messages of a file that imports it and skips one
 // that only uses `msg` (client/src/config/navWords.ts says the same).
 import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core";
+import { civilDayWords } from "@shared/civilDay";
 
 /**
  * The messages live in families/<family>.ts, one file per family of the server's refusals (auth, quest, ballot...), so
@@ -45,11 +46,11 @@ export function serverWord(code: string, values?: Record<string, string | number
   return runtime._({ ...SERVER_WORDS[code], values });
 }
 
-/** The values a message may name: strings and numbers, whatever else the server sent is dropped. */
-function plainValues(values: unknown): Record<string, string | number> | undefined {
+/** The values a message may name: strings and numbers, whatever else the server sent is dropped. A day ("2030-01-03") is said in words. */
+export function plainValues(values: unknown): Record<string, string | number> | undefined {
   if (!values || typeof values !== "object") return undefined;
   const out: Record<string, string | number> = {};
-  for (const [k, v] of Object.entries(values)) if (typeof v === "string" || typeof v === "number") out[k] = v;
+  for (const [k, v] of Object.entries(values)) if (typeof v === "string" || typeof v === "number") out[k] = typeof v === "string" ? civilDayWords(v, appI18n.locale) : v;
   return out;
 }
 

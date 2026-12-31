@@ -111,7 +111,73 @@ const EVERY: LetterDetails[] = [
   { event: "value-changed", mark: "f00d1234", change: { part: TRACTOR, fromMinor: 1_800_000, toMinor: 1_500_000 }, currency: "USD" },
   { event: "add-on-answered", mark: "g2.accepted", answer: "accepted", part: { kind: "equipment", unit: "tractor" } },
   CONFIRMED,
+  { event: "left", named: null, lastDay: "2027-06-16", reason: "Moving home.", rule: "kept", running: [{ name: "Permaculture Steward", whose: null, startOn: "2027-06-11", daysWorked: 5, daysInPeriod: 30, countedMinor: 250_00, paused: false }], notDone: [], payments: [], currency: "USD" },
 ];
+
+describe("K63: the letter to somebody who left after confirming", () => {
+  const period = { name: null, whose: null, startOn: "2027-06-11", daysWorked: 5, daysInPeriod: 30, countedMinor: 250_00, paused: false };
+  const line = (kind: string, name: string | null, whose: string | null = null) => ({ kind, name, whose, dueOn: "2027-05-20", valueMinor: 300_00 });
+  const letter = (over: Partial<Extract<LetterDetails, { event: "left" }>> = {}, lang: "en" | "es" = "en", test = false) =>
+    crowdpoolLetter(base({ event: "left", named: null, lastDay: "2027-06-16", reason: "Moving home.", rule: "kept", running: [period], notDone: [], payments: [], currency: "USD", ...over }, { lang, test }));
+
+  it("says the last day, the reason, the part counted, and that what was delivered before stays, in both languages", () => {
+    const en = letter({ running: [{ ...period, name: "Permaculture Steward" }] });
+    expect([en.idempotencyKey, en.origin, en.subject]).toEqual(["cp:off-1:left", "crowdpool.left", "Your leaving is recorded: Founding"]);
+    expect(en.text).toContain("A steward recorded that you are leaving Founding. Your last day: 16 June 2027.\n\nThe steward's reason: Moving home.\n\nYour role period (Permaculture Steward) that began on 11 June 2027: 5 of its 30 days were worked. That part is counted: $250.\n\nEverything you delivered before keeps what it earned.");
+    const es = letter({}, "es");
+    expect(es.subject).toBe("Su salida quedó registrada: Founding");
+    for (const words of ["Su último día: 16 de junio de 2027.", "El motivo del custodio: Moving home.", `El período de su rol que empezó el 11 de junio de 2027: 5 de sus 30 días se trabajaron. Esa parte se cuenta: ${letterMoney(250_00, "USD", "es")}.`, "Todo lo que entregó antes conserva lo que ganó."]) expect(es.text, words).toContain(words);
+  });
+
+  it("says when nothing is counted: the campaign counts no unfinished period, the period was paused, or no day of it was worked", () => {
+    const lost = { rule: "lost" as const, running: [{ ...period, countedMinor: 0 }] };
+    expect(letter(lost).text).toContain("was left unfinished, and this campaign does not count an unfinished period.");
+    expect(letter(lost, "es").text).toContain("quedó sin terminar, y esta campaña no cuenta un período sin terminar.");
+    const paused = { running: [{ ...period, paused: true, daysWorked: 0, countedMinor: 0 }] };
+    expect(letter(paused).text).toContain("was paused, so no days in it are counted.");
+    expect(letter(paused, "es").text).toContain("estaba en pausa, así que no se cuenta ningún día de él.");
+    expect(letter({ running: [{ ...period, daysWorked: 0, countedMinor: 0 }] }).text).not.toContain("role period");
+  });
+
+  it("K65.4 and K66.4: names each thing not done or with no arrival recorded, never as not received, and says a recorded payment goes on and may still need their yes", () => {
+    const over = { notDone: [line("role", "Host"), line("cash", null), line("equipment", "small tractor")], payments: [line("cash", null), line("materials", null)] };
+    const en = letter(over).text;
+    for (const words of [
+      "Your role period (Host) due 20 May 2027 was recorded as not done.",
+      "Your payment of $300, due 20 May 2027: no arrival recorded.",
+      "Your small tractor, due 20 May 2027: no arrival recorded.",
+      "Your payment of $300: already recorded, and it goes on. It may still need your yes, on the page linked below.",
+      "Your materials: already recorded, and it goes on.",
+    ]) expect(en, words).toContain(words);
+    const es = letter(over, "es").text;
+    for (const words of [
+      "El período de su rol (Host) con fecha 20 de mayo de 2027 quedó registrado como no hecho.",
+      `Su pago de ${letterMoney(300_00, "USD", "es")}, con fecha 20 de mayo de 2027: sin llegada registrada.`,
+      "Su aporte (small tractor), con fecha 20 de mayo de 2027: sin llegada registrada.",
+      `Su pago de ${letterMoney(300_00, "USD", "es")}: ya está registrado y sigue su curso. Es posible que aún necesite su sí, en la página enlazada abajo.`,
+    ]) expect(es, words).toContain(words);
+    expect(`${en} ${es}`).not.toMatch(/not received|no recibid/);
+    // With neither, the letter says neither.
+    expect(letter().text).not.toMatch(/recorded as|already recorded/);
+  });
+
+  it("K65.7: says whose each line is when it is somebody else's, and a named person's letter is about their own part, without the reason", () => {
+    const theirs = letter({ running: [{ ...period, name: "Host", whose: "Pia" }], notDone: [line("role", "Host", "Pia")], payments: [line("cash", null, "Pia")] }).text;
+    for (const words of ["The role period (Host, Pia) that began on 11 June 2027", "The role period (Host, Pia) due 20 May 2027 was recorded as not done.", "From Pia: payment of $300. Already recorded, and it goes on."]) expect(theirs, words).toContain(words);
+    expect(theirs).not.toContain("your yes");
+    const [en, es] = [letter({ named: "h2" }), letter({ named: "h2" }, "es")];
+    expect([en.idempotencyKey, en.subject, es.subject]).toEqual(["cp:off-1:left:h2", "An offer that names you has ended: Founding", "Terminó una oferta que le nombra: Founding"]);
+    expect(en.text).toContain("Your last day: 16 June 2027. This letter is about your own part of it.");
+    for (const l of [en, es]) expect(l.text).not.toContain("Moving home.");
+    // A ref no key may hold still makes one letter a person.
+    expect(letter({ named: "h 2:x" }).idempotencyKey).toMatch(/^cp:off-1:left:[0-9a-f]{32}$/);
+  });
+
+  it("K46: says TEST where it is one, and never says that anything can be sold", () => {
+    expect([letter({}, "en", true).subject, letter({}, "es", true).subject]).toEqual(["TEST: Your leaving is recorded: Founding", "PRUEBA: Su salida quedó registrada: Founding"]);
+    for (const l of [letter(), letter({}, "es")]) expect(l.text).not.toMatch(/\b(sell|sold|vend\w+|transfer\w*)\b/i);
+  });
+});
 
 describe("the letters listener returns at once (ADV at the integration head)", () => {
   const base = { postEmail: async (): Promise<PostResult> => ({ status: "sent", messageId: "m1" }), villageName: () => "V", timeZone: () => "UTC", origin: () => "https://village.example" };
@@ -500,6 +566,36 @@ describe("what a letter says", () => {
     expect(none).not.toContain("choice");
   });
 
+  it("the shortlisted letter carries the steward's reason when they wrote one, and no line for it when they did not", () => {
+    const withReason = crowdpoolLetter(base({ event: "shortlisted", lotLabel: "C1", preferenceRank: 2, reason: "  Your role fills a gap in the garden team.  " })).text;
+    expect(withReason).toContain("It holds C1, your second choice.\n\nThe steward's reason: Your role fills a gap in the garden team.\n\nOnce the shortlist reaches what the village needs");
+    expect(crowdpoolLetter(base({ event: "shortlisted", lotLabel: "C1", preferenceRank: 2, reason: "Su rol hace falta." }, { lang: "es" })).text).toContain("El motivo del custodio: Su rol hace falta.");
+    for (const reason of [undefined, null, "", "   "]) {
+      const none = crowdpoolLetter(base({ event: "shortlisted", lotLabel: "C1", preferenceRank: 2, reason })).text;
+      expect(none).not.toContain("reason");
+      // The settled sentences stand as they were, one after the other.
+      expect(none).toContain("It holds C1, your second choice.\n\nOnce the shortlist reaches what the village needs, we will write again and ask you to confirm.");
+    }
+    // What a steward typed never becomes markup.
+    expect(crowdpoolLetter(base({ event: "shortlisted", lotLabel: null, preferenceRank: null, reason: "<b>bold</b>" })).html).toContain("&lt;b&gt;bold&lt;/b&gt;");
+  });
+
+  it("the receipt is a record of the offer: each part by what it is and its terms, cash with its amount, and no other figure", () => {
+    const spaces = (t: string) => t.replace(/[\u00a0\u202f]/g, " ");
+    const en = crowdpoolLetter(base({ event: "receipt", editableUntil: "2027-02-01", parts: PARTS, currency: "USD" })).text;
+    expect(en).toContain("Thank you. Your offer to Founding has reached Test Village.\n\nYour offer:\n- Permaculture Steward, 50% for 7 years\n- Cash: $50,000\n- 1 small tractor, given\n\n");
+    // No value is agreed when an offer is sent, so a role and a thing carry no figure and no word about one.
+    expect(en).not.toContain("$303,029");
+    expect(en).not.toContain("$18,000");
+    expect(en).not.toContain("not agreed");
+    const es = spaces(crowdpoolLetter(base({ event: "receipt", editableUntil: "2027-02-01", parts: PARTS, currency: "USD" }, { lang: "es" })).text);
+    expect(es).toContain("Su oferta:\n- Permaculture Steward, 50 % durante 7 años\n- Efectivo: 50.000 US$\n- 1 small tractor, donado\n\n");
+    // A receipt handed no parts reads exactly as it always did.
+    const bare = crowdpoolLetter(base({ event: "receipt", editableUntil: "2027-02-01" })).text;
+    expect(bare).not.toContain("Your offer:");
+    expect(crowdpoolLetter(base({ event: "receipt", editableUntil: "2027-02-01", parts: [], currency: "USD" })).text).toBe(bare);
+  });
+
   it("names the confirm-by moment in the village's zone, with the zone said", () => {
     const e = crowdpoolLetter(base(ACCEPTED));
     // 20:00 UTC is 14:00 in Costa Rica (UTC-6, no daylight time).
@@ -677,6 +773,19 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
     expect(mine[0].text).toContain("https://village.example/crowdpool/status/tok123");
     expect(mine[0].text).toContain("until it is shortlisted");
     expect(mine[0].text).toContain("Co-founders only here.");
+    // The receipt is a record of the offer as sent: the role by its card's name and terms, with no figure.
+    expect(mine[0].text).toContain("Your offer:\n- Permaculture Steward, 50% for 2 years\n");
+    expect(mine[0].text).not.toContain("$12,000");
+  });
+
+  it("the shortlisted letter carries the reason the steward wrote with the answer", async () => {
+    const id = (await insertOffer(pool, { campaignId, userId: null, emailKey: "reason@examples.invalid", body: body(null) }))!;
+    await q("UPDATE `crowdpool_offers` SET `state` = 'submitted' WHERE `id` = ?", [id]);
+    expect(await moveOffer(pool, id, "submitted", "shortlisted", { reason: "Your role fills a gap in the garden team." })).toBe(true);
+    await listen({ kind: "offer-moved", campaignId, offerId: id, from: "submitted", to: "shortlisted" });
+    const letter = po.sent.find((e) => e.idempotencyKey === `cp:${id}:shortlisted`);
+    expect(letter?.to.email).toBe("reason@examples.invalid");
+    expect(letter?.text).toContain("The steward's reason: Your role fills a gap in the garden team.");
   });
 
   it("writes to the address the offer was made with when there is no account, and tells nobody about an act the offer has moved past", async () => {

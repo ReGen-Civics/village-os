@@ -5,15 +5,19 @@
  * disabled, never hidden. "3 of 12" sits between them. The ← and → keys move too, when no field has focus (the top row
  * only, so one press moves once).
  *
+ * ONCE A PERSON IS DECIDED the board no longer lists them, so they have no place in it and no "3 of 12"; the row stays,
+ * with the two people they stood between, because the next thing a reader wants is the next person (23 Dec 2026).
+ *
  * Reads what the board reads, the desk and people's votes. A reader the desk refuses sees no row.
  */
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import type { GateCardsRead } from "@shared/gateCards";
 import { gameFetch } from "@/lib/gameApi";
 import { viewAddress } from "@/components/admin/gardenMount/placeKit";
 import type { DeskApplication } from "./comingInModel";
 import { neighboursOf, type Neighbours } from "./boardModel";
+import { viewDoor } from "./cardDoor";
 import "./gate.css";
 import { NO_ROLE_CARD, ROLE_CARD_PARAM, roleNameParts } from "./RoleCards";
 
@@ -28,24 +32,35 @@ async function readJson(path: string): Promise<unknown> {
   }
 }
 
-/** This proposal's neighbours on the board, read again whenever the proposal or the role changes. Null until read, or when the board does not show it. */
-export function useNeighbours(ref: string | null, role: string | null): Neighbours | null {
-  const [n, setN] = useState<Neighbours | null>(null);
+/** The people beside this one: on the board, or, once the board no longer lists them, where they stood (`gone`). */
+export type Beside = Neighbours & { gone?: true };
+
+/**
+ * This proposal's neighbours on the board, read again whenever the proposal or the role changes and after every act on its
+ * page (`version`, ApplicationPath.tsx). Null until read, or when the board never showed it to this reader.
+ */
+export function useNeighbours(ref: string | null, role: string | null, version = 0): Beside | null {
+  const [n, setN] = useState<Beside | null>(null);
+  // A new person starts with no row; the same one, read again after an act, keeps theirs until the answer is in.
+  useEffect(() => setN(null), [ref, role]);
   useEffect(() => {
     let live = true;
-    setN(null);
     if (!ref) return;
     void (async () => {
       const [desk, votes] = await Promise.all([readJson("/api/admin/open-proposals"), readJson("/api/admin/gate-cards")]);
       const rows = desk && typeof desk === "object" && Array.isArray((desk as { proposals?: unknown }).proposals) ? ((desk as { proposals: DeskApplication[] }).proposals) : null;
       if (!live || !rows) return;
       const read = votes && typeof votes === "object" && (votes as GateCardsRead).cards ? (votes as GateCardsRead) : null;
-      setN(neighboursOf(rows, read, ref, role));
+      const now = neighboursOf(rows, read, ref, role);
+      // The nearest ones still on the board: whoever stood right beside them may have been decided too.
+      const here = new Set(rows.map((r) => r.id));
+      const near = (refs: string[]) => refs.find((r) => here.has(r)) ?? null;
+      setN((was) => now ?? (was ? { ...was, prev: near(was.refs.slice(0, was.index).reverse()), next: near(was.refs.slice(was.index + 1)), gone: true } : null));
     })();
     return () => {
       live = false;
     };
-  }, [ref, role]);
+  }, [ref, role, version]);
   return n;
 }
 
@@ -55,13 +70,8 @@ export const proposalAddress = (ref: string, role: string | null): string => vie
 export const boardParams = (roleName: string | null, ref: string): Record<string, string> => ({ [ROLE_CARD_PARAM]: roleName ?? NO_ROLE_CARD, card: ref });
 export const boardAddress = (roleName: string | null, ref: string): string => viewAddress("gate", "board", boardParams(roleName, ref));
 
-export default function ProposalSteps({ n, at, onOpenView, keys = false }: { n: Neighbours | null; at: "top" | "bottom"; onOpenView?: OpenView; keys?: boolean }) {
+export default function ProposalSteps({ n, at, onOpenView, keys = false }: { n: Beside | null; at: "top" | "bottom"; onOpenView?: OpenView; keys?: boolean }) {
   const { t } = useLingui();
-  const go = (view: string, params: Record<string, string>) => (e: MouseEvent<HTMLAnchorElement>) => {
-    if (!onOpenView || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-    e.preventDefault();
-    onOpenView(view, params);
-  };
   const role = n?.roleId ?? null;
   const toParams = (ref: string): Record<string, string> => (role ? { id: ref, role } : { id: ref });
 
@@ -88,7 +98,7 @@ export default function ProposalSteps({ n, at, onOpenView, keys = false }: { n: 
   const roleName = shortName ?? t({ message: "proposals naming no role", context: "admin gate application, the list of proposals that name no role" });
   const step = (to: string | null, label: string, which: "prev" | "next") =>
     to ? (
-      <a className="gate-retry" href={proposalAddress(to, role)} onClick={go("application", toParams(to))} rel={which} data-proposal-step={which}>
+      <a className="gate-retry" {...viewDoor("application", toParams(to), onOpenView)} rel={which} data-proposal-step={which}>
         {label}
       </a>
     ) : (
@@ -103,11 +113,13 @@ export default function ProposalSteps({ n, at, onOpenView, keys = false }: { n: 
       data-proposal-steps={at}
     >
       {step(n.prev, t({ message: "← Previous", context: "admin gate application, open the proposal above this one on the board" }), "prev")}
-      <span className="gate-steps-place" data-proposal-place="">
-        {t({ message: `${n.index + 1} of ${n.refs.length}`, context: "admin gate application, where this proposal stands in its role's list" })}
-      </span>
+      {n.gone ? <span /> : (
+        <span className="gate-steps-place" data-proposal-place="">
+          {t({ message: `${n.index + 1} of ${n.refs.length}`, context: "admin gate application, where this proposal stands in its role's list" })}
+        </span>
+      )}
       {step(n.next, t({ message: "Next →", context: "admin gate application, open the proposal below this one on the board" }), "next")}
-      <a className="gate-retry gate-steps-all" href={boardAddress(n.roleName, n.refs[n.index])} onClick={go("board", boardParams(n.roleName, n.refs[n.index]))} data-proposal-all="">
+      <a className="gate-retry gate-steps-all" {...viewDoor("board", boardParams(n.roleName, n.refs[n.index]), onOpenView)} data-proposal-all="">
         {shortName
           ? t({ message: `All proposals for ${shortName}`, context: "admin gate application, back to the board on this role's card" })
           : t({ message: "All proposals naming no role", context: "admin gate application, back to the board on the card of proposals naming no role" })}

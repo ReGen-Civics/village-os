@@ -39,6 +39,13 @@ export interface PreparedText {
 const isNarrow = () => typeof window !== "undefined" && window.innerWidth < NARROW_PX;
 
 /**
+ * Past this many characters a text is taller than any box may grow, whatever its lines are: two thirds of a very tall
+ * screen, in the widest column a page has, hold about 10,000. Its height is then the cap, known without opening the box
+ * to its full height and closing it again on every key (a call pasted whole, 23 Dec 2026).
+ */
+const PAST_ANY_CAP = 20_000;
+
+/**
  * Grow a textarea to its words, capped at a share of what is visible (or of its panel), and keep its foot in sight
  * while it has focus. Shared by GrowingTextField and VoiceArea, which grows the textarea it wraps.
  */
@@ -54,12 +61,16 @@ export function useGrowingBox(
     if (!el) return;
     const hold = frame.current;
     if (!floor.current && !el.style.height && el.offsetHeight > 0) floor.current = el.offsetHeight;
-    // Hold the frame's height while the box is measured, so the page under it never jumps.
-    if (hold) hold.style.minHeight = `${hold.offsetHeight}px`;
-    el.style.overflowY = "hidden";
-    el.style.height = "auto";
+    const huge = el.value.length > PAST_ANY_CAP;
+    if (!huge) {
+      // Hold the frame's height while the box is measured, so the page under it never jumps.
+      if (hold) hold.style.minHeight = `${hold.offsetHeight}px`;
+      el.style.overflowY = "hidden";
+      el.style.height = "auto";
+    }
     if (el.scrollHeight > 0) {
-      const natural = Math.max(growHeight(el.scrollHeight, el.offsetHeight, el.clientHeight), floor.current);
+      const was = el.style.height;
+      const natural = huge ? Infinity : Math.max(growHeight(el.scrollHeight, el.offsetHeight, el.clientHeight), floor.current);
       const room = visibleRoom(hold ?? el);
       const visible = room.bottom - room.top;
       const panelEl = within?.current ?? findPanel(el);
@@ -67,8 +78,9 @@ export function useGrowingBox(
       const { height, scrolls } = fitTo(natural, composerCap(visible, panel, share, isNarrow() ? PANEL_SHARE_NARROW : PANEL_SHARE));
       el.style.height = `${height}px`;
       el.style.overflowY = scrolls ? "auto" : "hidden";
-      // The newest line stays in sight inside the box.
-      if (scrolls) revealCaret(el);
+      // The newest line stays in sight inside the box. A huge one keeps its height as it is typed in, and there the browser
+      // sees to the caret by itself: finding its line would lay the whole text out a second time on every key.
+      if (scrolls && el.style.height !== was) revealCaret(el);
     }
     if (hold) hold.style.minHeight = "";
     // Being written in: the box's foot stays above the keyboard and the tab bar.

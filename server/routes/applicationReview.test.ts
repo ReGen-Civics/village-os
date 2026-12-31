@@ -1030,7 +1030,7 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
       expect((await call("GET", `/api/application-status/${id}?token=${encodeURIComponent(token)}`, undefined, null)).status).toBe(200);
       // CONTROLS: the link is for one proposal and one page. Another ref, a tampered token and a made-up one all answer 404.
       expect((await call("GET", `/api/application-status/${other.id}?token=${encodeURIComponent(token)}`, undefined, null)).status).toBe(404);
-      expect((await call("GET", `/api/application-status/${id}?token=${encodeURIComponent(token.slice(0, -2) + "xx")}`, undefined, null)).status).toBe(404);
+      expect((await call("GET", `/api/application-status/${id}?token=${encodeURIComponent(token.slice(0, -2) + (token.at(-2) === "x" ? "y" : "x") + token.slice(-1))}`, undefined, null)).status).toBe(404);
       expect((await call("GET", `/api/application-status/${id}?token=a.b`, undefined, null)).status).toBe(404);
     });
 

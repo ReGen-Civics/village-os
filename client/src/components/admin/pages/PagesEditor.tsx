@@ -99,7 +99,7 @@ function FieldBox({
           {field.label}
           {field.optional && <span className="ml-1 font-normal text-muted-foreground"><Trans context="PagesEditor, span">(optional)</Trans></span>}
         </label>
-        <span className={`text-xs tabular-nums ${full ? "text-amber-800 font-semibold" : "text-muted-foreground"}`} aria-live="polite">
+        <span className={`shrink-0 whitespace-nowrap text-xs tabular-nums ${full ? "text-amber-800 font-semibold" : "text-muted-foreground"}`} aria-live="polite">
           {n} / {field.max}
         </span>
       </div>

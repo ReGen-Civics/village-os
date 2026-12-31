@@ -25,9 +25,7 @@ import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
-  return t
-    ? { Authorization: `Bearer ${t}`, "Content-Type": "application/json" }
-    : { "Content-Type": "application/json" };
+  return { "Content-Type": "application/json", ...(t && { Authorization: `Bearer ${t}` }) };
 };
 
 /** Every tap target on this page clears 44px. */
