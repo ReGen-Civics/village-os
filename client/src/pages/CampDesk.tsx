@@ -17,6 +17,7 @@ import { campCall, CampRefused, whyNot } from "@/components/camp/campApi";
 import { span, villageNow } from "@/components/camp/campDates";
 import DeskHead from "@/components/camp/desk/DeskHead";
 import ForHosts from "@/components/camp/desk/ForHosts";
+import OpenLink from "@/components/camp/desk/OpenLink";
 import PeopleList from "@/components/camp/desk/PeopleList";
 import PersonForm from "@/components/camp/desk/PersonForm";
 import SettingsForm, { BringIn } from "@/components/camp/desk/SettingsForm";
@@ -215,6 +216,7 @@ export default function CampDesk() {
       {panel === "settings" ? <SettingsForm view={view} act={act} onDone={close} /> : null}
 
       <DeskHead view={view} />
+      {view.host && !over ? <OpenLink view={view} act={act} /> : null}
 
       <div>
         <div className="flex flex-wrap gap-1 rounded-xl border border-border p-1" role="group" aria-label={t({ message: "Steps", context: "camp desk" })}>

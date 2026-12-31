@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { useLingui } from "@lingui/react/macro";
-import { CAMP_KEY_PARAM, CAMP_MODULE, CAMP_PATH, type GuestView } from "@shared/camp";
+import { CAMP_JOIN_PARAM, CAMP_KEY_PARAM, CAMP_MODULE, CAMP_PATH, type GuestView } from "@shared/camp";
 import Layout from "@/components/Layout";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import ModuleGate from "@/components/modules/ModuleGate";
@@ -27,21 +27,24 @@ import { DOOR, HINT, WORLD } from "@/components/journey/look";
 import { useAuth } from "@/contexts/AuthContext";
 import { useModules } from "@/modules/ModuleProvider";
 
-/** The key a private link carries, read once. It leaves the address bar when the page is drawn, so it is never copied on by accident. */
-const readKey = (): string => new URLSearchParams(window.location.hash.slice(1)).get(CAMP_KEY_PARAM) ?? "";
+/** What a link carries, read once: a guest's own key, or the camp's open link. It leaves the address bar when the page is drawn, so it is never copied on by accident. */
+const readLink = () => {
+  const after = new URLSearchParams(window.location.hash.slice(1));
+  return { key: after.get(CAMP_KEY_PARAM) ?? "", join: after.get(CAMP_JOIN_PARAM) ?? "" };
+};
 
 export default function Camp() {
   const { t } = useLingui();
   const { user, loading: signingIn } = useAuth();
   const modules = useModules();
   const on = modules.modules.some((m) => m.id === CAMP_MODULE);
-  /** The private link this page was opened with. Opening one is a new try each time, the same link included. */
-  const [link, setLink] = useState(() => ({ key: readKey() }));
-  // A private link opened in a tab that is already here changes only what follows the #, and draws no new page.
+  /** The link this page was opened with. Opening one is a new try each time, the same link included. */
+  const [link, setLink] = useState(readLink);
+  // A link opened in a tab that is already here changes only what follows the #, and draws no new page.
   useEffect(() => {
     const opened = () => {
-      const key = readKey();
-      if (key) setLink({ key });
+      const now = readLink();
+      if (now.key || now.join) setLink(now);
     };
     window.addEventListener("hashchange", opened);
     return () => window.removeEventListener("hashchange", opened);
@@ -65,7 +68,7 @@ export default function Camp() {
   }, []);
 
   useEffect(() => {
-    if (link.key) window.history.replaceState(null, "", CAMP_PATH);
+    if (link.key || link.join) window.history.replaceState(null, "", CAMP_PATH);
   }, [link]);
 
   useEffect(() => {
@@ -113,7 +116,7 @@ export default function Camp() {
   if (!view) {
     return (
       <Layout>
-        <div className={WORLD}><CampDoorPanel door={door} notice={notice} onNotice={setNotice} signedIn={!!user} onIn={() => void load()} /></div>
+        <div className={WORLD}><CampDoorPanel door={door} link={link.join} notice={notice} onNotice={setNotice} signedIn={!!user} onIn={() => void load()} /></div>
       </Layout>
     );
   }

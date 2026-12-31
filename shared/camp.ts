@@ -10,6 +10,9 @@
  * code sent to the address on the list, or by being signed in with that same address, proved. Nobody
  * needs an account. Typing an address never opens the page by itself.
  *
+ * THE OPEN LINK. While a host keeps one open, whoever has it can put themselves on the list: a first name, an
+ * address, and the code sent there (server/routes/camp.ts). It is off until a host opens it.
+ *
  * WHAT A GUEST NEVER SEES. The votes, the decisions, who else was considered, the role anybody is
  * being asked about, anybody's address, and anything a guest told only the hosts. `server/lib/camp.ts`
  * builds the guest's view from an allow-list, and server/routes/camp.test.ts reads every key of it.
@@ -29,6 +32,12 @@ export const CAMP_DESK_PATH = "/camp/admin";
 
 /** What a guest's private link carries, after the `#`: a browser never sends that part, so no server's log can hold a key. */
 export const CAMP_KEY_PARAM = "k";
+/** What the camp's one open link carries, after the `#` for the same reason. */
+export const CAMP_JOIN_PARAM = "join";
+/** Who a person was invited by when they came by the open link. It stands where a member's id would, so the desk can say so. */
+export const OPEN_LINK = "open-link";
+/** How many people on a list may have come by its open link. */
+export const JOIN_MOST = 60;
 export const CAMP_COOKIE = "vos_camp";
 export const CAMP_ASK_COOKIE = "vos_camp_ask";
 /** How long a device stays let in, and how long a private link works. */
@@ -208,7 +217,7 @@ export interface CampPerson {
   invitedDays: Day[];
   /** Whether an address is on file. The address itself is a host's to read. */
   hasEmail: boolean;
-  /** When the guest added the address themselves, so a host can see it and undo it. */
+  /** When the guest added the address through their private link, so a host can see it and undo it. Somebody who came by the open link proved theirs on the way in, and `invitedBy` says so. */
   emailAddedAt: string | null;
   openedAt: string | null;
 }
@@ -237,20 +246,25 @@ export const hasYes = (p: Pick<CampPerson, "group" | "decision">): boolean => (i
 export const isAside = (p: Standing): boolean => p.reply === "cant" || p.decision === "no" || p.decision === "wait";
 export const isComing = (p: Pick<CampPerson, "reply">): boolean => p.reply === "coming";
 
+/** Whether somebody put themselves on the list by the camp's open link. */
+export const cameByLink = (p: Pick<CampPerson, "invitedBy">): boolean => p.invitedBy === OPEN_LINK;
+/** Everything that asks a person to come has gone out. Whoever came by the open link needs no invitation. */
+const isAsked = (p: Pick<CampPerson, "invited" | "invitedBy" | "emailed">): boolean => p.invited && (p.emailed || cameByLink(p));
+
 /** Whether the guests' page opens for this person. */
 export const mayEnter = (p: Pick<CampPerson, "group" | "decision">): boolean => hasYes(p);
 
 export type NextStep = "coming_days" | "coming_open" | "cant" | "later_owed" | "later_done" | "no_owed" | "no_done" | "undecided_sent" | "waiting" | "email_next" | "personal_next" | "invite" | "decide";
 
 /** The one thing that is next for a person. */
-export function nextStep(p: Pick<CampPerson, "group" | "decision" | "reply" | "days" | "kind" | "invited" | "emailed">): NextStep {
+export function nextStep(p: Pick<CampPerson, "group" | "decision" | "reply" | "days" | "kind" | "invited" | "invitedBy" | "emailed">): NextStep {
   if (p.reply === "cant") return "cant";
   if (isComing(p)) return p.days.length ? "coming_days" : "coming_open";
   if (p.decision === "no") return p.kind ? "no_done" : "no_owed";
   if (p.decision === "wait") return p.kind ? "later_done" : "later_owed";
   if (p.invited || p.emailed) {
     if (!hasYes(p)) return "undecided_sent";
-    if (p.invited && p.emailed) return "waiting";
+    if (isAsked(p)) return "waiting";
     return p.invited ? "email_next" : "personal_next";
   }
   return hasYes(p) ? "invite" : "decide";
@@ -268,7 +282,7 @@ export function inStep(step: DeskStep, p: CampPerson, myVote: CampVote | ""): bo
     case "decide":
       return !isCore(p) && !p.decision;
     case "invite":
-      return hasYes(p) && !p.reply && !(p.invited && p.emailed);
+      return hasYes(p) && !p.reply && !isAsked(p);
     case "reply":
       return p.reply ? isComing(p) && p.days.length === 0 : p.invited || p.emailed;
     case "kind":
@@ -628,6 +642,8 @@ export interface DeskView {
   mailReady: boolean;
   /** Whether guests without an account can reach the page: the module is public. */
   guestsCanOpen: boolean;
+  /** The camp's open link, for a host alone, and empty while it is closed. A planner's desk does not carry it. */
+  openLink?: string;
 }
 
 // ── Bringing a list in ──────────────────────────────────────────────────────

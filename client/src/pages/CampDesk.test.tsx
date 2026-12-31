@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
-/** The camp's desk never closes a form with unsaved words in it unasked: not when the server stumbles, and not for another form. */
+/**
+ * The camp's desk never closes a form with unsaved words in it unasked: not when the server stumbles, and not for another
+ * form. And the camp's open link: a host's block on the desk, and how the guests' page takes the link from its address.
+ */
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -9,6 +12,7 @@ import { EMPTY_DESK_WORDS, EMPTY_WORDS } from "@shared/camp";
 import { CampRefused } from "@/components/camp/campApi";
 import { resetUnsavedForTests, unsavedCount } from "@/lib/unsavedChanges";
 import { toast } from "sonner";
+import Camp from "./Camp";
 import CampDesk from "./CampDesk";
 
 const sent = vi.hoisted(() => vi.fn());
@@ -317,5 +321,79 @@ describe("the camp's desk", () => {
     expect(screen.queryByLabelText("What guests ask")).toBeNull();
     expect(sent.mock.calls.filter(([m]) => m === "POST")).toHaveLength(1);
     expect(told, "the late words are not in it, and the person hears so").toHaveBeenCalledOnce();
+  });
+});
+
+describe("the camp's open link (the lead, 31 Dec 2026)", () => {
+  const LINK = "https://village.example.test/camp#join=the-secret";
+  const JOINED = { ...person("p3", "Ivo"), decision: "invite", invited: true, invitedBy: "open-link", invitedAt: "2027-01-05T12:00:00Z", hasEmail: true };
+  const copied = vi.fn(async () => {});
+  const desk = async (view: object) => {
+    answers = { "/desk": async () => ({ ...VIEW, ...view }), "/desk/private": async () => ({ people: [] }), "/rev": async () => ({ rev: 1 }) };
+    sent.mockReset().mockImplementation((_method: string, path: string) => (answers[path] ?? (async () => ({})))());
+    render(<I18nProvider i18n={i18n}><CampDesk /></I18nProvider>);
+    await screen.findByText("Walk the list");
+  };
+  const block = () => screen.queryByRole("region", { name: "An open link" });
+  const asked = () => sent.mock.calls.filter(([, path]) => path === "/desk/open-link").map(([m]) => m);
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2027-01-10T12:00:00Z"), toFake: ["Date"] });
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: copied } });
+    copied.mockClear();
+    said.mockClear();
+  });
+  afterEach(() => { cleanup(); resetUnsavedForTests(); vi.useRealTimers(); });
+
+  it("is closed until a host opens it, says what it does, and is copied whole", async () => {
+    await desk({ openLink: "" });
+    expect(block()!.textContent).toContain("Whoever has it can add themselves to the guest list and read the camp's page. They prove their email with a code first, and up to 60 people can come by it.");
+    expect(within(block()!).queryByRole("button", { name: "Copy the link" })).toBeNull();
+    answers["/desk"] = async () => ({ ...VIEW, openLink: LINK, people: [...VIEW.people, JOINED] });
+    fireEvent.click(within(block()!).getByRole("button", { name: "Open a link" }));
+    await waitFor(() => expect(asked()).toEqual(["POST"]));
+    fireEvent.click(await within(block()!).findByRole("button", { name: "Copy the link" }));
+    await waitFor(() => expect(copied).toHaveBeenCalledWith(LINK));
+    expect(within(block()!).getByText("1 person came by it.")).toBeTruthy();
+  });
+
+  it("is closed only after it is asked twice", async () => {
+    await desk({ openLink: LINK });
+    fireEvent.click(within(block()!).getByRole("button", { name: "Close it" }));
+    expect(asked()).toEqual([]);
+    fireEvent.click(within(block()!).getByRole("button", { name: "Yes, close it" }));
+    await waitFor(() => expect(asked()).toEqual(["DELETE"]));
+  });
+
+  it("is not on a planner's desk, nor on the desk of a camp that is over", async () => {
+    await desk({ host: false });
+    expect(block()).toBeNull();
+    cleanup();
+    await desk({ openLink: "", startsOn: "2027-01-02", endsOn: "2027-01-06" });
+    expect(block()).toBeNull();
+  });
+
+  it("marks who came by it, asks nobody to invite them, and says how to keep one out before a host removes them", async () => {
+    await desk({ openLink: LINK, people: [JOINED] });
+    expect(screen.getByText("Came by the open link, 5 Jan")).toBeTruthy();
+    expect(screen.getByText("Invited. Waiting on their days.")).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: /Personal invite sent/ })).toBeNull();
+    fireEvent.click(screen.getByText("Walk the list"));
+    expect(screen.getByText("Came by the open link, 5 Jan")).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: /Personal invite sent/ })).toBeNull();
+    fireEvent.click(await screen.findByText("Edit details"));
+    fireEvent.click(within((await screen.findByLabelText("Role we are exploring")).closest("form")!).getByRole("button", { name: "Remove" }));
+    expect(screen.getByRole("alertdialog").textContent).toContain("While the open link is open, they can add themselves again. To keep them out, set their decision to No.");
+  });
+
+  it("opens the door with two fields, and takes the secret out of the address", async () => {
+    sent.mockReset().mockImplementation(async (_m: string, path: string) => (path === "/door" ? { title: "Fireside Camp", line: "", inside: false, desk: false, camp: true, mail: true } : {}));
+    window.history.replaceState(null, "", "/camp#join=the-secret");
+    render(<I18nProvider i18n={i18n}><Camp /></I18nProvider>);
+    fireEvent.change(await screen.findByLabelText("Your first name"), { target: { value: "Ivo" } });
+    expect(window.location.href).not.toContain("the-secret");
+    fireEvent.change(screen.getByLabelText("Your email"), { target: { value: "ivo@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send me a code" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledWith("POST", "/join", { key: "the-secret", name: "Ivo", email: "ivo@example.test", lang: "en" }));
+    window.history.replaceState(null, "", "/");
   });
 });

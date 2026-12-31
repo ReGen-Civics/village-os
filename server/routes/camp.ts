@@ -14,6 +14,9 @@
  * that is not, and answers before it does anything only a guest's address would need. Each connection, each guest
  * and each camp has an hourly budget, counted under a lock.
  *
+ * ANYBODY MAY COME BY THE OPEN LINK while a host keeps one open (the lead, 31 Dec 2026: "just leave it open that people
+ * can add themselves"). It is off until then, and nobody is written on the list before they have proved their address.
+ *
  * NOTHING IS SENT BY ITSELF. A code goes when somebody asks for one. An invitation goes to one person when a
  * host presses send for that person. No job here writes to anybody.
  *
@@ -27,6 +30,7 @@ import {
   CAMP_CODE_MINUTES,
   CAMP_CODE_TRIES,
   CAMP_COOKIE,
+  CAMP_JOIN_PARAM,
   CAMP_KEY_PARAM,
   CAMP_LINK_DAYS,
   CAMP_MODULE,
@@ -35,14 +39,17 @@ import {
   EMPTY_DESK_WORDS,
   EMPTY_WORDS,
   GROUPS,
+  JOIN_MOST,
   LIMITS,
   OFFER_KINDS,
+  OPEN_LINK,
   PROPOSALS,
   REPLIES,
   BLOCK_KINDS,
   VOTES,
   addDays,
   blockRefusal,
+  cameByLink,
   cleanAddress,
   cleanDays,
   cleanRsvp,
@@ -63,13 +70,13 @@ import {
   type Day,
   isComing,
 } from "../../shared/camp";
-import { campTexts, otherLanguageLeft, readTextChanges } from "../../shared/campTexts";
+import { UNSEEN, campTexts, otherLanguageLeft, readTextChanges } from "../../shared/campTexts";
 import { emailKeyOf } from "../../shared/comms/address";
 import { backdropOf, cleanCode } from "../../shared/entrance";
 import { calendarFile } from "../../shared/campCalendar";
 import { ipBucket } from "../../shared/openProposals";
 import type { AppDeps } from "../lib/appDeps";
-import { budgetOf, extraKeysOf, codeMatches, cookieHeader, daysFor, deskView, firstName, forgetMailTo, guestView, hashCode, hashOwn, makeCode, newId, ownMatches, passCookie, privateOf, readPass, removeGuest, rsvpOf, signPass } from "../lib/camp";
+import { budgetOf, extraKeysOf, codeMatches, cookieHeader, daysFor, deskView, firstName, forgetMailTo, guestView, hashCode, hashJoin, hashOwn, joinCodeMatches, joinMatches, makeCode, makeJoin, newId, ownMatches, passCookie, privateOf, readPass, removeGuest, rsvpOf, signPass } from "../lib/camp";
 import { signLink, verifyLink } from "../lib/comms/links";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { cookieValue } from "../lib/entrance";
@@ -79,6 +86,7 @@ import * as repo from "../repos/camp";
 import type { CampRow, PersonPatch, PersonRow } from "../repos/camp";
 
 const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 /** The entrance's own dials: its film, the copy for a phone, and the still image. The camp shows the same land, and adds no dial. */
 const FILM = { video: "entrance.background_video", mobile: "entrance.background_video_mobile", poster: "entrance.background_poster" };
 
@@ -101,6 +109,16 @@ type Handler = (req: Request, res: Response) => Promise<unknown>;
 
 /** The longest address the village's record of its emails holds whole, so a longer one could not be forgotten. */
 const MAIL_KEY = 191;
+
+/** Marks that steer a line of text and draw nothing themselves. In a name anybody may type, they could garble the hosts' list. */
+const TURNS = /[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
+
+/** The email that proves an address somebody typed at the open link. It carries no link, as below, and not the name they typed: whoever has the link could otherwise write to anybody through it. */
+function joinEmail(es: boolean, x: { title: string; code: string }): { subject: string; lines: string[] } {
+  return es
+    ? { subject: `Su código para ${x.title}`, lines: [`Su código es ${x.code}. Sirve por ${CAMP_CODE_MINUTES} minutos.`, `Escríbalo en la página de ${x.title} donde lo pidió, para entrar en la lista de invitados.`, "Si usted no lo pidió, puede ignorar este correo. No agregamos nada sin el código."] }
+    : { subject: `Your code for ${x.title}`, lines: [`Your code is ${x.code}. It works for ${CAMP_CODE_MINUTES} minutes.`, `Type it on the page of ${x.title} where you asked for it, to join the guest list.`, "If you did not ask for this, you can ignore it. Nothing is added without the code."] };
+}
 
 /** The email that proves an address a guest is adding. It carries no link: an address typed wrong must hand nobody the way in. */
 function ownEmail(es: boolean, x: { title: string; code: string }): { subject: string; lines: string[] } {
@@ -279,10 +297,110 @@ export function register(app: Express, deps: Deps): void {
     const camp = await repo.currentCamp(pool());
     const row = camp && /^ca-[0-9a-f]{18}$/.test(askId) ? await repo.codeById(pool(), askId) : null;
     if (!camp || !row || !row.live || !(await repo.spendTry(pool(), askId, CAMP_CODE_TRIES))) return wrong();
+    if (row.personId === OPEN_LINK) return joins(req, res, { camp, askId, typed, hash: row.hash, wrong });
     const p = await repo.personById(pool(), camp.id, row.personId);
     if (!p || !mayEnter(p) || !codeMatches(deps.secret, askId, p.passVersion, typed, row.hash) || !(await repo.takeCode(pool(), askId))) return wrong();
     return letIn(req, res, p);
   });
+
+  // ── The open link ─────────────────────────────────────────────────────────
+  //
+  // Whoever has it types a first name and an address, and gets a code there. NOTHING IS WRITTEN ABOUT THEM BEFORE THE
+  // CODE IS TYPED BACK: the row that waits holds a hash of the link's secret, the address, the name and the code, and the
+  // page sends the name and the address again with the code. So a link that was closed or replaced meanwhile makes the code
+  // worthless, and a code proves the one address and name it was asked for.
+  //
+  // IT NAMES NOBODY, like the door. Every address gets the same answer, before anything is looked up. Somebody on the list
+  // with the yes is let in by the code, as at the door. Somebody there without it is not let in and nothing about them
+  // changes, and what they hear after the code is what anybody hears when the list has no more room.
+  //
+  // What it sends is counted for the connection, for the address and for the camp, each hour and each day, before the
+  // list is looked at: a budget that is spent answers the same for everybody too.
+
+  /** The secret that opens it now: the one a host opened, up to the camp's last day. */
+  const openSecret = (camp: CampRow | null): string => (camp && camp.endsOn >= today() ? camp.join : "");
+  const linkClosed = (res: Response) => refuse(res, 401, "camp.joinClosed", "That link is closed now. If you are already on the guest list, type your email below. If not, ask whoever gave you the link.");
+  /** What somebody types at it: a name a host can read, on one line and with no mark that draws nothing or turns the line around, and an address the record of emails can hold whole. */
+  const joiner = (req: Request): { name: string; email: string } => {
+    const name = line(body(req).name, LIMITS.name).replace(TURNS, "");
+    const email = cleanAddress(body(req).email);
+    return { name: name.replace(UNSEEN, "") ? name : "", email: email.length > MAIL_KEY ? "" : email };
+  };
+
+  app.post("/api/camp/join", async (req, res) => {
+    const from = ipBucket(clientIp(req));
+    if (await overLimit(`camp-join:${from}`, 30, HOUR)) return refuse(res, 429, "camp.tooManyTries", "Too many tries from this connection. Try again in an hour.");
+    const camp = await repo.currentCamp(pool());
+    if (!camp) return noCamp(res);
+    const join = openSecret(camp);
+    if (!joinMatches(join, body(req).key)) return linkClosed(res);
+    const { name, email } = joiner(req);
+    if (!name) return refuse(res, 400, "camp.noName", "Who is it?");
+    if (!email) return refuse(res, 400, "camp.badAddress", "That email address does not look right.");
+    if (!deps.mailReady()) return refuse(res, 503, "camp.noMail", "Email is not set up here yet.");
+    const emailKey = emailKeyOf(email);
+    const to = budgetOf(deps.secret, emailKey);
+    const budgets = [[`camp-join-day:${from}`, 90, DAY], [`camp-own-to:${to}`, 4, HOUR], [`camp-join-to-day:${to}`, 8, DAY], [`camp-code-camp:${camp.id}`, CODES_AN_HOUR_IN_ALL, HOUR], [`camp-join-camp-day:${camp.id}`, 300, DAY]] as const;
+    for (const [bucket, max, ms] of budgets) if (await overLimit(bucket, max, ms)) return refuse(res, 429, "camp.slowDown", "That's a lot at once. Try again in a little while.");
+    const askId = newId("ca");
+    res.setHeader("Set-Cookie", cookieHeader(CAMP_ASK_COOKIE, askId, CAMP_CODE_MINUTES * 60_000, deps.secureOf(req)));
+    // Answered now, whoever's address it is. Nobody waits on what follows, or learns anything from how long it takes.
+    res.json({ ok: true });
+    try {
+      const p = (await repo.peopleAt(pool(), camp.id, emailKey)).find(mayEnter);
+      if (p) return void (await sendCode(req, camp, p, askId));
+      // Somebody who asked the village for no email, or whose address bounced, is left alone, and nobody is told so here.
+      if (await deps.stopped(emailKey)) return;
+      const code = makeCode();
+      await repo.insertCode(pool(), { id: askId, personId: OPEN_LINK, hash: hashJoin(deps.secret, { askId, join, emailKey, name }, code), minutes: CAMP_CODE_MINUTES });
+      const mail = joinEmail(String(body(req).lang ?? "").toLowerCase().startsWith("es"), { title: camp.title, code });
+      await deps.sendEmail({ to: [email], origin: "camp.code", subject: mail.subject, text: mail.lines.join("\n\n"), html: mail.lines.map((w) => `<p>${escapeHtml(w)}</p>`).join("") });
+    } catch {
+      // The door has answered. A code that could not be made is asked for again.
+    }
+  });
+
+  /** The code from the open link, typed back. They are on the list from here, or let in where they already have the yes. */
+  async function joins(req: Request, res: Response, x: { camp: CampRow; askId: string; typed: string; hash: string; wrong(): Response }): Promise<unknown> {
+    const { camp, askId } = x;
+    const join = openSecret(camp);
+    if (!join) return linkClosed(res);
+    const { name, email } = joiner(req);
+    const emailKey = emailKeyOf(email);
+    if (!joinCodeMatches(deps.secret, { askId, join, emailKey, name }, x.typed, x.hash)) return x.wrong();
+    // One address is one person's way in, so the look and the write are one at a time, and the link is read again: a host
+    // may have closed it while this waited.
+    const did = await repo.alone(pool(), "address", async (db) => {
+      if (openSecret(await repo.currentCamp(db)) !== join) return "closed";
+      if (!(await repo.takeCode(db, askId))) return "wrong";
+      const at = await repo.peopleAt(db, camp.id, emailKey);
+      if (at.length > 0) return at.find(mayEnter) ?? "no";
+      const all = await repo.peopleOf(db, camp.id);
+      if (all.length >= LIMITS.people || all.filter(cameByLink).length >= JOIN_MOST) return "no";
+      const id = newId("cp");
+      // No member decided this: a host opened the link, and the link invited them.
+      await repo.insertPerson(db, camp.id, id, { name, email, emailKey, group: "suggested", decision: "invite", decidedAt: true, invited: true, invitedBy: OPEN_LINK, invitedAt: true, sort: Math.max(0, ...all.map((p) => p.sort)) + 1 });
+      await repo.bump(db, camp.id);
+      return (await repo.personById(db, camp.id, id)) ?? "wrong";
+    });
+    if (did === null) return refuse(res, 429, "camp.slowDown", "That's a lot at once. Try again in a little while.");
+    if (did === "closed") return linkClosed(res);
+    if (did === "wrong") return x.wrong();
+    if (did === "no") return refuse(res, 409, "camp.askHost", "We can't add that email here. Ask whoever invited you.");
+    return letIn(req, res, did);
+  }
+
+  /** A host opens it, and closes it again. Opened after it was closed it has a new secret, so the old link stays dead. */
+  app.post("/api/camp/desk/open-link", asStaff("camp.host", async (_req, res, { camp }) => {
+    if (!deps.mailReady()) return refuse(res, 503, "camp.noMail", "Email is not set up here yet.");
+    if (camp.endsOn < today()) return refuse(res, 409, "camp.over", "This camp is over, so nobody can come by a link.");
+    await repo.openJoin(pool(), camp.id, makeJoin());
+    return done(res, camp);
+  }));
+  app.delete("/api/camp/desk/open-link", asStaff("camp.host", async (_req, res, { camp }) => {
+    await repo.closeJoin(pool(), camp.id);
+    return done(res, camp);
+  }));
 
   app.post("/api/camp/leave", async (req, res) => { // limit-ok: it only clears this browser's own cookie, no database or mail work
     res.setHeader("Set-Cookie", passCookie("", deps.secureOf(req)));
@@ -350,7 +468,7 @@ export function register(app: Express, deps: Deps): void {
     if (!email || email.length > MAIL_KEY) return refuse(res, 400, "camp.badAddress", "That email address does not look right.");
     if (!deps.mailReady()) return refuse(res, 503, "camp.noMail", "Email is not set up here yet.");
     // A form that writes to an address somebody types is counted for the guest, for the day and for the address.
-    const budgets = [[`camp-own:${me.id}`, 6, HOUR], [`camp-own-day:${me.id}`, 12, 24 * HOUR], [`camp-own-to:${budgetOf(deps.secret, emailKeyOf(email))}`, 4, HOUR], [`camp-code-camp:${camp.id}`, CODES_AN_HOUR_IN_ALL, HOUR]] as const;
+    const budgets = [[`camp-own:${me.id}`, 6, HOUR], [`camp-own-day:${me.id}`, 12, DAY], [`camp-own-to:${budgetOf(deps.secret, emailKeyOf(email))}`, 4, HOUR], [`camp-code-camp:${camp.id}`, CODES_AN_HOUR_IN_ALL, HOUR]] as const;
     for (const [bucket, max, ms] of budgets) if (await overLimit(bucket, max, ms)) return refuse(res, 429, "camp.slowDown", "That's a lot at once. Try again in a little while.");
     const askId = newId("ca");
     const code = makeCode();
@@ -567,6 +685,7 @@ export function register(app: Express, deps: Deps): void {
         timezone: deps.timezone(),
         mailReady: deps.mailReady(),
         guestsCanOpen: effectiveLifecycle(CAMP_MODULE) === "public",
+        openLink: openSecret(camp) && `${deps.origin()}${CAMP_PATH}#${CAMP_JOIN_PARAM}=${openSecret(camp)}`,
         nameOf: async (ids) => {
           const out: Record<string, string> = {};
           for (const id of ids) out[id] = String((await members.byId(id))?.name ?? "").split(" ")[0];
@@ -735,6 +854,7 @@ export function register(app: Express, deps: Deps): void {
     if ("invitedDays" in b) p.invitedDays = cleanDays(b.invitedDays, all);
     for (const [k, by, when] of [["invited", "invitedBy", "invitedAt"], ["emailed", "emailedBy", "emailedAt"], ["kind", "kindBy", "kindAt"]] as const) {
       if (typeof b[k] !== "boolean") continue;
+      if (k === "invited" && before && cameByLink(before)) continue; // how they came is not a tick to take away
       p[k] = b[k];
       p[by] = b[k] ? userId : null;
       p[when] = b[k];

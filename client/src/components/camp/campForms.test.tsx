@@ -7,6 +7,8 @@ import { I18nProvider } from "@lingui/react";
 import { EMPTY_DESK_WORDS, EMPTY_WORDS, type DeskView, type GuestView } from "@shared/camp";
 import SaveBar from "@/components/SaveBar";
 import Around from "./Around";
+import CampDoorPanel from "./CampDoorPanel";
+import { CampRefused, type DoorView } from "./campApi";
 import SettingsForm, { BringIn } from "./desk/SettingsForm";
 import PersonForm from "./desk/PersonForm";
 import { DeskForm } from "./desk/DeskForm";
@@ -16,7 +18,7 @@ import YourEmail from "./YourEmail";
 import { AskTwice, Form, useFields } from "./parts";
 
 const sent = vi.hoisted(() => vi.fn(async () => ({ added: 39, updated: 0, filled: 0 })));
-vi.mock("./campApi", () => ({ campCall: sent, whyNot: (e: Error) => e.message }));
+vi.mock("./campApi", async (real) => ({ ...((await real()) as object), campCall: sent, whyNot: (e: Error) => e.message }));
 
 i18n.load("en", {});
 i18n.activate("en");
@@ -264,6 +266,59 @@ describe("the camp's forms", () => {
     inside.unmount();
     wrap(<YourDays view={view([], "")} act={act} />);
     expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  describe("the door, for somebody with the camp's open link (the lead, 31 Dec 2026)", () => {
+    const DOOR = { title: "Fireside Camp", line: "", inside: false, desk: false, camp: true, mail: true } as DoorView;
+    function Door({ link, onIn = () => {} }: { link: string; onIn?: () => void }) {
+      const [notice, setNotice] = useState("");
+      return <CampDoorPanel door={DOOR} link={link} notice={notice} onNotice={setNotice} signedIn={false} onIn={onIn} />;
+    }
+    const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+    it("asks a first name and an email, says what happens, and sends both again with the code", async () => {
+      sent.mockReset().mockImplementation(async () => ({ ok: true }) as never);
+      const onIn = vi.fn();
+      wrap(<Door link="the-secret" onIn={onIn} />);
+      expect(screen.getByText("We'll email you a code. Type it here, and you're on the guest list and the camp opens. Only the hosts see your email.")).toBeTruthy();
+      const send = screen.getByRole("button", { name: "Send me a code" }) as HTMLButtonElement;
+      type("Your email", "ivo@example.test");
+      expect(send.disabled, "a name is needed").toBe(true);
+      type("Your first name", "Ivo");
+      fireEvent.click(send);
+      const code = await screen.findByLabelText("Your 6-digit code");
+      expect(sent.mock.calls).toEqual([["POST", "/join", { key: "the-secret", name: "Ivo", email: "ivo@example.test", lang: "en" }]]);
+      expect(screen.getByText("If ivo@example.test can come in by this link, an email with a code is on its way."), "it says of nobody whether they are on the list").toBeTruthy();
+      expect(document.body.textContent).not.toContain("the-secret");
+      fireEvent.change(code, { target: { value: "123 456" } });
+      fireEvent.click(screen.getByRole("button", { name: "Open the camp" }));
+      await waitFor(() => expect(onIn).toHaveBeenCalledOnce());
+      expect(sent).toHaveBeenLastCalledWith("POST", "/code/check", { code: "123 456", name: "Ivo", email: "ivo@example.test" });
+    });
+
+    it("goes back to the ordinary door when a host has closed the link, with the email still there", async () => {
+      sent.mockReset().mockImplementation((async (_m: string, path: string) => { if (path === "/join") throw new CampRefused("That link is closed now.", 401, "camp.joinClosed"); return { ok: true }; }) as never);
+      wrap(<Door link="the-secret" />);
+      type("Your first name", "Ivo");
+      type("Your email", "ivo@example.test");
+      fireEvent.click(screen.getByRole("button", { name: "Send me a code" }));
+      expect((await screen.findByRole("alert")).textContent).toBe("That link is closed now.");
+      expect(screen.queryByLabelText("Your first name")).toBeNull();
+      expect((screen.getByLabelText("The email you were invited at") as HTMLInputElement).value).toBe("ivo@example.test");
+      fireEvent.click(screen.getByRole("button", { name: "Send me my way in" }));
+      await waitFor(() => expect(sent).toHaveBeenLastCalledWith("POST", "/code", { email: "ivo@example.test", lang: "en" }));
+    });
+
+    it("is the door it always was without one", async () => {
+      sent.mockReset().mockImplementation(async () => ({ ok: true }) as never);
+      wrap(<Door link="" />);
+      expect(screen.queryByLabelText("Your first name")).toBeNull();
+      type("The email you were invited at", "gale@example.test");
+      fireEvent.click(screen.getByRole("button", { name: "Send me my way in" }));
+      type(await screen.findByLabelText("Your 6-digit code").then(() => "Your 6-digit code"), "123456");
+      fireEvent.click(screen.getByRole("button", { name: "Open the camp" }));
+      await waitFor(() => expect(sent).toHaveBeenLastCalledWith("POST", "/code/check", { code: "123456" }));
+    });
   });
 
   it("adds a guest's own email in two steps: the address, then the code sent to it", async () => {
