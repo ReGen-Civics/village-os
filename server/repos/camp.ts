@@ -424,7 +424,7 @@ export async function campsToClear(db: Db, days: number): Promise<string[]> {
     await rows(
       db,
       "SELECT id FROM camps WHERE ends_on < DATE_SUB(CURRENT_DATE, INTERVAL ? DAY) AND (EXISTS (SELECT 1 FROM camp_people p WHERE p.camp_id = camps.id) OR EXISTS (SELECT 1 FROM camp_votes v WHERE v.camp_id = camps.id) OR EXISTS (SELECT 1 FROM camp_feedback f WHERE f.camp_id = camps.id AND f.open_to_all = 0) " +
-        "OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(words, '$.contact')), '') <> '' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(desk_words, '$.replyTo')), '') <> '' OR COALESCE(JSON_LENGTH(JSON_EXTRACT(desk_words, '$.leads')), 0) > 0 " +
+        "OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(words, '$.contact')), '') <> '' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(words, '$.whatsapp')), '') <> '' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(words, '$.email')), '') <> '' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(desk_words, '$.replyTo')), '') <> '' OR COALESCE(JSON_LENGTH(JSON_EXTRACT(desk_words, '$.leads')), 0) > 0 " +
         `OR ${JOIN} <> '')`,
       [days],
     )

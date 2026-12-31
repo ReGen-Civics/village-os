@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contactFields, contactProblem, emailsIn, phoneIn, reachOf } from "./campContact";
+import { contactFields, contactProblem, emailsIn, phoneIn, reachOf, withButtons } from "./campContact";
 
 describe("a button each for WhatsApp and email (the lead, 31 Dec 2026)", () => {
   it("draws each from its own field, and none from an empty one, whatever the hosts' line says", () => {
@@ -14,8 +14,22 @@ describe("a button each for WhatsApp and email (the lead, 31 Dec 2026)", () => {
     expect(contactFields("Ring Nia: +000 0000 0000")).toEqual({ whatsapp: "", email: "" });
   });
 
+  it("takes a button along when the line it was read from changes, and never fills one a host emptied", () => {
+    const line = (n: string) => `Nia on WhatsApp: +${n} 0000 0000, or nia${n[0]}@village.example`;
+    const old = { contact: line("000"), ...contactFields(line("000")) };
+    expect(withButtons(old, { contact: line("111") })).toEqual({ contact: line("111"), whatsapp: "+111 0000 0000", email: "nia1@village.example" });
+    expect(withButtons({ ...old, whatsapp: "" }, { contact: line("111") }), "emptied by a host").toEqual({ contact: line("111"), email: "nia1@village.example" });
+    expect(withButtons({ ...old, whatsapp: "+222 0000 0000" }, { contact: line("111") }), "set by a host").toEqual({ contact: line("111"), email: "nia1@village.example" });
+    expect(withButtons(old, { contact: "Ask Nia" }), "the line no longer says them").toEqual({ contact: "Ask Nia" });
+    expect(withButtons(old, { contact: line("111"), whatsapp: "" })).toEqual({ contact: line("111"), whatsapp: "" });
+    expect(withButtons({ contact: "", whatsapp: "", email: "" }, { contact: line("111") }), "the first line of a camp").toMatchObject({ whatsapp: "+111 0000 0000" });
+    expect(withButtons({ contact: "Ask Nia", whatsapp: "", email: "" }, { whatsapp: "+111 1111 1111", email: "a@village.example", about: "Days" }, true), "an agent").toEqual({ about: "Days" });
+  });
+
   it("says when a number has no country in front, or an address is none", () => {
     for (const ok of [{}, null, { whatsapp: " ", email: "" }, { whatsapp: "+000 0000 0000", email: "a@village.example; b@village.example" }]) expect(contactProblem(ok)).toBeNull();
+    for (const whatsapp of ["+000  0000 0000", "+44 (0) 7700 900123", "\u202a+000 0000 0000\u202c"]) expect(contactProblem({ whatsapp }), whatsapp).toBeNull();
+    for (const whatsapp of ["+000 0000 0000 24/7", "+000 0000 0000 10 to 5", "+44 7700 900\u2013123", "+33 1 23 45 67 8 9", "+000 0000 0000 or +111 1111 1111"]) expect(contactProblem({ whatsapp }), whatsapp).toBe("whatsapp");
     for (const whatsapp of ["0000 0000", "Nia", "+000"]) expect(contactProblem({ whatsapp })).toBe("whatsapp");
     for (const email of ["camp@village", "Nia", "a@village.example, b"]) expect(contactProblem({ email })).toBe("email");
   });

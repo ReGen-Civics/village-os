@@ -49,7 +49,7 @@ export function NextLine({ p, view }: { p: CampPerson; view: DeskView }) {
     const total = core.length;
     if (!total) words = p.days.length === view.days.length ? t({ message: "Can come any day", context: "camp desk" }) : t({ message: `Can come ${dayList(p.days)}`, context: "camp desk" });
     else words = n === total ? t({ message: "Can come for all the core days", context: "camp desk" }) : n ? t({ message: `Can come for ${n} of the ${total} core days`, context: "camp desk" }) : t({ message: "Coming, on other days than the core", context: "camp desk" });
-  } else if (p.emailUnsure) {
+  } else if (p.emailUnsure && !heldBack(p)) {
     tone = "warn";
     words = t({ message: "An email was started and never confirmed. Ask them, then tick Email sent or send it again.", context: "camp desk" });
   } else {

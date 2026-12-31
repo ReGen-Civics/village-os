@@ -72,7 +72,7 @@ describe("the desk", () => {
     expect(nextStep(person({ decision: "invite", invited: true, emailed: true }))).toBe("waiting");
     expect(nextStep(person({ invited: true }))).toBe("undecided_sent");
     expect(nextStep(person({ decision: "wait", emailed: true }))).toBe("later_owed");
-    for (const heard of [{ invited: true }, { emailed: true }, { reply: "coming" as const, days: [] }]) expect(owedKindly(person({ decision: "no", ...heard }))).toBe(true);
+    for (const heard of [{ invited: true }, { emailed: true }, { emailUnsure: true }, { openedAt: "2027-01-02T00:00:00Z" }, { reply: "coming" as const, days: [] }]) expect(owedKindly(person({ decision: "no", ...heard }))).toBe(true);
     // Nobody is told no to something they never heard of.
     expect([nextStep(person({ decision: "wait" })), nextStep(person({ decision: "no" })), inStep("kind", person({ decision: "no" }), "")]).toEqual(["later_done", "no_done", false]);
     expect(nextStep(person({ decision: "no", kind: true }))).toBe("no_done");

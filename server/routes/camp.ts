@@ -70,7 +70,7 @@ import {
   type Day,
   isComing,
 } from "../../shared/camp";
-import { contactProblem } from "../../shared/campContact";
+import { contactProblem, withButtons } from "../../shared/campContact";
 import { REPLIES_AT_ONCE, nameKey, readReplies } from "../../shared/campReplies";
 import { campSchedule, readSchedule, timeName, TIMES_AT_ONCE } from "../../shared/campSchedule";
 import { UNSEEN, campTexts, otherLanguageLeft, readTextChanges } from "../../shared/campTexts";
@@ -729,7 +729,7 @@ export function register(app: Express, deps: Deps): void {
     const made = await repo.alone(pool(), "start", async (db) => {
       const running = await repo.currentCamp(db);
       if (running && running.endsOn >= today()) return false;
-      await repo.insertCamp(db, { id, title, startsOn, endsOn, words: mergeWords(EMPTY_WORDS, b.words), desk: mergeWords(EMPTY_DESK_WORDS, b.desk), by: String(user?.id ?? "") });
+      await repo.insertCamp(db, { id, title, startsOn, endsOn, words: mergeWords(EMPTY_WORDS, withButtons(EMPTY_WORDS, b.words, cameThroughAnAgent(req))), desk: mergeWords(EMPTY_DESK_WORDS, b.desk), by: String(user?.id ?? "") });
       return true;
     });
     if (made === null) return refuse(res, 429, "camp.slowDown", "That's a lot at once. Try again in a little while.");
@@ -749,7 +749,7 @@ export function register(app: Express, deps: Deps): void {
     if (wrong === "email" || badReply(b.desk)) return refuse(res, 400, "camp.badAddress", "That email address does not look right.");
     const core = "coreFrom" in b ? (typeof b.coreFrom === "string" && b.coreFrom ? b.coreFrom : null) : camp.coreFrom;
     if (core && !all.slice(0, Math.max(1, all.length - 2)).includes(core)) return refuse(res, 400, "camp.coreDays", "The core days have to fit inside the camp.");
-    await repo.updateCamp(pool(), camp.id, { title: line(b.title, 160) || camp.title, startsOn, endsOn, coreFrom: core, words: mergeWords(camp.words, b.words), desk: mergeWords(camp.desk, b.desk) });
+    await repo.updateCamp(pool(), camp.id, { title: line(b.title, 160) || camp.title, startsOn, endsOn, coreFrom: core, words: mergeWords(camp.words, withButtons(camp.words, b.words)), desk: mergeWords(camp.desk, b.desk) });
     return done(res, camp);
   }));
 
@@ -1089,10 +1089,10 @@ export function register(app: Express, deps: Deps): void {
   }));
 
   /** A camp file fills in what is still empty here, and never writes over a word, a day, an answer or a time. How many it filled. */
-  async function fillFrom(camp: CampRow, file: CampFile): Promise<number> {
+  async function fillFrom(camp: CampRow, file: CampFile, byAgent: boolean): Promise<number> {
     const [plans, answers, blocks] = await Promise.all([repo.dayPlans(pool(), camp.id), repo.answersOf(pool(), camp.id), repo.blocksOf(pool(), camp.id)]);
     const empty = (v: unknown) => (Array.isArray(v) ? v.length === 0 : !v);
-    const words = Object.fromEntries(Object.entries(file.words).filter(([k]) => empty(camp.words[k as keyof typeof camp.words])));
+    const words = withButtons(camp.words, Object.fromEntries(Object.entries(file.words).filter(([k]) => empty(camp.words[k as keyof typeof camp.words]))), byAgent);
     const desk = Object.fromEntries(Object.entries(file.desk).filter(([k]) => empty(camp.desk[k as keyof typeof camp.desk])));
     let n = Object.keys(words).length + Object.keys(desk).length;
     if (n > 0) await repo.updateCamp(pool(), camp.id, { title: camp.title, startsOn: camp.startsOn, endsOn: camp.endsOn, coreFrom: camp.coreFrom, words: mergeWords(camp.words, words), desk: mergeWords(camp.desk, desk) });
@@ -1128,7 +1128,7 @@ export function register(app: Express, deps: Deps): void {
     // 2026). An answer given by email has a door of its own, which says no more than that (`desk/replies`).
     const incoming = readImport(raw, all).map((r) => (agent ? { ...r, reply: "" as const, days: [], invited: false, emailed: false } : r));
     const file = readCampFile(raw, all);
-    const filled = file ? await fillFrom(camp, file) : 0;
+    const filled = file ? await fillFrom(camp, file, agent) : 0;
     if (incoming.length === 0 && filled === 0) return refuse(res, 400, "camp.emptyList", "Nothing to bring in. Paste one person a line, as name, email.");
     const here = await repo.peopleOf(pool(), camp.id);
     let sort = Math.max(0, ...here.map((x) => x.sort));

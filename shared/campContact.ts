@@ -38,11 +38,33 @@ export const contactFields = (contact: string): Pick<CampWords, "whatsapp" | "em
 
 export const reachOf = (w: Pick<CampWords, "contact" | "whatsapp" | "email">): CampReach => ({ whatsapp: phoneIn(w.whatsapp), emails: emailsIn(w.email), call: namesWhatsapp(w.contact) ? "" : phoneIn(w.contact) });
 
-/** What is wrong with a field as it was typed: a number with no country in front, or an address that is none. */
+/** The marks a phone puts around a number when it is copied. Nobody sees them. */
+const MARKS = /[\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
+
+/** What is wrong with a field as it was typed: anything but one number with its country in front, or an address that is none. */
 export function contactProblem(words: unknown): "whatsapp" | "email" | null {
   const w = (words && typeof words === "object" ? words : {}) as Record<string, unknown>;
   const typed = (k: string): string => (typeof w[k] === "string" ? (w[k] as string).trim() : "");
-  if (typed("whatsapp") && phoneIn(typed("whatsapp")) === "") return "whatsapp";
+  // The number is the whole field: hours or a second number after it would send a guest's words to somebody else.
+  const number = typed("whatsapp").replace(MARKS, "").replace(/\s*\(0\)\s*/g, " ").replace(/\s+/g, " ").trim();
+  if (number && phoneIn(number) !== number) return "whatsapp";
   if (typed("email").split(/[\s,;]+/).some((x) => x && !cleanAddress(x))) return "email";
   return null;
+}
+
+/**
+ * What a save of the camp's words says about its two buttons. Where guests write is a person's to say, so an agent's two
+ * fields are left out. A save that changes the line alone takes along a button that was read out of the old line, and
+ * fills the first line's buttons from it. A field a host emptied stays empty.
+ */
+export function withButtons(before: Pick<CampWords, "contact" | "whatsapp" | "email">, patch: unknown, byAgent = false): Record<string, unknown> {
+  const p = { ...((patch && typeof patch === "object" ? patch : {}) as Record<string, unknown>) };
+  if (byAgent) {
+    delete p.whatsapp;
+    delete p.email;
+  }
+  if (typeof p.contact !== "string" || "whatsapp" in p || "email" in p) return p;
+  const [was, is] = [contactFields(before.contact), contactFields(p.contact)];
+  for (const k of ["whatsapp", "email"] as const) if (is[k] && before[k] === was[k] && (before[k] || !before.contact)) p[k] = is[k];
+  return p;
 }

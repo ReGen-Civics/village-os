@@ -258,11 +258,11 @@ export const mayEnter = (p: Pick<CampPerson, "group" | "decision">): boolean => 
 
 export type NextStep = "coming_days" | "coming_open" | "cant" | "later_owed" | "later_done" | "no_owed" | "no_done" | "undecided_sent" | "waiting" | "email_next" | "personal_next" | "invite" | "decide";
 
-/** Not being invited this time, and they know of the camp: somebody wrote to them, or they answered. Only they are owed a kind reply: nobody is told no to something they never heard of (the lead, 31 Dec 2026). */
-export const owedKindly = (p: Pick<CampPerson, "group" | "decision" | "reply" | "invited" | "emailed">): boolean => !isCore(p) && (p.decision === "no" || p.decision === "wait") && (p.invited || p.emailed || !!p.reply);
+/** Not being invited this time, and they know of the camp: somebody wrote to them or may have, they opened its page, or they answered. Only they are owed a kind reply: nobody is told no to something they never heard of (the lead, 31 Dec 2026). */
+export const owedKindly = (p: Pick<CampPerson, "group" | "decision" | "reply" | "invited" | "emailed" | "emailUnsure" | "openedAt">): boolean => !isCore(p) && (p.decision === "no" || p.decision === "wait") && (p.invited || p.emailed || p.emailUnsure || !!p.openedAt || !!p.reply);
 
 /** The one thing that is next for a person. */
-export function nextStep(p: Pick<CampPerson, "group" | "decision" | "reply" | "days" | "kind" | "invited" | "invitedBy" | "emailed">): NextStep {
+export function nextStep(p: Pick<CampPerson, "group" | "decision" | "reply" | "days" | "kind" | "invited" | "invitedBy" | "emailed" | "emailUnsure" | "openedAt">): NextStep {
   if (p.reply === "cant") return "cant";
   if (isComing(p)) return p.days.length ? "coming_days" : "coming_open";
   const owed = owedKindly(p) && !p.kind;
