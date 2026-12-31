@@ -79,7 +79,9 @@ The votes, the decisions, who else was considered, the role anybody is being ask
 address, and anything a guest told only the hosts. `guestView` names every field it sends, and
 `server/routes/camp.test.ts` checks the keys of the whole answer.
 
-A guest's name is shown to other guests only when they say so.
+A guest's name is shown to other guests only when they say so. Who is coming shows once seven people are (`WHO_FROM`
+in `shared/camp.ts`): how many, and the names of those who chose to share theirs. Until then neither reaches the page,
+so nobody meets an empty room.
 
 ## The schedule
 

@@ -223,7 +223,7 @@ describe.skipIf(!DB_CONFIGURED)("the camp, through the built server", () => {
     const v = (await call("GET", "/api/camp/me", { jar: finn })).json;
     expect(v.blocks[0]).toMatchObject({ offerId: offer, place: "The big tree" });
     expect(v.offers[0]).toMatchObject({ title: "Seed swap", state: "placed", by: "Gale", interest: 1, interested: true });
-    expect(v.guests).toEqual([{ name: "Gale", days: DAYS.slice(1, 4) }]);
+    expect([v.confirmed, v.guests], "two are coming, so the page says nothing of who").toEqual([0, []]);
     expect(v.runs.map((r: any) => r.count)).toEqual([1, 2, 1]);
     expect(JSON.stringify(v)).not.toContain("nuts");
     expect((await host("GET", "/private")).text).toContain("No nuts");
