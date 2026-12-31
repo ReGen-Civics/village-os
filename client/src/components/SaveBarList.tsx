@@ -52,7 +52,7 @@ export default function SaveBarList({ id, dirty, onGo }: { id: string; dirty: Di
                 const [before, after] = shortly(was ?? "", now ?? "");
                 return (
                   <Row key={at ?? j} label={label} press={at || open ? () => onGo(() => (at ? document.getElementById(at) : null), open) : undefined}>
-                    {was === undefined && now === undefined ? null : (
+                    {was === undefined && now === undefined ? <span className="block text-sm text-muted-foreground"><Trans context="save bar list, a field whose words are not shown here">Changed</Trans></span> : (
                       <>
                         <span className="block break-words text-sm text-muted-foreground"><Trans context="save bar list, what a field held before">Was: {before || nothing}</Trans></span>
                         <span className="block break-words text-sm"><Trans context="save bar list, what a field holds now">Now: {after || nothing}</Trans></span>

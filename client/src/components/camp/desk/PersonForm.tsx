@@ -11,17 +11,19 @@ import { GROUP_WORDS, say } from "./deskWords";
 export default function PersonForm({ view, person, email = "", act, onDone }: { view: DeskView; person?: CampPerson; email?: string; act: Act; onDone(removed?: boolean): void }) {
   const { t } = useLingui();
   const { name = "", role = "", group = "first", seats = 1, greet = "", note = "", invitedDays = [] } = person ?? {};
-  const fields = useFields({ name, role, group: group as CampGroup, seats, greet, note, invitedDays, mail: email });
+  const fields = useFields({ name, role, group: group as CampGroup, seats, greet, note, invitedDays, mail: email }, (k) => k !== "mail" && k !== "note");
   const { f, put, line, long, box, pick, mark } = fields;
+  const sends = () => { const { mail, ...rest } = person ? fields.changedOnly() : f; return { ...rest, ...(view.host && f.mail !== email ? { email: f.mail } : {}) }; };
   const days = t({ message: "Days they are asked for", context: "camp desk" });
   return (
     <DeskForm
       fields={[fields]}
       place={PANEL}
+      guards={!person}
       what={person ? name : t({ message: "Add a person", context: "camp desk" })}
       x={CARD}
       act={act}
-      go={() => campCall(person ? "PATCH" : "POST", `/desk/people${person ? `/${person.id}` : ""}`, { ...f, ...(view.host && f.mail !== email ? { email: f.mail } : {}) })}
+      go={() => campCall(person ? "PATCH" : "POST", `/desk/people${person ? `/${person.id}` : ""}`, sends())}
       said={person ? t({ message: "Details saved.", context: "camp desk" }) : t({ message: `${f.name} added.`, context: "camp desk" })}
       off={!f.name.trim()}
       onDone={() => onDone()}

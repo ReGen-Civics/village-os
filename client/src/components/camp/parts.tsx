@@ -83,18 +83,25 @@ const MOST: Record<string, number> = { ...LIMITS, titleEs: LIMITS.title };
  *
  * What was read can be read again while the form is open, when somebody else saves. A field nobody has touched here
  * takes the new words, and one that was touched keeps what was typed, so only this person's changes count as theirs.
+ *
+ * `shows` says which fields the save bar's list may quote. Left out, it quotes none: each is named and nothing more.
  */
-export function useFields<F extends object>(first: F) {
+export function useFields<F extends object>(first: F, shows?: (k: keyof F & string) => boolean) {
   type Name = keyof F & string;
   const [f, setF] = useState(first);
   const [read, setRead] = useState(first);
   const differs = (a: F, b: F) => (Object.keys(first) as Name[]).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
-  if (differs(read, first).length) {
-    const mine = differs(f, read);
+  if (differs(read, first)[0]) {
+    const kept = differs(f, read);
     setRead(first);
-    setF({ ...f, ...first, ...Object.fromEntries(mine.map((k) => [k, f[k]])) });
+    setF({ ...first, ...Object.fromEntries(kept.map((k) => [k, f[k]])) });
   }
-  const put = (p: Partial<F>) => setF((now) => ({ ...now, ...p }));
+  /** How many times this person has written here, so a save knows whether they wrote on while it ran. */
+  const edits = useRef(0);
+  const put = (p: Partial<F>) => { edits.current += 1; setF((now) => ({ ...now, ...p })); };
+  /** Only what this person changed, for a save that leaves the rest as the village has it. */
+  const mine = differs(f, first);
+  const changedOnly = () => Object.fromEntries(mine.map((k) => [k, f[k]])) as Partial<F>;
   const reset = () => setF(first);
   const uid = useId();
   /** What each field is called on the form and how its value reads, kept as they are drawn. */
@@ -106,9 +113,9 @@ export function useFields<F extends object>(first: F) {
   };
   /** The fields that differ from what was read, by name, for the save bar's list. */
   const changes = (): SaveChange[] =>
-    differs(f, first).map((k) => {
+    mine.map((k) => {
       const { label = k, say = (v: F[Name]) => String(v || "") } = drawn.current[k] ?? {};
-      return { label, was: say(first[k]), now: say(f[k]), at: `${uid}-${k}` };
+      return { label, at: `${uid}-${k}`, ...(shows?.(k) ? { was: say(first[k]), now: say(f[k]) } : {}) };
     });
   const of = (k: Name, label: string, say?: (v: F[Name]) => string) => ({
     label,
@@ -125,8 +132,10 @@ export function useFields<F extends object>(first: F) {
     f,
     put,
     mark,
-    changed: differs(f, first).length,
+    changed: mine.length,
     changes,
+    changedOnly,
+    edits,
     reset,
     line: draw(Line),
     long: draw(Long),
@@ -141,19 +150,20 @@ export const Tick = ({ children, onTick, ...p }: Omit<InputHTMLAttributes<HTMLIn
 );
 
 /** A form that runs one act, holds its button while it runs, and is done when it went through. */
-export function Form({ x = "", act, go, said, off, save, onDone, onCancel, back, more, formRef, children }: { x?: string; act: Act; go(): Promise<unknown>; said?: Maybe; off?: boolean; save?: ReactNode; onDone(): void; onCancel?(): void; back?: string; more?: ReactNode; formRef?: Ref<HTMLFormElement>; children: ReactNode }) {
+export function Form({ x = "", act, go, said, off, save, onDone, onCancel, back, more, formRef, inert, children }: { x?: string; act: Act; go(): Promise<unknown>; said?: Maybe; off?: boolean; save?: ReactNode; onDone?(): void; onCancel?(): void; back?: string; more?: ReactNode; formRef?: Ref<HTMLFormElement>; inert?: boolean; children: ReactNode }) {
   const { t } = useLingui();
   const [busy, setBusy] = useState(false);
   return (
     <form
       ref={formRef}
+      inert={inert}
       className={`grid gap-4 ${x}`}
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
         const ok = await act(go, said);
         setBusy(false);
-        if (ok) onDone();
+        if (ok) onDone?.();
       }}
     >
       {children}

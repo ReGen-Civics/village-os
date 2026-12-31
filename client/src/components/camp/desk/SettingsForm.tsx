@@ -2,8 +2,9 @@
 import { useState, type ReactNode } from "react";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { CORE_DAYS, EMPTY_DESK_WORDS, EMPTY_WORDS, LIMITS, daysOf, type CampDeskWords, type CampWords, type DeskView } from "@shared/camp";
+import { CORE_DAYS, EMPTY_DESK_WORDS, EMPTY_WORDS, LIMITS, daysOf, isDay, type CampDeskWords, type CampWords, type DeskView } from "@shared/camp";
 import { CARD, H2, HINT, NOTE } from "@/components/journey/look";
+import { confirmLeave, useSaveSurface } from "@/lib/unsavedChanges";
 import { campCall } from "../campApi";
 import { longDay, runName, weekday } from "../campDates";
 import { Form, Long, TWO, useFields, type Act } from "../parts";
@@ -12,8 +13,8 @@ import { DeskForm, PANEL } from "./DeskForm";
 /** The marks an invitation is written with (shared/camp.ts `fillMessage`). */
 const MARKS = { name: "{name}", role: "{role}", from: "{from}", link: "{link}" }; // i18n-ok: marks the server fills in, the same in every language
 
-/** A day as the list of changes says it. */
-const day = (d: string | null) => (d ? longDay(d) : "");
+/** A day as the list of changes says it. One still being typed (a year with a digit too many) is said as it stands. */
+const day = (d: string | null) => (d && isDay(d) ? longDay(d) : (d ?? ""));
 
 const Part = ({ title, children }: { title: ReactNode; children: ReactNode }) => (
   <fieldset className="grid gap-4 border-t border-border pt-4">
@@ -25,21 +26,30 @@ const Part = ({ title, children }: { title: ReactNode; children: ReactNode }) =>
 export default function SettingsForm({ view, act, onDone }: { view?: DeskView; act: Act; onDone?(): void }) {
   const { t } = useLingui();
   const { title = "", startsOn = "", endsOn = "", coreFrom, words: said = EMPTY_WORDS, desk: ours = EMPTY_DESK_WORDS } = view ?? {};
-  const camp = useFields({ title, startsOn, endsOn, coreFrom: coreFrom ?? "", leads: ours.leads.join(", ") });
+  const camp = useFields({ title, startsOn, endsOn, coreFrom: coreFrom ?? "", leads: ours.leads.join(", ") }, () => true);
   const { f, line, box, pick } = camp;
-  const w = useFields<CampWords>(said);
-  const d = useFields<CampDeskWords>(ours);
+  const w = useFields<CampWords>(said, (k) => k !== "contact");
+  const d = useFields<CampDeskWords>(ours, (k) => k !== "replyTo");
   const all = daysOf(f.startsOn, f.endsOn);
   const runs = all.slice(CORE_DAYS - 1).map((_, i) => all.slice(i, i + CORE_DAYS));
+  const core = all.includes(f.coreFrom) ? f.coreFrom : null;
+  /** A new camp is sent whole. A change to one sends only what was changed, so it never puts back what another host has just saved. */
+  const sends = () => {
+    if (!view) return { ...f, coreFrom: core, words: w.f, desk: { ...d.f, leads: f.leads.split(",") } };
+    const { leads, coreFrom: picked, ...rest } = camp.changedOnly();
+    const days = picked !== undefined || rest.startsOn !== undefined || rest.endsOn !== undefined;
+    return { ...rest, ...(days ? { coreFrom: core } : {}), words: w.changedOnly(), desk: { ...d.changedOnly(), ...(leads === undefined ? {} : { leads: leads.split(",") }) } };
+  };
   const three = { rows: 3, maxLength: LIMITS.long };
   return (
     <DeskForm
       fields={[camp, w, d]}
       place={PANEL}
+      guards={!view}
       what={view ? t({ message: "Camp settings", context: "camp desk" }) : t({ message: "Start a camp", context: "camp desk" })}
       x={CARD}
       act={act}
-      go={() => campCall(view ? "PUT" : "POST", view ? "/desk/settings" : "/desk/start", { ...f, coreFrom: all.includes(f.coreFrom) ? f.coreFrom : null, words: w.f, desk: { ...d.f, leads: f.leads.split(",") } })}
+      go={() => campCall(view ? "PUT" : "POST", view ? "/desk/settings" : "/desk/start", sends())}
       said={view ? t({ message: "Settings saved.", context: "camp desk" }) : t({ message: "The camp is started. Now add people.", context: "camp desk" })}
       off={!f.title.trim() || !f.startsOn || !f.endsOn}
       save={view ? undefined : t({ message: "Start the camp", context: "camp desk" })}
@@ -93,6 +103,7 @@ export default function SettingsForm({ view, act, onDone }: { view?: DeskView; a
 export function BringIn({ act, onDone }: { act: Act; onDone(): void }) {
   const { t } = useLingui();
   const [list, setList] = useState("");
+  const { id } = useSaveSurface({ count: list.trim() ? 1 : 0, guards: true, place: PANEL, save: async () => ({ ok: false }), discard: () => setList("") });
   const [n, setN] = useState<{ added: number; updated: number; filled: number } | null>(null);
   const told = n && [
     t({ message: plural(n.added, { one: "# person added", other: "# people added" }), context: "camp desk" }),
@@ -100,7 +111,7 @@ export function BringIn({ act, onDone }: { act: Act; onDone(): void }) {
     n.filled ? t({ message: plural(n.filled, { one: "# empty place filled in", other: "# empty places filled in" }), context: "camp desk, words and days that came in with a camp file" }) : "",
   ];
   return (
-    <Form x={CARD} act={act} go={async () => setN(await campCall("POST", "/desk/import", { list }))} off={!list.trim()} save={t({ message: "Bring them in", context: "camp desk" })} onDone={() => setList("")} onCancel={onDone} back={t({ message: "Close", context: "camp desk" })}>
+    <Form x={CARD} act={act} go={async () => setN(await campCall("POST", "/desk/import", { list }))} off={!list.trim()} save={t({ message: "Bring them in", context: "camp desk" })} onDone={() => setList("")} onCancel={() => { if (confirmLeave(id)) onDone(); }} back={t({ message: "Close", context: "camp desk" })}>
       <h2 className={H2}>{t({ message: "Bring in a list", context: "camp desk" })}</h2>
       <p className={NOTE}>{t({ message: "One person a line: name, email. Somebody already here keeps everything they have, and gets an email only if theirs is missing.", context: "camp desk" })}</p>
       <p className={HINT}>{t({ message: "A camp file works here too. It fills in the words, days and answers that are still empty, and changes nothing you have written.", context: "camp desk" })}</p>

@@ -29,7 +29,12 @@ import { msg } from "@lingui/core/macro";
  * the FIRST one mounted draws the bar for all of them: one count, one Save
  * that saves every surface, one Discard. The rest only register.
  */
-/** One change, as the bar's list shows it: which field, what it was, what it is now, and the way back to it. */
+/**
+ * One change, as the bar's list shows it: which field, what it was, what it is now, and the way back to it.
+ *
+ * WHAT IT HELD IS LEFT OUT UNLESS THE SURFACE GIVES IT, and the row then says only that it changed. Never give a key, a
+ * password, a person's own address or a sum somebody is paid.
+ */
 export interface SaveChange {
   label: string;
   was?: string;
@@ -43,6 +48,8 @@ export interface SaveSurface {
   count: number;
   /** Each change by name. A surface that leaves this out is one row in the list: its name and its number. */
   changes?: () => SaveChange[];
+  /** Asks before its words are lost, and never saves from the bar: a form whose button starts or adds something. */
+  guards?: boolean;
   /** This surface has a bar to draw. One that only reports leaves the drawing to the first that does. */
   draws?: boolean;
   /** Surfaces that share one place on the page, so opening another there asks about this one (`confirmLeave`). */
@@ -52,7 +59,7 @@ export interface SaveSurface {
   what?: string;
 }
 /** `trail` is where the person last touched this surface: the field, then everything around it. */
-export type DirtySurface = SaveSurface & { trail?: Element[] };
+export type DirtySurface = SaveSurface & { id: string; trail?: Element[] };
 const surfaces = new Map<string, DirtySurface>();
 let touched: Element | null = null;
 const listeners = new Set<() => void>();
@@ -74,7 +81,7 @@ export function setSurface(id: string, next: SaveSurface | null) {
       trail = [];
       for (let el: Element | null = touched; el && el !== document.body; el = el.parentElement) trail.push(el);
     }
-    surfaces.set(id, { ...next, trail });
+    surfaces.set(id, { ...next, id, trail });
   } else surfaces.delete(id);
   if (before !== (next?.count ?? 0) || !next) emit();
 }
@@ -93,10 +100,10 @@ export function leaderId(): string | null {
   return first;
 }
 
-/** Every surface holding changes right now. */
+/** Every surface holding changes the bar can save right now. */
 export function dirtySurfaces(): DirtySurface[] {
   const out: DirtySurface[] = [];
-  surfaces.forEach((v) => { if (v.count > 0) out.push(v); });
+  surfaces.forEach((v) => { if (v.count > 0 && !v.guards) out.push(v); });
   return out;
 }
 
@@ -175,11 +182,12 @@ export function installLeaveGuard() {
   );
 }
 
-/** Live total of unsaved changes, for a component that wants to show it. */
+const waiting = () => dirtySurfaces().reduce((n, v) => n + v.count, 0);
+/** Live total of the changes the bar can save, for a component that wants to show it. */
 export function useUnsavedTotal(): number {
-  const [n, setN] = useState(unsavedCount);
+  const [n, setN] = useState(waiting);
   useEffect(() => {
-    const read = () => setN(unsavedCount());
+    const read = () => setN(waiting());
     // Once at the start: a surface that mounted with changes in it reported them before this was listening.
     read();
     return subscribeUnsaved(read);
@@ -272,3 +280,11 @@ export function docChangeCount(baseline: string | null, raw: string): number {
   }
   return JSON.stringify(a) === JSON.stringify(b) ? 0 : 1;
 }
+
+/** The names of the fields that hold a form back: empty where they must not be, or not what they should be. */
+export const namesAtFault = (form: HTMLFormElement | null) =>
+  Array.from(form?.querySelectorAll<HTMLInputElement>("input, textarea, select") ?? [])
+    .filter((el) => !el.validity.valid || (el.required && !el.value.trim()))
+    .map((el) => el.labels?.[0]?.textContent ?? "")
+    .filter(Boolean)
+    .join(", ");

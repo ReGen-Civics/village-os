@@ -1,7 +1,7 @@
 /** The desk's forms, joined to the page's one save bar. */
-import { useRef, type ComponentProps } from "react";
+import { useRef, useState, type ComponentProps } from "react";
 import { useLingui } from "@lingui/react/macro";
-import { confirmLeave, useSaveSurface, type SaveChange } from "@/lib/unsavedChanges";
+import { confirmLeave, namesAtFault, useSaveSurface, type SaveChange } from "@/lib/unsavedChanges";
 import { whyNot } from "../campApi";
 import { Form } from "../parts";
 
@@ -12,24 +12,47 @@ export const PANEL = "camp-panel";
 interface Fields {
   changed: number;
   changes(): SaveChange[];
+  edits: { current: number };
   reset(): void;
 }
+type Went = { ok: true } | { ok: false; reason: string };
 
 /**
  * A desk form that tells the page's save bar (components/SaveBar.tsx) what it holds, so Save is in view from the first
  * change however long the form is, and asks before its words are thrown away.
+ *
+ * `guards` is a form whose button starts or adds something: a camp, a person. The bar must never press that for
+ * anybody, so it only asks before the words are lost. `fresh` is a form for something not there yet, which a second
+ * save would add twice, so it holds still while it is sent.
  */
-export function DeskForm({ fields, what, place, ...p }: ComponentProps<typeof Form> & { fields: Fields[]; what: string; place?: string }) {
+export function DeskForm({ fields, what, place, guards, fresh = guards, ...p }: ComponentProps<typeof Form> & { onDone(): void; fields: Fields[]; what: string; place?: string; guards?: boolean; fresh?: boolean }) {
   const { t } = useLingui();
   const form = useRef<HTMLFormElement>(null);
-  const save = async () => {
-    // The browser shows the person the field at fault, as the form's own Save does.
-    if (form.current?.reportValidity() === false || p.off) return { ok: false as const, reason: t({ message: "Something in this form still needs filling in.", context: "camp desk, why the save bar could not save" }) };
+  const running = useRef<Promise<Went> | null>(null);
+  const [sending, setSending] = useState<boolean | undefined>(false);
+  const edits = () => fields.reduce((n, one) => n + one.edits.current, 0);
+  const send = async (): Promise<Went> => {
+    const names = namesAtFault(form.current);
+    if (names) {
+      // The browser takes the person to the field, as the form's own Save does.
+      form.current?.reportValidity();
+      return { ok: false, reason: t({ message: `Look at this first: ${names}`, context: "camp desk, why the save bar could not save, then the names of the fields" }) };
+    }
+    const at = edits();
     let reason = "";
-    const ok = await p.act(async () => { try { await p.go(); } catch (e) { reason = whyNot(e); throw e; } }, p.said);
-    if (!ok) return { ok: false as const, reason };
-    p.onDone();
-    return { ok: true as const };
+    const ok = await p.act(() => p.go().catch((e) => { reason = whyNot(e); throw e; }), p.said);
+    if (!ok) return { ok: false, reason };
+    // Written on while it was sent: the form stays, and what was added is still waiting.
+    if (edits() === at) p.onDone();
+    return { ok: true };
+  };
+  /** The bar's Save and the form's own are one: a second press while the first runs waits for the same answer. */
+  const save = () => {
+    if (!running.current) {
+      setSending(fresh);
+      running.current = send().finally(() => { running.current = null; setSending(false); });
+    }
+    return running.current;
   };
   const { id } = useSaveSurface({
     count: fields.reduce((n, one) => n + one.changed, 0),
@@ -38,6 +61,7 @@ export function DeskForm({ fields, what, place, ...p }: ComponentProps<typeof Fo
     discard: () => fields.forEach((one) => one.reset()),
     what,
     place,
+    guards,
   });
-  return <Form {...p} formRef={form} onCancel={p.onCancel ? () => { if (confirmLeave(id)) p.onCancel!(); } : undefined} />;
+  return <Form {...p} formRef={form} inert={sending} act={async () => (await save()).ok} onDone={undefined} onCancel={p.onCancel ? () => { if (confirmLeave(id)) p.onCancel!(); } : undefined} />;
 }

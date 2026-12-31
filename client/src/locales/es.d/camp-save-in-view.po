@@ -50,6 +50,11 @@ msgid "No"
 msgstr "No"
 
 # needs-native-review: the camp desk's words in the save bar, 2026-12-31
-msgctxt "camp desk, why the save bar could not save"
-msgid "Something in this form still needs filling in."
-msgstr "A este formulario todavía le falta algo por llenar."
+msgctxt "camp desk, why the save bar could not save, then the names of the fields"
+msgid "Look at this first: {names}"
+msgstr "Revise esto primero: {names}"
+
+# needs-native-review: the save bar's list and question, 2026-12-31
+msgctxt "save bar list, a field whose words are not shown here"
+msgid "Changed"
+msgstr "Con cambios"

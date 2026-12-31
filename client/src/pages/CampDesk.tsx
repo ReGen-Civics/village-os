@@ -3,7 +3,7 @@
  * decision, who reaches out, what was sent, the shape of the week, and what everybody tells guests. The server asks
  * the gate for `camp.desk`, and for `camp.host` on what only a host may do.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -34,9 +34,6 @@ import { useModules } from "@/modules/ModuleProvider";
 
 type Open = "" | "add" | "edit" | "settings" | "import" | "next";
 
-/** First on the page, so it draws the one Save for every form below and still says "Saved" when that form has closed. */
-const Bar = () => <SaveBar count={0} onSave={async () => ({ ok: true })} onDiscard={() => undefined} />;
-
 const World = ({ children }: { children: ReactNode }) => <Layout><div className={WORLD}><div className="container grid gap-6 py-10 sm:py-14">{children}</div></div></Layout>;
 
 export default function CampDesk() {
@@ -56,13 +53,17 @@ export default function CampDesk() {
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
   const userId = user ? String(user.id) : "";
 
+  /** A desk is on the page. */
+  const here = useRef(false);
+  here.current = !!view;
   const load = useCallback(async () => {
     try {
       setView(await campCall<DeskView>("GET", "/desk"));
       setClosed(null);
     } catch (e) {
       const no = e instanceof CampRefused ? e : null;
-      if (no?.status === 0) return;
+      // Only a door that closed takes the desk away. A server that stumbled, or was out of reach, leaves it as it is, with whatever is being written on it.
+      if (no?.status === 0 || (here.current && ![401, 403, 404, 409].includes(no?.status ?? 0))) return;
       setView(null);
       setClosed({ words: no?.message ?? "", start: no?.code === "camp.noCamp" && no.host });
     }
@@ -134,6 +135,8 @@ export default function CampDesk() {
   const edit = async (id: string) => {
     if (!confirmLeave(PANEL)) return;
     const all = view?.host ? await campCall<{ people: CampPrivate[] }>("GET", "/desk/private").catch(() => null) : null;
+    // Another form may have been opened and written in while that was read.
+    if (!confirmLeave(PANEL)) return;
     setEmail(all?.people.find((x) => x.id === id)?.email ?? "");
     setPanel("edit");
   };
@@ -144,7 +147,6 @@ export default function CampDesk() {
   if (closed) {
     return (
       <World>
-        <Bar />
         <h1 className={H1}>{title}</h1>
         {closed.start ? <SettingsForm act={act} /> : <p className={NOTE}>{closed.words || t({ message: "This desk is for the people planning the camp.", context: "camp desk" })}</p>}
       </World>
@@ -172,7 +174,8 @@ export default function CampDesk() {
   const door = (to: Open, words: ReactNode) => <Btn aria-expanded={panel === to} onClick={() => { if (!confirmLeave(PANEL)) return; setPanel(panel === to ? "" : to); if (to === "add") setWalking(null); }}>{words}</Btn>;
   return (
     <World>
-      <Bar />
+      {/* First on the page, so it draws the one Save for every form below and still says "Saved" when that form has closed. */}
+      <SaveBar count={0} onSave={async () => ({ ok: true })} onDiscard={() => undefined} />
       <header>
         <p className={EYEBROW}>{span(view.startsOn, view.endsOn, (a, b) => t({ message: `${a} to ${b}`, context: "camp, its first and last day" }))}</p>
         <h1 className={`${H1} mt-2`}>{view.title}</h1>

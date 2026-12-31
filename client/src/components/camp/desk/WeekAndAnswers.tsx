@@ -51,12 +51,12 @@ const EMPTY = { text: "", textEs: "", answer: "", answerEs: "", shown: false };
 
 function AnswerForm({ a = EMPTY, act, onDone }: { a?: typeof EMPTY & { id?: string }; act: Act; onDone(): void }) {
   const { t } = useLingui();
-  const fields = useFields(a);
+  const fields = useFields(a, () => true);
   const { f, put, line, long, mark } = fields;
   const shownWords = t({ message: "Show this on the guests' page", context: "camp desk" });
   const guests = t({ message: "What we tell guests", context: "camp desk" });
   return (
-    <DeskForm fields={[fields]} what={a.text ? `${guests}: ${a.text}` : guests} act={act} go={() => campCall("POST", "/desk/answers", f)} said={t({ message: "Saved.", context: "camp" })} off={!f.text.trim()} onDone={onDone} onCancel={onDone}>
+    <DeskForm fresh={!a.id} fields={[fields]} what={a.text ? `${guests}: ${a.text}` : guests} act={act} go={() => campCall("POST", "/desk/answers", a.id ? { id: a.id, ...fields.changedOnly() } : f)} said={t({ message: "Saved.", context: "camp" })} off={!f.text.trim()} onDone={onDone} onCancel={onDone}>
       {line("text", t({ message: "What guests ask", context: "camp desk" }), { required: true, autoFocus: true, maxLength: LIMITS.short })}
       {long("answer", t({ message: "What we say", context: "camp desk" }))}
       {line("textEs", t({ message: "The question in Spanish", context: "camp desk" }))}

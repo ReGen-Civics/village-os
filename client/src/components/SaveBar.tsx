@@ -87,7 +87,10 @@ export default function SaveBar({
     const dirty = dirtySurfaces();
     if (dirty.length === 1) return dirty[0].save();
     const failed: SaveFailure[] = [];
-    for (const one of dirty) {
+    for (const { id } of dirty) {
+      // Read again when its turn comes: what was written, or read from the village, while the one before was sent is what goes.
+      const one = dirtySurfaces().find((now) => now.id === id);
+      if (!one) continue;
       let r: SaveResult;
       try { r = await one.save(); } catch { r = { ok: false, reason: i18n._(UNREACHABLE) }; }
       if (r.ok) continue;
@@ -101,7 +104,7 @@ export default function SaveBar({
   const visible = count > 0 || status === "saving" || status === "saved";
   const lift = useSaveBarRoom(visible, banner, foot);
 
-  // The list goes when the person presses anywhere else on the page, so it never shows words that have moved on.
+  // The list goes when the person presses or tabs anywhere else on the page, so it never shows words that have moved on.
   useEffect(() => {
     if (!listed) return;
     banner.current?.querySelector<HTMLElement>("[data-save-bar-list] button")?.focus();
@@ -109,8 +112,8 @@ export default function SaveBar({
     document.addEventListener("pointerdown", away, true);
     return () => document.removeEventListener("pointerdown", away, true);
   }, [listed]);
-  // Nothing left to list or to throw away.
-  useEffect(() => { if (count === 0) { setListed(false); setAsking(false); } }, [count]);
+  // Nothing left to list or to throw away, and nothing left that a refusal was about.
+  useEffect(() => { if (count === 0) { setListed(false); setAsking(false); setFailure(null); setStatus((was) => (was === "failed" ? "idle" : was)); } }, [count]);
 
   // Enter on the next frame so the slide can run; with reduced motion the
   // classes below carry no transition and it simply appears.
@@ -213,6 +216,7 @@ export default function SaveBar({
             role="region"
             aria-label={t({ message: "Unsaved changes", context: "save bar region" })}
             style={{ bottom: lift, paddingBottom: "env(safe-area-inset-bottom)" }}
+            onBlur={(e) => { if (e.relatedTarget && !banner.current?.contains(e.relatedTarget)) setListed(false); }}
             onKeyDown={(e) => {
               if (e.key !== "Escape" || !(listed || asking)) return;
               e.stopPropagation();

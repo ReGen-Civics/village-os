@@ -8,11 +8,14 @@ import { EMPTY_DESK_WORDS, EMPTY_WORDS, type DeskView, type GuestView } from "@s
 import SaveBar from "@/components/SaveBar";
 import Around from "./Around";
 import SettingsForm, { BringIn } from "./desk/SettingsForm";
+import PersonForm from "./desk/PersonForm";
+import { DeskForm } from "./desk/DeskForm";
+import { unsavedCount } from "@/lib/unsavedChanges";
 import YourEmail from "./YourEmail";
 import { AskTwice, Form, useFields } from "./parts";
 
 const sent = vi.hoisted(() => vi.fn(async () => ({ added: 39, updated: 0, filled: 0 })));
-vi.mock("./campApi", () => ({ campCall: sent }));
+vi.mock("./campApi", () => ({ campCall: sent, whyNot: (e: Error) => e.message }));
 
 i18n.load("en", {});
 i18n.activate("en");
@@ -72,7 +75,7 @@ describe("the camp's forms", () => {
 
   it("counts only this person's changes when somebody else saves while the form is open", () => {
     let form: ReturnType<typeof useFields<{ place: string; host: string }>>;
-    const Probe = ({ read }: { read: { place: string; host: string } }) => { form = useFields(read); return <>{form.line("place", "Where")}{form.line("host", "Who")}</>; };
+    const Probe = ({ read }: { read: { place: string; host: string } }) => { form = useFields(read, () => true); return <>{form.line("place", "Where")}{form.line("host", "Who")}</>; };
     const page = wrap(<Probe read={{ place: "River", host: "Nia" }} />);
     fireEvent.change(screen.getByLabelText("Where"), { target: { value: "Hill" } });
     page.rerender(<I18nProvider i18n={i18n}><Probe read={{ place: "Lake", host: "Tomas" }} /></I18nProvider>);
@@ -87,8 +90,105 @@ describe("the camp's forms", () => {
     fireEvent.change(screen.getByLabelText("Its name"), { target: { value: "" } });
     const bar = await waitFor(() => { const el = document.querySelector("[data-save-bar]") as HTMLElement; expect(el).toBeTruthy(); return el; });
     fireEvent.click(within(bar).getByRole("button", { name: "Save" }));
-    expect((await within(bar).findByRole("alert")).textContent).toContain("still needs filling in");
+    expect((await within(bar).findByRole("alert")).textContent).toBe("Look at this first: Its name");
     expect(sent).not.toHaveBeenCalled();
+  });
+
+  const DESK = { title: "Camp", startsOn: "2027-01-25", endsOn: "2027-01-29", coreFrom: null, words: EMPTY_WORDS, desk: EMPTY_DESK_WORDS, host: true, days: ["2027-01-25"], people: [] } as unknown as DeskView;
+  const Bar = () => <SaveBar count={0} onSave={async () => ({ ok: true })} onDiscard={() => {}} />;
+  const theBar = () => document.querySelector("[data-save-bar]") as HTMLElement | null;
+  const slow = () => { let land = () => {}; sent.mockImplementationOnce(() => new Promise((ok) => { land = () => ok({ added: 0, updated: 0, filled: 0 }); })); return () => land(); };
+
+  it("sends only what this person changed, so another host's words are never put back", async () => {
+    sent.mockClear();
+    wrap(<><Bar /><SettingsForm view={{ ...DESK, words: { ...EMPTY_WORDS, about: "Theirs" } }} act={act} onDone={() => {}} /></>);
+    fireEvent.change(screen.getByRole("textbox", { name: "Where it is" }), { target: { value: "River" } });
+    fireEvent.click(await within(theBar()!).findByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledWith("PUT", "/desk/settings", { words: { place: "River" }, desk: {} }));
+  });
+
+  it("names an address, a contact and a note about a person in the list, and never quotes them", async () => {
+    const person = { id: "p1", name: "Nia", role: "", group: "first", seats: 1, greet: "", note: "", invitedDays: [] } as unknown as Parameters<typeof PersonForm>[0]["person"];
+    wrap(<><Bar /><PersonForm view={DESK} person={person} email="nia@example.test" act={act} onDone={() => {}} /><SettingsForm view={DESK} act={act} onDone={() => {}} /></>);
+    for (const [name, value] of [["Email", "new@example.test"], ["Note", "Private words"], ["Who to call or write to", "555 0100"], ["Where replies go", "inbox@example.test"], ["Role we are exploring", "Cook"]] as const)
+      fireEvent.change(screen.getAllByLabelText(name, { exact: true })[0], { target: { value } });
+    fireEvent.click(await screen.findByRole("button", { name: "5 changes not saved yet" }));
+    const list = document.querySelector("[data-save-bar-list]")!.textContent!;
+    expect(list).toContain("Now: Cook");
+    for (const name of ["Email", "Note", "Who to call or write to", "Where replies go"]) expect(list).toContain(`${name}Changed`);
+    expect(list).not.toMatch(/example\.test|Private words|555/);
+  });
+
+  it("quotes nothing for a form that never said its fields may be shown", () => {
+    let form!: ReturnType<typeof useFields<{ key: string }>>;
+    const Probe = () => { form = useFields({ key: "" }); return form.line("key", "Key"); };
+    wrap(<Probe />);
+    fireEvent.change(screen.getByLabelText("Key"), { target: { value: "hush" } });
+    expect(JSON.stringify(form.changes())).not.toContain("hush");
+    expect(form.changes()).toHaveLength(1);
+  });
+
+  it("offers no Save for a form that starts or adds something, and still asks before its words go", async () => {
+    sent.mockClear();
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const closed = vi.fn();
+    const page = wrap(<><Bar /><SettingsForm act={act} onDone={closed} /></>);
+    fireEvent.change(screen.getByLabelText("Its name"), { target: { value: "Next camp" } });
+    await waitFor(() => expect(unsavedCount()).toBe(1));
+    expect(theBar()).toBeNull();
+    fireEvent.keyDown(window, { key: "s", ctrlKey: true });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(ask).toHaveBeenCalledOnce();
+    expect(closed).not.toHaveBeenCalled();
+    expect(sent).not.toHaveBeenCalled();
+    page.unmount();
+    wrap(<><Bar /><BringIn act={act} onDone={closed} /></>);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Nia, nia@example.test" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Close" }));
+    expect(ask, "a pasted list asks too").toHaveBeenCalledTimes(2);
+    ask.mockRestore();
+  });
+
+  it("sends once when the bar's Save and the form's own are both pressed", async () => {
+    sent.mockClear();
+    const land = slow();
+    const done = vi.fn();
+    wrap(<><Bar /><SettingsForm view={DESK} act={act} onDone={done} /></>);
+    const own = screen.getByRole("button", { name: "Save" });
+    fireEvent.change(screen.getByRole("textbox", { name: "Where it is" }), { target: { value: "River" } });
+    fireEvent.click(await within(await waitFor(() => { expect(theBar()).toBeTruthy(); return theBar()!; })).findByRole("button", { name: "Save" }));
+    fireEvent.submit(own.closest("form")!);
+    land();
+    await waitFor(() => expect(done).toHaveBeenCalled());
+    expect(sent).toHaveBeenCalledOnce();
+    expect(done).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the form when somebody writes on while it is sent, and sends the last of two forms as it then stands", async () => {
+    sent.mockClear();
+    const closed: string[] = [];
+    function One({ id }: { id: string }) {
+      const fields = useFields({ words: "" });
+      return <DeskForm fields={[fields]} what={id} act={act} go={() => sent(...([id, fields.f.words] as unknown as []))} onDone={() => closed.push(id)}>{fields.line("words", id)}</DeskForm>;
+    }
+    const land = slow();
+    wrap(<><Bar /><One id="first" /><One id="second" /></>);
+    const type = (id: string, value: string) => fireEvent.change(screen.getByRole("textbox", { name: id }), { target: { value } });
+    type("first", "River");
+    type("second", "Hill");
+    fireEvent.click(await screen.findByRole("button", { name: "Save all" }));
+    type("first", "River house");
+    type("second", "Hill top");
+    land();
+    await waitFor(() => expect(closed).toEqual(["second"]));
+    expect(sent.mock.calls).toEqual([["first", "River"], ["second", "Hill top"]]);
+  });
+
+  it("lists a day whose year is still being typed", async () => {
+    wrap(<><Bar /><SettingsForm view={DESK} act={act} onDone={() => {}} /></>);
+    fireEvent.change(screen.getByLabelText("Last day"), { target: { value: "20277-01-29" } });
+    fireEvent.click(await screen.findByRole("button", { name: "1 change not saved yet" }));
+    expect(document.querySelector("[data-save-bar-list]")!.textContent).toContain("Last day");
   });
 
   it("holds a field to its own limit, keeps a number a number, and marks the Spanish", () => {

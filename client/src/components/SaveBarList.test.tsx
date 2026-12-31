@@ -89,7 +89,7 @@ describe("the save bar's list of changes", () => {
       </>,
     );
     openList();
-    fireEvent.click(within(list()!).getByRole("button", { name: "Deep" }));
+    fireEvent.click(within(list()!).getByRole("button", { name: /Deep/ }));
     expect(pressed.sort()).toEqual(["disclosure", "tab"]);
   });
 
@@ -112,6 +112,35 @@ describe("the save bar's list of changes", () => {
     openList();
     fireEvent.pointerDown(document.body);
     expect(list()).toBeNull();
+  });
+
+  it("closes when the keyboard leaves it, so it never shows words that have moved on", () => {
+    render(<Page />);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "x" } });
+    openList();
+    act(() => screen.getByLabelText("Name").focus());
+    expect(list()).toBeNull();
+  });
+
+  it("says only that a field changed when its surface does not give the words", () => {
+    render(<SaveBar count={1} changes={() => [{ label: "Reply address", at: "x" }]} onSave={ok} onDiscard={() => {}} />);
+    openList();
+    expect(within(list()!).getByRole("button").textContent).toBe("Reply addressChanged");
+  });
+
+  it("drops a refusal once what it was about is gone", async () => {
+    function One() {
+      const [n, setN] = useState(0);
+      return <><button type="button" onClick={() => setN(1)}>Edit</button><SaveBar count={n} onSave={async () => ({ ok: false, reason: "No." })} onDiscard={() => setN(0)} /></>;
+    }
+    render(<One />);
+    fireEvent.click(screen.getByText("Edit"));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
+    expect(screen.getByRole("alert")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    fireEvent.click(screen.getByRole("button", { name: "Throw away" }));
+    fireEvent.click(screen.getByText("Edit"));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("asks before Discard throws words away, and a no keeps every one", async () => {
