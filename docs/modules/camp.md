@@ -35,6 +35,10 @@ where the camp is, since a calendar may be shared. A phone number in the hosts' 
 country in front, becomes a button to write on WhatsApp or to call; the button shows the number it uses, so a host can
 see it is the right one.
 
+Email addresses in the same words become one button, "Write an email": the guest's own mail opens a letter to all of
+them, with the camp's name as its subject (`client/src/components/camp/writeTo.ts`). A host adds or takes away an
+address in "Who to call or write to" on the desk.
+
 ## Setting it up through the connector
 
 The agent of whoever holds the full-access role can set a camp up: switch the module on, start the camp and bring in a
