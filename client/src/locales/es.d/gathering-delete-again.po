@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: a gathering that can be deleted again, 1 Jan 2027
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, toast after deleting a gathering stopped part way"
+msgid "\"{gatheringTitle}\" is not deleted yet. It is a draft now, and you can delete it again."
+msgstr "\"{gatheringTitle}\" todavía no se ha eliminado. Ahora es un borrador, y usted puede eliminarlo otra vez."
