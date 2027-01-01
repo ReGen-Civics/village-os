@@ -408,6 +408,11 @@ describe("Admin(): a place's view address with the garden off", () => {
       [`?tab=outside&${page("/governance/decisions/42?from=mail")}`, "/governance/decisions/42?from=mail"],
       [`?place=fire&view=page&${page("/governance/decisions/42")}`, "/governance/decisions/42"],
       [`?tab=outside&${page("/powers")}`, "/powers"],
+      // Pages a place draws in a view of its own, whose address there does not name them.
+      [`?tab=outside&${page("/governance/decisions")}`, "/governance/decisions"],
+      [`?tab=outside&${page("/governance/work")}`, "/governance/work"],
+      [`?tab=outside&${page("/project-history")}`, "/project-history"],
+      [`?tab=outside&${page("/admin/role-progress?circle=c1")}`, "/admin/role-progress?circle=c1"],
     ]) {
       localStorage.clear();
       serve("off");
@@ -415,6 +420,20 @@ describe("Admin(): a place's view address with the garden off", () => {
       render(<Admin />);
       await waitFor(() => expect(here(), asked).toBe(lands));
       expect(window.location.hash, asked).toBe("#why");
+      cleanup();
+    }
+  });
+});
+
+describe("Admin(): a page beside Admin on a device never told about the garden, where it is on", () => {
+  it("goes into its place as soon as the village answers, or does not", async () => {
+    for (const dial of ["on", "fails"] as const) {
+      localStorage.clear();
+      serve(dial);
+      window.history.replaceState({}, "", `/admin?tab=outside&page=${encodeURIComponent("/governance/decisions/42")}`);
+      render(<Admin />);
+      await waitFor(() => expect(here(), dial).toMatch(/place=fire&view=page/));
+      expect(garden(), dial).toBeTruthy();
       cleanup();
     }
   });

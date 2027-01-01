@@ -7438,8 +7438,10 @@ export default function Admin() {
     if (seen && JSON.stringify(seen) !== JSON.stringify(viewNamed)) { setViewNamed(seen); setTabNamed(false); }
   }, [adminSearch]); // eslint-disable-line react-hooks/exhaustive-deps
   // In the garden an outside page lands on its place's own view: the review list on the Hall's, any page whose place
-  // has a `page` view on that view (its old address, ?tab=outside, keeps working).
-  const movesTo = garden && (password || hasAdminAccess(user)) && activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
+  // has a `page` view on that view (its old address, ?tab=outside, keeps working). A device never told whether the village
+  // has its garden on hears that first: a page moved into a garden that is off could not be found again.
+  const hearing = gardenNow.phase === "reading";
+  const movesTo = garden && !hearing && (password || hasAdminAccess(user)) && activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
   useEffect(() => {
     if (!movesTo) return;
     const to = movesTo.path === "/admin/review" ? hallFromReview(movesTo.search ? `?${movesTo.search}` : "") : landingOf(movesTo, window.location.hash);
@@ -7529,7 +7531,7 @@ export default function Admin() {
   // review list is the Hall's own page.
   const outside = activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
   if (activeTab === OUTSIDE_TAB && !garden && !loading) return <Redirect to={outside ? `${outside.href}${window.location.hash}` : "/admin"} replace />;
-  if (outside && (outside.path === "/admin/review" || landingOf(outside))) return null;
+  if (outside && password && (hearing || outside.path === "/admin/review" || landingOf(outside))) return null;
   const left = leftAdminTarget(activeTab);
   if (left) return <Redirect to={left} replace />;
   if (!password) {
