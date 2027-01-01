@@ -30,7 +30,10 @@
  *                          already gone, so its audience is its active
  *                          enrollments and their facts say what to write.
  *   gathering_published    put the host on `gathering.host` for the next
- *                          evening.
+ *                          evening. A gathering put back on after it was
+ *                          called off also goes back to everyone still going:
+ *                          `gathering.changed` with a REQUEST `.ics` at a
+ *                          higher SEQUENCE, and their reminders start again.
  *
  * ── EVERY POST HAS A STABLE KEY, SO A RETRIED TRIGGER SENDS ONCE ───────────
  *
@@ -38,7 +41,9 @@
  *                 own key, so the tick sees the step as posted; a second yes
  *                 after a "can't make it" is a new round, `...:r<n>`
  *   changed       ev:<id>:<occ>:changed:<sequence>:<person>
- *   cancelled     ev:<id>:<occ>:cancelled:<person>
+ *   cancelled     ev:<id>:<occ>:cancelled:<person>, and `...:r<n>` once the
+ *                 person's journey is in a later round (said yes again, or the
+ *                 gathering was put back on), so each calling-off is one notice
  *   waitlisted    ev:<id>:<occ>:waitlisted:<person>:<joined at>
  *   promoted      ev:<id>:<occ>:promoted:<person>:<seated at>
  *
@@ -501,9 +506,11 @@ async function postCancellations(run: Run, eventId: string, notices: Notice[]): 
   const sequence = (await readEventComms(run.pool, eventId)).icsSequence + 1;
   let posted = 0;
   for (const { person, g } of notices) {
+    const e = await enrollmentFor(run.pool, GATHERING_GOING_JOURNEY, person.contactId, subjectRef.event(eventId, g.occurrenceKey));
+    const round = Number(e?.facts.round ?? 0);
     const r = await postLetter(run, person, {
       templateKey: "gathering.cancelled",
-      key: evKey(g, "cancelled", person.personKey),
+      key: evKey(g, "cancelled", person.personKey, ...(round ? [`r${round}`] : [])),
       origin: "event.cancelled",
       urgent: false,
       expiresAt: g.startsAt,
@@ -699,9 +706,56 @@ export async function onGatheringChanged(
 
 // ── Going live ──────────────────────────────────────────────────────────────
 
+/**
+ * A gathering that was called off is on again, and the people still down as
+ * going were told it was off. Each one whose journey the calling-off stopped
+ * joins it again in a new round and is sent the plan as it stands. Anybody
+ * else (a first publication, a journey stopped for another reason, a trigger
+ * delivered twice) is left as they are. It takes no fee.
+ */
+async function welcomeBack(run: Run, row: CalendarRow): Promise<number> {
+  const back: Array<{ person: Person; g: GatheringSnapshot; enrollmentId: string }> = [];
+  for (const a of await goingAnswers(run.pool, row.id)) {
+    const occ = occurrenceOf(row, a.occurrenceKey, run.tz);
+    if (!occ || occ.cancelled) continue;
+    const g = snapshotOf(row, occ);
+    if (!notEnded(g, run.now)) continue;
+    const person = await personFor(run.pool, a.personKey, false);
+    if (!person) continue;
+    const subject = subjectRef.event(row.id, g.occurrenceKey);
+    const e = await enrollmentFor(run.pool, GATHERING_GOING_JOURNEY, person.contactId, subject);
+    if (!e || e.state !== "stopped" || e.stopReason !== "gathering_cancelled") continue;
+    await enroll({ getPool: () => run.pool }, { journeyKey: GATHERING_GOING_JOURNEY, contactId: person.contactId, subjectRef: subject });
+    await updateGatheringFacts(run.pool, e.id, (f) => ({
+      ...f,
+      round: Number(f.round ?? 0) + 1,
+      // The email below carries the calendar file, so no confirmation follows it.
+      stepOverrides: { ...((f.stepOverrides as Record<string, unknown> | undefined) ?? {}), confirm: { skip: true } },
+    }));
+    back.push({ person, g, enrollmentId: e.id });
+  }
+  // While the time is being voted, the vote's own emails speak (5.10).
+  if (!back.length || (await openTimePollMode(run.pool, row.id))) return 0;
+  const sequence = await bumpIcsSequence(run.pool, row.id);
+  for (const { person, g, enrollmentId } of back) {
+    await postLetter(run, person, {
+      templateKey: "gathering.changed",
+      key: evKey(g, "changed", sequence, person.personKey),
+      origin: "event.changed",
+      urgent: false,
+      expiresAt: g.startsAt,
+      values: await valuesFor(run, g, person),
+      ics: { method: "REQUEST", sequence, gathering: g },
+    });
+    await updateGatheringFacts(run.pool, enrollmentId, (f) => ({ ...f, told: toldOf(g, sequence) }));
+  }
+  return back.length;
+}
+
 export async function onGatheringPublished(run: Run, eventId: string): Promise<string | null> {
   const row = await getCalendarRow(run.pool, eventId);
   if (!row || row.status !== "scheduled") return null;
+  await welcomeBack(run, row);
   const next = nextOccurrence(row, run.tz, run.now);
   return next ? ensureHostEnrollment(run, row, next.occurrenceKey) : null;
 }

@@ -258,6 +258,8 @@ export interface GatheringEnrollment {
   contactId: string;
   subjectRef: string;
   state: string;
+  /** Why it stopped. Read by `enrollmentFor` only. */
+  stopReason?: string | null;
   facts: Record<string, unknown>;
 }
 
@@ -267,6 +269,7 @@ const toEnrollment = (r: RowDataPacket): GatheringEnrollment => ({
   contactId: String(r.contact_id),
   subjectRef: String(r.subject_ref),
   state: String(r.state),
+  stopReason: r.stop_reason ? String(r.stop_reason) : null,
   facts: objectOf(r.facts),
 });
 
@@ -292,7 +295,7 @@ export async function activeEnrollmentsOn(
 /** One person's enrollment on one journey and subject, whatever its state, or null. */
 export async function enrollmentFor(pool: Pool, journeyKey: string, contactId: string, subjectRef: string): Promise<GatheringEnrollment | null> {
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: comms_enrollments, one row by its unique key
-    "SELECT id, journey_key, contact_id, subject_ref, state, facts FROM comms_enrollments " +
+    "SELECT id, journey_key, contact_id, subject_ref, state, stop_reason, facts FROM comms_enrollments " +
       "WHERE village_id = ? AND journey_key = ? AND contact_id = ? AND subject_ref = ? LIMIT 1",
     [VILLAGE, journeyKey, contactId, subjectRef],
   );
