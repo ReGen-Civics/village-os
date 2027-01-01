@@ -30,12 +30,12 @@ beforeAll(async () => {
   const app = express();
   app.use(readOnlyMark());
   app.get("/reads", async (_req, res) => {
-    await pool.query("SELECT 1");
+    await pool.query("SELECT 1"); // module-review-ok: a fake pool that only records the words it was sent
     res.json({ marked: readOnlyReason() !== null });
   });
   app.get("/writes", async (_req, res) => {
     try {
-      await pool.query("UPDATE rooms SET closed = 1");
+      await pool.query("UPDATE rooms SET closed = 1"); // module-review-ok: a fake pool that only records the words it was sent
       res.json({ ok: true });
     } catch {
       res.status(500).json({ error: "failed" });
@@ -43,14 +43,14 @@ beforeAll(async () => {
   });
   // A handler that swallows the failure and answers anyway, as a record of a read does.
   app.get("/swallows", async (_req, res) => {
-    await pool.query("INSERT INTO health_events (id) VALUES (1)").catch(() => undefined);
+    await pool.query("INSERT INTO health_events (id) VALUES (1)").catch(() => undefined); // module-review-ok: a fake pool that only records the words it was sent
     res.json({ ok: true });
   });
   app.get("/limited", async (_req, res) => {
     res.json({ state: await limitState(pool, "b", 5, 1000) });
   });
   app.get("/asks-again", async (_req, res) => {
-    const r = await fetch(`${base}/swallows`, { headers: carriedReadOnlyHeaders() });
+    const r = await fetch(`${base}/swallows`, { headers: carriedReadOnlyHeaders() }); // module-review-ok: this suite's own loopback server, not an outbound call
     carryWriteRefused(r.headers);
     res.json(await r.json());
   });
@@ -62,7 +62,7 @@ beforeAll(async () => {
 afterAll(() => new Promise<void>((done) => void server.close(() => done())));
 beforeEach(() => void (ran.length = 0));
 
-const marked = (p: string, method = "GET") => fetch(`${base}${p}`, { method, headers: readOnlyHeaders() });
+const marked = (p: string, method = "GET") => fetch(`${base}${p}`, { method, headers: readOnlyHeaders() }); // module-review-ok: this suite's own loopback server, not an outbound call
 const writes = () => ran.filter((s) => /^(INSERT|UPDATE|DELETE)/.test(s));
 
 describe("a read that only reads", () => {
@@ -95,11 +95,11 @@ describe("a read that only reads", () => {
 
   it("changes nothing for a request without the mark", async () => {
     for (const p of ["/writes", "/swallows", "/asks-again"]) {
-      const r = await fetch(`${base}${p}`);
+      const r = await fetch(`${base}${p}`); // module-review-ok: this suite's own loopback server, not an outbound call
       expect([p, r.status, writeWasRefused(r.headers)]).toEqual([p, 200, false]);
     }
     expect(writes()).toHaveLength(3);
-    expect(await (await fetch(`${base}/reads`)).json()).toEqual({ marked: false });
+    expect(await (await fetch(`${base}/reads`)).json()).toEqual({ marked: false }); // module-review-ok: this suite's own loopback server, not an outbound call
   });
 });
 
