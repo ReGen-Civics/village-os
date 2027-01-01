@@ -199,12 +199,15 @@ export async function seatChargeFor(
 }
 
 export type ChargeResult =
-  /** `charged` is MINOR units, the number that was posted. A route that puts it in front of a member divides by the token's scale first. */
-  | { ok: true; charged: number; tokenType: string | null; duplicate: boolean }
+  /**
+   * `charged` is MINOR units, the number that was posted. A route that puts it in front of a member divides by the token's scale first.
+   * `row` is the charge this answer rests on, as it was claimed: the caller asks whether that very charge still stands (`keepFee`).
+   */
+  | { ok: true; charged: number; tokenType: string | null; duplicate: boolean; row: SeatChargeRow | null }
   /** `price_changed`: the gathering asks something other than the price the person agreed to. With no reason, the ledger refused the post. */
   | { ok: false; error: string; reason?: "price_changed" };
 
-const FREE: ChargeResult = { ok: true, charged: 0, tokenType: null, duplicate: false };
+const FREE: ChargeResult = { ok: true, charged: 0, tokenType: null, duplicate: false, row: null };
 
 /**
  * Claim the place's charge row under a row lock, so two taps cannot both
@@ -227,7 +230,7 @@ async function claimCharge(
     const existing = existingRows[0] ? toRow(existingRows[0]) : null;
     if (existing?.status === "held") {
       await conn.commit();
-      return { done: { ok: true, charged: existing.amount, tokenType: existing.tokenType, duplicate: true } };
+      return { done: { ok: true, charged: existing.amount, tokenType: existing.tokenType, duplicate: true, row: existing } };
     }
     if (agreed !== undefined && !sameSeatPrice(agreed, price)) {
       await conn.rollback();
@@ -276,7 +279,9 @@ async function claimCharge(
  * On a refused post NOTHING is left behind: a row born for this attempt is
  * deleted and a reused row is put back exactly as it was. A charge row that
  * survives is a charge that provably landed, which is what lets the escrow
- * reconciliation compare the two sides and mean something.
+ * reconciliation compare the two sides and mean something. Only this attempt's
+ * own sequence number is undone: a row that has moved on to a later one is
+ * another call's charge.
  *
  * ── THE PRICE SOMEBODY AGREED TO ─────────────────────────────────────────────
  *
@@ -310,11 +315,11 @@ export async function chargeForPlace(
 
   const undo = async () => {
     if (!previous) {
-      await pool.query("DELETE FROM event_seat_charges WHERE id = ? AND status = 'held'", [claimed.id]); // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
+      await pool.query("DELETE FROM event_seat_charges WHERE id = ? AND status = 'held' AND charge_seq = ?", [claimed.id, claimed.chargeSeq]); // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
     } else {
       await pool.query( // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
-        "UPDATE event_seat_charges SET status = ?, charge_seq = ?, token_type = ?, amount = ?, settled_at = ? WHERE id = ? AND status = 'held'",
-        [previous.status, previous.chargeSeq, previous.tokenType, previous.amount, new Date(), claimed.id],
+        "UPDATE event_seat_charges SET status = ?, charge_seq = ?, token_type = ?, amount = ?, settled_at = ? WHERE id = ? AND status = 'held' AND charge_seq = ?",
+        [previous.status, previous.chargeSeq, previous.tokenType, previous.amount, new Date(), claimed.id, claimed.chargeSeq],
       );
     }
   };
@@ -346,7 +351,7 @@ export async function chargeForPlace(
     const asked = fromLedgerUnits(claimed.tokenType, claimed.amount);
     return { ok: false, ...refusalWords("event.oneAsksBalanceDoesNot", "This one asks for {asked} {name} and your balance does not cover it", { asked, name }) };
   }
-  return { ok: true, charged: claimed.amount, tokenType: claimed.tokenType, duplicate: result.duplicate };
+  return { ok: true, charged: claimed.amount, tokenType: claimed.tokenType, duplicate: result.duplicate, row: claimed };
 }
 
 export interface RefundResult {
@@ -355,6 +360,13 @@ export interface RefundResult {
   tokenType: string | null;
   /** True when this call lost the claim and only repaired. */
   alreadySettled: boolean;
+}
+
+/** Whether the village has kept this charge's fee: the row says so at this sequence number, or the keep leg is in the ledger once the row has moved on. */
+async function wasKept(pool: Pool, charge: SeatChargeRow): Promise<boolean> {
+  const now = await seatChargeFor(pool, charge.eventId, charge.userId, charge.occurrenceKey);
+  if (now?.chargeSeq === charge.chargeSeq) return now.status === "kept";
+  return ledgerEntryExists(pool, keysFor(charge).keep);
 }
 
 /**
@@ -367,7 +379,11 @@ export interface RefundResult {
  * ONLY A FEE THAT ARRIVED GOES BACK. The charge row is written before the pay
  * leg, and escrow holds everybody's fees together, so the pay leg is looked up
  * first. One that lands after that look is given back by the call that posted
- * it, which asks whether the place still stands (`rsvp`, `joinWaitlist`).
+ * it, which asks whether its own charge still stands (`keepFee`).
+ *
+ * `own` is a charge the caller holds from its claim. The refund is then for
+ * that charge, by its key and its amount, whatever the row says by now and
+ * whether or not there is still a row. Left out, the stored row is read.
  *
  * UNITS: this posts `existing.amount` unconverted, on purpose. It has to move
  * exactly what the pay leg moved, whatever scale that was, and the stored row
@@ -381,8 +397,9 @@ export async function refundPlace(
   userId: string,
   occurrenceKey: string,
   reason: string,
+  own?: SeatChargeRow,
 ): Promise<RefundResult> {
-  const existing = await seatChargeFor(pool, eventId, userId, occurrenceKey);
+  const existing = own ?? (await seatChargeFor(pool, eventId, userId, occurrenceKey));
   if (!existing) return { refunded: 0, tokenType: null, alreadySettled: false };
   if (existing.status === "kept") {
     // The gathering already happened and the village has it. Withdrawing an
@@ -391,10 +408,11 @@ export async function refundPlace(
   }
 
   const [claim] = await pool.query<any>(
-    "UPDATE event_seat_charges SET status = 'released', settled_at = NOW() WHERE id = ? AND status = 'held'",
-    [existing.id],
+    "UPDATE event_seat_charges SET status = 'released', settled_at = NOW() WHERE id = ? AND status = 'held' AND charge_seq = ?",
+    [existing.id, existing.chargeSeq],
   );
   const won = Number((claim as any)?.affectedRows ?? 0) > 0;
+  if (!won && (await wasKept(pool, existing))) return { refunded: 0, tokenType: existing.tokenType, alreadySettled: true };
   if (!(await ledgerEntryExists(pool, keysFor(existing).pay))) return { refunded: 0, tokenType: existing.tokenType, alreadySettled: !won };
 
   const r = await postTransfer(pool, {

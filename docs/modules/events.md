@@ -236,11 +236,14 @@ started. A charge that throws is handed back the same way. This holds at every
 door, since every door goes through `rsvp()`.
 
 **A fee is kept only for a place that still stands.** Once the fee is posted,
-`rsvp()` and `joinWaitlist` read the place again (`placeStands`,
-`server/repos/eventPlaces.ts`). When it was given up, or the gathering called
-off, while the fee was on its way, the fee goes back and the answer is
-`not_open`. A refund is paid only for a fee whose pay leg is in the ledger,
-because escrow holds everybody's fees together.
+`rsvp()` and `joinWaitlist` ask whether that payment's own charge still stands,
+at its own sequence number, and the place with it (`keepFee`,
+`server/lib/calendarCommunity.ts`). When the place was given up, or the
+gathering called off, while the fee was on its way, that very fee goes back, by
+the key and the amount it was claimed with, and the answer is `not_open`.
+Somebody who gave the place up and took it again in that moment has one place
+and one fee, and both answers say they are going. A refund is paid only for a fee whose
+pay leg is in the ledger, because escrow holds everybody's fees together.
 
 **Every exit refunds, idempotently at two layers.** An atomic claim on
 `event_seat_charges` decides the terminal exactly once; the keyed ledger leg

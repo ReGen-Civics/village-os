@@ -302,6 +302,53 @@ describe.skipIf(!configured)("a fee is kept only for a place that still stands",
     }
   });
 
+  it("a place given up and taken again while the first fee is on its way: one place, one fee, and giving it up returns that one", async () => {
+    await member("m-twice");
+    await gathering("ev-twice", 12);
+    let second: unknown;
+    const on = asTheFeeIsSent(async () => {
+      await withdrawRsvp(pool, "ev-twice", "m-twice");
+      second = await say("ev-twice", "m-twice", "going", shown(12));
+    });
+    expect(await say("ev-twice", "m-twice", "going", shown(12), undefined, on)).toMatchObject({ ok: true, duplicate: true, charged: 0 });
+    expect(second).toMatchObject({ ok: true, charged: units(12) });
+    expect(await credits("m-twice")).toBe(88);
+    expect(await seatChargeFor(pool, "ev-twice", "m-twice", "")).toMatchObject({ status: "held", chargeSeq: 2 });
+    expect(await answers("ev-twice")).toEqual(["m-twice going"]);
+    expect(await seatEscrowDrift(pool)).toEqual([]);
+    await withdrawRsvp(pool, "ev-twice", "m-twice");
+    expect(await credits("m-twice")).toBe(100);
+  });
+
+  it("the same when the balance covers one fee alone: the second answer's place and charge stand", async () => {
+    await member("m-once", 20);
+    await gathering("ev-once", 12);
+    const on = asTheFeeIsSent(async () => {
+      await withdrawRsvp(pool, "ev-once", "m-once");
+      expect(await say("ev-once", "m-once", "going", shown(12))).toMatchObject({ ok: true, charged: units(12) });
+    });
+    expect(await say("ev-once", "m-once", "going", shown(12), undefined, on)).toMatchObject({ ok: false, reason: "unpaid" });
+    expect(await credits("m-once")).toBe(8);
+    expect(await seatChargeFor(pool, "ev-once", "m-once", "")).toMatchObject({ status: "held", chargeSeq: 2 });
+    expect(await answers("ev-once")).toEqual(["m-once going"]);
+  });
+
+  it("a queue place left and joined again while the first fee is on its way: one place, one fee", async () => {
+    await member("m-sat");
+    await member("m-back");
+    await gathering("ev-back", 12, { capacity: 1 });
+    expect((await say("ev-back", "m-sat", "going")).ok).toBe(true);
+    const on = asTheFeeIsSent(async () => {
+      await leaveWaitlist(pool, "ev-back", "m-back");
+      expect(await joinWaitlist(pool, "ev-back", "m-back", undefined, shown(12))).toMatchObject({ ok: true, charged: units(12) });
+    });
+    expect(await joinWaitlist(on, "ev-back", "m-back", undefined, shown(12))).toMatchObject({ ok: true, duplicate: true, charged: 0 });
+    expect(await credits("m-back")).toBe(88);
+    expect(await seatChargeFor(pool, "ev-back", "m-back", "")).toMatchObject({ status: "held", chargeSeq: 2 });
+    expect(await leaveWaitlist(pool, "ev-back", "m-back")).toBe(true);
+    expect(await credits("m-back")).toBe(100);
+  });
+
   it("a fee that never arrived is not paid out of what others put in", async () => {
     await member("m-others");
     await member("m-short-left", 3);

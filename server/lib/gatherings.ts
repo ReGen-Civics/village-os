@@ -44,13 +44,13 @@ import {
   listCalendarItems,
   type CalendarViewer,
 } from "./calendar";
-import { firePromotionSink, promoteForCapacityChange, promoteWaitlist, type PromotedEntry } from "./calendarCommunity";
+import { firePromotionSink, keepFee, promoteForCapacityChange, promoteWaitlist, type PromotedEntry } from "./calendarCommunity";
 import { retryLostRace } from "../db/concurrency";
 import { chargeForPlace, heldSeatValue, refundAllPlaces, refundPlace, seatChargeFor, type ChargeResult, type SeatPrice } from "./eventSeats";
 // Village Comms: the one door to the email system. Every call fires after the
 // change it reports is written, and never throws (server/lib/commsSink.ts).
 import { commsSink } from "./commsSink";
-import { lockGathering, placeStands, revertSeat, type EarlierAnswer } from "../repos/eventPlaces";
+import { lockGathering, revertSeat, type EarlierAnswer } from "../repos/eventPlaces";
 import { forgetWindowMail, meetMeWindowIdsOf } from "../repos/meetMeWindows";
 import { gatheringTriggers } from "../../shared/comms/contracts";
 
@@ -485,7 +485,8 @@ async function putAnswerBack(pool: Pool, eventId: string, userId: string, occurr
  *
  * A fee that is refused (`unpaid`, `price_changed`) takes nothing and leaves
  * the answer as it was before the call (`putAnswerBack`), and so does a charge
- * that throws. A fee is kept only for a place that still stands once it is paid.
+ * that throws. A fee is kept only while its own charge, and the place with it,
+ * still stands once it is paid (`keepFee`).
  */
 export async function rsvp(
   pool: Pool,
@@ -636,12 +637,11 @@ export async function rsvp(
       }
       return { ok: false, reason: charge.reason ?? "unpaid", message: charge.error };
     }
-    // The place can be given up, or the gathering called off, while the fee is on its way. Both remove the place before they look for a fee
-    // to return, so whichever comes second returns it.
-    if (charge.charged > 0 && !(await placeStands(pool, eventId, userId, occ))) {
-      await refundPlace(pool, eventId, userId, occ, "The place was given up");
-      return { ok: false, reason: "not_open" };
-    }
+    // The place can be given up, and even taken again, or the gathering called off, while the fee is on its way.
+    const fee = charge.row ? await keepFee(pool, charge.row) : "kept";
+    if (fee === "gone") return { ok: false, reason: "not_open" };
+    // They are going by another answer, which carries its own fee and tells comms itself.
+    if (fee === "elsewhere") return { ok: true, status: wanted, goingCount, duplicate: true, charged: 0, tokenType: null };
     // Only now that the place is paid for: a refused fee hands the seat back above.
     commsSink.fire({ type: "rsvp_changed", eventId, occurrenceKey: occ, personKey: userId, status: wanted });
     return {

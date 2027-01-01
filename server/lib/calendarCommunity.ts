@@ -23,7 +23,7 @@ import {
   type SlotKind,
 } from "../../shared/gatherings";
 import { cleanRecurrence, iso } from "./calendar";
-import { chargeForPlace, keysFor, refundPlace, type ChargeResult, type SeatPrice } from "./eventSeats";
+import { chargeForPlace, keysFor, refundPlace, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
 import { ledgerEntryExists } from "./ledger";
 import { civilDateKey } from "../../shared/lunar";
 import { villageTimezone } from "./villageReaders";
@@ -192,6 +192,28 @@ export async function promoteForCapacityChange(pool: Pool, eventId: string): Pro
   }
 }
 
+// ── A fee and its own charge ─────────────────────────────────────────────────
+
+/**
+ * Asked once a fee is posted, by both calls that take one (`rsvp`, `joinWaitlist`): does the charge it was posted for still stand, at its
+ * own sequence number, and the place with it? Then the fee is kept. Otherwise that very fee goes back, by the charge's own key and amount.
+ *
+ * Whoever ends a charge marks its row first and looks for the fee second, and the fee is posted before this looks at the row. So one of the
+ * two always sees the other, and when both do, the ledger key lets one refund through.
+ *
+ *   kept       the place is this charge's
+ *   elsewhere  the fee went back, and this person has the place all the same, by another answer
+ *   gone       the fee went back, and there is no place
+ */
+export async function keepFee(pool: Pool, charge: SeatChargeRow): Promise<"kept" | "elsewhere" | "gone"> {
+  const { eventId, userId, occurrenceKey } = charge;
+  const now = await seatChargeFor(pool, eventId, userId, occurrenceKey);
+  const own = now?.chargeSeq === charge.chargeSeq && now.status !== "released";
+  if (own && (await placeStands(pool, eventId, userId, occurrenceKey))) return "kept";
+  await refundPlace(pool, eventId, userId, occurrenceKey, "The place was given up", charge);
+  return (await placeStands(pool, eventId, userId, occurrenceKey)) ? "elsewhere" : "gone";
+}
+
 // ── Joining and leaving the queue ────────────────────────────────────────────
 
 export type JoinWaitlistOutcome =
@@ -327,10 +349,9 @@ export async function joinWaitlist(
     return { ok: false, reason: charge.reason ?? "unpaid", message: charge.error };
   }
   // The same question `rsvp()` asks: a place given up while its fee was on the way gets the fee back.
-  if (charge.charged > 0 && !(await placeStands(pool, eventId, userId, occ))) {
-    await refundPlace(pool, eventId, userId, occ, "The place was given up");
-    return { ok: false, reason: "not_open" };
-  }
+  const fee = charge.row ? await keepFee(pool, charge.row) : "kept";
+  if (fee === "gone") return { ok: false, reason: "not_open" };
+  if (fee === "elsewhere") return { ok: true, position: queued.position, waiting: queued.waiting, duplicate: true, charged: 0, tokenType: null };
   // Fired here and not in the route: only this function knows the evening the
   // place is for, once a one-off's stray occurrence key has been read as "".
   if (!queued.duplicate) commsSink.fire({ type: "waitlist_joined", eventId, occurrenceKey: queued.occ, personKey: userId });

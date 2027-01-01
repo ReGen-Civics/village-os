@@ -121,14 +121,22 @@ class Village {
       for (const r of waiting) r.left_at = "now";
       return [{ affectedRows: waiting.length }];
     }
+    if (sql.startsWith("UPDATE event_waitlist SET promoted_at = NULL, left_at = NULL")) { Object.assign(this.queue.find((r) => r.id === p[0])!, { promoted_at: null, left_at: null, created_at: `later ${++this.clock}` }); return [{}]; }
     if (sql.startsWith("UPDATE event_waitlist SET promoted_at")) { this.queue.find((r) => r.id === p[0])!.promoted_at = "now"; return [{}]; }
     if (sql.startsWith("SELECT * FROM event_seat_charges")) return [place(this.charges, 0, 1, 2)];
     if (sql.startsWith("INSERT INTO event_seat_charges")) { this.charges.push({ id: p[0], event_id: p[1], user_id: p[2], occurrence_key: p[3], token_type: p[4], amount: p[5], status: "held", charge_seq: 1 }); return [{}]; }
-    if (sql.startsWith("DELETE FROM event_seat_charges")) { this.charges = this.charges.filter((r) => r.id !== p[0] || r.status !== "held"); return [{}]; }
+    // A charge is ended by its id, while it is held, and by its sequence number when the statement names one.
+    const mine = (id: number) => this.charges.find((r) => r.id === p[id] && r.status === "held" && (!sql.endsWith("AND charge_seq = ?") || r.charge_seq === p[id + 1]));
+    if (sql.startsWith("DELETE FROM event_seat_charges WHERE id = ?")) { const held = mine(0); this.charges = this.charges.filter((r) => r !== held); return [{}]; }
     if (sql.startsWith("UPDATE event_seat_charges SET status = 'released'")) {
-      const held = this.charges.find((r) => r.id === p[0] && r.status === "held");
+      const held = mine(0);
       if (held) held.status = "released";
       return [{ affectedRows: held ? 1 : 0 }];
+    }
+    if (sql.startsWith("UPDATE event_seat_charges SET status = ?, charge_seq = ?")) {
+      const held = mine(5);
+      if (held) Object.assign(held, { status: p[0], charge_seq: p[1], token_type: p[2], amount: p[3] });
+      return [{}];
     }
     if (sql.startsWith("UPDATE event_seat_charges SET status = 'held'")) { Object.assign(this.charges.find((r) => r.id === p[3])!, { status: "held", charge_seq: p[0], token_type: p[1], amount: p[2] }); return [{}]; }
     throw new Error(`an unexpected statement: ${sql}`);
@@ -384,6 +392,39 @@ describe("a fee is kept only for a place that still stands", () => {
     expect(v.charges).toMatchObject([{ status: "held", charge_seq: 2 }]);
   });
 
+  it("a place given up and taken again while the first fee was on the way: one place, one fee, and both answers say going", async () => {
+    let second: unknown;
+    purse.before = async () => { await withdrawRsvp(v.pool, "ev", "ana"); second = await going(shown(12)); };
+    expect(await going(shown(12))).toEqual({ ok: true, status: "going", goingCount: 1, duplicate: true, charged: 0, tokenType: null });
+    expect(second).toMatchObject({ ok: true, charged: 12 });
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([88, 12]);
+    expect(v.charges).toMatchObject([{ status: "held", charge_seq: 2 }]);
+    expect(v.rsvps).toMatchObject([{ user_id: "ana", status: "going" }]);
+    expect(told, "one answer, told once").toEqual(["rsvp_changed ana withdrawn", "rsvp_changed ana going"]);
+    // Giving that place up returns the one fee there is.
+    await withdrawRsvp(v.pool, "ev", "ana");
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([100, 0]);
+  });
+
+  it("and when the balance covers one fee alone, the first is refused and the second answer's place and charge stand", async () => {
+    purse.left["mem:ana"] = 20;
+    purse.before = async () => { await withdrawRsvp(v.pool, "ev", "ana"); await going(shown(12)); };
+    expect(await going(shown(12))).toMatchObject({ ok: false, reason: "unpaid" });
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([8, 12]);
+    expect(v.charges).toMatchObject([{ status: "held", charge_seq: 2 }]);
+    expect(v.of("ana")?.status).toBe("going");
+  });
+
+  it("the same with a charge row that was there before: the refused one leaves the later one as it is", async () => {
+    await going(shown(12));
+    await withdrawRsvp(v.pool, "ev", "ana");
+    purse.left["mem:ana"] = 20;
+    purse.before = async () => { await withdrawRsvp(v.pool, "ev", "ana"); await going(shown(12)); };
+    expect(await going(shown(12))).toMatchObject({ ok: false, reason: "unpaid" });
+    expect(purse.left["mem:ana"]).toBe(8);
+    expect(v.charges).toMatchObject([{ status: "held", charge_seq: 3 }]);
+  });
+
   it("a fee that never arrived is not paid out of what others put in", async () => {
     purse.left[ESCROW] = 24;
     purse.before = () => withdrawRsvp(v.pool, "ev", "cai");
@@ -417,6 +458,16 @@ describe("a place in the queue", () => {
     purse.before = () => leaveWaitlist(v.pool, "ev", "ana");
     expect(await queueFor()).toEqual({ ok: false, reason: "not_open" });
     expect(purse.left["mem:ana"]).toBe(100);
+  });
+
+  it("left and joined again while the first fee was on the way: one place, one fee", async () => {
+    let second: unknown;
+    purse.before = async () => { await leaveWaitlist(v.pool, "ev", "ana"); second = await queueFor(shown(12)); };
+    expect(await queueFor(shown(12))).toMatchObject({ ok: true, duplicate: true, charged: 0 });
+    expect(second).toMatchObject({ ok: true, charged: 12 });
+    expect(purse.left["mem:ana"]).toBe(88);
+    expect(v.charges).toMatchObject([{ status: "held", charge_seq: 2 }]);
+    expect(v.queue).toMatchObject([{ user_id: "ana", left_at: null }]);
   });
 
   it("is handed back when the charge throws", async () => {
