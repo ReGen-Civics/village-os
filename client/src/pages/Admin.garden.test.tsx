@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * ADMIN IS THE GARDEN, for every village and every admin (the old dashboard went in December 2026).
+ * ADMIN IS THE GARDEN, the main admin (the old dashboard is the backup: Admin.gardenDial.test.tsx).
  *
  * The garden's own behaviour is held by gardenMount/AdminGardenShell.test.tsx. This file renders `Admin()` signed in and
  * holds what only the page decides:
@@ -8,7 +8,6 @@
  *   HOME        an address that names no tab opens on the grounds, asking nothing first.
  *   OLD LINKS   an address that names a tab opens that tab's page inside its place, or the view that serves it now. The
  *               way back clears the tab from the address, and a door writes one.
- *   THE OLD CHOICE  a device that remembered the old dashboard opens on the garden, with one plain line, until "Got it".
  *   NOTHING LOST    leaving a page with unsaved edits asks first, however a person leaves.
  */
 import { useEffect } from "react";
@@ -43,6 +42,7 @@ function serve() {
     vi.fn(async (url: unknown) => {
       const u = String(url);
       asked.push(u);
+      if (u.endsWith("/admin/variables")) return { ok: true, status: 200, json: async () => ({ categories: [{ variables: [{ key: "platform.admin_garden", value: "true" }] }] }) };
       if (u.endsWith("/admin/modules")) return { ok: !!modules, status: modules ? 200 : 500, json: async () => ({ modules }) };
       if (u.endsWith("/admin/integrations")) return { ok: true, status: 200, json: async () => ({ cards }) };
       return { ok: true, status: 200, json: async () => ({}) };
@@ -330,63 +330,6 @@ describe("Admin(): the page is the garden", () => {
     expect(document.querySelector("[data-garden-pages] main")).toBeTruthy();
   });
 
-});
-
-describe("Admin(): a device that remembered the old dashboard", () => {
-  const KEY = "admin.gardenOldAdmin:7";
-  const line = () => document.querySelector("[data-old-admin-gone]");
-
-  it("opens on the garden, on the page the link named, with one plain line, and forgets the choice at Got it, not before", async () => {
-    localStorage.setItem(KEY, "1");
-    serve();
-    window.history.replaceState({}, "", "/admin?tab=faqs");
-    render(<Admin />);
-    await waitFor(() => expect(tabDrawn("faqs")).toBe(true));
-    expect(line()?.textContent).toContain("The old admin dashboard has gone.");
-    expect(line()?.getAttribute("role")).toBe("status");
-    expect(line()?.textContent).toContain("Search Admin lists them all");
-    expect(screen.queryByRole("alert")).toBeNull();
-    // Left before it was read, it is there the next time.
-    expect(localStorage.getItem(KEY)).toBe("1");
-    cleanup();
-    render(<Admin />);
-    await waitFor(() => expect(line()).toBeTruthy());
-    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
-    expect(line()).toBeNull();
-    expect(localStorage.getItem(KEY)).toBeNull();
-    // Once: the next visit says nothing.
-    cleanup();
-    render(<Admin />);
-    await waitFor(() => expect(tabDrawn("faqs")).toBe(true));
-    expect(line()).toBeNull();
-  });
-
-  it("says it too where the village had kept everybody on the old dashboard, and forgets that at Got it", async () => {
-    localStorage.setItem("admin.gardenDial", "0");
-    localStorage.setItem("admin.look", "day");
-    serve();
-    window.history.replaceState({}, "", "/admin");
-    render(<Admin />);
-    await waitFor(() => expect(line()).toBeTruthy());
-    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
-    expect(line()).toBeNull();
-    expect(localStorage.getItem("admin.gardenDial")).toBeNull();
-    // Nothing else the device keeps is touched.
-    expect(localStorage.getItem("admin.look")).toBe("day");
-  });
-
-  it("says nothing to a person who never chose it, nor to another person on the same device", async () => {
-    localStorage.setItem("admin.gardenOldAdmin:8", "1");
-    localStorage.setItem(KEY, "0");
-    serve();
-    window.history.replaceState({}, "", "/admin");
-    render(<Admin />);
-    await waitFor(() => expect(garden()).toBeTruthy());
-    expect(line()).toBeNull();
-    expect(localStorage.getItem("admin.gardenOldAdmin:8")).toBe("1");
-    // And there is no door to a dashboard that is not there.
-    expect(screen.queryByText(/old admin/i)).toBeNull();
-  });
 });
 
 describe("Admin(): every old address lands in the garden", () => {

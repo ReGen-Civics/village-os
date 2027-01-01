@@ -21,7 +21,7 @@ afterEach(() => {
 
 describe("On this device", () => {
   it("opens Admin on the Fire once its box is ticked, and on the grounds again when it is not", () => {
-    render(<FeelSettings />);
+    render(<FeelSettings garden />);
     const box = screen.getByRole("checkbox", { name: "Open on the Fire instead of the grounds" }) as HTMLInputElement;
     expect([box.checked, firstSearch()]).toEqual([false, ""]);
     fireEvent.click(box);
@@ -33,7 +33,7 @@ describe("On this device", () => {
   it("shows the short tour again from its first step, even where the tour was switched off", () => {
     localStorage.setItem("admin.tourSeen", "1");
     localStorage.setItem("admin.feel.tour", "0");
-    render(<><TourCard /><FeelSettings /></>);
+    render(<><TourCard /><FeelSettings garden /></>);
     expect(screen.queryByRole("region", { name: "Tour" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Replay the short tour" }));
     expect(screen.getByRole("region", { name: "Tour" }).textContent).toContain("Step 1 of");
@@ -42,7 +42,7 @@ describe("On this device", () => {
   });
 
   it("holds no switch that hides pages: whoever holds Admin sees the whole map", () => {
-    render(<FeelSettings />);
+    render(<FeelSettings garden />);
     expect(screen.queryByText(/everything/i)).toBeNull();
     expect(screen.getAllByRole("checkbox")).toHaveLength(5);
   });

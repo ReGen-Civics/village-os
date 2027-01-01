@@ -34,6 +34,9 @@ export function memberOpenView(place: GardenPlaceKey, go: (url: string) => void 
   return (next: string, params?: Readonly<Record<string, string>>) => go(viewAddress(place, next, params ?? {}));
 }
 
+/** A view's words, which a place declares as plain text or as a message. */
+const say = (i18n: { _: (m: Exclude<PlaceWords, string>) => string }, w: PlaceWords = ""): string => (typeof w === "string" ? w : i18n._(w));
+
 /** Whether a person without an admin sign-in may open this view of a place open to them (shared/gardenOpensTo.ts). */
 const mayOpenHere = (place: GardenPlaceKey, view: string): boolean => memberMayOpenView(place as AdminPlace, view);
 
@@ -64,7 +67,6 @@ export function MemberPlaceViews({ view }: { view: OpenView }) {
     .filter((v) => !v.hidden || VIEW_HOMES.some((r) => r.from === `${view.place}:${v.key}`))
     .filter((v) => mayOpenHere(view.place, v.key));
   if (views.length < 2) return null;
-  const words = (w: PlaceWords): string => (typeof w === "string" ? w : i18n._(w));
   return (
     <nav aria-label={t({ message: "This place's pages", context: "member garden, the row of a place's own pages" })} className="flex flex-wrap items-center gap-2" data-place-views="">
       {views.map((v) => {
@@ -72,7 +74,7 @@ export function MemberPlaceViews({ view }: { view: OpenView }) {
         return (
           <a key={v.key} href={viewAddress(view.place, v.key)} data-place-view={v.key} aria-current={here ? "page" : undefined}
             className={`inline-flex min-h-[44px] items-center rounded-lg border px-3 text-sm font-medium ${here ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}>
-            {words(v.label)}
+            {say(i18n, v.label)}
           </a>
         );
       })}
@@ -130,14 +132,13 @@ export default function MemberGarden({ personKey, villageName, places, doors, on
   const moves = useGateMoves(gateOpen && !view, token);
   // Who holds each place, on every one of them: the open ones, and the closed ones this person could ask to hold.
   const holders = usePlaceHolders(!view, token);
-  const states: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) =>
-    open.has(place) && doors[place] ? { place, href: doors[place], holders: holders?.[place], ...(place === "gate" && moves !== null ? { waiting: moves } : {}) } : { place, closed: true, holders: holders?.[place], onAsk: () => ask(place) },
-  );
+  const states = GARDEN_PLACE_KEYS.map((place): GardenPlaceState => ({
+    place,
+    holders: holders?.[place],
+    ...(open.has(place) && doors[place] ? { href: doors[place], ...(place === "gate" && moves !== null ? { waiting: moves } : {}) } : { closed: true, onAsk: () => ask(place) }),
+  }));
   // The open page's own name, for the line that stands in its place when it cannot be drawn (gardenRead.tsx).
-  const roomName = (v: OpenView): string => {
-    const label = viewsOf(v.place, true).find((x) => x.key === v.view)?.label ?? "";
-    return typeof label === "string" ? label : i18n._(label);
-  };
+  const roomName = (v: OpenView): string => say(i18n, viewsOf(v.place, true).find((x) => x.key === v.view)?.label);
   const View = view ? lazyPart<PlaceViewProps>(view.place, "View") : null; // i18n-ok: key, the name of the export lazyPart loads
   const band = (
     <StatusBand
@@ -168,7 +169,7 @@ export default function MemberGarden({ personKey, villageName, places, doors, on
               {/* The way back, the same control in the same corner of every place (garden/GroundsBack.tsx). */}
               <GroundsBack href="/admin" />
               <MemberPlaceViews view={view} />
-              <RoomCatch name={roomName(view)} of={`${view.place}|${view.view}|${JSON.stringify(view.params)}`}>
+              <RoomCatch name={roomName(view)} of={JSON.stringify(view)}>
               <Suspense fallback={null}>
                 <View view={view.view} params={view.params} token={token} onOpenTab={(tab) => window.location.assign(`/admin?tab=${encodeURIComponent(tab)}`)} onOpenView={memberOpenView(view.place)} mayOpen={(v) => mayOpenHere(view.place, v)} />
               </Suspense>

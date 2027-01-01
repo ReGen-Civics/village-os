@@ -104,7 +104,7 @@
 :is(.admin-root.sheet-night, .garden) :is(.border-teal-deep, .hover\:border-teal-deep:hover, .hover\:border-teal-deep\/40:hover, .focus\:border-teal-deep\/40:focus) {
   border-color: var(--ring);
 }
-:is(.admin-root.sheet-night, .garden) :is(.ring-teal-deep, .focus\:ring-teal-deep:focus, .focus\:ring-teal-deep\/40:focus, .focus\:ring-gray-300:focus, .focus-visible\:ring-teal-deep:focus-visible, .focus-visible\:ring-teal-deep\/40:focus-visible) {
+:is(.admin-root.sheet-night, .garden) :is(.ring-teal-deep, .ring-teal-deep\/30, .focus\:ring-teal-deep\/30:focus, .focus\:ring-teal-deep:focus, .focus\:ring-teal-deep\/40:focus, .focus\:ring-gray-300:focus, .focus-visible\:ring-teal-deep:focus-visible, .focus-visible\:ring-teal-deep\/40:focus-visible) {
   --tw-ring-color: var(--ring);
 }
 
@@ -204,4 +204,14 @@
   overflow-wrap: normal;
   white-space: nowrap;
   min-width: 7.5rem;
+}
+
+/*
+ * THE OLD DASHBOARD ON A PHONE: room under a page for its section bar (AdminMobileNav.tsx), the home indicator included. Only
+ * a page beside that bar: the garden keeps its own room. Unlayered, so it wins over the page's padding utility.
+ */
+@media (max-width: 1023px) {
+  [data-admin-phone-nav] ~ main.admin-fit {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
 }

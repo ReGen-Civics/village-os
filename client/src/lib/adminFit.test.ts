@@ -89,6 +89,7 @@ describe("every admin tab fits a phone", () => {
   });
 
   it("every button to a room names its tab", () => {
+    expect(admin, "the old dashboard's rail").toMatch(/title=\{label\} data-admin-tab=\{key\}/);
     const shell = read("client/src/components/admin/gardenMount/AdminGardenShell.tsx");
     // The rooms of a place, the ones its page holds, and the ones under More rooms: each opens a tab, and says which.
     const opens = shell.match(/onOpenTab\(key\)/g) ?? [];

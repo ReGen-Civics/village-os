@@ -209,7 +209,7 @@ describe("the phone's corner where no shell is drawn", () => {
     vi.unstubAllGlobals();
   });
 
-  it("stands 0.75rem clear of Admin's own foot, measured: the garden's bar", async () => {
+  it("stands 0.75rem clear of Admin's own foot, measured: the garden's bar, or the old admin's", async () => {
     window.history.replaceState(null, "", "/admin");
     const foot = document.createElement("div");
     foot.setAttribute("data-kit-foot", "");
@@ -230,7 +230,7 @@ describe("the phone's corner where no shell is drawn", () => {
 
   it("reads no reach from a bar that is not drawn", () => {
     const bar = document.createElement("div");
-    bar.setAttribute("data-kit-foot", "");
+    bar.setAttribute("data-admin-bottom-bar", "");
     document.body.appendChild(bar);
     expect(footReach()).toBe(0);
   });

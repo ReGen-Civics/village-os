@@ -64,7 +64,7 @@ describe("the way back to the grounds", () => {
     const onHome = vi.fn();
     const { container } = render(
       <AdminGardenShell personKey="u1" villageName="Willow Bend" tabs={ADMIN_TABS} launch={null} groups={navGroups(true)} tab={how.tab ?? null} view={how.view ?? null}
-        onOpenTab={vi.fn()} onOpenView={vi.fn()} token="tok" onHome={onHome} header={() => null} pagesClass="admin-root sheet-night">
+        onOpenTab={vi.fn()} onOpenView={vi.fn()} token="tok" onHome={onHome} onSeeOldAdmin={vi.fn()} header={() => null} pagesClass="admin-root sheet-night">
         <main>the old page</main>
       </AdminGardenShell>,
     );
@@ -86,7 +86,7 @@ describe("the way back to the grounds", () => {
     const onHome = vi.fn();
     const { container } = render(
       <AdminGardenShell personKey="u1" villageName="Willow Bend" tabs={ADMIN_TABS} launch={null} groups={navGroups(true)} tab={how.tab ?? null} view={how.view ?? null}
-        onOpenTab={vi.fn()} onOpenView={vi.fn()} token="tok" onHome={onHome} header={(_room, _inline, phone) => <header>{phone?.back}</header>} pagesClass="admin-root sheet-night">
+        onOpenTab={vi.fn()} onOpenView={vi.fn()} token="tok" onHome={onHome} onSeeOldAdmin={vi.fn()} header={(_room, _inline, phone) => <header>{phone?.back}</header>} pagesClass="admin-root sheet-night">
         <main>the old page</main>
       </AdminGardenShell>,
     );
@@ -118,7 +118,7 @@ describe("the way back to the grounds", () => {
       const how = opening(place);
       const { container } = render(
         <AdminGardenShell personKey="u1" villageName="Willow Bend" tabs={ADMIN_TABS} launch={null} groups={navGroups(true)} tab={how.tab ?? null} view={how.view ?? null}
-          onOpenTab={vi.fn()} onOpenView={vi.fn()} token="tok" onHome={vi.fn()} header={() => null} pagesClass="admin-root sheet-night" find={<input aria-label="Find" />}>
+          onOpenTab={vi.fn()} onOpenView={vi.fn()} token="tok" onHome={vi.fn()} onSeeOldAdmin={vi.fn()} header={() => null} pagesClass="admin-root sheet-night" find={<input aria-label="Find" />}>
           <main>the old page</main>
         </AdminGardenShell>,
       );

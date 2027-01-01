@@ -1,9 +1,10 @@
 /**
- * The outside pages inside the garden, Admin's side: the address, the loaders, and the gate.
+ * The outside pages inside the garden, Admin's side: the address, the loaders, and the gate's keys.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { GARDEN_DIAL_KEPT, oldAdminKey } from "@/components/admin/gardenMount/useGardenDial";
 import { gardenGate, GARDEN_GATE_IMPORTS, GARDEN_OUTSIDE_ADDRESS } from "@shared/gardenOutsideGate";
 import { GARDEN_OUTSIDE_PAGES, outsidePaths } from "@shared/gardenOutsidePages";
 import { ADMIN_TABS } from "@shared/adminTabs";
@@ -19,9 +20,10 @@ describe("an outside page inside the garden", () => {
     for (const d of GARDEN_OUTSIDE_PAGES.flatMap((m) => m.pages).filter((p) => p.door)) expect(OUTSIDE_PAGE_LOADERS[d.path]).toBeUndefined();
   });
 
-  it("sends to the outside address, and asks the browser's storage nothing: who may open Admin is the whole question", () => {
-    expect(GATE).toContain("hasAdminAccess(user)");
-    expect(GATE).not.toMatch(/localStorage|gardenDial|gardenOldAdmin/);
+  it("reads the same keys the garden's own reader keeps, and sends to the old outside address", () => {
+    expect(GATE).toContain(`kept("${GARDEN_DIAL_KEPT}") !== "0"`);
+    expect(oldAdminKey("42")).toBe("admin.gardenOldAdmin:42");
+    expect(GATE).toContain("kept(`admin.gardenOldAdmin:${user?.id ?? \"\"}`)");
     expect(GATE).toContain(GARDEN_OUTSIDE_ADDRESS);
     expect(GARDEN_OUTSIDE_ADDRESS).toBe(`/admin?tab=${OUTSIDE_TAB}&page=`);
   });

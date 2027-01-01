@@ -65,9 +65,10 @@
           }
         }
         // Admin wears its own look (client/src/components/admin/adminLook.ts): night, or the light look kept on this
-        // device, and never the village's light paper.
+        // device, and never the village's light paper. A device on the old dashboard (useGardenDial.ts oldAdminOnDevice)
+        // keeps the site's.
         var a = false;
-        try { if ((a = /^\/admin\/?$/.test(location.pathname))) m = localStorage.getItem("admin.look") === "day" ? "light" : "dark"; } catch (e) {}
+        try { if ((a = /^\/admin\/?$/.test(location.pathname) && localStorage.getItem("admin.gardenDial") !== "0" && !Object.keys(localStorage).some(function (k) { return /^admin\.gardenOldAdmin/.test(k) && localStorage.getItem(k) === "1"; }))) m = localStorage.getItem("admin.look") === "day" ? "light" : "dark"; } catch (e) {}
         if (!m) return;
         d.setAttribute("data-mode", m);
         d.style.colorScheme = m;

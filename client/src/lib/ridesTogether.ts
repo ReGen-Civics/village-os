@@ -84,6 +84,7 @@ export const RIDES_TOGETHER: Readonly<Record<string, readonly string[]>> = {
   "garden-shared": [
     "client/src/components/admin/garden/places.ts",
     "client/src/components/admin/garden/placeNames.tsx",
+    "client/src/components/admin/garden/oldAdmin.tsx",
     "client/src/components/admin/gardenMount/gardenRead.tsx",
     "client/src/components/admin/gardenMount/useLanterns.ts",
     "client/src/components/admin/stage/useInvestorGate.ts",

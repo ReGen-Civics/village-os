@@ -614,11 +614,12 @@ describe("what the garden's stylesheet promises a host page", () => {
 });
 
 /**
- * A WAY OUT OF WHAT IS DRAWN (components/journey/look.ts): the member's garden and the road to launch draw it, inside the garden's night
- * and outside it, so its words and their underline are the page's own text colour (`text-foreground`), with no fill and
- * no edge of its own. What must hold is each page's own pair: its ink on the surfaces it draws, in both mode palettes.
+ * THE WAY TO THE OLD ADMIN, AND BACK (./oldAdmin.tsx). The way back is drawn OUTSIDE the garden's night, on the old
+ * admin page, so it may read nothing of the garden's. Its words and their underline are the page's own text colour
+ * (`text-foreground`), with no fill and no edge of its own. What must hold, then, is each page's own pair: its ink on
+ * the surfaces it draws, in both mode palettes. In the band the same class is the garden's ink on the band.
  */
-describe("a way out: readable in the band and outside the garden", () => {
+describe("the way to the old admin, and back: readable in the band and outside the garden", () => {
   const P = palette();
 
   it("draws from the page's own tokens: its text colour for the words, and nothing only the garden defines", () => {

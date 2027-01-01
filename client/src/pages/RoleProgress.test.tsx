@@ -294,6 +294,16 @@ describe("/admin/role-progress folded into the Gate's board", () => {
     expect(queryByTestId("redirect")).toBeNull();
   });
 
+  it("an admin on the old dashboard keeps the page at its own address", async () => {
+    window.history.replaceState(null, "", "/admin/role-progress");
+    auth.role = "admin";
+    window.localStorage.setItem("admin.gardenDial", "0");
+    const { findByTestId, queryByTestId } = show();
+    expect(await findByTestId("progress-right-now")).toBeTruthy();
+    expect(queryByTestId("redirect")).toBeNull();
+    window.localStorage.removeItem("admin.gardenDial");
+  });
+
   it("an admin at the page's own address is sent to it inside the garden", () => {
     window.history.replaceState(null, "", "/admin/role-progress");
     auth.role = "admin";

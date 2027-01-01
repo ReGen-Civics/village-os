@@ -38,4 +38,5 @@ export const PLACE: PlaceMeta = {
   // The same catalogue entry as garden/places.ts.
   subtitle: msg({ message: "People, roles and powers", context: "garden place, what it holds" }),
   rail: msg({ message: "Find", context: "admin garden, a phone: the button that opens a place's own finder and side tools" }),
+  whenOff: "/admin/review?view={view}",
 };

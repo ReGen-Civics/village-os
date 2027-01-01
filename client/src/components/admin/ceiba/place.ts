@@ -6,7 +6,8 @@
  *   <stone>     one stone's page (host, claim, ... vote): what it is for, and every control that sits on it.
  *
  * The fourteen stone views are opened by their address and from the trail on the page's rail, so the place's row
- * holds one button and the rail holds the stones (a row of fifteen would say the trail twice).
+ * holds one button and the rail holds the stones (a row of fifteen would say the trail twice). With the garden off,
+ * a view opens on the road's own page (`whenOff`), which sends a person off the garden to the old launch page.
  *
  * The keys are the stones' ids (shared/roadStones.ts), held equal by ./place.test.ts.
  */
@@ -34,7 +35,8 @@ export const PLACE: PlaceMeta = {
   ],
   first: "road",
   subtitle: msg({ message: "The road to launch: fourteen stones to the vote that starts the Game", context: "admin garden, the Ceiba's line under its name" }),
+  whenOff: "/admin/road/{view}",
   // ONE SETUP JOURNEY (the lead, 2 Dec 2026, item 40): in the garden the old Setup tab's address opens the road, marked
-  // so the road opens the right stone (client/src/components/road/roadDoor.ts).
+  // so the road opens the right stone (client/src/components/road/roadDoor.ts). With the garden off it opens as it did.
   serves: { setup: { view: "road", params: { from: "setup" } } },
 };

@@ -2,7 +2,7 @@
 import { useEffect, useState, type RefObject } from "react";
 import { useKeyboardInset } from "./keyboardInset";
 
-const BOTTOM_BARS = "[data-kit-foot], [data-mobile-tabbar]";
+const BOTTOM_BARS = "[data-admin-bottom-bar], [data-kit-foot], [data-mobile-tabbar]";
 
 /** The room the bar keeps at the end of the page while it shows: the old spacer's 7rem. */
 export const SAVE_BAR_ROOM = "7rem";
@@ -22,7 +22,8 @@ export function useSaveBarRoom(visible: boolean, bar: RefObject<HTMLElement | nu
   const [lift, setLift] = useState(0);
   const keyboard = useKeyboardInset();
   // Sit above any bottom bar, and above a phone's keyboard; measured again when
-  // the window or the bar changes size (a refusal makes this one taller).
+  // the window or the bar changes size (Admin's bar only shows below the large
+  // breakpoint, and a refusal makes this one taller).
   //
   // Room at the END of the page, so the bar never covers the last field. It
   // used to be a spacer drawn where the leading surface sat, which opened a

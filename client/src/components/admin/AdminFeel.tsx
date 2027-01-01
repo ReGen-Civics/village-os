@@ -3,11 +3,12 @@
  * a weekly line, and the switches for all of them.
  */
 import { useEffect, useState } from "react";
-import { TOUR_STEPS, tourStepWords, bumpWeek, feelOn, opensOnTheFire, setFeel, setOpensOnTheFire, weekCount, type FeelKey } from "./adminFeelState";
+import { TOUR_STEPS, tourStepWords, bumpWeek, feelOn, opensOnTheFire, setFeel, setOpensOnTheFire, showEverything, simpleNav, weekCount, type FeelKey } from "./adminFeelState";
 import { readHandledCount } from "./handledToday";
 import { Trans, useLingui } from "@lingui/react/macro";
 
-export function TourCard({ wait = false }: { wait?: boolean }) {
+/** `garden` left out or false: the old dashboard, where a page's own help is called "What is this?". */
+export function TourCard({ wait = false, garden = false }: { wait?: boolean; garden?: boolean }) {
   const { t } = useLingui();
   const [step, setStep] = useState(0);
   const [open, setOpen] = useState(() => feelOn("tour") && storedTextSeen() === false);
@@ -33,7 +34,7 @@ export function TourCard({ wait = false }: { wait?: boolean }) {
   return (
     <section className="mb-4 rounded-xl border border-gray-200 bg-white p-4 text-gray-900" aria-label={t({ message: "Tour", context: "AdminFeel, aria-label" })}>
       <p className="text-sm text-gray-600"><Trans context="AdminFeel, p">Step {step + 1} of {TOUR_STEPS.length}</Trans></p>
-      <p className="mt-1 text-base">{tourStepWords(step)}</p>
+      <p className="mt-1 text-base">{tourStepWords(step, garden)}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {!last && <button type="button" className="inline-flex min-h-[44px] items-center rounded-lg bg-teal-deep px-3 text-sm text-white" onClick={() => setStep((n) => n + 1)}><Trans context="AdminFeel, button">Next</Trans></button>}
         <button type="button" className="inline-flex min-h-[44px] items-center rounded-lg border border-gray-300 px-3 text-sm" onClick={() => { markTourSeen(); setOpen(false); }}>{last ? t({ message: "Done", context: "AdminFeel, tour card, last step button" }) : t({ message: "Skip", context: "AdminFeel, tour card, skip button" })}</button>
@@ -85,7 +86,8 @@ export function WeekRecap() {
   return <p className="mt-2 text-sm text-gray-700"><Trans context="AdminFeel, p">This week on this device: {count} handled.</Trans></p>;
 }
 
-export function FeelSettings() {
+/** In the garden: where Admin opens, and the tour again. On the old dashboard: the simple menu lifted, for who has one. */
+export function FeelSettings({ role, onChanged, garden = false }: { role?: string; onChanged?: () => void; garden?: boolean }) {
   const { t } = useLingui();
   const [, redraw] = useState(0);
   const tick = (set: () => void) => { set(); redraw((n) => n + 1); };
@@ -102,16 +104,20 @@ export function FeelSettings() {
     <section className="mt-6 rounded-xl border border-border bg-card p-4" aria-label={t({ message: "On this device", context: "AdminFeel, aria-label" })}>
       <h3 className="text-base font-semibold text-foreground"><Trans context="AdminFeel, h3">On this device</Trans></h3>
       <ul className="mt-2 space-y-1">
-        {row("fire", opensOnTheFire(), setOpensOnTheFire, t({ message: "Open on the Fire instead of the grounds", context: "AdminFeel, switch for where Admin opens on this device" }))}
+        {garden && row("fire", opensOnTheFire(), setOpensOnTheFire, t({ message: "Open on the Fire instead of the grounds", context: "AdminFeel, switch for where Admin opens on this device" }))}
         {feel("tour", t({ message: "Tour", context: "AdminFeel, switch for the tour card" }))}
         {feel("quests", t({ message: "Gentle quests", context: "AdminFeel, switch for the gentle quests" }))}
         {feel("clear", t({ message: "All clear line", context: "AdminFeel, switch for the all-clear line" }))}
         {feel("recap", t({ message: "Weekly recap", context: "AdminFeel, switch for the weekly recap" }))}
       </ul>
       {/* The tour stands at the head of this page, so the press goes to it. */}
-      <button type="button" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 text-sm font-medium text-foreground" onClick={() => tick(replayTour)}>
+      {garden ? <button type="button" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 text-sm font-medium text-foreground" onClick={() => tick(replayTour)}>
         <Trans context="AdminFeel, button that shows the tour again from its first step">Replay the short tour</Trans>
-      </button>
+      </button> : role !== "admin" && role !== "founder" && (
+        <button type="button" className="mt-2 inline-flex min-h-[44px] items-center text-sm font-medium text-teal-deep underline" onClick={() => { tick(showEverything); onChanged?.(); }}>
+          {simpleNav(role) ? t({ message: "Show everything", context: "AdminFeel, button that lifts the simple menu" }) : t({ message: "Showing everything", context: "AdminFeel, button label when everything already shows" })}
+        </button>
+      )}
     </section>
   );
 }

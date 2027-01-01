@@ -50,7 +50,7 @@ import InboundBoard from "./InboundBoard";
 /*
  * The Questions, Joining and Investors tabs (InboundBoard.tsx) ride in the Gate's own chunk, which the garden already
  * fetches only when the Gate opens. A lazy import of their own would split that chunk and leave the Gate's panel with no
- * facade, so /admin would reach garden code before the garden is drawn (scripts/lib/distSplit.mjs, gardenBeforeItIsDrawn).
+ * facade, so /admin with the garden's dial off would reach garden code (scripts/lib/distSplit.mjs, gardenOnDialOffLoad).
  */
 /** The board's tabs, in the lead's order (30 Nov 2026). Investors stands only for an admin or a founder. */
 const BOARD_TABS = ["roles", "ventures", "questions", "investors", "joining"] as const;

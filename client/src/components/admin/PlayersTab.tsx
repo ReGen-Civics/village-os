@@ -54,8 +54,8 @@ function Fold({ title, line, startOpen = false, children }: { title: ReactNode; 
   );
 }
 
-/** This page draws "What is this room?" itself, after the people, in place of the line above every room. */
-export default function PlayersTab({ password }: { password: string }) {
+/** `help`: this page draws "What is this room?" itself, after the people, in place of the line above every room. */
+export default function PlayersTab({ password, help = false }: { password: string; help?: boolean }) {
   const { t } = useLingui();
   const { user: me } = useAuth();
   const iAmFounder = me?.role === "founder";
@@ -341,7 +341,7 @@ export default function PlayersTab({ password }: { password: string }) {
               title={<Trans context="PlayerCard, summary">How to read this page</Trans>}
               line={<Trans context="players page, what the key fold holds">What access, stages and paths mean, and how many hold each.</Trans>}
             >
-              <AdminHelp tab="players" />
+              {help && <AdminHelp tab="players" quiet />}
               <PlayersKey players={players} stages={stages} gameStarted={gameStarted} founderRoleOpen={founderRoleOpen} />
             </Fold>
             <Fold

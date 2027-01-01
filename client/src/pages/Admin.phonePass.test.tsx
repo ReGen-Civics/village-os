@@ -2,9 +2,11 @@
 /**
  * THE ADMIN PHONE PASS (7 Dec 2026), what changed in what a page decides.
  *
- *   ABOVE A ROOM   the connections strip and the two questions are drawn at the Fire's home and setup only, the help is one
- *                  quiet line, and a page beside Admin gets none.
- *   MODULE OFF     one sentence and a "Turn it on" door: the module's leaf in the Greenhouse.
+ *   ABOVE A ROOM   outside the garden the connections strip, the help block and the two questions stand above every
+ *                  tab, as before (the control). In the garden the strip and the questions are drawn at the Fire's
+ *                  home and setup only, the help is one quiet line, and a page beside Admin gets none.
+ *   MODULE OFF     one sentence and a "Turn it on" door: the module's leaf in the Greenhouse in the garden, its card in
+ *                  the library outside it.
  *   MILESTONES     with none yet, one sentence and the door, said once.
  *   SUMMARY        each item named in words, never by its raw id.
  *   FORMS          an empty list under the role applications says "No other forms yet", never "Nothing is waiting".
@@ -15,7 +17,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
-import { aboveRoom, InvestorSummaryAdminTab, LedgerTab, MilestonesAdminTab, ModuleOff, SubmissionsTab } from "./Admin";
+import { aboveRoom, InGarden, InvestorSummaryAdminTab, LedgerTab, MilestonesAdminTab, ModuleOff, SubmissionsTab } from "./Admin";
 
 const answering = (route: (url: string) => unknown) =>
   vi.stubGlobal("fetch", vi.fn(async (url: unknown) => ({ ok: true, status: 200, json: async () => route(String(url)) })));
@@ -23,20 +25,31 @@ const answering = (route: (url: string) => unknown) =>
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
 describe("what stands above an old room", () => {
-  it("the strip and the questions at home and setup only, the help as one line", () => {
-    expect(aboveRoom("home")).toEqual({ health: true, answers: true, help: true });
-    expect(aboveRoom("setup")).toEqual({ health: true, answers: true, help: true });
-    for (const tab of ["integrations", "faqs", "ledger", "stays-admin"]) expect(aboveRoom(tab), tab).toEqual({ health: false, answers: false, help: true });
+  const tabs = ["home", "setup", "integrations", "faqs", "ledger", "outside"];
+
+  it("outside the garden: all three on every tab, exactly as before (the control)", () => {
+    for (const tab of tabs) expect(aboveRoom(false, tab), tab).toEqual({ health: true, answers: true, help: "block" });
   });
 
-  it("a page beside Admin gets none of the three", () => {
-    expect(aboveRoom("outside", true)).toEqual({ health: false, answers: false, help: false });
+  it("in the garden: the strip and the questions at home and setup only, the help as one line", () => {
+    expect(aboveRoom(true, "home")).toEqual({ health: true, answers: true, help: "line" });
+    expect(aboveRoom(true, "setup")).toEqual({ health: true, answers: true, help: "line" });
+    for (const tab of ["integrations", "faqs", "ledger", "stays-admin"]) expect(aboveRoom(true, tab), tab).toEqual({ health: false, answers: false, help: "line" });
+  });
+
+  it("in the garden, a page beside Admin gets none of the three", () => {
+    expect(aboveRoom(true, "outside", true)).toEqual({ health: false, answers: false, help: null });
   });
 });
 
 describe("a room whose module is off", () => {
-  it("the door opens the module's leaf in the Greenhouse", () => {
+  it("outside the garden, the door opens the module's card in the library", () => {
     render(<ModuleOff module="stays">The Stays module is off.</ModuleOff>);
+    expect(screen.getByRole("link", { name: "Turn it on" }).getAttribute("href")).toBe("/modules/stays");
+  });
+
+  it("in the garden, the door opens the module's leaf in the Greenhouse", () => {
+    render(<InGarden.Provider value={true}><ModuleOff module="stays">The Stays module is off.</ModuleOff></InGarden.Provider>);
     expect(screen.getByRole("link", { name: "Turn it on" }).getAttribute("href")).toBe("/admin?place=greenhouse&view=module&module=stays");
   });
 });

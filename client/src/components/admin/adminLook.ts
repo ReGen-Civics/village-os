@@ -5,7 +5,8 @@
  * You menu (AdminHeader.tsx) and, for a member, in the garden's band (MemberGarden.tsx). The choice stays in this
  * browser; nothing is sent to the server.
  *
- * WHILE ADMIN IS OPEN, `<html>` WEARS IT (`useAdminPageLook`, called once, by the page). Two attributes, and between them
+ * WHILE ADMIN IS OPEN, `<html>` WEARS IT (`useAdminPageLook`, called once, by the page, and on only while the garden is
+ * what is drawn: the old dashboard keeps the site's own mode and its own Night look, adminNight.ts). Two attributes, and between them
  * everything on the page follows, the pop-ups drawn at the end of the body included:
  *
  *   data-mode         the site's own light or dark (client/src/lib/colourMode.ts), so the rooms, the helper, the dialogs
@@ -54,18 +55,20 @@ export function useAdminLook(): AdminLook {
   return look;
 }
 
-/** Puts the look on the page for as long as the caller is drawn. Before paint, so a switch is one frame. */
-export function useAdminPageLook(): void {
+/** Puts the look on the page for as long as the caller is drawn with `on`. Before paint, so a switch is one frame. */
+export function useAdminPageLook(on = true): void {
   const look = useAdminLook();
   useLayoutEffect(() => {
+    if (!on) return;
     const root = document.documentElement;
     applyMode(look === "day" ? "light" : "dark", false);
     if (look === "day") root.dataset.adminLook = "day";
     else delete root.dataset.adminLook;
     // The first-paint script paints the paper on <html> itself, for the overscroll; it follows the look too.
     root.style.backgroundColor = look === "day" ? "var(--pal-day-ground)" : "var(--pal-night-ground)";
-  }, [look]);
+  }, [look, on]);
   useLayoutEffect(() => {
+    if (!on) return;
     const root = document.documentElement;
     let paper: string | null = null;
     const aside = () => {
@@ -84,5 +87,5 @@ export function useAdminPageLook(): void {
       root.style.backgroundColor = "";
       applyMode(resolveMode() ?? DEFAULT_MODE, false);
     };
-  }, []);
+  }, [on]);
 }

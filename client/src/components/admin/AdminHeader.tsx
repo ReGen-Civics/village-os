@@ -9,7 +9,8 @@
  * Right, together: the Sera board shortcut for a steward, Edit words for an
  * admin who may edit words (words/EditWordsHeaderButton.tsx), the language
  * selector at every width (spec i18n US2), and one "you" menu holding the
- * per-device Light look (adminLook.ts; night is how Admin opens), today's
+ * per-device Light look (adminLook.ts; night is how the garden opens; the old
+ * dashboard has its own Night look, adminNight.ts), today's
  * handled count, and sign out (Rye, 2026-11-09: "put these settings neatly
  * in the corner").
  *
@@ -76,6 +77,8 @@ export default function AdminHeader({
   grounds = false,
   title,
   userName = "",
+  night = false,
+  onNight,
   onSignOut,
   extra,
   defaultLocale = null,
@@ -93,6 +96,9 @@ export default function AdminHeader({
   /** Inside a place that draws its own views: the place's name and what it holds, in place of the open tab's. */
   title?: AdminTitle | null;
   userName?: string;
+  /** The old dashboard's own look and its switch. Left out in the garden, whose switch is the Light look. */
+  night?: boolean;
+  onNight?: (next: boolean) => void;
   onSignOut: () => void;
   extra?: ReactNode;
   /** The village default language, for the selector's ordering (dial `village.default_locale`). */
@@ -182,7 +188,7 @@ export default function AdminHeader({
           <div className="hidden sm:contents">{extra}</div>
           <EditWordsHeaderButton />
           <LanguagePicker tone="onSheet" villageDefault={defaultLocale} />
-          <YouMenu userName={userName} onSignOut={onSignOut} onHelper={onHelper} />
+          <YouMenu userName={userName} night={night} onNight={onNight} onSignOut={onSignOut} onHelper={onHelper} />
         </div>
       </div>
     </header>
@@ -219,11 +225,15 @@ export const YouMenuMore = createContext<ReactNode>(null);
 /** One button in the corner; the personal and device settings open under it. */
 function YouMenu({
   userName,
+  night = false,
+  onNight,
   onSignOut,
   onHelper,
   words,
 }: {
   userName: string;
+  night?: boolean;
+  onNight?: (next: boolean) => void;
   onSignOut: () => void;
   onHelper?: () => void;
   /** Edit words, as a row of this menu: on a phone, whose header has one row. */
@@ -234,6 +244,10 @@ function YouMenu({
   const [open, setOpen] = useState(false);
   const handled = useHandledToday();
   const day = useAdminLook() === "day";
+  // The one look switch: the garden's Light look, or the old dashboard's Night look.
+  const look = onNight
+    ? { on: night, press: () => onNight(!night), name: t({ message: "Night look", context: "admin header, per-device dark colours" }), help: t`This device only. Admin stays light for everyone else.` }
+    : { on: day, press: () => setAdminLook(day ? "night" : "day"), name: t({ message: "Light look", context: "admin header, per-device light colours" }), help: t({ message: "Admin in daylight, on this device only. Off, it is night.", context: "admin header, under the light look's switch" }) };
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -312,19 +326,19 @@ function YouMenu({
           <div className="border-t border-border px-3 py-3">
             <label className="flex cursor-pointer items-center justify-between gap-3">
               <span className="min-w-0">
-                <span id={`${panelId}-look`} className="block text-sm font-medium text-foreground"><Trans context="admin header, per-device light colours">Light look</Trans></span>
-                <span id={`${panelId}-look-help`} className="block text-xs text-muted-foreground"><Trans context="admin header, under the light look's switch">Admin in daylight, on this device only. Off, it is night.</Trans></span>
+                <span id={`${panelId}-look`} className="block text-sm font-medium text-foreground">{look.name}</span>
+                <span id={`${panelId}-look-help`} className="block text-xs text-muted-foreground">{look.help}</span>
               </span>
               <button
                 type="button"
                 role="switch"
-                aria-checked={day}
+                aria-checked={look.on}
                 aria-labelledby={`${panelId}-look`}
                 aria-describedby={`${panelId}-look-help`}
-                onClick={() => setAdminLook(day ? "night" : "day")}
-                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${day ? "border-teal-deep bg-teal-deep" : "border-border bg-muted"}`}
+                onClick={look.press}
+                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${look.on ? "border-teal-deep bg-teal-deep" : "border-border bg-muted"}`}
               >
-                <span aria-hidden="true" className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${day ? "translate-x-6" : "translate-x-1"}`} />
+                <span aria-hidden="true" className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${look.on ? "translate-x-6" : "translate-x-1"}`} />
               </button>
             </label>
             <p className="mt-3 text-xs text-muted-foreground" aria-live="polite">
