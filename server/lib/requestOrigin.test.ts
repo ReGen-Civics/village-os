@@ -51,7 +51,7 @@ describe("server/index.ts", () => {
   const index = fs.readFileSync(path.join(__dirname, "..", "index.ts"), "utf8").replace(/\r\n/g, "\n");
 
   it("hands out this requestOrigin and declares none of its own", () => {
-    expect(index).toMatch(/^import \{ requestOrigin \} from "\.\/lib\/requestOrigin";$/m);
+    expect(index).toMatch(/^import \{ ownAddress, requestOrigin \} from "\.\/lib\/requestOrigin";$/m);
     expect(index).not.toMatch(/(?:const|let|var|function) requestOrigin\b/);
     expect(index).toContain("registerSearchEngineRoutes(app, { origin: requestOrigin });");
   });

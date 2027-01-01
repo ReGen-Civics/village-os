@@ -1,7 +1,8 @@
 /**
  * X-Forwarded-Proto values as a request can carry them, each with the scheme an address built from that request
- * opens with. The function (server/lib/requestScheme.ts) and the four places a test can call are asked with all of
- * them: requestOrigin, feedOrigin, the icon routes and the private circle calendar.
+ * opens with. The function (server/lib/requestScheme.ts) and the places a test can call are asked with all of them:
+ * requestOrigin, ownAddress and the connector's sign-in address, feedOrigin, the icon routes and the private circle
+ * calendar.
  *
  * `null` is a request that carries no such header, asked over plain http as in development.
  */
