@@ -46,7 +46,7 @@ import {
 } from "./calendar";
 import { firePromotionSink, keepFee, promoteForCapacityChange, promoteWaitlist, type PromotedEntry } from "./calendarCommunity";
 import { retryLostRace } from "../db/concurrency";
-import { chargeForPlace, heldSeatValue, refundAllPlaces, refundPlace, seatChargeFor, type ChargeResult, type SeatPrice } from "./eventSeats";
+import { chargeForPlace, finishRefund, heldSeatValue, refundAllPlaces, refundPlace, seatChargeFor, type ChargeResult, type SeatPrice } from "./eventSeats";
 // Village Comms: the one door to the email system. Every call fires after the
 // change it reports is written, and never throws (server/lib/commsSink.ts).
 import { commsSink } from "./commsSink";
@@ -321,8 +321,8 @@ export async function updateGathering(
    * completely as cancelling it, and a member cannot answer a draft, so
    * holding their fee against it would be holding it against nothing.
    *
-   * Idempotent: a second save re-reads an empty set of held charges and posts
-   * nothing.
+   * Idempotent: a second save finishes a refund that stopped part way, and the
+   * ledger key lets every other one be.
    */
   if (patch.status !== undefined) {
     const next = cleanStatus(patch.status, "draft");
@@ -659,6 +659,8 @@ export async function rsvp(
    */
   if (freedSeat) {
     await refundPlace(pool, eventId, userId, occ, "You changed your answer");
+  } else if (wanted !== "going") {
+    await finishRefund(pool, await seatChargeFor(pool, eventId, userId, occ), "You changed your answer");
   }
   commsSink.fire({ type: "rsvp_changed", eventId, occurrenceKey: occ, personKey: userId, status: wanted });
   return { ok: true, status: wanted, goingCount, duplicate };
@@ -731,6 +733,7 @@ export async function listRsvps(pool: Pool, eventId: string, occurrenceKey?: str
  * used to be would have freed seats the queue never heard about.
  */
 export async function withdrawRsvp(pool: Pool, eventId: string, userId: string, occurrenceKey = ""): Promise<boolean> {
+  let answered = false;
   let gaveUpPlace = false;
   const conn: PoolConnection = await pool.getConnection();
   try {
@@ -743,13 +746,14 @@ export async function withdrawRsvp(pool: Pool, eventId: string, userId: string, 
     );
     if (!prior) {
       await conn.rollback();
-      return false;
+    } else {
+      await conn.query("DELETE FROM event_rsvps WHERE id = ?", [prior.id]);
+      const promoted = event && prior.status === "going" ? await promoteWaitlist(conn, eventId, occurrenceKey) : [];
+      answered = true;
+      gaveUpPlace = prior.status === "going";
+      await conn.commit();
+      await firePromotionSink(promoted);
     }
-    await conn.query("DELETE FROM event_rsvps WHERE id = ?", [prior.id]);
-    const promoted = event && prior.status === "going" ? await promoteWaitlist(conn, eventId, occurrenceKey) : [];
-    gaveUpPlace = prior.status === "going";
-    await conn.commit();
-    await firePromotionSink(promoted);
   } catch (err) {
     await conn.rollback();
     throw err;
@@ -762,14 +766,16 @@ export async function withdrawRsvp(pool: Pool, eventId: string, userId: string, 
    *
    * `refundPlace` is safe on a free gathering, on a place that was never
    * charged, and on one already refunded, so this call needs no condition of
-   * its own beyond "they were holding a seat". That is what makes the retry
-   * story true: pressing cancel twice refunds exactly once, because the second
-   * press loses the atomic claim and re-posts a ledger key that already
-   * landed.
+   * its own beyond "they were holding a seat". Pressed again with no answer
+   * left, it finishes a refund that stopped part way (`finishRefund`) and posts
+   * nothing otherwise.
    */
   if (gaveUpPlace) {
     await refundPlace(pool, eventId, userId, occurrenceKey, "You took your answer back");
+  } else {
+    await finishRefund(pool, await seatChargeFor(pool, eventId, userId, occurrenceKey), "You took your answer back");
   }
+  if (!answered) return false;
   commsSink.fire({ type: "rsvp_changed", eventId, occurrenceKey, personKey: userId, status: "withdrawn" });
   return true;
 }

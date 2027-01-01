@@ -12,6 +12,8 @@ const purse = vi.hoisted(() => ({
   keys: new Set<string>(),
   /** Runs once, as the next fee is about to be posted: what somebody else does in that moment. */
   before: null as null | (() => Promise<unknown> | unknown),
+  /** Runs once, as the next refund is about to be posted. */
+  back: null as null | (() => Promise<unknown> | unknown),
 }));
 vi.mock("./ledger", async (original) => ({
   ...(await original<typeof import("./ledger")>()),
@@ -19,6 +21,8 @@ vi.mock("./ledger", async (original) => ({
   postTransfer: async (_pool: unknown, t: { from: string; to: string; tokenType: string; amount: number; idempotencyKey: string }) => {
     const before = t.from.startsWith("mem:") ? purse.before : null;
     if (before) { purse.before = null; await before(); }
+    const back = t.idempotencyKey.endsWith(":refund") ? purse.back : null;
+    if (back) { purse.back = null; await back(); }
     if (purse.keys.has(t.idempotencyKey)) return { ok: true, duplicate: true, toBalance: 0 };
     if (t.from.startsWith("mem:") && (purse.left[t.from] ?? 0) < t.amount) return { ok: false, duplicate: false, toBalance: 0, error: "insufficient balance" };
     purse.left[t.from] = (purse.left[t.from] ?? 0) - t.amount;
@@ -95,7 +99,7 @@ class Village {
     // Removing the gathering: closed, its held charges read, and then its rows, table by table.
     const closed = sql.match(/^UPDATE events SET status = '(\w+)' WHERE id = \?$/);
     if (closed) { this.event.status = closed[1]; return [{}]; }
-    if (sql === "SELECT * FROM event_seat_charges WHERE event_id = ? AND status = 'held'") return [this.charges.filter((r) => r.status === "held").map((r) => ({ ...r }))];
+    if (sql.startsWith("SELECT * FROM event_seat_charges WHERE event_id = ? AND status")) return [this.charges.filter((r) => sql.includes(`'${r.status}'`)).map((r) => ({ ...r }))];
     if (sql.startsWith("DELETE FROM event_seat_charges WHERE event_id = ?")) { this.charges = this.charges.filter((r) => sql.endsWith("AND status <> 'held'") && r.status === "held"); return [{}]; }
     if (sql === "DELETE FROM event_rsvps WHERE event_id = ?") { this.rsvps = []; return [{}]; }
     if (sql === "DELETE FROM event_waitlist WHERE event_id = ?") { this.queue = []; return [{}]; }
@@ -188,6 +192,7 @@ beforeEach(() => {
   purse.posts = [];
   purse.keys.clear();
   purse.before = null;
+  purse.back = null;
 });
 
 describe("the fee is the price agreed to, or there is no fee", () => {
@@ -463,7 +468,7 @@ describe("a fee is kept only for a place that still stands", () => {
   it("a gathering is closed before its fees are read, and a charge written after that keeps its row until its fee is back", async () => {
     await going(shown(12), "ben");
     v.after = (sql) => {
-      if (sql !== "SELECT * FROM event_seat_charges WHERE event_id = ? AND status = 'held'") return;
+      if (!sql.startsWith("SELECT * FROM event_seat_charges WHERE event_id = ? AND status")) return;
       v.after = () => {};
       expect(v.event.status, "off the calendar, and its people's journeys go on").toBe("draft");
       v.charges.push({ id: "sc-late", event_id: "ev", user_id: "ana", occurrence_key: "", token_type: "credits", amount: 12, status: "held", charge_seq: 1 });
@@ -471,6 +476,56 @@ describe("a fee is kept only for a place that still stands", () => {
     expect(await deleteGathering(v.pool, "ev")).toBe(true);
     expect(v.charges).toMatchObject([{ id: "sc-late", status: "held" }]);
     expect([purse.left["mem:ben"], purse.left[ESCROW]]).toEqual([100, 0]);
+  });
+
+  /** The process stops as the next refund is about to be posted: its charge already says released. */
+  const stopsAtTheRefund = () => { purse.back = () => { throw new Error("the connection dropped"); }; };
+
+  it("a removal that stops part way through its refunds is finished by removing it again: every balance is whole", async () => {
+    await going(shown(12));
+    await going(shown(12), "ben");
+    stopsAtTheRefund();
+    await expect(deleteGathering(v.pool, "ev")).rejects.toThrow("the connection dropped");
+    expect(v.charges.map((c) => c.status)).toEqual(["released", "held"]);
+    expect([purse.left["mem:ana"], purse.left["mem:ben"], v.gone]).toEqual([88, 88, false]);
+    expect(await deleteGathering(v.pool, "ev")).toBe(true);
+    expect([purse.left["mem:ana"], purse.left["mem:ben"], purse.left[ESCROW]]).toEqual([100, 100, 0]);
+    expect(v.charges).toEqual([]);
+  });
+
+  it.each([
+    ["taking the answer back", () => withdrawRsvp(v.pool, "ev", "ana")],
+    ["answering declined", () => rsvp(v.pool, "ev", "ana", "declined")],
+    ["leaving the line", () => leaveWaitlist(v.pool, "ev", "ana")],
+  ] as const)("%s, pressed again, finishes a refund that stopped part way, and pressed once more posts nothing", async (how, press) => {
+    if (how === "leaving the line") { v.event.capacity = 0; await joinWaitlist(v.pool, "ev", "ana"); } else await going();
+    expect(purse.left["mem:ana"]).toBe(88);
+    stopsAtTheRefund();
+    await expect(press()).rejects.toThrow("the connection dropped");
+    expect(purse.left["mem:ana"]).toBe(88);
+    for (let again = 0; again < 2; again++) {
+      await press();
+      expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([100, 0]);
+    }
+    expect(purse.posts).toHaveLength(2);
+  });
+
+  it("and so does the next yes, which is then asked for its own fee", async () => {
+    purse.left["mem:ana"] = 12;
+    await going();
+    stopsAtTheRefund();
+    await expect(withdrawRsvp(v.pool, "ev", "ana")).rejects.toThrow("the connection dropped");
+    expect(await going()).toMatchObject({ ok: true, charged: 12 });
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([0, 12]);
+    expect(v.charges).toMatchObject([{ status: "held", charge_seq: 2 }]);
+  });
+
+  it("taking back an answer that is not there leaves a paid place in the line, and its fee, as they are", async () => {
+    v.event.capacity = 0;
+    await joinWaitlist(v.pool, "ev", "ana");
+    expect(await withdrawRsvp(v.pool, "ev", "ana")).toBe(false);
+    expect(v.charges).toMatchObject([{ status: "held" }]);
+    expect(purse.left["mem:ana"]).toBe(88);
   });
 
   it("a fee that never arrived is not paid out of what others put in", async () => {

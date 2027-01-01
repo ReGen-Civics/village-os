@@ -326,6 +326,8 @@ export async function chargeForPlace(
 
   let result;
   try {
+    // The row has gone on to a new number, so the fee before this one is given back first, if it still is not.
+    await finishRefund(pool, previous, "The place was given up");
     result = await postTransfer(pool, {
       from: memberAccount(userId),
       to: EVENT_ESCROW,
@@ -436,8 +438,23 @@ export async function refundPlace(
 }
 
 /**
+ * Finish a refund that stopped between its two halves: the charge says
+ * `released` and its refund leg is not in the ledger. Any other charge is left
+ * alone, and so is one that is held, which can belong to a place in the line.
+ * Asked by a second press of every exit, and before a place is charged again.
+ */
+export async function finishRefund(pool: Pool, charge: SeatChargeRow | null, reason: string): Promise<void> {
+  if (charge?.status !== "released" || (await ledgerEntryExists(pool, keysFor(charge).refund))) return;
+  await refundPlace(pool, charge.eventId, charge.userId, charge.occurrenceKey, reason, charge);
+}
+
+/**
  * Refund every place still holding a fee on this gathering, optionally on one
  * evening only. The cancel and delete paths both come through here.
+ *
+ * A charge that says `released` is read too: `refundPlace` marks the row before
+ * it posts the leg, so doing the same thing again finishes a refund that
+ * stopped between the two, and the ledger key lets a finished one be.
  *
  * `refunded` is a sum of MINOR units ACROSS TOKENS, which is not a quantity of
  * anything: a gathering priced in credits and one priced in voice add together
@@ -453,7 +470,7 @@ export async function refundAllPlaces(
   let occ = "";
   if (occurrenceKey !== undefined) { occ = " AND occurrence_key = ?"; params.push(occurrenceKey); }
   const [rows] = await pool.query<RowDataPacket[]>(
-    `SELECT * FROM event_seat_charges WHERE event_id = ? AND status = 'held'${occ}`,
+    `SELECT * FROM event_seat_charges WHERE event_id = ? AND status IN ('held', 'released')${occ}`,
     params,
   );
   let refunded = 0;

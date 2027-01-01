@@ -23,7 +23,7 @@ import {
   type SlotKind,
 } from "../../shared/gatherings";
 import { cleanRecurrence, iso } from "./calendar";
-import { chargeForPlace, keysFor, refundPlace, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
+import { chargeForPlace, finishRefund, keysFor, refundPlace, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
 import { ledgerEntryExists } from "./ledger";
 import { civilDateKey } from "../../shared/lunar";
 import { villageTimezone } from "./villageReaders";
@@ -390,7 +390,8 @@ export async function joinWaitlist(
  * 0092: it does return the fee. Standing down from a queue you paid to stand
  * in is the "money for a seat nobody got" case in its purest form, and
  * `refundPlace` is idempotent at the claim and at the ledger key, so pressing
- * it twice refunds once.
+ * it twice refunds once. The second press finishes a refund that stopped part
+ * way (`finishRefund`).
  */
 export async function leaveWaitlist(pool: Pool, eventId: string, userId: string, occurrenceKey = ""): Promise<boolean> {
   const [res] = await pool.query<any>(
@@ -399,6 +400,7 @@ export async function leaveWaitlist(pool: Pool, eventId: string, userId: string,
   );
   const left = Number(res?.affectedRows ?? 0) > 0;
   if (left) await refundPlace(pool, eventId, userId, occurrenceKey, "You left the queue");
+  else await finishRefund(pool, await seatChargeFor(pool, eventId, userId, occurrenceKey), "You left the queue");
   return left;
 }
 

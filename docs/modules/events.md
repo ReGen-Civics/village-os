@@ -255,7 +255,9 @@ pay leg is in the ledger, because escrow holds everybody's fees together.
 `event_seat_charges` decides the terminal exactly once; the keyed ledger leg
 posts whether or not this caller won the claim, because the loser's job is to
 finish a winner that may have crashed in between. So a retried cancel refunds
-once, and a crashed refund is completed by the next attempt rather than lost.
+once, and a refund that stopped part way is completed by the next attempt: the
+same press again, the gathering called off or removed again, or the next yes to
+it (`finishRefund` and `refundAllPlaces`, `server/lib/eventSeats.ts`).
 Withdrawing, answering anything other than `going`, leaving the queue, the
 gathering being cancelled, and the gathering being taken back to draft all
 come through it. `deleteGathering` closes the gathering under its row lock

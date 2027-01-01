@@ -378,7 +378,7 @@ describe.skipIf(!configured)("a fee is kept only for a place that still stands",
     let after: unknown;
     // The removal has read the fees to return, and waits there until the charge below is written.
     const removal = watched(async (sql) => {
-      if (sql !== "SELECT * FROM event_seat_charges WHERE event_id = ? AND status = 'held'") return;
+      if (!sql.startsWith("SELECT * FROM event_seat_charges WHERE event_id = ? AND status")) return;
       after = await say("ev-closing", "m-after", "going", shown(12));
       feesRead.open();
       await chargeWritten.passed;
@@ -401,6 +401,47 @@ describe.skipIf(!configured)("a fee is kept only for a place that still stands",
     expect(after).toMatchObject({ ok: false, reason: "not_open" });
     expect(await seatChargeFor(pool, "ev-closing", "m-seated", "")).toMatchObject({ status: "released" });
     for (const who of ["m-seated", "m-after"]) expect(await credits(who)).toBe(100);
+  });
+
+  /** The pool, with its connection lost once, after a charge was marked released and before its refund is posted. */
+  const stopsAtTheRefund = () => {
+    let marked = false;
+    let stopped = false;
+    return watched(async (sql) => {
+      if (sql.startsWith("UPDATE event_seat_charges SET status = 'released'")) marked = true;
+      else if (marked && !stopped && sql === CONNECTION) { stopped = true; throw new Error("the connection dropped"); }
+    });
+  };
+
+  it("a removal, or a calling-off, that stops part way through its refunds is finished by doing it again", async () => {
+    for (const who of ["m-stop-1", "m-stop-2", "m-stop-3", "m-stop-4"]) await member(who);
+    await gathering("ev-stop-gone", 12);
+    await gathering("ev-stop-off", 12);
+    for (const [ev, who] of [["ev-stop-gone", "m-stop-1"], ["ev-stop-gone", "m-stop-2"], ["ev-stop-off", "m-stop-3"], ["ev-stop-off", "m-stop-4"]]) expect((await say(ev, who, "going")).ok).toBe(true);
+
+    await expect(deleteGathering(stopsAtTheRefund(), "ev-stop-gone")).rejects.toThrow("the connection dropped");
+    expect((await credits("m-stop-1")) + (await credits("m-stop-2"))).toBe(176);
+    expect(await deleteGathering(pool, "ev-stop-gone")).toBe(true);
+    // The save stands, and its refunds are finished by the next one.
+    await updateGathering(stopsAtTheRefund(), "ev-stop-off", { status: "cancelled" });
+    expect((await credits("m-stop-3")) + (await credits("m-stop-4"))).toBe(176);
+    await updateGathering(pool, "ev-stop-off", { status: "cancelled" });
+    for (const who of ["m-stop-1", "m-stop-2", "m-stop-3", "m-stop-4"]) expect(await credits(who)).toBe(100);
+  });
+
+  it("taking the answer back a second time finishes a refund that stopped part way, and so does the next yes", async () => {
+    await member("m-press");
+    await member("m-yes", 12);
+    await gathering("ev-press", 12);
+    for (const who of ["m-press", "m-yes"]) {
+      expect((await say("ev-press", who, "going")).ok).toBe(true);
+      await expect(withdrawRsvp(stopsAtTheRefund(), "ev-press", who)).rejects.toThrow("the connection dropped");
+    }
+    expect(await withdrawRsvp(pool, "ev-press", "m-press")).toBe(false);
+    expect(await credits("m-press")).toBe(100);
+    expect(await say("ev-press", "m-yes", "going", shown(12))).toMatchObject({ ok: true, charged: units(12) });
+    expect(await credits("m-yes")).toBe(0);
+    expect(await seatChargeFor(pool, "ev-press", "m-yes", "")).toMatchObject({ status: "held", chargeSeq: 2 });
   });
 
   it("a fee that never arrived is not paid out of what others put in", async () => {
