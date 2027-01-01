@@ -65,6 +65,9 @@ const EMPTY = {
 };
 type Form = typeof EMPTY;
 
+/** A repeating gathering's own row, which its evenings are read from: what an edit opens with. */
+type SeriesBase = Pick<CalendarItem, "title" | "startsAt" | "endsAt" | "status">;
+
 /** The rhythms a founder can pick from a list; anything finer is the API's. */
 const REPEATS: Array<{ value: string; label: MessageDescriptor }> = [
   { value: "none", label: msg({ message: "Does not repeat", context: "gathering form, repeat choice" }) },
@@ -120,6 +123,26 @@ export function repeatToRecurrence(repeat: string, startsAtLocal: string): Recur
   if (freq === "lunar" && (on === "new_moon" || on === "full_moon" || on === "cycle_close")) return { freq: "lunar", on };
   if (freq === "solar" && (on === "solstice" || on === "equinox" || on === "either")) return { freq: "solar", on };
   return null;
+}
+
+/**
+ * The repeat rule an edit sends, or undefined when the rhythm is as it was
+ * loaded. A series carries more than this form shows (its interval, its last
+ * day, evenings moved or called off), and a start that moves to another day
+ * keeps all of it. A new rhythm keeps only the last day.
+ */
+export function editedRecurrence(
+  saved: Recurrence | null,
+  was: { repeat: string; startsAt: string },
+  now: { repeat: string; startsAt: string },
+): Recurrence | null | undefined {
+  const sameRhythm = was.repeat === now.repeat;
+  if (sameRhythm && was.startsAt.slice(0, 10) === now.startsAt.slice(0, 10)) return undefined;
+  const rule = repeatToRecurrence(now.repeat, now.startsAt);
+  if (!rule || !saved) return rule;
+  // A series on several weekdays whose start moved between them keeps them all.
+  if (rule.freq === "weekly" && saved.freq === "weekly" && saved.byWeekday.includes(rule.byWeekday[0])) return undefined;
+  return (sameRhythm ? { ...saved, ...rule } : { ...rule, ...(saved.until ? { until: saved.until } : {}) }) as Recurrence;
 }
 
 export function recurrenceToRepeat(r: Recurrence | null | undefined): string {
@@ -187,6 +210,9 @@ export default function EventsAdminPanel({ password }: { password: string }) {
   // Village Comms 5.10: a gathering with a time vote takes its time from the
   // vote, so the edit form leaves the time alone (see body()).
   const [editingVoted, setEditingVoted] = useState(false);
+  const [seriesBases, setSeriesBases] = useState<Record<string, SeriesBase>>({});
+  /** The form as the edit opened it, and the rule the gathering had: what is unchanged is not sent. */
+  const [loaded, setLoaded] = useState<{ form: Form; recurrence: Recurrence | null } | null>(null);
   const [openPoll, setOpenPoll] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [openRsvps, setOpenRsvps] = useState<string | null>(null);
@@ -221,6 +247,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
       setModuleOff(false);
       setEvents(data.events ?? []);
       setTimezone(data.timezone ?? "");
+      setSeriesBases(data.seriesBases ?? {});
       setPayableTokens(Array.isArray(data.payableTokens) ? data.payableTokens : []);
     } catch { toast.error(t({ message: "Could not load the calendar", context: "EventsAdminPanel, toast" })); setEvents([]); }
   }, [password]);
@@ -343,7 +370,16 @@ export default function EventsAdminPanel({ password }: { password: string }) {
       recurrence: repeatToRecurrence(form.repeat, form.startsAt),
       link: form.link.trim() || null,
     };
-    if (!editingVoted) return all;
+    if (!editingVoted) {
+      if (!loaded) return all;
+      // A time nobody touched stays as stored, and so does a series' rule.
+      return {
+        ...all,
+        startsAt: form.startsAt === loaded.form.startsAt ? undefined : all.startsAt,
+        endsAt: form.endsAt === loaded.form.endsAt ? undefined : all.endsAt,
+        recurrence: editedRecurrence(loaded.recurrence, loaded.form, form),
+      };
+    }
     // The vote owns the time. Saving these would undo what the vote chose, and
     // for a series would drop the evenings the vote moved.
     const { startsAt: _s, endsAt: _e, recurrence: _r, allDay: _a, ...rest } = all;
@@ -366,7 +402,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
       // The server owns validation, so its message is the one worth showing.
       if (!res.ok) { toast.error(data?.error ?? "Save failed"); setSaving(false); return; }
       toast.success(editingId ? "Gathering updated" : "Gathering added");
-      setForm(EMPTY); setEditing(null); setEditingVoted(false); load();
+      setForm(EMPTY); setEditing(null); setLoaded(null); setEditingVoted(false); load();
     } catch { toast.error(t({ message: "Save failed", context: "EventsAdminPanel, toast" })); }
     setSaving(false);
   };
@@ -374,15 +410,17 @@ export default function EventsAdminPanel({ password }: { password: string }) {
   const edit = (g: CalendarItem) => {
     setEditing(g.id);
     setEditingVoted(Boolean(g.timePoll));
-    setForm({
-      title: g.title,
+    // The card is one evening; the save is the whole series, so the form opens with the series' own row.
+    const base = seriesBases[g.id] ?? g;
+    const opened: Form = {
+      title: base.title,
       description: g.description ?? "",
-      startsAt: toBox(g.startsAt, timezone),
-      endsAt: toBox(g.endsAt, timezone),
+      startsAt: toBox(base.startsAt, timezone),
+      endsAt: toBox(base.endsAt, timezone),
       locationText: g.locationText ?? "",
       structureKeys: g.structureKeys.join(", "),
       capacity: g.capacity === null ? "" : String(g.capacity),
-      status: g.status,
+      status: base.status,
       attendanceMode: g.attendanceMode,
       onlineUrl: g.onlineUrl ?? "",
       kind: g.kind === "festival" ? "festival" : "gathering",
@@ -392,7 +430,9 @@ export default function EventsAdminPanel({ password }: { password: string }) {
       link: g.link ?? "",
       seatPrice: g.seatPrice ? String(g.seatPrice) : "",
       seatToken: g.seatToken ?? "",
-    });
+    };
+    setForm(opened);
+    setLoaded({ form: opened, recurrence: g.recurrence });
   };
 
   const setStatus = async (g: CalendarItem, status: string) => {
@@ -403,9 +443,20 @@ export default function EventsAdminPanel({ password }: { password: string }) {
     if (res.ok) { toast.success(t({ message: `Marked ${status}`, context: "EventsAdminPanel, toast after a gathering's status changed" })); load(); } else toast.error(t({ message: "That did not work", context: "EventsAdminPanel, toast" }));
   };
 
+  const cancel = (g: CalendarItem) => {
+    const gatheringTitle = g.title;
+    const ask = g.recurrence
+      ? t({ message: `Cancel every evening of "${gatheringTitle}", the whole series? Held seat fees go back, and everyone coming is told if gathering emails are on.`, context: "EventsAdminPanel, confirm before cancelling a repeating gathering" })
+      : t({ message: `Cancel "${gatheringTitle}"? Held seat fees go back, and everyone coming is told if gathering emails are on.`, context: "EventsAdminPanel, confirm before cancelling a gathering" });
+    if (window.confirm(ask)) void setStatus(g, "cancelled");
+  };
+
   const remove = async (g: CalendarItem) => {
     const gatheringTitle = g.title;
-    if (!window.confirm(t({ message: `Delete "${gatheringTitle}"? Answers to it go too.`, context: "EventsAdminPanel, confirm before deleting a gathering" }))) return;
+    const ask = g.recurrence
+      ? t({ message: `Delete every evening of "${gatheringTitle}", the whole series? Answers to it go too.`, context: "EventsAdminPanel, confirm before deleting a repeating gathering" })
+      : t({ message: `Delete "${gatheringTitle}"? Answers to it go too.`, context: "EventsAdminPanel, confirm before deleting a gathering" });
+    if (!window.confirm(ask)) return;
     const res = await fetch(`/api/admin/events/${g.id}`, { method: "DELETE", headers: auth });
     if (res.ok) { toast.success(t({ message: "Deleted", context: "EventsAdminPanel, toast" })); load(); } else toast.error(t({ message: "That did not work", context: "EventsAdminPanel, toast" }));
   };
@@ -544,6 +595,11 @@ export default function EventsAdminPanel({ password }: { password: string }) {
             <Trans context="EventsAdminPanel, p">This gathering's time follows its vote, so saving here leaves the time as it is. Change the time from the vote.
           </Trans></p>
         )}
+        {loaded?.recurrence && !editingVoted && (
+          <p className="mb-4 text-sm text-foreground bg-notice/10 border border-notice/40 rounded-lg px-3 py-2">
+            <Trans context="EventsAdminPanel, editing a repeating gathering">You are editing the whole series. Starts and Ends are its first evening.</Trans>
+          </p>
+        )}
         <div className="grid md:grid-cols-2 gap-4 mb-4">
           {field(t({ message: "Title", context: "EventsAdminPanel, gathering form, title box label" }), "title", "text", t({ message: "Harvest work party", context: "EventsAdminPanel, gathering form, title box example" }))}
           {field(t({ message: "Where (in words)", context: "EventsAdminPanel, gathering form, place box label" }), "locationText", "text", t({ message: "The greenhouse", context: "EventsAdminPanel, gathering form, place box example" }))}
@@ -657,7 +713,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
             {saving ? t({ message: "Saving...", context: "EventsAdminPanel, gathering form, save button while it works" }) : editing ? t({ message: "Save changes", context: "EventsAdminPanel, gathering form, save button when editing" }) : t({ message: "Add gathering", context: "EventsAdminPanel, gathering form, save button when adding" })}
           </button>
           {editing && (
-            <button onClick={() => { setEditing(null); setEditingVoted(false); setForm(EMPTY); }}
+            <button onClick={() => { setEditing(null); setLoaded(null); setEditingVoted(false); setForm(EMPTY); }}
               className={BTN_SECONDARY}><Trans context="EventsAdminPanel, button">Cancel</Trans></button>
           )}
         </div>
@@ -726,6 +782,9 @@ export default function EventsAdminPanel({ password }: { password: string }) {
                     : t({ message: `${g.goingCount} of ${g.capacity} going`, context: "EventsAdminPanel, how many are going out of the capacity" })}
                   {g.spotsLeft === 0 ? ` · ${t({ message: "full", context: "EventsAdminPanel, a gathering with no spots left" })}` : ""}
                 </div>
+                {g.recurrence && (
+                  <div className="text-xs text-muted-foreground mt-0.5"><Trans context="EventsAdminPanel, on the card of one evening of a repeating gathering">Edit, Cancel and Delete act on the whole series.</Trans></div>
+                )}
               </div>
               <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
                 <button onClick={() => toggleRsvps(g)}
@@ -753,7 +812,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
                     className="inline-flex min-h-11 items-center px-3 text-xs bg-notice text-background font-semibold rounded-lg"><Trans context="EventsAdminPanel, button">Publish</Trans></button>
                 )}
                 {g.status === "scheduled" && (
-                  <button onClick={() => setStatus(g, "cancelled")}
+                  <button onClick={() => cancel(g)}
                     className="inline-flex min-h-11 items-center px-3 text-xs border border-border text-foreground rounded-lg"><Trans context="EventsAdminPanel, button">Cancel</Trans></button>
                 )}
                 <button onClick={() => remove(g)}

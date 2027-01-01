@@ -67,3 +67,50 @@ describe("the time boxes", () => {
     await waitFor(() => expect(sentBody("PUT")?.startsAt).toBe("2026-12-21T00:00:00.000Z"));
   });
 });
+
+describe("one evening of a repeating gathering", () => {
+  const SERIES = { freq: "weekly", byWeekday: [5], interval: 2, until: "2027-06-01T00:00:00.000Z", exceptions: ["2027-01-29"] };
+  // The evening of 12 February, called off on its own, of a series that began on 1 January at 19:00.
+  const EVENING = { ...GATHERING, occurrenceKey: "2027-02-12", title: "Supper, this one outside", startsAt: "2027-02-13T01:00:00.000Z", status: "cancelled", recurrence: SERIES };
+  const BASE = { title: "Friday supper", startsAt: "2027-01-02T01:00:00.000Z", endsAt: null, status: "scheduled" };
+  const open = async (evening: unknown = EVENING) => {
+    serve([evening], "America/Costa_Rica", { seriesBases: { g1: BASE } });
+    render(<EventsAdminPanel password="pw" />);
+    await screen.findByText(/Supper, this one outside/);
+  };
+
+  it("edits the series' own row, and sends neither its time nor its rule when they were not touched", async () => {
+    await open();
+    expect(screen.getByText("Edit, Cancel and Delete act on the whole series.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByText(/You are editing the whole series/)).toBeTruthy();
+    expect((screen.getByLabelText("Starts") as HTMLInputElement).value).toBe("2027-01-01T19:00");
+    fireEvent.change(screen.getByLabelText("Where (in words)"), { target: { value: "The barn" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(sentBody("PUT")).toMatchObject({ title: "Friday supper", locationText: "The barn", status: "scheduled" }));
+    for (const key of ["startsAt", "endsAt", "recurrence"]) expect(sentBody("PUT")).not.toHaveProperty(key);
+  });
+
+  it("a start moved to another weekday keeps the rest of the rule", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Starts"), { target: { value: "2027-01-02T19:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(sentBody("PUT")?.recurrence).toEqual({ ...SERIES, byWeekday: [6] }));
+  });
+
+  it("asks before Cancel and Delete, and names the whole series", async () => {
+    const ask = vi.fn(() => false);
+    vi.stubGlobal("confirm", ask);
+    await open({ ...EVENING, status: "scheduled" });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(ask).toHaveBeenCalledTimes(2);
+    for (const call of ask.mock.calls as unknown as string[][]) expect(call[0]).toContain("the whole series");
+    expect(sentBody("PUT")).toBeNull();
+    expect(sentBody("DELETE")).toBeNull();
+    ask.mockReturnValue(true);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(sentBody("PUT")).toEqual({ status: "cancelled" }));
+  });
+});
