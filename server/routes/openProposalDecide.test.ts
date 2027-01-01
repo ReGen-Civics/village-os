@@ -1455,6 +1455,35 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       }
     });
 
+    it("an adoption whose place could not be made leaves no decision for the applicant's page to read, and a later one is the decision", async () => {
+      const field = await createOrgRole(pool, { id: "opd-role-field", name: "Field Keeper", seats: 4, circleId: "c-land" });
+      // An application of theirs for the same role already waits, so the place cannot be made.
+      const at = new Date();
+      const made = await prepareApplication({
+        candidateUserId: HAS.id, proposedBy: HAS.id, startsAt: null, startsNoEarlierThan: at, seatNames: ["Field Keeper"], calendar: calendar(), now: at, supersedes: null,
+        input: { seatIds: [field], note: null, deliverables: null, supersedesId: null, answers: null, settings: { v: 1 } as any },
+      });
+      if (!made.ok) throw new Error(JSON.stringify(made.body));
+      await inApplicationTransaction(pool, (conn) => writeApplicationOn(conn, made.app, "awaiting-holder", { candidateAligns: true }));
+      const decidedSteps = (ref: string) => q("SELECT JSON_UNQUOTE(JSON_EXTRACT(detail_json, '$.how')) AS how FROM application_steps WHERE application_ref = ? AND kind = 'decided'", [ref]);
+      try {
+        const { id } = await confirmed(HAS.email, [field]);
+        const tried = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
+        expect([tried.status, tried.body.error]).toEqual([409, DECIDE_WORDS.pending]);
+        expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
+        expect(await decidedSteps(id)).toEqual([]);
+        // CONTROL: once nothing waits, the same press decides, and the step says so.
+        await q("DELETE FROM seat_applications WHERE id = ?", [made.app.row.id]);
+        const on = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
+        expect(on.status, JSON.stringify(on.body)).toBe(200);
+        expect(await decidedSteps(id)).toEqual([{ how: "adopted" }]);
+      } finally {
+        // The tests below count what Rowan has.
+        await q("DELETE FROM org_role_assignments WHERE org_role_id = 'opd-role-field'");
+        await q("DELETE FROM seat_applications WHERE candidate_user_id = ?", [HAS.id]);
+      }
+    });
+
     it("gives it the roles for the target season, with no invitation, and admits nobody before the Love Letter", async () => {
       const { id } = await confirmed(HAS.email, [well]);
       const r = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
