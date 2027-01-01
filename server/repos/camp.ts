@@ -256,6 +256,11 @@ export async function peopleOf(db: Db, campId: string): Promise<PersonRow[]> {
   return (await rows(db, `SELECT ${PERSON} FROM camp_people WHERE camp_id = ? ORDER BY sort, created_at, id`, [campId])).map(toPerson);
 }
 
+/** Inside a transaction: everybody on the list as they stand at this moment, and nobody else changes one until it ends. An answer being written is waited for, and one that comes meanwhile is written after. */
+export async function holdPeople(conn: Db, campId: string): Promise<PersonRow[]> {
+  return (await rows(conn, `SELECT ${PERSON} FROM camp_people WHERE camp_id = ? FOR UPDATE`, [campId])).map(toPerson);
+}
+
 export async function personById(db: Db, campId: string, id: string): Promise<PersonRow | null> {
   const r = await rows(db, `SELECT ${PERSON} FROM camp_people WHERE camp_id = ? AND id = ?`, [campId, id]);
   return r[0] ? toPerson(r[0]) : null;

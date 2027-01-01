@@ -135,3 +135,17 @@ export async function openChargesOf(pool: Pool, userId: string): Promise<OpenCha
     recurrence: r.recurrence ?? null,
   }));
 }
+
+/**
+ * Whether a fee is for a place in the line that never became a seat. True only for somebody still waiting (not seated
+ * by the queue, not stepped out) who holds no `going` answer for that evening.
+ */
+export async function stillInLine(pool: Pool, p: { eventId: string; userId: string; occurrenceKey: string }): Promise<boolean> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT w.id FROM event_waitlist w WHERE w.event_id = ? AND w.user_id = ? AND w.occurrence_key = ? " +
+      "AND w.promoted_at IS NULL AND w.left_at IS NULL AND NOT EXISTS (" +
+      "SELECT 1 FROM event_rsvps r WHERE r.event_id = ? AND r.user_id = ? AND r.occurrence_key = ? AND r.status = 'going') LIMIT 1",
+    [p.eventId, p.userId, p.occurrenceKey, p.eventId, p.userId, p.occurrenceKey],
+  );
+  return rows.length > 0;
+}

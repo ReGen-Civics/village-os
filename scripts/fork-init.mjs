@@ -339,7 +339,9 @@ console.log("");
 console.log("Your one-time founder password is the ADMIN_PASSWORD line in");
 console.log(`  ${path.relative(ROOT, outPath)}`);
 console.log("Open that file yourself to read it, and keep it to yourself. You type it");
-console.log("once, on your village's /claim page, and then it stops working.");
+console.log("once, on your village's /claim page, and then that page refuses it from");
+console.log("everybody but you. It still opens the download of your whole village, so");
+console.log("keep it as private as this file.");
 
 if (defaultedKeys.length) {
   console.log("");

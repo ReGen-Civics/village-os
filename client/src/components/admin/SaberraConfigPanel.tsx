@@ -49,6 +49,7 @@ import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 
 const MODULE_ID = "saberra";
 
@@ -192,8 +193,8 @@ export default function SaberraConfigPanel({ password }: { password: string }) {
       const r = await write(patch);
       if (r.ok) {
         // Back to showing what is stored, which `write` has just replaced.
-        setApiDraft(null);
-        setDashDraft(null);
+        setApiDraft(keepTyped(apiDraft, null));
+        setDashDraft(keepTyped(dashDraft, null));
         // The Go-live card and the module cards read readiness, and an address
         // is exactly what flips this module's. They listen for this event.
         window.dispatchEvent(new Event("module:saved"));

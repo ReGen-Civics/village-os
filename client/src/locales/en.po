@@ -2505,7 +2505,7 @@ msgctxt "admin menu, page row"
 msgid "Crowdpool"
 msgstr "Crowdpool"
 
-#: client/src/components/EventsAdminPanel.tsx
+#: client/src/components/gatheringFormTimes.ts
 msgctxt "gathering form, repeat choice"
 msgid "Does not repeat"
 msgstr "Does not repeat"
@@ -6996,7 +6996,7 @@ msgctxt "role card"
 msgid "Key role"
 msgstr "Key role"
 
-#: client/src/components/EventsAdminPanel.tsx
+#: client/src/components/gatheringFormTimes.ts
 msgctxt "gathering form, repeat choice"
 msgid "Every week, on the start's weekday"
 msgstr "Every week, on the start's weekday"
@@ -8263,6 +8263,11 @@ msgstr "from {0}"
 msgctxt "calendar feed card, button to make the private address"
 msgid "Make my address"
 msgstr "Make my address"
+
+#: client/src/components/fireflyPath/SaveLater.tsx
+msgctxt "founding application, save and finish later: the link did not open"
+msgid "Your saved proposal did not open. Reload the page to try again."
+msgstr "Your saved proposal did not open. Reload the page to try again."
 
 #: client/src/components/admin/RelationsEditor.tsx
 msgctxt "org chart links, confirm removing a link"
@@ -16623,6 +16628,7 @@ msgctxt "crowdpool status: heading"
 msgid "Your offer"
 msgstr "Your offer"
 
+#: client/src/components/AccountEmailsPanel.tsx
 #: client/src/pages/Login.tsx
 msgctxt "sign in: the button"
 msgid "Sign in"
@@ -17911,6 +17917,11 @@ msgstr "The power map"
 msgid "How it is decided:"
 msgstr "How it is decided:"
 
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "Answer {n} names a day that is not one of the camp's. Nothing was saved."
+msgstr "Answer {n} names a day that is not one of the camp's. Nothing was saved."
+
 #: client/src/components/admin/fire/FixCard.tsx
 msgctxt "the Fire, fixes board: the same-as list's name for a screen reader"
 msgid "The report this one repeats"
@@ -18599,6 +18610,11 @@ msgctxt "role card"
 msgid "A power this page cannot name yet"
 msgstr "A power this page cannot name yet"
 
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That WhatsApp number does not look right. Digits, spaces and a leading + are fine."
+msgstr "That WhatsApp number does not look right. Digits, spaces and a leading + are fine."
+
 #: client/src/components/governance/voteBars.ts
 msgctxt "vote agreement bar, spoken reading, consensus not met"
 msgid "Not everyone who took a side agrees"
@@ -18931,6 +18947,11 @@ msgstr "One-line purpose"
 msgctxt "role editor"
 msgid "Is the whole commitment needed"
 msgstr "Is the whole commitment needed"
+
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "Too many entries from this connection. Try again in an hour."
+msgstr "Too many entries from this connection. Try again in an hour."
 
 #: client/src/pages/QuestDetail.tsx
 msgctxt "QuestDetail, h2"
@@ -24615,6 +24636,11 @@ msgctxt "PulseTab, span"
 msgid "week {0}"
 msgstr "week {0}"
 
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "Answer {n} has the same name as one before it. Nothing was saved."
+msgstr "Answer {n} has the same name as one before it. Nothing was saved."
+
 #: client/src/components/profile/AlignedSection.tsx
 msgctxt "profile, aligned words section, link to a role proposal"
 msgid "Read the proposal"
@@ -25643,7 +25669,7 @@ msgstr "Who adopts on this block"
 msgid "Nobody has named a top priority yet this week."
 msgstr "Nobody has named a top priority yet this week."
 
-#: client/src/components/EventsAdminPanel.tsx
+#: client/src/components/gatheringFormTimes.ts
 msgctxt "gathering form, repeat choice"
 msgid "Every month, on the start's day"
 msgstr "Every month, on the start's day"
@@ -42943,6 +42969,11 @@ msgctxt "StewardSlate, h2"
 msgid "Who carries the steward role"
 msgstr "Who carries the steward role"
 
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That email domain does not receive mail. Check the part after the @."
+msgstr "That email domain does not receive mail. Check the part after the @."
+
 #: client/src/components/profile/PathLadder.tsx
 msgctxt "a path's ladder, the day a step a role held stopped"
 msgid "Ended {day}"
@@ -57466,7 +57497,7 @@ msgctxt "machine translation of a voice note, label"
 msgid "Machine translation from Spanish (by {0})"
 msgstr "Machine translation from Spanish (by {0})"
 
-#: client/src/components/EventsAdminPanel.tsx
+#: client/src/components/gatheringFormTimes.ts
 msgctxt "gathering form, repeat choice"
 msgid "Every solstice and equinox"
 msgstr "Every solstice and equinox"
@@ -58371,6 +58402,11 @@ msgstr "Your address is ready. Press Copy: this browser would not copy it for yo
 msgctxt "host recap, after the draft is made from your notes"
 msgid "Drafted, with your notes polished. Read it over, then save or send."
 msgstr "Drafted, with your notes polished. Read it over, then save or send."
+
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "Too many wrong tries for this code. Ask for a new one."
+msgstr "Too many wrong tries for this code. Ask for a new one."
 
 #: client/src/components/profileDash/MyRoleCards.tsx
 msgctxt "profile My roles: the doors every role shares, aria-label"
@@ -72032,6 +72068,11 @@ msgctxt "GameMechanics, shown when a proposal could not be saved"
 msgid "Something went wrong"
 msgstr "Something went wrong"
 
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "Tell us your name."
+msgstr "Tell us your name."
+
 #: client/src/components/admin/MapChipsPanel.tsx
 msgctxt "map chips, label of the source picker"
 msgid "What it reads"
@@ -73808,6 +73849,11 @@ msgstr "You will stop getting {what} from {0}. Everything else stays as it is."
 msgctxt "profile, announced to screen readers while the bio saves"
 msgid "Saving your bio."
 msgstr "Saving your bio."
+
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That link does not look right. Paste a web address or a handle such as @yourname."
+msgstr "That link does not look right. Paste a web address or a handle such as @yourname."
 
 #: client/src/components/admin/SaberraSyncSchedule.tsx
 msgctxt "sera sync, next sync line, no scheduler"
@@ -76036,6 +76082,11 @@ msgstr "Send"
 msgctxt "hand over powers, the question before launch"
 msgid "The launch will hand the village {0} of its powers. Confirm?"
 msgstr "The launch will hand the village {0} of its powers. Confirm?"
+
+#: client/src/components/governance/work/WeekAsked.tsx
+msgctxt "camp desk"
+msgid "Only people with a yes and no answer yet are changed. Ask your agent who was left out."
+msgstr "Only people with a yes and no answer yet are changed. Ask your agent who was left out."
 
 #: client/src/components/crowdpool/PoolPieces.tsx
 msgctxt "crowdpool, spoken count of a commitment need"
@@ -90646,6 +90697,11 @@ msgctxt "edit words: the label over the platform's own words"
 msgid "The platform's words"
 msgstr "The platform's words"
 
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That is a lot of codes for one hour. Try again later."
+msgstr "That is a lot of codes for one hour. Try again later."
+
 #: client/src/lib/noticeAreas/agent.ts
 msgctxt "notice agent, body"
 msgid "That role's agent may now read the village's pages without a listed path, as a plain member reads them. Secrets, money, applicant data, contact details, sign-in, the agent list, voice and erasure records stay closed."
@@ -93036,6 +93092,7 @@ msgctxt "the Store, Crowdpool: a lot file's problem"
 msgid "this category's minimum differs from an earlier row's"
 msgstr "this category's minimum differs from an earlier row's"
 
+#: client/src/components/AccountEmailsPanel.tsx
 #: client/src/lib/journalApi.ts
 msgctxt "journal, a request refused because the session ended"
 msgid "Your session has ended. Sign in again to carry on."
@@ -94408,6 +94465,11 @@ msgstr "No paths are open to agents yet."
 msgctxt "ConsentCard, li"
 msgid "Backups have been made and a restore has been tried."
 msgstr "Backups have been made and a restore has been tried."
+
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "Give the first code a moment to arrive, then ask again."
+msgstr "Give the first code a moment to arrive, then ask again."
 
 #: client/src/components/admin/fire/FixCard.tsx
 msgctxt "the Fire, fixes board: the work order, a heading"
@@ -97637,6 +97699,11 @@ msgstr "Left this moon"
 msgctxt "RolePowerGroupsEditor, p"
 msgid "Whoever holds this role holds the powers of each group you tick, for as long as they hold the role."
 msgstr "Whoever holds this role holds the powers of each group you tick, for as long as they hold the role."
+
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, confirm before cancelling a gathering"
+msgid "Cancel \"{gatheringTitle}\"? Held seat fees go back, and everyone coming is told if gathering emails are on."
+msgstr "Cancel \"{gatheringTitle}\"? Held seat fees go back, and everyone coming is told if gathering emails are on."
 
 #: client/src/components/admin/powerGroups/powerGroupsWords.ts
 msgctxt "power groups, a group's line in the list"
@@ -102935,6 +103002,11 @@ msgstr "No"
 msgctxt "roles page season"
 msgid "This season's goals"
 msgstr "This season's goals"
+
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That code has been used. Ask for a new one."
+msgstr "That code has been used. Ask for a new one."
 
 #: client/src/components/words/WordsWaiting.tsx
 msgctxt "edit words: the list's tab of changes not yet live"
@@ -110583,6 +110655,11 @@ msgctxt "the Fire, fixes board: the reporter's verdict, not fixed"
 msgid "The reporter says it is not fixed yet."
 msgstr "The reporter says it is not fixed yet."
 
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "We cannot send email right now. Try again later."
+msgstr "We cannot send email right now. Try again later."
+
 #. placeholder {0}: w.money(row.valueMinor)
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
 msgctxt "the Store, Crowdpool: the slip's second confirmation"
@@ -118141,6 +118218,11 @@ msgstr "Words for things"
 #~ msgid "The Stage is quiet. No investor is asking to come in."
 #~ msgstr "The Stage is quiet. No investor is asking to come in."
 
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That was quicker than a person types. Take a breath and press Enter again."
+msgstr "That was quicker than a person types. Take a breath and press Enter again."
+
 #: client/src/lib/serverWords/families/product.ts
 msgctxt "server message: product"
 msgid "Token grants need the verified Stripe path. A hand-reconciled grant is a hand-mint"
@@ -118827,7 +118909,7 @@ msgctxt "YourCompanions, button"
 msgid "Done"
 msgstr "Done"
 
-#: client/src/components/EventsAdminPanel.tsx
+#: client/src/components/gatheringFormTimes.ts
 msgctxt "gathering form, repeat choice"
 msgid "Every new moon"
 msgstr "Every new moon"
@@ -127135,6 +127217,11 @@ msgstr "How I can step back"
 msgid "There is no signal, and this phone has not opened the map before. Open it once with signal and it works offline after that."
 msgstr "There is no signal, and this phone has not opened the map before. Open it once with signal and it works offline after that."
 
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "The check that you are a person is not answering right now. Try again in a moment."
+msgstr "The check that you are a person is not answering right now. Try again in a moment."
+
 #: client/src/pages/StructureReview.tsx
 msgctxt "structure review, the preview button while it works"
 msgid "Previewing"
@@ -134184,6 +134271,11 @@ msgctxt "garden ground picker"
 msgid "Pick the ground behind your garden. It changes only your own screen."
 msgstr "Pick the ground behind your garden. It changes only your own screen."
 
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, confirm before deleting a repeating gathering"
+msgid "Delete every evening of \"{gatheringTitle}\", the whole series? Answers to it go too."
+msgstr "Delete every evening of \"{gatheringTitle}\", the whole series? Answers to it go too."
+
 #: client/src/components/admin/NeedTagPicker.tsx
 msgctxt "NeedTagPicker, p"
 msgid "This village has not said which needs it is taking on. Say that first in Setup, and every quest and role can then name which of them it meets."
@@ -134797,6 +134889,11 @@ msgstr "Dials didn't load. Retry."
 msgctxt "proposal wizard"
 msgid "Leave blank for no end date."
 msgstr "Leave blank for no end date."
+
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, on the card of one evening of a repeating gathering"
+msgid "Edit, Cancel and Delete act on the whole series."
+msgstr "Edit, Cancel and Delete act on the whole series."
 
 #: client/src/pages/GratitudeWall.tsx
 msgctxt "thanks wall: the currency tooltip"
@@ -136338,6 +136435,11 @@ msgstr "Changes"
 msgctxt "calendar moon grid, the dates a moon spans across two months"
 msgid "{firstDay} {firstMonth} to {lastDay} {lastMonth} {lastYear}"
 msgstr "{firstDay} {firstMonth} to {lastDay} {lastMonth} {lastYear}"
+
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That looks like a throwaway inbox. Use an address you read, so we can reach you."
+msgstr "That looks like a throwaway inbox. Use an address you read, so we can reach you."
 
 #: client/src/components/reviewInbox/HeldList.tsx
 msgctxt "review inbox: held"
@@ -141315,6 +141417,7 @@ msgstr "A one-off piece of value, rewarded when the work is accepted."
 
 #: client/src/components/camp/desk/deskParts.tsx
 #: client/src/components/camp/desk/deskWords.ts
+#: client/src/components/governance/work/WeekAsked.tsx
 msgctxt "camp desk"
 msgid "Can't come"
 msgstr "Can't come"
@@ -141606,6 +141709,11 @@ msgstr "Plants"
 msgctxt "LoveLetter, placeholder"
 msgid "Your full name"
 msgstr "Your full name"
+
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That code has run out. Ask for a new one."
+msgstr "That code has run out. Ask for a new one."
 
 #: client/src/pages/RequestMembership.tsx
 msgctxt "request to join form, error when offline"
@@ -143283,6 +143391,11 @@ msgstr "Pick its circle"
 msgctxt "resources admin, spending rule note label when the pot is other"
 msgid "Note (required: which pot is this)"
 msgstr "Note (required: which pot is this)"
+
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, editing a repeating gathering"
+msgid "You are editing the whole series. Starts and Ends are its first evening."
+msgstr "You are editing the whole series. Starts and Ends are its first evening."
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, p"
@@ -149018,6 +149131,11 @@ msgctxt "role measures, empty"
 msgid "Nothing has been stamped yet."
 msgstr "Nothing has been stamped yet."
 
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That code is not right. One more try, then you will need a new one."
+msgstr "That code is not right. One more try, then you will need a new one."
+
 #: client/src/components/admin/gate/CardVotes.tsx
 msgctxt "admin gate card, what was recorded after a vote down"
 msgid "Your vote: Down."
@@ -149236,6 +149354,11 @@ msgstr "Overview"
 #~ msgctxt "voice transcription"
 #~ msgid "You changed this answer, so we left it as you wrote it. The written-down words go with your clip."
 #~ msgstr "You changed this answer, so we left it as you wrote it. The written-down words go with your clip."
+
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That code is not right. {left} more tries."
+msgstr "That code is not right. {left} more tries."
 
 #: client/src/components/admin/fire/FixesView.tsx
 msgctxt "the Fire, fixes board card face: a live fix whose page had more errors after it went live"
@@ -151600,6 +151723,11 @@ msgctxt "PulseTab, p"
 msgid "No answers yet."
 msgstr "No answers yet."
 
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "Send replies as a list of 1 to {count} answers, each with name, reply and days, and nothing else. A reply is coming, with each day once, or cant, with no days. Nothing was saved."
+msgstr "Send replies as a list of 1 to {count} answers, each with name, reply and days, and nothing else. A reply is coming, with each day once, or cant, with no days. Nothing was saved."
+
 #: client/src/components/fireflyPath/SafetyNet.tsx
 msgctxt "application safety net"
 msgid "Your email app opens with a message ready. Attach the file you downloaded, and any files you meant to upload, such as your CV."
@@ -151671,7 +151799,7 @@ msgctxt "shared kit, a stone on the trail, read aloud after its name"
 msgid "to come"
 msgstr "to come"
 
-#: client/src/components/EventsAdminPanel.tsx
+#: client/src/components/gatheringFormTimes.ts
 msgctxt "gathering form, repeat choice"
 msgid "Every full moon"
 msgstr "Every full moon"
@@ -152037,6 +152165,11 @@ msgstr "Mark as example"
 msgctxt "fixes page: how a name comes to show beside a fix"
 msgid "A name shows beside a fix only when that person chose it, in Your reports. Everyone else is counted, never named."
 msgstr "A name shows beside a fix only when that person chose it, in Your reports. Everyone else is counted, never named."
+
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "Enter the portal first."
+msgstr "Enter the portal first."
 
 #: client/src/components/admin/gate/FormActs.tsx
 msgctxt "admin gate inbound, said after Remove"
@@ -153861,7 +153994,7 @@ msgctxt "ProposalWizard, p"
 msgid "Publishing does not start a vote. The village senses it first, and someone has to take it to a ballot."
 msgstr "Publishing does not start a vote. The village senses it first, and someone has to take it to a ballot."
 
-#: client/src/components/EventsAdminPanel.tsx
+#: client/src/components/gatheringFormTimes.ts
 msgctxt "gathering form, repeat choice"
 msgid "Every cycle close"
 msgstr "Every cycle close"
@@ -158173,6 +158306,11 @@ msgstr "Show pay ranges on role cards"
 msgctxt "admin garden, the Hall's report card: what closing does and who is told"
 msgid "Either closes the report and leaves the post as it is. The person who reported it is told it was looked at. Hiding and locking are in the Reports room."
 msgstr "Either closes the report and leaves the post as it is. The person who reported it is told it was looked at. Hiding and locking are in the Reports room."
+
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, confirm before cancelling a repeating gathering"
+msgid "Cancel every evening of \"{gatheringTitle}\", the whole series? Held seat fees go back, and everyone coming is told if gathering emails are on."
+msgstr "Cancel every evening of \"{gatheringTitle}\", the whole series? Held seat fees go back, and everyone coming is told if gathering emails are on."
 
 #: client/src/components/admin/InvoluntaryExitDialog.tsx
 msgctxt "InvoluntaryExitDialog, placeholder"
@@ -169037,6 +169175,11 @@ msgstr "Remove this question and its answer?"
 msgctxt "player card, what the admin access level does"
 msgid "Opens this admin panel: settings, content, players and stage grants."
 msgstr "Opens this admin panel: settings, content, players and stage grants."
+
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "We could not confirm you are a person. Try the check again."
+msgstr "We could not confirm you are a person. Try the check again."
 
 #: client/src/pages/ProjectHistory.tsx
 msgctxt "Command Centre, decision log: the button that decides an open decision"

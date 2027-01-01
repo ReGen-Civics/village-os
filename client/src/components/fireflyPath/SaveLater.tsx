@@ -106,6 +106,18 @@ export default function SaveLater({ state, onSave, email }: { state: SaveLaterSt
   );
 }
 
+/** Over the list of roles: a link to finish later that did not open its proposal. */
+export function NotOpened({ problem }: { problem: SaveResult | null }) {
+  const { t } = useLingui();
+  return (
+    <p role="alert" className={`mt-6 ${TILE} text-sm text-foreground`} data-draft-not-opened="">
+      {problem && !problem.ok && problem.error === "gone"
+        ? t({ message: "This saved proposal is no longer kept. Save again to start a new link.", context: "founding application, save and finish later: draft gone" })
+        : t({ message: "Your saved proposal did not open. Reload the page to try again.", context: "founding application, save and finish later: the link did not open" })}
+    </p>
+  );
+}
+
 /** The line over a resumed application. */
 export function ResumedNote() {
   const { t } = useLingui();

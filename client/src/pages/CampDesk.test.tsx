@@ -363,7 +363,10 @@ describe("the camp's desk", () => {
       fireEvent.click(button);
       fireEvent.click(button);
       answers["/desk"] = async () => at(PEOPLE.map((p) => (["g1", "g9"].includes(p.id) ? { ...p, emailed: true } : p)));
+      const shown = vi.fn();
+      HTMLElement.prototype.scrollIntoView = shown;
       await says("Sent to 2 of 3");
+      await waitFor(() => expect(shown.mock.contexts, "the result is brought into view").toContain(within(panel).getByRole("heading", { name: "Send the email to everyone who is ready" })));
       expect(mails()).toEqual(["g1", "g8", "g9"].map((id) => ["POST", `/desk/people/${id}/send`, read]));
       expect(most, "never two at once").toBe(1);
       await says("Lake: They asked this village for no email.");
@@ -402,6 +405,26 @@ describe("the camp's desk", () => {
         expect(mails()).toHaveLength(1);
         press("Close");
       }
+    });
+
+    it("goes on past one press that got no answer, and stops at two in a row, so the rest stay ready", async () => {
+      const unsure = no("We don't know whether it went.", 409, "camp.sendUnsure");
+      await open(at(PEOPLE));
+      fireEvent.click(door()!);
+      answers["/desk/people/g1/send"] = answers["/desk/people/g8/send"] = unsure;
+      press("Send to 4 people now");
+      await says("Sent to 2 of 4");
+      expect(mails(), "one alone may be another host's press").toHaveLength(4);
+      cleanup();
+      sent.mockClear();
+      await open(at(PEOPLE));
+      fireEvent.click(door()!);
+      answers["/desk/people/g2/send"] = unsure;
+      answers["/desk"] = async () => at(PEOPLE.map((p) => (["g1", "g2"].includes(p.id) ? { ...p, emailUnsure: true } : p)));
+      press("Send to 4 people now");
+      await says("Sent to 0 of 4");
+      await says("Not written to yet: Lake and Moss.");
+      expect(mails()).toHaveLength(2);
     });
 
     it("never says it did not reach somebody it did, by a lost answer or by another host's press", async () => {

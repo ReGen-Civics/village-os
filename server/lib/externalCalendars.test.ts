@@ -106,6 +106,35 @@ describe("parseIcs", () => {
     expect(parseIcs(FIXTURE, new Date("2030-01-01T00:00:00Z"), new Date("2031-01-01T00:00:00Z"))).toEqual([]);
   });
 
+  const feed = (...lines: string[]) => ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//EN", "BEGIN:VEVENT", "UID:x@upstream", "DTSTAMP:20250801T000000Z", "SUMMARY:X", ...lines, "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
+  const CR = { timezone: "America/Costa_Rica" };
+  const WINDOW = [new Date("2026-11-01T12:00:00Z"), new Date("2027-12-31T12:00:00Z")] as const;
+
+  it("an all-day event is the village's day, and a floating time the village's clock", () => {
+    const [day] = parseIcs(feed("DTSTART;VALUE=DATE:20270115", "DTEND;VALUE=DATE:20270116"), ...WINDOW, CR);
+    expect([day.startsAt.toISOString(), day.endsAt?.toISOString(), day.allDay]).toEqual(["2027-01-15T06:00:00.000Z", "2027-01-16T06:00:00.000Z", true]);
+    const [floating] = parseIcs(feed("DTSTART:20270115T190000", "DTEND:20270115T200000"), ...WINDOW, CR);
+    expect(floating.startsAt.toISOString()).toBe("2027-01-16T01:00:00.000Z");
+    const [fixed] = parseIcs(feed("DTSTART:20270115T190000Z"), ...WINDOW, CR);
+    expect(fixed.startsAt.toISOString()).toBe("2027-01-15T19:00:00.000Z");
+  });
+
+  it("a daily event that began years ago still brings every day of the window, and no limit is reported", () => {
+    const onLimit = vi.fn();
+    const days = parseIcs(feed("DTSTART:20200901T130000Z", "DTEND:20200901T140000Z", "RRULE:FREQ=DAILY"), ...WINDOW, { ...CR, onLimit });
+    expect(days[0].startsAt.toISOString()).toBe("2026-11-01T13:00:00.000Z");
+    expect(days.at(-1)!.startsAt.toISOString()).toBe("2027-12-30T13:00:00.000Z");
+    expect(days).toHaveLength(425);
+    expect(onLimit).not.toHaveBeenCalled();
+  });
+
+  it("a feed that repeats past the limits stops, and says so once", () => {
+    const onLimit = vi.fn();
+    expect(parseIcs(feed("DTSTART:20200901T130000Z", "RRULE:FREQ=MINUTELY"), ...WINDOW, { ...CR, onLimit })).toEqual([]);
+    expect(parseIcs(feed("DTSTART:20261102T130000Z", "RRULE:FREQ=HOURLY"), ...WINDOW, { ...CR, onLimit })).toHaveLength(500);
+    expect(onLimit).toHaveBeenCalledTimes(2);
+  });
+
   it("refuses text that is not a calendar", () => {
     expect(() => parseIcs("hello", from, to)).toThrow();
   });

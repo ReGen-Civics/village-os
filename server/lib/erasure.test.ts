@@ -574,6 +574,7 @@ describe.skipIf(!configured)("an erasure that stops part way", () => {
       "season-places-after-tombstone",
       "audit",
       "product-subscriptions-after-tombstone",
+      "email-list-after-tombstone",
       "external-stores",
     ]);
     expect((await usersRepo(pool).byId(id))!.name).toBe("A departed member");

@@ -17,6 +17,7 @@ import { useState } from "react";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { Trans, useLingui } from "@lingui/react/macro";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { LINK_DOOR } from "@/components/journey/look";
 
 /** The column's width (varchar 600). The server judges it again. */
@@ -55,7 +56,7 @@ export default function TokenMeaningField({
       });
       const data = await res.json();
       if (!res.ok) return { ok: false, reason: refusal(data, t({ message: "Could not save that", context: "TokenMeaningField, refused" })) };
-      setDraft(null);
+      setDraft(keepTyped<string | null>(draft, null));
       onSaved();
       return { ok: true };
     } catch {

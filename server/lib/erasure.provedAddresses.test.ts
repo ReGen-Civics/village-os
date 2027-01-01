@@ -12,6 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { addressProofWords } from "../../shared/addressProofWords";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { insertDraft } from "../repos/applicationDrafts";
 import { contactById, upsertContact } from "../repos/commsContacts";
@@ -207,6 +208,44 @@ describe.skipIf(!testDbConfigured())("every address a member proved, and no othe
     expect(await left()).toMatchObject({ contacts: [...OTHERS].sort(), letters: [...OTHERS, TWIN].sort() });
     expect(await q("SELECT id FROM comms_contacts WHERE user_id = 'u-noel'")).toEqual([]);
     expect(await q("SELECT id FROM comms_messages WHERE user_id = 'u-noel' AND to_email LIKE '%@%'")).toEqual([]);
+  });
+
+  it("the download waits for the main address to be confirmed, for an admitted member as well, and says so", async () => {
+    await seed();
+    await q("UPDATE users SET email_verified_at = NULL, membership_granted = 1 WHERE id = 'u-noel'");
+    const member = (await usersRepo(pool).byId("u-noel"))!;
+    const sent: any = await sentFromAddressesOf(pool, member as any, forms);
+    expect(JSON.stringify(sent)).not.toContain(MAIN);
+    for (const part of ["forms", "applications", "savedApplications", "visits"]) expect(sent[part], `${part}: the extra address, which was proved`).toHaveLength(1);
+    expect(sent.addressNote).toBe(addressProofWords("en").exported);
+    await q("UPDATE users SET email_verified_at = NOW() WHERE id = 'u-noel'");
+    const full: any = await sentFromAddressesOf(pool, (await usersRepo(pool).byId("u-noel")) as any, forms);
+    expect(full.visits).toHaveLength(2);
+    expect(full.addressNote).toBeUndefined();
+  });
+
+  it("closing takes each address off the outside list before the entry that says it is there, and tries again when the list refuses", async () => {
+    const member = await seed();
+    await q("UPDATE portal_entries SET synced_at = NOW() WHERE email IN (?)", [[MAIN, THIRD]]);
+    const asked: any[] = [];
+    let up = false;
+    const brevo = { apiKey: () => "k", listId: () => 7, post: async (_url: string, body: unknown) => { asked.push(body); if (!up) throw new Error("no answer"); return {}; }, get: async () => { throw new Error("no answer"); } };
+    await expect(anonymizeMember(pool, member, null, { ...deps(), brevo })).rejects.toThrow("off the list");
+    const kept = await left();
+    expect(kept.entries, "the one still on the list, and other people's").toEqual([...OTHERS, MAIN].sort());
+    expect({ ...kept, entries: [], views: [] }, "nothing else waits for the list").toEqual({ ...eachHolds(OTHERS), entries: [], views: [] });
+    up = true;
+    expect((await resumeErasure(pool, "u-noel", { ...deps(), brevo })).finished).toBe(true);
+    expect(await left()).toEqual(eachHolds(OTHERS));
+    expect(asked).toEqual([{ emails: [MAIN] }, { emails: [MAIN] }]);
+  });
+
+  it("closing finishes when they left the outside list themselves, though the list refuses to take them off again", async () => {
+    const member = await seed();
+    await q("UPDATE portal_entries SET synced_at = NOW() WHERE email = ?", [MAIN]);
+    const brevo = { apiKey: () => "k", listId: () => 7, post: async () => { throw new Error("400"); }, get: async () => ({ listIds: [] }) };
+    await anonymizeMember(pool, member, null, { ...deps(), brevo });
+    expect(await left()).toEqual(eachHolds(OTHERS));
   });
 
   describe("an address the member replaced and removed", () => {

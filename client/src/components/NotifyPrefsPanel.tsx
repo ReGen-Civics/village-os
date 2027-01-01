@@ -15,6 +15,7 @@ import { formatMoney } from "@shared/money";
 import { authToken, clearAuthToken } from "@/lib/gameApi";
 import { actionError } from "@/lib/actionOutcome";
 import { IdentityConfirmField, identityBody, identityReady, useIdentityConfirm } from "@/components/auth/ConfirmWithGoogle";
+import { forgetChatDrafts } from "@/components/chat/draftStore";
 import { arriveAt } from "@/lib/confirmTrip";
 import LeavingEnds, { leftEndedWords, useTermsLeavingEnds } from "@/components/alignment/LeavingEnds";
 import { CashOwedNotice, VotesCastNotice, useUnpaidCash } from "@/components/LeavingKeeps";
@@ -227,7 +228,8 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
         // Used up: a page the Back button brings out again does not offer it.
         identity.reset();
         clearAuthToken();
-        onDeleted?.();
+        // Half-written chat messages go with the account, as they do at a sign-out.
+        forgetChatDrafts();
         /*
          * A member is never told "deleted" about a store that did not answer.
          *
@@ -235,6 +237,10 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
          * the sentence is shown, because a page that vanishes the instant the
          * local scrub finishes would have told this person the whole job was
          * done. Where everything confirmed, nothing changes.
+         *
+         * `onDeleted` signs the page out, and a signed-out page draws no settings,
+         * so it is called only where there is nothing to read. The link under the
+         * words loads the front page in full, and the session is already gone.
          */
         // Nor while an address never confirmed was left alone (server/lib/erasure.ts): the server's sentence says what stays.
         if (d?.external?.unconfirmed?.length || d?.external?.addressKept) {
@@ -246,6 +252,7 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
           setFarewell(leftEndedWords(endingTerms));
           return;
         }
+        onDeleted?.();
         window.location.href = "/";
       })
       .catch((e) => setError(failureWords(e)));

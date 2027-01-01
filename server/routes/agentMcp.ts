@@ -37,6 +37,7 @@ import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import type express from "express";
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
+import { ownAddress } from "../lib/requestOrigin";
 import { type AgentScope, type AgentTokenRow, CONFIRM_REASON_SENTENCE, createConfirmSpendBook, echoHash, mintConfirmToken, verifyConfirmToken } from "../lib/agentTokens";
 import { callsWriteTool, handleMcpMessage, leavesAuditLine, MCP_TOOLS, RPC, toolCallOutcome, toolsFor, type RouteAnswer, type ToolContext } from "../lib/agentMcp";
 import { isAgentAccount } from "../repos/agentAccounts";
@@ -92,16 +93,14 @@ type Deps = Pick<AppDeps, "getPool"> & {
   notify?: AppDeps["notify"];
 };
 
-/** The origin this server answers at, from the configured address or the request's own host. */
-const ownOrigin = (req: express.Request) => (process.env.FRONTEND_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
-
 /** True when an Origin header names some other site. No Origin is a server-side client, and passes. */
 function foreignOrigin(req: express.Request): boolean {
   const origin = req.get("origin");
   if (!origin) return false;
   try {
-    const want = new URL(ownOrigin(req)).origin;
-    const self = new URL(`${req.protocol}://${req.get("host")}`).origin;
+    const want = new URL(ownAddress(req)).origin;
+    // With no FRONTEND_URL the two are one address. With it, the address asked counts as well, as the connection names it.
+    const self = process.env.FRONTEND_URL ? new URL(`${req.protocol}://${req.get("host")}`).origin : want;
     const got = new URL(origin).origin;
     return got !== want && got !== self;
   } catch {
@@ -174,7 +173,7 @@ export function register(app: Express, deps: Deps): void {
       // The bucket follows the message: a write tool spends the write bucket.
       // A 401 says where the sign-in metadata is, so a connector client can start OAuth (RFC 9728),
       // with error="invalid_token" when a token was sent and failed, and a 403 says insufficient_scope (RFC 6750).
-      const meta = wwwAuthenticate(ownOrigin(req));
+      const meta = wwwAuthenticate(ownAddress(req));
       const sentToken = !!req.get("authorization");
       const status = res.status.bind(res);
       res.status = ((code: number) => {

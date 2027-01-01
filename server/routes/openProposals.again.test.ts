@@ -141,6 +141,52 @@ describe.skipIf(!configured)("the intake, sent again or edited", () => {
     expect((await rowsFor("rowan.again@example.test")).length).toBe(2);
   });
 
+  const confirmLast = async () => {
+    const mail = state.sent.find((m) => m.origin !== "open_proposal.again" && tokenOf(m))!;
+    expect((await post("/api/open-proposals/confirm", { token: tokenOf(mail) })).status).toBe(200);
+    state.sent.length = 0;
+  };
+  const kept = async (email: string) => (await q("SELECT status, body_json FROM open_role_proposals WHERE email = ? ORDER BY created_at, id", [email])).map((r: any) => ({ status: r.status, body: typeof r.body_json === "string" ? JSON.parse(r.body_json) : r.body_json }));
+
+  it("keeps the role nobody from this address waits for, when a second application names both", async () => {
+    const email = "both@example.test";
+    await post("/api/open-proposals", proposal(email, gate));
+    await confirmLast();
+    const both = await post("/api/open-proposals", { ...proposal(email, gate), roles: [{ roleId: gate, note: "" }, { roleId: well, note: "I know wells.", commitmentPct: 20 }] });
+    expect(both.status, JSON.stringify(both.body)).toBe(200);
+    expect(both.body).toEqual(expect.objectContaining({ sent: true, message: OPEN_WORDS.sent(email) }));
+    const rows = await kept(email);
+    expect(rows).toHaveLength(2);
+    const added = rows.find((r: any) => r.status === "unconfirmed")!;
+    expect(added.body.roles).toEqual([{ roleId: well, note: "I know wells.", commitmentPct: 20 }]);
+    // Two emails: the role already in, and the link that confirms the other one.
+    const again = state.sent.find((m) => m.origin === "open_proposal.again")!;
+    expect(again.text).toContain("Gate Keeper");
+    expect(again.text).not.toContain("Well Tender");
+    const confirm = state.sent.find((m) => m.origin !== "open_proposal.again")!;
+    expect(confirm.text).toContain("Well Tender");
+    expect(confirm.text).not.toContain("Gate Keeper");
+  });
+
+  it("keeps a full proposal after a conversation, and leaves the conversation as it is", async () => {
+    const email = "talked@example.test";
+    const talk = { kind: "conversation", name: "Rowan Field", email, why: "Ten years keeping gates.", roles: [{ roleId: gate, note: "" }] };
+    await post("/api/open-proposals", talk);
+    await confirmLast();
+    expect((await post("/api/open-proposals", proposal(email, gate))).status).toBe(200);
+    // Until its own emailed link is opened the full one waits unconfirmed.
+    const before = await kept(email);
+    expect(before.map((r: any) => [r.body.kind ?? "full", r.status]).sort()).toEqual([["conversation", "confirmed"], ["full", "unconfirmed"]]);
+    await confirmLast();
+    const after = await kept(email);
+    expect(after.find((r: any) => r.body.kind === "conversation")).toEqual(before.find((r: any) => r.body.kind === "conversation"));
+    expect(after.find((r: any) => !r.body.kind)).toMatchObject({ status: "confirmed", body: { aim: "The gate opens at dawn every day." } });
+    // Sent once more, in full or as a conversation, nothing else is kept.
+    await post("/api/open-proposals", proposal(email, gate));
+    expect(await rowsFor(email)).toHaveLength(2);
+    expect(state.sent.map((m) => m.subject)).toEqual([AGAIN_WORDS.en.subject]);
+  });
+
   it("keeps one kept application when the email is down and the person presses send again", async () => {
     state.answer = { status: "failed", messageId: null };
     const one = await post("/api/open-proposals", proposal("down@example.test", gate));

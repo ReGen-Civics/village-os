@@ -14,6 +14,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { SOUND_MANIFEST } from "@/lib/sound";
 import { SOUND_MOMENT_IDS, type SoundMomentId } from "@shared/soundMoments";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 
 interface Sounds {
   volume: number;
@@ -79,7 +80,7 @@ export default function SoundsPanel({ password }: { password: string }) {
     if (!res?.ok) return { ok: false, reason: d?.error ?? t({ message: "The volume did not save.", context: "admin sounds: volume refused" }) };
     const s = soundsFrom(d?.sounds);
     setSounds(s);
-    setVolume(s.volume);
+    setVolume(keepTyped<number | null>(volume, s.volume));
     return { ok: true };
   };
 

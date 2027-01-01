@@ -154,4 +154,21 @@ describe("save and finish later", () => {
     expect(screen.getByRole("alert").textContent).toMatch(/no longer kept/);
     expect(document.querySelector("[data-draft-resumed]")).toBeNull();
   });
+
+  it("the same link with no role named says so over the list of roles", async () => {
+    window.history.pushState({}, "", `/propose-a-role#resume=${TOKEN}`);
+    serve();
+    render(<ProposeARole />);
+    await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.chooseHeading });
+    expect((await screen.findByRole("alert")).textContent).toMatch(/no longer kept/);
+  });
+
+  it("a saved proposal for a role that is not offered now says so over the list of roles", async () => {
+    window.history.pushState({}, "", `/propose-a-role#resume=${TOKEN}`);
+    serve({ roleId: "r-closed", link: null, step: 1, savedAt: new Date().toISOString(), draft: {}, files: [] });
+    render(<ProposeARole />);
+    await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.chooseHeading });
+    await waitFor(() => expect(document.querySelector("[data-role-gone]")?.textContent).toMatch(/not open any more/));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

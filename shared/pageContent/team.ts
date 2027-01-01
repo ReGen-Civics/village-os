@@ -19,6 +19,9 @@
  */
 import type { PageSpec } from "./types";
 
+/** One line of text. */
+const ONE_LINE = (key: string, label: string, max: number, fallback: string) => ({ key, label, kind: "text" as const, max, default: fallback });
+
 export const TEAM_PAGE: PageSpec = {
   id: "team",
   label: "Team",
@@ -43,7 +46,7 @@ export const TEAM_PAGE: PageSpec = {
       label: "The people",
       shows: "The cards for everyone holding a role. The cards themselves come from your roles and the Team cards.",
       fields: [
-        { key: "heading", label: "Heading", kind: "text", max: 32, default: "Who Holds the Roles" },
+        ONE_LINE("heading", "Heading", 32, "Who Holds the Roles"),
         {
           key: "openNote",
           label: "Line under the cards while a role is open",
@@ -69,7 +72,7 @@ export const TEAM_PAGE: PageSpec = {
       shows: "A shaded box under the people, drawn once it lists at least one line.",
       hideable: true,
       fields: [
-        { key: "heading", label: "Heading", kind: "text", max: 40, default: "Advisory Council" },
+        ONE_LINE("heading", "Heading", 40, "Advisory Council"),
         {
           key: "intro",
           label: "Sentence under the heading",
@@ -95,7 +98,7 @@ export const TEAM_PAGE: PageSpec = {
           itemLabel: "Line",
           titleKey: "text",
           maxItems: 8,
-          fields: [{ key: "text", label: "Line", kind: "text", max: 60, default: "" }],
+          fields: [ONE_LINE("text", "Line", 60, "")],
           default: [],
         },
       ],
@@ -106,7 +109,7 @@ export const TEAM_PAGE: PageSpec = {
       shows: "A second shaded box, with up to three columns of short lists, drawn once it has a column.",
       hideable: true,
       fields: [
-        { key: "heading", label: "Heading", kind: "text", max: 40, default: "Board" },
+        ONE_LINE("heading", "Heading", 40, "Board"),
         {
           key: "intro",
           label: "Sentence under the heading",
@@ -124,11 +127,11 @@ export const TEAM_PAGE: PageSpec = {
           titleKey: "heading",
           maxItems: 3,
           fields: [
-            { key: "heading", label: "Heading", kind: "text", max: 24, default: "" },
-            { key: "first", label: "First line", kind: "text", max: 32, default: "" },
-            { key: "second", label: "Second line", kind: "text", max: 32, default: "" },
-            { key: "third", label: "Third line", kind: "text", max: 32, default: "" },
-            { key: "fourth", label: "Fourth line", kind: "text", max: 32, default: "" },
+            ONE_LINE("heading", "Heading", 24, ""),
+            ONE_LINE("first", "First line", 32, ""),
+            ONE_LINE("second", "Second line", 32, ""),
+            ONE_LINE("third", "Third line", 32, ""),
+            ONE_LINE("fourth", "Fourth line", 32, ""),
           ],
           default: [],
         },
@@ -140,7 +143,7 @@ export const TEAM_PAGE: PageSpec = {
       shows: "The last box on the page. The second button goes to your Events page URL and hides when that is blank.",
       hideable: true,
       fields: [
-        { key: "heading", label: "Heading", kind: "text", max: 40, default: "Join Our Community" },
+        ONE_LINE("heading", "Heading", 40, "Join Our Community"),
         {
           key: "body",
           label: "Sentence under the heading",
@@ -148,8 +151,8 @@ export const TEAM_PAGE: PageSpec = {
           max: 180,
           default: "Whether you're an investor, resident, steward, or prosperity creator, there's a place for you at {village}.",
         },
-        { key: "pathLabel", label: "First button (to Choose your path)", kind: "text", max: 28, default: "Find Your Path" },
-        { key: "callLabel", label: "Second button (to your Events page)", kind: "text", max: 28, default: "Join Community Call" },
+        ONE_LINE("pathLabel", "First button (to Choose your path)", 28, "Find Your Path"),
+        ONE_LINE("callLabel", "Second button (to your Events page)", 28, "Join Community Call"),
       ],
     },
   ],
