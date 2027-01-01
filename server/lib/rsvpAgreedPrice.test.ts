@@ -93,7 +93,8 @@ class Village {
     const place = (rows: Row[], event: number, user: number, occ: number) => rows.filter((r) => r.event_id === p[event] && r.user_id === p[user] && r.occurrence_key === p[occ]).map((r) => ({ ...r }));
     if (sql.includes("FROM tokens")) return [TOKENS];
     // Removing the gathering: closed, its held charges read, and then its rows, table by table.
-    if (sql === "UPDATE events SET status = 'cancelled' WHERE id = ?") { this.event.status = "cancelled"; return [{}]; }
+    const closed = sql.match(/^UPDATE events SET status = '(\w+)' WHERE id = \?$/);
+    if (closed) { this.event.status = closed[1]; return [{}]; }
     if (sql === "SELECT * FROM event_seat_charges WHERE event_id = ? AND status = 'held'") return [this.charges.filter((r) => r.status === "held").map((r) => ({ ...r }))];
     if (sql.startsWith("DELETE FROM event_seat_charges WHERE event_id = ?")) { this.charges = this.charges.filter((r) => sql.endsWith("AND status <> 'held'") && r.status === "held"); return [{}]; }
     if (sql === "DELETE FROM event_rsvps WHERE event_id = ?") { this.rsvps = []; return [{}]; }
@@ -464,7 +465,7 @@ describe("a fee is kept only for a place that still stands", () => {
     v.after = (sql) => {
       if (sql !== "SELECT * FROM event_seat_charges WHERE event_id = ? AND status = 'held'") return;
       v.after = () => {};
-      expect(v.event.status).toBe("cancelled");
+      expect(v.event.status, "off the calendar, and its people's journeys go on").toBe("draft");
       v.charges.push({ id: "sc-late", event_id: "ev", user_id: "ana", occurrence_key: "", token_type: "credits", amount: 12, status: "held", charge_seq: 1 });
     };
     expect(await deleteGathering(v.pool, "ev")).toBe(true);

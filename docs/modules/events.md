@@ -259,8 +259,9 @@ once, and a crashed refund is completed by the next attempt rather than lost.
 Withdrawing, answering anything other than `going`, leaving the queue, the
 gathering being cancelled, and the gathering being taken back to draft all
 come through it. `deleteGathering` closes the gathering under its row lock
-(`closeGathering`), so no new answer is taken, then refunds, and deletes the rows
-last. A charge row that is still held stays, and a fee that arrives after that
+(`closeGathering`), as a draft, so no new answer is taken, it is off the calendar,
+and the people who said yes can still be told. Then it refunds, and deletes the
+rows last. A charge row that is still held stays, and a fee that arrives after that
 is returned by the call that posted it.
 
 Money rests in `sys:event-escrow`, which is NOT a faucet, so a refund can only

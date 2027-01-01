@@ -85,11 +85,17 @@ export async function lockGathering(conn: PoolConnection, eventId: string): Prom
 /**
  * Close a gathering that is about to be removed. The statement takes the row
  * lock every seat path takes first, so an answer already inside it is finished
- * before this lands, and one that comes after reads a gathering that is off.
- * A second run writes the same thing.
+ * before this lands, and one that comes after reads a gathering that takes no
+ * answers. A second run writes the same thing.
+ *
+ * It closes as a `draft`, which takes no answers and never leaves the admin
+ * surface. The journeys of the people who said yes go on while the fees go
+ * back, because only a cancelled or a removed gathering ends them, so each of
+ * them is there to be told (`onGatheringCancelled`,
+ * server/lib/comms/eventEmails.ts).
  */
 export async function closeGathering(pool: Pool, eventId: string): Promise<void> {
-  await pool.query("UPDATE events SET status = 'cancelled' WHERE id = ?", [eventId]);
+  await pool.query("UPDATE events SET status = 'draft' WHERE id = ?", [eventId]);
 }
 
 /**

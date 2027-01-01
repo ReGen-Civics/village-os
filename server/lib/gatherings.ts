@@ -374,8 +374,8 @@ async function removeGatheringRows(pool: Pool, id: string, reason: string): Prom
    * Closed under its own row lock, so the fees read next are the fees of every
    * answer there is going to be. The charge rows say who is owed what, so the
    * refund runs on them before they go, and a crash anywhere in between leaves
-   * a cancelled gathering that can be removed again, and rows a retry can still
-   * refund from.
+   * a draft that can be removed again or called off in the editor, and rows a
+   * retry can still refund from.
    *
    * A fee still on its way at that moment is returned by the call that posts
    * it, from the charge it holds in memory (`keepFee`).
