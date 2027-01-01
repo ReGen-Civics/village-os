@@ -400,7 +400,7 @@ import { emailInvoiceToSera } from "./lib/invoiceMail";
 import { register as registerRewardMomentRoutes } from "./routes/rewardMoment";
 import { claimsAnnouncedHere } from "./lib/rewardMoment";
 import { feedOrigin as feedOriginOf, feedUidHost } from "./lib/feedOrigin";
-import { requestOrigin } from "./lib/requestOrigin";
+import { ownAddress, requestOrigin } from "./lib/requestOrigin";
 import { requestScheme } from "./lib/requestScheme";
 import { register as registerSeasonSummaryRoutes } from "./routes/seasonSummary";
 import { register as registerModuleLibraryRoutes, moduleChangeReaders, founderAdoptable, founderHeldVoteProblem, plantingDoor } from "./routes/moduleLibrary";
@@ -7158,7 +7158,7 @@ async function startServer() {
     registerAgentAccountRoutes(app, { authedUser, getPool, isAdmin, notify, circlesRepo, members, endAgentReach: async (id) => (await endAgentReach(getPool(), id, { notify })).agentTokens }); // notify and circlesRepo: the full-access switch tells the Anchor Circle (server/lib/agentFullAccess.ts)
     registerAgentOAuthRoutes(app, {
       authedUser, getPool, overLimit, clientIp,
-      origin: (req) => (process.env.FRONTEND_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, ""),
+      origin: ownAddress,
       memberById: (id) => members.byId(id),
       // The same two rules the Your agent panel's mint applies (cleanScopes): admin to an admin, Sera's scope to an agent account that is not one.
       extraScopes: async (u) => {
@@ -7193,7 +7193,7 @@ async function startServer() {
     app.get("/api/agent/setup", async (req, res) => {
       const user = await me(req, res);
       if (!user) return;
-      const origin = (process.env.FRONTEND_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
+      const origin = ownAddress(req);
       res.json({
         origin,
         skillsUrl: `${origin}${AGENT_V1}/skills`,

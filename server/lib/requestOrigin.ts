@@ -14,3 +14,11 @@ export function requestOrigin(req: Pick<Request, "headers" | "protocol">): strin
   const host = String(req.headers.host ?? "").trim();
   return host ? `${requestScheme(req)}://${host}` : "";
 }
+
+/**
+ * THE ADDRESS THIS SERVER GIVES AS ITS OWN, to an agent and to the person who connects one: FRONTEND_URL when it is set,
+ * as it is written and without a closing slash, or else the address the request came in on.
+ */
+export function ownAddress(req: Pick<Request, "headers" | "protocol" | "get">): string {
+  return (process.env.FRONTEND_URL || `${requestScheme(req)}://${req.get("host")}`).replace(/\/$/, "");
+}
