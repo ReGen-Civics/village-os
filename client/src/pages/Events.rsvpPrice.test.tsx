@@ -19,7 +19,7 @@ import Events from "./Events";
 
 let seat: { seatPrice: number; seatToken: string | null; seatTokenName: string | null };
 let sent: unknown[];
-const CHANGED = "The price changed, so nothing was taken. Read it as it is now and answer again.";
+const CHANGED = "The price changed, so nothing was taken. Read it as it is now, or open this page again to see it, then answer.";
 
 const gathering = () => ({
   id: "ev-1", title: "Long supper", description: null, startsAt: "2099-01-08T19:00:00.000Z", endsAt: null, locationText: null, structureKeys: [], visitTypeId: null,

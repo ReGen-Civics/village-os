@@ -1,13 +1,13 @@
 /**
  * THE PRICE ON AN ASSISTANT'S RSVP DRAFT (server/lib/rsvpDraftPrice.ts), without a database: which drafts name a price and in which
  * words, that a yes is for the price the card showed, and what a refused answer says. The pool answers the reads from a small record;
- * rsvpAgreedPrice.db.test.ts holds the same through the real `rsvp()` and ledger.
+ * server/agent.routes.e2e.test.ts and server/companions.routes.e2e.test.ts hold the same over HTTP, on the real schema and ledger.
  */
 import type { Response } from "express";
 import type { Pool } from "mysql2/promise";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { CompanionItemView } from "../../shared/companionItems";
-import { seatPriceChangedSentence, seatPriceSentence } from "../../shared/seatPriceWords";
+import { seatPriceChangedSentence, seatPriceIfGoingSentence, seatPriceSentence } from "../../shared/seatPriceWords";
 import { toLedgerUnits } from "./economy";
 import { sameSeatPrice, seatPriceShown } from "./eventSeats";
 import { loadTokenRegistry } from "./ledger";
@@ -144,9 +144,15 @@ describe("the companions' card", () => {
     expect(await named({ price: 12 }, item())).toMatchObject({ detail: "Your answer: going.\nThe price is 12 Seeds.", price: TWELVE });
   });
 
-  it("names it on a maybe too, because the answer can be changed on this card", async () => {
-    const maybe = item({ detail: "Your answer: maybe.", payload: { eventId: "ev-1", status: "maybe" } });
-    expect(await named({ price: 12 }, maybe)).toMatchObject({ detail: "Your answer: maybe.\nThe price is 12 Seeds.", price: TWELVE });
+  it("on a maybe or declined says it is what going takes, because the answer can be changed on this card", async () => {
+    for (const status of ["maybe", "declined"]) {
+      const other = item({ detail: `Your answer: ${status}.`, payload: { eventId: "ev-1", status } });
+      expect(await named({ price: 12 }, other)).toMatchObject({ detail: `Your answer: ${status}.\nIf you answer going, the price is 12 Seeds.`, price: TWELVE });
+    }
+    const es = item({ detail: "", payload: { eventId: "ev-1", status: "maybe" } });
+    await namePricesOnCompanions(poolOf({ price: 12 }), anaEs, [{ drafts: [es] }]);
+    expect(es.detail).toBe(seatPriceIfGoingSentence("es", 12, "Seeds"));
+    expect(es.detail).toBe("Si respondes que vas, el precio es 12 Seeds.");
   });
 
   it("leaves a free gathering's card, a decided draft and every other kind as they are", async () => {

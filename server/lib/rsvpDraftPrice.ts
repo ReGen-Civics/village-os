@@ -10,7 +10,7 @@
  */
 import type { Pool } from "mysql2/promise";
 import type { CompanionItemView } from "../../shared/companionItems";
-import type { NamedSeatPrice } from "../../shared/seatPriceWords";
+import { seatPriceIfGoingSentence, type NamedSeatPrice } from "../../shared/seatPriceWords";
 import type { MemberDraftRow } from "./agentProfile";
 import { seatPriceInEcho } from "./agentRsvpEcho";
 import { sameSeatPrice, seatPriceFor, seatPriceShown } from "./eventSeats";
@@ -51,8 +51,8 @@ export async function draftYesStands(pool: Pool, draft: Waiting, member: Member,
 /**
  * The companions' cards, each open RSVP draft with its price.
  *
- * This card lets a member change the answer before the yes, so a draft that says maybe names the price too: it is what the yes takes
- * once the answer is edited to going. The sentence joins the card's own line about the draft, which the page already draws.
+ * This card lets a member change the answer before the yes, so a draft that says maybe or declined holds the price too, and says it is
+ * what going takes. The sentence joins the card's own line about the draft, which the page already draws.
  */
 export async function namePricesOnCompanions<C extends { drafts: CompanionItemView[] }>(pool: Pool, member: Member, companions: C[]): Promise<C[]> {
   for (const c of companions) {
@@ -61,7 +61,8 @@ export async function namePricesOnCompanions<C extends { drafts: CompanionItemVi
       const price = await priceOf(pool, member, it.payload, "going");
       if (!price) continue;
       it.price = price;
-      it.detail = [it.detail, price.priceSentence].filter(Boolean).join("\n");
+      const sentence = it.payload.status === "going" ? price.priceSentence : seatPriceIfGoingSentence(languageOfMember(member), price.seatPrice, price.seatTokenName);
+      it.detail = [it.detail, sentence].filter(Boolean).join("\n");
     }
   }
   return companions;

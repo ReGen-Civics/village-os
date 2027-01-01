@@ -21,8 +21,8 @@ export interface NamedSeatPrice {
 }
 
 const CHANGED: Record<MailLanguage, string> = {
-  en: "The price changed, so nothing was taken. Read it as it is now and answer again.",
-  es: "El precio cambió, así que no se tomó nada. Léelo como está ahora y responde otra vez.", // needs-native-review
+  en: "The price changed, so nothing was taken. Read it as it is now, or open this page again to see it, then answer.",
+  es: "El precio cambió, así que no se tomó nada. Léelo como está ahora, o vuelve a abrir esta página para verlo, y responde.", // needs-native-review
 };
 
 /** What somebody reads when their yes was for another price: nothing moved, and they are asked again. */
@@ -35,8 +35,16 @@ const WORDS: Record<MailLanguage, (amount: string, tokenName: string) => string>
   es: (amount, tokenName) => `El precio es ${amount} ${tokenName}.`, // needs-native-review
 };
 
+const IF_GOING: typeof WORDS = {
+  en: (amount, tokenName) => `If you answer going, the price is ${amount} ${tokenName}.`,
+  es: (amount, tokenName) => `Si respondes que vas, el precio es ${amount} ${tokenName}.`, // needs-native-review
+};
+
+const said = (words: typeof WORDS, lang: MailLanguage | null | undefined, amount: number, tokenName: string): string =>
+  words[lang === "es" ? "es" : "en"](String(Math.max(0, Math.trunc(Number(amount) || 0))), String(tokenName ?? "").trim());
+
 /** "The price is 12 credits." / "El precio es 12 créditos.": the sentence for a seat, in the language asked for (English for any other or none). */
-export function seatPriceSentence(lang: MailLanguage | null | undefined, amount: number, tokenName: string): string {
-  const say = WORDS[lang === "es" ? "es" : "en"];
-  return say(String(Math.max(0, Math.trunc(Number(amount) || 0))), String(tokenName ?? "").trim());
-}
+export const seatPriceSentence = (lang: MailLanguage | null | undefined, amount: number, tokenName: string): string => said(WORDS, lang, amount, tokenName);
+
+/** The same price beside a maybe or a "can't make it", on a card where the answer can still be changed to going. */
+export const seatPriceIfGoingSentence = (lang: MailLanguage | null | undefined, amount: number, tokenName: string): string => said(IF_GOING, lang, amount, tokenName);

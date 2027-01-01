@@ -15,7 +15,7 @@
  * A new token or inbox secret copies itself and comes into view (lib/secretCopy).
  */
 import VoiceArea from "@/components/voice/VoiceArea";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Copy, KeyRound, Trash2, Webhook } from "lucide-react";
 import { Canopy, Firefly } from "@/components/sacred/living";
 import { gameFetch } from "@/lib/gameApi";
@@ -336,11 +336,16 @@ export default function YourAgentPanel({ person, startOpen = false, onTokensChan
     setCorrecting(null); void load();
   };
   // The yes carries the price this card shows. After a refusal the drafts are read again, so the card shows the price as it is now.
+  // One press at a time: a second one waits until the first is answered and the card is read again.
+  const deciding = useRef(false);
   const decideDraft = async ({ id, price }: Draft, action: "confirm" | "reject") => {
+    if (deciding.current) return;
+    deciding.current = true;
     setError("");
-    const r = await gameFetch(`/api/agent/drafts/${id}/${action}`, { method: "POST", body: JSON.stringify({ price }) }).then(json<any>);
-    if (!r.ok) setError(r.data?.error ?? t({ message: "Could not decide that draft", context: "your agent, confirming or rejecting a draft failed" }));
-    void load();
+    const r = await gameFetch(`/api/agent/drafts/${id}/${action}`, { method: "POST", body: JSON.stringify({ price }) }).then(json<any>).catch(() => null);
+    if (!r?.ok) setError(r?.data?.error ?? t({ message: "Could not decide that draft", context: "your agent, confirming or rejecting a draft failed" }));
+    await load();
+    deciding.current = false;
   };
 
   // A grey button says what it is waiting for, one thing at a time.

@@ -13,7 +13,7 @@ vi.mock("@/components/voice/VoiceArea", () => ({ default: () => null }));
 
 const TWELVE = { seatPrice: 12, seatToken: "credits", seatTokenName: "Credits", priceSentence: "El precio es 12 Credits." };
 const TWENTY = { ...TWELVE, seatPrice: 20, priceSentence: "El precio es 20 Credits." };
-const CHANGED = "The price changed, so nothing was taken. Read it as it is now and answer again.";
+const CHANGED = "The price changed, so nothing was taken. Read it as it is now, or open this page again to see it, then answer.";
 const SETUP = { origin: "https://village.example.org", skillsUrl: "", openapiUrl: "", tokenEnvVar: "VILLAGE_AGENT_TOKEN", scopes: [], readScopes: [], intentsOpen: false, memberSecrets: true, memberSecretsSentence: "", providers: [], signatureHeader: "" };
 const COMPANION = {
   id: "c1", scope: "personal", scopeId: "", provider: "village", engine: "the village guide", engineConnected: true, chatEngine: "the village guide",
@@ -82,6 +82,25 @@ describe("the draft in Your agent", () => {
     expect(sent[0].url).toBe("/api/agent/drafts/mdr-1/confirm");
     expect(JSON.parse(sent[0].body)).toEqual({ price: TWELVE });
     await waitFor(() => expect(screen.queryByRole("button", { name: "Yes, send it" })).toBeNull());
+  });
+
+  it("sends one answer for quick presses: the first is answered, and the card read again, before another goes", async () => {
+    const yes = await open();
+    fireEvent.click(yes);
+    fireEvent.click(yes);
+    fireEvent.click(screen.getByRole("button", { name: "No" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Yes, send it" })).toBeNull());
+    expect(sent.map((s) => s.url)).toEqual(["/api/agent/drafts/mdr-1/confirm"]);
+  });
+
+  it("takes the next press after a yes that did not arrive", async () => {
+    const yes = await open();
+    const answers = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) => { if (String(url).endsWith("/confirm")) throw new TypeError("offline"); return answers(url, init); });
+    fireEvent.click(yes);
+    expect(await screen.findByText("Could not decide that draft")).toBeTruthy();
+    vi.mocked(fetch).mockImplementation(answers);
+    await waitFor(() => { fireEvent.click(yes); expect(sent).toHaveLength(1); });
   });
 
   it("when the price moved, says so, shows the new price, and the next yes is for that one", async () => {

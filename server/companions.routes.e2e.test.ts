@@ -213,7 +213,7 @@ describe.skipIf(!DB_CONFIGURED)("companions over HTTP", () => {
     const card = async () => (await elis()).drafts.find((d: any) => d.id === id);
     const shown = (await card()).price;
     expect(shown).toMatchObject({ seatPrice: 12, seatToken: CREDITS, seatTokenName: credit.name });
-    expect((await card()).detail).toBe(`Your answer: maybe.\n${shown.priceSentence}`);
+    expect((await card()).detail).toBe(`Your answer: maybe.\nIf you answer going, the price is 12 ${credit.name}.`);
 
     const answers = async () => (await pool.query<any[]>("SELECT status FROM event_rsvps WHERE event_id = ? AND user_id = ?", [night, eli.id]))[0].map((r) => r.status); // module-review-ok: reading back the RSVP row the door wrote
     // Changed to going on the card, with no price sent or with another one: refused, and the draft is open as it was.
