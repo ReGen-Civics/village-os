@@ -42,6 +42,7 @@ import {
   stampLanding,
   stewardConsentAtClose,
   stewardNoVote,
+  tellStewards,
   unfinishedLandings,
   type CloseRouting,
   type LandingDeps,
@@ -51,6 +52,7 @@ import { STEWARD_VETO, VETO_WATCH_NOTICE_TYPES, keyIsVetoLocked, stewardVetoStan
 import { VARIABLES_BY_KEY, criticalityOf } from "../../shared/gameVariables";
 import { floorForCriticality, thresholdSettingsFrom } from "../../shared/ballotSubjects";
 import { MOMENT_TYPE } from "./applyDue";
+import { insertNotification, type NotifyDeps } from "./notify";
 
 describe("the window notices this job sends", () => {
   it("names the three types the stewardship module owns, and no others", () => {
@@ -74,6 +76,37 @@ describe("the window notices this job sends", () => {
     // The defect this closes: the last warning before a Game change landed
     // arrived hours after it had landed.
     expect(Object.values(MOMENT_TYPE)).not.toContain("governance");
+  });
+
+  it("reaches every seated steward once per moment, and again in the window that reopens", async () => {
+    const holding = (id: string, roleId: string, userId: string) => ({ id, role_id: roleId, user_id: userId, granted_at: new Date("2026-01-01T00:00:00Z"), term_ends_at: null, season_id: null });
+    const fakePool = {
+      query: async (sql: string) => {
+        if (sql.includes("FROM role_holders")) {
+          return [[holding("h1", "steward", "u-1"), holding("h2", "steward", "u-2"), holding("h3", "second", "u-2")]];
+        }
+        if (sql.includes("veto_locked")) return [[{ veto_locked: 0 }]];
+        return [[{ id: "steward", name: "Steward", capabilities: JSON.stringify([STEWARD_VETO]) }, { id: "second", name: "Second", capabilities: JSON.stringify([STEWARD_VETO]) }]];
+      },
+    };
+    // One row per key, across every member, as the unique index keeps it.
+    const rows = new Map<string, string>();
+    const landing = { pool: fakePool, notify: async (n: { userId: string; dedupeKey: string }) => void (rows.has(n.dedupeKey) || rows.set(n.dedupeKey, n.userId)) } as unknown as LandingDeps;
+    const ballot = { id: "bal-1", title: "A change" } as BallotRow;
+    const first = new Date("2026-06-04T00:00:00Z");
+    for (const moment of ["carry", "halfway", "two_hours", "late_settled", "reopened"] as const) {
+      rows.clear();
+      await tellStewards(landing, ballot, first, moment);
+      await tellStewards(landing, ballot, first, moment);
+      expect(Array.from(rows.values()).sort(), moment).toEqual(["u-1", "u-2"]);
+    }
+    for (const moment of ["halfway", "two_hours", "reopened"] as const) {
+      rows.clear();
+      await tellStewards(landing, ballot, first, moment);
+      await tellStewards(landing, ballot, new Date("2026-06-09T00:00:00Z"), moment);
+      expect(rows.size, moment).toBe(4);
+    }
+    for (const key of Array.from(rows.keys())) expect(key.length).toBeLessThanOrEqual(191);
   });
 });
 
@@ -767,6 +800,23 @@ describe.skipIf(!configured)("a row that reaches passed with its instant already
     expect(routing.held).toContain("counted from now instead");
     expect(told).toContain(MOMENT_TYPE.late_settled);
     expect(writes, "and it did not land in the meantime").toEqual([]);
+  });
+});
+
+describe.skipIf(!configured)("the window notice, through the notice table's own unique key", () => {
+  it("writes one row for each of two seated stewards, and no more on a second telling", async () => {
+    await seatSteward("u-steward");
+    await seatSteward("u-steward2");
+    const b = await openOne({ subjectRef: `two-stewards-${++n}` });
+    const told = deps({
+      notify: async (i) => {
+        await insertNotification({ pool, memberById: async () => null } as unknown as NotifyDeps, i);
+      },
+    });
+    const landsAt = new Date(Date.now() + 72 * HOUR);
+    for (let i = 0; i < 2; i++) await tellStewards(told, b, landsAt, "carry");
+    const [rows] = await pool.query<any[]>("SELECT user_id FROM notifications WHERE dedupe_key LIKE ? ORDER BY user_id", [`bal:${b.id}:veto-window:%`]); // module-review-ok: reading the scratch schema this suite provisioned
+    expect(rows.map((r) => r.user_id)).toEqual(["u-steward", "u-steward2"]);
   });
 });
 

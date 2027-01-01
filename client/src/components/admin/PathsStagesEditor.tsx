@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw, RotateCcw } from "lucide-react";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { docChangeCount } from "@/lib/unsavedChanges";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 import { refreshGameConfig } from "@/lib/gameApi";
@@ -130,6 +131,8 @@ export default function PathsStagesEditor({ password }: { password: string }) {
   // over, or one failed request erases a village's own names.
   const [loadError, setLoadError] = useState("");
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  /** A reload answered in the middle of a save would put the old words back as a change. */
+  const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -181,6 +184,7 @@ export default function PathsStagesEditor({ password }: { password: string }) {
   const save = async (): Promise<SaveResult> => {
     if (problems.length > 0) return { ok: false, reason: problems.join(" ") };
     setMessage(null);
+    setSaving(true);
     try {
       const res = await fetch(`${API_BASE}/admin/village-paths`, {
         method: "PUT",
@@ -193,7 +197,7 @@ export default function PathsStagesEditor({ password }: { password: string }) {
       if (!res.ok) return { ok: false, reason: refusal(body, t({ message: `The server refused this save (${res.status}). Nothing changed.`, context: "paths editor, a save the server refused" })) };
       const stored = body?.stored && typeof body.stored === "object" ? body.stored : {};
       setSaved(stored);
-      setDraft(stored);
+      setDraft(keepTyped(draft, stored));
       setMessage({ kind: "ok", text: t({ message: "Saved. New visitors see these words on their next page load.", context: "paths editor, said after a save" }) });
       // The menu, the footer and any page open in this tab read the config
       // once; read it again so a renamed path shows here now.
@@ -201,6 +205,8 @@ export default function PathsStagesEditor({ password }: { password: string }) {
       return { ok: true };
     } catch {
       return { ok: false, reason: t({ message: "The save could not reach the server. Nothing changed.", context: "paths editor, a save that never arrived" }) };
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -219,7 +225,7 @@ export default function PathsStagesEditor({ password }: { password: string }) {
           </Trans></p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <button type="button" onClick={load} aria-label={t({ message: "Reload the saved words", context: "PathsStagesEditor, aria-label" })} className="p-2 text-muted-foreground hover:bg-muted rounded-lg">
+          <button type="button" onClick={load} disabled={saving} aria-label={t({ message: "Reload the saved words", context: "PathsStagesEditor, aria-label" })} className="p-2 text-muted-foreground hover:bg-muted rounded-lg">
             <RefreshCw className="w-4 h-4" />
           </button>
         </div>

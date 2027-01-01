@@ -19,6 +19,8 @@ import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/
 import { CREDITS, VILLAGE_VOICE, ensureVoiceToken, faucetFor, mint, reverse, toLedgerUnits } from "../lib/economy";
 import { loadTokenRegistry, memberAccount } from "../lib/ledger";
 import { register } from "./seasonSummary";
+import { EARNING_SOURCES } from "../repos/seasonSummary";
+import { LEDGER_SOURCE_PAYS_A_CONTRIBUTION } from "../lib/contributionPay";
 import { pickSummarySeason, seasonWindows, topContributions, type SummaryContribution } from "../../shared/seasonSummary";
 
 const configured = testDbConfigured();
@@ -35,6 +37,25 @@ const SEASONS = [
 const TODAY = "2026-10-30";
 const IN_DRY = new Date("2026-07-15T12:00:00Z");
 const IN_GREEN = new Date("2026-09-20T12:00:00Z");
+
+describe("which ledger sources count as earnings", () => {
+  // Contributions the card does not call pay for work: what somebody bought,
+  // brought or put in, what a person granted by hand, and what was carried over
+  // from before the Game. A new contribution source fails here until somebody
+  // puts it on one side or the other.
+  const NOT_PAY_FOR_WORK = [
+    "library_intake", "exchange_purchase", "admin_mint", "admin_mint_cash", "launch_contribution", "launch_contribution_cash",
+    "fix_thanks", "circle_treasury_spend", "investment", "crowdpool_cash", "crowdpool_goods",
+  ];
+
+  it("places every contribution source on one side, on purpose", () => {
+    const contributions = Object.keys(LEDGER_SOURCE_PAYS_A_CONTRIBUTION).filter((s) => LEDGER_SOURCE_PAYS_A_CONTRIBUTION[s]);
+    const earnings: readonly string[] = EARNING_SOURCES;
+    expect(contributions.filter((s) => !earnings.includes(s) && !NOT_PAY_FOR_WORK.includes(s))).toEqual([]);
+    expect(earnings.filter((s) => NOT_PAY_FOR_WORK.includes(s))).toEqual([]);
+    expect(earnings).toContain("moon_invoice_reward");
+  });
+});
 
 describe("which season a summary is for", () => {
   it("reads an open-ended season as ending when the next starts, and skips one not yet begun", () => {
@@ -227,6 +248,26 @@ describe.skipIf(!configured)("GET /api/me/season-summary", () => {
     ]);
     // No ranking against anybody, anywhere in the payload.
     expect(JSON.stringify(body)).not.toMatch(/rank|percent|percentile/i);
+  });
+
+  it("counts a role's invoiced tokens in what was earned, once, beside the role", async () => {
+    const PAID = "usr-ss-invoiced";
+    await fixture("INSERT IGNORE INTO ledger_accounts (id, kind, user_id, label, faucet) VALUES (?, 'member', ?, ?, 0)", [memberAccount(PAID), PAID, PAID]);
+    // Two seats held on one application: the invoice's pay line is keyed by the application.
+    for (const [id, name, day] of [["r-ss-one", "Path Keeper", "2026-05-01"], ["r-ss-two", "Seed Keeper", "2026-05-02"]]) {
+      await fixture("INSERT INTO org_roles (id, name, aim) VALUES (?, ?, 'fixture')", [id, name]);
+      await fixture(
+        "INSERT INTO org_role_assignments (id, org_role_id, holder_kind, user_id, holder_key, application_id, started_at) VALUES (?, ?, 'member', ?, ?, 'app-ss-1', ?)",
+        [`as-${id}`, id, PAID, `member:${PAID}`, new Date(`${day}T00:00:00Z`)],
+      );
+    }
+    await pay(PAID, CREDITS, 30, "moon_invoice_reward", "app-ss-1", IN_DRY);
+    await pay(PAID, CREDITS, 5, "role_cycle", "as-r-ss-one", IN_DRY);
+    await pay(PAID, CREDITS, 900, "moon_invoice_reward", "app-ss-1", IN_GREEN);
+    currentUser = { id: PAID, name: "Invoiced Fixture", handle: null };
+    const s = (await call(currentUser)).body.summary;
+    expect(s.tokens).toEqual([expect.objectContaining({ token: CREDITS, amount: 35 })]);
+    expect(s.top.map((c: any) => [c.title, c.paid.map((p: any) => p.amount)])).toEqual([["Path Keeper", [35]], ["Seed Keeper", []]]);
   });
 
   it("opens a named season, and refuses one that has not begun", async () => {

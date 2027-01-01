@@ -14,6 +14,7 @@
  */
 import type express from "express";
 import fs from "node:fs";
+import { requestScheme } from "../lib/requestScheme";
 import { guardedFetch } from "../lib/toolcheck";
 import {
   TOUCH_ICON_MAX_SOURCE_BYTES,
@@ -50,8 +51,7 @@ export function register(app: express.Express, deps: Deps): void {
     const kind = fetchableIconSource(src);
     if (!kind) return null;
     const host = String(req.headers.host ?? "").trim();
-    const proto = String(req.headers["x-forwarded-proto"] ?? req.protocol ?? "https").split(",")[0].trim();
-    const url = kind === "url" ? src : host ? `${proto}://${host}${src}` : "";
+    const url = kind === "url" ? src : host ? `${requestScheme(req)}://${host}${src}` : "";
     if (!url) return null;
     const res = await fetchImpl(url, { signal: AbortSignal.timeout(5000), redirect: "follow" });
     if (!res.ok) return null;

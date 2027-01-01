@@ -21,6 +21,7 @@ import { perPeriod } from "@/components/roleCard/rewardWords";
 import { gameFetch } from "@/lib/gameApi";
 import { offerName } from "@/components/openProposal/offerNames";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { dropSent, keepTyped } from "@/lib/keepTyped";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import { useWhenWords } from "@/components/openProposal/whenWords";
 
@@ -147,9 +148,9 @@ export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefil
         setSaid({ ok: false, text: reason });
         return { ok: false, reason };
       }
-      setWords({});
-      setPct("");
-      setRoleEdits({});
+      setWords(dropSent(words));
+      setPct(keepTyped(pct, ""));
+      setRoleEdits(dropSent(roleEdits));
       setSaid({ ok: true, text: t`Saved. We told the applicant.` });
       onSaved();
       return { ok: true };

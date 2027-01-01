@@ -433,6 +433,7 @@ export const POWERS: readonly PowerEntry[] = [
       "/api/camp/desk/settings",
       "/api/camp/desk/words",
       "/api/camp/desk/schedule",
+      "/api/camp/desk/replies",
       "/api/camp/desk/blocks",
       "/api/camp/desk/blocks/:id",
       "/api/camp/desk/offers/:id/place",

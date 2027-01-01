@@ -11,6 +11,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { dropSent } from "@/lib/keepTyped";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { isMetaSetting } from "@shared/ballotSubjects";
@@ -71,7 +72,7 @@ export function useDials(password: string) {
   }, []);
   const save = async (): Promise<SaveResult> => {
     const { result, failedKeys, refusals } = await saveDials(password, dials, drafts);
-    setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([k]) => failedKeys.has(k))));
+    setDrafts(dropSent(drafts, (k) => failedKeys.has(k)));
     setRefused(refusals);
     load();
     return result;

@@ -14,7 +14,7 @@
  *      this village is never named.
  *
  * Only the variable says what the address is. No header a caller writes is
- * read for it (server/index.ts, requestOrigin). A share picture keeps the
+ * read for it (server/lib/requestOrigin.ts). A share picture keeps the
  * address its request came in on (server/lib/pageMeta.ts).
  */
 
@@ -45,8 +45,8 @@ export function pageAddressNote(env: Record<string, string | undefined> = proces
 /**
  * An address that is a scheme and a host and nothing more: http or https, then
  * a name or an address in brackets, then a port if it has one. A request's own
- * address is put together from two of its headers (server/index.ts,
- * requestOrigin), so it is held to this shape before its host is read.
+ * address is put together from two of its headers
+ * (server/lib/requestOrigin.ts), so it is held to this shape before its host is read.
  */
 const SCHEME_AND_HOST = /^https?:\/\/(?:[a-z0-9._-]+|\[[0-9a-f:.]+\])(?::[1-9][0-9]{0,4})?$/i;
 

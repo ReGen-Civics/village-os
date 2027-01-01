@@ -121,7 +121,7 @@ export const FULL_ACCESS_FLOOR: ReadonlyArray<{ key: string; only?: RegExp; why:
   { key: "secrets", why: "secrets" },
   { key: "accounts", why: "a member's sign-in and admin flag" },
   { key: "agents", why: "the agent accounts and tokens" },
-  { key: "camp", why: "a camp's desk and its guests' page, but for starting one, bringing in a prepared one, its own words and its schedule" },
+  { key: "camp", why: "a camp's desk and its guests' page, but for starting one, bringing in a prepared one, its own words, its schedule and answers guests gave by email" },
   { key: "powers", only: /veto|break-?glass|override|admin-access/i, why: "the veto and the break-glass" },
   // The lead, 24 Nov 2026: the village's modules, variables and settings, and sending email with its recipients named,
   // are opened. What stays of this rule is the sending provider's keys, webhook and domain, the legacy email settings
@@ -238,7 +238,7 @@ export const FULL_ACCESS_KEPT: readonly string[] = [
   POWER_DOOR_KEPT,
   "Applicant data, read only with the Anchor's approval of AI agents and never changed; first replies and decision letters to applicants. No AI selects, ranks or judges applicants.",
   "Voice recordings, and comparing proposals side by side.",
-  "Reading a camp's desk or its guests' page, changing anything already there, and writing to a guest. Starting a camp, bringing in a prepared one, and reading and changing the camp's own words and the times of its schedule are open.",
+  "Reading a camp's desk or its guests' page, changing anything already there, and writing to a guest. Starting a camp, bringing in a prepared one, reading and changing the camp's own words and the times of its schedule, and writing down an answer a guest gave by email, where there is none yet, are open.",
   "A person's own yes or no to letters, and any email whose recipients the platform cannot name before it goes.",
   "A named set of reads: the download of a village export a vote released or of a hidden map export; named whole files put together on asking (the uploads archive, the database, and the people, entrance, submissions and member-task files); and the set-up pages of the mail provider (the mail settings and its domain page), of the signing key, and of Saberra (its status and bridge). A person reads these in the app.",
 ];
@@ -331,14 +331,18 @@ const READS_OPEN_ENTRY = (path: string): AllowedAdminPath => ({
  * A MODULE'S OWN DESK, OUTSIDE /api/admin/ (the lead, 29 Dec 2026). The camp's desk stands beside its guests' page
  * (server/routes/camp.ts), so full access named every other setting of the camp and could not start one. The two writes
  * that set a camp up are named here by hand, and since 31 December 2026 its own words (the lead: "You need to be able to
- * update the text in the camp") and the times of its schedule, which all changed that day. Nothing else about the camp is:
- * a new route stays a person's until somebody adds it, and each route's own gate still asks for the camp's power.
+ * update the text in the camp"), the times of its schedule, which all changed that day, and the answers guests give by
+ * email. Nothing else about the camp is: a new route stays a person's until somebody adds it, and each route's own gate
+ * still asks for the camp's power.
  *
  * A person's, always: every other read of the desk (hosts-only words, notes and votes) and every other change to what is
  * there. The words are those guests read and the invitation's, each changed only from what it says now, so the approval
  * shows both and a person's newer words stand (shared/campTexts.ts). The schedule goes as one list the same way, says no
- * place and no guest, and leaves a time guests have put something in to a person (shared/campSchedule.ts). Bringing in a prepared camp only fills what is empty (`fillFrom`), and from an agent it never states a guest's
- * answer, that somebody wrote to them, or an address for somebody already on the list.
+ * place and no guest, and leaves a time guests have put something in to a person (shared/campSchedule.ts). An answer
+ * given by email says a name, coming or can't come, and the days, has room for nothing else, and never changes one that
+ * is there (shared/campReplies.ts). However often an agent looks for new ones, each write waits for its own Yes.
+ * Bringing in a prepared camp only fills what is empty (`fillFrom`), and from an agent it never states a guest's answer,
+ * that somebody wrote to them, or an address for somebody already on the list.
  *
  * WHAT IS KEPT. These writes carry guests' names and addresses, which the camp itself clears ninety days after its last
  * day. The approval card shows them all until it is settled and then lets go of them (server/repos/agentWriteConfirmations.ts),
@@ -351,6 +355,7 @@ export const FULL_ACCESS_DESKS: readonly AllowedAdminPath[] = [
   { method: "PATCH", path: "/api/camp/desk/words", confirm: "agent", label: "The camp's desk: change the camp's own words" },
   { method: "GET", path: "/api/camp/desk/schedule", confirm: "agent", label: "The camp's desk: read the times of the schedule" },
   { method: "PUT", path: "/api/camp/desk/schedule", confirm: "agent", label: "The camp's desk: set the times of the schedule" },
+  { method: "PUT", path: "/api/camp/desk/replies", confirm: "agent", label: "The camp's desk: write down answers guests gave by email, only for people with no answer yet" },
 ];
 
 /** What stands in the audit where the quote, and the name the agent gives, would: either may name a guest. */

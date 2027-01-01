@@ -118,6 +118,22 @@ describe.skipIf(!configured)("a person's yes, on a real schema", () => {
     expect(await spendConfirmation(pool, two.id)).toBe(false);
   });
 
+  it("a Yes to what was asked again counts, though the same write had a No in that very second", async () => {
+    const states = ["waiting", "confirmed", "declined"] as const;
+    const found = () => liveConfirmation(pool, ANA.id, "admin_request", "a".repeat(64), states);
+    // Ids are random, so several rounds stand a No on each side of the Yes, all asked in one second.
+    for (let i = 0; i < 8; i++) {
+      const { row } = await ask();
+      expect((await call("POST", `/api/agent/confirmations/${row.id}/decline`, ANA.id)).status).toBe(200);
+      expect((await found())?.status, "a No alone is read as one").toBe("declined");
+    }
+    const { row: last } = await ask();
+    await pool.query("UPDATE agent_write_confirmations SET created_at = ? WHERE holder_user_id = ?", ["2027-01-01 00:43:09", ANA.id]); // module-review-ok: the clock, never a status change
+    expect(await found()).toMatchObject({ id: last.id, status: "waiting" });
+    expect((await call("POST", `/api/agent/confirmations/${last.id}/confirm`, ANA.id)).status).toBe(200);
+    expect(await found()).toMatchObject({ id: last.id, status: "confirmed" });
+  });
+
   it("a move on is never pressed here: its own card's Yes runs it, and its No is the same No (the lead, 15 Dec 2026)", async () => {
     const move = (hash: string) =>
       askConfirmation(pool, {

@@ -24,6 +24,9 @@
  */
 import type { FieldSpec, PageSpec } from "./types";
 
+/** One line of text. */
+const ONE_LINE = (key: string, label: string, max: number, fallback: string) => ({ key, label, kind: "text" as const, max, default: fallback });
+
 const numbered = (prefix: string, label: string, count: number, max: number): FieldSpec[] =>
   Array.from({ length: count }, (_, i) => ({
     key: `${prefix}${i + 1}`,
@@ -44,7 +47,7 @@ export const HOW_WE_CREATE_PAGE: PageSpec = {
       label: "Top of the page",
       shows: "The headline and the sentence under it.",
       fields: [
-        { key: "headline", label: "Headline", kind: "text", max: 40, default: "How We Create Together" },
+        ONE_LINE("headline", "Headline", 40, "How We Create Together"),
         {
           key: "intro",
           label: "Sentence under the headline",
@@ -69,7 +72,7 @@ export const HOW_WE_CREATE_PAGE: PageSpec = {
           titleKey: "title",
           maxItems: 6,
           fields: [
-            { key: "title", label: "Title", kind: "text", max: 30, default: "" },
+            ONE_LINE("title", "Title", 30, ""),
             { key: "description", label: "Description", kind: "long", max: 300, default: "" },
           ],
           default: [
@@ -102,7 +105,7 @@ export const HOW_WE_CREATE_PAGE: PageSpec = {
       shows: "The shaded panel naming the village's tokens, with a link to the rules the village set for them.",
       hideable: true,
       fields: [
-        { key: "heading", label: "Heading", kind: "text", max: 40, default: "Our Tokens" },
+        ONE_LINE("heading", "Heading", 40, "Our Tokens"),
         {
           key: "intro",
           label: "Sentence under the heading",
@@ -130,7 +133,7 @@ export const HOW_WE_CREATE_PAGE: PageSpec = {
           titleKey: "title",
           maxItems: 3,
           fields: [
-            { key: "title", label: "Title", kind: "text", max: 30, default: "" },
+            ONE_LINE("title", "Title", 30, ""),
             { key: "body", label: "Description", kind: "long", max: 220, default: "" },
           ],
           default: [],
@@ -143,7 +146,7 @@ export const HOW_WE_CREATE_PAGE: PageSpec = {
       shows: "The panel of governance phases, with a button to the Roles page.",
       hideable: true,
       fields: [
-        { key: "heading", label: "Heading", kind: "text", max: 45, default: "Our Governance Structure" },
+        ONE_LINE("heading", "Heading", 45, "Our Governance Structure"),
         {
           key: "intro",
           label: "Sentence under the heading",
@@ -161,7 +164,7 @@ export const HOW_WE_CREATE_PAGE: PageSpec = {
           itemLabel: "Phase",
           titleKey: "title",
           maxItems: 4,
-          fields: [{ key: "title", label: "Title", kind: "text", max: 30, default: "" }, ...numbered("item", "Line", 5, 60)],
+          fields: [ONE_LINE("title", "Title", 30, ""), ...numbered("item", "Line", 5, 60)],
           default: [
             {
               title: "Early Days",
@@ -185,7 +188,7 @@ export const HOW_WE_CREATE_PAGE: PageSpec = {
       shows: "Ways a circle can decide, and how Hypha records them. Drawn only while your Hypha DHO link is set in Admin, Variables.",
       hideable: true,
       fields: [
-        { key: "heading", label: "Heading", kind: "text", max: 45, default: "Flexible Governance with Hypha" },
+        ONE_LINE("heading", "Heading", 45, "Flexible Governance with Hypha"),
         {
           key: "intro",
           label: "Paragraph under the heading",
@@ -194,7 +197,7 @@ export const HOW_WE_CREATE_PAGE: PageSpec = {
           max: 280,
           default: "{village} keeps its agreements and decisions on **Hypha**. Each circle can set up how it decides, to suit its own work.",
         },
-        { key: "boxHeading", label: "Heading of the box under the methods", kind: "text", max: 40, default: "How Hypha Enables This" },
+        ONE_LINE("boxHeading", "Heading of the box under the methods", 40, "How Hypha Enables This"),
         {
           key: "boxBody",
           label: "Paragraph in that box",
@@ -213,7 +216,7 @@ export const HOW_WE_CREATE_PAGE: PageSpec = {
           titleKey: "name",
           maxItems: 6,
           fields: [
-            { key: "name", label: "Name", kind: "text", max: 24, default: "" },
+            ONE_LINE("name", "Name", 24, ""),
             { key: "description", label: "Description", kind: "long", max: 140, default: "" },
             { key: "best", label: "Best for", help: "Shown after \"Best for:\". Leave blank for none.", kind: "text", max: 60, default: "", optional: true },
           ],
@@ -232,7 +235,7 @@ export const HOW_WE_CREATE_PAGE: PageSpec = {
       shows: "The season cards and the note under them. Each card gets the next emoji and colour in a fixed set.",
       hideable: true,
       fields: [
-        { key: "heading", label: "Heading", kind: "text", max: 30, default: "Seasonal Rhythm" },
+        ONE_LINE("heading", "Heading", 30, "Seasonal Rhythm"),
         {
           key: "intro",
           label: "Sentence under the heading",
@@ -259,8 +262,8 @@ export const HOW_WE_CREATE_PAGE: PageSpec = {
           titleKey: "name",
           maxItems: 6,
           fields: [
-            { key: "name", label: "Name (the coloured label)", kind: "text", max: 16, default: "" },
-            { key: "title", label: "Title", kind: "text", max: 30, default: "" },
+            ONE_LINE("name", "Name (the coloured label)", 16, ""),
+            ONE_LINE("title", "Title", 30, ""),
             { key: "description", label: "Description", kind: "long", max: 170, default: "" },
           ],
           default: [
@@ -294,7 +297,7 @@ export const HOW_WE_CREATE_PAGE: PageSpec = {
       shows: "The closing box. Its second button goes to your Events page URL and hides when that is blank.",
       hideable: true,
       fields: [
-        { key: "heading", label: "Heading", kind: "text", max: 40, default: "Learn More" },
+        ONE_LINE("heading", "Heading", 40, "Learn More"),
         {
           key: "body",
           label: "Sentence under the heading",
@@ -302,7 +305,7 @@ export const HOW_WE_CREATE_PAGE: PageSpec = {
           max: 160,
           default: "Read the Co-Creators Guide for the detail, or come to an event and ask your questions.",
         },
-        { key: "guideLabel", label: "Button to the Co-Creators Guide", kind: "text", max: 30, default: "Read the Co-Creators Guide" },
+        ONE_LINE("guideLabel", "Button to the Co-Creators Guide", 30, "Read the Co-Creators Guide"),
         { key: "eventsLabel", label: "Second button", help: "Leave blank for one button.", kind: "text", max: 28, default: "See Upcoming Events", optional: true },
       ],
     },

@@ -252,7 +252,8 @@ import { forgetDraftsAt } from "../routes/applicationDrafts";
 import { forgetLookAt } from "../routes/visitorLook";
 import { isAddressTaken } from "../repos/exactAddress";
 import { deletePortalCodesFor } from "../repos/portalCodes";
-import { deletePortalEntriesFor } from "../repos/portalEntries";
+import { deletePortalEntriesFor, portalEmailsFor } from "../repos/portalEntries";
+import { removeFromBrevo, type BrevoDeps } from "./portalSync";
 import { deleteVisitorAt } from "../repos/portalVisitors";
 import { clearFeedbackShotsOfMember, feedbackShotsOfMember } from "../repos/feedbackScreenshots";
 import { forgetFixDeskTracesOf } from "../repos/fixDesk";
@@ -322,6 +323,8 @@ export type ErasureDeps = {
    * row is anonymised.
    */
   proposalFileDir?: string;
+  /** The village's outside email list, so an address leaves it with its account (./portalSync.ts). Absent, there is none. */
+  brevo?: BrevoDeps;
   /**
    * The private folder of feedback screenshots (0443, server/lib/feedback.ts). Absent, it is the folder
    * beside `uploadsDir` the feedback route writes to, which is what the server has; a test hands its own.
@@ -1746,7 +1749,8 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
           await forgetLookAt(pool, key, deps.uploadsDir);
           await deletePortalCodesFor(pool, key);
           await deleteVisitorAt(pool, key);
-          await deletePortalEntriesFor(pool, key);
+          // An entry says its address is on the outside email list, and is the only thing that does: it goes once the address is off it, in the last step here.
+          if (!(await portalEmailsFor(pool, key)).length) await deletePortalEntriesFor(pool, key);
           await forgetInterestAt(pool, key);
         }
       },
@@ -2233,6 +2237,21 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
         // Settles anything an earlier run, or the renewal gate, handed to a
         // person (server/lib/owedCancels.ts): the newest row naming an id wins.
         await recordSubscriptionCancels(pool, { userId: target.id, kind: "cancelled", subscriptionIds: subs.map((s) => s.subscriptionId), actorUserId: actorId });
+      },
+    },
+    {
+      // Off the outside email list, for a visitor who said yes to it before they had an account, and then the entries that
+      // said so. Last with the other step that asks an outside service, so everything kept here has gone by then. A list
+      // that refuses or gives no answer throws: the entry stays, and the hourly job and the queue take this up again.
+      name: "email-list-after-tombstone",
+      run: async () => {
+        for (const key of provedKeys(target)) {
+          const listed = await portalEmailsFor(pool, key);
+          if (!listed.length) continue;
+          const problem = deps.brevo ? await removeFromBrevo(deps.brevo, listed) : null;
+          if (problem) throw new Error(problem);
+          await deletePortalEntriesFor(pool, key);
+        }
       },
     },
   ];
@@ -2788,6 +2807,8 @@ export const BACKFILL_LEAVES_OUT: Readonly<Record<string, string>> = {
     "it finds a draft by the address the tombstone took, which a finished record no longer holds, and the cleanup deletes every draft 30 days after its last save anyway",
   "visitor-rows-after-tombstone":
     "it finds what a visitor left by the addresses the member had, which a finished record no longer holds",
+  "email-list-after-tombstone":
+    "it finds who is on the outside list by the addresses the member had, which a finished record no longer holds",
   "feedback-screenshots-after-tombstone":
     "its column is new in migration 0443, so no member whose erasure finished before it can have sent a screenshot",
   "sera-answers-after-tombstone":

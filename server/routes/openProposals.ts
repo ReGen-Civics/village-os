@@ -89,7 +89,7 @@ import {
   safeGreeting,
   type OpenProposalBody,
 } from "../../shared/openProposals";
-import { againLetter } from "../../shared/applicationAgain";
+import { againLetter, alreadyWaiting, forRolesOnly } from "../../shared/applicationAgain";
 import type { AppDeps } from "../lib/appDeps";
 import { post } from "../lib/comms/postOffice";
 import { effectiveLifecycle } from "../lib/modules";
@@ -868,14 +868,14 @@ export function register(app: Express, deps: Deps): void {
     // The letters tick (the lead, 1 Dec 2026): only an exact `true` is a yes, with the setting's words, the language the form was
     // read in, and now. Unticked, nothing. It is recorded against the address once the address is confirmed.
     const lettersYes = lettersYesFrom(body.lettersYes, stringVar(LETTERS_TICK_VARIABLE), isApplicantLanguage(body.locale) ? body.locale : locale, now());
-    const proposal = { ...parsed.value.body, roles: rolesKept, ...paySplit, ...(card ? { card } : {}), ...(t.term ? { term: t.term } : {}), ...(membership ? { membership } : {}), locale, ...(lettersYes ? { lettersYes } : {}) };
+    const asSent = { ...parsed.value.body, roles: rolesKept, ...paySplit, ...(card ? { card } : {}), ...(t.term ? { term: t.term } : {}), ...(membership ? { membership } : {}), locale, ...(lettersYes ? { lettersYes } : {}) };
     const emailKey = emailKeyOf(email);
     // A release smoke test (server/lib/smokeTest.ts): judged above like any other, then written and removed at once,
     // so the table takes it. No cap is spent, no email goes, and no reviewer can ever list it.
     if (isSmokeSubmission(req.headers[SMOKE_HEADER], email)) {
       const smokeId = `op-${crypto.randomBytes(10).toString("hex")}`;
       try {
-        await store.insertOpenProposal(getPool(), { id: smokeId, name: name.slice(0, OPEN_NAME_MAX), email, emailKey, targetSeasonId: season.id, body: proposal, confirmHash: hashOf(newToken()), linkId: d.linkId, now: now() });
+        await store.insertOpenProposal(getPool(), { id: smokeId, name: name.slice(0, OPEN_NAME_MAX), email, emailKey, targetSeasonId: season.id, body: asSent, confirmHash: hashOf(newToken()), linkId: d.linkId, now: now() });
       } finally {
         await store.deleteOpenProposal(getPool(), smokeId);
       }
@@ -888,10 +888,15 @@ export function register(app: Express, deps: Deps): void {
     if (await overLimit("open-proposal:global", OPEN_GLOBAL_HOURLY, 60 * 60_000)) return refuse(res, 429, "apply.tooBusy", OPEN_WORDS.tooBusy);
 
     const pool = getPool();
-    // The same application again while one for the same role waits (shared/applicationAgain.ts): nothing new is kept,
-    // the address alone is told, and the sender reads what any send reads. After the caps, so it spends what a send spends.
-    const waiting = await store.waitingFromAddress(pool, emailKey, proposal.roles.map((r) => r.roleId));
-    if (waiting) return answerAgain(res, { waiting, email, name, locale, roles });
+    // The same application again while one for the same role waits (shared/applicationAgain.ts): that role is not kept
+    // again, the address alone is told, and the sender reads what any send reads. After the caps, so it spends what a send spends.
+    // The other roles it names are kept, and so is a full proposal beside the conversation it follows, which stays as it is.
+    const waiting = await store.waitingAllFromAddress(pool, emailKey);
+    const again = alreadyWaiting(waiting.map((w) => w.body), asSent);
+    const first = waiting.find((w) => w.body.roles.some((r) => again.includes(r.roleId)));
+    const tellAgain = first ? () => mailAgain({ waiting: first, roleIds: again, email, name, locale, roles }) : null;
+    if (tellAgain && again.length === asSent.roles.length) return answerAgain(res, { went: await tellAgain(), email, roleIds: again });
+    const proposal = forRolesOnly(asSent, again);
     const id = `op-${crypto.randomBytes(10).toString("hex")}`;
     const token = newToken();
     // The files go on disk BEFORE the row, so a row never names a file that is not there.
@@ -909,6 +914,7 @@ export function register(app: Express, deps: Deps): void {
       if (fileDir) await removeProposalFiles(fileDir, id);
       throw e;
     }
+    if (tellAgain) await tellAgain();
 
     // THE ADDRESS IS ALREADY PROVED (the lead's Q4, 7 Dec 2026): this device confirmed a code sent to this same address at
     // the entrance, so the application is confirmed now, with the same transaction and the same follow-on as the link,
@@ -934,8 +940,9 @@ export function register(app: Express, deps: Deps): void {
       if (fileDir) await removeProposalFiles(fileDir, id);
       return refuse(res, 503, "apply.notSent", OPEN_WORDS.notSent);
     }
-    // The same days dated the "sent" page's next steps (the firefly path).
-    res.json({ sent: true, email, message: OPEN_WORDS.sent(email), replyMoons, afterFounding: replyMoons === null });
+    // The same days dated the "sent" page's next steps (the firefly path), read for every role that was sent, so the page says the same whatever was already in.
+    const pageMoons = again.length ? await replyMoonsFor(pool, asSent.roles.map((r) => r.roleId)) : replyMoons;
+    res.json({ sent: true, email, message: OPEN_WORDS.sent(email), replyMoons: pageMoons, afterFounding: pageMoons === null });
   }
 
   /**
@@ -1178,15 +1185,13 @@ export function register(app: Express, deps: Deps): void {
   /**
    * THE SAME APPLICATION SENT AGAIN (hostile-edges QA, 15 Nov 2026). The waiting one stands; one short email goes to
    * the address, at most once a day for that application; the answer has the shape and words of an ordinary send, so
-   * the public form tells nobody whether an address has applied.
+   * the public form tells nobody whether an address has applied. `mailAgain` writes the email, naming the roles that
+   * were already in; it goes the same way when the application is kept for the other roles it named.
    */
-  async function answerAgain(
-    res: Response,
-    a: { waiting: store.StoredOpenProposal; email: string; name: string; locale: Parameters<typeof againLetter>[0]["lang"]; roles: Array<{ id: string; name: string }> },
-  ) {
+  async function mailAgain(a: { waiting: store.StoredOpenProposal; roleIds: string[]; email: string; name: string; locale: Parameters<typeof againLetter>[0]["lang"]; roles: Array<{ id: string; name: string }> }): Promise<boolean> {
     const named = new Map(a.roles.map((r) => [r.id, r.name]));
     (await roleNamesInLanguage(getPool(), a.roles, a.locale ?? null)).forEach((name, id) => named.set(id, name));
-    const words = againLetter({ firstName: safeGreeting(a.name), roleNames: a.waiting.body.roles.map((r) => named.get(r.roleId) ?? "").filter(Boolean), lang: a.locale });
+    const words = againLetter({ firstName: safeGreeting(a.name), roleNames: a.roleIds.map((id) => named.get(id) ?? "").filter(Boolean), lang: a.locale });
     const sent = await postEmail({
       idempotencyKey: `open-proposal:${a.waiting.id}:again:${now().toISOString().slice(0, 10)}`,
       kind: "essential",
@@ -1196,9 +1201,13 @@ export function register(app: Express, deps: Deps): void {
       html: plainLetterHtml(words.text), // every address a link (server/lib/letterHtml.ts)
       text: words.text,
     }).catch((): PostResult => ({ status: "failed", messageId: null }));
-    console.log(`[open-proposals] ${a.waiting.id} was sent again while it waits; nothing new kept (${sent.status})`);
-    const replyMoons = await replyMoonsFor(getPool(), a.waiting.body.roles.map((r) => r.roleId));
-    if (WENT.has(sent.status)) return res.json({ sent: true, email: a.email, message: OPEN_WORDS.sent(a.email), replyMoons, afterFounding: replyMoons === null });
+    console.log(`[open-proposals] ${a.waiting.id} was sent again while it waits; not kept a second time (${sent.status})`);
+    return WENT.has(sent.status);
+  }
+
+  async function answerAgain(res: Response, a: { went: boolean; email: string; roleIds: string[] }) {
+    const replyMoons = await replyMoonsFor(getPool(), a.roleIds);
+    if (a.went) return res.json({ sent: true, email: a.email, message: OPEN_WORDS.sent(a.email), replyMoons, afterFounding: replyMoons === null });
     return res.json({ sent: true, kept: true, email: a.email, message: OPEN_WORDS.keptNotSent(a.email), statusPath: null, replyMoons, afterFounding: replyMoons === null });
   }
 

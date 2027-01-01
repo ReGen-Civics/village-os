@@ -290,7 +290,7 @@ describe.skipIf(!DB_CONFIGURED)("the village's one address", () => {
   });
 
   it("counts no arrival for a request on another address, whatever its X-Forwarded-Proto holds", async () => {
-    // The request's own address is its forwarded protocol and its Host, and its Host is localhost.
+    // The request's own address is http or https and its Host, and its Host is localhost.
     for (const route of ["/quests", "/robots.txt", "/sitemap.xml"]) {
       const res = await fetch(BASE + route, { headers: { "X-Forwarded-Proto": `${SITE}/x?` } }); // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
       expect(res.status, route).toBe(200);

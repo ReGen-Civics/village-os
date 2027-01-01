@@ -46,8 +46,8 @@ address in "Who to call or write to" on the desk.
 The agent of whoever holds the full-access role can set a camp up: switch the module on, start the camp and bring in a
 prepared one (`POST /api/camp/desk/import`, whose `file` is the whole camp file). `admin_batch` gathers the three
 under one yes, with nothing else in it. `FULL_ACCESS_DESKS` in `shared/agentFullAccess.ts` names the desk's two set-up
-writes, its words and its schedule, below. The holder presses Yes in the app after reading exactly what is sent, and
-each route's own gate still asks for the camp's power.
+writes, its words, its schedule and the answers guests give by email, below. The holder presses Yes in the app after
+reading exactly what is sent, and each route's own gate still asks for the camp's power.
 
 Everything but these is a person's, whatever a village's agent paths list says (the `camp` rule in
 `shared/agentAdmin.ts`): every read of the desk and of the guests' page, every change to what is already there, writing
@@ -80,6 +80,21 @@ written words or a harvest about, never goes or moves this way, and one with a s
 does that by hand. A session that only hoped for a time that goes stays on the board, for any open time. Two times
 that share a day, a start and a title, such as two open times side by side, stay as they are together or go together: a
 person changes one of them. An agent empties no week. `shared/campSchedule.ts` holds the rules.
+
+**Answers guests give by email** it can write down (31 December 2026). A guest may answer the invitation by replying to
+it, and the hosts' inbox is read by their agent. `PUT /api/camp/desk/replies` takes `{ replies: [{ name, reply, days }] }`,
+1 to 40 of them: `coming` with the days, or `cant` with none. Nothing else fits in it, so what an email says about food,
+health, money, sleeping or who else comes stays in the email. The holder sees each name with its days before the Yes.
+
+It only fills what is empty. A name has to be one person's on the whole list, who has a yes and no answer yet, and each
+day one they were asked for. Two people of one name are both left alone, also where only one of them has a yes: the email
+may be the other's. Whoever has answered, on their page or by a host, keeps their answer, also when they answer in that very
+moment: it is decided with the list held. The answer is `{ ok, saved, notSaved }`, and `notSaved` names who was left out,
+as it was sent and with no reason. A list with something wrong in it (its shape, a day the camp does not have, a name
+twice) is refused whole. What is written is what a host's press on the days writes, so the counts and the core days
+follow, and the guest finds it on their page and can change it. The desk keeps no mark of who set an answer, a host or an
+agent. An agent that looks for new emails every day changes nothing about this: each write waits for its own Yes.
+`shared/campReplies.ts` holds the rules.
 
 **A time that goes in the very moment somebody writes about it** takes nothing with it. A guest's harvest and feedback
 are written while the time's own row is held: gone, a harvest is refused and feedback is about the camp. An offer is

@@ -42,6 +42,9 @@ const NAV = (fallback: string) => ({
   default: fallback,
 });
 
+/** One line of text. */
+const TEXT = (key: string, label: string, max: number, fallback: string) => ({ key, label, kind: "text" as const, max, default: fallback });
+
 export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
   id: "co-creators-guide",
   label: "Co-Creators Guide",
@@ -52,7 +55,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
       label: "Top of the page",
       shows: "The headline on the dark band.",
       fields: [
-        { key: "headline", label: "Headline", kind: "text", max: 45, default: "The {village} Game Guide" },
+        TEXT("headline", "Headline", 45, "The {village} Game Guide"),
         {
           key: "intro",
           label: "Paragraph under the headline",
@@ -71,7 +74,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
       hideable: true,
       fields: [
         NAV("Where You Fit"),
-        { key: "heading", label: "Heading", kind: "text", max: 30, default: "Find Where You Fit" },
+        TEXT("heading", "Heading", 30, "Find Where You Fit"),
         {
           key: "intro",
           label: "Sentence under the heading",
@@ -79,8 +82,8 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
           max: 160,
           default: "Your best fit is where what you love, what you're good at and what {village} needs meet the quests and roles that are open.",
         },
-        { key: "centerTop", label: "Middle of the circles, first line", kind: "text", max: 10, default: "Where" },
-        { key: "centerBottom", label: "Middle of the circles, second line", kind: "text", max: 12, default: "You Fit" },
+        TEXT("centerTop", "Middle of the circles, first line", 10, "Where"),
+        TEXT("centerBottom", "Middle of the circles, second line", 12, "You Fit"),
       ],
       lists: [
         {
@@ -92,8 +95,8 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
           fixed: IKIGAI_CIRCLE_IDS,
           maxItems: 4,
           fields: [
-            { key: "label", label: "Label on the diagram", kind: "text", max: 22, default: "" },
-            { key: "title", label: "Box title", kind: "text", max: 40, default: "" },
+            TEXT("label", "Label on the diagram", 22, ""),
+            TEXT("title", "Box title", 40, ""),
             { key: "body", label: "Box description", kind: "long", max: 130, default: "" },
             {
               key: "ask",
@@ -172,7 +175,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
       hideable: true,
       fields: [
         NAV("Voice & Governance"),
-        { key: "heading", label: "Heading", kind: "text", max: 40, default: "Voice & Governance" },
+        TEXT("heading", "Heading", 40, "Voice & Governance"),
         {
           key: "intro",
           label: "Sentence under the heading",
@@ -181,7 +184,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
           default:
             "Everyone's voice matters at {village}. Circles look after their own areas, anyone can bring a proposal, and the village decides together in the way it has chosen.",
         },
-        { key: "stepsHeading", label: "Heading over the steps", kind: "text", max: 30, default: "How Proposals Work" },
+        TEXT("stepsHeading", "Heading over the steps", 30, "How Proposals Work"),
         {
           key: "note",
           label: "Note under the steps",
@@ -191,7 +194,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
           default: "**Village-wide decisions:** what affects everyone goes to the whole village, in the open.",
           optional: true,
         },
-        { key: "principlesHeading", label: "Heading over the principles", kind: "text", max: 30, default: "Key Principles" },
+        TEXT("principlesHeading", "Heading over the principles", 30, "Key Principles"),
       ],
       lists: [
         {
@@ -202,7 +205,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
           titleKey: "title",
           maxItems: 5,
           fields: [
-            { key: "title", label: "Title", kind: "text", max: 20, default: "" },
+            TEXT("title", "Title", 20, ""),
             { key: "description", label: "Description", kind: "long", max: 130, default: "" },
           ],
           default: [
@@ -219,7 +222,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
           titleKey: "title",
           maxItems: 6,
           fields: [
-            { key: "title", label: "Title", kind: "text", max: 30, default: "" },
+            TEXT("title", "Title", 30, ""),
             { key: "body", label: "Description", kind: "long", max: 130, default: "" },
           ],
           default: [
@@ -239,7 +242,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
       fields: [
         NAV("Hypha Platform"),
         { key: "eyebrow", label: "Small label above the heading", kind: "text", max: 32, default: "Where Agreements Are Kept", optional: true },
-        { key: "heading", label: "Heading", kind: "text", max: 32, default: "Meet Hypha" },
+        TEXT("heading", "Heading", 32, "Meet Hypha"),
         {
           key: "intro",
           label: "First paragraph",
@@ -258,7 +261,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
           optional: true,
         },
         { key: "openLabel", label: "Button to your Hypha space", help: "Opens your Hypha DHO link from Admin, Variables.", kind: "text", max: 30, default: "Open Our Hypha Space" },
-        { key: "valueHeading", label: "Heading of the box under the button", kind: "text", max: 30, default: "Value In = Value Out" },
+        TEXT("valueHeading", "Heading of the box under the button", 30, "Value In = Value Out"),
         {
           key: "valueBody",
           label: "Paragraph in that box",
@@ -267,7 +270,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
           default:
             "Every proposal asks one question: does this serve {village}? Describe the value you will create, or have created, clearly and honestly, and the community weighs it.",
         },
-        { key: "loopHeading", label: "Heading over the three steps at the bottom", kind: "text", max: 50, default: "The {village} Contribution Loop" },
+        TEXT("loopHeading", "Heading over the three steps at the bottom", 50, "The {village} Contribution Loop"),
       ],
       lists: [
         {
@@ -279,10 +282,10 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
           fixed: HYPHA_ACTION_IDS,
           maxItems: 4,
           fields: [
-            { key: "title", label: "Title", kind: "text", max: 30, default: "" },
-            { key: "subtitle", label: "Second line", kind: "text", max: 50, default: "" },
+            TEXT("title", "Title", 30, ""),
+            TEXT("subtitle", "Second line", 50, ""),
             { key: "description", label: "Description", kind: "long", max: 340, default: "" },
-            { key: "cta", label: "Button", kind: "text", max: 25, default: "" },
+            TEXT("cta", "Button", 25, ""),
           ],
           default: [
             {
@@ -324,7 +327,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
           fixed: CONTRIBUTION_LOOP_IDS,
           maxItems: 3,
           fields: [
-            { key: "label", label: "Name", kind: "text", max: 12, default: "" },
+            TEXT("label", "Name", 12, ""),
             { key: "description", label: "Description", kind: "long", max: 130, default: "" },
           ],
           default: [
@@ -342,7 +345,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
       hideable: true,
       fields: [
         NAV("Areas of Work"),
-        { key: "heading", label: "Heading", kind: "text", max: 40, default: "Areas of Work" },
+        TEXT("heading", "Heading", 40, "Areas of Work"),
         {
           key: "intro",
           label: "Sentence under the heading",
@@ -360,8 +363,8 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
           titleKey: "title",
           maxItems: 4,
           fields: [
-            { key: "title", label: "Title", kind: "text", max: 30, default: "" },
-            { key: "description", label: "Description", kind: "text", max: 80, default: "" },
+            TEXT("title", "Title", 30, ""),
+            TEXT("description", "Description", 80, ""),
           ],
           default: [
             { title: "Village Stewardship", description: "The village as a whole: its direction and its care" },
@@ -379,7 +382,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
       hideable: true,
       fields: [
         NAV("Path of Growth"),
-        { key: "heading", label: "Heading", kind: "text", max: 30, default: "Path of Growth" },
+        TEXT("heading", "Heading", 30, "Path of Growth"),
         {
           key: "intro",
           label: "Sentence under the heading",
@@ -397,7 +400,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
           titleKey: "label",
           maxItems: 12,
           fields: [
-            { key: "label", label: "Name", kind: "text", max: 16, default: "" },
+            TEXT("label", "Name", 16, ""),
             { key: "note", label: "Small line under it", help: "Leave blank for none.", kind: "text", max: 20, default: "", optional: true },
           ],
           default: [
@@ -424,7 +427,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
           fixed: GUIDE_ELDER_IDS,
           maxItems: 2,
           fields: [
-            { key: "title", label: "Title", kind: "text", max: 20, default: "" },
+            TEXT("title", "Title", 20, ""),
             { key: "body", label: "Description", kind: "long", max: 200, default: "" },
             { key: "duties", label: "Responsibilities", help: "Wrap words in **double stars** to make them bold.", kind: "long", max: 130, default: "", optional: true },
           ],
@@ -473,7 +476,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
           default:
             "The {good-neighbor} are essential for anyone who wants to live here. They describe how neighbors treat each other and share the place.",
         },
-        { key: "buttonLabel", label: "Button to the Good Neighbor page", kind: "text", max: 40, default: "Read the Full {good-neighbor}" },
+        TEXT("buttonLabel", "Button to the Good Neighbor page", 40, "Read the Full {good-neighbor}"),
       ],
       lists: [
         {
@@ -485,7 +488,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
           maxItems: 4,
           fields: [
             { key: "title", label: "Title", help: "{commitment} is what a member signs, from Identity.", kind: "text", max: 28, default: "" },
-            { key: "description", label: "Description", kind: "text", max: 50, default: "" },
+            TEXT("description", "Description", 50, ""),
           ],
           default: [
             { title: "Shared Values", description: "Living by what the village stands for" },
@@ -502,7 +505,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
       shows: "Three cards leading on. The third goes to your Events page URL and hides when that is blank.",
       hideable: true,
       fields: [
-        { key: "heading", label: "Heading", kind: "text", max: 30, default: "Ready to Begin?" },
+        TEXT("heading", "Heading", 30, "Ready to Begin?"),
         {
           key: "intro",
           label: "Sentence under the heading",
@@ -510,7 +513,7 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
           max: 120,
           default: "Every path starts with a single step. Choose yours below.",
         },
-        { key: "moreLabel", label: "Link line on every card", kind: "text", max: 20, default: "Learn More" },
+        TEXT("moreLabel", "Link line on every card", 20, "Learn More"),
       ],
       lists: [
         {
@@ -522,8 +525,8 @@ export const CO_CREATORS_GUIDE_PAGE: PageSpec = {
           fixed: GUIDE_CTA_IDS,
           maxItems: 3,
           fields: [
-            { key: "title", label: "Title", kind: "text", max: 28, default: "" },
-            { key: "description", label: "Description", kind: "text", max: 70, default: "" },
+            TEXT("title", "Title", 28, ""),
+            TEXT("description", "Description", 70, ""),
           ],
           default: [
             { title: "Read the {commitment}", description: "What members sign, and why it matters" },

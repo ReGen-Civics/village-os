@@ -400,6 +400,8 @@ import { emailInvoiceToSera } from "./lib/invoiceMail";
 import { register as registerRewardMomentRoutes } from "./routes/rewardMoment";
 import { claimsAnnouncedHere } from "./lib/rewardMoment";
 import { feedOrigin as feedOriginOf, feedUidHost } from "./lib/feedOrigin";
+import { ownAddress, requestOrigin } from "./lib/requestOrigin";
+import { requestScheme } from "./lib/requestScheme";
 import { register as registerSeasonSummaryRoutes } from "./routes/seasonSummary";
 import { register as registerModuleLibraryRoutes, moduleChangeReaders, founderAdoptable, founderHeldVoteProblem, plantingDoor } from "./routes/moduleLibrary";
 import { tellSwitchHolders } from "./lib/moduleSwitchNotice";
@@ -510,7 +512,7 @@ import {
   deleteGathering,
   eventsOpenState,
   getGathering,
-  listGatherings,
+  listGatherings, seriesBasesOf,
   listRsvps,
   rsvp,
   updateGathering,
@@ -756,7 +758,7 @@ import {
   libraryLoanById,
   libraryHoldingsFor, libraryOpenState,
   loansForUser,
-  markPickedUp,
+  markPickedUp, libraryToday,
   markReturned,
   noShowStrikes,
   overdueLoans,
@@ -927,8 +929,9 @@ import { publicDatabaseError } from "./lib/healthProbe";
 // ── LANE L6 IMPORTS: your agent ─────────────────────────────────────────────
 import {
   mintableScopes, CONFIRM_REASON_SENTENCE, READ_SCOPES, cleanScopes, isAgentBearer, listTokens, mintConfirmToken,
-  createConfirmSpendBook, holderStands, mintToken, revokeToken, verifyConfirmToken, verifyToken, type AgentScope, type AgentTokenRow,
+  createConfirmSpendBook, holderStands, mintToken, revokeToken, verifyToken, type AgentScope, type AgentTokenRow,
 } from "./lib/agentTokens";
+import { rsvpYesStands, seatPriceInEcho } from "./lib/agentRsvpEcho";
 import { liveViewMiddleware } from "./lib/liveView"; // the live view for QA: a seated holder's read-only token, past the entrance (the lead, 25 Nov 2026)
 import { DELIVERY_KINDS, SIGNATURE_HEADER, drainDeliveries, enqueueAgentDelivery, getInbox, listDeliveries, queueWeekAhead, removeInbox, setInbox } from "./lib/agentInbox";
 import {
@@ -3129,7 +3132,7 @@ function withRoleHolderLock<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 /** The module-local singletons and the volume path the erasure sweep cannot import. */
-const erasureDeps = { members, submissionsRepo, roleHoldersRepo, withRoleHolderLock, loadRoleHolders, uploadsDir: UPLOADS_DIR, submissionFileDir: SUBMISSION_FILES_DIR, proposalFileDir: path.join(DATA_DIR, "private-proposal-files"), notify };
+const erasureDeps = { members, submissionsRepo, roleHoldersRepo, withRoleHolderLock, loadRoleHolders, uploadsDir: UPLOADS_DIR, submissionFileDir: SUBMISSION_FILES_DIR, proposalFileDir: path.join(DATA_DIR, "private-proposal-files"), notify, brevo: { apiKey: () => secretValue("brevo_api_key"), listId: () => numberVar("entrance.brevo_list_id") } };
 
 /** The groups a member has a place in now. A place whose term is over keeps its row, and counts for nothing. */
 function roleIdsFor(userId: string): string[] {
@@ -4212,10 +4215,8 @@ let observedOrigin = "";
 const HOST_SHAPE = /^(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*|\[[0-9A-Fa-f:.]+\])(?::\d{1,5})?$/;
 function rememberDeploymentOrigin(req: express.Request): void {
   if (observedOrigin) return;
-  const said = String(req.headers["x-forwarded-proto"] ?? req.protocol ?? "https").split(",")[0].trim().toLowerCase();
-  const proto = said === "http" || said === "https" ? said : "https";
   const host = String(req.headers.host ?? "").trim();
-  if (host && HOST_SHAPE.test(host)) observedOrigin = `${proto}://${host}`;
+  if (host && HOST_SHAPE.test(host)) observedOrigin = `${requestScheme(req)}://${host}`;
 }
 let warnedNoOrigin = false;
 function deploymentOrigin(): string {
@@ -5538,7 +5539,7 @@ async function startServer() {
 
   async function runLibrarySweep(): Promise<{ settled: number; overdue: number; stalled: number }> {
     const pool = getPool();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = libraryToday();
 
     // L10: deadline settles — tell both sides what the deadline decided.
     const settled = await sweepReturnDeadlines(pool);
@@ -7038,8 +7039,8 @@ async function startServer() {
     // A confirm token writes once. Without this an agent could send the same
     // RSVP token again inside its ten minutes, after the member changed their
     // answer on the web, and set it back without asking: on a priced gathering
-    // that is a charge. Spent only after every other check passes, so a wrong
-    // echo or another holder's attempt never burns the member's yes.
+    // that is a charge. Spent only once the token and its echo check out, so a
+    // wrong echo or another holder's attempt never burns the member's yes.
     const rsvpConfirmBook = createConfirmSpendBook();
     /**
      * `POST /api/agent/v1/events/:id/rsvp`.
@@ -7053,6 +7054,9 @@ async function startServer() {
      * (holder, action, ten minutes, echo hash); then `rsvp()` with the
      * idempotency key and the audit row. Any missing piece is a 409 with the
      * reason and nothing writes.
+     *
+     * On a gathering with a seat price the echo names what the answer takes,
+     * and a price that moved before the yes asks again (lib/agentRsvpEcho.ts).
      */
     app.post(`${AGENT_V1}/events/:id/rsvp`, async (req, res, next) => {
       const resolved = await resolveAgent(req, res, "rsvp.write", "write");
@@ -7082,7 +7086,10 @@ async function startServer() {
         user.role === "admin" || user.role === "founder" || (await mayManageEvents(req));
       const g = await getCalendarItemFor(getPool(), eventId, { userId: user.id, isAdmin: manages }, { includeDrafts: manages });
       if (!g) return refuse(res, 404, "common.notFound", "Not found");
-      const echo = { eventId: g.id, title: g.title, startsAt: g.startsAt, status: wanted, idempotencyKey, occurrenceKey };
+      // What this answer would take from the holder now, or nothing at all: a
+      // free gathering's echo carries no word about a price.
+      const price = await seatPriceInEcho(getPool(), { eventId: g.id, userId: user.id, status: wanted, occurrenceKey, lang: languageOfMember(user) });
+      const echo = { eventId: g.id, title: g.title, startsAt: g.startsAt, status: wanted, idempotencyKey, occurrenceKey, ...price };
 
       if (req.body?.confirm !== true) {
         const { token, expiresAt } = mintConfirmToken(AUTH_TOKEN_SECRET, { action: "rsvp", userId: user.id, echo });
@@ -7094,21 +7101,10 @@ async function startServer() {
           message: "Show this echo to the member and get a yes. Then send it back with confirm: true and the confirmToken. Nothing is written until then",
         });
       }
-      const check = verifyConfirmToken(AUTH_TOKEN_SECRET, req.body?.confirmToken, { action: "rsvp", userId: user.id, echo: req.body?.echo });
-      if (!check.ok) return res.status(409).json({ error: check.reason, message: CONFIRM_REASON_SENTENCE[check.reason] });
-      // The echo the client sent back verified against the token; now it must
-      // also be the echo THIS request would write, or a token minted for one
-      // gathering could be replayed against a body naming another.
-      const sentBack = req.body?.echo ?? {};
-      if (
-        sentBack.eventId !== echo.eventId || sentBack.status !== echo.status
-        || (sentBack.idempotencyKey ?? null) !== idempotencyKey || (sentBack.occurrenceKey ?? null) !== occurrenceKey
-      ) {
-        return res.status(409).json({ error: "echo_mismatch", message: CONFIRM_REASON_SENTENCE.echo_mismatch });
-      }
-      if (!rsvpConfirmBook.spend(String(req.body.confirmToken))) {
-        return res.status(409).json({ error: "spent", message: CONFIRM_REASON_SENTENCE.spent });
-      }
+      // The token, the echo sent back against the one THIS request would write,
+      // the token used once, and the price still the one the member was told.
+      const yes = rsvpYesStands(AUTH_TOKEN_SECRET, rsvpConfirmBook, user.id, echo, req.body);
+      if (!yes.ok) return res.status(409).json({ error: yes.reason, message: CONFIRM_REASON_SENTENCE[yes.reason] });
 
       const outcome = await rsvp(getPool(), eventId, user.id, wanted as RsvpStatus, idempotencyKey ?? undefined, occurrenceKey ?? undefined);
       if (!outcome.ok) {
@@ -7158,7 +7154,7 @@ async function startServer() {
     registerAgentAccountRoutes(app, { authedUser, getPool, isAdmin, notify, circlesRepo, members, endAgentReach: async (id) => (await endAgentReach(getPool(), id, { notify })).agentTokens }); // notify and circlesRepo: the full-access switch tells the Anchor Circle (server/lib/agentFullAccess.ts)
     registerAgentOAuthRoutes(app, {
       authedUser, getPool, overLimit, clientIp,
-      origin: (req) => (process.env.FRONTEND_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, ""),
+      origin: ownAddress,
       memberById: (id) => members.byId(id),
       // The same two rules the Your agent panel's mint applies (cleanScopes): admin to an admin, Sera's scope to an agent account that is not one.
       extraScopes: async (u) => {
@@ -7193,7 +7189,7 @@ async function startServer() {
     app.get("/api/agent/setup", async (req, res) => {
       const user = await me(req, res);
       if (!user) return;
-      const origin = (process.env.FRONTEND_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
+      const origin = ownAddress(req);
       res.json({
         origin,
         skillsUrl: `${origin}${AGENT_V1}/skills`,
@@ -12140,7 +12136,7 @@ async function startServer() {
      * "Free" option that looks like the village's only choice.
      */
     res.json({
-      events: list,
+      events: list, seriesBases: await seriesBasesOf(getPool(), list),
       timezone: villageTimezone(),
       payableTokens: allTokens()
         .filter((t) => priceRefusal(t.slug) === null)
@@ -26020,21 +26016,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   // The responsive bottom bar: visits counted per page per day with no person, and the village's most visited pages (server/routes/navBar.ts).
   registerNavBarRoutes(app, { getPool, authedUser, isAdmin, overLimit, connectionKey: clientIp, boolVar, numberVar, stringVar, countVisit, visitTotals, visitTotalsBetween, firstVisitDay, readDoc: (p, k) => readConfigDocument(p, k), writeDoc: (p, k, doc) => writeConfigDocument(p, k, doc), now: () => new Date(), fixedRoutes: (() => { let set: ReadonlySet<string> | null = null; return () => (set ??= (() => { try { return new Set((JSON.parse(fs.readFileSync(path.resolve(staticPath, "..", "client-routes.json"), "utf8")).patterns as string[]).filter((p) => !/[:*]/.test(p))); } catch { return new Set<string>(); } })()); })() });
 
-  /*
-   * The address this request came in on. The shell and everything beside it
-   * goes byte for byte to every deployment, so no village's address can be
-   * baked in: the crawler's files (server/routes/searchEngines.ts) and the
-   * share tags below take it from here.
-   */
-  const requestOrigin = (req: express.Request): string => {
-    const proto = String(req.headers["x-forwarded-proto"] ?? req.protocol ?? "https")
-      .split(",")[0].trim();
-    // The Host header, never X-Forwarded-Host, which the caller writes and a
-    // cache in front could keep (R108; rememberDeploymentOrigin has the detail).
-    const host = String(req.headers.host ?? "").trim();
-    return host ? `${proto}://${host}` : "";
-  };
-
+  // The crawler's files and the share tags below name the address each request came in on (server/lib/requestOrigin.ts).
   registerSearchEngineRoutes(app, { origin: requestOrigin });
 
   /*

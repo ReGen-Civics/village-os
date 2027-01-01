@@ -26,6 +26,7 @@
 import { createHash } from "node:crypto";
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import ICAL from "ical.js";
+import { zonedTimeToUtc } from "../../shared/lunar";
 import { CALENDAR_LAYERS, type CalendarLayer } from "../../shared/gatherings";
 import { calendarRemoveMissing, calendarUpsert } from "./calendar";
 import {
@@ -187,13 +188,34 @@ const clip = (v: unknown, n: number): string | null => {
   return s ? s.slice(0, n) : null;
 };
 
+export interface ParseOptions {
+  /** The village's zone. UTC when absent. */
+  timezone?: string;
+  /** The most instances one feed may bring. */
+  cap?: number;
+  /** Called once when a limit below cut the feed short. */
+  onLimit?: () => void;
+}
+
+/** The most instances one series brings inside the window: more than one a day for the poll's 425 days. */
+const MAX_IN_WINDOW = 500;
+/** The most repeats stepped over before the window, for one series: 15000 days is 41 years. */
+const MAX_BEFORE_WINDOW = 15_000;
+/** And for a whole feed together, past which a series gets only its first 400. Each step costs about 30 microseconds. */
+const MAX_BEFORE_WINDOW_FEED = 100_000;
+const ALWAYS_STEPPED = 400;
+
 /**
  * Parse an iCalendar text and expand it into instances inside [from, to).
  * Recurring events expand through their own VTIMEZONEs; each instance keeps
  * the master's UID plus its recurrence id, so the mirror can update and
  * retire per instance. Pure, so a test can feed it a fixture.
+ *
+ * A DATE HAS NO ZONE, SO IT IS THE VILLAGE'S DATE. An all-day event, and a
+ * floating time that names no zone, are read in `timezone`: 15 January starts
+ * at the village's own midnight, whatever zone this server runs in.
  */
-export function parseIcs(text: string, from: Date, to: Date, cap = 2000): ImportedEvent[] {
+export function parseIcs(text: string, from: Date, to: Date, opts: ParseOptions = {}): ImportedEvent[] {
   const jcal = ICAL.parse(text);
   const comp = new ICAL.Component(jcal);
   // The feed's own VTIMEZONEs are registered for THIS parse and forgotten
@@ -203,13 +225,21 @@ export function parseIcs(text: string, from: Date, to: Date, cap = 2000): Import
     try { ICAL.TimezoneService.register(new ICAL.Timezone(vt)); } catch { /* a broken VTIMEZONE falls back to floating */ }
   }
   try {
-    return parseRegistered(comp, from, to, cap);
+    return parseRegistered(comp, from, to, opts);
   } finally {
     try { ICAL.TimezoneService.reset(); } catch { /* nothing to reset */ }
   }
 }
 
-function parseRegistered(comp: InstanceType<typeof ICAL.Component>, from: Date, to: Date, cap: number): ImportedEvent[] {
+function parseRegistered(comp: InstanceType<typeof ICAL.Component>, from: Date, to: Date, opts: ParseOptions): ImportedEvent[] {
+  const cap = opts.cap ?? 2000;
+  const zone = opts.timezone ?? "UTC";
+  let limited = false;
+  let steppedOver = 0;
+  const instant = (time: any): Date =>
+    time.isDate || time.zone === ICAL.Timezone.localTimezone
+      ? new Date(zonedTimeToUtc(time.year, time.month, time.day, time.isDate ? 0 : time.hour, time.isDate ? 0 : time.minute, zone).getTime() + (time.isDate ? 0 : time.second * 1000))
+      : time.toJSDate();
   const out: ImportedEvent[] = [];
   const vevents = comp.getAllSubcomponents("vevent");
   // Overrides (RECURRENCE-ID) attach to their master through ical.js.
@@ -221,11 +251,11 @@ function parseRegistered(comp: InstanceType<typeof ICAL.Component>, from: Date, 
     (overridesByUid.get(uid) ?? overridesByUid.set(uid, []).get(uid)!).push(v);
   }
   const push = (uid: string, ev: any, start: any, end: any, cancelled: boolean) => {
-    if (out.length >= cap) return;
-    const startsAt = start.toJSDate();
-    const endsAt = end ? end.toJSDate() : null;
+    const startsAt = instant(start);
+    const endsAt = end ? instant(end) : null;
     if (Number.isNaN(startsAt.getTime())) return;
     if (startsAt.getTime() >= to.getTime() || (endsAt ?? startsAt).getTime() < from.getTime()) return;
+    if (out.length >= cap) { limited = true; return; }
     out.push({
       uid: uid.slice(0, 190),
       title: clip(ev.summary, 200) ?? "Untitled",
@@ -252,10 +282,22 @@ function parseRegistered(comp: InstanceType<typeof ICAL.Component>, from: Date, 
     }
     let it: any;
     try { it = ev.iterator(); } catch { continue; }
-    let guard = 0;
-    for (let next = it.next(); next && guard < 400; next = it.next(), guard++) {
-      const inst = next.toJSDate();
-      if (inst.getTime() >= to.getTime()) break;
+    // A series is stepped through from its first date. A repeat that ended
+    // before the window costs a step and no more, unless it was moved by hand.
+    const lasts = Math.max(0, ev.duration ? ev.duration.toSeconds() * 1000 : 0);
+    // Compared on the written date and clock, two days wide of any zone, because this runs for every old repeat.
+    const oldest = from.getTime() - lasts - 2 * 86_400_000;
+    let before = 0;
+    let inWindow = 0;
+    for (let next = it.next(); next; next = it.next()) {
+      if (Date.UTC(next.year, next.month - 1, next.day, next.hour, next.minute) < oldest && !ev.exceptions[next.toString()]) {
+        before += 1;
+        steppedOver += 1;
+        if (before > MAX_BEFORE_WINDOW || (steppedOver > MAX_BEFORE_WINDOW_FEED && before > ALWAYS_STEPPED)) { limited = true; break; }
+        continue;
+      }
+      if (instant(next).getTime() >= to.getTime()) break;
+      if (++inWindow > MAX_IN_WINDOW) { limited = true; break; }
       let details: any;
       try { details = ev.getOccurrenceDetails(next); } catch { continue; }
       const item = details.item ?? ev;
@@ -264,6 +306,7 @@ function parseRegistered(comp: InstanceType<typeof ICAL.Component>, from: Date, 
       push(`${uid}:${key}`, item, details.startDate, details.endDate, cancelled || itemStatus === "CANCELLED");
     }
   }
+  if (limited) opts.onLimit?.();
   return out;
 }
 
@@ -276,7 +319,7 @@ export interface PollResult {
 }
 
 export interface PollDeps {
-  /** The village zone (unused by import itself; kept for symmetry with the mirror). */
+  /** The village zone: where an all-day event's date is a date. */
   timezone: string;
   now?: Date;
   /** Test seam: what fetching the address returns. Defaults to the guarded fetch. */
@@ -306,8 +349,9 @@ export async function pollExternalCalendar(pool: Pool, id: string, deps: PollDep
     return finish({ ok: false, imported: 0, retired: 0, error: `fetch failed: ${scrub(String(e?.message ?? e), url)}` });
   }
   let events: ImportedEvent[];
+  let limited = false;
   try {
-    events = parseIcs(text, from, to);
+    events = parseIcs(text, from, to, { timezone: deps.timezone, onLimit: () => { limited = true; } });
   } catch (e: any) {
     return finish({ ok: false, imported: 0, retired: 0, error: `not a calendar: ${scrub(String(e?.message ?? e), url)}` });
   }
@@ -338,7 +382,7 @@ export async function pollExternalCalendar(pool: Pool, id: string, deps: PollDep
     });
   }
   const retired = await calendarRemoveMissing(pool, sourceModule, keep);
-  return finish({ ok: true, imported: keep.length, retired, error: null });
+  return finish({ ok: true, imported: keep.length, retired, error: limited ? "this calendar repeats more often than one import reads, so some of its dates are missing" : null });
 }
 
 /** Every subscription, one after another. Never throws. */
