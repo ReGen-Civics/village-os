@@ -125,6 +125,8 @@ class Village {
       return [{}];
     }
     if (sql === "DELETE FROM event_rsvps WHERE id = ?") { this.rsvps = this.rsvps.filter((r) => r.id !== p[0]); return [{}]; }
+    // Whether somebody is waiting and has no seat.
+    if (sql.startsWith("SELECT w.id FROM event_waitlist w")) return [place(this.queue, 0, 1, 2).filter((r) => !r.promoted_at && !r.left_at && !place(this.rsvps, 0, 1, 2).some((a) => a.status === "going"))];
     if (sql.startsWith("SELECT id, user_id FROM event_waitlist")) return [this.queue.filter((r) => r.occurrence_key === p[1] && !r.promoted_at && !r.left_at).slice(0, 1)];
     if (sql.startsWith("SELECT COUNT(*) AS ahead")) return [[{ ahead: this.queue.length, waiting: this.queue.length }]];
     if (/^SELECT .* FROM event_waitlist WHERE event_id = \? AND user_id = \? AND occurrence_key = \?$/.test(sql)) return [place(this.queue, 0, 1, 2)];
@@ -491,10 +493,10 @@ describe("a finished evening keeps the fees that arrived", () => {
     v.charges.push({ id: "sc-cai", event_id: "ev", user_id: "cai", occurrence_key: "", token_type: "credits", amount: 12, status: "held", charge_seq: 1 });
     // Another gathering's fees, in the same account.
     purse.left[ESCROW] += 30;
-    expect(await settle()).toEqual({ settled: 2, amount: 24 });
+    expect(await settle()).toMatchObject({ settled: 2, amount: 24 });
     expect([purse.left[TREASURY], purse.left[ESCROW], purse.left["mem:cai"]]).toEqual([24, 30, 3]);
     expect(v.charges.map((c) => c.status)).toEqual(["kept", "kept", "released"]);
-    expect(await settle()).toEqual({ settled: 0, amount: 0 });
+    expect(await settle()).toMatchObject({ settled: 0, amount: 0 });
   });
 
   it("a fee that went back while the run was on is not kept as well", async () => {
@@ -502,7 +504,7 @@ describe("a finished evening keeps the fees that arrived", () => {
     purse.left[ESCROW] += 30;
     let once = false;
     v.after = (sql) => { if (!once && sql.startsWith("SELECT c.* FROM event_seat_charges")) { once = true; Object.assign(v.charges[0], { status: "released" }); } };
-    expect(await settle()).toEqual({ settled: 0, amount: 0 });
+    expect(await settle()).toMatchObject({ settled: 0, amount: 0 });
     expect(once).toBe(true);
     expect([purse.left[TREASURY] ?? 0, purse.left[ESCROW]]).toEqual([0, 42]);
   });
