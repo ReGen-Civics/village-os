@@ -383,10 +383,10 @@ describe.skipIf(!DB_CONFIGURED)("your agent over HTTP", () => {
       const [rows] = await pool.query<any[]>("SELECT balance FROM token_balances WHERE account_id = ? AND token_type = 'credits'", [`mem:${ana.id}`]); // module-review-ok: the e2e harness reading its own scratch schema
       return Number(rows[0]?.balance ?? 0) / 10 ** Number(credit.decimals);
     };
-    const priceIt = (price: number) => pool.query("UPDATE events SET seat_price = ?, seat_token = 'credits' WHERE id = ?", [price, supper]); // module-review-ok: the e2e harness standing in for the host between two calls
-    const named = (price: number) => ({ seatPrice: price, seatToken: "credits", seatTokenName: credit.name, priceSentence: seatPriceSentence("en", price, credit.name) });
-    const ask = async () => {
-      const r = await call("POST", path_, { status: "going" }, agent);
+    const priceIt = (price: number, id = supper) => pool.query("UPDATE events SET seat_price = ?, seat_token = 'credits' WHERE id = ?", [price, id]); // module-review-ok: the e2e harness standing in for the host between two calls
+    const named = (price: number, lang: "en" | "es" = "en") => ({ seatPrice: price, seatToken: "credits", seatTokenName: credit.name, priceSentence: seatPriceSentence(lang, price, credit.name) });
+    const ask = async (body: Record<string, unknown> = { status: "going" }, route = path_) => {
+      const r = await call("POST", route, body, agent);
       expect(r.status, r.text).toBe(202);
       return r.json;
     };
@@ -402,6 +402,11 @@ describe.skipIf(!DB_CONFIGURED)("your agent over HTTP", () => {
     // The same for another price.
     const atTwelve = await ask();
     expect(atTwelve.echo).toEqual({ ...whenFree.echo, ...named(12) });
+    // A maybe takes nothing, so its echo names nothing, and the sentence is in the language Ana saved.
+    expect((await ask({ status: "maybe" })).echo).toEqual({ ...whenFree.echo, status: "maybe" });
+    expect((await call("PUT", "/api/profile/locale", { locale: "es" }, ana.token)).status).toBe(200);
+    expect((await ask()).echo).toEqual({ ...whenFree.echo, ...named(12, "es") });
+    expect((await call("PUT", "/api/profile/locale", { locale: "" }, ana.token)).status).toBe(200);
     await priceIt(20);
     const anotherPrice = await sayYes(atTwelve);
     expect([anotherPrice.status, anotherPrice.json.error]).toEqual([409, "price_changed"]);
@@ -418,7 +423,23 @@ describe.skipIf(!DB_CONFIGURED)("your agent over HTTP", () => {
     // She holds the place now, so asking again names no price.
     expect((await ask()).echo).toEqual(whenFree.echo);
 
+    // On a weekly gathering the price is each evening's own: none for the evening she holds, and the price for the next.
+    const series = await call("POST", "/api/admin/events", { title: "Weekly supper", startsAt: "2027-01-08T19:00:00.000Z", status: "scheduled", recurrence: { freq: "weekly", byWeekday: [5] } });
+    expect(series.status, series.text).toBe(200);
+    const weekly = String(series.json?.event?.id ?? "");
+    const weeklyPath = `/api/agent/v1/events/${weekly}/rsvp`;
+    await priceIt(5, weekly);
+    const evening = { status: "going", occurrenceKey: "2027-01-08" };
+    const firstEvening = await ask(evening, weeklyPath);
+    expect(firstEvening.echo).toMatchObject({ occurrenceKey: "2027-01-08", ...named(5) });
+    const seated = await call("POST", weeklyPath, { ...evening, confirm: true, confirmToken: firstEvening.confirmToken, echo: firstEvening.echo }, agent);
+    expect(seated.status, seated.text).toBe(200);
+    expect(await balance()).toBe(25);
+    expect((await ask(evening, weeklyPath)).echo).not.toHaveProperty("seatPrice");
+    expect((await ask({ status: "going", occurrenceKey: "2027-01-15" }, weeklyPath)).echo).toMatchObject(named(5));
+
     // Off the calendar again, and her credits back, for the tests below.
+    expect((await call("DELETE", `/api/admin/events/${weekly}`)).status).toBe(200);
     expect((await call("DELETE", `/api/admin/events/${supper}`)).status).toBe(200);
     expect(await balance()).toBe(50);
   });

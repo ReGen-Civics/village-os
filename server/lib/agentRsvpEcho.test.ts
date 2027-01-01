@@ -90,6 +90,8 @@ describe("the price the echo names", () => {
     expect(await priceOf({ price: 12, answers: { "|ben": "going" }, charges: { "|ben": "held" } })).toEqual(SEEDS_12);
     // A maybe holds no place, and a fee given back is taken again.
     expect(await priceOf({ price: 12, answers: { "|ana": "maybe" }, charges: { "|ana": "released" } })).toEqual(SEEDS_12);
+    // So is one the village kept: `chargeForPlace` passes over a held fee alone.
+    expect(await priceOf({ price: 12, charges: { "|ana": "kept" } })).toEqual(SEEDS_12);
   });
 
   it("is each evening's own on a recurring gathering, and a one-off ignores a key as the write does", async () => {
@@ -191,7 +193,11 @@ describe("what an agent is told to do with it", () => {
     expect([...schema.required].sort()).toEqual(Object.keys(echoOf(undefined)).sort());
     const post = api.paths["/api/agent/v1/events/{id}/rsvp"].post;
     expect(post.summary).toContain("tell the member the price aloud, in the words of priceSentence, before asking for the yes");
-    expect(post.responses["409"].description).toContain("price_changed");
+    // A refused fee takes the member's earlier answer with it, so `unpaid` stands outside "Nothing was written".
+    const [unwritten, unpaid] = String(post.responses["409"].description).split("Nothing was written.");
+    expect(unwritten).toContain("price_changed");
+    expect(unwritten).not.toContain("unpaid");
+    expect(unpaid).toContain("the member now holds no answer to this gathering");
   });
 
   it("the calendar skill says to tell the member the price aloud before asking, and to ask again when it changed", () => {

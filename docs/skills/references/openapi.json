@@ -139,7 +139,7 @@
           "400": { "description": "bad status" },
           "403": { "description": "RSVPs closed, the member cannot RSVP yet, or scope missing" },
           "404": { "description": "not found, or the events module is off" },
-          "409": { "description": "Refused: missing, expired, echo_mismatch, wrong_holder, wrong_action, spent; price_changed when the gathering got a price, or another price, after the echo (start again from the first call and tell the member the new price); or full / not_open / unpaid. Nothing was written.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refused" } } } },
+          "409": { "description": "Refused: missing, expired, echo_mismatch, wrong_holder, wrong_action, spent; price_changed when the gathering got a price, or another price, after the echo (start again from the first call and tell the member the new price); or full / not_open. Nothing was written. Or unpaid: the member's balance does not cover the price; nothing was taken, and the member now holds no answer to this gathering, an earlier maybe or declined included.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refused" } } } },
           "429": { "description": "20 writes an hour" }
         }
       }

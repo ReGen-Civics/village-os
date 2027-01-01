@@ -243,12 +243,11 @@ still sums to zero. Held fees are open state, so `openStateCheck` refuses to
 switch the module off over them. A gathering that HAPPENED releases its fees
 to `sys:treasury` on the `seat-fee-settle` job, a day after its end time.
 
-**The Living Map one-tap promise refuses a priced gathering.** Every other
-door shows the fee first: the calendar card carries `seatPrice`, the agent
-surface names the price in the echo its member says yes to, and an assistant draft is
-confirmed by hand. A lantern is one tap on a building with no price near it.
-It answers `closed`, deliberately not a new reason, because the map's copy
-table lives inside the generated artifact.
+**The Living Map one-tap promise refuses a priced gathering.** The calendar
+card carries `seatPrice`, and the agent surface names the price in the echo its
+member says yes to. An assistant draft is confirmed by hand. A lantern is one
+tap on a building with no price near it. It answers `closed`, deliberately not
+a new reason, because the map's copy table lives inside the generated artifact.
 
 **An agent's echo names the price.** `POST /api/agent/v1/events/:id/rsvp`
 answers first with an echo and a confirm token (`server/lib/agentRsvpEcho.ts`).
