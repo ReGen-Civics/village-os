@@ -45,6 +45,8 @@ interface Opts {
   closed?: boolean;
   /** The route tries to write as it answers, so a read-only call of it comes back refused. */
   writes?: boolean;
+  /** Every call breaks, as one that takes too long does. */
+  breaks?: boolean;
 }
 
 /** The routes a holder answers with. A read of the roster carries an email, so the strip of contact data shows. */
@@ -75,6 +77,7 @@ function holder(opts: Opts = {}) {
     dispatch: async (method, path, body, o) => {
       calls.push({ method, path, body, ...(o?.asMember ? { asMember: true as const } : {}) });
       readOnly.push(o?.readOnly === true);
+      if (opts.breaks) throw new Error("timeout");
       if (opts.writes && o?.readOnly === true) return { status: 409, body: null, writeRefused: true };
       return ROUTES(method, path) ?? { status: 404, body: { error: "Not found" } };
     },
@@ -347,6 +350,17 @@ describe("admin_read refuses what admin_request refuses today, at every reach", 
       const r = await both({ method: "GET", path: "/api/admin/member-tasks/access" }, reach.opts);
       expect(r.reply.result.isError, reach.name).toBe(false);
       expect(r.calls.map((c) => c.path)).toEqual(["/api/admin/member-tasks/access"]);
+    }
+  });
+});
+
+describe("a read that breaks or takes too long", () => {
+  it.each(["admin_read", "admin_request"])("%s records it with its path", async (tool) => {
+    const path = "/api/admin/member-tasks/access";
+    for (const reach of reaches(path)) {
+      const r = await call(tool, { method: "GET", path }, { ...reach.opts, breaks: true }).catch(() => null);
+      if (r) expect(r.actions.map((a) => [a.tool, a.method, a.path, a.state]), reach.name).toEqual([[tool, "GET", path, "refused"]]);
+      else throw new Error("the call answered nothing");
     }
   });
 });

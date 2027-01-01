@@ -739,7 +739,11 @@ async function openAdminCall(tool: AdminPathTool, args: Record<string, unknown>,
     const open = decision.readOpen === true;
     // A GET may write as it answers. Nobody is asked before `admin_read`, so its read runs where no write can be made.
     const readOnlyCall = tool === "admin_read";
-    const a = await ctx.dispatch(method === "HEAD" ? "HEAD" : "GET", path, undefined, decision.asMember || readOnlyCall ? { ...(decision.asMember ? { asMember: true } : {}), ...(readOnlyCall ? { readOnly: true } : {}) } : undefined);
+    // A read that broke or took too long is recorded as well: it was made, and nobody was asked before it.
+    const a = await ctx.dispatch(method === "HEAD" ? "HEAD" : "GET", path, undefined, decision.asMember || readOnlyCall ? { ...(decision.asMember ? { asMember: true } : {}), ...(readOnlyCall ? { readOnly: true } : {}) } : undefined).catch(async (e: unknown) => {
+      await record("refused", echoHash(echo));
+      throw e;
+    });
     if (a.writeRefused) {
       await record("refused", echoHash(echo));
       return { outcome: { ok: false, error: ADMIN_READ_WRITES, detail: { code: "writes_when_read" } } };
