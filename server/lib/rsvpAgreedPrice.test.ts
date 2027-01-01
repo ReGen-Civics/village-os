@@ -36,7 +36,7 @@ vi.mock("./ledger", async (original) => ({
   },
 }));
 
-import { joinWaitlist, leaveWaitlist } from "./calendarCommunity";
+import { joinWaitlist, leaveWaitlist, setPromotionSink } from "./calendarCommunity";
 import { takeSeatOrQueue } from "./comms/guests";
 import { commsSink } from "./commsSink";
 import { chargeForPlace, refundPlace, seatPriceSent, seatPriceShown, settleFinishedSeats, type SeatPrice } from "./eventSeats";
@@ -65,6 +65,8 @@ class Village {
   released: () => Promise<void> = async () => {};
   /** Runs right after a transaction commits. */
   committed: () => Promise<void> = async () => {};
+  /** Connections handed out and not given back. */
+  out = 0;
   private clock = 0;
   private kept: string | null = null;
 
@@ -78,13 +80,13 @@ class Village {
     return this.rsvps.find((r) => r.user_id === user && r.occurrence_key === occ) ?? null;
   }
   get pool(): Pool {
-    return { query: this.query, getConnection: async () => { await this.released(); return this.conn; } } as unknown as Pool;
+    return { query: this.query, getConnection: async () => { await this.released(); this.out++; return this.conn; } } as unknown as Pool;
   }
   private conn = {
     beginTransaction: async () => { this.said.push("BEGIN"); this.kept = JSON.stringify([this.rsvps, this.charges, this.queue]); },
     commit: async () => { this.said.push("COMMIT"); this.kept = null; await this.committed(); },
     rollback: async () => { this.said.push("ROLLBACK"); if (this.kept) [this.rsvps, this.charges, this.queue] = JSON.parse(this.kept); this.kept = null; },
-    release: () => {},
+    release: () => { this.out--; },
     query: (sql: string, p?: unknown[]) => this.query(sql, p),
   };
   query = async (sql: string, p: any[] = []): Promise<any> => {
@@ -423,6 +425,23 @@ describe("a refused fee leaves the answer as it was", () => {
     v.after = (sql) => { if (sql.startsWith("SELECT seat_price")) v.rsvps = []; };
     expect(await going(undefined, "cai")).toMatchObject({ ok: false, reason: "unpaid" });
     expect(v.rsvps).toEqual([]);
+  });
+});
+
+describe("somebody seated by the queue is told once the connection is back in the pool", () => {
+  it.each([
+    ["taking the answer back", () => withdrawRsvp(v.pool, "ev", "ana")],
+    ["answering maybe", () => rsvp(v.pool, "ev", "ana", "maybe")],
+    ["a seat handed back by a refused fee", () => going(undefined, "cai")],
+  ] as const)("%s", async (how, press) => {
+    v.event.capacity = 1;
+    if (how.startsWith("a seat")) v.after = (sql) => { if (sql.startsWith("SELECT seat_price") && !v.queue.length) v.line("ben"); };
+    else { v.answer("ana", "going"); v.line("ben"); }
+    const heard: unknown[] = [];
+    setPromotionSink(async (people) => void heard.push([people.map((p) => p.userId), v.out]));
+    try { await press(); } finally { setPromotionSink(null); }
+    expect(heard).toEqual([[["ben"], 0]]);
+    expect(v.out).toBe(0);
   });
 });
 

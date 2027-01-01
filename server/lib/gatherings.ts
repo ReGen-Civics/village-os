@@ -540,7 +540,7 @@ export async function rsvp(
    * its own locks; running it while this connection still holds the events row
    * would nest one under the other.
    */
-  let seated: { occ: string; takingSeat: boolean; goingCount: number; duplicate: boolean; earlier: EarlierAnswer | null; gaveUp: SeatChargeRow | null } | null = null;
+  let seated: { occ: string; takingSeat: boolean; goingCount: number; duplicate: boolean; earlier: EarlierAnswer | null; gaveUp: SeatChargeRow | null; promoted: PromotedEntry[] } | null = null;
   const conn: PoolConnection = await pool.getConnection();
   try {
     await conn.beginTransaction();
@@ -607,10 +607,8 @@ export async function rsvp(
 
     const nextGoing = going + (takingSeat ? 1 : 0) - (freedSeat ? 1 : 0) + promoted.length;
     await conn.commit();
-    // Notify only once the promotion is real. Never throws.
-    await firePromotionSink(promoted);
     const earlier = prior ? { status: prior.status, answerKey: prior.idempotency_key, updatedAt: prior.updated_at } : null;
-    seated = { occ, takingSeat, goingCount: nextGoing, duplicate: prior?.status === wanted, earlier, gaveUp: charge };
+    seated = { occ, takingSeat, goingCount: nextGoing, duplicate: prior?.status === wanted, earlier, gaveUp: charge, promoted };
   } catch (err) {
     await conn.rollback();
     throw err;
@@ -622,7 +620,9 @@ export async function rsvp(
   // this in. Stated rather than asserted away, because a `!` here would be the
   // one line that hides a future edit dropping the assignment.
   if (!seated) throw new Error("rsvp: the seat transaction closed without a result");
-  const { occ, takingSeat, goingCount, duplicate, earlier, gaveUp } = seated;
+  const { occ, takingSeat, goingCount, duplicate, earlier, gaveUp, promoted: served } = seated;
+  // Notify only once the promotion is real, and with the connection back in the pool, because the notice takes one of its own. Never throws.
+  await firePromotionSink(served);
 
   /*
    * 0092: THE SEAT FIRST, THEN THE FEE.
@@ -757,6 +757,7 @@ export async function listRsvps(pool: Pool, eventId: string, occurrenceKey?: str
  */
 export async function withdrawRsvp(pool: Pool, eventId: string, userId: string, occurrenceKey = ""): Promise<boolean> {
   let answered = false;
+  let promoted: PromotedEntry[] = [];
   let charge: SeatChargeRow | null = null;
   const conn: PoolConnection = await pool.getConnection();
   try {
@@ -766,16 +767,17 @@ export async function withdrawRsvp(pool: Pool, eventId: string, userId: string, 
     charge = await seatChargeFor(conn, eventId, userId, occurrenceKey, true);
     const prior = await dropAnswer(conn, eventId, userId, occurrenceKey);
     answered = prior !== null;
-    const promoted = event && prior === "going" ? await promoteWaitlist(conn, eventId, occurrenceKey) : [];
+    promoted = event && prior === "going" ? await promoteWaitlist(conn, eventId, occurrenceKey) : [];
     if (prior === "going") charge = await releaseCharge(conn, charge);
     await conn.commit();
-    await firePromotionSink(promoted);
   } catch (err) {
     await conn.rollback();
     throw err;
   } finally {
     conn.release();
   }
+  // The notice takes a connection of its own, so it goes once this one is back in the pool.
+  await firePromotionSink(promoted);
   /*
    * 0092: the seat is gone, and its charge was ended with it, so the fee comes
    * back. OUTSIDE the transaction for the same reason the charge is:

@@ -691,6 +691,35 @@ describe.skipIf(!configured)("a finished evening keeps the fees that arrived", (
   });
 });
 
+describe.skipIf(!configured)("somebody seated by the queue is told once the connection is back in the pool", () => {
+  it("a notice that reads the same pool is written while that pool has one connection", async () => {
+    for (const who of ["m-gives-1", "m-gives-2", "m-told-1", "m-told-2"]) await member(who);
+    const one = testPool(db, { connectionLimit: 1 });
+    const told: string[] = [];
+    setPromotionSink(async (people) => {
+      for (const p of people) {
+        const [[row]] = await one.query<any>("SELECT status FROM event_rsvps WHERE event_id = ? AND user_id = ?", [p.eventId, p.userId]); // module-review-ok: the notice's own read, on this suite's scratch schema
+        told.push(`${p.userId} ${row?.status}`);
+      }
+    });
+    try {
+      for (const n of [1, 2]) {
+        await gathering(`ev-notice-${n}`, 12, { capacity: 1 });
+        expect((await say(`ev-notice-${n}`, `m-gives-${n}`, "going")).ok).toBe(true);
+        expect((await joinWaitlist(pool, `ev-notice-${n}`, `m-told-${n}`)).ok).toBe(true);
+      }
+      expect(await withdrawRsvp(one, "ev-notice-1", "m-gives-1")).toBe(true);
+      expect(await rsvp(one, "ev-notice-2", "m-gives-2", "declined")).toMatchObject({ ok: true });
+    } finally {
+      setPromotionSink(null);
+      await one.end();
+    }
+    expect(told).toEqual(["m-told-1 going", "m-told-2 going"]);
+    for (const who of ["m-gives-1", "m-gives-2"]) expect(await credits(who)).toBe(100);
+    for (const who of ["m-told-1", "m-told-2"]) expect(await credits(who)).toBe(88);
+  }, 20_000);
+});
+
 describe.skipIf(!configured)("a save at the moment of charging", () => {
   it("that lands after the seat and before the charge is decided is compared, so nothing is taken", async () => {
     await member("m-between");
