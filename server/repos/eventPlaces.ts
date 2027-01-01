@@ -191,6 +191,18 @@ export async function heldWithoutGathering(pool: Pool): Promise<RowDataPacket[]>
   return rows;
 }
 
+/**
+ * Charges that say `released`, whole rows, newest first, one page at a time: `beforeId` is the last id of the page before, null for the
+ * first. Read by primary key with a limit, the way `keptSeatChargesBefore` (server/repos/failureSources.ts) pages the kept ones.
+ */
+export async function releasedChargesBefore(pool: Pool, beforeId: string | null, size: number): Promise<RowDataPacket[]> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    `SELECT * FROM event_seat_charges WHERE status = 'released' ${beforeId === null ? "" : "AND id < ? "}ORDER BY id DESC LIMIT ?`,
+    beforeId === null ? [size] : [beforeId, size],
+  );
+  return rows;
+}
+
 /** Every queue place this member holds or held. Returns how many went. */
 export async function dropQueuePlacesOf(pool: Pool, userId: string): Promise<number> {
   const [r] = await pool.query<any>("DELETE FROM event_waitlist WHERE user_id = ?", [userId]);

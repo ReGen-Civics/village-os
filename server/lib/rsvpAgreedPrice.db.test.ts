@@ -588,6 +588,43 @@ describe.skipIf(!configured)("a finished evening keeps the fees that arrived", (
     expect(await credits("m-elsewhere")).toBe(100);
   });
 
+  /** The pool, with its connection lost once: after a charge was marked released, before its refund is posted. */
+  const lostAtTheRefund = () => {
+    let marked = false;
+    let lost = false;
+    return watched(async (sql) => {
+      if (sql.startsWith("UPDATE event_seat_charges SET status = 'released'")) marked = true;
+      else if (marked && !lost && sql === CONNECTION) { lost = true; throw new Error("the connection dropped"); }
+    });
+  };
+  const refundsOf = async (ev: string) => (await q("SELECT id FROM token_ledger WHERE source = 'event_seat_refund' AND source_ref = ?", [ev]))[0].length;
+
+  it("a refund that stopped part way is finished by the next settlement, at a gathering that was removed and at one that stands", async () => {
+    for (const who of ["m-ended-1", "m-ended-2", "m-ended-3", "m-ended-line"]) await member(who);
+    await past("ev-ended", 12, 1);
+    expect((await say("ev-ended", "m-ended-1", "going")).ok).toBe(true);
+    await q("DELETE FROM event_rsvps WHERE event_id = 'ev-ended'");
+    await q("DELETE FROM events WHERE id = 'ev-ended'");
+    await expect(settle(1, lostAtTheRefund())).rejects.toThrow("the connection dropped");
+    expect(await seatChargeFor(pool, "ev-ended", "m-ended-1", "")).toMatchObject({ status: "released" });
+    expect(await credits("m-ended-1")).toBe(88);
+
+    // At a gathering ahead: one answer taken back, and one place in the line left.
+    await gathering("ev-ends", 12, { capacity: 1 });
+    expect((await say("ev-ends", "m-ended-2", "going")).ok).toBe(true);
+    expect((await joinWaitlist(pool, "ev-ends", "m-ended-line")).ok).toBe(true);
+    await expect(leaveWaitlist(lostAtTheRefund(), "ev-ends", "m-ended-line")).rejects.toThrow("the connection dropped");
+    await expect(withdrawRsvp(lostAtTheRefund(), "ev-ends", "m-ended-2")).rejects.toThrow("the connection dropped");
+    expect((await say("ev-ends", "m-ended-3", "going")).ok).toBe(true);
+
+    for (let run = 0; run < 2; run++) {
+      await settle(1);
+      for (const who of ["m-ended-1", "m-ended-2", "m-ended-line"]) expect(await credits(who)).toBe(100);
+      expect(await credits("m-ended-3"), "a place that stands keeps its fee").toBe(88);
+      expect([await refundsOf("ev-ended"), await refundsOf("ev-ends")]).toEqual([1, 2]);
+    }
+  });
+
   it("a charge still held at a gathering that was removed is ended, and its fee goes back", async () => {
     await member("m-orphan");
     await past("ev-orphan", 12, 1);

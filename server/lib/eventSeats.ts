@@ -51,7 +51,8 @@
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { retryLostRace } from "../db/concurrency";
-import { heldWithoutGathering } from "../repos/eventPlaces";
+import { heldWithoutGathering, releasedChargesBefore } from "../repos/eventPlaces";
+import { ledgerKeysPresent } from "../repos/failureSources";
 import { seatPriceChangedSentence } from "../../shared/seatPriceWords";
 import { getCalendarRow, occurrenceOf, type CalendarRow } from "./calendar";
 import { fromLedgerUnits, toLedgerUnits } from "./economy";
@@ -508,6 +509,41 @@ export async function refundAllPlaces(
   return { refunded, people };
 }
 
+/** How many released charges `finishReleased` reads at a time. */
+const RELEASED_PAGE = 200;
+
+/**
+ * Finish every refund that stopped between its two halves: the charge says
+ * `released`, its pay leg is in the ledger and its refund leg is not. Whoever
+ * ended the charge, and whether its gathering is still there, makes no
+ * difference: a place given up, a line left, a gathering called off or removed.
+ *
+ * THE BOUND IS A LIMIT. Released charges are read in pages of `RELEASED_PAGE`
+ * by primary key, and each page asks the ledger once, for its keys, by the
+ * ledger's unique index. So a run costs two index reads for every two hundred
+ * places given up, and the statements of a refund only where one is
+ * due. There is no window of days, because a refund may wait for any length of
+ * time: each one is asked about until it is back.
+ *
+ * One refund that fails is logged with its charge, and the others go on.
+ */
+async function finishReleased(pool: Pool): Promise<void> {
+  let before: string | null = null;
+  do {
+    const page: SeatChargeRow[] = (await releasedChargesBefore(pool, before, RELEASED_PAGE)).map(toRow);
+    const posted = await ledgerKeysPresent(pool, page.flatMap((row) => [keysFor(row).pay, keysFor(row).refund]));
+    for (const row of page) {
+      if (!posted.has(keysFor(row).pay) || posted.has(keysFor(row).refund)) continue;
+      try {
+        await refundPlace(pool, row.eventId, row.userId, row.occurrenceKey, "The seat fee came back", row);
+      } catch (e) {
+        console.error(`[seats] the refund of ${row.id} waits for the next run`, e);
+      }
+    }
+    before = page.length < RELEASED_PAGE ? null : page[page.length - 1].id;
+  } while (before !== null);
+}
+
 /**
  * The evening one fee paid for, or null when the gathering holds no such
  * evening.
@@ -575,7 +611,8 @@ function eveningOf(
  * back to its member in the meantime stays with them.
  *
  * A charge still held at a gathering that has been removed is ended here too:
- * its fee goes back when it arrived, and the row stops counting as held.
+ * its fee goes back when it arrived, and the row stops counting as held. And
+ * every refund that stopped part way is finished (`finishReleased`).
  */
 export async function settleFinishedSeats(
   pool: Pool,
@@ -589,6 +626,7 @@ export async function settleFinishedSeats(
     const row = toRow(raw);
     await refundPlace(pool, row.eventId, row.userId, row.occurrenceKey, "The gathering was removed", row);
   }
+  await finishReleased(pool);
   const [rows] = await pool.query<RowDataPacket[]>(
     "SELECT c.* FROM event_seat_charges c JOIN events e ON e.id = c.event_id " +
       "WHERE c.status = 'held' AND e.removed_at IS NULL AND e.status IN ('scheduled','postponed') " +
