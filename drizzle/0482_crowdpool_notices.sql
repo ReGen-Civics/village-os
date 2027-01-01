@@ -1,4 +1,4 @@
--- 0474: the crowdpool's member notice (K49, under K6; crowdpool lane ENGINE).
+-- 0482: the crowdpool's member notice (K49, under K6; crowdpool lane ENGINE).
 --
 -- A steward never answers an offer that names them while somebody else holds the power. With nobody else, the
 -- steward opens a notice on the offer: a village vote (the existing ballot engine, subject `crowdpool_notice`) runs

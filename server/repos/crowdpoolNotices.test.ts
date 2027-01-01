@@ -1,5 +1,5 @@
 /**
- * K49, the member notices' table (0474) and the stop vote's guards on a real schema. Every move is one guarded update:
+ * K49, the member notices' table (0482) and the stop vote's guards on a real schema. Every move is one guarded update:
  * one live notice an offer, a pass only once its days are over and its vote closed without stopping it, a stop only by
  * its own vote, and the stop final for that person in that campaign. And the ballot engine never lets anybody but the
  * system close the vote early, nor anybody call it off (the review of #2542, H1 and H2).

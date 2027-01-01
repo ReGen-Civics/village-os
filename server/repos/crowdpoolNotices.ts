@@ -1,5 +1,5 @@
 /**
- * THE CROWDPOOL'S MEMBER NOTICES (K49; crowdpool lane ENGINE): the table `crowdpool_notices` (0474).
+ * THE CROWDPOOL'S MEMBER NOTICES (K49; crowdpool lane ENGINE): the table `crowdpool_notices` (0482).
  *
  * The rules are shared/crowdpoolNotice.ts. One live notice an offer (`live_key` is the offer's id while it runs or has
  * passed), and every change of state is ONE compare-and-set update, so two presses, a closer run twice and a read

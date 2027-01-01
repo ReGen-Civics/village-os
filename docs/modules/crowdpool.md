@@ -322,7 +322,7 @@ the entrance too (point 12; the same match decides who counts as somebody else).
 (`GET /api/admin/crowdpool/offers/:id/notice`): what members will read, word for word, and one button
 (`POST`, carrying the words' hash, so what opens is what was read) that is the steward's consent to show those figures.
 
-- **One notice an offer** (`crowdpool_notices`, 0474; the rules in shared/crowdpoolNotice.ts), one vote, one bell. The
+- **One notice an offer** (`crowdpool_notices`, 0482; the rules in shared/crowdpoolNotice.ts), one vote, one bell. The
   vote is a real ballot (subject `crowdpool_notice`, opened by the system, its reference `<steward>@<notice>` so
   erasure finds it by the person, and by the first name its title holds). The roll leaves out everyone the offer names,
   and no delegated vote passes through them (`registerDelegationChainBlock`); one person one vote; more yes than no
