@@ -5,7 +5,7 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { i18n } from "@lingui/core";
-import { fromBox, toBox, recurrenceToRepeat, repeatChoicesFor, repeatToRecurrence } from "./EventsAdminPanel";
+import { fromBox, toBox, recurrenceToRepeat, repeatChoicesFor, repeatToRecurrence } from "./gatheringFormTimes";
 
 describe("Repeats choices", () => {
   beforeAll(() => { i18n.load("en", {}); i18n.activate("en"); });

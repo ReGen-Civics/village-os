@@ -408,7 +408,7 @@ A faucet's NEGATIVE balance is the issued supply of its token. These system acco
 | --- | --- |
 | `sys:equity-bridge` | earned equity held for an open claim |
 | `sys:equity-settled` | earned equity whose claim Hypha confirmed |
-| `sys:event-escrow` | a seat fee, until the gathering is held or cancelled |
+| `sys:event-escrow` | a seat fee, until the gathering is held or cancelled. Somebody still waiting in the line when it ends was never seated, and gets the fee back |
 | `sys:exit-settlement` | a departing member's swept balance |
 | `sys:library-escrow` | a loan deposit, until the loan settles |
 | `sys:library-pool` | the usage fee a settled loan released |
