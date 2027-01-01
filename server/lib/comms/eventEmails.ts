@@ -27,8 +27,9 @@
  *                          to everyone going or waiting, then stop every
  *                          enrollment on the gathering and withdraw their
  *                          queued emails. A DELETED gathering's answers are
- *                          already gone, so its audience is its active
- *                          enrollments and their facts say what to write.
+ *                          already gone, so its audience is its enrollments
+ *                          (active, or stopped because the gathering was
+ *                          gone) and their facts say what to write.
  *   gathering_published    put the host on `gathering.host` for the next
  *                          evening.
  *
@@ -89,6 +90,7 @@ import {
   activeEnrollmentsOn,
   bumpIcsSequence,
   enrollmentFor,
+  enrollmentsOfRemoved,
   goingAnswers,
   journeyIsOn,
   openTimePollMode,
@@ -597,9 +599,11 @@ export async function onGatheringCancelled(run: Run, eventId: string): Promise<{
     const stopped = await stopAllOn(run, subjectRef.eventPrefix(eventId), "gathering_cancelled");
     return { notices, stopped };
   }
-  // Deleted: its answers went with it, and its enrollments are what is left of its audience.
+  // Deleted: its answers went with it, and its enrollments are what is left of its audience. The journeys' run may have looked at some of
+  // them since and stopped them, for that very reason, so those are read too. Each letter has its own key, so nobody hears twice.
   const notices: Notice[] = [];
-  for (const e of await activeEnrollmentsOn(run.pool, [GATHERING_GOING_JOURNEY], subjectRef.eventPrefix(eventId))) {
+  const people = await enrollmentsOfRemoved(run.pool, GATHERING_GOING_JOURNEY, subjectRef.eventPrefix(eventId));
+  for (const e of people) {
     const occurrenceKey = String(e.facts.occurrenceKey ?? e.subjectRef.split(":").slice(2).join(":"));
     const g = snapshotFromTold(eventId, occurrenceKey, e.facts.told);
     const personKey = typeof e.facts.personKey === "string" ? e.facts.personKey : null;
@@ -609,6 +613,7 @@ export async function onGatheringCancelled(run: Run, eventId: string): Promise<{
   }
   const posted = await postCancellations(run, eventId, notices);
   const stopped = await stopAllOn(run, subjectRef.eventPrefix(eventId), "gathering_removed");
+  await withdrawQueued(run.pool, people.map((e) => e.id));
   return { notices: posted, stopped };
 }
 

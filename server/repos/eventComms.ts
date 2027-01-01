@@ -289,6 +289,21 @@ export async function activeEnrollmentsOn(
   return rows.map(toEnrollment);
 }
 
+/**
+ * The people a removed gathering's letter is for: everybody still on its journey, and everybody the journeys' own run stopped because it
+ * found the gathering gone (`gathering_removed`) before the letter was written. A day is far longer than a letter waits, and it leaves out
+ * an evening that was taken out of its series some time ago and had a letter of its own.
+ */
+export async function enrollmentsOfRemoved(pool: Pool, journeyKey: string, subjectRef: string): Promise<GatheringEnrollment[]> {
+  const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: comms_enrollments, one removed gathering's people
+    "SELECT id, journey_key, contact_id, subject_ref, state, facts FROM comms_enrollments " +
+      "WHERE village_id = ? AND journey_key = ? AND (state = 'active' OR (state = 'stopped' AND stop_reason = 'gathering_removed' AND updated_at > CURRENT_TIMESTAMP - INTERVAL 1 DAY)) " +
+      "AND (subject_ref = ? OR subject_ref LIKE CONCAT(?, ':%') ESCAPE '\\\\') ORDER BY enrolled_at, id",
+    [VILLAGE, journeyKey, subjectRef, likeEscape(subjectRef)],
+  );
+  return rows.map(toEnrollment);
+}
+
 /** One person's enrollment on one journey and subject, whatever its state, or null. */
 export async function enrollmentFor(pool: Pool, journeyKey: string, contactId: string, subjectRef: string): Promise<GatheringEnrollment | null> {
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: comms_enrollments, one row by its unique key

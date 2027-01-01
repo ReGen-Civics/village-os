@@ -388,20 +388,29 @@ describe.skipIf(!configured)("event emails", () => {
     expect(states.every((s) => s.state === "stopped" && s.stop_reason === "gathering_removed")).toBe(true);
   });
 
-  it("writes it also to somebody whose journey is looked at while the gathering is being removed", async () => {
-    const doomed = await gathering({ title: "Bread morning" });
+  it.each([
+    ["the fees to return were read", "SELECT * FROM event_seat_charges WHERE event_id = ?", "Bread morning", 0],
+    ["the answers went", "DELETE FROM event_rsvps WHERE event_id = ?", "Jam morning", 0],
+    ["the gathering itself went, and before the letter is written", "DELETE FROM events WHERE id = ?", "Soup morning", 1],
+  ])("writes it also to somebody whose journey is looked at right after %s", async (_when, moment, title, stopped) => {
+    const doomed = await gathering({ title });
     const una = await member("Una Told");
+    const ugo = await member("Ugo Undone");
     await rsvp(pool, doomed, una.id, "going");
+    await rsvp(pool, doomed, ugo.id, "going");
     await deliver();
-    const [enr] = await rows("SELECT id FROM comms_enrollments WHERE journey_key = 'gathering.going' AND subject_ref = ?", [`event:${doomed}:`]);
-    // The journeys' own run, right after the removal has read the fees to return.
+    // One of the two takes the answer back before the removal, and hears nothing more.
+    await withdrawRsvp(pool, doomed, ugo.id);
+    await deliver();
+    const [enr] = await rows("SELECT id FROM comms_enrollments WHERE journey_key = 'gathering.going' AND state = 'active' AND subject_ref = ?", [`event:${doomed}:`]);
+    // The journeys' own run, at that moment of the removal.
     let looked: unknown = null;
     const removing = new Proxy(pool, {
       get(t: any, key) {
         if (key !== "query") return typeof t[key] === "function" ? t[key].bind(t) : t[key];
         return async (...a: any[]) => {
           const answered = await t.query(...a);
-          if (!looked && String(a[0]).startsWith("SELECT * FROM event_seat_charges WHERE event_id = ?")) {
+          if (!looked && String(a[0]).startsWith(moment)) {
             looked = {};
             looked = await runEnrollment(
               { getPool: () => pool, postOffice: office(), lifecycle: () => "members", villageZone: () => TZ, quietHours: () => ({ start: 8, end: 20 }), reminderDials: () => ({ reminderMinutes: null, hostNudgeMinutes: null }) },
@@ -413,10 +422,15 @@ describe.skipIf(!configured)("event emails", () => {
       },
     }) as Pool;
     expect(await deleteGathering(removing, doomed)).toBe(true);
-    expect(looked).toMatchObject({ checked: 1, stopped: 0 });
+    expect(looked).toMatchObject({ checked: 1, stopped });
     const [result] = (await deliver()) as any[];
     expect(result).toMatchObject({ notices: 1 });
+    // Heard a second time, the same trigger writes nobody again.
+    expect(await handleGatheringTrigger(deps(), { type: "gathering_cancelled", eventId: doomed })).toMatchObject({ notices: 0 });
     await drain(office());
-    expect(sentTo(una.email, /Cancelled: Bread morning/)).toHaveLength(1);
+    expect(sentTo(una.email, new RegExp(`Cancelled: ${title}`))).toHaveLength(1);
+    expect(sentTo(ugo.email, /Cancelled/)).toHaveLength(0);
+    const [after] = await rows("SELECT state, stop_reason FROM comms_enrollments WHERE id = ?", [String(enr.id)]);
+    expect(after).toEqual({ state: "stopped", stop_reason: "gathering_removed" });
   });
 });

@@ -36,7 +36,7 @@
 import type { ConditionKey, StopKey } from "../../../shared/comms/contracts";
 import { signedUpLate } from "../../../shared/comms/journeyPlan";
 import { PERMISSION_KINDS, type PermissionKind, type PermissionState } from "../../../shared/comms/kinds";
-import { goingCountOf, recapSentFor, rsvpStatusOf } from "../../repos/commsEventFacts";
+import { goingCountOf, recapSentFor, rsvpStatusOf, takesAnswers } from "../../repos/commsEventFacts";
 import type { GatheredFacts, JourneyContext } from "./journeyRegistry";
 import { isSuppressed } from "./suppressions";
 import { timeStillBeingVoted } from "./timePollSummary";
@@ -151,12 +151,20 @@ registerCondition("nobody_answered", async (ctx) => {
   return (await goingCountOf(ctx.getPool(), ev.eventId, ev.occurrenceKey)) === 0;
 });
 
-/** The person's answer is no longer `going`: taken back, declined, or changed to maybe. */
+/**
+ * The person's answer is no longer `going`: taken back, declined, or changed to maybe.
+ *
+ * At a gathering that is off the calendar this cannot tell, and the journey carries on: a removal closes the gathering, drops its answers
+ * and then the gathering itself, and the people who said yes are written to from their journeys. So the gathering is asked about after the
+ * answer was found missing, which is after the removal closed it. Somebody who takes an answer back is stopped by that itself
+ * (`onNotGoing`, ./eventEmails.ts).
+ */
 registerCondition("withdrew", async (ctx) => {
   const ev = eventOf(ctx);
   const personKey = ctx.facts.personKey;
   if (!ev || !ev.found || !personKey) return null;
-  return (await rsvpStatusOf(ctx.getPool(), ev.eventId, ev.occurrenceKey, personKey)) !== "going";
+  if ((await rsvpStatusOf(ctx.getPool(), ev.eventId, ev.occurrenceKey, personKey)) === "going") return false;
+  return (await takesAnswers(ctx.getPool(), ev.eventId)) ? true : null;
 });
 
 /** The gathering, or this one occurrence of it, was called off. */
