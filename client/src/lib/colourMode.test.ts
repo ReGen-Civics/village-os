@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE, SIGN_IN_STORE_KEY } from "@shared/entrance";
 import { ADMIN_LOOK_KEY } from "@/components/admin/adminLook";
 import { DEFAULT_MODE, FOLLOW_DEVICE, MODES_LIVE, MODE_KEY, VILLAGE_MODE_ATTR, applyMode, resolveMode } from "./colourMode";
 
@@ -133,5 +134,18 @@ describe("the first-paint script in client/index.html agrees with colourMode.ts"
       }
       expect(localStorage.getItem(MODE_KEY)).toBe(site);
     }
+  });
+
+  it("leaves the site's own mode on /admin to a visitor outside the entrance, whom the site's next page would otherwise find in the dark", () => {
+    const root = document.documentElement;
+    localStorage.setItem(MODE_KEY, "light");
+    root.setAttribute(ENTRANCE_HINT_ATTR, ENTRANCE_HINT_OUTSIDE);
+    runShellScript(true, false, "/admin");
+    expect(root.getAttribute("data-mode")).toBe("light");
+    // Signed in, which only the browser knows: Admin itself is drawn.
+    localStorage.setItem(SIGN_IN_STORE_KEY, "t");
+    runShellScript(true, false, "/admin");
+    expect(root.getAttribute("data-mode")).toBe("dark");
+    root.removeAttribute(ENTRANCE_HINT_ATTR);
   });
 });
