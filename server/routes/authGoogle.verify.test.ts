@@ -132,6 +132,7 @@ function mount(members: any, invites?: any, extra: Record<string, unknown> = {})
       redirect: (s: number, url: string) => ((out.status = s), (out.redirect = url), res),
       cookie: (name: string, value: string) => ((out.cookies[name] = value), res),
       clearCookie: () => res,
+      setHeader: () => res,
     };
     return { out, res };
   };
@@ -372,6 +373,56 @@ describe("the invited person arriving by Google on an account nobody proved (aud
     const b = invites();
     await mount(store([planted({ emailVerifiedAt: PROVED })]), b.door).callback(EMAIL, "inv-gv-1");
     expect(b.claimed).toEqual([]);
+  });
+});
+
+describe("a known portal visitor arriving by Google", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /** An invitation-only village that knows this address as a visitor, and a link that opens `opens` times. */
+  const arrive = (opens: number) => {
+    const claimed: string[] = [];
+    const visits: string[] = [];
+    const members = store([]);
+    const door = {
+      required: () => true,
+      resolve: async () => ({ ok: false, error: "" }),
+      claim: async (inviteId: string) => (claimed.length < opens ? (claimed.push(inviteId), "inviter-1") : null),
+      release: async () => {},
+      welcome: async () => {},
+    };
+    const flow = mount(members, door, {
+      portalVisitorKnown: async () => true,
+      portalVisitor: async (v: { email: string }) => (visits.push(v.email), { cookie: "entry=1", next: "/visitor" }),
+    });
+    return { members, claimed, visits, flow };
+  };
+
+  it("makes the account their invitation opens, and spends the link", async () => {
+    const a = arrive(1);
+    const out = await a.flow.callback(EMAIL, "inv-plain-1");
+    expect(out.redirect).toBe("/login?oauth=complete&next=%2Fprofile");
+    expect(out.cookies[OAUTH_HANDOFF_COOKIE]).toBeTruthy();
+    expect([...a.members.rows.values()].map((m) => m.email)).toEqual([EMAIL]);
+    expect(a.claimed).toEqual(["inv-plain-1"]);
+    expect(a.visits).toEqual([]);
+  });
+
+  it("is told a link that is no longer open was used, like anybody, and no account is made", async () => {
+    const a = arrive(0);
+    const out = await a.flow.callback(EMAIL, "inv-plain-1");
+    expect(out.redirect).toContain("reason=invitation_used");
+    expect(a.members.rows.size).toBe(0);
+    expect(a.visits).toEqual([]);
+  });
+
+  it("CONTROL: with no invitation they come back as the visitor they are, with no account", async () => {
+    const a = arrive(1);
+    const out = await a.flow.callback();
+    expect(out.redirect).toBe("/visitor");
+    expect(a.visits).toEqual([EMAIL]);
+    expect(a.members.rows.size).toBe(0);
+    expect(a.claimed).toEqual([]);
   });
 });
 
