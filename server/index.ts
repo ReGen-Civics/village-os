@@ -930,6 +930,8 @@ import {
   createConfirmSpendBook, holderStands, mintToken, revokeToken, verifyToken, type AgentScope, type AgentTokenRow,
 } from "./lib/agentTokens";
 import { rsvpYesStands, seatPriceInEcho } from "./lib/agentRsvpEcho";
+import { draftYesStands, priceOfDraft } from "./lib/rsvpDraftPrice";
+import { refuseRsvp } from "./lib/rsvpRefusal";
 import { liveViewMiddleware } from "./lib/liveView"; // the live view for QA: a seated holder's read-only token, past the entrance (the lead, 25 Nov 2026)
 import { DELIVERY_KINDS, SIGNATURE_HEADER, drainDeliveries, enqueueAgentDelivery, getInbox, listDeliveries, queueWeekAhead, removeInbox, setInbox } from "./lib/agentInbox";
 import {
@@ -7107,19 +7109,8 @@ async function startServer() {
       if (!yes.ok) return res.status(409).json({ error: yes.reason, message: CONFIRM_REASON_SENTENCE[yes.reason] });
 
       const outcome = await rsvp(getPool(), eventId, user.id, wanted as RsvpStatus, idempotencyKey ?? undefined, occurrenceKey ?? undefined);
-      if (!outcome.ok) {
-        const code = outcome.reason === "not_found" ? 404 : 409;
-        const message =
-          outcome.reason === "not_found" ? "Not found"
-          // 0092: an agent answering a priced gathering spends its holder's
-          // credits, so the refusal has to reach the holder in words. Charging
-          // through this door and not saying so is the shape of surprise an
-          // agent surface can least afford.
-          : outcome.reason === "unpaid" ? (outcome.message ?? "Your balance does not cover a place here")
-          : outcome.reason === "full" ? "This gathering is full"
-          : "This gathering is not taking answers";
-        return res.status(code).json({ error: message, reason: outcome.reason });
-      }
+      // The refusal reaches the holder in words, a fee their balance does not cover included.
+      if (!outcome.ok) return refuseRsvp(res, outcome, user);
       if (!outcome.duplicate) {
         await recordEvent(getPool(), {
           kind: "event_rsvp",
@@ -7352,10 +7343,11 @@ async function startServer() {
       const status = req.query.status === "all" ? "all" : "proposed";
       const drafts = await listMemberDrafts(getPool(), user.id, status);
       // Each draft carries the gathering's title and start so the panel can
-      // show the exact write, not an id.
+      // show the exact write, not an id, and the price when a yes takes one.
       const withEvents = await Promise.all(drafts.map(async (d) => {
         const g = d.kind === "event_rsvp" ? await getCalendarItemFor(getPool(), String(d.payload.eventId), { userId: user.id, isAdmin: false }) : null;
-        return { ...d, event: g ? { id: g.id, title: g.title, startsAt: g.startsAt, status: g.status } : null };
+        const price = await priceOfDraft(getPool(), d, user);
+        return { ...d, event: g ? { id: g.id, title: g.title, startsAt: g.startsAt, status: g.status } : null, ...(price ? { price } : {}) };
       }));
       res.json({ drafts: withEvents });
     });
@@ -7363,7 +7355,9 @@ async function startServer() {
      * The member's yes. Calls the same `rsvp()` the calendar page calls, after
      * the same checks; the draft is the confirm step, so no second token here.
      * A confirm on a draft that is not the caller's, or already decided, is a
-     * 404/409 and nothing writes.
+     * 404/409 and nothing writes. The yes carries the price the card showed
+     * (`price`, as the read gave it). Another price answers 409
+     * `price_changed`, and the draft waits on (lib/rsvpDraftPrice.ts).
      */
     app.post("/api/agent/drafts/:id/confirm", async (req, res) => {
       const user = await me(req, res);
@@ -7378,18 +7372,9 @@ async function startServer() {
       const eventId = String(draft.payload.eventId);
       const status = String(draft.payload.status) as RsvpStatus;
       const occurrenceKey = typeof draft.payload.occurrenceKey === "string" ? draft.payload.occurrenceKey : undefined;
+      if (!(await draftYesStands(getPool(), draft, user, req.body?.price))) return refuseRsvp(res, { reason: "price_changed" }, user);
       const outcome = await rsvp(getPool(), eventId, user.id, status, `member-draft:${draft.id}`, occurrenceKey);
-      if (!outcome.ok) {
-        const code = outcome.reason === "not_found" ? 404 : 409;
-        // 0092: `unpaid` first, because it is the only refusal here that names
-        // a number the member can act on.
-        const why =
-          outcome.reason === "not_found" ? "Not found"
-          : outcome.reason === "unpaid" ? (outcome.message ?? "Your balance does not cover a place here")
-          : outcome.reason === "full" ? "This gathering is full"
-          : "This gathering is not taking answers";
-        return res.status(code).json({ error: why, reason: outcome.reason });
-      }
+      if (!outcome.ok) return refuseRsvp(res, outcome, user);
       await decideMemberDraft(getPool(), user.id, draft.id, "confirmed", eventId);
       if (!outcome.duplicate) {
         await recordEvent(getPool(), {
@@ -11875,18 +11860,7 @@ async function startServer() {
       // Which evening of a recurring gathering (0085). Ignored for a one-off.
       typeof req.body?.occurrenceKey === "string" ? req.body.occurrenceKey : undefined,
     );
-    if (!outcome.ok) {
-      const code = outcome.reason === "not_found" ? 404 : 409;
-      const message =
-        outcome.reason === "not_found" ? "Not found"
-        // 0092: a refused seat fee explains itself. The ledger is the only
-        // thing that knows what was asked and what was held, so the sentence
-        // travels up from there instead of being guessed at here.
-        : outcome.reason === "unpaid" ? (outcome.message ?? "Your balance does not cover a place here")
-        : outcome.reason === "full" ? "This gathering is full"
-        : "This gathering is not taking answers";
-      return res.status(code).json({ error: message, reason: outcome.reason });
-    }
+    if (!outcome.ok) return refuseRsvp(res, outcome, user);
 
     // History, not a second event mechanism: recordEvent is the one way in,
     // and it swallows its own failures so an RSVP never fails on the audit.

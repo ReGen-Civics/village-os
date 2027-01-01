@@ -245,9 +245,10 @@ to `sys:treasury` on the `seat-fee-settle` job, a day after its end time.
 
 **The Living Map one-tap promise refuses a priced gathering.** The calendar
 card carries `seatPrice`, and the agent surface names the price in the echo its
-member says yes to. An assistant draft is confirmed by hand. A lantern is one
-tap on a building with no price near it. It answers `closed`, deliberately not
-a new reason, because the map's copy table lives inside the generated artifact.
+member says yes to. The card an assistant's draft waits on names the price
+before you say yes. A lantern is one tap on a building with no price near it.
+It answers `closed`, deliberately not a new reason, because the map's copy
+table lives inside the generated artifact.
 
 **An agent's echo names the price.** `POST /api/agent/v1/events/:id/rsvp`
 answers first with an echo and a confirm token (`server/lib/agentRsvpEcho.ts`).
@@ -258,3 +259,13 @@ taken: a free gathering, a place already held, a queue position already paid
 for, or an answer other than `going`. The yes is for that price. A gathering
 that gets a price, or another one, before the yes answers `409 price_changed`,
 writes nothing, and the member is asked again.
+
+**An assistant's draft names it too, by the same function.**
+`GET /api/agent/drafts` gives a waiting RSVP draft a `price` with those four
+fields when its yes would take a fee from this member
+(`server/lib/rsvpDraftPrice.ts`). The card shows the sentence, and
+`POST /api/agent/drafts/:id/confirm` is sent the `price` back. Another amount
+or token, or a fee when no price was sent, answers 409 with the reason
+`price_changed`: nothing is taken, the draft waits on, and the card reads it
+again. A companion's card carries the same `price`, on a draft that says maybe
+too, because the answer can be changed there.

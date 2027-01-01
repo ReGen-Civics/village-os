@@ -156,6 +156,23 @@ export async function seatPriceFor(pool: Pool | PoolConnection, eventId: string)
   return { tokenType, amount: toLedgerUnits(tokenType, human) };
 }
 
+/**
+ * A price somebody was shown, read back in the charge's own terms: the token, and the amount in MINOR units. `null` is "shown none".
+ *
+ * The rule is `seatPriceFor`'s: an amount with no token, or a token out of the registry, is charged to nobody, so it reads as none.
+ */
+export function seatPriceShown(shown: unknown): SeatPrice | null {
+  const s = (shown && typeof shown === "object" ? shown : {}) as { seatPrice?: unknown; seatToken?: unknown };
+  const human = Math.max(0, Math.trunc(Number(s.seatPrice) || 0));
+  const tokenType = typeof s.seatToken === "string" ? s.seatToken : "";
+  if (human <= 0 || !tokenType || !tokenDef(tokenType)) return null;
+  return { tokenType, amount: toLedgerUnits(tokenType, human) };
+}
+
+/** The same amount of the same token, or none on both sides. */
+export const sameSeatPrice = (a: SeatPrice | null, b: SeatPrice | null): boolean =>
+  a?.amount === b?.amount && a?.tokenType === b?.tokenType;
+
 export async function seatChargeFor(
   pool: Pool,
   eventId: string,

@@ -43,6 +43,7 @@ import { recordAssistantUsage } from "../lib/assistantUsage";
 import { companionDisclosure, consentFor, saberraDisclosure, withConsent, type CompanionDisclosure } from "../lib/companionConsent";
 import { CHAT_DEADLINE_MS, chatFailureSentence } from "../lib/companionChatFailure";
 import { decideMemberDraft, memberDraftById, proposeMemberDraft } from "../lib/agentProfile";
+import { namePricesOnCompanions } from "../lib/rsvpDraftPrice";
 import { fromLedgerUnits, recognitionName, villageId } from "../lib/economy";
 import { instanceIdentity } from "../lib/identity";
 import { tokenDef } from "../lib/ledger";
@@ -383,7 +384,7 @@ export function register(app: Express, deps: Deps): void {
       const b = budgets.find((x) => x.id === id);
       return b ? treasuryTokenFor(b.unit) : null;
     };
-    const companions = await armyView(e, uid, { ...words, budgetToken }, portraitUrl);
+    const companions = await namePricesOnCompanions(getPool(), user, await armyView(e, uid, { ...words, budgetToken }, portraitUrl));
     const line = await villageLine(user);
     const body: CompanionsPayload = {
       companions,
@@ -622,7 +623,7 @@ export function register(app: Express, deps: Deps): void {
     const done = await openDoor(app, req, uid, planned);
     if (!done.ok) {
       await releaseClaim(getPool(), planned);
-      return res.status(done.status).json({ error: done.error });
+      return res.status(done.status).json({ error: done.error, ...(done.reason ? { reason: done.reason } : {}) });
     }
     await recordOutcome(getPool(), planned.item.id, done.outcomeRef);
     res.json({ success: true, kind: planned.kind, edited: planned.edited, outcome: done.outcomeRef, ...(done.mailto ? { mailto: done.mailto } : {}) });
@@ -634,7 +635,7 @@ export function register(app: Express, deps: Deps): void {
     req: Request,
     uid: string,
     planned: Extract<Planned, { ok: true }>,
-  ): Promise<{ ok: true; outcomeRef: string; mailto?: string } | { ok: false; status: number; error: string }> {
+  ): Promise<{ ok: true; outcomeRef: string; mailto?: string } | { ok: false; status: number; error: string; reason?: string }> {
     const plan = planned.plan;
     const pool = getPool();
     const refused = (r: { status: number; json: any }) => ({ ok: false as const, status: r.status, error: String(r.json?.error ?? r.json?.message ?? "That door said no.") });
@@ -667,10 +668,11 @@ export function register(app: Express, deps: Deps): void {
         if (!made.ok) return { ok: false, status: 400, error: made.error };
         draftId = made.id;
       }
-      const r = await throughDoor(app, req, { method: "POST", path: `/api/agent/drafts/${encodeURIComponent(String(draftId))}/confirm`, body: {} });
+      // The price this card showed goes with the yes, and the confirm holds the two together.
+      const r = await throughDoor(app, req, { method: "POST", path: `/api/agent/drafts/${encodeURIComponent(String(draftId))}/confirm`, body: { price: req.body?.price } });
       if (r.status >= 400) {
         if (fresh) await decideMemberDraft(pool, uid, String(draftId), "rejected");
-        return refused(r);
+        return { ...refused(r), ...(r.json?.reason ? { reason: String(r.json.reason) } : {}) };
       }
       if (fresh && plan.memberDraftId) await decideMemberDraft(pool, uid, plan.memberDraftId, "rejected");
       if (fresh) await repo.setItemPayload(pool, planned.item.id, { ...planned.payload, memberDraftId: draftId });

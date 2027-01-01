@@ -9,6 +9,27 @@
  */
 import type { MailLanguage } from "./mailLanguage";
 
+/** A named price, as an agent's echo and an assistant's draft carry it. */
+export interface NamedSeatPrice {
+  /** Whole units of the token, the number the host set. */
+  seatPrice: number;
+  seatToken: string;
+  /** The village's own word for the token. */
+  seatTokenName: string;
+  /** "The price is 12 credits.", in the member's language. */
+  priceSentence: string;
+}
+
+const CHANGED: Record<MailLanguage, string> = {
+  en: "The price changed, so nothing was taken. Read it as it is now and answer again.",
+  es: "El precio cambió, así que no se tomó nada. Léelo como está ahora y responde otra vez.", // needs-native-review
+};
+
+/** What somebody reads when their yes was for another price: nothing moved, and they are asked again. */
+export function seatPriceChangedSentence(lang: MailLanguage | null | undefined): string {
+  return CHANGED[lang === "es" ? "es" : "en"];
+}
+
 const WORDS: Record<MailLanguage, (amount: string, tokenName: string) => string> = {
   en: (amount, tokenName) => `The price is ${amount} ${tokenName}.`,
   es: (amount, tokenName) => `El precio es ${amount} ${tokenName}.`, // needs-native-review

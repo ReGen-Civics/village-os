@@ -28,6 +28,7 @@ import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import MicInput from "@/components/form/MicInput";
+import type { NamedSeatPrice } from "@shared/seatPriceWords";
 
 type Setup = {
   origin: string;
@@ -53,7 +54,7 @@ type Delivery = { id: string; kind: string; attempts: number; deliveredAt: strin
 type KeyView = { provider: string; last4: string; baseUrl: string | null; model: string | null; setAt: string } | null;
 type Profile = { aboutMe: string; aboutTier: "private" | "assistant" | "members"; matchingConsent: boolean };
 type Statement = { id: string; text: string; sources: string[]; status: string; correction: string | null; createdAt: string };
-type Draft = { id: string; kind: string; payload: { eventId: string; status: string }; source: string; status: string; createdAt: string; event: { id: string; title: string; startsAt: string; status: string } | null };
+type Draft = { id: string; kind: string; payload: { eventId: string; status: string }; source: string; status: string; createdAt: string; event: { id: string; title: string; startsAt: string; status: string } | null; price?: NamedSeatPrice };
 
 /** Every scope the server knows has words here: YourAgentPanel.connect.test.tsx holds this to AGENT_SCOPES (the Macaw Nest audit). */
 /*
@@ -334,8 +335,10 @@ export default function YourAgentPanel({ person, startOpen = false, onTokensChan
     if (!r.ok) { setError(r.data?.error ?? t({ message: "Could not record that", context: "your agent, correcting or withdrawing a statement failed" })); return; }
     setCorrecting(null); void load();
   };
-  const decideDraft = async (id: string, action: "confirm" | "reject") => {
-    const r = await gameFetch(`/api/agent/drafts/${id}/${action}`, { method: "POST", body: "{}" }).then(json<any>);
+  // The yes carries the price this card shows. After a refusal the drafts are read again, so the card shows the price as it is now.
+  const decideDraft = async ({ id, price }: Draft, action: "confirm" | "reject") => {
+    setError("");
+    const r = await gameFetch(`/api/agent/drafts/${id}/${action}`, { method: "POST", body: JSON.stringify({ price }) }).then(json<any>);
     if (!r.ok) setError(r.data?.error ?? t({ message: "Could not decide that draft", context: "your agent, confirming or rejecting a draft failed" }));
     void load();
   };
@@ -760,10 +763,11 @@ export default function YourAgentPanel({ person, startOpen = false, onTokensChan
                     <span className="block text-xs text-muted-foreground">{d.source === "token"
                       ? <Trans context="your agent, a draft proposed through the member's token">proposed by the agent · {when(d.createdAt)}</Trans>
                       : <Trans context="your agent, a draft proposed by the in-app assistant">proposed by the assistant · {when(d.createdAt)}</Trans>}</span>
+                    {d.price && <b>{d.price.priceSentence}</b>}
                   </div>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => decideDraft(d.id, "confirm")} className="text-sm border border-notice/70 bg-teal-deep text-white rounded-lg px-3 py-1.5"><Trans context="YourAgentPanel, button">Yes, send it</Trans></button>
-                    <button type="button" onClick={() => decideDraft(d.id, "reject")} className="text-sm border border-border rounded-lg px-3 py-1.5"><Trans context="YourAgentPanel, button">No</Trans></button>
+                    <button type="button" onClick={() => decideDraft(d, "confirm")} className="text-sm border border-notice/70 bg-teal-deep text-white rounded-lg px-3 py-1.5"><Trans context="YourAgentPanel, button">Yes, send it</Trans></button>
+                    <button type="button" onClick={() => decideDraft(d, "reject")} className="text-sm border border-border rounded-lg px-3 py-1.5"><Trans context="YourAgentPanel, button">No</Trans></button>
                   </div>
                 </li>
               ))}

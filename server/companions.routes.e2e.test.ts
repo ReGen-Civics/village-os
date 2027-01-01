@@ -199,6 +199,40 @@ describe.skipIf(!DB_CONFIGURED)("companions over HTTP", () => {
     expect(Number(after[0].c)).toBe(1);
   });
 
+  it("rsvp to a gathering with a price: the card names it, a yes for another price leaves the draft open, and the yes takes what it named", async () => {
+    const eli = await register("Eli Park", "eli");
+    expect((await call("PUT", `/api/admin/players/${eli.id}/stage`, { stageId: "member" })).status).toBe(200);
+    const made = await call("POST", "/api/admin/events", { title: "Grafting night", startsAt: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString(), status: "scheduled" });
+    expect(made.status, JSON.stringify(made.json)).toBe(200);
+    const night = String(made.json?.event?.id ?? "");
+    await pool.query("UPDATE events SET seat_price = 12, seat_token = ? WHERE id = ?", [CREDITS, night]); // module-review-ok: the e2e harness standing in for the host between two calls
+    const [[credit]] = await pool.query<any[]>("SELECT name FROM tokens WHERE slug = ?", [CREDITS]); // module-review-ok: the e2e harness reading its own scratch schema
+    expect((await call("POST", `/api/admin/tokens/${CREDITS}/mint`, { toUserId: eli.id, amount: 30, reason: "supper float" })).status).toBe(200);
+    const elis = async () => (await call("GET", "/api/me/companions", undefined, eli.token)).json.companions.find((c: any) => c.scope === "personal");
+    const id = await item((await elis()).id, eli.id, "rsvp", { eventId: night, status: "maybe" });
+    const card = async () => (await elis()).drafts.find((d: any) => d.id === id);
+    const shown = (await card()).price;
+    expect(shown).toMatchObject({ seatPrice: 12, seatToken: CREDITS, seatTokenName: credit.name });
+    expect((await card()).detail).toBe(`Your answer: maybe.\n${shown.priceSentence}`);
+
+    const answers = async () => (await pool.query<any[]>("SELECT status FROM event_rsvps WHERE event_id = ? AND user_id = ?", [night, eli.id]))[0].map((r) => r.status); // module-review-ok: reading back the RSVP row the door wrote
+    // Changed to going on the card, with no price sent or with another one: refused, and the draft is open as it was.
+    for (const price of [undefined, { ...shown, seatPrice: 5 }]) {
+      const no = await yes(id, { edits: { status: "going" }, price }, eli.token);
+      expect([no.status, no.json.reason], JSON.stringify(no.json)).toEqual([409, "price_changed"]);
+      expect((await itemRow(id)).status).toBe("open");
+      expect(await answers()).toEqual([]);
+    }
+    // With the price the card names, the yes goes through and takes that.
+    const done = await yes(id, { edits: { status: "going" }, price: shown }, eli.token);
+    expect(done.status, JSON.stringify(done.json)).toBe(200);
+    expect(await answers()).toEqual(["going"]);
+    const [charges] = await pool.query<any[]>("SELECT c.status, c.amount / POW(10, t.decimals) AS price FROM event_seat_charges c JOIN tokens t ON t.slug = c.token_type WHERE c.event_id = ?", [night]); // module-review-ok: the e2e harness reading its own scratch schema
+    expect(charges.map((c) => [c.status, Number(c.price)])).toEqual([["held", 12]]);
+    // Off the calendar again, and the fee back, for the tests below.
+    expect((await call("DELETE", `/api/admin/events/${night}`)).status).toBe(200);
+  });
+
   it("token_payment: the wallet's own refusal leaves the draft open; with a balance it pays once", async () => {
     const id = await item(personal, ana.id, "token_payment", { tokenType: CREDITS, amountMinor: 250, toUserId: ben.id, note: "For the shelves" });
     // Control first: Ana holds nothing, so the WALLET refuses, and that refusal is what she reads.

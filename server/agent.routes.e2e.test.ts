@@ -30,7 +30,7 @@ import path from "path";
 import mysql from "mysql2/promise";
 import { spawn, type ChildProcess } from "child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { seatPriceSentence } from "../shared/seatPriceWords";
+import { seatPriceChangedSentence, seatPriceSentence } from "../shared/seatPriceWords";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb, untilALockIsAwaited, waitForPortFree } from "./db/testDb";
 import { waitForHealth } from "./db/e2eBoot";
 
@@ -442,6 +442,69 @@ describe.skipIf(!DB_CONFIGURED)("your agent over HTTP", () => {
     expect((await call("DELETE", `/api/admin/events/${weekly}`)).status).toBe(200);
     expect((await call("DELETE", `/api/admin/events/${supper}`)).status).toBe(200);
     expect(await balance()).toBe(50);
+  });
+
+  it("an assistant's draft names the price on its read, and its yes is for the price the card showed", async () => {
+    const made = await call("POST", "/api/admin/events", { title: "Harvest table", startsAt: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString(), status: "scheduled" });
+    expect(made.status, made.text).toBe(200);
+    const table = String(made.json?.event?.id ?? "");
+    const [[credit]] = await pool.query<any[]>("SELECT name, decimals FROM tokens WHERE slug = 'credits'"); // module-review-ok: the e2e harness reading its own scratch schema
+    const minted = await call("POST", "/api/admin/tokens/credits/mint", { toUserId: ana.id, amount: 50, reason: "harvest float" });
+    expect(minted.status, minted.text).toBe(200);
+    const balance = async () => {
+      const [rows] = await pool.query<any[]>("SELECT balance FROM token_balances WHERE account_id = ? AND token_type = 'credits'", [`mem:${ana.id}`]); // module-review-ok: the e2e harness reading its own scratch schema
+      return Number(rows[0]?.balance ?? 0) / 10 ** Number(credit.decimals);
+    };
+    const start = await balance();
+    const priceIt = (price: number) => pool.query("UPDATE events SET seat_price = ?, seat_token = ? WHERE id = ?", [price, price ? "credits" : null, table]); // module-review-ok: the e2e harness standing in for the host between two calls
+    const named = (price: number, lang: "en" | "es" = "en") => ({ seatPrice: price, seatToken: "credits", seatTokenName: credit.name, priceSentence: seatPriceSentence(lang, price, credit.name) });
+    const draft = async (id: string, status = "going") => {
+      await pool.query("INSERT INTO member_drafts (id, user_id, kind, payload, source) VALUES (?,?,'event_rsvp',?,'assistant')", [id, ana.id, JSON.stringify({ eventId: table, status })]); // module-review-ok: a fixture draft written the way proposeMemberDraft writes it
+      return id;
+    };
+    const read = async (id: string) => (await call("GET", "/api/agent/drafts", undefined, ana.token)).json.drafts.find((d: any) => d.id === id);
+    const yes = (id: string, body: Record<string, unknown>) => call("POST", `/api/agent/drafts/${id}/confirm`, body, ana.token);
+    const answers = async () => (await pool.query<any[]>("SELECT status FROM event_rsvps WHERE event_id = ? AND user_id = ?", [table, ana.id]))[0].map((r) => r.status); // module-review-ok: the e2e harness reading its own scratch schema
+
+    // Free: the draft carries no price at all.
+    const going = await draft("mdr-e2e-going");
+    expect(await read(going)).not.toHaveProperty("price");
+
+    // It gets a price. The read names it, in her language, and a maybe names none.
+    await priceIt(12);
+    expect((await read(going)).price).toEqual(named(12));
+    expect((await call("PUT", "/api/profile/locale", { locale: "es" }, ana.token)).status).toBe(200);
+    expect((await read(going)).price).toEqual(named(12, "es"));
+    expect((await call("PUT", "/api/profile/locale", { locale: "" }, ana.token)).status).toBe(200);
+    const maybe = await draft("mdr-e2e-maybe", "maybe");
+    expect(await read(maybe)).not.toHaveProperty("price");
+
+    // A yes that says no price, or another one, or another token: 409, nothing taken, and the draft waits on.
+    for (const body of [{}, { price: null }, { price: { ...named(12), seatPrice: 5 } }, { price: { ...named(12), seatToken: "another-token" } }]) {
+      const no = await yes(going, body);
+      expect([no.status, no.json.reason], no.text).toEqual([409, "price_changed"]);
+      expect(no.json.error).toBe(seatPriceChangedSentence("en"));
+    }
+    // The price moved after the card was read: the same, and the next read names the new one.
+    await priceIt(20);
+    expect((await yes(going, { price: named(12) })).json.reason).toBe("price_changed");
+    expect(await answers()).toEqual([]);
+    expect(await balance()).toBe(start);
+    expect(await read(going)).toMatchObject({ status: "proposed", price: named(20) });
+
+    // A maybe takes nothing, so its yes needs no price.
+    expect((await yes(maybe, {})).status).toBe(200);
+    expect(await answers()).toEqual(["maybe"]);
+    // Her yes to the price as it is takes exactly that, and the draft is decided.
+    const done = await yes(going, { price: named(20) });
+    expect(done.status, done.text).toBe(200);
+    expect(await answers()).toEqual(["going"]);
+    expect(await balance()).toBe(start - 20);
+    expect(await read(going)).toBeUndefined();
+
+    // Off the calendar again, and her credits back, for the tests below.
+    expect((await call("DELETE", `/api/admin/events/${table}`)).status).toBe(200);
+    expect(await balance()).toBe(start);
   });
 
   it("stores a member key encrypted, returns last4 only, and answers on it with a member usage row (harm metrics 3 and 4)", async () => {
