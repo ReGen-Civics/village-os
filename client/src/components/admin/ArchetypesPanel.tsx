@@ -51,6 +51,7 @@ import { ARCHETYPES, type ArchetypeSeed } from "@shared/archetypes";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 import PowerAffinityPanel from "./PowerAffinityPanel";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 /** One class as `GET /api/admin/archetypes` sends it. */
@@ -340,7 +341,7 @@ export default function ArchetypesPanel({ password }: { password: string }) {
           r.key === key ? { ...r, ...(saved ?? {}), key: r.key, customized: true } : r,
         ),
       );
-      if (saved) setDrafts((prev) => ({ ...prev, [key]: wordsOf(saved) }));
+      if (saved) setDrafts((prev) => ({ ...prev, [key]: keepTyped(words, wordsOf(saved))(prev[key]) }));
       return null;
     } catch {
       return t({ message: "That did not save. The server did not answer.", context: "ArchetypesPanel, toast" });

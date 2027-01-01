@@ -160,6 +160,15 @@ export default function VoteWidget({
       setProblem(t({ message: "A no here is an objection, and an objection carries its reasoning. Say what you see.", context: "vote widget, shown when a no in a consent vote has no reasoning" }));
       return;
     }
+    // A yes to the launch may be the last one, and the tally on this page may be old, so it is asked whatever the count says.
+    // So is taking back one's own no, which may be all that holds the Game.
+    if (press && choice !== "no" && mine !== choice && (choice === "yes" || mine === "no")) {
+      const question =
+        choice === "yes"
+          ? t({ message: "Vote yes on starting the Game? If yours is the last yes it needs, the Game starts right away, and it can't be undone.", context: "the launch vote, asked before a yes is sent" })
+          : t({ message: "Take back your no on starting the Game? If every yes it needs is in, the Game starts right away, and it can't be undone.", context: "the launch vote, asked before an abstain replaces a no" });
+      if (!window.confirm(question)) return;
+    }
     await onVote(choice, reason.trim() || undefined, nomination ? accepts : undefined);
     setReasonFor(null);
   };

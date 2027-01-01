@@ -58,6 +58,15 @@ describe("renderWeeklyBrief (pure)", () => {
     expect(mixed!.html).toContain("<h3");
   });
 
+  it("dates the sky and the seasons by the village's own day, on either side of UTC", () => {
+    const sky = (timezone: string, marks: unknown[]) => renderWeeklyBrief({ weekKey: "2026-08-02", timezone, projectName: "Alder Creek", marks })!.text;
+    // 21:00 on Tuesday the 4th in Costa Rica.
+    expect(sky(TZ, [{ title: "New moon", startsAt: "2026-08-05T03:00:00.000Z", kind: "sky" }])).toContain("New moon, Tue 4 Aug");
+    // A season starts at the village's midnight, which in Auckland is the day before in UTC.
+    expect(sky("Pacific/Auckland", [{ title: "Green", startsAt: "2026-08-04T12:00:00.000Z", kind: "season" }])).toContain("Green, Wed 5 Aug");
+    expect(sky("Not/AZone", [{ title: "Full moon", startsAt: "2026-08-05T03:00:00.000Z", kind: "sky" }])).toContain("Full moon, Wed 5 Aug");
+  });
+
   it("says full rooms and their queues out loud, and omits empty sections", () => {
     const r = renderWeeklyBrief({
       weekKey: "2026-08-23",
@@ -255,6 +264,15 @@ describe.skipIf(!configured)("the weekly brief, against a real schema", () => {
     const data = await gatherWeeklyBrief(pool, { userId: "m-q", isAdmin: false, withNames: false, timezone: TZ, weekKey, projectName: "A" });
     expect(data.newQuests).toEqual({ count: 1, titles: ["Paint the gate"] });
     expect(data.opportunities).toEqual(["A ride to town on Tuesday for m-q"]);
+
+    // Every new quest is counted, and five are named.
+    for (let i = 1; i <= 8; i++) {
+      await pool.query("INSERT INTO quests (id, title, gratitude, status) VALUES (?, ?, '', 'open')", [`q-more-${i}`, `More ${i}`]);
+    }
+    const busy = await gatherWeeklyBrief(pool, { userId: "m-q", isAdmin: false, withNames: false, timezone: TZ, weekKey, projectName: "A" });
+    expect(busy.newQuests?.count).toBe(9);
+    expect(busy.newQuests?.titles).toHaveLength(5);
+    expect(renderWeeklyBrief(busy)!.text).toContain("and 4 more");
     const text = renderWeeklyBrief(data)!.text;
     expect(text).toContain("Paint the gate");
     expect(text).not.toContain("Dig the swale");

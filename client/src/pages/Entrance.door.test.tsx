@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Router } from "wouter";
 
 vi.mock("@/components/Layout", () => ({
@@ -73,6 +73,25 @@ describe("the entrance's human check", () => {
     act(() => applyMode("light", false));
     await waitFor(() => expect(drawn).toHaveLength(2));
     expect(drawn.map((d) => d.theme)).toEqual(["dark", "light"]);
+  });
+});
+
+describe("what the code step says when a code is not taken", () => {
+  const typed = async (body: unknown) => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status: 400, headers: { "content-type": "application/json" } })));
+    render(<Router><EntranceCode sentTo="wren@example.test" next="/roles" onChangeEmail={() => {}} /></Router>);
+    fireEvent.change(screen.getByLabelText("Your code"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Keep exploring" }));
+    const text = (await screen.findByRole("alert")).textContent;
+    vi.unstubAllGlobals();
+    cleanup();
+    return text;
+  };
+
+  it("reads the words the code was given in the reader's language, which lib/serverWords puts in `error`", async () => {
+    expect(await typed({ code: "entrance.codeRunOut", error: "Ese código ya venció. Pida uno nuevo.", message: "That code has run out. Ask for a new one." })).toBe("Ese código ya venció. Pida uno nuevo.");
+    // CONTROL: an answer with no code shows its message, never its bare name.
+    expect(await typed({ error: "wrong_code", message: "That code is not right." })).toBe("That code is not right.");
   });
 });
 

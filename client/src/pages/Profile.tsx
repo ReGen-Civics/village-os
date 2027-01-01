@@ -161,6 +161,8 @@ export default function Profile() {
   const governanceOn = useModuleOn("governance");
   const [editingBio, setEditingBio] = useState(false);
   const [bioText, setBioText] = useState(user?.bio || "");
+  const bioNow = useRef(bioText);
+  bioNow.current = bioText;
   const [savingBio, setSavingBio] = useState(false);
   const [bioError, setBioError] = useState("");
   const [savingPath, setSavingPath] = useState<string | null>(null);
@@ -339,7 +341,8 @@ export default function Profile() {
     setBioError("");
     try {
       await updateProfile({ bio: bioText });
-      setEditingBio(false);
+      // Written on while it was sent: the editor stays open on what is still waiting.
+      if (bioNow.current === bioText) setEditingBio(false);
       return { ok: true };
     } catch (e: any) {
       const why = e?.message || t({ message: "That didn't save. Try again.", context: "profile, error when the bio fails to save" });

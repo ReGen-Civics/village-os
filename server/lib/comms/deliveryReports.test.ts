@@ -126,6 +126,14 @@ describe.skipIf(!configured)("delivery reports, applied", () => {
     expect(await row(soft)).toMatchObject({ status: "bounced" });
     expect(await isSuppressed(pool, "full-inbox@example.test")).toBe(false);
 
+    // And one after the email was delivered leaves it delivered, where a permanent one does not.
+    const away = await sentRow({ to: "away@example.test" });
+    await deliver("svix_away_1", report("email.delivered", { email_id: `prov_${away}` }));
+    expect((await deliver("svix_away_2", report("email.bounced", { email_id: `prov_${away}`, bounce: { type: "Transient" } }))).outcome).toBe("bounced_temporary");
+    expect(await row(away)).toMatchObject({ status: "delivered", bounced_at: null });
+    await deliver("svix_away_3", report("email.bounced", { email_id: `prov_${away}`, bounce: { type: "Permanent" } }));
+    expect(await row(away)).toMatchObject({ status: "bounced" });
+
     // The provider's own suppression list: failed here, and suppressed as bounced.
     const held = await sentRow({ to: "held@example.test" });
     await deliver("svix_suppressed_1", report("email.suppressed", { email_id: `prov_${held}` }));

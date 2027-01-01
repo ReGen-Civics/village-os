@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { docChangeCount } from "@/lib/unsavedChanges";
 import { API_BASE, authHeaders, refusal } from "../adminApi";
 import {
@@ -161,7 +162,7 @@ export default function VisitProgramEditor({
       });
       if (!res.ok) return { ok: false, reason: refusal(await res.json().catch(() => ({})), i18n._(msg({ message: "Save failed.", context: "admin pages editors, a save was refused" }))) };
       setSaved(doc);
-      setDraft(doc);
+      setDraft(keepTyped<VisitProgram | null>(draft, doc));
       setMessage({ kind: "ok", text: i18n._(msg({ message: "Saved. Open the page to see it.", context: "admin pages editors, a save went through" })) });
       return { ok: true };
     } catch {

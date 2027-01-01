@@ -510,7 +510,7 @@ import {
   deleteGathering,
   eventsOpenState,
   getGathering,
-  listGatherings,
+  listGatherings, seriesBasesOf,
   listRsvps,
   rsvp,
   updateGathering,
@@ -756,7 +756,7 @@ import {
   libraryLoanById,
   libraryHoldingsFor, libraryOpenState,
   loansForUser,
-  markPickedUp,
+  markPickedUp, libraryToday,
   markReturned,
   noShowStrikes,
   overdueLoans,
@@ -5538,7 +5538,7 @@ async function startServer() {
 
   async function runLibrarySweep(): Promise<{ settled: number; overdue: number; stalled: number }> {
     const pool = getPool();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = libraryToday();
 
     // L10: deadline settles — tell both sides what the deadline decided.
     const settled = await sweepReturnDeadlines(pool);
@@ -12140,7 +12140,7 @@ async function startServer() {
      * "Free" option that looks like the village's only choice.
      */
     res.json({
-      events: list,
+      events: list, seriesBases: await seriesBasesOf(getPool(), list),
       timezone: villageTimezone(),
       payableTokens: allTokens()
         .filter((t) => priceRefusal(t.slug) === null)

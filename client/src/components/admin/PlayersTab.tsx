@@ -214,11 +214,13 @@ export default function PlayersTab({ password, help = false }: { password: strin
   });
   const saveDrafts = async (): Promise<SaveResult> => {
     const { result, failedKeys } = await saveEach(pending);
-    // What landed leaves the bar; what did not stays, by name.
+    // What landed leaves the bar. What did not stays, by name, and so does what was picked while the save ran.
+    const waits = (id: string, part: "role" | "stage", d: (typeof drafts)[string]) =>
+      d[part] !== undefined && (failedKeys.has(`${id}:${part}`) || d[part] !== drafts[id]?.[part]);
     setDrafts((all) => {
       const next: typeof all = {};
       for (const [id, d] of Object.entries(all)) {
-        const kept = { ...(failedKeys.has(`${id}:role`) ? { role: d.role } : {}), ...(failedKeys.has(`${id}:stage`) ? { stage: d.stage } : {}) };
+        const kept = { ...(waits(id, "role", d) ? { role: d.role } : {}), ...(waits(id, "stage", d) ? { stage: d.stage } : {}) };
         if (Object.keys(kept).length) next[id] = kept;
       }
       return next;
