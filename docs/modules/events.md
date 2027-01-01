@@ -248,8 +248,11 @@ at its own sequence number, and the place with it (`keepFee`,
 gathering called off, while the fee was on its way, that very fee goes back, by
 the key and the amount it was claimed with, and the answer is `not_open`.
 Somebody who gave the place up and took it again in that moment has one place
-and one fee, and both answers say they are going. A refund is paid only for a fee whose
-pay leg is in the ledger, because escrow holds everybody's fees together.
+and one fee, and both answers say where they stand: going, or waiting and in
+which position. Giving a place up ends its charge in the same transaction
+(`releaseCharge`), so the next yes is asked for a fee of its own. A refund is
+paid only for a fee whose pay leg is in the ledger, because escrow holds
+everybody's fees together.
 
 **Every exit refunds, idempotently at two layers.** An atomic claim on
 `event_seat_charges` decides the terminal exactly once; the keyed ledger leg

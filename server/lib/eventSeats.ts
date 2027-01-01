@@ -191,9 +191,10 @@ export async function seatChargeFor(
   eventId: string,
   userId: string,
   occurrenceKey: string,
+  lock = false,
 ): Promise<SeatChargeRow | null> {
   const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT * FROM event_seat_charges WHERE event_id = ? AND user_id = ? AND occurrence_key = ?",
+    `SELECT * FROM event_seat_charges WHERE event_id = ? AND user_id = ? AND occurrence_key = ?${lock ? " FOR UPDATE" : ""}`,
     [eventId, userId, occurrenceKey],
   );
   return rows[0] ? toRow(rows[0]) : null;
@@ -443,10 +444,28 @@ export async function refundPlace(
 }
 
 /**
- * Finish a refund that stopped between its two halves: the charge says
- * `released` and its refund leg is not in the ledger. Any other charge is left
- * alone, and so is one that is held, which can belong to a place in the line.
- * Asked by a second press of every exit, and before a place is charged again.
+ * End a place's charge in the transaction that gives the place up, so whoever
+ * takes the place next is asked for a fee of their own. Returns the charge as it
+ * stands, for `finishRefund` to give its fee back once that transaction is
+ * closed.
+ *
+ * The caller read `charge` with `seatChargeFor`'s `lock`, right after the
+ * gathering's row and before its first plain read: a charge is also written by
+ * calls that hold no gathering lock, and a plain read would fix the view that
+ * the lock is then checked against.
+ */
+export async function releaseCharge(conn: PoolConnection, charge: SeatChargeRow | null): Promise<SeatChargeRow | null> {
+  if (charge?.status !== "held") return charge;
+  await conn.query("UPDATE event_seat_charges SET status = 'released', settled_at = NOW() WHERE id = ?", [charge.id]); // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
+  return { ...charge, status: "released" };
+}
+
+/**
+ * Give back the fee of a charge that says `released`, when its refund leg is not
+ * in the ledger yet: the second half of giving a place up, and of a refund that
+ * stopped between its two halves. Any other charge is left alone, and so is one
+ * that is held, which can belong to a place in the line. Every exit asks this,
+ * pressed once or again, and so does the next yes before its own fee.
  */
 export async function finishRefund(pool: Pool, charge: SeatChargeRow | null, reason: string): Promise<void> {
   if (charge?.status !== "released" || (await ledgerEntryExists(pool, keysFor(charge).refund))) return;

@@ -60,6 +60,8 @@ class Village {
   after: (sql: string) => void = () => {};
   /** Runs before a connection is handed out, when nobody holds one. */
   released: () => Promise<void> = async () => {};
+  /** Runs right after a transaction commits. */
+  committed: () => Promise<void> = async () => {};
   private clock = 0;
   private kept: string | null = null;
 
@@ -77,7 +79,7 @@ class Village {
   }
   private conn = {
     beginTransaction: async () => { this.said.push("BEGIN"); this.kept = JSON.stringify([this.rsvps, this.charges, this.queue]); },
-    commit: async () => { this.said.push("COMMIT"); this.kept = null; },
+    commit: async () => { this.said.push("COMMIT"); this.kept = null; await this.committed(); },
     rollback: async () => { this.said.push("ROLLBACK"); if (this.kept) [this.rsvps, this.charges, this.queue] = JSON.parse(this.kept); this.kept = null; },
     release: () => {},
     query: (sql: string, p?: unknown[]) => this.query(sql, p),
@@ -133,7 +135,14 @@ class Village {
     // Whether somebody is waiting and has no seat.
     if (sql.startsWith("SELECT w.id FROM event_waitlist w")) return [place(this.queue, 0, 1, 2).filter((r) => !r.promoted_at && !r.left_at && !place(this.rsvps, 0, 1, 2).some((a) => a.status === "going"))];
     if (sql.startsWith("SELECT id, user_id FROM event_waitlist")) return [this.queue.filter((r) => r.occurrence_key === p[1] && !r.promoted_at && !r.left_at).slice(0, 1)];
-    if (sql.startsWith("SELECT COUNT(*) AS ahead")) return [[{ ahead: this.queue.length, waiting: this.queue.length }]];
+    // Where somebody stands in the line, as joining counts it and as it is read later.
+    if (sql.startsWith("SELECT COUNT(*) AS ahead")) {
+      const later = sql.includes("event_waitlist w JOIN");
+      const live = this.queue.filter((r) => r.occurrence_key === p[later ? 2 : 1] && !r.promoted_at && !r.left_at);
+      const since = later ? live.find((r) => r.user_id === p[0])?.created_at : p[4];
+      const moment = (at: string) => Number(/\d+$/.exec(at)?.[0]);
+      return [[{ ahead: since ? live.filter((r) => moment(r.created_at) <= moment(since)).length : 0, waiting: live.length }]];
+    }
     if (/^SELECT .* FROM event_waitlist WHERE event_id = \? AND user_id = \? AND occurrence_key = \?$/.test(sql)) return [place(this.queue, 0, 1, 2)];
     if (sql.startsWith("INSERT INTO event_waitlist")) { this.line(p[2], { id: p[0], occurrence_key: p[3] }); return [{}]; }
     if (sql.startsWith("UPDATE event_waitlist SET left_at = NOW() WHERE id = ?")) {
@@ -439,6 +448,21 @@ describe("a fee is kept only for a place that still stands", () => {
     expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([100, 0]);
   });
 
+  it.each([
+    ["taking the answer back", () => withdrawRsvp(v.pool, "ev", "ana"), () => going(shown(12))],
+    ["answering maybe", () => rsvp(v.pool, "ev", "ana", "maybe"), () => going(shown(12))],
+    ["leaving the line", () => leaveWaitlist(v.pool, "ev", "ana"), () => joinWaitlist(v.pool, "ev", "ana", undefined, shown(12))],
+  ] as const)("%s ends the charge with the place, so a place taken in that very moment is asked for its own fee", async (how, leave, take) => {
+    if (how === "leaving the line") v.event.capacity = 0;
+    await take();
+    let again: unknown;
+    v.committed = async () => { v.committed = async () => {}; again = await take(); };
+    await leave();
+    expect(again).toMatchObject({ ok: true, charged: 12 });
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([88, 12]);
+    expect(v.charges).toMatchObject([{ status: "held", charge_seq: 2 }]);
+  });
+
   it("and when the balance covers one fee alone, the first is refused and the second answer's place and charge stand", async () => {
     purse.left["mem:ana"] = 20;
     purse.before = async () => { await withdrawRsvp(v.pool, "ev", "ana"); await going(shown(12)); };
@@ -679,14 +703,29 @@ describe("a place in the queue", () => {
     expect(v.queue).toMatchObject([{ user_id: "ana", created_at: "joined again", left_at: null }]);
   });
 
-  it("left and joined again while the first fee was on the way: one place, one fee", async () => {
+  it("left and joined again while the first fee was on the way: one place, one fee, and both answers name the position they have now", async () => {
     let second: unknown;
-    purse.before = async () => { await leaveWaitlist(v.pool, "ev", "ana"); second = await queueFor(shown(12)); };
-    expect(await queueFor(shown(12))).toMatchObject({ ok: true, duplicate: true, charged: 0 });
-    expect(second).toMatchObject({ ok: true, charged: 12 });
+    purse.before = async () => { await leaveWaitlist(v.pool, "ev", "ana"); v.line("ivy"); second = await queueFor(shown(12)); };
+    expect(await queueFor(shown(12))).toMatchObject({ ok: true, duplicate: true, charged: 0, position: 2, waiting: 2 });
+    expect(second).toMatchObject({ ok: true, charged: 12, position: 2 });
     expect(purse.left["mem:ana"]).toBe(88);
     expect(v.charges).toMatchObject([{ status: "held", charge_seq: 2 }]);
+    expect(v.queue).toMatchObject([{ user_id: "ana", left_at: null }, { user_id: "ivy" }]);
+  });
+
+  it("a seat given up for a place in the line, or the other way round, while the first fee was on the way: the answer is where they stand", async () => {
+    v.rsvps = [];
+    purse.before = async () => { await withdrawRsvp(v.pool, "ev", "ana"); v.answer("ben", "going"); await queueFor(shown(12)); };
+    expect(await going(shown(12))).toEqual({ ok: false, reason: "full" });
+    expect(v.rsvps).toMatchObject([{ user_id: "ben" }]);
     expect(v.queue).toMatchObject([{ user_id: "ana", left_at: null }]);
+    expect([purse.left["mem:ana"], v.charges.map((c) => [c.status, c.charge_seq])]).toEqual([88, [["held", 2]]]);
+
+    await leaveWaitlist(v.pool, "ev", "ana");
+    purse.before = async () => { await leaveWaitlist(v.pool, "ev", "ana"); await withdrawRsvp(v.pool, "ev", "ben"); await going(shown(12)); };
+    expect(await queueFor(shown(12))).toEqual({ ok: false, reason: "already_going" });
+    expect(v.of("ana")?.status).toBe("going");
+    expect([purse.left["mem:ana"], v.charges.map((c) => [c.status, c.charge_seq])]).toEqual([88, [["held", 4]]]);
   });
 
   it("is handed back when the charge throws", async () => {

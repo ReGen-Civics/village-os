@@ -23,12 +23,13 @@ import {
   type SlotKind,
 } from "../../shared/gatherings";
 import { cleanRecurrence, iso } from "./calendar";
-import { chargeForPlace, finishRefund, keysFor, refundPlace, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
+import { chargeForPlace, finishRefund, keysFor, refundPlace, releaseCharge, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
 import { ledgerEntryExists } from "./ledger";
 import { civilDateKey } from "../../shared/lunar";
 import { villageTimezone } from "./villageReaders";
 import { retryLostRace } from "../db/concurrency";
 import { answersOf, dropAnswer, dropQueuePlacesOf, dropSlotSignupsOf, leaveQueuePlace, lockGathering, openChargesOf, placeStands, type QueuePlace } from "../repos/eventPlaces";
+import { waitlistPlaceOf } from "../repos/eventGuests";
 import { CLOSED_WINDOW_SUBJECT, forgetWindowMail, ownsMeetMeWindow } from "../repos/meetMeWindows";
 // Village Comms: the one door to the email system (server/lib/commsSink.ts).
 import { commsSink } from "./commsSink";
@@ -203,7 +204,7 @@ export async function promoteForCapacityChange(pool: Pool, eventId: string): Pro
  * two always sees the other, and when both do, the ledger key lets one refund through.
  *
  *   kept       the place is this charge's
- *   elsewhere  the fee went back, and this person has the place all the same, by another answer
+ *   elsewhere  the fee went back, and this person has a place all the same: a seat, or a place in the line
  *   gone       the fee went back, and there is no place
  */
 export async function keepFee(pool: Pool, charge: SeatChargeRow): Promise<"kept" | "elsewhere" | "gone"> {
@@ -374,7 +375,12 @@ export async function joinWaitlist(
   // The same question `rsvp()` asks: a place given up while its fee was on the way gets the fee back.
   const fee = charge.row ? await keepFee(pool, charge.row) : "kept";
   if (fee === "gone") return { ok: false, reason: "not_open" };
-  if (fee === "elsewhere") return { ok: true, position: queued.position, waiting: queued.waiting, duplicate: true, charged: 0, tokenType: null };
+  if (fee === "elsewhere") {
+    // Joined again meanwhile, at the back, or seated: the answer is where they stand now.
+    const position = await waitlistPlaceOf(pool, eventId, userId, occ);
+    if (position === null) return { ok: false, reason: "already_going" };
+    return { ok: true, position, waiting: Math.max(queued.waiting, position), duplicate: true, charged: 0, tokenType: null };
+  }
   // Fired here and not in the route: only this function knows the evening the
   // place is for, once a one-off's stray occurrence key has been read as "".
   if (!queued.duplicate) commsSink.fire({ type: "waitlist_joined", eventId, occurrenceKey: queued.occ, personKey: userId });
@@ -388,19 +394,33 @@ export async function joinWaitlist(
  * Step out of the queue. Frees no seat, so it promotes nobody.
  *
  * 0092: it does return the fee. Standing down from a queue you paid to stand
- * in is the "money for a seat nobody got" case in its purest form, and
- * `refundPlace` is idempotent at the claim and at the ledger key, so pressing
- * it twice refunds once. The second press finishes a refund that stopped part
- * way (`finishRefund`).
+ * in is the "money for a seat nobody got" case in its purest form. The place
+ * and its charge end in one transaction, and `finishRefund` posts under the
+ * charge's own ledger key, so pressing it twice refunds once and the second
+ * press finishes a refund that stopped part way.
  */
 export async function leaveWaitlist(pool: Pool, eventId: string, userId: string, occurrenceKey = ""): Promise<boolean> {
-  const [res] = await pool.query<any>(
-    "UPDATE event_waitlist SET left_at = NOW() WHERE event_id = ? AND user_id = ? AND occurrence_key = ? AND promoted_at IS NULL AND left_at IS NULL",
-    [eventId, userId, occurrenceKey],
-  );
-  const left = Number(res?.affectedRows ?? 0) > 0;
-  if (left) await refundPlace(pool, eventId, userId, occurrenceKey, "You left the queue");
-  else await finishRefund(pool, await seatChargeFor(pool, eventId, userId, occurrenceKey), "You left the queue");
+  let left = false;
+  let charge: SeatChargeRow | null = null;
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    await lockGathering(conn, eventId);
+    charge = await seatChargeFor(conn, eventId, userId, occurrenceKey, true);
+    const [res] = await conn.query<any>(
+      "UPDATE event_waitlist SET left_at = NOW() WHERE event_id = ? AND user_id = ? AND occurrence_key = ? AND promoted_at IS NULL AND left_at IS NULL",
+      [eventId, userId, occurrenceKey],
+    );
+    left = Number(res?.affectedRows ?? 0) > 0;
+    if (left) charge = await releaseCharge(conn, charge);
+    await conn.commit();
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+  await finishRefund(pool, charge, "You left the queue");
   return left;
 }
 

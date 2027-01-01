@@ -52,6 +52,7 @@ function watched(after: (sql: string) => Promise<void>): Pool {
     new Proxy(target, {
       get(t, key) {
         if (key === "query") return async (...a: any[]) => { const r = await t.query(...a); await after(String(a[0])); return r; };
+        if (key === "commit") return async () => { await t.commit(); await after(COMMITTED); };
         if (key === "getConnection") return async () => { await after(CONNECTION); return wrap(await t.getConnection()); };
         const value = t[key];
         return typeof value === "function" ? value.bind(t) : value;
@@ -60,6 +61,7 @@ function watched(after: (sql: string) => Promise<void>): Pool {
   return wrap(pool) as Pool;
 }
 const CONNECTION = "a connection is taken";
+const COMMITTED = "a transaction is committed";
 const READ = "SELECT seat_price, seat_token FROM events WHERE id = ?";
 
 beforeAll(async () => {
@@ -333,16 +335,46 @@ describe.skipIf(!configured)("a fee is kept only for a place that still stands",
     expect(await answers("ev-once")).toEqual(["m-once going"]);
   });
 
-  it("a queue place left and joined again while the first fee is on its way: one place, one fee", async () => {
+  it("giving a place up ends its charge with it: a place taken in that very moment is asked for its own fee", async () => {
+    await member("m-full-up");
+    await member("m-moment");
+    await gathering("ev-moment", 12);
+    await gathering("ev-moment-line", 12, { capacity: 1 });
+    expect((await say("ev-moment-line", "m-full-up", "going")).ok).toBe(true);
+    const seat = () => say("ev-moment", "m-moment", "going", shown(12));
+    const inLine = () => joinWaitlist(pool, "ev-moment-line", "m-moment", undefined, shown(12));
+    const exits = [
+      ["ev-moment", seat, (on: Pool) => withdrawRsvp(on, "ev-moment", "m-moment")],
+      ["ev-moment", seat, (on: Pool) => say("ev-moment", "m-moment", "maybe", undefined, undefined, on)],
+      ["ev-moment-line", inLine, (on: Pool) => leaveWaitlist(on, "ev-moment-line", "m-moment")],
+    ] as const;
+    for (const [ev, take, leave] of exits) {
+      expect(await take()).toMatchObject({ ok: true, charged: units(12) });
+      const before = await credits("m-moment");
+      const was = await seatChargeFor(pool, ev, "m-moment", "");
+      let again: unknown = null;
+      await leave(watched(async (sql) => { if (sql === COMMITTED && !again) { again = {}; again = await take(); } }));
+      expect(again).toMatchObject({ ok: true, charged: units(12) });
+      expect(await credits("m-moment"), "one place, one fee").toBe(before);
+      expect(await seatChargeFor(pool, ev, "m-moment", "")).toMatchObject({ status: "held", chargeSeq: was!.chargeSeq + 1 });
+      expect(await seatEscrowDrift(pool)).toEqual([]);
+      await leave(pool);
+    }
+    expect(await credits("m-moment")).toBe(100);
+  });
+
+  it("a queue place left and joined again while the first fee is on its way: one place, one fee, at the position they have now", async () => {
     await member("m-sat");
+    await member("m-behind");
     await member("m-back");
     await gathering("ev-back", 12, { capacity: 1 });
     expect((await say("ev-back", "m-sat", "going")).ok).toBe(true);
     const on = asTheFeeIsSent(async () => {
       await leaveWaitlist(pool, "ev-back", "m-back");
+      expect((await joinWaitlist(pool, "ev-back", "m-behind")).ok).toBe(true);
       expect(await joinWaitlist(pool, "ev-back", "m-back", undefined, shown(12))).toMatchObject({ ok: true, charged: units(12) });
     });
-    expect(await joinWaitlist(on, "ev-back", "m-back", undefined, shown(12))).toMatchObject({ ok: true, duplicate: true, charged: 0 });
+    expect(await joinWaitlist(on, "ev-back", "m-back", undefined, shown(12))).toMatchObject({ ok: true, duplicate: true, charged: 0, position: 2 });
     expect(await credits("m-back")).toBe(88);
     expect(await seatChargeFor(pool, "ev-back", "m-back", "")).toMatchObject({ status: "held", chargeSeq: 2 });
     expect(await leaveWaitlist(pool, "ev-back", "m-back")).toBe(true);
