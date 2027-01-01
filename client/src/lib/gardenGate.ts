@@ -26,7 +26,9 @@ function kept(key: string): string | null {
   try {
     return window.localStorage.getItem(key);
   } catch {
-    return null;
+    // A browser that keeps nothing cannot be told "off": the page is drawn as itself, or Admin and this gate would send a
+    // person back and forth in a village whose garden is off.
+    return "0";
   }
 }
 

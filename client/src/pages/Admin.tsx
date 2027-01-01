@@ -7487,6 +7487,9 @@ export default function Admin() {
   // old tab, in place, so a shared link still lands where the person can work.
   useEffect(() => {
     if (!password || !viewNamed || garden || !gardenNow.known) return;
+    // A page beside Admin opens as itself. Only where the device keeps the village's "off", or its gate would send it back here.
+    const beside = oldAdminOnDevice() ? sharedPage(window.location.search) : null;
+    if (beside) { adminNavigate(`${beside.href}${window.location.hash}`, { replace: true }); return; }
     // A place that names its own page for this (the Ceiba's road) sends the person there.
     const away = viewWhenOff(viewNamed.place, viewNamed.view, viewNamed.params);
     if (away) { window.location.replace(away); return; }
@@ -7704,7 +7707,7 @@ export default function Admin() {
       {/* S64: the journey banner. Every admin sees the road to launch at the
           top of every admin visit until a founder marks the village launched —
           then it retires itself. */}
-      {gardenNow.switchOn && gardenNow.oldChosen && (
+      {!gardenNow.switchOff && gardenNow.oldChosen && (
         <Suspense fallback={null}><GardenReturnRow personKey={personKey} onReturn={gardenNow.returnToGarden} /></Suspense>
       )}
       <LaunchBanner password={password} />

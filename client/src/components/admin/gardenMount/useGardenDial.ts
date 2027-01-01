@@ -182,6 +182,8 @@ export interface InGarden {
   inGarden: boolean;
   /** The village's switch is on (whatever this person chose). */
   switchOn: boolean;
+  /** The village said off (now, or the last time this device heard): there is no garden to go back to. Not known is not off. */
+  switchOff: boolean;
   /** This person chose the old admin dashboard on this device. */
   oldChosen: boolean;
   /** The village's own answer has arrived (or its read failed): `switchOn` is no longer the kept one. */
@@ -224,5 +226,5 @@ export function useInGarden(token: string | null, personKey?: string): InGarden 
     chooseOldAdmin(personKey, true);
   }, [personKey]);
   const returnToGarden = useCallback(() => chooseOldAdmin(personKey, false), [personKey]);
-  return { inGarden: inGardenNow(switchOn, oldChosen), switchOn, oldChosen, known, phase: oldChosen ? "ready" : phase, retry, seeOldAdmin, returnToGarden };
+  return { inGarden: inGardenNow(switchOn, oldChosen), switchOn, switchOff: phase === "ready" && !switchOn, oldChosen, known, phase: oldChosen ? "ready" : phase, retry, seeOldAdmin, returnToGarden };
 }

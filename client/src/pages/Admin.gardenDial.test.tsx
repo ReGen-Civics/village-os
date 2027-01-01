@@ -401,9 +401,38 @@ describe("Admin(): a place's view address with the garden off", () => {
     expect(ADMIN_TABS.find((t) => t.key === tab)?.place).toBe("store");
     expect(garden()).toBeNull();
   });
+
+  it("a page beside Admin opens as itself on a device that was never told the garden is off", async () => {
+    const page = (p: string) => `page=${encodeURIComponent(p)}`;
+    for (const [asked, lands] of [
+      [`?tab=outside&${page("/governance/decisions/42?from=mail")}`, "/governance/decisions/42?from=mail"],
+      [`?place=fire&view=page&${page("/governance/decisions/42")}`, "/governance/decisions/42"],
+      [`?tab=outside&${page("/powers")}`, "/powers"],
+    ]) {
+      localStorage.clear();
+      serve("off");
+      window.history.replaceState({}, "", `/admin${asked}#why`);
+      render(<Admin />);
+      await waitFor(() => expect(here(), asked).toBe(lands));
+      expect(window.location.hash, asked).toBe("#why");
+      cleanup();
+    }
+  });
 });
 
 describe("Admin(): the old dashboard is the backup it was", () => {
+  it("has its way back on a device that could not read the village's switch", async () => {
+    serve("fails");
+    window.history.replaceState({}, "", "/admin?tab=faqs");
+    render(<Admin />);
+    await waitFor(() => expect(garden()).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: /^Your settings/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "See the old admin dashboard" }));
+    await waitFor(() => expect(rail()).toBeTruthy());
+    fireEvent.click(await screen.findByRole("button", { name: /return to the garden/i }));
+    await waitFor(() => expect(garden()).toBeTruthy());
+  });
+
   const OLD = "admin.gardenOldAdmin:7";
   const root = document.documentElement;
 
