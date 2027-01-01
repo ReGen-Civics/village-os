@@ -402,15 +402,15 @@ describe.skipIf(!configured)("a fee is kept only for a place that still stands",
   it("a fee that landed although its call heard an error goes back with the place, and the next yes is asked for its own", async () => {
     await member("m-heard");
     await gathering("ev-heard", 12);
-    let landed = false;
-    let dropped = false;
-    // The fee's own transaction commits, and the word of it does not arrive.
+    let wrote = false;
+    let commits = 0;
+    // The charge row is committed, then the fee, and the word of that second commit does not arrive.
     const on = watched(async (sql) => {
-      if (sql.startsWith("INSERT INTO token_ledger")) landed = true;
-      else if (landed && !dropped && sql === COMMITTED) { dropped = true; throw new Error("the connection dropped"); }
+      if (sql.startsWith("INSERT INTO event_seat_charges")) wrote = true;
+      else if (wrote && sql === COMMITTED && ++commits === 2) throw new Error("the connection dropped");
     });
     await expect(say("ev-heard", "m-heard", "going", shown(12), undefined, on)).rejects.toThrow("the connection dropped");
-    expect(dropped).toBe(true);
+    expect(commits).toBeGreaterThan(1);
     expect(await credits("m-heard")).toBe(100);
     expect(await answers("ev-heard")).toEqual([]);
     expect(await seatChargeFor(pool, "ev-heard", "m-heard", "")).toMatchObject({ status: "released", chargeSeq: 1 });
