@@ -242,5 +242,10 @@ email that goes is the one that was read: if the words changed meanwhile, nothin
 of (the server stopped, or the mail provider gave no answer), only a host who asks for it again sends a second one. An
 agent sends none. No job writes to anybody.
 
+Once nobody is left to send to, the same button reads "Who has had the email" and opens the same panel. It is there while
+email works here, the subject and email are written and somebody has a yes. Under it a host sees "No email address yet:"
+with the name of everybody who has a yes and would get the email if the desk had an address for them. A name opens that
+person's details, and once an address is saved they are the one to send to.
+
 The invitation is the hosts' own words in the village's letter (`server/lib/campInvitation.ts`): its band and logo, one
 big button first that opens the guest's own page, their paragraphs, lists and headings, and their own signing off.

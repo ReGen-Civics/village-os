@@ -1,0 +1,22 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: who has no email address yet, and who has had the email, 1 Jan 2027
+#: client/src/pages/CampDesk.tsx
+msgctxt "camp desk"
+msgid "Who has had the email"
+msgstr "Quién ya recibió el correo"
+
+# needs-native-review: who has no email address yet, and who has had the email, 1 Jan 2027
+#: client/src/pages/CampDesk.tsx
+msgctxt "camp desk, then the people's names"
+msgid "No email address yet:"
+msgstr "Todavía sin dirección de correo:"
+
+# needs-native-review: who has no email address yet, and who has had the email, 1 Jan 2027
+#: client/src/pages/CampDesk.tsx
+msgctxt "camp desk"
+msgid "Press a name to add one. Once it is saved, they join the email."
+msgstr "Presione un nombre para agregarla. Cuando la guarde, esa persona queda incluida en el correo."

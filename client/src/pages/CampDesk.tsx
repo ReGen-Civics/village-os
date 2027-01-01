@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { CAMP_CLEAR_DAYS, CAMP_FORGET_DAYS, CAMP_MODULE, CAMP_PATH, DESK_STEPS, PROPOSALS, inStep, type CampPerson, type CampPrivate, type DeskStep, type DeskView } from "@shared/camp";
+import { CAMP_CLEAR_DAYS, CAMP_FORGET_DAYS, CAMP_MODULE, CAMP_PATH, DESK_STEPS, PROPOSALS, hasYes, inStep, type CampPerson, type CampPrivate, type DeskStep, type DeskView } from "@shared/camp";
 import Layout from "@/components/Layout";
 import SaveBar from "@/components/SaveBar";
 import BreathingLoader from "@/components/natural/BreathingLoader";
@@ -20,7 +20,7 @@ import ForHosts from "@/components/camp/desk/ForHosts";
 import OpenLink from "@/components/camp/desk/OpenLink";
 import PeopleList from "@/components/camp/desk/PeopleList";
 import PersonForm from "@/components/camp/desk/PersonForm";
-import SendToAll, { readyForEmail } from "@/components/camp/desk/SendToAll";
+import SendToAll, { readyForEmail, waits } from "@/components/camp/desk/SendToAll";
 import SettingsForm, { BringIn } from "@/components/camp/desk/SettingsForm";
 import Walk from "@/components/camp/desk/Walk";
 import { Answers, WeekShape } from "@/components/camp/desk/WeekAndAnswers";
@@ -29,7 +29,7 @@ import type { Desk } from "@/components/camp/desk/deskParts";
 import { GROUP_ORDER, PROPOSAL_WORDS, STEP_WORDS, say } from "@/components/camp/desk/deskWords";
 import { Btn, ROW, type Act } from "@/components/camp/parts";
 import { useLive } from "@/components/camp/useLive";
-import { BTN_SECONDARY, CARD, EYEBROW, FIELD, H1, HINT, LINK, NOTE, TAB, TAB_ON, WORLD } from "@/components/journey/look";
+import { BTN_SECONDARY, CARD, EYEBROW, FIELD, H1, HINT, LINK, NOTE, QUIET, TAB, TAB_ON, WORLD } from "@/components/journey/look";
 import { useAuth } from "@/contexts/AuthContext";
 import { confirmLeave, type SaveChange } from "@/lib/unsavedChanges";
 import { useModules } from "@/modules/ModuleProvider";
@@ -146,13 +146,14 @@ export default function CampDesk() {
     setWalking(null);
   };
 
-  /** The form for one person. A host's has their address in it, which only a host may read. */
+  /** The form for one person, from the walk or from their name under the head. A host's has their address in it, which only a host may read. */
   const edit = async (id: string) => {
     if (!confirmLeave(PANEL)) return;
     const all = view?.host ? await campCall<{ people: CampPrivate[] }>("GET", "/desk/private").catch(() => null) : null;
     // Another form may have been opened and written in while that was read.
     if (!confirmLeave(PANEL)) return;
     setEmail(all?.people.find((x) => x.id === id)?.email ?? "");
+    setWalking((now) => (now?.id === id ? now : { ids: people.map((p) => p.id), id }));
     setPanel("edit");
   };
 
@@ -187,6 +188,10 @@ export default function CampDesk() {
     setPanel("");
   };
   const close = () => setPanel("");
+  /** The email can go from here and somebody has a yes, so its door stays: once everybody has had it, it says who did and who was left out. */
+  const mail = view.host && view.mailReady && view.desk.subject && view.desk.message && view.people.some(hasYes);
+  /** Who would get the email if the desk had an address for them, which only a host can save. */
+  const bare = view.host ? view.people.filter((p) => waits(p) && !p.hasEmail) : [];
   /** Leaving the walk closes the person being edited in it, so it asks first. A form under the head stays open. */
   const leaveWalk = () => !(walking && panel === "edit") || confirmLeave(PANEL);
   /** A button that opens its form under the head, and closes it again. */
@@ -203,13 +208,22 @@ export default function CampDesk() {
         {view.guestsCanOpen ? null : <p className="mt-4 max-w-3xl rounded-xl border border-destructive/60 p-4 text-foreground"><Trans context="camp desk">Guests without an account can't open the camp yet. An admin makes the Camp module public in <Link href="/admin?place=greenhouse&view=shelf&module=camp" className={LINK}>the Greenhouse</Link> when you are ready.</Trans></p>}
         <div className={`${ROW} mt-5`}>
           <Btn k="main" disabled={!shown.length} onClick={() => walk()}>{t({ message: "Walk the list", context: "camp desk" })}</Btn>
-          {panel === "send" || readyForEmail(view).length ? door("send", t({ message: "Send the email to everyone", context: "camp desk" })) : null}
+          {panel === "send" || mail ? door("send", readyForEmail(view).length ? t({ message: "Send the email to everyone", context: "camp desk" }) : t({ message: "Who has had the email", context: "camp desk" })) : null}
           {door("add", t({ message: "Add a person", context: "camp desk" }))}
           {view.host ? door("import", t({ message: "Bring in a list", context: "camp desk" })) : null}
           {view.host ? door("settings", t({ message: "Camp settings", context: "camp desk" })) : null}
           {over ? door("next", t({ message: "Start the next camp", context: "camp desk" })) : null}
           <Link href={CAMP_PATH} className={BTN_SECONDARY}>{t({ message: "See the guests' page", context: "camp desk" })}</Link>
         </div>
+        {bare.length ? (
+          <div role="group" aria-labelledby="bare-h" className={`${QUIET} mt-4`}>
+            <div className={ROW}>
+              <p id="bare-h" className="font-semibold text-foreground">{t({ message: "No email address yet:", context: "camp desk, then the people's names" })}</p>
+              {bare.map((p) => <Btn key={p.id} x="min-w-11 max-w-full" onClick={() => void edit(p.id)}><span className="[overflow-wrap:anywhere]">{p.name}</span></Btn>)}
+            </div>
+            {mail ? <p className={`${NOTE} mt-2`}>{t({ message: "Press a name to add one. Once it is saved, they join the email.", context: "camp desk" })}</p> : null}
+          </div>
+        ) : null}
       </header>
 
       {panel === "add" ? <PersonForm view={view} act={act} onDone={close} /> : null}

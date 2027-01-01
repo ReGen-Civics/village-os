@@ -24,7 +24,7 @@ const unanswered = (e: unknown): boolean => e instanceof CampRefused && e.code =
 const rest = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** They have a yes, have not answered yet, and no email to them was sent or left in doubt. Who added themselves by the open link has read the page already. */
-const waits = (p: CampPerson): boolean => hasYes(p) && !p.reply && !p.emailed && !p.emailUnsure && !cameByLink(p);
+export const waits = (p: CampPerson): boolean => hasYes(p) && !p.reply && !p.emailed && !p.emailUnsure && !cameByLink(p);
 export const readyForEmail = (view: DeskView): CampPerson[] => (view.host && view.mailReady && view.desk.subject && view.desk.message ? view.people.filter((p) => waits(p) && p.hasEmail) : []);
 
 interface Run {

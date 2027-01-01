@@ -549,3 +549,111 @@ describe("the camp's open link (the lead, 31 Dec 2026)", () => {
     window.history.replaceState(null, "", "/");
   });
 });
+
+describe("once the email has gone, and who has no address for it", () => {
+  const SEND = "Send the email to everyone";
+  const HAD = "Who has had the email";
+  const guest = (id: string, name: string, more: object = {}) => ({ ...person(id, name), decision: "invite", hasEmail: true, emailed: true, ...more });
+  const bare = (id: string, name: string, more: object = {}) => guest(id, name, { hasEmail: false, emailed: false, ...more });
+  const FINN = bare("n2", "Finn");
+  const IVY = bare("n3", "Ivy");
+  /** Everybody with an address has had it. Finn and Ivy have a yes and no address, and each of the others has a reason not to be asked for one. */
+  const AFTER = [guest("n1", "Gale"), FINN, IVY, bare("n4", "Bay", { reply: "coming" }), bare("n5", "Lake", { emailed: true }), bare("n6", "Ash", { emailUnsure: true }), bare("n7", "Moss", { invited: true, invitedBy: "open-link" }), bare("n8", "Wren", { decision: "wait" }), bare("n9", "Sol", { decision: "" })];
+  const at = (people: object[], more: object = {}) => ({ ...VIEW, people, mailReady: true, desk: { ...EMPTY_DESK_WORDS, subject: "Save the dates", message: "Hi {name}, come: {link}" }, ...more });
+  const open = async (view: object) => {
+    cleanup();
+    answers["/desk"] = async () => view;
+    render(<I18nProvider i18n={i18n}><CampDesk /></I18nProvider>);
+    await screen.findByText("Walk the list");
+  };
+  const button = (name: string) => screen.queryByRole("button", { name });
+  const doors = () => [SEND, HAD].filter(button);
+  const line = () => screen.queryByRole("group", { name: "No email address yet:" });
+  const asked = () => within(line()!).getAllByRole("button").map((x) => x.textContent);
+  const HINT = "Press a name to add one. Once it is saved, they join the email.";
+  beforeEach(() => {
+    answers = { "/desk/private": async () => ({ people: [{ id: "n1", email: "gale@example.test" }, { id: "n3", email: "" }] }), "/rev": async () => ({ rev: 1 }) };
+    sent.mockReset().mockImplementation((_method: string, path: string) => (answers[path] ?? (async () => ({})))());
+    ask.mockClear();
+    vi.stubGlobal("confirm", ask);
+  });
+  afterEach(() => { cleanup(); resetUnsavedForTests(); vi.unstubAllGlobals(); });
+
+  it("keeps the email's door for a host while somebody has a yes, by one of its two names", async () => {
+    for (const [view, name] of [
+      [at([...AFTER, guest("n10", "Ona", { emailed: false })]), [SEND]],
+      [at(AFTER), [HAD]],
+      [at([FINN]), [HAD]],
+      [at(AFTER.slice(7)), []],
+      [at([]), []],
+      [at(AFTER, { host: false }), []],
+      [at(AFTER, { mailReady: false }), []],
+      [at(AFTER, { desk: { ...EMPTY_DESK_WORDS, message: "Hi" } }), []],
+      [at(AFTER, { desk: { ...EMPTY_DESK_WORDS, subject: "Hi" } }), []],
+    ] as const) {
+      await open(view);
+      expect(doors()).toEqual(name);
+    }
+  });
+
+  it("opens the same panel once everybody has had it, which says who did and who was left out, and sends to nobody", async () => {
+    await open(at(AFTER));
+    fireEvent.click(button(HAD)!);
+    const panel = screen.getByRole("region", { name: "Send the email to everyone who is ready" });
+    for (const words of ["Everyone with a yes and an email address has had it.", "Already had it: Gale and Lake.", "No email on file: Finn and Ivy.", "Started and never confirmed: Ash."]) expect(panel.textContent).toContain(words);
+    expect(within(panel).queryByRole("button", { name: /^Send to/ })).toBeNull();
+    expect(button(HAD)!.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(button(HAD)!);
+    expect(screen.queryByRole("region", { name: "Send the email to everyone who is ready" })).toBeNull();
+  });
+
+  it("names on the desk itself who has a yes and no address, and nobody who needs none", async () => {
+    await open(at(AFTER));
+    expect(asked()).toEqual(["Finn", "Ivy"]);
+    expect(line()!.textContent).toContain(HINT);
+    await open(at(AFTER, { mailReady: false }));
+    expect(asked(), "an address is worth having before the email can go").toEqual(["Finn", "Ivy"]);
+    expect(line()!.textContent, "and nothing says they join an email that can't be sent").not.toContain(HINT);
+  });
+
+  it("has no such line when nobody is missing one, nor for a planner who is not a host", async () => {
+    await open(at(AFTER.filter((p) => p !== FINN && p !== IVY)));
+    expect(line()).toBeNull();
+    await open(at(AFTER, { host: false }));
+    expect(line()).toBeNull();
+  });
+
+  it("opens the details of the person whose name is pressed, and asks first when another form has unsaved words", async () => {
+    await open(at(AFTER));
+    fireEvent.click(screen.getByText("Camp settings"));
+    write("How the days work", "Slowly");
+    await waitFor(() => expect(bar()).toBeTruthy());
+    const press = () => act(async () => { fireEvent.click(within(line()!).getByRole("button", { name: "Ivy" })); });
+    await press();
+    expect(ask).toHaveBeenCalledOnce();
+    expect((screen.getByLabelText("How the days work") as HTMLTextAreaElement).value).toBe("Slowly");
+    ask.mockReturnValueOnce(true);
+    await press();
+    expect(ask, "one yes is enough").toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("heading", { name: "Edit details" })).toBeTruthy();
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Ivy");
+    await act(async () => { fireEvent.click(within(line()!).getByRole("button", { name: "Finn" })); });
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value, "and from there the next one's").toBe("Finn");
+  });
+
+  it("brings the send back with only them on it, once an address is saved", async () => {
+    await open(at(AFTER));
+    await act(async () => { fireEvent.click(within(line()!).getByRole("button", { name: "Ivy" })); });
+    write("Email", "ivy@example.test");
+    answers["/desk"] = async () => at(AFTER.map((p) => (p === IVY ? { ...p, hasEmail: true } : p)));
+    fireEvent.submit(screen.getByLabelText("Email").closest("form")!);
+    await waitFor(() => expect(doors()).toEqual([SEND]));
+    expect(sent).toHaveBeenCalledWith("PATCH", "/desk/people/n3", { email: "ivy@example.test" });
+    expect(asked()).toEqual(["Finn"]);
+    fireEvent.click(button(SEND)!);
+    const panel = screen.getByRole("region", { name: "Send the email to everyone who is ready" });
+    expect(within(panel).getAllByRole("checkbox").map((x) => [x.closest("label")!.textContent, (x as HTMLInputElement).checked])).toEqual([["Ivy", true]]);
+    expect(within(panel).getByRole("button", { name: "Send to 1 person now" })).toBeTruthy();
+    expect(sent.mock.calls.filter(([, path]) => String(path).endsWith("/send")), "opening it sends nothing").toEqual([]);
+  });
+});
