@@ -40,7 +40,29 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 - **Credits that expire each month, switched off.** An admin can mark a new credit token "Expires each month" in Admin, Tokens, before it has ever moved. A member is given these usage credits and spends them at the village's ventures by the same pay page and code; they cannot pass them to another member, and they are never bought or swapped. With `ledger.usage_expiry_on` on (Admin, Game Mechanics, Ledger), what a member still holds when a month ends is gone at the start of the next. A venture's balance never expires. Ordinary credits are unchanged and never expire. The lead decided the two kinds of credits on 8 Dec 2026. Migration 0465 adds the column and two system accounts; going back leaves usage credits that simply do not expire.
 - **The guide can prepare a village-wide money setting, on unless you turn it off.** With the guide's dock on, the guide may now put a suggested value for a village-wide money setting on the save bar, and nothing changes until a person saves it. Pay, payments, anything about one person, and any setting that names where value goes stay a person's alone, and the guide never pays or moves value. Turn it off under Admin, Game Mechanics, Platform: "The guide prepares money settings" (Rye, 30 Nov 2026). It also brings the guide's advice cards and the line it shows before a press.
-- **The guides say what the founder password still opens.** After you claim your village, `ADMIN_PASSWORD` is refused at `/claim` from everybody but you, and it still opens the download of your whole village (`docs/RUNBOOK.md`, "Taking the whole village with you"). `START_HERE.md`, `AGENTS.md`, `.env.example` and the setup script's closing words say so, and say to keep it private. **What you must do:** if anybody who no longer runs your village has seen that password, change it.
+
+---
+
+## 1.10.9 (2027-01-01)
+
+Answers guests give by email reach the camp's list, the invitation stops by itself when the mail provider goes quiet, and the guides say what the founder password still opens.
+
+### What changed for your village
+
+- **A host's agent can write down the answers guests give by email, with the holder's Yes.** A name, coming or can't come, and the days: nothing else fits in it. It fills only answers that are still empty, and leaves two people of one name alone. The card shows each name and its days before the Yes.
+- **Sending the invitation to everybody stops at two emails in a row without an answer** from the mail provider, so everybody else stays ready for the next press. When it ends, the result comes into view.
+- **Closing an account takes its addresses off the village's outside email list too.** If that list gives no answer, it is tried again until it does.
+- **The download of your own data takes in an address once it is confirmed.** Until then the file says so, and how to confirm it.
+- **The language menu can be read in the admin's dark look.**
+- **The guides say what the founder password still opens.** After you claim your village, `ADMIN_PASSWORD` is refused at `/claim` from everybody but you, and it still opens the download of your whole village (`docs/RUNBOOK.md`, "Taking the whole village with you"). `START_HERE.md`, `AGENTS.md`, `.env.example` and the setup script's closing words say so, and say to keep it private.
+
+### What you must do
+
+If anybody who no longer runs your village has seen `ADMIN_PASSWORD`, change it.
+
+### Does it touch your data
+
+No. No migration, and going back one release is safe.
 
 ---
 
