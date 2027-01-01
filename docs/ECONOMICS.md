@@ -3386,7 +3386,11 @@ stands and the place with it. If not, that fee goes back by its own key and amou
 Giving a place up marks its charge `released` in the same transaction, so the next yes
 has a `<seq>` and a fee of its own. `event_seat_refund` and `event_seat_kept` are
 posted only for a charge whose `event_seat_fee` is in the ledger. A refund that stopped
-between the row and the leg is finished by the next press of the same thing.
+between the row and the leg is finished by the next press of the same thing. Taking an
+answer back or leaving the line also ends a charge still held for somebody who has
+neither a seat nor a place in the line (`releaseChargeWithoutPlace`), and its fee goes
+back. The settlement does not ask that question, so it keeps the fee of a used place
+whose answer is gone.
 
 **Removing a gathering closes it first, then returns its fees, then drops its rows.** A
 charge still held keeps its row, and `settleFinishedSeats` ends any charge held at a

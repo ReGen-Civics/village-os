@@ -245,13 +245,17 @@ back and leaving the line wait the same way (`withdrawRsvpInTurn`,
 `leaveWaitlistInTurn`), so what was pressed last is what stands. An assistant's
 draft closes as confirmed once its answer stands (`confirmRsvpDraft`,
 `server/lib/rsvpDraftPrice.ts`) and waits on after any other outcome. The turn is
-kept in the village's one process, and costs a free gathering no query.
+kept in the village's one process, and costs a free gathering no query. During a
+release two processes answer for a moment, and the row locks and the ledger keys
+decide between them.
 
 **"Join the line" gives back only what it put there.** When the fee for a queue
 place is refused, or the charge throws, `joinWaitlist` takes back the position
 this call took, under the gathering's row lock. Somebody who was already waiting
 goes on waiting in the same position, and a place paid for by another call in
-the meantime stands.
+the meantime stands: its charge is held and its fee is in the ledger
+(`giveQueuePlaceBack`). A charge that is held with no fee in the ledger ends with
+the position, in one transaction, and a fee that arrives for it goes back.
 
 **A fee is kept only for a place that still stands.** Once the fee is posted,
 `rsvp()` and `joinWaitlist` ask whether that payment's own charge still stands,
@@ -273,7 +277,12 @@ finish a winner that may have crashed in between. So a retried cancel refunds
 once, and a refund that stopped part way is completed by the next attempt: the
 same press again, the gathering called off or removed again, the next yes to
 it (`finishRefund` and `refundAllPlaces`, `server/lib/eventSeats.ts`), or the
-`seat-fee-settle` job.
+`seat-fee-settle` job. Taking an answer back, answering maybe or "can't make it",
+and leaving the line also end a charge that is still held when this person has
+neither a seat nor a live place in the line after the press
+(`releaseChargeWithoutPlace`), under the locks those calls hold, and its fee goes
+back. Only a press does that. The settlement keeps the fee of a used place whose
+answer is gone, as somebody who left the village leaves it.
 Withdrawing, answering anything other than `going`, leaving the queue, the
 gathering being cancelled, and the gathering being taken back to draft all
 come through it. `deleteGathering` closes the gathering under its row lock
@@ -286,6 +295,16 @@ refused, and the failed-actions report goes on naming a kept fee whose transfer 
 not in the ledger. Everybody who said yes is written to from their journey, also
 when the journeys' own run looks at it while the gathering is being removed or
 right after.
+
+**A removal that stops part way leaves a draft, and doing it again finishes it.**
+The server logs the gathering's id. Admin, Calendar reads its list again after a
+removal that failed, and when the row says draft it says so and that the gathering
+can be deleted again. While a gathering is a draft its journeys send nothing and
+everybody stays on them (`waitsForDraft`, `server/lib/comms/journeys.ts`), looked at
+every fifteen minutes, so the letter that it is off still reaches them. Once it is
+back on the calendar the planner goes on: a reminder whose moment has passed is
+left out. A draft's journeys end when its evening is over and nothing on the plan
+is ahead. The same holds for a gathering a host takes back to draft.
 
 **Somebody who leaves the village gets back the fee of every place they have not
 used.** `releasePlacesOf` (`server/lib/calendarCommunity.ts`) returns the fees,
