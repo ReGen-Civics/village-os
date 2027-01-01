@@ -28,6 +28,7 @@ const TOKENS = [
   { slug: "hours", name: "Hours", kind: "credit", governance: "platform", transferable: 1, decimals: 4, active: 1, is_example: 0 },
 ];
 type Row = Record<string, any>;
+const SEAT = "WHERE event_id = ? AND user_id = ? AND occurrence_key = ? AND status = 'going'";
 
 /** One gathering and its rows. Every statement these functions make is answered here; any other throws. */
 class Village {
@@ -78,7 +79,13 @@ class Village {
     if (sql.startsWith("SELECT COUNT(*) AS going FROM event_rsvps")) return [[{ going: this.rsvps.filter((r) => r.status === "going" && r.occurrence_key === p[1]).length }]];
     if (/^SELECT .* FROM event_rsvps WHERE event_id = \? AND user_id = \? AND occurrence_key = \?/.test(sql)) return [place(this.rsvps, 0, 1, 2)];
     if (sql === "UPDATE event_rsvps SET status = ?, idempotency_key = ? WHERE id = ?") return this.touch(this.rsvps.find((r) => r.id === p[2])!, { status: p[0], idempotency_key: p[1] });
-    if (sql === "UPDATE event_rsvps SET status = ?, idempotency_key = ?, updated_at = ? WHERE id = ?") return this.touch(this.rsvps.find((r) => r.id === p[3])!, { status: p[0], idempotency_key: p[1], updated_at: p[2] });
+    if (sql === `UPDATE event_rsvps SET status = ?, idempotency_key = ?, updated_at = ? ${SEAT}` || sql === `DELETE FROM event_rsvps ${SEAT}`) {
+      const at = sql.startsWith("UPDATE") ? 3 : 0;
+      const seat = this.rsvps.find((r) => r.event_id === p[at] && r.user_id === p[at + 1] && r.occurrence_key === p[at + 2] && r.status === "going");
+      if (seat && at) this.touch(seat, { status: p[0], idempotency_key: p[1], updated_at: p[2] });
+      else this.rsvps = this.rsvps.filter((r) => r !== seat);
+      return [{ affectedRows: seat ? 1 : 0 }];
+    }
     if (sql.startsWith("UPDATE event_rsvps SET status = 'going', idempotency_key = ?")) return this.touch(this.rsvps.find((r) => r.id === p[1])!, { status: "going", idempotency_key: p[0] });
     if (sql.startsWith("INSERT INTO event_rsvps")) {
       const going = sql.includes("'going'");
@@ -86,7 +93,6 @@ class Village {
       this.rsvps.push({ id, event_id, user_id, status: going ? "going" : p[3], idempotency_key: p[going ? 3 : 4], occurrence_key: p[going ? 4 : 5], created_at: "now", updated_at: "now" });
       return [{}];
     }
-    if (sql.startsWith("DELETE FROM event_rsvps WHERE id")) { this.rsvps = this.rsvps.filter((r) => r.id !== p[0]); return [{}]; }
     if (sql.startsWith("SELECT id, user_id FROM event_waitlist")) return [this.queue.filter((r) => r.occurrence_key === p[1] && !r.promoted_at).slice(0, 1)];
     if (sql.startsWith("UPDATE event_waitlist SET promoted_at")) { this.queue.find((r) => r.id === p[0])!.promoted_at = "now"; return [{}]; }
     if (sql.startsWith("SELECT * FROM event_seat_charges")) return [place(this.charges, 0, 1, 2)];
@@ -268,7 +274,7 @@ describe("a refused fee leaves the answer as it was", () => {
     v = new Village();
     v.answer("ana", "maybe");
     v.after = (sql) => {
-      if (!sql.startsWith("SELECT id FROM events")) return;
+      if (!sql.startsWith("SELECT id, starts_at, ends_at, recurrence FROM events")) return;
       v.charges.push({ id: "sc-2", event_id: "ev", user_id: "ana", occurrence_key: "", token_type: "credits", amount: 12, status: "held", charge_seq: 1 });
     };
     expect(await going(shown(5))).toMatchObject({ ok: false, reason: "price_changed" });

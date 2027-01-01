@@ -12,11 +12,13 @@
  * freed seat serves the queue, and which held fee comes back. This file is the
  * statements, so a table's readers stay enumerable in one known directory.
  *
- * Every read here is keyed on the one person, and every write is a DELETE keyed
- * on them, so a second run matches nothing. That is the erasure's idempotency
- * rule (server/lib/erasure.ts), kept by shape.
+ * Every read here is keyed on the one person, and every write the erasure uses
+ * is a DELETE keyed on them, so a second run matches nothing. That is its
+ * idempotency rule (server/lib/erasure.ts), kept by shape. `revertSeat` is the
+ * one write that is `rsvp()`'s own (server/lib/gatherings.ts).
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
+import type { RsvpStatus } from "../../shared/gatherings";
 
 /** One answer a member gave, with what decides whether its evening is still ahead. */
 export interface HeldAnswer {
@@ -97,6 +99,35 @@ export async function dropAnswer(
   if (!prior) return null;
   await conn.query("DELETE FROM event_rsvps WHERE id = ?", [prior.id]);
   return String(prior.status);
+}
+
+/** An answer as it stood before a call changed it: every field of the row that the call writes over. */
+export interface EarlierAnswer {
+  status: RsvpStatus;
+  idempotencyKey: string;
+  updatedAt: Date;
+}
+
+/**
+ * Take one `going` back to the answer before it, or to no answer at all, under
+ * the gathering lock the caller holds. False when the answer is no longer
+ * `going`, which then stands as it is.
+ *
+ * `updated_at` is named because the column moves by itself on any other write.
+ */
+export async function revertSeat(
+  conn: PoolConnection,
+  eventId: string,
+  userId: string,
+  occurrenceKey: string,
+  earlier: EarlierAnswer | null,
+): Promise<boolean> {
+  const seat = "WHERE event_id = ? AND user_id = ? AND occurrence_key = ? AND status = 'going'";
+  const place = [eventId, userId, occurrenceKey];
+  const [r] = earlier
+    ? await conn.query<any>(`UPDATE event_rsvps SET status = ?, idempotency_key = ?, updated_at = ? ${seat}`, [earlier.status, earlier.idempotencyKey, earlier.updatedAt, ...place])
+    : await conn.query<any>(`DELETE FROM event_rsvps ${seat}`, place);
+  return Number(r?.affectedRows ?? 0) > 0;
 }
 
 /** Every queue place this member holds or held. Returns how many went. */

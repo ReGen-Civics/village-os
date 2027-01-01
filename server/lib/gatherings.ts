@@ -49,6 +49,7 @@ import { chargeForPlace, heldSeatValue, refundAllPlaces, refundPlace, seatCharge
 // Village Comms: the one door to the email system. Every call fires after the
 // change it reports is written, and never throws (server/lib/commsSink.ts).
 import { commsSink } from "./commsSink";
+import { lockGathering, revertSeat, type EarlierAnswer } from "../repos/eventPlaces";
 import { forgetWindowMail, meetMeWindowIdsOf } from "../repos/meetMeWindows";
 import { gatheringTriggers } from "../../shared/comms/contracts";
 
@@ -431,9 +432,6 @@ export type RsvpOutcome =
    */
   | { ok: false; reason: "not_found" | "not_open" | "full" | "unpaid" | "price_changed"; message?: string };
 
-/** An answer as it stood before a call changed it: every field of the row that the call writes over. */
-interface EarlierAnswer { status: RsvpStatus; idempotencyKey: string; updatedAt: Date }
-
 /**
  * A refused fee gives the seat back, and the member's answer is what it was before the call: an earlier maybe or declined stands with
  * its own key and time, and where there was no answer there is no row.
@@ -448,22 +446,9 @@ async function putAnswerBack(pool: Pool, eventId: string, userId: string, occurr
   const conn: PoolConnection = await pool.getConnection();
   try {
     await conn.beginTransaction();
-    await conn.query("SELECT id FROM events WHERE id = ? FOR UPDATE", [eventId]);
-    const [[mine]] = await conn.query<any[]>(
-      "SELECT id, status FROM event_rsvps WHERE event_id = ? AND user_id = ? AND occurrence_key = ?",
-      [eventId, userId, occurrenceKey],
-    );
+    await lockGathering(conn, eventId);
     const paidFor = (await seatChargeFor(conn, eventId, userId, occurrenceKey))?.status === "held";
-    if (mine?.status === "going" && !paidFor) {
-      if (earlier) {
-        // `updated_at` is named because the column moves by itself on any other write.
-        await conn.query(
-          "UPDATE event_rsvps SET status = ?, idempotency_key = ?, updated_at = ? WHERE id = ?",
-          [earlier.status, earlier.idempotencyKey, earlier.updatedAt, mine.id],
-        );
-      } else {
-        await conn.query("DELETE FROM event_rsvps WHERE id = ?", [mine.id]);
-      }
+    if (!paidFor && (await revertSeat(conn, eventId, userId, occurrenceKey, earlier))) {
       promoted = await promoteWaitlist(conn, eventId, occurrenceKey);
     }
     await conn.commit();
