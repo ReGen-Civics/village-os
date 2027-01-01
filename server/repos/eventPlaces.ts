@@ -15,8 +15,8 @@
  * Every read here is keyed on the one person, and every write the erasure uses
  * is a DELETE keyed on them, so a second run matches nothing. That is its
  * idempotency rule (server/lib/erasure.ts), kept by shape. `revertSeat`,
- * `closeGathering` and `leaveQueuePlace` are writes the calendar's own calls
- * make (server/lib/gatherings.ts, server/lib/calendarCommunity.ts).
+ * `closeGathering`, `leaveQueue` and `leaveQueuePlace` are writes the calendar's
+ * own calls make (server/lib/gatherings.ts, server/lib/calendarCommunity.ts).
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import type { RsvpStatus } from "../../shared/gatherings";
@@ -144,6 +144,15 @@ export async function revertSeat(
   const [r] = earlier
     ? await conn.query<any>(`UPDATE event_rsvps SET status = ?, idempotency_key = ?, updated_at = ? ${seat}`, [earlier.status, earlier.idempotencyKey, earlier.updatedAt, ...place])
     : await conn.query<any>(`DELETE FROM event_rsvps ${seat}`, place);
+  return Number(r?.affectedRows ?? 0) > 0;
+}
+
+/** Step out of the queue for one evening, under the gathering lock the caller holds. False when this person was not waiting. */
+export async function leaveQueue(conn: PoolConnection, eventId: string, userId: string, occurrenceKey: string): Promise<boolean> {
+  const [r] = await conn.query<any>(
+    "UPDATE event_waitlist SET left_at = NOW() WHERE event_id = ? AND user_id = ? AND occurrence_key = ? AND promoted_at IS NULL AND left_at IS NULL",
+    [eventId, userId, occurrenceKey],
+  );
   return Number(r?.affectedRows ?? 0) > 0;
 }
 

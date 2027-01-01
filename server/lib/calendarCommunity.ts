@@ -28,7 +28,7 @@ import { ledgerEntryExists } from "./ledger";
 import { civilDateKey } from "../../shared/lunar";
 import { villageTimezone } from "./villageReaders";
 import { retryLostRace } from "../db/concurrency";
-import { answersOf, dropAnswer, dropQueuePlacesOf, dropSlotSignupsOf, leaveQueuePlace, lockGathering, openChargesOf, placeStands, type QueuePlace } from "../repos/eventPlaces";
+import { answersOf, dropAnswer, dropQueuePlacesOf, dropSlotSignupsOf, leaveQueue, leaveQueuePlace, lockGathering, openChargesOf, placeStands, type QueuePlace } from "../repos/eventPlaces";
 import { waitlistPlaceOf } from "../repos/eventGuests";
 import { CLOSED_WINDOW_SUBJECT, forgetWindowMail, ownsMeetMeWindow } from "../repos/meetMeWindows";
 // Village Comms: the one door to the email system (server/lib/commsSink.ts).
@@ -407,11 +407,7 @@ export async function leaveWaitlist(pool: Pool, eventId: string, userId: string,
     await conn.beginTransaction();
     await lockGathering(conn, eventId);
     charge = await seatChargeFor(conn, eventId, userId, occurrenceKey, true);
-    const [res] = await conn.query<any>(
-      "UPDATE event_waitlist SET left_at = NOW() WHERE event_id = ? AND user_id = ? AND occurrence_key = ? AND promoted_at IS NULL AND left_at IS NULL",
-      [eventId, userId, occurrenceKey],
-    );
-    left = Number(res?.affectedRows ?? 0) > 0;
+    left = await leaveQueue(conn, eventId, userId, occurrenceKey);
     if (left) charge = await releaseCharge(conn, charge);
     await conn.commit();
   } catch (err) {

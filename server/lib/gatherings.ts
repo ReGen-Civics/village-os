@@ -50,7 +50,7 @@ import { chargeForPlace, finishRefund, heldSeatValue, refundAllPlaces, releaseCh
 // Village Comms: the one door to the email system. Every call fires after the
 // change it reports is written, and never throws (server/lib/commsSink.ts).
 import { commsSink } from "./commsSink";
-import { closeGathering, lockGathering, revertSeat, type EarlierAnswer } from "../repos/eventPlaces";
+import { closeGathering, dropAnswer, lockGathering, revertSeat, type EarlierAnswer } from "../repos/eventPlaces";
 import { rsvpStatusOf } from "../repos/eventGuests";
 import { forgetWindowMail, meetMeWindowIdsOf } from "../repos/meetMeWindows";
 import { gatheringTriggers } from "../../shared/comms/contracts";
@@ -743,20 +743,12 @@ export async function withdrawRsvp(pool: Pool, eventId: string, userId: string, 
     // Lock order matches rsvp(): events row first, then the charge, then answer rows.
     const [[event]] = await conn.query<any[]>("SELECT id FROM events WHERE id = ? FOR UPDATE", [eventId]);
     charge = await seatChargeFor(conn, eventId, userId, occurrenceKey, true);
-    const [[prior]] = await conn.query<any[]>(
-      "SELECT id, status FROM event_rsvps WHERE event_id = ? AND user_id = ? AND occurrence_key = ?",
-      [eventId, userId, occurrenceKey],
-    );
-    if (!prior) {
-      await conn.rollback();
-    } else {
-      await conn.query("DELETE FROM event_rsvps WHERE id = ?", [prior.id]);
-      const promoted = event && prior.status === "going" ? await promoteWaitlist(conn, eventId, occurrenceKey) : [];
-      if (prior.status === "going") charge = await releaseCharge(conn, charge);
-      answered = true;
-      await conn.commit();
-      await firePromotionSink(promoted);
-    }
+    const prior = await dropAnswer(conn, eventId, userId, occurrenceKey);
+    answered = prior !== null;
+    const promoted = event && prior === "going" ? await promoteWaitlist(conn, eventId, occurrenceKey) : [];
+    if (prior === "going") charge = await releaseCharge(conn, charge);
+    await conn.commit();
+    await firePromotionSink(promoted);
   } catch (err) {
     await conn.rollback();
     throw err;
