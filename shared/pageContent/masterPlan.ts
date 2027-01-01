@@ -25,6 +25,9 @@
  */
 import type { PageSpec } from "./types";
 
+/** One line of text. */
+const ONE_LINE = (key: string, label: string, max: number, fallback: string) => ({ key, label, kind: "text" as const, max, default: fallback });
+
 export const MASTER_PLAN_PAGE: PageSpec = {
   id: "master-plan",
   label: "Master Plan",
@@ -49,9 +52,9 @@ export const MASTER_PLAN_PAGE: PageSpec = {
       label: "Land figures",
       shows: "The row of figures under the top of the page. The figures come from Settings; a figure left blank there hides its tile.",
       fields: [
-        { key: "plannedHomesLabel", label: "Label under planned homes", kind: "text", max: 20, default: "Planned Homes" },
-        { key: "guestRoomsLabel", label: "Label under guest rooms", kind: "text", max: 20, default: "Guest Rooms" },
-        { key: "appraisalLabel", label: "Label under the appraisal", kind: "text", max: 20, default: "Appraised Value" },
+        ONE_LINE("plannedHomesLabel", "Label under planned homes", 20, "Planned Homes"),
+        ONE_LINE("guestRoomsLabel", "Label under guest rooms", 20, "Guest Rooms"),
+        ONE_LINE("appraisalLabel", "Label under the appraisal", 20, "Appraised Value"),
       ],
     },
     {
@@ -60,7 +63,7 @@ export const MASTER_PLAN_PAGE: PageSpec = {
       shows: "The paragraph and the cards describing each part of the land.",
       hideable: true,
       fields: [
-        { key: "heading", label: "Heading", kind: "text", max: 32, default: "Our Vision" },
+        ONE_LINE("heading", "Heading", 32, "Our Vision"),
         {
           key: "body",
           label: "Paragraph under the heading",
@@ -79,7 +82,7 @@ export const MASTER_PLAN_PAGE: PageSpec = {
           titleKey: "title",
           maxItems: 8,
           fields: [
-            { key: "title", label: "Name", kind: "text", max: 32, default: "" },
+            ONE_LINE("title", "Name", 32, ""),
             { key: "description", label: "Description", kind: "long", max: 160, default: "" },
             {
               key: "tags",
@@ -100,7 +103,7 @@ export const MASTER_PLAN_PAGE: PageSpec = {
       shows: "The shaded section with your appraisal from Settings.",
       hideable: true,
       fields: [
-        { key: "heading", label: "Heading", kind: "text", max: 32, default: "Land Valuation" },
+        ONE_LINE("heading", "Heading", 32, "Land Valuation"),
         {
           key: "support",
           label: "Sentence after the appraisal",
@@ -119,7 +122,7 @@ export const MASTER_PLAN_PAGE: PageSpec = {
           default: "",
           optional: true,
         },
-        { key: "pdfLabel", label: "Button label", kind: "text", max: 32, default: "Master Plan PDF" },
+        ONE_LINE("pdfLabel", "Button label", 32, "Master Plan PDF"),
       ],
     },
     {
@@ -128,7 +131,7 @@ export const MASTER_PLAN_PAGE: PageSpec = {
       shows: "The list of phases with a status pill on each, drawn once there is at least one phase.",
       hideable: true,
       fields: [
-        { key: "heading", label: "Heading", kind: "text", max: 32, default: "Development Phases" },
+        ONE_LINE("heading", "Heading", 32, "Development Phases"),
         {
           key: "intro",
           label: "Sentence under the heading",
@@ -148,9 +151,9 @@ export const MASTER_PLAN_PAGE: PageSpec = {
           titleKey: "phase",
           maxItems: 10,
           fields: [
-            { key: "phase", label: "Name", kind: "text", max: 32, default: "" },
-            { key: "items", label: "What it holds", kind: "text", max: 60, default: "" },
-            { key: "status", label: "Status", kind: "text", max: 16, default: "" },
+            ONE_LINE("phase", "Name", 32, ""),
+            ONE_LINE("items", "What it holds", 60, ""),
+            ONE_LINE("status", "Status", 16, ""),
           ],
           default: [],
         },
@@ -162,7 +165,7 @@ export const MASTER_PLAN_PAGE: PageSpec = {
       shows: "The last section of the page. The first button goes to your Events page URL and hides when that is blank.",
       hideable: true,
       fields: [
-        { key: "heading", label: "Heading", kind: "text", max: 40, default: "Be Part of the Vision" },
+        ONE_LINE("heading", "Heading", 40, "Be Part of the Vision"),
         {
           key: "body",
           label: "Sentence under the heading",
@@ -170,8 +173,8 @@ export const MASTER_PLAN_PAGE: PageSpec = {
           max: 180,
           default: "Whether you want to invest, live, work, or create at {village}, there's a place for you in our master plan.",
         },
-        { key: "callLabel", label: "First button (to your Events page)", kind: "text", max: 28, default: "Join Community Call" },
-        { key: "pathLabel", label: "Second button (to the homepage)", kind: "text", max: 28, default: "Choose Your Path" },
+        ONE_LINE("callLabel", "First button (to your Events page)", 28, "Join Community Call"),
+        ONE_LINE("pathLabel", "Second button (to the homepage)", 28, "Choose Your Path"),
       ],
     },
   ],

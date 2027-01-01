@@ -49,6 +49,18 @@ interface AuthContextType {
   updateProfile: (updates: Partial<Omit<User, "id" | "email" | "joinedAt">>) => Promise<void>;
 }
 
+/**
+ * Whose session a token is, or nothing when it does not read: enough to tell two members apart, as
+ * `tokenOwner` does (lib/offlineQueue.ts), without that module on every first page.
+ */
+function ownerOf(token: string): unknown {
+  try {
+    return JSON.parse(atob(token.split(".")[0].replace(/-/g, "+").replace(/_/g, "/"))).userId;
+  } catch {
+    return null;
+  }
+}
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -74,6 +86,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
     }
   }, []);
+
+  /*
+   * ANOTHER TAB CHANGED THE SESSION. Every request reads the stored token, so a page drawn for one
+   * member is read again once the store holds no session or somebody else's. The same member signed in
+   * again keeps the page as it is, with the new token, so nothing half written here is dropped.
+   */
+  useEffect(() => {
+    if (!user) return;
+    const heard = (e: StorageEvent) => {
+      if (e.key !== TOKEN_KEY && e.key !== null) return;
+      const now = authToken();
+      if (now === token) return;
+      if (now && ownerOf(now) === user.id) return setToken(now);
+      forgetChatDrafts();
+      freshPage();
+    };
+    window.addEventListener("storage", heard);
+    return () => window.removeEventListener("storage", heard);
+  }, [user, token]);
 
   async function validateToken(tk: string) {
     try {

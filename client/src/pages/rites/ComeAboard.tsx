@@ -16,6 +16,7 @@ import { useLocation } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { PageLanguageBar } from "@/i18n/PageLanguageBar";
 import { useAuth } from "@/contexts/AuthContext";
+import { keepInvite } from "@/components/auth/GoogleSignInButton";
 import { fetchSignInMethods } from "@/components/auth/signInMethods";
 import { Avatar, Chip, RitesWorld, TopBar } from "@/components/rites/parts";
 import { ritesGet, ritesSend, type PublicView } from "@/components/rites/ritesApi";
@@ -63,6 +64,7 @@ export default function ComeAboard() {
   }, [invite, t]);
 
   const keep = () => {
+    keepInvite(invite);
     try {
       localStorage.setItem(ABOARD_KEPT, JSON.stringify({ doorId: door, why }));
     } catch {

@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: a repeating gathering is changed as a whole, 31 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, confirm before cancelling a repeating gathering"
+msgid "Cancel every evening of \"{gatheringTitle}\", the whole series? Held seat fees go back, and everyone coming is told if gathering emails are on."
+msgstr "¿Cancelar todas las fechas de \"{gatheringTitle}\", la serie completa? Se devuelven las cuotas de lugar retenidas y, si los correos de encuentros están activos, se avisa a quienes vienen."
+
+# needs-native-review: a repeating gathering is changed as a whole, 31 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, confirm before cancelling a gathering"
+msgid "Cancel \"{gatheringTitle}\"? Held seat fees go back, and everyone coming is told if gathering emails are on."
+msgstr "¿Cancelar \"{gatheringTitle}\"? Se devuelven las cuotas de lugar retenidas y, si los correos de encuentros están activos, se avisa a quienes vienen."
+
+# needs-native-review: a repeating gathering is changed as a whole, 31 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, confirm before deleting a repeating gathering"
+msgid "Delete every evening of \"{gatheringTitle}\", the whole series? Answers to it go too."
+msgstr "¿Eliminar todas las fechas de \"{gatheringTitle}\", la serie completa? También se eliminan sus respuestas."
+
+# needs-native-review: a repeating gathering is changed as a whole, 31 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, editing a repeating gathering"
+msgid "You are editing the whole series. Starts and Ends are its first evening."
+msgstr "Está editando la serie completa. El inicio y el final son los de su primera fecha."
+
+# needs-native-review: a repeating gathering is changed as a whole, 31 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, on the card of one evening of a repeating gathering"
+msgid "Edit, Cancel and Delete act on the whole series."
+msgstr "Editar, Cancelar y Eliminar actúan sobre la serie completa."

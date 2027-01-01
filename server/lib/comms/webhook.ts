@@ -220,8 +220,13 @@ export async function applyDeliveryReport(
       const said = text(bounce.message);
       const why = `The provider reported a ${temporary ? "temporary" : "permanent"} bounce${said ? `: ${said}` : "."}`;
       if (rehearsal) return rehearsed("bounced_at", why);
+      if (temporary) {
+        // An email that was delivered stays delivered: a passing bounce after that, such as an answer that somebody is away, lost nothing.
+        const moved = await applyReportStatus(pool, id, { status: "bounced", from: MAY_FOLLOW.bounced.filter((s) => s !== "delivered"), stamp: "bounced_at", lastError: why, providerMessageId });
+        if (!moved) await note(null, why);
+        return { outcome: "bounced_temporary", messageId: id };
+      }
       await move("bounced", "bounced_at", why);
-      if (temporary) return { outcome: "bounced_temporary", messageId: id };
       await suppress("bounced", why);
       return { outcome: "bounced_suppressed", messageId: id };
     }

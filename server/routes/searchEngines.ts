@@ -25,7 +25,7 @@ import { boolVar } from "../lib/variables";
 import { pageBehindEntrance } from "../../shared/entrance";
 
 export interface SearchEngineDeps {
-  /** The address this request came in on: its Host header, never X-Forwarded-Host (server/index.ts, requestOrigin). */
+  /** The address this request came in on: its Host header, never X-Forwarded-Host (server/lib/requestOrigin.ts). */
   origin(req: Request): string;
   /** Where this module's log lines go. server/index.ts passes none, and they go to the console. */
   say?: (line: string) => void;

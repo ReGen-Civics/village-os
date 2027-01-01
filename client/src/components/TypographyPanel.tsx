@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { announceThemeChange } from "@/lib/liveTheme";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { changedKeys } from "@/lib/unsavedChanges";
 import { FONT_CATALOG, offeringsFor, type FontRole } from "@shared/fontCatalog";
 import { i18n, type MessageDescriptor } from "@lingui/core";
@@ -115,7 +116,7 @@ export default function TypographyPanel({ password }: { password: string }) {
       });
       if (!res.ok) return { ok: false, reason: t({ message: "The server did not accept the typography.", context: "admin typography, a save the server refused" }) };
       const data = await res.json();
-      setTheme(data.brand?.theme ?? next);
+      setTheme(keepTyped<ThemeFields | null>(next, data.brand?.theme ?? next));
       setSaved(data.brand?.theme ?? next);
       announceThemeChange();
       return { ok: true };

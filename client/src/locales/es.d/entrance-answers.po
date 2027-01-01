@@ -1,0 +1,112 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "We could not confirm you are a person. Try the check again."
+msgstr "No pudimos confirmar que usted es una persona. Intente la verificación otra vez."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "The check that you are a person is not answering right now. Try again in a moment."
+msgstr "La verificación de que usted es una persona no responde en este momento. Intente de nuevo en un momento."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That code has run out. Ask for a new one."
+msgstr "Ese código ya venció. Pida uno nuevo."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "Too many wrong tries for this code. Ask for a new one."
+msgstr "Demasiados intentos con este código. Pida uno nuevo."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "Give the first code a moment to arrive, then ask again."
+msgstr "Espere un momento a que llegue el primer código y luego pida otro."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That code has been used. Ask for a new one."
+msgstr "Ese código ya se usó. Pida uno nuevo."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That code is not right. {left} more tries."
+msgstr "Ese código no es correcto. Le quedan {left} intentos."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That code is not right. One more try, then you will need a new one."
+msgstr "Ese código no es correcto. Le queda un intento; después necesitará un código nuevo."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That email domain does not receive mail. Check the part after the @."
+msgstr "Ese dominio no recibe correo. Revise la parte después de la @."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "Enter the portal first."
+msgstr "Primero entre al portal."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That link does not look right. Paste a web address or a handle such as @yourname."
+msgstr "Ese enlace no parece correcto. Pegue una dirección web o un usuario como @sunombre."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "Tell us your name."
+msgstr "Díganos su nombre."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "We cannot send email right now. Try again later."
+msgstr "No podemos enviar correos en este momento. Intente más tarde."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That looks like a throwaway inbox. Use an address you read, so we can reach you."
+msgstr "Esa dirección parece temporal. Use una que usted lea, para que podamos escribirle."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That was quicker than a person types. Take a breath and press Enter again."
+msgstr "Eso fue más rápido de lo que escribe una persona. Respire y presione Entrar otra vez."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That is a lot of codes for one hour. Try again later."
+msgstr "Son muchos códigos para una hora. Intente más tarde."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "Too many entries from this connection. Try again in an hour."
+msgstr "Demasiadas entradas desde esta conexión. Intente de nuevo en una hora."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That WhatsApp number does not look right. Digits, spaces and a leading + are fine."
+msgstr "Ese número de WhatsApp no parece correcto. Puede llevar dígitos, espacios y un + al inicio."

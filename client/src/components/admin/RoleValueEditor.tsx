@@ -14,6 +14,7 @@
  */
 import { lazy, Suspense, useState } from "react";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { Trans, useLingui } from "@lingui/react/macro";
 import WorkValueEditor, { draftFrom, draftToBody, usePayOptions, type WorkValueDraft } from "@/components/WorkValueEditor";
 import type { TokenAmount } from "@shared/workValue";
@@ -48,7 +49,7 @@ export default function RoleValueEditor({
     if (!body.ok) return { ok: false, reason: body.error };
     const ok = await call(`/admin/org/roles/${role.id}`, { valueMinor: body.valueMinor, valueTokens: body.valueTokens, cashMinor: body.cashMinor }, "PUT");
     if (!ok) return { ok: false, reason: t({ message: "That did not save. The reason is in the note above.", context: "RoleValueEditor, refused" }) };
-    setDraft(null);
+    setDraft(keepTyped(draft, null));
     onSaved();
     return { ok: true };
   };

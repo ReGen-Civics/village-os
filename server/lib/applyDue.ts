@@ -1160,6 +1160,11 @@ export const MOMENT_TYPE: Readonly<Record<StewardMoment, string>> = {
  * In-app through the notification spine, to every seated steward, naming the
  * proposal and the instant. The email hook is the spine's own cadence, so a
  * lane wiring email for governance wires it there rather than here.
+ *
+ * A dedupe key is unique across every member's notices, so it names the
+ * steward: one notice per steward, ballot and moment, and one for a steward who
+ * holds two seats. A reopened window is a new window, so the moments inside it
+ * are told again: those keys name the instant too.
  */
 export async function tellStewards(deps: LandingDeps, b: BallotRow, landsAt: Date, moment: StewardMoment): Promise<number> {
   /*
@@ -1176,6 +1181,7 @@ export async function tellStewards(deps: LandingDeps, b: BallotRow, landsAt: Dat
     ? `It takes effect at ${landsAt.toISOString()}. This decision is about what a steward may stop, so no steward may stop it, and it lands when the window shuts.`
     : `It takes effect at ${landsAt.toISOString()} unless you stop it before then, with a reason the village can read.`;
   const seated = (await stewardsSeated(deps.pool, nowOf(deps))).filter((h) => !h.lapsed);
+  const occurrence = moment === "reopened" || moment === "halfway" || moment === "two_hours" ? `${moment}@${landsAt.getTime()}` : moment;
   for (const holding of seated) {
     await deps.notify({
       userId: holding.userId,
@@ -1183,7 +1189,7 @@ export async function tellStewards(deps: LandingDeps, b: BallotRow, landsAt: Dat
       title: titles[moment](b.title),
       body,
       link: `/governance/decisions/${b.id}`,
-      dedupeKey: `bal:${b.id}:veto-window:${moment}`,
+      dedupeKey: `bal:${b.id}:veto-window:${occurrence}:${holding.userId}`,
     });
   }
   return seated.length;

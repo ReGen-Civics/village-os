@@ -54,9 +54,9 @@ export default function EntranceCode({ sentTo, next, onChangeEmail, backdrop = n
     setMessage(null);
     try {
       const res = await fetch("/api/entrance/code", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: clean }) });
-      const body = (await res.json().catch(() => null)) as { message?: string; token?: string } | null;
+      const body = (await res.json().catch(() => null)) as { error?: string; code?: string; message?: string; token?: string } | null;
       if (!res.ok) {
-        setMessage({ tone: "alert", text: body?.message ?? t({ message: "That did not go through. Try again in a moment.", context: "portal entrance: a generic failure" }) });
+        setMessage({ tone: "alert", text: (body?.code ? body.error : body?.message) ?? t({ message: "That did not go through. Try again in a moment.", context: "portal entrance: a generic failure" }) });
         return;
       }
       // An address that already had an account is signed in by its code.
@@ -74,9 +74,9 @@ export default function EntranceCode({ sentTo, next, onChangeEmail, backdrop = n
     setMessage(null);
     try {
       const res = await fetch("/api/entrance/code/resend", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
-      const body = (await res.json().catch(() => null)) as { message?: string } | null;
+      const body = (await res.json().catch(() => null)) as { error?: string; code?: string; message?: string } | null;
       if (!res.ok) {
-        setMessage({ tone: "alert", text: body?.message ?? t({ message: "That did not go through. Try again in a moment.", context: "portal entrance: a generic failure" }) });
+        setMessage({ tone: "alert", text: (body?.code ? body.error : body?.message) ?? t({ message: "That did not go through. Try again in a moment.", context: "portal entrance: a generic failure" }) });
         return;
       }
       setWaitUntil(Date.now() + RESEND_AFTER_MS);

@@ -1054,6 +1054,16 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const form = await call("GET", `/api/open-proposals/form?link=${encodeURIComponent(token)}`, undefined, null);
       expect(form.status).toBe(200);
       expect(form.body.open).toBe(true);
+      // Sent through that link and confirmed, the full answers are on the desk, and the conversation is as it was.
+      const from = state.sent.length;
+      const whole = await call("POST", "/api/open-proposals", { link: token, name: "Rowan Field", email: "talk@example.test", why: "The gate is always shut.", aim: "The gate opens at dawn.", roles: [{ roleId: gate, note: "" }] }, null);
+      expect(whole.status, JSON.stringify(whole.body)).toBe(200);
+      const confirmMail = state.sent[from];
+      expect((await call("POST", "/api/open-proposals/confirm", { token: tokenOf(confirmMail) }, null)).status).toBe(200);
+      const wholeId = confirmMail.idempotencyKey.split(":")[1];
+      expect((await page(wholeId, FOUNDER.id)).body.proposal).toMatchObject({ kind: null, you: { mayAdopt: true } });
+      expect((await readOpenProposal(pool, wholeId))?.body.aim).toBe("The gate opens at dawn.");
+      expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
       // CONTROL: a full application makes no such link.
       const full = await confirmed("fullapp@example.test");
       expect((await call("POST", fullProposalLinkPath(full.id), {}, FOUNDER.id)).status).toBe(409);
@@ -1441,6 +1451,35 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
         await loadModuleSettings(pool);
         // The tests below count what Rowan has.
         await q("DELETE FROM org_role_assignments WHERE org_role_id = 'opd-role-spring'");
+        await q("DELETE FROM seat_applications WHERE candidate_user_id = ?", [HAS.id]);
+      }
+    });
+
+    it("an adoption whose place could not be made leaves no decision for the applicant's page to read, and a later one is the decision", async () => {
+      const field = await createOrgRole(pool, { id: "opd-role-field", name: "Field Keeper", seats: 4, circleId: "c-land" });
+      // An application of theirs for the same role already waits, so the place cannot be made.
+      const at = new Date();
+      const made = await prepareApplication({
+        candidateUserId: HAS.id, proposedBy: HAS.id, startsAt: null, startsNoEarlierThan: at, seatNames: ["Field Keeper"], calendar: calendar(), now: at, supersedes: null,
+        input: { seatIds: [field], note: null, deliverables: null, supersedesId: null, answers: null, settings: { v: 1, pay: { kind: "fixed", currency: "XTS", amountMinor: 4321000, per: "moon" } } as any },
+      });
+      if (!made.ok) throw new Error(JSON.stringify(made.body));
+      await inApplicationTransaction(pool, (conn) => writeApplicationOn(conn, made.app, "awaiting-holder", { candidateAligns: true }));
+      const decidedSteps = (ref: string) => q("SELECT JSON_UNQUOTE(JSON_EXTRACT(detail_json, '$.how')) AS how FROM application_steps WHERE application_ref = ? AND kind = 'decided'", [ref]);
+      try {
+        const { id } = await confirmed(HAS.email, [field]);
+        const tried = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
+        expect([tried.status, tried.body.error]).toEqual([409, DECIDE_WORDS.pending]);
+        expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
+        expect(await decidedSteps(id)).toEqual([]);
+        // CONTROL: once nothing waits, the same press decides, and the step says so.
+        await q("DELETE FROM seat_applications WHERE id = ?", [made.app.row.id]);
+        const on = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
+        expect(on.status, JSON.stringify(on.body)).toBe(200);
+        expect(await decidedSteps(id)).toEqual([{ how: "adopted" }]);
+      } finally {
+        // The tests below count what Rowan has.
+        await q("DELETE FROM org_role_assignments WHERE org_role_id = 'opd-role-field'");
         await q("DELETE FROM seat_applications WHERE candidate_user_id = ?", [HAS.id]);
       }
     });

@@ -25,6 +25,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { HelperStatus } from "@shared/adminHelper";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import ConnectorSetupPanel from "@/components/agent/ConnectorSetupPanel";
 import SetupSection from "./SetupSection";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
@@ -107,7 +108,7 @@ export default function GuideSetupStep({
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) return { ok: false, reason: refusal(d, t({ message: "The key was not saved.", context: "setup guide step, save refused" })) };
-      setKey("");
+      setKey(keepTyped(key, ""));
       // `asked`: the change went to the village rather than straight in. Say so, in the server's words.
       if (d?.asked) setNote(String(d.message ?? ""));
       else setKeySaved(true);
