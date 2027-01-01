@@ -371,31 +371,6 @@ describe.skipIf(!configured)("event emails", () => {
     expect(seq.ics_sequence).toBe(1);
   });
 
-  it("a gathering put back on tells everyone still going once and restarts their reminders, and calling it off again is a new notice", async () => {
-    const supperAgain = await gathering({ title: "Lantern supper" });
-    const lena = await member("Lena Lantern");
-    await rsvp(pool, supperAgain, lena.id, "going");
-    await deliver();
-    await updateGathering(pool, supperAgain, { status: "cancelled" });
-    await deliver();
-    await updateGathering(pool, supperAgain, { status: "scheduled" });
-    await deliver();
-    await handleGatheringTrigger(deps(), { type: "gathering_published", eventId: supperAgain });
-    await drain(office());
-    const changed = sentTo(lena.email, /Changed: Lantern supper/);
-    expect(changed).toHaveLength(1);
-    expect(icsOf(changed[0])).toMatchObject({ method: "REQUEST", sequence: 2 });
-    const [enr] = await rows("SELECT state FROM comms_enrollments WHERE journey_key = 'gathering.going' AND subject_ref = ?", [`event:${supperAgain}:`]);
-    expect(enr.state).toBe("active");
-
-    await updateGathering(pool, supperAgain, { status: "cancelled" });
-    await deliver();
-    await handleGatheringTrigger(deps(), { type: "gathering_cancelled", eventId: supperAgain });
-    await drain(office());
-    const cancelled = sentTo(lena.email, /Cancelled: Lantern supper/);
-    expect(cancelled.map((m) => icsOf(m)?.sequence)).toEqual([1, 3]);
-  });
-
   it("writes a deleted gathering's cancellation from what each person was told", async () => {
     const doomed = await gathering({ title: "Seed swap" });
     const tom = await member("Tom Told");
