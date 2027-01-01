@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ADMIN_LOOK_KEY } from "@/components/admin/adminLook";
 import { DEFAULT_MODE, FOLLOW_DEVICE, MODES_LIVE, MODE_KEY, VILLAGE_MODE_ATTR, applyMode, resolveMode } from "./colourMode";
 
 const shell = readFileSync(path.resolve(__dirname, "../../index.html"), "utf8");
@@ -18,10 +19,10 @@ function prefers(scheme: "dark" | "light" | null) {
   window.matchMedia = vi.fn((q: string) => ({ matches: scheme !== null && q.includes(scheme) })) as unknown as typeof window.matchMedia;
 }
 
-function runShellScript(live: boolean, device: boolean) {
+function runShellScript(live: boolean, device: boolean, pathname = "/") {
   const src = firstPaint.replace(/var live = (true|false)/, `var live = ${live}`).replace(/device = (true|false)/, `device = ${device}`);
   // The shell's own script, run in a sandbox that holds only what it reads.
-  vm.runInNewContext(src, { localStorage: window.localStorage, matchMedia: window.matchMedia, document });
+  vm.runInNewContext(src, { localStorage: window.localStorage, matchMedia: window.matchMedia, document, location: { pathname } });
 }
 
 beforeEach(() => {
@@ -117,5 +118,20 @@ describe("the first-paint script in client/index.html agrees with colourMode.ts"
     const want = resolveMode(live, follow);
     runShellScript(live, follow);
     expect(document.documentElement.getAttribute("data-mode")).toBe(want);
+  });
+
+  it("on /admin wears Admin's own look (components/admin/adminLook.ts): night, or the light look kept on this device", () => {
+    for (const site of ["light", "dark"]) {
+      localStorage.setItem(MODE_KEY, site);
+      for (const [look, want] of [[null, "dark"], ["night", "dark"], ["day", "light"]] as const) {
+        localStorage.removeItem(ADMIN_LOOK_KEY);
+        if (look) localStorage.setItem(ADMIN_LOOK_KEY, look);
+        for (const [at, mode] of [["/admin", want], ["/admin/", want], ["/", site], ["/administer", site]]) {
+          runShellScript(true, false, at);
+          expect(document.documentElement.getAttribute("data-mode"), `${site}, ${look}, ${at}`).toBe(mode);
+        }
+      }
+      expect(localStorage.getItem(MODE_KEY)).toBe(site);
+    }
   });
 });

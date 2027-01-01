@@ -12,6 +12,7 @@ import http from "node:http";
 import express from "express";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { register } from "./gardenVitals";
+import { ADMIN_PLACES } from "../../shared/adminTabs";
 import { FALLBACK_READS, GARDEN_VITALS, VITAL_ROUTES, type ServerVitalId, type VitalRoute } from "../../shared/gardenVitals";
 
 type Answer = { status: number; body: unknown };
@@ -54,6 +55,12 @@ let override: Partial<Record<VitalRoute, Answer>> = {};
 const seen: Array<{ who: string; path: string }> = [];
 const agents = new Set(["agent-account"]);
 let aiApproved = false;
+/** What the platform answers to "who holds this power" (GET /api/village/powers). */
+const HELD: Answer = { status: 200, body: { powers: [
+  { capability: "cash.pay", holders: [{ role: "Treasury", people: ["Rick"], byDefault: false }] },
+  { capability: "comms.manage", holders: [{ role: "Steward Circle", people: ["Sam"], byDefault: true }] },
+] } };
+let powers: Answer = HELD;
 
 let rooms: http.Server;
 let app: http.Server;
@@ -64,6 +71,7 @@ beforeAll(async () => {
   fake.use((req, res) => {
     const who = String(req.headers.authorization ?? "").replace("Bearer ", "");
     seen.push({ who, path: req.path });
+    if (req.path === "/api/village/powers") return void res.status(powers.status).json(powers.body);
     const r = routeOfPath[req.path];
     // "closed" is a person every room refuses; the applicant doors refuse an agent account themselves too.
     const a = !r ? REFUSED : who === "closed" ? REFUSED : (override[r] ?? HAPPY[r]);
@@ -93,6 +101,7 @@ beforeAll(async () => {
       return agents.has(id);
     },
     applicantDataOpen: async () => aiApproved,
+    readsNames: async (u: { id: unknown }) => u.id !== "newcomer",
   } as any);
   app = await new Promise<http.Server>((ok) => {
     const s = vitals.listen(0, () => ok(s));
@@ -302,5 +311,43 @@ describe("investors: the keys decide, the answers when the keys cannot be read (
     } finally {
       override = {};
     }
+  });
+});
+
+describe("who holds each building", () => {
+  const holdersAs = async (who: string) => {
+    const r = await fetch(`${base}/api/garden/holders`, { headers: who ? { authorization: `Bearer ${who}` } : {} }); // module-review-ok: a test calling its own local server, never an outside host
+    return { status: r.status, body: await r.json() };
+  };
+
+  it("names every place's roles and people to a member, from the platform's own answer read as that member", async () => {
+    powers = HELD;
+    seen.length = 0;
+    const { status, body } = await holdersAs("ana");
+    expect(status).toBe(200);
+    expect(seen).toEqual([{ who: "ana", path: "/api/village/powers" }]);
+    expect(Object.keys(body.places).sort()).toEqual([...ADMIN_PLACES].sort());
+    expect(body.places.store).toEqual({ roles: [{ role: "Treasury", people: ["Rick"], byDefault: false }], byDefaultOnly: false });
+    // The gap: only a founding group looks after it.
+    expect(body.places.tower).toEqual({ roles: [{ role: "Steward Circle", people: ["Sam"], byDefault: true }], byDefaultOnly: true });
+  });
+
+  it("names nobody to a person who may not read the holders' names, and answers no visitor", async () => {
+    powers = HELD;
+    const { status, body } = await holdersAs("newcomer");
+    expect(status).toBe(200);
+    expect(body.places.store.roles).toEqual([{ role: "Treasury", people: [], byDefault: false }]);
+    expect(JSON.stringify(body)).not.toMatch(/Rick|Sam/);
+    seen.length = 0;
+    expect((await holdersAs("")).status).toBe(401);
+    expect(seen).toEqual([]);
+  });
+
+  it("never says a building is held by nobody when the answer did not arrive", async () => {
+    for (const a of [BROKEN, REFUSED, { status: 200, body: {} }]) {
+      powers = a;
+      expect(await holdersAs("ana")).toEqual({ status: 502, body: { error: "unreadable" } });
+    }
+    powers = HELD;
   });
 });

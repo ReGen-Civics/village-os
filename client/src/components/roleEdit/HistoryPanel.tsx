@@ -38,12 +38,12 @@ export default function HistoryPanel({ roleId, onReverted }: { roleId: string; o
     if (again.ok) setEntries(again.data.entries);
   };
 
-  if (error && !entries) return <p role="alert" className="text-sm font-semibold text-coral">{error}</p>;
+  if (error && !entries) return <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>;
   if (!entries) return <p role="status" className={LEDE}><Trans context="role editor history">Reading the history</Trans></p>;
   if (!entries.length) return <p className={LEDE}><Trans context="role editor history">No changes have been recorded on this role yet.</Trans></p>;
   return (
     <div className="space-y-2">
-      {error && <p role="alert" className="text-sm font-semibold text-coral">{error}</p>}
+      {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
       <ul className="space-y-2">
         {entries.map((e) => (
           <li key={e.draftId} className="rounded-lg border border-border p-3 text-sm" data-reverted={e.status === "reverted" ? "true" : "false"}>

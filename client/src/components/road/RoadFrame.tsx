@@ -128,16 +128,6 @@ function RoadHome({ view, words, village, listed, go }: { view: RoadView; words:
         </div>
       </header>
 
-      {/* The exits carry their own inner padding; the row steps back by it, so their words line up with the page's. */}
-      <p className="-ml-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <a href={oldPageHref(OLD_LAUNCH_PATH)} className={GARDEN_EXIT} data-road-old="launch">
-          <Trans context="road to launch, the way to the old launch page">See the old launch page</Trans>
-        </a>
-        <a href={oldPageHref(OLD_SETUP_PATH)} className={GARDEN_EXIT} data-road-old="setup">
-          <Trans context="road to launch, the way to the old setup game">See the old setup game</Trans>
-        </a>
-      </p>
-
       <WaitingKeysHere />
 
       <div role="group" aria-label={t({ message: "How the road is shown", context: "road to launch, the view switch" })} className="flex flex-wrap items-center gap-2">
@@ -176,6 +166,16 @@ function RoadHome({ view, words, village, listed, go }: { view: RoadView; words:
           ))}
         </KitList>
       )}
+
+      {/* THE OLD PAGES, AT THE ROAD'S FOOT (the coordinator, 23 Dec 2026): the fourteen stones come first. The exits carry their own inner padding; the row steps back by it, so their words line up with the page's. */}
+      <p className="-ml-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <a href={oldPageHref(OLD_LAUNCH_PATH)} className={GARDEN_EXIT} data-road-old="launch">
+          <Trans context="road to launch, the way to the old launch page">See the old launch page</Trans>
+        </a>
+        <a href={oldPageHref(OLD_SETUP_PATH)} className={GARDEN_EXIT} data-road-old="setup">
+          <Trans context="road to launch, the way to the old setup game">See the old setup game</Trans>
+        </a>
+      </p>
     </section>
   );
 }

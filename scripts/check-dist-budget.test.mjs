@@ -363,8 +363,8 @@ check("with the dial off, nothing /admin can fetch holds a garden module, static
   admin.modules["client/src/components/admin/fire/place.ts"] = 200;
   assert.deepStrictEqual(gardenOnDialOffLoad(g), []);
   // The pages drawn inside their place (gardenOutside/): OutsideRow rode in the shared lazy group every /admin viewer opens,
-  // so it was fetched with the dial off. In that group it is named; behind its own door it is not; the address helper
-  // Admin reads with the dial off stays allowed.
+  // so it was fetched before the garden was drawn. In that group it is named; behind its own door it is not; the address helper
+  // Admin reads first stays allowed.
   admin.modules["client/src/components/admin/gardenOutside/outsideAddress.ts"] = 600;
   assert.deepStrictEqual(gardenOnDialOffLoad(g), []);
   g.chunks.push({ file: "assets/lazy-admin-Admin.js", isEntry: false, facade: null, imports: [], dynamicImports: [], modules: { "client/src/components/admin/AdminHelperPanel.tsx": 4000, "client/src/components/admin/gardenOutside/OutsideRow.tsx": 1800 } });

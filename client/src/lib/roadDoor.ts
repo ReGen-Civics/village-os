@@ -67,13 +67,11 @@ export type DoorDial = "on" | "off" | "unknown";
  * The village's switch for an admin: "unknown" until the read answers on a device that never kept one. The answer is
  * kept under the garden's own key, as the garden's reader keeps it, so the next page opens on it at once.
  */
-export function useDoorDial(admin: boolean, opts: { trustKeptOff?: boolean } = {}): DoorDial {
-  // A kept "off" is trusted by the old pages (they draw as today either way) and not by the road, which would
-  // otherwise send a person away on yesterday's answer: the road waits for the read.
-  const trustKeptOff = opts.trustKeptOff !== false;
+export function useDoorDial(admin: boolean): DoorDial {
+  // A kept "off" is trusted here: the old pages draw as today either way. The road reads the switch again (AdminRoad.tsx).
   const [dial, setDial] = useState<DoorDial>(() => {
     const kept = storedText("local", DOOR_DIAL_KEPT);
-    return kept === "1" ? "on" : kept === "0" && trustKeptOff ? "off" : "unknown";
+    return kept === "1" ? "on" : kept === "0" ? "off" : "unknown";
   });
   useEffect(() => {
     if (!admin) return;

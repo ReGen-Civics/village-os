@@ -951,8 +951,6 @@ describe("the speaking dial, and the garden's own lines in both forms", () => {
       <div>
         <p data-testid="setting">{dial.speaking}</p>
         <p data-testid="band">{words.band({ village, needing })}</p>
-        <p data-testid="legend">{words.legend}</p>
-        <p data-testid="unbuilt">{words.unbuilt}</p>
         <button type="button" aria-pressed={dial.quiet} onClick={() => dial.setQuiet(!dial.quiet)}>
           Brief and quiet
         </button>
@@ -976,8 +974,6 @@ describe("the speaking dial, and the garden's own lines in both forms", () => {
   it("WARM AND PLAIN: the band names the village, the part of the day and how many places need the person", () => {
     show(<Probe />);
     expect(text("band")).toBe("North Wind tonight: four places need you.");
-    expect(text("legend")).toBe("A lit lantern marks a place that needs you.");
-    expect(text("unbuilt")).toBe("A place under scaffolding is not set up yet.");
   });
 
   it("takes the part of the day from the clock: morning from five, afternoon from noon, evening from five", () => {
@@ -1018,8 +1014,6 @@ describe("the speaking dial, and the garden's own lines in both forms", () => {
     expect(text("setting")).toBe("quiet");
     expect(screen.getByRole("button", { name: "Brief and quiet" }).getAttribute("aria-pressed")).toBe("true");
     expect(text("band")).toBe("4 places need you.");
-    expect(text("legend")).toBe("Lit: needs you.");
-    expect(text("unbuilt")).toBe("Scaffolding: not set up.");
     toggle();
     expect(text("setting")).toBe("decisions");
     expect(text("band")).toBe("North Wind tonight: four places need you.");
@@ -1481,8 +1475,8 @@ describe("a real lantern is never mistaken for a painted one", () => {
       expect(lantern.className.trim(), String(waiting)).toBe("gd-lantern");
       page.unmount();
     }
-    // The stylesheet draws those two and no third: the lantern, and the lantern lit.
-    expect(GARDEN_RULES.filter((r) => r.selector.includes(".gd-lantern")).map((r) => r.selector)).toEqual([".gd-lantern", '.gd-lantern[data-lit="true"]']);
+    // The stylesheet draws those two and no third: the lantern, the lantern lit, and the lit one's flame by day.
+    expect(GARDEN_RULES.filter((r) => r.selector.includes(".gd-lantern")).map((r) => r.selector)).toEqual([".gd-lantern", '.gd-lantern[data-lit="true"]', ':root[data-admin-look="day"] .gd-lantern[data-lit="true"]']);
   });
 
   it("says its state in words: lit in the place's name, dark in its description", () => {
@@ -1689,6 +1683,55 @@ describe("the way to the old admin dashboard, and back", () => {
 });
 
 /**
+ * WHO HOLDS EACH BUILDING (Rye, 28 Nov 2026: "name the roles (and the people in parentheses next to the role name) over
+ * every building when we hover over it or click on it in mobile so we can 1. see who's holding things but also 2. see
+ * what gaps there"). An open place says it too, and it stays the door it was.
+ */
+describe("who holds an open place", () => {
+  const treasury = { roles: [{ role: "Treasury", people: ["Rick"] }], byDefaultOnly: false };
+  const line = (el: Element) => el.querySelector<HTMLElement>(".gd-held");
+
+  it("names its roles with their people, heard with its description, and is still the one door it was", () => {
+    const onOpen = vi.fn();
+    show(<Place place="store" onOpen={onOpen} holders={treasury} />);
+    const door = screen.getByRole("button", { name: "The Store" });
+    expect(line(door)?.textContent).toBe("Held by Treasury (Rick).");
+    expect(describedBy(door)).toContain(line(door));
+    // It is part of the door: a press on it, like a press on the painting, opens the place at once.
+    fireEvent.click(line(door)!);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it("says the gap: what no role holds by name yet, whole or in part", () => {
+    show(
+      <>
+        <Place place="hall" href="/h" holders={{ roles: [{ role: "Steward Circle", people: ["Sam"], byDefault: true }], byDefaultOnly: true }} />
+        <Place place="store" href="/s" holders={{ roles: [{ role: "Treasury", people: ["Rick"], byDefault: false }, { role: "Steward Circle", people: ["Sam"], byDefault: true }], byDefaultOnly: false }} />
+        <Place place="nest" href="/n" holders={{ roles: [], byDefaultOnly: false }} />
+      </>,
+    );
+    expect(line(screen.getByRole("link", { name: "The Hall" }))?.textContent).toBe("Held by default: Steward Circle (Sam). Nobody holds this place by name yet.");
+    expect(line(screen.getByRole("link", { name: "The Store" }))?.textContent).toBe("Held by Treasury (Rick). The rest is with Steward Circle (Sam) until it is handed on.");
+    expect(line(screen.getByRole("link", { name: "The Macaw Nest" }))?.textContent).toBe("Nobody holds this place yet.");
+  });
+
+  it("says nothing where the answer was not read, never that nobody holds it", () => {
+    show(<Place place="store" href="/s" />);
+    expect(line(document.body)).toBeNull();
+  });
+
+  it("stands over the building on the map, out of sight until the place is pointed at, and lets a press through", () => {
+    const rule = (selector: string) => GARDEN_RULES.filter((r) => r.selector === selector).map((r) => r.body).join(";");
+    const plate = rule('.gd-place[data-lens="grounds"] .gd-held');
+    expect(plate).toMatch(/position:\s*absolute/);
+    expect(plate).toMatch(/pointer-events:\s*none/);
+    expect(plate).toMatch(/visibility:\s*hidden/);
+    // Where the places are rows (a phone, the Desk) it is simply there: nothing hides it and no tap is spent on it.
+    expect(rule(".gd-held")).not.toMatch(/visibility|display:\s*none|position/);
+  });
+});
+
+/**
  * A PLACE CLOSED TO YOU (Rye, 28 Nov 2026). The garden opens for people who hold some powers, and a place they hold
  * no power in is closed to them: the painting stays, it is no door, it never shows a lantern, and it says who holds it.
  */
@@ -1734,30 +1777,28 @@ describe("a place closed to you", () => {
     const line = heldLine(place)!;
     expect(line.textContent).toBe("Held by Treasurer (Rick) and Archivist (Jess and Sam).");
     expect(describedBy(place)).toEqual([line]);
-    expect(line.hidden).toBe(true);
+    expect(place.getAttribute("data-open")).toBe("false");
     fireEvent.focus(place);
-    expect(line.hidden).toBe(false);
+    expect(place.getAttribute("data-open")).toBe("true");
     fireEvent.blur(place);
-    expect(line.hidden).toBe(true);
+    expect(place.getAttribute("data-open")).toBe("false");
   });
 
   it("shows the line on hover and on a tap, and Escape hides it", () => {
     show(<Place place="store" closed holders={byName} />);
     const place = closedPlace();
-    const line = heldLine(place)!;
     fireEvent.mouseEnter(place);
-    expect(line.hidden).toBe(false);
+    expect(place.getAttribute("data-open")).toBe("true");
     fireEvent.mouseLeave(place);
-    expect(line.hidden).toBe(true);
+    expect(place.getAttribute("data-open")).toBe("false");
     fireEvent.click(place);
-    expect(line.hidden).toBe(false);
     expect(place.getAttribute("data-open")).toBe("true");
     fireEvent.keyDown(place, { key: "Escape" });
-    expect(line.hidden).toBe(true);
+    expect(place.getAttribute("data-open")).toBe("false");
     fireEvent.click(place);
-    expect(line.hidden).toBe(false);
+    expect(place.getAttribute("data-open")).toBe("true");
     fireEvent.click(place);
-    expect(line.hidden).toBe(true);
+    expect(place.getAttribute("data-open")).toBe("false");
   });
 
   it("says the gap where only founders or stewards hold it by default", () => {
@@ -1792,6 +1833,15 @@ describe("a place closed to you", () => {
     expect(heldLine(screen.getByRole("group", { name: "The Hall, closed to you" }))?.textContent).toBe("Holders: Treasurer (Rick).");
   });
 
+  it("opens to its Ask button on hover, focus and a tap even where the shell knows nobody to name", () => {
+    show(<Place place="store" closed onAsk={() => {}} />);
+    const place = closedPlace();
+    expect(heldLine(place)).toBeNull();
+    expect(place.getAttribute("data-open")).toBe("false");
+    fireEvent.focus(place);
+    expect(place.getAttribute("data-open")).toBe("true");
+  });
+
   it("carries the Ask button only when the shell passes onAsk, and pressing it neither opens nor hides the line", () => {
     const onAsk = vi.fn();
     const { rerender } = show(<Place place="store" closed holders={byName} />);
@@ -1806,18 +1856,19 @@ describe("a place closed to you", () => {
     const ask = screen.getByRole("button", { name: "Ask to hold this" });
     fireEvent.click(ask);
     expect(onAsk).toHaveBeenCalledTimes(1);
-    expect(heldLine(closedPlace())?.hidden).toBe(true);
+    expect(closedPlace().getAttribute("data-open")).toBe("false");
     // Focus moving from the place onto its own button keeps the line showing.
     fireEvent.focus(closedPlace());
     fireEvent.blur(closedPlace(), { relatedTarget: ask });
-    expect(heldLine(closedPlace())?.hidden).toBe(false);
+    expect(closedPlace().getAttribute("data-open")).toBe("true");
   });
 
   it("never carries the Ask button on an open place", () => {
     show(<Place place="store" href="/admin/cash" onAsk={() => {}} holders={byName} />);
-    expect(screen.getByRole("link", { name: "The Store" })).toBeTruthy();
+    const link = screen.getByRole("link", { name: "The Store" });
     expect(screen.queryByRole("button", { name: "Ask to hold this" })).toBeNull();
-    expect(document.querySelector(".gd-held")).toBeNull();
+    // Who holds it is said on an open place as well: part of the link, so a press on it opens the place.
+    expect(heldLine(link)?.textContent).toBe("Held by Treasurer (Rick).");
   });
 
   it("leaves an open place exactly as it was", () => {

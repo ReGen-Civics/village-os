@@ -45,6 +45,7 @@ export const PLACE: PlaceMeta = {
   // Rye, 29 Nov 2026, answering the regroup's second reading ("yes"): the Fire's plaque says "What needs you, and what
   // was decided". The same words and catalogue entry as the garden's own table (garden/places.ts).
   subtitle: msg({ message: "What needs you, and what was decided", context: "garden place, what it holds" }),
+  rail: msg({ message: "Find", context: "admin garden, a phone: the button that opens a place's own finder and side tools" }),
 };
 
 /** The Fire's view keys, as the address names them. */

@@ -29,4 +29,5 @@ export const PLACE: PlaceMeta = {
   // tabs open as always.
   serves: { modules: "shelf", variables: "dials" },
   subtitle: msg({ message: "What the village runs", context: "greenhouse, the place's line" }),
+  rail: msg({ message: "Find", context: "admin garden, a phone: the button that opens a place's own finder and side tools" }),
 };

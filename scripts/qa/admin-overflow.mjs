@@ -3,11 +3,10 @@
 // E10 (2026-10-31): ten admin tabs scrolled the whole page sideways at 390px, each for its
 // own small reason (a select as wide as its longest option, a flex-1 input that would not
 // shrink, a long webhook URL, a tab strip with no wrap). Each fix is local and the next
-// tab can regress the same way, so this walks EVERY tab the rail offers rather than a
-// list someone has to keep.
+// tab can regress the same way, so this walks EVERY tab rather than a list someone has to keep.
 //
-// The tab list is READ FROM THE PAGE: whatever the signed-in admin's rail shows is what is
-// swept, so a newly enabled module's tab is covered the day it appears. A tab that fails
+// The tab list is the one table of them, shared/adminTabs.ts: Admin opens on the map, which
+// holds no button to a room, so a list read from that page would be empty. A tab that fails
 // to render is counted as NOT MEASURABLE and fails the run, because a tab that never
 // painted has not passed.
 //
@@ -17,9 +16,10 @@
 //   QA_BASE_URL=http://127.0.0.1:3049 QA_TOKEN=<admin session token> node scripts/qa/admin-overflow.mjs
 //   ... node scripts/qa/admin-overflow.mjs --long-words     (the adversarial pass, see LENGTHEN)
 //
-// Needs an admin token: the rail only renders for one. Not part of CI, which has no browser
+// Needs an admin token: the rooms open for one. Not part of CI, which has no browser
 // (README.md); `client/src/lib/adminFit.test.ts` is the half that runs there.
 import { baseUrl, authToken, playwright, contextFor, PROFILES, reportUnmeasured } from "./lib.mjs";
+import { gardenPlaceKeys, gardenRoomsOf } from "../browser-smoke.mjs";
 
 const WIDTHS = PROFILES.filter((p) => ["phone", "narrow"].includes(p.name));
 
@@ -70,9 +70,12 @@ const PROBE = () => {
 const base = baseUrl();
 const token = authToken();
 if (!token) {
-  console.error("  QA_TOKEN is not set. The admin rail renders only for an admin, so there is nothing to sweep.");
+  console.error("  QA_TOKEN is not set. Admin's rooms open only for an admin, so there is nothing to sweep.");
   process.exit(2);
 }
+
+/** Every room, place by place, from the table: the same reader the smoke test measures the phone's rooms with. */
+const tabs = gardenPlaceKeys().flatMap((place) => { try { return gardenRoomsOf(place); } catch { return []; } }); // two places hold views and no room
 
 const pw = await playwright();
 let failed = 0;
@@ -82,14 +85,6 @@ for (const profile of WIDTHS) {
   const page = await ctx.newPage();
   // "load", then a settle: several tabs poll on an interval, so the network is never idle
   // and a networkidle wait times out on a page that rendered fine.
-  await page.goto(`${base}/admin`, { waitUntil: "load" });
-  await page.waitForSelector("[data-admin-tab]", { timeout: 60000 }).catch(() => {});
-  // The rail's own links carry the tab in their href; on a phone the rail is the icon column.
-  const tabs = await page.evaluate(() =>
-    Array.from(new Set(Array.from(document.querySelectorAll("a[href*='/admin?tab='], [data-admin-tab]"))
-      .map((a) => a.getAttribute("data-admin-tab") || new URL(a.getAttribute("href"), location.href).searchParams.get("tab"))
-      .filter(Boolean))));
-  if (tabs.length === 0) unmeasured.push(`${profile.name}: the rail offered no tabs (signed in as an admin?)`);
   console.log(`\n${profile.name} (${profile.width}px): ${tabs.length} tabs`);
   for (const tab of tabs) {
     try {
@@ -113,5 +108,5 @@ for (const profile of WIDTHS) {
 
 console.log("");
 reportUnmeasured("admin tab(s)", unmeasured.length, unmeasured);
-console.log(failed === 0 && unmeasured.length === 0 ? "  every admin tab fits" : `  ${failed} tab(s) scroll sideways`);
+console.log(failed === 0 && unmeasured.length === 0 ? `  every admin tab fits (${tabs.length} at ${WIDTHS.length} widths)` : `  ${failed} tab(s) scroll sideways`);
 process.exit(failed > 0 || unmeasured.length > 0 ? 1 : 0);

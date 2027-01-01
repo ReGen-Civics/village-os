@@ -11,7 +11,7 @@ export const FRAME_ACTS = inPlace("frame", [
   {
     id: "frame.header.read", parity: ["G2"], tab: "home", power: "admin",
     title: "The Admin header",
-    help: "The bar across every Admin page: the village's name, the search, the guide and your account.",
+    help: "The bar across every Admin page: the building you are in and its room, the language, and your settings.",
     synonyms: ["header", "top bar", "admin bar"],
   },
   {
@@ -41,15 +41,15 @@ export const FRAME_ACTS = inPlace("frame", [
   },
   {
     id: "frame.theme.choose", parity: ["G2", "G24"], tab: "home", power: "signed-in",
-    title: "Night and light",
-    help: "Choose whether the site draws in its night look or its light look. The switch is in the Admin header.",
-    synonyms: ["dark mode", "light mode", "night", "theme", "appearance"],
+    title: "Light look",
+    help: "Turn Admin's light look on or off on this device. The switch is in your settings, top right.",
+    synonyms: ["dark mode", "light mode", "night look", "night", "daylight", "theme", "appearance"],
   },
   {
     id: "frame.phone.menu", parity: ["G25"], tab: "home", power: "admin",
-    title: "Admin on a phone",
-    help: "The menu Admin shows on a narrow screen.",
-    synonyms: ["phone", "mobile", "small screen", "menu button"],
+    title: "All pages, on a phone",
+    help: "Press All pages at the foot of the screen: every page, by its building.",
+    synonyms: ["phone", "mobile", "small screen", "menu", "menu button"],
   },
   {
     id: "frame.gate.sign-in", parity: ["G28"], tab: "home", power: "admin",
@@ -59,9 +59,9 @@ export const FRAME_ACTS = inPlace("frame", [
   },
   {
     id: "frame.steward.view", parity: ["G29"], tab: "home", power: "signed-in",
-    title: "The short view for a steward",
-    help: "What Admin shows a steward who holds a power and is not an admin.",
-    synonyms: ["steward view", "simple view", "member view", "read only admin"],
+    title: "Admin for a steward",
+    help: "Somebody who holds a power and is not an admin sees the same map, with the buildings their powers open.",
+    synonyms: ["steward view", "simple view", "short view", "member view", "read only admin"],
   },
   {
     id: "frame.launch.banner", tab: "home", power: "admin", parity: ["G1"],
@@ -71,14 +71,14 @@ export const FRAME_ACTS = inPlace("frame", [
   },
   {
     id: "frame.help.open", tab: "home", power: "admin", parity: ["G14"],
-    title: "What is this page?",
-    help: "A button on every Admin page that says in plain words what the page is for.",
-    synonyms: ["help", "what is this", "explain this page"],
+    title: "What is this room?",
+    help: "The quiet line at the head of a room. Press it to read in plain words what the room is for.",
+    synonyms: ["help", "what is this", "what is this page", "explain this page"],
   },
   {
     id: "frame.rail.read", tab: "home", power: "admin", parity: ["G26"],
-    title: "The Admin menu",
-    help: "The list of every Admin page, down the side.",
-    synonyms: ["menu", "side menu", "nav", "rail", "all pages"],
+    title: "Every page, by its building",
+    help: "Search Admin lists every page by its building before you type a word.",
+    synonyms: ["menu", "side menu", "admin menu", "nav", "rail", "all pages"],
   },
 ]);

@@ -111,7 +111,7 @@ export const ROAD_TO_LAUNCH_PATHS = [];
  */
 export const ADMIN_PATH_RULINGS = [
   { path: "/admin", opens: "admins", file: "client/src/pages/Admin.tsx", proof: "return <AdminGate onAuth={setPassword} />;" },
-  { path: "/admin/mint", opens: "admins", file: "client/src/pages/Mint.tsx", proof: "Sign in with your admin account to open the Mint." },
+  { path: "/admin/mint", opens: "admins", file: "client/src/pages/Mint.tsx", proof: "Sign in with your own account to open the Mint." },
   { path: "/admin/proposals", opens: "members", file: "client/src/pages/ProposedChanges.tsx", proof: "This page is for admins and for the people who hold the powers these changes need." },
   { path: "/admin/review", opens: "members", file: "client/src/pages/AdminReview.tsx", proof: "nothing: a steward who is not an admin opens it." },
   { path: "/admin/role-progress", opens: "members", file: "client/src/App.tsx", proof: "The /admin/ path gates nothing: a circle's lead opens it too." },
@@ -437,7 +437,7 @@ const MOUNT_ADDRESS = /^client\/src\/components\/admin\/gardenMount\/(placeKit|t
 const PLACE_DECLARATION = /^client\/src\/components\/admin\/[a-z]+\/(place|door)\.ts$/;
 /** The admin pages drawn inside their place (OutsideRow, OutsideInGarden): garden code, behind the garden's doors. */
 const GARDEN_OUTSIDE_DIR = "client/src/components/admin/gardenOutside/";
-/** What Admin itself reads from that folder with the dial off: the address of an outside page (a plain .ts, no garden import). */
+/** What Admin itself reads from that folder before the garden is drawn: the address of an outside page (a plain .ts, no garden import). */
 const OUTSIDE_ADDRESS = /^client\/src\/components\/admin\/gardenOutside\/outsideAddress\.ts$/;
 /** A module that is the garden's own code: the art table, the garden's folder, the mount's garden half, a place's folder. */
 export const isGardenModule = (id) =>

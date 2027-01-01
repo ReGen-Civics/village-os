@@ -704,7 +704,7 @@ export default function GameMechanics() {
       } else {
         setFeedback({
           ok: true,
-          text: t({ message: "Document copied. This village has no Hypha configured yet. A founder sets it under Admin → Game Mechanics → Hypha.", context: "GameMechanics, shown after copying when the village has no Hypha set up" }),
+          text: t({ message: "Document copied. This village has no Hypha configured yet. A founder sets it in Admin: the Greenhouse, Dials, under Hypha.", context: "GameMechanics, shown after copying when the village has no Hypha set up" }),
         });
       }
     } catch {

@@ -10,7 +10,7 @@ import { Trans } from "@lingui/react/macro";
 
 export type PayDoor = "holder" | "admin-before-launch" | "admin-no-steward" | null | undefined;
 
-const AMBER = "rounded-lg border border-amber-ink/30 bg-amber-light px-3 py-2 text-sm text-amber-ink";
+const AMBER = "rounded-lg border border-amber-ink/30 bg-amber-light px-3 py-2 text-sm text-foreground";
 
 /** `className`: the note's box; Admin's amber by default, the sheet's tile in Governance's Treasury. */
 export default function PayDoorNote({ door, className = AMBER }: { door: PayDoor; className?: string }) {

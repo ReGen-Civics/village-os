@@ -111,7 +111,7 @@ export function RemoveHolderDialog({
             </Trans></p>
           )}
           {leftEmpty.length > 0 && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900 space-y-1">
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-foreground space-y-1">
               <p>{t({ message: plural(emptied, { one: "Nobody else holds this power, and the village has taken it on:", other: "Nobody else holds these powers, and the village has taken them on:" }), context: "PowerGroupDialogs, powers nobody else would hold" })}</p>
               <ul className="list-disc pl-5">
                 {leftEmpty.map((title) => <li key={title}>{title}</li>)}
@@ -227,7 +227,7 @@ export function BelowFloorDialog({
                 appointment always are.
               </Trans></p>
               {admits && (
-                <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+                <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-foreground">
                   <Trans context="PowerGroupDialogs, p">A stage granted at {stageName} also lets them into the village as a member.
                 </Trans></p>
               )}
@@ -253,13 +253,13 @@ export function BelowFloorDialog({
             <div className="space-y-3 text-sm text-gray-700">
               {page && (
                 <p>
-                  <Trans context="PowerGroupDialogs, p"><a href={page.href} className="text-teal-deep underline">{i18n._(page.label)}</a> is where they do it.
+                  <Trans context="PowerGroupDialogs, p"><a href={page.href} className="text-foreground underline">{i18n._(page.label)}</a> is where they do it.
                 </Trans></p>
               )}
               <p>
                 <Trans context="PowerGroupDialogs, p">{memberName} sees the same ladder, with what opens each stage, on their own profile.
                 Their stage today shows on the{" "}
-                <a href="/admin?tab=players" className="text-teal-deep underline">Players tab</a>, and
+                <a href="/admin?tab=players" className="text-foreground underline">Players tab</a>, and
                 nobody was appointed.
               </Trans></p>
             </div>

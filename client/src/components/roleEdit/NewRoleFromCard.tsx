@@ -93,13 +93,13 @@ export default function NewRoleFromCard({ onClose, onMade }: { onClose: () => vo
             <Trans context="new role from a card">Make the role</Trans>
           </button>
         </div>
-        {error && <p role="alert" className="text-sm font-semibold text-coral">{error}</p>}
+        {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
         {read && !read.isCard && <p role="status" className={LEDE}><Trans context="new role from a card">That is not a role card. A role card starts with the line Role card v1.</Trans></p>}
         {read?.isCard && (
           <div role="status" className="space-y-1 text-sm">
             {read.title && <p className="font-semibold text-foreground">{read.title}{read.circleName ? ` (${read.circleName})` : ""}</p>}
             {(read.problems ?? []).map((p) => (
-              <p key={`${p.field}:${p.sentence}`} className={p.blocks ? "font-semibold text-coral" : "text-muted-foreground"}>{p.sentence}</p>
+              <p key={`${p.field}:${p.sentence}`} className={p.blocks ? "font-semibold text-destructive" : "text-muted-foreground"}>{p.sentence}</p>
             ))}
             {madeId && <p className="font-semibold text-foreground"><Trans context="new role from a card">The role is made, unlisted. Find it in its circle and choose Edit this role.</Trans></p>}
           </div>

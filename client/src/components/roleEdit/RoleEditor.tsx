@@ -544,7 +544,7 @@ export default function RoleEditor({ roleId, onClose, onSaved, focusField }: { r
           <RootPicker value={form.tags} onChange={(v) => set("tags", v)} />
         </section>
 
-        {error && <p role="alert" className="text-sm font-semibold text-coral">{error}</p>}
+        {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
         <div className="sticky bottom-0 flex flex-wrap gap-2 bg-card py-2">
           <button type="button" className={PRIMARY} disabled={!dirty || saving} onClick={() => void save()}>
             {saving ? <Trans context="role editor">Saving</Trans> : <Trans context="role editor">Save and update the role</Trans>}
