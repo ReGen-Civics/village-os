@@ -27,7 +27,8 @@ import { chargeForPlace, keysFor, refundPlace, seatChargeFor, type ChargeResult,
 import { ledgerEntryExists } from "./ledger";
 import { civilDateKey } from "../../shared/lunar";
 import { villageTimezone } from "./villageReaders";
-import { answersOf, dropAnswer, dropQueuePlacesOf, dropSlotSignupsOf, lockGathering, openChargesOf, placeStands } from "../repos/eventPlaces";
+import { retryLostRace } from "../db/concurrency";
+import { answersOf, dropAnswer, dropQueuePlacesOf, dropSlotSignupsOf, leaveQueuePlace, lockGathering, openChargesOf, placeStands, type QueuePlace } from "../repos/eventPlaces";
 import { CLOSED_WINDOW_SUBJECT, forgetWindowMail, ownsMeetMeWindow } from "../repos/meetMeWindows";
 // Village Comms: the one door to the email system (server/lib/commsSink.ts).
 import { commsSink } from "./commsSink";
@@ -226,10 +227,35 @@ export type JoinWaitlistOutcome =
   | { ok: false; reason: "not_found" | "not_open" | "not_full" | "already_going" | "unpaid" | "price_changed"; message?: string };
 
 /**
+ * A refused fee gives back the position this call took, under the same events-row lock as every other seat path. A place whose charge is
+ * held has been paid for by another call since, and stands.
+ */
+async function giveQueuePlaceBack(pool: Pool, eventId: string, userId: string, occurrenceKey: string, place: QueuePlace): Promise<void> {
+  await retryLostRace(async () => {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await lockGathering(conn, eventId);
+      if ((await seatChargeFor(conn, eventId, userId, occurrenceKey))?.status !== "held") await leaveQueuePlace(conn, place);
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+  });
+}
+
+/**
  * Queue for a seat. Refused unless the gathering is genuinely full right now,
  * measured under the same events-row lock `rsvp()` uses, so "join the
  * waitlist" and "take the last seat" cannot both win. Rejoining after leaving
  * or after a spent promotion moves the person to the back of the queue.
+ *
+ * A fee that is refused (`unpaid`, `price_changed`) takes nothing, and so does a
+ * charge that throws. Somebody who was waiting before this call goes on waiting
+ * in the same position.
  */
 export async function joinWaitlist(
   pool: Pool,
@@ -240,7 +266,7 @@ export async function joinWaitlist(
   agreed?: SeatPrice | null,
 ): Promise<JoinWaitlistOutcome> {
   /** Filled by the queue transaction, acted on once it has closed. */
-  let queued: { occ: string; position: number; waiting: number; duplicate: boolean } | null = null;
+  let queued: { occ: string; position: number; waiting: number; duplicate: boolean; place: QueuePlace } | null = null;
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
@@ -307,7 +333,7 @@ export async function joinWaitlist(
       [eventId, occ, eventId, occ, me.created_at, me.created_at, me.id],
     );
     await conn.commit();
-    queued = { occ, position: Number(pos.ahead ?? 1), waiting: Number(pos.waiting ?? 1), duplicate };
+    queued = { occ, position: Number(pos.ahead ?? 1), waiting: Number(pos.waiting ?? 1), duplicate, place: { id: String(me.id), since: me.created_at } };
   } catch (err) {
     await conn.rollback();
     throw err;
@@ -328,20 +354,17 @@ export async function joinWaitlist(
    * gives it all back.
    *
    * Same order as the seat: claim the place, then take the money, then
-   * compensate. A refused charge steps the person back out of the queue, so
-   * nobody holds a position they did not pay for. So does one that throws,
-   * unless the position was there before this call.
+   * compensate. A charge that is refused, or that throws, takes back the
+   * position this call put there, and a position that was there before it
+   * stands.
    */
-  const { occ, duplicate } = queued;
-  const stepOut = () => pool.query( // module-review-ok: event_waitlist's own compensation, in the file that owns the table (the ballots.ts pattern)
-    "UPDATE event_waitlist SET left_at = NOW() WHERE event_id = ? AND user_id = ? AND occurrence_key = ? AND promoted_at IS NULL AND left_at IS NULL",
-    [eventId, userId, occ],
-  );
+  const { occ, duplicate, place } = queued;
+  const stepOut = async () => { if (!duplicate) await giveQueuePlaceBack(pool, eventId, userId, occ, place); };
   let charge: ChargeResult;
   try {
     charge = await chargeForPlace(pool, eventId, userId, occ, `Queue place: ${eventId}${occ ? ` (${occ})` : ""}`, agreed);
   } catch (e) {
-    if (!duplicate) await stepOut().catch((err) => console.error("[seats] the queue place was not handed back", err));
+    await stepOut().catch((err) => console.error("[seats] the queue place was not handed back", err));
     throw e;
   }
   if (!charge.ok) {

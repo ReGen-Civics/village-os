@@ -424,6 +424,57 @@ describe.skipIf(!configured)("a fee is kept only for a place that still stands",
     expect(await joinWaitlist(pool, "ev-line", "m-line", undefined, shown(12))).toMatchObject({ ok: true, position: 1, charged: units(12) });
   });
 
+  /** A full gathering, and who is waiting for it in order, each with the moment they joined. */
+  const fullAt = async (ev: string, sits: string, price: number) => {
+    await member(sits);
+    await gathering(ev, price, { capacity: 1 });
+    expect((await say(ev, sits, "going")).ok).toBe(true);
+  };
+  const line = async (ev: string) =>
+    (await q("SELECT user_id, CAST(created_at AS CHAR) AS since FROM event_waitlist WHERE event_id = ? AND promoted_at IS NULL AND left_at IS NULL ORDER BY created_at, id", [ev]))[0];
+
+  it.each([
+    ["priced since they joined", 0, 12, null, 100, "price_changed"],
+    ["free since the page was read", 0, 0, 12, 100, "price_changed"],
+    ["dearer than their balance", 0, 12, 12, 3, "unpaid"],
+  ] as const)("a queue place already held, %s: a refused press leaves the position as it was", async (how, was, is, seen, holds, reason) => {
+    const key = how.replace(/\W/g, "").slice(0, 12);
+    const [ev, who, behind] = [`ev-${key}`, `m-${key}`, `b-${key}`];
+    await fullAt(ev, `s-${key}`, was);
+    await member(who, holds);
+    await member(behind);
+    expect(await joinWaitlist(pool, ev, who, undefined, null)).toMatchObject({ ok: true, position: 1 });
+    expect(await joinWaitlist(pool, ev, behind, undefined, null)).toMatchObject({ ok: true, position: 2 });
+    const before = await line(ev);
+    await priceIt(ev, is);
+    expect(await joinWaitlist(pool, ev, who, undefined, seen === null ? null : shown(seen))).toMatchObject({ ok: false, reason });
+    expect(await line(ev)).toEqual(before);
+    expect(await credits(who)).toBe(holds);
+    expect(await seatChargeFor(pool, ev, who, "")).toBeNull();
+  });
+
+  it("a queue place taken at an earlier price goes back, unless it was paid for at the price as it is in that moment", async () => {
+    await fullAt("ev-two-pages", "m-two-sits", 5);
+    await member("m-two-pages");
+    await priceIt("ev-two-pages", 10);
+    expect(await joinWaitlist(pool, "ev-two-pages", "m-two-pages", undefined, shown(5))).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(await line("ev-two-pages")).toEqual([]);
+
+    let compared = false;
+    let other: unknown = null;
+    // The other page joins after the first one's price was compared, and before its position goes back.
+    const on = watched(async (sql) => {
+      if (sql === `${READ} FOR UPDATE`) compared = true;
+      else if (compared && !other && sql === CONNECTION) { other = {}; other = await joinWaitlist(pool, "ev-two-pages", "m-two-pages", undefined, shown(10)); }
+    });
+    expect(await joinWaitlist(on, "ev-two-pages", "m-two-pages", undefined, shown(5))).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(other).toMatchObject({ ok: true, duplicate: true, charged: units(10) });
+    expect(await line("ev-two-pages")).toMatchObject([{ user_id: "m-two-pages" }]);
+    expect(await credits("m-two-pages")).toBe(90);
+    expect(await leaveWaitlist(pool, "ev-two-pages", "m-two-pages")).toBe(true);
+    expect(await credits("m-two-pages")).toBe(100);
+  });
+
   it("first answers to two priced gatherings at the same moment are both seated and charged", async () => {
     const places = [1, 2].map((i) => [`ev-many-${i}`, `m-many-${i}`] as const);
     for (const [ev, who] of places) { await member(who); await gathering(ev, 12); }

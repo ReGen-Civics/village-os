@@ -235,6 +235,12 @@ that stands, which sends no email and ends an enrolment a second yes may have
 started. A charge that throws is handed back the same way. This holds at every
 door, since every door goes through `rsvp()`.
 
+**"Join the line" gives back only what it put there.** When the fee for a queue
+place is refused, or the charge throws, `joinWaitlist` takes back the position
+this call took, under the gathering's row lock. Somebody who was already waiting
+goes on waiting in the same position, and a place paid for by another call in
+the meantime stands.
+
 **A fee is kept only for a place that still stands.** Once the fee is posted,
 `rsvp()` and `joinWaitlist` ask whether that payment's own charge still stands,
 at its own sequence number, and the place with it (`keepFee`,

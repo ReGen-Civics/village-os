@@ -54,6 +54,8 @@ class Village {
   said: string[] = [];
   /** Runs after a statement was answered, as somebody else's save would. */
   after: (sql: string) => void = () => {};
+  /** Runs before a connection is handed out, when nobody holds one. */
+  released: () => Promise<void> = async () => {};
   private clock = 0;
   private kept: string | null = null;
 
@@ -61,13 +63,13 @@ class Village {
     this.rsvps.push({ id: `rs-${user}-${over.occurrence_key ?? ""}`, event_id: "ev", user_id: user, status, idempotency_key: `first:${user}:${over.occurrence_key ?? ""}`, occurrence_key: "", created_at: "long ago", updated_at: "last week", ...over });
   }
   line(user: string, over: Row = {}) {
-    this.queue.push({ id: `wl-${user}`, event_id: "ev", user_id: user, occurrence_key: "", promoted_at: null, left_at: null, ...over });
+    this.queue.push({ id: `wl-${user}`, event_id: "ev", user_id: user, occurrence_key: "", created_at: `joined ${++this.clock}`, promoted_at: null, left_at: null, ...over });
   }
   of(user: string, occ = "") {
     return this.rsvps.find((r) => r.user_id === user && r.occurrence_key === occ) ?? null;
   }
   get pool(): Pool {
-    return { query: this.query, getConnection: async () => this.conn } as unknown as Pool;
+    return { query: this.query, getConnection: async () => { await this.released(); return this.conn; } } as unknown as Pool;
   }
   private conn = {
     beginTransaction: async () => { this.said.push("BEGIN"); this.kept = JSON.stringify([this.rsvps, this.charges, this.queue]); },
@@ -127,6 +129,11 @@ class Village {
     if (sql.startsWith("SELECT COUNT(*) AS ahead")) return [[{ ahead: this.queue.length, waiting: this.queue.length }]];
     if (/^SELECT .* FROM event_waitlist WHERE event_id = \? AND user_id = \? AND occurrence_key = \?$/.test(sql)) return [place(this.queue, 0, 1, 2)];
     if (sql.startsWith("INSERT INTO event_waitlist")) { this.line(p[2], { id: p[0], occurrence_key: p[3] }); return [{}]; }
+    if (sql.startsWith("UPDATE event_waitlist SET left_at = NOW() WHERE id = ?")) {
+      const at = this.queue.find((r) => r.id === p[0] && (!sql.includes("created_at = ?") || r.created_at === p[1]) && !r.promoted_at && !r.left_at);
+      if (at) at.left_at = "now";
+      return [{}];
+    }
     if (sql.startsWith("UPDATE event_waitlist SET left_at")) {
       const waiting = this.queue.filter((r) => r.user_id === p[1] && r.occurrence_key === p[2] && !r.promoted_at && !r.left_at);
       for (const r of waiting) r.left_at = "now";
@@ -539,6 +546,53 @@ describe("a place in the queue", () => {
     purse.before = () => leaveWaitlist(v.pool, "ev", "ana");
     expect(await queueFor()).toEqual({ ok: false, reason: "not_open" });
     expect(purse.left["mem:ana"]).toBe(100);
+  });
+
+  it.each([
+    ["free when they joined it, and priced since", 12, "credits", null, "ana", "price_changed"],
+    ["joined while the page still named a price, and free now", 0, null, shownOf(12), "ana", "price_changed"],
+    ["free when they joined it, and dearer than their balance now", 12, "credits", undefined, "cai", "unpaid"],
+  ])("a position already held, %s: a refused press leaves it as it was", async (_how, price, token, agreed, who, reason) => {
+    Object.assign(v.event, { seat_price: 0, seat_token: null });
+    expect(await queueFor(NONE, who)).toMatchObject({ ok: true, position: 1 });
+    await queueFor(NONE, "ivy");
+    const before = v.queue.map((r) => ({ ...r }));
+    Object.assign(v.event, { seat_price: price, seat_token: token });
+    expect(await queueFor(agreed && seatPriceShown(agreed), who)).toMatchObject({ ok: false, reason });
+    expect(v.queue).toEqual(before);
+    expect(purse.posts).toEqual([]);
+    expect(v.charges).toEqual([]);
+  });
+
+  it("a position this call took goes back under the gathering's lock, and one paid for meanwhile stands", async () => {
+    v.event.seat_price = 20;
+    expect(await queueFor(shown(12))).toMatchObject({ ok: false, reason: "price_changed" });
+    const from = v.said.lastIndexOf("BEGIN");
+    expect(v.said.slice(from).map((s) => s.slice(0, 41))).toEqual(["BEGIN", "SELECT id, starts_at, ends_at, recurrence", "SELECT * FROM event_seat_charges WHERE ev", "UPDATE event_waitlist SET left_at = NOW()", "COMMIT"]);
+    expect(v.said[from + 1]).toMatch(/FOR UPDATE$/);
+    expect(v.queue).toMatchObject([{ user_id: "ana", left_at: "now" }]);
+
+    // Another page, at the price as it is, in the moment before the first one's position goes back.
+    let other: unknown;
+    let compared = false;
+    v.after = (sql) => { if (sql.endsWith("FROM event_seat_charges WHERE event_id = ? AND user_id = ? AND occurrence_key = ? FOR UPDATE")) compared = true; };
+    v.released = async () => { if (!compared || other) return; other = {}; other = await queueFor(shown(20)); };
+    expect(await queueFor(shown(12))).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(other).toMatchObject({ ok: true, duplicate: true, charged: 20 });
+    expect(v.queue).toMatchObject([{ user_id: "ana", left_at: null }]);
+    expect(v.charges).toMatchObject([{ user_id: "ana", status: "held" }]);
+  });
+
+  it("a position left and taken again meanwhile is another one, and stands", async () => {
+    v.event.seat_price = 20;
+    let again = false;
+    v.after = (sql) => {
+      if (again || !sql.startsWith("SELECT id, starts_at, ends_at, recurrence FROM events")) return;
+      again = true;
+      Object.assign(v.queue[0], { created_at: "joined again" });
+    };
+    expect(await queueFor(shown(12))).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(v.queue).toMatchObject([{ user_id: "ana", created_at: "joined again", left_at: null }]);
   });
 
   it("left and joined again while the first fee was on the way: one place, one fee", async () => {
