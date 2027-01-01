@@ -3373,6 +3373,15 @@ evening settles, somebody still waiting with no `going` answer gets the fee back
 through `event_seat_refund`, the same claim and key as every other refund. A fee
 settled earlier is not read again.
 
+**The settlement finishes a refund that stopped part way.** A charge that says
+`released`, whose `:pay` key is in the ledger and whose `:refund` key is not, gets
+its `event_seat_refund` from the same six-hour job, by the key it always had, also
+when its gathering has been removed (`finishReleased`, `server/lib/eventSeats.ts`).
+A refund the ledger refuses keeps its charge row through a removal, so the job
+tries it again. A member who leaves the village gets their held fees back, except
+for a place that was used on an evening that is over (`placeWasUsed`), which the
+settlement keeps.
+
 **`spendSinkFor` has exactly one POSTING user, and it is no longer the only
 caller.** It had one when this was written and the line number has moved twice
 since; measured again on `wt/econ-small` by grepping the whole tree, there are
