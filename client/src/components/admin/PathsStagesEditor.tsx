@@ -131,6 +131,8 @@ export default function PathsStagesEditor({ password }: { password: string }) {
   // over, or one failed request erases a village's own names.
   const [loadError, setLoadError] = useState("");
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  /** A reload answered in the middle of a save would put the old words back as a change. */
+  const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -182,6 +184,7 @@ export default function PathsStagesEditor({ password }: { password: string }) {
   const save = async (): Promise<SaveResult> => {
     if (problems.length > 0) return { ok: false, reason: problems.join(" ") };
     setMessage(null);
+    setSaving(true);
     try {
       const res = await fetch(`${API_BASE}/admin/village-paths`, {
         method: "PUT",
@@ -202,6 +205,8 @@ export default function PathsStagesEditor({ password }: { password: string }) {
       return { ok: true };
     } catch {
       return { ok: false, reason: t({ message: "The save could not reach the server. Nothing changed.", context: "paths editor, a save that never arrived" }) };
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -220,7 +225,7 @@ export default function PathsStagesEditor({ password }: { password: string }) {
           </Trans></p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <button type="button" onClick={load} aria-label={t({ message: "Reload the saved words", context: "PathsStagesEditor, aria-label" })} className="p-2 text-muted-foreground hover:bg-muted rounded-lg">
+          <button type="button" onClick={load} disabled={saving} aria-label={t({ message: "Reload the saved words", context: "PathsStagesEditor, aria-label" })} className="p-2 text-muted-foreground hover:bg-muted rounded-lg">
             <RefreshCw className="w-4 h-4" />
           </button>
         </div>

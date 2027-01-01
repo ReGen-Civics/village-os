@@ -132,6 +132,8 @@ describe("Admin, Pages", () => {
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0].body).toEqual(adoptedDocument(HOME_PAGE, { hero: { headline: "Ours" } }));
+    await screen.findByText(/Every box on this page is now saved as your own/);
+    expect(screen.queryByRole("button", { name: /^Save$/ }), "what was kept is saved, and nothing waits to undo it").toBeNull();
   });
 
   it("draws one edge round a long box, and holds a counter to one line", async () => {

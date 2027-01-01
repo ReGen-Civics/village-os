@@ -165,6 +165,23 @@ describe("typed while a save is on its way", () => {
     await oneWaits();
   });
 
+  it("a category begun during a save stays open, though its id so far reads like another's", async () => {
+    const config = { categories: [{ id: "events", label: "Events", sortOrder: 1 }] };
+    get = (p) => (p === "/admin/modules" ? { modules: [{ id: "forum", config, lifecycle: "members" }] } : undefined);
+    land = (_p, body) => { Object.assign(config, body.config); return { config: body.config }; };
+    render(<CategoryListEditor moduleId="forum" moduleName="Forum" password="pw" title="Forum categories" blurb="" icon={null} />);
+    type(await screen.findByDisplayValue("Events"), "All events");
+    await press();
+    await waitFor(() => expect(puts).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: "Add a category" }));
+    const openIds = () => (screen.getAllByLabelText("Id") as HTMLInputElement[]).filter((el) => !el.disabled);
+    type(openIds()[0], "events");
+    await answer();
+    expect(openIds()).toHaveLength(1);
+    type(openIds()[0], "events-2");
+    expect(screen.getByDisplayValue("events-2")).toBeTruthy();
+  });
+
   it("a panel that reads again after its save keeps the later words", async () => {
     let statement = "Old";
     get = (p) => (p === "/admin/purpose" ? { statement, founderHoldsPen: true } : undefined);

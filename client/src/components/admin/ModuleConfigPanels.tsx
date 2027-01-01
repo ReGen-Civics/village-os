@@ -379,10 +379,12 @@ export function CategoryListEditor({
   const { draft: rows, setDraft: setRows, send } = useSeededDraft<CategoryRow[]>(
     config,
     () => toCategories(config?.categories),
-    // Rows written on while the save ran stay, and the ones it stored are locked from here on.
+    // Rows written on while the save ran stay, and the ones it stored are locked from here on. One row for each id: a new
+    // row whose id is still being typed may read like another's for a moment, and stays open.
     (kept) => {
-      const ids = new Set(toCategories(config?.categories).map((c) => c.id));
-      return kept.map((r) => (ids.has(r.id) ? { ...r, locked: true } : r));
+      const stored = new Set(toCategories(config?.categories).map((c) => c.id));
+      for (const r of kept) if (r.locked) stored.delete(r.id);
+      return kept.map((r) => (!r.locked && stored.delete(r.id) ? { ...r, locked: true } : r));
     },
   );
 
