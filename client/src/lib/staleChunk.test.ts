@@ -114,3 +114,17 @@ describe("offline is not an old build (performance QA sweep, resilience P2-4)", 
     expect(e.reload).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("never under somebody who is typing", () => {
+  it("leaves the page alone while a field holds words, with no marker, and reloads once nobody types", () => {
+    const store = memoryStore();
+    let typing = true;
+    const e = { ...env(store), typing: () => typing };
+    expect(reloadOnceForStaleChunk(e)).toBe(false);
+    expect(e.reload).not.toHaveBeenCalled();
+    expect(store.getItem(RELOAD_MARKER)).toBeNull();
+    typing = false;
+    expect(reloadOnceForStaleChunk(e)).toBe(true);
+    expect(e.reload).toHaveBeenCalledTimes(1);
+  });
+});

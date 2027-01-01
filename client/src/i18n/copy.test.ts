@@ -38,6 +38,66 @@ describe("copyReady and copyGet", () => {
   });
 });
 
+describe("activateLocale and the page", () => {
+  /** How often the page was told to draw every message again while `run` ran. */
+  function told(run: () => void): number {
+    let n = 0;
+    const stop = i18n.on("change", () => {
+      n += 1;
+    });
+    run();
+    stop();
+    return n;
+  }
+
+  it("tells nobody when the language, its words and its formats are what they already were", () => {
+    activateLocale("en", {});
+    expect(told(() => activateLocale("en", {}))).toBe(0);
+    expect(told(() => activateLocale("en", {}, "en"))).toBe(0);
+    const spanish = part({ cpyS01: "Hola" }).messages;
+    activateLocale("es", spanish, "es-CR");
+    expect(told(() => activateLocale("es", spanish, "es-CR"))).toBe(0);
+  });
+
+  it("control: tells the page for a new language, new words or new formats", () => {
+    activateLocale("en", {});
+    const spanish = part({ cpyS02: "Hola" }).messages;
+    expect(told(() => activateLocale("es", spanish))).toBeGreaterThan(0);
+    expect(told(() => activateLocale("es", part({ cpyS02: "Buenas" }).messages))).toBeGreaterThan(0);
+    expect(i18n._({ id: "cpyS02" })).toBe("Buenas");
+    activateLocale("en", {});
+    expect(told(() => activateLocale("en", {}, "en-GB"))).toBeGreaterThan(0);
+  });
+});
+
+describe("loadCopy and the page", () => {
+  /** How often the page was told to draw every message again while `run` ran. */
+  async function toldWhile(run: () => Promise<unknown>): Promise<number> {
+    let told = 0;
+    const stop = i18n.on("change", () => {
+      told += 1;
+    });
+    await run();
+    stop();
+    return told;
+  }
+
+  it("does not draw the page again for a part whose words nothing has asked for yet", async () => {
+    const told = await toldWhile(() => loadCopy("partQQQQQQQQ", async () => part({ cpyQ01: "Words for a chunk that has not run." })));
+    expect(told).toBe(0);
+    expect(i18n._({ id: "cpyQ01" })).toBe("Words for a chunk that has not run.");
+  });
+
+  it("draws the page again when an arriving word is one it already asked for and found nothing under", async () => {
+    expect(i18n._({ id: "cpyR01" })).toBe("cpyR01");
+    const told = await toldWhile(() => loadCopy("partRRRRRRRR", async () => part({ cpyR01: "Asked for before its part arrived.", cpyR02: "And one nobody asked for." })));
+    expect(told).toBe(1);
+    expect(i18n._({ id: "cpyR01" })).toBe("Asked for before its part arrived.");
+    // Told once: the same word arriving again is already there.
+    expect(await toldWhile(() => loadCopy("partSSSSSSSS", async () => part({ cpyR01: "Asked for before its part arrived." })))).toBe(0);
+  });
+});
+
 describe("loadCopy", () => {
   it("registers a part's English, so the id renders as its words", async () => {
     const fetchPart = vi.fn(async () => part({ cpyA01: "A long paragraph the page used to carry inline." }));

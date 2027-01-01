@@ -95,6 +95,9 @@ export function sharedChunkPlan(input: SharedPlanInput): Map<string, string> {
     if (!of.every((id) => boot.has(id))) loads.set(GROUP + g, closure(of));
   });
 
+  // A key page a group rule named loads under its group's name: the root strip, which every page draws, has a file of its own.
+  const keyPages = input.keyPages.map((id) => (groupOf(id) ? GROUP + groupOf(id) : id));
+
   const loadersOf = new Map<string, string[]>();
   loads.forEach((reach, by) => reach.forEach((id) => {
     if (!boot.has(id)) loadersOf.set(id, [...(loadersOf.get(id) ?? []), by]);
@@ -254,7 +257,7 @@ export function sharedChunkPlan(input: SharedPlanInput): Map<string, string> {
     const homes = Array.from(shared)
       .filter(([other]) => other !== name)
       .map(([other, its]) => ({ other, its, loaders: loadersOfChunk(its) }))
-      .filter(({ its, loaders }) => Array.from(by).every((x) => loaders.has(x)) && input.keyPages.every((x) => by.has(x) || !loaders.has(x)) && input.mayShare(of, its))
+      .filter(({ its, loaders }) => Array.from(by).every((x) => loaders.has(x)) && keyPages.every((x) => by.has(x) || !loaders.has(x)) && input.mayShare(of, its))
       .filter(({ other, loaders }) =>
         of.flatMap((id) => module(id)?.imports ?? []).every((dep) => {
           const file = chunkOf(dep);
@@ -287,7 +290,7 @@ export function sharedChunkPlan(input: SharedPlanInput): Map<string, string> {
       const its = other < name ? shared.get(other) : undefined;
       if (!its || weigh(its) + weigh(of) > 2 * input.smallBytes || !input.mayShare(of, its)) return false;
       const loaders = loadersOfChunk(its);
-      return input.keyPages.every((x) => by.has(x) === loaders.has(x)) && !reachesPast(graph, name, other) && !reachesPast(graph, other, name);
+      return keyPages.every((x) => by.has(x) === loaders.has(x)) && !reachesPast(graph, name, other) && !reachesPast(graph, other, name);
     });
     if (into) merge(name, into);
   }

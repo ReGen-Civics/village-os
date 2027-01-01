@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { announceMobileMenu } from "@/lib/mobileMenuState";
+import { lateExtra } from "@/lib/lateExtra";
 import { m, AnimatePresence } from "framer-motion";
 import { TreePine, Menu, X, User, LogOut, ChevronDown, ExternalLink } from "lucide-react";
 import { useState, useRef, useEffect, lazy, Suspense } from "react";
@@ -22,7 +23,7 @@ import { useSiteMenuWords } from "@/hooks/useSiteMenuWords";
 import { useTokenName } from "@/hooks/useTokenNames";
 import MobileTabBar, { isBareRoute } from "./mobile/MobileTabBar";
 import EditWordsRow from "./words/EditWordsMenuRow"; // Edit words: one row, drawn only for a person the server says may edit words
-const MobileFab = lazy(() => import("./mobile/MobileFab")); // the corner: companions and help (phone doors v4), fixed, so it arrives after the page and shifts nothing
+const MobileFab = lateExtra(() => import("./mobile/MobileFab")); // the corner: companions and help (phone doors v4), fixed, so it arrives after the page and shifts nothing
 const MoreSheet = lazy(() => import("./mobile/MoreSheet")); // the phone's one menu, opened by the bar's More and the header's menu button (27 Nov 2026)
 const PathsSheet = lazy(() => import("./mobile/PathsSheet")); // the village's paths, opened by the phone header's Paths (27 Nov 2026)
 const MemberMoments = lazy(() => import("./MemberMoments")); // nothing on arrival, so off the first page (MemberMoments.tsx)
@@ -56,14 +57,21 @@ interface LayoutProps {
    */
   headerScrollsOnPhone?: boolean;
   /**
-   * The portal entrance is the page (pages/Entrance.tsx): the phone's tab bar and the path strip are not drawn,
-   * because every place they offer leads back to the same form, and on a short phone the bar covered the first
-   * screen's one door (the visitor audit, 27 Dec 2026). The bar's band is given back to the page with it.
+   * The portal entrance is the page (pages/Entrance.tsx), whatever address was opened: the phone's tab bar is not drawn,
+   * because every place it offers leads back to the same form, and on a short phone the bar covered the first
+   * screen's one door (the visitor audit, 27 Dec 2026). The bar's band is given back to the page with it. It is at the
+   * door too, so what `atTheDoor` leaves out is left out as well.
    */
   atEntrance?: boolean;
+  /**
+   * The entrance or a step after it (keep in touch, the code). The next step's strip and the breadcrumb belong to the
+   * page behind the door: both lead back to it, and above it they pushed "Come in" off a small phone's first screen
+   * (23 Dec 2026, every shared link but `/` and `/roles`). So neither is drawn, nor the corner's button.
+   */
+  atTheDoor?: boolean;
 }
 
-export default function Layout({ children, headerScrollsOnPhone = false, atEntrance = false }: LayoutProps) {
+export default function Layout({ children, headerScrollsOnPhone = false, atEntrance = false, atTheDoor = atEntrance }: LayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pathsOpen, setPathsOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -632,13 +640,13 @@ export default function Layout({ children, headerScrollsOnPhone = false, atEntra
       {/* Main Content */}
       {/* R47: the Trail, a member's one next step, on every page. */}
       {/* The site's chrome stays off paper (calendar/print.css): the header and footer here, the path strip too. */}
-      {!atEntrance && <div className="contents print:hidden"><NextStepTrail /></div>}
+      {atTheDoor ? null : <div className="contents print:hidden"><NextStepTrail /></div>}
       {/* The shortcuts button floats over the page's bottom-right corner on a
           phone. The page ends with room for it, so it never sits on the last
           words (go-live pass, M4). Founding pages draw no button (MobileFab). */}
       <main id="main" tabIndex={-1} className="flex-1 min-h-svh max-md:pb-[var(--fab-clear)]">
         {/* Below its menu entry, a page gets the trail back up (nav/Breadcrumbs.tsx); an entry's own page gets none. */}
-        {lit && !lit.exact ? <Breadcrumbs group={lit.group} groupHref={lit.groupHref} folder={litSub ? folderWord(litSub, menu.folders, i18n) : null} item={{ href: lit.item.href, label: withTokenLabel(lit.item).label }} leaf={leaf} onOpen={openMenuAt} /> : null}
+        {lit && !lit.exact && !atTheDoor ? <Breadcrumbs group={lit.group} groupHref={lit.groupHref} folder={litSub ? folderWord(litSub, menu.folders, i18n) : null} item={{ href: lit.item.href, label: withTokenLabel(lit.item).label }} leaf={leaf} onOpen={openMenuAt} /> : null}
         {children}
         <MachineTranslationNote />
       </main>
@@ -948,7 +956,8 @@ export default function Layout({ children, headerScrollsOnPhone = false, atEntra
       {!atEntrance && <MobileTabBar inMenu={!!lit} />}
       {pathsOpen && <Suspense fallback={null}><PathsSheet onClose={() => setPathsOpen(false)} /></Suspense>}
       {mobileMenuOpen && <Suspense fallback={null}><MoreSheet entries={navEntries} itemsOf={groupItems} account={accountItems} onClose={() => setMobileMenuOpen(false)} villageDefault={cfg?.defaultLocale ?? null} lit={lit} /></Suspense>}
-      <Suspense fallback={null}><MobileFab /></Suspense>
+      {/* The entrance draws no corner, so at the door it is not even asked for. */}
+      {atTheDoor ? null : <Suspense fallback={null}><MobileFab /></Suspense>}
       {/* ONCE, deliberately. The bell above renders twice (desktop bar, mobile
           bar) and CSS hides one of them; React mounts both. The celebration
           surface and the page's single polite live region live here so a

@@ -40,6 +40,33 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("LocaleProvider", () => {
+  // First in the file on purpose: it needs the one i18n instance still in English, as it is when a page starts.
+  it("draws the page in the first pass when English resolves, never the waiting screen (page speed, 18 Dec 2026)", () => {
+    const drawn: string[] = [];
+    const Waiting = () => {
+      drawn.push("waiting");
+      return <p>waiting</p>;
+    };
+    render(
+      <LocaleProvider sources={{ browser: ["en-GB"], villageDefault: null }} fetchCatalog={vi.fn()} fallback={<Waiting />}>
+        <Hello />
+      </LocaleProvider>,
+    );
+    // No await: the words are there as soon as render returns.
+    expect(screen.queryByText(/Hello there/)).toBeTruthy();
+    expect(drawn).toEqual([]);
+  });
+
+  it("control: a visit that resolves to another language still waits for its words", () => {
+    render(
+      <LocaleProvider sources={{ browser: ["es-CR"], villageDefault: null }} fetchCatalog={() => new Promise(() => {})} fallback={<p>waiting</p>}>
+        <Hello />
+      </LocaleProvider>,
+    );
+    expect(screen.queryByText(/Hello there/)).toBeNull();
+    expect(screen.queryByText("waiting")).toBeTruthy();
+  });
+
   it("renders English with no catalog request when English resolves", async () => {
     const fetchCatalog = vi.fn();
     render(
