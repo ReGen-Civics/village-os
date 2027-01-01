@@ -42,8 +42,8 @@ interface Answer {
 
 /**
  * A request's own address with the first value of X-Forwarded-Proto exactly as written, then the Host header, so
- * the shape a page's address is held to (server/lib/pageAddress.ts) is asked with any text. server/index.ts takes
- * its scheme from server/lib/requestScheme.ts. A request that carries no X-Forwarded-Proto reads as https here.
+ * the shape a page's address is held to (server/lib/pageAddress.ts) is asked with any text. A village takes it
+ * from server/lib/requestOrigin.ts, whose scheme is http or https. A request that carries no X-Forwarded-Proto reads as https here.
  */
 const requestOrigin = (req: express.Request): string => {
   const proto = String(req.headers["x-forwarded-proto"] ?? "https").split(",")[0].trim();
