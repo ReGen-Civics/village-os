@@ -3377,8 +3377,9 @@ settled earlier is not read again.
 `released`, whose `:pay` key is in the ledger and whose `:refund` key is not, gets
 its `event_seat_refund` from the same six-hour job, by the key it always had, also
 when its gathering has been removed (`finishReleased`, `server/lib/eventSeats.ts`).
-A refund the ledger refuses keeps its charge row through a removal, so the job
-tries it again. A member who leaves the village gets their held fees back, except
+A removal drops a charge row once its `:refund` or its `:keep` key is in the
+ledger, so the job still finds every other one and tries a refused refund again.
+A member who leaves the village gets their held fees back, except
 for a place that was used on an evening that is over (`placeWasUsed`), which the
 settlement keeps.
 

@@ -232,14 +232,17 @@ time, and where there was no answer there is no row (`putAnswerBack`,
 and the queue is served in the same transaction; a member who is first in that
 queue is given the seat and hears that they are going. Comms is told the answer
 that stands, which sends no email and ends an enrolment a second yes may have
-started. A charge that throws is handed back the same way. This holds at every
-door, since every door goes through `rsvp()`.
+started. A charge that throws is handed back the same way: it is ended, and its
+fee goes back when the ledger holds one, in that call or on the settlement's next
+run. This holds at every door, since every door goes through `rsvp()`.
 
 **One person's presses at one gathering are decided one at a time.** Every door
 answers through `rsvpInTurn` and joins the line through `joinWaitlistInTurn`
 (`server/lib/inTurn.ts`): a second yes, from another page or another device,
 waits until the first one's fee is decided. It then finds the place taken and
-paid for, or asks for the fee itself and hears the same reason. An assistant's
+paid for, or asks for the fee itself and hears the same reason. Taking an answer
+back and leaving the line wait the same way (`withdrawRsvpInTurn`,
+`leaveWaitlistInTurn`), so what was pressed last is what stands. An assistant's
 draft closes as confirmed once its answer stands (`confirmRsvpDraft`,
 `server/lib/rsvpDraftPrice.ts`) and waits on after any other outcome. The turn is
 kept in the village's one process, and costs a free gathering no query.
@@ -276,19 +279,21 @@ gathering being cancelled, and the gathering being taken back to draft all
 come through it. `deleteGathering` closes the gathering under its row lock
 (`closeGathering`), as a draft, so no new answer is taken, it is off the calendar,
 and the people who said yes can still be told. Then it refunds, and deletes the
-rows last. It drops a charge row once its fee is back, was kept or never arrived.
-A row that is still held stays, and a fee that arrives after that is returned by
-the call that posted it. A row whose refund the ledger refuses stays too, and the
-settlement job tries that refund again. Everybody who said yes is written to from
-their journey, also when the journeys' own run looks at it while the gathering is
-being removed or right after.
+rows last. It drops a charge row once the ledger holds its refund or its keep leg.
+Every other row stays. A fee that arrives after that is returned by the call that
+posted it, or by the settlement job, which also tries again a refund the ledger
+refused, and the failed-actions report goes on naming a kept fee whose transfer is
+not in the ledger. Everybody who said yes is written to from their journey, also
+when the journeys' own run looks at it while the gathering is being removed or
+right after.
 
-**Somebody who leaves the village gets every fee back.** `releasePlacesOf`
-(`server/lib/calendarCommunity.ts`) returns the fees, gives up the places, and
-reads the fees again on the same clock until it finds no answer left, so a yes
-that was on its way is returned as well. A fee on an evening that is over waits
-for the settlement only when the place was used: a place still in the line, an
-evening called off and a gathering that is gone give theirs back.
+**Somebody who leaves the village gets back the fee of every place they have not
+used.** `releasePlacesOf` (`server/lib/calendarCommunity.ts`) returns the fees,
+gives up the places, and reads the fees again on the same clock until it finds no
+answer and no place in the line, so one that was on its way is returned as well.
+A fee on an evening that is over waits for the settlement only when the place was
+used: a place still in the line, an evening called off and a gathering that is
+gone give theirs back.
 
 Money rests in `sys:event-escrow`, which is NOT a faucet, so a refund can only
 ever pay out what somebody paid in. `seatEscrowDrift` compares that account
@@ -302,7 +307,9 @@ charge has not gone back to its member. It also ends a charge still held at a
 gathering that has been removed, and returns the fee when it arrived. And it
 finishes every refund that stopped part way: a charge that says `released`, whose
 pay leg is in the ledger and whose refund leg is not. Those charges are read in
-pages of 200 by primary key, and each page asks the ledger once, by key.
+pages of 200 by primary key, one pass over the table for each run, and each page
+asks the ledger once, by key. A refund that does not go through is counted in the
+job's result.
 
 **The Living Map one-tap promise refuses a priced gathering.** The calendar
 card carries `seatPrice`, and the agent surface names the price in the echo its
