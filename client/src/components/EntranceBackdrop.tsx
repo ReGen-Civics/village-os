@@ -63,12 +63,13 @@ export const HERO =
  * "COME IN" IS ALWAYS ON A PHONE'S FIRST SCREEN. The words can be taller than the screen between its bars, so the door
  * holds to the foot of the screen, above the tab bar, on a band the words pass under. Where they fit, it stands in its
  * own place and the band runs down to the foot of the film. `--foot` is the room HERO leaves under the door: on a short
- * phone that room goes to the words, and so does the ring's, which is only a drawing.
+ * phone that room goes to the words, and so does the ring's, which is only a drawing. One line of it stays, for the band's own
+ * foot: without it the band would stand over the last words also where they fit.
  *
  * A very low screen (a phone on its side, a page at 200%) is left as it is: a held door would leave no room to read.
  */
 // theme-ok: the shade over the village's own film, HERO's own colour
-export const DOOR_SHEET = `.entrance-words{margin-top:-8rem;padding-top:8rem;background:linear-gradient(rgba(10,22,20,0),rgba(10,22,20,.6) 8rem,rgba(10,22,20,0) 26rem)}@media (max-width:767px) and (min-height:480px){.entrance-hero{--foot:8svh}.entrance-hero a{scroll-margin-bottom:6rem}.entrance-come-in{position:sticky;bottom:calc(0px - var(--foot));margin:-1rem -1rem calc(-1rem - var(--foot) - var(--tabbar-h));padding:1rem 1rem calc(1rem + var(--foot) + var(--tabbar-h));background:linear-gradient(rgba(10,22,20,0),rgb(10,22,20) 1rem)}}@media (max-width:767px) and (min-height:480px) and (max-height:740px){.entrance-hero{--foot:0px;padding-bottom:var(--tabbar-h)}.entrance-ring{display:none}}`;
+export const DOOR_SHEET = `.entrance-words{margin-top:-8rem;padding-top:8rem;background:linear-gradient(rgba(10,22,20,0),rgba(10,22,20,.6) 8rem,rgba(10,22,20,0) 26rem)}@media (max-width:767px) and (min-height:480px){.entrance-hero{--foot:8svh}.entrance-hero a{scroll-margin-bottom:6rem}.entrance-come-in{position:sticky;bottom:calc(0px - var(--foot));margin:-1rem -1rem calc(-1rem - var(--foot) - var(--tabbar-h));padding:1rem 1rem calc(1rem + var(--foot) + var(--tabbar-h));background:linear-gradient(rgba(10,22,20,0),rgb(10,22,20) 1rem)}}@media (max-width:767px) and (min-height:480px) and (max-height:740px){.entrance-hero{--foot:0px;padding-bottom:calc(var(--tabbar-h) + 1rem)}.entrance-ring{display:none}}`;
 
 /** The words on the first screen, white on the shade. */
 export const ON_VIDEO = {
