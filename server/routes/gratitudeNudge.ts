@@ -12,12 +12,16 @@
  *    anybody else.
  *  - The `gratitude-nudge` job runs every six hours. The dedupe key is per
  *    cycle and member, so the runs inside the lead window are one notice. It
- *    sends no gratitude and closes no cycle.
+ *    sends no gratitude and closes no cycle. It asks `issuanceRefusal`, the
+ *    question the send itself asks, so it invites nobody to send gratitude
+ *    before the Game has started. No notice is written on such a run, so a
+ *    Game that starts inside the lead window still has its nudge that cycle.
  */
 import type { Express } from "express";
 
 import type { AppDeps } from "../lib/appDeps";
 import { recognitionName } from "../lib/economy";
+import { issuanceRefusal } from "../lib/gameStart";
 import { gratitudeSuggestionsFor, runGratitudeNudge, type SuggestionDeps } from "../lib/gratitudeNudge";
 import { effectiveLifecycle } from "../lib/modules";
 import { registerJob } from "../lib/scheduler";
@@ -57,6 +61,7 @@ export function register(app: Express, deps: Deps): void {
   registerJob(GRATITUDE_NUDGE_JOB, GRATITUDE_NUDGE_EVERY_MS, async () => {
     const leadDays = numberVar("gratitude.nudge_days_before_close");
     if (!(leadDays > 0)) return "switched off (0 days)";
+    if (await issuanceRefusal(deps.getPool())) return "waiting for the Game to start, gratitude cannot be sent yet";
     const r = await runGratitudeNudge({
       leadDays,
       timeZone: villageTimezone(),

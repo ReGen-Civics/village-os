@@ -756,7 +756,7 @@ import {
   libraryLoanById,
   libraryHoldingsFor, libraryOpenState,
   loansForUser,
-  markPickedUp,
+  markPickedUp, libraryToday,
   markReturned,
   noShowStrikes,
   overdueLoans,
@@ -5538,7 +5538,7 @@ async function startServer() {
 
   async function runLibrarySweep(): Promise<{ settled: number; overdue: number; stalled: number }> {
     const pool = getPool();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = libraryToday();
 
     // L10: deadline settles — tell both sides what the deadline decided.
     const settled = await sweepReturnDeadlines(pool);
