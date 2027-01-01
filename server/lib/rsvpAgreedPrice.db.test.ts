@@ -1,0 +1,216 @@
+/**
+ * THE PRICE SOMEBODY AGREED TO IS THE PRICE `rsvp()` TAKES, through the real `rsvp()`, the real ledger and real row locks.
+ *
+ * `agreed` is what the person was shown: the amount and the token, or null for none. Each case moves the gathering's price between the
+ * showing and the yes, and reads the balance, the charge row and the answers afterwards. `watched` runs a step right after a named
+ * statement, which puts somebody else's save at one exact moment. No TEST_DATABASE_URL and the suite skips.
+ */
+import type { Pool } from "mysql2/promise";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import type { RsvpStatus } from "../../shared/gatherings";
+import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
+import { joinWaitlist } from "./calendarCommunity";
+import { toLedgerUnits } from "./economy";
+import { seatChargeFor, seatEscrowDrift, seatPriceShown } from "./eventSeats";
+import { rsvp } from "./gatherings";
+import { CYCLE_POOL_FAUCET, balanceOf, checkLedgerInvariants, loadTokenRegistry, memberAccount, postTransfer } from "./ledger";
+
+const configured = testDbConfigured();
+const TOKEN = "credits";
+/** Another registered token: a price in it is another price, whatever anybody holds of it. */
+const OTHER = "gratitude";
+
+let db: TestDb;
+let pool: Pool;
+
+const q = (sql: string, params: unknown[] = []) => pool.query<any>(sql, params); // module-review-ok: seeding and reading the scratch schema this suite provisioned
+const units = (n: number) => toLedgerUnits(TOKEN, n);
+const credits = async (id: string) => (await balanceOf(pool, memberAccount(id), TOKEN)) / units(1);
+const shown = (seatPrice: number, seatToken: string = TOKEN) => seatPriceShown({ seatPrice, seatToken });
+const priceIt = (id: string, price: number, token: string = TOKEN) => q("UPDATE events SET seat_price = ?, seat_token = ? WHERE id = ?", [price, price ? token : null, id]);
+
+async function gathering(id: string, price: number, over: { capacity?: number; recurrence?: unknown } = {}) {
+  await q("INSERT INTO events (id, title, starts_at, status, kind, layer, capacity, recurrence, seat_price, seat_token) VALUES (?,?,?, 'scheduled', 'gathering', 'village', ?,?,?,?)", [
+    id, `Gathering ${id}`, new Date(Date.now() + 7 * 86_400_000), over.capacity ?? null, over.recurrence ? JSON.stringify(over.recurrence) : null, price, price > 0 ? TOKEN : null,
+  ]);
+}
+async function member(id: string, holds = 100) {
+  await q("INSERT INTO users (id, name, email, password_hash) VALUES (?,?,?,?)", [id, id, `${id}@example.test`, "x"]);
+  const r = await postTransfer(pool, { from: CYCLE_POOL_FAUCET, to: memberAccount(id), tokenType: TOKEN, amount: units(holds), source: "gratitude_pool", idempotencyKey: `seed:${id}` });
+  expect(r.ok).toBe(true);
+}
+/** Every answer to one gathering, as "who evening status". */
+async function answers(eventId: string): Promise<string[]> {
+  const [rows] = await q("SELECT user_id, occurrence_key, status FROM event_rsvps WHERE event_id = ? ORDER BY user_id, occurrence_key", [eventId]);
+  return rows.map((r: any) => [r.user_id, r.occurrence_key, r.status].filter(Boolean).join(" "));
+}
+const say = (eventId: string, userId: string, status: RsvpStatus, agreed?: ReturnType<typeof shown>, occ?: string, on: Pool = pool) => rsvp(on, eventId, userId, status, undefined, occ, agreed);
+
+/** The pool, with a step run right after each statement was answered, on the pool or on a connection taken from it. */
+function watched(after: (sql: string) => Promise<void>): Pool {
+  const wrap = (target: any): any =>
+    new Proxy(target, {
+      get(t, key) {
+        if (key === "query") return async (...a: any[]) => { const r = await t.query(...a); await after(String(a[0])); return r; };
+        if (key === "getConnection") return async () => wrap(await t.getConnection());
+        const value = t[key];
+        return typeof value === "function" ? value.bind(t) : value;
+      },
+    });
+  return wrap(pool) as Pool;
+}
+const READ = "SELECT seat_price, seat_token FROM events WHERE id = ?";
+
+beforeAll(async () => {
+  if (!configured) return;
+  db = await provisionTestDb();
+  pool = testPool(db, { connectionLimit: 8 });
+  await loadTokenRegistry(pool);
+});
+afterAll(async () => {
+  await pool?.end();
+  await db?.drop();
+});
+/** After every case: value conserves, and escrow holds exactly what the open charges say. */
+afterEach(async () => {
+  if (!configured) return;
+  expect((await checkLedgerInvariants(pool)).problems).toEqual([]);
+  expect(await seatEscrowDrift(pool)).toEqual([]);
+});
+
+describe.skipIf(!configured)("the price agreed to, and the price at the yes", () => {
+  it("takes the price agreed to, once", async () => {
+    await member("m-agree");
+    await gathering("ev-agree", 12);
+    expect(await say("ev-agree", "m-agree", "going", shown(12))).toMatchObject({ ok: true, charged: units(12), tokenType: TOKEN });
+    expect(await credits("m-agree")).toBe(88);
+    // Said again the place is theirs, whatever the gathering asks by now.
+    await priceIt("ev-agree", 20);
+    expect(await say("ev-agree", "m-agree", "going", shown(12))).toMatchObject({ ok: true, duplicate: true });
+    expect(await credits("m-agree")).toBe(88);
+  });
+
+  it.each([
+    ["raised", 12, 20, TOKEN],
+    ["lowered", 12, 7, TOKEN],
+    ["taken away", 12, 0, TOKEN],
+    ["added", 0, 12, TOKEN],
+    ["the same number of another token", 12, 12, OTHER],
+  ])("%s: nothing is charged and nobody is seated, and a yes to the price as it is stands", async (how, was, is, token) => {
+    const ev = `ev-${how.replace(/\W/g, "")}`;
+    const who = `m-${how.replace(/\W/g, "")}`;
+    await member(who);
+    await gathering(ev, was);
+    await priceIt(ev, is, token);
+    expect(await say(ev, who, "going", was ? shown(was) : null)).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(await answers(ev)).toEqual([]);
+    expect(await seatChargeFor(pool, ev, who, "")).toBeNull();
+    expect(await credits(who)).toBe(100);
+    if (token !== TOKEN) return;
+    expect(await say(ev, who, "going", is ? shown(is) : null)).toMatchObject({ ok: true });
+    expect(await credits(who)).toBe(100 - is);
+  });
+
+  it("a fee that came back is taken again only at the price agreed to, and a refusal leaves its row as it was", async () => {
+    await member("m-again");
+    await gathering("ev-again", 12);
+    expect((await say("ev-again", "m-again", "going", shown(12))).ok).toBe(true);
+    expect((await say("ev-again", "m-again", "declined")).ok).toBe(true);
+    const row = await seatChargeFor(pool, "ev-again", "m-again", "");
+    expect(row).toMatchObject({ status: "released", chargeSeq: 1 });
+    await priceIt("ev-again", 20);
+    expect(await say("ev-again", "m-again", "going", shown(12))).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(await seatChargeFor(pool, "ev-again", "m-again", "")).toEqual(row);
+    expect(await credits("m-again")).toBe(100);
+  });
+
+  it("a queue place that was paid for becomes a seat without a fee, whatever was shown since", async () => {
+    await member("m-sits");
+    await member("m-waits");
+    await gathering("ev-queue", 9, { capacity: 1 });
+    expect((await say("ev-queue", "m-sits", "going", shown(9))).ok).toBe(true);
+    expect(await joinWaitlist(pool, "ev-queue", "m-waits")).toMatchObject({ ok: true });
+    // A full gathering says so, and the queue place and its fee stay.
+    expect(await say("ev-queue", "m-waits", "going", shown(9))).toMatchObject({ ok: false, reason: "full" });
+    expect(await seatChargeFor(pool, "ev-queue", "m-waits", "")).toMatchObject({ status: "held" });
+    // Room is made without the queue being served, at another price.
+    await q("UPDATE events SET capacity = 2, seat_price = 15 WHERE id = 'ev-queue'");
+    expect(await say("ev-queue", "m-waits", "going", null)).toMatchObject({ ok: true, charged: 0 });
+    expect(await credits("m-waits")).toBe(91);
+  });
+
+  it("each evening of a series is its own: a refusal on one leaves the other's place and fee", async () => {
+    await member("m-series");
+    await gathering("ev-series", 5, { recurrence: { freq: "weekly", byWeekday: [5] } });
+    expect((await say("ev-series", "m-series", "going", shown(5), "2027-01-15")).ok).toBe(true);
+    await priceIt("ev-series", 8);
+    expect(await say("ev-series", "m-series", "going", shown(5), "2027-01-08")).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(await answers("ev-series")).toEqual(["m-series 2027-01-15 going"]);
+    expect(await seatChargeFor(pool, "ev-series", "m-series", "2027-01-15")).toMatchObject({ status: "held", amount: units(5) });
+    expect(await seatChargeFor(pool, "ev-series", "m-series", "2027-01-08")).toBeNull();
+    expect(await credits("m-series")).toBe(95);
+  });
+
+  it("maybe and declined take no fee, so no price is asked about", async () => {
+    await member("m-may");
+    await gathering("ev-may", 12);
+    expect(await say("ev-may", "m-may", "maybe", shown(3))).toMatchObject({ ok: true, status: "maybe" });
+    expect(await say("ev-may", "m-may", "declined", null)).toMatchObject({ ok: true, status: "declined" });
+  });
+
+  it("a caller that says nothing about a price is charged what the gathering asks", async () => {
+    await member("m-plain");
+    await gathering("ev-plain", 12);
+    await priceIt("ev-plain", 20);
+    expect(await say("ev-plain", "m-plain", "going")).toMatchObject({ ok: true, charged: units(20) });
+    expect(await credits("m-plain")).toBe(80);
+  });
+});
+
+describe.skipIf(!configured)("a save at the moment of charging", () => {
+  it("that lands after the seat and before the charge is decided is compared, so nothing is taken", async () => {
+    await member("m-between");
+    await gathering("ev-between", 12);
+    let saves = 0;
+    const on = watched(async (sql) => {
+      if (sql !== READ || saves) return;
+      saves = 1;
+      await priceIt("ev-between", 20);
+    });
+    expect(await say("ev-between", "m-between", "going", shown(12), undefined, on)).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(saves).toBe(1);
+    expect(await answers("ev-between")).toEqual([]);
+    expect(await credits("m-between")).toBe(100);
+  });
+
+  it("that comes after the comparison waits for the charge to be decided, and the fee is the price agreed to", async () => {
+    await member("m-locks");
+    await gathering("ev-locks", 12);
+    let saved = false;
+    let saving: Promise<unknown> | null = null;
+    const on = watched(async (sql) => {
+      if (sql !== `${READ} FOR UPDATE` || saving) return;
+      saving = priceIt("ev-locks", 20).then(() => { saved = true; });
+      await new Promise((r) => setTimeout(r, 300));
+      expect(saved, "the host's save waits on the gathering's row").toBe(false);
+    });
+    expect(await say("ev-locks", "m-locks", "going", shown(12), undefined, on)).toMatchObject({ ok: true, charged: units(12) });
+    expect(saving).not.toBeNull();
+    await saving;
+    expect(await credits("m-locks")).toBe(88);
+    expect(await seatChargeFor(pool, "ev-locks", "m-locks", "")).toMatchObject({ status: "held", amount: units(12) });
+    const [[row]] = await q("SELECT seat_price FROM events WHERE id = 'ev-locks'");
+    expect(Number(row.seat_price)).toBe(20);
+  });
+
+  it("two people answering at once for the last place: one is seated at the price agreed to, and one fee is held", async () => {
+    await member("m-one");
+    await member("m-two");
+    await gathering("ev-last", 12, { capacity: 1 });
+    const both = await Promise.all(["m-one", "m-two"].map((who) => say("ev-last", who, "going", shown(12))));
+    expect(both.filter((o) => o.ok)).toHaveLength(1);
+    expect(both.find((o) => !o.ok)).toMatchObject({ reason: "full" });
+    expect(await answers("ev-last")).toHaveLength(1);
+    expect((await credits("m-one")) + (await credits("m-two"))).toBe(188);
+  });
+});

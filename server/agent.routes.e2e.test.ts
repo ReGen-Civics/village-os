@@ -488,6 +488,11 @@ describe.skipIf(!DB_CONFIGURED)("your agent over HTTP", () => {
     // The price moved after the card was read: the same, and the next read names the new one.
     await priceIt(20);
     expect((await yes(going, { price: named(12) })).json.reason).toBe("price_changed");
+    // The calendar page's own answer carries the price beside its button, and is held to it the same way.
+    const web = (body: Record<string, unknown>) => call("POST", `/api/events/${table}/rsvp`, { status: "going", ...body }, ana.token);
+    const stale = await web({ seatPrice: 12, seatToken: "credits" });
+    expect([stale.status, stale.json], stale.text).toEqual([409, { error: seatPriceChangedSentence("en"), reason: "price_changed" }]);
+    expect((await web({ seatPrice: 0, seatToken: null })).json.reason).toBe("price_changed");
     expect(await answers()).toEqual([]);
     expect(await balance()).toBe(start);
     expect(await read(going)).toMatchObject({ status: "proposed", price: named(20) });
@@ -501,6 +506,11 @@ describe.skipIf(!DB_CONFIGURED)("your agent over HTTP", () => {
     expect(await answers()).toEqual(["going"]);
     expect(await balance()).toBe(start - 20);
     expect(await read(going)).toBeUndefined();
+    // Given back, and taken again by a page that sends no price: answered and charged as the gathering asks.
+    expect((await call("DELETE", `/api/events/${table}/rsvp`, undefined, ana.token)).json.refunded).toBe(20);
+    const plain = await web({});
+    expect([plain.status, plain.json.charged], plain.text).toEqual([200, 20]);
+    expect(await balance()).toBe(start - 20);
 
     // Off the calendar again, and her credits back, for the tests below.
     expect((await call("DELETE", `/api/admin/events/${table}`)).status).toBe(200);

@@ -684,7 +684,7 @@ import {
   sendableTokens,
   spendSurfacesFor,
 } from "./lib/spending";
-import { seatChargeFor, seatEscrowDrift, seatPriceFor, settleFinishedSeats } from "./lib/eventSeats";
+import { seatChargeFor, seatEscrowDrift, seatPriceFor, seatPriceShown, settleFinishedSeats } from "./lib/eventSeats";
 import { allowanceFor, applyMintRuleChanges, checkIn, cycleWindow, economyReady, finerThanScale, fromLedgerUnits, give, HEARTS, mintRulesByIds, mintView, publicRules, publicSupply, queueRuleChange, rulesFor, runSettlement, toLedgerUnits, villageId, type StageMultiplierFor } from "./lib/economy";
 import { addCharacter, avatarFor, listArchetypes, openNowCounts, openPathsFor, partyFor, removeCharacter, setPrimary } from "./lib/characters";
 import { TEAM_SECTION, teamCardsFor } from "./lib/teamCards";
@@ -7108,7 +7108,8 @@ async function startServer() {
       const yes = rsvpYesStands(AUTH_TOKEN_SECRET, rsvpConfirmBook, user.id, echo, req.body);
       if (!yes.ok) return res.status(409).json({ error: yes.reason, message: CONFIRM_REASON_SENTENCE[yes.reason] });
 
-      const outcome = await rsvp(getPool(), eventId, user.id, wanted as RsvpStatus, idempotencyKey ?? undefined, occurrenceKey ?? undefined);
+      const outcome = await rsvp(getPool(), eventId, user.id, wanted as RsvpStatus, idempotencyKey ?? undefined, occurrenceKey ?? undefined, seatPriceShown(echo));
+      if (!outcome.ok && outcome.reason === "price_changed") return res.status(409).json({ error: outcome.reason, message: CONFIRM_REASON_SENTENCE.price_changed });
       // The refusal reaches the holder in words, a fee their balance does not cover included.
       if (!outcome.ok) return refuseRsvp(res, outcome, user);
       if (!outcome.duplicate) {
@@ -7373,7 +7374,7 @@ async function startServer() {
       const status = String(draft.payload.status) as RsvpStatus;
       const occurrenceKey = typeof draft.payload.occurrenceKey === "string" ? draft.payload.occurrenceKey : undefined;
       if (!(await draftYesStands(getPool(), draft, user, req.body?.price))) return refuseRsvp(res, { reason: "price_changed" }, user);
-      const outcome = await rsvp(getPool(), eventId, user.id, status, `member-draft:${draft.id}`, occurrenceKey);
+      const outcome = await rsvp(getPool(), eventId, user.id, status, `member-draft:${draft.id}`, occurrenceKey, seatPriceShown(req.body?.price));
       if (!outcome.ok) return refuseRsvp(res, outcome, user);
       await decideMemberDraft(getPool(), user.id, draft.id, "confirmed", eventId);
       if (!outcome.duplicate) {
@@ -11859,6 +11860,8 @@ async function startServer() {
       typeof req.body?.idempotencyKey === "string" ? req.body.idempotencyKey : undefined,
       // Which evening of a recurring gathering (0085). Ignored for a one-off.
       typeof req.body?.occurrenceKey === "string" ? req.body.occurrenceKey : undefined,
+      // The price beside the button, from a page that sends it. A request without one is answered as it always was.
+      typeof req.body?.seatPrice === "number" ? seatPriceShown(req.body) : undefined,
     );
     if (!outcome.ok) return refuseRsvp(res, outcome, user);
 

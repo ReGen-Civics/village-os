@@ -50,6 +50,7 @@
  * asserted.
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
+import { seatPriceChangedSentence } from "../../shared/seatPriceWords";
 import { getCalendarRow, occurrenceOf, type CalendarRow } from "./calendar";
 import { fromLedgerUnits, toLedgerUnits } from "./economy";
 import { TREASURY, memberAccount, postTransfer, tokenDef } from "./ledger";
@@ -140,10 +141,13 @@ function toRow(r: RowDataPacket): SeatChargeRow {
  *
  * The truthiness test at the gatherings promise card survives the change:
  * `toLedgerUnits` maps every positive human price to a positive minor one.
+ *
+ * `lock` holds the gathering's row until the caller's transaction ends, so the
+ * price read is the price until then (`chargeForPlace`).
  */
-export async function seatPriceFor(pool: Pool | PoolConnection, eventId: string): Promise<SeatPrice | null> {
+export async function seatPriceFor(pool: Pool | PoolConnection, eventId: string, lock = false): Promise<SeatPrice | null> {
   const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT seat_price, seat_token FROM events WHERE id = ?",
+    `SELECT seat_price, seat_token FROM events WHERE id = ?${lock ? " FOR UPDATE" : ""}`,
     [eventId],
   );
   if (!rows[0]) return null;
@@ -189,7 +193,8 @@ export async function seatChargeFor(
 export type ChargeResult =
   /** `charged` is MINOR units, the number that was posted. A route that puts it in front of a member divides by the token's scale first. */
   | { ok: true; charged: number; tokenType: string | null; duplicate: boolean }
-  | { ok: false; error: string };
+  /** `price_changed`: the gathering asks something other than the price the person agreed to. With no reason, the ledger refused the post. */
+  | { ok: false; error: string; reason?: "price_changed" };
 
 /**
  * Take the fee for a place, or do nothing when the gathering is free.
@@ -201,6 +206,17 @@ export type ChargeResult =
  * deleted and a reused row is put back exactly as it was. A charge row that
  * survives is a charge that provably landed, which is what lets the escrow
  * reconciliation compare the two sides and mean something.
+ *
+ * ── THE PRICE SOMEBODY AGREED TO ─────────────────────────────────────────────
+ *
+ * `agreed` is the price the person was shown: `null` when they were shown none,
+ * left out when the caller does not know. With it, the fee is that price or
+ * there is no fee. The comparison runs in the transaction that writes the
+ * charge row, on the gathering's own row, locked: a host's save lands before it
+ * and is compared, or waits until the amount is decided. The amount decided
+ * there is the amount posted.
+ *
+ * A place already paid for takes nothing, so it stands whatever was agreed.
  */
 export async function chargeForPlace(
   pool: Pool,
@@ -208,9 +224,11 @@ export async function chargeForPlace(
   userId: string,
   occurrenceKey: string,
   description: string,
+  agreed?: SeatPrice | null,
 ): Promise<ChargeResult> {
-  const price = await seatPriceFor(pool, eventId);
-  if (!price) return { ok: true, charged: 0, tokenType: null, duplicate: false };
+  const free: ChargeResult = { ok: true, charged: 0, tokenType: null, duplicate: false };
+  const seen = await seatPriceFor(pool, eventId);
+  if (!seen && !agreed) return free;
 
   // Claim the place's charge row under a row lock, so two taps cannot both
   // decide they are the first attempt and both spend a sequence number.
@@ -220,6 +238,8 @@ export async function chargeForPlace(
   let previous: SeatChargeRow | null = null;
   try {
     await conn.beginTransaction();
+    // The gathering's row first, the order every seat path takes.
+    const price = agreed === undefined ? seen : await seatPriceFor(conn, eventId, true);
     const [existingRows] = await conn.query<RowDataPacket[]>(
       "SELECT * FROM event_seat_charges WHERE event_id = ? AND user_id = ? AND occurrence_key = ? FOR UPDATE",
       [eventId, userId, occurrenceKey],
@@ -228,6 +248,14 @@ export async function chargeForPlace(
     if (existing?.status === "held") {
       await conn.commit();
       return { ok: true, charged: existing.amount, tokenType: existing.tokenType, duplicate: true };
+    }
+    if (agreed !== undefined && !sameSeatPrice(agreed, price)) {
+      await conn.rollback();
+      return { ok: false, reason: "price_changed", error: seatPriceChangedSentence("en") };
+    }
+    if (!price) {
+      await conn.commit();
+      return free;
     }
     if (existing) {
       previous = existing;

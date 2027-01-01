@@ -269,3 +269,15 @@ or token, or a fee when no price was sent, answers 409 with the reason
 `price_changed`: nothing is taken, the draft waits on, and the card reads it
 again. A companion's card carries the same `price`, on a draft that says maybe
 too, because the answer can be changed there.
+
+**The price somebody agreed to is the price charged.** `rsvp()` and
+`chargeForPlace` take an optional `agreed` price: the amount and token the
+person was shown, or `null` when they were shown none. An agent's echo, a draft
+and the calendar page (`seatPrice` and `seatToken` in its request) pass it.
+The comparison runs in the transaction that writes the charge row, with the
+gathering's row locked, so a host's save either lands first and is compared, or
+waits until the amount is decided. When the two differ nothing is charged, no
+place is taken and the caller hears `price_changed`. A place already paid for
+takes nothing, so it is never compared. A caller that passes nothing is charged
+what the gathering asks: the waitlist, a guest's seat, the map, the circle and
+session cards.

@@ -45,7 +45,7 @@ import {
   type CalendarViewer,
 } from "./calendar";
 import { firePromotionSink, promoteForCapacityChange, promoteWaitlist } from "./calendarCommunity";
-import { chargeForPlace, heldSeatValue, refundAllPlaces, refundPlace } from "./eventSeats";
+import { chargeForPlace, heldSeatValue, refundAllPlaces, refundPlace, type SeatPrice } from "./eventSeats";
 // Village Comms: the one door to the email system. Every call fires after the
 // change it reports is written, and never throws (server/lib/commsSink.ts).
 import { commsSink } from "./commsSink";
@@ -426,9 +426,10 @@ export type RsvpOutcome =
   /**
    * `unpaid` carries its own sentence because only the ledger knows what the
    * fee was and what the balance is, and "409" tells a member nothing they can
-   * act on.
+   * act on. `price_changed` is heard only by a caller that passed the price
+   * the person agreed to.
    */
-  | { ok: false; reason: "not_found" | "not_open" | "full" | "unpaid"; message?: string };
+  | { ok: false; reason: "not_found" | "not_open" | "full" | "unpaid" | "price_changed"; message?: string };
 
 /**
  * Answer a gathering.
@@ -455,6 +456,14 @@ export async function rsvp(
    * and stored as "", for a one-off: one gathering, one answer (0085, §8 27).
    */
   occurrenceKey?: string,
+  /**
+   * The price this person was shown (`seatPriceShown`, server/lib/eventSeats.ts):
+   * `null` when they were shown none, left out by a caller that does not know.
+   * A fee is then that price or none at all (`chargeForPlace`), and another
+   * price is refused as `price_changed`. An answer that takes no fee never
+   * asks.
+   */
+  agreed?: SeatPrice | null,
 ): Promise<RsvpOutcome> {
   const wanted: RsvpStatus = RSVP_STATUSES.includes(status) ? status : "going";
   /**
@@ -563,13 +572,14 @@ export async function rsvp(
     const charge = await chargeForPlace(
       pool, eventId, userId, occ,
       `Seat: ${eventId}${occ ? ` (${occ})` : ""}`,
+      agreed,
     );
     if (!charge.ok) {
       // Hand the seat straight back. Compensating, never a rollback: the
       // transaction above is committed and the queue may already have been
       // told. withdrawRsvp takes the same lock and serves the queue again.
       await withdrawRsvp(pool, eventId, userId, occ);
-      return { ok: false, reason: "unpaid", message: charge.error };
+      return { ok: false, reason: charge.reason ?? "unpaid", message: charge.error };
     }
     // Only now that the place is paid for: a refused fee hands the seat back above.
     commsSink.fire({ type: "rsvp_changed", eventId, occurrenceKey: occ, personKey: userId, status: wanted });
