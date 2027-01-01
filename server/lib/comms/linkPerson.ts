@@ -34,6 +34,9 @@ import type { Pool } from "mysql2/promise";
 import { contactIdOfGuestKey } from "../../../shared/comms/kinds";
 import { contactById } from "../../repos/commsContacts";
 import { isTombstone } from "../oauthAccounts";
+import type { MailLanguage } from "../../../shared/mailLanguage";
+import { pageWords } from "./pageWords";
+import type { RecipientHints } from "./recipientLanguage";
 
 export interface LinkPersonDeps {
   getPool(): Pool;
@@ -41,8 +44,27 @@ export interface LinkPersonDeps {
   members: { byId(id: string): Promise<any | null> };
 }
 
-/** What a refused press reads, the same at every door. `rsvp_next` said it first. */
-export const LINK_PERSON_GONE = "Sign in to answer this gathering.";
+/** What a refused press reads, the same at every door. `rsvp_next` said it first. English; a page asks `linkPersonGone` for its own language. */
+export const LINK_PERSON_GONE = pageWords("en").signInToAnswer;
+
+/** The same sentence in the page's language. */
+export const linkPersonGone = (lang?: MailLanguage): string => pageWords(lang).signInToAnswer;
+
+/**
+ * Who a person key names, as the hints the language reader wants (the contact for a guest, the account for a member), so a page can answer in
+ * that person's language when the browser says nothing the platform has words for. Null when nobody can be found. Reads only; never throws.
+ */
+export async function hintsOfPerson(deps: LinkPersonDeps, personKey: string): Promise<RecipientHints | null> {
+  try {
+    if (!personKey) return null;
+    const contactId = contactIdOfGuestKey(personKey);
+    if (contactId) return { contactId };
+    const member = await deps.members.byId(personKey);
+    return member ? { email: String(member.email ?? ""), member } : null;
+  } catch {
+    return null;
+  }
+}
 
 /** True while the person `personKey` names is somebody the village still holds. */
 export async function linkPersonStands(deps: LinkPersonDeps, personKey: string): Promise<boolean> {

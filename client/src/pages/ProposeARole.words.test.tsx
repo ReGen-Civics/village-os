@@ -166,7 +166,7 @@ describe("a reply promise (idea 18)", () => {
     fireEvent.change(screen.getByLabelText(OPEN_WORDS.nameLabel), { target: { value: "Rowan" } });
     fireEvent.change(screen.getByLabelText(OPEN_WORDS.emailLabel), { target: { value: "rowan@example.test" } });
     fireEvent.change(screen.getByLabelText(OPEN_WORDS.whyLabel), { target: { value: "The gate is always shut." } });
-    fireEvent.click(screen.getByLabelText(/agree to the background check/i));
+    fireEvent.click(await screen.findByLabelText(/agree to the background check/i));
     fireEvent.change(screen.getByLabelText(OPEN_WORDS.aimLabel), { target: { value: "The gate opens at dawn." } });
     fillValue();
     fireEvent.change(screen.getByLabelText("Your commitment"), { target: { value: "50" } });

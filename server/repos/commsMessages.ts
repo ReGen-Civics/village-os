@@ -189,6 +189,26 @@ export async function insertMessage(
   }
 }
 
+/** What became of the email filed under one key, or null when none was. */
+export async function messageStatusByKey(pool: Pool, idempotencyKey: string): Promise<string | null> {
+  const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the post office ledger, read by its idempotency key
+    "SELECT status FROM comms_messages WHERE village_id = ? AND idempotency_key = ? LIMIT 1",
+    [VILLAGE, idempotencyKey],
+  );
+  return rows[0] ? String(rows[0].status) : null;
+}
+
+/** Whether a letter about an application went to this address in the last day, whoever or whatever wrote it. */
+export async function applicantLetterInLastDay(pool: Pool, emailKey: string): Promise<boolean> {
+  const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the post office ledger, one address
+    "SELECT 1 FROM comms_messages WHERE village_id = ? AND email_key = ? AND status IN ('queued', 'sending', 'sent', 'delivered') " +
+      "AND (origin LIKE 'open\\_proposal%' OR origin IN ('role.letter', 'role_application.update', 'role_waitlist.letter')) " +
+      "AND created_at > (CURRENT_TIMESTAMP - INTERVAL 1 DAY) LIMIT 1",
+    [VILLAGE, emailKey],
+  );
+  return rows.length > 0;
+}
+
 /**
  * The provider accepted it. Only a row that is still waiting moves.
  *

@@ -905,6 +905,8 @@ function keySetPlan(info: GetModuleInfo, ids: () => IterableIterator<string>): R
 
 /** A lazily imported piece under this many bytes of source may join a "lazy-" group (see lazyGroupPlan). */
 const LAZY_PIECE_BYTES = 32000;
+/** The same for a piece only an admin route loads: the old admin's Home, just over the line above, stays in its pool. */
+const LAZY_ADMIN_PIECE_BYTES = 34000;
 /** And a "lazy-" group stops growing at this many bytes of source, smallest pieces first, so opening one piece never fetches a page's worth. */
 const LAZY_GROUP_BYTES = 80000;
 /**
@@ -913,7 +915,7 @@ const LAZY_GROUP_BYTES = 80000;
  * rides in a file a first view or another piece loads.
  */
 /** The garden's own code, in its folders and the places' folders: never pooled with what /admin loads for every viewer. */
-const GARDEN_PIECE = /client\/src\/components\/admin\/(garden|gardenMount|fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)\//;
+const GARDEN_PIECE = /client\/src\/components\/admin\/(garden|gardenMount|gardenOutside|fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)\//;
 const MOTION_FEATURES = /client[\\/]src[\\/]lib[\\/](?:motionFeatures|serverWords[\\/](?:words|families[\\/][a-z]+))\.ts$/;
 
 /*
@@ -1083,7 +1085,7 @@ function lazyGroupPlan(g: {
     // /admin viewer opens (Players, the helper panel...): grouped with them it was fetched with the garden's dial off,
     // and its imports with it (train 153's review: about 44.5 KB). It keeps a file of its own behind the garden's door.
     if (GARDEN_PIECE.test(id)) continue;
-    if (!m.code || weightOf(id) >= LAZY_PIECE_BYTES) continue;
+    if (!m.code || weightOf(id) >= (adminOnlyIds?.has(id) ? LAZY_ADMIN_PIECE_BYTES : LAZY_PIECE_BYTES)) continue;
     const owners = new Set(m.dynamicImporters.map((by) => base.get(by)));
     const owner = owners.size === 1 ? Array.from(owners)[0] : undefined;
     if (owner && PAGE_GROUPS.has(owner)) {
@@ -1495,6 +1497,8 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
    */
   // React, React DOM, the scheduler and the small packages between them and the shell's own joined in headroom pass 3: see FIRST_PAGE above.
   if (/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:motion-dom|tailwind-merge|sonner|wouter|@lingui\/core|react|react-dom|scheduler|use-sync-external-store|regexparam|motion-utils)\//.test(id)) return "shell-libs";
+  // The garden's scope and what it remembers on this device: under 400 bytes each, and a 4 KB block each on their own.
+  if (/components\/admin\/garden\/(?:Garden\.tsx|gardenMemory\.ts)$/.test(id)) return "garden-scope";
   // The launch journey's five shared pieces, one file: see client/src/lib/launchPieces.ts.
   if (isLaunchPiece(id)) return LAUNCH_PIECES_CHUNK;
   /*
@@ -1515,6 +1519,15 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
   if (NATURAL_KIT.test(id) && !/natural[\\/](?:Celebration|celebrationPlan|MoonProgress|moonGeometry)\./.test(id)) {
     return "natural";
   }
+  // SMALL DRAWINGS THAT LOAD TOGETHER (release 1.6.3): each is 1 to 2 KB and paid a 4 KB block of its own. The seed and the
+  // vesica ride one file, because most pages that draw one already load the other; the moon, its geometry, the fern and
+  // the sprout ride a second, apart, because /propose-a-role draws none of them and sits at its first-view budget. The
+  // first-page check above comes first, so nothing here joins the first page.
+  const drawn = id.replace(/\\/g, "/");
+  if (/components\/journey\/nature\/(?:SeedOfLife|Vesica)\.tsx$/.test(drawn)) return "nature-seed";
+  if (/components\/journey\/nature\/(?:MoonPhase|FernUnfurl)\.tsx$|\/moonGeometry\.ts$|\/Sprout\.tsx$/.test(drawn)) return "nature-moon";
+  // Rollup's own CommonJS helper is 100 bytes that the shell's libraries always need: with them, it costs no file.
+  if (id.startsWith("\0commonjsHelpers")) return "shell-libs";
   // SMALL SHARED MODULES, two lazy chunks: see SMALL_MODULE_BYTES above.
   // Only modules the entry does NOT import statically, so the first
   // page load fetches nothing it did not fetch before.

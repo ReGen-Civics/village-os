@@ -80,6 +80,8 @@ export interface StepBooking {
   /** The role with the first names of the people holding it now (`roleWithHolders`), sorted. */
   label: string;
   links: BookingLink[];
+  /** Whether anybody can hold it now (server `stepBookingOf`): a link to a role nobody holds books a call with nobody. */
+  held?: boolean;
 }
 
 /** The step's label and links: every holder is named in the label, whether or not they keep a link. */

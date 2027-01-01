@@ -23,6 +23,18 @@ function run(files) {
   return { status: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
 }
 
+/** Like run(), plus a fixture scripts/ tree through `--scripts-dir`. */
+function runWithScripts(files, scripts) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "portguard-"));
+  const sdir = fs.mkdtempSync(path.join(os.tmpdir(), "portguard-scripts-"));
+  for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), body);
+  for (const [name, body] of Object.entries(scripts)) fs.writeFileSync(path.join(sdir, name), body);
+  const r = spawnSync(process.execPath, [GUARD, "--dir", dir, "--scripts-dir", sdir], { encoding: "utf8" });
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(sdir, { recursive: true, force: true });
+  return { status: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
+}
+
 function check(label, got, want) {
   checks += 1;
   if (got === want) return;
@@ -163,6 +175,29 @@ function check(label, got, want) {
   const r = run({ "a.e2e.test.ts": "const PORT = 3307 + (process.pid % 2);\n" });
   check("the local database port refused", r.status, 1);
   check("and named as local", /3307 \(the local MariaDB/.test(r.out), true);
+}
+
+// 17. A script that boots the server itself is held to the fetch() list too.
+//     browser-smoke-local.mjs sat on 6500-6899 with eight refused ports while
+//     this guard read server/ only, and failed CI on 6566 and on 6667.
+{
+  const r = runWithScripts(
+    { "a.e2e.test.ts": "const PORT = 7000 + (process.pid % 400);\n" },
+    { "browser-smoke-local.mjs": "const PORT = 6500 + (process.pid % 400);\n" },
+  );
+  check("a script's fetch-refused window refused", r.status, 1);
+  check("and named as the script", /scripts\/browser-smoke-local\.mjs: PORT \[6500-6899\] holds 6566, 6665/.test(r.out), true);
+}
+
+// 18. ...but not to disjointness: every port from 1024 to 32767 belongs to a
+//     suite already, and the script runs on a CI runner of its own.
+{
+  const r = runWithScripts(
+    { "a.e2e.test.ts": "const PORT = 7000 + (process.pid % 400);\n" },
+    { "browser-smoke-local.mjs": "const PORT = 7000 + (process.pid % 400);\n", "helper.test.mjs": "const PORT = 6500 + (process.pid % 400);\n" },
+  );
+  check("a script sharing a suite's window passes", r.status, 0);
+  check("and is counted", /plus 1 in scripts\//.test(r.out), true);
 }
 
 if (failures > 0) {

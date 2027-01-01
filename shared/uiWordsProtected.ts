@@ -78,7 +78,7 @@ export const PROTECTED_PATHS: readonly ProtectedPath[] = [
   { group: "consent_boxes", path: "client/src/components/fireflyPath/applyWords.ts", screen: "the words of the application's steps and agreement boxes" },
   { group: "consent_boxes", path: "client/src/components/fireflyPath/applyWordsT.ts", screen: "the words of the application's steps and agreement boxes" },
   { group: "consent_boxes", path: "client/src/components/fireflyPath/ReviewPromises.tsx", screen: "the promises an applicant reviews before sending" },
-  { group: "consent_boxes", path: "client/src/components/openProposal/AboutYou.tsx", screen: "the application's agreement boxes, such as the background check" },
+  { group: "consent_boxes", path: "client/src/components/openProposal/ReferencesBlock.tsx", screen: "the application's agreement boxes, such as the background check" },
   { group: "consent_boxes", path: "client/src/components/openProposal/TermsWeOffer.tsx", screen: "the terms an applicant is offered and accepts" },
   { group: "consent_boxes", path: "client/src/components/openProposal/MembershipAtApplication.tsx", screen: "the membership terms shown at an application" },
   { group: "consent_boxes", path: "client/src/components/comms/PathConsentBox.tsx", screen: "the box where a person agrees to be written to" },

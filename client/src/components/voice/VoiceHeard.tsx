@@ -117,10 +117,9 @@ export function PlayVoice({ href, seconds, label, fetcher = gameFetch }: { href:
   };
   // The player refused the original after all: try the copy once, then say so.
   const refused = async () => {
-    if (triedCopy) return void (setUrl(null), setState("failed"));
-    const blob = await copy();
-    if (!blob) return void (setUrl(null), setState("failed"));
-    setUrl(URL.createObjectURL(blob));
+    const blob = triedCopy ? null : await copy();
+    setUrl(blob && URL.createObjectURL(blob));
+    if (!blob) setState("failed");
   };
   if (url) return <audio controls autoPlay src={url} aria-label={label} onLoadedMetadata={(e) => learnLength(e.currentTarget)} onError={() => void refused()} className="h-10 w-full max-w-md" data-voice-heard-player="" />;
   return (
@@ -147,6 +146,7 @@ export function PlayVoice({ href, seconds, label, fetcher = gameFetch }: { href:
 export function VoiceHeard({ voice, typedIn }: { voice: ServedVoice | null | undefined; /** The language they applied in: Spanish words under a clip offer "In English" on this device (TypedEnglish.tsx). */ typedIn?: string | null }) {
   const { t } = useLingui();
   const clips = voice?.clips ?? [];
+  const named = (i: number) => t({ message: `Recording ${i + 1}`, context: "voice note, deciders" });
   if (!voice || (!voice.notes.length && !voice.transcript.trim() && !clips.length)) return null;
   return (
     <section aria-labelledby="op-voice" className="grid gap-3" data-voice-heard="">
@@ -159,8 +159,8 @@ export function VoiceHeard({ voice, typedIn }: { voice: ServedVoice | null | und
         <ul className="grid gap-2">
           {voice.notes.map((note, i) => (
             <li key={note.id} className="grid gap-2 rounded-xl border border-border bg-muted p-3" data-voice-note={note.id}>
-              <span className="text-sm font-semibold text-foreground">{t({ message: `Recording ${i + 1}`, context: "voice note, deciders" })}</span>
-              <PlayVoice href={note.href} seconds={note.seconds} label={t({ message: `Recording ${i + 1}`, context: "voice note, deciders" })} />
+              <span className="text-sm font-semibold text-foreground">{named(i)}</span>
+              <PlayVoice href={note.href} seconds={note.seconds} label={named(i)} />
               <StoredWordsSlot href={`${note.href}/transcribe`} written={voice.written?.[note.id]} on={!!voice.transcribeOn} poster={postAsMember} englishPoster={voice.transcribeOn ? () => postAsMember(`${note.href}/english`) : undefined} />
             </li>
           ))}

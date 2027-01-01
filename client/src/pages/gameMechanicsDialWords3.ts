@@ -217,7 +217,7 @@ export const DIAL_WORDS_3: Readonly<Record<string, DialWords>> = {
   },
   "platform.admin_helper": {
     label: msg({ message: "The guide's helper in Admin", context: "game variable platform.admin_helper, label" }),
-    description: msg({ message: "Lets admins ask the village guide for help inside Admin: finding a page or setting, explaining a control, and proposing a settings change that an admin applies with a click. It reads settings, help text and the shape of the org chart only, never applications, proposals, people's details, terms or pay, and it does not help choose people for roles. It turns on by itself once the village connects an AI key: its own Anthropic key, or Sera when the org memory connection is set up. Turn this off to keep it off.", context: "game variable platform.admin_helper, description" }),
+    description: msg({ message: "Lets admins ask the village guide for help inside Admin: finding a page or setting, explaining a control, and proposing a settings change that an admin applies with a click. It reads settings, help text, the shape of the org chart, and the proposals the admin asking may open, with the team's comments on them while the guide's dock is on. It never reads a voice recording, a score, a person's contact details, terms or pay, and it never ranks or chooses people for roles. It turns on by itself once the village connects an AI key: its own Anthropic key, or Sera when the org memory connection is set up. Turn this off to keep it off.", context: "game variable platform.admin_helper, description" }),
   },
   "platform.admin_guide_dock": {
     label: msg({ message: "The guide's dock in Admin", context: "game variable platform.admin_guide_dock, label" }),
@@ -532,6 +532,10 @@ export const DIAL_WORDS_3: Readonly<Record<string, DialWords>> = {
   "agents.lead_approved_writes": {
     label: msg({ message: "Our agent may make the changes we approve in the chat", context: "game variable agents.lead_approved_writes, label" }),
     description: msg({ message: "When on, the village connector, acting for the person who connected it, may write a role's words, draft the wording of its terms, seat and unseat a person, and change the village's own wording, each time a person has approved it in the chat. Every seating names who approved it and quotes the approval, and every admin and founder is told. Pay, money, erasure, secrets, agent accounts and powers stay a person's act. It is on by default because it opens nothing by itself: the list of paths the agent may use is still edited only by a person, and every write still needs the approval note from the person in the chat. Off, the connector does only what it did before.", context: "game variable agents.lead_approved_writes, description" }),
+  },
+  "agents.send_applicant_letters": {
+    label: msg({ message: "A person's agent may send the letters they approve to applicants", context: "game variable agents.send_applicant_letters, label" }),
+    description: msg({ message: "When on, a person's own agent may send letters to the applicants that person names, or close an application with the person's own letter. It shows every letter whole first and acts only on the person's yes, quoted from the chat, and only where the person could do it themselves. It works only once the Anchor has recorded its approval of AI agents and the person has given their agent this permission. Off, no agent sends a letter to an applicant.", context: "game variable agents.send_applicant_letters, description" }),
   },
   "sessions.place_line": {
     label: msg({ message: "The place line read at drop in", context: "game variable sessions.place_line, label" }),

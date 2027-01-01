@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+/**
+ * THE FILES AND PHOTO BESIDE THE WORDS (applyFiles.ts): they never outlive them, and "Forget my answers on this device"
+ * takes every one (applyRemember.ts). The browser's own database is stood in for by the few calls these make.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetFiles, keepFiles, readFiles } from "./applyFiles";
+import { forgetApplyAnswers } from "./applyRemember";
+import { FILES_DB } from "./draftKeyStart";
+
+let store: Map<string, any>;
+beforeEach(() => {
+  store = new Map();
+  const answer = (result: unknown) => {
+    const r: any = { result };
+    queueMicrotask(() => r.onsuccess?.());
+    return r;
+  };
+  const objectStore = () => ({
+    getAllKeys: () => answer(Array.from(store.keys())),
+    get: (k: string) => answer(store.get(k)),
+    put: (v: unknown, k: string) => answer(void store.set(k, v)),
+    delete: (k: string) => answer(void store.delete(k)),
+  });
+  const transaction = () => {
+    const tx: any = { objectStore };
+    setTimeout(() => tx.oncomplete?.(), 0);
+    return tx;
+  };
+  const named = (name: string) => expect(name).toBe(FILES_DB);
+  vi.stubGlobal("indexedDB", { open: (name: string) => (named(name), answer({ transaction, close: () => undefined })), deleteDatabase: (name: string) => (named(name), answer(store.clear())) });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+});
+
+const words = (key: string) => window.localStorage.setItem(key, "{}");
+const cv = new File(["cv"], "cv.pdf");
+const me = new File(["me"], "me.webp");
+
+describe("files kept beside an unsent proposal", () => {
+  it("come back with its photo while its words are here", async () => {
+    words("gate");
+    expect(await keepFiles("gate", [cv], me)).toBe(true);
+    expect(await readFiles("gate")).toMatchObject({ files: [cv], photo: me });
+  });
+
+  it("go when the words are gone, whichever proposal is read next, and are never handed over", async () => {
+    words("gate");
+    words("host");
+    await keepFiles("gate", [cv], me);
+    await keepFiles("host", [cv], me);
+    window.localStorage.removeItem("host");
+    expect(await readFiles("host")).toBeNull();
+    window.localStorage.removeItem("gate");
+    await readFiles("another");
+    expect(store.size).toBe(0);
+  });
+
+  it("forgetting one leaves the others whose words are here, and takes the ones left behind", async () => {
+    for (const k of ["gate", "host", "well"]) {
+      words(k);
+      await keepFiles(k, [cv], null);
+    }
+    window.localStorage.removeItem("well");
+    await forgetFiles(["gate"]);
+    expect(Array.from(store.keys())).toEqual(["host"]);
+  });
+
+  it("\"Forget my answers on this device\" takes the words of every role, and every file with them", async () => {
+    for (const k of ["apply-draft:v1:public:gate", "apply-draft:v1:by:ana%40example.test:public:host", "apply-carried-draft:v1:public", "another-page"]) words(k);
+    await keepFiles("apply-draft:v1:public:gate", [cv], me);
+    await forgetApplyAnswers();
+    expect(Object.keys(window.localStorage)).toEqual(["another-page"]);
+    expect(store.size).toBe(0);
+  });
+
+  it("go after thirty days", async () => {
+    words("gate");
+    await keepFiles("gate", [cv], null, Date.now() - 31 * 86_400_000);
+    expect(await readFiles("gate")).toBeNull();
+    expect(store.size).toBe(0);
+  });
+});

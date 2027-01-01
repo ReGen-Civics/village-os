@@ -137,11 +137,12 @@ function safeJson(s: string): unknown {
 
 /**
  * The sender withdraws their own application, while it still waits on a decision. Stamped as
- * decided now, so the tidy job takes the name and address off it 90 days later.
+ * decided now, so the tidy job takes the name and address off it 90 days later. The link in its
+ * email then says it was withdrawn (server/repos/openProposals.ts `proposalOfLink`).
  */
 export async function withdrawByApplicant(db: Pool, id: string, emailKey: string, now: Date): Promise<boolean> {
   const [r] = await db.query<ResultSetHeader>(
-    "UPDATE open_role_proposals SET status = 'withdrawn', decided_at = ?, confirm_hash = NULL WHERE id = ? AND email_key = ? AND status IN ('unconfirmed', 'confirmed')",
+    "UPDATE open_role_proposals SET status = 'withdrawn', decided_at = ? WHERE id = ? AND email_key = ? AND status IN ('unconfirmed', 'confirmed')",
     [now, id, emailKey],
   );
   return Number(r.affectedRows ?? 0) === 1;
@@ -150,7 +151,7 @@ export async function withdrawByApplicant(db: Pool, id: string, emailKey: string
 /** Every application still waiting at an address, withdrawn at once (a visitor deleting their data). How many. */
 export async function withdrawAllWaiting(db: Pool, emailKey: string, now: Date): Promise<number> {
   const [r] = await db.query<ResultSetHeader>(
-    "UPDATE open_role_proposals SET status = 'withdrawn', decided_at = ?, confirm_hash = NULL WHERE email_key = ? AND status IN ('unconfirmed', 'confirmed')",
+    "UPDATE open_role_proposals SET status = 'withdrawn', decided_at = ? WHERE email_key = ? AND status IN ('unconfirmed', 'confirmed')",
     [now, emailKey],
   );
   return Number(r.affectedRows ?? 0);

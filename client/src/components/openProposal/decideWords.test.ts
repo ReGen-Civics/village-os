@@ -33,8 +33,8 @@ describe("the door's words in the reader's language (lane ES-A)", () => {
       reissuedNotEmailed: WHY,
       newInvitationAskedNotice: [["Treasurer"]],
       invitationSent: [
-        ["3 Nov", true],
-        ["3 Nov", false],
+        ["on 3 November", true],
+        ["today at 11:57", false],
       ],
       seatsFull: [
         [[{ name: "Treasurer", seats: 1, taken: 1 }]],

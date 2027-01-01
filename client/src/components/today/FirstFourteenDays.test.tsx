@@ -44,6 +44,14 @@ describe("our first 14 days", () => {
     expect(within(root.querySelector("[data-chosen-day]") as HTMLElement).queryByRole("button", { name: "Mark done" })).toBeNull();
   });
 
+  it("names who a step is with once: a title that says it already is not followed by \"With\" (23 Dec 2026)", async () => {
+    serve({ mine: true, day: 1, items: [item("welcome", 1, { title: "A welcome from the Welcomers", owner: "onboarding", ownerName: "Welcomers", mayTick: false }), item("tech", 3)] });
+    render(<OnboardingPath />);
+    const root = (await screen.findByText("Day 1 of 14")).closest("[data-first-fourteen]") as HTMLElement;
+    expect(root.querySelector("[data-next-step]")?.textContent).toMatch(/^Next: A welcome from the Welcomers By /);
+    expect(root.textContent).not.toContain("With Welcomers");
+  });
+
   it("opens a day's steps when the day is chosen, and a page of this site opens in place", async () => {
     serve({ mine: true, day: 2, items: ITEMS });
     render(<OnboardingPath />);

@@ -39,6 +39,8 @@ const MEMBERS = {
 };
 const WALK = (primary: string, you: Record<string, boolean>) => ({ walkthrough: { track: { now: "received", primary, who: "Ops", next: "Send the applicant a first reply." }, you, roleNames: { anchorCircle: "Stewards", finalCall: "Visionary" } } });
 const PROPOSAL = { proposal: { proposer: "Cy", roles: [{ name: "Operations Steward" }], you: { mayAdopt: true, mayDecline: true, mayReview: true } } };
+/** One row of the reader's next steps (server/lib/applicantOnboarding.ts `nextStepsFor`): due now, or `waiting: []` when somebody else moves first. */
+const STEP = (ref: string, waiting: string[], more: Record<string, unknown> = {}) => ({ ref, firstName: ref, roles: [], stage: "review", acts: [], waiting, waits: "team", turn: null, scoreRole: null, ...more });
 
 let answers: Record<string, (init?: RequestInit) => Response | Promise<Response>>;
 let posts: Array<{ url: string; body: unknown }>;
@@ -54,7 +56,9 @@ beforeEach(() => {
   postAnswer = { success: true, letter: { state: "sent" } };
   answers = {
     "/api/admin/open-proposals": () => json(DESK),
-    "/api/governance/waiting-on-me": () => json({ openProposals: [{ id: "op-p3" }], applications: [] }),
+    // The reader is a founder: they may accept every proposal, so waiting-on-me lists them all. Only Cy's is due from them.
+    "/api/governance/waiting-on-me": () => json({ openProposals: DESK.proposals.map((p) => ({ id: p.id })), applications: [] }),
+    "/api/governance/applications/next-steps": () => json({ rows: [STEP("op-p3", ["first_reply"], { stage: "received", acts: ["first_reply"] }), STEP("op-p1", [], { acts: ["score"], waits: "applicant", turn: "books" })] }),
     "/api/governance/role-applications": () => json(MEMBERS),
     "/api/governance/applications/op-p3/walkthrough": () => json(WALK("first_reply", { mayFirstReply: true })),
     "/api/governance/open-proposals/op-p3": () => json(PROPOSAL),
@@ -949,7 +953,7 @@ describe("people's votes, comments and the step's tag", () => {
 
 describe("the waiting filter (U12): a filter only, never an order", () => {
   it("keeps the cards that wait on this reader past the chosen days, in the votes' order, and hides the rest", async () => {
-    answers["/api/governance/waiting-on-me"] = () => json({ openProposals: [{ id: "op-p3" }, { id: "op-p5" }, { id: "op-p1" }], applications: [] });
+    answers["/api/governance/applications/next-steps"] = () => json({ rows: [STEP("op-p3", ["first_reply"]), STEP("op-p5", ["decide"]), STEP("op-p1", ["score"])] });
     // op-p1 ranks first by votes; op-p3 took a step just now; op-p5 has waited long; op-p2 is not this reader's move.
     answers["/api/admin/gate-cards"] = () =>
       json({
@@ -980,18 +984,93 @@ describe("OPEN THE NEXT (the lead, 30 Nov 2026)", () => {
   it("opens the proposal that has waited longest on this reader, and is not drawn when nothing waits on them", async () => {
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
     // op-p5 arrived before op-p3; both wait on this reader.
-    answers["/api/governance/waiting-on-me"] = () => json({ openProposals: [{ id: "op-p3" }, { id: "op-p5" }], applications: [] });
+    answers["/api/governance/applications/next-steps"] = () => json({ rows: [STEP("op-p3", ["first_reply"]), STEP("op-p5", ["decide"])] });
     const first = render(<Board token="t" />);
     await screen.findByText("Cy Late");
     const next = first.container.querySelector("[data-gate-open-next]")!;
     expect(next.getAttribute("data-gate-open-next")).toBe("op-p5");
-    expect(next.querySelector("a")?.textContent).toBe("Open the next: Dee's proposal, waiting longest on you");
+    expect(next.querySelector("a")?.textContent).toBe("Open the next: Dee's proposal, the oldest one waiting on you");
     expect(next.querySelector("a")?.getAttribute("href")).toContain("id=op-p5");
     first.unmount();
-    answers["/api/governance/waiting-on-me"] = () => json({ openProposals: [], applications: [] });
+    // Dee's is on the reader's list still, for once somebody else has moved: nothing to open now.
+    answers["/api/governance/applications/next-steps"] = () => json({ rows: [STEP("op-p5", [], { acts: ["decide"], waits: "circle" })] });
     const none = render(<Board token="t" />);
     await screen.findByText("Cy Late");
     expect(none.container.querySelector("[data-gate-open-next]")).toBeNull();
+  });
+});
+
+/*
+ * YOUR MOVE IS WHAT IS DUE FROM YOU NOW (23 Dec 2026). A founder may accept every proposal, and the board took that for
+ * having to: every card said "your move", the count was every card, and "Open the next" opened whichever was oldest.
+ */
+describe("your move, for somebody who may accept every proposal", () => {
+  const STAGES = {
+    proposals: [
+      { id: "op-a", name: "Ana Early", confirmedAt: "2026-11-10T12:00:00Z", roles: [{ roleId: "r-ops", name: "Operations Steward" }], stage: { key: "references", who: "The applicant", next: "They book.", primary: "wait_applicant", waits: "applicant", turn: "books", talk: "Community" } },
+      { id: "op-b", name: "Ben Middle", confirmedAt: "2026-11-20T12:00:00Z", roles: [{ roleId: "r-ops", name: "Operations Steward" }], stage: { key: "review", who: "Community", next: "Write.", primary: "conversation", waits: "team", turn: "writes", talk: "Community" } },
+      { id: "op-c", name: "Cy Late", confirmedAt: "2026-11-25T12:00:00Z", roles: [{ roleId: "r-ops", name: "Operations Steward" }], stage: { key: "review", who: "Stewards", next: "Read it.", primary: "review", waits: "team", turn: null, talk: null } },
+      { id: "op-d", name: "Dee Agree", confirmedAt: "2026-11-05T12:00:00Z", roles: [{ roleId: "r-ops", name: "Operations Steward" }], stage: { key: "agreement", who: "The Stewards Circle", next: "It reads.", primary: "decide", waits: "circle", turn: null, talk: null } },
+    ],
+  };
+  const DUE = () => json({ rows: [STEP("op-c", ["review"], { acts: ["review"] }), STEP("op-d", [], { stage: "agreement", acts: ["decide"], waits: "circle" })] });
+  beforeEach(() => {
+    answers["/api/admin/open-proposals"] = () => json(STAGES);
+    answers["/api/governance/waiting-on-me"] = () => json({ openProposals: STAGES.proposals.map((p) => ({ id: p.id })), applications: [] });
+    answers["/api/governance/role-applications"] = () => json({ applications: [] });
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    answers["/api/governance/applications/next-steps"] = DUE;
+  });
+  const card = (c: HTMLElement, ref: string) => c.querySelector(`[data-gate-ranked] [data-gate-card="${ref}"]`) as HTMLElement;
+  const line = (c: HTMLElement, ref: string) => card(c, ref).querySelector("[data-gate-banner]")?.textContent ?? "";
+  const yours = (c: HTMLElement) => Array.from(c.querySelectorAll("[data-gate-ranked] [data-gate-card][data-yours]")).map((e) => e.getAttribute("data-gate-card"));
+
+  it("only the one due now is theirs: in the count, in its role, on its card, and behind Open the next", async () => {
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    expect(container.querySelector("[data-gate-count-line]")?.textContent).toBe("4 in review · 1 your move");
+    expect(container.querySelector("[data-gate-role-yours]")?.textContent).toBe("1 wait on you");
+    expect(yours(container)).toEqual(["op-c"]);
+    expect(line(container, "op-c")).toContain("Next: you, read the application");
+    expect(card(container, "op-c").querySelector("[data-gate-your-step]")?.getAttribute("data-gate-your-step")).toBe("review");
+    // Dee's arrived first and may be decided by this reader once the circle has read it: not theirs to open now.
+    expect(container.querySelector("[data-gate-open-next]")?.getAttribute("data-gate-open-next")).toBe("op-c");
+  });
+
+  it("a card that waits on somebody else names them, and never the reader", async () => {
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    expect(line(container, "op-a")).toContain("Next: Ana, references and a time to talk");
+    expect(line(container, "op-b")).toContain("Next: Community, send them times to talk");
+    expect(line(container, "op-d")).toContain("Next: The Stewards Circle, accept or decline");
+    for (const ref of ["op-a", "op-b", "op-d"]) {
+      expect(line(container, ref), ref).not.toContain("you");
+      expect(card(container, ref).querySelector("[data-gate-your-step]"), ref).toBeNull();
+    }
+  });
+
+  it("whose move it is stands on a card once: the arrival line says the day and nothing more", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {}, latest: { "op-c": { kind: "wrote", at: "2026-12-01T12:00:00Z" } } });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    for (const ref of ["op-a", "op-b", "op-c", "op-d"]) expect(card(container, ref).textContent, ref).not.toMatch(/Your move|Waiting on/);
+    expect(card(container, "op-c").textContent).toContain("Arrived");
+    // CONTROL: with no later step, the status line itself says it was received and when, so no second line does.
+    expect(card(container, "op-a").textContent).not.toContain("Arrived");
+  });
+
+  it("when what is due does not load, it says so, counts nothing as theirs, and Try again reads it", async () => {
+    answers["/api/governance/applications/next-steps"] = () => json({}, 500);
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    expect(container.querySelector("[data-gate-steps-failed]")?.textContent).toContain("What waits on you did not load");
+    expect(container.querySelector("[data-gate-count-line]")?.textContent).toBe("4 in review");
+    expect(yours(container)).toEqual([]);
+    expect(container.querySelector("[data-gate-open-next]")).toBeNull();
+    answers["/api/governance/applications/next-steps"] = DUE;
+    fireEvent.click(within(container.querySelector("[data-gate-steps-failed]") as HTMLElement).getByText("Try again"));
+    await waitFor(() => expect(yours(container)).toEqual(["op-c"]));
+    expect(container.querySelector("[data-gate-steps-failed]")).toBeNull();
   });
 });
 

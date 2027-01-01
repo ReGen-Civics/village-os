@@ -53,7 +53,9 @@ describe("the email-words gate holds the tree to the pending list", () => {
     expect(totals[WHY_PSEUDO_FILE] ?? 0).toBe(0);
     expect(registryEntries()[WHY_PSEUDO_FILE]).toEqual([]);
     for (const family of Object.keys(scope.recipient)) expect(totals[family], `the family "${family}" reads something`).toBeGreaterThan(0);
-    expect(baseline.total).toBeGreaterThanOrEqual(150);
+    // The floor that proves the gate reads something. It was 150 while the one-click pages' words were pending; they are typed en/es tables now
+    // (server/lib/comms/pageWords.ts), so the list is shorter and the floor follows it down, never up past what the tree holds.
+    expect(baseline.total).toBeGreaterThanOrEqual(50);
     expect(baseline.total).toBe(Object.values(totals).reduce((a, b) => a + b, 0));
     // The producers it can tell apart: files that reach the post office or build an email.
     const producers = sourceFilesOf(ROOT).filter((f) => producerSignal(fs.readFileSync(path.join(ROOT, f), "utf8")) !== null);

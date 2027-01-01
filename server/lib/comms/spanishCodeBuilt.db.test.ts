@@ -88,6 +88,30 @@ async function askLetters(email: string, name: string | null, locale: string | n
 }
 
 describe.skipIf(!configured)("the letters confirmation, through the real sender", () => {
+  it("keeps the reader's-language footer and the unsubscribe line in the FINAL html, the html post() hands to the provider", async () => {
+    // `sent` records what the transport was handed: the finished message, after the renderer, the frame and the post office. Whatever frames an
+    // email later (a house look, a new layout), the reason line, the preferences link and the unsubscribe header must still be in this one.
+    const es = await askLetters("letters-final-es@example.test", "Rowan Guest", "es");
+    const en = await askLetters("letters-final-en@example.test", "Rowan Guest", "en");
+    const read = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#39;|&apos;/g, "'").replace(/\s+/g, " ");
+    const link = /<a [^>]*href="https:\/\/village\.example\.test\/email\/preferences\?t=[^"]+"[^>]*>\s*(Elija qué correos recibe|Choose which emails you get)\s*<\/a>/;
+
+    expect(es.html).toContain('<html lang="es">');
+    expect(read(es.html)).toContain("Usted recibe este correo porque alguien pidió cartas de Unnamed Village con esta dirección.");
+    expect(es.html).toMatch(link);
+    expect(es.html).toContain("Elija qué correos recibe");
+    expect(es.html + es.text).not.toMatch(/You're getting this|Choose which emails you get/);
+    expect(es.text).toContain("Usted recibe este correo porque alguien pidió cartas de Unnamed Village con esta dirección.");
+
+    expect(en.html).toContain('<html lang="en">');
+    expect(read(en.html)).toContain("You're getting this because someone asked for letters from Unnamed Village with this address.");
+    expect(en.html).toMatch(link);
+    expect(en.html + en.text).not.toMatch(/Usted recibe|Elija qué correos/);
+
+    // (The letters confirmation is an essential, urgent email: it carries no List-Unsubscribe header by design. The gathering email below does.)
+    for (const m of [es, en]) expect(m.text).toContain("https://village.example.test/email/preferences?t=");
+  });
+
   it("writes a nameless reader's greeting in the email's own language, never an English 'there' inside a Spanish email", async () => {
     const es = await askLetters("letters-es-nameless@example.test", null, "es");
     const en = await askLetters("letters-en-nameless@example.test", null, "en");
@@ -158,6 +182,14 @@ describe.skipIf(!configured)("the calendar file follows the email's one decided 
     const spanish = changed(es.email);
     expect(spanish, "the Spanish member got the changed email").toBeDefined();
     expect(spanish!.html).toContain('<html lang="es">');
+    // The footer and the unsubscribe line of a gathering email, in the FINAL html the provider was handed, in both languages.
+    expect(spanish!.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain("Usted recibe este correo porque dijo que sí a un encuentro en");
+    expect(spanish!.html).toMatch(/<a [^>]*href="https:\/\/village\.example\.test\/email\/preferences\?t=[^"]+"[^>]*>\s*Elija qué correos recibe\s*<\/a>/);
+    expect(spanish!.listUnsubscribe?.url).toContain("/api/comms/unsubscribe?t=");
+    expect(spanish!.listUnsubscribe?.mailto).toBe("hello@village.example.test");
+    expect(changed(en.email)!.html.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/\s+/g, " ")).toContain("You're getting this because you said yes to a gathering at");
+    expect(changed(en.email)!.html).toMatch(/>\s*Choose which emails you get\s*<\/a>/);
+    expect(changed(en.email)!.listUnsubscribe?.url).toContain("/api/comms/unsubscribe?t=");
     expect(icsText(spanish)).toContain("En línea: https://");
     expect(icsText(spanish)).not.toContain("Join online");
     for (const m of [en, none]) {

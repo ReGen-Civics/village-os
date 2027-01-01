@@ -71,6 +71,12 @@ describe("the Next act panel", () => {
     expect(container.querySelector("[data-gate-whose-move]")?.textContent).toContain("Whose move: the applicant.");
   });
 
+  it("a decided application's own sentence is said with one full stop (23 Dec 2026)", async () => {
+    answers["applications/op-p1/walkthrough"] = walk({ primary: "none", who: "Nobody. The decision is made.", next: "Nothing is left to do here." });
+    const { container } = render(<NextAct appId="op-p1" version={0} />);
+    await waitFor(() => expect(container.querySelector("[data-gate-whose-move]")?.textContent).toBe("Whose move: Nobody. The decision is made. Nothing is left to do here."));
+  });
+
   it("names the circle and the final call's role in the acts that open them", async () => {
     answers["applications/op-p1/walkthrough"] = walk({ now: "agreement", primary: "send_to_circle", who: "Ops Steward", next: "Send it to the anchor circle." }, { maySendToCircle: true });
     const { container } = render(<NextAct appId="op-p1" version={0} />);

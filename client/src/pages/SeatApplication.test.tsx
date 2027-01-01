@@ -189,12 +189,17 @@ describe("a member reading one", () => {
       json({ application: { ...SERVED, you: { isCandidate: true, mayAdopt: false, mayPutToVillage: false, mayWithdraw: true, holdsThePower: false } } });
     render(<SeatApplication />);
     fireEvent.click(await screen.findByRole("button", { name: "Withdraw my proposal" }));
+    // The references are their own piece, loaded after the page: they have asked once before anything is pressed.
+    const references = () => asked.filter((a) => a.endsWith("/references/mine")).length;
+    await waitFor(() => expect(references()).toBe(1));
     expect(asked.some((a) => a.endsWith("/withdraw"))).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
     expect(asked.some((a) => a.endsWith("/withdraw"))).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Withdraw my proposal" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes, withdraw it" }));
     await waitFor(() => expect(asked).toContain(`POST /api/governance/role-applications/${ID}/withdraw`));
+    // The references a first role is asked for are read again too, so a withdrawn one stops asking (23 Dec 2026).
+    await waitFor(() => expect(references()).toBe(2));
   });
 
   it("says a carried vote is carried and keeps the link to it (red team U1)", async () => {

@@ -2,7 +2,7 @@
 // that only uses `msg` (client/src/i18n/precompileEnglish.ts).
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { stageLetter } from "@shared/applicantStageLetters";
+import { stageSubject } from "@shared/applicantStageSubjects";
 import { wordsIn } from "@shared/applicantWords";
 import type { PrimaryAction } from "@shared/applicantOnboarding";
 import type { ActKind } from "@/components/kit/KitAct";
@@ -15,7 +15,7 @@ import type { LetterAnswer, MailReadiness } from "@shared/letterAnswer";
  * is what the Next act panel says about it.
  *
  * THE LETTER'S SUBJECT IS READ FROM THE LETTER FILES, NEVER TYPED TWICE: `wordsIn(...)` (shared/applicantWords.ts) and
- * `stageLetter(...)` (shared/applicantStageLetters.ts) are the very functions the email goes out through, so a subject
+ * `stageSubject(...)` (shared/applicantStageSubjects.ts) are the very functions the email goes out through, so a subject
  * edited there is edited here. gateActs.test.ts holds that no subject is written in this file.
  *
  * The subject is the English one: the email goes in the applicant's own language, and the panel reads for the team.
@@ -62,20 +62,7 @@ export interface GateAct {
   told(f: ActFacts): string[];
 }
 
-const letter = (kind: "references" | "final_interview" | "agreement", f: ActFacts): string =>
-  stageLetter({
-    kind,
-    firstName: null,
-    roleNames: [],
-    booking: null,
-    followupRole: null,
-    finalCallRole: f.finalCallRole,
-    anchorCircle: f.circle,
-    referencesOpen: false,
-    refineOpen: false,
-    statusLink: null,
-    lang: "en",
-  }).subject;
+const letter = (kind: "references" | "final_interview" | "agreement", f: ActFacts): string => stageSubject(kind, { finalRole: f.finalCallRole, anchorCircle: f.circle, lang: "en" });
 
 const w = () => wordsIn("en");
 

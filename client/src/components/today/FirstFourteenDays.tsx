@@ -48,6 +48,9 @@ const fmt = (iso: string, locale: string, opts: Intl.DateTimeFormatOptions) => {
   return Number.isFinite(d.getTime()) ? d.toLocaleDateString(locale, { ...opts, timeZone: "UTC" }) : iso;
 };
 
+/** "A welcome from the Welcome Steward" names who it is with already, so "With Welcome Steward" would say it twice. */
+const saysWho = (title: string, who: string) => title.toLocaleLowerCase().includes(who.toLocaleLowerCase());
+
 export default function FirstFourteenDays({
   path,
   onTick,
@@ -85,7 +88,7 @@ export default function FirstFourteenDays({
           <p className="max-w-xl text-foreground" data-next-step={next.key}>
             <span className="font-semibold">{t({ message: `Next: ${next.title}`, context: "first fourteen days strip, the next step" })}</span>{" "}
             <span className="text-muted-foreground">
-              {next.ownerName
+              {next.ownerName && !saysWho(next.title, next.ownerName)
                 ? t({ message: `With ${next.ownerName}, by ${nextDate}.`, context: "first fourteen days strip, who the next step is with and when" })
                 : t({ message: `By ${nextDate}.`, context: "first fourteen days strip, when the next step is due" })}
             </span>
@@ -171,7 +174,7 @@ export default function FirstFourteenDays({
                       <span>
                         {s.title}
                         <span className="block text-sm font-normal text-muted-foreground">
-                          {s.ownerName ? t({ message: `With ${s.ownerName}. Done when: ${s.doneWhen}`, context: "first fourteen days strip, who a step is with and when it is done" }) : t({ message: `Done when: ${s.doneWhen}`, context: "first fourteen days strip, when a step is done" })}
+                          {s.ownerName && !saysWho(s.title, s.ownerName) ? t({ message: `With ${s.ownerName}. Done when: ${s.doneWhen}`, context: "first fourteen days strip, who a step is with and when it is done" }) : t({ message: `Done when: ${s.doneWhen}`, context: "first fourteen days strip, when a step is done" })}
                         </span>
                         {s.doneAt ? (s.doneVersion ? <span className="block text-sm font-normal text-muted-foreground" data-step-version="">{t({ message: `You read version ${s.doneVersion}.`, context: "first fourteen days strip, the version of the document a done step was read at" })}</span> : null) : s.version ? <span className="block text-sm font-normal text-muted-foreground" data-step-version="">{t({ message: `Version: ${s.version}`, context: "first fourteen days strip, the version of the document a step links to" })}</span> : null}
                       </span>

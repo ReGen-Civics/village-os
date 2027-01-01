@@ -244,8 +244,12 @@ export interface ApplicantMessages {
     /** The kicker over the status page's heading (QA round 4). */
     kicker: string;
     missing: string;
+    /** The page could not be read: a dropped connection, or a fault of ours. Never "that link does not match" (23 Dec 2026). */
+    unread: { heading: string; line: string; again: string };
+    /** No link in the address and nobody signed in: how the page opens. Also where "Send me my link again" lives (LINK_AGAIN_PATH). */
+    locked: { line: string; signIn: string };
     /** "Send me my link again" under a link that does not open (the lead, 30 Nov 2026). Never says whether the address is known. */
-    linkAgain: { lede: string; label: string; button: string; sent: string; tooMany: string; subject: string; text: string };
+    linkAgain: { lede: string; label: string; button: string; sent: string; tooMany: string; /** Nothing went. */ failed: string; /** Refused as an address, which says nothing about whether we know it. */ wrongAddress: string; subject: string; text: string };
     nextLabel: string;
     by(day: string): string;
     /** The eyebrow over the card: the step the proposal is on. */
@@ -329,6 +333,8 @@ export interface ApplicantMessages {
         agreementWaiting(anchor: string | null, days: number): string;
         /** Agreement with a counter-offer to answer, line by line. */
         agreement(anchor: string | null): string;
+        /** Every change answered: the circle's move. */
+        agreementAnswered(anchor: string | null): string;
         start: string;
       };
       /** Stage 3 as a task list: three rows, each with its state in words. */
@@ -360,6 +366,8 @@ export interface ApplicantMessages {
         /** Agreement: the counter-offer to answer, as a task on the page and the profile card (QA pass 1). */
         terms: string;
         answer: string;
+        /** Every change answered, and the answers may still change. */
+        changeAnswers: string;
       };
       refine: { eyebrow: string; heading: string; line: string; why: string; aim: string; save: string; saved: string; frozen: string; failed: string; versions(n: number): string };
       /** The village's real averages (the lead, 27 Nov 2026: "give them actual averages based on our work"). */
@@ -622,12 +630,16 @@ const en: ApplicantMessages = {
     headingApplication: "Where your proposal is",
     kicker: "Your proposal",
     missing: "That link does not match a proposal. Check the link in your email.",
+    unread: { heading: "We couldn't open your proposal just now", line: "It is safe with us. Try again in a moment.", again: "Try again" },
+    locked: { line: "This page opens with the link we emailed you, or when you are signed in.", signIn: "Sign in" },
     linkAgain: {
       lede: "Lost the link, or did it stop working? Type the address you proposed with and we'll send it again.",
       label: "Your email",
       button: "Send me my link again",
       sent: "If that address has a proposal with us, its link is on its way. Look in your inbox in a few minutes.",
       tooMany: "That's a lot of tries for now. Try again in an hour.",
+      failed: "That did not go through. Check your connection and try again.",
+      wrongAddress: "That address doesn't look right. Check it and try again.",
       subject: "The link to your proposal's page",
       text: "Here is the link to your proposal's page, as you asked. It shows where your proposal stands and what comes next.",
     },
@@ -723,6 +735,7 @@ const en: ApplicantMessages = {
         // The lead's words, 30 Nov 2026; the days from `org.agreement_step_days`.
         agreementWaiting: (anchor, days) => `Your proposal is with ${theCircle(anchor)}. Each person in it says whether they consent within two business days; the whole step usually takes up to ${days === 1 ? "1 day" : `${days} days`}.`,
         agreement: (anchor) => `${cap(theCircle(anchor))} sent a counter-offer. Answer each change below, and we'll go back and forth until we agree.`,
+        agreementAnswered: (anchor) => `We have your answers. ${cap(theCircle(anchor))} reads them next, and we'll write to you by email.`,
         start: "Welcome! You start on the terms we agreed. Your tasks show up on your profile.",
       },
       tasks: {
@@ -750,6 +763,7 @@ const en: ApplicantMessages = {
         sendFailed: "That didn't go through. Try again in a moment.",
         terms: "The counter-offer",
         answer: "Answer the counter-offer",
+        changeAnswers: "Change your answers",
       },
       refine: {
         eyebrow: "Your proposal",
@@ -1035,6 +1049,9 @@ const es: ApplicantMessages = {
     headingApplication: "Dónde está su propuesta",
     kicker: "Su propuesta",
     missing: "Ese enlace no corresponde a ninguna propuesta. Revise el enlace de su correo.",
+    // needs-native-review: the page could not be read, and how it opens, 23 Dec 2026
+    unread: { heading: "No pudimos abrir su propuesta en este momento", line: "Está a salvo con nosotros. Inténtelo de nuevo en un momento.", again: "Intentar de nuevo" },
+    locked: { line: "Esta página se abre con el enlace que le enviamos por correo, o al iniciar sesión.", signIn: "Iniciar sesión" },
     // needs-native-review: "send me my link again", 30 Nov 2026
     linkAgain: {
       lede: "¿Perdió el enlace, o dejó de funcionar? Escriba el correo con el que hizo su propuesta y se lo enviamos de nuevo.",
@@ -1042,6 +1059,8 @@ const es: ApplicantMessages = {
       button: "Envíenme mi enlace de nuevo",
       sent: "Si ese correo tiene una propuesta con nosotros, su enlace ya va en camino. Revise su bandeja de entrada en unos minutos.",
       tooMany: "Son muchos intentos por ahora. Inténtelo de nuevo en una hora.",
+      failed: "No se pudo enviar. Revise su conexión e inténtelo de nuevo.", // needs-native-review: 23 Dec 2026
+      wrongAddress: "Ese correo no parece correcto. Revíselo e inténtelo de nuevo.", // needs-native-review: 23 Dec 2026
       subject: "El enlace a la página de su propuesta",
       text: "Aquí está el enlace a la página de su propuesta, como lo pidió. Muestra en qué punto está su propuesta y qué sigue.",
     },
@@ -1138,6 +1157,7 @@ const es: ApplicantMessages = {
         toCircle: (anchor) => `Su conversación final está escrita. Cambie su solicitud si lo necesita y luego envíela a ${anchor ?? "el círculo"}. Queda fija una vez que la envíe.`, // needs-native-review: Q78, 9 Dec 2026
         agreementWaiting: (anchor, days) => `Su propuesta está con ${anchor ? (/^(el|la)\s/i.test(anchor) ? anchor : `el ${anchor}`) : "el círculo"}. Cada persona en él dice si da su consentimiento en un plazo de dos días hábiles; todo el paso suele tomar hasta ${days === 1 ? "1 día" : `${days} días`}.`, // needs-native-review: the lead's words, 30 Nov 2026
         agreement: (anchor) => `${anchor ?? "El círculo"} le envió una contraoferta. Responda cada cambio abajo, y seguimos hasta llegar a un acuerdo.`,
+        agreementAnswered: (anchor) => `Ya tenemos sus respuestas. ${anchor ? (/^(el|la)\s/i.test(anchor) ? cap(anchor) : `El ${anchor}`) : "El círculo"} las lee ahora, y le escribiremos por correo.`, // needs-native-review: 23 Dec 2026
         start: "¡Le damos la bienvenida! Usted empieza con los términos acordados. Sus tareas aparecen en su perfil.",
       },
       tasks: {
@@ -1164,6 +1184,7 @@ const es: ApplicantMessages = {
         sendFailed: "No se envió. Inténtelo de nuevo en un momento.", // needs-native-review: ruling 7, 27 Nov 2026
         terms: "La contraoferta", // needs-native-review: QA round 4, 27 Nov 2026
         answer: "Responder la contraoferta", // needs-native-review: QA round 4, 27 Nov 2026
+        changeAnswers: "Cambiar sus respuestas", // needs-native-review: 23 Dec 2026
       },
       refine: {
         eyebrow: "Su propuesta",
@@ -1292,7 +1313,8 @@ const es: ApplicantMessages = {
  * confirmation, the status page's Seed of Life and the letters read. Each has
  * its name and one line of what happens and roughly when, in every applicant
  * language. Timing words that depend on the village (the reply days) take the
- * number as an argument, so nothing here is one village's promise.
+ * number as an argument, so nothing here is one village's promise. It is drawn
+ * only once the address is confirmed, so "Received" says the proposal is here.
  */
 export const APPLICANT_STEP_KEYS = ["received", "review", "invitation", "conversations", "decision", "first_cycle"] as const;
 export type ApplicantStepKey = (typeof APPLICANT_STEP_KEYS)[number];
@@ -1305,7 +1327,7 @@ export interface ApplicantStepWords {
 
 export const APPLICANT_STEPS: Record<ApplicantLanguage, Record<ApplicantStepKey, ApplicantStepWords>> = {
   en: {
-    received: { name: "Received", when: () => "Your proposal reaches us the moment you confirm your address." },
+    received: { name: "Received", when: () => "Your proposal has reached us." },
     review: { name: "Our review", when: (moons) => moons === null ? "Once our founding team is in place, we invite you to book conversation times or write to thank you." : `Within ${moons === 1 ? "one moon cycle" : `${moons} moon cycles`}, we invite you to book conversation times or write to thank you.` },
     invitation: { name: "Invitation", when: () => "An invitation by email lists the conversations in order, with how long each one is." },
     conversations: { name: "Conversations", when: () => "One after another with the roles you would work beside, usually within two weeks of the invitation." },
@@ -1314,7 +1336,7 @@ export const APPLICANT_STEPS: Record<ApplicantLanguage, Record<ApplicantStepKey,
   },
   // needs-native-review
   es: {
-    received: { name: "Recibida", when: () => "Su propuesta nos llega en cuanto confirma su correo." },
+    received: { name: "Recibida", when: () => "Su propuesta ya nos llegó." },
     review: { name: "Nuestra revisión", when: (moons) => moons === null ? "Cuando nuestro equipo fundador esté completo, le invitamos a reservar horarios para las conversaciones o le escribimos para darle las gracias." : `Dentro de ${moons === 1 ? "un ciclo lunar" : `${moons} ciclos lunares`}, le invitamos a reservar horarios para las conversaciones o le escribimos para darle las gracias.` }, // needs-native-review: new words, 24 Nov 2026
     invitation: { name: "Invitación", when: () => "Una invitación por correo enumera las conversaciones en orden, con la duración de cada una." },
     conversations: { name: "Conversaciones", when: () => "Una tras otra con los roles con los que trabajaría, por lo general dentro de las dos semanas siguientes a la invitación." },
@@ -1323,33 +1345,10 @@ export const APPLICANT_STEPS: Record<ApplicantLanguage, Record<ApplicantStepKey,
   },
 };
 
-/**
- * "Received" for a proposal that needed no address confirmed: one sent from an address the device already proved at
- * the entrance is confirmed as it is sent, so the page says it has arrived, never "the moment you confirm your
- * address" (the lead, 8 Dec 2026: "Go with your suggestions").
- */
-export const RECEIVED_ALREADY: Record<ApplicantLanguage, string> = {
-  en: "Your proposal has reached us.",
-  // needs-native-review: new words, 8 Dec 2026
-  es: "Su propuesta ya nos llegó.",
-};
-
-/**
- * The steps in order, in one language, with the timing line filled in. `reachedAlready`: the proposal needed no
- * address confirmed, so "Received" says it has arrived (RECEIVED_ALREADY).
- */
-export function applicantSteps(
-  lang: ApplicantLanguage | null | undefined,
-  replyMoons: number | null,
-  opts: { reachedAlready?: boolean } = {},
-): Array<{ key: ApplicantStepKey; name: string; when: string }> {
-  const language = lang && isApplicantLanguage(lang) ? lang : DEFAULT_APPLICANT_LANGUAGE;
-  const table = APPLICANT_STEPS[language];
-  return APPLICANT_STEP_KEYS.map((key) => ({
-    key,
-    name: table[key].name,
-    when: key === "received" && opts.reachedAlready ? RECEIVED_ALREADY[language] : table[key].when(replyMoons),
-  }));
+/** The steps in order, in one language, with the timing line filled in. */
+export function applicantSteps(lang: ApplicantLanguage | null | undefined, replyMoons: number | null): Array<{ key: ApplicantStepKey; name: string; when: string }> {
+  const table = APPLICANT_STEPS[lang && isApplicantLanguage(lang) ? lang : DEFAULT_APPLICANT_LANGUAGE];
+  return APPLICANT_STEP_KEYS.map((key) => ({ key, name: table[key].name, when: table[key].when(replyMoons) }));
 }
 
 /** The tables. `Record<ApplicantLanguage, ...>` makes a language without a table, or a table with a missing line, a compile error. */
@@ -1396,6 +1395,9 @@ export function cleanNote(raw: unknown): string | null {
 
 // ── The status page, read in the applicant's language ───────────────────────
 
+/** Where somebody whose link does not open asks for it again: the status page with no proposal named (pages/ApplicationStatus.tsx). */
+export const LINK_AGAIN_PATH = "/application-status/again";
+
 /** What `/api/application-status` serves that the view reads (shared/applicationReview.ts `statusFor`, plus the route's own fields). */
 export interface StatusServedForView {
   step: string;
@@ -1416,8 +1418,8 @@ export interface StatusServedForView {
   referencesGiven?: number | null;
   /** References asked of a shortlisted applicant: the form while it waits, a count once given. */
   referencesAsked?: { given: number | null; mayAdd: boolean; mayEdit?: boolean } | null;
-  /** Our counter-offer, when there is one to answer (server/lib/counterOffer.ts `applicantOffer`). */
-  offer?: { mayAnswer?: boolean; rows?: ReadonlyArray<unknown> } | null;
+  /** Our counter-offer, when there is one to answer (server/lib/counterOffer.ts `applicantOffer`). `open`: the changes still without an answer. */
+  offer?: { mayAnswer?: boolean; open?: number; rows?: ReadonlyArray<unknown> } | null;
   /** Our review comes before the conversations on this application. */
   reviewFirst?: boolean;
   /** Our review ended it with the not-invited letter. */
@@ -1600,6 +1602,9 @@ export function statusView(lang: ApplicantLanguage | null | undefined, s: Status
     const waitingFor = !bookable && s.bookNow && !decided && !atFinal && !s.bookNow.final ? s.bookNow.label || s.bookNow.role : null;
     const refineOpen = six.refine.open;
     const hasOffer = !!s.offer && (s.offer.rows?.length ?? 0) > 0;
+    // Every change answered: the move is the circle's, though the answers may still change while the proposal is open.
+    const answered = hasOffer && s.offer?.open === 0;
+    const toAnswer = hasOffer && !!s.offer?.mayAnswer && !answered;
     const refsToDo = !!s.referencesAsked?.mayAdd;
     // The references are in: given, and the form no longer waits on them.
     const refsIn = !refsToDo && typeof s.referencesAsked?.given === "number";
@@ -1627,9 +1632,9 @@ export function statusView(lang: ApplicantLanguage | null | undefined, s: Status
               : atFinal
                 ? six.toCircle ? sw.move.toCircle(anchor) : sw.move.final(role)
                 : six.now === "agreement"
-                  ? hasOffer ? sw.move.agreement(anchor) : sw.move.agreementWaiting(anchor, six.agreementDays && six.agreementDays > 0 ? Math.round(six.agreementDays) : 7)
+                  ? answered ? sw.move.agreementAnswered(anchor) : hasOffer ? sw.move.agreement(anchor) : sw.move.agreementWaiting(anchor, six.agreementDays && six.agreementDays > 0 ? Math.round(six.agreementDays) : 7)
                   : sw.move.start;
-    const applicantActs = !decided && (!!bookable || refsToDo || ((six.now === "references" || atFinal) && refineOpen) || (six.now === "agreement" && !!s.offer?.mayAnswer) || !!six.toCircle);
+    const applicantActs = !decided && (!!bookable || refsToDo || ((six.now === "references" || atFinal) && refineOpen) || (six.now === "agreement" && toAnswer) || !!six.toCircle);
     // One button per action (the lead, 27 Nov 2026: "easy to see and click buttons so each stage for them is really
     // easy to track and participate in"), each saying whether it is done.
     const bookLink = bookable ? (bookable.links?.[0]?.url ?? bookable.url ?? null) : null;
@@ -1675,7 +1680,7 @@ export function statusView(lang: ApplicantLanguage | null | undefined, s: Status
             : [conversationTask, proposalTask]
           : six.now === "agreement" && hasOffer && !!s.offer?.mayAnswer
             ? // The counter-offer as a task too, so the profile card offers it (QA pass 1).
-              [{ key: "terms", label: sw.tasks.terms, state: sw.tasks.todo, done: false, href: "#changed-terms", action: sw.tasks.answer, external: false }]
+              [{ key: "terms", label: sw.tasks.terms, state: toAnswer ? sw.tasks.todo : sw.tasks.sent, done: !toAnswer, href: "#changed-terms", action: toAnswer ? sw.tasks.answer : sw.tasks.changeAnswers, external: false }]
           : // Received and Our review offer refining too (the lead, 27 Nov 2026: "they can refine proposal in each
             // stage"), with the open conversation's button first once there is one.
             (six.now === "received" || six.now === "review") && refineOpen

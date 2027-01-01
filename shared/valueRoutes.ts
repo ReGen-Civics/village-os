@@ -52,6 +52,12 @@ export interface DecidedByHand {
 
 export const VALUE_DECIDED_BY_HAND: readonly DecidedByHand[] = [
   {
+    route: "POST /api/comms/action",
+    moves: true,
+    at: "server/lib/comms/recaps.ts:533",
+    why: "The route calls the registered one-click handler's act. One of them, rsvp_next (and guest_confirm), takes a seat through takeSeatOrQueue, which calls rsvp(), which charges a priced seat to the person (chargeForPlace, server/lib/gatherings.ts:563), the same branch POST /api/events/:id/rsvp has. The others record consent, give a seat back or save a vote. Counted as moving value, listed beside the rsvp route.",
+  },
+  {
     route: "POST /api/governance/ballots/:id/close",
     moves: true,
     at: "server/lib/applyDue.ts:1249",
@@ -74,27 +80,6 @@ export const VALUE_DECIDED_BY_HAND: readonly DecidedByHand[] = [
     moves: true,
     at: "server/lib/payments.ts:313",
     why: "A paid order's handler settles the purchase on the ledger, and a reversal claws it back.",
-  },
-  {
-    route: "POST /api/profile/alignments/:id/notice",
-    moves: false,
-    at: "server/routes/alignments.ts:450",
-    why: "The call is one of the three acts in ENDING_ACTS, which write an ending and what the other parties hear (server/lib/alignmentEndings.ts).",
-    onlyCalls: ["giveNotice", "askToEnd", "takeBack"],
-  },
-  {
-    route: "POST /api/profile/alignments/:id/end-by-agreement",
-    moves: false,
-    at: "server/routes/alignments.ts:450",
-    why: "The call is one of the three acts in ENDING_ACTS, which write an ending and what the other parties hear (server/lib/alignmentEndings.ts).",
-    onlyCalls: ["giveNotice", "askToEnd", "takeBack"],
-  },
-  {
-    route: "POST /api/profile/alignments/:id/endings/:endingId/take-back",
-    moves: false,
-    at: "server/routes/alignments.ts:450",
-    why: "The call is one of the three acts in ENDING_ACTS, which write an ending and what the other parties hear (server/lib/alignmentEndings.ts).",
-    onlyCalls: ["giveNotice", "askToEnd", "takeBack"],
   },
   // The crowdpool's delivery routes (lane FLOW, K15), read at composition (wt/crowdpool-integration, 12 Dec 2026). Each
   // handler builds deliveryDeps, whose `moneyIn` (server/routes/crowdpoolDeliveries.ts:147) is an injected hook the scan cannot follow; server/index.ts
@@ -260,6 +245,7 @@ export const AWAITING_INSTRUCTION_CHECK: readonly string[] = [
   "POST /api/admin/tokens/:slug/mint",
   "POST /api/agent/drafts/:id/confirm",
   "POST /api/agent/v1/events/:id/rsvp",
+  "POST /api/comms/action",
   "POST /api/events/:id/rsvp",
   "POST /api/events/:id/time-poll",
   "POST /api/events/:id/time-poll/lock",

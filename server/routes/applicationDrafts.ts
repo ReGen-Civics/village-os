@@ -27,6 +27,7 @@ import { addressProblem, emailKeyOf } from "../../shared/comms/address";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { isApplicantLanguage, DEFAULT_APPLICANT_LANGUAGE, type ApplicantLanguage } from "../../shared/applicantWords";
 import { PROPOSAL_FILES_MAX } from "../../shared/proposalAttachments";
+import { PROPOSAL_FILE_TYPES } from "../../shared/proposalFileKinds";
 import { limiterAddressKey } from "../../shared/openProposals";
 import { DRAFT_ERRORS, DRAFT_FILE_ID, DRAFT_ID, DRAFT_KEEP_DAYS, DRAFT_KEEP_MS, DRAFT_LIMITS, isDraftToken, resumePath, type DraftFileRef, type DraftOpened, type DraftSaved } from "../../shared/applicationDrafts";
 import * as store from "../repos/applicationDrafts";
@@ -41,12 +42,7 @@ const DRAFT_CLEANUP_EVERY_MS = 6 * 60 * 60 * 1000;
 
 const WENT: ReadonlySet<PostResult["status"]> = new Set<PostResult["status"]>(["sending", "sent", "delivered", "duplicate"]);
 
-const CONTENT_TYPES: Record<string, string> = {
-  pdf: "application/pdf",
-  png: "image/png",
-  jpg: "image/jpeg",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-};
+const CONTENT_TYPES: Record<string, string> = PROPOSAL_FILE_TYPES;
 
 export interface DraftDeps {
   getPool(): Pool;

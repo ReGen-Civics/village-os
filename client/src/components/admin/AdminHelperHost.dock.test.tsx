@@ -112,10 +112,8 @@ describe("the dial on", () => {
     // A greeting by the part of the day, then what she can do. Nobody told her what waits, so she does not say.
     expect(first).toMatch(/^(Morning|Afternoon|Evening)\. Ask me where something lives, or name a change and I'll prepare it for your yes\.$/);
     expect(first).not.toMatch(/nothing (needs|waits|is waiting)|deadline|lapse|Welcome/i);
-    // Her second paragraph is true to what this build lets her read.
-    expect(within(dock).getByTestId("guide-reads").textContent).toBe(
-      "I read settings, help text and the shape of the org chart. I don't read proposals, interviews, terms or pay, and I take no part in choosing people for roles. I don't move money.",
-    );
+    // What she can see waits behind its press (whatICanSee.test.tsx): her greeting is what opens.
+    expect(within(dock).getByTestId("guide-sight").hasAttribute("open")).toBe(false);
     // Under her name: who answers, as the status says it (no lent key here).
     expect(within(dock).getByTestId("guide-who-answers").textContent).toBe("Sol is answering, on Claude with your village's own Anthropic key.");
     // And the host's own source makes no read of its own for them: the first meeting is never wired, and what waits

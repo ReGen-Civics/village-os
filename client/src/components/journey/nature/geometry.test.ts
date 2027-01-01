@@ -18,7 +18,6 @@ import {
   lsystem,
   FERN_AXIOM,
   FERN_RULES,
-  rootStrip,
   seedOfLifeCentres,
   seeded,
   turtle,
@@ -196,36 +195,7 @@ describe("the vesica piscis", () => {
   });
 });
 
-describe("the root", () => {
-  it("is the same root every time for the same seed", () => {
-    expect(rootStrip(400, 40, 5, 11)).toEqual(rootStrip(400, 40, 5, 11));
-    expect(rootStrip(400, 40, 5, 12).main).not.toBe(rootStrip(400, 40, 5, 11).main);
-  });
-
-  it("crosses the strip and puts out two hyphae per branch", () => {
-    const r = rootStrip(1200, 40, 14);
-    expect(r.main.startsWith("M0 20")).toBe(true);
-    expect(r.main.endsWith("1200 20")).toBe(true);
-    expect(r.hyphae).toHaveLength(28);
-  });
-
-  it("keeps a low root inside its strip, reaching up", () => {
-    const r = rootStrip(1400, 56, 16, 11, 0.84);
-    expect(r.main.startsWith(`M0 ${Math.round(56 * 0.84 * 100) / 100}`)).toBe(true);
-    // The thread: every number in its path is an absolute x y pair.
-    const nums = r.main.match(/-?\d+(\.\d+)?/g)!.map(Number);
-    for (let k = 1; k < nums.length; k += 2) {
-      expect(nums[k]).toBeGreaterThanOrEqual(0);
-      expect(nums[k]).toBeLessThanOrEqual(56);
-    }
-    // Each hypha starts on the thread and ends above it, inside the strip.
-    for (const h of r.hyphae.filter((_, i) => i % 2 === 0)) {
-      const n = h.match(/-?\d+(\.\d+)?/g)!.map(Number);
-      expect(n[5]).toBeLessThan(n[1]);
-      expect(n[5]).toBeGreaterThanOrEqual(0);
-    }
-  });
-
+describe("the seeded generator", () => {
   it("draws from a generator in [0, 1)", () => {
     const rnd = seeded(3);
     for (let k = 0; k < 200; k++) {

@@ -29,7 +29,7 @@ import { languageOf } from "./applicantLanguage";
 import { applicationRoleNames, roleNamesForLetter } from "./roleWords";
 import { applicantTrackFactsOf } from "./applicantOnboarding";
 import { stepBookingOf } from "./applicationReview";
-import { framedLetter, framedLetterWithButton, statusLinkFor, statusLinkIn, withoutStatusLink, type LetterLink, type TellDeps } from "./applicantUpdates";
+import { framedLetter, framedLetterWithButton, statusLinkFor, statusLinkIn, withoutStatusLink, type LetterLink, type StageSay, type TellDeps } from "./applicantUpdates";
 import { numberVar, stringVar } from "./variables";
 import { referencesEditable } from "../repos/applicantOnboarding";
 import { wordsIn, type ApplicantLanguage } from "../../shared/applicantWords";
@@ -58,15 +58,15 @@ export const STAGE_LETTER_RETRIES = 3;
 /** A pending attempt this old is taken as lost (a restart mid-send) and tried again. */
 const PENDING_LOST_MS = 15 * 60_000;
 
-/** One attempt at a stage's letter: whether it went (null while its post has not answered), and when it began. */
-type Attempt = { went: boolean | null; at: number };
+/** One attempt at a stage's letter: whether it went (null while its post has not answered), when it began, and the note it was to carry while it has not gone. */
+type Attempt = { went: boolean | null; at: number; note: string | null };
 
 /** The attempts at one stage's letter, oldest first. */
 async function attemptsOf(deps: Pick<TellDeps, "getPool">, ref: string, kind: StageLetterKind): Promise<Attempt[]> {
   const steps = (await review.stepsOf(deps.getPool(), ref)).filter((s) => s.kind === "stage_mail" && s.subject.startsWith(`${kind}:`));
   return steps
     .sort((a, b) => Number(a.subject.split(":")[1]) - Number(b.subject.split(":")[1]))
-    .map((s) => ({ went: s.detail?.went === true ? true : s.detail?.went === false ? false : null, at: s.at.getTime() }));
+    .map((s) => ({ went: s.detail?.went === true ? true : s.detail?.went === false ? false : null, at: s.at.getTime(), note: typeof s.detail?.note === "string" ? s.detail.note : null }));
 }
 
 /** The one booking reminder's key, per conversation (shared/applicantStageLetters.ts `bookingNudgeKey`, written here so the economics reader can follow it). */
@@ -84,13 +84,15 @@ function attemptKey(ref: string, kind: StageLetterKind, attempt: number): string
  * THE ATTEMPT IS WRITTEN BEFORE THE POST (QA round 5): a pending row first, so two triggers at once post once (the
  * second finds the row and stops), and a restart mid-send leaves a row the retry pass can see. The row is updated with
  * the post's answer; an answer of `duplicate` means this key went before, and counts as gone, never as a new attempt.
+ * `note` is the one the words carry: kept on the row until the letter has gone, so a retry carries it too, and no longer.
  */
-async function send(deps: TellDeps, p: proposals.StoredOpenProposal, kind: StageLetterKind, words: { subject: string; text: string }, attempt = 0, links: readonly LetterLink[] = []): Promise<boolean> {
+async function send(deps: TellDeps, p: proposals.StoredOpenProposal, kind: StageLetterKind, words: { subject: string; text: string }, attempt = 0, links: readonly LetterLink[] = [], note: string | null = null): Promise<boolean> {
   if (!p.email) return false;
   const pool = deps.getPool();
   const recorded = STAGE_LETTER_STAGES.includes(kind as StageLetterStage);
   const subject = `${kind}:${attempt}`;
-  if (recorded && !(await review.stampStep(pool, { ref: p.id, kind: "stage_mail", subject, at: new Date(), detail: { went: null, status: "pending" } }))) return false;
+  const kept = note ? { note } : {};
+  if (recorded && !(await review.stampStep(pool, { ref: p.id, kind: "stage_mail", subject, at: new Date(), detail: { went: null, status: "pending", ...kept } }))) return false;
   const name = greetingName(p.name);
   const lang = languageOf(p);
   // The page by its words, wherever the letter names it, and each booking as a button (QA round 5, item 9).
@@ -112,7 +114,7 @@ async function send(deps: TellDeps, p: proposals.StoredOpenProposal, kind: Stage
     ).status;
   } finally {
     const went = status !== "error" && (WENT_NOW.has(status) || status === "queued" || status === "rehearsed" || status === "duplicate");
-    if (recorded) await review.setStepDetail(pool, p.id, "stage_mail", subject, { went, status });
+    if (recorded) await review.setStepDetail(pool, p.id, "stage_mail", subject, { went, status, ...(went ? {} : kept) });
   }
   const went = WENT_NOW.has(status as PostResult["status"]) || status === "queued" || status === "rehearsed";
   if (attempt > 0) return went;
@@ -148,7 +150,7 @@ async function roleNamesOf(deps: Pick<TellDeps, "getPool">, p: proposals.StoredO
  * so it waits until the references are asked for and the first conversation is written up. Whichever comes second
  * sends it; nothing else goes at this stage.
  */
-export async function tellStageLetter(deps: TellDeps, ref: string, attempt = 0): Promise<boolean> {
+export async function tellStageLetter(deps: TellDeps, ref: string, attempt = 0, say: StageSay = {}): Promise<boolean> {
   try {
     const pool = deps.getPool();
     const p = await proposals.readOpenProposal(pool, ref);
@@ -185,12 +187,15 @@ export async function tellStageLetter(deps: TellDeps, ref: string, attempt = 0):
       referencesIn: read.facts.refsGiven,
       referencesEditable: read.facts.refsGiven ? await referencesEditable(pool, ref) : false,
       refineOpen: mayRefine({ stage: now, decided: false, finalFrozen: finalFreezes({ sentToCircle: read.facts.sentToCircle ?? false }) }),
+      // Straight from our review, for a role with no conversations: this letter is the only one, so it thanks them.
+      reviewed: !read.facts.interviews.length && read.facts.reviewStage === "invited",
+      note: say.note ?? null,
       statusLink: await statusLinkFor(deps, ref),
       profileLink: account && origin ? `${origin}/profile` : null,
       lang: languageOf(p),
     });
     const bookNow = step ? wordsIn(languageOf(p)).status.booking.bookNow(step.label) : "";
-    const went = await send(deps, p, now, words, attempt, step ? step.links.map((l) => ({ url: l.url, label: bookNow, pill: true })) : []);
+    const went = await send(deps, p, now, words, attempt, step ? step.links.map((l) => ({ url: l.url, label: bookNow, pill: true })) : [], say.note ?? null);
     // The first attempt covers the moment whether or not the provider took it: a fault is the retry pass's.
     return attempt === 0 ? (await attemptsOf(deps, ref, now)).length > 0 : went;
   } catch (e) {
@@ -272,7 +277,7 @@ export async function retryStageLetters(deps: TellDeps, refs: readonly string[])
       // Gone once: never again. Still pending and recent: its post may yet answer. Pending and old: lost in a restart.
       const lost = (t: Attempt) => t.went === false || (t.went === null && Date.now() - t.at > PENDING_LOST_MS);
       if (!tries.length || tries.some((t) => t.went === true) || !tries.every(lost) || tries.length > STAGE_LETTER_RETRIES) continue;
-      if (await tellStageLetter(deps, ref, tries.length)) resent++;
+      if (await tellStageLetter(deps, ref, tries.length, { note: tries.find((t) => t.note)?.note ?? null })) resent++;
     } catch (e) {
       console.error(`[open-proposals] the stage letter for ${ref} could not be tried again`, e);
     }

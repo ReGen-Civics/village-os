@@ -48,6 +48,7 @@
 {"id":"route:POST /api/admin/tokens/:slug/mint","title":"Mint a token to a member","list":"awaiting-instruction-check","chain":"handMint > postTransfer"},
 {"id":"route:POST /api/agent/drafts/:id/confirm","title":"route:POST /api/agent/drafts/:id/confirm","list":"awaiting-instruction-check","chain":"rsvp > chargeForPlace > postTransfer"},
 {"id":"route:POST /api/agent/v1/events/:id/rsvp","title":"route:POST /api/agent/v1/events/:id/rsvp","list":"awaiting-instruction-check","chain":"rsvp > chargeForPlace > postTransfer"},
+{"id":"route:POST /api/comms/action","title":"route:POST /api/comms/action","list":"awaiting-instruction-check"},
 {"id":"route:POST /api/crowdpool/deliveries/:id/yes","title":"Say yes to my delivery's record","list":"closed-now"},
 {"id":"route:POST /api/events/:id/rsvp","title":"route:POST /api/events/:id/rsvp","list":"awaiting-instruction-check","chain":"rsvp > chargeForPlace > postTransfer"},
 {"id":"route:POST /api/events/:id/time-poll","title":"Start a time poll","list":"awaiting-instruction-check","chain":"createPoll > settlePoll > moveTo > updateGathering > refundAllPlaces > refundPlace > postTransfer"},

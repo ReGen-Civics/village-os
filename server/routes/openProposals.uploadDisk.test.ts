@@ -215,7 +215,7 @@ describe.skipIf(!configured)("uploads streamed to disk, and parts sent ahead, on
     fd.append("proposal", JSON.stringify(proposal()));
     fd.append("files", new Blob([new Uint8Array(pdfOf(2 * MiB))]), "cv.pdf");
     fd.append("files", new Blob([Buffer.from("<script>alert(1)</script>")]), "page.html");
-    expect(await postForm(fd)).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.fileWrongType, code: "proposal.attachPdfWordDocxPng", field: "files" } });
+    expect(await postForm(fd)).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.fileWrongType, code: "proposal.fileKindNotTaken", field: "files" } });
     await settle(() => streaming().length === 0);
     expect(streaming()).toEqual([]);
 
@@ -319,7 +319,7 @@ describe.skipIf(!configured)("uploads streamed to disk, and parts sent ahead, on
 
   it("refuses a part that is not what it says, an unknown id, and a part named in the wrong list, keeping nothing", async () => {
     const before = staged().length;
-    expect(await sendPart("files", Buffer.from("<script>alert(1)</script>"), "cv.pdf")).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.fileWrongType, code: "proposal.attachPdfWordDocxPng", field: "files" } });
+    expect(await sendPart("files", Buffer.from("<script>alert(1)</script>"), "cv.pdf")).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.fileWrongType, code: "proposal.fileKindNotTaken", field: "files" } });
     expect(await sendPart("voice", Buffer.from("<html></html>"), "voice-1.webm")).toEqual({ status: 400, body: { error: VOICE_WORDS.wrongType, code: "common.couldntReadOneRecordingsRecord", field: "voice" } });
     expect(await sendPart("files", pdfOf(PROPOSAL_FILE_MAX_BYTES + 1), "big.pdf")).toEqual({ status: 413, body: { error: ATTACHMENT_WORDS.fileTooBig, field: "files" } });
     expect(await sendPart("other", pdfOf(100), "cv.pdf")).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.fileUnreadable, code: "common.couldntReadOneThoseFiles", field: "files" } });

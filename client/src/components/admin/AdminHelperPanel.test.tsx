@@ -98,8 +98,9 @@ describe("the Admin helper panel", () => {
 
   it("READY: says what it never reads before the first question", () => {
     panel({ initialStatus: { on: true, guide: "Maia", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Maia" } } });
-    expect(screen.getByText(/never read proposals, interviews, terms or pay/)).toBeTruthy();
-    expect(screen.getByText(/can't help with choosing people for roles/)).toBeTruthy();
+    // True with the dock off: her readers there are the settings, the org chart's shape and, on Claude, the proposals.
+    expect(screen.getByText(/When Claude answers, I also read the proposals you can open, never a score, a recording, terms or pay\./)).toBeTruthy();
+    expect(screen.getByText(/Choosing people and money stay with you\./)).toBeTruthy();
   });
 
   it("READY: sends the question with the Admin map, shows the answer, and opens the page it names", async () => {

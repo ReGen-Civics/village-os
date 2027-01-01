@@ -21,11 +21,17 @@ async function settle() {
   });
 }
 
-/** A fresh copy of the hook and the status it reads, since both remember their answers for the page load. */
+/**
+ * A fresh copy of the hook and the status it reads, since both remember their answers for the page load. The visitor's read
+ * is a file of its own that the hook fetches once it is drawn: it is waited for here, so on a busy machine it can never
+ * arrive, and ask, while the next test is counting.
+ */
 async function freshHook() {
   vi.resetModules();
   const { usePathState } = await import("./usePath");
-  return renderHook(() => usePathState());
+  const hook = renderHook(() => usePathState());
+  await act(async () => void (await import("./visitorPathRead")));
+  return hook;
 }
 
 beforeEach(() => {

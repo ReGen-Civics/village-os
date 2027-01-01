@@ -4,8 +4,9 @@
  *
  *   - The desk (`GET /api/admin/open-proposals`): every confirmed application from a person with no account, with the
  *     stage it stands at and whose move it is (`stage.who`, `stage.next`: the walkthrough's own words, never retyped).
- *   - What waits on this reader (`GET /api/governance/waiting-on-me`, `openProposals`): the applications whose next act
- *     is theirs. That is the one fact "Your move" rests on.
+ *   - What waits on this reader. On the board that is their own next steps, the ones due now (`GET
+ *     /api/governance/applications/next-steps`, `waiting`), and "Your move" rests on it alone. A reader the desk refuses
+ *     has `GET /api/governance/waiting-on-me` (`openProposals`): every proposal they may decide.
  *
  * What this file must never do, held by comingInModel.test.ts:
  *   - count applicants (no total, no per role, no per stage number, no "n waiting");
@@ -14,15 +15,14 @@
  */
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { PLACING_POWER_WORDS, PRIMARY_ACTIONS, TRACK, type PrimaryAction, type TrackStage } from "@shared/applicantOnboarding";
-import { WAITS_ON, type WaitsOn } from "@shared/gateBoard";
+import { PLACING_POWER_WORDS, PRIMARY_ACTIONS, TALK_TURNS, TRACK, WAITS_ON, type PrimaryAction, type TalkTurn, type TrackStage, type WaitsOn } from "@shared/applicantOnboarding";
 import { OPEN_STATUSES } from "@shared/seatApplications";
 
 /** The part of a desk row this page reads. */
 export interface DeskApplication {
   id: string;
-  /** `primary` and `waits` (the lead, 11 Dec 2026): the track's next act and who it waits on, for the card's status line. */
-  stage?: { key: TrackStage; label?: string; who: string; next: string; primary?: PrimaryAction; waits?: WaitsOn; jumped?: boolean; jumpedFrom?: TrackStage | null } | null;
+  /** `primary`, `waits` and `turn` (the lead, 11 Dec 2026): the track's next act, who it waits on and whose turn the open conversation is, for the card's status line. */
+  stage?: { key: TrackStage; label?: string; who: string; next: string; primary?: PrimaryAction; waits?: WaitsOn; turn?: TalkTurn | null; talk?: string | null; callAt?: string | null; opensAt?: string | null; jumped?: boolean; jumpedFrom?: TrackStage | null } | null;
   name: string | null;
   roles?: Array<{ roleId: string; name: string | null; futureVenture?: boolean }> | null;
   kind?: "conversation" | null;
@@ -106,13 +106,19 @@ export interface Chip {
   next: string;
   /** The track's next act, when the desk said it (the card's status line), else null. */
   primary: PrimaryAction | null;
-  /** Who the next act waits on (shared/gateBoard.ts `waitsOnOf`): the team when the desk did not say. */
+  /** Who the next act waits on (`Track.waits`): the team when the desk did not say. */
   waits: WaitsOn;
+  /** Whose turn the conversation in play is, who on our side acts on it, and the time said for its call; null while none is. */
+  turn: TalkTurn | null;
+  talk: string | null;
+  callAt: string | null;
+  /** When its role's review opens (ISO), while that is still to come. */
+  opensAt: string | null;
   /** Moved to Agreement because the steps before were done offline (the lead, 11 Dec 2026): it may be moved back. */
   jumped: boolean;
   /** Where it stood before that move: the one column a drag back may land on. */
   jumpedFrom: TrackStage | null;
-  /** Whether the next act is this reader's. */
+  /** Whether something is due from this reader now. */
   yours: boolean;
   /** "Start a conversation": a person proposing a talk rather than a role (GATE.md D3). */
   conversation: boolean;
@@ -283,6 +289,10 @@ export function comingInOf(
       next: p.stage?.next ?? "",
       primary: (PRIMARY_ACTIONS as readonly string[]).includes(p.stage?.primary ?? "") ? (p.stage!.primary as PrimaryAction) : null,
       waits: (WAITS_ON as readonly string[]).includes(p.stage?.waits ?? "") ? (p.stage!.waits as WaitsOn) : "team",
+      turn: (TALK_TURNS as readonly string[]).includes(p.stage?.turn ?? "") ? (p.stage!.turn as TalkTurn) : null,
+      talk: p.stage?.talk?.trim() || null,
+      callAt: p.stage?.callAt ?? null,
+      opensAt: p.stage?.opensAt ?? null,
       jumped: p.stage?.jumped === true,
       jumpedFrom: p.stage?.jumped === true && TRACK.includes(p.stage?.jumpedFrom as TrackStage) ? (p.stage!.jumpedFrom as TrackStage) : null,
       yours: yours.has(p.id),

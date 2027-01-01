@@ -43,6 +43,74 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.6.5 (2026-12-25)
+
+### What changed for your village
+
+- **Your own agent can send the letters you approve to the applicants you name.** Give it the list and the words in one message. It shows every letter whole first, says who cannot be written to and why, who the village writes to in Spanish, and where replies will land. A letter with a name left blank is refused. Only after your yes does each person get one letter, and the same letter never goes twice. It can also close an application with your own words in place of the standard no. This first version writes to people who applied for a role from outside; members' applications and the other forms come later.
+- **What stays as it was.** Only somebody who could write to an applicant, or say no to them, can have their agent do it. The agent never chooses who gets a no, and never sees an address. An agent's own account still reads and answers no application. The words your agent quotes as your yes are kept in the record.
+- **Two locks and a switch.** It works only once your village has recorded its approval of AI agents, and only for a person who has given their agent this permission. Admin, Game mechanics, has a switch that turns it off for everybody.
+
+### What you must do
+
+Nothing. To use it, connect your agent again and tick the new permission for letters to applicants.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
+## 1.6.4 (2026-12-24)
+
+### What changed for your village
+
+- **A role proposal keeps its work.** Somebody who looks at another role and comes back finds their words, files and photo as they left them, after a reload too. "Pick up where you left off" waits on the list of roles and on their profile, and what they wrote can start a proposal for a second role.
+- **What somebody wrote is offered only to them.** On a browser several people use, each person signed in sees their own unsent proposals. Every one has a way to remove it from that browser, and "Delete my data" on the visitor's profile takes them too.
+- **The form says truly what is kept.** "Saved on this device" is said only of a proposal this browser holds. Otherwise the page says so, and asks before it closes.
+- **Proposals take most kinds of file:** PDF, Word, Excel, PowerPoint, text, pictures, sound, video or a zip. Propose a Quest and Work With Us take one file, up to 10 MB. A file that cannot be taken is named, with what to do. Open a zip from somebody you do not know with care.
+- **Each role has its own private link.** "Save and finish later" mails one for each role saved, and a saved copy changes only when somebody saves again.
+- **Propose a Quest keeps its words** for thirty days, and says so when they come back.
+- **On a phone, the guide holds the corner in Admin.** Fixes & features is inside her list, and the separate round button is gone.
+
+### What you must do
+
+Nothing. The new Spanish lines would gain from a native reader.
+
+### Does it touch your data
+
+No. Going back one release is safe. Proposals already sent keep every file. The older release does not take the new kinds of file.
+
+---
+
+## 1.6.3 (2026-12-23)
+
+### What changed for your village
+
+- **Holding a key down in a text box no longer stops the page.** On a slow page, a key held down could end in the "something broke" screen, in Admin and on a crowdpool's offer page among others. Each box now redraws only when its name changes.
+- **An application's page says the same true thing after every act.** After an invitation, an acceptance or a refusal, every part of the page agrees. Accept says what it waits for, a not-invited letter waits ten seconds with an Undo, and "Next" opens the next person with a clean page.
+- **The Gate says whose move it is.** Every card names who acts next, and "your move" counts only what is due from you now. When a role names no conversations, a yes in the review sends the proposal to the circle, with one letter to the person.
+- **After sending a proposal, every screen says what is true, on a weak connection too.** The link in the confirmation email can be pressed twice, a page that could not be read says so and that the proposal is safe, and there is always a way to try again.
+- **Every room in Admin opens at its top.** The guide takes the keyboard only when you ask for her, and "What I can see" says truly what she reads. A writing box draws one edge. Home says "Waiting" and "All clear" only when they are true, and a list that did not load says so and offers to try again.
+- **One room in Admin that does not load no longer takes the page with it.** The room says so and offers to try again; the rest of Admin stays.
+- **The roles pages read better.** A role's own page says its last day to apply. The page for choosing roles shows each role's painting. The Spanish speaks as usted throughout.
+- **The strip under the header is plainer.** The small root drawing is gone; the words, the seed and the links are as they were.
+- **A new agent key copies itself and comes into view,** and small controls are easier to press on a phone.
+- **Typing in a long form is lighter,** because a key no longer makes the browser redo the whole page.
+- **One-press links in the village's email open a page in the reader's language,** and so does the answer to an unsubscribe.
+- **Setting up the village's mail provider asks for the same authority as its keys.** Connecting or changing the provider is for an admin, or for a role that holds the operator keys. Writing, scheduling and sending mail work as they did.
+- **Libraries are up to date,** with a security fix in the tool that builds the app.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
 ## 1.6.2 (2026-12-23)
 
 ### What changed for your village

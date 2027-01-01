@@ -60,17 +60,21 @@ export function voiceSupport(): { record: boolean; words: boolean } {
 }
 
 
-/** While `when` holds, closing or reloading the page asks first (the browser's own question). */
-export function useAskBeforeLeaving(when: boolean) {
+/** While `when` holds, closing or reloading the page asks first (the browser's own question). A function is asked at that moment. */
+export function useAskBeforeLeaving(when: boolean | (() => boolean)) {
+  const now = useRef(when);
+  now.current = when;
+  const on = when !== false;
   useEffect(() => {
-    if (!when) return;
+    if (!on) return;
     const ask = (e: BeforeUnloadEvent) => {
+      if (typeof now.current === "function" && !now.current()) return;
       e.preventDefault();
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", ask);
     return () => window.removeEventListener("beforeunload", ask);
-  }, [when]);
+  }, [on]);
 }
 
 export interface FinishedTake {

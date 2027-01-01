@@ -3,24 +3,11 @@
  * unless I choose someone else"). Left on the default, whoever holds the welcoming role is the buddy; picking a member
  * sends their id with the adoption. The list is the team the walkthrough already offers for reference owners.
  */
-import { useEffect, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
-import { gameFetch } from "@/lib/gameApi";
 import { FIELD, HINT, LABEL } from "@/components/journey/look";
 
-export default function BuddyPicker({ applicationRef, value, onChange }: { applicationRef: string; value: string; onChange: (id: string) => void }) {
+export default function BuddyPicker({ members, value, onChange }: { members: ReadonlyArray<{ id: string; name: string }>; value: string; onChange: (id: string) => void }) {
   const { t } = useLingui();
-  const [members, setMembers] = useState<Array<{ id: string; name: string }>>([]);
-  useEffect(() => {
-    let alive = true;
-    void gameFetch(`/api/governance/applications/${encodeURIComponent(applicationRef)}/walkthrough`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => alive && setMembers(Array.isArray(d?.walkthrough?.members) ? d.walkthrough.members : []))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [applicationRef]);
   if (!members.length) return null;
   return (
     <label className="mt-3 block" data-buddy-picker="">

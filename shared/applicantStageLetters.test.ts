@@ -88,6 +88,33 @@ describe("the next-step letters", () => {
     expect(none.text).toContain("- Your next conversation opens on your page when it's ready.");
   });
 
+  it("a conversation nobody can book: we write with times, and nothing in the letter says the applicant books it (23 Dec 2026)", () => {
+    // The interviewer reads the same: shared/applicantOnboarding.ts `talkNext`, "writes".
+    for (const lang of ["en", "es"] as const) {
+      const refs = stageLetter({ ...base, lang, booking: { role: "Community", links: [] } }).text;
+      expect(refs).toContain(lang === "en" ? "- We'll write to you with times for your conversation with Community." : "- Le escribiremos con horarios para su conversación con Community.");
+      expect(refs).not.toMatch(/opens on your page when|se abre en su página cuando/);
+      const fin = stageLetter({ ...base, lang, kind: "final_interview", booking: { role: "Visionary", links: [] } }).text;
+      expect(fin).toContain(lang === "en" ? "Who acts next:\nVisionary. They write to you with times, and then you meet." : "Quién actúa ahora:\nVisionary. Le escribe con horarios, y luego se reúnen.");
+      expect(fin).not.toMatch(/You book|Usted reserva/);
+      // CONTROL: with a link, the applicant books, in both.
+      const open = { role: "Visionary", links: ["https://cal.example.test/v"] };
+      expect(stageLetter({ ...base, lang, booking: open }).text).toContain("https://cal.example.test/v");
+      expect(stageLetter({ ...base, lang, kind: "final_interview", booking: open }).text).not.toMatch(/They write to you with times|Le escribe con horarios/);
+    }
+  });
+
+  it("a role with no conversations: the Agreement letter opens with our thanks and carries the note, and claims no conversation", () => {
+    for (const lang of ["en", "es"] as const) {
+      const one = stageLetter({ ...base, lang, kind: "agreement", reviewed: true, note: "Loved your garden plan." }).text;
+      expect(one).toContain(lang === "en" ? "Thank you for proposing to hold Lead Steward. We read your proposal with care, and it is now with the Anchor Circle." : "Gracias por proponerse para ocupar Lead Steward. Leímos su propuesta con cuidado, y ahora está con el Anchor Circle.");
+      expect(one).toContain("Loved your garden plan.");
+      expect(one).not.toMatch(/written up|conversation|escritas|conversaci/i);
+      // CONTROL: sent by the applicant after their conversations, it opens as it always has.
+      expect(stageLetter({ ...base, lang, kind: "agreement" }).text).not.toMatch(/Thank you for proposing|Gracias por proponerse/);
+    }
+  });
+
   it("speaks the applicant's language", () => {
     const es = stageLetter({ ...base, lang: "es", kind: "final_interview", booking: { role: "Visionary", links: ["https://cal.example.test/v"] } });
     expect(es.subject).toBe("Lo que sigue: su conversación final con Visionary");
@@ -132,6 +159,12 @@ describe("the letters already on main, in the same shape (the lead, 27 Nov 2026)
     expect(l.text).toContain("Who acts next:\nYou book the time. Then Ops meets with you.");
     expect(l.text).not.toContain("cal.example.test/community");
     expect(l.text).not.toContain("decides by consent");
+    // Somebody who asked only to talk, about a role that names no conversations: who writes to them, and no circle yet.
+    const talk = invitedLetter({ firstName: "Rowan", village: "V", roleNames: ["Lead Role"], statusLink: null, lang: "en", conversations: [], writer: "People and Operations" });
+    expect(talk.text).toContain("We'll write to you with times for your first conversation, with People and Operations.");
+    expect(talk.text).toContain("People and Operations. They write to you with times, and then you meet.");
+    expect(talk.text).not.toMatch(/circle/i);
+    expect(invitedLetter({ firstName: "Rowan", village: "V", roleNames: ["Lead Role"], statusLink: null, lang: "en", conversations: [] }).text).toContain("We'll write to you with times.");
     // With no link to book the first one, the letter never says "You book the time" (the rehearsal village, 10 Dec 2026).
     const noLink = invitedLetter({ firstName: "Rowan", village: "V", roleNames: ["Lead Role"], statusLink: null, lang: "en", conversations: [{ role: "Operations Role", label: "Ops", minutes: 30 }] });
     expect(noLink.text).toContain("We'll write to you with times for your first conversation, with Ops.");
@@ -213,9 +246,15 @@ describe("the letters already on main, in the same shape (the lead, 27 Nov 2026)
     } as any);
     expect(l.subject).toBe("Unnamed Village said yes to your proposal");
     expect(l.text).toBe("Hi Wren,\n\nUnnamed Village said yes to your proposal to hold Compost Steward this moon.\n\nSign in with this address to see your roles. Your roles run from 28 November 2026 to the next new moon, 9 December 2026.\nhttp://127.0.0.1:3298/profile\n\nWhat comes next:\n1. Sign in with this address.\n2. Your profile lists any agreements we ask you to align with before your role starts, such as our confidentiality agreement and your role's terms. Each one has its own door there.\n3. Once your role starts, your profile shows your first days with us, step by step.\n\nBefore you take the role, align with the Love Letter, the village's membership agreement. Aligning with it makes you a member, with a voice in the village's decisions:\nhttp://127.0.0.1:3298/love-letter\n");
-    // A reviewed application outside the flow keeps the older welcome too.
-    const reviewed = adoptedAccountLetter({ firstName: "Wren", village: "V", roleNames: ["Compost Steward"], season: null, startsOn: "x", lang: "en", signIn: "https://v.example.test/profile", reviewed: true, anchorCircle: "Anchor Circle" } as any);
-    expect(reviewed.text).toContain("The circle has consented: we would love you to hold Compost Steward in V. Welcome.");
+    // A reviewed application outside the flow keeps the older welcome too, once the circle's round read consented.
+    const reviewed = { firstName: "Wren", village: "V", roleNames: ["Compost Steward"], season: null, startsOn: "x", lang: "en", signIn: "https://v.example.test/profile", reviewed: true, anchorCircle: "Anchor Circle" };
+    expect(adoptedAccountLetter({ ...reviewed, consented: true } as any).text).toContain("The circle has consented: we would love you to hold Compost Steward in V. Welcome.");
+    // Accepted by the people who accept proposals while nobody in the circle had answered: no consent is claimed (23 Dec 2026).
+    for (const lang of ["en", "es"]) {
+      const own = adoptedAccountLetter({ ...reviewed, lang } as any).text;
+      expect(own).toContain(lang === "en" ? "V said yes to your proposal: we would love you to hold Compost Steward. Welcome." : "V aceptó su propuesta: nos encantaría que ocupe Compost Steward.");
+      expect(own).not.toMatch(/consented|consint/i);
+    }
     const invite = adoptedInviteLetter({ firstName: "Wren", village: "V", roleNames: ["Compost Steward"], season: "Season of Roots", startsOn: "1 January 2027", lang: "en", link: "https://v.example.test/join", days: 14, anchorCircle: "Anchor Circle" } as any);
     expect(invite.subject).toBe("V said yes to your proposal");
     expect(invite.text).toContain("1. Create your profile with the button above.");
@@ -234,6 +273,16 @@ describe("the letters already on main, in the same shape (the lead, 27 Nov 2026)
       const plain = adoptedAccountLetter({ ...i, season: null, startsOn: "x", signIn: "https://v.example.test/profile" });
       expect(applicantUpdate("adopted", i).title).toBe(plain.subject);
       expect(applicantUpdate("adopted", { ...i, anchorCircle: null }).title).toBe(lang === "en" ? "Test Village said yes to your proposal" : "Test Village aceptó su propuesta");
+    }
+  });
+
+  it("the bell for a proposal with the circle says the conversations are written up only to somebody who had any", () => {
+    for (const lang of ["en", "es"] as const) {
+      const i = { firstName: "Rowan", village: "V", roleNames: ["Gate Keeper"], replyMoons: 2, lang };
+      expect(applicantUpdate("consent", { ...i, talked: false }).text).toContain(lang === "en" ? "Your proposal to hold Gate Keeper is now with the circle." : "Su propuesta para ocupar Gate Keeper ahora está con el círculo.");
+      expect(applicantUpdate("consent", { ...i, talked: false }).text).not.toMatch(/written up|escritas/);
+      // CONTROL: after a conversation, the older sentence stands.
+      expect(applicantUpdate("consent", i).text).toMatch(/written up|escritas/);
     }
   });
 

@@ -15,11 +15,13 @@
  */
 import type { Pool } from "mysql2/promise";
 import { kindOfRef } from "../../shared/applicationReview";
+import { greetingName } from "../../shared/openProposalDecide";
 import { APPLICATION_CLOSE_DAYS_VARIABLE } from "../../shared/openProposals";
 import * as repo from "../repos/applicationReview";
 import { referencesOf } from "../repos/applicantOnboarding";
 import { numberVar, stringVar } from "./variables";
-import { isApplicant, scorecardHref, stepBookingOf, applicantLangOfRef, type ReviewDeps } from "./applicationReview";
+import { isApplicant, scorecardHref, stepBookingOf, applicantLangOfRef, tellInterviewers, type ReviewDeps } from "./applicationReview";
+import { readOpenProposal } from "../repos/openProposals";
 
 export const NUDGE_VARIABLES = { book: "org.nudge_book_days", step: "org.nudge_step_days", warn: "org.close_warning_days" } as const;
 
@@ -70,7 +72,8 @@ export async function nudgeTick(deps: ReviewDeps): Promise<{ applicant: number; 
     let roles: string | null = null;
     const rolesNow = async () => (roles ??= await rolesOf(pool, r.ref));
     // RULING 17 (QA round 5): a role with a deadline books nothing before its review window opens. The reminder counts
-    // from the opening, and the opening brings the open conversation's booking letter, once.
+    // from the opening, and the opening brings the open conversation's booking letter, once. With no link to give, the
+    // role holding it hears that the applicant waits for its times, once (`timesOnly`; the bell's key is stable).
     const opens = repo.reviewWindowOpensAt(deadline);
     for (const iv of await repo.interviewsOf(pool, r.ref)) {
       if (iv.state !== "open" || !iv.openedAt) continue;
@@ -80,6 +83,7 @@ export async function nudgeTick(deps: ReviewDeps): Promise<{ applicant: number; 
       if (opens && opens.getTime() > iv.openedAt.getTime() && !iv.bookedAt && kindOfRef(r.ref) === "open" && deps.tellApplicant) {
         const step = await stepBookingOf(pool, r.ref, iv.roleId, await applicantLangOfRef(pool, r.ref));
         if (step.links.length) await deps.tellApplicant(r.ref, "conversation", { part: `window-${iv.position}`, withRole: step.label, minutes: iv.minutes, bookingUrl: step.links[0]?.url ?? null, bookingLinks: step.links });
+        else await tellInterviewers(deps, r.ref, iv.position, iv.roleId, iv.minutes, greetingName((await readOpenProposal(pool, r.ref))?.name), { quietApplicant: true, timesOnly: true });
       }
       // The applicant: once per conversation, while it is still open and nobody has said it is booked ("I've booked
       // it", shared/callBooked.ts).

@@ -29,9 +29,8 @@
  *   lens where they overlap is r*sqrt(3) tall, the ratio the old builders
  *   called the measure of the fish.
  *
- *   THE ROOT. A seeded wandering thread with side hyphae that fork once more,
- *   the same rule at a smaller scale. Seeded, so it draws the same root on
- *   every render and in every test.
+ *   THE SEEDED GENERATOR. Chance that repeats, so a drawing that wanders
+ *   (the Hearth's threads) is the same on every render and in every test.
  */
 
 export const PHI = (1 + Math.sqrt(5)) / 2;
@@ -348,63 +347,13 @@ export function vesica(cx: number, cy: number, r: number, gap = r): VesicaShape 
   };
 }
 
-/* ---------------- The root ---------------- */
+/* ---------------- The seeded generator ---------------- */
 
-/** A small seeded generator (Park-Miller), so a root is the same root on every render. */
+/** A small seeded generator (Park-Miller), so a drawing is the same drawing on every render. */
 export function seeded(seed: number): () => number {
   let s = Math.abs(Math.floor(seed)) % 2147483647 || 1;
   return () => {
     s = (s * 16807) % 2147483647;
     return (s - 1) / 2147483646;
   };
-}
-
-export interface RootDrawing {
-  /** The main thread, left to right across the strip. */
-  main: string;
-  /** Side hyphae, each forking once more. */
-  hyphae: string[];
-}
-
-/**
- * A slim mycelial root across a `width` x `height` strip: one wandering thread
- * at `baseline` (0 top, 1 bottom), with `branches` side hyphae reaching up
- * (and down, when the thread runs along the middle), each forking once at a
- * smaller scale.
- */
-export function rootStrip(width: number, height: number, branches = 6, seed = 7, baseline = 0.5): RootDrawing {
-  const rnd = seeded(seed);
-  const mid = height * baseline;
-  // The thread wanders within the room it has, so a low root never leaves the strip.
-  const wobble = height * Math.min(0.22, 1 - baseline, baseline) * 0.9;
-  const n = 6;
-  const pts: Point[] = Array.from({ length: n + 1 }, (_, k) => ({
-    x: (width * k) / n,
-    y: mid + (k === 0 || k === n ? 0 : (rnd() - 0.5) * 2 * wobble),
-  }));
-  let main = `M${fx(pts[0].x)} ${fx(pts[0].y)}`;
-  for (let k = 1; k < pts.length; k++) {
-    const p = pts[k - 1];
-    const q = pts[k];
-    const mx = (p.x + q.x) / 2;
-    main += ` C${fx(mx)} ${fx(p.y)} ${fx(mx)} ${fx(q.y)} ${fx(q.x)} ${fx(q.y)}`;
-  }
-  const hyphae: string[] = [];
-  const reach = height * 0.42;
-  for (let b = 0; b < branches; b++) {
-    const t = (b + 0.5 + (rnd() - 0.5) * 0.6) / branches;
-    const x = width * t;
-    const seg = Math.min(n - 1, Math.floor(t * n));
-    const local = t * n - seg;
-    const y = pts[seg].y + (pts[seg + 1].y - pts[seg].y) * (3 * local * local - 2 * local * local * local);
-    // A root near the bottom reaches up only; one along the middle reaches both ways.
-    const up = baseline > 0.6 || b % 2 === 0 ? -1 : 1;
-    const len = Math.min(reach * (0.6 + rnd() * 0.4), (up < 0 ? baseline : 1 - baseline) * height * 0.85);
-    const ex = x + len * (0.8 + rnd() * 0.6);
-    const ey = y + up * len;
-    hyphae.push(`M${fx(x)} ${fx(y)} Q${fx(x + len * 0.5)} ${fx(y + up * len * 0.1)} ${fx(ex)} ${fx(ey)}`);
-    const fl = len * 0.5;
-    hyphae.push(`M${fx(ex)} ${fx(ey)} q${fx(fl * 0.4)} ${fx(-up * fl * 0.1)} ${fx(fl)} ${fx(-up * fl * 0.35)}`); // i18n-ok: SVG path data, not words
-  }
-  return { main, hyphae };
 }

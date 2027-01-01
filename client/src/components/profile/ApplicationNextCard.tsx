@@ -6,6 +6,8 @@
  *
  * It reads `/api/me/application-next`: your newest application still waiting, and only one this account is trusted to
  * be. None waiting, or not signed in: it draws nothing, and the profile reads as before.
+ *
+ * Before it, a proposal begun in this browser and not sent, with the way back to it (UnfinishedProposals.tsx).
  */
 import { lazy, Suspense, useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
@@ -14,15 +16,27 @@ import { authToken, gameFetch } from "@/lib/gameApi";
 import { BTN_NOTICE, BTN_PRIMARY, CARD_FEATURED, DOOR, EYEBROW } from "@/components/journey/look";
 import { chooseApplicantLanguage } from "@shared/applicantLanguage";
 import { sayOnProfile, statusView, type StatusServedForView } from "@shared/applicantWords";
+import { keepsAny } from "@/components/fireflyPath/draftKeyStart";
 import { editPath } from "@/components/fireflyPath/editDoors";
 import BookedIt from "@/components/openProposal/BookedIt";
 import OfferTrail from "@/components/openProposal/OfferTrail";
 // Asking for social links, then a headshot, on an application sent before the form asked (the lead, 8 Dec 2026).
 const FacesAsk = lazy(() => import("@/components/openProposal/FacesAsk"));
+const UnfinishedProposals = lazy(() => import("@/components/fireflyPath/UnfinishedProposals")); // fetched only where this browser keeps one
 
 type Next = { ref: string; status: StatusServedForView & { locale?: string } };
 
 export default function ApplicationNextCard() {
+  const [unsent] = useState(keepsAny);
+  return (
+    <>
+      {unsent && <Suspense fallback={null}><UnfinishedProposals /></Suspense>}
+      <NextStep />
+    </>
+  );
+}
+
+function NextStep() {
   const { t, i18n } = useLingui();
   const [next, setNext] = useState<Next | null>(null);
   useEffect(() => {

@@ -8,8 +8,9 @@
  * a download of all of it, and delete. And the one way further: request an invitation to full
  * membership, which a steward answers in Admin, Portal visitors.
  */
+import { keepsAny } from "@/components/fireflyPath/draftKeyStart";
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
-import { DoorOpen, Download, Trash2 } from "lucide-react";
+import { ArrowRight, DoorOpen, Download, Trash2 } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { getFormattingLocale } from "@/i18n/i18n";
 import { readerLanguage } from "@/lib/readerLanguage";
@@ -25,6 +26,10 @@ import MicInput from "@/components/form/MicInput";
 import VisitorAboutYou from "@/components/visitor/VisitorAboutYou";
 // Asking for social links, then a headshot, on an application sent before the form asked (the lead, 8 Dec 2026).
 const FacesAsk = lazy(() => import("@/components/openProposal/FacesAsk"));
+const UnfinishedProposals = lazy(() => import("@/components/fireflyPath/UnfinishedProposals")); // the way back to a proposal begun here and not sent, fetched only where this browser keeps one
+
+/** How long the page waits to be read: long enough for a slow line, and then it says so and offers to try again. */
+const READ_WAIT_MS = 20_000;
 
 /** A day in the language the visitor chose, never the browser's (Nikita's review, 9 Dec 2026: "Enviada el Dec 9, 2026"). */
 const when = (iso: string | null): string => {
@@ -37,8 +42,10 @@ export default function VisitorProfile() {
   const { t, i18n } = useLingui();
   const village = useVillageName();
   const ids = useId();
+  const [unsent] = useState(keepsAny);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "signed_out">("loading");
+  const [state, setState] = useState<"loading" | "ready" | "signed_out" | "unread">("loading");
+  const [tries, setTries] = useState(0);
   const [note, setNote] = useState<{ tone: "alert" | "status"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [details, setDetails] = useState({ name: "", whatsapp: "", link: "", interest: "" as Interest | "" });
@@ -58,7 +65,9 @@ export default function VisitorProfile() {
 
   useEffect(() => {
     let live = true;
-    fetch("/api/visitor/me", { credentials: "same-origin", ...readerLanguage(i18n.locale) })
+    const stop = new AbortController();
+    const late = window.setTimeout(() => stop.abort(), READ_WAIT_MS);
+    fetch("/api/visitor/me", { credentials: "same-origin", signal: stop.signal, ...readerLanguage(i18n.locale) })
       .then(async (r) => {
         // The body is read on every answer, a refusal included: one left unread holds the request open.
         const body = (await r.json().catch(() => null)) as { profile?: Profile } | null;
@@ -70,13 +79,17 @@ export default function VisitorProfile() {
           else take(body.profile);
           drawn.current = true;
           setState("ready");
-        } else setState("signed_out");
+        } else if (!drawn.current) setState("unread");
       })
-      .catch(() => live && setState("signed_out"));
+      // Not read: they may well be signed in, so the page never asks for a code it does not need (23 Dec 2026).
+      .catch(() => live && !drawn.current && setState("unread"))
+      .finally(() => window.clearTimeout(late));
     return () => {
       live = false;
+      window.clearTimeout(late);
+      stop.abort();
     };
-  }, [take, i18n.locale]);
+  }, [take, i18n.locale, tries]);
 
   // A link to a section (/visitor#applications) lands on it once the page is drawn: the page is empty while it loads,
   // so the browser's own jump on arrival finds nothing.
@@ -127,6 +140,22 @@ export default function VisitorProfile() {
   };
 
   if (state === "loading") return <Layout>{null}</Layout>;
+
+  if (state === "unread") {
+    return (
+      <Layout>
+        <div className={WORLD}>
+          <main className="container flex max-w-2xl flex-col gap-6 py-12 sm:py-20" data-visitor-profile="unread">
+            <h1 className={H1}>{t({ message: "We couldn't open your profile just now", context: "visitor profile: the read failed" })}</h1>
+            <p className={LEDE}>{t({ message: "Nothing is lost. Try again in a moment.", context: "visitor profile: the read failed" })}</p>
+            <button type="button" className={`${BTN_PRIMARY} self-start text-base`} onClick={() => { setState("loading"); setTries((n) => n + 1); }}>
+              {t({ message: "Try again", context: "visitor profile: the read failed" })}
+            </button>
+          </main>
+        </div>
+      </Layout>
+    );
+  }
 
   if (state === "signed_out" || !profile) {
     return (
@@ -221,6 +250,8 @@ export default function VisitorProfile() {
             )}
           </section>
 
+          {unsent && <Suspense fallback={null}><UnfinishedProposals /></Suspense>}
+
           {/* A stable address (7 Dec 2026): every screen after Send links here, /visitor#applications. */}
           <section id="applications" className={`${CARD} flex scroll-mt-28 flex-col gap-4`} aria-labelledby={`${ids}-apps`} data-visitor-applications="">
             <h2 id={`${ids}-apps`} className={H2}>
@@ -241,15 +272,22 @@ export default function VisitorProfile() {
                     <p className={HINT}>
                       {statusWords[a.status]} · {t({ message: `Sent ${when(a.sentAt)}`, context: "visitor profile: when an application was sent" })}
                     </p>
+                    {/* The same page the emailed link opens, one press from here: this visit already proved whose it is. */}
+                    {a.status === "confirmed" &&
+                      (a.statusToken ? (
+                        <a className={`${BTN_PRIMARY} self-start`} href={`/application-status/${encodeURIComponent(a.id)}?token=${encodeURIComponent(a.statusToken)}`} data-visitor-status-link="">
+                          {t({ message: "See where your proposal is", context: "visitor profile: opens the proposal's own page" })}
+                          <ArrowRight className="size-4" aria-hidden="true" />
+                        </a>
+                      ) : (
+                        <p className={HINT} data-visitor-status-hint="">
+                          {t({ message: "Each step, and what to do at it, is on the status page linked in the email we sent you.", context: "visitor profile: where the detailed status of an application is" })}
+                        </p>
+                      ))}
                     {a.status === "confirmed" && a.id.startsWith("op-") && !!a.statusToken && (
                       <Suspense fallback={null}>
                         <FacesAsk applicationRef={a.id} token={a.statusToken} />
                       </Suspense>
-                    )}
-                    {a.status === "confirmed" && (
-                      <p className={HINT} data-visitor-status-hint="">
-                        {t({ message: "Each step, and what to do at it, is on the status page linked in the email we sent you.", context: "visitor profile: where the detailed status of an application is" })}
-                      </p>
                     )}
                     {/* Every offer and counter-offer, and what waits on whom (the lead, 8 Dec 2026, 59a); this visit proves it is theirs. */}
                     {a.status === "confirmed" && <OfferTrail applicationRef={a.id} signedIn={false} />}
@@ -378,15 +416,19 @@ export default function VisitorProfile() {
               className="flex flex-col gap-3 border-t border-border pt-4"
               onSubmit={async (e) => {
                 e.preventDefault();
+                const onDevice = import("@/components/fireflyPath/applyRemember").catch(() => null); // the unsent proposals this browser keeps go with it
                 const r = await send("/api/visitor/me", "DELETE", { confirm: confirmDelete.trim() });
-                if (r) window.location.assign("/");
+                if (!r) return;
+                await (await onDevice)?.forgetApplyAnswers("propose-quest-draft");
+                window.location.assign("/");
               }}
             >
               <p className={HINT}>
                 {t({
                   message: `Delete removes your details, your answers and the pages we noted, and takes you off our email list. Applications still waiting are withdrawn; your name and address come off every application 90 days after its decision. Type ${DELETE_WORD} to confirm.`,
                   context: "visitor profile: what delete does",
-                })}
+                })}{" "}
+                {t({ message: "Unsent proposals kept in this browser go too.", context: "visitor profile: what delete does, on this device" })}
               </p>
               {/* textbox-ok: the one word that confirms a deletion is typed, never spoken */}
               <input aria-label={t({ message: `Type ${DELETE_WORD} to confirm`, context: "visitor profile: delete confirmation field" })} value={confirmDelete} onChange={(e) => setConfirmDelete(e.target.value)} className={`${FIELD} min-h-11 max-w-xs`} />

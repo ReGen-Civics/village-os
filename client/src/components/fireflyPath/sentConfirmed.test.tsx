@@ -30,10 +30,13 @@ describe("a send the server confirmed at once", () => {
       steps: [{ key: "k", name: "First reply", when: "by Friday" }],
     });
     expect(confirmedFrom({ confirmed: true, statusPath: STATUS }).statusPath).toBe(STATUS);
+    // What the page may promise rides only when the server says it: the profile that shows it, and a letter that did not go.
+    expect(confirmedFrom({ confirmed: true, statusPath: STATUS, inProfile: true, emailed: false })).toMatchObject({ inProfile: true, emailed: false });
+    expect(confirmedFrom({ confirmed: true, statusPath: STATUS, inProfile: "yes" })).not.toHaveProperty("inProfile");
   });
 
   it("opens on Confirmed, with the dated steps, the status link and the profile, and no Check your email", async () => {
-    render(<SentThreshold sent={{ ...base, ...confirmedFrom({ confirmed: true, statusPath: STATUS, steps: [{ key: "first_reply", name: "First reply", when: "by Friday 11 December" }] }) }} roles={[]} onFixAddress={() => {}} />);
+    render(<SentThreshold sent={{ ...base, ...confirmedFrom({ confirmed: true, statusPath: STATUS, inProfile: true, steps: [{ key: "first_reply", name: "First reply", when: "by Friday 11 December" }] }) }} roles={[]} onFixAddress={() => {}} />);
     expect(await screen.findByRole("heading", { name: "Confirmed" })).toBeTruthy();
     expect(document.querySelector('[data-threshold="confirmed"]')).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Check your email" })).toBeNull();

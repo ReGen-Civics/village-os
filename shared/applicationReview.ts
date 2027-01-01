@@ -543,7 +543,11 @@ export function reviewStageOf(steps: ReadonlyArray<{ kind: string; detail?: unkn
 
 export const REVIEW_WORDS = {
   turnTitle: (applicant: string | null, minutes: number) => `${applicant ?? "An applicant"} is waiting to talk with you for ${minutes} minutes`,
-  turnBody: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.",
+  turnBody: "There is nothing to do until a time is set, and their proposal's page says who sets it. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's.",
+  // The conversation has no booking link, so the applicant was told this role writes with times (shared/applicantOnboarding.ts
+  // `talkTurnOf`). The bell said "book it from the applicant's ask" then, and each waited for the other.
+  timesTitle: (applicant: string | null, minutes: number) => `${applicant ?? "An applicant"} is waiting for times from you, for a ${minutes} minute conversation`,
+  timesBody: "There is no booking link for it, so they were told you will write with times. Add your booking link in your profile settings and they can pick one, or give your times to the role that welcomes people. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's.",
   firstReplyDue: (roleNames: readonly string[]) => `A first reply is due for a proposal for ${roleNames.join(", ")}`,
   firstReplyReminder: (roleNames: readonly string[]) => `A first reply is due tomorrow for ${roleNames.join(", ")}`,
   stale: (roleNames: readonly string[]) => `A proposal for ${roleNames.join(", ")} has not moved in ${STALE_DAYS} days`,

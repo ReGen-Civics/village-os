@@ -27,6 +27,9 @@ describe("the one list of the applicant's steps", () => {
     expect(applicantSteps("en", 2)[1].when).toContain("Within 2 moon cycles");
     expect(applicantSteps("es", 1)[1].when).toContain("Dentro de un ciclo lunar");
     expect(APPLICANT_STEPS.es.first_cycle.name).toBe("Primer ciclo");
+    // The list is drawn once the address is confirmed, so "Received" says the proposal is here, never that it will be.
+    expect(applicantSteps("en", 1)[0].when).toBe("Your proposal has reached us.");
+    expect(applicantSteps("es", 1)[0].when).toBe("Su propuesta ya nos llegó.");
   });
 });
 

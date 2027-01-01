@@ -77,7 +77,7 @@ const open = async () => {
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.whyLabel), { target: { value: "The gate is always shut." } });
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.nameLabel), { target: { value: "Rowan Field" } });
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.emailLabel), { target: { value: "rowan@example.test" } });
-  fireEvent.click(screen.getByLabelText(/agree to the background check/i));
+  fireEvent.click(await screen.findByLabelText(/agree to the background check/i));
   // The aim and its drafting help are on step 3, "Your value".
   pressNext();
   pressNext();

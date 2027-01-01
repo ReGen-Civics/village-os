@@ -36,6 +36,7 @@ vi.mock("@/components/auth/signInMethods", () => ({
 }));
 
 import AdminGate, { signInFailure } from "./AdminGate";
+import { describeFailures, edgeContrast, measureText, nightOverlay } from "@/test/tokenContrast";
 
 // A deep link to one admin screen. (The Module Library tab used to be the
 // example; since 2026-10-09 it redirects to the public library before the gate.)
@@ -75,6 +76,18 @@ describe("signInFailure", () => {
 });
 
 describe("AdminGate", () => {
+  it("reads in the dark as in the light: every word, and its one act a filled button that is found at a glance", () => {
+    village.methods = { password: true, google: false, inviteOnly: false };
+    const { container } = render(<AdminGate onAuth={vi.fn()} />);
+    expect(describeFailures(measureText(container, "light", nightOverlay()))).toEqual([]);
+    // The card stands on the sheet, so the page's own light or dark dresses it. Nothing here is a fixed colour.
+    expect(container.querySelector(".sheet-night")).toBeTruthy();
+    expect(container.innerHTML).not.toMatch(/\b(?:bg-white|(?:bg|text|border)-(?:gray|teal|red)-)/);
+    // At night the old teal fill was a dark slab on a dark card: 1.2 to 1. The gold is found at a glance.
+    expect(screen.getByRole("button", { name: "Sign in" }).className.split(/\s+/)).toContain("bg-notice");
+    expect(edgeContrast("border-notice", "bg-card", nightOverlay())).toBeGreaterThanOrEqual(3);
+  });
+
   it("hands an admin's token to onAuth instead of drawing the form", async () => {
     auth.state = { user: { name: "Rye", role: "founder" }, loading: false };
     const onAuth = vi.fn();

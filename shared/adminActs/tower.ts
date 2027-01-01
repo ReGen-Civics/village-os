@@ -186,14 +186,14 @@ export const TOWER_ACTS = inPlace("tower", [
 
   // ── Mail settings, beside the controls the page already lands on ─────────
   {
-    id: "tower.mail.verify-domain", tab: "comms-settings", power: "comms.manage",
+    id: "tower.mail.verify-domain", tab: "comms-settings", power: "admin", holder: "operator.secrets",
     title: "Check the sending domain's records",
     help: "Ask the mail service whether the domain's records are in place.",
     synonyms: ["verify domain", "dns check", "domain records"],
     route: POST("/api/admin/comms/settings/domain/verify"),
   },
   {
-    id: "tower.mail.key-rights", parity: ["A70", "D12"], tab: "comms-settings", power: "comms.manage",
+    id: "tower.mail.key-rights", parity: ["A70", "D12"], tab: "comms-settings", power: "admin", holder: "operator.secrets",
     title: "Check that the mail key may only send",
     help: "Confirm the sending key can send and can do nothing else.",
     synonyms: ["key rights", "send only", "mail key check", "restricted key"],

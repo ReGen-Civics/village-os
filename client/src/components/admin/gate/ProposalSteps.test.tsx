@@ -5,6 +5,8 @@
  * by arrival alone in neighboursOf (boardModel.ts), or drop the role filter, and the first test fails; drop the disabled end, and the
  * second does.
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { DeskApplication } from "./comingInModel";
@@ -56,6 +58,18 @@ describe("the proposals before and after this one, in the board's order", () => 
     expect(open).toHaveBeenCalledWith("application", { id: "op-a", role: "r-chef" });
     fireEvent.click(all);
     expect(open).toHaveBeenLastCalledWith("board", { rolecard: "Chef", card: "op-e" });
+  });
+
+  it("is a row of its own, never a card's row of acts: on a phone that one is three equal columns, and the way back stood five lines tall in it", () => {
+    render(<ProposalSteps n={neighboursOf(DESK, VOTES, "op-a")!} at="top" />);
+    const nav = document.querySelector("[data-proposal-steps]") as HTMLElement;
+    expect(nav.className).toBe("gate-steps");
+    expect(Array.from(nav.children).map((x) => (x as HTMLElement).dataset.proposalStep ?? (x.hasAttribute("data-proposal-place") ? "place" : "all"))).toEqual(["prev", "place", "next", "all"]);
+    // The way back takes the whole line under the three (gate.css), however long its role's name is.
+    expect(nav.lastElementChild!.classList.contains("gate-steps-all")).toBe(true);
+    const css = readFileSync(path.resolve(__dirname, "gate.css"), "utf8");
+    expect(css).toMatch(/\.gate-steps \{ display: grid; grid-template-columns: 1fr auto 1fr;/);
+    expect(css).toMatch(/\.gate-steps > \.gate-steps-all \{ grid-column: 1 \/ -1;/);
   });
 
   it("the arrow keys move when no field has focus, and never from inside one", () => {

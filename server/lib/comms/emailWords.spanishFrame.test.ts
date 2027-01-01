@@ -164,7 +164,59 @@ describe("one decision per email: the frame, the language and the dates switch t
     expect(render.match(/decideWords\(/g)).toHaveLength(1);
     expect(render).toContain("lang: decided.lang");
     const senders = ["eventEmails", "gatheringVars", "gatheringEvening", "journeys", "pathParts", "recaps", "guests", "timePolls"].map((f) => fs.readFileSync(path.join(import.meta.dirname, `${f}.ts`), "utf8"));
-    for (const source of senders) expect(source).not.toMatch(/dateLocaleFor|decideWords|lang === "es"|\bctx\.lang\b|\blang\?:/);
+    for (const source of senders) expect(source).not.toMatch(/dateLocaleFor|decideWords|lang === "es"/);
+    // The one-click PAGES in recaps.ts, guests.ts, timePolls.ts and cantMakeIt answer in the page's language (pageLanguage.ts), so those files
+    // do hold a `lang`; what must stay true is that no EMAIL is told one: a `renderTemplate(` call carries no `lang`, the render decides it.
+    for (const source of senders) {
+      for (const name of ["renderTemplate", "composeEmail"]) {
+        for (const call of callsOf(source, name)) expect(handsALanguage(call), `a sender hands ${name} no language of its own: ${call.slice(0, 80)}`).toBe(false);
+      }
+    }
+  });
+});
+
+/**
+ * The text of every call of `name(` in a source, from its opening parenthesis to the one that CLOSES it, found by counting parentheses (and
+ * stepping over strings and template literals), so a nested call or a `);` inside the argument list cannot cut the text short.
+ */
+function callsOf(source: string, name: string): string[] {
+  const out: string[] = [];
+  const open = new RegExp(`(?<![\\w$.])${name}\\(`, "g");
+  for (const at of source.matchAll(open)) {
+    let depth = 0;
+    let i = at.index! + name.length;
+    for (; i < source.length; i++) {
+      const c = source[i]!;
+      if (c === '"' || c === "'" || c === "`") {
+        for (i++; i < source.length && source[i] !== c; i++) if (source[i] === "\\") i++;
+      } else if (c === "(") depth++;
+      else if (c === ")" && --depth === 0) break;
+    }
+    out.push(source.slice(at.index!, i + 1));
+  }
+  return out;
+}
+/** True when a call's text hands a `lang` of its own: `{ lang }`, `lang: x`, `{ a, lang, b }`. */
+const handsALanguage = (call: string): boolean => /(^|[{,\s])lang\s*(:|,|\})/.test(call);
+
+describe("the sender scan proves itself: a planted call that hands a language is caught", () => {
+  it("counts parentheses, so a nested call and an inner `);` do not hide the language", () => {
+    const planted = `const a = await renderTemplate(key, vars(f(x)), {
+      getPool: () => pool,
+      village: v(),
+      lang: pick(contact),
+    });`;
+    expect(callsOf(planted, "renderTemplate")).toHaveLength(1);
+    expect(handsALanguage(callsOf(planted, "renderTemplate")[0]!)).toBe(true);
+    // The first `);` of the old scan sat inside `vars(f(x));`: the language lay past it.
+    const early = `renderTemplate(key, build(a); b(c);, { getPool, lang })`;
+    expect(handsALanguage(callsOf(early, "renderTemplate")[0]!)).toBe(true);
+  });
+  it("checks composeEmail the same way, and lets a clean call through", () => {
+    expect(handsALanguage(callsOf(`composeEmail({ words, values, lang: decided.lang })`, "composeEmail")[0]!)).toBe(true);
+    expect(handsALanguage(callsOf(`return composeEmail({ words, values, village, kind })`, "composeEmail")[0]!)).toBe(false);
+    expect(handsALanguage(callsOf(`renderTemplate("a", vars, { getPool: deps.getPool, village, languages })`, "renderTemplate")[0]!)).toBe(false);
+    expect(callsOf(`await myrenderTemplate(x)`, "renderTemplate")).toEqual([]);
   });
 });
 

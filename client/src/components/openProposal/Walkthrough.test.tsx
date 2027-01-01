@@ -5,18 +5,22 @@
  * reader the door answers 404, and it ranks nothing.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ONBOARDING_WORDS, TRACK, TRACK_WORDS } from "@shared/applicantOnboarding";
 
 let served: { status: number; body: unknown } = { status: 404, body: {} };
 let posts: Array<{ url: string; body: any }> = [];
+/** Answers held back, oldest first, when a test wants to choose the order they come in. */
+let held: Array<() => void> | null = null;
 vi.mock("@/lib/gameApi", () => ({
   gameFetch: async (url: string, init?: RequestInit) => {
     if (init?.method === "POST") {
       posts.push({ url, body: JSON.parse(String(init.body ?? "{}")) });
       return new Response(JSON.stringify({ success: true, message: "Done." }), { status: 200, headers: { "content-type": "application/json" } });
     }
-    return new Response(JSON.stringify(served.body), { status: served.status, headers: { "content-type": "application/json" } });
+    const now = new Response(JSON.stringify(served.body), { status: served.status, headers: { "content-type": "application/json" } });
+    if (held) await new Promise<void>((go) => held?.push(go));
+    return now;
   },
 }));
 
@@ -54,8 +58,94 @@ const REF = {
 
 beforeEach(() => {
   posts = [];
+  held = null;
 });
 afterEach(() => cleanup());
+
+/** A page that has just read the application again raises `version` (OpenProposal.tsx, SeatApplication.tsx). */
+describe("told that something on the page was done (23 Dec 2026)", () => {
+  const REFERENCE = "op-0123456789abcdef0123";
+  const at = (next: string, over: Record<string, unknown> = {}) => ({ status: 200, body: walk({ track: { stages: stages("review"), now: "review", who: "Operations", next, primary: "shortlist" }, ...over }) });
+  const what = () => document.querySelector("[data-walk-what]")?.textContent;
+
+  it("asks again on each version, and an older answer that comes back late changes nothing", async () => {
+    served = at("Before the act.");
+    const page = render(<Walkthrough applicationRef={REFERENCE} version={1} />);
+    await waitFor(() => expect(what()).toBe("Before the act."));
+    held = [];
+    served = at("After the first act.");
+    page.rerender(<Walkthrough applicationRef={REFERENCE} version={2} />);
+    served = at("After the second act.");
+    page.rerender(<Walkthrough applicationRef={REFERENCE} version={3} />);
+    await waitFor(() => expect(held).toHaveLength(2));
+    const [first, second] = held;
+    second();
+    await waitFor(() => expect(what()).toBe("After the second act."));
+    first();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(what()).toBe("After the second act.");
+  });
+
+  it("leaves the reading to a page that raises a version, and reads for itself on one that does not", async () => {
+    served = at("Before.", { you: { ...you, mayShortlist: true } });
+    const told = vi.fn();
+    render(<Walkthrough applicationRef={REFERENCE} version={1} onChanged={told} />);
+    served = at("After.");
+    fireEvent.click(await screen.findByRole("button", { name: ONBOARDING_WORDS.primary.shortlist }));
+    await waitFor(() => expect(told).toHaveBeenCalledTimes(1));
+    expect(what()).toBe("Before.");
+    cleanup();
+
+    served = at("Before.", { you: { ...you, mayShortlist: true } });
+    render(<Walkthrough applicationRef={REFERENCE} onChanged={told} />);
+    const button = await screen.findByRole("button", { name: ONBOARDING_WORDS.primary.shortlist });
+    served = at("After.");
+    fireEvent.click(button);
+    await waitFor(() => expect(what()).toBe("After."));
+    expect(told).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps saying for the whole visit what had changed since the last one: the first read marks it read", async () => {
+    served = at("One.", { changedSinceRead: ["why"] });
+    const page = render(<Walkthrough applicationRef={REFERENCE} version={1} />);
+    const changed = () => document.querySelector("[data-walk-changed-since]")?.textContent;
+    await waitFor(() => expect(changed()).toBeTruthy());
+    const said = changed();
+    served = at("Two.", { changedSinceRead: [] });
+    page.rerender(<Walkthrough applicationRef={REFERENCE} version={2} />);
+    await waitFor(() => expect(what()).toBe("Two."));
+    expect(changed()).toBe(said);
+  });
+
+  it("a read that breaks is said, with a way to try again; the old lines do not stand on", async () => {
+    served = at("Before the act.");
+    const page = render(<Walkthrough applicationRef={REFERENCE} version={1} />);
+    await waitFor(() => expect(what()).toBe("Before the act."));
+    served = { status: 503, body: {} };
+    page.rerender(<Walkthrough applicationRef={REFERENCE} version={2} />);
+    expect((await screen.findByRole("alert")).textContent).toBe("This part did not load.");
+    expect(what()).toBeUndefined();
+    served = at("After the act.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(what()).toBe("After the act."));
+  });
+
+  it("decided: a reference is read and no longer asked for", async () => {
+    served = {
+      status: 200,
+      body: walk({
+        track: { stages: stages("start"), now: "start", who: "Welcome Steward", next: "Welcome them on their start day.", primary: "welcome" },
+        references: { asked: true, given: true, list: [{ ...REF, mine: true, notes: "Called her: warm and clear." }], total: 1, mayAssign: false },
+      }),
+    };
+    render(<Walkthrough applicationRef={REFERENCE} outcome="Accepted on 23 Dec" />);
+    expect(await screen.findByText("Called her: warm and clear.")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect((document.querySelector("[data-walk-references]") as HTMLDetailsElement).open).toBe(false);
+    expect(document.querySelector("[data-walk-outcome]")?.textContent).toBe("Accepted on 23 Dec");
+  });
+});
 
 describe("the walkthrough", () => {
   it("renders nothing for a reader the door answers 404", async () => {

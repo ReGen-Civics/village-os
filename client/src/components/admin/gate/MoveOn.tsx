@@ -6,7 +6,7 @@
  *   - `useMoveOn`: the move in hand and its one press, held ten seconds for Undo (adminUndo.ts), then the route
  *     (`/api/governance/applications/:ref/move-on`, shared/moveOn.ts).
  *   - `MoveOnPanel`: the one question before it: what is marked done offline, the shortlist, the email that goes.
- *   - `useMySteps` and `MyStepLine`: what waits on this reader, at the top of each card (shared/myNextStep.ts).
+ *   - `stepsOf` and `MyStepLine`: what is due from this reader now, at the top of each card (shared/myNextStep.ts).
  *
  * The email the move sends cannot be taken back, so there is no "move back" for it on the board. A card moved on by
  * mistake is put right on its page with the people involved.
@@ -14,14 +14,14 @@
 import "./gate.css";
 import { useEffect, useRef, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { TRACK, type TrackStage } from "@shared/applicantOnboarding";
+import { TALK_TURNS, TRACK, WAITS_ON, type TalkTurn, type TrackStage, type WaitsOn } from "@shared/applicantOnboarding";
 import { MOVE_ON_TARGETS, type MoveOnTarget } from "@shared/moveOn";
-import { MY_ACT_ANCHOR, MY_ACTS, type MyAct } from "@shared/myNextStep";
+import { MY_ACTS, WAITING_ACT_ANCHOR, WAITING_ACTS, type MyAct, type WaitingAct } from "@shared/myNextStep";
 import { holdUndo } from "@/components/admin/adminUndo";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch } from "@/lib/gameApi";
-import { myStepWords } from "@/components/openProposal/myStepWords";
 import type { Chip } from "./comingInModel";
+import { waitingWords } from "./waitingWords";
 
 export type MoveOn = { chip: Chip; to: MoveOnTarget };
 
@@ -96,52 +96,54 @@ export function MoveOnPanel({ moveOn, stageWords, onConfirm, onKeep }: { moveOn:
   );
 }
 
-/** What waits on this reader, by application (`GET /api/governance/applications/next-steps`), read again with the board. */
-export type MySteps = ReadonlyMap<string, { acts: MyAct[]; scoreRole: string | null }>;
+/** What this reader does next on one application, and the part of it that is due now (shared/myNextStep.ts). */
+export interface MyRow {
+  acts: MyAct[];
+  waiting: WaitingAct[];
+  waits: WaitsOn;
+  turn: TalkTurn | null;
+  scoreRole: string | null;
+}
+/** The same, by application (`GET /api/governance/applications/next-steps`), read with the board. */
+export type MySteps = ReadonlyMap<string, MyRow>;
 
-/** Reads the reader's next steps whenever the board reads again (`stamp` changes). Empty until it answers, or on a refusal. */
-export function useMySteps(stamp: unknown): MySteps {
-  const [steps, setSteps] = useState<MySteps>(new Map());
-  useEffect(() => {
-    let live = true;
-    void (async () => {
-      try {
-        const res = await gameFetch("/api/governance/applications/next-steps", { cache: "no-store" });
-        const body = (await res.json().catch(() => null)) as { rows?: unknown } | null;
-        if (!live || !res.ok || !Array.isArray(body?.rows)) return;
-        setSteps(stepsOf(body!.rows as unknown[]));
-      } catch {
-        // The line is help, never a blocker: the board stands without it.
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [stamp]);
-  return steps;
+const oneOf = <T extends string>(all: readonly T[], v: unknown): T | null => ((all as readonly unknown[]).includes(v) ? (v as T) : null);
+
+/** One served row, or a walkthrough, which names the same things; keeping only what this page knows, or null when it says nothing. PURE. */
+export function myRowOf(r: unknown): MyRow | null {
+  const o = (r ?? {}) as { acts?: unknown; waiting?: unknown; waits?: unknown; turn?: unknown; scoreRole?: unknown };
+  const list = <T extends string>(all: readonly T[], v: unknown): T[] => (Array.isArray(v) ? v.filter((a): a is T => oneOf(all, a) !== null) : []);
+  const row: MyRow = {
+    acts: list(MY_ACTS, o.acts),
+    waiting: list(WAITING_ACTS, o.waiting),
+    waits: oneOf(WAITS_ON, o.waits) ?? "team",
+    turn: oneOf(TALK_TURNS, o.turn),
+    scoreRole: typeof o.scoreRole === "string" ? o.scoreRole : null,
+  };
+  return row.acts.length || row.waiting.length ? row : null;
 }
 
-/** The served rows, as a map by application, keeping only acts this page knows. PURE. */
+/** The served rows, as a map by application. PURE. */
 export function stepsOf(rows: readonly unknown[]): MySteps {
-  const out = new Map<string, { acts: MyAct[]; scoreRole: string | null }>();
-  for (const r of rows as Array<{ ref?: unknown; acts?: unknown; scoreRole?: unknown }>) {
-    if (!r || typeof r.ref !== "string" || !Array.isArray(r.acts)) continue;
-    const acts = r.acts.filter((a): a is MyAct => (MY_ACTS as readonly unknown[]).includes(a));
-    if (acts.length) out.set(r.ref, { acts, scoreRole: typeof r.scoreRole === "string" ? r.scoreRole : null });
+  const out = new Map<string, MyRow>();
+  for (const r of rows) {
+    const row = myRowOf(r);
+    const ref = (r as { ref?: unknown } | null)?.ref;
+    if (row && typeof ref === "string") out.set(ref, row);
   }
   return out;
 }
 
-/** "Your next step: ..." at the top of a card, linked to where it is done on the application's page (`base`); nothing when nothing waits on this reader. */
-export function MyStepLine({ mine, base }: { mine: { acts: MyAct[]; scoreRole: string | null } | undefined; base: string }) {
+/** "Your next step: ..." at the top of a card, linked to where it is done on the application's page (`base`); nothing when nothing is due from this reader now. */
+export function MyStepLine({ mine, base }: { mine: MyRow | null | undefined; base: string }) {
   const { t } = useLingui();
-  if (!mine || !mine.acts.length) return null;
-  const [first, ...rest] = mine.acts;
+  if (!mine || !mine.waiting.length) return null;
+  const [first, ...rest] = mine.waiting;
   const more = rest.length;
   return (
     <p className="gate-card-line gate-your-step" data-gate-your-step={first}>
       <strong>{t({ message: "Your next step:", context: "admin gate board, the top of a card: the act waiting on this reader" })}</strong>{" "}
-      <a className="gate-open" href={`${base}#${MY_ACT_ANCHOR[first!]}`} data-gate-your-step-link="">{myStepWords(first!, mine.scoreRole)}</a>
+      <a className="gate-open" href={`${base}#${WAITING_ACT_ANCHOR[first!]}`} data-gate-your-step-link="">{waitingWords(first!, mine.scoreRole)}</a>
       {more ? ` ${t({ message: `(and ${more} more)`, context: "admin gate board, the top of a card: more acts wait on this reader" })}` : null}
     </p>
   );

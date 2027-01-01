@@ -45,7 +45,7 @@ export default function SurfacedBanner({
        * fixed in TheVessel, and it was left standing here because a fix in one
        * place is not a fix to the class.
        */
-      className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-notice/60 bg-notice/10 px-5 py-4"
+      className="mb-6 flex flex-col gap-3 rounded-2xl border border-notice/60 bg-notice/10 px-5 py-4 sm:flex-row sm:items-center sm:gap-4"
     >
       <SeedGlint className="h-5 w-5 shrink-0 text-notice" aria-hidden="true" />
       <div className="min-w-0 flex-1">
@@ -56,7 +56,7 @@ export default function SurfacedBanner({
       <button
         type="button"
         onClick={onGo}
-        className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-notice px-4 py-2 font-medium text-background"
+        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-notice px-4 py-2 font-medium text-background"
       >
         <Trans context="SurfacedBanner, button">Take a look
         <ArrowDown className="h-4 w-4" aria-hidden="true" /></Trans>

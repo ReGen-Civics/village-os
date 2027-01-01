@@ -21,6 +21,7 @@ import { perPeriod } from "@/components/roleCard/rewardWords";
 import { gameFetch } from "@/lib/gameApi";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
 import GrowingTextField from "@/components/form/GrowingTextField";
+import { useWhenWords } from "@/components/openProposal/whenWords";
 
 export interface ServedDeciderOffer {
   revision: number;
@@ -65,11 +66,6 @@ const BTN_PRIMARY =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-notice px-5 py-2 font-semibold text-background hover:bg-notice/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 const CHIP = "inline-flex items-center rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-foreground";
 
-function day(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
-}
-
 /**
  * A commitment the Compare section's split suggests for this proposal (`?commitment=40&role=<id>` on the page's link),
  * typed into the counter-offer for a person to read, change or drop. It is never saved by itself: it counts on the save
@@ -89,8 +85,15 @@ export function prefillFromSearch(search: string): CommitmentPrefill | null {
   return { commitmentPct: n, ...(roleId ? { roleId } : {}) };
 }
 
-export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefill }: { offer: ServedDeciderOffer; mayEdit: boolean; savePath: string; onSaved: () => void; prefill?: CommitmentPrefill | null }) {
+/** The proposal is decided: the day in words, and whether these terms were taken on (accepted) or fell with it. */
+export interface TermsDecided {
+  day: string;
+  accepted: boolean;
+}
+
+export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefill, decided = null }: { offer: ServedDeciderOffer; mayEdit: boolean; savePath: string; onSaved: () => void; prefill?: CommitmentPrefill | null; decided?: TermsDecided | null }) {
   const { t, i18n } = useLingui();
+  const when = useWhenWords();
   const [words, setWords] = useState<Record<string, string>>({});
   // A suggested commitment for a later role lands on that role's row; for the first or only role, on the commitment.
   const prefillRow = mayEdit && prefill?.roleId ? (offer.roles ?? []).find((r) => r.roleId === prefill.roleId && !r.first) : undefined;
@@ -166,26 +169,40 @@ export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefil
   const choiceWords = (c: "accept" | "talk") => (c === "accept" ? t({ message: `I accept`, context: "reviewer's terms panel for a proposal" }) : t({ message: `Let's talk`, context: "reviewer's terms panel for a proposal" }));
   const stateWords = (s: "accept" | "talk" | "waiting") => (s === "waiting" ? t`Waiting for their answer` : s === "talk" ? t({ message: `Let's talk`, context: "reviewer's terms panel for a proposal" }) : t({ message: `Agreed`, context: "reviewer's terms panel for a proposal" }));
 
+  /** Decided, nobody waits for an answer any more, so a setting that was still open says nothing of it. */
+  const awaits = (s: "accept" | "talk" | "waiting") => !!decided && s !== "accept";
+  const onDay = decided?.day ?? "";
+  /** Our side of a number: what we would agree, or what was recorded. */
+  const ours = (what: string) =>
+    decided
+      ? t({ message: `Our side: ${what}`, context: "reviewer's terms panel, a number we worded, once the proposal is decided" })
+      : t({ message: `We'd agree ${what}`, context: "reviewer's terms panel for a proposal" });
+
   return (
     <section aria-labelledby="terms-we-offer" className={PANEL} data-terms-we-offer="">
-      <p className={EYEBROW}>{t({ message: `Counter-offer`, context: "reviewer's terms panel for a proposal" })}</p>
+      <p className={EYEBROW}>{decided ? t({ message: "Decided", context: "reviewer's terms panel, once the proposal is accepted or declined" }) : t({ message: `Counter-offer`, context: "reviewer's terms panel for a proposal" })}</p>
       <h2 id="terms-we-offer" className="font-display text-2xl font-bold text-card-foreground">
-        {t({ message: `Terms we offer`, context: "reviewer's terms panel for a proposal" })}
+        {decided ? t({ message: "The terms", context: "reviewer's terms panel, once the proposal is accepted or declined" }) : t({ message: `Terms we offer`, context: "reviewer's terms panel for a proposal" })}
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {mayEdit
+      <p className="mt-1 text-sm text-muted-foreground" data-terms-line="">
+        {decided
+          ? decided.accepted
+            ? t({ message: `Recorded as worded on ${onDay}.`, context: "reviewer's terms panel, once the proposal is accepted" })
+            : t({ message: `As they were worded on ${onDay}. They were not taken on.`, context: "reviewer's terms panel, once the proposal is declined or withdrawn" })
+          : mayEdit
           ? t`Word any setting for this proposal. Each save is a new revision, the applicant sees what changed and answers it, and the history stays here.`
           : t`The terms as they stand for this proposal. Whoever holds the power to fill roles can change them.`}
       </p>
 
-      <ul className="mt-4 grid gap-3">
+      {/* One column no wider than the panel: left to itself it takes the width of its widest box, and on a phone the tiles ran past the edge. */}
+      <ul className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3">
         {offer.rows.map((r) => (
           <li key={r.key} className={TILE} data-term-row={r.key}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-semibold text-foreground">{r.label}</h3>
               <span className="flex flex-wrap gap-1.5">
                 {r.theirs && <span className={CHIP}>{t({ message: `They said: ${choiceWords(r.theirs.choice)}`, context: "reviewer's terms panel for a proposal" })}</span>}
-                {r.changed && <span className={CHIP} data-term-state={r.state}>{stateWords(r.state)}</span>}
+                {r.changed && !awaits(r.state) && <span className={CHIP} data-term-state={r.state}>{stateWords(r.state)}</span>}
               </span>
             </div>
             <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">{t({ message: `The role suggests`, context: "reviewer's terms panel for a proposal" })}</p>
@@ -213,7 +230,7 @@ export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefil
             <span className={CHIP}>{offer.theirCommitment == null ? t`They have not chosen` : t({ message: `They chose ${offer.theirCommitment}%`, context: "reviewer's terms panel for a proposal" })}</span>
           </div>
           {offer.roleCommitment != null && <p className="mt-2 text-sm text-foreground">{t`The role asks ${offer.roleCommitment}%`}</p>}
-          <p className="mt-1 text-sm text-muted-foreground">{t`Energy and attention. We agree it together.`}</p>
+          {!decided && <p className="mt-1 text-sm text-muted-foreground">{t`Energy and attention. We agree it together.`}</p>}
           {mayEdit ? (
             <label className="mt-3 block">
               <span className="text-sm font-semibold text-foreground">{t`The commitment we'd agree on`}</span>
@@ -227,14 +244,14 @@ export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefil
               </select>
             </label>
           ) : (
-            <p className="mt-2 text-sm text-foreground">{offer.ourCommitment == null ? "" : t({ message: `We'd agree ${offer.ourCommitment}%`, context: "reviewer's terms panel for a proposal" })}</p>
+            <p className="mt-2 text-sm text-foreground">{offer.ourCommitment == null ? "" : ours(`${offer.ourCommitment}%`)}</p>
           )}
         </li>
       </ul>
 
       {/* EACH ROLE ON ITS OWN TERMS (the lead, 18 Nov 2026): its commitment (the first role's is above) and its price. */}
       {roleRows.length > 0 && (
-        <ul className="mt-4 grid gap-3" data-role-counters="">
+        <ul className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3" data-role-counters="">
           {roleRows.map((r) => {
             const e = roleEdits[r.roleId] ?? {};
             const money = (n: number) => (r.ceiling ? perPeriod(i18n, moneyWords(n, r.ceiling.currency, i18n.locale), r.ceiling.per) : String(n));
@@ -248,7 +265,7 @@ export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefil
                   <div className="mt-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-sm text-foreground">{r.theirCommitment == null ? t`They have not chosen` : t({ message: `They chose ${r.theirCommitment}%`, context: "reviewer's terms panel, one role's commitment" })}</p>
-                      {r.commitmentChanged && <span className={CHIP} data-role-state="commitment">{stateWords(r.commitmentState)}</span>}
+                      {r.commitmentChanged && !awaits(r.commitmentState) && <span className={CHIP} data-role-state="commitment">{stateWords(r.commitmentState)}</span>}
                     </div>
                     {mayEdit ? (
                       <label className="mt-2 block">
@@ -263,7 +280,7 @@ export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefil
                         </select>
                       </label>
                     ) : (
-                      r.ourCommitment != null && <p className="mt-1 text-sm text-foreground">{t({ message: `We'd agree ${r.ourCommitment}%`, context: "reviewer's terms panel for a proposal" })}</p>
+                      r.ourCommitment != null && <p className="mt-1 text-sm text-foreground">{ours(`${r.ourCommitment}%`)}</p>
                     )}
                   </div>
                 )}
@@ -276,7 +293,7 @@ export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefil
                           ? t({ message: "They chose to negotiate on the first call.", context: "reviewer's terms panel, one role's price" })
                           : t({ message: "They asked no price of their own.", context: "reviewer's terms panel, one role's price" })}
                     </p>
-                    {r.priceChanged && <span className={CHIP} data-role-state="price">{stateWords(r.priceState)}</span>}
+                    {r.priceChanged && !awaits(r.priceState) && <span className={CHIP} data-role-state="price">{stateWords(r.priceState)}</span>}
                   </div>
                   {suggested !== null && <p className="mt-1 text-sm text-muted-foreground">{t({ message: `Suggested at ${at}%: ${money(suggested)}`, context: "reviewer's terms panel, one role's price" })}</p>}
                   {mayEdit && r.ceiling ? (
@@ -285,7 +302,7 @@ export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefil
                       <input inputMode="numeric" value={e.price ?? (r.ourPrice != null ? String(r.ourPrice) : "")} onChange={(ev) => setRoleEdits((m) => ({ ...m, [r.roleId]: { ...m[r.roleId], price: ev.target.value.replace(/[^0-9]/g, "") } }))} className={`${FIELD} mt-1 min-h-11 sm:max-w-xs`} />
                     </label>
                   ) : (
-                    r.priceChanged && r.ourPrice != null && <p className="mt-1 text-sm text-foreground">{t({ message: `We'd agree ${money(r.ourPrice)}`, context: "reviewer's terms panel, one role's price" })}</p>
+                    r.priceChanged && r.ourPrice != null && <p className="mt-1 text-sm text-foreground">{ours(money(r.ourPrice))}</p>
                   )}
                 </div>
               </li>
@@ -324,7 +341,7 @@ export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefil
           <ol className="mt-2 grid gap-3">
             {offer.history.map((h) => (
               <li key={h.n} className="rounded-xl border border-border/60 p-3 text-sm">
-                <p className="font-semibold text-foreground">{t`Revision ${h.n}, ${day(h.at)}, by ${h.by}`}</p>
+                <p className="font-semibold text-foreground">{t`Revision ${h.n}, ${when.day(h.at)}, by ${h.by}`}</p>
                 <ul className="mt-1 grid gap-1">
                   {h.changes.map((c) => (
                     <li key={c.key} className="break-words text-foreground">
@@ -404,6 +421,7 @@ interface ServedHeld {
  */
 export function HeldByThem({ applicationRef }: { applicationRef: string }) {
   const { t } = useLingui();
+  const when = useWhenWords();
   const [held, setHeld] = useState<ServedHeld[]>([]);
   useEffect(() => {
     let live = true;
@@ -430,7 +448,7 @@ export function HeldByThem({ applicationRef }: { applicationRef: string }) {
             ))}
           </ul>
           {h.with.length > 0 && <p className="mt-2 text-sm text-muted-foreground">{t({ message: `Shared with ${h.with.join(", ")}.`, context: "a proposal's saved split" })}</p>}
-          <p className="mt-1 text-sm text-muted-foreground">{t({ message: `Saved by ${h.by} on ${day(h.at)}. Only the people who decide see this.`, context: "a proposal's saved split" })}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t({ message: `Saved by ${h.by} on ${when.day(h.at)}. Only the people who decide see this.`, context: "a proposal's saved split" })}</p>
         </div>
       ))}
     </section>

@@ -27,6 +27,8 @@ export const APPLICATION_NOTICE_KEYS = {
   "application.rolesRemovedAnon": { type: "application_roles_changed", values: { roles: "commaList" } },
   "application.reviewDue": { type: "application_first_reply_due", values: { roles: "commaList" } },
   "application.reviewReminder": { type: "application_first_reply_due", values: { roles: "commaList" } },
+  "application.timesWaiting": { type: "application_interview_turn", values: { applicant: "text", minutes: "count" } },
+  "application.timesWaitingAnon": { type: "application_interview_turn", values: { minutes: "count" } },
   "application.turnWaiting": { type: "application_interview_turn", values: { applicant: "text", minutes: "count" } },
   "application.turnWaitingAnon": { type: "application_interview_turn", values: { minutes: "count" } },
 } as const satisfies Record<string, NoticeKeyDef>;
@@ -74,13 +76,21 @@ export const APPLICATION_NOTICE_MESSAGES = {
   "application.reviewReminder": {
     title: { message: "Our review is due tomorrow for an application for {roles}", context: "notice application, title" },
   },
+  "application.timesWaiting": {
+    title: { message: "{applicant} is waiting for times from you, for a {minutes} minute conversation", context: "notice application, title" },
+    body: { message: "There is no booking link for it, so they were told you will write with times. Add your booking link in your profile settings and they can pick one, or give your times to the role that welcomes people. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" },
+  },
+  "application.timesWaitingAnon": {
+    title: { message: "An applicant is waiting for times from you, for a {minutes} minute conversation", context: "notice application, title" },
+    body: { message: "There is no booking link for it, so they were told you will write with times. Add your booking link in your profile settings and they can pick one, or give your times to the role that welcomes people. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" },
+  },
   "application.turnWaiting": {
     title: { message: "{applicant} is waiting to talk with you for {minutes} minutes", context: "notice application, title" },
-    body: { message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" },
+    body: { message: "There is nothing to do until a time is set, and their proposal's page says who sets it. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" },
   },
   "application.turnWaitingAnon": {
     title: { message: "An applicant is waiting to talk with you for {minutes} minutes", context: "notice application, title" },
-    body: { message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" },
+    body: { message: "There is nothing to do until a time is set, and their proposal's page says who sets it. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" },
   },
   "application.rolesAdded": {
     title: { message: "{applicant} now applies for {roles}", context: "notice application, title" },

@@ -41,6 +41,8 @@
  * ── WHAT NO TOOL EVER DOES ───────────────────────────────────────────────
  * Send a recap or an invoice, take one back, issue, approve, return, mark
  * paid, or read or change a pay route. A person presses those in the app.
+ * The one tool that sends anything is `send_applicant_letters` (server/lib/agentMcpLetters.ts): a person's own letters
+ * to applicants, on their quoted yes.
  * No tool in this table names a route that does any of them, and
  * server/lib/agentMcp.test.ts walks the table to hold that.
  *
@@ -67,6 +69,7 @@ import { INBOX_TOOLS, TIER_B_TOOLS } from "./agentMcpTierB";
 import { PROPOSAL_TOOLS } from "./agentMcpProposals";
 import { CONSENT_TOOLS } from "./agentMcpConsent";
 import { MOVE_ON_TOOLS } from "./agentMcpMoveOn";
+import { LETTER_TOOLS } from "./agentMcpLetters";
 import { refusalWords } from "./refuse";
 
 /** The protocol revisions this server speaks, newest first. */
@@ -149,8 +152,12 @@ export interface ToolContext {
   dispatch: (method: "GET" | "HEAD" | "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: unknown, opts?: { asMember?: boolean }) => Promise<RouteAnswer>;
   /** A confirm token bound to this tool, this holder and this echo. */
   mintConfirm: (tool: string, echo: unknown) => { token: string; expiresAt: string };
-  /** Whether `token` binds this tool, this holder and this echo, and why not. */
-  verifyConfirm: (tool: string, token: unknown, echo: unknown) => { ok: true } | { ok: false; reason: string; sentence: string };
+  /**
+   * Whether `token` binds this tool, this holder and this echo, and why not. It is spent as it verifies. `again` leaves
+   * it unspent within its ten minutes, for the one tool whose every write is held once by its own record
+   * (`send_applicant_letters`, server/lib/agentMcpLetters.ts), so one yes can finish a batch that stopped part way.
+   */
+  verifyConfirm: (tool: string, token: unknown, echo: unknown, opts?: { again?: boolean }) => { ok: true } | { ok: false; reason: string; sentence: string };
   /** The token's holder. `admin_request` refuses any path naming them. */
   holderId?: string;
   /** The village's agent paths list (shared/agentAdmin.ts). Only `admin_request` reads it. */
@@ -1219,6 +1226,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
   ...CONSENT_TOOLS,
   // Moving applications on: the holder's next steps, and an ask their own Yes in the app runs (server/lib/agentMcpMoveOn.ts).
   ...MOVE_ON_TOOLS,
+  ...LETTER_TOOLS,
   ...SERA_TOOL_DEFS.map((d): ToolDef => ({
     name: d.name,
     scope: "sera.undoable",

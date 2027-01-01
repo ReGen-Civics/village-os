@@ -53,13 +53,21 @@ export const APPLICATION_NOTICE_WORDS = {
   "application.reviewReminder": {
     title: msg({ message: "Our review is due tomorrow for an application for {roles}", context: "notice application, title" }),
   },
+  "application.timesWaiting": {
+    title: msg({ message: "{applicant} is waiting for times from you, for a {minutes} minute conversation", context: "notice application, title" }),
+    body: msg({ message: "There is no booking link for it, so they were told you will write with times. Add your booking link in your profile settings and they can pick one, or give your times to the role that welcomes people. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" }),
+  },
+  "application.timesWaitingAnon": {
+    title: msg({ message: "An applicant is waiting for times from you, for a {minutes} minute conversation", context: "notice application, title" }),
+    body: msg({ message: "There is no booking link for it, so they were told you will write with times. Add your booking link in your profile settings and they can pick one, or give your times to the role that welcomes people. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" }),
+  },
   "application.turnWaiting": {
     title: msg({ message: "{applicant} is waiting to talk with you for {minutes} minutes", context: "notice application, title" }),
-    body: msg({ message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" }),
+    body: msg({ message: "There is nothing to do until a time is set, and their proposal's page says who sets it. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" }),
   },
   "application.turnWaitingAnon": {
     title: msg({ message: "An applicant is waiting to talk with you for {minutes} minutes", context: "notice application, title" }),
-    body: msg({ message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" }),
+    body: msg({ message: "There is nothing to do until a time is set, and their proposal's page says who sets it. After you talk, write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" }),
   },
   "application.rolesAdded": {
     title: msg({ message: "{applicant} now applies for {roles}", context: "notice application, title" }),
