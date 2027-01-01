@@ -310,11 +310,11 @@ function YouMenu({
           )}
           {more}
           <div className="border-t border-border px-3 py-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p id={`${panelId}-look`} className="text-sm font-medium text-foreground"><Trans context="admin header, per-device light colours">Light look</Trans></p>
-                <p id={`${panelId}-look-help`} className="text-xs text-muted-foreground"><Trans context="admin header, under the light look's switch">Admin in daylight, on this device only. Off, it is night.</Trans></p>
-              </div>
+            <label className="flex cursor-pointer items-center justify-between gap-3">
+              <span className="min-w-0">
+                <span id={`${panelId}-look`} className="block text-sm font-medium text-foreground"><Trans context="admin header, per-device light colours">Light look</Trans></span>
+                <span id={`${panelId}-look-help`} className="block text-xs text-muted-foreground"><Trans context="admin header, under the light look's switch">Admin in daylight, on this device only. Off, it is night.</Trans></span>
+              </span>
               <button
                 type="button"
                 role="switch"
@@ -326,7 +326,7 @@ function YouMenu({
               >
                 <span aria-hidden="true" className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${day ? "translate-x-6" : "translate-x-1"}`} />
               </button>
-            </div>
+            </label>
             <p className="mt-3 text-xs text-muted-foreground" aria-live="polite">
               <Trans>Handled today on this device: {handled}</Trans>
             </p>

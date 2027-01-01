@@ -74,7 +74,7 @@
 
 /* A RAIL THAT FOLDS (KitPage's `railName`). Under 1024 it is one button at the end of the head's row; pressed, the rail
    opens in the page between the head and the work. From 1024 the rail stands beside the work and there is no button. */
-.kit-rail-toggle { display: none; }
+.kit-control.kit-rail-toggle { display: none; }
 @media (width < 64rem) {
   .kit-work[data-rail-folds][data-head] { grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.5rem; }
   .kit-work[data-rail-folds][data-head] > :not(.kit-head, .kit-rail-toggle) { grid-column: 1 / -1; }

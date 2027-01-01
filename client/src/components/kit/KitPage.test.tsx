@@ -137,7 +137,7 @@ describe("KitPage", () => {
     expect(rail.hasAttribute("data-open")).toBe(false);
     // What shows and hides is the stylesheet's, under 1024 alone: beside the work the rail is always there, with no button.
     const css = fs.readFileSync(path.join(import.meta.dirname, "kit.css"), "utf8").replace(/\r\n/g, "\n");
-    expect(css).toMatch(/\n\.kit-rail-toggle \{ display: none; \}\n@media \(width < 64rem\) \{/);
+    expect(css, "over the display every control has").toMatch(/\n\.kit-control\.kit-rail-toggle \{ display: none; \}\n@media \(width < 64rem\) \{/);
     expect(css).toMatch(/\.kit-work\[data-rail-folds\] > \.kit-rail:not\(\[data-open\]\) \{ display: none; \}/);
   });
 
