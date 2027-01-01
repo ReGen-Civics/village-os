@@ -90,17 +90,20 @@ export default function WeekAsked({ was, now }: { was: Slot[]; now: Slot[] }) {
   );
 }
 
-/** Answers guests gave by email: each name, and under it the days, or that they can't come. */
+/** Answers guests gave by email: each name, and under it the days, or that they can't come. A line may be left out, and only the agent hears which, so that is said here. */
 export function RepliesAsked({ replies }: { replies: EmailReply[] }) {
   const { t } = useLingui();
   return (
-    <ul className="mt-2 grid gap-3">
-      {replies.map((r, i) => (
-        <li key={i} className="rounded-lg border border-border p-3 text-foreground">
-          <strong className="break-words">{r.name}</strong>
-          {r.days.length ? r.days.map((d) => <p key={d}>{lead(longDay(d))}</p>) : <p>{t({ message: "Can't come", context: "camp desk" })}</p>}
-        </li>
-      ))}
-    </ul>
+    <div className="mt-2 grid gap-3">
+      <p>{t({ message: "Only people with a yes and no answer yet are changed. Ask your agent who was left out.", context: "camp desk" })}</p>
+      <ul className="grid gap-3">
+        {replies.map((r, i) => (
+          <li key={i} className="rounded-lg border border-border p-3 text-foreground">
+            <strong className="break-words">{r.name}</strong>
+            {r.days.length ? r.days.map((d) => <p key={d}>{lead(longDay(d))}</p>) : <p>{t({ message: "Can't come", context: "camp desk" })}</p>}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

@@ -972,6 +972,20 @@ describe.skipIf(!DB)("the camp's routes", () => {
       expect(await onDesk(oneDay)).toEqual(["coming", [DAYS[3]]]);
     });
 
+    it("leaves two people of one name alone, however each is written, and whichever of them has the yes", async () => {
+      const ids: string[] = [];
+      for (const [i, [name, decision]] of ([["ana  SOL", ""], ["Bea Roca", "wait"], ["CARO Luz", "no"], ["dia Mar", "invite"]] as const).entries())
+        ids.push(await guest({ name: ["Ana Sol", "Bea Roca", "Caro Luz", "Dia Mar"][i] }), await guest({ name, decision }));
+      const before = await rows();
+      const sent = [cant("Ana Sol"), coming("Bea Roca", DAYS[0]), cant("caro luz"), coming("DIA  MAR", DAYS[1])];
+      expect((await put(sent)).body).toEqual({ ok: true, saved: 0, notSaved: sent.map((x) => x.name) });
+      expect(await rows(), "nobody is changed, with a yes or without").toEqual(before);
+      // With the other one gone, the name is one person's again.
+      await host("DELETE /api/camp/desk/people/:id", undefined, { id: ids[1] });
+      expect((await put([cant("Ana Sol")])).body).toEqual({ ok: true, saved: 1, notSaved: [] });
+      expect(await onDesk(ids[0])).toEqual(["cant", []]);
+    });
+
     it("refuses a list with anything wrong in it whole, each with its own code, and writes nothing", async () => {
       const good = coming("Otto Fern", DAYS[0]);
       const [before, at] = [await rows(), await rev()];

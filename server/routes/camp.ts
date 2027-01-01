@@ -867,11 +867,12 @@ export function register(app: Express, deps: Deps): void {
       const all = daysOf(camp.startsOn, camp.endsOn);
       const read = readReplies(req.body, all);
       if (!read.ok) return read;
-      const people = (await repo.holdPeople(conn, camp.id)).filter(mayEnter);
+      const people = await repo.holdPeople(conn, camp.id);
       const notSaved: string[] = [];
       for (const { name, reply, days } of read.replies) {
         const [p, another] = people.filter((x) => nameKey(x.name) === nameKey(name));
-        if (!p || another || p.reply || !days.every((d) => daysFor(p, all).includes(d))) notSaved.push(name);
+        // Two of one name are both left alone, also where only one of them has a yes: the email may be the other's.
+        if (!p || another || !mayEnter(p) || p.reply || !days.every((d) => daysFor(p, all).includes(d))) notSaved.push(name);
         else await repo.updatePerson(conn, camp.id, p.id, patchOf({ reply, days }, all, true, userId)!);
       }
       return { ok: true, camp, made: { saved: read.replies.length - notSaved.length, notSaved } };

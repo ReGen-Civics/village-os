@@ -130,6 +130,7 @@ describe("the Yes for a batch", () => {
     expect(Array.from(exact.querySelectorAll("li"), (li) => [li.querySelector("strong")?.textContent, ...Array.from(li.querySelectorAll("p"), (p) => p.textContent)])).toEqual([
       ["Gale Winds", "Monday 25 January", "Tuesday 26 January"], ["Finn Moss", "Can't come"], ["gale winds", "Friday 29 January"],
     ]);
+    expect(exact.textContent, "a line may be left out, and the holder reads so before the Yes").toContain("Only people with a yes and no answer yet are changed. Ask your agent who was left out.");
     expect(exact.querySelector("pre")).toBeNull();
     // Anything the card could not draw whole is shown raw, so nothing sent is left off it.
     for (const [body, raw] of [

@@ -818,6 +818,18 @@ describe.skipIf(!DB_CONFIGURED)("a camp set up by the operations role's agent, w
     expect(await people()).toEqual(after);
     const [[kept]] = (await sql("SELECT summary, detail_json, approval_note FROM agent_write_confirmations WHERE id = ?", [asked.personYes.id])) as any;
     expect(kept, "a settled approval lets go of what it carried").toEqual({ summary: expect.stringContaining("write down answers guests gave by email"), detail_json: null, approval_note: null });
+
+    // Somebody answers while the card waits for its yes. Theirs stands, and the agent hears who was left out.
+    const id = ((await call("GET", "/api/camp/desk")).json.people as any[]).find((p) => p.name === GUEST.name).id;
+    const answer = async (reply: string, days: string[]) => expect((await call("PATCH", `/api/camp/desk/people/${id}`, { reply, days })).status).toBe(200);
+    await answer("", []);
+    const late = (await run("admin_request", write)).structuredContent;
+    await answer("cant", []);
+    expect((await call("POST", `/api/agent/confirmations/${late.personYes.id}/confirm`)).status).toBe(200);
+    expect((await run("admin_request", { ...write, confirmToken: late.confirmToken })).structuredContent.answer).toEqual({ ok: true, saved: 0, notSaved: replies.map((r) => r.name) });
+    expect(await people()).toContainEqual([GUEST.name, "cant", []]);
+    await answer("coming", [day(0), day(1)]);
+    expect(await people()).toEqual(after);
   });
 
   it("gives no address to somebody already on the list", async () => {
@@ -872,7 +884,8 @@ describe.skipIf(!DB_CONFIGURED)("a camp set up by the operations role's agent, w
     expect(logs.join("")).not.toMatch(/winterbourne/i);
     // What is kept says which change, who decided and when.
     const [rows] = await sql("SELECT status, summary, decided_by_user_id FROM agent_write_confirmations WHERE status = 'spent'");
-    expect(rows).toHaveLength(5);
+    // One for each of these, and two for the answers given by email.
+    expect(rows).toHaveLength(6);
     for (const words of ["3 changes", "bring in a prepared camp", "change the camp's own words", "set the times of the schedule", "write down answers guests gave by email"]) expect(rows).toContainEqual({ status: "spent", summary: expect.stringContaining(words), decided_by_user_id: founderId });
     expect((await call("PUT", "/api/admin/agent-accounts/full-access", { roleId: null })).status).toBe(200);
   });

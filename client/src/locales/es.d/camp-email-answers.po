@@ -20,3 +20,9 @@ msgstr "Envíe replies como una lista de 1 a {count} respuestas, cada una con na
 msgctxt "server message: camp"
 msgid "Answer {n} has the same name as one before it. Nothing was saved."
 msgstr "La respuesta {n} tiene el mismo nombre que una anterior. No se guardó nada."
+
+# needs-native-review: answers guests gave by email reach the camp's list, 1 Jan 2027
+#: client/src/components/governance/work/WeekAsked.tsx
+msgctxt "camp desk"
+msgid "Only people with a yes and no answer yet are changed. Ask your agent who was left out."
+msgstr "Solo cambian las personas que tienen un sí y todavía no han respondido. Pregúntele a su agente quién quedó fuera."

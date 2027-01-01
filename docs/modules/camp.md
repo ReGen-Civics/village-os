@@ -86,8 +86,9 @@ it, and the hosts' inbox is read by their agent. `PUT /api/camp/desk/replies` ta
 1 to 40 of them: `coming` with the days, or `cant` with none. Nothing else fits in it, so what an email says about food,
 health, money, sleeping or who else comes stays in the email. The holder sees each name with its days before the Yes.
 
-It only fills what is empty. A name has to be exactly one person's who has a yes and no answer yet, and each day one they
-were asked for. Whoever has answered, on their page or by a host, keeps their answer, also when they answer in that very
+It only fills what is empty. A name has to be one person's on the whole list, who has a yes and no answer yet, and each
+day one they were asked for. Two people of one name are both left alone, also where only one of them has a yes: the email
+may be the other's. Whoever has answered, on their page or by a host, keeps their answer, also when they answer in that very
 moment: it is decided with the list held. The answer is `{ ok, saved, notSaved }`, and `notSaved` names who was left out,
 as it was sent and with no reason. A list with something wrong in it (its shape, a day the camp does not have, a name
 twice) is refused whole. What is written is what a host's press on the days writes, so the counts and the core days
