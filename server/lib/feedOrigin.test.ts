@@ -13,6 +13,7 @@
  * ADDRESS does not make a subscriber's calendar drop and re-add every event.
  */
 import { describe, expect, it } from "vitest";
+import { ODD_PROTOCOLS, ORDINARY_PROTOCOLS, forwardedHeaders } from "../testkit/forwardedProtocols";
 import { feedOrigin, feedUidHost } from "./feedOrigin";
 
 const req = (host: string, headers: Record<string, unknown> = {}) => ({
@@ -37,6 +38,14 @@ describe("the calendar feed's address", () => {
   it("falls back to the request's origin behind a proxy", () => {
     expect(feedOrigin({}, req("app.village.example", { "x-forwarded-proto": "https, http" }))).toBe(APP);
     expect(feedOrigin({}, req("127.0.0.1:5000"))).toBe("http://127.0.0.1:5000");
+  });
+
+  it.each(ORDINARY_PROTOCOLS)("an ordinary X-Forwarded-Proto, %j, gives %s and the host asked", (header, scheme) => {
+    expect(feedOrigin({}, req("app.village.example", forwardedHeaders(header)))).toBe(`${scheme}://app.village.example`);
+  });
+
+  it.each(ODD_PROTOCOLS)("an odd X-Forwarded-Proto, %j, gives %s and the host asked, and nothing of the header", (header, scheme) => {
+    expect(feedOrigin({}, req("app.village.example", forwardedHeaders(header)))).toBe(`${scheme}://app.village.example`);
   });
 });
 

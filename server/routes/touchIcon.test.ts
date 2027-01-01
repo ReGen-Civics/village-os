@@ -10,6 +10,7 @@ import type { AddressInfo } from "node:net";
 import sharp from "sharp";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchableIconSource, iconBackground, LOGO_MARK_PX, renderTouchIcon, TOUCH_ICON_PX } from "../lib/touchIcon";
+import { ODD_PROTOCOLS, ORDINARY_PROTOCOLS, forwardedHeaders } from "../testkit/forwardedProtocols";
 import { register } from "./touchIcon";
 
 const SVG = (fill: string) =>
@@ -95,6 +96,31 @@ describe("GET /api/brand/touch-icon.png", () => {
     const bounded = await serve({ favicon: () => "https://village.example/favicon.svg", overLimit: async () => true, fetchImpl: fetchImpl as unknown as (url: string) => Promise<Response> });
     expect((await fetch(`${bounded}/api/brand/touch-icon.png`)).status).toBe(200); // module-review-ok: the test client dialling its own in-process server on localhost
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe("a mark kept on the village's own site is fetched from the address the request came in on", () => {
+  /** The address each picture's source is fetched from, for a request with these headers. */
+  const fetchedFrom = async (headers: Record<string, string>) => {
+    const asked: string[] = [];
+    const fetchImpl = async (url: string) => {
+      asked.push(url);
+      return new Response("", { status: 404 });
+    };
+    const base = await serve({ favicon: () => "/api/uploads/icon.svg", logo: () => "/api/uploads/logo.svg", fetchImpl });
+    await fetch(`${base}/api/brand/touch-icon.png`, { headers }); // module-review-ok: the test client dialling its own in-process server on localhost
+    await fetch(`${base}/api/brand/logo-mark.png`, { headers }); // module-review-ok: the test client dialling its own in-process server on localhost
+    return { asked, host: new URL(base).host };
+  };
+
+  it.each(ORDINARY_PROTOCOLS)("an ordinary X-Forwarded-Proto, %j, gives %s and the host asked", async (header, scheme) => {
+    const { asked, host } = await fetchedFrom(forwardedHeaders(header));
+    expect(asked).toEqual([`${scheme}://${host}/api/uploads/icon.svg`, `${scheme}://${host}/api/uploads/logo.svg`]);
+  });
+
+  it.each(ODD_PROTOCOLS)("an odd X-Forwarded-Proto, %j, gives %s and the host asked, and nothing of the header", async (header, scheme) => {
+    const { asked, host } = await fetchedFrom(forwardedHeaders(header));
+    expect(asked).toEqual([`${scheme}://${host}/api/uploads/icon.svg`, `${scheme}://${host}/api/uploads/logo.svg`]);
   });
 });
 
