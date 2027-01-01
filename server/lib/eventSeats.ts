@@ -57,6 +57,7 @@ import { EVENT_ESCROW } from "./spending";
 import { seatFeeDestination } from "./orgAccounts";
 import { villageTimezone } from "./villageReaders";
 import { refusalWords } from "./refuse";
+import { stillInLine } from "../repos/eventPlaces";
 
 export interface SeatPrice {
   tokenType: string;
@@ -397,21 +398,6 @@ function eveningOf(
 }
 
 /**
- * Is this fee for a place in the line that never became a seat? True only for
- * somebody still waiting (not seated by the queue, not stepped out) who holds
- * no `going` answer for that evening.
- */
-async function neverSeated(pool: Pool, row: SeatChargeRow): Promise<boolean> {
-  const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT w.id FROM event_waitlist w WHERE w.event_id = ? AND w.user_id = ? AND w.occurrence_key = ? " +
-      "AND w.promoted_at IS NULL AND w.left_at IS NULL AND NOT EXISTS (" +
-      "SELECT 1 FROM event_rsvps r WHERE r.event_id = ? AND r.user_id = ? AND r.occurrence_key = ? AND r.status = 'going') LIMIT 1",
-    [row.eventId, row.userId, row.occurrenceKey, row.eventId, row.userId, row.occurrenceKey],
-  );
-  return rows.length > 0;
-}
-
-/**
  * The gathering happened, so the village keeps the fees.
  *
  * Without this the escrow only ever grows and a host is never paid, which is a
@@ -475,7 +461,7 @@ export async function settleFinishedSeats(
     const evening = eveningOf(gathering, row.occurrenceKey, zone);
     if (!evening || evening.cancelled) continue;
     if ((evening.endsAt ?? evening.startsAt).getTime() >= cutoff) continue;
-    if (await neverSeated(pool, row)) {
+    if (await stillInLine(pool, row)) {
       const back = await refundPlace(pool, row.eventId, row.userId, row.occurrenceKey, "No seat came free");
       if (back.refunded > 0) returned += 1;
       continue;

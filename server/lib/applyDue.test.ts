@@ -815,7 +815,7 @@ describe.skipIf(!configured)("the window notice, through the notice table's own 
     });
     const landsAt = new Date(Date.now() + 72 * HOUR);
     for (let i = 0; i < 2; i++) await tellStewards(told, b, landsAt, "carry");
-    const [rows] = await pool.query<any[]>("SELECT user_id FROM notifications WHERE dedupe_key LIKE ? ORDER BY user_id", [`bal:${b.id}:veto-window:%`]);
+    const [rows] = await pool.query<any[]>("SELECT user_id FROM notifications WHERE dedupe_key LIKE ? ORDER BY user_id", [`bal:${b.id}:veto-window:%`]); // module-review-ok: reading the scratch schema this suite provisioned
     expect(rows.map((r) => r.user_id)).toEqual(["u-steward", "u-steward2"]);
   });
 });

@@ -267,7 +267,7 @@ describe.skipIf(!configured)("the weekly brief, against a real schema", () => {
 
     // Every new quest is counted, and five are named.
     for (let i = 1; i <= 8; i++) {
-      await pool.query("INSERT INTO quests (id, title, gratitude, status) VALUES (?, ?, '', 'open')", [`q-more-${i}`, `More ${i}`]);
+      await pool.query("INSERT INTO quests (id, title, gratitude, status) VALUES (?, ?, '', 'open')", [`q-more-${i}`, `More ${i}`]); // module-review-ok: seeding the scratch schema this suite provisioned
     }
     const busy = await gatherWeeklyBrief(pool, { userId: "m-q", isAdmin: false, withNames: false, timezone: TZ, weekKey, projectName: "A" });
     expect(busy.newQuests?.count).toBe(9);
