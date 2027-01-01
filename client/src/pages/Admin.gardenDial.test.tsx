@@ -414,18 +414,31 @@ describe("Admin(): a place's view address with the garden off", () => {
       [`?tab=outside&${page("/project-history")}`, "/project-history"],
       [`?tab=outside&${page("/admin/role-progress?circle=c1")}`, "/admin/role-progress?circle=c1"],
     ]) {
-      localStorage.clear();
-      serve("off");
-      window.history.replaceState({}, "", `/admin${asked}#why`);
-      render(<Admin />);
-      await waitFor(() => expect(here(), asked).toBe(lands));
-      expect(window.location.hash, asked).toBe("#why");
-      cleanup();
+      // Never told, and a device that remembers the garden from before the village turned it off.
+      for (const kept of [null, "1"]) {
+        localStorage.clear();
+        if (kept) localStorage.setItem(GARDEN_DIAL_KEPT, kept);
+        serve("off");
+        window.history.replaceState({}, "", `/admin${asked}#why`);
+        render(<Admin />);
+        await waitFor(() => expect(here(), `${asked} ${kept}`).toBe(lands));
+        expect(window.location.hash, `${asked} ${kept}`).toBe("#why");
+        cleanup();
+      }
     }
   });
 });
 
 describe("Admin(): a page beside Admin on a device never told about the garden, where it is on", () => {
+  it("says it is opening while the answer is on its way, never an empty page", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    const asked = `/admin?tab=outside&page=${encodeURIComponent("/governance/decisions")}`;
+    window.history.replaceState({}, "", asked);
+    render(<Admin />);
+    await waitFor(() => expect(document.querySelector("[data-garden-wait]")).toBeTruthy());
+    expect(here()).toBe(asked);
+  });
+
   it("goes into its place as soon as the village answers, or does not", async () => {
     for (const dial of ["on", "fails"] as const) {
       localStorage.clear();
@@ -436,6 +449,23 @@ describe("Admin(): a page beside Admin on a device never told about the garden, 
       expect(garden(), dial).toBeTruthy();
       cleanup();
     }
+  });
+});
+
+describe("Admin(): a person who came by such a page and then asks for the old dashboard", () => {
+  it("gets the old dashboard, and is not sent back to the page", async () => {
+    serve("on");
+    localStorage.setItem(GARDEN_DIAL_KEPT, "1");
+    window.history.replaceState({}, "", `/admin?tab=outside&page=${encodeURIComponent("/governance/decisions")}`);
+    render(<Admin />);
+    await waitFor(() => expect(here()).toBe("/admin?place=fire&view=decisions"));
+    await waitFor(() => expect(dialAsked()).toBe(true));
+    await new Promise((r) => setTimeout(r, 20));
+    fireEvent.click(await screen.findByRole("button", { name: /^Your settings/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "See the old admin dashboard" }));
+    await waitFor(() => expect(garden()).toBeNull());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(here()).not.toMatch(/^\/governance/);
   });
 });
 

@@ -7442,8 +7442,11 @@ export default function Admin() {
   // has its garden on hears that first: a page moved into a garden that is off could not be found again.
   const hearing = gardenNow.phase === "reading";
   const movesTo = garden && !hearing && (password || hasAdminAccess(user)) && activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
+  // The page asked for, until the village has answered: a device that remembers a garden now off goes back to it.
+  const askedPage = useRef<string | null>(null);
   useEffect(() => {
     if (!movesTo) return;
+    askedPage.current = `${movesTo.href}${window.location.hash}`;
     const to = movesTo.path === "/admin/review" ? hallFromReview(movesTo.search ? `?${movesTo.search}` : "") : landingOf(movesTo, window.location.hash);
     if (!to) return;
     adminNavigate(to, { replace: true });
@@ -7488,10 +7491,13 @@ export default function Admin() {
   // Outside the garden (its switch off, or this person on the old admin), a view's address opens that place's first
   // old tab, in place, so a shared link still lands where the person can work.
   useEffect(() => {
+    if (gardenNow.known && !gardenNow.switchOff) askedPage.current = null;
     if (!password || !viewNamed || garden || !gardenNow.known) return;
     // A page beside Admin opens as itself. Only where the device keeps the village's "off", or its gate would send it back here.
-    const beside = oldAdminOnDevice() ? sharedPage(window.location.search) : null;
-    if (beside) { adminNavigate(`${beside.href}${window.location.hash}`, { replace: true }); return; }
+    const named = sharedPage(window.location.search);
+    const beside = askedPage.current ?? (named && `${named.href}${window.location.hash}`);
+    askedPage.current = null;
+    if (beside && oldAdminOnDevice()) { adminNavigate(beside, { replace: true }); return; }
     // A place that names its own page for this (the Ceiba's road) sends the person there.
     const away = viewWhenOff(viewNamed.place, viewNamed.view, viewNamed.params);
     if (away) { window.location.replace(away); return; }
@@ -7531,7 +7537,8 @@ export default function Admin() {
   // review list is the Hall's own page.
   const outside = activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
   if (activeTab === OUTSIDE_TAB && !garden && !loading) return <Redirect to={outside ? `${outside.href}${window.location.hash}` : "/admin"} replace />;
-  if (outside && password && (hearing || outside.path === "/admin/review" || landingOf(outside))) return null;
+  if (outside && password && hearing) return <AdminWait onRetry={() => window.location.reload()} />;
+  if (outside && password && ( outside.path === "/admin/review" || landingOf(outside))) return null;
   const left = leftAdminTarget(activeTab);
   if (left) return <Redirect to={left} replace />;
   if (!password) {
