@@ -23,6 +23,7 @@ import type mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { CapabilityCtx } from "../../shared/capabilities";
 import { DRAFT_SCENE_VERSION, draftSceneProblems } from "../../shared/mapFromMasterplan";
+import { switchVerdict } from "../../shared/moduleSwitch";
 import type { ModuleLifecycle } from "../../shared/modules";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { keepMasterplan } from "../lib/mapMasterplan";
@@ -213,13 +214,37 @@ describe("the agent's map routes follow the map module", () => {
     expect(statements).toEqual([]);
   });
 
-  it("is what the skill, the OpenAPI document and the overview tell an agent", () => {
-    const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8").replace(/\s+/g, " ");
+  const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8").replace(/\s+/g, " ");
+  const SKILL = "docs/skills/village-map/SKILL.md";
+  const METHOD = "docs/MAP_FROM_A_MASTERPLAN.md";
+
+  it("is what the skill, the OpenAPI document, the overview and the method tell an agent, off and in preview", () => {
     const paths = JSON.parse(read("docs/skills/references/openapi.json")).paths;
-    expect(paths[BRIEF].get.responses["404"].description).toContain("module_disabled");
-    expect(paths[DRAFT].post.responses["404"].description).toContain("module_disabled");
-    expect(read("docs/skills/village-map/SKILL.md")).toContain(JSON.stringify(CLOSED.body).replace(/([:,])/g, "$1 "));
-    expect(read("docs/VILLAGE_OVERVIEW.md")).toContain("the two map routes answer `404` while their module is off");
+    for (const answers of [paths[BRIEF].get.responses, paths[DRAFT].post.responses]) {
+      expect(answers["404"].description).toContain("module_disabled: the map module is off, or in preview and the holder is not an admin");
+    }
+    const skill = read(SKILL);
+    expect(skill).toContain(JSON.stringify(CLOSED.body).replace(/([:,])/g, "$1 "));
+    expect(skill).toContain("the module is off, or it is in preview, where only an admin and an admin's agent can use it");
+    const overview = read("docs/VILLAGE_OVERVIEW.md");
+    expect(overview).toContain("the two map routes answer `404` while their module is off");
+    expect(overview).toContain("While a module is in preview, they answer an admin's token and give every other token the same `404`");
+    const method = read(METHOD);
+    expect(method).toContain("While it is off, each answers `404 module_disabled`");
+    expect(method).toContain("In preview they answer an admin and an admin's agent");
+  });
+
+  it("names who can open the map before the launch and after it, as the switch itself decides", () => {
+    // Off to preview, asked by an admin who does not hold the power, and then by somebody who does.
+    const opens = (launched: boolean, admin: boolean, holder: boolean) =>
+      switchVerdict({ launched, admin, holder, from: "off", to: "preview", moduleId: "map" }).ok;
+    expect([opens(false, true, false), opens(true, true, false), opens(true, false, true)]).toEqual([true, false, true]);
+    const skill = read(SKILL);
+    expect(skill).toContain("Before the village launches, an admin opens it in Admin, Modules.");
+    expect(skill).toContain("After the launch, whoever holds the power to switch modules opens it, or the village votes on it");
+    const method = read(METHOD);
+    expect(method).toContain("Before the village launches, an admin opens the module.");
+    expect(method).toContain("After the launch, opening it, even to preview, takes whoever holds the power to switch modules, or a village vote.");
   });
 });
 
