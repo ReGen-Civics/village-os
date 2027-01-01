@@ -138,7 +138,7 @@ export async function tokenTypesPostedTo(pool: Pool, sourceRef: string, toAccoun
 }
 
 /** At most one row when a posting with this idempotency key exists. */
-export async function idempotencyKeyRows(pool: Pool, idempotencyKey: string): Promise<RowDataPacket[]> {
+export async function idempotencyKeyRows(pool: Pool | PoolConnection, idempotencyKey: string): Promise<RowDataPacket[]> {
   const [rows] = await pool.query<RowDataPacket[]>(
     "SELECT 1 FROM token_ledger WHERE idempotency_key = ? LIMIT 1",
     [idempotencyKey],

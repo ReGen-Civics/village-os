@@ -622,6 +622,97 @@ describe.skipIf(!configured)("a fee is kept only for a place that still stands",
     else expect(await seatChargeFor(pool, ev, who, "")).toBeNull();
   });
 
+  it.each([
+    ["is refused too", 3, "unpaid"],
+    ["arrives after all", 100, "not_open"],
+  ])("joining the line from two processes, the first one's fee refused, and the second one's %s: no position is left and the balance is whole", async (_how, holds, reason) => {
+    const [ev, who] = [`ev-two-proc-${holds}`, `m-two-proc-${holds}`];
+    await fullAt(ev, `s-two-proc-${holds}`, 10);
+    await member(who, holds);
+    let firstHeard!: () => void;
+    const answered = new Promise<void>((r) => { firstHeard = r; });
+    let sent!: () => void;
+    const aboutToSend = new Promise<void>((r) => { sent = r; });
+    // The second one's charge is written, and its fee waits until the first one has its answer. No turn is taken: each process has its own.
+    let wrote = false;
+    const onSecond = watched(async (sql) => {
+      if (sql.startsWith("INSERT INTO event_seat_charges")) wrote = true;
+      else if (wrote && sql === CONNECTION) { sent(); await answered; }
+    });
+    let compared = false;
+    let second: Promise<unknown> | null = null;
+    const onFirst = watched(async (sql) => {
+      if (sql === `${READ} FOR UPDATE`) compared = true;
+      else if (compared && !second && sql === CONNECTION) { second = joinWaitlist(onSecond, ev, who, undefined, shown(10)); await aboutToSend; }
+    });
+    expect(await joinWaitlist(onFirst, ev, who, undefined, shown(5))).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(await line(ev)).toEqual([]);
+    expect(await seatChargeFor(pool, ev, who, "")).toMatchObject({ status: "released" });
+    firstHeard();
+    expect(await second).toMatchObject({ ok: false, reason });
+    expect(await line(ev)).toEqual([]);
+    expect(await credits(who)).toBe(holds);
+  });
+
+  it("a fee that is held with no place behind it goes back when the person presses again, and a fee with a place stays", async () => {
+    await member("m-ahead");
+    const presses = [
+      ["m-press-back", (ev: string, who: string) => withdrawRsvp(pool, ev, who)],
+      ["m-press-no", (ev: string, who: string) => say(ev, who, "declined")],
+      ["m-press-line", (ev: string, who: string) => leaveWaitlist(pool, ev, who)],
+    ] as const;
+    for (const [who, press] of presses) {
+      const ev = `ev-${who}`;
+      await member(who);
+      await gathering(ev, 12);
+      // The seat is taken back before its charge is written, and the process stops once the fee is in the ledger.
+      let seated = false;
+      let wrote = false;
+      const stops = watched(async (sql) => {
+        if (sql === COMMITTED && !seated) { seated = true; await withdrawRsvp(pool, ev, who); }
+        else if (sql.startsWith("INSERT INTO event_seat_charges")) wrote = true;
+        else if (wrote && sql.startsWith("SELECT * FROM event_seat_charges WHERE event_id = ?")) { wrote = false; throw new Error("the process stopped"); }
+      });
+      await expect(say(ev, who, "going", shown(12), undefined, stops)).rejects.toThrow("the process stopped");
+      expect(await answers(ev)).toEqual([]);
+      expect(await seatChargeFor(pool, ev, who, "")).toMatchObject({ status: "held", chargeSeq: 1 });
+      expect(await credits(who)).toBe(88);
+      for (let again = 0; again < 2; again++) {
+        await press(ev, who);
+        expect(await credits(who)).toBe(100);
+        expect(await seatChargeFor(pool, ev, who, "")).toMatchObject({ status: "released", chargeSeq: 1 });
+      }
+    }
+    // Somebody seated who leaves a line they are not in, and somebody waiting who says they can't make it: each place keeps its fee.
+    await fullAt("ev-both-kinds", "m-has-seat", 12);
+    expect(await joinWaitlist(pool, "ev-both-kinds", "m-ahead", undefined, shown(12))).toMatchObject({ ok: true });
+    expect(await leaveWaitlist(pool, "ev-both-kinds", "m-has-seat")).toBe(false);
+    expect(await withdrawRsvp(pool, "ev-both-kinds", "m-ahead")).toBe(false);
+    for (const who of ["m-has-seat", "m-ahead"]) {
+      expect(await seatChargeFor(pool, "ev-both-kinds", who, "")).toMatchObject({ status: "held" });
+      expect(await credits(who)).toBe(88);
+    }
+  });
+
+  it("pressed while a fee is still on its way, the charge ends and the call that posts the fee returns it, once", async () => {
+    await member("m-still-way");
+    await gathering("ev-still-way", 12);
+    let step = 0;
+    let wrote = false;
+    const on = watched(async (sql) => {
+      if (sql === COMMITTED && step === 0) { step = 1; await withdrawRsvp(pool, "ev-still-way", "m-still-way"); }
+      else if (sql.startsWith("INSERT INTO event_seat_charges")) wrote = true;
+      else if (wrote && step === 1 && sql === CONNECTION) {
+        step = 2;
+        await withdrawRsvp(pool, "ev-still-way", "m-still-way");
+        expect(await seatChargeFor(pool, "ev-still-way", "m-still-way", "")).toMatchObject({ status: "released" });
+      }
+    });
+    expect(await say("ev-still-way", "m-still-way", "going", shown(12), undefined, on)).toMatchObject({ ok: false, reason: "not_open" });
+    expect(step).toBe(2);
+    expect(await credits("m-still-way")).toBe(100);
+  });
+
   it("first answers to two priced gatherings at the same moment are both seated and charged", async () => {
     const places = [1, 2].map((i) => [`ev-many-${i}`, `m-many-${i}`] as const);
     for (const [ev, who] of places) { await member(who); await gathering(ev, 12); }

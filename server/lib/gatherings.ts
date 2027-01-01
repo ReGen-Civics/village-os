@@ -48,7 +48,7 @@ import {
 import { firePromotionSink, keepFee, promoteForCapacityChange, promoteWaitlist, type PromotedEntry } from "./calendarCommunity";
 import { retryLostRace } from "../db/concurrency";
 import { answerTurn } from "./inTurn";
-import { chargeForPlace, finishRefund, heldSeatValue, refundAllPlaces, releaseCharge, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
+import { chargeForPlace, finishRefund, heldSeatValue, refundAllPlaces, releaseCharge, releaseChargeWithoutPlace, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
 // Village Comms: the one door to the email system. Every call fires after the
 // change it reports is written, and never throws (server/lib/commsSink.ts).
 import { commsSink } from "./commsSink";
@@ -402,6 +402,17 @@ async function removeGatheringRows(pool: Pool, id: string, reason: string): Prom
    * it, from the charge it holds in memory (`keepFee`).
    */
   await closeGathering(pool, id);
+  try {
+    return await dropClosedGathering(pool, id, reason);
+  } catch (e) {
+    // By its id, so somebody reading the log can find the draft in the editor.
+    console.error(`[gatherings] the removal of ${id} stopped part way. It is a draft, and deleting it again finishes the removal`, e);
+    throw e;
+  }
+}
+
+/** The second half of a removal, on a gathering that is closed: its fees go back, and then its rows go. */
+async function dropClosedGathering(pool: Pool, id: string, reason: string): Promise<boolean> {
   const { over } = await refundAllPlaces(pool, id, reason);
   // RSVPs go with it. They are answers to a question that no longer exists.
   // The queue and the slots (0088) are answers of the same kind and go the
@@ -604,7 +615,7 @@ export async function rsvp(
     // so the freed seat cannot also be handed to a walk-up.
     const freedSeat = prior?.status === "going" && wanted !== "going";
     const promoted = freedSeat ? await promoteWaitlist(conn, eventId, occ) : [];
-    if (freedSeat) charge = await releaseCharge(conn, charge);
+    charge = freedSeat ? await releaseCharge(conn, charge) : await releaseChargeWithoutPlace(conn, charge);
 
     const nextGoing = going + (takingSeat ? 1 : 0) - (freedSeat ? 1 : 0) + promoted.length;
     await conn.commit();
@@ -778,7 +789,7 @@ export async function withdrawRsvp(pool: Pool, eventId: string, userId: string, 
     const prior = await dropAnswer(conn, eventId, userId, occurrenceKey);
     answered = prior !== null;
     promoted = event && prior === "going" ? await promoteWaitlist(conn, eventId, occurrenceKey) : [];
-    if (prior === "going") charge = await releaseCharge(conn, charge);
+    charge = prior === "going" ? await releaseCharge(conn, charge) : await releaseChargeWithoutPlace(conn, charge);
     await conn.commit();
   } catch (err) {
     await conn.rollback();
@@ -796,7 +807,9 @@ export async function withdrawRsvp(pool: Pool, eventId: string, userId: string, 
    * `finishRefund` is safe on a free gathering, on a place that was never
    * charged, and on one already refunded, so this call needs no condition of
    * its own. Pressed again with no answer left, it finishes a refund that
-   * stopped part way and posts nothing otherwise.
+   * stopped part way, and it returns the fee of a charge that was still held
+   * with no place behind it (`releaseChargeWithoutPlace`). Otherwise it posts
+   * nothing.
    */
   await finishRefund(pool, charge, "You took your answer back");
   if (!answered) return false;

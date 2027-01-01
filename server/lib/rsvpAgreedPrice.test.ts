@@ -41,6 +41,7 @@ vi.mock("./ledger", async (original) => ({
 }));
 
 import { joinWaitlist, joinWaitlistInTurn, leaveWaitlist, leaveWaitlistInTurn, releasePlacesOf, setPromotionSink } from "./calendarCommunity";
+import { cantMakeItAction } from "./comms/cantMakeIt";
 import { takeSeatOrQueue } from "./comms/guests";
 import { commsSink } from "./commsSink";
 import { chargeForPlace, refundPlace, seatPriceSent, seatPriceShown, settleFinishedSeats, type SeatPrice } from "./eventSeats";
@@ -183,8 +184,10 @@ class Village {
     if (sql.startsWith("UPDATE event_waitlist SET left_at = NOW() WHERE id = ?")) {
       const at = this.queue.find((r) => r.id === p[0] && (!sql.includes("created_at = ?") || r.created_at === p[1]) && !r.promoted_at && !r.left_at);
       if (at) at.left_at = "now";
-      return [{}];
+      return [{ affectedRows: at ? 1 : 0 }];
     }
+    // Whether somebody holds a seat or a live place in the line.
+    if (sql.startsWith("SELECT 1 AS held FROM DUAL")) return [place(this.rsvps, 0, 1, 2).some((r) => r.status === "going") || place(this.queue, 3, 4, 5).some((r) => !r.promoted_at && !r.left_at) ? [{ held: 1 }] : []];
     if (sql.startsWith("UPDATE event_waitlist SET left_at")) {
       const waiting = this.queue.filter((r) => r.user_id === p[1] && r.occurrence_key === p[2] && !r.promoted_at && !r.left_at);
       for (const r of waiting) r.left_at = "now";
@@ -653,6 +656,192 @@ describe("a fee is kept only for a place that still stands", () => {
     expect(await going(undefined, "cai")).toMatchObject({ ok: false, reason: "unpaid" });
     expect([purse.left["mem:cai"], purse.left[ESCROW]]).toEqual([3, 24]);
     expect(purse.posts).toEqual([]);
+  });
+});
+
+describe("joining the line from two processes, the first one's fee refused", () => {
+  const ESCROW = "sys:event-escrow";
+  const live = () => v.queue.filter((r) => !r.left_at);
+  /**
+   * The second join finds the position there, and writes its charge right after the first one's charge is undone. Its own fee is sent
+   * once the first join has its answer. No turn is taken: each process has its own.
+   */
+  const bothJoin = async (meanwhile: () => void = () => {}) => {
+    let firstHeard!: () => void;
+    const answered = new Promise<void>((r) => { firstHeard = r; });
+    let second!: Promise<unknown>;
+    v.after = async (sql) => {
+      if (!sql.startsWith("DELETE FROM event_seat_charges WHERE id = ?")) return;
+      v.after = () => {};
+      await new Promise<void>((sent) => {
+        purse.before = () => { sent(); return answered; };
+        second = joinWaitlist(v.pool, "ev", "cai", undefined, shown(12));
+      });
+      expect(v.charges).toMatchObject([{ user_id: "cai", status: "held" }]);
+    };
+    const first = await joinWaitlist(v.pool, "ev", "cai", undefined, shown(12));
+    meanwhile();
+    firstHeard();
+    return [first, await second];
+  };
+  beforeEach(() => { v.event.capacity = 0; });
+
+  it("and the second one's too: both hear it, and nobody is left waiting", async () => {
+    expect(await bothJoin()).toMatchObject([{ ok: false, reason: "unpaid" }, { ok: false, reason: "unpaid" }]);
+    expect(live()).toEqual([]);
+    expect([purse.left["mem:cai"], purse.posts]).toEqual([3, []]);
+    expect(v.charges.filter((c) => c.status === "held")).toEqual([]);
+  });
+
+  it("and the second one's fee arrives after all: it goes back, once, and the next press is asked for a fee of its own", async () => {
+    expect(await bothJoin(() => { purse.left["mem:cai"] = 20; })).toMatchObject([{ ok: false, reason: "unpaid" }, { ok: false, reason: "not_open" }]);
+    expect(live()).toEqual([]);
+    expect([purse.left["mem:cai"], purse.left[ESCROW], purse.posts.length]).toEqual([20, 0, 2]);
+    expect(await joinWaitlist(v.pool, "ev", "cai", undefined, shown(12))).toMatchObject({ ok: true, charged: 12, position: 1 });
+    expect(v.charges).toMatchObject([{ status: "held", charge_seq: 2 }]);
+  });
+
+  /** Another call's charge, held, written as the first join takes the gathering's lock to give its position back. */
+  const heldByAnother = (landed: "before the look" | "right after it" | "not yet") => {
+    const fee = () => { purse.keys.add("seat:ev:-:ana:1:pay"); purse.left["mem:ana"] -= 12; purse.left[ESCROW] = 12; };
+    v.after = (sql) => {
+      if (sql.startsWith("SELECT id, starts_at, ends_at, recurrence FROM events")) {
+        v.charges.push({ id: "sc-other", event_id: "ev", user_id: "ana", occurrence_key: "", token_type: "credits", amount: 12, status: "held", charge_seq: 1 });
+        if (landed === "before the look") fee();
+      }
+      if (sql.startsWith("UPDATE event_waitlist SET left_at") && landed === "right after it") fee();
+    };
+    return joinWaitlist(v.pool, "ev", "ana", undefined, shown(5));
+  };
+
+  it("a position whose fee is in the ledger has been paid for, and stands", async () => {
+    expect(await heldByAnother("before the look")).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(live()).toMatchObject([{ user_id: "ana" }]);
+    expect(v.charges).toMatchObject([{ status: "held" }]);
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([88, 12]);
+  });
+
+  it.each(["right after it", "not yet"] as const)("a charge ends with the position when its fee is in the ledger %s, and a fee that arrived goes back", async (landed) => {
+    expect(await heldByAnother(landed)).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(live()).toEqual([]);
+    expect(v.charges).toMatchObject([{ status: "released" }]);
+    expect([purse.left["mem:ana"], purse.left[ESCROW] ?? 0]).toEqual([100, 0]);
+  });
+});
+
+describe("a charge that is held with no place behind it ends when the person presses again", () => {
+  const ESCROW = "sys:event-escrow";
+  const HELD = "SELECT 1 AS held FROM DUAL";
+  const presses = [
+    ["taking the answer back", () => withdrawRsvp(v.pool, "ev", "ana")],
+    ["answering declined", () => rsvp(v.pool, "ev", "ana", "declined")],
+    ["leaving the line", () => leaveWaitlist(v.pool, "ev", "ana")],
+  ] as const;
+  /** The seat is taken back before its charge is written, and the process of the first call stops once the fee is in the ledger. */
+  const feeWithoutPlace = async () => {
+    v.committed = async () => { v.committed = async () => {}; await withdrawRsvp(v.pool, "ev", "ana"); };
+    purse.landed = () => { v.after = () => { v.after = () => {}; throw new Error("the process stopped"); }; };
+    await expect(going(shown(12))).rejects.toThrow("the process stopped");
+    expect([v.rsvps, v.queue]).toEqual([[], []]);
+    expect(v.charges).toMatchObject([{ status: "held", charge_seq: 1 }]);
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([88, 12]);
+  };
+
+  it.each(presses)("%s: the fee goes back, once", async (_how, press) => {
+    await feeWithoutPlace();
+    for (let again = 0; again < 2; again++) {
+      await press();
+      expect(v.charges).toMatchObject([{ status: "released", charge_seq: 1 }]);
+      expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([100, 0]);
+    }
+    expect(purse.posts).toHaveLength(2);
+  });
+
+  it("the letter's own \"can't make it\", pressed again, returns it too, and leaves a maybe as it is", async () => {
+    const press = () => cantMakeItAction({ getPool: () => v.pool, eventsOn: () => true, timezone: () => "UTC" }).act({ e: "ev", p: "ana", o: "" } as any, { choice: "cant" } as any, {} as any);
+    await feeWithoutPlace();
+    expect(await press()).toMatchObject({ ok: true });
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([100, 0]);
+    v.answer("ana", "maybe");
+    expect(await press()).toMatchObject({ ok: true });
+    expect(v.of("ana")?.status).toBe("maybe");
+  });
+
+  it.each(presses)("%s in the transaction that holds the gathering and the charge", async (_how, press) => {
+    await feeWithoutPlace();
+    const from = v.said.length;
+    await press();
+    const inside = v.said.slice(from, v.said.indexOf("COMMIT", from));
+    const at = (what: string) => inside.findIndex((s) => s.includes(what));
+    expect(inside[0]).toBe("BEGIN");
+    expect(at("FROM events WHERE id = ? FOR UPDATE")).toBe(1);
+    expect(inside[2]).toMatch(/^SELECT \* FROM event_seat_charges .* FOR UPDATE$/);
+    expect(at(HELD)).toBeGreaterThan(2);
+    expect(at("SET status = 'released'")).toBeGreaterThan(at(HELD));
+  });
+
+  it("a seat keeps its fee when somebody leaves a line they are not in, and a place in the line keeps its fee through a declined", async () => {
+    await going(shown(12));
+    expect(await leaveWaitlist(v.pool, "ev", "ana")).toBe(false);
+    v.event.capacity = 1;
+    await joinWaitlist(v.pool, "ev", "ben", undefined, shown(12));
+    expect(await withdrawRsvp(v.pool, "ev", "ben")).toBe(false);
+    await rsvp(v.pool, "ev", "ben", "declined");
+    expect(v.charges).toMatchObject([{ user_id: "ana", status: "held" }, { user_id: "ben", status: "held" }]);
+    expect([purse.left["mem:ana"], purse.left["mem:ben"], purse.left[ESCROW]]).toEqual([88, 88, 24]);
+  });
+
+  it("a fee that is still on its way goes back by the call that posts it, once", async () => {
+    v.committed = async () => { v.committed = async () => {}; await withdrawRsvp(v.pool, "ev", "ana"); };
+    purse.before = async () => {
+      expect(v.charges).toMatchObject([{ status: "held" }]);
+      await withdrawRsvp(v.pool, "ev", "ana");
+      expect(v.charges).toMatchObject([{ status: "released" }]);
+      expect(purse.posts).toEqual([]);
+    };
+    expect(await going(shown(12))).toEqual({ ok: false, reason: "not_open" });
+    expect([purse.left["mem:ana"], purse.left[ESCROW], purse.posts.length]).toEqual([100, 0, 2]);
+  });
+
+  it("a free gathering is asked nothing more, and the settlement does not ask", async () => {
+    Object.assign(v.event, { seat_price: 0, seat_token: null });
+    await going(NONE);
+    for (const [, press] of presses) await press();
+    expect(v.said.filter((s) => s.startsWith(HELD))).toEqual([]);
+    Object.assign(v.event, { seat_price: 12, seat_token: "credits" });
+    await going(shown(12), "ben");
+    // The fee of a used place whose answer is gone, as an erasure leaves it.
+    v.rsvps = [];
+    expect(await settleFinishedSeats(v.pool, { now: new Date("2027-01-12T12:00:00Z"), timezone: "UTC" })).toMatchObject({ settled: 1, amount: 12 });
+    expect(v.said.filter((s) => s.startsWith(HELD))).toEqual([]);
+  });
+});
+
+describe("a removal that stops part way", () => {
+  it.each([
+    ["while the fees go back", () => { purse.back = () => { throw new Error("the connection dropped"); }; }],
+    ["while the rows are dropped", () => { v.after = (sql) => { if (sql.startsWith("DELETE FROM event_waitlist")) { v.after = () => {}; throw new Error("the connection dropped"); } }; }],
+  ])("%s leaves a draft, names it in the log, and is finished by doing it again", async (_when, stops) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await going(shown(12));
+    stops();
+    await expect(deleteGathering(v.pool, "ev")).rejects.toThrow("the connection dropped");
+    expect([v.event.status, v.gone]).toEqual(["draft", false]);
+    expect(log.mock.calls.map(([line]) => line)).toEqual([expect.stringContaining("the removal of ev stopped part way")]);
+    expect(told.filter((t) => t === "gathering_cancelled")).toEqual([]);
+    expect(await deleteGathering(v.pool, "ev")).toBe(true);
+    expect(log).toHaveBeenCalledTimes(1);
+    log.mockRestore();
+    expect(told.filter((t) => t === "gathering_cancelled")).toHaveLength(1);
+    expect([v.gone, purse.left["mem:ana"]]).toEqual([true, 100]);
+  });
+
+  it("and one that could not close the gathering leaves it as it was, with no such line", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const stopped = new Proxy(v.pool, { get: (t: any, key) => (key === "query" ? async () => { throw new Error("no connection"); } : t[key]) }) as Pool;
+    await expect(deleteGathering(stopped, "ev")).rejects.toThrow("no connection");
+    expect([v.event.status, log.mock.calls]).toEqual(["scheduled", []]);
+    log.mockRestore();
   });
 });
 

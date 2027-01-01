@@ -61,7 +61,7 @@ import { EVENT_ESCROW } from "./spending";
 import { seatFeeDestination } from "./orgAccounts";
 import { villageTimezone } from "./villageReaders";
 import { refusalWords } from "./refuse";
-import { stillInLine } from "../repos/eventPlaces";
+import { holdsPlace, stillInLine } from "../repos/eventPlaces";
 
 export interface SeatPrice {
   tokenType: string;
@@ -484,6 +484,22 @@ export async function releaseCharge(conn: PoolConnection, charge: SeatChargeRow 
   if (charge?.status !== "held") return charge;
   await conn.query("UPDATE event_seat_charges SET status = 'released', settled_at = NOW() WHERE id = ?", [charge.id]); // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
   return { ...charge, status: "released" };
+}
+
+/**
+ * `releaseCharge` for somebody who gave up no place just now: a charge that is
+ * still held ends when they have neither a seat nor a live place in the line. It
+ * can be there from a yes whose place was taken back before its charge was
+ * written. A call whose fee is still on its way finds its charge ended, and
+ * returns that fee itself (`keepFee`, server/lib/calendarCommunity.ts).
+ *
+ * Asked only of a held charge, so a free gathering is asked nothing more. The
+ * settlement never asks it: a used place whose answer is gone keeps its fee for
+ * the village (`releasePlacesOf`).
+ */
+export async function releaseChargeWithoutPlace(conn: PoolConnection, charge: SeatChargeRow | null): Promise<SeatChargeRow | null> {
+  if (charge?.status !== "held" || (await holdsPlace(conn, charge.eventId, charge.userId, charge.occurrenceKey))) return charge;
+  return releaseCharge(conn, charge);
 }
 
 /**

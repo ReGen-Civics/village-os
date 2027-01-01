@@ -164,9 +164,22 @@ export interface QueuePlace {
   since: Date;
 }
 
-/** Step out of one position in the queue, under the gathering lock the caller holds. A position taken since is another one, and stands. */
-export async function leaveQueuePlace(conn: PoolConnection, place: QueuePlace): Promise<void> {
-  await conn.query("UPDATE event_waitlist SET left_at = NOW() WHERE id = ? AND created_at = ? AND promoted_at IS NULL AND left_at IS NULL", [place.id, place.since]);
+/** Step out of one position in the queue, under the gathering lock the caller holds. A position taken since is another one, and stands: false then. */
+export async function leaveQueuePlace(conn: PoolConnection, place: QueuePlace): Promise<boolean> {
+  const [r] = await conn.query<any>("UPDATE event_waitlist SET left_at = NOW() WHERE id = ? AND created_at = ? AND promoted_at IS NULL AND left_at IS NULL", [place.id, place.since]);
+  return Number(r?.affectedRows ?? 0) > 0;
+}
+
+/** A seat, or a live place in the queue, for one person's evening: two times the three keys `[eventId, userId, occurrenceKey]`. */
+const HOLDS =
+  "(EXISTS (SELECT 1 FROM event_rsvps r WHERE r.event_id = ? AND r.user_id = ? AND r.occurrence_key = ? AND r.status = 'going') " +
+  "OR EXISTS (SELECT 1 FROM event_waitlist w WHERE w.event_id = ? AND w.user_id = ? AND w.occurrence_key = ? AND w.promoted_at IS NULL AND w.left_at IS NULL))";
+
+/** Whether this person has a seat or a live place in the queue, asked inside the transaction and under the gathering lock the caller holds. */
+export async function holdsPlace(conn: PoolConnection, eventId: string, userId: string, occurrenceKey: string): Promise<boolean> {
+  const place = [eventId, userId, occurrenceKey];
+  const [rows] = await conn.query<RowDataPacket[]>(`SELECT 1 AS held FROM DUAL WHERE ${HOLDS}`, [...place, ...place]);
+  return rows.length > 0;
 }
 
 /**
@@ -177,9 +190,7 @@ export async function leaveQueuePlace(conn: PoolConnection, place: QueuePlace): 
 export async function placeStands(pool: Pool, eventId: string, userId: string, occurrenceKey: string): Promise<boolean> {
   const place = [eventId, userId, occurrenceKey];
   const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT e.id FROM events e WHERE e.id = ? AND e.removed_at IS NULL AND e.status IN ('scheduled', 'postponed') " +
-      "AND (EXISTS (SELECT 1 FROM event_rsvps r WHERE r.event_id = ? AND r.user_id = ? AND r.occurrence_key = ? AND r.status = 'going') " +
-      "OR EXISTS (SELECT 1 FROM event_waitlist w WHERE w.event_id = ? AND w.user_id = ? AND w.occurrence_key = ? AND w.promoted_at IS NULL AND w.left_at IS NULL))",
+    `SELECT e.id FROM events e WHERE e.id = ? AND e.removed_at IS NULL AND e.status IN ('scheduled', 'postponed') AND ${HOLDS}`,
     [eventId, ...place, ...place],
   );
   return rows.length > 0;

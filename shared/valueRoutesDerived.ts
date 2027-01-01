@@ -11,7 +11,7 @@ export const VALUE_ROUTES_DERIVED: Readonly<Record<string, string>> = {
   "POST /api/admin/crowdpool/deliveries/:id/issue": "issueConfirmedDelivery > settleConfirmed > settleOn > postOwedOn > postTransferOn",
   "POST /api/admin/crowdpool/offers/:id/leaving": "leaveOn > confirmWorkOn > settleOn > postOwedOn > postTransferOn",
   "POST /api/admin/cycles/close": "settleDueCycles > payFrozenCycle > postTransfer",
-  "DELETE /api/admin/events/:id": "deleteGathering > removeGatheringRows > refundAllPlaces > refundPlace > postTransfer",
+  "DELETE /api/admin/events/:id": "deleteGathering > removeGatheringRows > dropClosedGathering > refundAllPlaces > refundPlace > postTransfer",
   "PUT /api/admin/events/:id": "updateGathering > refundAllPlaces > refundPlace > postTransfer",
   "POST /api/admin/exchange/stock": "postTransfer",
   "POST /api/admin/exits/:id/resolve": "resolveExit > anonymizeMember > runSweep > sweepSteps > releasePlacesOf > refundPlace > postTransfer",

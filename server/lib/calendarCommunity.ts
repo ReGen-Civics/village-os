@@ -23,7 +23,7 @@ import {
   type SlotKind,
 } from "../../shared/gatherings";
 import { cleanRecurrence, iso } from "./calendar";
-import { chargeForPlace, finishRefund, keysFor, placeWasUsed, refundPlace, releaseCharge, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
+import { chargeForPlace, finishRefund, keysFor, placeWasUsed, refundPlace, releaseCharge, releaseChargeWithoutPlace, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
 import { ledgerEntryExists } from "./ledger";
 import { civilDateKey } from "../../shared/lunar";
 import { villageTimezone } from "./villageReaders";
@@ -229,17 +229,26 @@ export type JoinWaitlistOutcome =
   | { ok: false; reason: "not_found" | "not_open" | "not_full" | "already_going" | "unpaid" | "price_changed"; message?: string };
 
 /**
- * A refused fee gives back the position this call took, under the same events-row lock as every other seat path. A place whose charge is
- * held has been paid for by another call since, and stands.
+ * A refused fee gives back the position this call took, under the same events-row lock as every other seat path. A place that another
+ * call has paid for since stands: its charge is held, and its fee is in the ledger.
+ *
+ * A charge that is held with no fee in the ledger belongs to a call whose fee is still to be decided, in a second process during a
+ * release. It ends here with the position, in one transaction. That fee is then refused, or it arrives and goes back: by the call that
+ * posted it, which finds its charge ended (`keepFee`), or by the look after the commit here. The ledger key lets one of the two through.
+ *
+ * The ledger is asked on this connection, as the transaction's first plain read, so it answers as of the locks.
  */
 async function giveQueuePlaceBack(pool: Pool, eventId: string, userId: string, occurrenceKey: string, place: QueuePlace): Promise<void> {
-  await retryLostRace(async () => {
+  const ended = await retryLostRace(async () => {
     const conn = await pool.getConnection();
     try {
       await conn.beginTransaction();
       await lockGathering(conn, eventId);
-      if ((await seatChargeFor(conn, eventId, userId, occurrenceKey))?.status !== "held") await leaveQueuePlace(conn, place);
+      const charge = await seatChargeFor(conn, eventId, userId, occurrenceKey, true);
+      const paidFor = charge?.status === "held" && (await ledgerEntryExists(conn, keysFor(charge).pay));
+      const ended = !paidFor && (await leaveQueuePlace(conn, place)) ? await releaseCharge(conn, charge) : null;
       await conn.commit();
+      return ended;
     } catch (err) {
       await conn.rollback();
       throw err;
@@ -247,6 +256,8 @@ async function giveQueuePlaceBack(pool: Pool, eventId: string, userId: string, o
       conn.release();
     }
   });
+  // The position is back either way, and the settlement reads the row too.
+  await finishRefund(pool, ended, "The place was given up").catch((err) => console.error(`[seats] ${ended?.id} waits for the settlement`, err));
 }
 
 /**
@@ -407,7 +418,8 @@ export function joinWaitlistInTurn(...args: Parameters<typeof joinWaitlist>): Pr
  * in is the "money for a seat nobody got" case in its purest form. The place
  * and its charge end in one transaction, and `finishRefund` posts under the
  * charge's own ledger key, so pressing it twice refunds once and the second
- * press finishes a refund that stopped part way.
+ * press finishes a refund that stopped part way. It also ends a charge that is
+ * held for somebody with no place at all (`releaseChargeWithoutPlace`).
  */
 export async function leaveWaitlist(pool: Pool, eventId: string, userId: string, occurrenceKey = ""): Promise<boolean> {
   let left = false;
@@ -418,7 +430,7 @@ export async function leaveWaitlist(pool: Pool, eventId: string, userId: string,
     await lockGathering(conn, eventId);
     charge = await seatChargeFor(conn, eventId, userId, occurrenceKey, true);
     left = await leaveQueue(conn, eventId, userId, occurrenceKey);
-    if (left) charge = await releaseCharge(conn, charge);
+    charge = left ? await releaseCharge(conn, charge) : await releaseChargeWithoutPlace(conn, charge);
     await conn.commit();
   } catch (err) {
     await conn.rollback();

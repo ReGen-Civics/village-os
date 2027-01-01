@@ -126,8 +126,9 @@ export function cantMakeItAction(deps: CantMakeItDeps): ActionHandler {
         return { ok: false, status: 409, ...refusalWords("comms.cancelledNothingDo", "{title} is cancelled. Nothing to do.", { title: g.title }) };
       }
       const status = await rsvpStatusOf(deps.getPool(), t.eventId, t.personKey, g.occurrenceKey);
-      // A second press finds the seat already free, and says so the same way.
-      if (status === "going") await withdrawRsvpInTurn(deps.getPool(), t.eventId, t.personKey, g.occurrenceKey);
+      // A second press finds the seat already free, and says so the same way. It goes through the same door, which returns a fee still
+      // held for a seat that is gone. A maybe or a declined is left as it is.
+      if (status === "going" || status === null) await withdrawRsvpInTurn(deps.getPool(), t.eventId, t.personKey, g.occurrenceKey);
       return { ok: true, outcome: freeOutcome(g, when, await describe(payload, ctx?.lang), ctx?.lang) };
     },
   };
