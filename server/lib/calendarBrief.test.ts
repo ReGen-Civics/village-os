@@ -255,6 +255,15 @@ describe.skipIf(!configured)("the weekly brief, against a real schema", () => {
     const data = await gatherWeeklyBrief(pool, { userId: "m-q", isAdmin: false, withNames: false, timezone: TZ, weekKey, projectName: "A" });
     expect(data.newQuests).toEqual({ count: 1, titles: ["Paint the gate"] });
     expect(data.opportunities).toEqual(["A ride to town on Tuesday for m-q"]);
+
+    // Every new quest is counted, and five are named.
+    for (let i = 1; i <= 8; i++) {
+      await pool.query("INSERT INTO quests (id, title, gratitude, status) VALUES (?, ?, '', 'open')", [`q-more-${i}`, `More ${i}`]);
+    }
+    const busy = await gatherWeeklyBrief(pool, { userId: "m-q", isAdmin: false, withNames: false, timezone: TZ, weekKey, projectName: "A" });
+    expect(busy.newQuests?.count).toBe(9);
+    expect(busy.newQuests?.titles).toHaveLength(5);
+    expect(renderWeeklyBrief(busy)!.text).toContain("and 4 more");
     const text = renderWeeklyBrief(data)!.text;
     expect(text).toContain("Paint the gate");
     expect(text).not.toContain("Dig the swale");
