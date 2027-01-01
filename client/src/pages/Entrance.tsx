@@ -282,15 +282,15 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
           consentWords: Array.from(privacy.current?.querySelectorAll("p, li") ?? []).map((p) => p.textContent ?? "").join("\n\n"),
         }),
       });
-      const body = (await res.json().catch(() => null)) as { next?: string | null; field?: EntranceProblem; message?: string; code?: { sentTo: string } | null } | null;
+      const body = (await res.json().catch(() => null)) as { next?: string | null; field?: EntranceProblem; error?: string; message?: string; code?: string | { sentTo: string } | null } | null;
       if (!res.ok) {
-        setError({ field: body?.field ?? null, message: body?.message ?? t({ message: "That did not go through. Try again in a moment.", context: "portal entrance: a generic failure" }) });
+        setError({ field: body?.field ?? null, message: (body?.code ? body.error : body?.message) ?? t({ message: "That did not go through. Try again in a moment.", context: "portal entrance: a generic failure" }) });
         if (siteKey && window.turnstile) window.turnstile.reset();
         setToken("");
         return;
       }
       // The entry is kept and the cookie set; the keep-in-touch question is the next step.
-      setSentTo(body?.code?.sentTo ?? null);
+      setSentTo(typeof body?.code === "object" ? (body.code?.sentTo ?? null) : null);
       setGoTo(portalDestination(safeNext(body?.next) ?? safeNext(next) ?? "/", interest, crowdpoolOn));
     } catch {
       setError({ field: null, message: t({ message: "That did not go through. Check your connection and try again.", context: "portal entrance: the network failed" }) });

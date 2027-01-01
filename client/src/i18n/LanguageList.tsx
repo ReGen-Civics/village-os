@@ -81,7 +81,7 @@ export default function LanguageList({ villageDefault, onChoose, onClose }: { vi
 
   return (
     <div
-      className="fixed inset-0 z-[60] bg-white text-foreground flex flex-col lg:absolute lg:inset-auto lg:top-full lg:end-0 lg:mt-2 lg:w-72 lg:max-h-[70vh] lg:rounded-xl lg:shadow-xl"
+      className="fixed inset-0 z-[60] bg-popover text-popover-foreground flex flex-col lg:absolute lg:inset-auto lg:top-full lg:end-0 lg:mt-2 lg:w-72 lg:max-h-[70vh] lg:rounded-xl lg:shadow-xl"
       onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
     >
       <div className="p-3 border-b border-border flex items-center gap-2">

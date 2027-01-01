@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ExternalLink, Plus, RefreshCw, RotateCcw, Trash2 } from "lucide-react";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { changedKeys } from "@/lib/unsavedChanges";
 import { API_BASE, authHeaders, refusal } from "../adminApi";
 import { PAGE_SPECS } from "@shared/pageContent";
@@ -389,7 +390,8 @@ export default function PagesEditor({ password }: { password: string }) {
       });
       if (!res.ok) throw new Error(refusal(await res.json().catch(() => ({})), i18n._(msg({ message: "Save failed.", context: "admin pages editors, a save was refused" }))));
       setSaved(doc);
-      setDraft(doc);
+      // From the boxes as they stood, which are not always what was sent: "Keep these words as ours" sends every box filled in.
+      setDraft(keepTyped(draft, doc));
       setMessage({ kind: "ok", text: done });
       setSaving(false);
       return { ok: true };
@@ -412,7 +414,7 @@ export default function PagesEditor({ password }: { password: string }) {
           </Trans></p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <button type="button" onClick={load} aria-label={t({ message: "Reload the saved words", context: "PagesEditor, aria-label" })} className="p-2 text-muted-foreground hover:bg-muted rounded-lg">
+          <button type="button" onClick={load} disabled={saving} aria-label={t({ message: "Reload the saved words", context: "PagesEditor, aria-label" })} className="p-2 text-muted-foreground hover:bg-muted rounded-lg">
             <RefreshCw className="w-4 h-4" />
           </button>
         </div>

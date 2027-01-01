@@ -213,11 +213,12 @@ export async function gatherWeeklyBrief(
   let newQuests: WeeklyBriefData["newQuests"] = null;
   try {
     const [rows] = await pool.query<RowDataPacket[]>(
-      "SELECT title FROM quests WHERE created_at IS NOT NULL AND created_at >= ? AND created_at < ? " +
-        "AND is_example = 0 AND LOWER(status) = 'open' ORDER BY created_at DESC LIMIT 6",
+      // The window function counts every match; LIMIT bounds only the titles named.
+      "SELECT title, COUNT(*) OVER () AS total FROM quests WHERE created_at IS NOT NULL AND created_at >= ? AND created_at < ? " +
+        "AND is_example = 0 AND LOWER(status) = 'open' ORDER BY created_at DESC LIMIT 5",
       [new Date(start.getTime() - 7 * 86_400_000), new Date(start.getTime() + 86_400_000)],
     );
-    newQuests = { count: rows.length, titles: rows.slice(0, 5).map((r) => String(r.title)) };
+    newQuests = { count: Number(rows[0]?.total ?? 0), titles: rows.map((r) => String(r.title)) };
   } catch (e) {
     console.error("[brief] quests section failed", e);
   }

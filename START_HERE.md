@@ -49,7 +49,7 @@ Either download `village-os-starter-<version>.zip` from the latest release at
 whole repository if you mean to change the code:
 
 ```
-git clone --branch v1.10.8 https://github.com/ReGen-Civics/village-os.git
+git clone --branch v1.10.10 https://github.com/ReGen-Civics/village-os.git
 ```
 
 That is the release this file belongs to. Never clone without `--branch`: the
@@ -90,8 +90,13 @@ reads `healthy`. Check it at
 
 Open <http://localhost:3000/claim>. Enter your email, your name, and the
 `ADMIN_PASSWORD` from `.env`. The page gives you a link to set your own
-password; open it and choose one. You are now the village's founder, and the
-shared password stops working for everybody but you.
+password; open it and choose one. You are now the village's founder, and at
+`/claim` the shared password stops working for everybody but you.
+
+The shared password still opens one other door: the download of your whole
+village, every member's data included (`docs/RUNBOOK.md`, "Taking the whole
+village with you"). Keep it as private as `.env` itself, and change it when
+anyone who has seen it stops running the village.
 
 ### 6. Make it yours
 
@@ -186,7 +191,7 @@ in your Admin.
 ## Part B: a hosting provider (Railway)
 
 1. Create a project with three things: a MySQL service, a service that runs
-   the image `ghcr.io/regen-civics/village-os:1.10.8`, and a volume on that service
+   the image `ghcr.io/regen-civics/village-os:1.10.10`, and a volume on that service
    mounted at `/app/data`.
 2. On your own computer, get the files (step 2 above) and run
    `node scripts/fork-init.mjs --village-name "Your Village" --admin-email you@example.org --domain village.example.org`.

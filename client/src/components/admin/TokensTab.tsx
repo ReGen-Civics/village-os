@@ -40,6 +40,7 @@ import { formatTokenAmount } from "@/lib/tokenAmount";
 import { takePrefill } from "@/lib/profilePrefill";
 import { Trans, useLingui } from "@lingui/react/macro";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { ChevronDown } from "lucide-react";
 import { BTN_PRIMARY, CHIP_SOFT, FIELD, LINK_DOOR, TICK } from "@/components/journey/look";
 
@@ -141,7 +142,7 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
       });
       const data = await res.json();
       if (!res.ok) return { ok: false, reason: refusal(data, t({ message: "Rename failed", context: "TokensTab, rename refused" })) };
-      setRenaming(null);
+      setRenaming(keepTyped<{ slug: string; name: string } | null>(renaming, null));
       setHanded(null);
       load();
       return { ok: true };

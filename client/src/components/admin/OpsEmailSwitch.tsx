@@ -12,6 +12,7 @@
 import { useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { API_BASE, refusal, sendJson } from "./adminApi";
 
 export type OpsEmail = "daily" | "off";
@@ -30,7 +31,7 @@ export default function OpsEmailSwitch({ userId, initial, password }: { userId: 
       if (!res.ok) return { ok: false, reason: refusal(d, t({ message: "That did not save. Try again.", context: "admin ops report email" })) };
       const stored: OpsEmail = d?.opsEmail === "off" ? "off" : "daily";
       setSaved(stored);
-      setValue(stored);
+      setValue(keepTyped(next, stored));
       return { ok: true };
     } catch {
       return { ok: false, reason: t({ message: "That did not save. Try again.", context: "admin ops report email" }) };

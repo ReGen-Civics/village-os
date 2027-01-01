@@ -51,6 +51,7 @@ const COLS =
 /**
  * The live row for this holder, tool and write, newest first, in one of `states` (waiting or confirmed unless asked
  * otherwise: the second call also reads a No), and not lapsed; null when there is none.
+ * A new row is made only where no live one stands, so beside a No of the same second the live one is the newer.
  */
 export async function liveConfirmation(
   db: Db,
@@ -60,7 +61,7 @@ export async function liveConfirmation(
   states: readonly ConfirmState[] = ["waiting", "confirmed"],
 ): Promise<StoredConfirmation | null> {
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT ${COLS} FROM \`agent_write_confirmations\` WHERE \`holder_user_id\` = ? AND \`tool\` = ? AND \`echo_hash\` = ? AND \`status\` IN (?) AND \`expires_at\` > UTC_TIMESTAMP() ORDER BY \`created_at\` DESC LIMIT 1`,
+    `SELECT ${COLS} FROM \`agent_write_confirmations\` WHERE \`holder_user_id\` = ? AND \`tool\` = ? AND \`echo_hash\` = ? AND \`status\` IN (?) AND \`expires_at\` > UTC_TIMESTAMP() ORDER BY \`created_at\` DESC, \`status\` = 'declined' LIMIT 1`,
     [holderUserId, tool, echoHash, [...states]],
   );
   return rows[0] ? rowOf(rows[0]) : null;

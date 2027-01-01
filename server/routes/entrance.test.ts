@@ -284,7 +284,10 @@ describe.skipIf(!configured)("the portal entrance, over HTTP", () => {
     const wrong = real === "000000" ? "111111" : "000000";
     const bad = await post("/api/entrance/code", { code: wrong }, cookie);
     expect(bad.status).toBe(400);
-    expect(((await bad.json()) as { message: string }).message).toMatch(/4 more tries/);
+    const said = (await bad.json()) as { message: string; error: string; code: string; values: unknown };
+    expect(said.message).toMatch(/4 more tries/);
+    // The same words by their code, for the page to say in its reader's language.
+    expect(said).toMatchObject({ error: said.message, code: "entrance.codeWrong", values: { left: 4 } });
 
     // Said yes before the code: no list yet.
     brevoCalls.length = 0;

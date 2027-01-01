@@ -6,7 +6,7 @@
 {"id":"job:moon-reward-owed","title":"moon-reward-owed","chain":"retryOwedLineRewards (server/lib/moonReward.ts) > settleOwedLineRewards (server/lib/moonReward.ts) > settleOwedForClaim (server/repos/questOwedPostings.ts) > settleOwedPosting (server/repos/questOwedPostings.ts) > postOwedOn (server/lib/economy.ts) > postTransferOn (server/lib/ledger.ts)"},
 {"id":"job:moon-settlement","title":"moon-settlement","chain":"runSettlement (server/lib/economy.ts) > decayVoice (server/lib/economy.ts) > postTransfer (server/lib/ledger.ts)"},
 {"id":"job:redemption-reap","title":"redemption-reap","chain":"expireRedemptions (server/lib/redemptionStore.ts) > settleRedemption (server/lib/redemptionStore.ts) > postBurn (server/lib/redemptionStore.ts) > postTransfer (server/lib/ledger.ts)"},
-{"id":"job:seat-fee-settle","title":"seat-fee-settle","chain":"settleFinishedSeats (server/lib/eventSeats.ts) > postTransfer (server/lib/ledger.ts)"},
+{"id":"job:seat-fee-settle","title":"seat-fee-settle","chain":"settleFinishedSeats (server/lib/eventSeats.ts) > refundPlace (server/lib/eventSeats.ts) > postTransfer (server/lib/ledger.ts)"},
 {"id":"job:stay-nightly","title":"stay-nightly","chain":"runNightlyPosting (server/lib/stays.ts) > postNightsForStay (server/lib/stays.ts) > postGraceNightBurn (server/lib/ledger.ts)"},
 {"id":"job:usage-credit-expiry","title":"usage-credit-expiry","chain":"expireUsageCredits (server/lib/usageCredits.ts) > postTransfer (server/lib/ledger.ts)"},
 {"id":"route:DELETE /api/admin/events/:id","title":"Cancel an event","list":"opened-by-ruling","chain":"deleteGathering > removeGatheringRows > refundAllPlaces > refundPlace > postTransfer"},

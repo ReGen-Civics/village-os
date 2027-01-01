@@ -14,6 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import type { OrgAccountEntry, OrgAccountView, OrgServiceLink } from "@shared/orgAccounts";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 import { formatTokenAmount } from "@/lib/tokenAmount";
@@ -92,7 +93,7 @@ export default function OrgAccountsPanel({ password }: { password: string }) {
   }, [password, t]);
 
   const loadDetail = useCallback(
-    async (id: string) => {
+    async (id: string, sent?: string) => {
       try {
         const raw = await call(`/admin/org-accounts/${encodeURIComponent(id)}`, password, "GET");
         if (!raw || typeof raw !== "object" || !raw.account) throw new Error("");
@@ -104,7 +105,7 @@ export default function OrgAccountsPanel({ password }: { password: string }) {
           gatherings: Array.isArray(raw.gatherings) ? raw.gatherings : [],
         };
         setDetail(d);
-        setRename(d.account.label);
+        setRename(sent === undefined ? d.account.label : keepTyped(sent, d.account.label));
       } catch (e) {
         toast.error(said(e, t`That account could not be read.`));
       }
@@ -142,7 +143,7 @@ export default function OrgAccountsPanel({ password }: { password: string }) {
   const saveName = async (id: string): Promise<SaveResult> => {
     try {
       await call(`/admin/org-accounts/${encodeURIComponent(id)}`, password, "PUT", { label: rename });
-      await Promise.all([load(), loadDetail(id)]);
+      await Promise.all([load(), loadDetail(id, rename)]);
       return { ok: true };
     } catch (e) {
       return { ok: false, reason: said(e, t`The name could not be saved.`) };

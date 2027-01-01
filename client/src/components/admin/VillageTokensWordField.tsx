@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { Trans, useLingui } from "@lingui/react/macro";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 
 export default function VillageTokensWordField({ password }: { password: string }) {
   const { t } = useLingui();
@@ -56,7 +57,7 @@ export default function VillageTokensWordField({ password }: { password: string 
       if (!res.ok) return { ok: false, reason: refusal(data, t({ message: "Could not save that", context: "VillageTokensWordField, refused" })) };
       const word = String(data.brand?.currency?.collectiveName ?? "").trim();
       setSaved(word);
-      setValue(word);
+      setValue(keepTyped(value, word));
       return { ok: true };
     } catch {
       return { ok: false, reason: t({ message: "Could not save that", context: "VillageTokensWordField, refused" }) };
