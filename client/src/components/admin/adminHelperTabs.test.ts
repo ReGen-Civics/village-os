@@ -7,6 +7,7 @@ import { i18n } from "@lingui/core";
 import { ADMIN_TABS } from "@shared/adminTabs";
 import { tabsFromGroups } from "./adminHelperTabs";
 import { navGroups } from "./adminNavGroups";
+import "./dock/buildingNames";
 import { GARDEN_PLACES } from "./garden/places";
 
 i18n.load("en", {});

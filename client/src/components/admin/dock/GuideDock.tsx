@@ -81,6 +81,7 @@ import { dayPartOf, useGuideSpeaking } from "../garden/speaking";
 import type { NavGroup } from "../adminNavGroups";
 import { askGuide, askHelper, fetchHelperStatus, fileForReview, type GuideConsulted, type HelperLine } from "../adminHelperApi";
 import { tabsFromGroups } from "../adminHelperTabs";
+import "./buildingNames";
 import { ConnectSteps, OpenLabel, proposalMarkOf, readPicked, rememberPicked, secondaryBtn, SwitchedOff, type ProposalState } from "../helperPieces";
 import { ActCards, InPartLine } from "./ActCards";
 import { AdviceCard, ConsultedLine, FilingCard, GuideChoice, GuideFace, PreparedCard, PressCard, type FilingState } from "./DockCards";

@@ -47,6 +47,7 @@ import type { InboxSource } from "@shared/reviewInboxSources";
 import { setPlaces, type PlaceFind } from "@/components/admin/search/placeIndex";
 import { firstView, hasView, lazyPart, PLACE_META, servedWhole, usePlaceParts, viewAddress, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
+import "@/components/admin/dock/buildingNames";
 import { moveGuideSeat, useGuidePresent } from "@/components/admin/dock/guideSeat";
 import { fetchHelperStatus } from "@/components/admin/adminHelperApi";
 // From the kit's own files, never its barrel (the barrel pulls the whole kit into whatever imports it).
