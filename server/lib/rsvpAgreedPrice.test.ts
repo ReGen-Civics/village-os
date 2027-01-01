@@ -32,7 +32,7 @@ vi.mock("./ledger", async (original) => ({
 import { joinWaitlist, leaveWaitlist } from "./calendarCommunity";
 import { takeSeatOrQueue } from "./comms/guests";
 import { commsSink } from "./commsSink";
-import { chargeForPlace, seatPriceSent, seatPriceShown, type SeatPrice } from "./eventSeats";
+import { chargeForPlace, refundPlace, seatPriceSent, seatPriceShown, settleFinishedSeats, type SeatPrice } from "./eventSeats";
 import { deleteGathering, rsvp, withdrawRsvp } from "./gatherings";
 import { loadTokenRegistry } from "./ledger";
 
@@ -142,6 +142,12 @@ class Village {
     if (sql.startsWith("UPDATE event_seat_charges SET status = 'released'")) {
       const held = mine(0);
       if (held) held.status = "released";
+      return [{ affectedRows: held ? 1 : 0 }];
+    }
+    if (sql.startsWith("SELECT c.* FROM event_seat_charges c JOIN events e")) return [this.charges.filter((r) => r.status === "held").map((r) => ({ ...r }))];
+    if (sql.startsWith("UPDATE event_seat_charges SET status = 'kept'")) {
+      const held = mine(0);
+      if (held) held.status = "kept";
       return [{ affectedRows: held ? 1 : 0 }];
     }
     if (sql.startsWith("UPDATE event_seat_charges SET status = ?, charge_seq = ?")) {
@@ -463,6 +469,49 @@ describe("a fee is kept only for a place that still stands", () => {
     expect(await going(undefined, "cai")).toMatchObject({ ok: false, reason: "unpaid" });
     expect([purse.left["mem:cai"], purse.left[ESCROW]]).toEqual([3, 24]);
     expect(purse.posts).toEqual([]);
+  });
+});
+
+describe("a finished evening keeps the fees that arrived", () => {
+  const ESCROW = "sys:event-escrow";
+  const TREASURY = "sys:treasury";
+  // The gathering was on 8 January 2027.
+  const settle = () => settleFinishedSeats(v.pool, { now: new Date("2027-01-12T12:00:00Z"), timezone: "UTC" });
+
+  it("a charge whose fee is not in the ledger is ended, and nothing leaves escrow for it", async () => {
+    await going();
+    await going(undefined, "ben");
+    v.charges.push({ id: "sc-cai", event_id: "ev", user_id: "cai", occurrence_key: "", token_type: "credits", amount: 12, status: "held", charge_seq: 1 });
+    // Another gathering's fees, in the same account.
+    purse.left[ESCROW] += 30;
+    expect(await settle()).toEqual({ settled: 2, amount: 24 });
+    expect([purse.left[TREASURY], purse.left[ESCROW], purse.left["mem:cai"]]).toEqual([24, 30, 3]);
+    expect(v.charges.map((c) => c.status)).toEqual(["kept", "kept", "released"]);
+    expect(await settle()).toEqual({ settled: 0, amount: 0 });
+  });
+
+  it("a fee that went back while the run was on is not kept as well", async () => {
+    await going();
+    purse.left[ESCROW] += 30;
+    let once = false;
+    v.after = (sql) => { if (!once && sql.startsWith("SELECT c.* FROM event_seat_charges")) { once = true; Object.assign(v.charges[0], { status: "released" }); } };
+    expect(await settle()).toEqual({ settled: 0, amount: 0 });
+    expect(once).toBe(true);
+    expect([purse.left[TREASURY] ?? 0, purse.left[ESCROW]]).toEqual([0, 42]);
+  });
+
+  it("and a fee that was kept while somebody was giving the place up stays kept", async () => {
+    await going();
+    purse.left[ESCROW] += 30;
+    const own = await chargeForPlace(v.pool, "ev", "ana", "", "Seat");
+    expect(own).toMatchObject({ ok: true, duplicate: true });
+    await settle();
+    expect(await refundPlace(v.pool, "ev", "ana", "", "You changed your answer", (own.ok && own.row) || undefined)).toEqual({ refunded: 0, tokenType: "credits", alreadySettled: true });
+    expect([purse.left["mem:ana"], purse.left[TREASURY], purse.left[ESCROW]]).toEqual([88, 12, 30]);
+    // And so it does once the same row has gone on to a later charge.
+    v.charges[0].charge_seq = 2;
+    expect(await refundPlace(v.pool, "ev", "ana", "", "You changed your answer", (own.ok && own.row) || undefined)).toMatchObject({ refunded: 0 });
+    expect(purse.left["mem:ana"]).toBe(88);
   });
 });
 

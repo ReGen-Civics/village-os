@@ -516,6 +516,14 @@ function eveningOf(
  * UNITS: each leg posts `row.amount` unconverted, for the same reason the
  * refund does. The returned `amount` is therefore a sum of MINOR units across
  * tokens, and its one caller logs it. Group by token before printing it.
+ *
+ * ── ONLY A FEE THAT ARRIVED IS KEPT ─────────────────────────────────────────
+ *
+ * Escrow holds everybody's fees together, so a charge is kept only when its own
+ * pay leg is in the ledger. One without it is ended through `refundPlace`,
+ * which pays nothing for a fee that is not there. The keep leg is posted for a
+ * charge this run claimed, or one another run marked kept; a charge that went
+ * back to its member in the meantime stays with them.
  */
 export async function settleFinishedSeats(
   pool: Pool,
@@ -541,11 +549,19 @@ export async function settleFinishedSeats(
     if (!gathering) continue;
     const evening = eveningOf(gathering, row.occurrenceKey, zone);
     if (!evening || evening.cancelled) continue;
+    // Asked first, of a finished evening: a charge whose fee is not in the ledger is never kept.
+    const over = (evening.endsAt ?? evening.startsAt).getTime() < cutoff;
+    if (over && !(await ledgerEntryExists(pool, keysFor(row).pay))) {
+      await refundPlace(pool, row.eventId, row.userId, row.occurrenceKey, "The seat fee came back", row);
+      continue;
+    }
     if ((evening.endsAt ?? evening.startsAt).getTime() >= cutoff) continue;
     const [claim] = await pool.query<any>(
-      "UPDATE event_seat_charges SET status = 'kept', settled_at = NOW() WHERE id = ? AND status = 'held'",
-      [row.id],
+      "UPDATE event_seat_charges SET status = 'kept', settled_at = NOW() WHERE id = ? AND status = 'held' AND charge_seq = ?",
+      [row.id, row.chargeSeq],
     );
+    const won = Number((claim as any)?.affectedRows ?? 0) > 0;
+    if (!won && !(await wasKept(pool, row))) continue;
     // A venture's own gathering keeps its fee in the venture's account, when the village has that dial on (0419).
     const venture = await seatFeeDestination(pool, { eventId: row.eventId, payerUserId: row.userId });
     const r = await postTransfer(pool, {
@@ -558,7 +574,7 @@ export async function settleFinishedSeats(
       description: venture ? "Seat fee, gathering held, kept by the venture that ran it" : "Seat fee, gathering held",
       idempotencyKey: keysFor(row).keep,
     });
-    if (r.ok && !r.duplicate && Number((claim as any)?.affectedRows ?? 0) > 0) {
+    if (r.ok && !r.duplicate && won) {
       settled += 1;
       amount += row.amount;
     }

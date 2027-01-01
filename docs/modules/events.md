@@ -263,7 +263,9 @@ against the sum of open charges and rides in the admin reconciliation payload:
 conservation alone cannot see a fee charged and never recorded, because that
 still sums to zero. Held fees are open state, so `openStateCheck` refuses to
 switch the module off over them. A gathering that HAPPENED releases its fees
-to `sys:treasury` on the `seat-fee-settle` job, a day after its end time.
+to `sys:treasury` on the `seat-fee-settle` job, a day after its end time. The
+job keeps a fee only when its own pay leg is in the ledger, and only while the
+charge has not gone back to its member.
 
 **The Living Map one-tap promise refuses a priced gathering.** The calendar
 card carries `seatPrice`, and the agent surface names the price in the echo its
