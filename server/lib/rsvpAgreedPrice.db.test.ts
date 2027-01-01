@@ -536,22 +536,35 @@ describe.skipIf(!configured)("a finished evening keeps the fees that arrived", (
 
   it("a charge whose fee is not in the ledger is ended, and every other fee is still there to give back", async () => {
     for (const who of ["m-paid-1", "m-paid-2", "m-elsewhere"]) await member(who);
-    await member("m-unpaid", 3);
+    await member("m-unpaid", 12);
     await past("ev-over", 12, 1);
     await gathering("ev-ahead", 12);
     for (const who of ["m-paid-1", "m-paid-2"]) expect((await say("ev-over", who, "going")).ok).toBe(true);
     expect((await say("ev-ahead", "m-elsewhere", "going")).ok).toBe(true);
-    // A seat and its charge, with no pay leg in the ledger.
+    // A place given up and taken again: the first fee was paid and came back, and the second charge has no pay leg in the ledger.
+    expect((await say("ev-over", "m-unpaid", "going")).ok).toBe(true);
+    await withdrawRsvp(pool, "ev-over", "m-unpaid");
     await q("INSERT INTO event_rsvps (id, event_id, user_id, status, idempotency_key) VALUES ('rs-unpaid', 'ev-over', 'm-unpaid', 'going', 'rs-unpaid')");
-    await q("INSERT INTO event_seat_charges (id, event_id, user_id, occurrence_key, token_type, amount, status) VALUES ('sc-unpaid', 'ev-over', 'm-unpaid', '', ?, ?, 'held')", [TOKEN, units(12)]);
+    await q("UPDATE event_seat_charges SET status = 'held', charge_seq = 2 WHERE event_id = 'ev-over' AND user_id = 'm-unpaid'");
     const before = await treasury();
     expect(await settle(1)).toMatchObject({ settled: 2, amount: units(24) });
     expect((await treasury()) - before).toBe(24);
     expect(await seatChargeFor(pool, "ev-over", "m-unpaid", "")).toMatchObject({ status: "released" });
-    expect(await credits("m-unpaid")).toBe(3);
+    expect(await credits("m-unpaid")).toBe(12);
     expect(await seatEscrowDrift(pool)).toEqual([]);
     await withdrawRsvp(pool, "ev-ahead", "m-elsewhere");
     expect(await credits("m-elsewhere")).toBe(100);
+  });
+
+  it("a charge still held at a gathering that was removed is ended, and its fee goes back", async () => {
+    await member("m-orphan");
+    await past("ev-orphan", 12, 1);
+    expect((await say("ev-orphan", "m-orphan", "going")).ok).toBe(true);
+    await q("DELETE FROM event_rsvps WHERE event_id = 'ev-orphan'");
+    await q("DELETE FROM events WHERE id = 'ev-orphan'");
+    expect(await settle(1)).toMatchObject({ settled: 0, amount: 0 });
+    expect(await credits("m-orphan")).toBe(100);
+    expect(await seatChargeFor(pool, "ev-orphan", "m-orphan", "")).toMatchObject({ status: "released" });
   });
 
   it("a fee is either kept or returned, whichever of the two comes first", async () => {

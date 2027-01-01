@@ -158,7 +158,8 @@ class Village {
       if (held) held.status = "released";
       return [{ affectedRows: held ? 1 : 0 }];
     }
-    if (sql.startsWith("SELECT c.* FROM event_seat_charges c JOIN events e")) return [this.charges.filter((r) => r.status === "held").map((r) => ({ ...r }))];
+    if (sql.startsWith("SELECT c.* FROM event_seat_charges c LEFT JOIN events e")) return [this.gone ? this.charges.filter((r) => r.status === "held").map((r) => ({ ...r })) : []];
+    if (sql.startsWith("SELECT c.* FROM event_seat_charges c JOIN events e")) return [this.gone ? [] : this.charges.filter((r) => r.status === "held").map((r) => ({ ...r }))];
     if (sql.startsWith("UPDATE event_seat_charges SET status = 'kept'")) {
       const held = mine(0);
       if (held) held.status = "kept";
@@ -546,11 +547,16 @@ describe("a finished evening keeps the fees that arrived", () => {
   it("a charge whose fee is not in the ledger is ended, and nothing leaves escrow for it", async () => {
     await going();
     await going(undefined, "ben");
-    v.charges.push({ id: "sc-cai", event_id: "ev", user_id: "cai", occurrence_key: "", token_type: "credits", amount: 12, status: "held", charge_seq: 1 });
+    // A place given up and taken again: the first fee was paid and came back, and the second charge has no fee in the ledger.
+    purse.left["mem:cai"] = 12;
+    await going(undefined, "cai");
+    await withdrawRsvp(v.pool, "ev", "cai");
+    v.answer("cai", "going");
+    Object.assign(v.charges.find((c) => c.user_id === "cai")!, { status: "held", charge_seq: 2 });
     // Another gathering's fees, in the same account.
     purse.left[ESCROW] += 30;
     expect(await settle()).toMatchObject({ settled: 2, amount: 24 });
-    expect([purse.left[TREASURY], purse.left[ESCROW], purse.left["mem:cai"]]).toEqual([24, 30, 3]);
+    expect([purse.left[TREASURY], purse.left[ESCROW], purse.left["mem:cai"]]).toEqual([24, 30, 12]);
     expect(v.charges.map((c) => c.status)).toEqual(["kept", "kept", "released"]);
     expect(await settle()).toMatchObject({ settled: 0, amount: 0 });
   });
@@ -559,7 +565,7 @@ describe("a finished evening keeps the fees that arrived", () => {
     await going();
     purse.left[ESCROW] += 30;
     let once = false;
-    v.after = (sql) => { if (!once && sql.startsWith("SELECT c.* FROM event_seat_charges")) { once = true; Object.assign(v.charges[0], { status: "released" }); } };
+    v.after = (sql) => { if (!once && sql.startsWith("SELECT c.* FROM event_seat_charges c JOIN events e")) { once = true; Object.assign(v.charges[0], { status: "released" }); } };
     expect(await settle()).toMatchObject({ settled: 0, amount: 0 });
     expect(once).toBe(true);
     expect([purse.left[TREASURY] ?? 0, purse.left[ESCROW]]).toEqual([0, 42]);
@@ -577,6 +583,26 @@ describe("a finished evening keeps the fees that arrived", () => {
     v.charges[0].charge_seq = 2;
     expect(await refundPlace(v.pool, "ev", "ana", "", "You changed your answer", (own.ok && own.row) || undefined)).toMatchObject({ refunded: 0 });
     expect(purse.left["mem:ana"]).toBe(88);
+  });
+
+  it("a charge still held at a gathering that was removed is ended: a fee that arrived goes back, and nothing is paid for one that did not", async () => {
+    await going();
+    v.charges.push({ id: "sc-ben", event_id: "ev", user_id: "ben", occurrence_key: "", token_type: "credits", amount: 12, status: "held", charge_seq: 1 });
+    v.gone = true;
+    purse.left[ESCROW] += 30;
+    for (let run = 0; run < 2; run++) {
+      expect(await settle()).toMatchObject({ settled: 0, amount: 0 });
+      expect([purse.left["mem:ana"], purse.left["mem:ben"], purse.left[ESCROW]]).toEqual([100, 100, 30]);
+      expect(v.charges.map((c) => c.status)).toEqual(["released", "released"]);
+    }
+  });
+
+  it("a charge that took up a number another call gave back keeps its fee when that other call is being ended", async () => {
+    await going();
+    const earlier = { id: "sc-earlier", eventId: "ev", userId: "ana", occurrenceKey: "", tokenType: "credits", amount: 12, status: "held" as const, chargeSeq: 1 };
+    expect(await refundPlace(v.pool, "ev", "ana", "", "You took your answer back", earlier)).toMatchObject({ refunded: 0, alreadySettled: true });
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([88, 12]);
+    expect(v.charges).toMatchObject([{ status: "held", charge_seq: 1 }]);
   });
 });
 

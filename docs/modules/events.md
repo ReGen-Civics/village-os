@@ -274,7 +274,8 @@ still sums to zero. Held fees are open state, so `openStateCheck` refuses to
 switch the module off over them. A gathering that HAPPENED releases its fees
 to `sys:treasury` on the `seat-fee-settle` job, a day after its end time. The
 job keeps a fee only when its own pay leg is in the ledger, and only while the
-charge has not gone back to its member.
+charge has not gone back to its member. It also ends a charge still held at a
+gathering that has been removed, and returns the fee when it arrived.
 
 **The Living Map one-tap promise refuses a priced gathering.** The calendar
 card carries `seatPrice`, and the agent surface names the price in the echo its

@@ -51,6 +51,7 @@
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { retryLostRace } from "../db/concurrency";
+import { heldWithoutGathering } from "../repos/eventPlaces";
 import { seatPriceChangedSentence } from "../../shared/seatPriceWords";
 import { getCalendarRow, occurrenceOf, type CalendarRow } from "./calendar";
 import { fromLedgerUnits, toLedgerUnits } from "./economy";
@@ -364,11 +365,11 @@ export interface RefundResult {
   alreadySettled: boolean;
 }
 
-/** Whether the village has kept this charge's fee: the row says so at this sequence number, or the keep leg is in the ledger once the row has moved on. */
-async function wasKept(pool: Pool, charge: SeatChargeRow): Promise<boolean> {
+/** How this charge stands by now: as its row says at this sequence number, and by whether the keep leg is in the ledger once the row has moved on. */
+async function standsAs(pool: Pool, charge: SeatChargeRow): Promise<SeatChargeRow["status"]> {
   const now = await seatChargeFor(pool, charge.eventId, charge.userId, charge.occurrenceKey);
-  if (now?.chargeSeq === charge.chargeSeq) return now.status === "kept";
-  return ledgerEntryExists(pool, keysFor(charge).keep);
+  if (now?.chargeSeq === charge.chargeSeq) return now.status;
+  return (await ledgerEntryExists(pool, keysFor(charge).keep)) ? "kept" : "released";
 }
 
 /**
@@ -382,6 +383,10 @@ async function wasKept(pool: Pool, charge: SeatChargeRow): Promise<boolean> {
  * leg, and escrow holds everybody's fees together, so the pay leg is looked up
  * first. One that lands after that look is given back by the call that posted
  * it, which asks whether its own charge still stands (`keepFee`).
+ *
+ * A charge that is held under this number after the claim was lost belongs to
+ * another call, which took the number up once it was free. Its fee is for that
+ * place, and whoever ends that charge returns it.
  *
  * `own` is a charge the caller holds from its claim. The refund is then for
  * that charge, by its key and its amount, whatever the row says by now and
@@ -414,7 +419,7 @@ export async function refundPlace(
     [existing.id, existing.chargeSeq],
   );
   const won = Number((claim as any)?.affectedRows ?? 0) > 0;
-  if (!won && (await wasKept(pool, existing))) return { refunded: 0, tokenType: existing.tokenType, alreadySettled: true };
+  if (!won && (await standsAs(pool, existing)) !== "released") return { refunded: 0, tokenType: existing.tokenType, alreadySettled: true };
   if (!(await ledgerEntryExists(pool, keysFor(existing).pay))) return { refunded: 0, tokenType: existing.tokenType, alreadySettled: !won };
 
   const r = await postTransfer(pool, {
@@ -541,6 +546,9 @@ function eveningOf(
  * which pays nothing for a fee that is not there. The keep leg is posted for a
  * charge this run claimed, or one another run marked kept; a charge that went
  * back to its member in the meantime stays with them.
+ *
+ * A charge still held at a gathering that has been removed is ended here too:
+ * its fee goes back when it arrived, and the row stops counting as held.
  */
 export async function settleFinishedSeats(
   pool: Pool,
@@ -550,6 +558,10 @@ export async function settleFinishedSeats(
   const now = opts.now ?? new Date();
   const zone = opts.timezone ?? villageTimezone();
   const cutoff = now.getTime() - grace * 3_600_000;
+  for (const raw of await heldWithoutGathering(pool)) {
+    const row = toRow(raw);
+    await refundPlace(pool, row.eventId, row.userId, row.occurrenceKey, "The gathering was removed", row);
+  }
   const [rows] = await pool.query<RowDataPacket[]>(
     "SELECT c.* FROM event_seat_charges c JOIN events e ON e.id = c.event_id " +
       "WHERE c.status = 'held' AND e.removed_at IS NULL AND e.status IN ('scheduled','postponed') " +
@@ -578,7 +590,7 @@ export async function settleFinishedSeats(
       [row.id, row.chargeSeq],
     );
     const won = Number((claim as any)?.affectedRows ?? 0) > 0;
-    if (!won && !(await wasKept(pool, row))) continue;
+    if (!won && (await standsAs(pool, row)) !== "kept") continue;
     // A venture's own gathering keeps its fee in the venture's account, when the village has that dial on (0419).
     const venture = await seatFeeDestination(pool, { eventId: row.eventId, payerUserId: row.userId });
     const r = await postTransfer(pool, {

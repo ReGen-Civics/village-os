@@ -174,6 +174,14 @@ export async function placeStands(pool: Pool, eventId: string, userId: string, o
   return rows.length > 0;
 }
 
+/** Charges still held at a gathering whose row is gone, whole rows, for the settlement job (`settleFinishedSeats`) to end. */
+export async function heldWithoutGathering(pool: Pool): Promise<RowDataPacket[]> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT c.* FROM event_seat_charges c LEFT JOIN events e ON e.id = c.event_id WHERE c.status = 'held' AND e.id IS NULL",
+  );
+  return rows;
+}
+
 /** Every queue place this member holds or held. Returns how many went. */
 export async function dropQueuePlacesOf(pool: Pool, userId: string): Promise<number> {
   const [r] = await pool.query<any>("DELETE FROM event_waitlist WHERE user_id = ?", [userId]);
