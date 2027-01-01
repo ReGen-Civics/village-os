@@ -11,6 +11,8 @@ const OUTCOME: Readonly<Record<string, string>> = {
   written: "done",
   asked: "it asked for your yes first",
   refused: "it was not done",
+  // A read that keeps its line: admin_read (server/lib/agentMcp.ts, `toolCallOutcome`).
+  read: "it was read",
 };
 
 /** A tool's id as words: `mark_my_task` reads "mark my task". */

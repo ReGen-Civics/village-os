@@ -31,6 +31,7 @@ import { getPool } from "../db/pool";
 import { readConfigDocument } from "../repos/appConfigDocs";
 import { AI_APPROVAL_DOC, parseAiApproval } from "../../shared/agentProposals";
 import { answerVital, GARDEN_VITALS, VITAL_ROUTES, type GardenVitalsBody, type RouteRead, type ServerVitalId, type VitalAnswers, type VitalRoute } from "../../shared/gardenVitals";
+import { carriedReadOnlyHeaders, carryWriteRefused } from "../lib/readOnlyMark";
 
 export type ReadAs = (path: string) => Promise<RouteRead>;
 
@@ -55,10 +56,12 @@ function loopback(req: express.Request, deps: Deps): ReadAs {
           authorization: String(req.headers.authorization ?? ""),
           accept: "application/json",
           ...(deps.clientIp(req) ? { "x-forwarded-for": deps.clientIp(req)! } : {}),
+          ...carriedReadOnlyHeaders(),
         },
         redirect: "manual",
         signal: AbortSignal.timeout(15_000),
       });
+      carryWriteRefused(r.headers);
       const text = await r.text();
       try {
         return { status: r.status, body: text ? JSON.parse(text) : null };
