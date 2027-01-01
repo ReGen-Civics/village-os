@@ -70,6 +70,7 @@ import {
   type Day,
   isComing,
 } from "../../shared/camp";
+import { REPLIES_AT_ONCE, nameKey, readReplies } from "../../shared/campReplies";
 import { campSchedule, readSchedule, timeName, TIMES_AT_ONCE } from "../../shared/campSchedule";
 import { UNSEEN, campTexts, otherLanguageLeft, readTextChanges } from "../../shared/campTexts";
 import { emailKeyOf } from "../../shared/comms/address";
@@ -856,6 +857,36 @@ export function register(app: Express, deps: Deps): void {
     return done(res, did.camp, did.made);
   }));
 
+  // ── Answers guests gave by email ─────────────────────────────────────────
+  //
+  // For the same agent, which reads the hosts' inbox (shared/campReplies.ts says what one holds, and that nothing else
+  // fits). It writes what a host's own press on the days writes, and only where there is no answer yet: with the list
+  // held, so a guest who answers in this very moment is never written over. Who was left out is named and never why.
+  app.put("/api/camp/desk/replies", asStaff("camp.host", async (req, res, { camp: asked, userId }) => {
+    const did = await allOrNone(asked, async (conn, camp) => {
+      const all = daysOf(camp.startsOn, camp.endsOn);
+      const read = readReplies(req.body, all);
+      if (!read.ok) return read;
+      const people = await repo.holdPeople(conn, camp.id);
+      const notSaved: string[] = [];
+      for (const { name, reply, days } of read.replies) {
+        const [p, another] = people.filter((x) => nameKey(x.name) === nameKey(name));
+        // Two of one name are both left alone, also where only one of them has a yes: the email may be the other's.
+        if (!p || another || !mayEnter(p) || p.reply || !days.every((d) => daysFor(p, all).includes(d))) notSaved.push(name);
+        else await repo.updatePerson(conn, camp.id, p.id, patchOf({ reply, days }, all, true, userId)!);
+      }
+      return { ok: true, camp, made: { saved: read.replies.length - notSaved.length, notSaved } };
+    });
+    if (did === null) return refuse(res, 429, "camp.slowDown", "That's a lot at once. Try again in a little while.");
+    if (!did.ok) {
+      const { code, n } = did.refusal;
+      if (code === "day") return refuse(res, 400, "camp.repliesDay", "Answer {n} names a day that is not one of the camp's. Nothing was saved.", { n });
+      if (code === "twice") return refuse(res, 400, "camp.repliesTwice", "Answer {n} has the same name as one before it. Nothing was saved.", { n });
+      return refuse(res, 400, "camp.repliesShape", "Send replies as a list of 1 to {count} answers, each with name, reply and days, and nothing else. A reply is coming, with each day once, or cant, with no days. Nothing was saved.", { count: REPLIES_AT_ONCE });
+    }
+    return done(res, did.camp, did.made);
+  }));
+
   app.put("/api/camp/desk/days/:day", asStaff("camp.desk", async (req, res, { camp }) => {
     const day = String(req.params.day);
     if (!daysOf(camp.startsOn, camp.endsOn).includes(day)) return refuse(res, 404, "camp.notADay", "That is not one of the camp's days.");
@@ -1088,7 +1119,8 @@ export function register(app: Express, deps: Deps): void {
     const b = body(req);
     const raw = b.file && typeof b.file === "object" ? JSON.stringify(b.file) : String(b.list ?? "");
     const agent = cameThroughAnAgent(req);
-    // A guest's own answer, and the marks that say somebody wrote to them, are never an agent's to state (30 Dec 2026).
+    // A guest's own answer, and the marks that say somebody wrote to them, are never an agent's to state here (30 Dec
+    // 2026). An answer given by email has a door of its own, which says no more than that (`desk/replies`).
     const incoming = readImport(raw, all).map((r) => (agent ? { ...r, reply: "" as const, days: [], invited: false, emailed: false } : r));
     const file = readCampFile(raw, all);
     const filled = file ? await fillFrom(camp, file) : 0;

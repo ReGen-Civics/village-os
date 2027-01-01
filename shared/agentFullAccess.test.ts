@@ -280,10 +280,10 @@ describe("what full access opens, and how", () => {
   describe("a module's own desk: the camp's (the lead, 29 Dec 2026)", () => {
     /** Every camp route the server registers, as a path that could be called. A new one is in here the day it lands. */
     const camp = Array.from(readFileSync("server/routes/camp.ts", "utf8").matchAll(/app\.(get|post|put|patch|delete)\("(\/api\/camp[^"]*)"/g), (m) => ({ method: m[1]!.toUpperCase(), route: m[2]!, path: m[2]!.replace(":day", "2027-01-25").replace(/:[A-Za-z]+/g, "x-1") }));
-    const named = ["GET /api/camp/desk/schedule", "GET /api/camp/desk/words", "PATCH /api/camp/desk/words", "POST /api/camp/desk/import", "POST /api/camp/desk/start", "PUT /api/camp/desk/schedule"];
+    const named = ["GET /api/camp/desk/schedule", "GET /api/camp/desk/words", "PATCH /api/camp/desk/words", "POST /api/camp/desk/import", "POST /api/camp/desk/start", "PUT /api/camp/desk/replies", "PUT /api/camp/desk/schedule"];
     const reads = { ...FULL, readsOpen: true };
 
-    it("opens the set-up writes, the camp's own words and its schedule, and not one other camp route, with open reads too", () => {
+    it("opens the set-up writes, the camp's own words, its schedule and the answers guests gave by email, and not one other camp route, with open reads too", () => {
       expect(camp.length).toBeGreaterThan(30);
       expect(FULL_ACCESS_DESKS.map((e) => `${e.method} ${e.path}`).sort()).toEqual(named);
       for (const opts of [FULL, reads]) {
@@ -291,7 +291,7 @@ describe("what full access opens, and how", () => {
         // The guests' door, and the number that says something moved, answer a stranger too: open reads ask them as a member.
         expect(open.filter((r) => !["GET /api/camp/door", "GET /api/camp/rev"].includes(r)).sort()).toEqual(named);
       }
-      for (const [m, path] of [["POST", "something-new"], ["POST", "start/again"], ["PUT", "import"], ["POST", "people"], ["PUT", "settings"], ["POST", "words"], ["PATCH", "words/x"], ["DELETE", "words"], ["POST", "schedule"], ["PATCH", "schedule"], ["DELETE", "schedule"], ["GET", "schedule/x"], ["PUT", "schedule/x"], ["POST", "blocks"], ["PATCH", "blocks/x"], ["DELETE", "blocks/x"], ["POST", "open-link"], ["DELETE", "open-link"]] as const) {
+      for (const [m, path] of [["POST", "something-new"], ["POST", "start/again"], ["PUT", "import"], ["POST", "people"], ["PUT", "settings"], ["POST", "words"], ["PATCH", "words/x"], ["DELETE", "words"], ["POST", "schedule"], ["PATCH", "schedule"], ["DELETE", "schedule"], ["GET", "schedule/x"], ["PUT", "schedule/x"], ["GET", "replies"], ["POST", "replies"], ["PATCH", "replies"], ["DELETE", "replies"], ["PUT", "replies/x"], ["PUT", "people/x"], ["PATCH", "people/x"], ["POST", "blocks"], ["PATCH", "blocks/x"], ["DELETE", "blocks/x"], ["POST", "open-link"], ["DELETE", "open-link"]] as const) {
         expect(fullAccessDecision(m, `/api/camp/desk/${path}`, EMPTY, SELF, FULL), path).toMatchObject({ ok: false, code: "always_a_person" });
       }
       // Coming by the open link is somebody's own act too.
@@ -328,9 +328,20 @@ describe("what full access opens, and how", () => {
       }
     });
 
-    it("says in every sentence that the schedule is open too", () => {
-      expect(FULL_ACCESS_KEPT.find((x) => x.includes("a camp's desk"))).toContain("the camp's own words and the times of its schedule are open");
-      expect(FULL_ACCESS_FLOOR.find((x) => x.key === "camp")!.why).toContain("its own words and its schedule");
+    it("writes down answers guests gave by email only as a write the holder confirms, and reads none back", () => {
+      const path = "/api/camp/desk/replies";
+      for (const opts of [FULL, reads]) {
+        expect(fullAccessDecision("PUT", path, EMPTY, SELF, opts)).toMatchObject({ ok: true, write: true, confirm: "agent", fullAccess: true });
+        expect(fullAccessDecision("GET", path, EMPTY, SELF, opts)).toMatchObject({ ok: false, code: "always_a_person" });
+      }
+      expect(recordedPath(path)).toBe(path);
+      expect(recordedPath(`${path}/Gale-Winds`)).toBe("/api/camp");
+      expect(FULL_ACCESS_DESKS.find((e) => e.path === path)!.label, "the card's own line says it changes no answer").toContain("only for people with no answer yet");
+    });
+
+    it("says in every sentence that the schedule is open too, and an answer where there is none", () => {
+      expect(FULL_ACCESS_KEPT.find((x) => x.includes("a camp's desk"))).toContain("the camp's own words and the times of its schedule, and writing down an answer a guest gave by email, where there is none yet, are open");
+      expect(FULL_ACCESS_FLOOR.find((x) => x.key === "camp")!.why).toContain("its own words, its schedule and answers guests gave by email");
     });
 
     it("stays shut to any other agent, and to this one with the switch off", () => {
