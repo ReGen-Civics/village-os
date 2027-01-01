@@ -13,6 +13,8 @@ import {
   type CalendarItem,
   type Recurrence,
 } from "@shared/gatherings";
+import { civilParts, zonedTimeToUtc } from "@shared/lunar";
+import { zoneNote } from "@/components/calendar/calendarTime";
 import GatheringEmailSettings from "@/components/comms/GatheringEmailSettings";
 import HostRecapPanel, { hostToolsFor } from "@/components/comms/HostRecapPanel";
 import TimePollEditor from "@/components/admin/comms/TimePollEditor";
@@ -127,13 +129,28 @@ export function recurrenceToRepeat(r: Recurrence | null | undefined): string {
   return `${r.freq}:${r.on}`;
 }
 
-/** `datetime-local` wants `YYYY-MM-DDTHH:mm` in LOCAL time, not an ISO Z. */
-function toLocalInput(iso: string | null): string {
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * What a `datetime-local` box shows for an instant: its date and clock in the
+ * village's zone, the one the page names. Without a zone, this browser's.
+ */
+export function toBox(iso: string | null, timeZone: string): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const c = timeZone
+    ? civilParts(d, timeZone)
+    : { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes() };
+  return `${c.year}-${pad2(c.month)}-${pad2(c.day)}T${pad2(c.hour)}:${pad2(c.minute)}`;
+}
+
+/** The instant a box names, its date and clock read in the village's zone. */
+export function fromBox(value: string, timeZone: string): string {
+  const d = typedDate(value);
+  const clock = /T(\d{2}):(\d{2})/.exec(value);
+  if (!timeZone || !d || !clock) return new Date(value).toISOString();
+  return zonedTimeToUtc(d.year, d.month, d.day, Number(clock[1]), Number(clock[2]), timeZone).toISOString();
 }
 
 interface MonthName { index: number; name: string; isExample: boolean }
@@ -304,10 +321,10 @@ export default function EventsAdminPanel({ password }: { password: string }) {
     const all = {
       title: form.title.trim(),
       description: form.description.trim() || null,
-      // The picker gives local time; the server stores UTC. Converting here
+      // The boxes are village time; the server stores UTC. Converting here
       // keeps every other reader working in one timezone.
-      startsAt: form.startsAt ? new Date(form.startsAt).toISOString() : "",
-      endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : null,
+      startsAt: form.startsAt ? fromBox(form.startsAt, timezone) : "",
+      endsAt: form.endsAt ? fromBox(form.endsAt, timezone) : null,
       locationText: form.locationText.trim() || null,
       structureKeys: keys,
       // Blank means uncapped. "" would be read as a number by a less careful
@@ -360,8 +377,8 @@ export default function EventsAdminPanel({ password }: { password: string }) {
     setForm({
       title: g.title,
       description: g.description ?? "",
-      startsAt: toLocalInput(g.startsAt),
-      endsAt: toLocalInput(g.endsAt),
+      startsAt: toBox(g.startsAt, timezone),
+      endsAt: toBox(g.endsAt, timezone),
       locationText: g.locationText ?? "",
       structureKeys: g.structureKeys.join(", "),
       capacity: g.capacity === null ? "" : String(g.capacity),
@@ -475,13 +492,15 @@ export default function EventsAdminPanel({ password }: { password: string }) {
     admin: t({ message: "Admin", context: "EventsAdminPanel, who sees a gathering" }),
     public: t({ message: "Public", context: "EventsAdminPanel, who sees a gathering" }),
   };
-  const field = (label: string, key: keyof Form, type = "text", placeholder = "") => (
+  const field = (label: string, key: keyof Form, type = "text", placeholder = "", hint = "") => (
     <div>
       <label className="block text-xs font-medium text-muted-foreground mb-1" htmlFor={`ev-${key}`}>{label}</label>
       <input id={`ev-${key}`} type={type} value={String(form[key])} placeholder={placeholder}
         onChange={(e) => setForm({ ...form, [key]: e.target.value })} className={input} />
+      {hint && <p className="text-xs text-muted-foreground mt-0.5">{hint}</p>}
     </div>
   );
+  const villageTime = timezone && zoneNote(timezone);
 
   if (events === null) return <div className="text-center py-12 text-muted-foreground"><Trans context="EventsAdminPanel, div">Loading...</Trans></div>;
 
@@ -528,8 +547,8 @@ export default function EventsAdminPanel({ password }: { password: string }) {
         <div className="grid md:grid-cols-2 gap-4 mb-4">
           {field(t({ message: "Title", context: "EventsAdminPanel, gathering form, title box label" }), "title", "text", t({ message: "Harvest work party", context: "EventsAdminPanel, gathering form, title box example" }))}
           {field(t({ message: "Where (in words)", context: "EventsAdminPanel, gathering form, place box label" }), "locationText", "text", t({ message: "The greenhouse", context: "EventsAdminPanel, gathering form, place box example" }))}
-          {field(t({ message: "Starts", context: "EventsAdminPanel, gathering form, start box label" }), "startsAt", "datetime-local")}
-          {field(t({ message: "Ends (optional)", context: "EventsAdminPanel, gathering form, end box label" }), "endsAt", "datetime-local")}
+          {field(t({ message: "Starts", context: "EventsAdminPanel, gathering form, start box label" }), "startsAt", "datetime-local", "", villageTime)}
+          {field(t({ message: "Ends (optional)", context: "EventsAdminPanel, gathering form, end box label" }), "endsAt", "datetime-local", "", villageTime)}
           <div>
             <label className="block text-xs font-medium text-muted-foreground mb-1" htmlFor="ev-capacity">
               <Trans context="EventsAdminPanel, label">Capacity
@@ -662,7 +681,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
               <li key={`approve:${g.id}`} className="flex items-center justify-between gap-2 text-sm">
                 <span className="min-w-0 truncate text-foreground">
                   {g.title}
-                  <span className="text-xs text-muted-foreground"> {new Date(g.startsAt).toLocaleString()}</span>
+                  <span className="text-xs text-muted-foreground"> {new Date(g.startsAt).toLocaleString(undefined, { timeZone: timezone || undefined })}</span>
                 </span>
                 <span className="flex items-center gap-1.5 shrink-0">
                   <button onClick={() => setStatus(g, "scheduled")}
