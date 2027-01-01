@@ -14,8 +14,9 @@
  *
  * Every read here is keyed on the one person, and every write the erasure uses
  * is a DELETE keyed on them, so a second run matches nothing. That is its
- * idempotency rule (server/lib/erasure.ts), kept by shape. `revertSeat` is the
- * one write that is `rsvp()`'s own (server/lib/gatherings.ts).
+ * idempotency rule (server/lib/erasure.ts), kept by shape. `revertSeat` and
+ * `closeGathering` are the two writes that are a gathering's own
+ * (server/lib/gatherings.ts).
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import type { RsvpStatus } from "../../shared/gatherings";
@@ -79,6 +80,16 @@ export async function lockGathering(conn: PoolConnection, eventId: string): Prom
   const r = rows[0];
   if (!r) return null;
   return { startsAt: dateOrNull(r.starts_at), endsAt: dateOrNull(r.ends_at), recurrence: r.recurrence ?? null };
+}
+
+/**
+ * Close a gathering that is about to be removed. The statement takes the row
+ * lock every seat path takes first, so an answer already inside it is finished
+ * before this lands, and one that comes after reads a gathering that is off.
+ * A second run writes the same thing.
+ */
+export async function closeGathering(pool: Pool, eventId: string): Promise<void> {
+  await pool.query("UPDATE events SET status = 'cancelled' WHERE id = ?", [eventId]);
 }
 
 /**

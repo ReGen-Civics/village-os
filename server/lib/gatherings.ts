@@ -50,7 +50,7 @@ import { chargeForPlace, heldSeatValue, refundAllPlaces, refundPlace, seatCharge
 // Village Comms: the one door to the email system. Every call fires after the
 // change it reports is written, and never throws (server/lib/commsSink.ts).
 import { commsSink } from "./commsSink";
-import { lockGathering, revertSeat, type EarlierAnswer } from "../repos/eventPlaces";
+import { closeGathering, lockGathering, revertSeat, type EarlierAnswer } from "../repos/eventPlaces";
 import { forgetWindowMail, meetMeWindowIdsOf } from "../repos/meetMeWindows";
 import { gatheringTriggers } from "../../shared/comms/contracts";
 
@@ -360,7 +360,7 @@ export async function deleteGathering(pool: Pool, id: string): Promise<boolean> 
 }
 
 /**
- * Every row a gathering holds, refunded and then deleted, and nobody told.
+ * Every row a gathering holds, closed, refunded and then deleted, and nobody told.
  *
  * The half of `deleteGathering` that is about ROWS, split out so the erasure's
  * meet-me step (below) frees a window the way the event rules free any
@@ -369,23 +369,26 @@ export async function deleteGathering(pool: Pool, id: string): Promise<boolean> 
  */
 async function removeGatheringRows(pool: Pool, id: string, reason: string): Promise<boolean> {
   /*
-   * 0092: REFUND BEFORE ANYTHING IS DELETED.
+   * 0092: CLOSED FIRST, THEN REFUNDED, THEN DELETED.
    *
-   * This function used to say "there is no ledger value here to preserve", and
-   * that was true right up until a seat cost credits. Deleting the rows first
-   * would destroy the only record of who was owed what, and the ledger legs
-   * would sit in escrow pointing at an event id that no longer resolves.
+   * Closed under its own row lock, so the fees read next are the fees of every
+   * answer there is going to be. The charge rows say who is owed what, so the
+   * refund runs on them before they go, and a crash anywhere in between leaves
+   * a cancelled gathering that can be removed again, and rows a retry can still
+   * refund from.
    *
-   * The refund runs first and the charge rows go last, so a crash anywhere in
-   * between leaves rows that a retry can still refund from.
+   * A fee still on its way at that moment is returned by the call that posts
+   * it, from the charge it holds in memory (`keepFee`).
    */
+  await closeGathering(pool, id);
   await refundAllPlaces(pool, id, reason);
   // RSVPs go with it. They are answers to a question that no longer exists.
   // The queue and the slots (0088) are answers of the same kind and go the
-  // same way, and the seat charges follow now that they are settled: the
-  // ledger keeps the history of what moved, which is the book that matters.
+  // same way, and the seat charges follow once they are settled: the ledger
+  // keeps the history of what moved, which is the book that matters. A charge
+  // still held has a fee on its way, so its row stays for the call that posts it.
   await pool.query("DELETE FROM event_rsvps WHERE event_id = ?", [id]);
-  await pool.query("DELETE FROM event_seat_charges WHERE event_id = ?", [id]); // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
+  await pool.query("DELETE FROM event_seat_charges WHERE event_id = ? AND status <> 'held'", [id]); // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
   await pool.query("DELETE FROM event_waitlist WHERE event_id = ?", [id]);
   await pool.query("DELETE ss FROM event_slot_signups ss JOIN event_slots s ON s.id = ss.slot_id WHERE s.event_id = ?", [id]);
   await pool.query("DELETE FROM event_slots WHERE event_id = ?", [id]);

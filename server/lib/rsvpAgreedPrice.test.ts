@@ -33,7 +33,7 @@ import { joinWaitlist, leaveWaitlist } from "./calendarCommunity";
 import { takeSeatOrQueue } from "./comms/guests";
 import { commsSink } from "./commsSink";
 import { chargeForPlace, seatPriceSent, seatPriceShown, type SeatPrice } from "./eventSeats";
-import { rsvp, withdrawRsvp } from "./gatherings";
+import { deleteGathering, rsvp, withdrawRsvp } from "./gatherings";
 import { loadTokenRegistry } from "./ledger";
 
 const TOKENS = [
@@ -49,6 +49,8 @@ class Village {
   rsvps: Row[] = [];
   charges: Row[] = [];
   queue: Row[] = [];
+  /** Set once the gathering's row is deleted. */
+  gone = false;
   said: string[] = [];
   /** Runs after a statement was answered, as somebody else's save would. */
   after: (sql: string) => void = () => {};
@@ -88,6 +90,15 @@ class Village {
   private run(sql: string, p: any[]): any {
     const place = (rows: Row[], event: number, user: number, occ: number) => rows.filter((r) => r.event_id === p[event] && r.user_id === p[user] && r.occurrence_key === p[occ]).map((r) => ({ ...r }));
     if (sql.includes("FROM tokens")) return [TOKENS];
+    // Removing the gathering: closed, its held charges read, and then its rows, table by table.
+    if (sql === "UPDATE events SET status = 'cancelled' WHERE id = ?") { this.event.status = "cancelled"; return [{}]; }
+    if (sql === "SELECT * FROM event_seat_charges WHERE event_id = ? AND status = 'held'") return [this.charges.filter((r) => r.status === "held").map((r) => ({ ...r }))];
+    if (sql.startsWith("DELETE FROM event_seat_charges WHERE event_id = ?")) { this.charges = this.charges.filter((r) => sql.endsWith("AND status <> 'held'") && r.status === "held"); return [{}]; }
+    if (sql === "DELETE FROM event_rsvps WHERE event_id = ?") { this.rsvps = []; return [{}]; }
+    if (sql === "DELETE FROM event_waitlist WHERE event_id = ?") { this.queue = []; return [{}]; }
+    if (/^DELETE (ss )?FROM event_slot/.test(sql)) return [{}];
+    if (sql === "DELETE FROM events WHERE id = ?") { const there = !this.gone; this.gone = true; return [{ affectedRows: there ? 1 : 0 }]; }
+    if (this.gone && / FROM events /.test(sql)) return [[]];
     if (sql.startsWith("SELECT e.id FROM events e")) {
       const on = !this.event.removed_at && ["scheduled", "postponed"].includes(this.event.status);
       return [on && (place(this.rsvps, 1, 2, 3).some((r) => r.status === "going") || place(this.queue, 4, 5, 6).some((r) => !r.promoted_at && !r.left_at)) ? [{ id: p[0] }] : []];
@@ -423,6 +434,27 @@ describe("a fee is kept only for a place that still stands", () => {
     expect(await going(shown(12))).toMatchObject({ ok: false, reason: "unpaid" });
     expect(purse.left["mem:ana"]).toBe(8);
     expect(v.charges).toMatchObject([{ status: "held", charge_seq: 3 }]);
+  });
+
+  it("a gathering removed in that moment gives the fee back too, with no row left to read it from", async () => {
+    v.answer("ben", "maybe");
+    purse.before = () => deleteGathering(v.pool, "ev");
+    expect(await going(shown(12))).toEqual({ ok: false, reason: "not_open" });
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([100, 0]);
+    expect([v.gone, v.rsvps, v.charges]).toEqual([true, [], []]);
+  });
+
+  it("a gathering is closed before its fees are read, and a charge written after that keeps its row until its fee is back", async () => {
+    await going(shown(12), "ben");
+    v.after = (sql) => {
+      if (sql !== "SELECT * FROM event_seat_charges WHERE event_id = ? AND status = 'held'") return;
+      v.after = () => {};
+      expect(v.event.status).toBe("cancelled");
+      v.charges.push({ id: "sc-late", event_id: "ev", user_id: "ana", occurrence_key: "", token_type: "credits", amount: 12, status: "held", charge_seq: 1 });
+    };
+    expect(await deleteGathering(v.pool, "ev")).toBe(true);
+    expect(v.charges).toMatchObject([{ id: "sc-late", status: "held" }]);
+    expect([purse.left["mem:ben"], purse.left[ESCROW]]).toEqual([100, 0]);
   });
 
   it("a fee that never arrived is not paid out of what others put in", async () => {

@@ -252,9 +252,10 @@ finish a winner that may have crashed in between. So a retried cancel refunds
 once, and a crashed refund is completed by the next attempt rather than lost.
 Withdrawing, answering anything other than `going`, leaving the queue, the
 gathering being cancelled, and the gathering being taken back to draft all
-come through it. `deleteGathering` refunds BEFORE it deletes anything, which
-retires the "there is no ledger value here to preserve" comment it used to
-carry.
+come through it. `deleteGathering` closes the gathering under its row lock
+(`closeGathering`), so no new answer is taken, then refunds, and deletes the rows
+last. A charge row that is still held stays, and a fee that arrives after that
+is returned by the call that posted it.
 
 Money rests in `sys:event-escrow`, which is NOT a faucet, so a refund can only
 ever pay out what somebody paid in. `seatEscrowDrift` compares that account

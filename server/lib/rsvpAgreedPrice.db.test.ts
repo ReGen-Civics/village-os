@@ -12,7 +12,7 @@ import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/
 import { joinWaitlist, leaveWaitlist, setPromotionSink } from "./calendarCommunity";
 import { toLedgerUnits } from "./economy";
 import { seatChargeFor, seatEscrowDrift, seatPriceShown } from "./eventSeats";
-import { rsvp, updateGathering, withdrawRsvp } from "./gatherings";
+import { deleteGathering, rsvp, updateGathering, withdrawRsvp } from "./gatherings";
 import { CYCLE_POOL_FAUCET, balanceOf, checkLedgerInvariants, loadTokenRegistry, memberAccount, postTransfer } from "./ledger";
 
 const configured = testDbConfigured();
@@ -347,6 +347,60 @@ describe.skipIf(!configured)("a fee is kept only for a place that still stands",
     expect(await seatChargeFor(pool, "ev-back", "m-back", "")).toMatchObject({ status: "held", chargeSeq: 2 });
     expect(await leaveWaitlist(pool, "ev-back", "m-back")).toBe(true);
     expect(await credits("m-back")).toBe(100);
+  });
+
+  it("a gathering removed while a fee is on its way: that fee comes back, and so does one already held", async () => {
+    await member("m-held");
+    await member("m-way");
+    await gathering("ev-gone", 12);
+    expect((await say("ev-gone", "m-held", "going")).ok).toBe(true);
+    let removed: unknown;
+    const on = asTheFeeIsSent(async () => { removed = await deleteGathering(pool, "ev-gone"); });
+    expect(await say("ev-gone", "m-way", "going", shown(12), undefined, on)).toMatchObject({ ok: false, reason: "not_open" });
+    expect(removed).toBe(true);
+    for (const who of ["m-held", "m-way"]) {
+      expect(await credits(who)).toBe(100);
+      expect(await seatChargeFor(pool, "ev-gone", who, "")).toBeNull();
+    }
+    expect(await answers("ev-gone")).toEqual([]);
+    expect((await q("SELECT id FROM events WHERE id = 'ev-gone'"))[0]).toEqual([]);
+  });
+
+  it("a gathering is closed before its fees are read: nobody is seated after that, and a charge written after it is returned by its own call", async () => {
+    await member("m-seated");
+    await member("m-after");
+    await gathering("ev-closing", 12);
+    /** Lets one side wait for the other. */
+    const gate = () => { let open = () => {}; const passed = new Promise<void>((r) => { open = r; }); return { open, passed }; };
+    const feesRead = gate();
+    const chargeWritten = gate();
+    let removing: Promise<boolean> | null = null;
+    let after: unknown;
+    // The removal has read the fees to return, and waits there until the charge below is written.
+    const removal = watched(async (sql) => {
+      if (sql !== "SELECT * FROM event_seat_charges WHERE event_id = ? AND status = 'held'") return;
+      after = await say("ev-closing", "m-after", "going", shown(12));
+      feesRead.open();
+      await chargeWritten.passed;
+    });
+    let wrote = false;
+    let sent = false;
+    const on = watched(async (sql) => {
+      // Seated, and about to be charged.
+      if (sql === READ && !removing) { removing = deleteGathering(removal, "ev-closing"); await feesRead.passed; }
+      if (sql.startsWith("INSERT INTO event_seat_charges")) wrote = true;
+      else if (wrote && !sent && sql === CONNECTION) {
+        sent = true;
+        chargeWritten.open();
+        expect(await removing).toBe(true);
+        expect(await seatChargeFor(pool, "ev-closing", "m-seated", ""), "the row of a fee on its way stays").toMatchObject({ status: "held" });
+      }
+    });
+    expect(await say("ev-closing", "m-seated", "going", shown(12), undefined, on)).toMatchObject({ ok: false, reason: "not_open" });
+    expect(sent).toBe(true);
+    expect(after).toMatchObject({ ok: false, reason: "not_open" });
+    expect(await seatChargeFor(pool, "ev-closing", "m-seated", "")).toMatchObject({ status: "released" });
+    for (const who of ["m-seated", "m-after"]) expect(await credits(who)).toBe(100);
   });
 
   it("a fee that never arrived is not paid out of what others put in", async () => {
