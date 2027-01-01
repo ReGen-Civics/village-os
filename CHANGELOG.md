@@ -54,6 +54,7 @@ Answers guests give by email reach the camp's list, the invitation stops by itse
 - **Closing an account takes its addresses off the village's outside email list too.** If that list gives no answer, it is tried again until it does.
 - **The download of your own data takes in an address once it is confirmed.** Until then the file says so, and how to confirm it.
 - **The language menu can be read in the admin's dark look.**
+- **A Yes counts when an agent asks for the same thing again right after a No.** Asked twice within one second, the newer answer could be passed over.
 - **The guides say what the founder password still opens.** After you claim your village, `ADMIN_PASSWORD` is refused at `/claim` from everybody but you, and it still opens the download of your whole village (`docs/RUNBOOK.md`, "Taking the whole village with you"). `START_HERE.md`, `AGENTS.md`, `.env.example` and the setup script's closing words say so, and say to keep it private.
 
 ### What you must do
