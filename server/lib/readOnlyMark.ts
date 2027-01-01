@@ -10,19 +10,25 @@
  * is not one to hand on. So when any write was refused before the answer went out, the answer carries
  * `x-village-write-refused`, and the connector drops that answer and points the caller at `admin_request`.
  *
- * WHY A PLAIN HEADER IS SAFE: the mark only ever takes power away, as the plain member's mark does
- * (server/lib/readAsMember.ts). Nothing may open anything on it.
+ * ONLY THIS SERVER CAN SET IT. The mark is a value made when the process starts and sent to nobody else, and every other
+ * value is no mark at all: a marked request writes nothing, the record of what was read included, so a caller must not be
+ * able to ask for one. The calls that carry it go over the loopback to this same process.
  */
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import { noteWriteRefused, readOnlyReason, runReadOnly } from "../db/readOnlyRequest";
 
 export const READ_ONLY_HEADER = "x-village-read-only";
 export const WRITE_REFUSED_HEADER = "x-village-write-refused";
 
-/** The headers that mark an internal request as one that may not write. */
+const MARK = randomBytes(32).toString("hex");
+
+/** The headers that mark an internal request as one that may not write. Never put them on a call that leaves this server. */
 export function readOnlyHeaders(): Record<string, string> {
-  return { [READ_ONLY_HEADER]: "1" };
+  return { [READ_ONLY_HEADER]: MARK };
 }
+
+const isOurs = (v: unknown): boolean => typeof v === "string" && v.length === MARK.length && timingSafeEqual(Buffer.from(v, "latin1"), Buffer.from(MARK, "latin1"));
 
 /** The same headers when the request being answered is itself marked, for a route that asks this server again; none otherwise. */
 export function carriedReadOnlyHeaders(): Record<string, string> {
@@ -42,7 +48,7 @@ export function carryWriteRefused(headers: { get(name: string): string | null } 
 /** Runs a marked request with every write refused, and marks its answer when one was. Any other request is untouched. */
 export function readOnlyMark() {
   return (req: Request, res: Response, next: NextFunction): void => {
-    if (req.headers[READ_ONLY_HEADER] === undefined) return next();
+    if (!isOurs(req.headers[READ_ONLY_HEADER])) return next();
     let refused = false;
     const writeHead = res.writeHead;
     res.writeHead = function (this: Response, ...args: unknown[]) {

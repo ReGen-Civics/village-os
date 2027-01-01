@@ -71,6 +71,14 @@ describe("a read that only reads", () => {
     expect([r.status, writeWasRefused(r.headers), await r.json()]).toEqual([200, false, { marked: true }]);
   });
 
+  it("is set by this server alone: the same header from a caller changes nothing, and the record is written", async () => {
+    for (const value of ["1", "", "true", "0".repeat(64), "é".repeat(64), `${readOnlyHeaders()["x-village-read-only"]}0`]) {
+      ran.length = 0;
+      const r = await fetch(`${base}/swallows`, { headers: { "x-village-read-only": Buffer.from(value, "utf8").toString("latin1") } }); // module-review-ok: this suite's own loopback server, not an outbound call
+      expect([value, r.status, writeWasRefused(r.headers), writes().length]).toEqual([value, 200, false, 1]);
+    }
+  });
+
   it("stops a handler that writes and says so, for GET and for HEAD, also when the handler answers anyway", async () => {
     for (const method of ["GET", "HEAD"]) {
       for (const p of ["/writes", "/swallows"]) {
