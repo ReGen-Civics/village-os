@@ -1054,6 +1054,16 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const form = await call("GET", `/api/open-proposals/form?link=${encodeURIComponent(token)}`, undefined, null);
       expect(form.status).toBe(200);
       expect(form.body.open).toBe(true);
+      // Sent through that link and confirmed, the full answers are on the desk, and the conversation is as it was.
+      const from = state.sent.length;
+      const whole = await call("POST", "/api/open-proposals", { link: token, name: "Rowan Field", email: "talk@example.test", why: "The gate is always shut.", aim: "The gate opens at dawn.", roles: [{ roleId: gate, note: "" }] }, null);
+      expect(whole.status, JSON.stringify(whole.body)).toBe(200);
+      const confirmMail = state.sent[from];
+      expect((await call("POST", "/api/open-proposals/confirm", { token: tokenOf(confirmMail) }, null)).status).toBe(200);
+      const wholeId = confirmMail.idempotencyKey.split(":")[1];
+      expect((await page(wholeId, FOUNDER.id)).body.proposal).toMatchObject({ kind: null, you: { mayAdopt: true } });
+      expect((await readOpenProposal(pool, wholeId))?.body.aim).toBe("The gate opens at dawn.");
+      expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
       // CONTROL: a full application makes no such link.
       const full = await confirmed("fullapp@example.test");
       expect((await call("POST", fullProposalLinkPath(full.id), {}, FOUNDER.id)).status).toBe(409);
