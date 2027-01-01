@@ -44,8 +44,8 @@ import {
   listCalendarItems,
   type CalendarViewer,
 } from "./calendar";
-import { firePromotionSink, promoteForCapacityChange, promoteWaitlist } from "./calendarCommunity";
-import { chargeForPlace, heldSeatValue, refundAllPlaces, refundPlace, type SeatPrice } from "./eventSeats";
+import { firePromotionSink, promoteForCapacityChange, promoteWaitlist, type PromotedEntry } from "./calendarCommunity";
+import { chargeForPlace, heldSeatValue, refundAllPlaces, refundPlace, seatChargeFor, type SeatPrice } from "./eventSeats";
 // Village Comms: the one door to the email system. Every call fires after the
 // change it reports is written, and never throws (server/lib/commsSink.ts).
 import { commsSink } from "./commsSink";
@@ -431,6 +431,51 @@ export type RsvpOutcome =
    */
   | { ok: false; reason: "not_found" | "not_open" | "full" | "unpaid" | "price_changed"; message?: string };
 
+/** An answer as it stood before a call changed it: every field of the row that the call writes over. */
+interface EarlierAnswer { status: RsvpStatus; idempotencyKey: string; updatedAt: Date }
+
+/**
+ * A refused fee gives the seat back, and the member's answer is what it was before the call: an earlier maybe or declined stands with
+ * its own key and time, and where there was no answer there is no row.
+ *
+ * The same events-row lock as every other seat path, and the queue is served inside it, so somebody who started waiting while the seat
+ * was taken gets it. An answer that is no longer `going`, or a place somebody has paid for since, was made by another call and stands.
+ *
+ * No `rsvp_changed` is fired: the answer is the one the member already had.
+ */
+async function putAnswerBack(pool: Pool, eventId: string, userId: string, occurrenceKey: string, earlier: EarlierAnswer | null): Promise<void> {
+  let promoted: PromotedEntry[] = [];
+  const conn: PoolConnection = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    await conn.query("SELECT id FROM events WHERE id = ? FOR UPDATE", [eventId]);
+    const [[mine]] = await conn.query<any[]>(
+      "SELECT id, status FROM event_rsvps WHERE event_id = ? AND user_id = ? AND occurrence_key = ?",
+      [eventId, userId, occurrenceKey],
+    );
+    const paidFor = (await seatChargeFor(conn, eventId, userId, occurrenceKey))?.status === "held";
+    if (mine?.status === "going" && !paidFor) {
+      if (earlier) {
+        // `updated_at` is named because the column moves by itself on any other write.
+        await conn.query(
+          "UPDATE event_rsvps SET status = ?, idempotency_key = ?, updated_at = ? WHERE id = ?",
+          [earlier.status, earlier.idempotencyKey, earlier.updatedAt, mine.id],
+        );
+      } else {
+        await conn.query("DELETE FROM event_rsvps WHERE id = ?", [mine.id]);
+      }
+      promoted = await promoteWaitlist(conn, eventId, occurrenceKey);
+    }
+    await conn.commit();
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+  await firePromotionSink(promoted);
+}
+
 /**
  * Answer a gathering.
  *
@@ -444,6 +489,9 @@ export type RsvpOutcome =
  *
  * Changing an answer UPDATEs the single row the unique key permits, so
  * going -> declined frees the seat and never appends a second row.
+ *
+ * A fee that is refused (`unpaid`, `price_changed`) takes nothing and leaves
+ * the answer as it was before the call (`putAnswerBack`).
  */
 export async function rsvp(
   pool: Pool,
@@ -472,7 +520,7 @@ export async function rsvp(
    * its own locks; running it while this connection still holds the events row
    * would nest one under the other.
    */
-  let seated: { occ: string; takingSeat: boolean; freedSeat: boolean; goingCount: number; duplicate: boolean } | null = null;
+  let seated: { occ: string; takingSeat: boolean; freedSeat: boolean; goingCount: number; duplicate: boolean; earlier: EarlierAnswer | null } | null = null;
   const conn: PoolConnection = await pool.getConnection();
   try {
     await conn.beginTransaction();
@@ -497,7 +545,7 @@ export async function rsvp(
     if (recurring && !occ) { await conn.rollback(); return { ok: false, reason: "not_found" }; }
 
     const [[prior]] = await conn.query<any[]>(
-      "SELECT id, status FROM event_rsvps WHERE event_id = ? AND user_id = ? AND occurrence_key = ?",
+      "SELECT id, status, idempotency_key, updated_at FROM event_rsvps WHERE event_id = ? AND user_id = ? AND occurrence_key = ?",
       [eventId, userId, occ],
     );
     const [[counts]] = await conn.query<any[]>(
@@ -538,7 +586,8 @@ export async function rsvp(
     await conn.commit();
     // Notify only once the promotion is real. Never throws.
     await firePromotionSink(promoted);
-    seated = { occ, takingSeat, freedSeat, goingCount: nextGoing, duplicate: prior?.status === wanted };
+    const earlier = prior ? { status: prior.status, idempotencyKey: prior.idempotency_key, updatedAt: prior.updated_at } : null;
+    seated = { occ, takingSeat, freedSeat, goingCount: nextGoing, duplicate: prior?.status === wanted, earlier };
   } catch (err) {
     await conn.rollback();
     throw err;
@@ -550,7 +599,7 @@ export async function rsvp(
   // this in. Stated rather than asserted away, because a `!` here would be the
   // one line that hides a future edit dropping the assignment.
   if (!seated) throw new Error("rsvp: the seat transaction closed without a result");
-  const { occ, takingSeat, freedSeat, goingCount, duplicate } = seated;
+  const { occ, takingSeat, freedSeat, goingCount, duplicate, earlier } = seated;
 
   /*
    * 0092: THE SEAT FIRST, THEN THE FEE.
@@ -575,10 +624,11 @@ export async function rsvp(
       agreed,
     );
     if (!charge.ok) {
-      // Hand the seat straight back. Compensating, never a rollback: the
-      // transaction above is committed and the queue may already have been
-      // told. withdrawRsvp takes the same lock and serves the queue again.
-      await withdrawRsvp(pool, eventId, userId, occ);
+      // Hand the seat straight back, and leave the answer as it was.
+      // Compensating, never a rollback: the transaction above is committed and
+      // the queue may already have been told. This takes the same lock and
+      // serves the queue again.
+      await putAnswerBack(pool, eventId, userId, occ, earlier);
       return { ok: false, reason: charge.reason ?? "unpaid", message: charge.error };
     }
     // Only now that the place is paid for: a refused fee hands the seat back above.

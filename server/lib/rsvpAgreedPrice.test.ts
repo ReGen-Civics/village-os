@@ -209,6 +209,80 @@ describe("an answer that takes no fee never asks about one", () => {
   });
 });
 
+describe("a refused fee leaves the answer as it was", () => {
+  const refusals = [["unpaid", "cai", undefined], ["price_changed", "ana", { seatPrice: 5, seatToken: "credits" }]] as const;
+
+  it.each(refusals)("%s: an earlier maybe or declined stands with its own fields", async (reason, who, agreed) => {
+    for (const status of ["maybe", "declined"]) {
+      v = new Village();
+      told = [];
+      v.answer(who, status);
+      const before = { ...v.of(who)! };
+      expect(await going(agreed && seatPriceShown(agreed), who)).toMatchObject({ ok: false, reason });
+      expect(v.rsvps).toEqual([before]);
+      expect(v.charges).toEqual([]);
+      expect(told, "the answer did not change, so nothing is said about it").toEqual([]);
+    }
+    expect(purse.posts).toEqual([]);
+  });
+
+  it.each(refusals)("%s: no row is left where there was none", async (reason, who, agreed) => {
+    expect(await going(agreed && seatPriceShown(agreed), who)).toMatchObject({ ok: false, reason });
+    expect(v.rsvps).toEqual([]);
+    expect(told).toEqual([]);
+  });
+
+  it("one evening of a series goes back to its own answer, and the other evenings are not touched", async () => {
+    v.event.recurrence = JSON.stringify({ freq: "weekly", byWeekday: [5] });
+    v.answer("ana", "maybe", { occurrence_key: "2027-01-08" });
+    v.answer("ana", "declined", { occurrence_key: "2027-01-15" });
+    const before = v.rsvps.map((r) => ({ ...r }));
+    expect(await going(shown(5), "ana", "2027-01-08")).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(await going(shown(5), "ana", "2027-01-22")).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(v.rsvps).toEqual(before);
+  });
+
+  it("the seat goes to somebody who started waiting for it meanwhile, and only they are told", async () => {
+    v.event.capacity = 1;
+    v.answer("cai", "maybe");
+    const before = { ...v.of("cai")! };
+    let queued = false;
+    v.after = (sql) => {
+      if (queued || !sql.startsWith("SELECT seat_price")) return;
+      queued = true;
+      expect(v.of("cai")?.status).toBe("going");
+      v.line("ben");
+    };
+    expect(await going(undefined, "cai")).toMatchObject({ ok: false, reason: "unpaid" });
+    expect(v.of("cai")).toEqual(before);
+    expect(v.of("ben")?.status).toBe("going");
+    expect(told).toEqual(["waitlist_promoted ben"]);
+  });
+
+  it("an answer the member gave meanwhile stands, and so does a place they paid for", async () => {
+    v.answer("cai", "maybe");
+    v.after = (sql) => { if (sql.startsWith("SELECT seat_price")) v.of("cai") && (v.rsvps[0].status = "declined"); };
+    expect(await going(undefined, "cai")).toMatchObject({ ok: false, reason: "unpaid" });
+    expect(v.of("cai")?.status).toBe("declined");
+
+    v = new Village();
+    v.answer("ana", "maybe");
+    v.after = (sql) => {
+      if (!sql.startsWith("SELECT id FROM events")) return;
+      v.charges.push({ id: "sc-2", event_id: "ev", user_id: "ana", occurrence_key: "", token_type: "credits", amount: 12, status: "held", charge_seq: 1 });
+    };
+    expect(await going(shown(5))).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(v.of("ana")?.status).toBe("going");
+  });
+
+  it("nothing is written for an answer that was taken off the calendar with its gathering", async () => {
+    v.answer("cai", "maybe");
+    v.after = (sql) => { if (sql.startsWith("SELECT seat_price")) v.rsvps = []; };
+    expect(await going(undefined, "cai")).toMatchObject({ ok: false, reason: "unpaid" });
+    expect(v.rsvps).toEqual([]);
+  });
+});
+
 describe("chargeForPlace on its own", () => {
   it("a place asked for without an agreed price is charged as it is, and a refused post carries no reason", async () => {
     expect(await chargeForPlace(v.pool, "ev", "ana", "", "Queue place")).toMatchObject({ ok: true, charged: 12 });

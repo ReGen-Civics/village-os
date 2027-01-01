@@ -178,7 +178,7 @@ export const sameSeatPrice = (a: SeatPrice | null, b: SeatPrice | null): boolean
   a?.amount === b?.amount && a?.tokenType === b?.tokenType;
 
 export async function seatChargeFor(
-  pool: Pool,
+  pool: Pool | PoolConnection,
   eventId: string,
   userId: string,
   occurrenceKey: string,

@@ -500,6 +500,13 @@ describe.skipIf(!DB_CONFIGURED)("your agent over HTTP", () => {
     // A maybe takes nothing, so its yes needs no price.
     expect((await yes(maybe, {})).status).toBe(200);
     expect(await answers()).toEqual(["maybe"]);
+    // A yes her balance does not cover leaves that maybe standing, and the draft waiting.
+    await priceIt(5000);
+    const short = await yes(going, { price: named(5000) });
+    expect([short.status, short.json.reason], short.text).toEqual([409, "unpaid"]);
+    expect(await answers()).toEqual(["maybe"]);
+    expect(await read(going)).toMatchObject({ status: "proposed" });
+    await priceIt(20);
     // Her yes to the price as it is takes exactly that, and the draft is decided.
     const done = await yes(going, { price: named(20) });
     expect(done.status, done.text).toBe(200);

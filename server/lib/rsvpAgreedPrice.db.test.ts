@@ -9,7 +9,7 @@ import type { Pool } from "mysql2/promise";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { RsvpStatus } from "../../shared/gatherings";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
-import { joinWaitlist } from "./calendarCommunity";
+import { joinWaitlist, setPromotionSink } from "./calendarCommunity";
 import { toLedgerUnits } from "./economy";
 import { seatChargeFor, seatEscrowDrift, seatPriceShown } from "./eventSeats";
 import { rsvp } from "./gatherings";
@@ -164,6 +164,115 @@ describe.skipIf(!configured)("the price agreed to, and the price at the yes", ()
     await priceIt("ev-plain", 20);
     expect(await say("ev-plain", "m-plain", "going")).toMatchObject({ ok: true, charged: units(20) });
     expect(await credits("m-plain")).toBe(80);
+  });
+});
+
+describe.skipIf(!configured)("a refused fee leaves the answer as it was", () => {
+  /** One person's rows at one gathering, every column, times as text. */
+  const rowsOf = async (eventId: string, userId: string) =>
+    (await q("SELECT id, status, idempotency_key, occurrence_key, CAST(created_at AS CHAR) AS created_at, CAST(updated_at AS CHAR) AS updated_at FROM event_rsvps WHERE event_id = ? AND user_id = ? ORDER BY occurrence_key", [eventId, userId]))[0];
+  /** An earlier answer, given last month, so a row that was written again shows it. */
+  const earlier = async (eventId: string, userId: string, status: RsvpStatus, occ?: string) => {
+    expect((await rsvp(pool, eventId, userId, status, `first:${eventId}:${userId}:${occ ?? ""}`, occ)).ok).toBe(true);
+    await q("UPDATE event_rsvps SET created_at = '2026-11-01 08:00:00', updated_at = '2026-11-02 09:30:00' WHERE event_id = ? AND user_id = ? AND occurrence_key = ?", [eventId, userId, occ ?? ""]);
+    return rowsOf(eventId, userId);
+  };
+
+  it.each(["maybe", "declined"] as const)("an earlier %s stands with its own fields, when the balance is short and when the price is another one", async (status) => {
+    const who = `m-was-${status}`;
+    const ev = `ev-was-${status}`;
+    await member(who, 10);
+    await gathering(ev, 12);
+    const before = await earlier(ev, who, status);
+    expect(before).toMatchObject([{ status, updated_at: "2026-11-02 09:30:00" }]);
+    expect(await say(ev, who, "going")).toMatchObject({ ok: false, reason: "unpaid" });
+    expect(await rowsOf(ev, who)).toEqual(before);
+    expect(await say(ev, who, "going", shown(7))).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(await rowsOf(ev, who)).toEqual(before);
+    expect(await credits(who)).toBe(10);
+    expect(await seatChargeFor(pool, ev, who, "")).toBeNull();
+    // And once the fee is one they can pay, the same row becomes their seat.
+    await priceIt(ev, 9);
+    expect(await say(ev, who, "going", shown(9))).toMatchObject({ ok: true, charged: units(9) });
+    expect(await rowsOf(ev, who)).toMatchObject([{ id: before[0].id, status: "going" }]);
+  });
+
+  it("no row is left where there was none", async () => {
+    await member("m-never", 10);
+    await gathering("ev-never", 12);
+    expect(await say("ev-never", "m-never", "going")).toMatchObject({ ok: false, reason: "unpaid" });
+    expect(await say("ev-never", "m-never", "going", shown(7))).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(await answers("ev-never")).toEqual([]);
+  });
+
+  it("one evening of a series goes back to its own answer, beside a place held on another evening", async () => {
+    await member("m-evenings", 10);
+    await gathering("ev-evenings", 8, { recurrence: { freq: "weekly", byWeekday: [5] } });
+    expect((await say("ev-evenings", "m-evenings", "going", shown(8), "2027-01-15")).ok).toBe(true);
+    await earlier("ev-evenings", "m-evenings", "maybe", "2027-01-08");
+    const before = await rowsOf("ev-evenings", "m-evenings");
+    expect(await say("ev-evenings", "m-evenings", "going", shown(8), "2027-01-08")).toMatchObject({ ok: false, reason: "unpaid" });
+    expect(await say("ev-evenings", "m-evenings", "going", shown(3), "2027-01-08")).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(await say("ev-evenings", "m-evenings", "going", shown(3), "2027-01-22")).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(await rowsOf("ev-evenings", "m-evenings")).toEqual(before);
+    expect(await seatChargeFor(pool, "ev-evenings", "m-evenings", "2027-01-15")).toMatchObject({ status: "held" });
+    expect(await credits("m-evenings")).toBe(2);
+  });
+
+  it("the last seat, given back, goes to somebody who queued for it meanwhile, with the fee they paid to queue", async () => {
+    await member("m-brief", 10);
+    await member("m-next");
+    await gathering("ev-brief", 12, { capacity: 1 });
+    const before = await earlier("ev-brief", "m-brief", "maybe");
+    const told: string[] = [];
+    setPromotionSink(async (people) => void told.push(...people.map((p) => p.userId)));
+    let queued: unknown = null;
+    const on = watched(async (sql) => {
+      if (sql !== READ || queued) return;
+      queued = {};
+      queued = await joinWaitlist(pool, "ev-brief", "m-next");
+    });
+    try {
+      expect(await say("ev-brief", "m-brief", "going", undefined, undefined, on)).toMatchObject({ ok: false, reason: "unpaid" });
+    } finally {
+      setPromotionSink(null);
+    }
+    expect(queued).toMatchObject({ ok: true, position: 1, charged: units(12) });
+    expect(await rowsOf("ev-brief", "m-brief")).toEqual(before);
+    expect(await answers("ev-brief")).toEqual(["m-brief maybe", "m-next going"]);
+    expect(told).toEqual(["m-next"]);
+    expect(await credits("m-next")).toBe(88);
+    expect(await seatChargeFor(pool, "ev-brief", "m-next", "")).toMatchObject({ status: "held", amount: units(12) });
+  });
+
+  it("two people at once for one seat, one of them short: the room is never over, and the short one's maybe stands", async () => {
+    await member("m-short", 10);
+    await member("m-able");
+    await gathering("ev-pair", 12, { capacity: 1 });
+    const before = await earlier("ev-pair", "m-short", "maybe");
+    const [short, able] = await Promise.all([say("ev-pair", "m-short", "going", shown(12)), say("ev-pair", "m-able", "going", shown(12))]);
+    // Whoever reached the gathering's row first held the seat while they were asked for the fee.
+    expect(short.ok).toBe(false);
+    expect(["unpaid", "full"]).toContain(!short.ok && short.reason);
+    if (!able.ok) expect(able.reason).toBe("full");
+    expect(await rowsOf("ev-pair", "m-short")).toEqual(before);
+    expect(await answers("ev-pair")).toEqual(able.ok ? ["m-able going", "m-short maybe"] : ["m-short maybe"]);
+    expect(await credits("m-able")).toBe(able.ok ? 88 : 100);
+    // The seat is free or paid for, so the next answer hears the truth of it.
+    const next = await say("ev-pair", "m-able", "going", shown(12));
+    expect(next).toMatchObject({ ok: true });
+    expect(await credits("m-able")).toBe(88);
+  });
+
+  it("two people at once, both for a price that moved: neither is seated and the room is empty", async () => {
+    await member("m-pa");
+    await member("m-pb");
+    await gathering("ev-moved", 20, { capacity: 1 });
+    await earlier("ev-moved", "m-pa", "declined");
+    const both = await Promise.all(["m-pa", "m-pb"].map((who) => say("ev-moved", who, "going", shown(12))));
+    for (const o of both) expect(["price_changed", "full"]).toContain(!o.ok && o.reason);
+    expect(await answers("ev-moved")).toEqual(["m-pa declined"]);
+    expect(await say("ev-moved", "m-pb", "going", shown(20))).toMatchObject({ ok: true, goingCount: 1 });
   });
 });
 

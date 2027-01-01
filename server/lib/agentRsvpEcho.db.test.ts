@@ -119,14 +119,14 @@ describe.skipIf(!configured)("the price the echo names is the price the answer t
     expect(await held("m-full")).toBe(toLedgerUnits(TOKEN, 100));
   });
 
-  it("a price the balance does not cover takes nothing, and the earlier maybe is gone, as the OpenAPI file says", async () => {
+  it("a price the balance does not cover takes nothing, and the earlier maybe stands, as the OpenAPI file says", async () => {
     await member("m-short");
     await gathering("ev-dear", 500);
     expect(await toldAndTaken("ev-dear", "m-short", "maybe")).toEqual({ told: null, taken: 0 });
     expect(await rsvp(pool, "ev-dear", "m-short", "going")).toMatchObject({ ok: false, reason: "unpaid" });
     expect(await held("m-short")).toBe(toLedgerUnits(TOKEN, 100));
     const [answers] = await pool.query<any[]>("SELECT status FROM event_rsvps WHERE event_id = 'ev-dear'"); // module-review-ok: reading the scratch schema this suite provisioned
-    expect(answers).toEqual([]);
+    expect(answers.map((a) => a.status)).toEqual(["maybe"]);
   });
 
   it("names each evening of a weekly gathering on its own", async () => {

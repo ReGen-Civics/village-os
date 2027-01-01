@@ -224,6 +224,15 @@ refused fee COMPENSATES by handing the seat straight back. Charging first
 would leave a crash between the two with a member paid for a seat they do not
 have; this way a crash leaves a free seat, which somebody can see and fix.
 
+**A refused fee leaves the member's answer as it was before the call.** When
+the balance does not cover the fee (`unpaid`) or the price is another one
+(`price_changed`), an earlier maybe or declined stands with its own key and
+time, and where there was no answer there is no row (`putAnswerBack`,
+`server/lib/gatherings.ts`). The seat goes back under the gathering's row lock
+and the queue is served in the same transaction. Nothing is said to comms about
+the member, because their answer did not change. This holds at every door, since
+every door goes through `rsvp()`.
+
 **Every exit refunds, idempotently at two layers.** An atomic claim on
 `event_seat_charges` decides the terminal exactly once; the keyed ledger leg
 posts whether or not this caller won the claim, because the loser's job is to
