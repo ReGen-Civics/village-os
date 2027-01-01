@@ -65,6 +65,7 @@ If anybody who no longer runs your village has seen `ADMIN_PASSWORD`, change it.
 ### Does it touch your data
 
 No. No migration, and going back one release is safe.
+- **An agent you gave a token is told the price of a gathering before it asks for your yes.** When an agent holding a token you made on your Nest page answers a gathering for you, and the gathering has a price, what it is given to read back to you first now names the amount, in the village's own credits. Your yes is for that price: if the gathering gets a price, or another price, before you answer, nothing is taken and you are asked again. A place you already hold costs nothing more, and a free gathering is answered as before.
 
 ---
 
