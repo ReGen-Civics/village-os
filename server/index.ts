@@ -400,6 +400,8 @@ import { emailInvoiceToSera } from "./lib/invoiceMail";
 import { register as registerRewardMomentRoutes } from "./routes/rewardMoment";
 import { claimsAnnouncedHere } from "./lib/rewardMoment";
 import { feedOrigin as feedOriginOf, feedUidHost } from "./lib/feedOrigin";
+import { requestOrigin } from "./lib/requestOrigin";
+import { requestScheme } from "./lib/requestScheme";
 import { register as registerSeasonSummaryRoutes } from "./routes/seasonSummary";
 import { register as registerModuleLibraryRoutes, moduleChangeReaders, founderAdoptable, founderHeldVoteProblem, plantingDoor } from "./routes/moduleLibrary";
 import { tellSwitchHolders } from "./lib/moduleSwitchNotice";
@@ -4212,10 +4214,8 @@ let observedOrigin = "";
 const HOST_SHAPE = /^(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*|\[[0-9A-Fa-f:.]+\])(?::\d{1,5})?$/;
 function rememberDeploymentOrigin(req: express.Request): void {
   if (observedOrigin) return;
-  const said = String(req.headers["x-forwarded-proto"] ?? req.protocol ?? "https").split(",")[0].trim().toLowerCase();
-  const proto = said === "http" || said === "https" ? said : "https";
   const host = String(req.headers.host ?? "").trim();
-  if (host && HOST_SHAPE.test(host)) observedOrigin = `${proto}://${host}`;
+  if (host && HOST_SHAPE.test(host)) observedOrigin = `${requestScheme(req)}://${host}`;
 }
 let warnedNoOrigin = false;
 function deploymentOrigin(): string {
@@ -26020,21 +26020,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   // The responsive bottom bar: visits counted per page per day with no person, and the village's most visited pages (server/routes/navBar.ts).
   registerNavBarRoutes(app, { getPool, authedUser, isAdmin, overLimit, connectionKey: clientIp, boolVar, numberVar, stringVar, countVisit, visitTotals, visitTotalsBetween, firstVisitDay, readDoc: (p, k) => readConfigDocument(p, k), writeDoc: (p, k, doc) => writeConfigDocument(p, k, doc), now: () => new Date(), fixedRoutes: (() => { let set: ReadonlySet<string> | null = null; return () => (set ??= (() => { try { return new Set((JSON.parse(fs.readFileSync(path.resolve(staticPath, "..", "client-routes.json"), "utf8")).patterns as string[]).filter((p) => !/[:*]/.test(p))); } catch { return new Set<string>(); } })()); })() });
 
-  /*
-   * The address this request came in on. The shell and everything beside it
-   * goes byte for byte to every deployment, so no village's address can be
-   * baked in: the crawler's files (server/routes/searchEngines.ts) and the
-   * share tags below take it from here.
-   */
-  const requestOrigin = (req: express.Request): string => {
-    const proto = String(req.headers["x-forwarded-proto"] ?? req.protocol ?? "https")
-      .split(",")[0].trim();
-    // The Host header, never X-Forwarded-Host, which the caller writes and a
-    // cache in front could keep (R108; rememberDeploymentOrigin has the detail).
-    const host = String(req.headers.host ?? "").trim();
-    return host ? `${proto}://${host}` : "";
-  };
-
+  // The crawler's files and the share tags below name the address each request came in on (server/lib/requestOrigin.ts).
   registerSearchEngineRoutes(app, { origin: requestOrigin });
 
   /*
