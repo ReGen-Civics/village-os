@@ -762,6 +762,12 @@ const SMALL_GROUP_NEVER = /components[\\/](?:voice|companion|companionWelcome)[\
  */
 const TEXT_BOX_STANDARD = /client[\\/]src[\\/]components[\\/]form[\\/](?:GrowingTextField|LazyMic|spoken|growRoom|fieldName)\.tsx?$/;
 
+/**
+ * Two small drawings of the circles' chart that only the chart's own page draws. In "smallui" every member's page fetched them,
+ * and the file stood 370 bytes into a block of its own; left out of it, they ride in the chart's file (31 Dec 2026).
+ */
+const CHART_ONLY = /components[\\/]power[\\/](?:TermMarkers|CapacityArc)\.tsx$/;
+
 type ModuleInfoOf = (id: string) => { code?: string | null; importers: readonly string[]; importedIds: readonly string[]; dynamicallyImportedIds?: readonly string[] } | null;
 /** A module a shared component group may take: never the Treasury's or Admin's pieces, and never a door to one (client/src/lib/privilegedChunks.ts). */
 const groupable = (id: string, info: ModuleInfoOf): boolean => mayJoinSharedGroup(id) && !opensPrivileged(info(id)?.dynamicallyImportedIds ?? []);
@@ -792,6 +798,7 @@ function smallGroupOf(id: string, info: ModuleInfoOf, eager: Set<string>, key: R
     !eager.has(id) &&
     !key.has(id) &&
     !SMALL_GROUP_NEVER.test(id) &&
+    !CHART_ONLY.test(id) &&
     groupable(id, info) && // never the Treasury's or Admin's pieces, nor a door to one (client/src/lib/privilegedChunks.ts)
     !adminOnlyIds?.has(id) && // nor any module only an admin route reaches (adminOnlySet below)
     m.importers.length >= 2 &&
