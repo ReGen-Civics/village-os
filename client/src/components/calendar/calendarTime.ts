@@ -65,10 +65,9 @@ export function villageClock(date: Date, timeZone: string): string {
 export function villageDateLine(item: Pick<CalendarItem, "startsAt" | "endsAt" | "allDay">, timeZone: string): string {
   const start = new Date(item.startsAt);
   if (item.allDay) {
-    const end = item.endsAt ? new Date(item.endsAt) : null;
-    if (end && civilDateKey(end, timeZone) !== civilDateKey(start, timeZone)) {
-      // An all-day span ends at the midnight that opens the day after its last day.
-      const lastDay = new Date(end.getTime() - 60_000);
+    // An all-day span ends at the midnight that opens the day after its last day.
+    const lastDay = item.endsAt ? new Date(+new Date(item.endsAt) - 60_000) : start;
+    if (civilDateKey(lastDay, timeZone) > civilDateKey(start, timeZone)) {
       return `${villageDay(start, timeZone)} to ${villageDay(lastDay, timeZone)}`;
     }
     return villageDay(start, timeZone);

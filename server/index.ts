@@ -510,7 +510,7 @@ import {
   deleteGathering,
   eventsOpenState,
   getGathering,
-  listGatherings,
+  listGatherings, seriesBasesOf,
   listRsvps,
   rsvp,
   updateGathering,
@@ -12140,7 +12140,7 @@ async function startServer() {
      * "Free" option that looks like the village's only choice.
      */
     res.json({
-      events: list,
+      events: list, seriesBases: await seriesBasesOf(getPool(), list),
       timezone: villageTimezone(),
       payableTokens: allTokens()
         .filter((t) => priceRefusal(t.slug) === null)
