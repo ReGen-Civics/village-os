@@ -862,6 +862,34 @@ describe.skipIf(!DB_CONFIGURED)("the founder's agent drafts the map", () => {
     expect(config.json.scene, "the live map is untouched").toBeNull();
   });
 
+  it("follows the map module: nobody while it is off, an admin's agent in preview, as the web's map does", async () => {
+    // Ana may not draft the land, which is a 403 while the map is open (above). A 404 for her is the module's answer.
+    const closed = { error: "module_disabled", module: "map" };
+    const set = async (lifecycle: string) =>
+      expect((await call("PUT", "/api/admin/modules/map/lifecycle", { lifecycle })).status, lifecycle).toBe(200);
+    try {
+      await set("off");
+      for (const [web, agent] of [[founderToken, vat.mapMaker], [ana.token, vat.anaMap]]) {
+        const page = await call("GET", "/api/map/draft", undefined, web);
+        const brief = await call("GET", "/api/agent/v1/map", undefined, agent);
+        expect([page.status, page.json]).toEqual([404, closed]);
+        expect([brief.status, brief.json]).toEqual([404, closed]);
+      }
+      const sent = await call("POST", "/api/agent/v1/map/draft", { scene }, vat.mapMaker);
+      expect([sent.status, sent.json]).toEqual([404, closed]);
+
+      await set("preview");
+      expect((await call("GET", "/api/agent/v1/map", undefined, vat.mapMaker)).status, "an admin's agent").toBe(200);
+      const member = await call("GET", "/api/agent/v1/map", undefined, vat.anaMap);
+      expect([member.status, member.json], "a member's agent").toEqual([404, closed]);
+    } finally {
+      await set("public");
+    }
+    // Open again, the same member is refused for the power she lacks, and the founder is served.
+    expect((await call("GET", "/api/agent/v1/map", undefined, vat.anaMap)).status).toBe(403);
+    expect((await call("GET", "/api/agent/v1/map", undefined, vat.mapMaker)).status).toBe(200);
+  });
+
   it("is refused anywhere outside the agent surface, the masterplan's file included", async () => {
     const r = await call("GET", "/api/uploads/masterplan-1790000000000-abcde.pdf", undefined, vat.mapMaker);
     expect(r.status).toBe(401);
