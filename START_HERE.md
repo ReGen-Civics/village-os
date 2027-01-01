@@ -90,8 +90,13 @@ reads `healthy`. Check it at
 
 Open <http://localhost:3000/claim>. Enter your email, your name, and the
 `ADMIN_PASSWORD` from `.env`. The page gives you a link to set your own
-password; open it and choose one. You are now the village's founder, and the
-shared password stops working for everybody but you.
+password; open it and choose one. You are now the village's founder, and at
+`/claim` the shared password stops working for everybody but you.
+
+The shared password still opens one other door: the download of your whole
+village, every member's data included (`docs/RUNBOOK.md`, "Taking the whole
+village with you"). Keep it as private as `.env` itself, and change it when
+anyone who has seen it stops running the village.
 
 ### 6. Make it yours
 
