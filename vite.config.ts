@@ -1629,8 +1629,11 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
    * it, but the tooltip package's imports name the whole floating layer, so by the graph every block of it is on the first
    * page and joined "shell-libs", 45 KB nobody's first page runs. The bundler shakes them out of the tooltip; these two
    * chunks keep them for the pages that open a dialog or draw a slot.
+   * Since dialog 1.3.2 what these packages share lives in @radix-ui/utils: its aria-hidden file replaced the package of that
+   * name and only a dialog runs it, so it goes with the dialogs; the rest of it is a building block.
    */
-  if (/node_modules\/@radix-ui\/(?:primitive|react-(?:compose-refs|slot|primitive|use-layout-effect|id|presence|use-effect-event|use-controllable-state))\//.test(id)) return "radix";
+  if (/node_modules\/@radix-ui\/utils\/dist\/aria-hidden\./.test(id)) return "radix-dialog";
+  if (/node_modules\/@radix-ui\/(?:utils|react-(?:compose-refs|slot|primitive|use-layout-effect|id|presence|use-effect-event|use-controllable-state))\//.test(id)) return "radix";
   if (/node_modules\/(?:@radix-ui\/react-(?:use-callback-ref|dismissable-layer|focus-scope|focus-guards|portal|dialog|alert-dialog)|react-remove-scroll(?:-bar)?|use-callback-ref|use-sidecar|react-style-singleton|get-nonce|aria-hidden|tslib)\//.test(id)) return "radix-dialog";
   // The launch journey's five shared pieces, one file: see client/src/lib/launchPieces.ts.
   if (isLaunchPiece(id)) return LAUNCH_PIECES_CHUNK;
