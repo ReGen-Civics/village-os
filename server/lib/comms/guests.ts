@@ -82,7 +82,7 @@ import {
 import { getCalendarRow } from "../calendar";
 import { ownsItsAddress } from "../applicantAccount";
 import { joinWaitlist, leaveWaitlist } from "../calendarCommunity";
-import { rsvp, withdrawRsvp } from "../gatherings";
+import { rsvpInTurn, withdrawRsvp } from "../gatherings";
 import { boolVar } from "../variables";
 import { villageTimezone } from "../villageReaders";
 import type { ActionDescription } from "../../../shared/comms/preferences";
@@ -278,7 +278,7 @@ export async function takeSeatOrQueue(pool: Pool, eventId: string, personKey: st
   const priced: SeatOutcome = { kind: "refused", status: 409, error: isGuestKey(personKey) ? pageWords(lang).priced : pageWords(lang).pricedMember };
   if (row && row.seatPrice > 0) return priced;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const answered = await rsvp(pool, eventId, personKey, "going", undefined, occurrenceKey || undefined, null);
+    const answered = await rsvpInTurn(pool, eventId, personKey, "going", undefined, occurrenceKey || undefined, null);
     if (answered.ok) return { kind: "going" };
     if (answered.reason === "price_changed") return priced;
     if (answered.reason !== "full") return seatRefusal(answered.reason, answered.message, lang);

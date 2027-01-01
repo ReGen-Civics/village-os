@@ -223,9 +223,16 @@ describe.skipIf(!DB_CONFIGURED)("companions over HTTP", () => {
       expect((await itemRow(id)).status).toBe("open");
       expect(await answers()).toEqual([]);
     }
-    // With the price the card names, the yes goes through and takes that.
-    const done = await yes(id, { edits: { status: "going" }, price: shown }, eli.token);
-    expect(done.status, JSON.stringify(done.json)).toBe(200);
+    // Two yeses at once that the balance does not cover: both hear that, and the draft is open as it was.
+    await pool.query("UPDATE events SET seat_price = 5000 WHERE id = ?", [night]); // module-review-ok: the e2e harness standing in for the host between two calls
+    const both = (price: unknown) => Promise.all([1, 2].map(() => yes(id, { edits: { status: "going" }, price }, eli.token)));
+    for (const no of await both({ ...shown, seatPrice: 5000 })) expect([no.status, no.json.reason], JSON.stringify(no.json)).toEqual([409, "unpaid"]);
+    expect((await itemRow(id)).status).toBe("open");
+    expect(await answers()).toEqual([]);
+    await pool.query("UPDATE events SET seat_price = 12 WHERE id = ?", [night]); // module-review-ok: the e2e harness standing in for the host between two calls
+    // With the price the card names, the yes goes through and takes that, and a second one beside it hears that the draft is decided.
+    const [done, late] = (await both(shown)).sort((a, b) => a.status - b.status);
+    expect([done.status, late.status], JSON.stringify([done.json, late.json])).toEqual([200, 409]);
     expect(await answers()).toEqual(["going"]);
     const [charges] = await pool.query<any[]>("SELECT c.status, c.amount / POW(10, t.decimals) AS price FROM event_seat_charges c JOIN tokens t ON t.slug = c.token_type WHERE c.event_id = ?", [night]); // module-review-ok: the e2e harness reading its own scratch schema
     expect(charges.map((c) => [c.status, Number(c.price)])).toEqual([["held", 12]]);

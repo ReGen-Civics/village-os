@@ -40,8 +40,9 @@ import { joinWaitlist, leaveWaitlist, releasePlacesOf, setPromotionSink } from "
 import { takeSeatOrQueue } from "./comms/guests";
 import { commsSink } from "./commsSink";
 import { chargeForPlace, refundPlace, seatPriceSent, seatPriceShown, settleFinishedSeats, type SeatPrice } from "./eventSeats";
-import { deleteGathering, rsvp, withdrawRsvp } from "./gatherings";
+import { deleteGathering, rsvp, rsvpInTurn, withdrawRsvp } from "./gatherings";
 import { loadTokenRegistry } from "./ledger";
+import { confirmRsvpDraft } from "./rsvpDraftPrice";
 
 const TOKENS = [
   { slug: "credits", name: "Seeds", kind: "credit", governance: "platform", transferable: 1, decimals: 0, active: 1, is_example: 0 },
@@ -56,6 +57,8 @@ class Village {
   rsvps: Row[] = [];
   charges: Row[] = [];
   queue: Row[] = [];
+  /** How each assistant's draft was decided. */
+  drafts: Record<string, string> = {};
   /** Set once the gathering's row is deleted. */
   gone = false;
   said: string[] = [];
@@ -107,6 +110,11 @@ class Village {
     const closed = sql.match(/^UPDATE events SET status = '(\w+)' WHERE id = \?$/);
     if (closed) { this.event.status = closed[1]; return [{}]; }
     if (sql.startsWith("SELECT * FROM event_seat_charges WHERE event_id = ? AND status")) return [this.charges.filter((r) => sql.includes(`'${r.status}'`)).map((r) => ({ ...r }))];
+    if (sql.startsWith("UPDATE member_drafts SET status = ?")) {
+      if (this.drafts[p[2]] !== "proposed") return [{ affectedRows: 0 }];
+      this.drafts[p[2]] = p[0];
+      return [{ affectedRows: 1 }];
+    }
     // What an erasure reads and drops of one person.
     if (sql.startsWith("SELECT c.event_id, c.user_id")) {
       const { starts_at, ends_at, recurrence } = this.event;
@@ -878,6 +886,65 @@ describe("somebody who leaves the village gets every fee back", () => {
     expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([100, 0]);
     expect(await leave(AFTER)).toMatchObject({ answers: 0, refunded: 0 });
     expect(purse.posts).toHaveLength(2);
+  });
+});
+
+describe("two yeses at once, from two devices", () => {
+  const ESCROW = "sys:event-escrow";
+  const PRICE = { seatPrice: 12, seatToken: "credits" };
+  const draft = (user: string) => ({ id: "d1", kind: "event_rsvp" as const, status: "proposed" as const, payload: { eventId: "ev", status: "going", user } });
+  const yes = (user: string, price: unknown = PRICE) => confirmRsvpDraft(v.pool, draft(user), { id: user }, price);
+  const page = (user: string) => rsvpInTurn(v.pool, "ev", user, "going", undefined, undefined, shown(12));
+  /** The first yes is seated and its fee is about to be sent when the second one is given; `meanwhile` sees what the second has done by then. */
+  const together = async <A, B>(first: () => Promise<A>, second: () => Promise<B>, meanwhile: () => void = () => {}) => {
+    let other!: Promise<B>;
+    let heard = false;
+    purse.before = async () => {
+      other = second();
+      void other.then(() => { heard = true; }, () => { heard = true; });
+      for (let n = 0; n < 50; n++) await Promise.resolve();
+      await new Promise((r) => setTimeout(r, 5));
+      expect(heard, "the second yes waits for the first").toBe(false);
+      meanwhile();
+    };
+    const one = await first().catch((e: Error) => e);
+    return [one, await other] as const;
+  };
+  beforeEach(() => { v.drafts.d1 = "proposed"; });
+
+  it.each([
+    ["both on the draft", () => yes("cai"), () => yes("cai")],
+    ["the calendar page first, and then the draft", () => page("cai"), () => yes("cai")],
+    ["the draft first, and then the calendar page", () => yes("cai"), () => page("cai")],
+  ] as const)("%s, and the balance is short: both hear that, nobody is seated and the draft waits on", async (_how, first, second) => {
+    const short = { ok: false, reason: "unpaid", message: "This one asks for 12 Seeds and your balance does not cover it" };
+    expect(await together<unknown, unknown>(first, second)).toMatchObject([short, short]);
+    expect(v.drafts.d1).toBe("proposed");
+    expect([v.rsvps, v.charges, purse.posts]).toEqual([[], [], []]);
+  });
+
+  it("both are seated by one fee, and the draft closes once", async () => {
+    const [one, two] = await together(() => yes("ana"), () => yes("ana"), () => expect(v.drafts.d1).toBe("proposed"));
+    expect(one).toMatchObject({ ok: true, charged: 12 });
+    expect(two).toMatchObject({ ok: true, duplicate: true });
+    expect(v.drafts.d1).toBe("confirmed");
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([88, 12]);
+  });
+
+  it("when the first one throws, the second is seated by its own fee, and the draft closes on that answer", async () => {
+    const [one, two] = await together(() => yes("ana"), () => yes("ana"), () => { throw new Error("the connection dropped"); });
+    expect(one).toMatchObject({ message: "the connection dropped" });
+    expect(two).toMatchObject({ ok: true, duplicate: false, charged: 12 });
+    expect(v.drafts.d1).toBe("confirmed");
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([88, 12]);
+  });
+
+  it("a price that moved leaves the draft waiting, and so does a full room", async () => {
+    v.event.seat_price = 20;
+    expect(await yes("ana")).toEqual({ ok: false, reason: "price_changed" });
+    Object.assign(v.event, { seat_price: 12, capacity: 0 });
+    expect(await yes("ana")).toMatchObject({ ok: false, reason: "full" });
+    expect(v.drafts.d1).toBe("proposed");
   });
 });
 

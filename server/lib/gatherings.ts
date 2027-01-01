@@ -47,6 +47,7 @@ import {
 } from "./calendar";
 import { firePromotionSink, keepFee, promoteForCapacityChange, promoteWaitlist, type PromotedEntry } from "./calendarCommunity";
 import { retryLostRace } from "../db/concurrency";
+import { answerTurn } from "./inTurn";
 import { chargeForPlace, finishRefund, heldSeatValue, refundAllPlaces, releaseCharge, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
 // Village Comms: the one door to the email system. Every call fires after the
 // change it reports is written, and never throws (server/lib/commsSink.ts).
@@ -687,6 +688,15 @@ export async function rsvp(
   await finishRefund(pool, gaveUp, "You changed your answer");
   commsSink.fire({ type: "rsvp_changed", eventId, occurrenceKey: occ, personKey: userId, status: wanted });
   return { ok: true, status: wanted, goingCount, duplicate };
+}
+
+/**
+ * `rsvp()`, one at a time for each person at each gathering. A seat is taken first and paid for second, so a second yes waits until the
+ * first one's fee is decided: it then finds the place taken and paid for, or asks for the fee itself and hears the same reason. Every door
+ * a person answers through takes this one.
+ */
+export function rsvpInTurn(...args: Parameters<typeof rsvp>): Promise<RsvpOutcome> {
+  return answerTurn(args[1], args[2], () => rsvp(...args));
 }
 
 export interface RsvpRow {

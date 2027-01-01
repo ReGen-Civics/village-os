@@ -12,7 +12,9 @@ import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/
 import { joinWaitlist, leaveWaitlist, releasePlacesOf, setPromotionSink } from "./calendarCommunity";
 import { toLedgerUnits } from "./economy";
 import { refundPlace, seatChargeFor, seatEscrowDrift, seatPriceShown, settleFinishedSeats } from "./eventSeats";
-import { deleteGathering, rsvp, updateGathering, withdrawRsvp } from "./gatherings";
+import { memberDraftById, proposeMemberDraft } from "./agentProfile";
+import { deleteGathering, rsvp, rsvpInTurn, updateGathering, withdrawRsvp } from "./gatherings";
+import { confirmRsvpDraft } from "./rsvpDraftPrice";
 import { CYCLE_POOL_FAUCET, TREASURY, balanceOf, checkLedgerInvariants, loadTokenRegistry, memberAccount, postTransfer } from "./ledger";
 
 const configured = testDbConfigured();
@@ -688,6 +690,61 @@ describe.skipIf(!configured)("a finished evening keeps the fees that arrived", (
     expect(kept).toMatchObject({ settled: 1, amount: units(12) });
     expect(await credits("m-kept")).toBe(88);
     expect((await treasury()) - before).toBe(12);
+  });
+});
+
+describe.skipIf(!configured)("a draft closes as confirmed when its answer stands", () => {
+  const PRICE = { seatPrice: 12, seatToken: TOKEN };
+  const drafted = async (who: string, ev: string) => {
+    const made = await proposeMemberDraft(pool, who, "event_rsvp", { eventId: ev, status: "going" }, "assistant");
+    if (!made.ok) throw new Error(made.error);
+    return made.draft;
+  };
+  /** The first yes is seated, its charge is written and its fee is about to be sent when the second one is given. */
+  const together = async (first: (on: Pool) => Promise<unknown>, second: () => Promise<unknown>) => {
+    let wrote = false;
+    let other: Promise<unknown> | null = null;
+    let heard = false;
+    const on = watched(async (sql) => {
+      if (sql.startsWith("INSERT INTO event_seat_charges")) wrote = true;
+      else if (wrote && !other && sql === CONNECTION) {
+        other = second().finally(() => { heard = true; });
+        await new Promise((r) => setTimeout(r, 300));
+        expect(heard, "the second yes waits for the first").toBe(false);
+      }
+    });
+    const one = await first(on);
+    expect(other).not.toBeNull();
+    return [one, await other];
+  };
+
+  it("two yeses at once and a balance that is short: both hear why, nobody is seated, and the draft waits on", async () => {
+    await member("m-two-yes", 3);
+    await gathering("ev-two-yes", 12);
+    const draft = await drafted("m-two-yes", "ev-two-yes");
+    const yes = (on: Pool = pool) => confirmRsvpDraft(on, draft, { id: "m-two-yes" }, PRICE);
+    const page = () => rsvpInTurn(pool, "ev-two-yes", "m-two-yes", "going", undefined, undefined, shown(12));
+    for (const second of [() => yes(), page]) {
+      const [one, two] = (await together(yes, second)) as any[];
+      expect(one).toMatchObject({ ok: false, reason: "unpaid" });
+      expect(two).toEqual(one);
+      expect(await answers("ev-two-yes")).toEqual([]);
+      expect(await seatChargeFor(pool, "ev-two-yes", "m-two-yes", "")).toBeNull();
+      expect((await memberDraftById(pool, draft.id))?.status).toBe("proposed");
+    }
+    expect(await credits("m-two-yes")).toBe(3);
+  });
+
+  it("two yeses at once that the balance covers: one place, one fee, and the draft is confirmed", async () => {
+    await member("m-both-yes");
+    await gathering("ev-both-yes", 12);
+    const draft = await drafted("m-both-yes", "ev-both-yes");
+    const yes = (on: Pool = pool) => confirmRsvpDraft(on, draft, { id: "m-both-yes" }, PRICE);
+    const [one, two] = await together(yes, () => yes());
+    expect(one).toMatchObject({ ok: true, charged: units(12) });
+    expect(two).toMatchObject({ ok: true, duplicate: true });
+    expect(await credits("m-both-yes")).toBe(88);
+    expect(await memberDraftById(pool, draft.id)).toMatchObject({ status: "confirmed", createdRef: "ev-both-yes" });
   });
 });
 
