@@ -152,7 +152,7 @@ describe("the companions' card", () => {
     const es = item({ detail: "", payload: { eventId: "ev-1", status: "maybe" } });
     await namePricesOnCompanions(poolOf({ price: 12 }), anaEs, [{ drafts: [es] }]);
     expect(es.detail).toBe(seatPriceIfGoingSentence("es", 12, "Seeds"));
-    expect(es.detail).toBe("Si respondes que vas, el precio es 12 Seeds.");
+    expect(es.detail).toBe("Si responde que va, el precio es 12 Seeds.");
   });
 
   it("leaves a free gathering's card, a decided draft and every other kind as they are", async () => {

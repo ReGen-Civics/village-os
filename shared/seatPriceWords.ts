@@ -5,7 +5,8 @@
  * server, the agents and the tests. `Record<MailLanguage, ...>` makes a language without its sentence a type error. The amount is a whole
  * number of the village's own token and the token is named the way the village names it (the registry's name, never translated here).
  *
- * Spanish is `needs-native-review`; "precio" is es.po's own word ("Historial de precios", "Aceptar el nuevo precio").
+ * Spanish speaks in usted, as the calendar page and the letters do, and is `needs-native-review`; "precio" is es.po's own word
+ * ("Historial de precios", "Aceptar el nuevo precio").
  */
 import type { MailLanguage } from "./mailLanguage";
 
@@ -22,7 +23,7 @@ export interface NamedSeatPrice {
 
 const CHANGED: Record<MailLanguage, string> = {
   en: "The price changed, so nothing was taken. Read it as it is now, or open this page again to see it, then answer.",
-  es: "El precio cambió, así que no se tomó nada. Léelo como está ahora, o vuelve a abrir esta página para verlo, y responde.", // needs-native-review
+  es: "El precio cambió, así que no se tomó nada. Léalo como está ahora, o vuelva a abrir esta página para verlo, y responda.", // needs-native-review
 };
 
 /** What somebody reads when their yes was for another price: nothing moved, and they are asked again. */
@@ -37,7 +38,7 @@ const WORDS: Record<MailLanguage, (amount: string, tokenName: string) => string>
 
 const IF_GOING: typeof WORDS = {
   en: (amount, tokenName) => `If you answer going, the price is ${amount} ${tokenName}.`,
-  es: (amount, tokenName) => `Si respondes que vas, el precio es ${amount} ${tokenName}.`, // needs-native-review
+  es: (amount, tokenName) => `Si responde que va, el precio es ${amount} ${tokenName}.`, // needs-native-review
 };
 
 const said = (words: typeof WORDS, lang: MailLanguage | null | undefined, amount: number, tokenName: string): string =>
