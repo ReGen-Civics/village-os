@@ -47,6 +47,30 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.10.9 (2027-01-01)
+
+Answers guests give by email reach the camp's list, the invitation stops by itself when the mail provider goes quiet, and the guides say what the founder password still opens.
+
+### What changed for your village
+
+- **A host's agent can write down the answers guests give by email, with the holder's Yes.** A name, coming or can't come, and the days: nothing else fits in it. It fills only answers that are still empty, and leaves two people of one name alone. The card shows each name and its days before the Yes.
+- **Sending the invitation to everybody stops at two emails in a row without an answer** from the mail provider, so everybody else stays ready for the next press. When it ends, the result comes into view.
+- **Closing an account takes its addresses off the village's outside email list too.** If that list gives no answer, it is tried again until it does.
+- **The download of your own data takes in an address once it is confirmed.** Until then the file says so, and how to confirm it.
+- **The language menu can be read in the admin's dark look.**
+- **A Yes counts when an agent asks for the same thing again right after a No.** Asked twice within one second, the newer answer could be passed over.
+- **The guides say what the founder password still opens.** After you claim your village, `ADMIN_PASSWORD` is refused at `/claim` from everybody but you, and it still opens the download of your whole village (`docs/RUNBOOK.md`, "Taking the whole village with you"). `START_HERE.md`, `AGENTS.md`, `.env.example` and the setup script's closing words say so, and say to keep it private.
+
+### What you must do
+
+If anybody who no longer runs your village has seen `ADMIN_PASSWORD`, change it.
+
+### Does it touch your data
+
+No. No migration, and going back one release is safe.
+
+---
+
 ## 1.10.8 (2026-12-31)
 
 A camp's invitations go out in one press, guests can add themselves by a link, and every address stands for one person alone. Please take this release soon.

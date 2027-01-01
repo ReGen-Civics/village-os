@@ -13,12 +13,14 @@ import { CARD, H2, HINT, NOTE, TILE } from "@/components/journey/look";
 import { useVillageName } from "@/hooks/useVillageName";
 import { displayLocale } from "@/lib/displayLocale";
 import { campCall, CampRefused, whyNot } from "../campApi";
-import { Btn, ROW, Tick, type Act } from "../parts";
+import { Btn, LANDS, ROW, Tick, type Act } from "../parts";
 
 /** The mail provider takes two emails a second. */
 const PACE_MS = 600;
 /** Signed out, out of reach, the hourly limit, no email here, or other words than the ones read: the next one would fail the same way. */
 const endsIt = (e: unknown): boolean => !(e instanceof CampRefused) || [0, 401, 403, 429, 503].includes(e.status) || e.code === "camp.emailMoved";
+/** The mail provider gave no answer. One may be another host's press on the same person; two in a row are the provider. */
+const unanswered = (e: unknown): boolean => e instanceof CampRefused && e.code === "camp.sendUnsure";
 const rest = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** They have a yes, have not answered yet, and no email to them was sent or left in doubt. Who added themselves by the open link has read the page already. */
@@ -57,10 +59,12 @@ export default function SendToAll({ view, act, onDone }: { view: DeskView; act: 
     window.addEventListener("beforeunload", ask);
     return () => window.removeEventListener("beforeunload", ask);
   }, [going]);
-  /** The pressed button goes, so the reader's place is kept here, unless they are already somewhere else on the page. */
-  const stay = () => {
+  /** The pressed button goes, so the reader's place is kept here, unless they are already somewhere else on the page. At the end the list goes too, and what stands at the top is brought into view. */
+  const stay = (atTheEnd = false) => {
     const at = document.activeElement;
-    if (!at || at === document.body || panel.current?.contains(at)) head.current?.focus({ preventScroll: true });
+    if (at && at !== document.body && !panel.current?.contains(at)) return;
+    head.current?.focus({ preventScroll: true });
+    if (atTheEnd) requestAnimationFrame(() => head.current?.scrollIntoView?.({ block: "nearest" }));
   };
 
   const ready = going ? run.people : readyForEmail(view);
@@ -96,6 +100,7 @@ export default function SendToAll({ view, act, onDone }: { view: DeskView; act: 
     setRun({ ...now });
     stay();
     await act(async () => {
+      let silent = 0;
       for (const p of chosen) {
         if (stop.current) break;
         // Somebody who answered, or whose yes was taken back, since this was pressed.
@@ -107,19 +112,20 @@ export default function SendToAll({ view, act, onDone }: { view: DeskView; act: 
           now.not = [...now.not, { id: p.id, name: p.name, why: lost ? t({ message: "No answer came back, so we don't know. Read this page again before you send to them.", context: "camp desk, an email that may have gone" }) : whyNot(no.e) }];
         }
         setRun({ ...now });
-        if (no && endsIt(no.e)) break;
+        silent = no && unanswered(no.e) ? silent + 1 : 0;
+        if (no && (endsIt(no.e) || silent === 2)) break;
       }
     });
     // Another form was opened over this one, so nobody saw it stop.
     if (away.current) toast.message(soFar(now));
     setRun({ ...now, going: false });
-    stay();
+    stay(true);
   };
 
   return (
     <section ref={panel} className={`${CARD} grid gap-4`} aria-labelledby="send-all-h">
       <div>
-        <h2 id="send-all-h" ref={head} tabIndex={-1} className={`${H2} outline-none`}>{t({ message: "Send the email to everyone who is ready", context: "camp desk" })}</h2>
+        <h2 id="send-all-h" ref={head} tabIndex={-1} className={`${H2} ${LANDS} outline-none`}>{t({ message: "Send the email to everyone who is ready", context: "camp desk" })}</h2>
         <p className={`${NOTE} mt-1`}>{t({ message: "Each person gets their own, with their name and a big button to their own page. Nobody sees who else got one.", context: "camp desk" })} {replyTo ? t({ message: `Replies go to ${replyTo}.`, context: "camp desk" }) : t({ message: "Replies go to the address the village sends from.", context: "camp desk" })}</p>
       </div>
       <div role="status" className="empty:hidden">

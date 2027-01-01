@@ -61,3 +61,19 @@ describe("docs/FORK_RUNBOOK.md (R201)", () => {
     expect(read("README.md")).toContain("[docs/FORK_RUNBOOK.md](docs/FORK_RUNBOOK.md)");
   });
 });
+
+describe("what the founder password still opens after the claim", () => {
+  // The export takes ADMIN_PASSWORD for as long as it is set (server/routes/villageExport.ts), so each place that
+  // tells a founder where the password is refused also says what it opens.
+  const flat = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8").replace(/[\r\n#]+\s*/g, " ").replace(/"\);\s*console\.log\("/g, " ").replace(/\s+/g, " ");
+
+  it.each(["START_HERE.md", "AGENTS.md", ".env.example", "scripts/fork-init.mjs"])("%s says it opens the download of the whole village, and to keep it private", (file) => {
+    const text = flat(file);
+    expect(text).toMatch(/still opens (one other door: )?the download of (your|the) whole village/);
+    expect(text).toMatch(/keep it as private as/i);
+  });
+
+  it("the export is still that door", () => {
+    expect(flat("server/routes/villageExport.ts")).toContain('EXPORT_PASSWORD_HEADER = "x-village-admin-password"');
+  });
+});

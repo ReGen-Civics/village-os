@@ -1,6 +1,6 @@
 {
   "name": "village-os",
-  "version": "1.10.8",
+  "version": "1.10.9",
   "type": "module",
   "license": "AGPL-3.0-or-later",
   "scripts": {
