@@ -51,7 +51,7 @@ import { chargeForPlace, finishRefund, heldSeatValue, refundAllPlaces, releaseCh
 // Village Comms: the one door to the email system. Every call fires after the
 // change it reports is written, and never throws (server/lib/commsSink.ts).
 import { commsSink } from "./commsSink";
-import { closeGathering, dropAnswer, lockGathering, revertSeat, type EarlierAnswer } from "../repos/eventPlaces";
+import { closeGathering, dropAnswer, dropChargesOver, lockGathering, revertSeat, type EarlierAnswer } from "../repos/eventPlaces";
 import { rsvpStatusOf } from "../repos/eventGuests";
 import { forgetWindowMail, meetMeWindowIdsOf } from "../repos/meetMeWindows";
 import { gatheringTriggers } from "../../shared/comms/contracts";
@@ -401,14 +401,16 @@ async function removeGatheringRows(pool: Pool, id: string, reason: string): Prom
    * it, from the charge it holds in memory (`keepFee`).
    */
   await closeGathering(pool, id);
-  await refundAllPlaces(pool, id, reason);
+  const { over } = await refundAllPlaces(pool, id, reason);
   // RSVPs go with it. They are answers to a question that no longer exists.
   // The queue and the slots (0088) are answers of the same kind and go the
-  // same way, and the seat charges follow once they are settled: the ledger
-  // keeps the history of what moved, which is the book that matters. A charge
-  // still held has a fee on its way, so its row stays for the call that posts it.
+  // same way, and a seat charge follows once its fee is back, was kept or never
+  // arrived: the ledger keeps the history of what moved, which is the book that
+  // matters. Any other row stays. A held one has a fee on its way, for the call
+  // that posts it, and one whose refund the ledger refused is tried again by the
+  // settlement job.
   await pool.query("DELETE FROM event_rsvps WHERE event_id = ?", [id]);
-  await pool.query("DELETE FROM event_seat_charges WHERE event_id = ? AND status <> 'held'", [id]); // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
+  await dropChargesOver(pool, id, over);
   await pool.query("DELETE FROM event_waitlist WHERE event_id = ?", [id]);
   await pool.query("DELETE ss FROM event_slot_signups ss JOIN event_slots s ON s.id = ss.slot_id WHERE s.event_id = ?", [id]);
   await pool.query("DELETE FROM event_slots WHERE event_id = ?", [id]);

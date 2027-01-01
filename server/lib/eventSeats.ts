@@ -330,8 +330,9 @@ export async function chargeForPlace(
 
   let result;
   try {
-    // The row has gone on to a new number, so the fee before this one is given back first, if it still is not.
-    await finishRefund(pool, previous, "The place was given up");
+    // The row has gone on to a new number, so the fee before this one is given back first, if it still is not. Until it is,
+    // the row stays with that fee, and this charge is undone like any other that threw.
+    if (!(await finishRefund(pool, previous, "The place was given up"))) throw new Error(`[seats] the fee before this one is still to go back for ${claimed.id}`);
     result = await postTransfer(pool, {
       from: memberAccount(userId),
       to: EVENT_ESCROW,
@@ -366,6 +367,8 @@ export interface RefundResult {
   tokenType: string | null;
   /** True when this call lost the claim and only repaired. */
   alreadySettled: boolean;
+  /** Set when the ledger refused the refund: the fee is still in escrow, and the charge row is what the next try reads. */
+  refused?: true;
 }
 
 /** How this charge stands by now: as its row says at this sequence number, and by whether the keep leg is in the ledger once the row has moved on. */
@@ -438,9 +441,10 @@ export async function refundPlace(
   if (!r.ok) {
     // The fee arrived and escrow cannot cover it, which should be unreachable.
     // If it is reached, say so loudly and leave the row claimed: money is
-    // never invented out of a non-faucet account.
+    // never invented out of a non-faucet account. The settlement job tries
+    // the same refund again (`finishReleased`).
     console.error(`[seats] refund refused for ${existing.id}: ${r.error}`);
-    return { refunded: 0, tokenType: existing.tokenType, alreadySettled: !won };
+    return { refunded: 0, tokenType: existing.tokenType, alreadySettled: !won, refused: true };
   }
   return { refunded: r.duplicate ? 0 : existing.amount, tokenType: existing.tokenType, alreadySettled: !won };
 }
@@ -468,10 +472,12 @@ export async function releaseCharge(conn: PoolConnection, charge: SeatChargeRow 
  * stopped between its two halves. Any other charge is left alone, and so is one
  * that is held, which can belong to a place in the line. Every exit asks this,
  * pressed once or again, and so does the next yes before its own fee.
+ *
+ * False when the ledger refused the refund, so the charge is still to be finished.
  */
-export async function finishRefund(pool: Pool, charge: SeatChargeRow | null, reason: string): Promise<void> {
-  if (charge?.status !== "released" || (await ledgerEntryExists(pool, keysFor(charge).refund))) return;
-  await refundPlace(pool, charge.eventId, charge.userId, charge.occurrenceKey, reason, charge);
+export async function finishRefund(pool: Pool, charge: SeatChargeRow | null, reason: string): Promise<boolean> {
+  if (charge?.status !== "released" || (await ledgerEntryExists(pool, keysFor(charge).refund))) return true;
+  return !(await refundPlace(pool, charge.eventId, charge.userId, charge.occurrenceKey, reason, charge)).refused;
 }
 
 /**
@@ -485,13 +491,16 @@ export async function finishRefund(pool: Pool, charge: SeatChargeRow | null, rea
  * `refunded` is a sum of MINOR units ACROSS TOKENS, which is not a quantity of
  * anything: a gathering priced in credits and one priced in voice add together
  * here. Both callers discard it. Group by token before anybody prints it.
+ *
+ * `over` names the charges that are finished: the fee is back, was kept, or
+ * never arrived. A removal drops those rows and no others.
  */
 export async function refundAllPlaces(
   pool: Pool,
   eventId: string,
   reason: string,
   occurrenceKey?: string,
-): Promise<{ refunded: number; people: number }> {
+): Promise<{ refunded: number; people: number; over: Array<{ id: string; chargeSeq: number }> }> {
   const params: any[] = [eventId];
   let occ = "";
   if (occurrenceKey !== undefined) { occ = " AND occurrence_key = ?"; params.push(occurrenceKey); }
@@ -501,12 +510,14 @@ export async function refundAllPlaces(
   );
   let refunded = 0;
   let people = 0;
+  const over: Array<{ id: string; chargeSeq: number }> = [];
   for (const raw of rows) {
     const row = toRow(raw);
     const r = await refundPlace(pool, row.eventId, row.userId, row.occurrenceKey, reason);
     if (r.refunded > 0) { refunded += r.refunded; people += 1; }
+    if (!r.refused) over.push({ id: row.id, chargeSeq: row.chargeSeq });
   }
-  return { refunded, people };
+  return { refunded, people, over };
 }
 
 /** How many released charges `finishReleased` reads at a time. */

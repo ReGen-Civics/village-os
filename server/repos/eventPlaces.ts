@@ -192,6 +192,15 @@ export async function heldWithoutGathering(pool: Pool): Promise<RowDataPacket[]>
 }
 
 /**
+ * Drop a removed gathering's charges that are over: every kept one, and each released one named in `over` at the number it was read at.
+ * Any other row stays, a held one included, and the settlement job goes on reading it.
+ */
+export async function dropChargesOver(pool: Pool, eventId: string, over: ReadonlyArray<{ id: string; chargeSeq: number }>): Promise<void> {
+  const named = over.length ? " OR (status = 'released' AND (id, charge_seq) IN (?))" : "";
+  await pool.query(`DELETE FROM event_seat_charges WHERE event_id = ? AND (status = 'kept'${named})`, [eventId, ...(over.length ? [over.map((c) => [c.id, c.chargeSeq])] : [])]);
+}
+
+/**
  * Charges that say `released`, whole rows, newest first, one page at a time: `beforeId` is the last id of the page before, null for the
  * first. Read by primary key with a limit, the way `keptSeatChargesBefore` (server/repos/failureSources.ts) pages the kept ones.
  */

@@ -4,7 +4,7 @@
  * rsvpAgreedPrice.db.test.ts.
  */
 import type { Pool } from "mysql2/promise";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const purse = vi.hoisted(() => ({
   left: {} as Record<string, number>,
@@ -14,6 +14,8 @@ const purse = vi.hoisted(() => ({
   before: null as null | (() => Promise<unknown> | unknown),
   /** Runs once, as the next refund is about to be posted. */
   back: null as null | (() => Promise<unknown> | unknown),
+  /** Whose refunds the ledger refuses outright, as it does one that escrow cannot cover. */
+  refuses: new Set<string>(),
 }));
 vi.mock("./ledger", async (original) => ({
   ...(await original<typeof import("./ledger")>()),
@@ -23,6 +25,7 @@ vi.mock("./ledger", async (original) => ({
     if (before) { purse.before = null; await before(); }
     const back = t.idempotencyKey.endsWith(":refund") ? purse.back : null;
     if (back) { purse.back = null; await back(); }
+    if (t.idempotencyKey.endsWith(":refund") && purse.refuses.has(t.to)) return { ok: false, duplicate: false, toBalance: 0, error: "insufficient balance" };
     if (purse.keys.has(t.idempotencyKey)) return { ok: true, duplicate: true, toBalance: 0 };
     if (t.from.startsWith("mem:") && (purse.left[t.from] ?? 0) < t.amount) return { ok: false, duplicate: false, toBalance: 0, error: "insufficient balance" };
     purse.left[t.from] = (purse.left[t.from] ?? 0) - t.amount;
@@ -108,7 +111,11 @@ class Village {
       return [older.sort((a, b) => (a.id < b.id ? 1 : -1)).slice(0, p[p.length - 1]).map((r) => ({ ...r }))];
     }
     if (sql.startsWith("SELECT idempotency_key FROM token_ledger")) return [p.filter((k) => purse.keys.has(k)).map((k) => ({ idempotency_key: k }))];
-    if (sql.startsWith("DELETE FROM event_seat_charges WHERE event_id = ?")) { this.charges = this.charges.filter((r) => sql.endsWith("AND status <> 'held'") && r.status === "held"); return [{}]; }
+    if (sql.startsWith("DELETE FROM event_seat_charges WHERE event_id = ?")) {
+      const over: unknown[][] = sql.includes("status = 'released' AND (id, charge_seq) IN (?)") ? p[1] : [];
+      this.charges = this.charges.filter((r) => !(r.status === "kept" || (r.status === "released" && over.some(([id, seq]) => r.id === id && r.charge_seq === seq))));
+      return [{}];
+    }
     if (sql === "DELETE FROM event_rsvps WHERE event_id = ?") { this.rsvps = []; return [{}]; }
     if (sql === "DELETE FROM event_waitlist WHERE event_id = ?") { this.queue = []; return [{}]; }
     if (/^DELETE (ss )?FROM event_slot/.test(sql)) return [{}];
@@ -209,6 +216,7 @@ beforeEach(() => {
   purse.keys.clear();
   purse.before = null;
   purse.back = null;
+  purse.refuses.clear();
 });
 
 describe("the fee is the price agreed to, or there is no fee", () => {
@@ -708,6 +716,69 @@ describe("a refund that stopped part way is finished by the settlement", () => {
     await settle();
     expect(purse.posts).toEqual([]);
     expect(purse.left[ESCROW]).toBe(30);
+  });
+});
+
+describe("a refund the ledger refuses keeps its charge row", () => {
+  const ESCROW = "sys:event-escrow";
+  const settle = () => settleFinishedSeats(v.pool, { now: new Date("2027-01-05T12:00:00Z"), timezone: "UTC" });
+  beforeEach(() => { vi.spyOn(console, "error").mockImplementation(() => {}); });
+  afterEach(() => { vi.mocked(console.error).mockRestore(); });
+
+  it("a removal drops the charges whose fee is back, was kept or never arrived, and the settlement tries the refused one again", async () => {
+    await going();
+    await going(undefined, "ben");
+    for (const [user, status] of [["ivy", "kept"], ["cai", "released"]]) {
+      v.charges.push({ id: `sc-${user}`, event_id: "ev", user_id: user, occurrence_key: "", token_type: "credits", amount: 12, status, charge_seq: 1 });
+    }
+    purse.refuses.add("mem:ana");
+    expect(await deleteGathering(v.pool, "ev")).toBe(true);
+    expect(v.charges).toMatchObject([{ user_id: "ana", status: "released" }]);
+    expect([purse.left["mem:ana"], purse.left["mem:ben"], purse.left[ESCROW]]).toEqual([88, 100, 12]);
+
+    // Refused again, and then not.
+    await settle();
+    expect(purse.left["mem:ana"]).toBe(88);
+    purse.refuses.clear();
+    for (let run = 0; run < 2; run++) {
+      await settle();
+      expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([100, 0]);
+    }
+  });
+
+  it("a charge that is ended by its own call after the removal read it stays too", async () => {
+    await going();
+    v.after = (sql) => {
+      if (!sql.startsWith("DELETE FROM event_rsvps WHERE event_id = ?")) return;
+      v.charges.push({ id: "sc-late", event_id: "ev", user_id: "ben", occurrence_key: "", token_type: "credits", amount: 12, status: "released", charge_seq: 1 });
+    };
+    expect(await deleteGathering(v.pool, "ev")).toBe(true);
+    expect(v.charges.map((c) => c.id)).toEqual(["sc-late"]);
+  });
+
+  it("the next yes leaves the row with the fee that is still to go back, and takes none of its own", async () => {
+    await going();
+    purse.refuses.add("mem:ana");
+    await withdrawRsvp(v.pool, "ev", "ana");
+    await expect(going()).rejects.toThrow("still to go back");
+    expect(v.charges).toMatchObject([{ user_id: "ana", status: "released", charge_seq: 1 }]);
+    expect(v.rsvps).toEqual([]);
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([88, 12]);
+    purse.refuses.clear();
+    expect(await going()).toMatchObject({ ok: true, charged: 12 });
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([88, 12]);
+    expect(v.charges).toMatchObject([{ status: "held", charge_seq: 2 }]);
+  });
+
+  it("removing a free gathering asks nothing more than closing it, reading its charges and dropping its rows", async () => {
+    Object.assign(v.event, { seat_price: 0, seat_token: null });
+    await going(NONE);
+    const from = v.said.length;
+    expect(await deleteGathering(v.pool, "ev")).toBe(true);
+    expect(v.said.slice(from).map((s) => s.replace(/ WHERE.*/, ""))).toEqual([
+      "UPDATE events SET status = 'draft'", "SELECT * FROM event_seat_charges", "DELETE FROM event_rsvps", "DELETE FROM event_seat_charges",
+      "DELETE FROM event_waitlist", "DELETE ss FROM event_slot_signups ss JOIN event_slots s ON s.id = ss.slot_id", "DELETE FROM event_slots", "DELETE FROM events",
+    ]);
   });
 });
 
