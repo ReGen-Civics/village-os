@@ -82,11 +82,17 @@ describe("Admin search", () => {
     await waitFor(() => expect(within(dialog).getAllByRole("option")[0].textContent).toContain("Send me a test email"));
   });
 
-  it("shows no keyboard marks on its button: it is pressed, by hand or by thumb", () => {
-    render(<AdminSearch password="pw" groups={GROUPS} />);
-    const button = document.querySelector("[aria-haspopup='dialog']")!;
-    expect(button.textContent).toBe("Search Admin");
+  it("shows no keyboard marks in the garden: its field is pressed, by hand or by thumb", () => {
+    render(<AdminSearch password="pw" groups={GROUPS} field />);
+    expect(document.querySelector("[aria-haspopup='dialog']")!.textContent).toBe("Search Admin");
     expect(document.querySelector("kbd")).toBeNull();
+  });
+
+  it("keeps the old dashboard's marks on its button, for the eye only, and none on a phone", () => {
+    render(<AdminSearch password="pw" groups={GROUPS} />);
+    expect(Array.from(document.querySelectorAll("kbd")).map((k) => k.textContent)).toEqual(["/", expect.stringMatching(/^(Ctrl K|⌘K)$/)]);
+    const marks = document.querySelector("kbd")!.parentElement!;
+    expect([marks.getAttribute("aria-hidden"), marks.className.includes("hidden") && marks.className.includes("sm:inline-flex")]).toEqual(["true", true]);
   });
 
   it("opens on / and on Ctrl K, and not on / typed into a field", async () => {
