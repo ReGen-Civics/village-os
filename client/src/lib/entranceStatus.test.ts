@@ -46,7 +46,7 @@ describe("the names the shell's script uses", () => {
   });
 
   /** The shell's own script, found as an element, and run in a sandbox that holds only what it reads. */
-  const script = Array.from(new DOMParser().parseFromString(shell, "text/html").querySelectorAll("script:not([src])"), (el) => el.textContent ?? "").find((s) => s.includes(ENTRANCE_HINT_ATTR))!;
+  const script = Array.from(new DOMParser().parseFromString(shell, "text/html").querySelectorAll("script:not([src])"), (el) => el.textContent ?? "").find((s) => s.includes(ENTRANCE_EARLY_READ))!;
 
   /** On a page the server marked, with both pictures' links asleep in its head: what each link's `rel` is afterwards. */
   function run(hint: string | null): Record<string, string> {
