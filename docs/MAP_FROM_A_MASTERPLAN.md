@@ -208,6 +208,10 @@ A read that fails decides nothing: the shell then behaves exactly as it did befo
 
 The skill is `docs/skills/village-map/SKILL.md`, served at `/api/agent/v1/skills/village-map/SKILL.md`.
 
+The upload, both agent calls and the map's own routes follow the map module. While it is off, each answers
+`404 module_disabled`. In preview they answer an admin and an admin's agent, so a founder can draft and look
+before the village sees a map.
+
 1. **The founder** uploads the masterplan (Make your map, or `POST /api/map/masterplan` with a `file`),
    then mints a token with the `map.draft` scope at `/nest` in their village (the button Make your token).
 2. **The agent** reads `GET /api/agent/v1/map`: this method, the rules, the masterplan link, the

@@ -31,6 +31,8 @@ Authorization: Bearer $VILLAGE_AGENT_TOKEN
 
 The token works under `/api/agent/v1/` only. A `403 map_edit_required` means the founder may not draft the village map, so you may not either: say so and stop.
 
+Both calls follow the village's map module. A `404` with `{"error": "module_disabled", "module": "map"}` means the map is closed to the founder you serve: the module is off, or it is in preview, where only an admin and an admin's agent can use it. Nothing was written. Tell them so, say that an admin opens it in Admin, Modules, under the name How Power Is Held, and stop until they say it is open. Preview is enough for an admin to draft in before the village sees a map.
+
 ## Read the brief
 
 `GET /api/agent/v1/map` (scope `map.draft`)

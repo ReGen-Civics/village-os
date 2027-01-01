@@ -13,6 +13,15 @@
  * at the top of server/lib/agentTokens.ts), so a member who could not keep a
  * draft by hand cannot have their agent keep one either.
  *
+ * ── WHILE THE MAP MODULE IS CLOSED ───────────────────────────────────────
+ * Both follow the map module, through the same `requireModule("map")` that
+ * stands in front of `/api/map`, asked as the holder: 404 `module_disabled`
+ * while the module is off, and in preview the same 404 for everybody but an
+ * admin, whose agent may draft before the village sees a map. The founder's own
+ * steps stand behind the same gate: the masterplan's upload, the draft they
+ * open, and the publish. These two paths sit outside the `/api/map` prefix, so
+ * they ask for it themselves.
+ *
  * ── NOTHING HERE PUBLISHES, AND NOTHING HERE CALLS A MODEL ───────────────
  * The draft lands in the holder's own row of `map_scene_drafts`, the same row
  * build mode autosaves into, through the same `saveDraft`. The live map does
@@ -58,6 +67,7 @@ import { type AgentScope, type AgentTokenRow, CONFIRM_REASON_SENTENCE, createCon
 import { recordEvent } from "../lib/events";
 import { getDraft, pendingDraft, publishedScene, publishedVersion, saveDraft } from "../lib/mapScene";
 import { currentMasterplan } from "../lib/mapMasterplan";
+import { requireModule } from "../lib/modules";
 import { publicLand } from "./land";
 
 type Deps = Pick<AppDeps, "capabilityCtx" | "getPool"> & {
@@ -142,10 +152,22 @@ export function register(app: Express, deps: Deps): void {
   // A confirm token keeps one draft. Spent only after every other check passes (see the RSVP route's note).
   const draftConfirmBook = createConfirmSpendBook();
 
-  /** The holder, when they may draft the land; otherwise the refusal is sent and null comes back. */
+  /**
+   * True when the map module serves this request; otherwise the gate has sent its own answer.
+   * Asked after the resolver, which puts the holder's session on the request, so the gate's
+   * preview question (is this an admin) is about the holder, as it is on the web.
+   */
+  const mapServes = (req: express.Request, res: express.Response) =>
+    new Promise<boolean>((resolve, reject) => {
+      requireModule("map")(req, res, (err?: unknown) => (err ? reject(err) : resolve(true)))
+        .then(() => resolve(false), reject); // a promise settles once, so this counts only when the gate answered
+    });
+
+  /** The holder, when the map is open to them and they may draft the land; otherwise the refusal is sent and null comes back. */
   async function mapMakerAgent(req: express.Request, res: express.Response, kind: "read" | "write") {
     const resolved = await resolveAgent(req, res, "map.draft", kind);
     if (!resolved) return null;
+    if (!(await mapServes(req, res))) return null;
     if (!hasCapability("map.edit", await capabilityCtx(resolved.user))) {
       res.status(403).json({
         error: "map_edit_required",
