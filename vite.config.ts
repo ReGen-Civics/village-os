@@ -797,8 +797,8 @@ function smallGroupOf(id: string, info: ModuleInfoOf, eager: Set<string>, key: R
     !!m?.code &&
     !eager.has(id) &&
     !key.has(id) &&
-    !SMALL_GROUP_NEVER.test(id) &&
     !CHART_ONLY.test(id) &&
+    !SMALL_GROUP_NEVER.test(id) &&
     groupable(id, info) && // never the Treasury's or Admin's pieces, nor a door to one (client/src/lib/privilegedChunks.ts)
     !adminOnlyIds?.has(id) && // nor any module only an admin route reaches (adminOnlySet below)
     m.importers.length >= 2 &&
