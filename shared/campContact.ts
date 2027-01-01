@@ -25,10 +25,10 @@ export function phoneIn(words: string): string {
   return digits >= 8 && digits <= 15 ? found : "";
 }
 
-/** The email addresses in the hosts' own words, in the order they wrote them, each once. What only looks like one is left out. */
+/** The email addresses in the hosts' own words, in the order they wrote them, each once. What only looks like one is left out, and so is a web link: a map or a profile may hold an "@". */
 export function emailsIn(words: string): string[] {
-  const found = words.split(/[\s<>",;:()[\]\\]+/).map((w) => cleanAddress(w.replace(/^[.'\u2018\u201c]+|[.!?'\u2019\u201d]+$/g, "")));
-  return found.filter((a, i) => a && found.indexOf(a) === i);
+  const found = words.replace(/\b(?:https?:\/\/|www\.)\S+/gi, " ").split(/[\s<>",;:()[\]\\]+/).map((w) => cleanAddress(w.replace(/^[.'\u2018\u201c]+|[.!?'\u2019\u201d]+$/g, "")));
+  return found.filter((a, i) => a && !a.includes("/") && found.indexOf(a) === i);
 }
 
 const namesWhatsapp = (words: string): boolean => /whatsapp/i.test(words);
@@ -48,7 +48,7 @@ export function contactProblem(words: unknown): "whatsapp" | "email" | null {
   // The number is the whole field: hours or a second number after it would send a guest's words to somebody else.
   const number = typed("whatsapp").replace(MARKS, "").replace(/\s*\(0\)\s*/g, " ").replace(/\s+/g, " ").trim();
   if (number && phoneIn(number) !== number) return "whatsapp";
-  if (typed("email").split(/[\s,;]+/).some((x) => x && !cleanAddress(x))) return "email";
+  if (typed("email").split(/[\s,;]+/).some((x) => x && (!cleanAddress(x) || !emailsIn(x).length))) return "email";
   return null;
 }
 

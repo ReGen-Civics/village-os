@@ -31,13 +31,13 @@ describe("a button each for WhatsApp and email (the lead, 31 Dec 2026)", () => {
     for (const whatsapp of ["+000  0000 0000", "+44 (0) 7700 900123", "\u202a+000 0000 0000\u202c"]) expect(contactProblem({ whatsapp }), whatsapp).toBeNull();
     for (const whatsapp of ["+000 0000 0000 24/7", "+000 0000 0000 10 to 5", "+44 7700 900\u2013123", "+33 1 23 45 67 8 9", "+000 0000 0000 or +111 1111 1111"]) expect(contactProblem({ whatsapp }), whatsapp).toBe("whatsapp");
     for (const whatsapp of ["0000 0000", "Nia", "+000"]) expect(contactProblem({ whatsapp })).toBe("whatsapp");
-    for (const email of ["camp@village", "Nia", "a@village.example, b"]) expect(contactProblem({ email })).toBe("email");
+    for (const email of ["camp@village", "Nia", "a@village.example, b", "maps.example/@camp.example", "a@village.example, https://video.example/@camp.example"]) expect(contactProblem({ email })).toBe("email");
   });
 
   it("finds every address in the hosts' own words, once, however they stand", () => {
     expect(emailsIn("Nia on WhatsApp: +000 0000 0000. Or email camp@village.example and Hosts@village.example.")).toEqual(["camp@village.example", "hosts@village.example"]);
     expect(emailsIn("(camp@village.example), <camp@village.example>; “hosts@village.example”!")).toEqual(["camp@village.example", "hosts@village.example"]);
-    for (const none of ["", "Ask for Nia at the gate", "@nia on Telegram", "nia@village", "a@b@c.example"]) expect(emailsIn(none), none).toEqual([]);
+    for (const none of ["", "Ask for Nia at the gate", "@nia on Telegram", "nia@village", "a@b@c.example", "Find us: https://maps.example/place/Camp/@9.1234,-83.5678,15z", "https://video.example/@camp.example", "www.maps.example/@9.1,2", "maps.example/@camp.example"]) expect(emailsIn(none), none).toEqual([]);
   });
 });
 
