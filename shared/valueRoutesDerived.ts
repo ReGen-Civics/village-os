@@ -55,7 +55,7 @@ export const VALUE_ROUTES_DERIVED: Readonly<Record<string, string>> = {
   "POST /api/events/:id/time-poll/reopen": "reopenPoll > settlePoll > moveTo > updateGathering > refundAllPlaces > refundPlace > postTransfer",
   "PUT /api/events/:id/time-poll/vote": "vote > settlePoll > moveTo > updateGathering > refundAllPlaces > refundPlace > postTransfer",
   "DELETE /api/events/:id/waitlist": "leaveWaitlist > finishRefund > refundPlace > postTransfer",
-  "POST /api/events/:id/waitlist": "joinWaitlist > chargeForPlace > postTransfer",
+  "POST /api/events/:id/waitlist": "joinWaitlistInTurn > joinWaitlist > chargeForPlace > postTransfer",
   "POST /api/exchange/swap": "executeSwap > postTransferPair",
   "POST /api/feed/threads/:id/heart": "sendGratitude > postTransferOn",
   "POST /api/game/gratitude/send": "sendGratitude > postTransferOn",

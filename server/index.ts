@@ -526,7 +526,7 @@ import {
   createMeetMe,
   createSlot,
   deleteSlot,
-  joinWaitlist,
+  joinWaitlistInTurn as joinWaitlist,
   leaveWaitlist,
   listMyMeetMe,
   listSlotsFor,

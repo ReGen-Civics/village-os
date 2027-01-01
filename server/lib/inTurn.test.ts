@@ -68,6 +68,12 @@ describe("the doors", () => {
       Array.from(fs.readFileSync(file, "utf8").matchAll(new RegExp(`import \\{([^}]*)\\} from "[^"]*/${from}"`, "g"))).flatMap((m) =>
         m[1].split(",").map((name): [string, string] => [path.basename(file), name.trim().split(/\s+as\s+/)[0]]).filter(([, name]) => name)));
 
+  it("every one of them joins the line in turn", () => {
+    const names = taken("calendarCommunity");
+    expect(names.filter(([, name]) => name === "joinWaitlist")).toEqual([]);
+    expect(names.filter(([, name]) => name === "joinWaitlistInTurn").map(([file]) => file).sort()).toEqual(["guests.ts", "index.ts"]);
+  });
+
   it("every one of them answers in turn", () => {
     const names = taken("gatherings");
     expect(names.filter(([, name]) => name === "rsvp")).toEqual([]);

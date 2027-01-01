@@ -81,7 +81,7 @@ import {
 } from "../../repos/eventGuests";
 import { getCalendarRow } from "../calendar";
 import { ownsItsAddress } from "../applicantAccount";
-import { joinWaitlist, leaveWaitlist } from "../calendarCommunity";
+import { joinWaitlistInTurn, leaveWaitlist } from "../calendarCommunity";
 import { rsvpInTurn, withdrawRsvp } from "../gatherings";
 import { boolVar } from "../variables";
 import { villageTimezone } from "../villageReaders";
@@ -282,7 +282,7 @@ export async function takeSeatOrQueue(pool: Pool, eventId: string, personKey: st
     if (answered.ok) return { kind: "going" };
     if (answered.reason === "price_changed") return priced;
     if (answered.reason !== "full") return seatRefusal(answered.reason, answered.message, lang);
-    const queued = await joinWaitlist(pool, eventId, personKey, occurrenceKey || undefined, null);
+    const queued = await joinWaitlistInTurn(pool, eventId, personKey, occurrenceKey || undefined, null);
     if (queued.ok) return { kind: "waitlisted", position: queued.position };
     if (queued.reason === "price_changed") return priced;
     if (queued.reason === "already_going") return { kind: "going" };

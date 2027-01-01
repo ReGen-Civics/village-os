@@ -36,7 +36,7 @@ vi.mock("./ledger", async (original) => ({
   },
 }));
 
-import { joinWaitlist, leaveWaitlist, releasePlacesOf, setPromotionSink } from "./calendarCommunity";
+import { joinWaitlist, joinWaitlistInTurn, leaveWaitlist, releasePlacesOf, setPromotionSink } from "./calendarCommunity";
 import { takeSeatOrQueue } from "./comms/guests";
 import { commsSink } from "./commsSink";
 import { chargeForPlace, refundPlace, seatPriceSent, seatPriceShown, settleFinishedSeats, type SeatPrice } from "./eventSeats";
@@ -1044,6 +1044,55 @@ describe("a place in the queue", () => {
     expect(await queueFor(shown(12))).toEqual({ ok: false, reason: "already_going" });
     expect(v.of("ana")?.status).toBe("going");
     expect([purse.left["mem:ana"], v.charges.map((c) => [c.status, c.charge_seq])]).toEqual([88, [["held", 4]]]);
+  });
+
+  /**
+   * Two pages, for one person. The first one's price was just compared and refused, and its position is about to go back when the second
+   * page is pressed; the second page's fee is not sent before the first page has its answer.
+   */
+  const twoPages = async (user: string, firstPrice: number, secondPrice: number) => {
+    const page = (price: number) => joinWaitlistInTurn(v.pool, "ev", user, undefined, shown(price));
+    let compared = false;
+    let second: ReturnType<typeof page> | null = null;
+    let firstHeard!: () => void;
+    const answered = new Promise<void>((r) => { firstHeard = r; });
+    v.after = (sql) => { if (sql.startsWith("SELECT seat_price") && sql.endsWith("FOR UPDATE")) compared = true; };
+    v.released = async () => {
+      if (!compared || second) return;
+      purse.before = () => answered;
+      second = page(secondPrice);
+      await new Promise((r) => setTimeout(r, 5));
+    };
+    const first = await page(firstPrice);
+    firstHeard();
+    return [first, await second!] as const;
+  };
+
+  it("from two pages, both fees refused: nobody is left waiting", async () => {
+    v.event.seat_price = 20;
+    const [first, second] = await twoPages("cai", 12, 20);
+    expect(first).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(second).toMatchObject({ ok: false, reason: "unpaid" });
+    expect(v.queue.filter((r) => !r.left_at)).toEqual([]);
+    expect([v.charges, purse.posts]).toEqual([[], []]);
+  });
+
+  it("from two pages, the first one's fee refused and the second one's taken: the position is theirs, and paid for", async () => {
+    v.event.seat_price = 20;
+    const [first, second] = await twoPages("ana", 12, 20);
+    expect(first).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(second).toMatchObject({ ok: true, position: 1, charged: 20, duplicate: false });
+    expect(v.queue).toMatchObject([{ user_id: "ana", left_at: null }]);
+    expect(v.charges).toMatchObject([{ user_id: "ana", status: "held" }]);
+    expect(purse.left["mem:ana"]).toBe(80);
+  });
+
+  it("from two pages, the first one's fee on its way: the second finds the position paid for, whatever price it showed", async () => {
+    let second: Promise<unknown> | null = null;
+    purse.before = async () => { second = joinWaitlistInTurn(v.pool, "ev", "ana", undefined, shown(5)); await new Promise((r) => setTimeout(r, 5)); };
+    expect(await joinWaitlistInTurn(v.pool, "ev", "ana", undefined, shown(12))).toMatchObject({ ok: true, position: 1, charged: 12 });
+    expect(await second).toMatchObject({ ok: true, position: 1, duplicate: true, charged: 0 });
+    expect(purse.left["mem:ana"]).toBe(88);
   });
 
   it("is handed back when the charge throws", async () => {

@@ -9,7 +9,7 @@ import type { Pool } from "mysql2/promise";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { RsvpStatus } from "../../shared/gatherings";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
-import { joinWaitlist, leaveWaitlist, releasePlacesOf, setPromotionSink } from "./calendarCommunity";
+import { joinWaitlist, joinWaitlistInTurn, leaveWaitlist, releasePlacesOf, setPromotionSink } from "./calendarCommunity";
 import { toLedgerUnits } from "./economy";
 import { refundPlace, seatChargeFor, seatEscrowDrift, seatPriceShown, settleFinishedSeats } from "./eventSeats";
 import { memberDraftById, proposeMemberDraft } from "./agentProfile";
@@ -548,6 +548,39 @@ describe.skipIf(!configured)("a fee is kept only for a place that still stands",
     expect(await credits("m-two-pages")).toBe(90);
     expect(await leaveWaitlist(pool, "ev-two-pages", "m-two-pages")).toBe(true);
     expect(await credits("m-two-pages")).toBe(100);
+  });
+
+  it.each([
+    ["is refused too: no position is left", 3, { ok: false, reason: "unpaid" }, 0],
+    ["is taken: the position is theirs, and paid for", 100, { ok: true, position: 1, charged: 10 }, 1],
+  ])("joining the line from two pages, the first one's fee refused, and the second one's %s", async (_how, holds, outcome, waiting) => {
+    const [ev, who] = [`ev-pages-${holds}`, `m-pages-${holds}`];
+    await fullAt(ev, `s-pages-${holds}`, 10);
+    await member(who, holds);
+    const page = (price: number, on: Pool = pool) => joinWaitlistInTurn(on, ev, who, undefined, shown(price));
+    let firstHeard!: () => void;
+    const answered = new Promise<void>((r) => { firstHeard = r; });
+    // The second page's fee is not sent before the first page has its answer.
+    let wrote = false;
+    const onSecond = watched(async (sql) => {
+      if (sql.startsWith("INSERT INTO event_seat_charges")) wrote = true;
+      else if (wrote && sql === CONNECTION) await answered;
+    });
+    let compared = false;
+    let second: Promise<unknown> | null = null;
+    // It is pressed after the first page's price was compared, and before the first page's position goes back.
+    const onFirst = watched(async (sql) => {
+      if (sql === `${READ} FOR UPDATE`) compared = true;
+      else if (compared && !second && sql === CONNECTION) { second = page(10, onSecond); await new Promise((r) => setTimeout(r, 300)); }
+    });
+    expect(await page(5, onFirst)).toMatchObject({ ok: false, reason: "price_changed" });
+    firstHeard();
+    expect(second).not.toBeNull();
+    expect(await second).toMatchObject("charged" in outcome ? { ...outcome, charged: units(10) } : outcome);
+    expect(await line(ev)).toHaveLength(waiting);
+    expect(await credits(who)).toBe(waiting ? 90 : 3);
+    if (waiting) expect(await seatChargeFor(pool, ev, who, "")).toMatchObject({ status: "held" });
+    else expect(await seatChargeFor(pool, ev, who, "")).toBeNull();
   });
 
   it("first answers to two priced gatherings at the same moment are both seated and charged", async () => {

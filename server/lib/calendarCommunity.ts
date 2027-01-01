@@ -28,6 +28,7 @@ import { ledgerEntryExists } from "./ledger";
 import { civilDateKey } from "../../shared/lunar";
 import { villageTimezone } from "./villageReaders";
 import { retryLostRace } from "../db/concurrency";
+import { answerTurn } from "./inTurn";
 import { answersOf, dropAnswer, dropQueuePlacesOf, dropSlotSignupsOf, leaveQueue, leaveQueuePlace, lockGathering, openChargesOf, placeStands, type QueuePlace } from "../repos/eventPlaces";
 import { waitlistPlaceOf } from "../repos/eventGuests";
 import { CLOSED_WINDOW_SUBJECT, forgetWindowMail, ownsMeetMeWindow } from "../repos/meetMeWindows";
@@ -388,6 +389,15 @@ export async function joinWaitlist(
     ok: true, position: queued.position, waiting: queued.waiting, duplicate: queued.duplicate,
     charged: charge.duplicate ? 0 : charge.charged, tokenType: charge.tokenType,
   };
+}
+
+/**
+ * `joinWaitlist()`, one at a time for each person at each gathering, in one line with their answers (`rsvpInTurn`, server/lib/gatherings.ts).
+ * A second page's press waits until the first one's fee is decided. It then finds the position taken and paid for, or takes one of its own,
+ * which its own refused fee gives back. Every door a person joins the line through takes this one.
+ */
+export function joinWaitlistInTurn(...args: Parameters<typeof joinWaitlist>): Promise<JoinWaitlistOutcome> {
+  return answerTurn(args[1], args[2], () => joinWaitlist(...args));
 }
 
 /**
