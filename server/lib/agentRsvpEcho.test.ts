@@ -193,11 +193,10 @@ describe("what an agent is told to do with it", () => {
     expect([...schema.required].sort()).toEqual(Object.keys(echoOf(undefined)).sort());
     const post = api.paths["/api/agent/v1/events/{id}/rsvp"].post;
     expect(post.summary).toContain("tell the member the price aloud, in the words of priceSentence, before asking for the yes");
-    // A refused fee takes the member's earlier answer with it, so `unpaid` stands outside "Nothing was written".
-    const [unwritten, unpaid] = String(post.responses["409"].description).split("Nothing was written.");
-    expect(unwritten).toContain("price_changed");
-    expect(unwritten).not.toContain("unpaid");
-    expect(unpaid).toContain("the member now holds no answer to this gathering");
+    // Every refusal leaves the member as they were, a refused fee included.
+    const [refusals, after] = String(post.responses["409"].description).split("Nothing was taken, and ");
+    for (const reason of ["price_changed", "full", "not_open", "unpaid"]) expect(refusals).toContain(reason);
+    expect(after).toBe("the member's answer to this gathering is what it was before the call, an earlier maybe or declined included.");
   });
 
   it("the calendar skill says to tell the member the price aloud before asking, and to ask again when it changed", () => {
@@ -206,5 +205,6 @@ describe("what an agent is told to do with it", () => {
     expect(skill).toContain("Tell the member the price aloud before you ask for the yes");
     expect(skill).toContain("`price_changed` means the gathering got a price, or another price, after the echo");
     expect(skill.indexOf("Tell the member the price aloud")).toBeLessThan(skill.indexOf("Call two, only after the yes"));
+    expect(skill).toContain("nothing was taken, and an earlier answer of theirs stands as it was");
   });
 });

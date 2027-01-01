@@ -224,16 +224,50 @@ refused fee COMPENSATES by handing the seat straight back. Charging first
 would leave a crash between the two with a member paid for a seat they do not
 have; this way a crash leaves a free seat, which somebody can see and fix.
 
+**A refused fee leaves the member's answer as it was before the call.** When
+the balance does not cover the fee (`unpaid`) or the price is another one
+(`price_changed`), an earlier maybe or declined stands with its own key and
+time, and where there was no answer there is no row (`putAnswerBack`,
+`server/lib/gatherings.ts`). The seat goes back under the gathering's row lock
+and the queue is served in the same transaction; a member who is first in that
+queue is given the seat and hears that they are going. Comms is told the answer
+that stands, which sends no email and ends an enrolment a second yes may have
+started. A charge that throws is handed back the same way. This holds at every
+door, since every door goes through `rsvp()`.
+
+**"Join the line" gives back only what it put there.** When the fee for a queue
+place is refused, or the charge throws, `joinWaitlist` takes back the position
+this call took, under the gathering's row lock. Somebody who was already waiting
+goes on waiting in the same position, and a place paid for by another call in
+the meantime stands.
+
+**A fee is kept only for a place that still stands.** Once the fee is posted,
+`rsvp()` and `joinWaitlist` ask whether that payment's own charge still stands,
+at its own sequence number, and the place with it (`keepFee`,
+`server/lib/calendarCommunity.ts`). When the place was given up, or the
+gathering called off, while the fee was on its way, that very fee goes back, by
+the key and the amount it was claimed with, and the answer is `not_open`.
+Somebody who gave the place up and took it again in that moment has one place
+and one fee, and both answers say where they stand: going, or waiting and in
+which position. Giving a place up ends its charge in the same transaction
+(`releaseCharge`), so the next yes is asked for a fee of its own. A refund is
+paid only for a fee whose pay leg is in the ledger, because escrow holds
+everybody's fees together.
+
 **Every exit refunds, idempotently at two layers.** An atomic claim on
 `event_seat_charges` decides the terminal exactly once; the keyed ledger leg
 posts whether or not this caller won the claim, because the loser's job is to
 finish a winner that may have crashed in between. So a retried cancel refunds
-once, and a crashed refund is completed by the next attempt rather than lost.
+once, and a refund that stopped part way is completed by the next attempt: the
+same press again, the gathering called off or removed again, or the next yes to
+it (`finishRefund` and `refundAllPlaces`, `server/lib/eventSeats.ts`).
 Withdrawing, answering anything other than `going`, leaving the queue, the
 gathering being cancelled, and the gathering being taken back to draft all
-come through it. `deleteGathering` refunds BEFORE it deletes anything, which
-retires the "there is no ledger value here to preserve" comment it used to
-carry.
+come through it. `deleteGathering` closes the gathering under its row lock
+(`closeGathering`), as a draft, so no new answer is taken, it is off the calendar,
+and the people who said yes can still be told. Then it refunds, and deletes the
+rows last. A charge row that is still held stays, and a fee that arrives after that
+is returned by the call that posted it.
 
 Money rests in `sys:event-escrow`, which is NOT a faucet, so a refund can only
 ever pay out what somebody paid in. `seatEscrowDrift` compares that account
@@ -241,13 +275,17 @@ against the sum of open charges and rides in the admin reconciliation payload:
 conservation alone cannot see a fee charged and never recorded, because that
 still sums to zero. Held fees are open state, so `openStateCheck` refuses to
 switch the module off over them. A gathering that HAPPENED releases its fees
-to `sys:treasury` on the `seat-fee-settle` job, a day after its end time.
+to `sys:treasury` on the `seat-fee-settle` job, a day after its end time. The
+job keeps a fee only when its own pay leg is in the ledger, and only while the
+charge has not gone back to its member. It also ends a charge still held at a
+gathering that has been removed, and returns the fee when it arrived.
 
 **The Living Map one-tap promise refuses a priced gathering.** The calendar
 card carries `seatPrice`, and the agent surface names the price in the echo its
-member says yes to. An assistant draft is confirmed by hand. A lantern is one
-tap on a building with no price near it. It answers `closed`, deliberately not
-a new reason, because the map's copy table lives inside the generated artifact.
+member says yes to. The card an assistant's draft waits on names the price
+before you say yes. A lantern is one tap on a building with no price near it.
+It answers `paid` with the way to the calendar, also when the price is saved
+while the tap is being answered.
 
 **An agent's echo names the price.** `POST /api/agent/v1/events/:id/rsvp`
 answers first with an echo and a confirm token (`server/lib/agentRsvpEcho.ts`).
@@ -258,3 +296,28 @@ taken: a free gathering, a place already held, a queue position already paid
 for, or an answer other than `going`. The yes is for that price. A gathering
 that gets a price, or another one, before the yes answers `409 price_changed`,
 writes nothing, and the member is asked again.
+
+**An assistant's draft names it too, by the same function.**
+`GET /api/agent/drafts` gives a waiting RSVP draft a `price` with those four
+fields when its yes would take a fee from this member
+(`server/lib/rsvpDraftPrice.ts`). The card shows the sentence, and
+`POST /api/agent/drafts/:id/confirm` is sent the `price` back. Another amount
+or token, or a fee when no price was sent, answers 409 with the reason
+`price_changed`: nothing is taken, the draft waits on, and the card reads it
+again. A companion's card carries the same `price`. On a draft that says maybe
+or declined it reads "If you answer going, the price is 12 Credits.", because
+the answer can be changed there.
+
+**The price somebody agreed to is the price charged.** `rsvp()` and
+`joinWaitlist` take an optional `agreed` price and hand it to
+`chargeForPlace`: the amount and token the person was shown, or `null` when they
+were shown none. An agent's echo, a draft, the calendar page and its queue button
+(`seatPrice` and `seatToken` in the request) pass it. The map, a guest's seat and
+the one-press links in emails ask for a free place (`null`), and so do the circle
+and session cards (`seatPrice: 0`).
+The comparison runs in the transaction that writes the charge row, with the
+gathering's row locked, so a host's save either lands first and is compared, or
+waits until the amount is decided. When the two differ nothing is charged, no
+place is taken and the caller hears `price_changed`. A place already paid for
+takes nothing, so it is never compared. A request that names no price is charged
+what the gathering asks.

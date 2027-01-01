@@ -20,7 +20,7 @@ import path from "path";
 import mysql from "mysql2/promise";
 import { spawn, type ChildProcess } from "child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { testPool, provisionTestDb, testDbConfigured, type TestDb, waitForPortFree } from "./db/testDb";
+import { testPool, provisionTestDb, testDbConfigured, type TestDb, untilALockIsAwaited, waitForPortFree } from "./db/testDb";
 import { waitForHealth } from "./db/e2eBoot";
 
 const DB_CONFIGURED = testDbConfigured();
@@ -192,6 +192,28 @@ describe.skipIf(!DB_CONFIGURED)("a promise made on the map", () => {
     // Nothing moved: a refusal that charged would be the defect this guards.
     const [seats] = await pool.query<any[]>("SELECT COUNT(*) n FROM event_seat_charges WHERE event_id = 'ev-priced'"); // module-review-ok: a readback on the scratch schema this suite provisioned
     expect(Number(seats[0].n)).toBe(0);
+  });
+
+  it("says the same of a price saved while the tap waits, and seats nobody", async () => {
+    await pool.query( // module-review-ok: a fixture on the scratch schema this suite provisioned
+      "INSERT INTO events (id, title, starts_at, status, map_key) VALUES (?,?,?,'scheduled',?)",
+      ["ev-late-price", "Lantern walk", new Date(Date.now() + 864e5), "e-late-price"],
+    );
+    const host = await pool.getConnection();
+    try {
+      await host.beginTransaction();
+      await host.query("SELECT id FROM events WHERE id = 'ev-late-price' FOR UPDATE"); // module-review-ok: holding the gathering's row on the scratch schema, as a host's save would
+      const tap = promise("rsvp", "e-late-price", true);
+      await untilALockIsAwaited(pool);
+      await host.query("UPDATE events SET seat_price = 25, seat_token = 'credits' WHERE id = 'ev-late-price'"); // module-review-ok: the host's save, on the scratch schema
+      await host.commit();
+      expect((await tap).json).toMatchObject({ ok: false, state: "off", reason: "paid", href: "/events", count: 0 });
+    } catch (err) {
+      await host.rollback().catch(() => undefined);
+      throw err;
+    } finally {
+      host.release();
+    }
   });
 
   it("is idempotent, so a repeated yes is still yes", async () => {

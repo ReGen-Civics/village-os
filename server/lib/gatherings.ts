@@ -45,11 +45,14 @@ import {
   listCalendarItems,
   type CalendarViewer,
 } from "./calendar";
-import { firePromotionSink, promoteForCapacityChange, promoteWaitlist } from "./calendarCommunity";
-import { chargeForPlace, heldSeatValue, refundAllPlaces, refundPlace } from "./eventSeats";
+import { firePromotionSink, keepFee, promoteForCapacityChange, promoteWaitlist, type PromotedEntry } from "./calendarCommunity";
+import { retryLostRace } from "../db/concurrency";
+import { chargeForPlace, finishRefund, heldSeatValue, refundAllPlaces, releaseCharge, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
 // Village Comms: the one door to the email system. Every call fires after the
 // change it reports is written, and never throws (server/lib/commsSink.ts).
 import { commsSink } from "./commsSink";
+import { closeGathering, dropAnswer, lockGathering, revertSeat, type EarlierAnswer } from "../repos/eventPlaces";
+import { rsvpStatusOf } from "../repos/eventGuests";
 import { forgetWindowMail, meetMeWindowIdsOf } from "../repos/meetMeWindows";
 import { gatheringTriggers } from "../../shared/comms/contracts";
 
@@ -338,8 +341,8 @@ export async function updateGathering(
    * completely as cancelling it, and a member cannot answer a draft, so
    * holding their fee against it would be holding it against nothing.
    *
-   * Idempotent: a second save re-reads an empty set of held charges and posts
-   * nothing.
+   * Idempotent: a second save finishes a refund that stopped part way, and the
+   * ledger key lets every other one be.
    */
   if (patch.status !== undefined) {
     const next = cleanStatus(patch.status, "draft");
@@ -377,7 +380,7 @@ export async function deleteGathering(pool: Pool, id: string): Promise<boolean> 
 }
 
 /**
- * Every row a gathering holds, refunded and then deleted, and nobody told.
+ * Every row a gathering holds, closed, refunded and then deleted, and nobody told.
  *
  * The half of `deleteGathering` that is about ROWS, split out so the erasure's
  * meet-me step (below) frees a window the way the event rules free any
@@ -386,23 +389,26 @@ export async function deleteGathering(pool: Pool, id: string): Promise<boolean> 
  */
 async function removeGatheringRows(pool: Pool, id: string, reason: string): Promise<boolean> {
   /*
-   * 0092: REFUND BEFORE ANYTHING IS DELETED.
+   * 0092: CLOSED FIRST, THEN REFUNDED, THEN DELETED.
    *
-   * This function used to say "there is no ledger value here to preserve", and
-   * that was true right up until a seat cost credits. Deleting the rows first
-   * would destroy the only record of who was owed what, and the ledger legs
-   * would sit in escrow pointing at an event id that no longer resolves.
+   * Closed under its own row lock, so the fees read next are the fees of every
+   * answer there is going to be. The charge rows say who is owed what, so the
+   * refund runs on them before they go, and a crash anywhere in between leaves
+   * a draft that can be removed again or called off in the editor, and rows a
+   * retry can still refund from.
    *
-   * The refund runs first and the charge rows go last, so a crash anywhere in
-   * between leaves rows that a retry can still refund from.
+   * A fee still on its way at that moment is returned by the call that posts
+   * it, from the charge it holds in memory (`keepFee`).
    */
+  await closeGathering(pool, id);
   await refundAllPlaces(pool, id, reason);
   // RSVPs go with it. They are answers to a question that no longer exists.
   // The queue and the slots (0088) are answers of the same kind and go the
-  // same way, and the seat charges follow now that they are settled: the
-  // ledger keeps the history of what moved, which is the book that matters.
+  // same way, and the seat charges follow once they are settled: the ledger
+  // keeps the history of what moved, which is the book that matters. A charge
+  // still held has a fee on its way, so its row stays for the call that posts it.
   await pool.query("DELETE FROM event_rsvps WHERE event_id = ?", [id]);
-  await pool.query("DELETE FROM event_seat_charges WHERE event_id = ?", [id]); // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
+  await pool.query("DELETE FROM event_seat_charges WHERE event_id = ? AND status <> 'held'", [id]); // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
   await pool.query("DELETE FROM event_waitlist WHERE event_id = ?", [id]);
   await pool.query("DELETE ss FROM event_slot_signups ss JOIN event_slots s ON s.id = ss.slot_id WHERE s.event_id = ?", [id]);
   await pool.query("DELETE FROM event_slots WHERE event_id = ?", [id]);
@@ -445,9 +451,46 @@ export type RsvpOutcome =
   /**
    * `unpaid` carries its own sentence because only the ledger knows what the
    * fee was and what the balance is, and "409" tells a member nothing they can
-   * act on.
+   * act on. `price_changed` is heard only by a caller that passed the price
+   * the person agreed to.
    */
-  | { ok: false; reason: "not_found" | "not_open" | "full" | "unpaid"; message?: string };
+  | { ok: false; reason: "not_found" | "not_open" | "full" | "unpaid" | "price_changed"; message?: string };
+
+/**
+ * A refused fee gives the seat back, and the member's answer is what it was before the call: an earlier maybe or declined stands with
+ * its own key and time, and where there was no answer there is no row.
+ *
+ * The same events-row lock as every other seat path, and the queue is served inside it, so somebody who started waiting while the seat
+ * was taken gets it. An answer that is no longer `going`, or a place somebody has paid for since, was made by another call and stands.
+ *
+ * Comms is told the answer that stands. It sends nobody an email, and it ends what a second yes may have started while the seat was held.
+ *
+ * Returns who the queue seated. That can be this member: somebody refused here may also be the first in the queue.
+ */
+async function putAnswerBack(pool: Pool, eventId: string, userId: string, occurrenceKey: string, earlier: EarlierAnswer | null): Promise<PromotedEntry[]> {
+  const { back, promoted } = await retryLostRace(async () => {
+    const conn: PoolConnection = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await lockGathering(conn, eventId);
+      const paidFor = (await seatChargeFor(conn, eventId, userId, occurrenceKey))?.status === "held";
+      const back = !paidFor && (await revertSeat(conn, eventId, userId, occurrenceKey, earlier));
+      const promoted = back ? await promoteWaitlist(conn, eventId, occurrenceKey) : [];
+      await conn.commit();
+      return { back, promoted };
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+  });
+  if (back && !promoted.some((p) => p.userId === userId)) {
+    commsSink.fire({ type: "rsvp_changed", eventId, occurrenceKey, personKey: userId, status: earlier?.status ?? "withdrawn" });
+  }
+  await firePromotionSink(promoted);
+  return promoted;
+}
 
 /**
  * Answer a gathering.
@@ -462,6 +505,11 @@ export type RsvpOutcome =
  *
  * Changing an answer UPDATEs the single row the unique key permits, so
  * going -> declined frees the seat and never appends a second row.
+ *
+ * A fee that is refused (`unpaid`, `price_changed`) takes nothing and leaves
+ * the answer as it was before the call (`putAnswerBack`), and so does a charge
+ * that throws. A fee is kept only while its own charge, and the place with it,
+ * still stands once it is paid (`keepFee`).
  */
 export async function rsvp(
   pool: Pool,
@@ -474,6 +522,14 @@ export async function rsvp(
    * and stored as "", for a one-off: one gathering, one answer (0085, §8 27).
    */
   occurrenceKey?: string,
+  /**
+   * The price this person was shown (`seatPriceShown`, server/lib/eventSeats.ts):
+   * `null` when they were shown none, left out by a caller that does not know.
+   * A fee is then that price or none at all (`chargeForPlace`), and another
+   * price is refused as `price_changed`. An answer that takes no fee never
+   * asks.
+   */
+  agreed?: SeatPrice | null,
 ): Promise<RsvpOutcome> {
   const wanted: RsvpStatus = RSVP_STATUSES.includes(status) ? status : "going";
   /**
@@ -482,7 +538,7 @@ export async function rsvp(
    * its own locks; running it while this connection still holds the events row
    * would nest one under the other.
    */
-  let seated: { occ: string; takingSeat: boolean; freedSeat: boolean; goingCount: number; duplicate: boolean } | null = null;
+  let seated: { occ: string; takingSeat: boolean; goingCount: number; duplicate: boolean; earlier: EarlierAnswer | null; gaveUp: SeatChargeRow | null } | null = null;
   const conn: PoolConnection = await pool.getConnection();
   try {
     await conn.beginTransaction();
@@ -505,9 +561,11 @@ export async function rsvp(
       ? occurrenceKey
       : "";
     if (recurring && !occ) { await conn.rollback(); return { ok: false, reason: "not_found" }; }
+    // What was paid for this place, for an answer that may give it up.
+    let charge = wanted === "going" ? null : await seatChargeFor(conn, eventId, userId, occ, true);
 
     const [[prior]] = await conn.query<any[]>(
-      "SELECT id, status FROM event_rsvps WHERE event_id = ? AND user_id = ? AND occurrence_key = ?",
+      "SELECT id, status, idempotency_key, updated_at FROM event_rsvps WHERE event_id = ? AND user_id = ? AND occurrence_key = ?",
       [eventId, userId, occ],
     );
     const [[counts]] = await conn.query<any[]>(
@@ -543,12 +601,14 @@ export async function rsvp(
     // so the freed seat cannot also be handed to a walk-up.
     const freedSeat = prior?.status === "going" && wanted !== "going";
     const promoted = freedSeat ? await promoteWaitlist(conn, eventId, occ) : [];
+    if (freedSeat) charge = await releaseCharge(conn, charge);
 
     const nextGoing = going + (takingSeat ? 1 : 0) - (freedSeat ? 1 : 0) + promoted.length;
     await conn.commit();
     // Notify only once the promotion is real. Never throws.
     await firePromotionSink(promoted);
-    seated = { occ, takingSeat, freedSeat, goingCount: nextGoing, duplicate: prior?.status === wanted };
+    const earlier = prior ? { status: prior.status, answerKey: prior.idempotency_key, updatedAt: prior.updated_at } : null;
+    seated = { occ, takingSeat, goingCount: nextGoing, duplicate: prior?.status === wanted, earlier, gaveUp: charge };
   } catch (err) {
     await conn.rollback();
     throw err;
@@ -560,7 +620,7 @@ export async function rsvp(
   // this in. Stated rather than asserted away, because a `!` here would be the
   // one line that hides a future edit dropping the assignment.
   if (!seated) throw new Error("rsvp: the seat transaction closed without a result");
-  const { occ, takingSeat, freedSeat, goingCount, duplicate } = seated;
+  const { occ, takingSeat, goingCount, duplicate, earlier, gaveUp } = seated;
 
   /*
    * 0092: THE SEAT FIRST, THEN THE FEE.
@@ -579,17 +639,37 @@ export async function rsvp(
    * been holding one all along.
    */
   if (takingSeat) {
-    const charge = await chargeForPlace(
-      pool, eventId, userId, occ,
-      `Seat: ${eventId}${occ ? ` (${occ})` : ""}`,
-    );
-    if (!charge.ok) {
-      // Hand the seat straight back. Compensating, never a rollback: the
-      // transaction above is committed and the queue may already have been
-      // told. withdrawRsvp takes the same lock and serves the queue again.
-      await withdrawRsvp(pool, eventId, userId, occ);
-      return { ok: false, reason: "unpaid", message: charge.error };
+    let charge: ChargeResult;
+    try {
+      charge = await chargeForPlace(
+        pool, eventId, userId, occ,
+        `Seat: ${eventId}${occ ? ` (${occ})` : ""}`,
+        agreed,
+      );
+    } catch (e) {
+      // A charge that threw took nothing either, so the seat goes back the same way, and the reason is thrown on.
+      await putAnswerBack(pool, eventId, userId, occ, earlier).catch((err) => console.error("[seats] the seat was not handed back", err));
+      throw e;
     }
+    if (!charge.ok) {
+      // Hand the seat straight back, and leave the answer as it was.
+      // Compensating, never a rollback: the transaction above is committed and
+      // the queue may already have been told. This takes the same lock and
+      // serves the queue again.
+      const promoted = await putAnswerBack(pool, eventId, userId, occ, earlier);
+      // First in the queue themselves, so the queue gave them the seat.
+      if (promoted.some((p) => p.userId === userId)) {
+        return { ok: true, status: wanted, goingCount: goingCount - 1 + promoted.length, duplicate, charged: 0, tokenType: null };
+      }
+      return { ok: false, reason: charge.reason ?? "unpaid", message: charge.error };
+    }
+    // The place can be given up, and even taken again, or the gathering called off, while the fee is on its way.
+    const fee = charge.row ? await keepFee(pool, charge.row) : "kept";
+    if (fee === "gone") return { ok: false, reason: "not_open" };
+    // What they have now is a place in the line, which they could only take because the gathering was full.
+    if (fee === "elsewhere" && (await rsvpStatusOf(pool, eventId, userId, occ)) !== "going") return { ok: false, reason: "full" };
+    // They are going by another answer, which carries its own fee and tells comms itself.
+    if (fee === "elsewhere") return { ok: true, status: wanted, goingCount, duplicate: true, charged: 0, tokenType: null };
     // Only now that the place is paid for: a refused fee hands the seat back above.
     commsSink.fire({ type: "rsvp_changed", eventId, occurrenceKey: occ, personKey: userId, status: wanted });
     return {
@@ -598,13 +678,11 @@ export async function rsvp(
     };
   }
   /*
-   * An answer moving OFF `going` gave the place up, so the fee comes back.
-   * Idempotent at both layers, so a double tap refunds once and a retry of a
-   * crashed refund finishes it.
+   * An answer moving OFF `going` gave the place up, and its charge was ended in
+   * the same transaction, so the fee comes back. Idempotent at both layers, so a
+   * double tap refunds once and a retry of a crashed refund finishes it.
    */
-  if (freedSeat) {
-    await refundPlace(pool, eventId, userId, occ, "You changed your answer");
-  }
+  await finishRefund(pool, gaveUp, "You changed your answer");
   commsSink.fire({ type: "rsvp_changed", eventId, occurrenceKey: occ, personKey: userId, status: wanted });
   return { ok: true, status: wanted, goingCount, duplicate };
 }
@@ -676,23 +754,18 @@ export async function listRsvps(pool: Pool, eventId: string, occurrenceKey?: str
  * used to be would have freed seats the queue never heard about.
  */
 export async function withdrawRsvp(pool: Pool, eventId: string, userId: string, occurrenceKey = ""): Promise<boolean> {
-  let gaveUpPlace = false;
+  let answered = false;
+  let charge: SeatChargeRow | null = null;
   const conn: PoolConnection = await pool.getConnection();
   try {
     await conn.beginTransaction();
-    // Lock order matches rsvp(): events row first, then answer rows.
+    // Lock order matches rsvp(): events row first, then the charge, then answer rows.
     const [[event]] = await conn.query<any[]>("SELECT id FROM events WHERE id = ? FOR UPDATE", [eventId]);
-    const [[prior]] = await conn.query<any[]>(
-      "SELECT id, status FROM event_rsvps WHERE event_id = ? AND user_id = ? AND occurrence_key = ?",
-      [eventId, userId, occurrenceKey],
-    );
-    if (!prior) {
-      await conn.rollback();
-      return false;
-    }
-    await conn.query("DELETE FROM event_rsvps WHERE id = ?", [prior.id]);
-    const promoted = event && prior.status === "going" ? await promoteWaitlist(conn, eventId, occurrenceKey) : [];
-    gaveUpPlace = prior.status === "going";
+    charge = await seatChargeFor(conn, eventId, userId, occurrenceKey, true);
+    const prior = await dropAnswer(conn, eventId, userId, occurrenceKey);
+    answered = prior !== null;
+    const promoted = event && prior === "going" ? await promoteWaitlist(conn, eventId, occurrenceKey) : [];
+    if (prior === "going") charge = await releaseCharge(conn, charge);
     await conn.commit();
     await firePromotionSink(promoted);
   } catch (err) {
@@ -702,19 +775,17 @@ export async function withdrawRsvp(pool: Pool, eventId: string, userId: string, 
     conn.release();
   }
   /*
-   * 0092: the seat is gone, so the fee comes back. OUTSIDE the transaction for
-   * the same reason the charge is: `postTransfer` opens its own.
+   * 0092: the seat is gone, and its charge was ended with it, so the fee comes
+   * back. OUTSIDE the transaction for the same reason the charge is:
+   * `postTransfer` opens its own.
    *
-   * `refundPlace` is safe on a free gathering, on a place that was never
+   * `finishRefund` is safe on a free gathering, on a place that was never
    * charged, and on one already refunded, so this call needs no condition of
-   * its own beyond "they were holding a seat". That is what makes the retry
-   * story true: pressing cancel twice refunds exactly once, because the second
-   * press loses the atomic claim and re-posts a ledger key that already
-   * landed.
+   * its own. Pressed again with no answer left, it finishes a refund that
+   * stopped part way and posts nothing otherwise.
    */
-  if (gaveUpPlace) {
-    await refundPlace(pool, eventId, userId, occurrenceKey, "You took your answer back");
-  }
+  await finishRefund(pool, charge, "You took your answer back");
+  if (!answered) return false;
   commsSink.fire({ type: "rsvp_changed", eventId, occurrenceKey, personKey: userId, status: "withdrawn" });
   return true;
 }

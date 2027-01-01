@@ -183,7 +183,7 @@ describe("the circle hearth", () => {
     expect(await screen.findByText("We will see you there. Your circle fills the seed.")).toBeTruthy();
     const sent = state.calls.find((c) => c.url === "/api/events/ev-sessions-abc/rsvp")!;
     expect(sent.init?.method).toBe("POST");
-    expect(JSON.parse(String(sent.init?.body))).toEqual({ status: "going", occurrenceKey: "2099-11-19" });
+    expect(JSON.parse(String(sent.init?.body))).toEqual({ status: "going", occurrenceKey: "2099-11-19", seatPrice: 0 });
     // The card's own "Next meeting" line steps aside for the calendar's evening; the rhythm stays.
     expect(document.body.textContent).toContain("Meeting rhythm: Every Thursday at 18:00");
     expect(document.body.textContent).not.toContain("Next meeting: Thursday at 18:00");
