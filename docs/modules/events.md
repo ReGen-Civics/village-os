@@ -245,7 +245,17 @@ to `sys:treasury` on the `seat-fee-settle` job, a day after its end time.
 
 **The Living Map one-tap promise refuses a priced gathering.** Every other
 door shows the fee first: the calendar card carries `seatPrice`, the agent
-surface echoes the request back for confirmation, and an assistant draft is
+surface names the price in the echo its member says yes to, and an assistant draft is
 confirmed by hand. A lantern is one tap on a building with no price near it.
 It answers `closed`, deliberately not a new reason, because the map's copy
 table lives inside the generated artifact.
+
+**An agent's echo names the price.** `POST /api/agent/v1/events/:id/rsvp`
+answers first with an echo and a confirm token (`server/lib/agentRsvpEcho.ts`).
+When the answer would take a fee from this member, the echo carries
+`seatPrice`, `seatToken`, `seatTokenName` and `priceSentence` (from
+`shared/seatPriceWords.ts`), and it carries none of them when nothing would be
+taken: a free gathering, a place already held, a queue position already paid
+for, or an answer other than `going`. The yes is for that price. A gathering
+that gets a price, or another one, before the yes answers `409 price_changed`,
+writes nothing, and the member is asked again.

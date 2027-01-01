@@ -41,7 +41,11 @@
           "startsAt": { "type": "string", "format": "date-time" },
           "status": { "type": "string", "enum": ["going", "maybe", "declined"] },
           "idempotencyKey": { "type": ["string", "null"] },
-          "occurrenceKey": { "type": ["string", "null"], "description": "For a recurring gathering, which evening (village-time YYYY-MM-DD, from the calendar item). Null for a one-off." }
+          "occurrenceKey": { "type": ["string", "null"], "description": "For a recurring gathering, which evening (village-time YYYY-MM-DD, from the calendar item). Null for a one-off." },
+          "seatPrice": { "type": "integer", "minimum": 1, "description": "Present only when this answer takes a price from the member: how much, in whole units of seatToken. Tell the member before asking for the yes." },
+          "seatToken": { "type": "string", "description": "Present with seatPrice: the token the price is in." },
+          "seatTokenName": { "type": "string", "description": "Present with seatPrice: the village's own name for that token." },
+          "priceSentence": { "type": "string", "description": "Present with seatPrice: the price as a sentence, in the member's language (for example: The price is 12 Credits.). Say it aloud to the member before asking for the yes." }
         }
       },
       "ConfirmRequired": {
@@ -57,7 +61,7 @@
       "Refused": {
         "type": "object",
         "properties": {
-          "error": { "type": "string", "description": "missing | malformed | bad_signature | expired | wrong_action | wrong_holder | echo_mismatch, or a plain sentence" },
+          "error": { "type": "string", "description": "missing | malformed | bad_signature | expired | wrong_action | wrong_holder | echo_mismatch | spent | price_changed, or a plain sentence" },
           "message": { "type": "string" }
         }
       }
@@ -115,7 +119,7 @@
     },
     "/api/agent/v1/events/{id}/rsvp": {
       "post": {
-        "summary": "Answer a gathering. Two calls: the first answers 202 with an echo and a confirmToken; the second, with confirm: true, the token and the unchanged echo, writes. Scope rsvp.write.",
+        "summary": "Answer a gathering. Two calls: the first answers 202 with an echo and a confirmToken; the second, with confirm: true, the token and the unchanged echo, writes. When the echo carries seatPrice, the yes takes that amount from the member: tell the member the price aloud, in the words of priceSentence, before asking for the yes. Scope rsvp.write.",
         "security": [{ "agentToken": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
         "requestBody": {
@@ -130,12 +134,12 @@
           } } } }
         },
         "responses": {
-          "202": { "description": "Confirm required. Show the echo, get a yes, send it back.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ConfirmRequired" } } } },
+          "202": { "description": "Confirm required. Show the echo, say its priceSentence aloud when it has one, get a yes, send it back.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ConfirmRequired" } } } },
           "200": { "description": "{success: true, status, goingCount}" },
           "400": { "description": "bad status" },
           "403": { "description": "RSVPs closed, the member cannot RSVP yet, or scope missing" },
           "404": { "description": "not found, or the events module is off" },
-          "409": { "description": "Refused: missing, expired, echo_mismatch, wrong_holder, wrong_action; or full / not_open. Nothing was written.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refused" } } } },
+          "409": { "description": "Refused: missing, expired, echo_mismatch, wrong_holder, wrong_action, spent; price_changed when the gathering got a price, or another price, after the echo (start again from the first call and tell the member the new price); or full / not_open / unpaid. Nothing was written.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refused" } } } },
           "429": { "description": "20 writes an hour" }
         }
       }

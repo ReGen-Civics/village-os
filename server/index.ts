@@ -927,8 +927,9 @@ import { publicDatabaseError } from "./lib/healthProbe";
 // ── LANE L6 IMPORTS: your agent ─────────────────────────────────────────────
 import {
   mintableScopes, CONFIRM_REASON_SENTENCE, READ_SCOPES, cleanScopes, isAgentBearer, listTokens, mintConfirmToken,
-  createConfirmSpendBook, holderStands, mintToken, revokeToken, verifyConfirmToken, verifyToken, type AgentScope, type AgentTokenRow,
+  createConfirmSpendBook, holderStands, mintToken, revokeToken, verifyToken, type AgentScope, type AgentTokenRow,
 } from "./lib/agentTokens";
+import { rsvpYesStands, seatPriceInEcho } from "./lib/agentRsvpEcho";
 import { liveViewMiddleware } from "./lib/liveView"; // the live view for QA: a seated holder's read-only token, past the entrance (the lead, 25 Nov 2026)
 import { DELIVERY_KINDS, SIGNATURE_HEADER, drainDeliveries, enqueueAgentDelivery, getInbox, listDeliveries, queueWeekAhead, removeInbox, setInbox } from "./lib/agentInbox";
 import {
@@ -7038,8 +7039,8 @@ async function startServer() {
     // A confirm token writes once. Without this an agent could send the same
     // RSVP token again inside its ten minutes, after the member changed their
     // answer on the web, and set it back without asking: on a priced gathering
-    // that is a charge. Spent only after every other check passes, so a wrong
-    // echo or another holder's attempt never burns the member's yes.
+    // that is a charge. Spent only once the token and its echo check out, so a
+    // wrong echo or another holder's attempt never burns the member's yes.
     const rsvpConfirmBook = createConfirmSpendBook();
     /**
      * `POST /api/agent/v1/events/:id/rsvp`.
@@ -7053,6 +7054,9 @@ async function startServer() {
      * (holder, action, ten minutes, echo hash); then `rsvp()` with the
      * idempotency key and the audit row. Any missing piece is a 409 with the
      * reason and nothing writes.
+     *
+     * On a gathering with a seat price the echo names what the answer takes,
+     * and a price that moved before the yes asks again (lib/agentRsvpEcho.ts).
      */
     app.post(`${AGENT_V1}/events/:id/rsvp`, async (req, res, next) => {
       const resolved = await resolveAgent(req, res, "rsvp.write", "write");
@@ -7082,7 +7086,10 @@ async function startServer() {
         user.role === "admin" || user.role === "founder" || (await mayManageEvents(req));
       const g = await getCalendarItemFor(getPool(), eventId, { userId: user.id, isAdmin: manages }, { includeDrafts: manages });
       if (!g) return refuse(res, 404, "common.notFound", "Not found");
-      const echo = { eventId: g.id, title: g.title, startsAt: g.startsAt, status: wanted, idempotencyKey, occurrenceKey };
+      // What this answer would take from the holder now, or nothing at all: a
+      // free gathering's echo carries no word about a price.
+      const price = await seatPriceInEcho(getPool(), { eventId: g.id, userId: user.id, status: wanted, occurrenceKey, lang: languageOfMember(user) });
+      const echo = { eventId: g.id, title: g.title, startsAt: g.startsAt, status: wanted, idempotencyKey, occurrenceKey, ...price };
 
       if (req.body?.confirm !== true) {
         const { token, expiresAt } = mintConfirmToken(AUTH_TOKEN_SECRET, { action: "rsvp", userId: user.id, echo });
@@ -7094,21 +7101,10 @@ async function startServer() {
           message: "Show this echo to the member and get a yes. Then send it back with confirm: true and the confirmToken. Nothing is written until then",
         });
       }
-      const check = verifyConfirmToken(AUTH_TOKEN_SECRET, req.body?.confirmToken, { action: "rsvp", userId: user.id, echo: req.body?.echo });
-      if (!check.ok) return res.status(409).json({ error: check.reason, message: CONFIRM_REASON_SENTENCE[check.reason] });
-      // The echo the client sent back verified against the token; now it must
-      // also be the echo THIS request would write, or a token minted for one
-      // gathering could be replayed against a body naming another.
-      const sentBack = req.body?.echo ?? {};
-      if (
-        sentBack.eventId !== echo.eventId || sentBack.status !== echo.status
-        || (sentBack.idempotencyKey ?? null) !== idempotencyKey || (sentBack.occurrenceKey ?? null) !== occurrenceKey
-      ) {
-        return res.status(409).json({ error: "echo_mismatch", message: CONFIRM_REASON_SENTENCE.echo_mismatch });
-      }
-      if (!rsvpConfirmBook.spend(String(req.body.confirmToken))) {
-        return res.status(409).json({ error: "spent", message: CONFIRM_REASON_SENTENCE.spent });
-      }
+      // The token, the echo sent back against the one THIS request would write,
+      // the token used once, and the price still the one the member was told.
+      const yes = rsvpYesStands(AUTH_TOKEN_SECRET, rsvpConfirmBook, user.id, echo, req.body);
+      if (!yes.ok) return res.status(409).json({ error: yes.reason, message: CONFIRM_REASON_SENTENCE[yes.reason] });
 
       const outcome = await rsvp(getPool(), eventId, user.id, wanted as RsvpStatus, idempotencyKey ?? undefined, occurrenceKey ?? undefined);
       if (!outcome.ok) {

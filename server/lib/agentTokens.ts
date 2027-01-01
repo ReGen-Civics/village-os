@@ -658,7 +658,7 @@ export function mintConfirmToken(secret: string, claims: ConfirmClaims, now = Da
 
 export type ConfirmCheck =
   | { ok: true }
-  | { ok: false; reason: "missing" | "malformed" | "bad_signature" | "expired" | "wrong_action" | "wrong_holder" | "echo_mismatch" | "spent" };
+  | { ok: false; reason: "missing" | "malformed" | "bad_signature" | "expired" | "wrong_action" | "wrong_holder" | "echo_mismatch" | "spent" | "price_changed" };
 
 /**
  * Every reason is distinct so the agent can say which step it got wrong, and
@@ -696,6 +696,8 @@ export const CONFIRM_REASON_SENTENCE: Record<Exclude<ConfirmCheck, { ok: true }>
   wrong_holder: "That confirmToken belongs to a different member. Nothing was written",
   echo_mismatch: "The echo you sent back does not match what you were shown. Nothing was written",
   spent: "That confirmToken was already used. Call again without it to get a fresh one. Nothing was written",
+  // The RSVP's own (server/lib/agentRsvpEcho.ts): what the answer takes moved between the echo and the yes.
+  price_changed: "What this answer costs has changed since you were asked. Call again without the confirmToken to see it as it is now, and ask again. Nothing was written",
 };
 
 /**

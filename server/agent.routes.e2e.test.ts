@@ -30,6 +30,7 @@ import path from "path";
 import mysql from "mysql2/promise";
 import { spawn, type ChildProcess } from "child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { seatPriceSentence } from "../shared/seatPriceWords";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb, untilALockIsAwaited, waitForPortFree } from "./db/testDb";
 import { waitForHealth } from "./db/e2eBoot";
 
@@ -321,6 +322,8 @@ describe.skipIf(!DB_CONFIGURED)("your agent over HTTP", () => {
     expect(first.status).toBe(202);
     expect(first.json.confirmRequired).toBe(true);
     expect(first.json.echo).toMatchObject({ eventId, title: "Kitchen crew", status: "going" });
+    // A free gathering's echo, byte for byte: it says nothing about a price.
+    expect(first.text).toContain(`"echo":{"eventId":"${eventId}","title":"Kitchen crew","startsAt":"${first.json.echo.startsAt}","status":"going","idempotencyKey":null,"occurrenceKey":null},`);
     const rsvpsBefore = await pool.query<any[]>("SELECT COUNT(*) n FROM event_rsvps WHERE event_id = ?", [eventId]);
     expect(rsvpsBefore[0][0].n).toBe(0);
 
@@ -365,6 +368,59 @@ describe.skipIf(!DB_CONFIGURED)("your agent over HTTP", () => {
     // And me/rsvps now shows it.
     const mine = await call("GET", "/api/agent/v1/me/rsvps", undefined, vat.ana);
     expect(mine.json.events.map((e: any) => e.id)).toEqual([eventId]);
+  });
+
+  it("names a gathering's price in the echo, asks again when the price moved before the yes, and takes exactly the price it named", async () => {
+    const agent = String((await call("POST", "/api/agent/tokens", { name: "priced", scopes: ["rsvp.write"] }, ana.token)).json?.token ?? "");
+    const made = await call("POST", "/api/admin/events", { title: "Long supper", startsAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(), status: "scheduled" });
+    expect(made.status, made.text).toBe(200);
+    const supper = String(made.json?.event?.id ?? "");
+    const path_ = `/api/agent/v1/events/${supper}/rsvp`;
+    const [[credit]] = await pool.query<any[]>("SELECT name, decimals FROM tokens WHERE slug = 'credits'"); // module-review-ok: the e2e harness reading its own scratch schema
+    const minted = await call("POST", "/api/admin/tokens/credits/mint", { toUserId: ana.id, amount: 50, reason: "supper float" });
+    expect(minted.status, minted.text).toBe(200);
+    const balance = async () => {
+      const [rows] = await pool.query<any[]>("SELECT balance FROM token_balances WHERE account_id = ? AND token_type = 'credits'", [`mem:${ana.id}`]); // module-review-ok: the e2e harness reading its own scratch schema
+      return Number(rows[0]?.balance ?? 0) / 10 ** Number(credit.decimals);
+    };
+    const priceIt = (price: number) => pool.query("UPDATE events SET seat_price = ?, seat_token = 'credits' WHERE id = ?", [price, supper]); // module-review-ok: the e2e harness standing in for the host between two calls
+    const named = (price: number) => ({ seatPrice: price, seatToken: "credits", seatTokenName: credit.name, priceSentence: seatPriceSentence("en", price, credit.name) });
+    const ask = async () => {
+      const r = await call("POST", path_, { status: "going" }, agent);
+      expect(r.status, r.text).toBe(202);
+      return r.json;
+    };
+    const sayYes = (asked: any) => call("POST", path_, { status: "going", confirm: true, confirmToken: asked.confirmToken, echo: asked.echo }, agent);
+
+    // Asked while it is free, answered once it has a price: nothing is written and nothing is taken.
+    const whenFree = await ask();
+    expect(Object.keys(whenFree.echo)).toEqual(["eventId", "title", "startsAt", "status", "idempotencyKey", "occurrenceKey"]);
+    await priceIt(12);
+    const gotAPrice = await sayYes(whenFree);
+    expect([gotAPrice.status, gotAPrice.json.error]).toEqual([409, "price_changed"]);
+
+    // The same for another price.
+    const atTwelve = await ask();
+    expect(atTwelve.echo).toEqual({ ...whenFree.echo, ...named(12) });
+    await priceIt(20);
+    const anotherPrice = await sayYes(atTwelve);
+    expect([anotherPrice.status, anotherPrice.json.error]).toEqual([409, "price_changed"]);
+    const [[none]] = await pool.query<any[]>("SELECT COUNT(*) AS n FROM event_rsvps WHERE event_id = ?", [supper]); // module-review-ok: the e2e harness reading its own scratch schema
+    expect(Number(none.n)).toBe(0);
+    expect(await balance()).toBe(50);
+
+    // Told the price as it is, her yes takes exactly that.
+    const atTwenty = await ask();
+    expect(atTwenty.echo).toEqual({ ...whenFree.echo, ...named(20) });
+    const done = await sayYes(atTwenty);
+    expect(done.status, done.text).toBe(200);
+    expect(await balance()).toBe(30);
+    // She holds the place now, so asking again names no price.
+    expect((await ask()).echo).toEqual(whenFree.echo);
+
+    // Off the calendar again, and her credits back, for the tests below.
+    expect((await call("DELETE", `/api/admin/events/${supper}`)).status).toBe(200);
+    expect(await balance()).toBe(50);
   });
 
   it("stores a member key encrypted, returns last4 only, and answers on it with a member usage row (harm metrics 3 and 4)", async () => {
