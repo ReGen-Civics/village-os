@@ -121,7 +121,7 @@ export async function dropAnswer(
 /** An answer as it stood before a call changed it: every field of the row that the call writes over. */
 export interface EarlierAnswer {
   status: RsvpStatus;
-  idempotencyKey: string;
+  answerKey: string;
   updatedAt: Date;
 }
 
@@ -142,7 +142,7 @@ export async function revertSeat(
   const seat = "WHERE event_id = ? AND user_id = ? AND occurrence_key = ? AND status = 'going'";
   const place = [eventId, userId, occurrenceKey];
   const [r] = earlier
-    ? await conn.query<any>(`UPDATE event_rsvps SET status = ?, idempotency_key = ?, updated_at = ? ${seat}`, [earlier.status, earlier.idempotencyKey, earlier.updatedAt, ...place])
+    ? await conn.query<any>(`UPDATE event_rsvps SET status = ?, idempotency_key = ?, updated_at = ? ${seat}`, [earlier.status, earlier.answerKey, earlier.updatedAt, ...place])
     : await conn.query<any>(`DELETE FROM event_rsvps ${seat}`, place);
   return Number(r?.affectedRows ?? 0) > 0;
 }
@@ -226,4 +226,18 @@ export async function openChargesOf(pool: Pool, userId: string): Promise<OpenCha
     endsAt: dateOrNull(r.ends_at),
     recurrence: r.recurrence ?? null,
   }));
+}
+
+/**
+ * Whether a fee is for a place in the line that never became a seat. True only for somebody still waiting (not seated
+ * by the queue, not stepped out) who holds no `going` answer for that evening.
+ */
+export async function stillInLine(pool: Pool, p: { eventId: string; userId: string; occurrenceKey: string }): Promise<boolean> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT w.id FROM event_waitlist w WHERE w.event_id = ? AND w.user_id = ? AND w.occurrence_key = ? " +
+      "AND w.promoted_at IS NULL AND w.left_at IS NULL AND NOT EXISTS (" +
+      "SELECT 1 FROM event_rsvps r WHERE r.event_id = ? AND r.user_id = ? AND r.occurrence_key = ? AND r.status = 'going') LIMIT 1",
+    [p.eventId, p.userId, p.occurrenceKey, p.eventId, p.userId, p.occurrenceKey],
+  );
+  return rows.length > 0;
 }

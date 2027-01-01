@@ -58,6 +58,7 @@ import { type AgentScope, type AgentTokenRow, CONFIRM_REASON_SENTENCE, createCon
 import { recordEvent } from "../lib/events";
 import { getDraft, pendingDraft, publishedScene, publishedVersion, saveDraft } from "../lib/mapScene";
 import { currentMasterplan } from "../lib/mapMasterplan";
+import { ownAddress } from "../lib/requestOrigin";
 import { publicLand } from "./land";
 
 type Deps = Pick<AppDeps, "capabilityCtx" | "getPool"> & {
@@ -74,10 +75,6 @@ type Deps = Pick<AppDeps, "capabilityCtx" | "getPool"> & {
 
 const ACTION = "map_draft";
 const METHOD_FILE = path.join(process.cwd(), "docs", "MAP_FROM_A_MASTERPLAN.md");
-
-/** The village's own origin, for links the agent hands the founder. */
-const originOf = (req: express.Request) =>
-  (process.env.FRONTEND_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
 
 const sha256 = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
 
@@ -182,7 +179,7 @@ export function register(app: Express, deps: Deps): void {
   app.get(`${V1}/map`, async (req, res) => {
     const resolved = await mapMakerAgent(req, res, "read");
     if (!resolved) return;
-    const origin = originOf(req);
+    const origin = ownAddress(req);
     const plan = await currentMasterplan(getPool());
     const land = await publicLand(getPool());
     const spanM = typeof land.spanM === "number" && land.spanM > 0 ? land.spanM : null;
@@ -296,7 +293,7 @@ export function register(app: Express, deps: Deps): void {
     res.json({
       success: true,
       echo,
-      reviewUrl: `${originOf(req)}/map`,
+      reviewUrl: `${ownAddress(req)}/map`,
       message: "Kept as the founder's draft. Nothing is live: they open the map, review the draft, and publish it.",
     });
   });

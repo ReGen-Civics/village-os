@@ -111,7 +111,9 @@ Follow `START_HERE.md`. In outline:
 5. **Claim it.** The founder opens `<address>/claim` and types the
    `ADMIN_PASSWORD` they read from `.env` themselves. The page hands them a
    link to set their own password. After that, the shared password stops
-   working for everybody except `BREAK_GLASS_ADMIN_EMAIL`.
+   working at `/claim` for everybody except `BREAK_GLASS_ADMIN_EMAIL`. It still
+   opens the download of the whole village (`docs/RUNBOOK.md`), so tell the
+   founder to keep it as private as `.env`.
 6. **Make it theirs.** Admin, Make This Yours. Then the Launch Plan
    (`/journey-to-launch`), which lists what is still missing, including the
    currency, which ships blank on purpose, and the timezone, which starts on

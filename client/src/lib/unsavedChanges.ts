@@ -21,6 +21,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
+import { keepTyped } from "@/lib/keepTyped";
 
 /**
  * Every surface with a save bar, in the order it mounted. A screen can hold
@@ -256,7 +257,8 @@ export function changedKeys<T extends Record<string, unknown>>(loaded: T | null,
  *   <SaveBar count={doc.count} onSave={...} onDiscard={doc.discard} />
  *
  * `accept(saved)` takes what the server answered as the new baseline, which
- * is the only honest moment for the bar to go away.
+ * is the only honest moment for the bar to go away. Call it from the save that
+ * sent the draft: what was typed since that save began stays, still counted.
  */
 export function useDraftDoc<T extends Record<string, unknown>>(loaded: T | null, keys?: readonly (keyof T)[]) {
   const [base, setBase] = useState<T | null>(loaded);
@@ -264,13 +266,13 @@ export function useDraftDoc<T extends Record<string, unknown>>(loaded: T | null,
   // A new load replaces both, so the bar never compares against a stale copy.
   // Done while rendering, keyed on the last load seen, so no frame shows the
   // old copy and an edit made in that frame is never overwritten afterwards
-  // (the same fix as useSeedFrom in components/admin/ModuleConfigPanels.tsx).
+  // (the same fix as useSeededDraft in lib/keepTyped.ts).
   const [seen, setSeen] = useState<T | null>(loaded);
   if (seen !== loaded) { setSeen(loaded); setBase(loaded); setDraft(loaded); }
   const changed = useMemo(() => changedKeys(base, draft, keys), [base, draft, keys]);
   const patch = useCallback((p: Partial<T>) => setDraft((d) => (d ? { ...d, ...p } : d)), []);
   const discard = useCallback(() => setDraft(base), [base]);
-  const accept = useCallback((saved?: T) => { const next = saved ?? draft; setBase(next); setDraft(next); }, [draft]);
+  const accept = useCallback((saved?: T) => { const next = saved ?? draft; setBase(next); setDraft(keepTyped(draft, next)); }, [draft]);
   return { base, draft, setDraft, patch, changed, count: changed.length, dirty: changed.length > 0, discard, accept };
 }
 

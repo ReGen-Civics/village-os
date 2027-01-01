@@ -145,10 +145,10 @@ export function LanguagePicker({ villageDefault = null, className = "", tone = "
 
       {open && (
         <div
-          className="fixed inset-0 z-[60] bg-white text-foreground flex flex-col lg:absolute lg:inset-auto lg:top-full lg:end-0 lg:mt-2 lg:w-72 lg:max-h-[70vh] lg:rounded-xl lg:shadow-xl"
+          className="fixed inset-0 z-[60] bg-popover text-popover-foreground flex flex-col lg:absolute lg:inset-auto lg:top-full lg:end-0 lg:mt-2 lg:w-72 lg:max-h-[70vh] lg:rounded-xl lg:shadow-xl"
           onKeyDown={(e) => { if (e.key === "Escape") close(); }}
         >
-          <div className="p-3 border-b border-gray-100 flex items-center gap-2">
+          <div className="p-3 border-b border-border flex items-center gap-2">
             {/* textbox-ok: the language filter sits in the banner on every first view, which has no room for the mic's code */}
             <input
               ref={box}
@@ -162,14 +162,14 @@ export function LanguagePicker({ villageDefault = null, className = "", tone = "
               value={query}
               onChange={(e) => { setQuery(e.target.value); setActive(-1); }}
               onKeyDown={onKey}
-              className="w-full min-h-11 px-3 rounded-lg border border-gray-300 text-sm"
+              className="w-full min-h-11 px-3 rounded-lg border border-border bg-transparent text-sm"
             />
             {/* On a phone the list fills the screen, so touch needs a way out that does not choose. */}
             <button
               type="button"
               onClick={close}
               aria-label={t({ message: "Close", context: "language picker" })}
-              className="lg:hidden inline-flex items-center justify-center min-w-11 min-h-11 rounded-lg hover:bg-gray-100"
+              className="lg:hidden inline-flex items-center justify-center min-w-11 min-h-11 rounded-lg hover:bg-muted"
             >
               <X className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -186,7 +186,7 @@ export function LanguagePicker({ villageDefault = null, className = "", tone = "
                   lang={o.value ?? undefined}
                   dir={o.value ? directionOf(o.value) : undefined}
                   onClick={() => choose(o)}
-                  className={`min-h-11 px-4 py-2.5 text-start text-sm cursor-pointer flex items-center justify-between gap-3 ${i === active ? "bg-gray-100" : "hover:bg-gray-50"} ${selected ? "font-semibold" : ""} ${o.value === null ? "border-b border-gray-100 text-muted-foreground" : ""}`}
+                  className={`min-h-11 px-4 py-2.5 text-start text-sm cursor-pointer flex items-center justify-between gap-3 ${i === active ? "bg-muted" : "hover:bg-muted"} ${selected ? "font-semibold" : ""} ${o.value === null ? "border-b border-border text-muted-foreground" : ""}`}
                 >
                   <bdi>{o.label}</bdi>
                   {o.tier === "machine" && (

@@ -40,6 +40,7 @@ import {
 import {
   cleanRecurrence,
   getCalendarItem,
+  getCalendarRow,
   iso,
   listCalendarItems,
   type CalendarViewer,
@@ -133,6 +134,24 @@ export async function listGatherings(pool: Pool, opts: ListOptions): Promise<Cal
     limit: opts.limit,
     now,
   });
+}
+
+/**
+ * Each repeating gathering's own row beside the evenings listed from it, by
+ * id. An evening carries its own date, and its own title or its being called
+ * off; an edit is an edit of the row, so the editor opens with these.
+ */
+export async function seriesBasesOf(
+  pool: Pool,
+  items: CalendarItem[],
+): Promise<Record<string, Pick<CalendarItem, "title" | "startsAt" | "endsAt" | "status">>> {
+  const ids = Array.from(new Set(items.filter((i) => i.recurrence).map((i) => i.id)));
+  const bases: Record<string, Pick<CalendarItem, "title" | "startsAt" | "endsAt" | "status">> = {};
+  for (const id of ids) {
+    const row = await getCalendarRow(pool, id);
+    if (row) bases[id] = { title: row.title, startsAt: row.startsAt.toISOString(), endsAt: row.endsAt?.toISOString() ?? null, status: row.status };
+  }
+  return bases;
 }
 
 export async function getGathering(
@@ -588,7 +607,7 @@ export async function rsvp(
     await conn.commit();
     // Notify only once the promotion is real. Never throws.
     await firePromotionSink(promoted);
-    const earlier = prior ? { status: prior.status, idempotencyKey: prior.idempotency_key, updatedAt: prior.updated_at } : null;
+    const earlier = prior ? { status: prior.status, answerKey: prior.idempotency_key, updatedAt: prior.updated_at } : null;
     seated = { occ, takingSeat, goingCount: nextGoing, duplicate: prior?.status === wanted, earlier, gaveUp: charge };
   } catch (err) {
     await conn.rollback();

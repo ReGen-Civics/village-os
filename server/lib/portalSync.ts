@@ -25,6 +25,8 @@ export interface BrevoDeps {
   listId(): number;
   /** One JSON POST; the default is the guarded door. Swapped in tests. */
   post?: (url: string, body: unknown, headers: Record<string, string>) => Promise<unknown>;
+  /** One JSON GET, by the same door. Swapped in tests. */
+  get?: (url: string, headers: Record<string, string>) => Promise<unknown>;
 }
 
 const guardedPost = (url: string, body: unknown, headers: Record<string, string>) => guardedFetchJson(url, 10_000, { method: "POST", body, headers });
@@ -65,7 +67,20 @@ export async function syncToBrevo(deps: BrevoDeps, e: Pick<PortalEntry, "email" 
   }
 }
 
-/** Take addresses off the list, on a person's request. Answers null when it went. */
+/** Whether an address is on the list now: a person may have left it themselves, or been taken off it in Brevo. A question with no clear answer throws. */
+async function isListed(deps: BrevoDeps, email: string): Promise<boolean> {
+  const get = deps.get ?? ((url: string, headers: Record<string, string>) => guardedFetchJson(url, 10_000, { headers }));
+  try {
+    const contact = (await get(`${BREVO}/contacts/${encodeURIComponent(email)}`, { "api-key": deps.apiKey(), accept: "application/json" })) as { listIds?: unknown } | null;
+    if (!Array.isArray(contact?.listIds)) throw new Error("no list in the answer");
+    return contact.listIds.map(Number).includes(deps.listId());
+  } catch (e) {
+    if (String((e as Error)?.message ?? e) === "404") return false;
+    throw e;
+  }
+}
+
+/** Take addresses off the list, on a person's request. Answers null when none of them is on it any more, whoever took them off. */
 export async function removeFromBrevo(deps: BrevoDeps, emails: string[]): Promise<string | null> {
   if (!brevoOn(deps) || !emails.length) return null;
   const post = deps.post ?? guardedPost;
@@ -73,6 +88,8 @@ export async function removeFromBrevo(deps: BrevoDeps, emails: string[]): Promis
     await post(`${BREVO}/contacts/lists/${deps.listId()}/contacts/remove`, { emails }, { "api-key": deps.apiKey(), accept: "application/json" });
     return null;
   } catch (e) {
+    const still = await Promise.all(emails.map((email) => isListed(deps, email))).catch(() => [true]);
+    if (!still.includes(true)) return null;
     return `Brevo did not take them off the list (${String((e as Error)?.message ?? e).slice(0, 80)})`;
   }
 }

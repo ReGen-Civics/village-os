@@ -43,6 +43,7 @@
  */
 import { useState, useEffect, useCallback, useRef } from "react";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
+import { dropSent } from "@/lib/keepTyped";
 import { stalemateWarningFor } from "@shared/ballotSubjects";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { ProposeInstead, dialHomeOf, proposesInstead, type DialHome } from "@/components/dials/dialDoors";
@@ -182,7 +183,7 @@ export default function VariablesTab({ password }: { password: string }) {
         return refusal(body, t({ message: "Invalid value", context: "Game Mechanics, a dial's value was refused with no reason given" }));
       },
     })));
-    setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([k]) => failedKeys.has(k))));
+    setDrafts(dropSent(drafts, (k) => failedKeys.has(k)));
     setSaving(null);
     load();
     return result;

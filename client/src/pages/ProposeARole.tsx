@@ -120,6 +120,7 @@ const SafetyNet = lazy(() => import("@/components/fireflyPath/SafetyNet")); // T
 const StartConversation = lazy(() => import("@/components/fireflyPath/StartConversation")); // "Start a conversation", the two-minute way in (the lead, 20 Nov 2026): loaded only when asked for.
 const SaveLater = lazy(() => import("@/components/fireflyPath/SaveLater")); // Save and finish later (the lead, 24 Nov 2026): loaded after the first view, with its resumed line.
 const ResumedNote = lazy(() => import("@/components/fireflyPath/SaveLater").then((m) => ({ default: m.ResumedNote })));
+const NotOpened = lazy(() => import("@/components/fireflyPath/SaveLater").then((m) => ({ default: m.NotOpened })));
 const [UnfinishedList, RestoredNote, KeptFiles] = [keptPiece("UnfinishedList"), keptPiece("RestoredNote"), keptPiece("KeptFiles")]; // What this browser keeps: off the first view, asked for at once where something is kept.
 
 // The sheet's field and main button (docs/DESIGN_RULE.md, components/journey/look.ts).
@@ -248,8 +249,9 @@ function ProposeForm({ edit }: { edit: Edit }) {
   // A resume link names its own role: the form opens on it once both have arrived, early when it was applied for early.
   useEffect(() => {
     const o = resumed?.opened;
-    if (form.kind !== "open" || !o || resumedOnce.current || !form.roles.some((r) => r.id === o.roleId)) return;
+    if (form.kind !== "open" || !o || resumedOnce.current) return;
     resumedOnce.current = true; // once: choosing another role afterwards is theirs to do
+    if (!form.roles.some((r) => r.id === o.roleId)) return setGone(true);
     if (roleId === o.roleId) return;
     setRoleId(o.roleId); setExtras([]); setGone(false); if (resumed?.extras.early) setEarly(true);
   }, [form, resumed, roleId, draftFor]);
@@ -644,6 +646,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
             {t({ message: "The role in your link is not open any more. These are open now.", context: "founding application choose" })}
           </p>
         )}
+        {later.stateOf(null).problem && <Suspense fallback={null}><NotOpened problem={later.stateOf(null).problem} /></Suspense>}
         {unfinished.length > 0 && <Suspense fallback={null}><UnfinishedList list={unfinished} roles={form.roles} reader={reader} onPick={(id) => choose(id, true)} opened={kept.opened} className="mt-8" /></Suspense>}
         {(reader || unfinished.length === 0) && wordsHere}
         {form.season && (
