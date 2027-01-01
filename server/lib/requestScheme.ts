@@ -1,10 +1,10 @@
 /**
  * THE SCHEME OF A REQUEST'S OWN ADDRESS: "http" or "https", and nothing else.
  *
- * The one reading every address built from a request takes its scheme from. A
- * proxy that ends TLS says in X-Forwarded-Proto how the visitor arrived, and a
- * chain of proxies says it as a list whose first value is the visitor's. With
- * no such header the connection itself answers: http in development.
+ * The one reading of X-Forwarded-Proto for an address built from a request. A
+ * proxy that ends TLS says there how the visitor arrived, and a chain of
+ * proxies says it as a list whose first value is the visitor's. With no such
+ * header the connection itself answers: http in development.
  *
  * The header is text a caller can write, so it only ever chooses between the
  * two words, in either case and with spaces around it. A header that is there

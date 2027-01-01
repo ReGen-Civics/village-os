@@ -1,7 +1,7 @@
 /**
  * THE ADDRESS A REQUEST CAME IN ON (server/lib/requestOrigin.ts), asked over HTTP behind a real Express, and the
- * two places in server/index.ts that build an address from a request, read off that file's source because it
- * starts a whole village.
+ * two places in server/index.ts that use the shared reading, read off that file's source because it starts a
+ * whole village.
  */
 import type { AddressInfo } from "node:net";
 import fs from "node:fs";

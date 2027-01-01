@@ -47,6 +47,10 @@ describe("the calendar feed's address", () => {
   it.each(ODD_PROTOCOLS)("an odd X-Forwarded-Proto, %j, gives %s and the host asked, and nothing of the header", (header, scheme) => {
     expect(feedOrigin({}, req("app.village.example", forwardedHeaders(header)))).toBe(`${scheme}://app.village.example`);
   });
+
+  it("takes nothing from X-Forwarded-Host", () => {
+    expect(feedOrigin({}, req("app.village.example", { "x-forwarded-proto": "https", "x-forwarded-host": "other.example" }))).toBe(APP);
+  });
 });
 
 describe("the feed's event UIDs", () => {

@@ -122,6 +122,11 @@ describe("a mark kept on the village's own site is fetched from the address the 
     const { asked, host } = await fetchedFrom(forwardedHeaders(header));
     expect(asked).toEqual([`${scheme}://${host}/api/uploads/icon.svg`, `${scheme}://${host}/api/uploads/logo.svg`]);
   });
+
+  it("takes nothing from X-Forwarded-Host", async () => {
+    const { asked, host } = await fetchedFrom({ "x-forwarded-proto": "https", "x-forwarded-host": "other.example" });
+    expect(asked).toEqual([`https://${host}/api/uploads/icon.svg`, `https://${host}/api/uploads/logo.svg`]);
+  });
 });
 
 describe("GET /api/brand/logo-mark.png (light mode's logo, as a same-origin mask)", () => {
