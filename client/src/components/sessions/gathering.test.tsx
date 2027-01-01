@@ -99,7 +99,7 @@ describe("I'll be there: a Seed of Life on Coming up", () => {
     render(<GatheringSeed row={{ ...row(), gathering: gathering() }} onChanged={changed} onSaid={said} />);
     fireEvent.click(screen.getByRole("button", { name: "I'll be there" }));
     await waitFor(() => expect(changed).toHaveBeenCalled());
-    expect(api.calls).toEqual([{ url: "/api/events/ev-sessions-abc/rsvp", method: "POST", body: { status: "going", occurrenceKey: "2026-11-16" } }]);
+    expect(api.calls).toEqual([{ url: "/api/events/ev-sessions-abc/rsvp", method: "POST", body: { status: "going", occurrenceKey: "2026-11-16", seatPrice: 0 } }]);
     expect(said).toHaveBeenCalledWith("Thank you. The Garden circle will see you there.");
   });
 

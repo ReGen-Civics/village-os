@@ -45,11 +45,12 @@ import {
   type CalendarViewer,
 } from "./calendar";
 import { firePromotionSink, promoteForCapacityChange, promoteWaitlist, type PromotedEntry } from "./calendarCommunity";
-import { chargeForPlace, heldSeatValue, refundAllPlaces, refundPlace, seatChargeFor, type SeatPrice } from "./eventSeats";
+import { retryLostRace } from "../db/concurrency";
+import { chargeForPlace, heldSeatValue, refundAllPlaces, refundPlace, seatChargeFor, type ChargeResult, type SeatPrice } from "./eventSeats";
 // Village Comms: the one door to the email system. Every call fires after the
 // change it reports is written, and never throws (server/lib/commsSink.ts).
 import { commsSink } from "./commsSink";
-import { lockGathering, revertSeat, type EarlierAnswer } from "../repos/eventPlaces";
+import { lockGathering, placeStands, revertSeat, type EarlierAnswer } from "../repos/eventPlaces";
 import { forgetWindowMail, meetMeWindowIdsOf } from "../repos/meetMeWindows";
 import { gatheringTriggers } from "../../shared/comms/contracts";
 
@@ -439,26 +440,33 @@ export type RsvpOutcome =
  * The same events-row lock as every other seat path, and the queue is served inside it, so somebody who started waiting while the seat
  * was taken gets it. An answer that is no longer `going`, or a place somebody has paid for since, was made by another call and stands.
  *
- * No `rsvp_changed` is fired: the answer is the one the member already had.
+ * Comms is told the answer that stands. It sends nobody an email, and it ends what a second yes may have started while the seat was held.
+ *
+ * Returns who the queue seated. That can be this member: somebody refused here may also be the first in the queue.
  */
-async function putAnswerBack(pool: Pool, eventId: string, userId: string, occurrenceKey: string, earlier: EarlierAnswer | null): Promise<void> {
-  let promoted: PromotedEntry[] = [];
-  const conn: PoolConnection = await pool.getConnection();
-  try {
-    await conn.beginTransaction();
-    await lockGathering(conn, eventId);
-    const paidFor = (await seatChargeFor(conn, eventId, userId, occurrenceKey))?.status === "held";
-    if (!paidFor && (await revertSeat(conn, eventId, userId, occurrenceKey, earlier))) {
-      promoted = await promoteWaitlist(conn, eventId, occurrenceKey);
+async function putAnswerBack(pool: Pool, eventId: string, userId: string, occurrenceKey: string, earlier: EarlierAnswer | null): Promise<PromotedEntry[]> {
+  const { back, promoted } = await retryLostRace(async () => {
+    const conn: PoolConnection = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await lockGathering(conn, eventId);
+      const paidFor = (await seatChargeFor(conn, eventId, userId, occurrenceKey))?.status === "held";
+      const back = !paidFor && (await revertSeat(conn, eventId, userId, occurrenceKey, earlier));
+      const promoted = back ? await promoteWaitlist(conn, eventId, occurrenceKey) : [];
+      await conn.commit();
+      return { back, promoted };
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
     }
-    await conn.commit();
-  } catch (err) {
-    await conn.rollback();
-    throw err;
-  } finally {
-    conn.release();
+  });
+  if (back && !promoted.some((p) => p.userId === userId)) {
+    commsSink.fire({ type: "rsvp_changed", eventId, occurrenceKey, personKey: userId, status: earlier?.status ?? "withdrawn" });
   }
   await firePromotionSink(promoted);
+  return promoted;
 }
 
 /**
@@ -476,7 +484,8 @@ async function putAnswerBack(pool: Pool, eventId: string, userId: string, occurr
  * going -> declined frees the seat and never appends a second row.
  *
  * A fee that is refused (`unpaid`, `price_changed`) takes nothing and leaves
- * the answer as it was before the call (`putAnswerBack`).
+ * the answer as it was before the call (`putAnswerBack`), and so does a charge
+ * that throws. A fee is kept only for a place that still stands once it is paid.
  */
 export async function rsvp(
   pool: Pool,
@@ -603,18 +612,35 @@ export async function rsvp(
    * been holding one all along.
    */
   if (takingSeat) {
-    const charge = await chargeForPlace(
-      pool, eventId, userId, occ,
-      `Seat: ${eventId}${occ ? ` (${occ})` : ""}`,
-      agreed,
-    );
+    let charge: ChargeResult;
+    try {
+      charge = await chargeForPlace(
+        pool, eventId, userId, occ,
+        `Seat: ${eventId}${occ ? ` (${occ})` : ""}`,
+        agreed,
+      );
+    } catch (e) {
+      // A charge that threw took nothing either, so the seat goes back the same way, and the reason is thrown on.
+      await putAnswerBack(pool, eventId, userId, occ, earlier).catch((err) => console.error("[seats] the seat was not handed back", err));
+      throw e;
+    }
     if (!charge.ok) {
       // Hand the seat straight back, and leave the answer as it was.
       // Compensating, never a rollback: the transaction above is committed and
       // the queue may already have been told. This takes the same lock and
       // serves the queue again.
-      await putAnswerBack(pool, eventId, userId, occ, earlier);
+      const promoted = await putAnswerBack(pool, eventId, userId, occ, earlier);
+      // First in the queue themselves, so the queue gave them the seat.
+      if (promoted.some((p) => p.userId === userId)) {
+        return { ok: true, status: wanted, goingCount: goingCount - 1 + promoted.length, duplicate, charged: 0, tokenType: null };
+      }
       return { ok: false, reason: charge.reason ?? "unpaid", message: charge.error };
+    }
+    // The place can be given up, or the gathering called off, while the fee is on its way. Both remove the place before they look for a fee
+    // to return, so whichever comes second returns it.
+    if (charge.charged > 0 && !(await placeStands(pool, eventId, userId, occ))) {
+      await refundPlace(pool, eventId, userId, occ, "The place was given up");
+      return { ok: false, reason: "not_open" };
     }
     // Only now that the place is paid for: a refused fee hands the seat back above.
     commsSink.fire({ type: "rsvp_changed", eventId, occurrenceKey: occ, personKey: userId, status: wanted });

@@ -684,7 +684,7 @@ import {
   sendableTokens,
   spendSurfacesFor,
 } from "./lib/spending";
-import { seatChargeFor, seatEscrowDrift, seatPriceFor, seatPriceShown, settleFinishedSeats } from "./lib/eventSeats";
+import { seatChargeFor, seatEscrowDrift, seatPriceFor, seatPriceSent, seatPriceShown, settleFinishedSeats } from "./lib/eventSeats";
 import { allowanceFor, applyMintRuleChanges, checkIn, cycleWindow, economyReady, finerThanScale, fromLedgerUnits, give, HEARTS, mintRulesByIds, mintView, publicRules, publicSupply, queueRuleChange, rulesFor, runSettlement, toLedgerUnits, villageId, type StageMultiplierFor } from "./lib/economy";
 import { addCharacter, avatarFor, listArchetypes, openNowCounts, openPathsFor, partyFor, removeCharacter, setPrimary } from "./lib/characters";
 import { TEAM_SECTION, teamCardsFor } from "./lib/teamCards";
@@ -11861,7 +11861,7 @@ async function startServer() {
       // Which evening of a recurring gathering (0085). Ignored for a one-off.
       typeof req.body?.occurrenceKey === "string" ? req.body.occurrenceKey : undefined,
       // The price beside the button, from a page that sends it. A request without one is answered as it always was.
-      typeof req.body?.seatPrice === "number" ? seatPriceShown(req.body) : undefined,
+      seatPriceSent(req.body),
     );
     if (!outcome.ok) return refuseRsvp(res, outcome, user);
 
@@ -11941,7 +11941,9 @@ async function startServer() {
       req.params.id,
       user.id,
       typeof req.body?.occurrenceKey === "string" ? req.body.occurrenceKey : undefined,
+      seatPriceSent(req.body),
     );
+    if (!outcome.ok && outcome.reason === "price_changed") return refuseRsvp(res, { reason: "price_changed" }, user);
     if (!outcome.ok) {
       const code = outcome.reason === "not_found" ? 404 : 409;
       const message =
@@ -18734,12 +18736,13 @@ Send an empty drafts array when you are still listening. A role payload is {name
          * difference is not cosmetic: a member who could have walked in was
          * being told the door was shut. They are welcome, the price is the
          * thing one tap cannot agree to, and `href` carries them to the room
-         * that prints it.
+         * that prints it. The answer below asks for a free place (`null`), so
+         * a price saved after this look sends `paid` too.
          */
-        if (await seatPriceFor(pool, row.id)) {
-          return reply({ ok: false, state: "off", reason: "paid", href: "/events", count: await goingCountFor(pool, row.id) });
-        }
-        const outcome = await rsvp(pool, row.id, user.id, "going");
+        const paid = async () => reply({ ok: false, state: "off", reason: "paid", href: "/events", count: await goingCountFor(pool, row.id) });
+        if (await seatPriceFor(pool, row.id)) return paid();
+        const outcome = await rsvp(pool, row.id, user.id, "going", undefined, undefined, null);
+        if (!outcome.ok && outcome.reason === "price_changed") return paid();
         if (!outcome.ok) {
           const reason: PromiseReason =
             outcome.reason === "not_found" ? "gone"

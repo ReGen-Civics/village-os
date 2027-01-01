@@ -6,21 +6,34 @@
 import type { Pool } from "mysql2/promise";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const purse = vi.hoisted(() => ({ left: {} as Record<string, number>, posts: [] as Array<{ from: string; to: string; tokenType: string; amount: number }> }));
+const purse = vi.hoisted(() => ({
+  left: {} as Record<string, number>,
+  posts: [] as Array<{ from: string; to: string; tokenType: string; amount: number }>,
+  keys: new Set<string>(),
+  /** Runs once, as the next fee is about to be posted: what somebody else does in that moment. */
+  before: null as null | (() => Promise<unknown> | unknown),
+}));
 vi.mock("./ledger", async (original) => ({
   ...(await original<typeof import("./ledger")>()),
-  postTransfer: async (_pool: unknown, t: { from: string; to: string; tokenType: string; amount: number }) => {
+  ledgerEntryExists: async (_pool: unknown, key: string) => purse.keys.has(key),
+  postTransfer: async (_pool: unknown, t: { from: string; to: string; tokenType: string; amount: number; idempotencyKey: string }) => {
+    const before = t.from.startsWith("mem:") ? purse.before : null;
+    if (before) { purse.before = null; await before(); }
+    if (purse.keys.has(t.idempotencyKey)) return { ok: true, duplicate: true, toBalance: 0 };
     if (t.from.startsWith("mem:") && (purse.left[t.from] ?? 0) < t.amount) return { ok: false, duplicate: false, toBalance: 0, error: "insufficient balance" };
     purse.left[t.from] = (purse.left[t.from] ?? 0) - t.amount;
     purse.left[t.to] = (purse.left[t.to] ?? 0) + t.amount;
+    purse.keys.add(t.idempotencyKey);
     purse.posts.push({ from: t.from, to: t.to, tokenType: t.tokenType, amount: t.amount });
     return { ok: true, duplicate: false, toBalance: 0 };
   },
 }));
 
+import { joinWaitlist, leaveWaitlist } from "./calendarCommunity";
+import { takeSeatOrQueue } from "./comms/guests";
 import { commsSink } from "./commsSink";
-import { chargeForPlace, seatPriceShown, type SeatPrice } from "./eventSeats";
-import { rsvp } from "./gatherings";
+import { chargeForPlace, seatPriceSent, seatPriceShown, type SeatPrice } from "./eventSeats";
+import { rsvp, withdrawRsvp } from "./gatherings";
 import { loadTokenRegistry } from "./ledger";
 
 const TOKENS = [
@@ -46,7 +59,7 @@ class Village {
     this.rsvps.push({ id: `rs-${user}-${over.occurrence_key ?? ""}`, event_id: "ev", user_id: user, status, idempotency_key: `first:${user}:${over.occurrence_key ?? ""}`, occurrence_key: "", created_at: "long ago", updated_at: "last week", ...over });
   }
   line(user: string, over: Row = {}) {
-    this.queue.push({ id: `wl-${user}`, user_id: user, occurrence_key: "", promoted_at: null, ...over });
+    this.queue.push({ id: `wl-${user}`, event_id: "ev", user_id: user, occurrence_key: "", promoted_at: null, left_at: null, ...over });
   }
   of(user: string, occ = "") {
     return this.rsvps.find((r) => r.user_id === user && r.occurrence_key === occ) ?? null;
@@ -75,6 +88,11 @@ class Village {
   private run(sql: string, p: any[]): any {
     const place = (rows: Row[], event: number, user: number, occ: number) => rows.filter((r) => r.event_id === p[event] && r.user_id === p[user] && r.occurrence_key === p[occ]).map((r) => ({ ...r }));
     if (sql.includes("FROM tokens")) return [TOKENS];
+    if (sql.startsWith("SELECT e.id FROM events e")) {
+      const on = !this.event.removed_at && ["scheduled", "postponed"].includes(this.event.status);
+      return [on && (place(this.rsvps, 1, 2, 3).some((r) => r.status === "going") || place(this.queue, 4, 5, 6).some((r) => !r.promoted_at && !r.left_at)) ? [{ id: p[0] }] : []];
+    }
+    if (sql.includes("FROM events e WHERE e.id")) return [[{ ...this.event, starts_at: new Date("2027-01-08T19:00:00Z") }]];
     if (/^SELECT .* FROM events WHERE id = \?( FOR UPDATE)?$/.test(sql)) return [[{ ...this.event }]];
     if (sql.startsWith("SELECT COUNT(*) AS going FROM event_rsvps")) return [[{ going: this.rsvps.filter((r) => r.status === "going" && r.occurrence_key === p[1]).length }]];
     if (/^SELECT .* FROM event_rsvps WHERE event_id = \? AND user_id = \? AND occurrence_key = \?/.test(sql)) return [place(this.rsvps, 0, 1, 2)];
@@ -93,11 +111,26 @@ class Village {
       this.rsvps.push({ id, event_id, user_id, status: going ? "going" : p[3], idempotency_key: p[going ? 3 : 4], occurrence_key: p[going ? 4 : 5], created_at: "now", updated_at: "now" });
       return [{}];
     }
-    if (sql.startsWith("SELECT id, user_id FROM event_waitlist")) return [this.queue.filter((r) => r.occurrence_key === p[1] && !r.promoted_at).slice(0, 1)];
+    if (sql === "DELETE FROM event_rsvps WHERE id = ?") { this.rsvps = this.rsvps.filter((r) => r.id !== p[0]); return [{}]; }
+    if (sql.startsWith("SELECT id, user_id FROM event_waitlist")) return [this.queue.filter((r) => r.occurrence_key === p[1] && !r.promoted_at && !r.left_at).slice(0, 1)];
+    if (sql.startsWith("SELECT COUNT(*) AS ahead")) return [[{ ahead: this.queue.length, waiting: this.queue.length }]];
+    if (/^SELECT .* FROM event_waitlist WHERE event_id = \? AND user_id = \? AND occurrence_key = \?$/.test(sql)) return [place(this.queue, 0, 1, 2)];
+    if (sql.startsWith("INSERT INTO event_waitlist")) { this.line(p[2], { id: p[0], occurrence_key: p[3] }); return [{}]; }
+    if (sql.startsWith("UPDATE event_waitlist SET left_at")) {
+      const waiting = this.queue.filter((r) => r.user_id === p[1] && r.occurrence_key === p[2] && !r.promoted_at && !r.left_at);
+      for (const r of waiting) r.left_at = "now";
+      return [{ affectedRows: waiting.length }];
+    }
     if (sql.startsWith("UPDATE event_waitlist SET promoted_at")) { this.queue.find((r) => r.id === p[0])!.promoted_at = "now"; return [{}]; }
     if (sql.startsWith("SELECT * FROM event_seat_charges")) return [place(this.charges, 0, 1, 2)];
     if (sql.startsWith("INSERT INTO event_seat_charges")) { this.charges.push({ id: p[0], event_id: p[1], user_id: p[2], occurrence_key: p[3], token_type: p[4], amount: p[5], status: "held", charge_seq: 1 }); return [{}]; }
-    if (sql.startsWith("DELETE FROM event_seat_charges")) { this.charges = this.charges.filter((r) => r.id !== p[0]); return [{}]; }
+    if (sql.startsWith("DELETE FROM event_seat_charges")) { this.charges = this.charges.filter((r) => r.id !== p[0] || r.status !== "held"); return [{}]; }
+    if (sql.startsWith("UPDATE event_seat_charges SET status = 'released'")) {
+      const held = this.charges.find((r) => r.id === p[0] && r.status === "held");
+      if (held) held.status = "released";
+      return [{ affectedRows: held ? 1 : 0 }];
+    }
+    if (sql.startsWith("UPDATE event_seat_charges SET status = 'held'")) { Object.assign(this.charges.find((r) => r.id === p[3])!, { status: "held", charge_seq: p[0], token_type: p[1], amount: p[2] }); return [{}]; }
     throw new Error(`an unexpected statement: ${sql}`);
   }
 }
@@ -118,6 +151,8 @@ beforeEach(() => {
   vi.spyOn(commsSink, "fire").mockImplementation((t) => void told.push("status" in t && "personKey" in t ? `${t.type} ${t.personKey} ${t.status}` : "personKey" in t ? `${t.type} ${t.personKey}` : t.type));
   purse.left = { "mem:ana": 100, "mem:ben": 100, "mem:cai": 3 };
   purse.posts = [];
+  purse.keys.clear();
+  purse.before = null;
 });
 
 describe("the fee is the price agreed to, or there is no fee", () => {
@@ -227,7 +262,7 @@ describe("a refused fee leaves the answer as it was", () => {
       expect(await going(agreed && seatPriceShown(agreed), who)).toMatchObject({ ok: false, reason });
       expect(v.rsvps).toEqual([before]);
       expect(v.charges).toEqual([]);
-      expect(told, "the answer did not change, so nothing is said about it").toEqual([]);
+      expect(told, "comms hears the answer that stands").toEqual([`rsvp_changed ${who} ${status}`]);
     }
     expect(purse.posts).toEqual([]);
   });
@@ -235,7 +270,7 @@ describe("a refused fee leaves the answer as it was", () => {
   it.each(refusals)("%s: no row is left where there was none", async (reason, who, agreed) => {
     expect(await going(agreed && seatPriceShown(agreed), who)).toMatchObject({ ok: false, reason });
     expect(v.rsvps).toEqual([]);
-    expect(told).toEqual([]);
+    expect(told).toEqual([`rsvp_changed ${who} withdrawn`]);
   });
 
   it("one evening of a series goes back to its own answer, and the other evenings are not touched", async () => {
@@ -248,7 +283,7 @@ describe("a refused fee leaves the answer as it was", () => {
     expect(v.rsvps).toEqual(before);
   });
 
-  it("the seat goes to somebody who started waiting for it meanwhile, and only they are told", async () => {
+  it("the seat goes to somebody who started waiting for it meanwhile, and they are told they have it", async () => {
     v.event.capacity = 1;
     v.answer("cai", "maybe");
     const before = { ...v.of("cai")! };
@@ -262,7 +297,45 @@ describe("a refused fee leaves the answer as it was", () => {
     expect(await going(undefined, "cai")).toMatchObject({ ok: false, reason: "unpaid" });
     expect(v.of("cai")).toEqual(before);
     expect(v.of("ben")?.status).toBe("going");
-    expect(told).toEqual(["waitlist_promoted ben"]);
+    expect(told).toEqual(["rsvp_changed cai maybe", "waitlist_promoted ben"]);
+  });
+
+  it("somebody refused who is also first in the queue is given the seat by the queue, and hears that they are going", async () => {
+    v.answer("cai", "maybe");
+    v.line("cai");
+    expect(await going(undefined, "cai")).toEqual({ ok: true, status: "going", goingCount: 1, duplicate: false, charged: 0, tokenType: null });
+    expect(v.of("cai")?.status).toBe("going");
+    expect(purse.posts).toEqual([]);
+    expect(told).toEqual(["waitlist_promoted cai"]);
+  });
+
+  it("a second yes while the first is being refused: the last word comms hears is the answer that stands", async () => {
+    purse.before = () => going(undefined, "cai");
+    expect(await going(undefined, "cai")).toMatchObject({ ok: false, reason: "unpaid" });
+    expect(told).toEqual(["rsvp_changed cai going", "rsvp_changed cai withdrawn"]);
+    expect(v.rsvps).toEqual([]);
+  });
+
+  it("a charge that throws leaves the answer as it was too, and the next yes is asked for the fee", async () => {
+    v.answer("ana", "maybe");
+    const before = { ...v.of("ana")! };
+    purse.before = () => { throw new Error("the connection dropped"); };
+    await expect(going()).rejects.toThrow("the connection dropped");
+    expect(v.rsvps).toEqual([before]);
+    expect(v.charges).toEqual([]);
+    expect(await going()).toMatchObject({ ok: true, charged: 12 });
+  });
+
+  it.each([
+    ["the charge row", "INSERT INTO event_seat_charges", "ana", { ok: true, charged: 12 }],
+    ["handing the seat back", "SELECT id, starts_at, ends_at, recurrence FROM events", "cai", { ok: false, reason: "unpaid" }],
+  ])("a lost race over %s is run again", async (_what, statement, who, outcome) => {
+    let lost = 0;
+    v.after = (sql) => { if (sql.startsWith(statement) && !lost++) throw Object.assign(new Error("Deadlock found"), { code: "ER_LOCK_DEADLOCK" }); };
+    expect(await going(undefined, who)).toMatchObject(outcome);
+    expect(lost).toBe(2);
+    expect(v.charges).toHaveLength(outcome.ok ? 1 : 0);
+    expect(v.rsvps).toHaveLength(outcome.ok ? 1 : 0);
   });
 
   it("an answer the member gave meanwhile stands, and so does a place they paid for", async () => {
@@ -286,6 +359,96 @@ describe("a refused fee leaves the answer as it was", () => {
     v.after = (sql) => { if (sql.startsWith("SELECT seat_price")) v.rsvps = []; };
     expect(await going(undefined, "cai")).toMatchObject({ ok: false, reason: "unpaid" });
     expect(v.rsvps).toEqual([]);
+  });
+});
+
+describe("a fee is kept only for a place that still stands", () => {
+  const ESCROW = "sys:event-escrow";
+
+  it("a place given up while its fee was on the way gets the fee back, once", async () => {
+    purse.before = () => withdrawRsvp(v.pool, "ev", "ana");
+    expect(await going(shown(12))).toEqual({ ok: false, reason: "not_open" });
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([100, 0]);
+    expect(purse.posts.map((p) => p.to)).toEqual([ESCROW, "mem:ana"]);
+    expect(v.charges).toMatchObject([{ status: "released" }]);
+    expect(v.rsvps).toEqual([]);
+  });
+
+  it("so does a place at a gathering called off in that moment, and the next place is asked for its own fee", async () => {
+    purse.before = () => { v.event.status = "cancelled"; };
+    expect(await going()).toEqual({ ok: false, reason: "not_open" });
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([100, 0]);
+    Object.assign(v, { rsvps: [] });
+    v.event.status = "scheduled";
+    expect(await going()).toMatchObject({ ok: true, charged: 12 });
+    expect(v.charges).toMatchObject([{ status: "held", charge_seq: 2 }]);
+  });
+
+  it("a fee that never arrived is not paid out of what others put in", async () => {
+    purse.left[ESCROW] = 24;
+    purse.before = () => withdrawRsvp(v.pool, "ev", "cai");
+    expect(await going(undefined, "cai")).toMatchObject({ ok: false, reason: "unpaid" });
+    expect([purse.left["mem:cai"], purse.left[ESCROW]]).toEqual([3, 24]);
+    expect(purse.posts).toEqual([]);
+  });
+});
+
+describe("a place in the queue", () => {
+  const queueFor = (agreed?: SeatPrice | null, user = "ana") => joinWaitlist(v.pool, "ev", user, undefined, agreed);
+  beforeEach(() => {
+    v.event.capacity = 1;
+    v.answer("ben", "going");
+  });
+
+  it("costs the price agreed to, and another price takes nothing and leaves nobody waiting", async () => {
+    v.event.seat_price = 20;
+    for (const agreed of [shown(12), NONE]) expect(await queueFor(agreed)).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(v.queue.every((r) => r.left_at)).toBe(true);
+    expect(purse.posts).toEqual([]);
+    v.queue = [];
+    expect(await queueFor(shown(20))).toMatchObject({ ok: true, charged: 20 });
+  });
+
+  it("is charged what the gathering asks when nothing was said about a price", async () => {
+    expect(await queueFor()).toMatchObject({ ok: true, charged: 12 });
+  });
+
+  it("given up while its fee was on the way gets the fee back", async () => {
+    purse.before = () => leaveWaitlist(v.pool, "ev", "ana");
+    expect(await queueFor()).toEqual({ ok: false, reason: "not_open" });
+    expect(purse.left["mem:ana"]).toBe(100);
+  });
+
+  it("is handed back when the charge throws", async () => {
+    purse.before = () => { throw new Error("the connection dropped"); };
+    await expect(queueFor()).rejects.toThrow("the connection dropped");
+    expect(v.queue).toMatchObject([{ user_id: "ana", left_at: "now" }]);
+  });
+});
+
+describe("the one-press doors ask for a free place", () => {
+  it("a price saved during the press seats nobody, queues nobody and takes nothing", async () => {
+    for (const capacity of [null, 1]) {
+      v = new Village();
+      Object.assign(v.event, { capacity, seat_price: 0, seat_token: null });
+      if (capacity) v.answer("ben", "going");
+      const before = v.rsvps.map((r) => ({ ...r }));
+      // The gathering reads as free, and the host saves a price right after.
+      v.after = (sql) => { if (sql.includes("FROM events e WHERE e.id")) Object.assign(v.event, { seat_price: 12, seat_token: "credits" }); };
+      expect(await takeSeatOrQueue(v.pool, "ev", "ana", "", "en")).toEqual({ kind: "refused", status: 409, error: "This one has a seat price. Open the gathering to see it and take your seat." });
+      expect(v.rsvps).toEqual(before);
+      expect(v.queue.filter((r) => !r.left_at)).toEqual([]);
+    }
+    expect(purse.posts).toEqual([]);
+  });
+});
+
+describe("the price a request says its page showed", () => {
+  it("is undefined when none was sent, and read however it was written", () => {
+    expect(seatPriceSent({})).toBeUndefined();
+    expect(seatPriceSent(undefined)).toBeUndefined();
+    expect(seatPriceSent({ seatPrice: "12", seatToken: "credits" } as object)).toEqual(shown(12));
+    for (const none of [null, 0, "", "x"]) expect(seatPriceSent({ seatPrice: none })).toBeNull();
   });
 });
 

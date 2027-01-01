@@ -9,10 +9,10 @@ import type { Pool } from "mysql2/promise";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { RsvpStatus } from "../../shared/gatherings";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
-import { joinWaitlist, setPromotionSink } from "./calendarCommunity";
+import { joinWaitlist, leaveWaitlist, setPromotionSink } from "./calendarCommunity";
 import { toLedgerUnits } from "./economy";
 import { seatChargeFor, seatEscrowDrift, seatPriceShown } from "./eventSeats";
-import { rsvp } from "./gatherings";
+import { rsvp, updateGathering, withdrawRsvp } from "./gatherings";
 import { CYCLE_POOL_FAUCET, balanceOf, checkLedgerInvariants, loadTokenRegistry, memberAccount, postTransfer } from "./ledger";
 
 const configured = testDbConfigured();
@@ -46,19 +46,20 @@ async function answers(eventId: string): Promise<string[]> {
 }
 const say = (eventId: string, userId: string, status: RsvpStatus, agreed?: ReturnType<typeof shown>, occ?: string, on: Pool = pool) => rsvp(on, eventId, userId, status, undefined, occ, agreed);
 
-/** The pool, with a step run right after each statement was answered, on the pool or on a connection taken from it. */
+/** The pool, with a step run right after each statement was answered, on the pool or on a connection taken from it, and before each connection is taken. */
 function watched(after: (sql: string) => Promise<void>): Pool {
   const wrap = (target: any): any =>
     new Proxy(target, {
       get(t, key) {
         if (key === "query") return async (...a: any[]) => { const r = await t.query(...a); await after(String(a[0])); return r; };
-        if (key === "getConnection") return async () => wrap(await t.getConnection());
+        if (key === "getConnection") return async () => { await after(CONNECTION); return wrap(await t.getConnection()); };
         const value = t[key];
         return typeof value === "function" ? value.bind(t) : value;
       },
     });
   return wrap(pool) as Pool;
 }
+const CONNECTION = "a connection is taken";
 const READ = "SELECT seat_price, seat_token FROM events WHERE id = ?";
 
 beforeAll(async () => {
@@ -273,6 +274,61 @@ describe.skipIf(!configured)("a refused fee leaves the answer as it was", () => 
     for (const o of both) expect(["price_changed", "full"]).toContain(!o.ok && o.reason);
     expect(await answers("ev-moved")).toEqual(["m-pa declined"]);
     expect(await say("ev-moved", "m-pb", "going", shown(20))).toMatchObject({ ok: true, goingCount: 1 });
+  });
+});
+
+describe.skipIf(!configured)("a fee is kept only for a place that still stands", () => {
+  /** Runs `step` once, after the charge row is committed and before the fee is posted: the ledger takes the next connection. */
+  const asTheFeeIsSent = (step: () => Promise<unknown>) => {
+    let wrote = false;
+    let ran = false;
+    return watched(async (sql) => {
+      if (sql.startsWith("INSERT INTO event_seat_charges")) wrote = true;
+      else if (wrote && !ran && sql === CONNECTION) { ran = true; await step(); }
+    });
+  };
+
+  it("a place given up, or called off, while the fee is on its way: the fee comes back, once", async () => {
+    await member("m-left");
+    await member("m-off");
+    await gathering("ev-left", 12);
+    await gathering("ev-off", 12);
+    expect(await say("ev-left", "m-left", "going", shown(12), undefined, asTheFeeIsSent(() => withdrawRsvp(pool, "ev-left", "m-left")))).toMatchObject({ ok: false, reason: "not_open" });
+    expect(await answers("ev-left")).toEqual([]);
+    expect(await say("ev-off", "m-off", "going", shown(12), undefined, asTheFeeIsSent(() => updateGathering(pool, "ev-off", { status: "cancelled" })))).toMatchObject({ ok: false, reason: "not_open" });
+    for (const [ev, who] of [["ev-left", "m-left"], ["ev-off", "m-off"]]) {
+      expect(await credits(who)).toBe(100);
+      expect(await seatChargeFor(pool, ev, who, "")).toMatchObject({ status: "released" });
+    }
+  });
+
+  it("a fee that never arrived is not paid out of what others put in", async () => {
+    await member("m-others");
+    await member("m-short-left", 3);
+    await gathering("ev-shared", 12);
+    expect((await say("ev-shared", "m-others", "going")).ok).toBe(true);
+    expect(await say("ev-shared", "m-short-left", "going", undefined, undefined, asTheFeeIsSent(() => withdrawRsvp(pool, "ev-shared", "m-short-left")))).toMatchObject({ ok: false, reason: "unpaid" });
+    expect(await credits("m-short-left")).toBe(3);
+    expect(await seatChargeFor(pool, "ev-shared", "m-others", "")).toMatchObject({ status: "held" });
+  });
+
+  it("a queue place costs the price agreed to, and one given up while its fee is on the way gets it back", async () => {
+    await member("m-full");
+    await member("m-line");
+    await gathering("ev-line", 12, { capacity: 1 });
+    expect((await say("ev-line", "m-full", "going")).ok).toBe(true);
+    for (const agreed of [shown(9), null]) expect(await joinWaitlist(pool, "ev-line", "m-line", undefined, agreed)).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(await joinWaitlist(asTheFeeIsSent(() => leaveWaitlist(pool, "ev-line", "m-line")), "ev-line", "m-line", undefined, shown(12))).toMatchObject({ ok: false, reason: "not_open" });
+    expect(await credits("m-line")).toBe(100);
+    expect(await joinWaitlist(pool, "ev-line", "m-line", undefined, shown(12))).toMatchObject({ ok: true, position: 1, charged: units(12) });
+  });
+
+  it("first answers to two priced gatherings at the same moment are both seated and charged", async () => {
+    const places = [1, 2].map((i) => [`ev-many-${i}`, `m-many-${i}`] as const);
+    for (const [ev, who] of places) { await member(who); await gathering(ev, 12); }
+    const all = await Promise.all(places.map(([ev, who]) => say(ev, who, "going", shown(12))));
+    expect(all.map((o) => o.ok && o.charged)).toEqual(places.map(() => units(12)));
+    for (const [, who] of places) expect(await credits(who)).toBe(88);
   });
 });
 

@@ -507,6 +507,38 @@ describe.skipIf(!DB_CONFIGURED)("your agent over HTTP", () => {
     expect(await answers()).toEqual(["maybe"]);
     expect(await read(going)).toMatchObject({ status: "proposed" });
     await priceIt(20);
+    // A save while her yes waits on the gathering's row, after the route read the price: the yes still goes for the price it names.
+    const savedBehind = async (price: number, send: () => Promise<{ status: number; json: any; text: string }>) => {
+      const host = await pool.getConnection();
+      try {
+        await host.beginTransaction();
+        await host.query("SELECT id FROM events WHERE id = ? FOR UPDATE", [table]); // module-review-ok: holding the gathering's row on this suite's scratch schema, as a host's save would
+        const sending = send();
+        await untilALockIsAwaited(pool);
+        await host.query("UPDATE events SET seat_price = ? WHERE id = ?", [price, table]); // module-review-ok: the host's save, on this suite's scratch schema
+        await host.commit();
+        return await sending;
+      } catch (err) {
+        await host.rollback().catch(() => undefined);
+        throw err;
+      } finally {
+        host.release();
+      }
+    };
+    const behind = await savedBehind(25, () => yes(going, { price: named(20) }));
+    expect([behind.status, behind.json.reason], behind.text).toEqual([409, "price_changed"]);
+    await priceIt(20);
+    const route = `/api/agent/v1/events/${table}/rsvp`;
+    const asked = await call("POST", route, { status: "going" }, vat.ana);
+    expect(asked.status, asked.text).toBe(202);
+    const late = await savedBehind(25, () => call("POST", route, { status: "going", confirm: true, confirmToken: asked.json.confirmToken, echo: asked.json.echo }, vat.ana));
+    expect([late.status, late.json.error], late.text).toEqual([409, "price_changed"]);
+    expect(await answers()).toEqual(["maybe"]);
+    expect(await balance()).toBe(start);
+    expect(await read(going)).toMatchObject({ status: "proposed" });
+    // The calendar page's price counts however it is written.
+    expect((await web({ seatPrice: "20", seatToken: "credits" })).json.reason).toBe("price_changed");
+    await priceIt(20);
     // Her yes to the price as it is takes exactly that, and the draft is decided.
     const done = await yes(going, { price: named(20) });
     expect(done.status, done.text).toBe(200);

@@ -50,10 +50,11 @@
  * asserted.
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
+import { retryLostRace } from "../db/concurrency";
 import { seatPriceChangedSentence } from "../../shared/seatPriceWords";
 import { getCalendarRow, occurrenceOf, type CalendarRow } from "./calendar";
 import { fromLedgerUnits, toLedgerUnits } from "./economy";
-import { TREASURY, memberAccount, postTransfer, tokenDef } from "./ledger";
+import { TREASURY, ledgerEntryExists, memberAccount, postTransfer, tokenDef } from "./ledger";
 import { EVENT_ESCROW } from "./spending";
 import { seatFeeDestination } from "./orgAccounts";
 import { villageTimezone } from "./villageReaders";
@@ -173,6 +174,13 @@ export function seatPriceShown(shown: unknown): SeatPrice | null {
   return { tokenType, amount: toLedgerUnits(tokenType, human) };
 }
 
+/**
+ * The price a request says its page showed, for `agreed`: undefined when the request names none at all. Whatever else `seatPrice` holds is
+ * a price that was sent, and one that reads as no amount is "shown none".
+ */
+export const seatPriceSent = (body: { seatPrice?: unknown } | null | undefined): SeatPrice | null | undefined =>
+  body?.seatPrice === undefined ? undefined : seatPriceShown(body);
+
 /** The same amount of the same token, or none on both sides. */
 export const sameSeatPrice = (a: SeatPrice | null, b: SeatPrice | null): boolean =>
   a?.amount === b?.amount && a?.tokenType === b?.tokenType;
@@ -196,6 +204,69 @@ export type ChargeResult =
   /** `price_changed`: the gathering asks something other than the price the person agreed to. With no reason, the ledger refused the post. */
   | { ok: false; error: string; reason?: "price_changed" };
 
+const FREE: ChargeResult = { ok: true, charged: 0, tokenType: null, duplicate: false };
+
+/**
+ * Claim the place's charge row under a row lock, so two taps cannot both
+ * decide they are the first attempt and both spend a sequence number.
+ * One transaction: `claimed` is the row to post for, `done` an answer that
+ * posts nothing. `chargeForPlace` runs it, and says what `agreed` is.
+ */
+async function claimCharge(
+  pool: Pool, eventId: string, userId: string, occurrenceKey: string, seen: SeatPrice | null, agreed: SeatPrice | null | undefined,
+): Promise<{ done: ChargeResult } | { claimed: SeatChargeRow; previous: SeatChargeRow | null }> {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    // The gathering's row first, the order every seat path takes.
+    const price = agreed === undefined ? seen : await seatPriceFor(conn, eventId, true);
+    const [existingRows] = await conn.query<RowDataPacket[]>(
+      "SELECT * FROM event_seat_charges WHERE event_id = ? AND user_id = ? AND occurrence_key = ? FOR UPDATE",
+      [eventId, userId, occurrenceKey],
+    );
+    const existing = existingRows[0] ? toRow(existingRows[0]) : null;
+    if (existing?.status === "held") {
+      await conn.commit();
+      return { done: { ok: true, charged: existing.amount, tokenType: existing.tokenType, duplicate: true } };
+    }
+    if (agreed !== undefined && !sameSeatPrice(agreed, price)) {
+      await conn.rollback();
+      return { done: { ok: false, reason: "price_changed", error: seatPriceChangedSentence("en") } };
+    }
+    if (!price) {
+      await conn.commit();
+      return { done: FREE };
+    }
+    let claimed: SeatChargeRow;
+    if (existing) {
+      const seq = existing.chargeSeq + 1;
+      await conn.query( // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
+        "UPDATE event_seat_charges SET status = 'held', charge_seq = ?, token_type = ?, amount = ?, settled_at = NULL WHERE id = ?",
+        [seq, price.tokenType, price.amount, existing.id],
+      );
+      claimed = { ...existing, status: "held", chargeSeq: seq, tokenType: price.tokenType, amount: price.amount };
+    } else {
+      const id = newId();
+      await conn.query( // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
+        "INSERT INTO event_seat_charges (id, event_id, user_id, occurrence_key, token_type, amount, status, charge_seq) " +
+          "VALUES (?,?,?,?,?,?, 'held', 1)",
+        [id, eventId, userId, occurrenceKey, price.tokenType, price.amount],
+      );
+      claimed = {
+        id, eventId, userId, occurrenceKey,
+        tokenType: price.tokenType, amount: price.amount, status: "held", chargeSeq: 1,
+      };
+    }
+    await conn.commit();
+    return { claimed, previous: existing };
+  } catch (e) {
+    try { await conn.rollback(); } catch { /* already gone */ }
+    throw e;
+  } finally {
+    conn.release();
+  }
+}
+
 /**
  * Take the fee for a place, or do nothing when the gathering is free.
  *
@@ -217,6 +288,10 @@ export type ChargeResult =
  * there is the amount posted.
  *
  * A place already paid for takes nothing, so it stands whatever was agreed.
+ *
+ * The transaction is run again when it lost a race (`retryLostRace`): two first
+ * charges beside each other in the index can deadlock on the gap between them,
+ * and nothing has been posted yet.
  */
 export async function chargeForPlace(
   pool: Pool,
@@ -226,70 +301,17 @@ export async function chargeForPlace(
   description: string,
   agreed?: SeatPrice | null,
 ): Promise<ChargeResult> {
-  const free: ChargeResult = { ok: true, charged: 0, tokenType: null, duplicate: false };
   const seen = await seatPriceFor(pool, eventId);
-  if (!seen && !agreed) return free;
+  if (!seen && !agreed) return FREE;
 
-  // Claim the place's charge row under a row lock, so two taps cannot both
-  // decide they are the first attempt and both spend a sequence number.
-  const conn = await pool.getConnection();
-  let claimed: SeatChargeRow;
-  let wasNew = false;
-  let previous: SeatChargeRow | null = null;
-  try {
-    await conn.beginTransaction();
-    // The gathering's row first, the order every seat path takes.
-    const price = agreed === undefined ? seen : await seatPriceFor(conn, eventId, true);
-    const [existingRows] = await conn.query<RowDataPacket[]>(
-      "SELECT * FROM event_seat_charges WHERE event_id = ? AND user_id = ? AND occurrence_key = ? FOR UPDATE",
-      [eventId, userId, occurrenceKey],
-    );
-    const existing = existingRows[0] ? toRow(existingRows[0]) : null;
-    if (existing?.status === "held") {
-      await conn.commit();
-      return { ok: true, charged: existing.amount, tokenType: existing.tokenType, duplicate: true };
-    }
-    if (agreed !== undefined && !sameSeatPrice(agreed, price)) {
-      await conn.rollback();
-      return { ok: false, reason: "price_changed", error: seatPriceChangedSentence("en") };
-    }
-    if (!price) {
-      await conn.commit();
-      return free;
-    }
-    if (existing) {
-      previous = existing;
-      const seq = existing.chargeSeq + 1;
-      await conn.query( // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
-        "UPDATE event_seat_charges SET status = 'held', charge_seq = ?, token_type = ?, amount = ?, settled_at = NULL WHERE id = ?",
-        [seq, price.tokenType, price.amount, existing.id],
-      );
-      claimed = { ...existing, status: "held", chargeSeq: seq, tokenType: price.tokenType, amount: price.amount };
-    } else {
-      const id = newId();
-      await conn.query( // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
-        "INSERT INTO event_seat_charges (id, event_id, user_id, occurrence_key, token_type, amount, status, charge_seq) " +
-          "VALUES (?,?,?,?,?,?, 'held', 1)",
-        [id, eventId, userId, occurrenceKey, price.tokenType, price.amount],
-      );
-      wasNew = true;
-      claimed = {
-        id, eventId, userId, occurrenceKey,
-        tokenType: price.tokenType, amount: price.amount, status: "held", chargeSeq: 1,
-      };
-    }
-    await conn.commit();
-  } catch (e) {
-    try { await conn.rollback(); } catch { /* already gone */ }
-    throw e;
-  } finally {
-    conn.release();
-  }
+  const claim = await retryLostRace(() => claimCharge(pool, eventId, userId, occurrenceKey, seen, agreed));
+  if ("done" in claim) return claim.done;
+  const { claimed, previous } = claim;
 
   const undo = async () => {
-    if (wasNew) {
+    if (!previous) {
       await pool.query("DELETE FROM event_seat_charges WHERE id = ? AND status = 'held'", [claimed.id]); // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
-    } else if (previous) {
+    } else {
       await pool.query( // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
         "UPDATE event_seat_charges SET status = ?, charge_seq = ?, token_type = ?, amount = ?, settled_at = ? WHERE id = ? AND status = 'held'",
         [previous.status, previous.chargeSeq, previous.tokenType, previous.amount, new Date(), claimed.id],
@@ -342,6 +364,11 @@ export interface RefundResult {
  * it, because the loser's job is to finish a winner that may have crashed
  * between the two. The UNIQUE index makes the second post a no-op.
  *
+ * ONLY A FEE THAT ARRIVED GOES BACK. The charge row is written before the pay
+ * leg, and escrow holds everybody's fees together, so the pay leg is looked up
+ * first. One that lands after that look is given back by the call that posted
+ * it, which asks whether the place still stands (`rsvp`, `joinWaitlist`).
+ *
  * UNITS: this posts `existing.amount` unconverted, on purpose. It has to move
  * exactly what the pay leg moved, whatever scale that was, and the stored row
  * is the only record of it. `sys:event-escrow` is not a faucet, so converting
@@ -368,6 +395,7 @@ export async function refundPlace(
     [existing.id],
   );
   const won = Number((claim as any)?.affectedRows ?? 0) > 0;
+  if (!(await ledgerEntryExists(pool, keysFor(existing).pay))) return { refunded: 0, tokenType: existing.tokenType, alreadySettled: !won };
 
   const r = await postTransfer(pool, {
     from: EVENT_ESCROW,
@@ -380,10 +408,9 @@ export async function refundPlace(
     idempotencyKey: keysFor(existing).refund,
   });
   if (!r.ok) {
-    // Escrow cannot pay what it never received. That is the crash window the
-    // charge path compensates for, so it should be unreachable; if it is
-    // reached, say so loudly and leave the row claimed rather than inventing
-    // money out of a non-faucet account.
+    // The fee arrived and escrow cannot cover it, which should be unreachable.
+    // If it is reached, say so loudly and leave the row claimed: money is
+    // never invented out of a non-faucet account.
     console.error(`[seats] refund refused for ${existing.id}: ${r.error}`);
     return { refunded: 0, tokenType: existing.tokenType, alreadySettled: !won };
   }

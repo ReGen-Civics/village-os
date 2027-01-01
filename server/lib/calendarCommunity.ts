@@ -23,11 +23,11 @@ import {
   type SlotKind,
 } from "../../shared/gatherings";
 import { cleanRecurrence, iso } from "./calendar";
-import { chargeForPlace, keysFor, refundPlace } from "./eventSeats";
+import { chargeForPlace, keysFor, refundPlace, type ChargeResult, type SeatPrice } from "./eventSeats";
 import { ledgerEntryExists } from "./ledger";
 import { civilDateKey } from "../../shared/lunar";
 import { villageTimezone } from "./villageReaders";
-import { answersOf, dropAnswer, dropQueuePlacesOf, dropSlotSignupsOf, lockGathering, openChargesOf } from "../repos/eventPlaces";
+import { answersOf, dropAnswer, dropQueuePlacesOf, dropSlotSignupsOf, lockGathering, openChargesOf, placeStands } from "../repos/eventPlaces";
 import { CLOSED_WINDOW_SUBJECT, forgetWindowMail, ownsMeetMeWindow } from "../repos/meetMeWindows";
 // Village Comms: the one door to the email system (server/lib/commsSink.ts).
 import { commsSink } from "./commsSink";
@@ -198,9 +198,10 @@ export type JoinWaitlistOutcome =
   | { ok: true; position: number; waiting: number; duplicate: boolean; charged?: number; tokenType?: string | null }
   /**
    * 0092: `unpaid` carries a sentence, because a queue that costs credits has
-   * to say what it costs and what the balance was.
+   * to say what it costs and what the balance was. `price_changed` is heard
+   * only by a caller that passed the price the person agreed to.
    */
-  | { ok: false; reason: "not_found" | "not_open" | "not_full" | "already_going" | "unpaid"; message?: string };
+  | { ok: false; reason: "not_found" | "not_open" | "not_full" | "already_going" | "unpaid" | "price_changed"; message?: string };
 
 /**
  * Queue for a seat. Refused unless the gathering is genuinely full right now,
@@ -213,6 +214,8 @@ export async function joinWaitlist(
   eventId: string,
   userId: string,
   occurrenceKey?: string,
+  /** The price this person was shown, as `rsvp()` takes it: null for none, left out by a caller that does not know. */
+  agreed?: SeatPrice | null,
 ): Promise<JoinWaitlistOutcome> {
   /** Filled by the queue transaction, acted on once it has closed. */
   let queued: { occ: string; position: number; waiting: number; duplicate: boolean } | null = null;
@@ -304,18 +307,29 @@ export async function joinWaitlist(
    *
    * Same order as the seat: claim the place, then take the money, then
    * compensate. A refused charge steps the person back out of the queue, so
-   * nobody holds a position they did not pay for.
+   * nobody holds a position they did not pay for. So does one that throws,
+   * unless the position was there before this call.
    */
-  const charge = await chargeForPlace(
-    pool, eventId, userId, queued.occ,
-    `Queue place: ${eventId}${queued.occ ? ` (${queued.occ})` : ""}`,
+  const { occ, duplicate } = queued;
+  const stepOut = () => pool.query( // module-review-ok: event_waitlist's own compensation, in the file that owns the table (the ballots.ts pattern)
+    "UPDATE event_waitlist SET left_at = NOW() WHERE event_id = ? AND user_id = ? AND occurrence_key = ? AND promoted_at IS NULL AND left_at IS NULL",
+    [eventId, userId, occ],
   );
+  let charge: ChargeResult;
+  try {
+    charge = await chargeForPlace(pool, eventId, userId, occ, `Queue place: ${eventId}${occ ? ` (${occ})` : ""}`, agreed);
+  } catch (e) {
+    if (!duplicate) await stepOut().catch((err) => console.error("[seats] the queue place was not handed back", err));
+    throw e;
+  }
   if (!charge.ok) {
-    await pool.query( // module-review-ok: event_waitlist's own compensation, in the file that owns the table (the ballots.ts pattern)
-      "UPDATE event_waitlist SET left_at = NOW() WHERE event_id = ? AND user_id = ? AND occurrence_key = ? AND promoted_at IS NULL AND left_at IS NULL",
-      [eventId, userId, queued.occ],
-    );
-    return { ok: false, reason: "unpaid", message: charge.error };
+    await stepOut();
+    return { ok: false, reason: charge.reason ?? "unpaid", message: charge.error };
+  }
+  // The same question `rsvp()` asks: a place given up while its fee was on the way gets the fee back.
+  if (charge.charged > 0 && !(await placeStands(pool, eventId, userId, occ))) {
+    await refundPlace(pool, eventId, userId, occ, "The place was given up");
+    return { ok: false, reason: "not_open" };
   }
   // Fired here and not in the route: only this function knows the evening the
   // place is for, once a one-off's stray occurrence key has been read as "".

@@ -229,9 +229,18 @@ the balance does not cover the fee (`unpaid`) or the price is another one
 (`price_changed`), an earlier maybe or declined stands with its own key and
 time, and where there was no answer there is no row (`putAnswerBack`,
 `server/lib/gatherings.ts`). The seat goes back under the gathering's row lock
-and the queue is served in the same transaction. Nothing is said to comms about
-the member, because their answer did not change. This holds at every door, since
-every door goes through `rsvp()`.
+and the queue is served in the same transaction; a member who is first in that
+queue is given the seat and hears that they are going. Comms is told the answer
+that stands, which sends no email and ends an enrolment a second yes may have
+started. A charge that throws is handed back the same way. This holds at every
+door, since every door goes through `rsvp()`.
+
+**A fee is kept only for a place that still stands.** Once the fee is posted,
+`rsvp()` and `joinWaitlist` read the place again (`placeStands`,
+`server/repos/eventPlaces.ts`). When it was given up, or the gathering called
+off, while the fee was on its way, the fee goes back and the answer is
+`not_open`. A refund is paid only for a fee whose pay leg is in the ledger,
+because escrow holds everybody's fees together.
 
 **Every exit refunds, idempotently at two layers.** An atomic claim on
 `event_seat_charges` decides the terminal exactly once; the keyed ledger leg
@@ -256,8 +265,8 @@ to `sys:treasury` on the `seat-fee-settle` job, a day after its end time.
 card carries `seatPrice`, and the agent surface names the price in the echo its
 member says yes to. The card an assistant's draft waits on names the price
 before you say yes. A lantern is one tap on a building with no price near it.
-It answers `closed`, deliberately not a new reason, because the map's copy
-table lives inside the generated artifact.
+It answers `paid` with the way to the calendar, also when the price is saved
+while the tap is being answered.
 
 **An agent's echo names the price.** `POST /api/agent/v1/events/:id/rsvp`
 answers first with an echo and a confirm token (`server/lib/agentRsvpEcho.ts`).
@@ -276,17 +285,20 @@ fields when its yes would take a fee from this member
 `POST /api/agent/drafts/:id/confirm` is sent the `price` back. Another amount
 or token, or a fee when no price was sent, answers 409 with the reason
 `price_changed`: nothing is taken, the draft waits on, and the card reads it
-again. A companion's card carries the same `price`, on a draft that says maybe
-too, because the answer can be changed there.
+again. A companion's card carries the same `price`. On a draft that says maybe
+or declined it reads "If you answer going, the price is 12 Credits.", because
+the answer can be changed there.
 
 **The price somebody agreed to is the price charged.** `rsvp()` and
-`chargeForPlace` take an optional `agreed` price: the amount and token the
-person was shown, or `null` when they were shown none. An agent's echo, a draft
-and the calendar page (`seatPrice` and `seatToken` in its request) pass it.
+`joinWaitlist` take an optional `agreed` price and hand it to
+`chargeForPlace`: the amount and token the person was shown, or `null` when they
+were shown none. An agent's echo, a draft, the calendar page and its queue button
+(`seatPrice` and `seatToken` in the request) pass it. The map, a guest's seat and
+the one-press links in emails ask for a free place (`null`), and so do the circle
+and session cards (`seatPrice: 0`).
 The comparison runs in the transaction that writes the charge row, with the
 gathering's row locked, so a host's save either lands first and is compared, or
 waits until the amount is decided. When the two differ nothing is charged, no
 place is taken and the caller hears `price_changed`. A place already paid for
-takes nothing, so it is never compared. A caller that passes nothing is charged
-what the gathering asks: the waitlist, a guest's seat, the map, the circle and
-session cards.
+takes nothing, so it is never compared. A request that names no price is charged
+what the gathering asks.

@@ -130,6 +130,22 @@ export async function revertSeat(
   return Number(r?.affectedRows ?? 0) > 0;
 }
 
+/**
+ * Whether this person still has a place for this evening: a seat, or a live
+ * place in the queue, at a gathering that is still on. A fee belongs to a
+ * place, so whoever just took one asks this and gives it back on a no.
+ */
+export async function placeStands(pool: Pool, eventId: string, userId: string, occurrenceKey: string): Promise<boolean> {
+  const place = [eventId, userId, occurrenceKey];
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT e.id FROM events e WHERE e.id = ? AND e.removed_at IS NULL AND e.status IN ('scheduled', 'postponed') " +
+      "AND (EXISTS (SELECT 1 FROM event_rsvps r WHERE r.event_id = ? AND r.user_id = ? AND r.occurrence_key = ? AND r.status = 'going') " +
+      "OR EXISTS (SELECT 1 FROM event_waitlist w WHERE w.event_id = ? AND w.user_id = ? AND w.occurrence_key = ? AND w.promoted_at IS NULL AND w.left_at IS NULL))",
+    [eventId, ...place, ...place],
+  );
+  return rows.length > 0;
+}
+
 /** Every queue place this member holds or held. Returns how many went. */
 export async function dropQueuePlacesOf(pool: Pool, userId: string): Promise<number> {
   const [r] = await pool.query<any>("DELETE FROM event_waitlist WHERE user_id = ?", [userId]);
