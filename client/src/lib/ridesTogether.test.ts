@@ -100,7 +100,7 @@ describe("the garden's small stylesheets", () => {
       }
     }
     // The shell's own sheet speaks of the shell, and the member's garden, which can open a room without the shell, draws none of it.
-    const shell = /data-admin-garden|data-garden-place|gd-desk/;
+    const shell = /data-admin-garden|data-garden-place|data-garden-line|data-header-inline|gd-desk/;
     for (const selector of selectorsOf(mount)) expect(selector).toMatch(shell);
     expect(read(`${ADMIN}/gardenMount/MemberGarden.tsx`)).not.toMatch(shell);
   });

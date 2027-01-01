@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, waitFor } from "@testing-library/react";
 
 const navigate = vi.fn();
-vi.mock("wouter", () => ({ useLocation: () => ["/admin/proposals", navigate], Link: () => null }));
+vi.mock("wouter", () => ({ useLocation: () => ["/admin/proposals", navigate], useSearch: () => window.location.search, Link: () => null }));
 vi.mock("@/components/Layout", () => ({ default: () => null }));
 
 import ProposedChanges from "@/pages/ProposedChanges";

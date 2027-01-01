@@ -10,6 +10,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import AdminHelperPanel from "./AdminHelperPanel";
+import "./dock/buildingNames";
 import AdminHelperHost, { isHelperShortcut } from "./AdminHelperHost";
 import AdminHeader from "./AdminHeader";
 import type { NavGroup } from "./adminNavGroups";
