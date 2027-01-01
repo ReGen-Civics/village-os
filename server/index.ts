@@ -517,7 +517,7 @@ import {
   rsvpInTurn as rsvp,
   updateGathering,
   upcomingByStructure,
-  withdrawRsvp,
+  withdrawRsvpInTurn as withdrawRsvp,
 } from "./lib/gatherings";
 import { getCalendarItemFor, recurrenceRefusal, isAuthoredKind, iso, listCalendarItems, listCalendarRows } from "./lib/calendar";
 import {
@@ -527,7 +527,7 @@ import {
   createSlot,
   deleteSlot,
   joinWaitlistInTurn as joinWaitlist,
-  leaveWaitlist,
+  leaveWaitlistInTurn as leaveWaitlist,
   listMyMeetMe,
   listSlotsFor,
   setPromotionSink,
@@ -5537,6 +5537,7 @@ async function startServer() {
   registerJob("seat-fee-settle", 6 * 60 * 60 * 1000, async () => {
     const r = await settleFinishedSeats(getPool());
     if (r.settled) console.log(`[seats] ${r.settled} seat fee(s) settled to the treasury, ${r.amount} minor units summed across every token`);
+    if (r.waiting) return `${r.waiting} seat fee refund(s) did not go through and are tried again on the next run`;
   });
 
   async function runLibrarySweep(): Promise<{ settled: number; overdue: number; stalled: number }> {

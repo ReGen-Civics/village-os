@@ -405,11 +405,11 @@ async function removeGatheringRows(pool: Pool, id: string, reason: string): Prom
   const { over } = await refundAllPlaces(pool, id, reason);
   // RSVPs go with it. They are answers to a question that no longer exists.
   // The queue and the slots (0088) are answers of the same kind and go the
-  // same way, and a seat charge follows once its fee is back, was kept or never
-  // arrived: the ledger keeps the history of what moved, which is the book that
-  // matters. Any other row stays. A held one has a fee on its way, for the call
-  // that posts it, and one whose refund the ledger refused is tried again by the
-  // settlement job.
+  // same way, and a seat charge follows once the ledger holds its refund or its
+  // keep leg: the ledger keeps the history of what moved, which is the book that
+  // matters. Any other row stays. A fee on its way belongs to the call that posts
+  // it, and the settlement job goes on asking about the row: one whose refund the
+  // ledger refused is tried again, and a fee that arrives later goes back.
   await pool.query("DELETE FROM event_rsvps WHERE event_id = ?", [id]);
   await dropChargesOver(pool, id, over);
   await pool.query("DELETE FROM event_waitlist WHERE event_id = ?", [id]);
@@ -650,7 +650,7 @@ export async function rsvp(
         agreed,
       );
     } catch (e) {
-      // A charge that threw took nothing either, so the seat goes back the same way, and the reason is thrown on.
+      // A charge that threw is over and its fee is returned (`chargeForPlace`), so the seat goes back the same way, and the reason is thrown on.
       await putAnswerBack(pool, eventId, userId, occ, earlier).catch((err) => console.error("[seats] the seat was not handed back", err));
       throw e;
     }
@@ -802,6 +802,11 @@ export async function withdrawRsvp(pool: Pool, eventId: string, userId: string, 
   if (!answered) return false;
   commsSink.fire({ type: "rsvp_changed", eventId, occurrenceKey, personKey: userId, status: "withdrawn" });
   return true;
+}
+
+/** `withdrawRsvp()`, in the same line as the person's answers (`rsvpInTurn`): what they pressed last is what stands. */
+export function withdrawRsvpInTurn(...args: Parameters<typeof withdrawRsvp>): Promise<boolean> {
+  return answerTurn(args[1], args[2], () => withdrawRsvp(...args));
 }
 
 /**

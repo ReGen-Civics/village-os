@@ -68,15 +68,19 @@ describe("the doors", () => {
       Array.from(fs.readFileSync(file, "utf8").matchAll(new RegExp(`import \\{([^}]*)\\} from "[^"]*/${from}"`, "g"))).flatMap((m) =>
         m[1].split(",").map((name): [string, string] => [path.basename(file), name.trim().split(/\s+as\s+/)[0]]).filter(([, name]) => name)));
 
-  it("every one of them joins the line in turn", () => {
-    const names = taken("calendarCommunity");
-    expect(names.filter(([, name]) => name === "joinWaitlist")).toEqual([]);
-    expect(names.filter(([, name]) => name === "joinWaitlistInTurn").map(([file]) => file).sort()).toEqual(["guests.ts", "index.ts"]);
+  it.each([
+    ["answers", "gatherings", "rsvp", ["guests.ts", "index.ts", "rsvpDraftPrice.ts"]],
+    ["takes an answer back", "gatherings", "withdrawRsvp", ["cantMakeIt.ts", "guests.ts", "index.ts"]],
+    ["joins the line", "calendarCommunity", "joinWaitlist", ["guests.ts", "index.ts"]],
+    ["leaves the line", "calendarCommunity", "leaveWaitlist", ["guests.ts", "index.ts"]],
+  ])("every one of them %s in turn", (_what, from, raw, doors) => {
+    const names = taken(from);
+    expect(names.filter(([, name]) => name === raw)).toEqual([]);
+    expect(names.filter(([, name]) => name === `${raw}InTurn`).map(([file]) => file).sort()).toEqual(doors);
   });
 
-  it("every one of them answers in turn", () => {
-    const names = taken("gatherings");
-    expect(names.filter(([, name]) => name === "rsvp")).toEqual([]);
-    expect(names.filter(([, name]) => name === "rsvpInTurn").map(([file]) => file).sort()).toEqual(["guests.ts", "index.ts", "rsvpDraftPrice.ts"]);
+  it("and each names what it takes from the two modules, so the list above is all of them", () => {
+    const whole = /(?:import\(\s*|import \* as \w+ from |export (?:\*|\{[^}]*\}) from |require\(\s*)["'][^"']*\/(?:gatherings|calendarCommunity)["']/;
+    expect(files("server").filter((file) => whole.test(fs.readFileSync(file, "utf8")))).toEqual([]);
   });
 });

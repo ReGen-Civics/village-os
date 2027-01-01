@@ -223,7 +223,8 @@ describe.skipIf(!DB_CONFIGURED)("companions over HTTP", () => {
       expect((await itemRow(id)).status).toBe("open");
       expect(await answers()).toEqual([]);
     }
-    // Two yeses at once that the balance does not cover: both hear that, and the draft is open as it was.
+    // Two yeses at once that the balance does not cover: both hear that, and the draft is open as it was. This is the half that
+    // needs the turn: with a balance that covers it, claiming the draft decides which yes opens the door.
     await pool.query("UPDATE events SET seat_price = 5000 WHERE id = ?", [night]); // module-review-ok: the e2e harness standing in for the host between two calls
     const both = (price: unknown) => Promise.all([1, 2].map(() => yes(id, { edits: { status: "going" }, price }, eli.token)));
     for (const no of await both({ ...shown, seatPrice: 5000 })) expect([no.status, no.json.reason], JSON.stringify(no.json)).toEqual([409, "unpaid"]);

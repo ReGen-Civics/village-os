@@ -24,5 +24,5 @@ export function inTurn<T>(key: string, run: () => Promise<T>): Promise<T> {
 /** How many keys have something under way, for the tests. */
 export const turnsHeld = (): number => last.size;
 
-/** One person's answers to one gathering, and their places in its line, a turn each. */
+/** One person's answers to one gathering, and their places in its line, given or taken back, a turn each. */
 export const answerTurn = <T>(eventId: string, userId: string, run: () => Promise<T>): Promise<T> => inTurn(`answer:${eventId}:${userId}`, run);

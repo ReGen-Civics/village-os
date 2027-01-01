@@ -3,7 +3,7 @@
  * `cant_make_it` link in a confirmation or a reminder opens the action page,
  * which names the gathering and its date, and one press gives the seat back.
  *
- * The press calls `withdrawRsvp`, the same door the calendar's own button
+ * The press calls `withdrawRsvpInTurn`, the same door the calendar's own button
  * uses: it frees the seat under the gathering's row lock and hands it to the
  * next person waiting, and its trigger stops the person's reminders. A member
  * and a guest are the same here, because the link carries the person key
@@ -19,7 +19,7 @@
 import type { Pool } from "mysql2/promise";
 import type { ActionDescription, ActionOutcome } from "../../../shared/comms/preferences";
 import { getCalendarRow } from "../calendar";
-import { withdrawRsvp } from "../gatherings";
+import { withdrawRsvpInTurn } from "../gatherings";
 import { villageTimezone } from "../villageReaders";
 import { rsvpStatusOf } from "../../repos/eventComms";
 import type { ActionHandler } from "./actions";
@@ -127,7 +127,7 @@ export function cantMakeItAction(deps: CantMakeItDeps): ActionHandler {
       }
       const status = await rsvpStatusOf(deps.getPool(), t.eventId, t.personKey, g.occurrenceKey);
       // A second press finds the seat already free, and says so the same way.
-      if (status === "going") await withdrawRsvp(deps.getPool(), t.eventId, t.personKey, g.occurrenceKey);
+      if (status === "going") await withdrawRsvpInTurn(deps.getPool(), t.eventId, t.personKey, g.occurrenceKey);
       return { ok: true, outcome: freeOutcome(g, when, await describe(payload, ctx?.lang), ctx?.lang) };
     },
   };

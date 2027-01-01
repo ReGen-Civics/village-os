@@ -81,8 +81,8 @@ import {
 } from "../../repos/eventGuests";
 import { getCalendarRow } from "../calendar";
 import { ownsItsAddress } from "../applicantAccount";
-import { joinWaitlistInTurn, leaveWaitlist } from "../calendarCommunity";
-import { rsvpInTurn, withdrawRsvp } from "../gatherings";
+import { joinWaitlistInTurn, leaveWaitlistInTurn } from "../calendarCommunity";
+import { rsvpInTurn, withdrawRsvpInTurn } from "../gatherings";
 import { boolVar } from "../variables";
 import { villageTimezone } from "../villageReaders";
 import type { ActionDescription } from "../../../shared/comms/preferences";
@@ -293,8 +293,8 @@ export async function takeSeatOrQueue(pool: Pool, eventId: string, personKey: st
 
 /** Give a seat or a queue place back. The seat goes to whoever waited longest. */
 export async function giveSeatBack(pool: Pool, eventId: string, personKey: string, occurrenceKey: string): Promise<"released" | "left_queue" | "nothing"> {
-  if (await withdrawRsvp(pool, eventId, personKey, occurrenceKey)) return "released";
-  if (await leaveWaitlist(pool, eventId, personKey, occurrenceKey)) return "left_queue";
+  if (await withdrawRsvpInTurn(pool, eventId, personKey, occurrenceKey)) return "released";
+  if (await leaveWaitlistInTurn(pool, eventId, personKey, occurrenceKey)) return "left_queue";
   return "nothing";
 }
 

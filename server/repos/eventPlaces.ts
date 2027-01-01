@@ -194,12 +194,12 @@ export async function heldWithoutGathering(pool: Pool): Promise<RowDataPacket[]>
 }
 
 /**
- * Drop a removed gathering's charges that are over: every kept one, and each released one named in `over` at the number it was read at.
- * Any other row stays, a held one included, and the settlement job goes on reading it.
+ * Drop a removed gathering's charges that are over: the ones named, each at the number it was read at (`refundAllPlaces`,
+ * server/lib/eventSeats.ts). Any other row stays. With none named nothing is asked.
  */
 export async function dropChargesOver(pool: Pool, eventId: string, over: ReadonlyArray<{ id: string; chargeSeq: number }>): Promise<void> {
-  const named = over.length ? " OR (status = 'released' AND (id, charge_seq) IN (?))" : "";
-  await pool.query(`DELETE FROM event_seat_charges WHERE event_id = ? AND (status = 'kept'${named})`, [eventId, ...(over.length ? [over.map((c) => [c.id, c.chargeSeq])] : [])]);
+  if (!over.length) return;
+  await pool.query("DELETE FROM event_seat_charges WHERE event_id = ? AND (id, charge_seq) IN (?)", [eventId, over.map((c) => [c.id, c.chargeSeq])]);
 }
 
 /**

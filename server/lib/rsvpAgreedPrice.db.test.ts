@@ -9,11 +9,11 @@ import type { Pool } from "mysql2/promise";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { RsvpStatus } from "../../shared/gatherings";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
-import { joinWaitlist, joinWaitlistInTurn, leaveWaitlist, releasePlacesOf, setPromotionSink } from "./calendarCommunity";
+import { joinWaitlist, joinWaitlistInTurn, leaveWaitlist, leaveWaitlistInTurn, releasePlacesOf, setPromotionSink } from "./calendarCommunity";
 import { toLedgerUnits } from "./economy";
 import { refundPlace, seatChargeFor, seatEscrowDrift, seatPriceShown, settleFinishedSeats } from "./eventSeats";
 import { memberDraftById, proposeMemberDraft } from "./agentProfile";
-import { deleteGathering, rsvp, rsvpInTurn, updateGathering, withdrawRsvp } from "./gatherings";
+import { deleteGathering, rsvp, rsvpInTurn, updateGathering, withdrawRsvp, withdrawRsvpInTurn } from "./gatherings";
 import { confirmRsvpDraft } from "./rsvpDraftPrice";
 import { CYCLE_POOL_FAUCET, TREASURY, balanceOf, checkLedgerInvariants, loadTokenRegistry, memberAccount, postTransfer } from "./ledger";
 
@@ -392,12 +392,51 @@ describe.skipIf(!configured)("a fee is kept only for a place that still stands",
     const on = asTheFeeIsSent(async () => { removed = await deleteGathering(pool, "ev-gone"); });
     expect(await say("ev-gone", "m-way", "going", shown(12), undefined, on)).toMatchObject({ ok: false, reason: "not_open" });
     expect(removed).toBe(true);
-    for (const who of ["m-held", "m-way"]) {
-      expect(await credits(who)).toBe(100);
-      expect(await seatChargeFor(pool, "ev-gone", who, "")).toBeNull();
-    }
+    for (const who of ["m-held", "m-way"]) expect(await credits(who)).toBe(100);
+    expect(await seatChargeFor(pool, "ev-gone", "m-held", "")).toBeNull();
+    expect(await seatChargeFor(pool, "ev-gone", "m-way", ""), "its fee was not in the ledger when the removal looked").toMatchObject({ status: "released" });
     expect(await answers("ev-gone")).toEqual([]);
     expect((await q("SELECT id FROM events WHERE id = 'ev-gone'"))[0]).toEqual([]);
+  });
+
+  it("a fee that landed although its call heard an error goes back with the place, and the next yes is asked for its own", async () => {
+    await member("m-heard");
+    await gathering("ev-heard", 12);
+    let landed = false;
+    let dropped = false;
+    // The fee's own transaction commits, and the word of it does not arrive.
+    const on = watched(async (sql) => {
+      if (sql.startsWith("INSERT INTO token_ledger")) landed = true;
+      else if (landed && !dropped && sql === COMMITTED) { dropped = true; throw new Error("the connection dropped"); }
+    });
+    await expect(say("ev-heard", "m-heard", "going", shown(12), undefined, on)).rejects.toThrow("the connection dropped");
+    expect(dropped).toBe(true);
+    expect(await credits("m-heard")).toBe(100);
+    expect(await answers("ev-heard")).toEqual([]);
+    expect(await seatChargeFor(pool, "ev-heard", "m-heard", "")).toMatchObject({ status: "released", chargeSeq: 1 });
+    expect(await say("ev-heard", "m-heard", "going", shown(12))).toMatchObject({ ok: true, charged: units(12) });
+    expect(await credits("m-heard")).toBe(88);
+  });
+
+  it("pressed twice and then taken back while the first fee is on its way: nobody has a place, and the balance is whole", async () => {
+    await member("m-thrice");
+    await member("m-thrice-sits");
+    await gathering("ev-thrice", 12);
+    await gathering("ev-thrice-line", 12, { capacity: 1 });
+    expect((await say("ev-thrice-line", "m-thrice-sits", "going")).ok).toBe(true);
+    const presses = [
+      ["ev-thrice", (on: Pool) => rsvpInTurn(on, "ev-thrice", "m-thrice", "going", undefined, undefined, shown(12)), () => withdrawRsvpInTurn(pool, "ev-thrice", "m-thrice")],
+      ["ev-thrice-line", (on: Pool) => joinWaitlistInTurn(on, "ev-thrice-line", "m-thrice", undefined, shown(12)), () => leaveWaitlistInTurn(pool, "ev-thrice-line", "m-thrice")],
+    ] as const;
+    for (const [ev, take, back] of presses) {
+      let rest: Promise<unknown[]> | null = null;
+      const on = asTheFeeIsSent(async () => { rest = Promise.all([take(pool), back()]); await new Promise((r) => setTimeout(r, 300)); });
+      expect(await take(on)).toMatchObject({ ok: true, charged: units(12) });
+      expect(await rest).toMatchObject([{ ok: true, duplicate: true }, true]);
+      expect(await answers(ev)).toEqual(ev === "ev-thrice" ? [] : ["m-thrice-sits going"]);
+      expect(await credits("m-thrice")).toBe(100);
+      expect(await seatChargeFor(pool, ev, "m-thrice", "")).toMatchObject({ status: "released" });
+    }
   });
 
   it("a gathering is closed before its fees are read: nobody is seated after that, and a charge written after it is returned by its own call", async () => {
@@ -412,7 +451,7 @@ describe.skipIf(!configured)("a fee is kept only for a place that still stands",
     let after: unknown;
     // The removal has read the fees to return, and waits there until the charge below is written.
     const removal = watched(async (sql) => {
-      if (!sql.startsWith("SELECT * FROM event_seat_charges WHERE event_id = ? AND status")) return;
+      if (sql !== "SELECT * FROM event_seat_charges WHERE event_id = ?") return;
       after = await say("ev-closing", "m-after", "going", shown(12));
       feesRead.open();
       await chargeWritten.passed;
@@ -681,6 +720,27 @@ describe.skipIf(!configured)("a finished evening keeps the fees that arrived", (
     expect(await refundsOf("ev-refused")).toBe(2);
   });
 
+  it("a removal drops a kept charge once its keep leg is in the ledger, and leaves one without it", async () => {
+    for (const who of ["m-keep-1", "m-keep-2"]) await member(who);
+    await past("ev-keeps", 12, 3);
+    for (const who of ["m-keep-1", "m-keep-2"]) expect((await say("ev-keeps", who, "going")).ok).toBe(true);
+    // The run stops after it marked the second charge kept, before that one's transfer.
+    let marked = 0;
+    const on = watched(async (sql) => {
+      if (sql.startsWith("UPDATE event_seat_charges SET status = 'kept'")) marked += 1;
+      if (marked === 2 && sql === CONNECTION) throw new Error("the connection dropped");
+    });
+    await expect(settle(3, on)).rejects.toThrow("the connection dropped");
+    expect(await deleteGathering(pool, "ev-keeps")).toBe(true);
+    const [left] = await q("SELECT user_id, status FROM event_seat_charges WHERE event_id = 'ev-keeps'");
+    expect(left.map((r: any) => r.status)).toEqual(["kept"]);
+    // Opened again by hand, it is ended like any other charge at a gathering that is gone.
+    await q("UPDATE event_seat_charges SET status = 'held' WHERE event_id = 'ev-keeps'");
+    await settle(3);
+    expect(await credits(left[0].user_id)).toBe(100);
+    expect((await credits("m-keep-1")) + (await credits("m-keep-2"))).toBe(188);
+  });
+
   it("a charge still held at a gathering that was removed is ended, and its fee goes back", async () => {
     await member("m-orphan");
     await past("ev-orphan", 12, 1);
@@ -782,11 +842,12 @@ describe.skipIf(!configured)("a draft closes as confirmed when its answer stands
 });
 
 describe.skipIf(!configured)("somebody who leaves the village gets every fee back", () => {
-  /** The erasure's pool, with a step run once, right after it first read the person's fees. */
-  const afterTheFirstRead = (step: () => Promise<unknown>) => {
-    let ran = false;
-    return watched(async (sql) => { if (!ran && sql.startsWith("SELECT c.event_id, c.user_id")) { ran = true; await step(); } });
+  /** The erasure's pool, with a step run once, right after it read the person's fees for the `nth` time. */
+  const afterRead = (nth: number, step: () => Promise<unknown>) => {
+    let read = 0;
+    return watched(async (sql) => { if (sql.startsWith("SELECT c.event_id, c.user_id") && ++read === nth) await step(); });
   };
+  const afterTheFirstRead = (step: () => Promise<unknown>) => afterRead(1, step);
   const refunds = async (ev: string) => (await q("SELECT id FROM token_ledger WHERE source = 'event_seat_refund' AND source_ref = ?", [ev]))[0].length;
 
   it("a yes, and a place in the line, seated and paid for after the fees were read", async () => {
@@ -805,6 +866,18 @@ describe.skipIf(!configured)("somebody who leaves the village gets every fee bac
     // Run again: nothing is left to do, and nothing is posted.
     expect(await releasePlacesOf(pool, "m-goes", { timeZone: "UTC" })).toEqual({ answers: 0, promoted: 0, refunded: 0 });
     expect([await refunds("ev-goes"), await refunds("ev-goes-line")]).toEqual([1, 1]);
+  });
+
+  it("a place in the line that is paid for right after the fees were read for the second time", async () => {
+    for (const who of ["m-second", "m-second-sits"]) await member(who);
+    await gathering("ev-second", 12, { capacity: 1 });
+    expect((await say("ev-second", "m-second-sits", "going")).ok).toBe(true);
+    let took: unknown;
+    const on = afterRead(2, async () => { took = await joinWaitlist(pool, "ev-second", "m-second", undefined, shown(12)); });
+    expect(await releasePlacesOf(on, "m-second", { timeZone: "UTC" })).toEqual({ answers: 0, promoted: 0, refunded: 1 });
+    expect(took).toMatchObject({ ok: true, charged: units(12) });
+    expect(await credits("m-second")).toBe(100);
+    expect(await refunds("ev-second")).toBe(1);
   });
 
   it("a fee that lands after the last read is returned by the call that posted it", async () => {

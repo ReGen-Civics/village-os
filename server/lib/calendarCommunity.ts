@@ -430,6 +430,11 @@ export async function leaveWaitlist(pool: Pool, eventId: string, userId: string,
   return left;
 }
 
+/** `leaveWaitlist()`, in the same line as the person's other presses there (`joinWaitlistInTurn`): what they pressed last is what stands. */
+export function leaveWaitlistInTurn(...args: Parameters<typeof leaveWaitlist>): Promise<boolean> {
+  return answerTurn(args[1], args[2], () => leaveWaitlist(...args));
+}
+
 // ── A member who leaves the village gives every place up ────────────────────
 
 /**
@@ -459,7 +464,7 @@ export function eveningAhead(
   return !!end && end.getTime() > now.getTime();
 }
 
-/** How often `releasePlacesOf` goes round while it still finds an answer. Two is what it takes when nothing arrives meanwhile. */
+/** How often `releasePlacesOf` goes round while it still finds an answer or a place in the line. Two is what it takes when nothing arrives meanwhile. */
 const PLACE_ROUNDS = 5;
 
 /**
@@ -507,10 +512,10 @@ const PLACE_ROUNDS = 5;
  *
  * AND THE FEES ARE READ AGAIN AFTER THE PLACES ARE GONE, on the same clock. A
  * yes sent before the session ended can write its charge, or post its fee, after
- * the first read. So the same round runs again, until one finds no answer left:
- * a refund whose fee has arrived since is finished, and a charge written since
- * goes back, whatever its evening. A fee that lands later still finds no place,
- * and the call that posted it returns it (`keepFee`).
+ * the first read. So the same round runs again, until one finds no answer and no
+ * place in the line: a refund whose fee has arrived since is finished, and a
+ * charge written since goes back, whatever its evening. A fee that lands later
+ * still finds no place, and the call that posted it returns it (`keepFee`).
  */
 export async function releasePlacesOf(
   pool: Pool,
@@ -559,9 +564,9 @@ export async function releasePlacesOf(
       await firePromotionSink(promoted);
       seated += promoted.length;
     }
-    await dropQueuePlacesOf(pool, userId);
+    const waited = await dropQueuePlacesOf(pool, userId);
     await dropSlotSignupsOf(pool, userId);
-    if (round > 1 && !given.length) break;
+    if (round > 1 && !given.length && !waited) break;
   }
   return { answers, promoted: seated, refunded };
 }
