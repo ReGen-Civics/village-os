@@ -408,7 +408,7 @@ A faucet's NEGATIVE balance is the issued supply of its token. These system acco
 | --- | --- |
 | `sys:equity-bridge` | earned equity held for an open claim |
 | `sys:equity-settled` | earned equity whose claim Hypha confirmed |
-| `sys:event-escrow` | a seat fee, until the gathering is held or cancelled. Somebody still waiting in the line when it ends was never seated, and gets the fee back |
+| `sys:event-escrow` | a seat fee, until the gathering is held or cancelled |
 | `sys:exit-settlement` | a departing member's swept balance |
 | `sys:library-escrow` | a loan deposit, until the loan settles |
 | `sys:library-pool` | the usage fee a settled loan released |
@@ -3367,6 +3367,11 @@ place back still refunds it. Until 2026-10-23 the settle read the row's own time
 so a weekly gathering's fees for evenings still ahead went to the treasury a day
 after its first evening, and a member who then gave their place back was refunded
 nothing. `server/lib/eventSeats.recurring.test.ts` holds the per-evening rule.
+
+**A place in the line that never became a seat is refunded, never kept.** When an
+evening settles, somebody still waiting with no `going` answer gets the fee back
+through `event_seat_refund`, the same claim and key as every other refund. A fee
+settled earlier is not read again.
 
 **`spendSinkFor` has exactly one POSTING user, and it is no longer the only
 caller.** It had one when this was written and the line number has moved twice
