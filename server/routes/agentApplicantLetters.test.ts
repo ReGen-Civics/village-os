@@ -11,6 +11,7 @@
  *   - no applicant's address in any answer, refusals and faults included
  *   - a close leaves the records a person's own no leaves, and sends one letter: this one
  *   - a batch that stopped part way goes on with the same token, and the mail record says what went
+ *   - a form somebody sent takes a reply only, from whoever both opens and answers forms; an investor's form takes none
  *   - the village's switch closes the tool; a letter still holding a brace is refused
  *   - what stands in the way, and what to know first, is said row by row
  */
@@ -21,14 +22,17 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AGENT_LETTER_BLOCK_WORDS, AGENT_LETTER_FLAG_WORDS, AGENT_LETTER_WORDS } from "../../shared/agentLetters";
 import { emailKeyOf } from "../../shared/comms/address";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
-import { redactToolResult, type RouteAnswer, type ToolContext } from "../lib/agentMcp";
+import { redactToolResult, toolsFor, type RouteAnswer, type ToolContext } from "../lib/agentMcp";
+import { OAUTH_DEFAULT_SCOPES, OAUTH_SCOPES } from "../lib/agentOAuth";
 import { LETTER_TOOLS } from "../lib/agentMcpLetters";
+import { createKeptLetterRows } from "../lib/agentLetterRows";
 import { createConfirmSpendBook, mintConfirmToken, verifyConfirmToken } from "../lib/agentTokens";
 import { escapeHtml } from "../lib/comms/mailer";
 import { addSuppression } from "../lib/comms/suppressions";
 import type { TransportMessage } from "../lib/comms/transport";
 import { createOrgRole, seatHolder } from "../lib/orgChart";
 import { loadVariables } from "../lib/variables";
+import { listFormLetters } from "../repos/formLetters";
 import { stampStep, stepsOf } from "../repos/applicationReview";
 import { insertOpenProposal, readOpenProposal } from "../repos/openProposals";
 import { usersRepo } from "../repos/users";
@@ -43,6 +47,8 @@ const FERN = person("u-fern", "Fern Oak"); // holds the power to fill roles
 const WILLOW = person("u-willow", "Willow Ash"); // holds the welcoming role
 const ADMIN = person("u-admin", "Ada Elm"); // an admin with no such role
 const OLLY = person("u-olly", "Olly Out"); // a member who could press none of it
+const DESK = person("u-desk", "Dell Rush"); // the forms desk opens for them, and they may not answer a form
+const ANSWERER = person("u-answerer", "Ansa Fern"); // may answer forms, and the desk does not open for them
 const ROBOT = person("u-robot", "Robin Bot"); // an agent account, seated in the welcoming role
 const SENDER = "Test Village <hello@village.example.test>";
 const APPROVAL = { approvedBy: "Fern", approvalNote: "Yes, send these letters to the people I named." };
@@ -57,6 +63,10 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
   let welcome = "";
   let n = 0;
   const spendBook = createConfirmSpendBook();
+  /** The rows the server keeps between the two calls. A new one is a restart. */
+  let keptRows = createKeptLetterRows();
+  /** The two numbers each preview gave, by its token: what an agent carries into the second call. */
+  const numbers = new Map<string, { letters: number; closes: number }>();
   const state = {
     viewer: FERN.id as string | null,
     open: true,
@@ -87,6 +97,14 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
     await stampStep(pool, { ref, kind: "confirmed", at, detail: { roleIds: [gate], reviewFirst: o.reviewFirst === true } });
     return ref;
   }
+  /** One form somebody sent. */
+  async function form(o: { type?: string; name?: string | null; email?: unknown; status?: string; userId?: string; locale?: string } = {}): Promise<string> {
+    const id = `1700000000000-f${++n}`;
+    const data = { ...(o.name === null ? {} : { name: o.name ?? "Tam Hollis" }), ...(o.email === null ? {} : { email: o.email ?? `tam${n}@applicant.test` }), ...(o.locale ? { locale: o.locale } : {}), offer: "Carpentry" };
+    await q("INSERT INTO submissions (id, type, data, status, user_id, submitted_at) VALUES (?, ?, ?, ?, ?, NOW())", [id, o.type ?? "work-with-us", JSON.stringify(data), o.status ?? "new", o.userId ?? null]);
+    return `sub-${id}`;
+  }
+
   async function http_(method: string, path: string, body?: unknown, connector = true): Promise<RouteAnswer> {
     if (connector && method !== "GET") state.writes.push(`${method} ${path}`);
     const r = await fetch(`${base}${path}`, { // module-review-ok: a test calling its own local server, never an outside host
@@ -102,6 +120,7 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
   /** The tool as the connector runs it: the real token, the real spend book, the real redaction. */
   async function send(args: Record<string, unknown>, patch: Partial<ToolContext> = {}): Promise<any> {
     const holder = String(state.viewer);
+    if (typeof args.confirmToken === "string" && !("letters" in args)) args = { ...args, ...numbers.get(args.confirmToken) };
     const ctx = {
       dispatch: (method: string, path: string, body?: unknown) => http_(method, path, body),
       mintConfirm: (tool: string, echo: unknown) => mintConfirmToken("test-secret", { action: `mcp:${tool}`, userId: holder, echo }), // module-review-ok: a fixture signing secret
@@ -111,21 +130,24 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
         return opts?.again === true || spendBook.spend(String(token)) ? { ok: true } : { ok: false, reason: "spent", sentence: "spent" };
       },
       applicantDataOpen: async () => state.open,
+      scopes: ["applications.letters", "forms.letters"],
+      letterRows: { keep: (t: string, rows: any) => keptRows.keep(holder, t, rows), take: (t: string) => keptRows.take(holder, t), drop: (t: string) => keptRows.drop(holder, t) },
       ...patch,
     } as unknown as ToolContext;
     const out: any = await LETTER_TOOLS[0]!.run(args, ctx);
     state.answers.push(JSON.stringify(out));
+    if (out.ok && out.result.secondCall) numbers.set(out.result.confirmToken, { letters: out.result.secondCall.letters, closes: out.result.secondCall.closes });
     // Nothing the person must see is dropped on the way out.
     if (out.ok) expect(redactToolResult(out.result)).toEqual(JSON.parse(JSON.stringify(out.result)));
     return out;
   }
   const reply = (ref: string, over: Record<string, unknown> = {}) => ({ ref, act: "reply", ...LETTER, ...over });
   const close = (ref: string, over: Record<string, unknown> = {}) => ({ ref, act: "close", ...LETTER, ...over });
-  /** Shown, then sent on the yes. */
+  /** Shown, then sent on the yes, the second call carrying no rows. */
   async function sendAll(rows: unknown[]) {
     const first = await send({ rows, ...APPROVAL });
     expect(first.ok, JSON.stringify(first)).toBe(true);
-    return { first: first.result, second: await send({ rows, ...APPROVAL, confirmToken: first.result.confirmToken }) };
+    return { first: first.result, second: await send({ ...APPROVAL, confirmToken: first.result.confirmToken }) };
   }
   const kindsOf = async (ref: string) => (await stepsOf(pool, ref)).map((s) => s.kind);
   const audits = (ref: string) => q("SELECT text, actor_user_id, actor_kind, audience FROM health_events WHERE entity_ref = ? AND kind = 'application.letter_by_agent' ORDER BY id", [ref]);
@@ -134,12 +156,13 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
     db = await provisionTestDb();
     pool = testPool(db, { connectionLimit: 8 });
     const users = usersRepo(pool);
-    for (const p of [FERN, WILLOW, ADMIN, OLLY, ROBOT]) await users.add({ id: p.id, name: p.name, email: p.email, passwordHash: "x", emailVerifiedAt: "2026-01-01T00:00:00.000Z", paths: [] } as any);
+    for (const p of [FERN, WILLOW, ADMIN, OLLY, DESK, ANSWERER, ROBOT]) await users.add({ id: p.id, name: p.name, email: p.email, passwordHash: "x", emailVerifiedAt: "2026-01-01T00:00:00.000Z", paths: [] } as any);
     await q("INSERT INTO circles (id, name, aliases, is_example) VALUES ('c-core', 'Core Circle', '[]', 0)");
     gate = await createOrgRole(pool, { id: "al-role-gate", name: "Gate Keeper", seats: 4, circleId: "c-core", aim: "Open the gate." });
     welcome = await createOrgRole(pool, { id: "al-role-welcome", name: "Welcome Keeper", seats: 4, circleId: "c-core", aim: "Welcome people." });
     for (const u of [WILLOW, ROBOT]) await seatHolder(pool, welcome, { userId: u.id, seasonId: "s-now", termEndsAt: new Date("2036-12-01T00:00:00Z") });
     await q("UPDATE users SET is_agent = 1 WHERE id = ?", [ROBOT.id]);
+    await q("UPDATE users SET role = 'admin' WHERE id = ?", [ADMIN.id]);
     await setVar("comms.send_rate_per_second", "50");
     await setVar("org.onboarding_role", welcome);
 
@@ -149,13 +172,13 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
       getPool: () => pool,
       overLimit: async () => false,
       clientIp: () => "203.0.113.9",
-      guardCapability: async (_req: any, res: any, _cap: string, refusal?: { status: number; body: unknown }) => {
-        if (state.viewer) return true;
+      guardCapability: async (_req: any, res: any, cap: string, refusal?: { status: number; body: unknown }) => {
+        if (state.viewer && (cap !== "intake.moderate" || [ADMIN.id, ANSWERER.id, ROBOT.id].includes(state.viewer))) return true;
         res.status(refusal?.status ?? 401).json(refusal?.body ?? { error: "auth_required" });
         return false;
       },
       authedUser: async () => (state.viewer ? await usersRepo(pool).byId(state.viewer) : null),
-      isAdmin: async () => state.viewer === ADMIN.id,
+      isAdmin: async () => [ADMIN.id, DESK.id, ROBOT.id].includes(String(state.viewer)),
       commsPostOffice: {
         getPool: () => pool,
         origin: () => "https://village.example.test",
@@ -283,6 +306,96 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
     });
   });
 
+  describe("the second call carries no rows", () => {
+    it("says two numbers first, needs both of them right, and sends what was shown", async () => {
+      const rows = [reply(await applied()), close(await applied()), close(await applied())];
+      const { result } = await send({ rows, ...APPROVAL });
+      expect(result.secondCall).toEqual({ letters: 3, closes: 2, means: "3 letters go, and 2 of them close an application with a no." });
+      const again = { ...APPROVAL, confirmToken: result.confirmToken };
+      for (const wrong of [{ letters: 2, closes: 2 }, { letters: 3, closes: 0 }, { letters: 3 }, { letters: undefined }, { letters: "3", closes: 2 }]) {
+        const out = await send({ ...again, ...wrong });
+        expect([out.ok, out.detail], JSON.stringify(wrong)).toEqual([false, { code: "counts", letters: 3, closes: 2 }]);
+        expect(out.error).toContain("letters 3, closes 2");
+      }
+      expect([state.mail.length, state.writes.length]).toEqual([0, 0]);
+      const sent = await send({ ...again, letters: 3, closes: 2 });
+      expect(sent.result.counts).toMatchObject({ sent: 3, skipped: 0 });
+      expect(state.mail.map((m) => m.text)).toEqual([LETTER.body, LETTER.body, LETTER.body]);
+    });
+
+    it("says so when the rows are gone, after a restart or once the batch is finished, and sends nothing", async () => {
+      const rows = [reply(await applied())];
+      const { result } = await send({ rows, ...APPROVAL });
+      const before = keptRows;
+      keptRows = createKeptLetterRows();
+      const gone = await send({ ...APPROVAL, confirmToken: result.confirmToken });
+      expect([gone.ok, gone.detail]).toEqual([false, { code: "rows_gone" }]);
+      expect(gone.error).toContain("This call sent nothing");
+      expect([state.mail.length, state.writes.length]).toEqual([0, 0]);
+      // The token still binds them, so the same rows sent whole go on.
+      expect((await send({ rows, ...APPROVAL, confirmToken: result.confirmToken })).result.counts.sent).toBe(1);
+      keptRows = before;
+      expect((await send({ ...APPROVAL, confirmToken: result.confirmToken })).detail.counts).toMatchObject({ sent: 0, skipped: 1 });
+      expect((await send({ ...APPROVAL, confirmToken: result.confirmToken })).detail.code).toBe("rows_gone");
+      expect([state.mail.length, keptRows.size()]).toEqual([1, before.size()]);
+    });
+
+    it("refuses another person's token, with the rows or without them", async () => {
+      const rows = [reply(await applied())];
+      const { result } = await send({ rows, ...APPROVAL });
+      const two = { letters: 1, closes: 0, confirmToken: result.confirmToken };
+      state.viewer = WILLOW.id;
+      expect((await send({ ...APPROVAL, ...two })).detail.code).toBe("rows_gone");
+      expect((await send({ rows, ...APPROVAL, ...two })).detail.reason).toBe("wrong_holder");
+      expect(state.mail).toEqual([]);
+      state.viewer = FERN.id;
+      expect((await send({ ...APPROVAL, ...two })).result.counts.sent).toBe(1);
+    });
+
+    it("refuses kept rows whose application moved, and trusts the token over what is kept", async () => {
+      const ref = await applied();
+      const { result } = await send({ rows: [reply(ref)], ...APPROVAL });
+      // Rows changed where they are kept: the token does not bind them, so nothing goes.
+      keptRows.keep(FERN.id, result.confirmToken, [{ ref, act: "reply", subject: LETTER.subject, body: "Something nobody was shown." }]);
+      expect((await send({ ...APPROVAL, confirmToken: result.confirmToken })).detail.reason).toBe("echo_mismatch");
+      keptRows.keep(FERN.id, result.confirmToken, [{ ref, act: "reply", ...LETTER }]);
+      await q("UPDATE open_role_proposals SET email = 'moved@applicant.test' WHERE id = ?", [ref]);
+      expect((await send({ ...APPROVAL, confirmToken: result.confirmToken })).detail.reason).toBe("echo_mismatch");
+      expect(state.mail).toEqual([]);
+    });
+  });
+
+  describe("each kind of letter has its own permission", () => {
+    it("refuses the rows it was not given, before any route is asked, and goes on with the others", async () => {
+      state.viewer = ADMIN.id;
+      const rows = [reply(await applied()), reply(await form())];
+      const calls: string[] = [];
+      const only = (scopes: string[]) => ({ scopes, dispatch: async (m: any, path: string, body?: unknown) => (calls.push(path), http_(m, path, body)) }) as any;
+      const first = await send({ rows, ...APPROVAL }, only(["applications.letters"]));
+      expect(first.result.rows.map((x: any) => [x.goes, x.first, x.why ?? null])).toEqual([[true, "Rowan", null], [false, null, AGENT_LETTER_WORDS.needsForms]]);
+      expect(first.result.secondCall).toMatchObject({ letters: 1, closes: 0 });
+      const second = await send({ ...APPROVAL, confirmToken: first.result.confirmToken }, only(["applications.letters"]));
+      expect(second.result.rows.map((x: any) => x.outcome)).toEqual(["sent", "skipped"]);
+      expect(calls.filter((c) => c.includes("sub-"))).toEqual([]);
+      // Granted in between, the same yes does not cover the form it was never shown for.
+      const rows2 = [reply(await applied()), rows[1]!];
+      const before = await send({ rows: rows2, ...APPROVAL }, only(["applications.letters"]));
+      expect((await send({ ...APPROVAL, confirmToken: before.result.confirmToken })).detail.reason).toBe("echo_mismatch");
+      const forms = await send({ rows, ...APPROVAL }, only(["forms.letters"]));
+      expect(forms.result.rows.map((x: any) => x.why ?? null)).toEqual([AGENT_LETTER_WORDS.needsApplicants, null]);
+      expect((await send({ rows, ...APPROVAL }, only([]))).result.rows.map((x: any) => x.goes)).toEqual([false, false]);
+      expect((await send({ rows, ...APPROVAL }, { scopes: undefined })).result.rows.map((x: any) => x.goes)).toEqual([false, false]);
+      expect(state.mail).toHaveLength(1);
+    });
+
+    it("either opens the tool, neither opens another, and neither is ticked for anybody", () => {
+      for (const scope of ["applications.letters", "forms.letters"] as const) expect(toolsFor([scope]).map((t) => t.name)).toEqual(["send_applicant_letters"]);
+      expect(toolsFor(["applications.move", "letters.draft", "applicants.read"]).map((t) => t.name)).not.toContain("send_applicant_letters");
+      expect(OAUTH_SCOPES).toEqual(expect.arrayContaining(["applications.letters", "forms.letters"]));
+      expect(OAUTH_DEFAULT_SCOPES.filter((x) => x.endsWith(".letters"))).toEqual([]);
+    });
+  });
+
   describe("never twice", () => {
     it("a used token, a new token for the same letter, and the same letter pressed at once each send nothing more", async () => {
       const ref = await applied();
@@ -336,7 +449,7 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
       expect(part.result.counts).toEqual({ sent: 3, skipped: 0, failed: 0, notTried: 1, notKnown: 0 });
       expect(state.mail).toHaveLength(3);
 
-      const rest = await send({ rows, ...APPROVAL, confirmToken: first.result.confirmToken });
+      const rest = await send({ ...APPROVAL, confirmToken: first.result.confirmToken });
       expect(rest.result?.rows.map((x: any) => x.outcome), JSON.stringify(rest)).toEqual(["skipped", "skipped", "skipped", "sent"]);
       expect(rest.result.rows[1].says).toBe(AGENT_LETTER_BLOCK_WORDS.already_sent);
       expect(state.mail).toHaveLength(4);
@@ -545,7 +658,8 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
         [[], "from 1 to 100"],
         [Array.from({ length: 101 }, () => reply(ref)), "from 1 to 100"],
         [[reply(ref), reply(ref)], "Row 2"],
-        [[reply("sub-123")], "sub-"],
+        [[close("sub-1700000000000-x1")], "reply only"],
+        [[reply("sub-1")], "ref is"],
         [[reply("sa-0123456789abcdef")], "sa-"],
         [[reply(ref, { subject: "" })], "Row 1"],
         [[reply(ref, { body: "x".repeat(5001) })], "Row 1"],
@@ -558,6 +672,100 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
     });
   });
 
+  describe("a form somebody sent", () => {
+    const formBefore = () => { state.viewer = ADMIN.id; };
+
+    it("shows the reply, then sends it once, word for word, and records what the page's own press records", async () => {
+      formBefore();
+      const [work, quest] = [await form(), await form({ type: "quest-proposal", name: "Bea Lund", locale: "es" })];
+      const rows = [reply(work), reply(quest)];
+      const first = await send({ rows, ...APPROVAL });
+      expect(first.result.rows.map((x: any) => [x.first, x.act, x.body, x.goes, x.language, x.flags ?? []])).toEqual([
+        ["Tam", "reply", LETTER.body, true, "not kept on the application", []],
+        ["Bea", "reply", LETTER.body, true, "Spanish", [AGENT_LETTER_FLAG_WORDS.writes_in_spanish]],
+      ]);
+      expect([state.mail.length, state.writes.length]).toEqual([0, 0]);
+      const second = await send({ rows, ...APPROVAL, confirmToken: first.result.confirmToken });
+      expect(second.result.counts).toMatchObject({ sent: 2, failed: 0 });
+      expect(second.result.rows[0].says).toBe(AGENT_LETTER_WORDS.formSent);
+      expect(state.mail.map((m) => [m.subject, m.text])).toEqual([[LETTER.subject, LETTER.body], [LETTER.subject, LETTER.body]]);
+      expect((await stepsOf(pool, work)).map((x) => [x.kind, x.actorUserId])).toEqual([["wrote", ADMIN.id]]);
+      // The form's own reader finds the letter by its key: who wrote, and that it went.
+      expect((await listFormLetters(pool)).filter((l) => `sub-${l.formId}` === work)).toMatchObject([{ by: ADMIN.id, status: "sent" }]);
+      expect(await q("SELECT status FROM submissions WHERE id = ?", [work.slice(4)])).toEqual([{ status: "new" }]);
+      expect((await audits(work))[0]).toMatchObject({ actor_user_id: ADMIN.id, actor_kind: "agent", audience: "admin" });
+      // Never twice, by the same yes or a new one.
+      expect((await send({ rows, ...APPROVAL, confirmToken: first.result.confirmToken })).detail.counts).toMatchObject({ sent: 0, skipped: 2 });
+      expect((await send({ rows, ...APPROVAL })).result.rows[0].why).toBe(AGENT_LETTER_BLOCK_WORDS.already_sent);
+      expect(state.mail).toHaveLength(2);
+    });
+
+    it("needs both powers: opening the forms and answering them, and refuses an agent account that holds both", async () => {
+      const ref = await form();
+      for (const who of [DESK, ANSWERER, FERN, WILLOW, OLLY]) {
+        state.viewer = who.id;
+        const out = await send({ rows: [reply(ref)], ...APPROVAL });
+        expect(out.result.rows[0], who.id).toMatchObject({ goes: false, first: null, why: AGENT_LETTER_WORDS.formNotAllowed });
+        // The same answer for one that is not there: they learn nothing of which forms exist.
+        expect((await send({ rows: [reply("sub-1700000000000-none")], ...APPROVAL })).result.rows[0].why, who.id).toBe(AGENT_LETTER_WORDS.formNotAllowed);
+        const w = await http_("POST", `/api/governance/applications/${ref}/agent-letter`, { act: "reply", ...LETTER, ...APPROVAL, shown: "x" });
+        expect(w.status, who.id).toBe(403);
+      }
+      state.viewer = ROBOT.id;
+      const robot = await http_("POST", `/api/governance/applications/${ref}/agent-letter`, { act: "reply", ...LETTER, ...APPROVAL, shown: "x" });
+      expect([robot.status, (robot.body as any).error]).toEqual([403, "agent_account"]);
+      expect(state.mail).toEqual([]);
+      formBefore();
+      expect((await send({ rows: [reply(ref)], ...APPROVAL })).result.rows[0].goes).toBe(true);
+    });
+
+    it("leaves an investor's form and one's own to a person, and takes no close at the route either", async () => {
+      formBefore();
+      const rows = [reply(await form({ type: "investor-interest" })), reply(await form({ type: "investor" })), reply(await form({ userId: ADMIN.id }))];
+      const out = await send({ rows, ...APPROVAL });
+      expect(out.result.rows.map((x: any) => [x.goes, x.why])).toEqual([[false, AGENT_LETTER_WORDS.investorForm], [false, AGENT_LETTER_WORDS.investorForm], [false, AGENT_LETTER_WORDS.formOwn]]);
+      const ref = await form();
+      for (const [method, path, body] of [["GET", `?act=close&letter=${"a".repeat(32)}`, undefined], ["POST", "", { act: "close", ...LETTER, ...APPROVAL, shown: "x" }]] as const) {
+        const w = await http_(method, `/api/governance/applications/${ref}/agent-letter${path}`, body);
+        expect([w.status, (w.body as any).message], method).toEqual([400, AGENT_LETTER_WORDS.formReplyOnly]);
+      }
+      expect(state.mail).toEqual([]);
+    });
+
+    it("says what stands in the way and what to know first, beside applications in the same batch", async () => {
+      formBefore();
+      const wrote = await form();
+      await sendAll([reply(wrote)]);
+      state.mail.length = 0;
+      const rows = [reply(await form({ email: null })), reply(await form({ email: "one@applicant.test, two@applicant.test" })), reply(await form({ status: "declined", name: null })), reply(wrote, { body: "One more thing." }), reply(await applied({ email: "both@applicant.test" })), reply(await form({ email: "both@applicant.test" }))];
+      const { first, second } = await sendAll(rows);
+      expect(first.rows.map((x: any) => x.why ?? x.flags)).toEqual([
+        AGENT_LETTER_BLOCK_WORDS.no_address,
+        AGENT_LETTER_BLOCK_WORDS.no_address,
+        [AGENT_LETTER_FLAG_WORDS.no_first_name, AGENT_LETTER_FLAG_WORDS.form_answered],
+        [AGENT_LETTER_FLAG_WORDS.written_last_day, AGENT_LETTER_FLAG_WORDS.form_replied_before],
+        [AGENT_LETTER_FLAG_WORDS.same_mailbox],
+        [AGENT_LETTER_FLAG_WORDS.same_mailbox],
+      ]);
+      expect(second.result.counts).toMatchObject({ sent: 4, skipped: 2, failed: 0 });
+      expect(state.mail).toHaveLength(4);
+    });
+
+    it("a letter the provider refused is not called sent, and leaves no record that somebody wrote", async () => {
+      formBefore();
+      const ref = await form();
+      state.provider = "refuses";
+      const { second } = await sendAll([reply(ref)]);
+      expect(second.detail.rows[0]).toMatchObject({ outcome: "failed", says: AGENT_LETTER_WORDS.notSent });
+      expect(await stepsOf(pool, ref)).toEqual([]);
+    });
+  });
+
+  it("warns, in its own words, that an app's approval box draws line breaks as they are sent", () => {
+    expect(LETTER_TOOLS[0]!.description).toContain("BEFORE each call");
+    expect(LETTER_TOOLS[0]!.description).toContain("every line break in a letter reads as \\n");
+  });
+
   it("puts no applicant's address in any answer: shown, sent, closed, refused, failed or not found", async () => {
     const mine = [await applied(), await applied(), await applied({ email: "stop@applicant.test" }), await applied({ reviewFirst: true })];
     const rows = [reply(mine[0]!), close(mine[1]!), reply(mine[2]!), close(mine[3]!)];
@@ -565,9 +773,9 @@ describe.skipIf(!configured)("letters to applicants through a person's own agent
     await send({ rows, ...APPROVAL });
     state.provider = "refuses";
     await sendAll([reply(await applied()), close(await applied())]);
-    for (const viewer of [OLLY.id, ADMIN.id, ROBOT.id, null]) {
+    for (const viewer of [OLLY.id, DESK.id, ADMIN.id, ROBOT.id, null]) {
       state.viewer = viewer;
-      await send({ rows: [reply(await applied()), close(await applied())], ...APPROVAL });
+      await send({ rows: [reply(await applied()), close(await applied()), reply(await form()), reply(await form({ email: null }))], ...APPROVAL });
     }
     expect(state.answers.length).toBeGreaterThan(20);
     expect(state.answers.filter((a) => /@|applicant\.test|%40/.test(a.split("hello@village.example.test").join("")))).toEqual([]);

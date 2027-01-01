@@ -17,7 +17,8 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { needsAcknowledgement, type CofounderAcknowledgement } from "@shared/crowdpool";
 import { Link } from "wouter";
 import { useLingui } from "@lingui/react/macro";
-import { CARD_FEATURED, EYEBROW, NOTE, STATEMENT, TICK } from "@/components/journey/look";
+import { CARD_FEATURED, EYEBROW, LINK, NOTE, STATEMENT, TICK } from "@/components/journey/look";
+import { internalPath } from "@/lib/internalPath";
 import { INVESTOR_ROUTE, crowdpoolApi, type GateRead } from "./api";
 import { GATE_WORDS_VERSION, cofounderLine, disclaimerIn, gateTextIn, gateWords, routeCodeOf, routeCodeWords } from "./words";
 
@@ -88,6 +89,23 @@ export function CofounderLine({ text, investorUrl, atSend = false }: { text: str
  */
 const localKey = (slug: string) => `crowdpool-gate:${slug}`;
 
+/** The two ways in for a reader nobody is signed in as: a member's sign-in, and a visitor's code. Each comes back here. */
+function WaysIn() {
+  const { t } = useLingui();
+  const here = encodeURIComponent(internalPath(`${window.location.pathname}${window.location.search}`) ?? "/crowdpool");
+  const way = `${LINK} inline-flex min-h-11 items-center`;
+  return (
+    <p className={`${NOTE} mt-2 flex flex-wrap gap-x-6 gap-y-2`} data-gate-ways-in="">
+      <a href={`/login?next=${here}`} className={way} data-gate-sign-in="">
+        {t({ message: "Sign in", context: "crowdpool gate: the member's way in, under the sign-in-first answer" })}
+      </a>
+      <a href={`/visitor/sign-in?next=${here}`} className={way} data-gate-visitor-code="">
+        {t({ message: "Sign back in with a code, if you came in through the Portal", context: "crowdpool gate: a visitor's way back in, under the sign-in-first answer" })}
+      </a>
+    </p>
+  );
+}
+
 function localGate(slug: string): GateRead {
   let acknowledgement: CofounderAcknowledgement | null = null;
   try {
@@ -102,7 +120,8 @@ function localGate(slug: string): GateRead {
 /** The ref this browser's own record carries while the server keeps none. */
 const LOCAL_PERSON = "this-browser";
 
-export function CofounderGate({ slug, disclaimer, children }: { slug: string; disclaimer: { text: string | null; investorUrl: string | null }; children: ReactNode }) {
+export function CofounderGate({ slug, disclaimer, children, above, pageHeading = false }: { slug: string; disclaimer: { text: string | null; investorUrl: string | null }; children: ReactNode; /** K66: what a reader the server knows sees above the gate while it stands, and only then. */ above?: ReactNode; /** The gate is the whole page while it stands, so its heading is the page's first. */ pageHeading?: boolean }) {
+  const Heading = pageHeading ? "h1" : "h2";
   const { t, i18n } = useLingui();
   const ids = useId();
   const [gate, setGate] = useState<{ read: GateRead; server: boolean } | null>(null);
@@ -110,6 +129,8 @@ export function CofounderGate({ slug, disclaimer, children }: { slug: string; di
   const [ticked, setTicked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The refusal that means "nobody is signed in here": its words carry the two ways in, each coming back to this page.
+  const [signInFirst, setSignInFirst] = useState(false);
   useEffect(() => {
     let live = true;
     crowdpoolApi
@@ -131,6 +152,7 @@ export function CofounderGate({ slug, disclaimer, children }: { slug: string; di
     if (!ticked) return;
     setBusy(true);
     setError(null);
+    setSignInFirst(false);
     try {
       if (!gate.server) {
         try {
@@ -145,6 +167,7 @@ export function CofounderGate({ slug, disclaimer, children }: { slug: string; di
       if (r.ok) setPassed(true);
       else {
         const code = routeCodeOf(r.refusal?.error);
+        setSignInFirst(code === "SIGN_IN_FIRST");
         setError(code ? routeCodeWords(i18n, code) : t({ message: "That did not go through. Try again in a moment.", context: "crowdpool status: an act failed" }));
       }
     } finally {
@@ -152,11 +175,14 @@ export function CofounderGate({ slug, disclaimer, children }: { slug: string; di
     }
   };
   return (
+    <>
+    {g.known && above}
     <section className={CARD_FEATURED} aria-labelledby="cp-gate-heading" data-cofounder-gate={g.textVersion}>
       <p className={EYEBROW}>{t({ message: "Crowdpooling", context: "crowdpool campaign: eyebrow" })}</p>
-      <h2 id="cp-gate-heading" className={`${STATEMENT} mt-2`}>
+      {/* Where the gate is the whole page while it stands, its heading is the page's first. */}
+      <Heading id="cp-gate-heading" className={`${STATEMENT} mt-2`}>
         {words.heading}
-      </h2>
+      </Heading>
       <p className={`${NOTE} mt-3 text-card-foreground`} data-cofounder-lead="">
         {own.lead}
       </p>
@@ -180,6 +206,8 @@ export function CofounderGate({ slug, disclaimer, children }: { slug: string; di
           {error}
         </p>
       )}
+      {signInFirst && <WaysIn />}
     </section>
+    </>
   );
 }

@@ -12,6 +12,9 @@
  *     application that seated them with each role's review day, and the
  *     newest season plan's words, keeping only goals next season has; a
  *     member holding nothing starts empty;
+ *   - keeping a role: none of the days of the term that is closing travel, so
+ *     what is sent runs to next season's own end, for a draft started before
+ *     that was so as well; a role asked for already is left out and named;
  *   - a draft is invisible to the holder who adopts applications: 404 by id,
  *     absent from the application list and from Waiting on you;
  *   - at most five roles; the posted against proposed diff, with only the
@@ -42,7 +45,7 @@ import { createOrgRole } from "../lib/orgChart";
 import { forgetMemberProposals, insertProposal } from "../repos/roleProposals";
 import { readApplication } from "../repos/seatApplications";
 import { insertPlanVersion, planVersions } from "../repos/seasonPlans";
-import { GOAL_FOOD, GOAL_TEAM, harness, HOLDER, MONEY_TERMS, NEXT_STARTS, OWNER, P, PEOPLE, READER, SEASONS } from "../testkit/roleProposalHarness";
+import { DAY, GOAL_FOOD, GOAL_TEAM, harness, HOLDER, iso, MONEY_TERMS, NEXT_ENDS, NEXT_STARTS, OWNER, P, PEOPLE, READER, SEASONS } from "../testkit/roleProposalHarness";
 
 const configured = testDbConfigured();
 if (!configured) console.warn("[roleProposals] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
@@ -211,7 +214,8 @@ describe.skipIf(!configured)("role proposals, on a real schema", () => {
     const applied = await h.call("POST", "/api/governance/role-applications", {
       seatIds: [kitchen],
       deliverables: "The kitchen feeds the work days.",
-      seatSettings: { v: 1, term: { reviewOn: "2026-11-23" } },
+      // Held until this season turns, with a review inside the term: both are this term's days.
+      seatSettings: { v: 1, term: { endsOn: NEXT_STARTS, reviewOn: iso(Date.now() + 5 * DAY), noticeDays: 14 } },
     });
     expect(applied.status, applied.text).toBe(201);
     h.as(HOLDER);
@@ -233,10 +237,11 @@ describe.skipIf(!configured)("role proposals, on a real schema", () => {
     expect(r.status, r.text).toBe(201);
     const p = r.body.proposal;
     expect(p.roles.map((x: any) => x.roleId)).toEqual([kitchen]);
-    expect(p.roles[0].reviewOn).toBe("2026-11-23");
     // Nothing changed yet: every field reads posted as proposed.
     expect(p.roles[0].changedCount).toBe(0);
-    expect(p.settings).toEqual({ v: 1, term: { reviewOn: "2026-11-23" } });
+    // What was agreed travels; the days of the term that is closing do not (shared/carriedTerms.ts).
+    expect(p.roles[0].reviewOn).toBeNull();
+    expect(p.settings).toEqual({ v: 1, term: { noticeDays: 14, endsOn: null } });
     expect(p.season).toEqual({
       aim: "Cook for every work day.",
       seasonalGoals: [{ title: "A cook rota", doneWhen: "four people share it" }],
@@ -244,6 +249,187 @@ describe.skipIf(!configured)("role proposals, on a real schema", () => {
       ownWords: { love: "", offer: "", why: "" },
       beyond: { grow: "", team: "", land: "", gift: "" },
     });
+
+    // Sent exactly as it was started: a role until next season's own end. Copied days asked for one that was over first.
+    const sent = await h.call("POST", `${P}/${p.id}/submit`);
+    expect(sent.status, sent.text).toBe(201);
+    const a = await readApplication(pool, sent.body.id);
+    expect(a).toMatchObject({ seatIds: [kitchen], termSeasonId: "s-next", termFollowsSeason: true });
+    expect([a!.startsAt, a!.termEndsAt].map((d) => d?.toISOString().slice(0, 10))).toEqual([NEXT_STARTS, NEXT_ENDS]);
+
+    // Asked for once, it is on no new draft, and the draft says where the asking stands, before anything is written.
+    const again = await h.call("POST", `${P}/prefill`);
+    expect(again.status, again.text).toBe(201);
+    expect(again.body.proposal.roles).toEqual([]);
+    const opened = await h.call("GET", `${P}/${again.body.proposal.id}`);
+    expect(opened.body.proposal.askedFor).toEqual({ [kitchen]: `/role-applications/${sent.body.id}` });
+    // Accepted and waiting for its first day, it is still held by that asking.
+    h.as(HOLDER);
+    expect((await h.call("POST", `/api/governance/role-applications/${sent.body.id}/adopt`)).body.status).toBe("adopted");
+    h.as(OWNER);
+    expect((await h.call("GET", `${P}/${again.body.proposal.id}`)).body.proposal.askedFor).toHaveProperty(kitchen);
+  });
+
+  /*
+   * TWO AGREEMENTS AT ONCE (24 Dec 2026). A draft took the terms of the newest agreement and laid them over every role its
+   * writer held, so "keep my roles as they are" asked for one role's pay twice, or for another role's pay.
+   */
+  describe("somebody who holds roles on more than one agreement", () => {
+    const TWICE = "u-two-agreements";
+    const PAID = { v: 1, clocks: { commitmentPct: 60 }, pay: { kind: "fixed", currency: "XTS", amountMinor: 80_000, per: "moon" } };
+    const HALF = { v: 1, clocks: { commitmentPct: 50 }, pay: { kind: "honorary" } };
+    const holds = async (seatIds: string[], seatSettings: object, day: number, who = TWICE) => {
+      h.as(who);
+      const a = await h.call("POST", "/api/governance/role-applications", { seatIds, deliverables: "The work, done well.", seatSettings });
+      expect(a.status, a.text).toBe(201);
+      h.as(HOLDER);
+      expect((await h.call("POST", `/api/governance/role-applications/${a.body.id}/adopt`)).body, a.text).toMatchObject({ status: "adopted", seated: seatIds.length });
+      await pool.query("UPDATE seat_applications SET decided_at = ? WHERE id = ?", [new Date(Date.now() - day * DAY), a.body.id]); // module-review-ok: dates the fixture's own adoption, so one is the newer
+      return a.body.id as string;
+    };
+    /** The next draft, opened the way the page opens it, and its season written. */
+    const next = async () => {
+      h.as(TWICE);
+      const made = await h.call("POST", `${P}/prefill`);
+      expect(made.status, made.text).toBe(201);
+      const id = made.body.proposal.id as string;
+      await h.call("PUT", `${P}/${id}`, { season: { aim: "The work goes on.", seasonalGoals: [{ title: "A harvest supper" }] } });
+      const p = (await h.call("GET", `${P}/${id}`)).body.proposal;
+      return { id, roles: p.roles.map((r: any) => r.roleId), settings: p.settings, held: p.held, askedFor: Object.keys(p.askedFor) };
+    };
+    const send = async (id: string) => {
+      const sent = await h.call("POST", `${P}/${id}/submit`);
+      expect(sent.status, sent.text).toBe(201);
+      return readApplication(pool, sent.body.id);
+    };
+    let kitchen: string;
+    let gate: string;
+
+    beforeAll(async () => {
+      PEOPLE[TWICE] = { id: TWICE, name: "Member Six" };
+      kitchen = await role("Kitchen of two");
+      gate = await role("Gate of two");
+      await holds([kitchen], PAID, 40);
+      // Newer, unpaid, and half of a role.
+      await holds([gate], HALF, 10);
+    });
+
+    it("starts from the newest agreement alone, and each proposal carries its own role's pay and share", async () => {
+      const first = await next();
+      expect(first).toMatchObject({ roles: [gate], settings: HALF, held: [{ roleIds: [gate], sameTerms: true }, { roleIds: [kitchen], sameTerms: false }], askedFor: [] });
+      expect((await h.call("GET", `${P}/mine`)).body.notProposed).toEqual(["Kitchen of two"]);
+      expect(await send(first.id)).toMatchObject({ seatIds: [gate], settings: HALF });
+
+      // "Submitted on" is the village's day: cut out of the instant, an evening read as the day after. A zone where it is another day now.
+      h.state.timezone = new Date().getUTCHours() < 10 ? "Pacific/Honolulu" : "Pacific/Kiritimati";
+      const stands = (await h.call("GET", `${P}/${first.id}`)).body.proposal;
+      expect(stands.submittedOn).toBe(new Intl.DateTimeFormat("en-CA", { timeZone: h.state.timezone }).format(new Date(stands.submittedAt)));
+      expect(stands.submittedOn).not.toBe(stands.submittedAt.slice(0, 10));
+      h.state.timezone = "UTC";
+
+      // The gate is asked for, so the next one is the kitchen, at the kitchen's own pay.
+      expect((await h.call("GET", `${P}/mine`)).body).toMatchObject({ draftId: null, notProposed: ["Kitchen of two"] });
+      const second = await next();
+      expect(second).toMatchObject({ roles: [kitchen], settings: PAID, held: [{ roleIds: [gate], sameTerms: false }, { roleIds: [kitchen], sameTerms: true }], askedFor: [gate] });
+      expect(await send(second.id)).toMatchObject({ seatIds: [kitchen], settings: PAID });
+      expect((await h.call("GET", `${P}/mine`)).body.notProposed).toEqual([]);
+
+      // With both sent there is no draft, and the card they download is still their card: what is asked for is only left off a new draft.
+      const card = (await h.call("GET", `${P}/mine/text`)).text;
+      for (const theirs of ["Kitchen of two", "Gate of two", "The work goes on.", "A harvest supper"]) expect(card).toContain(theirs);
+
+      // Both adopted, neither has touched the other's pay.
+      const rows = await pool.query<any[]>("SELECT seat_ids, settings_json FROM seat_applications WHERE candidate_user_id = ? AND status = 'awaiting-holder'", [TWICE]); // module-review-ok: reading back what this suite's requests wrote
+      expect(rows[0]).toHaveLength(2);
+      await pool.query("DELETE FROM seat_applications WHERE candidate_user_id = ? AND status = 'awaiting-holder'", [TWICE]); // module-review-ok: clears this suite's own requests
+    });
+
+    it("the card they download shows what is measured only where that is agreed for every role on it", async () => {
+      const weaver = "u-weaver";
+      PEOPLE[weaver] = { id: weaver, name: "Member Seven" };
+      const text = async () => {
+        h.as(weaver);
+        return (await h.call("GET", `${P}/mine/text`)).text;
+      };
+      await holds([await role("Loom of one")], { ...PAID, scoreboard: { measures: [{ measure: "Blankets finished" }, { measure: "Looms mended" }] } }, 20, weaver);
+      expect(await text()).toMatch(/Loom of one[\s\S]*Blankets finished/);
+      // A second agreement: the blankets are measured for the loom alone.
+      await holds([await role("Spindle of one")], HALF, 5, weaver);
+      const both = await text();
+      expect(both).toContain("Loom of one");
+      expect(both).toContain("Spindle of one");
+      expect(both).not.toContain("Blankets finished");
+    });
+
+    it("puts a draft from before right when it is opened: one agreement, its own terms, and every word typed", async () => {
+      const id = "rp-00000000000000f1";
+      const season = { ...emptyBody().season, aim: "Nobody leaves hungry.", seasonalGoals: [{ title: "Bread each morning", doneWhen: null }] };
+      const roles = [kitchen, gate].map((roleId) => ({ roleId, words: {}, reviewOn: null }));
+      await insertProposal(pool, { id, userId: TWICE, targetSeasonId: "s-next", body: { roles, newRoles: [], settings: HALF as any, season }, now: new Date() });
+      h.as(TWICE);
+      const p = (await h.call("GET", `${P}/${id}`)).body.proposal;
+      expect(p.roles.map((r: any) => r.roleId)).toEqual([gate]);
+      expect(p.settings).toEqual(HALF);
+      expect(p.season).toMatchObject({ aim: season.aim, seasonalGoals: season.seasonalGoals });
+      expect(p.updatedAt).toBe(p.createdAt);
+
+      // Put right once. After that, roles they put together and a day they pick are theirs.
+      const chosen = iso(Date.now() + 41 * DAY);
+      await h.call("PUT", `${P}/${id}`, { roles: roles.map(({ roleId }) => ({ roleId })), settings: { ...HALF, term: { endsOn: chosen } } });
+      const again = (await h.call("GET", `${P}/${id}`)).body.proposal;
+      expect(again.roles.map((r: any) => r.roleId)).toEqual([kitchen, gate]);
+      expect(again.settings).toEqual({ ...HALF, term: { endsOn: chosen } });
+      expect(again.held.every((x: any) => !x.sameTerms)).toBe(true);
+      expect((await h.call("DELETE", `${P}/${id}`)).status).toBe(200);
+    });
+
+    it("a draft for a role asked for elsewhere since is not called ready", async () => {
+      const { id } = await next();
+      h.as(TWICE);
+      expect((await h.call("GET", `${P}/mine`)).body.proposals.find((p: any) => p.id === id).readyToSubmit).toBe(true);
+      const elsewhere = await h.call("POST", "/api/governance/role-applications", { seatIds: [gate], deliverables: "The gate opens on time.", seatSettings: HALF });
+      expect(elsewhere.status, elsewhere.text).toBe(201);
+      expect((await h.call("GET", `${P}/mine`)).body.proposals.find((p: any) => p.id === id).readyToSubmit).toBe(false);
+      await h.call("DELETE", `${P}/${id}`);
+    });
+  });
+
+  it("lets go of the old term's days in a draft started before they stopped travelling, and keeps a day the member chose", async () => {
+    await clearDraft();
+    const gate = await role("Gate Keeper");
+    const moonEnds = iso(Date.now() + 44 * DAY);
+    h.as(OWNER);
+    const applied = await h.call("POST", "/api/governance/role-applications", {
+      seatIds: [gate],
+      deliverables: "The gate opens on time.",
+      seatSettings: { v: 1, term: { endsOn: moonEnds } },
+    });
+    expect(applied.status, applied.text).toBe(201);
+    h.as(HOLDER);
+    expect((await h.call("POST", `/api/governance/role-applications/${applied.body.id}/adopt`)).body.status).toBe("adopted");
+
+    const stored = async (settings: Record<string, unknown>, reviewOn: string | null) => {
+      const id = `rp-${String(Date.now()).padStart(16, "0")}`;
+      const body = { ...emptyBody(), roles: [{ roleId: gate, words: {}, reviewOn }], settings: { v: 1, ...settings } as any, season: { ...emptyBody().season, aim: "Everybody is met.", seasonalGoals: [{ title: "A rota", doneWhen: null }] } };
+      await clearDraft();
+      await insertProposal(pool, { id, userId: OWNER, targetSeasonId: "s-next", body, now: new Date() });
+      h.as(OWNER);
+      return h.call("GET", `${P}/${id}`);
+    };
+    // Four days into next season, because that is when the moon they hold it for ends: a role of four days.
+    const old = await stored({ term: { endsOn: moonEnds } }, iso(Date.now() + 5 * DAY));
+    expect(old.status, old.text).toBe(200);
+    expect(old.body.proposal.settings).toEqual({ v: 1, term: { endsOn: null } });
+    expect(old.body.proposal.roles[0].reviewOn).toBeNull();
+    // No edit of the member's: the draft still opens as one nobody has touched.
+    expect(old.body.proposal.updatedAt).toBe(old.body.proposal.createdAt);
+
+    // CONTROL: a day of their own inside next season, and a review in it, stay as they are.
+    const chosen = iso(Date.now() + 100 * DAY);
+    const kept = await stored({ term: { endsOn: chosen, reviewOn: iso(Date.now() + 60 * DAY) } }, iso(Date.now() + 60 * DAY));
+    expect(kept.body.proposal.settings).toEqual({ v: 1, term: { endsOn: chosen, reviewOn: iso(Date.now() + 60 * DAY) } });
+    expect(kept.body.proposal.roles[0].reviewOn).toBe(iso(Date.now() + 60 * DAY));
+    await clearDraft();
   });
 
   it("starts empty for a member who holds no role", async () => {
@@ -444,9 +630,10 @@ describe.skipIf(!configured)("role proposals, on a real schema", () => {
     await clearDraft();
     h.as(OWNER);
     const early = await h.call("POST", P, { roles: [{ roleId: orchard }] });
+    expect(early.body.proposal).toMatchObject({ submitBlocked: PROPOSAL_WORDS.noSeason, submitBlockedBy: "noSeason", readyToSubmit: false });
     const notReady = await h.call("POST", `${P}/${early.body.proposal.id}/submit`);
     expect(notReady.status).toBe(409);
-    expect(notReady.body.message).toBe(PROPOSAL_WORDS.noAim);
+    expect(notReady.body.message).toBe(PROPOSAL_WORDS.noSeason);
 
     const draft = await readyDraft([orchard], { settings: { v: 1, term: { reviewOn: "2026-11-09" } } });
     const r = await h.call("POST", `${P}/${draft.id}/submit`);
@@ -601,6 +788,27 @@ describe.skipIf(!configured)("role proposals, on a real schema", () => {
     expect(later.body.proposal.target).toMatchObject({ seasonId: "s-next" });
     const [settled] = await pool.query<any[]>("SELECT target_season_id FROM role_proposals WHERE id = ?", [made.body.proposal.id]); // module-review-ok: reading back the row this suite's request wrote
     expect(settled[0].target_season_id).toBe("s-next");
+  });
+
+  it("in a season's first moon, while planning is open, a proposal is for the season that has just begun", async () => {
+    await clearDraft();
+    const garden = await role("Orchard Keeper");
+    // Two days in, with the season after it dated already: that one used to take every new proposal from the first morning on.
+    h.state.seasons = [
+      { id: "s-before", name: "The season before", startsOn: iso(Date.now() - 120 * DAY), endsOn: iso(Date.now() - 2 * DAY), goals: [] },
+      { id: "s-now", name: "This season", startsOn: iso(Date.now() - 2 * DAY), endsOn: iso(Date.now() + 80 * DAY), goals: [{ text: GOAL_FOOD }] },
+      { id: "s-after", name: "The season after", startsOn: iso(Date.now() + 80 * DAY), endsOn: iso(Date.now() + 160 * DAY), goals: [] },
+    ];
+    expect((await h.call("GET", `${P}/mine`)).body.nextSeason).toMatchObject({ seasonId: "s-now", begun: true });
+    const draft = await readyDraft([garden]);
+    expect(draft.target).toMatchObject({ seasonId: "s-now", begun: true, ended: false });
+    const sent = await h.call("POST", `${P}/${draft.id}/submit`);
+    expect(sent.status, sent.text).toBe(201);
+    // Nothing to wait for: it begins the day it is accepted, and ends with that season.
+    expect(await readApplication(pool, sent.body.id)).toMatchObject({ startsAt: null, termSeasonId: "s-now", termFollowsSeason: true });
+    // CONTROL: before its first day the same season is "next", and has not begun.
+    h.state.seasons = SEASONS;
+    expect((await h.call("GET", `${P}/mine`)).body.nextSeason).toMatchObject({ seasonId: "s-next", begun: false });
   });
 
   it("reads the member's list in a fixed number of statements however many proposals", async () => {

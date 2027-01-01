@@ -2,8 +2,10 @@
  * THE MEMBER LANE'S PURE RULES: the builder's moves, the doors, the words and the formats. Each `it` names the rule
  * it holds; MEMBER-controls.mjs (the lane's notes) breaks each rule and watches its test here turn red.
  */
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { contrastRatio } from "@shared/brandTokens";
 import { i18n, setupI18n } from "@lingui/core";
 import { formatter } from "@lingui/format-po";
 import { compileMessage } from "@lingui/message-utils/compileMessage";
@@ -16,10 +18,10 @@ import { addHolder, askedCategory, categoryHref, emptyDraft, moveLot, newRolePar
 import { crowdpoolIsOn, portalDestination } from "./doors";
 import { ROUTE_CODES } from "./routeCodes";
 import { confirmCheckFromEngine, offerBody, toCampaignRead } from "./api";
-import { testBannerFontSize } from "./TestBanner";
+import { TEST_BANNER_STYLE, testBannerFontSize } from "./TestBanner";
 import { PLATFORM_DISCLAIMER_TEXTS, disclaimerIn, categoryAsksMore, confirmWaitOf, confirmWaitOfRefusal, confirmWaitWords, lotOwnMinimumMinor, refusalWords, offerStateWords, rankWord, routeCodeOf, routeCodeWords, routeWordsFor, type ConfirmWait, type RefusalFacts } from "./words";
 import { minorFromTyped, moneyMinor, moneyNeeded, moneyRate, villageToday, zonePlace } from "./format";
-import { ENGINE_DISCLAIMER, FIXTURE_ROLES, CAT_A, fixtureEngineCampaign } from "./api.fixtures";
+import { ENGINE_DISCLAIMER, FIXTURE_ROLES, CAT_A, fixtureEngineCampaign, fixtureSettings } from "./api.fixtures";
 import { OFFER_STATES } from "@shared/crowdpool";
 
 const lots = lotSettings();
@@ -133,6 +135,11 @@ describe("formats", () => {
     expect(minorFromTyped("12.345", "EUR")).toBeNull();
     expect(minorFromTyped("abc", "EUR")).toBeNull();
   });
+  it("a comma or a space counts only where it parts thousands, so a decimal comma is never read as more (live QA, 23 Dec 2026)", () => {
+    expect(minorFromTyped("1,250,000", "USD")).toBe(125_000_000);
+    expect(minorFromTyped(" 40 000 ", "USD")).toBe(4_000_000);
+    for (const text of ["1,25", "12,5", "1250,50", "1,2500", "1,250,00", "1 25", ",500", "1,,250"]) expect(minorFromTyped(text, "USD"), text).toBeNull();
+  });
   it("names a zone by its place, and reads today in it", () => {
     expect(zonePlace("America/Costa_Rica")).toBe("Costa Rica");
     expect(villageToday("Pacific/Kiritimati", new Date("2026-12-12T12:00:00Z"))).toBe("2026-12-13");
@@ -141,40 +148,11 @@ describe("formats", () => {
 });
 
 describe("the adapter to ENGINE's routes (api.ts)", () => {
-  it("checkOffer on the settings rebuilt from the read answers exactly as on the village's own settings", async () => {
-    const { checkOffer, settingsProblems } = await import("@shared/crowdpool");
-    const { settingsFromRead } = await import("./api");
-    const { fixtureEngineCampaign, fixtureSettings, fixtureOffers } = await import("./api.fixtures");
-    const { role: r, cash: c, goods: g, offer: seatOffer, lotOffer: lo } = await import("@shared/crowdpool/__fixtures__/campaign");
-    const strict = { minRoleYears: 2, minCashPerPlaceMinor: 500_000 };
-    // v1.2.2 measures a part's dates from the last offer day (2027-03-20 here): within the fixtures' five years of it,
-    // and past five years from today, so a rebuilt read without the close date would answer differently.
-    const dated = c(10_000, { id: "c-dated", instalments: [{ dueOn: "2032-02-01", amountMinor: 1_000_000 }] });
-    for (const [seats, settings] of [[false, {}], [true, {}], [false, strict], [true, strict]] as const) {
-      const real = fixtureSettings({ seats, settings });
-      const rebuilt = settingsFromRead(fixtureEngineCampaign({ seats, settings }));
-      expect(settingsProblems(rebuilt), `seats=${seats}`).toEqual([]);
-      const bodies = seats
-        ? [seatOffer([r({ years: 1, commitmentPct: 30 })]), seatOffer([c(60_000)]), seatOffer([r({ years: 9 }), g(10_000)]), seatOffer([r(), c(10_000)]), seatOffer([r(), dated])]
-        : [
-            ...fixtureOffers(),
-            lo([r({ years: 1, commitmentPct: 30 })], CAT_A, null),
-            lo([c(90_000)], "cat-b", null),
-            lo([r(), c(5_000)], CAT_A, "a3"),
-            lo([r(), dated], CAT_A, null),
-            lo([r({ years: 5, commitmentPct: 100 })], CAT_A, null, { place: { kind: "lot", categoryId: CAT_A, preferredLotIds: ["a1", "a2", "a3", "b1"], assignedLotId: null } }),
-          ];
-      for (const o of bodies) {
-        const want = checkOffer(o, real.settings, real.table, "2026-12-12");
-        const got = checkOffer(o, rebuilt, real.table, "2026-12-12");
-        expect({ ok: got.ok, codes: got.refusals.map((x) => x.code), gap: got.gapMinor, need: got.needValueMinor, value: got.valueMinor }, o.id).toEqual({
-          ok: want.ok,
-          codes: want.refusals.map((x) => x.code),
-          gap: want.gapMinor,
-          need: want.needValueMinor,
-          value: want.valueMinor,
-        });
-      }
+  it("hands the builder the village's own settings and table as the server sent them, by lots and by places", () => {
+    for (const seats of [false, true]) {
+      const over = { seats, settings: { minRoleYears: 2, minCashPerPlaceMinor: 500_000 }, table: { tokensPerUnit: 2 } };
+      const read = toCampaignRead(fixtureEngineCampaign(over));
+      expect({ settings: read.settings, table: read.table }, `seats=${seats}`).toEqual(fixtureSettings(over));
     }
   });
 
@@ -182,8 +160,8 @@ describe("the adapter to ENGINE's routes (api.ts)", () => {
     const { toCampaignRead, preferenceRankOf, offerBody } = await import("./api");
     const { fixtureEngineCampaign } = await import("./api.fixtures");
     const raw = fixtureEngineCampaign();
-    expect(toCampaignRead({ ...raw, disclaimer: { text: "  ", investorUrl: null } }, "UTC").campaign.disclaimer.text).toBeNull();
-    expect(toCampaignRead({ ...raw, timezone: undefined }, "Pacific/Auckland").campaign.timezone).toBe("Pacific/Auckland");
+    expect(toCampaignRead({ ...raw, disclaimer: { text: "  ", investorUrl: null } }).campaign.disclaimer.text).toBeNull();
+    expect(toCampaignRead({ ...raw, timezone: "Pacific/Auckland" }).campaign.timezone).toBe("Pacific/Auckland");
     expect(preferenceRankOf({ kind: "lot", categoryId: CAT_A, preferredLotIds: ["a1", "a2"], assignedLotId: "a2" })).toBe(2);
     expect(preferenceRankOf({ kind: "lot", categoryId: CAT_A, preferredLotIds: ["a1"], assignedLotId: "a3" })).toBeNull();
     const d = addHolder(setSeatKind(emptyDraft(lots), "household"), "Sam");
@@ -351,14 +329,11 @@ describe("the gate's platform words in the reader's language (walk W7)", () => {
 });
 
 describe("a category's description through the read (K34, contract v1.2.13)", () => {
-  it("carries a description sent beside a category into the rebuilt settings, and leaves out anything that is not text", async () => {
-    const { settingsFromRead } = await import("./api");
-    const { fixtureEngineCampaign } = await import("./api.fixtures");
-    const r = fixtureEngineCampaign();
-    const s = settingsFromRead({ ...r, categories: r.categories.map((c, i) => (i === 0 ? { ...c, description: "A line of the village's own." } : i === 1 ? { ...c, description: null } : c)) });
-    expect(s.categories[0]?.description).toBe("A line of the village's own.");
-    expect(s.categories[1] && "description" in s.categories[1]).toBe(false);
-    expect(s.categories[2] && "description" in s.categories[2]).toBe(false);
+  it("carries the description the settings hold to the pages, and none where the village wrote none", () => {
+    const line = "A line of the village's own.";
+    const { categories } = toCampaignRead(fixtureEngineCampaign({ settings: { categories: lots.categories.map((c, i) => (i === 0 ? { ...c, description: line } : c)) } })).settings;
+    expect(categories[0]?.description).toBe(line);
+    expect(categories[1] && "description" in categories[1]).toBe(false);
   });
 });
 
@@ -627,26 +602,63 @@ describe("R51: choosing a lot from the campaign page", () => {
 
 describe("K46: the TEST mark and its words", () => {
   it("is the contract's isTestCampaign on the settings the page runs on, and only true marks it (v1.2.14, ENGINE 93e3faff)", () => {
-    const read = (r: ReturnType<typeof fixtureEngineCampaign>) => toCampaignRead(r, "UTC");
+    const read = (r: ReturnType<typeof fixtureEngineCampaign>) => toCampaignRead(r);
     // As ENGINE serves them (b5f21686): a marked campaign's settings carry test: true beside a top-level true; a real
     // campaign's settings carry no mark at all, beside a top-level false.
-    expect(read({ ...fixtureEngineCampaign({ withSettings: true, settings: { test: true } }), test: true }).campaign.test).toBe(true);
-    const real = fixtureEngineCampaign({ withSettings: true });
+    const marked = fixtureEngineCampaign({ settings: { test: true } });
+    expect(marked.test).toBe(true);
+    expect(read(marked).campaign.test).toBe(true);
+    const real = fixtureEngineCampaign();
     expect(real.settings && "test" in real.settings).toBe(false);
-    expect(read({ ...real, test: false }).campaign.test).toBe(false);
-    // Settings served whole decide; a read rebuilt without them carries the read's own mark.
-    expect(read(fixtureEngineCampaign({ withSettings: true, settings: { test: true } })).campaign.test).toBe(true);
-    expect(read({ ...fixtureEngineCampaign(), test: true }).campaign.test).toBe(true);
-    expect(read({ ...fixtureEngineCampaign(), test: true }).settings.test).toBe(true);
-    for (const v of [false, "true", 1, null, undefined]) {
-      expect(read({ ...fixtureEngineCampaign(), test: v as never }).campaign.test).toBe(false);
-      expect(read(fixtureEngineCampaign({ withSettings: true, settings: { test: v as never } })).campaign.test).toBe(false);
-    }
+    expect(real.test).toBe(false);
+    expect(read(real).campaign.test).toBe(false);
+    for (const v of [false, "true", 1, null, undefined]) expect(read(fixtureEngineCampaign({ settings: { test: v as never } })).campaign.test).toBe(false);
   });
   it("sizes the word by its length so it stays whole once turned: TEST at 30vw, PRUEBA at 22vw, never over 16rem", () => {
     expect(testBannerFontSize("TEST")).toBe("min(30vw, 16rem)");
     expect(testBannerFontSize("PRUEBA")).toBe("min(22vw, 16rem)");
     expect(testBannerFontSize("")).toBe("min(30vw, 16rem)");
+  });
+  it("is faint enough to read through and plain enough to read: 0.14, at weight 800 (the lead, 27 Dec 2026: 'a little less obnoxious')", () => {
+    expect(TEST_BANNER_STYLE).toEqual({ fontWeight: 800, transform: "rotate(-30deg)", opacity: 0.14, whiteSpace: "nowrap" });
+    // The word is drawn ON TOP of the page in the accent, so its opacity tints the text it crosses and the ground under
+    // that text alike. Measured on the platform's two palettes (index.css, THE MODE PALETTES), as WCAG measures a pair.
+    const css = readFileSync(path.resolve(__dirname, "../../index.css"), "utf8");
+    const from = css.indexOf(":root {", css.indexOf("THE MODE PALETTES"));
+    const pal: Record<string, string> = {};
+    for (const line of css.slice(from, css.indexOf("\n}", from)).split("\n")) {
+      const m = /^\s*--pal-([a-z-]+):\s*(#[0-9a-f]{6})\s*;/i.exec(line);
+      if (m) pal[m[1]] = m[2].toLowerCase();
+    }
+    const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const under = (word: string, hex: string, a: number) => `#${channels(hex).map((v, i) => Math.round(channels(word)[i] * a + v * (1 - a)).toString(16).padStart(2, "0")).join("")}`;
+    const surfaces = ["ground", "panel", "panel-raised"];
+    /** The lowest ratio the word leaves a line of text, and the lowest ratio the word itself has against a surface. */
+    const measured = (mode: "day" | "night", a: number, inks: string[]) => {
+      const c = (role: string) => {
+        if (!pal[`${mode}-${role}`]) throw new Error(`index.css's palette has no --pal-${mode}-${role}`);
+        return pal[`${mode}-${role}`];
+      };
+      const word = c("accent");
+      return {
+        text: Math.min(...surfaces.flatMap((s) => inks.map((ink) => contrastRatio(under(word, c(ink), a), under(word, c(s), a))))),
+        word: Math.min(...surfaces.map((s) => contrastRatio(under(word, c(s), a), c(s)))),
+      };
+    };
+    const INKS = ["ink", "ink-dim", "accent"]; // the title, the body, the chip, a lot's name and its price, a link
+    for (const mode of ["day", "night"] as const) {
+      const now = measured(mode, TEST_BANNER_STYLE.opacity, INKS);
+      // Quiet: every one of those lines keeps the 4.5 to 1 a line of text wants, under the word, on every surface.
+      expect(now.text, `${mode}: text under the word`).toBeGreaterThanOrEqual(4.5);
+      // Plain: the word still stands off every surface. 1.2 is a judgment from the page at 390px and 1440px, where
+      // 0.14 is read at a glance and 0.10 loses its first letters on a dark panel; it is not a standard's number.
+      expect(now.word, `${mode}: the word against its ground`).toBeGreaterThanOrEqual(1.2);
+    }
+    // On the palettes of 27 Dec 2026 the two halves bound the number from both sides: at 0.16 quiet text on a light
+    // tile reads 4.45, and at 0.10 the word stands 1.15 off a light page. At 0.3, where it was, those lines read 3.6.
+    // Stated, so nobody reads the 4.5 above as every pair: held green and an error on a dark tile sit a little under
+    // it (4.3 and 4.2 on those palettes, from 3.1 and 3.0 at 0.3), and they are held here to 4.
+    for (const mode of ["day", "night"] as const) expect(measured(mode, TEST_BANNER_STYLE.opacity, ["living", "warn"]).text, `${mode}: held green and an error under the word`).toBeGreaterThanOrEqual(4);
   });
   it("reads in Spanish from the catalog fragment: PRUEBA, and the line for screen readers", async () => {
     const dir = path.resolve(__dirname, "../../locales");

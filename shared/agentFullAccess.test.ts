@@ -24,6 +24,8 @@ import { describe, expect, it } from "vitest";
 import {
   adminRequestDecision,
   ALWAYS_A_PERSON,
+  effectiveAgentAdminPaths,
+  parseAgentAdminPaths,
   DEFAULT_AGENT_ADMIN_PATHS,
   isFloorCapability,
   leadApprovedBodyProblem,
@@ -41,6 +43,9 @@ import {
 } from "./agentAdmin";
 import {
   approvalCovers,
+  besideDeskProblem,
+  FULL_ACCESS_DESKS,
+  recordedPath,
   FULL_ACCESS_EMAIL_SENDS,
   FULL_ACCESS_FLOOR,
   FULL_ACCESS_KEPT,
@@ -51,7 +56,7 @@ import {
   READS_OPEN_KEPT,
   recipientsProblem,
   fullAccessBodyProblem,
-  fullAccessDecision,
+  fullAccessDesk, fullAccessDecision,
   fullAccessFloor,
   namesCode,
   parseFullAccessDoc,
@@ -234,6 +239,8 @@ describe("the walk: every route the server registers that a floor rule names is 
       for (const open of [false, true]) {
         const key = floorRuleFor(r.method, r.path, open);
         if (!key) continue;
+        // The camp's named routes are the one hole in its rule (the lead, 29 Dec 2026), held by their own tests below.
+        if (key === "camp" && FULL_ACCESS_DESKS.some((e) => e.method === r.method && e.path === r.pattern)) continue;
         floored++;
         seen.add(key);
         const d = fullAccessDecision(r.method, r.path, EMPTY, SELF, { fullAccess: true, applicantDataOpen: open, leadApprovedWrites: true });
@@ -242,7 +249,7 @@ describe("the walk: every route the server registers that a floor rule names is 
     }
     expect(floored).toBeGreaterThan(150);
     // Every floor rule has at least one real route behind it, or this walk would prove less than it says.
-    for (const k of ["erasure", "money", "members", "secrets", "agents", "personal", "powers", "settings"]) expect(seen, k).toContain(k);
+    for (const k of ["erasure", "money", "members", "secrets", "agents", "personal", "powers", "settings", "camp"]) expect(seen, k).toContain(k);
   });
 
   it("opens a registered admin write no floor rule names, with the agent confirming and full access marked", () => {
@@ -268,6 +275,85 @@ describe("what full access opens, and how", () => {
     expect(fullAccessDecision("POST", "/api/sessions/1/task-emails", EMPTY, SELF, FULL)).toMatchObject({ ok: false, code: "not_allowed" });
     expect(fullAccessDecision("POST", "/api/wallet/send", EMPTY, SELF, FULL)).toMatchObject({ ok: false });
     expect(fullAccessDecision("GET", "/api/sessions", EMPTY, SELF, FULL)).toMatchObject({ ok: true, fullAccess: true });
+  });
+
+  describe("a module's own desk: the camp's (the lead, 29 Dec 2026)", () => {
+    /** Every camp route the server registers, as a path that could be called. A new one is in here the day it lands. */
+    const camp = Array.from(readFileSync("server/routes/camp.ts", "utf8").matchAll(/app\.(get|post|put|patch|delete)\("(\/api\/camp[^"]*)"/g), (m) => ({ method: m[1]!.toUpperCase(), route: m[2]!, path: m[2]!.replace(":day", "2027-01-25").replace(/:[A-Za-z]+/g, "x-1") }));
+    const named = ["GET /api/camp/desk/schedule", "GET /api/camp/desk/words", "PATCH /api/camp/desk/words", "POST /api/camp/desk/import", "POST /api/camp/desk/start", "PUT /api/camp/desk/schedule"];
+    const reads = { ...FULL, readsOpen: true };
+
+    it("opens the set-up writes, the camp's own words and its schedule, and not one other camp route, with open reads too", () => {
+      expect(camp.length).toBeGreaterThan(30);
+      expect(FULL_ACCESS_DESKS.map((e) => `${e.method} ${e.path}`).sort()).toEqual(named);
+      for (const opts of [FULL, reads]) {
+        const open = camp.filter((c) => fullAccessDecision(c.method, c.path, EMPTY, SELF, opts).ok).map((c) => `${c.method} ${c.route}`);
+        // The guests' door, and the number that says something moved, answer a stranger too: open reads ask them as a member.
+        expect(open.filter((r) => !["GET /api/camp/door", "GET /api/camp/rev"].includes(r)).sort()).toEqual(named);
+      }
+      for (const [m, path] of [["POST", "something-new"], ["POST", "start/again"], ["PUT", "import"], ["POST", "people"], ["PUT", "settings"], ["POST", "words"], ["PATCH", "words/x"], ["DELETE", "words"], ["POST", "schedule"], ["PATCH", "schedule"], ["DELETE", "schedule"], ["GET", "schedule/x"], ["PUT", "schedule/x"], ["POST", "blocks"], ["PATCH", "blocks/x"], ["DELETE", "blocks/x"], ["POST", "open-link"], ["DELETE", "open-link"]] as const) {
+        expect(fullAccessDecision(m, `/api/camp/desk/${path}`, EMPTY, SELF, FULL), path).toMatchObject({ ok: false, code: "always_a_person" });
+      }
+      // Coming by the open link is somebody's own act too.
+      for (const route of ["POST /api/camp/join", "POST /api/camp/desk/open-link", "DELETE /api/camp/desk/open-link"]) expect(camp.map((c) => `${c.method} ${c.route}`)).toContain(route);
+      for (const opts of [FULL, reads, {}]) expect(fullAccessDecision("POST", "/api/camp/join", EMPTY, SELF, opts)).toMatchObject({ ok: false });
+    });
+
+    it("reads nothing of the desk or the guests' page, for any agent, and a saved list cannot open one", () => {
+      for (const path of ["/api/camp/desk", "/api/camp/desk/", "/api/camp/DESK", "/api/camp/desk/private", "/api/camp/desk/Private", "/api/camp/me"]) {
+        const list: AgentAdminPathsDoc = { paths: [{ method: "GET", path, confirm: "agent", label: "x" }] };
+        for (const opts of [FULL, reads, {}, { applicantDataOpen: true }]) for (const m of ["GET", "HEAD"]) expect(fullAccessDecision(m, path, list, SELF, opts), `${m} ${path}`).toMatchObject({ ok: false });
+        expect(parseAgentAdminPaths({ paths: list.paths }).ok, path).toBe(false);
+      }
+      for (const [method, path] of [["POST", "/api/camp/desk/start"], ["DELETE", "/api/camp/feedback/:id"], ["PATCH", "/api/camp/offers/:id"], ["DELETE", "/api/camp/harvest/:id"], ["POST", "/api/camp/join"], ["POST", "/api/camp/desk/open-link"], ["DELETE", "/api/camp/desk/open-link"]]) {
+        expect(parseAgentAdminPaths({ paths: [{ method, path, confirm: "agent", label: "x" }] }).ok, path).toBe(false);
+      }
+    });
+
+    it("leaves a camp path out of a list saved before this rule, and keeps the rest of the village's list", () => {
+      const own = { method: "GET", path: "/api/admin/seasons", confirm: "agent", label: "Seasons" };
+      const stored = { paths: [{ method: "GET", path: "/api/camp/desk", confirm: "agent", label: "The camp" }, own] };
+      expect(effectiveAgentAdminPaths(stored)).toEqual({ paths: [own] });
+      // A list that never named the camp reads exactly as it did, and so do no list and one that cannot be read.
+      expect(effectiveAgentAdminPaths({ paths: [own] })).toEqual({ paths: [own] });
+      expect(effectiveAgentAdminPaths({ paths: [] })).toEqual({ paths: [] });
+      for (const odd of [null, "x", { paths: "x" }, { paths: [null, own] }]) expect(effectiveAgentAdminPaths(odd), JSON.stringify(odd)).toEqual(DEFAULT_AGENT_ADMIN_PATHS);
+    });
+
+    it("reads the camp's own words and its schedule as reads, and changes them only as writes the holder confirms", () => {
+      for (const [write, path] of [["PATCH", "/api/camp/desk/words"], ["PUT", "/api/camp/desk/schedule"]] as const) {
+        expect(fullAccessDecision("GET", path, EMPTY, SELF, FULL)).toMatchObject({ ok: true, write: false });
+        expect(fullAccessDecision(write, path, EMPTY, SELF, FULL)).toMatchObject({ ok: true, write: true, confirm: "agent", fullAccess: true });
+        expect(recordedPath(path)).toBe(path);
+      }
+    });
+
+    it("says in every sentence that the schedule is open too", () => {
+      expect(FULL_ACCESS_KEPT.find((x) => x.includes("a camp's desk"))).toContain("the camp's own words and the times of its schedule are open");
+      expect(FULL_ACCESS_FLOOR.find((x) => x.key === "camp")!.why).toContain("its own words and its schedule");
+    });
+
+    it("stays shut to any other agent, and to this one with the switch off", () => {
+      for (const e of FULL_ACCESS_DESKS) expect(fullAccessDecision(e.method, e.path, EMPTY, SELF, { readsOpen: true, leadApprovedWrites: true }), e.path).toMatchObject({ ok: false, code: "always_a_person" });
+    });
+
+    it("gathers only its own switch beside it, which is no lead-approved write", () => {
+      const start = { method: "POST", path: "/api/camp/desk/start" };
+      const own = { method: "PUT", path: "/api/admin/modules/camp/lifecycle" };
+      expect(besideDeskProblem([own, start])).toBe(-1);
+      expect(besideDeskProblem([own, { method: "PUT", path: "/api/admin/modules/events/lifecycle" }])).toBe(-1);
+      for (const path of ["/api/admin/modules/events/lifecycle", "/api/admin/modules/camp/config", "/api/admin/variables/org.applicant_reply_days"]) expect(besideDeskProblem([start, { method: "PUT", path }]), path).toBe(1);
+      expect(leadApprovedEntry("PUT", own.path)).toBeNull();
+    });
+
+    it("keeps no words of the agent's in a recorded path", () => {
+      expect(recordedPath("/api/camp/desk/import")).toBe("/api/camp/desk/import");
+      for (const typed of ["/api/camp/desk/people/Gale-Winds", "/api/camp/desk/import/Gale-Winds", "/api/camp/desk/people?email=gale@example.test", "/api/camp/desk/Gale-Winds", "/api/camp/offers/Gale-Winds", "/api/camp/desk/people&name=Gale-Winds", "/camp/desk/people/Gale-Winds", "/api//camp/desk/people/Gale-Winds"]) expect(recordedPath(typed), typed).toBe("/api/camp");
+      expect(recordedPath("/api/admin/modules/camp/lifecycle")).toBe("/api/admin/modules/camp/lifecycle");
+      // A role, a page or a badge may be called after a camp, and its records keep their own path.
+      for (const own of ["/api/crowdpool/campaigns/spring", "/api/org/role-edit/camp-cook", "/api/org/role-edit/camp", "/api/campfire/camp"]) expect(recordedPath(own), own).toBe(own);
+      expect(recordedPath("/api/admin/faqs/steward")).toBe("/api/admin/faqs/steward");
+    });
   });
 
   it("still refuses a bad path", () => {
@@ -629,7 +715,8 @@ describe("25 Nov 2026: reads open for the full-access seat", () => {
         expect(d, r.pattern).toMatchObject({ ok: false });
       } else if (d.ok) {
         opened++;
-        expect(d, r.pattern).toMatchObject({ readOpen: true, write: false });
+        // A module's own named read is opened by name, with the switch on or off (DESK in shared/agentFullAccess.ts).
+        expect(d, r.pattern).toMatchObject(fullAccessDesk("GET", r.path) ? { fullAccess: true, write: false } : { readOpen: true, write: false });
       }
     }
     expect(opened).toBeGreaterThan(100);
@@ -645,5 +732,11 @@ describe("25 Nov 2026: reads open for the full-access seat", () => {
     expect(parseFullAccessDoc({ roleId: "r-ops", readsOpen: true, readsSetBy: "u-1" })).toMatchObject({ roleId: "r-ops", readsOpen: true, readsSetBy: "u-1" });
     expect(parseFullAccessDoc({ readsOpen: true })).toMatchObject({ roleId: null, readsOpen: true });
     expect(parseFullAccessDoc(null).readsOpen).toBe(false);
+  });
+});
+
+describe("the founders' list of what people gave before", () => {
+  it("is money, so no agent reads it, whether the whole list or one's own", () => {
+    for (const path of ["/api/launch/contributions", "/api/launch/contributions/mine"]) expect(readFloor(path)?.key, path).toBe("money");
   });
 });

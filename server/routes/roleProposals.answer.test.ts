@@ -209,7 +209,7 @@ describe.skipIf(!configured)("the circle answers a role proposal, through the ro
     h.as(HOLDER);
     const adopted = await h.call("POST", `/api/governance/role-applications/${s.applicationId}/adopt`);
     expect(adopted.status, adopted.text).toBe(200);
-    expect(adopted.body).toMatchObject({ status: "adopted", decided: `Adopted on ${shortDay(new Date(), "UTC")} by the founder's power` });
+    expect(adopted.body).toMatchObject({ status: "adopted", decided: `Accepted on ${shortDay(new Date(), "UTC")} by the founder` });
     expect((await application(READER, s.applicationId)).proposal.decided).toBe(adopted.body.decided);
   });
 
@@ -244,7 +244,7 @@ describe.skipIf(!configured)("the circle answers a role proposal, through the ro
     h.as(HOLDER);
     const recorded = await h.call("POST", `/api/governance/role-applications/${s.applicationId}/adopt`);
     expect(recorded.status, recorded.text).toBe(200);
-    expect(recorded.body).toMatchObject({ status: "adopted", decided: `Adopted on ${shortDay(new Date(), "UTC")} after the circle consented` });
+    expect(recorded.body).toMatchObject({ status: "adopted", decided: `Accepted on ${shortDay(new Date(), "UTC")} after the circle consented` });
     const after = await application(OWNER, s.applicationId);
     expect(after.status).toBe("adopted");
     expect(after.proposal.decided).toBe(recorded.body.decided);

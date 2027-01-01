@@ -228,13 +228,14 @@ function linkify(escaped: string, colour: string): string {
   });
 }
 
-/** A bulletproof button: a table cell carries the colour, so Outlook draws it too. */
-export function buttonHtml(p: LetterPalette, label: string, url: string): string {
+/** A bulletproof button: a table cell carries the colour, so Outlook draws it too. A `big` one stands in the middle, for the one thing a letter is about. */
+export function buttonHtml(p: LetterPalette, label: string, url: string, o: { big?: boolean } = {}): string {
   const safe = safeUrl(url);
   if (!safe) return "";
-  return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:8px 0 8px 0;">
+  const [place, size] = o.big ? [' align="center" style="margin:0 auto 28px auto;"', "padding:20px 40px;font-size:20px;line-height:26px;"] : [' style="margin:8px 0 8px 0;"', "padding:14px 28px;font-size:16px;line-height:20px;"];
+  return `<table role="presentation" cellspacing="0" cellpadding="0" border="0"${place}>
 <tr><td class="vl-btn" align="center" bgcolor="${p.day.brand}" style="border-radius:999px;background-color:${p.day.brand};">
-<a href="${escapeHtml(safe)}" class="vl-btn-text" style="display:inline-block;padding:14px 28px;font-family:${p.fontBody};font-size:16px;line-height:20px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:999px;">${escapeHtml(label)}</a>
+<a href="${escapeHtml(safe)}" class="vl-btn-text" style="display:inline-block;${size}font-family:${p.fontBody};font-weight:bold;color:#ffffff;text-decoration:none;border-radius:999px;">${escapeHtml(label)}</a>
 </td></tr>
 </table>`;
 }

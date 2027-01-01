@@ -21,6 +21,7 @@
  * Raw SQL lives here and nowhere else. No cache sits above these reads.
  */
 import type { Pool, RowDataPacket } from "mysql2/promise";
+import { addressIs, twice } from "./exactAddress";
 
 const VILLAGE = "local";
 
@@ -34,6 +35,9 @@ export interface PathPerson {
 /** A submission's address, read the way every rule here compares it. */
 const FORM_EMAIL = "LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT(data, '$.email'))))";
 
+/** A row's own address, the same way. Takes `twice(key)`. */
+const ITS_EMAIL = addressIs("LOWER(TRIM(email))");
+
 /** One yes-or-no answer from a statement that selects `hit`. */
 async function hit(pool: Pool, sql: string, params: unknown[]): Promise<boolean> {
   const [rows] = await pool.query<RowDataPacket[]>(sql, params); // module-review-ok: the one runner for the yes-or-no reads below, each written out in full here
@@ -46,14 +50,14 @@ function submissionFrom(types: readonly string[], status: string | null): string
   return (
     `SELECT 1 FROM submissions WHERE type IN (${kinds})` +
     (status ? " AND status = ?" : "") +
-    ` AND (${FORM_EMAIL} = ? OR (? IS NOT NULL AND user_id = ?))`
+    ` AND (${addressIs(FORM_EMAIL)} OR (? IS NOT NULL AND user_id = ?))`
   );
 }
 
 const submissionParams = (types: readonly string[], status: string | null, p: PathPerson): unknown[] => [
   ...types,
   ...(status ? [status] : []),
-  p.emailKey,
+  ...twice(p.emailKey),
   p.userId,
   p.userId,
 ];
@@ -63,9 +67,9 @@ export function hasHousingRequest(pool: Pool, p: PathPerson): Promise<boolean> {
   return hit(
     pool,
     // module-review-ok: one person's housing requests and visit inquiries, as one EXISTS pair
-    "SELECT (EXISTS(SELECT 1 FROM housing_reservations WHERE village_id = ? AND (LOWER(TRIM(email)) = ? OR (? IS NOT NULL AND user_id = ?))) " +
+    `SELECT (EXISTS(SELECT 1 FROM housing_reservations WHERE village_id = ? AND (${ITS_EMAIL} OR (? IS NOT NULL AND user_id = ?))) ` +
       `OR EXISTS(${submissionFrom(["visit-inquiry"], null)})) AS hit`,
-    [VILLAGE, p.emailKey, p.userId, p.userId, ...submissionParams(["visit-inquiry"], null, p)],
+    [VILLAGE, ...twice(p.emailKey), p.userId, p.userId, ...submissionParams(["visit-inquiry"], null, p)],
   );
 }
 
@@ -75,8 +79,8 @@ export function housingReserved(pool: Pool, p: PathPerson): Promise<boolean> {
     pool,
     // module-review-ok: one person's reservations, by address or account
     "SELECT EXISTS(SELECT 1 FROM housing_reservations WHERE village_id = ? AND status = 'reserved' " +
-      "AND (LOWER(TRIM(email)) = ? OR (? IS NOT NULL AND user_id = ?))) AS hit",
-    [VILLAGE, p.emailKey, p.userId, p.userId],
+      `AND (${ITS_EMAIL} OR (? IS NOT NULL AND user_id = ?))) AS hit`,
+    [VILLAGE, ...twice(p.emailKey), p.userId, p.userId],
   );
 }
 
@@ -152,8 +156,8 @@ export function admitted(pool: Pool, p: PathPerson): Promise<boolean> {
     pool,
     // module-review-ok: the account at one address, or the contact's own account
     "SELECT EXISTS(SELECT 1 FROM users WHERE membership_granted = 1 AND is_example = 0 " +
-      "AND (LOWER(TRIM(email)) = ? OR (? IS NOT NULL AND id = ?))) AS hit",
-    [p.emailKey, p.userId, p.userId],
+      `AND (${ITS_EMAIL} OR (? IS NOT NULL AND id = ?))) AS hit`,
+    [...twice(p.emailKey), p.userId, p.userId],
   );
 }
 

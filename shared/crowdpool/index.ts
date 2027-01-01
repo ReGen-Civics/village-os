@@ -6,6 +6,7 @@ export * from "./model";
 export * from "./value";
 export * from "./checks";
 export * from "./states";
+export * from "./leaving";
 export * from "./tally";
 export * from "./tokens";
 export * from "./share";

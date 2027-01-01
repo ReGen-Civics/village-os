@@ -302,6 +302,22 @@ describe("a Google sign-in onto an account whose address was never proved (R104)
     expect(flow.reachEnded).toEqual([]);
   });
 
+  it("refuses plainly when the address has no place of its own, and gives the invitation back", async () => {
+    // The members repository finds nobody at the address, and the UNIQUE key still refuses the row (server/repos/users.ts).
+    const members = store([planted()]);
+    const taken = Object.assign(new Error("Duplicate entry for key 'users.users_email_unique'"), { code: "ER_DUP_ENTRY" });
+    const released: string[] = [];
+    const invites = { required: () => false, resolve: async () => ({ ok: true, id: "inv-1" }), claim: async () => ({ id: "u-steward" }), release: async (id: string) => void released.push(id), welcome: async () => {} };
+    const flow = mount({ ...members, byEmail: async () => null, add: async () => Promise.reject(taken) }, invites);
+
+    const out = await flow.callback("wrén@example.test", "inv-1");
+
+    expect(out.redirect).toBe("/login?oauth=error&reason=account_unavailable");
+    expect(out.cookies[OAUTH_HANDOFF_COOKIE]).toBeUndefined();
+    expect(released).toEqual(["inv-1"]);
+    expect(members.rows.size).toBe(1);
+  });
+
   it("records the proof on an account Google makes", async () => {
     const members = store([]);
     const flow = mount(members);

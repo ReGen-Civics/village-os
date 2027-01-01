@@ -30,7 +30,8 @@
  *
  * A gap of up to an hour after the turn is real: the Season tab's save runs
  * the sweep at once (`seasonSaved`), which closes it whenever a founder moves
- * the calendar.
+ * the calendar, and so does the agreement a role was waiting on
+ * (`startWaitingRoles`), whichever of them comes last.
  */
 import type { Pool } from "mysql2/promise";
 import type { SubjectCloser } from "./applyDue";
@@ -125,24 +126,7 @@ export async function runSeasonTurn(deps: SeasonTurnDeps): Promise<string> {
 }
 
 /*
- * THE SEASON TAB'S SAVE RUNS THE SWEEP. The seasons route and the seat
- * application route are separate modules registered from server/index.ts, so
- * the second hands its sweep to this list and the first calls it, the way the
- * scheduler's `registerJob` keeps its jobs. A failure is logged and never
- * fails the save: the hourly job runs the same sweep.
+ * THE SEASON TAB'S SAVE RUNS THE SWEEP, and so does the last agreement a role was waiting on. The list the sweep is
+ * handed to, and the two ways to run it, live in ./seasonSweep, which imports nothing.
  */
-const onSaved: Array<() => Promise<unknown>> = [];
-
-export function whenSeasonsSaved(fn: () => Promise<unknown>): void {
-  onSaved.push(fn);
-}
-
-export async function seasonSaved(): Promise<void> {
-  for (const fn of onSaved) {
-    try {
-      await fn();
-    } catch (e: any) {
-      console.error("[season-turn] the sweep after a season save failed:", e?.message ?? e);
-    }
-  }
-}
+export { seasonSaved, whenSeasonsSaved } from "./seasonSweep";

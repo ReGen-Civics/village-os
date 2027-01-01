@@ -27,6 +27,9 @@
  * `pnpm build` first or you are testing stale code. Skips loudly without
  * TEST_DATABASE_URL.
  */
+import { loadTokenRegistry } from "./lib/ledger";
+import { sendLaunchContributions } from "./lib/launchContributions";
+import { usersRepo } from "./repos/users";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -206,6 +209,25 @@ afterAll(async () => {
   await testDb?.drop();
 });
 
+/** Two lines for what was given before the Game began, one of them a founder's own, through the real route. */
+async function listTwoLines(): Promise<void> {
+  for (const [userId, total, given] of [[founderId, 40, 5], [tamId, 10, 0]] as const) {
+    const r = await call("POST", "/api/launch/contributions", { body: { userId, tokenSlug: "village-voice", total, given, reason: "Built before the Game began." } });
+    expect(r.status, JSON.stringify(r.json)).toBe(200);
+  }
+}
+
+/** Both wallets hold what the list said, and running the send again writes no ledger row. */
+async function linesArrivedOnce(): Promise<void> {
+  const rows = async () => (await pool.query<any[]>("SELECT to_account, amount FROM token_ledger WHERE source = 'launch_contribution' ORDER BY amount"))[0]; // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+  const sent = await rows();
+  expect(sent.map((r: any) => [String(r.to_account), Number(r.amount)])).toEqual([[`mem:${tamId}`, 1000], [`mem:${founderId}`, 3500]]);
+  await loadTokenRegistry(pool);
+  const users = usersRepo(pool);
+  await sendLaunchContributions({ getPool: () => pool, members: { all: () => users.all() as any, byId: (id) => users.byId(id) as any } });
+  expect(await rows()).toHaveLength(2);
+}
+
 describe.skipIf(!DB_CONFIGURED)("a village that was issuing before the launch vote existed", () => {
   it("becomes one: game-start is set with no ballot behind it, and no launch is on record", async () => {
     // What migration 0112 wrote for every village already issuing, to the byte.
@@ -340,6 +362,7 @@ describe.skipIf(!DB_CONFIGURED)("a village that was issuing before the launch vo
 describe.skipIf(!DB_CONFIGURED)("the ratifying vote", () => {
   it("opens, names itself a ratification, and says in its own document that issuance does not restart", async () => {
     const before = await gameStartRow();
+    await listTwoLines();
     const asked = await call("POST", "/api/admin/launch/propose", { body: { slate: [founderId] } });
     expect(asked.status, JSON.stringify(asked.json)).toBe(200);
     const rows = await launchBallots();
@@ -359,7 +382,8 @@ describe.skipIf(!DB_CONFIGURED)("the ratifying vote", () => {
     expect(doc).toContain("Wealden has been issuing tokens since 2026-03-14, from before the launch vote existed. This vote starts its Game on the record, and the day it carries is the Game's birthday.");
     expect(doc).toContain("## What was already running");
     expect(doc).toContain("Token issuance. It does not restart, and the day it began stays 2026-03-14.");
-    expect(doc).toContain("nobody's balance moves because of this vote");
+    expect(doc).toContain("the only new tokens are the ones under what people gave before the Game began.");
+    expect(doc).toContain("2 people receive tokens for what they gave before the Game began");
     // EVERY "ISSUANCE STARTS" SENTENCE IS GONE FROM THIS CASE.
     expect(doc).not.toContain("Token issuance turns on");
     expect(doc).not.toContain("This vote is what starts it");
@@ -389,6 +413,7 @@ describe.skipIf(!DB_CONFIGURED)("the ratifying vote", () => {
     expect(third.status, JSON.stringify(third.json)).toBe(200);
     expect(third.json?.carried).toBe(true);
     expect(third.json?.ballot?.status).toBe("passed");
+    await linesArrivedOnce();
   });
 
   it("THE DAY ISSUANCE BEGAN HAS NOT MOVED, and game-start still carries no ballot", async () => {

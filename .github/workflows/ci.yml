@@ -461,6 +461,12 @@ jobs:
         # warm local run can report an error that is already fixed and can miss
         # one that is not. Delete node_modules/typescript/tsbuildinfo before
         # trusting a local result.
+        #
+        # The heap is named because the project outgrew Node's own ceiling, about
+        # 4 GB: on 26 Dec 2026 this step aborted (exit 134) on a tree it passes on,
+        # and the same compile reads 4.6 GB in use. The runner has 16.
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
         run: npx tsc -p tsconfig.tests.json --noEmit
 
       - name: Typecheck the build config

@@ -88,7 +88,7 @@ export async function draftIdsKept(db: Db, ids: readonly string[]): Promise<Set<
 /** The ids of every draft saved under one address key (trimmed and lowercased, `emailKeyOf`), for "delete my data". */
 export async function draftIdsAt(db: Db, emailKey: string): Promise<string[]> {
   if (!emailKey) return [];
-  const [rows] = await db.query<RowDataPacket[]>("SELECT id FROM application_drafts WHERE LOWER(TRIM(email)) = ?", [emailKey]);
+  const [rows] = await db.query<RowDataPacket[]>("SELECT id FROM application_drafts WHERE LOWER(TRIM(email)) COLLATE utf8mb4_bin = ?", [emailKey]);
   return rows.map((r) => String(r.id));
 }
 

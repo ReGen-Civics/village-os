@@ -125,8 +125,9 @@ export interface AdminGardenShellProps {
   /**
    * What a place shows after its row of tabs: the pages beside Admin that open from it (shared/gardenOutsidePages.ts),
    * or a page's own off-state line in place of a link that would 404. Admin passes it; the shell draws it as given.
+   * In the Hall the rooms that moved away stand under the room (`moved`), and the rest above it (`pages`).
    */
-  afterRow?: (place: GardenPlaceKey) => ReactNode | null;
+  afterRow?: (place: GardenPlaceKey, part?: "pages" | "moved") => ReactNode | null;
   /** What stands above every room's page, a place's own and an old one alike: a connection that broke. Not in the Spring, which lists them. */
   aboveRoom?: ReactNode;
   /** The guide's dock. Left out, what you see takes the whole width. */
@@ -518,7 +519,7 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
             ))}
             {/* The pages beside Admin and the rooms that moved. Empty, the box takes no gap. */}
             {ground && afterRow && (views.length === 0 || (!openView && tab !== null)) ? (
-              <div className="flex flex-col gap-4 empty:hidden" data-garden-beside="">{afterRow(ground)}</div>
+              <div className="flex flex-col gap-4 empty:hidden" data-garden-beside="">{ground === "hall" ? afterRow(ground, "pages") : afterRow(ground)}</div>
             ) : null}
             {/* The header's own "Change the filters" has no room on a phone, so the line carries it. */}
             {phone ? room?.filters ?? null : null}
@@ -577,6 +578,7 @@ function Mounted({ personKey, villageName, tabs, launch, groups, tab, onOpenTab,
                 <RoomCatch name={rows.find((r) => r.key === tab)?.label ?? placeName} of={openNow}>{children}</RoomCatch>
               </div>
             )}
+            {ground === "hall" && !openView && tab !== null && afterRow ? <div className="empty:hidden" data-garden-moved="">{afterRow(ground, "moved")}</div> : null}
           </section>
         )}
     </>

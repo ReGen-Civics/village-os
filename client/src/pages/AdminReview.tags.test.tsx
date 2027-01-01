@@ -36,7 +36,7 @@ function serve() {
 }
 
 const shown = () => screen.queryAllByTestId(/^row-/).map((el) => el.getAttribute("data-testid")!.slice(4));
-const COUNT = "5 decisions waiting on you. 1 application is listed, and is not counted.";
+const COUNT = "5 decisions wait on you, and 1 proposal.";
 
 beforeEach(() => window.history.replaceState(null, "", "/admin/review"));
 afterEach(() => {

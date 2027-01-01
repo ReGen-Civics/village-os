@@ -111,8 +111,9 @@ export function startFor(roleId: string, o: StartFrom): Start | null {
   const now = o.now ?? new Date();
   const reader = o.reader ?? "";
   const key = draftKey(roleId, o.link, reader);
-  // Its own draft under its own key, which may hold a commitment and no words yet.
-  const own = draftAt(key, now, o.lastStep);
+  // Its own draft under its own key, holding a commitment and no words yet. With words, it is weighed below or is not theirs.
+  const blank = draftAt(key, now, o.lastStep);
+  const own = blank && !hasWords(blank) ? blank : null;
   // The newest words for it, on this page or in this browser: one kept elsewhere was written before we knew the reader.
   const words = unfinishedHere(o.link, o.held, o.lastStep, reader, now);
   const mine = words.find((u) => u.roleId === roleId);

@@ -67,6 +67,7 @@ import {
   stampReport,
   type ReportStamp,
 } from "../../repos/commsMessages";
+import { letterOfMessage } from "../../repos/confirmationLetters";
 import { addSuppression } from "./suppressions";
 
 /** How far a delivery's timestamp may sit from this server's clock. */
@@ -251,6 +252,22 @@ export async function applyDeliveryReport(
   }
 }
 
+/** The reports that say an email was lost after it went: it came back, was marked as spam, or could not be delivered. */
+const LOST_REPORTS: ReadonlySet<string> = new Set(["email.bounced", "email.complained", "email.failed", "email.suppressed"]);
+
+/** What a feature does when one of its own emails is lost, by the email's origin (`whenEmailLost`). */
+export type EmailLost = (letter: { key: string; status: string }) => Promise<unknown>;
+const onLost = new Map<string, EmailLost>();
+
+/**
+ * Register what happens when an email of this origin is lost after it went. Called once, at boot, by the feature that
+ * sends it. It runs before the report is marked applied, so a fault answers 500 and it runs again on the next delivery:
+ * it must be safe to run twice.
+ */
+export function whenEmailLost(origin: string, run: EmailLost): void {
+  onLost.set(origin, run);
+}
+
 /**
  * Apply one STORED report, once. Answers whether this call applied it, and
  * the outcome either way. A report already processed is left alone; one that
@@ -263,6 +280,12 @@ export async function processStoredReport(pool: Pool, svixId: string): Promise<{
   if (event.processedAt != null) return { applied: false, outcome: event.outcome };
   const report = readDeliveryReport(event.payload);
   const result = report ? await applyDeliveryReport(pool, { ...report, payload: event.payload }) : { outcome: "unreadable", messageId: null };
+  // Read from the row as it now stands: a status only moves forward, so a report that changed nothing says nothing new, and
+  // a rehearsal's row never reads as lost.
+  if (report && result.messageId && onLost.size && LOST_REPORTS.has(report.type)) {
+    const letter = await letterOfMessage(pool, result.messageId);
+    if (letter) await onLost.get(letter.origin)?.({ key: letter.key, status: letter.status });
+  }
   await markProviderEventProcessed(pool, svixId, { messageId: result.messageId, outcome: result.outcome });
   return { applied: true, outcome: result.outcome };
 }

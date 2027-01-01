@@ -87,7 +87,7 @@ import { noticePathHandoff, pathHandoffKey } from "./notices";
 import { pathIdOfJourney, PATHWAY_OF_PATH } from "./paths";
 import type { MembersPort } from "./permissions";
 import { post, type PostOfficeDeps } from "./postOffice";
-import { rsvpNextLink, type NextGathering } from "./recaps";
+import { nextGatheringLinkValues, type NextGathering } from "./recaps";
 import { loadEmailVillage, renderTemplate } from "./render";
 import { recipientLanguages } from "./recipientLanguage";
 import { readCommsSettings } from "./settings";
@@ -194,7 +194,7 @@ export async function nextGatheringFor(deps: PathPartsDeps, guest: boolean, at: 
   const order = nextGatheringOrder(real, { eventId: "", occurrenceKey: "", now: at, layers });
   for (const c of order.slice(0, guest ? NEXT_GUEST_TRIES : 1)) {
     if (guest && (await guestDoorFacts(guestDepsOf(deps), c.id, c.occurrenceKey)).refusal) continue;
-    return { eventId: c.id, occurrenceKey: c.occurrenceKey, title: c.title, startsAt: new Date(c.startsAt) };
+    return { eventId: c.id, occurrenceKey: c.occurrenceKey, title: c.title, startsAt: new Date(c.startsAt), seatPrice: Math.max(0, Math.trunc(Number(c.seatPrice ?? 0))), seatTokenName: (c as { seatTokenName?: string | null }).seatTokenName ?? null };
   }
   return null;
 }
@@ -313,11 +313,11 @@ async function nextGatheringValues(deps: PathPartsDeps, ctx: VarsContext): Promi
   const at = ctx.now.getTime();
   const next = await nextGatheringFor(deps, !personOf(ctx)?.userId, at);
   if (!next) return {};
-  const link = rsvpNextLink(deps.postOffice.origin(), next, personKey, at);
+  const link = nextGatheringLinkValues(deps.postOffice.origin(), next, personKey, at);
   return {
     "nextGathering.title": next.title,
     "nextGathering.when": gatheringWhenBoth(next.startsAt, ctx.villageZone, ctx.contact?.timezone ?? null).when,
-    ...(link ? { "nextGathering.rsvpLink": link } : {}),
+    ...(link ?? {}),
   };
 }
 

@@ -79,6 +79,8 @@ export interface PartProps {
   reload: () => void;
   /** Open another part, at a field or card when named. */
   go: (part: PartKey, anchor?: string) => void;
+  /** The field or card the last door named, for a part that must draw it before it can be landed on. */
+  anchor?: string;
   /** K46: after an admin removed this test campaign, back to the campaign list. */
   onRemoved?: () => void;
 }
@@ -255,7 +257,9 @@ export function BoardReady({ token, board, reload, firstPart = null, onRemoved }
   const [part, setPart] = useState<PartKey>(firstPart ?? (fig.problems.length ? "settings" : "shortlist"));
   // W11: a part link lands on the part. With no anchor of its own, focus goes to the part's heading, which brings it
   // into view for a click, a keyboard and a screen reader alike.
+  const [anchor, setAnchor] = useState<string | undefined>(undefined);
   const go = useCallback((next: PartKey, anchor?: string) => {
+    setAnchor(anchor);
     setPart(next);
     setTimeout(() => document.getElementById(anchor ?? partHeadingId(next))?.focus(), 0);
   }, []);
@@ -269,7 +273,7 @@ export function BoardReady({ token, board, reload, firstPart = null, onRemoved }
     chase: t({ message: "Chase lists", context: "the Store, Crowdpool: a part of the room" }),
     share: t({ message: "Updates and sharing", context: "the Store, Crowdpool: a part of the room" }),
   };
-  const props: PartProps = { token, board, fig, w, reload, go, onRemoved };
+  const props: PartProps = { token, board, fig, w, reload, go, anchor, onRemoved };
   const test = isTestCampaign(board.settings);
   const place = zonePlace(board.campaign.timeZone);
   return (
@@ -546,9 +550,11 @@ export function testBannerFontSize(word: string): string {
 
 /**
  * K46 (a): the diagonal TEST banner across the centre of a test campaign's room, as MEMBER draws it on the member pages
- * (`TestBanner.tsx`, copied): fixed to the screen and centred, ON TOP of the content and translucent, so an opaque card
+ * (`TestBanner.tsx`, copied): fixed to the screen and centred, ON TOP of the content and faint, so an opaque card
  * never hides it, and taking no press (`pointer-events-none`: a press reaches whatever is under it). It sits under the
- * site's header and any dialog (z-40). Screen readers read one line instead of the word.
+ * site's header and any dialog (z-40). Screen readers read one line instead of the word. How faint is MEMBER's number
+ * (0.14 since 27 Dec 2026, when the lead asked for a quieter word; `TestBanner.tsx` says why that one), and the room's
+ * test holds this copy to MEMBER's classes and style, so the two cannot part.
  */
 function TestBanner() {
   const { t } = useLingui();
@@ -559,7 +565,7 @@ function TestBanner() {
         {t({ message: "This is a test campaign.", context: "the Store, Crowdpool: a test campaign, read aloud once (K46, MEMBER's words)" })}
       </p>
       <div aria-hidden="true" data-crowdpool-test-banner="" className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center overflow-hidden select-none">
-        <span className="font-display font-bold leading-none text-notice" style={{ fontWeight: 800, transform: "rotate(-30deg)", opacity: 0.3, whiteSpace: "nowrap", fontSize: testBannerFontSize(word) }}>
+        <span className="font-display font-bold leading-none text-notice" style={{ fontWeight: 800, transform: "rotate(-30deg)", opacity: 0.14, whiteSpace: "nowrap", fontSize: testBannerFontSize(word) }}>
           {word}
         </span>
       </div>

@@ -306,7 +306,7 @@ export const MODULE_WORDS: Readonly<Record<string, ModuleWordSet>> = {
   },
   "crowdpool": {
     name: msg({ message: "Crowdpool", context: "module crowdpool, name" }),
-    description: msg({ message: "The village's hub crowdpool, told in the living map's own language: a gold funding ring, a star lantern counting toward build day, a needs shelf with claim links to the hub, partner funders, and a ledger of arrivals. The game server reads the hub's public data and shows aggregates; every pledge happens on the hub itself.", context: "module crowdpool, description" }),
+    description: msg({ message: "The village's own crowdpooling campaign. People joining as co-founders offer what they bring, a role always among it, choose a lot or a place, and receive village equity as each part is delivered. Stewards answer the offers and run the campaign from the Crowdpool room in the Store. A village whose campaign lives on the hub can show that campaign here too, read only.", context: "module crowdpool, description" }),
     promise: msg({ message: "Watch the pool your village is gathering become walls.", context: "module crowdpool, promise" }),
     benefits: [
       msg({ message: "The hub campaign as a living page: gold ring, star lantern, needs shelf", context: "module crowdpool, benefit 1" }),
@@ -389,6 +389,20 @@ export const MODULE_WORDS: Readonly<Record<string, ModuleWordSet>> = {
     forWhom: msg({ message: "Villages forming teams and roles that want to understand the people who fill them.", context: "module gene-keys, for whom" }),
     setupSummary: msg({ message: "Nothing to set up. Members find their lines from their character page.", context: "module gene-keys, setup" }),
     dataSummary: msg({ message: "Each member's saved result: their lines, keys and type. Birth details are never sent to the village or kept.", context: "module gene-keys, data" }),
+  },
+  "camp": {
+    name: msg({ message: "Camp", context: "module camp, name" }),
+    description: msg({ message: "An invited gathering of several days that its guests shape together. Guests open one private page to say which days they can come, see the schedule grow, offer sessions and write to the hosts. The team plans who to invite on a desk of its own.", context: "module camp, description" }),
+    promise: msg({ message: "One private page where invited guests choose their days and help shape the schedule.", context: "module camp, promise" }),
+    benefits: [
+      msg({ message: "Guests come in by a private link or a code sent to their email, with no account to make", context: "module camp, benefit 1" }),
+      msg({ message: "The page finds the three days most people can make", context: "module camp, benefit 2" }),
+      msg({ message: "Guests offer sessions for open times, say what they would come to, and see the schedule change as it is made", context: "module camp, benefit 3" }),
+      msg({ message: "The team votes, decides, invites and follows up from one desk that guests never see", context: "module camp, benefit 4" }),
+    ],
+    forWhom: msg({ message: "Villages bringing a chosen group together for a few days, on the land or away from it.", context: "module camp, for whom" }),
+    setupSummary: msg({ message: "Seat somebody who holds the camp, then start it at /camp/admin: its dates, its words and its guest list. Make the module public when guests without an account should reach it.", context: "module camp, setup" }),
+    dataSummary: msg({ message: "The guest list with each person's email, the team's votes and decisions, and what each guest answered: their days, sleeping, rides, food and a phone number. The practical answers are cleared 30 days after the last day, and the guest list with its votes and notes 90 days after.", context: "module camp, data" }),
   },
   "rites": {
     name: msg({ message: "Rites", context: "module rites, name" }),

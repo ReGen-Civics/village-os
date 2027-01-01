@@ -103,7 +103,8 @@ export default function VisitorSignIn() {
   return (
     <Layout>
       <div className={WORLD}>
-        <main className="container flex max-w-2xl flex-col gap-8 py-12 sm:py-20" data-visitor-sign-in-page="">
+        {/* A div: Layout already draws the page's one main landmark, and a second inside it was a doubled landmark. */}
+        <div className="container flex max-w-2xl flex-col gap-8 py-12 sm:py-20" data-visitor-sign-in-page="">
           <section className={`${CARD_FEATURED} flex flex-col gap-6`} aria-labelledby={`${ids}-h`}>
             <span className="inline-flex size-12 items-center justify-center rounded-full border-2 border-notice text-notice" aria-hidden="true">
               <KeyRound className="size-6" />
@@ -168,7 +169,7 @@ export default function VisitorSignIn() {
               </a>
             </p>
           </section>
-        </main>
+        </div>
       </div>
     </Layout>
   );

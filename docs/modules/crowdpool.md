@@ -83,12 +83,12 @@ offer belongs to the account or the proved address that made it, and to nobody e
 |---|---|---|
 | `GET /api/crowdpool/village` | past the visitor gate | every campaign that is not a draft: slug, title, status |
 | `GET /api/crowdpool/village/:slug` | past the visitor gate | `buildShareDoc`, the same projection the hub receives (only the public tallies, R29 item 7; confirmed lots; no cash need; names only by their own tick once confirmed), plus the settings and value table the builder runs `checkOffer` on (confirmed lots only; the approvals record without its author or words), the village's zone and the last update |
-| `GET /api/crowdpool/village/:slug/acknowledgement` | past the visitor gate | `needsAcknowledgement` for the words in force (R32) |
+| `GET /api/crowdpool/village/:slug/acknowledgement` | past the visitor gate | `needsAcknowledgement` for the words in force (R32), and `known`: whether the server knows the reader, by account or by an address they proved (K66) |
 | `POST /api/crowdpool/village/:slug/acknowledgement` | a member or a proved visitor | records the version the press names, once |
 | `GET /api/crowdpool/village/:slug/roles` | past the visitor gate | lane ROLES' library read (503 until wired), listing only the roles an offer may name (W5: never one opening soon or a future venture, the same cards Send accepts), each with its card's band shown whatever `show_pay_ranges` says: marking a role for the crowdpool publishes its value (K29) |
 | `GET /api/crowdpool/village/:slug/agreement` | past the visitor gate | the agreement version in force |
 | `GET /api/crowdpool/village/:slug/mine` | a member or a proved visitor | their own offers only |
-| `GET /api/crowdpool/village/:slug/named` | a member or a proved visitor | REC-17: the sent offers somebody else made that name them as a holder (by account, or by a confirmed address after `personKeyOf`), each with only their own parts and those parts' deliveries, the money-in fingerprint they say yes to among them; never the maker's other parts, the other holders or an address |
+| `GET /api/crowdpool/village/:slug/named` | a member or a proved visitor | REC-17: the sent offers somebody else made that name them as a holder (by account, or by a confirmed address, compared exactly), each with only their own parts and those parts' deliveries, the money-in fingerprint they say yes to among them; never the maker's other parts, the other holders or an address |
 | `POST /api/crowdpool/village/:slug/interest` | a member or a proved visitor | their own address, once per campaign; bounded |
 | `POST /api/crowdpool/village/:slug/offers` | a member or a proved visitor | a draft; `checkOffer`'s answer comes back; at most five live offers per maker per campaign; bounded |
 | `GET, PUT /api/crowdpool/offers/:id` | its maker | `canEditCore`; once sent, an edit that fails `checkOffer` is refused. R42 ("New place in line"): a sent offer's edit takes its place in line from the contract's `commitAfterEdit`, stored in the same update as the edit: the same category, a cheaper one or leaving every category keeps it; a dearer category, or entering one again, takes a new place from now |
@@ -130,8 +130,49 @@ removed with the rest) or wholly after it. Making an offer, saving an edit, send
 ONE transaction (`underCampaignLock`): the campaign row's shared lock, then the offer row's, both read again once
 granted, then every row the door writes, its history event included. A campaign gone by then answers 404
 `CAMPAIGN_GONE`, an offer gone 404 `OFFER_GONE`, and nothing is written; an offer removed after its write committed
-answers the same 404 when the door reads it back, never a 500. The person's other doors and the stewards' still write
-their history event after the move, in a transaction of their own.
+answers the same 404 when the door reads it back, never a 500. K48 does the same for every other door that writes
+under a campaign: the person's confirm (its event, and each role tag's link and event), withdrawal, name choice and
+holder's link, the acknowledgement and the interest (campaign rows, under the campaign's lock alone), and the stewards'
+move, lot, value, add-on answer, freed place and each offer of accept all. A steward's door answers `CAMPAIGN_GONE` /
+`OFFER_GONE` too (both in `CROWDPOOL_ADMIN_CODES`), and a steward's view after a write reads the offer again and
+answers the same 404 when it went.
+
+**One lock order, and a lost race asked again (K50, the review of the locks).** Every door takes its rows in one order:
+the campaign, the offer, its parts, its holders, its deliveries, its events. A delivery's press reads its offer before
+its transaction opens (a delivery's offer never changes) and locks the offer first; a TEST campaign's removal locks
+its offers right after the campaign row, before any of their children. `underCampaignLock` runs its transaction
+again, three tries in all, when it lost a race (a deadlock, MariaDB's `ER_CHECKREAD`), so no door answers a 503 alone.
+The person's yes moves the offer and writes its event in that one transaction. Accept all is ONE transaction under
+the campaign row's EXCLUSIVE lock: it reads the campaign and its offers again there, and accepts everybody in its set
+or nobody (`PREVIEW_STALE`); a campaign gone meanwhile is `CAMPAIGN_GONE`, never a 200 with nobody in it, and the
+room counts the people it emailed from the answer.
+
+**A steward's press checks what it writes, under the lock (K52, the second review of the locks).** Every steward press
+that writes on a campaign's offers or lots (a move, the lot press, a freed place, a value, accept all, the lot table, the
+CSV import) takes the campaign row EXCLUSIVELY, always, and runs its whole check again inside on the campaign, the offer
+and its rivals read there (`stewardPress`: one check a press, for the quick answer before the lock and the real one
+inside). No press decides its lock, or skips a check, from what it read before, so three stewards at once never give
+one lot to two offers and a person's edit while a press waits is judged as edited. A person's own presses keep the
+shared lock. The lot table judges `LOT_HELD` inside the lock that replaces it, so a lot an offer holds is never
+removed. A settings save writes settings only, never `status` nor `shared`. Every campaign write (settings, status,
+share, lots, categories, needs, guides, the agreement, an update, approvals, the CSV import) and the lease note take the
+campaign row and find it still there (`CampaignGoneError`, 404 `CAMPAIGN_GONE`), or write nothing; the read after a
+write answers `CAMPAIGN_GONE` too, never a 500.
+
+**A press is held to what it read, and waits at most 5 seconds (K53, the third review of the locks).** A steward's press
+answers `NOT_A_MOVE` and writes nothing when the offer it read is in another state, or holds another lot, once the
+lock is granted. A value press answers `VALUE_MOVED` when the part's value moved since it was read; it never
+overwrites a colleague's. Whose offer it is is judged inside the lock too, so an offer that came to name the steward
+meanwhile is their own (`OWN_OFFER`), in accept all as at each offer. Every press by the person (send, save, add-on,
+withdraw, the yes with its agreement and its window) runs its whole check again inside its lock, on the campaign and the
+offer read there (`personPress`). The lot table keeps every lot a live offer holds, submitted and waitlisted ones too.
+The lot an offer already holds is judged at every shortlist and freed place like one just chosen, so one that is gone
+or of another category asks for a lot (`LOT_UNASSIGNED`). A person's save that moves the offer out of its lot's
+category clears that lot, with its `lot-cleared` event. `withCampaignWrite` asks a lost race again, and two campaigns
+with one slug answer `SLUG_TAKEN`. Each transaction caps its lock wait at `PRESS_LOCK_WAIT_SECONDS` (5), then answers
+503 `BUSY` with nothing written, and puts the connection's own setting back before the pool hands it on; one it cannot
+put back is destroyed. Accept all that drops its connection as it commits has accepted everybody and sent no letter; the
+`crowdpool-reminders` job writes to them from day 7 (K53 point 8, accepted as it stands).
 
 **No cash of 0 (K44 a).** A person cannot send cash of 0: sending an offer that carries one, editing a sent offer so it
 carries one, or adding one as an add-on answers 422 `CASH_AMOUNT_ZERO` with the parts (`cashAtZero`,
@@ -282,13 +323,14 @@ server door builds that notice yet, so nothing moves until one does.)
 | `PUT /api/admin/crowdpool/campaigns/:id/lots` | a lot a shortlisted offer holds cannot be taken out |
 | `PUT /api/admin/crowdpool/campaigns/:id/categories/:categoryId/description` | K34: one category's description alone; `null` clears it; `descriptionVerdict`, else 400 `BAD_DESCRIPTION` with its reason; 404 `NO_CATEGORY` |
 | `PUT /api/admin/crowdpool/campaigns/:id/needs`, `.../guides` | a thing asked for says how many, of what, by when |
-| `POST /api/admin/crowdpool/campaigns/:id/status` | opening needs the approvals on record (R33) and no blank figure |
+| `POST /api/admin/crowdpool/campaigns/:id/status` | opening needs the approvals on record (R33) and no blank figure. The moves are draft to open, open to closed, closed to open, and from a campaign that has accepted (`accepting`) to open or to closed; the letter to the people who asked to hear goes only when a draft first opens |
 | `POST /api/admin/crowdpool/campaigns/:id/approvals` | records that the approvals are in place, with a note; append only |
 | `POST /api/admin/crowdpool/campaigns/:id/lots/import` | `parseLotCsv`; `?dryRun=1` stores nothing; a file with any problem imports nothing; every lot a draft |
 | `POST /api/admin/crowdpool/campaigns/:id/agreement`, `.../updates` | append only |
 | `PUT /api/admin/crowdpool/campaigns/:id/share` | the share switch |
 | `GET /api/admin/crowdpool/campaigns/:id/board` | `tallyOf`, `publicTally`, `lotConflicts`, `preferenceQueue`, `waitlistOrder`, `acceptAll`; each offer carries `names` |
 | `POST /api/admin/crowdpool/offers/:id/move` | `canMove(..., "steward", reason)`; never to `accepted` one by one |
+| `POST /api/admin/crowdpool/offers/:id/leaving` | K63: a confirmed co-founder leaves. See "Leaving after confirming" below. The bare move to `withdrawn` is refused `WITHDRAW_THROUGH_LEAVING` and names this door |
 | `POST /api/admin/crowdpool/offers/:id/lot` | a confirmed lot of its category nobody shortlisted holds |
 | `POST /api/admin/crowdpool/offers/:id/parts/:partId/agree` | an agreed value (cash counts at face) or an add-on's answer. K32: once the offer is confirmed, agreeing, re-agreeing, proposing, second-keying or clearing a part's value is refused `VALUE_LOCKED_AT_CONFIRM`, and the store's update finds no row (`VALUE_OPEN`, in the update's own WHERE, after the store takes the offer row's lock, so a value move and the person's confirm never interleave: whichever lands second waits for the first); an add-on still waiting for its answer is valued on its own. K35: an add-on the village values (goods, help, a role the contract cannot price) is accepted only once its value is agreed (`needsValuation`, the shortlist's rule), else 409 `VALUE_NOT_AGREED` with the part; both that and `checkOffer` with the add-on are judged under the offer row's lock (`acceptAddOnIf`), so a value cleared meanwhile is seen. K36: on an accepted offer, clearing the value of a part that counts (a core part, or an add-on once accepted) is refused 409 `VALUE_REQUIRED_AFTER_ACCEPT` with the state and the part, judged under the offer row's lock (`agreePartValueIf`), and the store's clear finds no row for any caller (`VALUE_CLEARABLE`); changing it stays allowed and moves the version. A waiting or declined add-on's figure may still be cleared. K39 d: a 0 is a clear (`isClear`), by an agreement, a proposal or a second key, refused the same way. K41 a: nothing counted is worth 0. A core part is never agreed at 0 in any state: before acceptance 409 `VALUE_ZERO_CORE_PART` (with the state and the part; after it, K39 d's code), by the agreement, the proposal and the second key, and the store's write finds no row for any caller (`VALUE_NONZERO_CORE`); a core part worth nothing is taken out with the person. An add-on may be valued 0 while it waits, but accepting it at 0 is refused 409 `VALUE_ZERO_ADD_ON` (`addOnAcceptRefusal`, judged under the lock); it is declined instead |
 | `POST /api/admin/crowdpool/campaigns/:id/accept-all` | `acceptAll`; `?preview=1` shows the list, and the press must carry that same list |
@@ -296,16 +338,124 @@ server door builds that notice yet, so nothing moves until one does.)
 | `POST /api/admin/crowdpool/lots/confirm` | drafted lots become lots |
 | `GET /api/admin/crowdpool/offers/:id` | one offer with its log and `names`: the maker's and each holder's account name beside the name the maker typed, and the address a steward reaches each at (`makerEmail`, each holder's `email`: the account's, else the one typed on the offer; `stewardNamesOf`, W17). Admin only, and the same on every steward read (the board, each move's answer); the person's "show my name" tick governs the public read alone, which names a person only while it is on |
 
+### Leaving after confirming (K63, K65 and K66, from R56)
+
+A person withdraws on their own until they confirm. After that a steward records it, through one door,
+`POST /api/admin/crowdpool/offers/:id/leaving` (server/lib/crowdpoolLeaving.ts), for a confirmed or delivering offer
+and never their own.
+
+**The part worked is counted.** Of each role period still running on the last day: `floor(value x days worked / days
+in the period)` in whole minor units (`partWorked`, shared/crowdpool/leaving.ts), the days running from the period
+before's due day, or the day the offer was confirmed, to the last day, and never from before the work began: the day a
+steward accepted the role as an add-on (the offer's log, `add-on-accepted`), or the first day of the season it starts in
+(`seasonStart`, the village's calendar). A season no longer on the calendar has no day to read, and the confirmation
+stands. Work already confirmed settles it: work began no later than the first period confirmed did, whatever a season or
+an acceptance says (K66). The period's own days stay the divisor. On a place that is a lot it always counts. On any
+other place the campaign says `kept` or `lost` (`CampaignSettings.partWorked`, unset reads `kept`): it changes only while
+the campaign is a draft (`PART_WORKED_SETTLED` after), and the person reads it before they confirm. A paused period
+counts as not worked. Nothing already confirmed is ever touched.
+
+**The body.** `lastDay` (YYYY-MM-DD, the village's day) and `basedOn` (the offer's mark, needed here). With
+`dryRun: true` it records nothing of the leaving and answers `{ plan, shown, told }`. `open` is what nobody confirmed and the steward
+answers first: each role period that ended, unless it ended on or before the day the work began, and each payment, thing or
+other help that was due by the last day, that its person says they delivered, or that was recorded once and whose record
+money_in ended (K66: declined, disowned or reversed, `mayRecordAgain`). A record money_in ended since the morning's heal is
+set aside before the plan is read, with no connection held (`setEndedAside`), for the dry run and for the press. One still to come and unsaid ends without a question. `running` is each running period with its
+days and value, the day its days count from, and what keeps the part from issuing now (`waits`, from `waitsNow`: empty when
+it issues). Then the rule, the lot that comes free, `payments` already recorded in money_in, `seats` (the role parts their
+person still holds in the role system, which this press does not end: Unseat, in the org chart), and `told`, everybody who
+gets a letter. The press
+adds `reason` (the person reads it), `notDone` (the ids of what was not done or has no arrival recorded) and that answer's `shown`. The plan is worked out again under the lock, and one that is no longer what was shown is
+refused, so nothing is done that was not shown.
+
+| Answer | When |
+|---|---|
+| 400 `BAD_BODY` with `field` | `basedOn`, `lastDay`, `notDone` or `shown` is missing or unreadable |
+| 400 `LEAVING_REASON_NEEDED` | the reason is blank |
+| 403 `OWN_OFFER`, 409 `OWN_OFFER_NO_OTHER_HOLDER` | the offer names the steward, by account or by either address they hold |
+| 409 `OFFER_CHANGED` | the offer (`field: "basedOn"`) or the plan (`field: "shown"`) moved since the page showed it |
+| 409 `LEAVING_NOT_CONFIRMED` | the offer is not confirmed or delivering |
+| 409 `LEAVING_DAY_OUT_OF_RANGE` with `earliest`, `latest` | before the confirmation, before a role period already confirmed ends, or after today |
+| 409 `LEAVING_PERIODS_OPEN` with `periods` | one of `open` is neither confirmed nor named as not done or with no arrival recorded |
+
+**One transaction**, campaign then offer then deliveries: the running row is cut to its part and to the last day, then
+confirmed and settled by the same path and the same posting key as any role period (`confirmWorkOn`), the event `left` is
+written and the offer moves to `withdrawn`. A blank rate, no account or no launch leaves the part owed, and its first key
+pressed again pays it after the leaving. A TEST campaign's issues nothing. After the commit the offer's lease ends and
+`offer-left` is told, which sends the letters. A lease that did not end then ends with the daily lease sweep, which ends
+every lease still holding for an offer that is withdrawn or lapsed (`offersOutlivedByLease`), and never a complete one's: that
+one is a steward's to record and to end (K66).
+
+**The letters** (`leavingReaders`): the maker reads the whole offer and the reason, each line naming its role and whose it
+is when it is somebody else's. Each person named on the offer who confirmed they are on it, and held a role or has anything
+of theirs in it (K66), reads their own part alone, without the reason.
+
+Whatever was not confirmed ends with the offer: `deliveryState` reads `ended`, so it is never due, behind or chased. Once
+somebody left, their page shows what was confirmed, a payment by the day it arrived, what was not done, what has no arrival
+recorded, and no date or figure for years that will not come. Cash, goods and the rest are always named "no arrival recorded", which
+is true whatever the steward knows: the village may have had money it could not record.
+
+A person named on the offer reads their own part on the campaign's page. Once the offer was confirmed it stands above the
+co-founder gate (K66: `NamedOffers` with `confirmedOnly`, asked for only when the gate's read says `known`), so their yes and
+their leaving never wait behind it. A part's dates that ask nothing of them fold, as on the maker's page, so the gate stays
+in reach. Everything else on that page waits behind it, an offer not confirmed yet included.
+What each leaving came to (`LeftOffer`) and the campaign's rule are kept in one app_config document a campaign,
+`crowdpool-leaving:<id>`, removed with a TEST campaign.
+
 ### What the rest of the server hears
 
 `onCrowdpoolEvent` (server/routes/crowdpoolEvents.ts) is told every act after it is written:
 `campaign-opened`, `offer-submitted` (with the private status link's token, the one moment it
-exists), `offer-withdrawn`, `offer-moved`, `offers-accepted`, `place-offered`,
+exists), `offer-withdrawn`, `offer-moved`, `offer-left` (K63), `offers-accepted`, `place-offered`,
 `offer-confirmed`, `add-on-sent`, `add-on-answered`, and `offer-value-changed` (K35 and W21: the part
 by id and as a letter names it, `part: { kind, unit, roleId }`, its figure `fromMinor` and `toMinor` in
 the campaign's `currency`, the offer's state, its new `valueVersion` and the write's own `actId`, which FLOW
 keys the letter by (K39); FLOW writes to the maker alone). The mail and the jobs listen there; a
 listener that throws is logged and the act stands.
+
+### The stewards hear when an offer is sent
+
+When a person sends an offer, each steward gets one notice on the bell (server/lib/crowdpoolOfferSent.ts;
+keys `crowdpool.offerSent` and `crowdpool.offerSentTest`, type `crowdpool.offer_sent`). It carries the
+campaign's title and a door to the room's Offers part, and nothing of the person or the offer: no name,
+no address, no amount.
+
+- Once per offer and steward. It listens to `offer-submitted` alone, which an offer announces once: a save
+  of a sent offer, a second Send (409) and a steward's move back to waiting tell nobody. Under that the
+  notification spine holds one key per offer and steward, `cp:<offer>:sent:<steward>`.
+- The stewards are whoever the one capability gate passes for `crowdpool.manage`: the list every crowdpool
+  steward notice goes to (the lapse, behind and digest jobs' `stewards`).
+- A steward the offer names is left out: its maker and each holder, by account or by address, by the rule
+  the steward's routes refuse them with (`offerNamesPerson`, server/lib/crowdpoolOwnOffer.ts; K6, K26).
+- A TEST campaign's notice says TEST first and carries the TEST key (K46).
+- The person's Send never waits on it and never fails with it: the listener returns at once, the notices
+  follow in the background, and a failure is logged. It is in the bell only; no letter goes out.
+
+It listens from `registerCrowdpoolJobs` (server/lib/crowdpoolJobs.ts), which already holds the notification
+spine and the list of stewards; the reads are the job store's `sentOffer` and `accountAddress`.
+
+### What holds the module's switch
+
+The module refuses `off` while a campaign that is not marked TEST has something in the middle
+(`crowdpoolOpenState`, server/lib/crowdpoolOpenState.ts, attached as the module's `openStateCheck` by
+`registerCrowdpoolVillage`):
+
+- an offer that is `accepted`, `confirmed` or `delivering`;
+- a payment recorded in money in for the campaign (earmark `campaign:<id>`) whose status is anything
+  but `issued` or an ending (`declined`, `disowned`, `reversed`). With `crowdpool.cash_tokens_on` off,
+  cash that is signed off stays `held`, and a held payment holds the switch.
+
+A TEST campaign never holds it, whatever it carries. The admin reads the count and where to look: the
+campaigns by title (three, then a count of the rest), offers under Confirmations and Deliveries, payments
+under Deliveries. The sentence is English in every language, as every module's open-state sentence is: the
+screen translates the frame around it.
+
+A confirmed or delivering offer lets go of the switch in two ways. It is complete (the steward's move route;
+the room has no press for it yet), or its person leaves, which a steward records in the room's Confirmations
+(K63, "Leaving after confirming" above) and which moves the offer to `withdrawn`. A payment of theirs that is
+recorded and still waiting holds the switch after they leave, until it is issued or ended. The part worked
+that a leaving leaves owed (a blank rate, no account, no launch) is work: it is in no money-in record and its
+offer has ended, so it does not hold the switch.
 
 ### The power and the dial
 
@@ -326,10 +476,15 @@ listener that throws is logged and the act stands.
   (`createTaggedOpenProposal`, for the maker with no account or one the member door answers
   `members_only`, from the address they proved). `roleLibrary` is ROLES' `crowdpoolRoleLibrary`.
   Until wired, a confirmed role waits and its log says `role-application-waiting`; the next
-  confirm press makes it. ROLES' season turn asks `commitmentStillLive`
+  confirm press makes it. A role is asked for in the season the person chose (`startSeasonId`); when that
+  season is over by the yes, in the first one after it. ROLES' season turn asks `commitmentStillLive`
   (server/repos/crowdpoolOffers.ts) through its `answerCommitmentLive`.
 - The member pages are lane MEMBER's; the Store's Crowdpool room is lane ROOM's.
-- `forgetCrowdpoolPerson` is written and tested but not yet called by the erasure sweep.
+- Closing an account reaches the crowdpool through `closeCrowdpoolOf` (server/lib/crowdpoolErasure.ts), a step of the
+  erasure sweep after the tombstone, and once at the first start for accounts closed earlier. It ends every private link,
+  withdraws what the person never confirmed, and calls `forgetCrowdpoolPerson`. A column added here that can hold a person's
+  name, address or words belongs in that function. A confirmed offer keeps its state, figures, words for what it brings, the
+  others who hold it, deliveries, payments and leases. An offer the person went on with after an earlier closing stays theirs.
 - Lots' leases are lane FLOW's; ENGINE calls FLOW's `endLotLease` (injected) when an offer is
   withdrawn or completed and when its lot moves, so every lease's units are freed exactly once.
 - The 7-day member notice K6 asks for with no other holder (K14) is its own follow-up change.

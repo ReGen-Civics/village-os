@@ -27,6 +27,7 @@ import {
   tallyWords,
   type AskIn,
 } from "./roleProposalConsent";
+import { NOTIFICATION_KIND_WORDS } from "./notificationKindWords";
 
 const at = (iso: string) => new Date(iso);
 
@@ -124,10 +125,11 @@ describe("the tally (PR D)", () => {
 describe("the decision record", () => {
   const day = at("2026-11-04T12:00:00Z");
 
-  it("names the circle, or the role whose power adopted it, never a person", () => {
-    expect(decisionWords("circle", day, "UTC", "Founder")).toBe("Adopted on 4 Nov after the circle consented");
-    expect(decisionWords("power", day, "UTC", "Founder")).toBe("Adopted on 4 Nov by the founder's power");
-    expect(decisionWords("power", day, "UTC", "Operations Lead")).toBe("Adopted on 4 Nov by the Operations Lead's power");
+  it("names the circle, or the role whose power accepted it, never a person", () => {
+    expect(decisionWords("circle", day, "UTC", "Founder")).toBe("Accepted on 4 November after the circle consented");
+    expect(decisionWords("power", day, "UTC", "Founder")).toBe("Accepted on 4 November by the founder");
+    expect(decisionWords("power", day, "UTC", "Operations Lead")).toBe("Accepted on 4 November by the Operations Lead");
+    expect(decisionWords("power", day, "UTC", null)).toBe("Accepted on 4 November by the power a badge grants");
     expect(powerPhrase(null)).toBe("the power a badge grants");
   });
 
@@ -178,6 +180,14 @@ describe("which nudge is due", () => {
   });
 });
 
+describe("a nudge read after the season has begun", () => {
+  it("names no season in its text or in its line in the bell: its title says which, and 'next season' under 'this season' says both", () => {
+    const bell = Object.entries(NOTIFICATION_KIND_WORDS).filter(([kind]) => /^role_proposal_(window_open|review_due|window_closing)$/.test(kind)).map(([, w]) => w.blurb);
+    expect(bell).toHaveLength(3);
+    for (const said of [...Object.values(NUDGE_WORDS.body), ...bell]) expect(said).not.toMatch(/next season/i);
+  });
+});
+
 describe("the banner's payload", () => {
   it("is drawn in the contract's own words, and refused when it cannot be read", () => {
     expect(readNudge({ show: true, reason: "window-open", href: "/propose?type=role_application" })).toEqual({
@@ -188,6 +198,8 @@ describe("the banner's payload", () => {
       href: "/propose?type=role_application",
       linkWords: NUDGE_WORDS.link,
     });
+    // In the season's first moon, while its planning is open, it is this season's.
+    expect(readNudge({ show: true, reason: "window-open", begun: true, href: "/x" })?.heading).toBe("Propose your roles for this season");
     expect(readNudge({ show: true, reason: "nope", href: "/x" })?.show).toBe(false);
     expect(readNudge({ show: true, reason: "window-open", href: "https://elsewhere.test" })).toBeNull();
     expect(readNudge(null)).toBeNull();

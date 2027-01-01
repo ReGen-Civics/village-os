@@ -89,6 +89,7 @@ describe("a stranger's ballot (R098)", () => {
     tallies: { yesW: 1, noW: 0, abstainW: 0 },
     myVote: { choice: "yes" },
     myWeight: 1,
+    again: { name: "Isadora", roleName: "Steward", sitsUntil: "2027-03-21", endedOn: null, from: "2027-03-21", until: "2027-06-20", gap: false },
     priorAttempts: [{ id: "bal-0", title: "Raise it", outcomeNote: "Isadora withdrew it" }],
   };
 
@@ -105,6 +106,7 @@ describe("a stranger's ballot (R098)", () => {
     expect(s.objectionsFiled).toBe(1);
     expect(s.docMarkdown).toBe("");
     expect(s.subjectRef).toBe("");
+    expect(s.again, "the days of somebody asked for again").toBeNull();
     expect(s.purposeAlignment).toBeNull();
     expect(s.outcomeNote).toBeNull();
     expect(s.closedBy).toBeNull();

@@ -4,7 +4,7 @@
  * here and who it is cannot be read, the answer is null, never "nobody", so no page offers them the wrong words.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { forgetEntranceStatusRead } from "@/lib/entranceStatus";
 import { TOKEN_KEY } from "@/lib/gameApi";
 
@@ -80,19 +80,57 @@ describe("who is reading", () => {
 });
 
 describe("signing out with a form open", () => {
-  const reload = vi.fn();
+  /** The page read again, with the address it had at that moment (lib/freshPage.ts). */
+  const readAgain = vi.fn();
   const real = window.location;
   beforeEach(() => {
-    reload.mockClear();
-    Object.defineProperty(window, "location", { configurable: true, value: { ...real, reload } });
+    readAgain.mockClear();
+    window.history.replaceState({}, "", `/propose-a-role?role=r-gate#resume=${"T".repeat(43)}`); // a saved copy's private link
+    const at = () => real.pathname + real.search + real.hash;
+    Object.defineProperty(window, "location", { configurable: true, value: new Proxy({} as Location, { get: (_t, k) => (k === "reload" ? () => readAgain(at()) : (real as any)[k]) }) });
   });
-  afterEach(() => Object.defineProperty(window, "location", { configurable: true, value: real }));
+  afterEach(() => {
+    Object.defineProperty(window, "location", { configurable: true, value: real });
+    window.history.replaceState({}, "", "/");
+  });
 
-  it("reads the page again, so nothing they wrote stays on it", () => {
-    const page = renderHook(({ reader }) => useFreshPageFor(reader), { initialProps: { reader: "" } });
+  it("says so in the very draw they are gone, and reads the page again without the private link in its address", () => {
+    const drawn: boolean[] = [];
+    const page = renderHook(({ reader }) => { drawn.push(useFreshPageFor(reader)); }, { initialProps: { reader: "" } });
     page.rerender({ reader: "ana@example.test" }); // told who it is, a moment after the page opened
-    expect(reload).not.toHaveBeenCalled();
+    expect(readAgain).not.toHaveBeenCalled();
+    expect(drawn).not.toContain(true);
+    drawn.length = 0;
     page.rerender({ reader: "" });
-    expect(reload).toHaveBeenCalledTimes(1);
+    expect(drawn[0]).toBe(true);
+    expect(readAgain.mock.calls).toEqual([["/propose-a-role?role=r-gate"]]);
+    // Until the new page comes this one still draws, and still says so.
+    page.rerender({ reader: "" });
+    expect(drawn).not.toContain(false);
+  });
+
+  it.each(["storage", "pageshow"])("signing out in another tab, or before coming Back to a page put aside, is the same (%s)", (heard) => {
+    window.localStorage.setItem(TOKEN_KEY, "t");
+    const page = renderHook(({ reader }) => useFreshPageFor(reader), { initialProps: { reader: "ana@example.test" } });
+    act(() => void window.dispatchEvent(new Event(heard)));
+    expect(page.result.current).toBe(false); // still signed in: nothing happens
+    window.localStorage.removeItem(TOKEN_KEY);
+    act(() => void window.dispatchEvent(new Event(heard)));
+    expect(page.result.current).toBe(true);
+    expect(readAgain).toHaveBeenCalledTimes(1);
+  });
+
+  it("a visitor with no account is not sent off by it", () => {
+    const page = renderHook(({ reader }) => useFreshPageFor(reader), { initialProps: { reader: "rowan@example.test" } });
+    act(() => void window.dispatchEvent(new Event("pageshow")));
+    expect(page.result.current).toBe(false);
+    expect(readAgain).not.toHaveBeenCalled();
+  });
+
+  it("somebody else signing in over them is the same", () => {
+    const page = renderHook(({ reader }) => useFreshPageFor(reader), { initialProps: { reader: "ana@example.test" } });
+    page.rerender({ reader: "ben@example.test" });
+    expect(page.result.current).toBe(true);
+    expect(readAgain).toHaveBeenCalledTimes(1);
   });
 });

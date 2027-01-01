@@ -4,14 +4,27 @@
  * form offers each reader their own, says how to have the rest back, and gives a way out over words that are not theirs.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { OPEN_WORDS } from "@shared/openProposals";
+import { IKIGAI_KEY } from "@shared/roleDiscover";
 import { draftKey, toDraft, type ApplyDraft } from "@/components/fireflyPath/applyDraft";
 import { SETUP, pressNext } from "@/test/proposeStones";
 
 const auth = vi.hoisted(() => ({ now: { user: null } as { user: { name: string; email: string } | null } }));
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock("@/contexts/AuthContext", () => ({ useOptionalAuth: () => auth.now }));
+/** The browser's own database for files, by the names they are kept under. */
+const db = vi.hoisted(() => ({ kept: new Map<string, { savedAt: number; files: File[]; photo: File | null }>() }));
+vi.mock("@/components/fireflyPath/applyFiles", () => ({
+  readFiles: async (key: string) => db.kept.get(key) ?? null,
+  holdsFiles: async (key: string) => db.kept.has(key),
+  keepFiles: async (key: string, files: File[], photo: File | null) => {
+    if (files.length || photo) db.kept.set(key, { savedAt: Date.now(), files: [...files], photo });
+    else db.kept.delete(key);
+    return true;
+  },
+  forgetFiles: async (keys: string[]) => keys.forEach((k) => db.kept.delete(k)),
+}));
 
 import ProposeARole from "./ProposeARole";
 
@@ -32,13 +45,17 @@ const draft = (over: Partial<ApplyDraft>) =>
   toDraft({ step: 0, reached: 2, knowUs: [], why: "Ana's own words.", name: ANA.name, email: ANA.email, about: { based: "", languages: "", story: "Ana's story" }, selfKnowledge: "", links: [], aim: "", items: [], marks: {}, terms: { answers: {}, commitmentPct: null, payAsk: null }, rampUp: false, practical: { timeZone: "", windows: [], earliestStart: "" }, pieceSuggestions: [], socials: ["https://example.test/ana"], roleName: "Gate Keeper", ...over }, new Date());
 const keep = (id: string, by = "", over: Partial<ApplyDraft> = {}) => window.localStorage.setItem(draftKey(id, "", by), JSON.stringify(draft(over)));
 
+/** The page read again, with the address it had at that moment. */
 const reload = vi.fn();
+/** Another address opened. */
+const assign = vi.fn();
 const real = window.location;
 beforeEach(() => {
   auth.now = { user: null };
   reload.mockClear();
+  assign.mockClear();
   const at = (k: string | symbol) => { const v = (real as any)[k]; return typeof v === "function" ? v.bind(real) : v; };
-  Object.defineProperty(window, "location", { configurable: true, value: new Proxy({} as Location, { get: (_t, k) => (k === "reload" ? reload : at(k)) }) });
+  Object.defineProperty(window, "location", { configurable: true, value: new Proxy({} as Location, { get: (_t, k) => (k === "reload" ? () => reload(real.pathname + real.search + real.hash) : k === "assign" ? assign : at(k)) }) });
   vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(String(url).startsWith("/api/membership-letter") ? { version: "lv-1", title: "", body: "", intent: "", parts: {} } : String(url).startsWith("/api/profile/alignments") ? { alignments: [] } : FORM), { headers: { "content-type": "application/json" } })));
 });
 afterEach(() => {
@@ -46,6 +63,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   Object.defineProperty(window, "location", { configurable: true, value: real });
   window.localStorage.clear();
+  db.kept.clear();
   window.history.pushState({}, "", "/");
 });
 
@@ -58,6 +76,7 @@ const open = async (address: string) => {
 const formFor = async (id: string) => {
   const page = await open(`/propose-a-role?role=${id}`);
   await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
+  await act(async () => {}); // the heading is drawn a moment before what the form opens on
   return page;
 };
 const value = (label: string | RegExp) => (screen.getByLabelText(label) as HTMLInputElement).value;
@@ -103,19 +122,179 @@ describe("another person on the same browser", () => {
     expect(page()).not.toContain(SIGN_IN);
   });
 
-  it("signing out with the form open reads the page again", async () => {
+  it("signing out with the form open leaves nothing of theirs on it: not on the page, not in its address, and no word or file under nobody's name", async () => {
     auth.now = { user: ANA };
-    keep("r-gate", ANA.email);
+    const form = await formFor("r-gate");
+    const write = (why: string) => fireEvent.change(screen.getByLabelText(OPEN_WORDS.whyLabel), { target: { value: why } });
+    write("Ana's own words.");
+    fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [new File(["%PDF-1.7\n"], "ana-cv.pdf", { type: "application/pdf" })] } });
+    const hers = draftKey("r-gate", "", ANA.email);
+    await waitFor(() => expect(db.kept.get(hers)?.files).toHaveLength(1));
+    window.history.replaceState({}, "", `/propose-a-role?role=r-gate#resume=${"T".repeat(43)}`); // a saved copy's private link
+
+    auth.now = { user: null };
+    form.rerender(<ProposeARole />);
+    expect(screen.queryByLabelText(OPEN_WORDS.whyLabel)).toBeNull();
+    expect(reload.mock.calls).toEqual([["/propose-a-role?role=r-gate"]]);
+    // The page runs on until the new one has come, and keeps nothing more.
+    await new Promise((r) => setTimeout(r, 60));
+    const names = () => Object.keys(window.localStorage).filter((k) => k.startsWith("apply-")).sort();
+    expect(names()).toEqual([hers]);
+    expect(Array.from(db.kept.keys())).toEqual([hers]);
+
+    // Whoever comes next finds a blank form, and what they write stays their own.
+    cleanup();
+    await formFor("r-gate");
+    expect([value(OPEN_WORDS.nameLabel), value(OPEN_WORDS.whyLabel)]).toEqual(["", ""]);
+    write("Somebody else's words.");
+    cleanup();
+    await formFor("r-gate");
+    await waitFor(() => expect(value(OPEN_WORDS.whyLabel)).toBe("Somebody else's words."));
+    await new Promise((r) => setTimeout(r, 60));
+    expect(page()).not.toContain("ana-cv.pdf");
+    // And hers are all there when she is back.
+    cleanup();
+    auth.now = { user: ANA };
+    await formFor("r-gate");
+    await waitFor(() => expect(value(OPEN_WORDS.whyLabel)).toBe("Ana's own words."));
+    await waitFor(() => expect(page()).toContain("ana-cv.pdf"));
+  });
+
+  it("begun signed out and only opened again once signed in, it is theirs from then on, and nobody's when they sign out", async () => {
+    keep("r-gate"); // Ana's words and address, written before we knew her
+    auth.now = { user: ANA };
     const form = await formFor("r-gate");
     await waitFor(() => expect(value(OPEN_WORDS.whyLabel)).toBe("Ana's own words."));
     auth.now = { user: null };
     form.rerender(<ProposeARole />);
-    expect(reload).toHaveBeenCalled();
+    cleanup();
+    await formFor("r-gate");
+    expect([value(OPEN_WORDS.nameLabel), value(OPEN_WORDS.whyLabel)]).toEqual(["", ""]);
+    expect(await screen.findByText(SIGN_IN)).toBeTruthy();
+    cleanup();
+    auth.now = { user: ANA };
+    await formFor("r-gate");
+    await waitFor(() => expect(value(OPEN_WORDS.whyLabel)).toBe("Ana's own words."));
+  });
+
+  it("answers ticked on the role draft board fill Why you for the one who ticked them, and for nobody after they sign out; they stay in the browser", async () => {
+    const answers = JSON.stringify({ answers: { love: "growing food", good: "", needs: "", pays: "" }, carry: true });
+    window.localStorage.setItem(IKIGAI_KEY, answers);
+    const whyFor = async (user: typeof ANA | null) => {
+      cleanup();
+      auth.now = { user };
+      const form = await formFor("r-gate");
+      await new Promise((r) => setTimeout(r, 30));
+      return { form, why: value(OPEN_WORDS.whyLabel) };
+    };
+    const hers = await whyFor(ANA);
+    expect(hers.why).toContain("growing food");
+    auth.now = { user: null };
+    hers.form.rerender(<ProposeARole />);
+    expect((await whyFor(null)).why).toBe("");
+    expect((await whyFor(BEN)).why).toBe("");
+    expect((await whyFor(ANA)).why).toContain("growing food");
+    expect(window.localStorage.getItem(IKIGAI_KEY)).toBe(answers);
+  });
+
+  it("the line that says to sign in goes with the words it is about: not for ones past their thirty days", async () => {
+    keep("r-gate", ANA.email, {});
+    const old = JSON.parse(window.localStorage.getItem(draftKey("r-gate", "", ANA.email)) as string);
+    window.localStorage.setItem(draftKey("r-gate", "", ANA.email), JSON.stringify({ ...old, savedAt: new Date(Date.now() - 31 * 86_400_000).toISOString() }));
+    await formFor("r-gate");
+    await new Promise((r) => setTimeout(r, 60));
+    expect(page()).not.toContain(SIGN_IN);
+    // And they leave the browser, not only the page.
+    await waitFor(() => expect(window.localStorage.getItem(draftKey("r-gate", "", ANA.email))).toBeNull());
+  });
+
+  it("forgetting on this device takes the reader's own words and files, and leaves the other person's", async () => {
+    keep("r-gate", ANA.email);
+    keep("r-host", BEN.email, { why: "Ben's own words.", name: BEN.name, email: BEN.email });
+    const [hers, his] = [draftKey("r-gate", "", ANA.email), draftKey("r-host", "", BEN.email)];
+    for (const k of [hers, his]) db.kept.set(k, { savedAt: Date.now(), files: [new File(["x"], "cv.pdf")], photo: null });
+    auth.now = { user: BEN };
+    await formFor("r-host");
+    await waitFor(() => expect(value(OPEN_WORDS.whyLabel)).toBe("Ben's own words."));
+    press("Forget my answers on this device");
+    expect(Object.keys(window.localStorage).filter((k) => k.startsWith("apply-draft"))).toEqual([hers]);
+    await waitFor(() => expect(Array.from(db.kept.keys())).toEqual([hers]));
+  });
+});
+
+describe("words written here before we knew the reader", () => {
+  const SHOW = "Show what was written";
+  const own = draftKey("r-gate", "", ANA.email);
+  const before = (over: Partial<ApplyDraft> = {}) => keep("r-gate", "", { why: "Begun before signing in.", name: "", email: "", roleName: "Gate Keeper", ...over });
+
+  it("are shown when asked for, and the one pressed is theirs from then on, files and all", async () => {
+    before({ attached: ["plan.pdf"] });
+    db.kept.set(draftKey("r-gate", ""), { savedAt: Date.now(), files: [new File(["x"], "plan.pdf")], photo: null });
+    auth.now = { user: ANA };
+    await formFor("r-host");
+    expect(value(OPEN_WORDS.whyLabel)).toBe("");
+    fireEvent.click(await screen.findByRole("button", { name: SHOW }));
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Written here before you signed in"));
+    press(/^Continue: Gate Keeper/);
+    await waitFor(() => expect(assign.mock.calls).toEqual([["/propose-a-role?role=r-gate&early=1"]]));
+    expect(Object.keys(window.localStorage).filter((k) => k.startsWith("apply-draft"))).toEqual([own]);
+    cleanup();
+    await formFor("r-gate");
+    await waitFor(() => expect(value(OPEN_WORDS.whyLabel)).toBe("Begun before signing in."));
+    await waitFor(() => expect(page()).toContain("plan.pdf"));
+    expect(screen.queryByRole("button", { name: SHOW })).toBeNull();
+  });
+
+  it("ask before they take the place of newer words of the reader's own", async () => {
+    before();
+    keep("r-gate", ANA.email, { why: "Newer words." });
+    auth.now = { user: ANA };
+    await open("/propose-a-role");
+    fireEvent.click(await screen.findByRole("button", { name: SHOW }));
+    const ask = "Continue this one, in place of your newer words for this role";
+    press(ask);
+    press("No, keep them");
+    expect(window.localStorage.getItem(own)).toContain("Newer words.");
+    press(ask);
+    press("Yes, continue this one");
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(window.localStorage.getItem(own)).toContain("Begun before signing in.");
+  });
+
+  it("say so when this browser would not keep them under the reader's name, and stay where they are", async () => {
+    before();
+    auth.now = { user: ANA };
+    await formFor("r-host");
+    fireEvent.click(await screen.findByRole("button", { name: SHOW }));
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    press(/^Continue: Gate Keeper/);
+    expect((await screen.findByRole("alert")).textContent).toBe("That did not open. Please try again.");
+    full.mockRestore();
+    expect(assign).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(draftKey("r-gate", ""))).toContain("Begun before signing in.");
+  });
+
+  it("are not offered when they bear the address of somebody else known here, nor to anybody signed out as such", async () => {
+    before({ email: BEN.email });
+    keep("r-host", BEN.email, { email: BEN.email });
+    auth.now = { user: ANA };
+    await formFor("r-gate");
+    await new Promise((r) => setTimeout(r, 60));
+    expect(screen.queryByRole("button", { name: SHOW })).toBeNull();
+    cleanup();
+    window.localStorage.clear();
+    before();
+    auth.now = { user: null };
+    await formFor("r-host");
+    await waitFor(() => expect(value(OPEN_WORDS.whyLabel)).toBe("Begun before signing in."));
+    expect(screen.queryByRole("button", { name: SHOW })).toBeNull();
   });
 });
 
 describe("a way out over words that are not theirs", () => {
-  it("over words brought from another role: asked twice, then both are gone and the page is read again", async () => {
+  it("over words brought from another role: both presses name the proposal that goes, then it is gone and the page is read again", async () => {
     keep("r-gate");
     await formFor("r-host");
     await waitFor(() => expect(value(OPEN_WORDS.whyLabel)).toBe("Ana's own words."));
@@ -123,14 +302,23 @@ describe("a way out over words that are not theirs", () => {
     pressNext();
     fireEvent.change(screen.getByLabelText(OPEN_WORDS.aimLabel), { target: { value: "Greet people." } });
     expect(window.localStorage.getItem(draftKey("r-host", ""))).toContain("Ana's own words.");
-    fireEvent.click(await screen.findByRole("button", { name: "Not yours? Clear them." }));
+    fireEvent.click(await screen.findByRole("button", { name: "Not yours? Remove the proposal for Gate Keeper from this browser" }));
     expect(window.localStorage.getItem(draftKey("r-gate", ""))).not.toBeNull();
-    press("Yes, remove the words, files and photo");
+    press("Yes, remove the proposal for Gate Keeper and empty this page");
     expect(Object.keys(window.localStorage).filter((k) => k.startsWith("apply-"))).toEqual([]);
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
     cleanup();
     await formFor("r-host");
     expect([value(OPEN_WORDS.nameLabel), value(OPEN_WORDS.whyLabel)]).toEqual(["", ""]);
+  });
+
+  it("a reader we know, on words brought from their own other proposal, is not offered to remove it", async () => {
+    keep("r-gate", ANA.email);
+    auth.now = { user: ANA };
+    await formFor("r-host");
+    await waitFor(() => expect(value(OPEN_WORDS.whyLabel)).toBe("Ana's own words."));
+    expect(await screen.findByText(/That proposal is still saved as you left it/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Not yours/ })).toBeNull();
   });
 
   it("on the card over the open roles: asked twice, that one goes, the others stay, and the cursor is on the line that says so", async () => {

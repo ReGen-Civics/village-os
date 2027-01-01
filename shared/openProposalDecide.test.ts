@@ -14,7 +14,7 @@ import {
   whyNotSent,
 } from "./openProposalDecide";
 import { readWaiting } from "./waitingOnYou";
-import { agreedTerms, seatCountLine, SEAT_OPENS_WORDS, ADOPT_MORE, roleStartsOn } from "./openProposalDecide";
+import { agreedTerms, seatCountLine, SEAT_OPENS_WORDS, ADOPT_MORE, roleStartsOn, decidingRoleId, standsOf } from "./openProposalDecide";
 import { LANGUAGES } from "./applicantWords";
 import { withAgreedWords } from "./termsWords";
 import { NOT_SET, settingsWords } from "./seatSettings";
@@ -161,5 +161,15 @@ describe("the adoption letters say true days (verify B153, 11 Nov 2026)", () => 
   it("the conversation's subject says what we want, in our own voice", () => {
     expect(applicantUpdate("conversation", { firstName: "Ana", village: "V", roleNames: ["Cook"], replyMoons: 3 }).title).toBe("Let's talk");
     expect(applicantUpdate("conversation", { firstName: "Ana", village: "V", roleNames: ["Cook"], replyMoons: 3, lang: "es" }).title).toBe("Conversemos");
+  });
+});
+
+describe("where a proposal stands, by key, for a page to say in its reader's language (23 Dec 2026)", () => {
+  it("follows the row's status, then our review's answer", () => {
+    expect([standsOf("confirmed", "review"), standsOf("confirmed", "invited"), standsOf("confirmed", "invited", true), standsOf("confirmed", null)]).toEqual(["in_review", "invited", "with_circle", "waiting"]);
+    expect([standsOf("adopted", "invited"), standsOf("withdrawn", "review"), standsOf("declined", "not_invited"), standsOf("declined", "invited")]).toEqual(["accepted", "withdrawn", "not_invited", "declined"]);
+  });
+  it("names the role a decision was made through, and nobody for a badge or an old record", () => {
+    expect(["org.seat@steward-circle", "org.onboarding_role@welcome", "org.seat@badge", "", null, "org.seat"].map(decidingRoleId)).toEqual(["steward-circle", "welcome", null, null, null, null]);
   });
 });

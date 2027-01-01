@@ -93,14 +93,13 @@ export const KEPT_BY_TYPE: Readonly<Record<string, readonly string[]>> = {
   "investor-doc-request": ["documentsSent", "emailed", "accredited"],
 };
 
-/** Whether this row is the member's: on their account, or sent signed out under their address. */
-export function isTheirSubmission(row: any, who: { userId: string; emailKey: string }): boolean {
+/** Whether this row is the member's: on their account, or sent signed out under an address of theirs. */
+export function isTheirSubmission(row: any, who: { userId: string; emailKeys: readonly string[] }): boolean {
   if (!row || typeof row !== "object") return false;
   if (row.userId === who.userId) return true;
   if (row.userId) return false;
-  if (!who.emailKey) return false;
   const email = row.data && typeof row.data === "object" ? row.data.email : null;
-  return typeof email === "string" && emailKeyOf(email) === who.emailKey;
+  return typeof email === "string" && email.trim() !== "" && who.emailKeys.includes(emailKeyOf(email));
 }
 
 /** Nothing to take: a value that was never filled in reads the same afterwards. */
@@ -229,7 +228,7 @@ export function attachmentFilesOnlyTheyName(rows: readonly any[], theirs: readon
 export async function forgetSubmissionWords(
   pool: Pool,
   submissionsRepo: { all(): unknown[]; replaceAll(rows: unknown[]): Promise<unknown> },
-  who: { userId: string; emailKey: string; knownAs?: readonly string[] },
+  who: { userId: string; emailKeys: readonly string[]; knownAs?: readonly string[] },
   takeFile: (fileName: string) => void,
 ): Promise<{ rows: number; alerts: number; files: number }> {
   const rows = submissionsRepo.all() as any[];

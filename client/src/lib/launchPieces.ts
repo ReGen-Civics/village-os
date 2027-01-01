@@ -33,8 +33,16 @@ export const LAUNCH_PIECE_FILES = [
  * vite.config.ts), with the group 8 KB larger: no saving. So the rule is the five.
  */
 
-/** Whether a module id is one of the five. */
+/**
+ * AND THE LIST THE LAUNCH VOTE CARRIES, what people gave before the Game began (24 Dec 2026): the list on the vote's own
+ * page, its words, the way it is asked for, and the first row of a line. A founder's vote page, the old launch page and
+ * the road's stone share them, all through a lazy import. Left alone, whatever two of them import would join "smallui",
+ * and so sit on the first view of most member pages (1.7 KB of real bytes, measured), for people who never see the list.
+ */
+export const LAUNCH_LIST_FILES = ["road/LaunchListOnVote.tsx", "road/launchListWords.ts", "road/contributionCalls.tsx", "road/WhoAndAmount.tsx"] as const;
+
+/** Whether a module id is one of the five, or of the launch vote's list. */
 export function isLaunchPiece(id: string): boolean {
   const file = id.split("?")[0].replace(/\\/g, "/");
-  return LAUNCH_PIECE_FILES.some((f) => file.endsWith(`/client/src/components/${f}`));
+  return [...LAUNCH_PIECE_FILES, ...LAUNCH_LIST_FILES].some((f) => file.endsWith(`/client/src/components/${f}`));
 }

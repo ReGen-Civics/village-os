@@ -30,8 +30,7 @@ export async function measureTapTargets(page, exempt = TAP_EXEMPT) {
     async ({ exempt, MIN }) => {
       const CONTROL = "button, a[href], select, summary, input[type=checkbox], input[type=radio], [role=button], [role=checkbox], [role=radio], [role=switch], [role=tab]";
       const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-      // Two drawn frames, so a scroll has landed, or a quarter of a second, whichever is first. The frames alone were the
-      // one wait in here with no end, and two rehearsals stood still in the member's walk until their time ran out (23 Dec 2026).
+      // Two drawn frames, so a scroll has landed, or a quarter of a second, whichever is first: nothing in here waits for ever.
       const frames = () => Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), pause(250)]);
       const has = (r, x, y) => x > r.left && x < r.right && y > r.top && y < r.bottom;
 
@@ -112,6 +111,8 @@ export async function measureTapTargets(page, exempt = TAP_EXEMPT) {
           await pause(700);
           m = measure(el);
         }
+        // A message that closed by itself meanwhile: there is nothing left to press.
+        if (!el.isConnected) continue;
         const lacks = ["width", "height"].filter((side) => m[side] < MIN - 0.5).map((side) => `${Math.round(m[side])}px of ${side}`);
         const finger = m.by === undefined ? `only ${lacks.join(" and ")}` : `nothing: it lies under ${m.by ? name(m.by) : "the edge of the screen"}`;
         if (short()) small.push({ what: name(el), drawn: `${Math.round(m.drawn.width)}x${Math.round(m.drawn.height)}`, finger });
@@ -146,7 +147,9 @@ const RULER_PAGE = `<!doctype html><meta name="viewport" content="width=device-w
 <select style="height:35px;width:130px"><option>choice</option></select><div class="gap"></div>
 <button style="height:44px">tall enough</button><div class="gap"></div>
 <button style="height:43px">one short</button><div class="gap"></div>
-<details><summary style="height:44px">a closed panel</summary><button>shut away</button></details><div class="gap"></div>`;
+<details><summary style="height:44px">a closed panel</summary><button>shut away</button></details><div style="height:3000px"></div>
+<button id="leaves">leaves as it is looked at</button>
+<script>{ const b = document.getElementById("leaves"); new IntersectionObserver((s) => s.some((e) => e.isIntersecting) && setTimeout(() => b.remove(), 300)).observe(b); }</script>`;
 
 export async function checkTheRuler(browser, phone) {
   const ctx = await browser.newContext(phone);
@@ -157,7 +160,7 @@ export async function checkTheRuler(browser, phone) {
     const found = small.map((t) => t.what.replace(/^\w+ "|"$/g, ""));
     // "upper" has a 44px box of its own, and "lower" lies over the foot of it.
     const want = ["bare", "clipped", "bare radio", "alone in a list", "upper", "choice", "one short"];
-    if (JSON.stringify(found) !== JSON.stringify(want) || measured !== 13) {
+    if (JSON.stringify(found) !== JSON.stringify(want) || measured !== 14) {
       throw new Error(`the tap target ruler is wrong: of ${measured} controls it calls ${JSON.stringify(found)} small, and should call ${JSON.stringify(want)}`);
     }
   } finally {

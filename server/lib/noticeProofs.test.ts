@@ -1,3 +1,4 @@
+import { LETTER_LOST_WORDS } from "../../shared/confirmationLetter";
 import { describe, expect, it } from "vitest";
 import { NOTICE_KEYS, type NoticeKey } from "../../shared/noticeKeys";
 import { NOTICE_KEY_MESSAGES } from "../../shared/noticeKeyMessages";
@@ -113,6 +114,10 @@ const MAKE: Record<string, { params: Record<string, Sample>; title: string; body
   "application.referencesInNoRole": { params: {}, title: ONBOARDING_NOTICES.referencesIn([]) },
   "application.conversationNotes": { params: { roles: ROLES }, title: NOTES_NOTICES.title(ROLES), body: NOTES_NOTICES.body },
   "application.conversationNotesNoRole": { params: {}, title: NOTES_NOTICES.title([]), body: NOTES_NOTICES.body },
+  "application.keptConfirmBounced": { params: { roles: ROLES }, title: LETTER_LOST_WORDS.title(false, ROLES), body: LETTER_LOST_WORDS.keptBody },
+  "application.keptConfirmSpam": { params: { roles: ROLES }, title: LETTER_LOST_WORDS.title(true, ROLES), body: LETTER_LOST_WORDS.keptBody },
+  "application.unseenConfirmBounced": { params: { roles: ROLES }, title: LETTER_LOST_WORDS.title(false, ROLES), body: LETTER_LOST_WORDS.unseenBody },
+  "application.unseenConfirmSpam": { params: { roles: ROLES }, title: LETTER_LOST_WORDS.title(true, ROLES), body: LETTER_LOST_WORDS.unseenBody },
   "application.arrived": { params: { roles: ROLES }, title: REVIEW_WORDS.arrived(ROLES), body: REVIEW_WORDS.consentWaitsForInterviews },
   "consent.ask": { params: { title: T, circleName: "The Gate circle", closes: CLOSES }, title: CONSENT_COPY.askTitle(T), body: CONSENT_COPY.askBody("The Gate circle", CLOSES) },
   "consent.askAgain": { params: { title: T, circleName: "The Gate circle", closes: CLOSES }, title: CONSENT_COPY.againTitle(T), body: CONSENT_COPY.askBody("The Gate circle", CLOSES) },

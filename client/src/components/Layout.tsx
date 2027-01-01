@@ -16,6 +16,7 @@ import { anyTreasuryDoor, useTreasuryDoors } from "@/components/treasury/useTrea
 import { altOr, useGameConfig } from "@/lib/gameApi";
 import { isGroup, navMenuId, navWord, ownWord, platformWords, type NavLink, type NavGroup } from "@/config/nav";
 import { currentFor, litFor } from "@/config/navBearings";
+import { isGuestRoute } from "@/config/mobileNav";
 import { usePlacedMenu, useVillageMenu } from "@/hooks/useVillageMenu";
 import { useSiteMenuWords } from "@/hooks/useSiteMenuWords";
 import { useTokenName } from "@/hooks/useTokenNames";
@@ -54,9 +55,15 @@ interface LayoutProps {
    * 26 Nov 2026: "Header is following me on mobile"). A wide screen keeps it sticky.
    */
   headerScrollsOnPhone?: boolean;
+  /**
+   * The portal entrance is the page (pages/Entrance.tsx): the phone's tab bar and the path strip are not drawn,
+   * because every place they offer leads back to the same form, and on a short phone the bar covered the first
+   * screen's one door (the visitor audit, 27 Dec 2026). The bar's band is given back to the page with it.
+   */
+  atEntrance?: boolean;
 }
 
-export default function Layout({ children, headerScrollsOnPhone = false }: LayoutProps) {
+export default function Layout({ children, headerScrollsOnPhone = false, atEntrance = false }: LayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pathsOpen, setPathsOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -64,8 +71,9 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
   const [openMobileGroup, setOpenMobileGroup] = useState<string | null>(null);
   const accountRef = useRef<HTMLDivElement>(null);
   const [location] = useLocation();
-  const bare = isBareRoute(location);
   const { user, token, logout, loading: authLoading } = useAuth();
+  const forGuest = isGuestRoute(location, !!user); // an invited guest with no account meets no member's bar
+  const bare = isBareRoute(location) || forGuest;
   const visitor = useVerifiedVisitor(!!user); // a visitor with a profile, and no member account
   const { t, i18n } = useLingui();
   // Named, so the catalog reads "Your account, {firstName}" and not "{0}".
@@ -247,7 +255,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
 
   return (
     <MenuFolderNames.Provider value={menu.folders}><MenuFirefly.Provider value={firefly}><MenuWaitingFor.Provider value={waitingFor}>
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen" style={atEntrance ? ({ "--tabbar-h": "0px" } as React.CSSProperties) : undefined}>
       {/*
        * Skip link. Measured before it existed: 40 to 63 focus stops between the
        * first Tab and the page content, on every route, because the header nav
@@ -273,7 +281,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
       {/* The class stays one literal: designConsistency.test.ts reads it as the site header's known position. On a
           phone, `data-header-scrolls-on-phone` lets the header scroll away (index.css). */}
       <header className="sticky top-0 z-50 print:hidden" data-header-scrolls-on-phone={headerScrollsOnPhone ? "" : undefined}>
-      <nav className="bg-teal-deep text-white shadow-lg">
+      <nav className="bg-teal-deep text-white shadow-lg" aria-label={t({ message: "Main", context: "site header: the navigation's name, read aloud" })}>
         <div className="container py-4 flex items-center justify-between">
           {/* One anchor, not two. wouter's Link renders the <a> itself, so a
               nested <a> is invalid markup: the browser closes the outer one
@@ -467,7 +475,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
               two doors can never show different menus, and a visitor with no More tab still has one. */}
           <div className="lg:hidden flex items-center gap-1 min-[360px]:gap-2 text-white">
             <SearchSlot place="phone" /><span className="hidden md:contents"><ThemeSwitch /><LanguagePicker villageDefault={cfg?.defaultLocale ?? null} /></span>
-            <button
+            {forGuest ? null : <button
               type="button"
               onClick={() => { setMobileMenuOpen(false); setPathsOpen(true); }}
               aria-haspopup="dialog"
@@ -476,7 +484,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
               className="md:hidden inline-flex min-h-11 items-center rounded-full border border-white/40 px-4 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
             >
               <Trans context="site header: the phone's Paths button">Paths</Trans>
-            </button>
+            </button>}
             {user && <Suspense fallback={<span aria-hidden="true" className="inline-block size-9 pointer-coarse:size-11 pointer-coarse:-m-1 max-md:size-11 max-md:-m-1" />}><NotificationBell memberId={user.id} /></Suspense>}
             {/* Icon-only, so it needs a spoken name and a state. On a phone it opens More's sheet (MoreSheet). */}
             <button
@@ -624,7 +632,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
       {/* Main Content */}
       {/* R47: the Trail, a member's one next step, on every page. */}
       {/* The site's chrome stays off paper (calendar/print.css): the header and footer here, the path strip too. */}
-      <div className="contents print:hidden"><NextStepTrail /></div>
+      {!atEntrance && <div className="contents print:hidden"><NextStepTrail /></div>}
       {/* The shortcuts button floats over the page's bottom-right corner on a
           phone. The page ends with room for it, so it never sits on the last
           words (go-live pass, M4). Founding pages draw no button (MobileFab). */}
@@ -935,9 +943,9 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
           out here a second time, one border-width short of the truth, and a
           change to the bar's height would not have reached it. It is dropped
           entirely on the routes that render no bar. */}
-      {!bare && <div aria-hidden="true" style={{ height: "var(--tabbar-h)" }} />}
+      {!bare && !atEntrance && <div aria-hidden="true" style={{ height: "var(--tabbar-h)" }} />}
 
-      <MobileTabBar inMenu={!!lit} />
+      {!atEntrance && <MobileTabBar inMenu={!!lit} />}
       {pathsOpen && <Suspense fallback={null}><PathsSheet onClose={() => setPathsOpen(false)} /></Suspense>}
       {mobileMenuOpen && <Suspense fallback={null}><MoreSheet entries={navEntries} itemsOf={groupItems} account={accountItems} onClose={() => setMobileMenuOpen(false)} villageDefault={cfg?.defaultLocale ?? null} lit={lit} /></Suspense>}
       <Suspense fallback={null}><MobileFab /></Suspense>

@@ -83,19 +83,22 @@ import { asksFor } from "../repos/roleProposals";
 import { inTransaction } from "../repos/liveSessions";
 import { readApplication as readSeatApplication } from "../repos/seatApplications";
 import { applicationHref } from "../../shared/seatApplications";
-import { finalCallHolders, isApplicant, openAfterShortlist, reviewOpensAt, stepBookingOf, tellBookingAfterShortlist, openConsentRound, scorecardHref, scorecardsFor, statusOf, tellInterviewers, type ReviewDeps, type ScorecardView } from "./applicationReview";
+import { finalCallHolders, isApplicant, openAfterShortlist, stepBookingOf, tellBookingAfterShortlist, openConsentRound, scorecardHref, scorecardsFor, statusOf, tellInterviewers, type ReviewDeps, type ScorecardView } from "./applicationReview";
 import { applicantOffer } from "./counterOffer";
 import { BOOKED_WORDS, readBookedAt } from "../../shared/callBooked";
 import { civilDateKey } from "../../shared/lunar";
 import { wordsIn } from "../../shared/applicantWords";
 import { parseRoleShortLabels } from "../../shared/roleShortLabel";
-import { ALL_HANDS_VARIABLES, START_RULE_WORDS, startOf, weekdayIndex, weekdayName, weekdayOfIso } from "../../shared/startDay";
+import { ALL_HANDS_VARIABLES, startOf, weekdayIndex, weekdayName, weekdayOfIso } from "../../shared/startDay";
+import { oneOfEs, TRACK_SAYS, type TrackLang } from "../../shared/trackSays";
 import { numberVar, stringVar } from "./variables";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { applicationDeciders, isOnboardingPerson } from "./onboardingRole";
 import { AGENT_TRANSCRIPT_NAME, agentNoteAuditText, agentNoteHeader, AGENT_NOTES_WORDS, readAgentNoteBody, type AgentConversations, type AgentNoteKind } from "../../shared/agentNotes";
 import { writeNoteFile } from "./conversationNoteFiles";
+import { servedText } from "../../shared/wholeCall";
 import { recordEvent } from "./events";
+import { askOnce, fewAtOnce, oneRead } from "./oneRead";
 
 type Db = Pool | PoolConnection;
 
@@ -581,10 +584,12 @@ export interface Walkthrough {
  * interviews on it: they get the same 404 as a stranger. The applicant always
  * gets null.
  */
-export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: string, opts: { guide?: boolean; interviewer?: boolean; peek?: boolean } = {}): Promise<Walkthrough | null> {
+export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: string, opts: { guide?: boolean; interviewer?: boolean; peek?: boolean; /** The reader's language, for who acts next and what happens next (shared/trackSays.ts). */ lang?: TrackLang; /** Every word of a long note, for a reader that is not a page (server/lib/guideComments.ts). */ wholeNotes?: boolean } = {}): Promise<Walkthrough | null> {
   // `peek` ("My next steps", `nextStepsFor`): the stage and the reader's acts alone. It never marks the application read,
   // so the page's "changed since you last read" stays true, and it skips the notes, guide and versions nobody shows there.
   const peek = !!opts.peek;
+  const lang = opts.lang ?? "en";
+  const says = TRACK_SAYS[lang];
   const pool = deps.getPool();
   const steps = await review.stepsOf(pool, ref);
   // A member's own application walks only its references here, and only when it asks for them: a first long-term
@@ -608,15 +613,16 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
   const finalRole = stringVar(FINAL_CALL_ROLE_VARIABLE).trim();
   const welcomeRole = stringVar("org.onboarding_role").trim();
   const names = await review.roleNamesById(pool, [followRole, finalRole, welcomeRole, ...stored.map((r) => r.ownerRoleId), ...interviews.map((i) => i.roleId)].filter(Boolean));
-  const facts = member ? null : await factsFrom(pool, ref, steps, interviews, stored.map((r) => ({ followedUp: !!r.followedUpAt })), { now: deps.now(), names });
+  const facts = member ? null : await factsFrom(pool, ref, steps, interviews, stored.map((r) => ({ followedUp: !!r.followedUpAt })), { now: deps.now(), names, opens: await windowOf(pool, ref) });
   const shortlist = member ? null : shortlistOf(steps);
   const welcomeName = welcomeRole ? (names.get(welcomeRole) ?? null) : null;
-  const placing = await placingRolesWords(pool, welcomeName);
+  const placing = await placingRolesWords(pool, welcomeName, lang);
   const track = member
-    ? memberTrackOf({ decided: member.decided, refsAsked: steps.some((x) => x.kind === "refs_asked"), refsGiven: steps.some((x) => x.kind === "refs_given"), references: stored.map((r) => ({ followedUp: !!r.followedUpAt })) }, placing)
+    ? memberTrackOf({ decided: member.decided, refsAsked: steps.some((x) => x.kind === "refs_asked"), refsGiven: steps.some((x) => x.kind === "refs_given"), references: stored.map((r) => ({ followedUp: !!r.followedUpAt })) }, placing, lang)
     : trackOf(
     facts!,
     { welcome: welcomeName, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool), placing },
+    lang,
   );
   // Start (ruling 8): the day they start, and which rule chose it, for the team.
   if (!member && how === "adopted" && decidedStep && track.now === "start" && interviews.length > 0) {
@@ -624,14 +630,14 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
     const accepted = civilDateKey(decidedStep.at, deps.calendar().timezone || "UTC");
     // The same rule the seat and the letter read (shared/startDay.ts): this track is the conversation flow's.
     const start = startOf({ acceptedIso: accepted, weekday, seasonStarts: deps.calendar().seasons.map((x) => String(x.startsOn ?? "")), startNow: await proposals.startNowOf(pool, ref) });
-    const day = weekdayName(weekday, "en");
+    const day = weekdayName(weekday, lang);
     // The date in words and the buddy by first name (QA round 5).
     const chosen = await proposals.buddyOf(pool, ref);
     const buddyId = chosen ?? (welcomeRole ? (await review.liveHoldersOfRole(pool, welcomeRole))[0] ?? null : null);
     const buddy: any = buddyId ? await deps.members.byId(buddyId) : null;
     const buddyName = String(buddy?.name ?? "").trim().split(/\s+/)[0] || null;
     // The weekday is the date's own, never the all-hands setting's (round 3: "Monday 28 November", a Saturday).
-    track.next = `${track.next} They start ${weekdayName(weekdayOfIso(start.iso), "en")} ${wordsIn("en").day(start.iso)}: ${START_RULE_WORDS[start.rule](day)}.${buddyName ? ` Their buddy is ${buddyName}.` : ""}`;
+    track.next = `${track.next} ${says.theyStart(weekdayName(weekdayOfIso(start.iso), lang), wordsIn(lang).day(start.iso), says.startRule[start.rule](day), buddyName)}`;
   }
 
   const readsAll = s.guide || mayReadReference({ ...referenceReader(s), isApplicant: false });
@@ -707,10 +713,10 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
       mayClaim: open && mayClaimReference(referenceReader(s)),
     },
     roles: mayAssign ? await review.activeRoles(pool) : [],
-    members: s.holdsPower && !s.recused && open ? await review.membersHoldingRoles(pool) : [],
+    members: !peek && s.holdsPower && !s.recused && open ? await review.membersHoldingRoles(pool) : [],
     scorecards,
     guide: peek ? null : await guideFor(deps, ref, s, viewerId),
-    conversations: peek ? [] : await conversationNotesFor(deps, ref, s, viewerId, interviews),
+    conversations: peek ? [] : await conversationNotesFor(deps, ref, s, viewerId, interviews, !!opts.wholeNotes),
     reflections: peek ? [] : await reflectionsFor(deps, ref, s, interviews),
     ...(peek ? { proposalVersions: [], proposalNow: null } : await versionsView(deps, ref, s.isReviewer || s.isFinalCall || s.guide)),
     ...(await editsView(deps, ref, viewerId, !peek && (s.isReviewer || s.isFinalCall || s.guide))),
@@ -743,8 +749,8 @@ async function claimsWaitOn(pool: Pool, s: Standing, stored: readonly repo.Store
  * permission group carrying `org.seat`, then the welcoming role, which takes an application through its steps beside
  * them (`applicationDeciders`). "Operations or Stewards". Null when no role can be named.
  */
-export async function placingRolesWords(pool: Pool, welcome: string | null): Promise<string | null> {
-  return placingWords(rolesCarryingCapability(await review.permissionGroups(pool), "org.seat").map((r) => r.name), welcome);
+export async function placingRolesWords(pool: Pool, welcome: string | null, lang?: TrackLang): Promise<string | null> {
+  return placingWords(rolesCarryingCapability(await review.permissionGroups(pool), "org.seat").map((r) => r.name), welcome, lang);
 }
 
 /**
@@ -752,17 +758,20 @@ export async function placingRolesWords(pool: Pool, welcome: string | null): Pro
  * carry the power (rehearsal village, finding 12, 10 Dec 2026). It read "Founders Circle, Steward Circle or Human
  * Operations & Onboarding Lead Steward", generic circles before the one role that acts.
  */
-export function placingWords(carrying: readonly string[], welcome: string | null): string | null {
+export function placingWords(carrying: readonly string[], welcome: string | null, lang: TrackLang = "en"): string | null {
   const names = Array.from(new Set([welcome?.trim() ?? "", ...carrying.map((n) => n.trim())].filter(Boolean)));
   if (!names.length) return null;
-  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
+  if (names.length === 1) return names[0];
+  return lang === "es" ? oneOfEs(names) : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
 }
 
 export interface BoardStage extends Omit<Track, "stages"> {
   /** The time said for the call of the conversation in play (ISO), or null. */
   callAt: string | null;
-  /** When its role's review window opens (ISO), while that is still to come; null otherwise. */
-  opensAt: string | null;
+  /** When its role's review window opens, or opened (ISO); null when no role of it sets a deadline. */
+  opens: string | null;
+  /** How many conversations it has: with none, our review's yes sends it to the circle. */
+  talks: number;
   /** Moved to Agreement offline and not moved back (the board offers the way back; shared/gateBoard.ts), and from where. */
   jumped: boolean;
   jumpedFrom: TrackStage | null;
@@ -785,14 +794,17 @@ export async function stagesOf(deps: Pick<ReviewDeps, "getPool" | "now">, refs: 
   const welcomeName = welcomeRole ? (names.get(welcomeRole) ?? null) : null;
   const roles = { welcome: welcomeName, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool), placing: await placingRolesWords(pool, welcomeName) };
   for (const { ref, steps, interviews } of read) {
-    const facts = await factsFrom(pool, ref, steps, interviews, follow.get(ref) ?? [], { now: deps.now(), names });
-    const { stages: _stages, ...t } = trackOf(facts, roles);
+    const opens = await windowOf(pool, ref);
+    const { stages: _stages, ...t } = trackOf(await factsFrom(pool, ref, steps, interviews, follow.get(ref) ?? [], { now: deps.now(), names, opens }), roles);
     const jumped = jumpedToOf(steps) !== null && !steps.some((x) => x.kind === "decided");
     const call = t.turn ? interviews.find((i) => i.state === "open")?.bookedAt : null;
-    out.set(ref, { ...t, callAt: call ? call.toISOString() : null, opensAt: facts.opensAt ? new Date(facts.opensAt).toISOString() : null, jumped, jumpedFrom: jumped ? jumpedFromOf(steps) : null });
+    out.set(ref, { ...t, callAt: call ? call.toISOString() : null, opens: opens ? opens.toISOString() : null, talks: interviews.length, jumped, jumpedFrom: jumped ? jumpedFromOf(steps) : null });
   }
   return out;
 }
+
+/** The day the review window of an application's role opens, or opened (ruling 17); null when no role of it sets a deadline. */
+const windowOf = async (pool: Pool, ref: string): Promise<Date | null> => review.reviewWindowOpensAt(await review.applicationDeadline(pool, ref).catch(() => null));
 
 /**
  * THE TRACK'S FACTS FROM WHAT IS STORED, read in one place for the team's walkthrough, the Gate's board and the
@@ -806,7 +818,7 @@ async function factsFrom(
   steps: readonly review.StoredStep[],
   interviews: readonly review.StoredInterview[],
   references: TrackFacts["references"],
-  team?: { now: Date; names: ReadonlyMap<string, string> },
+  team?: { now: Date; names: ReadonlyMap<string, string>; opens: Date | null },
 ): Promise<TrackFacts> {
   const has = (kind: string) => steps.some((x) => x.kind === kind);
   const decidedStep = steps.find((x) => x.kind === "decided");
@@ -825,7 +837,7 @@ async function factsFrom(
     jumpedTo: jumpedToOf(steps),
   };
   if (!team || facts.decided) return facts;
-  facts.opensAt = (await reviewOpensAt(pool, ref, team.now))?.getTime() ?? null;
+  facts.opensAt = team.opens && team.opens.getTime() > team.now.getTime() ? team.opens.getTime() : null;
   // Nothing is booked before a person's yes (`mayBookOf`), so until then an open conversation is nobody's turn.
   const open = interviews.findIndex((i) => i.state === "open");
   if (open >= 0 && mayBookOf(steps)) {
@@ -841,22 +853,34 @@ async function factsFrom(
   return facts;
 }
 
+/** Half the pool's connections, so the rest of the site keeps the other half while this list is worked out. */
+const PROPOSALS_AT_ONCE = 4;
+
 /**
  * MY NEXT STEPS (14 Dec 2026): every open application this reader does something next on, the acts, and which of them are
  * due now, read through the walkthrough's own rules (`walkthroughFor`, peeking: nothing is marked read). The Gate's
  * board counts "your move" from the same rows, so the two never disagree. Open proposals still in review only;
  * a member's own first-role application keeps its own page. Ordered by stage, then by the day it came in. A first name,
  * the roles and the stage: never a note, a score, a contact or a reference.
+ *
+ * The Gate draws nothing before this answer, so it is one answer for the whole list: what is the same for every
+ * proposal is asked once (server/lib/oneRead.ts), and a few proposals are worked through at a time.
  */
 export async function nextStepsFor(deps: ReviewDeps, viewerId: string): Promise<MyNextStepsRow[]> {
-  const pool = deps.getPool();
+  const pool = oneRead(deps.getPool());
+  const once: ReviewDeps = {
+    ...deps,
+    getPool: () => pool,
+    liveHoldersOf: askOnce((power) => deps.liveHoldersOf(power)),
+    members: Object.create(deps.members, { byId: { value: askOnce((id) => deps.members.byId(id)) } }),
+  };
   const open = await proposals.listOpenProposals(pool, ["confirmed"]);
-  const rows: Array<MyNextStepsRow & { at: number }> = [];
-  for (const p of open) {
-    const w = await walkthroughFor(deps, p.id, viewerId, { peek: true }).catch(() => null);
-    if (!w || !(w.yourSteps.length || w.waiting.length)) continue;
-    rows.push({ ref: p.id, firstName: String(p.name ?? "").trim().split(/\s+/)[0] ?? "", roles: await roleNamesOfApplication(pool, p.id), stage: w.track.now, acts: w.yourSteps, waiting: w.waiting, waits: w.track.waits, turn: w.track.turn, scoreRole: w.scoreRole, at: p.confirmedAt ? new Date(p.confirmedAt).getTime() : 0 });
-  }
+  const read = await fewAtOnce(open, PROPOSALS_AT_ONCE, async (p): Promise<(MyNextStepsRow & { at: number }) | null> => {
+    const w = await walkthroughFor(once, p.id, viewerId, { peek: true }).catch(() => null);
+    if (!w || !(w.yourSteps.length || w.waiting.length)) return null;
+    return { ref: p.id, firstName: String(p.name ?? "").trim().split(/\s+/)[0] ?? "", roles: await roleNamesOfApplication(pool, p.id), stage: w.track.now, acts: w.yourSteps, waiting: w.waiting, waits: w.track.waits, turn: w.track.turn, scoreRole: w.scoreRole, at: p.confirmedAt ? new Date(p.confirmedAt).getTime() : 0 };
+  });
+  const rows = read.filter((r): r is NonNullable<typeof r> => r !== null);
   rows.sort((a, b) => TRACK.indexOf(a.stage as TrackStage) - TRACK.indexOf(b.stage as TrackStage) || a.at - b.at);
   return rows.map(({ at: _at, ...r }) => r);
 }
@@ -873,6 +897,9 @@ export const notesHref = (ref: string): string => walkthroughHref(ref).replace(/
 
 /** The file door for one note: it asks who the reader is again on every read. */
 export const noteFileHref = (ref: string, id: number): string => `/api/governance/applications/${encodeURIComponent(ref)}/conversation-notes/${id}/file`;
+
+/** The words door for one long note (shared/wholeCall.ts): the whole of it, asked who the reader is again as a file is. */
+export const noteTextHref = (ref: string, id: number): string => `/api/governance/applications/${encodeURIComponent(ref)}/conversation-notes/${id}/text`;
 
 /** Whether this viewer holds the role of a conversation that comes after this one (the reflections' rule). */
 function holdsLaterRole(s: Standing, interview: review.StoredInterview, interviews: readonly review.StoredInterview[]): boolean {
@@ -905,14 +932,17 @@ async function reflectionsFor(deps: ReviewDeps, ref: string, s: Standing, interv
   return out;
 }
 
-/** Each conversation this viewer may read, with its notes, oldest first. Never for the applicant or anyone who stepped out. */
-async function conversationNotesFor(deps: ReviewDeps, ref: string, s: Standing, viewerId: string, interviews: review.StoredInterview[]): Promise<ConversationNotesView[]> {
+/**
+ * Each conversation this viewer may read, with its notes, oldest first. Never for the applicant or anyone who stepped
+ * out. A long note goes as its opening and its length, so three whole calls keep the page small; `whole` sends it all.
+ */
+async function conversationNotesFor(deps: ReviewDeps, ref: string, s: Standing, viewerId: string, interviews: review.StoredInterview[], whole: boolean): Promise<ConversationNotesView[]> {
   if (s.isApplicant || s.recused) return [];
   // The welcome guide reads every conversation's notes, and books, writes and removes nothing.
   const readable = interviews.filter((i) => readsConversation(s, i.roleId) || s.guide);
   if (!readable.length) return [];
   const pool = deps.getPool();
-  const stored = await notesRepo.conversationNotesOf(pool, ref);
+  const stored = await notesRepo.conversationNotesOf(pool, ref, whole);
   const names = await review.roleNamesById(pool, readable.map((i) => i.roleId));
   const authors = new Map<string, string>();
   for (const u of Array.from(new Set(stored.map((n) => n.authorUserId)))) {
@@ -935,7 +965,7 @@ async function conversationNotesFor(deps: ReviewDeps, ref: string, s: Standing, 
         (n): ServedNote => ({
           id: n.id,
           kind: n.kind,
-          body: n.kind === "text" ? n.body : null,
+          ...(n.kind !== "text" || n.body === null ? { body: null } : whole ? { body: n.body } : servedText(n.body, n.chars, noteTextHref(ref, n.id))),
           fileName: n.kind === "text" ? null : n.originalName,
           fileHref: n.kind === "text" || !n.fileName ? null : noteFileHref(ref, n.id),
           author: authors.get(n.authorUserId) ?? "A member",
@@ -974,7 +1004,7 @@ export async function addConversationText(deps: ReviewDeps, ref: string, viewerI
   const at = await writableConversation(deps, ref, viewerId, interviewId, opts);
   if (!at.ok) return at;
   const read = readNoteBody(raw);
-  if (!read.ok) return refuse(400, read.error, read.error === "empty" ? NOTES_WORDS.empty : NOTES_WORDS.tooLong);
+  if (!read.ok) return refuse(400, read.error, read.error === "empty" ? NOTES_WORDS.empty : NOTES_WORDS.tooLong(read.over));
   const id = await notesRepo.addConversationNote(deps.getPool(), { ref, interviewId, authorUserId: viewerId, kind: "text", body: read.body, fileName: null, originalName: null, at: deps.now() });
   await tellNotesAdded(deps, ref, at.interview, viewerId, id);
   return { ok: true, id };
@@ -1074,11 +1104,14 @@ export async function removeConversationNote(deps: ReviewDeps, ref: string, view
   return (await notesRepo.removeConversationNote(pool, ref, id, viewerId)) ? { ok: true } : refuse(404, "not_found", NOTES_WORDS.notFound);
 }
 
-/** One note's file for a reader who may read its conversation, or null for anybody else (the same 404 as a stranger). */
-export async function conversationFileFor(deps: ReviewDeps, ref: string, viewerId: string, id: number, opts: { guide?: boolean } = {}): Promise<{ fileName: string; originalName: string; kind: string } | null> {
+/**
+ * One stored note for a reader who may read its conversation, or null for anybody else (the same 404 as a stranger). The
+ * file's door and the words' door below both ask here, so the two can never answer different people.
+ */
+async function noteForReader(deps: ReviewDeps, ref: string, viewerId: string, id: number, opts: { guide?: boolean }): Promise<notesRepo.StoredConversationNote | null> {
   const pool = deps.getPool();
   const note = await notesRepo.conversationNoteById(pool, ref, id);
-  if (!note || !note.fileName) return null;
+  if (!note) return null;
   const interview = await review.interviewById(pool, note.interviewId);
   if (!interview || interview.ref !== ref) return null;
   const s = await standingOf(deps, ref, viewerId);
@@ -1087,7 +1120,19 @@ export async function conversationFileFor(deps: ReviewDeps, ref: string, viewerI
   // The welcome guide (`applicants.read`, asked by the route) reads every file, never on their own application.
   const guide = !!opts.guide && !s.isApplicant && !s.recused;
   if (!guide && !readsConversation(s, interview.roleId) && !mayHearReflection({ isApplicant: s.isApplicant, recused: s.recused, holdsLaterConversationRole: later }, note.kind)) return null;
-  return { fileName: note.fileName, originalName: note.originalName ?? "file", kind: String(note.kind) };
+  return note;
+}
+
+/** One note's file, for a reader who may read it (`noteForReader`), or null. */
+export async function conversationFileFor(deps: ReviewDeps, ref: string, viewerId: string, id: number, opts: { guide?: boolean } = {}): Promise<{ fileName: string; originalName: string; kind: string } | null> {
+  const note = await noteForReader(deps, ref, viewerId, id, opts);
+  return note?.fileName ? { fileName: note.fileName, originalName: note.originalName ?? "file", kind: String(note.kind) } : null;
+}
+
+/** Every word of one written note, for a reader who may read it (`noteForReader`), or null. */
+export async function conversationTextFor(deps: ReviewDeps, ref: string, viewerId: string, id: number, opts: { guide?: boolean } = {}): Promise<string | null> {
+  const note = await noteForReader(deps, ref, viewerId, id, opts);
+  return note?.kind === "text" ? note.body : null;
 }
 
 /**

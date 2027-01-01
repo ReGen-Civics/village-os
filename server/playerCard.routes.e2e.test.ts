@@ -297,7 +297,8 @@ describe.skipIf(!DB_CONFIGURED)("PR 8: the pieces wired onto the live card", () 
       expect(role.handover.summary).toBe("1 of 4 ready");
       expect(role.handover.checks.map((c: any) => c.key)).toEqual(["card", "runbook", "decisions", "stepIn"]);
       expect(role.handover.checks[0]).toMatchObject({ state: "not-yet", words: "4 of 5 parts written: Not mine to hold missing" });
-      expect(role.handover.checks[0].parts.find((p: any) => p.key === "notMine").words).toBe("Not mine to hold is not written yet");
+      // The missing part is named in that line and nowhere else.
+      expect(JSON.stringify(role.handover).split("Not mine to hold").length - 1).toBe(1);
       expect(role.handover.checks[1]).toMatchObject({ state: "ready", words: "Runbook written" });
       // A stranger reads no decisions count, so it is not counted for them.
       expect(role.handover.checks[2].words).toBe(stranger ? "Not counted yet" : "The role sits in no circle");

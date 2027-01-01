@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { hearthLights, hearthThreads, pairSeed, threadPath, type Disc } from "./hearthGeometry";
+import { hearthLights, hearthThreads, threadPath, type Disc } from "./hearthGeometry";
 
 const disc = (id: string, x: number, y: number, r = 10): Disc => ({ id, x, y, r });
 
-describe("which circles a mycelial thread joins", () => {
+describe("which circles a thread joins", () => {
   // Four siblings round the village at twelve, three, six and nine o'clock.
   const four = [disc("n", 0, -100), disc("e", 100, 0), disc("s", 0, 100), disc("w", -100, 0)];
 
@@ -45,15 +45,10 @@ describe("which circles a mycelial thread joins", () => {
 });
 
 describe("one thread, edge to edge", () => {
-  it("leaves each circle at its edge and is the same thread every time", () => {
+  it("is a straight line that leaves each circle at its edge", () => {
     const a = disc("a", 0, 0, 10);
     const b = disc("b", 100, 0, 20);
-    const t = threadPath(a, b)!;
-    expect(t.main.startsWith("M10 0 Q")).toBe(true);
-    expect(t.main.endsWith(" 80 0")).toBe(true);
-    expect(t.hyphae).toHaveLength(2);
-    expect(threadPath(a, b)).toEqual(t);
-    expect(pairSeed("a", "b")).toBe(pairSeed("b", "a"));
+    expect(threadPath(a, b)).toBe("M10 0 L80 0");
   });
 
   it("draws nothing between circles that overlap", () => {

@@ -51,7 +51,19 @@ describe("the Next act panel", () => {
     expect(tells).toContain("Tells Maya that a person has their proposal.");
     expect(tells).toContain("Who is told");
     expect(tells).toContain("Maya, by email: “We've picked up your proposal”");
-    expect(screen.getByRole("link", { name: "Go to the act below" }).getAttribute("href")).toBe("#walkthrough");
+    expect(screen.getByRole("link", { name: "Go to the act below" }).getAttribute("href")).toBe("#walk-act");
+  });
+
+  it("leads straight to where the act is pressed, and says it once to the person whose step it is (23 Dec 2026)", async () => {
+    answers["open-proposals/op-p1"] = { proposal: { ...proposal.proposal, you: { mayAdopt: true, mayDecline: false, mayReview: true } } };
+    const served = walk({ primary: "review", next: "Read the application, then invite the applicant to the conversations or send the not-invited letter." });
+    answers["applications/op-p1/walkthrough"] = { walkthrough: { ...served.walkthrough, yourSteps: ["review"], waiting: ["review"] } };
+    const { container } = render(<NextAct appId="op-p1" version={0} />);
+    const step = await waitFor(() => container.querySelector("[data-gate-your-step-link]") ?? Promise.reject(new Error("no step yet")));
+    expect(step.getAttribute("href")).toBe("#op-decide-panel");
+    expect(screen.getByRole("link", { name: "Go to the act below" }).getAttribute("href")).toBe("#op-decide-panel");
+    expect(container.querySelector("[data-gate-whose-move]")?.textContent).toBe("Whose move: Ops Steward.");
+    expect(container.textContent?.match(/Read the application/g)).toHaveLength(1);
   });
 
   it("says 'this is for' someone, with no what-it-does and no door, to a reader who may not press", async () => {

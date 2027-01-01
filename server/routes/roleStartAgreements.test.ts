@@ -37,22 +37,25 @@ import { vi, afterAll, beforeAll, beforeEach, describe, expect, it } from "vites
 import { pinEarlyInMoon } from "../testkit/earlyInMoon";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { openInviteId } from "../../shared/openProposalDecide";
-import { letterSourceFrom } from "../../shared/membershipLetter";
+import { CAPACITY, VILLAGE_PARTY } from "../../shared/alignments";
+import { letterSourceFrom, MEMBERSHIP, membershipRef } from "../../shared/membershipLetter";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { escapeHtml } from "../lib/comms/mailer";
-import { addressParty } from "../lib/applicationMembership";
+import { addressParty, carryToAccount, membershipAlignedFor, untaggedParty } from "../lib/applicationMembership";
+import { contentHashOf, recordAlignment, writePreparedText } from "../lib/alignmentSubjects";
 import { currentAgreement } from "../lib/confidentiality";
 import { stampConfirmed } from "../lib/identityConfirm";
 import { makeInviteDoor } from "../lib/inviteDoor";
 import { alignSigning, currentLetter } from "../lib/membershipLetter";
 import { createOrgRole, seatHolder } from "../lib/orgChart";
 import { START_STEPS, START_WORDS } from "../lib/roleStartAgreements";
-import { runSeasonTurn } from "../lib/seasonTurn";
+import { runSeasonTurn, whenSeasonsSaved } from "../lib/seasonTurn";
+import { proveAddress } from "../lib/emailVerification";
 import { usersRepo } from "../repos/users";
 import { dbCollection } from "../repos/store-db";
 import { inApplicationTransaction } from "../repos/seatApplications";
 import { register as registerConfidentiality } from "./confidentiality";
-import { register as registerOpenProposals } from "./openProposals";
+import { register as registerOpenProposals, tidyOpenProposals } from "./openProposals";
 
 const configured = testDbConfigured();
 if (!configured) console.warn("[roleStartAgreements] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
@@ -63,6 +66,9 @@ const NOW_SEASON = { id: "s-now", name: "Season of Seeds", startsOn: "2000-01-01
 const FOUNDER = { id: "u-founder", name: "Fern Oak", email: "founder@example.test" };
 const ANA = { id: "u-ana", name: "Ana Reed", email: "ana@example.test" };
 const AGREEMENT = { title: "Confidentiality agreement", body: "What you read in the village's private records stays with you.\n\nYou keep it after you leave." };
+/** The sweep an align runs at once. server/routes/seatApplications.ts hands over the real one, and no case here has any until it sets one. */
+let sweepNow: () => Promise<unknown> = async () => undefined;
+whenSeasonsSaved(() => sweepNow());
 const LETTER_SOURCE = letterSourceFrom({ project: { name: "Test Village", commitmentName: "membership agreement" }, currency: { name: "Seeds" } }, null);
 
 /*
@@ -289,6 +295,23 @@ describe.skipIf(!configured)("a role starts only after its agreements, on a real
     return id;
   };
 
+  /** A letter this proposal's address aligned with, kept under the untagged fingerprint. */
+  const alignUntagged = async (email: string, proposalId: string) => {
+    const letter = currentLetter(LETTER_SOURCE);
+    const [id, salt, party] = [`at-untagged-${++n}`, "s".repeat(64), untaggedParty(email)];
+    const text = { id, subjectType: MEMBERSHIP, subjectRef: membershipRef(letter.version, proposalId), version: 1, title: letter.title, body: letter.body, settings: null, salt, supersedesId: null, effectiveFrom: null, effectiveTo: null, createdBy: proposalId };
+    const parties = [
+      { textId: id, partyKey: party, userId: null, capacity: CAPACITY.individually, required: true },
+      { textId: id, partyKey: VILLAGE_PARTY, userId: null, capacity: CAPACITY.forTheVillage, required: false },
+    ];
+    const contentHash = contentHashOf({ ...text, parties });
+    await inApplicationTransaction(pool, async (conn) => {
+      await writePreparedText(conn, { text: { ...text, contentHash }, parties, seatNames: [] });
+      expect(await recordAlignment(conn, { textId: id, partyKey: party, userId: null, contentHash, intent: letter.intent, method: "click", authorityRef: proposalId })).toBeTruthy();
+    });
+    await q("UPDATE open_role_proposals SET body_json = JSON_SET(body_json, '$.membership', JSON_OBJECT('letterVersion', ?)) WHERE id = ?", [letter.version, proposalId]);
+  };
+
   const newAccount = async (label: string) => {
     n += 1;
     const id = `u-${label}-${n}`;
@@ -342,6 +365,29 @@ describe.skipIf(!configured)("a role starts only after its agreements, on a real
   };
 
   describe("moon mode: the role starts at adoption, once the agreements exist", () => {
+    it("the last align is answered once the role has started, however long the sweep takes to seat them", async () => {
+      dialsOn(true);
+      await moonMode(async () => {
+        const who = await newAccount("answered");
+        const id = await proposeAndConfirm(who.email);
+        expect((await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id)).status).toBe(200);
+        await alignLetter(who.id);
+        // CONTROL: one agreement is still open, so nobody holds the role yet.
+        expect(await seatedIn(who.id)).toEqual([]);
+        sweepNow = async () => {
+          await new Promise((done) => setTimeout(done, 250));
+          return turn(soon());
+        };
+        try {
+          await alignAgreement(who.id);
+          // The profile reads itself again on this answer: it said "No role yet" for as long as the sweep was running.
+          expect(await seatedIn(who.id)).toEqual([{ org_role_id: gate }]);
+        } finally {
+          sweepNow = async () => undefined;
+        }
+      });
+    });
+
     it("holds the start until both alignments, says the two steps, and starts at the next turn after", async () => {
       dialsOn(true);
       await moonMode(async () => {
@@ -557,6 +603,79 @@ describe.skipIf(!configured)("a role starts only after its agreements, on a real
       await turn(new Date("2037-01-01T12:00:00Z"), "s-next");
       // Seated with nothing paid: no step, no dues, no contribution stood between them and the start.
       expect(await seatedIn(newcomer)).toEqual([{ org_role_id: gate }]);
+    });
+
+    it("waits while the account has not confirmed the address, and is carried once when it does", async () => {
+      const email = "confirms-later@example.test";
+      const id = await proposeAndConfirm(email, true);
+      await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
+      const door = makeInviteDoor({ getPool: () => pool, members: usersRepo(pool) });
+      const newcomer = "u-confirms-later";
+      const inviter = await door.claim(openInviteId(id), newcomer);
+      await usersRepo(pool).add({ id: newcomer, name: "Rowan Field", email, passwordHash: "x", emailVerifiedAt: null, paths: [] } as any);
+      await door.welcome(inviter as string, newcomer);
+      const [atAddress] = await q(
+        "SELECT t.id FROM alignment_texts t JOIN alignment_parties p ON p.text_id = t.id WHERE p.party_key = ? AND p.user_id IS NULL",
+        [addressParty(email)],
+      );
+      const queued = () => q("SELECT type, status FROM submissions WHERE user_id = ?", [newcomer]);
+      const ended = () => q("SELECT kind FROM alignment_endings WHERE text_id = ?", [atAddress.id]);
+      expect(await queued(), "nothing moves to an account that has not confirmed the address").toEqual([]);
+      expect(await ended(), "and what stands at the address is untouched").toEqual([]);
+      // A save that proves nothing changes nothing.
+      await usersRepo(pool).update(newcomer, (u: any) => { u.bio = "I keep bees."; });
+      expect(await queued()).toEqual([]);
+      // The address is confirmed, through the one write every door makes.
+      await usersRepo(pool).update(newcomer, (u: any) => { proveAddress(u, email); });
+      expect(await queued()).toEqual([{ type: "membership-508", status: "new" }]);
+      expect(await ended()).toEqual([{ kind: "superseded" }]);
+      await door.welcome(inviter as string, newcomer);
+      await usersRepo(pool).update(newcomer, (u: any) => { u.bio = ""; });
+      expect(await queued(), "once").toHaveLength(1);
+      expect((await usersRepo(pool).byId(newcomer))?.membershipGranted ?? false, "a steward still accepts it").toBeFalsy();
+    });
+
+    it("an account that took an ordinary invitation carries nothing by confirming", async () => {
+      const email = "ordinary-invitee@example.test";
+      await proposeAndConfirm(email, true);
+      const who = "u-ordinary-invitee";
+      await usersRepo(pool).add({ id: who, name: "Sol Reed", email, passwordHash: "x", emailVerifiedAt: null, paths: [] } as any);
+      await q("INSERT INTO member_invites (id, token_hash, inviter_user_id, expires_at, used_at, used_by_user_id) VALUES ('inv-ordinary', ?, ?, CURRENT_TIMESTAMP + INTERVAL 1 DAY, CURRENT_TIMESTAMP, ?)", ["e".repeat(64), FOUNDER.id, who]);
+      await usersRepo(pool).update(who, (u: any) => { proveAddress(u, email); });
+      expect(await q("SELECT id FROM submissions WHERE user_id = ?", [who])).toEqual([]);
+    });
+
+    it.each(["its own", "the untagged"])("is the address's it was made from, tag and all, filed under %s fingerprint", async (filed) => {
+      const own = filed === "its own";
+      const [email, plain] = [`rowan-${filed.length}+garden@example.test`, `rowan-${filed.length}@example.test`];
+      expect(untaggedParty(email)).toBe(untaggedParty(plain));
+      const id = await proposeAndConfirm(email, own);
+      if (!own) await alignUntagged(email, id);
+      const carry = (userId: string, at: string) => carryToAccount(pool, signings, { userId, name: "Rowan Field", email: at, now: new Date() });
+      expect(await membershipAlignedFor(pool, email, null)).toBe(true);
+      expect(await membershipAlignedFor(pool, plain, null)).toBe(false);
+      expect(await carry(`u-plain-${filed.length}`, plain)).toBeNull();
+      expect(await q("SELECT id FROM submissions WHERE user_id = ?", [`u-plain-${filed.length}`])).toEqual([]);
+      expect((await carry(`u-garden-${filed.length}`, email))?.signingId).toBeTruthy();
+    });
+
+    it.each(["its own", "the untagged"])("counts after an earlier application's details were cleared, filed under %s fingerprint", async (filed) => {
+      const own = filed === "its own";
+      const email = `twice-${filed.length}@example.test`;
+      const first = await proposeAndConfirm(email, own);
+      if (!own) await alignUntagged(email, first);
+      await q("UPDATE open_role_proposals SET status = 'declined', decided_at = ? WHERE id = ?", [new Date(Date.now() - 91 * 86_400_000), first]);
+      const second = await proposeAndConfirm(email, own);
+      // This one aligned with the same words, and the text kept is the first one's.
+      if (!own) await q("UPDATE open_role_proposals SET body_json = JSON_SET(body_json, '$.membership', JSON_OBJECT('letterVersion', ?)) WHERE id = ?", [currentLetter(LETTER_SOURCE).version, second]);
+      expect(await q("SELECT created_by FROM alignment_texts WHERE created_by IN (?)", [[first, second]])).toEqual([{ created_by: first }]);
+      expect(await tidyOpenProposals(pool, new Date())).toContain("1 anonymised");
+      expect((await call("GET", `/api/governance/open-proposals/${second}`, undefined, FOUNDER.id)).body.proposal.membership).toEqual({ aligned: true });
+      // An address with the same untagged fingerprint aligned with nothing itself.
+      expect(await membershipAlignedFor(pool, email.replace("@", "+garden@"), null)).toBe(false);
+      const carry = () => carryToAccount(pool, signings, { userId: `u-twice-${filed.length}`, name: "Rowan Field", email, now: new Date() });
+      expect((await carry())?.signingId).toBeTruthy();
+      expect(await carry()).toBeNull();
     });
 
     it("CONTROL: a proposal that did not align carries nothing, and the gate asks for the letter", async () => {

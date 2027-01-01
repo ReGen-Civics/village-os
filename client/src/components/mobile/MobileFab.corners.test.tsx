@@ -33,7 +33,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import type { ReactNode } from "react";
@@ -80,6 +80,7 @@ vi.mock("@/pages/ProjectHistory", () => ({ EconomicsView: () => null }));
 import MobileFab from "./MobileFab";
 import MoonDock from "@/components/profile/MoonDock";
 import JourneyToLaunch from "@/pages/JourneyToLaunch";
+import SeatSheet from "@/components/power/SeatSheet";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 const ROOT = path.resolve(import.meta.dirname, "../../../..");
@@ -300,22 +301,21 @@ describe("both corners step out while something else owns the screen", () => {
     expect(visibility()).toBe("shown");
   });
 
-  it("leaves it alone on desktop for a modal parked inside an md:hidden wrapper (the village map's SeatSheet)", () => {
-    // `:has()` matches inside a display:none parent, so an unscoped rule hid
-    // the button on desktop whenever a seat was selected. jsdom applies no
-    // media queries, so this is the desktop half of the rule.
-    const { rerender } = render(withRouter(<MobileFab />));
-    rerender(
-      withRouter(
-        <>
-          <MobileFab />
-          <div className="md:hidden">
-            <div role="dialog" aria-modal="true" aria-label="Water Steward" />
-          </div>
-        </>,
-      ),
-    );
+  it("leaves it alone on desktop for the village map's SeatSheet, which waits there inside an md:hidden wrapper", () => {
+    // `:has()` matches inside a display:none parent, so the button was hidden
+    // on desktop whenever a seat was selected. The sheet says it is a modal
+    // only where it shows (phoneModal.ts).
+    const before = window.matchMedia;
+    const at = (phone: boolean) => { window.matchMedia = ((q: string) => ({ matches: q === "not all and (min-width: 48rem)" && phone, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia; };
+    const map = <><MobileFab /><div className="md:hidden"><SeatSheet label="Water Steward" onClose={() => undefined}>words</SeatSheet></div></>;
+    at(false);
+    const desk = render(withRouter(map));
     expect(visibility()).toBe("shown");
+    desk.unmount();
+    at(true);
+    render(withRouter(map));
+    expect(visibility(), "control: on a phone the same sheet is a modal").toBe("hidden");
+    window.matchMedia = before;
   });
 
   it("hides it under a shadcn dialog's overlay", async () => {
@@ -435,7 +435,8 @@ describe("index.css bounds its phone-only rules with Tailwind's own md", () => {
 
   /* The keyboard pushes a corner up onto the very field being filled (verify B11): both step out while one has focus. */
   it("steps both corners out while a text field has focus on a phone, exactly below md", () => {
-    const blocks = mediaBlocks.filter((b) => b.body.includes("contenteditable"));
+    // By the mark the corner sets itself (whileWriting.ts): a style may not ask for the focus inside `:has()`.
+    const blocks = mediaBlocks.filter((b) => b.body.includes("[data-writing]"));
     expect(blocks.length).toBe(1);
     expect(blocks[0].cond).toBe(`(width < ${md})`);
     const style = document.createElement("style");
@@ -444,7 +445,7 @@ describe("index.css bounds its phone-only rules with Tailwind's own md", () => {
     try {
       render(withRouter(<><MobileFab /><input aria-label="A field" /></>));
       for (const el of corners()) expect(getComputedStyle(el).visibility).not.toBe("hidden");
-      screen.getByRole("textbox", { name: "A field" }).focus();
+      act(() => screen.getByRole("textbox", { name: "A field" }).focus());
       for (const el of corners()) expect(getComputedStyle(el).visibility).toBe("hidden");
     } finally {
       style.remove();

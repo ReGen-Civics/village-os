@@ -113,7 +113,8 @@ import { registerJob } from "../lib/scheduler";
 import { registerApplicationDraftRoutes } from "./applicationDrafts";
 import { clearAboutYouDecidedBefore } from "../repos/seatApplications";
 import { arrivalFor, confirmAndAsk, describeFor, startPlanOf, tellTheCircle } from "../lib/openProposalDecide";
-import { addressAccount, trustedAccountFor } from "../lib/applicantAccount";
+import { addressAccount, provedItsAddress, trustedAccountFor } from "../lib/applicantAccount";
+import { whenAddressProved } from "../lib/addressProved";
 import { whenInviteDescribed, whenInvitedArrives } from "../lib/inviteDoor";
 import { alignAtApplication, carryToAccount, type SigningDoor } from "../lib/applicationMembership";
 import { currentLetter } from "../lib/membershipLetter";
@@ -122,7 +123,7 @@ import { inApplicationTransaction, liveSeatingsOf } from "../repos/seatApplicati
 import { OPEN_INVITE_PREFIX, openInviteId, openProposalHref, replyPromise } from "../../shared/openProposalDecide";
 import { allEarly, confirmationEmail, keepsWhenUnsent, retryOwedConfirmations, WENT } from "../lib/openProposalKept";
 import { plainLetterHtml } from "../lib/letterHtml";
-import { inviteById } from "../repos/memberInvites";
+import { inviteById, inviteTakenBy } from "../repos/memberInvites";
 import { dbDocument } from "../repos/store-db";
 import { registerOpenProposalDecide, type DecideRouteDeps } from "./openProposalDecide";
 import { registerProposalCompare } from "./proposalCompare";
@@ -146,6 +147,9 @@ import * as reviewRepo from "../repos/applicationReview";
 import { onboardingRoleId, welcomesPeople as welcomesPeopleNow, welcomesPeopleToRead } from "../lib/onboardingRole";
 import { readsApplicants } from "../lib/applicantReaders";
 import { recordEvent } from "../lib/events";
+import { confirmLetterKey } from "../../shared/confirmationLetter";
+import { whenEmailLost } from "../lib/comms/webhook";
+import { tellConfirmationLost } from "../lib/confirmationLost";
 import { sendClosedLetters, stampQuietClose, type ClosingDeps } from "../lib/applicantFollowups";
 import { loadEmailVillage } from "../lib/comms/render";
 import { comeAndPlayFor } from "../lib/comms/villageLetter";
@@ -293,6 +297,8 @@ export function register(app: Express, deps: Deps): void {
   const tellApplicant = makeApplicantTeller({ getPool, members: deps.members, notify: deps.notify, postEmail, projectName, siteUrl: site });
   /** What a confirmation email is written with (server/lib/openProposalKept.ts). */
   const letters = { siteUrl: site, projectName, escapeHtml };
+  // One that went and then came back, or was marked as spam: the people who hold applications hear it (server/lib/confirmationLost.ts).
+  whenEmailLost("open_proposal.confirm", (letter) => tellConfirmationLost(decide, letter));
 
   /**
    * THE CONFIRMATION EMAIL DID NOT GO, AND THE APPLICATION IS KEPT (Rye, 14 Nov
@@ -919,7 +925,7 @@ export function register(app: Express, deps: Deps): void {
     // A mail door that throws is a send that did not go: the application is kept all the same.
     // The moon cycles the village gives itself to first reply (replyMoonsFor, server/lib/foundingFirst.ts): the letter and the "sent" page both say them.
     const replyMoons = await replyMoonsFor(pool, proposal.roles.map((r) => r.roleId));
-    const sent = await postEmail(confirmationEmail(letters, { id, name, email, roleNames, lang: locale, term: t.term, replyMoons, early: allEarly(proposal.roles) }, token, `open-proposal:${id}:confirm`)).catch((): PostResult => ({ status: "failed", messageId: null }));
+    const sent = await postEmail(confirmationEmail(letters, { id, name, email, roleNames, lang: locale, term: t.term, replyMoons, early: allEarly(proposal.roles) }, token, confirmLetterKey(id))).catch((): PostResult => ({ status: "failed", messageId: null }));
     if (!WENT.has(sent.status)) {
       if (keepsWhenUnsent(sent)) return keepUnsent(res, { id, email, token, status: sent.status });
       // The address itself is refused (suppressed, malformed, expired): nobody can confirm it, so nothing is kept.
@@ -1415,7 +1421,7 @@ export function register(app: Express, deps: Deps): void {
     // the track's own answers, never by reading its words.
     const stageOut = (id: string) => {
       const st = stages.get(id);
-      return st ? { key: st.now, label: TRACK_WORDS[st.now], who: st.who, next: st.next, primary: st.primary, waits: st.waits, turn: st.turn, talk: st.talk, callAt: st.callAt, opensAt: st.opensAt, ...(st.jumped ? { jumped: true, jumpedFrom: st.jumpedFrom } : {}) } : null;
+      return st ? { key: st.now, label: TRACK_WORDS[st.now], who: st.who, next: st.next, primary: st.primary, waits: st.waits, turn: st.turn, talk: st.talk, callAt: st.callAt, opens: st.opens, talks: st.talks, ...(st.jumped ? { jumped: true, jumpedFrom: st.jumpedFrom } : {}) } : null;
     };
     // What the board's filters read (the lead, 30 Nov 2026): facts already kept, never a note, a score or a name.
     const deskFacts = await reviewRepo.deskFactsOf(pool, waiting.map((p) => p.id));
@@ -1796,13 +1802,21 @@ confirmedAt: p.confirmedAt,
    * through the invitation carries it, and queues the signing a steward accepts.
    * Registered before the placement below, because the hooks run in order and
    * the role start gate then reads the letter on the account.
+   *
+   * The alignment was made against an address, so it moves only to an account that PROVED that address
+   * (`provedItsAddress`). An account made by a link it was handed has not yet: its carry waits, and runs
+   * the moment the address is confirmed, by whichever door. Nothing at the address changes meanwhile.
    */
   if (deps.signings) {
     const signings = deps.signings;
-    whenInvitedArrives(OPEN_INVITE_PREFIX, async ({ userId }) => {
+    const carryTheirs = async (userId: string): Promise<void> => {
       const m: any = await deps.members.byId(userId);
-      if (!m?.email) return;
+      if (!m?.email || !provedItsAddress(m)) return;
       await carryToAccount(getPool(), signings, { userId, name: String(m.name ?? ""), email: String(m.email), now: now() });
+    };
+    whenInvitedArrives(OPEN_INVITE_PREFIX, ({ userId }) => carryTheirs(userId));
+    whenAddressProved(async (userId) => {
+      if ((await inviteTakenBy(getPool(), userId))?.startsWith(OPEN_INVITE_PREFIX)) await carryTheirs(userId);
     });
   }
   // Review, interviews and selection (role journey L5): scorecards, recusal, the applicant's page and the ballot fallback.

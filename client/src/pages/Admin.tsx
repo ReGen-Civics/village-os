@@ -6902,7 +6902,7 @@ export function ModuleOff({ module, heading, children }: { module: string; headi
 export default function Admin() {
   useAdminPageLook();
   const [password, setPassword] = useState<string | null>(null);
-  const { user, loading } = useAuth(); const { i18n: _words } = useLingui(); // joined to a line: Admin.tsx's length is ratcheted; navGroups() says its words when called, so a language switch re-renders this page
+  const { user, loading, logout } = useAuth(); const signOut = async () => { await logout(); setPassword(null); }; const { i18n: _words } = useLingui(); // joined to a line: Admin.tsx's length is ratcheted; navGroups() says its words when called, so a language switch re-renders this page
   // Live config, same hook the rest of the app already reads its identity
   // from. The panel header used to hardcode "Amora Admin" over
   // "game.amora.cr" — the first screen a founder on a fresh instance opens,
@@ -7129,7 +7129,7 @@ export default function Admin() {
       grounds={!tabNamed && !viewNamed}
       title={title}
       userName={user?.name ?? ""}
-      onSignOut={() => setPassword(null)}
+      onSignOut={signOut}
       extra={<AdminSeraChip password={password} />}
       defaultLocale={cfg?.defaultLocale ?? null}
       onHelper={() => setHelperOpen(true)}
@@ -7160,7 +7160,7 @@ export default function Admin() {
       {activeTab === "home" && <TourCard wait />}
       <ProposedChangesLink password={password} always={activeTab === "home"} />
       {above.health && <HealthStrip password={password} onOpen={setActiveTab} />}
-      {above.help && <AdminHelp tab={activeTab} />}
+      {above.help && activeTab !== "players" && <AdminHelp tab={activeTab} />}
       {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} /></Suspense>}
       {activeTab === "modules" && <SeraAdminHome />}
       <AdminGoLive token={password} moduleIds={tabModules(activeTab)}
@@ -7235,7 +7235,7 @@ export default function Admin() {
         personKey={personKey}
         villageName={villageName}
         tabs={withOutsideTab(TAB_TABLE, outside)}
-        afterRow={(place) => <Suspense fallback={null}><OutsideRow place={place} current={outside?.found?.page.path ?? null} onOpenTab={setActiveTab} canOpen={(k) => shownGroups.some((g) => g.items.some((i) => i.key === k))} /></Suspense>}
+        afterRow={(place, part) => <Suspense fallback={null}><OutsideRow place={place} part={part} current={outside?.found?.page.path ?? null} onOpenTab={setActiveTab} canOpen={(k) => shownGroups.some((g) => g.items.some((i) => i.key === k))} /></Suspense>}
         launch={launch}
         aboveRoom={tabNamed && above.health ? null : <HealthStrip password={password} full={false} onOpen={setActiveTab} />}
         groups={shownGroups}

@@ -435,6 +435,20 @@ describe("what a place shows after its row (the pages beside Admin)", () => {
   });
 });
 
+describe("the rooms that moved out of the Hall (the lead, 26 Dec 2026)", () => {
+  it("stand under the Hall's room, and above the room in every other place", () => {
+    const afterRow = (place: string, part?: string) => <p data-testid={`beside-${part ?? "all"}`}>{place}</p>;
+    const under = (a: Node, b: Node) => !!(b.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING);
+    show({ tab: "players", afterRow });
+    expect(under(screen.getByTestId("beside-moved"), screen.getByTestId("page"))).toBe(true);
+    expect(under(screen.getByTestId("page"), screen.getByTestId("beside-pages"))).toBe(true);
+    cleanup();
+    show({ tab: "milestones", afterRow });
+    expect(under(screen.getByTestId("page"), screen.getByTestId("beside-all"))).toBe(true);
+    expect(screen.queryByTestId("beside-moved")).toBeNull();
+  });
+});
+
 describe("the header names the room", () => {
   const header = vi.fn((title: RoomTitle | null) => <div data-testid="header">{title ? [title.place, title.name, title.help].join(" | ") : "no room"}</div>);
   const about = (tab: string) => ({ name: `the page ${tab}`, help: `What ${tab} is for.`, filters: null });

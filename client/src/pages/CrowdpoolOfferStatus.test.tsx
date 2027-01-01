@@ -57,6 +57,10 @@ let agreementAnswer: typeof FIXTURE_AGREEMENT = FIXTURE_AGREEMENT;
 let notMineReply: { status: number; body: unknown } = { status: 200, body: { ok: true, duplicate: false, status: "disowned" } };
 /** K46: whether the stand-in serves the campaign marked TEST. */
 let campaignIsTest = false;
+/** K63: what the stand-in's campaign says of an unfinished role period; null says nothing. */
+let campaignSays: "kept" | "lost" | null = null;
+/** What a press meets on a weak signal: it lands and its answer is lost ("lost"), or it never leaves ("down"). */
+let signal: "lost" | "down" | null = null;
 const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } });
 beforeEach(() => {
   route = "id";
@@ -68,6 +72,8 @@ beforeEach(() => {
   agreementAnswer = FIXTURE_AGREEMENT;
   notMineReply = { status: 200, body: { ok: true, duplicate: false, status: "disowned" } };
   campaignIsTest = false;
+  campaignSays = null;
+  signal = null;
   signAnswer = { status: 200, body: { signed: true, agreement: { version: "m2", url: "/love-letter" }, duplicate: false } };
   vi.stubGlobal(
     "fetch",
@@ -78,6 +84,16 @@ beforeEach(() => {
       }
       if ((init?.method ?? "GET") !== "GET") {
         posted.push(`${init?.method} ${url} ${init?.body ?? ""}`);
+        const met = signal;
+        signal = null;
+        if (met === "down") throw new TypeError("Failed to fetch");
+        if (url.endsWith("/withdraw")) {
+          if (offer.offer.state === "withdrawn") return new Response(JSON.stringify({ error: "NOT_A_MOVE", state: "withdrawn" }), { status: 409, headers: { "Content-Type": "application/json" } });
+          if (met === "lost") {
+            offer = fixtureEngineOffer("withdrawn");
+            throw new TypeError("Failed to fetch");
+          }
+        }
         if (url === "/api/crowdpool/money-in/not-mine") return new Response(JSON.stringify(notMineReply.body), { status: notMineReply.status, headers: { "Content-Type": "application/json" } });
         if (url.endsWith("/confirm") && confirmAnswer !== null) return new Response(JSON.stringify(confirmAnswer.body), { status: confirmAnswer.status, headers: { "Content-Type": "application/json" } });
         return json(offer);
@@ -88,7 +104,7 @@ beforeEach(() => {
         return json(offer);
       }
       if (url === `/api/crowdpool/status/${STATUS_LINK_FIXTURE}`) return json(offer);
-      if (url === "/api/crowdpool/village/test-campaign") return json({ ...fixtureEngineCampaign(), ...(campaignIsTest ? { test: true } : {}) });
+      if (url === "/api/crowdpool/village/test-campaign") return json(fixtureEngineCampaign(campaignIsTest || campaignSays ? { settings: { ...(campaignIsTest ? { test: true } : {}), ...(campaignSays ? { partWorked: campaignSays } : {}) } } : {}));
       if (url === "/api/crowdpool/village/test-campaign/agreement") return json(agreementAnswer);
       if (url === "/api/crowdpool/village/test-campaign/roles") return json({ roles: [{ roleId: ROLE_A, name: "Garden lead", circleId: null, aim: null, band: null, bandHidden: false, commitmentMin: null, comingSoon: false }] });
       return new Response("{}", { status: 404 });
@@ -167,7 +183,7 @@ describe("the yes confirms what the person saw (K35 a, fix wave 4)", () => {
     confirmAnswer = { status: 409, body: { error: "OFFER_CHANGED" } };
     fireEvent.click(q("[data-confirm-button]") as HTMLElement);
     await waitFor(() => expect(goodsValue()).toBe(String(EUR(2_000))));
-    expect(offerReads).toBeGreaterThan(readsBefore);
+    await waitFor(() => expect(offerReads).toBeGreaterThan(readsBefore));
     expect(q('[role="alert"]')?.textContent).toBe("A steward changed a value on your offer since this page opened. Your offer below now shows it. Read it again, then confirm.");
     expect(confirmBodies().map((b) => b.valueVersion)).toEqual(["vv-1"]);
     // The person reads it again and confirms: the yes now names the values they were shown.
@@ -184,7 +200,7 @@ describe("the yes confirms what the person saw (K35 a, fix wave 4)", () => {
     fireEvent.click(q("[data-confirm-button]") as HTMLElement);
     await waitFor(() => expect(q('[role="alert"]')?.textContent).toBe("This page was out of date, so it has read your offer again. Read it below, then confirm."));
     await waitFor(() => expect(q("[data-confirm-button]")?.dataset.valueVersion).toBe("vv-3"));
-    expect(offerReads).toBeGreaterThan(readsBefore);
+    await waitFor(() => expect(offerReads).toBeGreaterThan(readsBefore));
     expect(confirmBodies()).toEqual([{ agreementId: "agr-3", agreementHash: "h-agr-3" }]);
     confirmAnswer = null;
     fireEvent.click(q("[data-confirm-button]") as HTMLElement);
@@ -275,7 +291,7 @@ describe("the confirm waits while the offer fails its own checks (K36 a)", () =>
     // The refusal's own words show at once; the button waits once the offer read again lands and its check fails.
     await waitFor(() => expect(waits()?.dataset.confirmWaits).toBe("VALUE_NOT_AGREED"));
     await waitFor(() => expect(button().disabled).toBe(true));
-    expect(offerReads).toBeGreaterThan(readsBefore);
+    await waitFor(() => expect(offerReads).toBeGreaterThan(readsBefore));
     expect(q('[role="alert"]')).toBeNull();
   });
 
@@ -287,7 +303,7 @@ describe("the confirm waits while the offer fails its own checks (K36 a)", () =>
     fireEvent.click(button());
     await waitFor(() => expect(waits()?.dataset.confirmWaits).toBe("HOLDER_UNVERIFIED"));
     expect(waits()?.textContent).toContain("One person named on your offer still needs to confirm their address before you can confirm.");
-    expect(offerReads).toBeGreaterThan(readsBefore);
+    await waitFor(() => expect(offerReads).toBeGreaterThan(readsBefore));
     expect(q('[role="alert"]')).toBeNull();
     await waitFor(() => expect(button().disabled).toBe(false));
     confirmAnswer = null;
@@ -368,6 +384,55 @@ describe("the acts open to the person (research REC-18, REC-26)", () => {
     expect(q("[data-withdraw-ask]")).not.toBeNull();
     fireEvent.click(q("[data-withdraw-yes]") as HTMLElement);
     await waitFor(() => expect(posted.some((p) => p.startsWith("POST /api/crowdpool/offers/offer-1/withdraw"))).toBe(true));
+  });
+
+  it("a yes that never reached the village says so, and the next one goes (24 Dec 2026)", async () => {
+    await open("accepted");
+    signal = "down";
+    fireEvent.click(q("[data-confirm-button]") as HTMLElement);
+    await waitFor(() => expect(document.body.textContent).toContain("That did not go through. Try again in a moment."));
+    expect((q("[data-confirm-button]") as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(q("[data-confirm-button]") as HTMLElement);
+    await waitFor(() => expect(posted.filter((p) => p.includes("/confirm"))).toHaveLength(2));
+    await waitFor(() => expect(document.body.textContent).not.toContain("That did not go through."));
+  });
+
+  it("a withdrawal that landed and whose answer was lost shows the offer withdrawn at the next press (24 Dec 2026)", async () => {
+    await open("submitted");
+    const withdraw = () => {
+      fireEvent.click(q("[data-withdraw]") as HTMLElement);
+      fireEvent.click(q("[data-withdraw-yes]") as HTMLElement);
+    };
+    signal = "lost";
+    withdraw();
+    await waitFor(() => expect(document.body.textContent).toContain("That did not go through. Try again in a moment."));
+    expect(q("[data-offer-state]")?.dataset.offerState).toBe("submitted");
+    withdraw();
+    await waitFor(() => expect(q("[data-offer-state]")?.dataset.offerState).toBe("withdrawn"));
+  });
+
+  it("says the offer is with the stewards after it was sent, and no longer once they answered", async () => {
+    window.history.replaceState(null, "", "/crowdpool/offer/offer-1?sent=1");
+    try {
+      await open("submitted");
+      expect(q("[data-receipt]")?.textContent).toContain("Your offer is with the stewards.");
+      cleanup();
+      await open("shortlisted");
+      expect(q("[data-receipt]")).toBeNull();
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
+  it("says the changes are saved after a sent offer was changed, and only then", async () => {
+    window.history.replaceState(null, "", "/crowdpool/offer/offer-1?changed=1");
+    await open("submitted");
+    expect(q("[data-changes-saved]")?.textContent).toContain("Your changes are saved.");
+    expect(q("[data-receipt]")).toBeNull();
+    cleanup();
+    window.history.replaceState(null, "", "/");
+    await open("submitted");
+    expect(q("[data-changes-saved]")).toBeNull();
   });
 
   it("a confirmed offer can no longer be changed or withdrawn alone, and says the one rule", async () => {
@@ -803,7 +868,7 @@ describe("the person's \"not mine\" beside their yes (K41 d, ECON #2500 1731e0bb
     ask("  It never left my bank.  ");
     await waitFor(() => expect(notMinePosts()).toEqual(['POST /api/crowdpool/money-in/not-mine {"fingerprint":"MI-7Q2K","reason":"It never left my bank."}']));
     await waitFor(() => expect(q('[data-delivery="d9"] [data-delivery-disowned]')).not.toBeNull());
-    expect(offerReads).toBeGreaterThan(reads);
+    await waitFor(() => expect(offerReads).toBeGreaterThan(reads));
     expect(q("[data-delivery-disowned]")?.textContent).toBe("You told the stewards this payment record is not yours, so it does not count. If you did pay, a steward can record your payment again.");
     expect(q("[data-money-in-yes]")).toBeNull();
     expect(q("[data-not-mine]")).toBeNull();
@@ -877,6 +942,99 @@ function expectTestBanner(word = "TEST") {
   expect(document.querySelectorAll("[data-test-campaign-said]")).toHaveLength(1);
   expect(document.querySelector("[data-test-campaign-said]")?.className).toBe("sr-only");
 }
+
+describe("K63: leaving after confirming, as the person reads it", () => {
+  const roleId = () => fixtureEngineOffer("confirmed").offer.parts[0].id;
+  const running = { deliveryId: "r2", partId: roleId(), startOn: "2026-11-01", workedFrom: "2026-11-01", waits: [], dueOn: "2026-12-01", periodMinor: EUR(3_000), daysWorked: 12, daysInPeriod: 30, partMinor: EUR(1_200), countedMinor: EUR(1_200), paused: false };
+  const seat = (state: EngineOffer["offer"]["state"]) => ({ ...fixtureEngineOffer(state).offer, place: { kind: "seat" as const } });
+  const row = (id: string, dueOn: string, over: Record<string, unknown> = {}) => ({ id, partId: fixtureEngineOffer("confirmed").offer.parts[0].id, kind: "role" as const, dueOn, valueMinor: EUR(3_000), saidDelivered: false, confirmed: false, paused: false, tokenUnits: null, holds: [], issued: false, held: false, ...over });
+  const left = (over: Record<string, unknown> = {}) => {
+    const base = fixtureEngineOffer("withdrawn");
+    return { state: { ...base.state, reason: "Moving home to be near family." }, left: { lastDay: "2026-11-13", rule: "kept" as const, running: [running], notDone: [], payments: [], ...over } };
+  };
+
+  it("before the yes, one sentence says what an unfinished role period counts for on their place: always kept on a lot, else as the campaign says", async () => {
+    campaignSays = "lost";
+    await open("accepted");
+    expect([q("[data-part-worked]")?.dataset.partWorked, q("[data-part-worked]")?.textContent]).toEqual(["kept", "If you leave partway through a role period, the days you worked in it still count toward your Contribution tokens."]);
+    cleanup();
+    await open("accepted", { offer: seat("accepted") });
+    expect([q("[data-part-worked]")?.dataset.partWorked, q("[data-part-worked]")?.textContent]).toEqual(["lost", "If you leave partway through a role period, that unfinished period counts for nothing. The periods you finished before it keep what they earned."]);
+    cleanup();
+    campaignSays = null;
+    await open("accepted", { offer: seat("accepted") });
+    expect(q("[data-part-worked]")?.dataset.partWorked).toBe("kept");
+  });
+
+  it("once they left: titled so, the last day, the reason, the part counted by its role, and that what was delivered before keeps what it earned", async () => {
+    const base = fixtureEngineOffer("withdrawn");
+    const paid = cash(500, { id: "cash-9" });
+    const cashTitle = "Cash";
+    const notDone = [{ deliveryId: "b", partId: roleId(), kind: "role", dueOn: "2026-11-01", valueMinor: EUR(3_000) }, { deliveryId: "e", partId: paid.id, kind: "cash", dueOn: "2026-10-05", valueMinor: EUR(500) }];
+    await open("withdrawn", { ...left({ notDone }), offer: { ...base.offer, parts: [...base.offer.parts, paid] }, deliveries: [row("a", "2026-10-01", { confirmed: true, issued: true }), row("b", "2026-11-01"), row("c", "2026-11-13", { valueMinor: EUR(1_200), confirmed: true }), row("d", "2027-01-01"), row("z", "2033-10-10")] });
+    const card = q("[data-offer-state]")!;
+    expect(card.querySelector("h2")!.textContent).toBe("You left");
+    await waitFor(() => expect(card.textContent).toContain("Garden lead:"));
+    for (const words of [`Your last day was ${villageDay("2026-11-13")}.`, "The stewards' reason: Moving home to be near family.", `Garden lead: 12 of the 30 days of the period that began on ${villageDay("2026-11-01")} were worked. That part is counted: ${moneyMinor(EUR(1_200), "EUR")}.`, "What was still to come has ended.", "Anything you already delivered keeps what it earned."]) expect(card.textContent, words).toContain(words);
+    // K65.3, K66.4: one line for each period not done or thing with no arrival recorded, and never "ended when you left" for it.
+    expect(Array.from(document.querySelectorAll("[data-left] p")).map((p) => p.textContent).filter((x) => /recorded( as not done)?\.$/.test(x!))).toEqual([`Garden lead, the period due ${villageDay("2026-11-01")}: recorded as not done.`, `${cashTitle}, due ${villageDay("2026-10-05")}: no arrival recorded.`]);
+    // What was confirmed is listed, and no figure or date for years that will not come: not the role's whole worth, its span or its last day.
+    expect(Array.from(document.querySelectorAll<HTMLElement>("[data-delivery]")).map((d) => d.dataset.delivery)).toEqual(["a", "c"]);
+    expect([q("[data-delivery-part-value]"), q("[data-delivery-span]"), q("[data-status-summary]")]).toEqual([null, null, null]);
+    for (const words of ["2033", "2027", "moons", "Ended when you left", "I've delivered this", "If a part runs late"]) expect(document.body.textContent, words).not.toContain(words);
+    expect(document.body.textContent).not.toMatch(/\bs(ell|old)\b/i);
+  });
+
+  it("K66.7: once they left a confirmed payment opens with the day it arrived, never a due day that will not come; one named with no arrival recorded is not listed as confirmed", async () => {
+    const base = fixtureEngineOffer("withdrawn");
+    const pay = { partId: "cash-9", kind: "cash" as const, valueMinor: EUR(500), confirmed: true };
+    const paid = [row("p", "2027-12-28", { ...pay, issued: true, issuedAt: "2026-11-02T12:00:00.000Z", receivedOn: "2026-10-26" }), row("q", "2028-12-28", { ...pay, holds: ["declined"], receivedOn: "2026-10-27" }), row("r", "2029-12-28", { ...pay, holds: ["awaiting-money-in"] })];
+    const notDone = [{ deliveryId: "q", partId: "cash-9", kind: "cash", dueOn: "2028-12-28", valueMinor: EUR(500) }];
+    await open("withdrawn", { ...left({ notDone, running: [] }), offer: { ...base.offer, parts: [...base.offer.parts, cash(500, { id: "cash-9" })] }, deliveries: paid });
+    const lines = Object.fromEntries(Array.from(document.querySelectorAll<HTMLElement>("[data-delivery]")).map((d) => [d.dataset.delivery, d.querySelector("[data-delivery-line]")!.textContent]));
+    // With no arrival day on it, a payment opens with where it stands.
+    expect(lines).toEqual({ p: `${villageDay("2026-10-26")} · Delivered and confirmed · ${moneyMinor(EUR(500), "EUR")}`, r: `Recorded, waiting for the stewards' second key · ${moneyMinor(EUR(500), "EUR")}` });
+    // While the offer stands, the due day is the plan.
+    cleanup();
+    await open("confirmed", { deliveries: [paid[0]] });
+    expect(q("[data-delivery-line]")!.textContent).toContain(villageDay("2027-12-28")!);
+  });
+
+  it("K65.3: no line about the lot's lease once they left, whatever its last note said", async () => {
+    const note = (at: string, text: string) => ({ partId: null, kind: "lease", fromState: null, toState: null, actorRole: "the village", note: text, at });
+    for (const last of ["lease-1: 2000 units, locked", "LOT_NOT_HELD_FOR_PERSON"]) {
+      await open("withdrawn", { ...left(), log: [note("2026-11-10T00:00:00.000Z", last)] });
+      expect(q("[data-lease]"), last).toBeNull();
+      cleanup();
+    }
+    await open("confirmed", { log: [note("2026-11-10T00:00:00.000Z", "lease-1: 2000 units, locked")] });
+    expect(q("[data-lease]")).not.toBeNull();
+  });
+
+  it("K65.7: on a household's offer each line says whose role it was when it is not the reader's", async () => {
+    const base = fixtureEngineOffer("withdrawn");
+    const parts = [...base.offer.parts, role({ id: "r9", holderRef: "h2" })];
+    const both = { ...left({ running: [running, { ...running, deliveryId: "r3", partId: "r9" }] }), offer: { ...base.offer, parts }, holders: [...base.holders, { ref: "h2", name: "Pia", self: false, verified: true }] };
+    await open("withdrawn", both);
+    const lines = Array.from(q("[data-left]")!.querySelectorAll("p")).map((p) => p.textContent!).filter((x) => x.includes("were worked"));
+    expect(lines).toHaveLength(2);
+    expect([lines[0].includes("Pia"), lines[1].includes("(Pia):")]).toEqual([false, true]);
+  });
+
+  it("says when the campaign counts no unfinished period, and when a paused one counts for nothing", async () => {
+    await open("withdrawn", left({ rule: "lost", running: [{ ...running, countedMinor: 0 }, { ...running, deliveryId: "r3", paused: true, daysWorked: 0, partMinor: 0, countedMinor: 0 }] }));
+    const said = q("[data-left]")!.textContent!;
+    expect(said).toContain("was left unfinished, and this campaign does not count an unfinished period.");
+    expect(said).toContain("was paused, so no days in it are counted.");
+    expect(said).not.toContain("That part is counted");
+  });
+
+  it("a person who withdrew before confirming reads Withdrawn, their offer as it was, and no last day", async () => {
+    await open("withdrawn");
+    expect([q("[data-left]"), q("[data-reason]"), q("[data-offer-state] h2")!.textContent]).toEqual([null, null, "Withdrawn"]);
+    expect(q("[data-status-summary]")).not.toBeNull();
+  });
+});
 
 describe("K46: the status page of a TEST campaign's offer says so across the centre", () => {
   it("shows the banner, and the confirm still opens", async () => {

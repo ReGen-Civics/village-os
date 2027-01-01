@@ -210,7 +210,7 @@ export async function adjustReward(pool: Pool, actorId: string, body: unknown, d
     type: "moon_review",
     title: REWARD_NOTICE_WORDS.changedTitle,
     body: REWARD_NOTICE_WORDS.changedBody(line.description, from, input.units, input.reason),
-    link: "/my-moon#token-pay",
+    link: "/profile#my-moon",
     actorUserId: actorId,
     dedupeKey: `moon_reward:set:${line.key}:${input.units}:${Date.now()}`.slice(0, 191),
     words: { key: "moon.rewardChanged", params: {} },

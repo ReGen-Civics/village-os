@@ -22,8 +22,13 @@
 import type { Pool, RowDataPacket } from "mysql2/promise";
 
 import type { ReservationRow } from "../lib/housing";
+import { addressIn, addressIs, addressOfKey, eachTwice, EMAIL_KEY_IN, leftBy, twice } from "./exactAddress";
 
 const VILLAGE = "local";
+
+/** The address on a row, compared exactly: with one (`twice`), and with several (`eachTwice`). */
+const ITS_EMAIL = addressIs("LOWER(TRIM(email))");
+const THEIR_EMAILS = addressIn("LOWER(TRIM(email))");
 
 /**
  * Every reservation a member has made, newest first.
@@ -116,13 +121,13 @@ export async function scrubReservationsOf(
 ): Promise<{ scrubbed: number; addressOnly: number; auditLines: number }> {
   const [own]: any = await pool.query(
     "UPDATE housing_reservations SET name = ?, email = ?, phone = NULL, notes = NULL, user_id = NULL, updated_at = updated_at " +
-      "WHERE village_id = ? AND (user_id = ? OR (user_id IS NULL AND ? <> '' AND LOWER(TRIM(email)) = ?))",
-    [input.name, input.address, VILLAGE, input.userId, input.emailKey, input.emailKey],
+      `WHERE village_id = ? AND (user_id = ? OR (user_id IS NULL AND ? <> '' AND ${ITS_EMAIL}))`,
+    [input.name, input.address, VILLAGE, input.userId, input.emailKey, ...twice(input.emailKey)],
   );
   const [shared]: any = await pool.query(
     "UPDATE housing_reservations SET email = ?, updated_at = updated_at " +
-      "WHERE village_id = ? AND user_id IS NOT NULL AND user_id <> ? AND ? <> '' AND LOWER(TRIM(email)) = ?",
-    [input.address, VILLAGE, input.userId, input.emailKey, input.emailKey],
+      `WHERE village_id = ? AND user_id IS NOT NULL AND user_id <> ? AND ? <> '' AND ${ITS_EMAIL}`,
+    [input.address, VILLAGE, input.userId, input.emailKey, ...twice(input.emailKey)],
   );
   // Read, then written by bound ids: 0077 pinned this table's charset and the
   // event spine inherits the database's, so the two are never compared in SQL.
@@ -159,7 +164,7 @@ export async function scrubReservationsOf(
  * ELSE can be holding it, because a contact is one row per address and
  * forgetting it forgets it for everyone:
  *   - not a tombstone address;
- *   - not any other member's account address;
+ *   - not any other member's account address, main or extra;
  *   - on no request another account made, and on no request with no account
  *     at all, which may be somebody else's own public request;
  *   - on no contact linked to another member;
@@ -188,25 +193,25 @@ export async function scrubReservationsOf(
  */
 export async function secondAddressesOf(pool: Pool, userId: string): Promise<string[]> {
   const [mine] = await pool.query<RowDataPacket[]>(
-    "SELECT DISTINCT LOWER(TRIM(email)) AS k FROM housing_reservations WHERE village_id = ? AND user_id = ? ORDER BY k",
+    "SELECT DISTINCT LOWER(TRIM(email)) COLLATE utf8mb4_bin AS k FROM housing_reservations WHERE village_id = ? AND user_id = ? ORDER BY k",
     [VILLAGE, userId],
   );
   const keys = mine.map((r) => String(r.k ?? "")).filter((k) => k && !k.endsWith("@anonymized.invalid"));
   if (!keys.length) return [];
   const held = new Set<string>();
   const [accounts] = await pool.query<RowDataPacket[]>( // module-review-ok: which of these addresses is another member's account address
-    "SELECT LOWER(TRIM(email)) AS k FROM users WHERE id <> ? AND LOWER(TRIM(email)) IN (?)",
-    [userId, keys],
+    `SELECT LOWER(TRIM(email)) COLLATE utf8mb4_bin AS k FROM users WHERE id <> ? AND ${THEIR_EMAILS} UNION ALL SELECT email COLLATE utf8mb4_bin FROM member_emails WHERE user_id <> ? AND ${addressIn("email")}`,
+    [userId, ...eachTwice(keys), userId, ...eachTwice(keys)],
   );
   const [requests] = await pool.query<RowDataPacket[]>(
-    "SELECT LOWER(TRIM(email)) AS k FROM housing_reservations WHERE village_id = ? AND (user_id IS NULL OR user_id <> ?) AND LOWER(TRIM(email)) IN (?)",
-    [VILLAGE, userId, keys],
+    "SELECT LOWER(TRIM(email)) AS k FROM housing_reservations WHERE village_id = ? AND (user_id IS NULL OR user_id <> ?) AND " + THEIR_EMAILS,
+    [VILLAGE, userId, ...eachTwice(keys)],
   );
   const [contacts] = await pool.query<RowDataPacket[]>( // module-review-ok: which of these addresses a contact linked to another member holds
-    "SELECT email_key AS k FROM comms_contacts WHERE village_id = ? AND user_id IS NOT NULL AND user_id <> ? AND email_key IN (?)",
-    [VILLAGE, userId, keys],
+    "SELECT email_key AS k FROM comms_contacts WHERE village_id = ? AND user_id IS NOT NULL AND user_id NOT IN (?) AND " + EMAIL_KEY_IN,
+    [VILLAGE, [userId, leftBy(userId)], ...eachTwice(keys)],
   );
-  for (const r of [...accounts, ...requests, ...contacts]) held.add(String(r.k ?? ""));
+  for (const r of [...accounts, ...requests, ...contacts]) held.add(addressOfKey(String(r.k ?? "")));
   for (const k of await addressesInUse(pool, userId, keys.filter((key) => !held.has(key)))) held.add(k);
   return keys.filter((k) => !held.has(k));
 }
@@ -228,28 +233,28 @@ async function addressesInUse(pool: Pool, userId: string, keys: string[]): Promi
   if (!keys.length) return [];
   const used = new Set<string>();
   const [contacts] = await pool.query<RowDataPacket[]>( // module-review-ok: the address book rows behind these addresses
-    "SELECT id, email_key AS k, first_source, UNIX_TIMESTAMP(created_at) AS at FROM comms_contacts WHERE village_id = ? AND email_key IN (?)",
-    [VILLAGE, keys],
+    "SELECT id, email_key AS k, first_source, UNIX_TIMESTAMP(created_at) AS at FROM comms_contacts WHERE village_id = ? AND " + EMAIL_KEY_IN,
+    [VILLAGE, ...eachTwice(keys)],
   );
   const [firsts] = await pool.query<RowDataPacket[]>(
-    "SELECT LOWER(TRIM(email)) AS k, MIN(UNIX_TIMESTAMP(created_at)) AS at FROM housing_reservations " +
-      "WHERE village_id = ? AND user_id = ? GROUP BY LOWER(TRIM(email))",
+    "SELECT LOWER(TRIM(email)) COLLATE utf8mb4_bin AS k, MIN(UNIX_TIMESTAMP(created_at)) AS at FROM housing_reservations " +
+      "WHERE village_id = ? AND user_id = ? GROUP BY LOWER(TRIM(email)) COLLATE utf8mb4_bin",
     [VILLAGE, userId],
   );
   const firstAt = new Map(firsts.map((r) => [String(r.k ?? ""), Number(r.at)]));
   const byRequest = (source: unknown): boolean => String(source ?? "") === "housing" || String(source ?? "").startsWith("housing.");
   const keyOf = new Map<string, string>();
   for (const c of contacts) {
-    const k = String(c.k ?? "");
+    const k = addressOfKey(String(c.k ?? ""));
     keyOf.set(String(c.id), k);
     const first = firstAt.get(k);
     if (!byRequest(c.first_source) || (first !== undefined && Number(c.at) < first - 2)) used.add(k);
   }
   const [suppressed] = await pool.query<RowDataPacket[]>( // module-review-ok: an unsubscribe or a complaint kept for these addresses
-    "SELECT email_key AS k FROM comms_suppressions WHERE village_id = ? AND email_key IN (?)",
-    [VILLAGE, keys],
+    "SELECT email_key AS k FROM comms_suppressions WHERE village_id = ? AND " + EMAIL_KEY_IN,
+    [VILLAGE, ...eachTwice(keys)],
   );
-  for (const r of suppressed) used.add(String(r.k ?? ""));
+  for (const r of suppressed) used.add(addressOfKey(String(r.k ?? "")));
   const ids = Array.from(keyOf.keys());
   if (!ids.length) return Array.from(used);
   const guestKeys = ids.map((id) => `guest:${id}`);
@@ -306,8 +311,8 @@ export async function requestNamesAt(pool: Pool, input: { userId: string; keys: 
   if (!keys.length) return out;
   const own = new Set(input.ownKeys.map((k) => String(k ?? "").trim().toLowerCase()).filter(Boolean));
   const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT LOWER(TRIM(email)) AS k, name, user_id FROM housing_reservations WHERE village_id = ? AND LOWER(TRIM(email)) IN (?)",
-    [VILLAGE, keys],
+    "SELECT LOWER(TRIM(email)) AS k, name, user_id FROM housing_reservations WHERE village_id = ? AND " + THEIR_EMAILS,
+    [VILLAGE, ...eachTwice(keys)],
   );
   for (const r of rows) {
     const k = String(r.k ?? "");

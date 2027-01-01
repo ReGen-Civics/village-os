@@ -2,7 +2,7 @@
  * THE GATE BOARD'S STATUS LINE, STAMPS AND ARCHIVE (the lead, 11 Dec 2026): the pure rules in shared/gateBoard.ts.
  */
 import { describe, expect, it } from "vitest";
-import { archiveRefsOf, bannerToneOf, countLineOf, decisionLetterKeys, isStamped, LATE_AFTER_DAYS, letterStateOf, outcomeOf } from "./gateBoard";
+import { archiveRefsOf, bannerToneOf, countLineOf, decisionLetterKeys, isStamped, LATE_AFTER_DAYS, letterStateOf, outcomeOf, waitsSince } from "./gateBoard";
 
 const DAY = 86_400_000;
 const NOW = Date.parse("2026-12-11T12:00:00Z");
@@ -26,6 +26,17 @@ describe("the banner's tone", () => {
     expect(bannerToneOf({ yours: false, waits: "day", since: ago(30) }, NOW)).toBe("day");
     // Both owe something: the applicant's part never hides that this reader is late with theirs.
     expect(bannerToneOf({ yours: true, waits: "applicant", since: ago(9) }, NOW)).toBe("late");
+  });
+  it("since when it waits: the latest of its last step, the review's opening and a held call; the arrival only with no step", () => {
+    expect(waitsSince({ latest: ago(2), arrived: ago(20) })).toBe(ago(2));
+    expect(waitsSince({ latest: null, arrived: ago(20) })).toBe(ago(20));
+    // The day the review opened, when that is later: the applicant was told we start then.
+    expect(waitsSince({ latest: null, arrived: ago(20), opens: ago(3) })).toBe(ago(3));
+    expect(waitsSince({ latest: ago(1), arrived: ago(20), opens: ago(3) })).toBe(ago(1));
+    // A call booked long ago waits on its write-up from the hour it was held.
+    expect(waitsSince({ latest: ago(12), arrived: ago(20), opens: ago(15), heldAt: ago(1) })).toBe(ago(1));
+    expect(waitsSince({ latest: null, arrived: null })).toBeNull();
+    expect(waitsSince({ latest: "not a date", arrived: ago(5), opens: ago(3) })).toBe(ago(3));
   });
   it("a card with no date is never late", () => {
     expect(bannerToneOf({ yours: false, waits: "team", since: null }, NOW)).toBe("team");

@@ -79,7 +79,7 @@ export function arrivalNotice(name: string, handle: string): { title: string; li
   const h = String(handle ?? "").trim();
   return {
     title: `${who} just joined. Say hello.`,
-    link: h ? `/profile/${h}` : "/members",
+    link: h ? `/profile/${h}` : "/messages",
   };
 }
 

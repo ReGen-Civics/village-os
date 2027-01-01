@@ -1,4 +1,4 @@
-# game-amora: architecture of the shipped system
+# Village OS: architecture of the shipped system
 
 <!-- describes: server/index.ts server/lib/ server/routes/ shared/modules.ts shared/capabilities.ts shared/gameVariables.ts drizzle/ -->
 

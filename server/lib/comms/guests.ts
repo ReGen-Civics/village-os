@@ -57,7 +57,7 @@
  */
 import crypto from "node:crypto";
 import type { Pool } from "mysql2/promise";
-import { addressProblem } from "../../../shared/comms/address";
+import { addressProblem, emailKeyOf } from "../../../shared/comms/address";
 import {
   GUEST_LINK_DAYS,
   GUEST_REFUSAL_WORDS,
@@ -67,7 +67,7 @@ import {
   type GuestDoor,
   type GuestRefusal,
 } from "../../../shared/comms/guests";
-import { guestPersonKey } from "../../../shared/comms/kinds";
+import { guestPersonKey, isGuestKey } from "../../../shared/comms/kinds";
 import type { ModuleLifecycle } from "../../../shared/modules";
 import { contactById, type ContactRow } from "../../repos/commsContacts";
 import {
@@ -79,6 +79,8 @@ import {
   waitlistPlaceOf,
   type GuestRequestRow,
 } from "../../repos/eventGuests";
+import { getCalendarRow } from "../calendar";
+import { ownsItsAddress } from "../applicantAccount";
 import { joinWaitlist, leaveWaitlist } from "../calendarCommunity";
 import { rsvp, withdrawRsvp } from "../gatherings";
 import { boolVar } from "../variables";
@@ -263,8 +265,16 @@ const seatRefusal = (reason: string, message?: string, lang?: MailLanguage): Sea
  * Take a seat for one person, or a place in the queue when the room is full.
  * Both go through the gathering's own row lock (`rsvp()`, `joinWaitlist()`);
  * a seat that opens between the two answers is taken on the next pass.
+ *
+ * A GATHERING WITH A SEAT PRICE IS NEVER TAKEN HERE. This is the one function every one-press door seats a person through (the next-gathering
+ * button, a guest's confirmation, a member's), and it decides at the moment of the press, from the gathering as it is now, so a price set
+ * after a letter went out is met the same way. The person is sent to the gathering's own page, where the price is shown; the same sentence
+ * a guest has always read says so. A seat already saved is given back by `giveSeatBack`, not here.
  */
 export async function takeSeatOrQueue(pool: Pool, eventId: string, personKey: string, occurrenceKey: string, lang?: MailLanguage): Promise<SeatOutcome> {
+  const row = await getCalendarRow(pool, eventId);
+  // A guest reads the sentence a guest always has (create an account); a member is sent to the gathering's page, which the price page also offers.
+  if (row && row.seatPrice > 0) return { kind: "refused", status: 409, error: isGuestKey(personKey) ? pageWords(lang).priced : pageWords(lang).pricedMember };
   for (let attempt = 0; attempt < 3; attempt++) {
     const answered = await rsvp(pool, eventId, personKey, "going", undefined, occurrenceKey || undefined);
     if (answered.ok) return { kind: "going" };
@@ -298,7 +308,8 @@ export async function standingOf(
 /** The person key a confirming address answers as: the member who owns it, or a guest. */
 export async function personKeyForContact(deps: GuestDeps, contact: ContactRow): Promise<{ key: string; member: boolean }> {
   const m = await memberOf({ getPool: deps.getPool, members: deps.members, suppressions: suppressionsPortFor(deps.getPool) }, contact);
-  return m ? { key: String(m.id), member: true } : { key: guestPersonKey(contact.id), member: false };
+  // The press proves the mailbox, so it answers as an account only when that account owns the address too (server/lib/applicantAccount.ts).
+  return m && (!(m.email && emailKeyOf(String(m.email)) === contact.emailKey) || (await ownsItsAddress(m, deps.getPool()))) ? { key: String(m.id), member: true } : { key: guestPersonKey(contact.id), member: false };
 }
 
 // ── The confirmation, from the email ────────────────────────────────────────
@@ -407,7 +418,7 @@ export function guestConfirmAction(deps: GuestDeps): ActionHandler {
 
       if (!found.request.live) return { ok: false, status: 410, ...refusalWords("comms.linkExpiredAskAgainCalendar", EXPIRED), error: expiredWords(lang) };
       const door = await guestDoorFacts(deps, eventId, occ);
-      if (door.refusal) return { ok: false, status: door.refusal === "not_found" ? 404 : 409, error: w.guestRefusal[door.refusal] };
+      if (door.refusal) return { ok: false, status: door.refusal === "not_found" ? 404 : 409, error: door.refusal === "priced" && who.member ? w.pricedMember : w.guestRefusal[door.refusal] };
       if (who.member && !(await deps.memberMayRsvp(who.key))) {
         return { ok: false, status: 403, ...refusalWords("comms.accountTAnswerGatheringsYet", "Your account can't answer gatherings yet. Sign in to see what opens it.") };
       }

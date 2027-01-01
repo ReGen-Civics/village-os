@@ -59,7 +59,7 @@ describe("REC-17: a named holder's view of somebody else's offer", () => {
     emailKey: "wren@example.test",
     holders: [
       holder("self", { userId: "u-wren", name: "Wren", emailKey: "wren@example.test", verifiedAt: "2026-12-12T00:00:00.000Z" }),
-      holder("h2", { name: "Partner", emailKey: "partner+home@example.test", verifiedAt: "2026-12-12T00:00:00.000Z" }),
+      holder("h2", { name: "Partner", emailKey: "partner@example.test", verifiedAt: "2026-12-12T00:00:00.000Z" }),
       holder("h3", { name: "Unconfirmed", emailKey: "third@example.test" }),
       holder("h4", { userId: "u-ana", name: "Ana" }),
     ],
@@ -75,10 +75,11 @@ describe("REC-17: a named holder's view of somebody else's offer", () => {
     },
   } as unknown as OfferRecord;
 
-  it("names a holder by account, or by a confirmed address that is theirs (K26), never self or an unconfirmed one", () => {
+  it("names a holder by account, or by a confirmed address that is exactly theirs, never self or an unconfirmed one", () => {
     expect(namedHolderRefs(rec, { userId: "u-ana", emailKey: null })).toEqual(["h4"]);
     expect(namedHolderRefs(rec, { userId: null, emailKey: "PARTNER@example.test" })).toEqual(["h2"]);
-    expect(namedHolderRefs(rec, { userId: null, emailKey: "third@example.test" })).toEqual([]);
+    for (const other of ["third@example.test", "partner+home@example.test", "ｐartner@example.test", "pártner@example.test"])
+      expect(namedHolderRefs(rec, { userId: null, emailKey: other }), other).toEqual([]);
     expect(namedHolderRefs(rec, { userId: "u-wren", emailKey: "wren@example.test" })).toEqual([]);
   });
 

@@ -9,6 +9,7 @@ import crypto from "node:crypto";
 import type { Pool, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { openBodyOf, OPEN_PROPOSAL_STATUSES, type OpenProposalStatus } from "../../shared/openProposals";
 import { isInviteStatus, type InviteStatus } from "../../shared/visitorProfile";
+import { addressOfKey, EMAIL_KEY_IS, onePerAddress, twice } from "./exactAddress";
 
 export interface VisitorEntry {
   id: string;
@@ -43,15 +44,15 @@ const ENTRY_COLUMNS = "id, name, email, email_key, whatsapp, link, interest, upd
 /** The newest verified, real entry at an address: the visitor's current details. Null when the address never proved itself. */
 export async function latestVerifiedEntry(db: Pool, emailKey: string): Promise<VisitorEntry | null> {
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT ${ENTRY_COLUMNS} FROM portal_entries WHERE email_key = ? AND verified_at IS NOT NULL AND is_test = 0 ORDER BY created_at DESC, id DESC LIMIT 1`,
-    [emailKey],
+    `SELECT ${ENTRY_COLUMNS} FROM portal_entries WHERE ${EMAIL_KEY_IS} AND verified_at IS NOT NULL AND is_test = 0 ORDER BY created_at DESC, id DESC LIMIT 1`,
+    twice(emailKey),
   );
   return rows[0] ? entryOf(rows[0]) : null;
 }
 
 /** Every entry id at an address, and when the first one was made. */
 export async function entriesAt(db: Pool, emailKey: string): Promise<{ ids: string[]; firstSeen: Date | null; viaGoogle: boolean }> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT id, created_at, human FROM portal_entries WHERE email_key = ? AND is_test = 0 ORDER BY created_at ASC", [emailKey]);
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT id, created_at, human FROM portal_entries WHERE ${EMAIL_KEY_IS} AND is_test = 0 ORDER BY created_at ASC`, twice(emailKey));
   return {
     ids: rows.map((r) => String(r.id)),
     firstSeen: rows[0] ? new Date(rows[0].created_at) : null,
@@ -80,14 +81,14 @@ export async function updateVisitorDetails(db: Pool, emailKey: string, d: { name
     args.push(d.interest);
   }
   if (!sets.length) return;
-  await db.query(`UPDATE portal_entries SET ${sets.join(", ")} WHERE email_key = ? AND is_test = 0`, [...args, emailKey]);
+  await db.query(`UPDATE portal_entries SET ${sets.join(", ")} WHERE ${EMAIL_KEY_IS} AND is_test = 0`, [...args, ...twice(emailKey)]);
 }
 
 /** The keep-in-touch answer: the newest one given at this address, or null when none was. */
 export async function latestUpdatesAnswer(db: Pool, emailKey: string): Promise<"yes" | "no" | null> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT updates FROM portal_entries WHERE email_key = ? AND updates IS NOT NULL AND is_test = 0 ORDER BY created_at DESC LIMIT 1",
-    [emailKey],
+    `SELECT updates FROM portal_entries WHERE ${EMAIL_KEY_IS} AND updates IS NOT NULL AND is_test = 0 ORDER BY created_at DESC LIMIT 1`,
+    twice(emailKey),
   );
   const u = rows[0]?.updates;
   return u === "yes" || u === "no" ? u : null;
@@ -108,8 +109,8 @@ export interface ApplicationRow {
 /** The applications sent from this address, newest first. Anonymised ones have no address and are gone from here. */
 export async function applicationsAt(db: Pool, emailKey: string): Promise<ApplicationRow[]> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT id, status, body_json, link_id, UNIX_TIMESTAMP(created_at) AS created_s, UNIX_TIMESTAMP(decided_at) AS decided_s FROM open_role_proposals WHERE email_key = ? ORDER BY created_at DESC",
-    [emailKey],
+    `SELECT id, status, body_json, link_id, UNIX_TIMESTAMP(created_at) AS created_s, UNIX_TIMESTAMP(decided_at) AS decided_s FROM open_role_proposals WHERE ${EMAIL_KEY_IS} ORDER BY created_at DESC`,
+    twice(emailKey),
   );
   return rows.map((r) => {
     const raw = typeof r.body_json === "string" ? safeJson(r.body_json) : r.body_json;
@@ -142,8 +143,8 @@ function safeJson(s: string): unknown {
  */
 export async function withdrawByApplicant(db: Pool, id: string, emailKey: string, now: Date): Promise<boolean> {
   const [r] = await db.query<ResultSetHeader>(
-    "UPDATE open_role_proposals SET status = 'withdrawn', decided_at = ? WHERE id = ? AND email_key = ? AND status IN ('unconfirmed', 'confirmed')",
-    [now, id, emailKey],
+    `UPDATE open_role_proposals SET status = 'withdrawn', decided_at = ? WHERE id = ? AND ${EMAIL_KEY_IS} AND status IN ('unconfirmed', 'confirmed')`,
+    [now, id, ...twice(emailKey)],
   );
   return Number(r.affectedRows ?? 0) === 1;
 }
@@ -151,8 +152,8 @@ export async function withdrawByApplicant(db: Pool, id: string, emailKey: string
 /** Every application still waiting at an address, withdrawn at once (a visitor deleting their data). How many. */
 export async function withdrawAllWaiting(db: Pool, emailKey: string, now: Date): Promise<number> {
   const [r] = await db.query<ResultSetHeader>(
-    "UPDATE open_role_proposals SET status = 'withdrawn', decided_at = ? WHERE email_key = ? AND status IN ('unconfirmed', 'confirmed')",
-    [now, emailKey],
+    `UPDATE open_role_proposals SET status = 'withdrawn', decided_at = ? WHERE ${EMAIL_KEY_IS} AND status IN ('unconfirmed', 'confirmed')`,
+    [now, ...twice(emailKey)],
   );
   return Number(r.affectedRows ?? 0);
 }
@@ -172,7 +173,7 @@ export interface VisitorRow {
 
 const visitorOf = (r: RowDataPacket): VisitorRow => ({
   id: String(r.id),
-  emailKey: String(r.email_key),
+  emailKey: addressOfKey(String(r.email_key)),
   inviteStatus: isInviteStatus(r.invite_status) ? r.invite_status : null,
   inviteNote: r.invite_note == null ? null : String(r.invite_note),
   requestedAt: r.requested_at == null ? null : new Date(r.requested_at),
@@ -182,7 +183,7 @@ const visitorOf = (r: RowDataPacket): VisitorRow => ({
 });
 
 export async function visitorAt(db: Pool, emailKey: string): Promise<VisitorRow | null> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM portal_visitors WHERE email_key = ? LIMIT 1", [emailKey]);
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT * FROM portal_visitors WHERE ${EMAIL_KEY_IS} LIMIT 1`, twice(emailKey));
   return rows[0] ? visitorOf(rows[0]) : null;
 }
 
@@ -191,13 +192,18 @@ export async function visitorById(db: Pool, id: string): Promise<VisitorRow | nu
   return rows[0] ? visitorOf(rows[0]) : null;
 }
 
-/** A request for an invitation: written once per address, asked again after a decline. */
+/** A request for an invitation: written once per address, asked again after a decline. Only ever this address's own row. */
 export async function requestInvite(db: Pool, emailKey: string, note: string | null, at: Date): Promise<void> {
   const id = `pvp-${crypto.randomBytes(10).toString("hex")}`;
+  const { row, made } = await onePerAddress(
+    emailKey,
+    () => visitorAt(db, emailKey),
+    (key) => db.query("INSERT INTO portal_visitors (id, email_key, invite_status, invite_note, requested_at, created_at) VALUES (?, ?, 'requested', ?, ?, ?)", [id, key, note, at, at]),
+  );
+  if (made) return;
   await db.query(
-    "INSERT INTO portal_visitors (id, email_key, invite_status, invite_note, requested_at, created_at) VALUES (?, ?, 'requested', ?, ?, ?) " +
-      "ON DUPLICATE KEY UPDATE invite_status = 'requested', invite_note = VALUES(invite_note), requested_at = VALUES(requested_at), decided_at = NULL, decided_by = NULL, decline_words = NULL",
-    [id, emailKey, note, at, at],
+    "UPDATE portal_visitors SET invite_status = 'requested', invite_note = ?, requested_at = ?, decided_at = NULL, decided_by = NULL, decline_words = NULL WHERE id = ?",
+    [note, at, row.id],
   );
 }
 
@@ -217,7 +223,7 @@ export async function waitingRequests(db: Pool): Promise<Array<VisitorRow & { en
   for (const r of rows) {
     const v = visitorOf(r);
     const entry = await latestVerifiedEntry(db, v.emailKey);
-    const [apps] = await db.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM open_role_proposals WHERE email_key = ? AND status <> 'unconfirmed'", [v.emailKey]);
+    const [apps] = await db.query<RowDataPacket[]>(`SELECT COUNT(*) AS n FROM open_role_proposals WHERE ${EMAIL_KEY_IS} AND status <> 'unconfirmed'`, twice(v.emailKey));
     const { firstSeen } = await entriesAt(db, v.emailKey);
     out.push({ ...v, entry, applications: Number(apps[0]?.n ?? 0), firstSeen });
   }
@@ -226,5 +232,5 @@ export async function waitingRequests(db: Pool): Promise<Array<VisitorRow & { en
 
 /** The visitor's request row goes when they delete their data or are forgotten. */
 export async function deleteVisitorAt(db: Pool, emailKey: string): Promise<void> {
-  await db.query("DELETE FROM portal_visitors WHERE email_key = ?", [emailKey]);
+  await db.query(`DELETE FROM portal_visitors WHERE ${EMAIL_KEY_IS}`, twice(emailKey));
 }

@@ -41,6 +41,8 @@ export const ALERT_NOTICE_PROOFS = {
     title: { src: "title" },
     params: { roles: "closingRoles", days: "closeDays - age" },
   },
+  "alert.confirmationBounced": { title: { src: "LETTER_LOST_WORDS.title(spam, names)", guards: ["!(spam)"] }, params: { roles: "names" } },
+  "alert.confirmationSpam": { title: { src: "LETTER_LOST_WORDS.title(spam, names)", guards: ["spam"] }, params: { roles: "names" } },
   "alert.keptEmailFailed": {
     title: { src: "OPEN_WORDS.keptAlertTitle" },
     params: {},

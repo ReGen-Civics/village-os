@@ -117,7 +117,8 @@ export function fitTo(natural: number, cap: number): { height: number; scrolls: 
 
 let probe: HTMLElement | undefined;
 /**
- * The phone's tab bar, measured from its own height (`--tabbar-h` in index.css, 0 from md up).
+ * The phone's tab bar, measured from its own height (`--tabbar-h` in index.css, 0 from md up), or the save banner's top
+ * while that shows and stands higher (`--save-bar-top`, components/SaveBar.tsx).
  *
  * ONE PROBE THAT STAYS IN THE PAGE, and is only read. It was put in and taken out again on every key, and each time the
  * browser worked out the style of every element on the page anew: five times a key, over 2,170 elements, on an
@@ -131,7 +132,7 @@ export function tabBarHeight(): number {
     probe.setAttribute("aria-hidden", "true");
     probe.setAttribute("data-tabbar-probe", "");
     // Fixed at the top, so it adds nothing to the page's length.
-    probe.style.cssText = "position:fixed;top:0;visibility:hidden;pointer-events:none;width:0;height:var(--tabbar-h, 0px)";
+    probe.style.cssText = "position:fixed;top:0;visibility:hidden;pointer-events:none;width:0;height:max(var(--tabbar-h, 0px), var(--save-bar-top, 0px))";
     document.body.appendChild(probe);
   }
   return probe.offsetHeight;
@@ -177,7 +178,7 @@ export function findPanel(el: HTMLElement): HTMLElement | null {
  */
 export function panelRoom(panel: HTMLElement, visible: number): number {
   const max = parseFloat(getComputedStyle(panel).maxHeight);
-  return Number.isFinite(max) && max > 0 ? Math.min(max, visible) : visible;
+  return max > 0 ? Math.min(max, visible) : visible;
 }
 
 /** Room left under a box's row, so it never sits flush on the tab bar or the keyboard (0.5rem). */
@@ -195,9 +196,12 @@ function insideFixed(el: HTMLElement): boolean {
  * Bring a box's row, its Send or Save included, into sight above the keyboard and the tab bar, by exactly as much as
  * it is hidden. The nearest box that scrolls moves (a sheet, a panel's body); the page moves only where the page itself
  * is what scrolls it, and never behind a pinned panel (QA round 1 on #1885).
+ *
+ * A page that draws its Save in a row of its own under the box marks what holds both `data-text-whole`, and the foot of
+ * that is brought into sight instead.
  */
 export function keepSendInView(row: HTMLElement): void {
-  const over = row.getBoundingClientRect().bottom - (visibleRoom(row).bottom - SEND_MARGIN);
+  const over = (row.closest("[data-text-whole]") ?? row).getBoundingClientRect().bottom - (visibleRoom(row).bottom - SEND_MARGIN);
   if (over <= 0) return;
   const box = scrollBox(row);
   if (box) box.scrollTop += over;

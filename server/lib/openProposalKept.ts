@@ -38,6 +38,7 @@ import type { Pool } from "mysql2/promise";
 
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { wordsIn } from "../../shared/applicantWords";
+import { confirmAgainPrefix } from "../../shared/confirmationLetter";
 import { APPLY_EMAIL_WORDS, confirmLetter, safeGreeting } from "../../shared/openProposals";
 import { plainLetterHtml } from "./letterHtml";
 import type { OpenProposalTerm } from "../../shared/openProposalTerm";
@@ -143,7 +144,7 @@ export async function retryOwedConfirmations(
         { id: p.id, name: p.name ?? "", email: p.email, roleNames: await applicationRoleNames(pool, p.body.roles.map((r) => r.roleId), languageOf(p)), early: allEarly(p.body.roles), lang: languageOf(p), term: p.body.term, replyMoons: await replyMoonsFor(pool, p.body.roles.map((r) => r.roleId)) },
         token,
         // A key per try: the first try's failed row already holds the plain key, and would answer `duplicate`.
-        `open-proposal:${p.id}:confirm-again:${hash.slice(0, 16)}`,
+        `${confirmAgainPrefix(p.id)}${hash.slice(0, 16)}`,
         true,
       );
       const sent = await deps.postEmail(email);

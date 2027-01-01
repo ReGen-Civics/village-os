@@ -4,7 +4,7 @@ description: Post what the member you serve is looking for or can offer, in thei
 version: 1.0.0
 metadata:
   platform: village-coordination
-  auth: personal access token (Bearer vat_...) minted by the member in their profile under Your agent
+  auth: personal access token (Bearer vat_...) minted by the member at /nest in their village, with the button Make your token
   scopes: intents.write
   openapi: /api/agent/v1/openapi.json
   status: the write is behind a deployment flag until the introductions module lands; a 404 from the route means it is not open here yet
@@ -21,7 +21,7 @@ An intent is one plain sentence about what the member seeks or offers, with a pr
 
 ## Setup
 
-Same as village-calendar: `Authorization: Bearer $VILLAGE_AGENT_TOKEN` against `VILLAGE_ORIGIN`, under `/api/agent/v1/` only. The token needs the `intents.write` scope, which the profile only offers once the village has introductions on.
+Same as village-calendar: `Authorization: Bearer $VILLAGE_AGENT_TOKEN` against `VILLAGE_ORIGIN`, under `/api/agent/v1/` only. The token needs the `intents.write` scope. When the mint at `/nest` does not list that scope, this village has not opened the write to agents yet: say so and stop.
 
 ## Write: post an intent (two calls, one yes)
 

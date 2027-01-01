@@ -82,9 +82,15 @@ export function moneyRate(minor: number, currency: string): string {
   }
 }
 
-/** Whole units typed by a person, to minor units. Null when it is not a whole, non-negative amount. */
+/**
+ * Whole units typed by a person, to minor units. Null when it is not a whole, non-negative amount.
+ *
+ * A comma or a space counts only where it parts thousands (1,250,000 or 40 000). Taking every comma out read the
+ * decimal comma of "1,25" as 125, in silence (live QA, 23 Dec 2026).
+ */
 export function minorFromTyped(text: string, currency: string): number | null {
-  const t = text.replace(/[\s,]/g, "").trim();
+  const typed = text.trim();
+  const t = /^\d{1,3}(?:[,\s]\d{3})+(?:\.\d+)?$/.test(typed) ? typed.replace(/[\s,]/g, "") : typed;
   if (!/^\d+(\.\d+)?$/.test(t)) return null;
   const digits = minorDigits(currency);
   const [w, f = ""] = t.split(".");

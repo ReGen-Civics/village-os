@@ -111,7 +111,7 @@ const leftoverGroups = (items: Array<{ group?: string }>): string[] => {
 
 const headers = (): Record<string, string> => {
   const t = authToken();
-  return t ? { Authorization: `Bearer ${t}`, "Content-Type": "application/json" } : { "Content-Type": "application/json" };
+  return { "Content-Type": "application/json", ...(t && { Authorization: `Bearer ${t}` }) };
 };
 
 function StatePill({ state, severity }: { state: string; severity: string }) {
@@ -300,15 +300,17 @@ export default function JourneyToLaunch() {
   const askTheVillage = () => {
     // A village already issuing opens a RATIFYING vote, and is told so before it presses (Rye, 2026-11-27).
     const asking = (status?.vote as LaunchVote | undefined)?.ratifying
-      ? t({ message: "Open the vote on starting the Game? Issuance is already open and does not restart: the day this carries is the Game's birthday. It carries the moment enough of its roll have said yes, unless somebody on it has said no.", context: "JourneyToLaunch, confirm before opening the launch vote of a village already issuing" })
-      : t({ message: "Open the vote on starting the Game? It carries the moment enough of its roll have said yes, unless somebody on it has said no. It does not wait for its window to end.", context: "JourneyToLaunch, confirm before opening the launch vote" });
-    if (!window.confirm(asking)) {
-      return;
-    }
+      ? t({ message: "Open the vote on starting the Game? Issuance is already open and does not restart: the day this carries is the Game's birthday. The last yes it needs starts the Game right away, unless somebody on its roll has said no, and it cannot be undone.", context: "JourneyToLaunch, confirm before opening the launch vote of a village already issuing" })
+      : t({ message: "Open the vote on starting the Game? The last yes it needs starts the Game right away, unless somebody on its roll has said no. It does not wait for its window to end, and it cannot be undone.", context: "JourneyToLaunch, confirm before opening the launch vote" });
     setBusy("launch");
     setAskRefusal("");
-    fetch("/api/admin/launch/propose", { method: "POST", headers: headers(), body: JSON.stringify({ slate }) })
+    // The road asks the same question: what the founders' list sends is read at the press, and no vote opens unsaid.
+    import("@/components/road/launchListWords")
+      .catch(() => { throw new Error(t({ message: "The vote did not open.", context: "journey to launch, error when the launch vote did not open" })); })
+      .then((words) => words.listInTheQuestion())
+      .then((sends) => (window.confirm([asking, sends].filter(Boolean).join("\n\n")) ? fetch("/api/admin/launch/propose", { method: "POST", headers: headers(), body: JSON.stringify({ slate }) }) : null))
       .then(async (r) => {
+        if (!r) return;
         const d = await r.json();
         if (!r.ok) throw new Error(d.message ?? d.error ?? t({ message: "Refused", context: "journey to launch, error when the launch vote is refused and no reason came back" }));
         load();
@@ -621,6 +623,8 @@ export default function JourneyToLaunch() {
               {/* The launch selection before the Game starts, every hand-over after it (Rye, 2026-11-01). */}
               <HandOverPowers />
               {!launched && (
+                /* The sheet's colours: this page stands outside them, and the card draws in its tokens (docs/DESIGN_RULE.md). */
+                <div className="sheet-night min-w-0 rounded-xl">
                 <StartTheGame
                   status={status}
                   vote={vote}
@@ -634,6 +638,7 @@ export default function JourneyToLaunch() {
                   onToggleSlate={(id) => setSlate((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))}
                   refusal={askRefusal}
                 />
+                </div>
               )}
             </>
           )}

@@ -75,6 +75,7 @@
   "server/routes/roleWaitlist.ts": "the waitlist letters: shared/applicantWords.ts",
   "server/routes/roleWaitlistLetters.ts": "the waitlist letters: shared/applicantWords.ts",
   "shared/comms/comeAndPlay.ts": "the come-and-play block: a typed English and Spanish table",
+  "server/lib/campInvitation.ts": "the camp hosts' own words as they wrote them, under one button that is typed in English and Spanish",
   "shared/comms/letterFrame.ts": "the hand-built letter frame: its words are typed English and Spanish tables; the rest is style"
  },
  "notEmailText": {
