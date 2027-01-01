@@ -1461,7 +1461,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const at = new Date();
       const made = await prepareApplication({
         candidateUserId: HAS.id, proposedBy: HAS.id, startsAt: null, startsNoEarlierThan: at, seatNames: ["Field Keeper"], calendar: calendar(), now: at, supersedes: null,
-        input: { seatIds: [field], note: null, deliverables: null, supersedesId: null, answers: null, settings: { v: 1 } as any },
+        input: { seatIds: [field], note: null, deliverables: null, supersedesId: null, answers: null, settings: { v: 1, pay: { kind: "fixed", currency: "XTS", amountMinor: 4321000, per: "moon" } } as any },
       });
       if (!made.ok) throw new Error(JSON.stringify(made.body));
       await inApplicationTransaction(pool, (conn) => writeApplicationOn(conn, made.app, "awaiting-holder", { candidateAligns: true }));
