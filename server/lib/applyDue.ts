@@ -1163,8 +1163,8 @@ export const MOMENT_TYPE: Readonly<Record<StewardMoment, string>> = {
  *
  * A dedupe key is unique across every member's notices, so it names the
  * steward: one notice per steward, ballot and moment, and one for a steward who
- * holds two seats. A window can reopen more than once, so that moment's key
- * names the instant too.
+ * holds two seats. A reopened window is a new window, so the moments inside it
+ * are told again: those keys name the instant too.
  */
 export async function tellStewards(deps: LandingDeps, b: BallotRow, landsAt: Date, moment: StewardMoment): Promise<number> {
   /*
@@ -1181,7 +1181,7 @@ export async function tellStewards(deps: LandingDeps, b: BallotRow, landsAt: Dat
     ? `It takes effect at ${landsAt.toISOString()}. This decision is about what a steward may stop, so no steward may stop it, and it lands when the window shuts.`
     : `It takes effect at ${landsAt.toISOString()} unless you stop it before then, with a reason the village can read.`;
   const seated = (await stewardsSeated(deps.pool, nowOf(deps))).filter((h) => !h.lapsed);
-  const occurrence = moment === "reopened" ? `${moment}@${landsAt.getTime()}` : moment;
+  const occurrence = moment === "reopened" || moment === "halfway" || moment === "two_hours" ? `${moment}@${landsAt.getTime()}` : moment;
   for (const holding of seated) {
     await deps.notify({
       userId: holding.userId,

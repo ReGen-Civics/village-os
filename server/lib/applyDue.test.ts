@@ -78,7 +78,7 @@ describe("the window notices this job sends", () => {
     expect(Object.values(MOMENT_TYPE)).not.toContain("governance");
   });
 
-  it("reaches every seated steward once per moment, and again when a window reopens a second time", async () => {
+  it("reaches every seated steward once per moment, and again in the window that reopens", async () => {
     const holding = (id: string, roleId: string, userId: string) => ({ id, role_id: roleId, user_id: userId, granted_at: new Date("2026-01-01T00:00:00Z"), term_ends_at: null, season_id: null });
     const fakePool = {
       query: async (sql: string) => {
@@ -100,8 +100,12 @@ describe("the window notices this job sends", () => {
       await tellStewards(landing, ballot, first, moment);
       expect(Array.from(rows.values()).sort(), moment).toEqual(["u-1", "u-2"]);
     }
-    await tellStewards(landing, ballot, new Date("2026-06-09T00:00:00Z"), "reopened");
-    expect(rows.size).toBe(4);
+    for (const moment of ["halfway", "two_hours", "reopened"] as const) {
+      rows.clear();
+      await tellStewards(landing, ballot, first, moment);
+      await tellStewards(landing, ballot, new Date("2026-06-09T00:00:00Z"), moment);
+      expect(rows.size, moment).toBe(4);
+    }
     for (const key of Array.from(rows.keys())) expect(key.length).toBeLessThanOrEqual(191);
   });
 });
