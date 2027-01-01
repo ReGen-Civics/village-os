@@ -841,7 +841,7 @@ describe.skipIf(!configured)("a draft closes as confirmed when its answer stands
   });
 });
 
-describe.skipIf(!configured)("somebody who leaves the village gets every fee back", () => {
+describe.skipIf(!configured)("somebody who leaves the village gets back the fee of every place they have not used", () => {
   /** The erasure's pool, with a step run once, right after it read the person's fees for the `nth` time. */
   const afterRead = (nth: number, step: () => Promise<unknown>) => {
     let read = 0;

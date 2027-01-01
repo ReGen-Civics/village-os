@@ -537,7 +537,7 @@ describe("a fee is kept only for a place that still stands", () => {
     expect(v.charges).toMatchObject([{ status: "held", charge_seq: 3 }]);
   });
 
-  it("a gathering removed in that moment gives the fee back too, with no row left to read it from", async () => {
+  it("a gathering removed in that moment gives the fee back too, and the settlement posts nothing more", async () => {
     v.answer("ben", "maybe");
     purse.before = () => deleteGathering(v.pool, "ev");
     expect(await going(shown(12))).toEqual({ ok: false, reason: "not_open" });
@@ -903,7 +903,7 @@ describe("a refund the ledger refuses keeps its charge row", () => {
   });
 });
 
-describe("somebody who leaves the village gets every fee back", () => {
+describe("somebody who leaves the village gets back the fee of every place they have not used", () => {
   const ESCROW = "sys:event-escrow";
   const AHEAD = { now: new Date("2027-01-05T12:00:00Z"), timeZone: "UTC" };
   const AFTER = { now: new Date("2027-01-09T08:00:00Z"), timeZone: "UTC" };
