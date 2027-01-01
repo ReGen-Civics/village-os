@@ -33,7 +33,7 @@ export function FeedbackMoved() {
   return (
     <div className="mb-6 bg-card border border-border rounded-xl p-4" data-feedback-moved="">
       <p className="text-sm text-foreground">
-        {t({ message: "The board for these now lives in the Garden: The Fire, Fixes & features. There each report is sorted, shows where it stands, and keeps its conversation with the person who sent it. This old list goes away on 12 December.", context: "old admin, feedback tab: the notice that the fixes board lives in the garden" })}
+        {t({ message: "The board for these now lives in the Garden: The Fire, Fixes & features. There each report is sorted, shows where it stands, and keeps its conversation with the person who sent it.", context: "old admin, feedback tab: the notice that the fixes board lives in the garden" })}
       </p>
       <button type="button" onClick={go} className="mt-3 inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 text-sm font-medium text-foreground">
         {t({ message: "Open the board in the Garden", context: "old admin, feedback tab: the button that returns to the garden on the fixes board" })}
