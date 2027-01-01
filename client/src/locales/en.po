@@ -17911,6 +17911,11 @@ msgstr "The power map"
 msgid "How it is decided:"
 msgstr "How it is decided:"
 
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "Answer {n} names a day that is not one of the camp's. Nothing was saved."
+msgstr "Answer {n} names a day that is not one of the camp's. Nothing was saved."
+
 #: client/src/components/admin/fire/FixCard.tsx
 msgctxt "the Fire, fixes board: the same-as list's name for a screen reader"
 msgid "The report this one repeats"
@@ -24614,6 +24619,11 @@ msgstr ", the rung it asks for"
 msgctxt "PulseTab, span"
 msgid "week {0}"
 msgstr "week {0}"
+
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "Answer {n} has the same name as one before it. Nothing was saved."
+msgstr "Answer {n} has the same name as one before it. Nothing was saved."
 
 #: client/src/components/profile/AlignedSection.tsx
 msgctxt "profile, aligned words section, link to a role proposal"
@@ -76036,6 +76046,11 @@ msgstr "Send"
 msgctxt "hand over powers, the question before launch"
 msgid "The launch will hand the village {0} of its powers. Confirm?"
 msgstr "The launch will hand the village {0} of its powers. Confirm?"
+
+#: client/src/components/governance/work/WeekAsked.tsx
+msgctxt "camp desk"
+msgid "Only people with a yes and no answer yet are changed. Ask your agent who was left out."
+msgstr "Only people with a yes and no answer yet are changed. Ask your agent who was left out."
 
 #: client/src/components/crowdpool/PoolPieces.tsx
 msgctxt "crowdpool, spoken count of a commitment need"
@@ -141315,6 +141330,7 @@ msgstr "A one-off piece of value, rewarded when the work is accepted."
 
 #: client/src/components/camp/desk/deskParts.tsx
 #: client/src/components/camp/desk/deskWords.ts
+#: client/src/components/governance/work/WeekAsked.tsx
 msgctxt "camp desk"
 msgid "Can't come"
 msgstr "Can't come"
@@ -151599,6 +151615,11 @@ msgstr "Reference {0}: how you know them"
 msgctxt "PulseTab, p"
 msgid "No answers yet."
 msgstr "No answers yet."
+
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "Send replies as a list of 1 to {count} answers, each with name, reply and days, and nothing else. A reply is coming, with each day once, or cant, with no days. Nothing was saved."
+msgstr "Send replies as a list of 1 to {count} answers, each with name, reply and days, and nothing else. A reply is coming, with each day once, or cant, with no days. Nothing was saved."
 
 #: client/src/components/fireflyPath/SafetyNet.tsx
 msgctxt "application safety net"

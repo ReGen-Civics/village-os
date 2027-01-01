@@ -21251,6 +21251,12 @@ msgstr "El mapa de poderes"
 msgid "How it is decided:"
 msgstr "Cómo se decide:"
 
+# needs-native-review: answers guests gave by email reach the camp's list, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "Answer {n} names a day that is not one of the camp's. Nothing was saved."
+msgstr "La respuesta {n} nombra un día que no es del campamento. No se guardó nada."
+
 # needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
 #: client/src/components/admin/fire/FixCard.tsx
 msgctxt "the Fire, fixes board: the same-as list's name for a screen reader"
@@ -29170,6 +29176,12 @@ msgstr ", el peldaño que pide"
 msgctxt "PulseTab, span"
 msgid "week {0}"
 msgstr "semana {0}"
+
+# needs-native-review: answers guests gave by email reach the camp's list, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "Answer {n} has the same name as one before it. Nothing was saved."
+msgstr "La respuesta {n} tiene el mismo nombre que una anterior. No se guardó nada."
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/profile/AlignedSection.tsx
@@ -90192,6 +90204,12 @@ msgstr "Enviar"
 msgctxt "hand over powers, the question before launch"
 msgid "The launch will hand the village {0} of its powers. Confirm?"
 msgstr "El lanzamiento entregará a la aldea {0} de sus poderes. ¿Confirma?"
+
+# needs-native-review: answers guests gave by email reach the camp's list, 1 Jan 2027
+#: client/src/components/governance/work/WeekAsked.tsx
+msgctxt "camp desk"
+msgid "Only people with a yes and no answer yet are changed. Ask your agent who was left out."
+msgstr "Solo cambian las personas que tienen un sí y todavía no han respondido. Pregúntele a su agente quién quedó fuera."
 
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/crowdpool/PoolPieces.tsx
@@ -167700,6 +167718,7 @@ msgstr "Un aporte puntual de valor, recompensado cuando se acepta el trabajo."
 # needs-native-review: the camp, 2026-12-25
 #: client/src/components/camp/desk/deskParts.tsx
 #: client/src/components/camp/desk/deskWords.ts
+#: client/src/components/governance/work/WeekAsked.tsx
 msgctxt "camp desk"
 msgid "Can't come"
 msgstr "No puede venir"
@@ -179880,6 +179899,12 @@ msgstr "Referencia {0}: de dónde la conoces"
 msgctxt "PulseTab, p"
 msgid "No answers yet."
 msgstr "Todavía no hay respuestas."
+
+# needs-native-review: answers guests gave by email reach the camp's list, 31 Dec 2026
+#: client/src/lib/serverWords/families/camp.ts
+msgctxt "server message: camp"
+msgid "Send replies as a list of 1 to {count} answers, each with name, reply and days, and nothing else. A reply is coming, with each day once, or cant, with no days. Nothing was saved."
+msgstr "Envíe replies como una lista de 1 a {count} respuestas, cada una con name, reply y days, y nada más. En reply va coming, con cada día una sola vez, o cant, sin días. No se guardó nada."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/fireflyPath/SafetyNet.tsx
