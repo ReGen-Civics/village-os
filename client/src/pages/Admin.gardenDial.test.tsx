@@ -452,6 +452,27 @@ describe("Admin(): a page beside Admin on a device never told about the garden, 
   });
 });
 
+describe("Admin(): a person who moves on before the village says its garden is off", () => {
+  it("stays where they went, and is not sent back to the page they came by", async () => {
+    let say: () => void = () => {};
+    const held = new Promise<void>((done) => { say = done; });
+    serve("off");
+    const answers = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: RequestInfo) => { if (String(url).endsWith("/admin/variables")) await held; return answers(url); }));
+    localStorage.setItem(GARDEN_DIAL_KEPT, "1");
+    window.history.replaceState({}, "", `/admin?tab=outside&page=${encodeURIComponent("/governance/decisions")}`);
+    render(<Admin />);
+    await waitFor(() => expect(here()).toBe("/admin?place=fire&view=decisions"));
+    window.history.pushState({}, "", "/admin?place=store&view=now");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await new Promise((r) => setTimeout(r, 30));
+    say();
+    await waitFor(() => expect(here()).toMatch(/^\/admin\?tab=[a-z-]+$/));
+    const { ADMIN_TABS } = await import("@shared/adminTabs");
+    expect(ADMIN_TABS.find((t) => t.key === new URLSearchParams(window.location.search).get("tab"))?.place).toBe("store");
+  });
+});
+
 describe("Admin(): a person who came by such a page and then asks for the old dashboard", () => {
   it("gets the old dashboard, and is not sent back to the page", async () => {
     serve("on");

@@ -7442,15 +7442,19 @@ export default function Admin() {
   // has its garden on hears that first: a page moved into a garden that is off could not be found again.
   const hearing = gardenNow.phase === "reading";
   const movesTo = garden && !hearing && (password || hasAdminAccess(user)) && activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
-  // The page asked for, until the village has answered: a device that remembers a garden now off goes back to it.
-  const askedPage = useRef<string | null>(null);
+  // The page asked for and the view it moved to, until the village has answered: a device that remembers a garden now off
+  // goes back to it while that view is still the open one.
+  const askedPage = useRef<{ page: string; at: string } | null>(null);
   useEffect(() => {
     if (!movesTo) return;
-    askedPage.current = `${movesTo.href}${window.location.hash}`;
+    const page = `${movesTo.href}${window.location.hash}`;
     const to = movesTo.path === "/admin/review" ? hallFromReview(movesTo.search ? `?${movesTo.search}` : "") : landingOf(movesTo, window.location.hash);
+    const view = to ? viewFromSearch(to.split("#")[0].slice("/admin".length)) : null;
+    // No view here: role progress, which goes to the Gate's board by itself (RoleProgress.tsx).
+    askedPage.current = { page, at: view ? `${view.place}:${view.view}` : "gate:board" };
     if (!to) return;
     adminNavigate(to, { replace: true });
-    setViewNamed(viewFromSearch(to.split("#")[0].slice("/admin".length)));
+    setViewNamed(view);
     setTabNamed(false);
   }, [movesTo?.href]); // eslint-disable-line react-hooks/exhaustive-deps
   // The garden's way home: the address names no tab. Unsaved edits on the open page ask first, as a tab change does.
@@ -7491,11 +7495,12 @@ export default function Admin() {
   // Outside the garden (its switch off, or this person on the old admin), a view's address opens that place's first
   // old tab, in place, so a shared link still lands where the person can work.
   useEffect(() => {
-    if (gardenNow.known && !gardenNow.switchOff) askedPage.current = null;
+    if (gardenNow.known && (!gardenNow.switchOff || !viewNamed)) askedPage.current = null;
     if (!password || !viewNamed || garden || !gardenNow.known) return;
     // A page beside Admin opens as itself. Only where the device keeps the village's "off", or its gate would send it back here.
     const named = sharedPage(window.location.search);
-    const beside = askedPage.current ?? (named && `${named.href}${window.location.hash}`);
+    const asked = askedPage.current?.at === `${viewNamed.place}:${viewNamed.view}` ? askedPage.current.page : null;
+    const beside = asked ?? (named && `${named.href}${window.location.hash}`);
     askedPage.current = null;
     if (beside && oldAdminOnDevice()) { adminNavigate(beside, { replace: true }); return; }
     // A place that names its own page for this (the Ceiba's road) sends the person there.
