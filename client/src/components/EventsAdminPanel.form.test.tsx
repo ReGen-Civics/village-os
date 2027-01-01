@@ -54,6 +54,16 @@ describe("the add-a-gathering form", () => {
 });
 
 describe("the time boxes", () => {
+  it("send both times when either one is changed, so an end before the start is seen", async () => {
+    serve([{ ...GATHERING, endsAt: "2026-12-20T18:00:00Z" }], "America/Costa_Rica");
+    render(<EventsAdminPanel password="pw" />);
+    await screen.findByText("Harvest work party");
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Starts"), { target: { value: "2026-12-27T09:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(sentBody("PUT")).toMatchObject({ startsAt: "2026-12-27T15:00:00.000Z", endsAt: "2026-12-20T18:00:00.000Z" }));
+  });
+
   it("show the village's clock under its name, and save it as the village's clock", async () => {
     serve([GATHERING], "America/Costa_Rica");
     const { container } = render(<EventsAdminPanel password="pw" />);

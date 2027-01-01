@@ -262,11 +262,12 @@ export default function EventsAdminPanel({ password }: { password: string }) {
     };
     if (!editingVoted) {
       if (!loaded) return all;
-      // A time nobody touched stays as stored, and so does a series' rule.
+      // Times nobody touched stay as stored, and so does a series' rule. The two go together, so the server holds one against the other.
+      const sameTimes = form.startsAt === loaded.form.startsAt && form.endsAt === loaded.form.endsAt;
       return {
         ...all,
-        startsAt: form.startsAt === loaded.form.startsAt ? undefined : all.startsAt,
-        endsAt: form.endsAt === loaded.form.endsAt ? undefined : all.endsAt,
+        startsAt: sameTimes ? undefined : all.startsAt,
+        endsAt: sameTimes ? undefined : all.endsAt,
         recurrence: editedRecurrence(loaded.recurrence, loaded.form, form),
       };
     }
