@@ -88,7 +88,7 @@ offer belongs to the account or the proved address that made it, and to nobody e
 | `GET /api/crowdpool/village/:slug/roles` | past the visitor gate | lane ROLES' library read (503 until wired), listing only the roles an offer may name (W5: never one opening soon or a future venture, the same cards Send accepts), each with its card's band shown whatever `show_pay_ranges` says: marking a role for the crowdpool publishes its value (K29) |
 | `GET /api/crowdpool/village/:slug/agreement` | past the visitor gate | the agreement version in force |
 | `GET /api/crowdpool/village/:slug/mine` | a member or a proved visitor | their own offers only |
-| `GET /api/crowdpool/village/:slug/named` | a member or a proved visitor | REC-17: the sent offers somebody else made that name them as a holder (by account, or by a confirmed address after `personKeyOf`), each with only their own parts and those parts' deliveries, the money-in fingerprint they say yes to among them; never the maker's other parts, the other holders or an address |
+| `GET /api/crowdpool/village/:slug/named` | a member or a proved visitor | REC-17: the sent offers somebody else made that name them as a holder (by account, or by a confirmed address, compared exactly), each with only their own parts and those parts' deliveries, the money-in fingerprint they say yes to among them; never the maker's other parts, the other holders or an address |
 | `POST /api/crowdpool/village/:slug/interest` | a member or a proved visitor | their own address, once per campaign; bounded |
 | `POST /api/crowdpool/village/:slug/offers` | a member or a proved visitor | a draft; `checkOffer`'s answer comes back; at most five live offers per maker per campaign; bounded |
 | `GET, PUT /api/crowdpool/offers/:id` | its maker | `canEditCore`; once sent, an edit that fails `checkOffer` is refused. R42 ("New place in line"): a sent offer's edit takes its place in line from the contract's `commitAfterEdit`, stored in the same update as the edit: the same category, a cheaper one or leaving every category keeps it; a dearer category, or entering one again, takes a new place from now |
@@ -412,6 +412,50 @@ by id and as a letter names it, `part: { kind, unit, roleId }`, its figure `from
 the campaign's `currency`, the offer's state, its new `valueVersion` and the write's own `actId`, which FLOW
 keys the letter by (K39); FLOW writes to the maker alone). The mail and the jobs listen there; a
 listener that throws is logged and the act stands.
+
+### The stewards hear when an offer is sent
+
+When a person sends an offer, each steward gets one notice on the bell (server/lib/crowdpoolOfferSent.ts;
+keys `crowdpool.offerSent` and `crowdpool.offerSentTest`, type `crowdpool.offer_sent`). It carries the
+campaign's title and a door to the room's Offers part, and nothing of the person or the offer: no name,
+no address, no amount.
+
+- Once per offer and steward. It listens to `offer-submitted` alone, which an offer announces once: a save
+  of a sent offer, a second Send (409) and a steward's move back to waiting tell nobody. Under that the
+  notification spine holds one key per offer and steward, `cp:<offer>:sent:<steward>`.
+- The stewards are whoever the one capability gate passes for `crowdpool.manage`: the list every crowdpool
+  steward notice goes to (the lapse, behind and digest jobs' `stewards`).
+- A steward the offer names is left out: its maker and each holder, by account or by address, by the rule
+  the steward's routes refuse them with (`offerNamesPerson`, server/lib/crowdpoolOwnOffer.ts; K6, K26).
+- A TEST campaign's notice says TEST first and carries the TEST key (K46).
+- The person's Send never waits on it and never fails with it: the listener returns at once, the notices
+  follow in the background, and a failure is logged. It is in the bell only; no letter goes out.
+
+It listens from `registerCrowdpoolJobs` (server/lib/crowdpoolJobs.ts), which already holds the notification
+spine and the list of stewards; the reads are the job store's `sentOffer` and `accountAddress`.
+
+### What holds the module's switch
+
+The module refuses `off` while a campaign that is not marked TEST has something in the middle
+(`crowdpoolOpenState`, server/lib/crowdpoolOpenState.ts, attached as the module's `openStateCheck` by
+`registerCrowdpoolVillage`):
+
+- an offer that is `accepted`, `confirmed` or `delivering`;
+- a payment recorded in money in for the campaign (earmark `campaign:<id>`) whose status is anything
+  but `issued` or an ending (`declined`, `disowned`, `reversed`). With `crowdpool.cash_tokens_on` off,
+  cash that is signed off stays `held`, and a held payment holds the switch.
+
+A TEST campaign never holds it, whatever it carries. The admin reads the count and where to look: the
+campaigns by title (three, then a count of the rest), offers under Confirmations and Deliveries, payments
+under Deliveries. The sentence is English in every language, as every module's open-state sentence is: the
+screen translates the frame around it.
+
+A confirmed or delivering offer lets go of the switch in two ways. It is complete (the steward's move route;
+the room has no press for it yet), or its person leaves, which a steward records in the room's Confirmations
+(K63, "Leaving after confirming" above) and which moves the offer to `withdrawn`. A payment of theirs that is
+recorded and still waiting holds the switch after they leave, until it is issued or ended. The part worked
+that a leaving leaves owed (a blank rate, no account, no launch) is work: it is in no money-in record and its
+offer has ended, so it does not hold the switch.
 
 ### The power and the dial
 

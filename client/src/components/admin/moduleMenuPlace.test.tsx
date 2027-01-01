@@ -148,7 +148,7 @@ describe("Admin, Menu, Module entries", () => {
     fireEvent.change(within(item).getByLabelText("Where"), { target: { value: "Govern::This season" } });
     expect(item.querySelector('[data-menu-preview="Govern"] [data-here]')?.textContent).toBe("Crew Talk");
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save all" }));
     });
     await waitFor(() => expect(menuWrites().length).toBe(1));
     expect(menuWrites()[0]!.body.labels).toEqual({ "/forum": "Crew Talk" });

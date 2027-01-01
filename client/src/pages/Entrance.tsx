@@ -44,6 +44,7 @@ import { INTERESTS, safeNext, type EntranceProblem, type Interest, type UpdatesA
 import MicInput from "@/components/form/MicInput";
 import { useModule } from "@/modules/ModuleProvider";
 import { crowdpoolIsOn, portalDestination } from "@/components/crowdpool/doors";
+import { useColourMode } from "@/lib/colourMode";
 
 declare global {
   interface Window {
@@ -72,11 +73,16 @@ function loadTurnstile(): Promise<void> {
   });
 }
 
-/** The Turnstile widget, rendered once the script arrives. Answers its token through `onToken`. */
+/**
+ * The Turnstile widget, rendered once the script arrives. Answers its token through `onToken`. It is drawn in the
+ * page's own look (lib/colourMode.ts) and drawn again when the visitor changes it: left to choose for itself it
+ * followed the device, and stood white inside the night card (the visitor audit, 27 Dec 2026).
+ */
 function HumanCheck({ siteKey, onToken, locale }: { siteKey: string; onToken: (token: string) => void; locale: string }) {
   const { t } = useLingui();
   const box = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
+  const look = useColourMode();
   useEffect(() => {
     let id: string | undefined;
     let live = true;
@@ -88,7 +94,7 @@ function HumanCheck({ siteKey, onToken, locale }: { siteKey: string; onToken: (t
           callback: onToken,
           "expired-callback": () => onToken(""),
           "error-callback": () => setFailed(true),
-          theme: "auto",
+          theme: look,
           language: locale,
         });
       })
@@ -97,7 +103,7 @@ function HumanCheck({ siteKey, onToken, locale }: { siteKey: string; onToken: (t
       live = false;
       if (id && window.turnstile) window.turnstile.remove(id);
     };
-  }, [siteKey, onToken, locale]);
+  }, [siteKey, onToken, locale, look]);
   return (
     <div className="flex flex-col gap-2">
       <div ref={box} className="min-h-16" />
@@ -209,7 +215,7 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
   /** The welcome: on the card, or on the video's first screen when the village set a video. */
   const intro = (onVideo: boolean) => (
     <header className={onVideo ? "flex flex-col gap-3 sm:gap-4" : "flex flex-col gap-4"}>
-      <span className={onVideo ? ON_VIDEO.ring : "inline-flex size-12 items-center justify-center rounded-full border-2 border-notice text-notice"} aria-hidden="true">
+      <span className={onVideo ? ON_VIDEO.ring : "inline-flex size-12 items-center justify-center rounded-full border-2 border-notice text-notice"} aria-hidden="true" data-entrance-ring="">
         <DoorOpen className="size-6" />
       </span>
       <p className={onVideo ? ON_VIDEO.eyebrow : EYEBROW}>{t({ message: "The portal", context: "portal entrance: eyebrow" })}</p>
@@ -240,7 +246,7 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
   const signIn = `/login?next=${encodeURIComponent(next)}`;
 
   return (
-    <Layout headerScrollsOnPhone>
+    <Layout headerScrollsOnPhone atEntrance>
       <div className={backdrop ? `${WORLD} ${VIDEO_WORLD}` : WORLD}>
         {backdrop && <EntranceBackdrop backdrop={backdrop} />}
         {backdrop && (

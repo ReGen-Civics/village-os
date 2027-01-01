@@ -23,8 +23,9 @@
  * Both answer a read the same way and leave the same record. `admin_read`
  * asks nobody, so it is the stricter of the two: it answers only the reads a
  * village has named (its own list and the shipped reads), and never a read
- * kept for a person's yes (`adminReadKept`). Everything else goes through
- * `admin_request`.
+ * kept for a person's yes (`adminReadKept`). Its reads run where no write can
+ * be made (server/lib/readOnlyMark.ts), so a GET that writes is refused.
+ * Everything else goes through `admin_request`.
  *
  * ── SCOPES ────────────────────────────────────────────────────────────────
  * `tools/list` shows only the tools the token's scopes open, and `tools/call`
@@ -69,12 +70,14 @@
  * comes as the reviewer typed it, and is left out when it is one the site
  * composes with a figure (`isComposedReturnNote`). A record of one field's
  * change loses what was proposed and accepted when the field it names says
- * pay or another amount (`namesAmountField`).
+ * pay or another amount (`namesAmountField`). A field named for the last
+ * characters of a key is left out (`namesLastCharacters`), and the fields
+ * beside it that say whether a key is set stay.
  * It runs for every holder, a `cash.pay` holder included.
  */
 import { ADMIN_READ_METHODS, adminRequestDecision, isShippedAgentRead, readFloor, leadApprovalSubject, leadApprovedBodyProblem, leadSeatTarget, readLeadApproval, stripContactData, withoutApproval, type AdminPathTool, type AdminRequestDecision, type AgentAdminPathsDoc, type LeadApprovalSubject, type LeadApprovedKind, type LeadSeatFacts, type SeatPowerFacts } from "../../shared/agentAdmin";
-import { LIVE_VIEW_ADMIN_REFUSED, refusedForAdminView } from "./liveViewAdmin";
-import { FULL_ACCESS_KEPT, READS_OPEN_KEPT, DESK_BESIDE, DESK_BY, DESK_NOTE, fullAccessBodyProblem, fullAccessDecision, fullAccessDesk, fullAccessEmailSend, recordedPath, recipientsProblem, type FullAccessRecipients, type FullAccessSendKind } from "../../shared/agentFullAccess";
+import { LIVE_VIEW_ADMIN_REFUSED, refusedForAdminView, refusedForAnAgent, setUpPageForAnAgent } from "./liveViewAdmin";
+import { FULL_ACCESS_KEPT, FULL_ACCESS_WORDS, READS_OPEN_KEPT, DESK_BESIDE, DESK_BY, DESK_NOTE, fullAccessBodyProblem, fullAccessDecision, fullAccessDesk, fullAccessEmailSend, recordedPath, recipientsProblem, type FullAccessRecipients, type FullAccessSendKind } from "../../shared/agentFullAccess";
 import { POWER_DOOR_WORDS, powerDoorDetail, powerDoorEcho, powerDoorProblem, powerDoorWrite, type PowerDoorDetail, type PowerDoorFacts } from "../../shared/agentPowerDoor";
 import { MOON_ROUTES, PACK_FORBIDDEN_KEY, rangeChangedNote } from "../../shared/moonRecap";
 import { ACCOMPLISHED_WORDS } from "../../shared/accomplishedReview";
@@ -182,9 +185,30 @@ export function keyWords(key: string): string[] {
     .filter(Boolean);
 }
 
+/**
+ * THE LAST CHARACTERS OF A KEY (the coordinator, 30 Dec 2026, on the lead's ruling that an agent never reads a secret
+ * or an integration key, masked or not). A person setting a key up reads that it is set, where it lives and its last
+ * four characters. A result of this connector keeps the fields that say a key is set and where it lives, and leaves
+ * out a field named for its last characters, in every tool, for every agent.
+ *
+ * The server shows those characters in a field under two names: `last4` for a village key (`secretStatus`,
+ * server/lib/secrets.ts), a member's own model key, a key waiting for a co-sign and a circle's own calendar, and
+ * `urlLast4` for a calendar address. The rule reads a name word by word, so `last4`, `urlLast4`, `last_four` and
+ * `keyLast4Chars` are all such a name. It reads names only and no sentence: the two pages that say those characters
+ * in a sentence, the mail settings page and the memory service's status, are pages no agent is handed
+ * (`SET_UP_PAGES_REFUSED_TO_EVERY_AGENT`, server/lib/liveViewAdmin.ts).
+ * server/lib/agentKeyParts.test.ts holds the store's answer to this rule, field by field, and
+ * server/agentKeyParts.routes.e2e.test.ts asks a built server for each GET path the code writes whole and looks
+ * through each whole answer, by value.
+ */
+export function namesLastCharacters(key: string): boolean {
+  return /(?:^| )last ?(?:4|four)(?: (?:chars?|characters?|digits?))?$/.test(keyWords(key).join(" "));
+}
+
 /** True when a key is one no connector result may carry whole. */
 export function isRedactedKey(key: string): boolean {
   if (CONNECTOR_REDACTED_KEY.test(key)) return true;
+  if (namesLastCharacters(key)) return true;
   const words = keyWords(key);
   if (CONNECTOR_REDACTED_NAMES.has(words.join(" "))) return true;
   return words.some((w) => !NOT_MONEY_WORDS.has(w) && PACK_FORBIDDEN_KEY.test(w));
@@ -261,6 +285,8 @@ export function redactToolResult(value: unknown, depth = 0): unknown {
 export interface RouteAnswer {
   status: number;
   body: unknown;
+  /** A `readOnly` call whose route tried to write as it answered. The write was refused and the answer dropped. */
+  writeRefused?: true;
 }
 
 export interface ToolContext {
@@ -268,8 +294,10 @@ export interface ToolContext {
   /**
    * Calls a route as the holder. `asMember` marks the call to be answered as a plain member would be
    * (server/lib/readAsMember.ts): the connector's open reads use it outside /api/admin/ (the lead, 25 Nov 2026).
+   * `readOnly` marks a call that may not write whatever its handler does (server/lib/readOnlyMark.ts): every read
+   * `admin_read` makes.
    */
-  dispatch: (method: "GET" | "HEAD" | "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: unknown, opts?: { asMember?: boolean }) => Promise<RouteAnswer>;
+  dispatch: (method: "GET" | "HEAD" | "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: unknown, opts?: { asMember?: boolean; readOnly?: boolean }) => Promise<RouteAnswer>;
   /** A confirm token bound to this tool, this holder and this echo. */
   mintConfirm: (tool: string, echo: unknown) => { token: string; expiresAt: string };
   /**
@@ -420,6 +448,14 @@ function refusal(what: string, a: RouteAnswer): ToolOutcome {
   const b = (a.body && typeof a.body === "object" ? a.body : {}) as Record<string, unknown>;
   const words = typeof b.message === "string" ? b.message : typeof b.error === "string" ? b.error : `status ${a.status}`;
   return { ok: false, error: `${what}: ${words}`, detail: { status: a.status } };
+}
+
+/** Of a write's answer on a path the rule names, the two parts that are the write's own: `changed` and `result`. */
+function ownWordsOfAWrite(body: unknown): { changed?: unknown; result?: unknown } | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const b = body as Record<string, unknown>;
+  const own = { ...("changed" in b ? { changed: b.changed } : {}), ...("result" in b ? { result: b.result } : {}) };
+  return Object.keys(own).length ? own : null;
 }
 
 /**
@@ -618,6 +654,10 @@ const ADMIN_READ_KEPT =
 const ADMIN_READ_NOT_NAMED =
   "This read is not on the village's list of paths an agent may read, and full access alone does not open it to admin_read. Ask for it through admin_request with the same path: the person approves each call of that tool before it is sent. An admin who is a person can add the path to the agent paths list, and admin_read reads it from then on. Nothing was read.";
 
+/** What `admin_read` answers when the route tried to write as it answered: the write was refused, and the answer is dropped. */
+const ADMIN_READ_WRITES =
+  "This path writes something when it is read, so admin_read leaves it. Ask for it through admin_request with the same path: the person approves each call of that tool before it is sent. Nothing was written.";
+
 /**
  * WHAT `admin_request` AND `admin_read` SHARE: the arguments read one way, the record, the floor, and the read.
  *
@@ -628,7 +668,8 @@ const ADMIN_READ_NOT_NAMED =
  * `admin_read` any method but GET and HEAD is refused before the floor is asked, and a call the floor would treat as a
  * write is refused after, so no path through `admin_read` reaches a write. A read the floor lets through is still
  * refused from `admin_read` when it is one kept for a person's yes (`adminReadKept`), or one that neither the village's
- * list nor the shipped reads name (`ADMIN_READ_NOT_NAMED`), and recorded as refused.
+ * list nor the shipped reads name (`ADMIN_READ_NOT_NAMED`), and recorded as refused. And a GET that writes is no read:
+ * `admin_read` dispatches `readOnly`, so the database refuses the write and the answer is dropped (`ADMIN_READ_WRITES`).
  */
 async function openAdminCall(tool: AdminPathTool, args: Record<string, unknown>, ctx: ToolContext): Promise<{ outcome: ToolOutcome } | AdminWrite> {
   if (!ctx.adminPaths || !ctx.recordAction) return { outcome: { ok: false, ...refusalWords("agent.adminToolNotOpenServer", "The admin tool is not open on this server.") } };
@@ -674,6 +715,16 @@ async function openAdminCall(tool: AdminPathTool, args: Record<string, unknown>,
   // A READ answers here. Nothing a write reads comes before it: the floor names a lead-approved rule, a power-group
   // door or an email send only for a write, so a read goes from the floor straight to its route.
   if (!decision.write) {
+    const full = decision.fullAccess === true;
+    // What a person reads for themselves (30 Dec 2026): a read the rule names (`REFUSED_TO_AN_AGENT`,
+    // server/lib/liveViewAdmin.ts) is refused to the full-access role's agent, with "Reads open" ticked and with it
+    // clear, before anything is sent. The named set-up pages of a key (`SET_UP_PAGES_REFUSED_TO_EVERY_AGENT`) are
+    // refused here to every agent, whichever role it serves and whatever the village's own list names. Both tools
+    // refuse them here, in the same words, before `admin_read` adds its own two rules.
+    if (full ? refusedForAnAgent(path) : setUpPageForAnAgent(path)) {
+      await record("refused", echoHash(echo));
+      return { outcome: { ok: false, error: FULL_ACCESS_WORDS.neverRead, detail: { code: "always_a_person", ...(full ? { stillAPersons: readsOpen ? [...FULL_ACCESS_KEPT, ...READS_OPEN_KEPT] : FULL_ACCESS_KEPT } : {}) } } };
+    }
     // The stricter of the two (`adminReadKept`): a read kept for a person's yes is never made without one.
     const kept = tool === "admin_read" ? adminReadKept(path, { applicantDataOpen }) : null;
     if (kept) {
@@ -686,10 +737,16 @@ async function openAdminCall(tool: AdminPathTool, args: Record<string, unknown>,
       return { outcome: { ok: false, error: ADMIN_READ_NOT_NAMED, detail: { code: "not_named_for_reading" } } };
     }
     const open = decision.readOpen === true;
-    const a = await ctx.dispatch(method === "HEAD" ? "HEAD" : "GET", path, undefined, decision.asMember ? { asMember: true } : undefined);
+    // A GET may write as it answers. Nobody is asked before `admin_read`, so its read runs where no write can be made.
+    const readOnlyCall = tool === "admin_read";
+    const a = await ctx.dispatch(method === "HEAD" ? "HEAD" : "GET", path, undefined, decision.asMember || readOnlyCall ? { ...(decision.asMember ? { asMember: true } : {}), ...(readOnlyCall ? { readOnly: true } : {}) } : undefined);
+    if (a.writeRefused) {
+      await record("refused", echoHash(echo));
+      return { outcome: { ok: false, error: ADMIN_READ_WRITES, detail: { code: "writes_when_read" } } };
+    }
     await record(a.status < 300 ? "done" : "refused", echoHash(echo));
     // The shipped reads of powers, and every full-access read, come back without contact data.
-    const answer = decision.fullAccess === true || isShippedAgentRead("GET", path) ? stripContactData(a.body) : a.body;
+    const answer = full || isShippedAgentRead("GET", path) ? stripContactData(a.body) : a.body;
     if (a.status >= 300) return { outcome: refusal("The admin path refused", a) };
     return { outcome: open ? { ok: true, result: answer, mark: "read (open)" } : { ok: true, result: answer } };
   }
@@ -1194,7 +1251,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     kind: "write",
     title: "Call an admin path",
     description:
-      "Calls one admin path the village has opened to agents, as the holder, with the holder's own admin checks. GET answers at once. A read goes through admin_read, which asks no permission and answers the same for a path on the village's list, and leaves every other read to this tool. A write answers first with what it would do and a confirmToken; call again with the same arguments and the token to make it. Some writes a person makes in the app, and the answer says so. Every write also carries summary, the first argument: one plain sentence a non-technical person can read in the permission box, naming the people and roles by name, with no ids and no jargon, such as: Remove the duplicate record of Ana on the Gardener role. She keeps the role. A client that connected before summary existed, whose tool list has no summary argument, puts the same sentence in body.summary; it is taken out before the route sees the body, and summary wins when both are there. The sentence is shown to the person with the platform's own line on what the call does, and kept in the audit. A role card, org draft, wording or seating write carries approvedBy and approvalNote in its body: who approved it and their approval in this chat, quoted; it is kept in the village's audit and its organisational memory. Erasure, money, secrets, the veto, the break-glass and the agent accounts are never reachable here. With full access, the holder's agent may make a power group (name and purpose only, born with no powers and nobody in it), rename a group or reword what it is for (name and purpose only), give a power group its powers, or add or remove a group's holder, each with the holder's Yes in the app and their permission quoted in approvedBy and approvalNote, and never a never-list power (the veto, the break-glass, the admin panel, secrets, money, erasure, the agent accounts), never a group that carries one, and never an agent account as holder. With full access, an email send states who it goes to, and how many, in the first call's answer under recipients, and a refusal from the floor lists what stays a person's under stillAPersons. With full access, a camp's set-up opens too: POST /api/camp/desk/start, then POST /api/camp/desk/import with a whole prepared camp as body.file, which fills only what is empty. Reading that desk, changing what is there and writing to a guest stay a person's. A batch that writes there holds nothing else but switching the camp on. Always open to read: GET /api/sessions (each circle's coming meeting, its rhythms by key under comingUp.rows[].rhythms, and the waiting agenda items under library.items) and GET /api/sessions/circles/{circleId}/summary. To put items on a meeting's agenda, use propose_changes with kind session_agenda.",
+      "Calls one admin path the village has opened to agents, as the holder, with the holder's own admin checks. GET answers at once. A read goes through admin_read, which asks no permission and answers the same for a path on the village's list, and leaves every other read to this tool. A write answers first with what it would do and a confirmToken; call again with the same arguments and the token to make it. Some writes a person makes in the app, and the answer says so. Every write also carries summary, the first argument: one plain sentence a non-technical person can read in the permission box, naming the people and roles by name, with no ids and no jargon, such as: Remove the duplicate record of Ana on the Gardener role. She keeps the role. A client that connected before summary existed, whose tool list has no summary argument, puts the same sentence in body.summary; it is taken out before the route sees the body, and summary wins when both are there. The sentence is shown to the person with the platform's own line on what the call does, and kept in the audit. A role card, org draft, wording or seating write carries approvedBy and approvalNote in its body: who approved it and their approval in this chat, quoted; it is kept in the village's audit and its organisational memory. Erasure, money, secrets, the veto, the break-glass and the agent accounts are never reachable here. With full access, the holder's agent may make a power group (name and purpose only, born with no powers and nobody in it), rename a group or reword what it is for (name and purpose only), give a power group its powers, or add or remove a group's holder, each with the holder's Yes in the app and their permission quoted in approvedBy and approvalNote, and never a never-list power (the veto, the break-glass, the admin panel, secrets, money, erasure, the agent accounts), never a group that carries one, and never an agent account as holder. With full access, an email send states who it goes to, and how many, in the first call's answer under recipients, and a refusal from the floor lists what stays a person's under stillAPersons. With full access, a camp's set-up opens too: POST /api/camp/desk/start, then POST /api/camp/desk/import with a whole prepared camp as body.file, which fills only what is empty. GET /api/camp/desk/words reads the camp's own words, each with its place (sharedNames are places two texts share, which a person changes), and PATCH there changes them: body.changes is a list of {where, was, now}, was being exactly what stands there. A place ending in Es is the Spanish beside it: change both, and the answer's otherLanguageLeft names one left behind. page.pictures is a picture on each line: its day or nothing, its https address, what it shows, and the same in Spanish, with | between them. GET /api/camp/desk/schedule reads the times of the week (hasOffer: a guest's session is placed there; placeMark: a mark when a place is written, which only a person reads), and PUT there sets the whole week: body is {was, now}, was being the list exactly as read, its marks too, and now every time there should be, each with day, start, end, kind (held, open or meal), title, titleEs, text and textEs and nothing else. A time that keeps its day, start and title keeps its place and its guests' session; any other is new and has no place, and the answer's placesGone names the ones a person writes again. A time guests have put something in never goes or moves here. Anything else on that desk, and writing to a guest, stays a person's. A batch that writes there holds nothing else but switching the camp on. Always open to read: GET /api/sessions (each circle's coming meeting, its rhythms by key under comingUp.rows[].rhythms, and the waiting agenda items under library.items) and GET /api/sessions/circles/{circleId}/summary. To put items on a meeting's agenda, use propose_changes with kind session_agenda.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1454,7 +1511,9 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         }
       }
       if (a.status >= 300) return refusal("The admin path refused", a);
-      return { ok: true, result: { written: true, echo, answer: a.body } };
+      // A write to a path the rule names hands back what the write says of itself: the names of the settings it set
+      // (`changed`), and how a send went (`result`). The rest of its answer stays in the app.
+      return { ok: true, result: { written: true, echo, answer: refusedForAnAgent(path) ? ownWordsOfAWrite(a.body) : a.body } };
     },
   },
   {
@@ -1465,7 +1524,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     keepsLine: true,
     title: "Read an admin path",
     description:
-      "Reads one admin path the village has opened to agents, as the holder, with the holder's own admin checks. It takes GET or HEAD, answers at once, changes nothing and asks no permission. It answers what admin_request answers for the same read, under the same rules: erasure, money, secrets and the agent accounts are never reachable here, and with full access a refusal from the floor lists what stays a person's under stillAPersons. It is the stricter of the two, in two ways. It reads only a path the village's agent paths list names or a read that ships open: full access alone opens nothing here, with reads open or closed. And a read kept for a person's yes (money, secrets and key state, contact details, sign-in, voice, erasure, a whole export or download, and applicant data until the Anchor opens it) is refused here even on the list. Both refusals point to admin_request. Every read is recorded with its path. Always open to read: GET /api/sessions (each circle's coming meeting, its rhythms by key under comingUp.rows[].rhythms, and the waiting agenda items under library.items) and GET /api/sessions/circles/{circleId}/summary. Any other method is refused: a change goes through admin_request.",
+      "Reads one admin path the village has opened to agents, as the holder, with the holder's own admin checks. It takes GET or HEAD, answers at once, changes nothing and asks no permission. It answers what admin_request answers for the same read, under the same rules: erasure, money, secrets and the agent accounts are never reachable here, and with full access a refusal from the floor lists what stays a person's under stillAPersons. It is the stricter of the two. It reads only a path the village's agent paths list names or a read that ships open: full access alone opens nothing here, with reads open or closed. And a read kept for a person's yes (money, secrets and key state, contact details, sign-in, voice, erasure, a whole export or download, and applicant data until the Anchor opens it) is refused here even on the list, as is a path that writes something when it is read. These refusals point to admin_request. Every read is recorded with its path. Always open to read: GET /api/sessions (each circle's coming meeting, its rhythms by key under comingUp.rows[].rhythms, and the waiting agenda items under library.items) and GET /api/sessions/circles/{circleId}/summary. Any other method is refused: a change goes through admin_request.",
     inputSchema: {
       type: "object",
       properties: {

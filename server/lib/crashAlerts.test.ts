@@ -206,7 +206,8 @@ describe("crashAlertMailer", () => {
     expect(r).toBe("over_cap");
     expect(o.posted).toHaveLength(0);
     expect(o.queries[0].sql).toContain("FROM comms_messages");
-    expect(o.queries[0].params.slice(0, 2)).toEqual(["inbox@ops.example", CRASH_ALERT_EMAIL_ORIGIN]);
+    expect(o.queries[0].params[0]).toContain("inbox@ops.example");
+    expect(o.queries[0].params).toContain(CRASH_ALERT_EMAIL_ORIGIN);
     expect((await office(19).mailer({ to: "inbox@ops.example", title: "t", link: "/admin", idempotencyKey: "k" })) as PostResult).toMatchObject({ status: "sent" });
   });
 

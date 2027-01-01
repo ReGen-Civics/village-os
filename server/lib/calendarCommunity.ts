@@ -94,11 +94,12 @@ export async function firePromotionSink(promoted: PromotedEntry[]): Promise<void
  * address, and the seat goes to whoever is next.
  *
  * A GUEST KEY IS PASSED OVER ON THE SAME RULE when its contact is linked to a
- * tombstone: that is the seat somebody held as a guest before they joined,
- * which the erasure's `guest-places-after-tombstone` step gives up. Until it
- * runs, the contact still stands and still reads the person's real address,
- * so seating the key would also mail "you're in" to somebody gone. Any other
- * guest key is a guest and is seated as one.
+ * tombstone, or names it as the account its address left (`leftBy`,
+ * server/repos/exactAddress.ts): that is the seat somebody held as a guest
+ * before they joined, which the erasure's `guest-places-after-tombstone` step
+ * gives up. Until it runs, the contact still stands and still reads the
+ * person's real address, so seating the key would also mail "you're in" to
+ * somebody gone. Any other guest key is a guest and is seated as one.
  */
 export async function promoteWaitlist(
   conn: PoolConnection,
@@ -129,7 +130,7 @@ export async function promoteWaitlist(
         "WHERE event_id = ? AND occurrence_key = ? AND promoted_at IS NULL AND left_at IS NULL " +
         // The tombstone rule in the header. The subquery takes no lock: FOR UPDATE reaches the outer table only.
         "AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = event_waitlist.user_id AND u.email LIKE '%@anonymized.invalid') " +
-        "AND NOT (event_waitlist.user_id LIKE 'guest:%' AND EXISTS (SELECT 1 FROM comms_contacts c JOIN users u ON u.id = c.user_id " +
+        "AND NOT (event_waitlist.user_id LIKE 'guest:%' AND EXISTS (SELECT 1 FROM comms_contacts c JOIN users u ON (u.id = c.user_id OR c.user_id = CONCAT('left:', u.id)) " +
         "WHERE c.id = SUBSTRING(event_waitlist.user_id, 7) AND u.email LIKE '%@anonymized.invalid')) " +
         "ORDER BY created_at ASC, id ASC LIMIT 1 FOR UPDATE",
       [eventId, occurrenceKey],

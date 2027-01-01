@@ -93,12 +93,13 @@ const localKey = (slug: string) => `crowdpool-gate:${slug}`;
 function WaysIn() {
   const { t } = useLingui();
   const here = encodeURIComponent(internalPath(`${window.location.pathname}${window.location.search}`) ?? "/crowdpool");
+  const way = `${LINK} inline-flex min-h-11 items-center`;
   return (
     <p className={`${NOTE} mt-2 flex flex-wrap gap-x-6 gap-y-2`} data-gate-ways-in="">
-      <a href={`/login?next=${here}`} className={`${LINK} inline-flex min-h-11 items-center`} data-gate-sign-in="">
+      <a href={`/login?next=${here}`} className={way} data-gate-sign-in="">
         {t({ message: "Sign in", context: "crowdpool gate: the member's way in, under the sign-in-first answer" })}
       </a>
-      <a href={`/visitor/sign-in?next=${here}`} className={`${LINK} inline-flex min-h-11 items-center`} data-gate-visitor-code="">
+      <a href={`/visitor/sign-in?next=${here}`} className={way} data-gate-visitor-code="">
         {t({ message: "Sign back in with a code, if you came in through the Portal", context: "crowdpool gate: a visitor's way back in, under the sign-in-first answer" })}
       </a>
     </p>

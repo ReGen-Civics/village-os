@@ -13,7 +13,7 @@ import { blockTime, lead, longDay, shortDate, shortWeekday, villageNow, weekday 
 import BlockForm from "./BlockForm";
 import { Interest } from "./OfferCard";
 import OfferForm from "./OfferForm";
-import { AskTwice, Btn, By, Form, Long, Panel, ROW, Said, titleOf, type Act } from "./parts";
+import { AskTwice, Btn, By, Form, Long, Panel, Photos, ROW, Said, titleOf, type Act } from "./parts";
 
 const LEFT = ["learned", "needed", "carried"] as const;
 const NOTHING = { learned: "", needed: "", carried: "" };
@@ -89,7 +89,7 @@ export default function Schedule({ view, act }: { view: GuestView; act: Act }) {
   const next = today.find((b) => b.start > now.min);
 
   return (
-    <Panel id="week" title={t({ message: "The week", context: "camp" })} note={t({ message: "This changes as people offer things. What you see is how it stands now.", context: "camp" })}>
+    <Panel id="week" title={t({ message: "The week", context: "camp" })} note={now.day <= view.endsOn ? t({ message: "This is a tentative schedule, subject to change as we co-create it.", context: "camp" }) : undefined}>
       {current.length || next ? (
         <div className={`${TILE} mt-4 border-open text-foreground`} role="status">
           {current.map((b) => <p key={b.id}><Trans context="camp, on the schedule"><strong>Now:</strong> {name(b)}, until {clock(b.end)}</Trans>{b.place ? ` · ${b.place}` : ""}</p>)}
@@ -111,6 +111,7 @@ export default function Schedule({ view, act }: { view: GuestView; act: Act }) {
         <p className={`${HINT} flex items-center gap-2`}><span aria-hidden="true"><MoonPhase size="sm" date={new Date(`${chosen}T23:59:00Z`)} /></span>{t({ message: "The moon that night", context: "camp" })}</p>
       </div>
       {plan ? <Said en={plan.text} es={plan.textEs} quiet x="mt-1" /> : null}
+      <Photos all={view.pictures} day={chosen} />
 
       {blocks.length ? (
         <ol className="mt-5 grid gap-4">

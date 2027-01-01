@@ -65,8 +65,8 @@ export default function VoteHere({ token, isFounder, carried, onChanged }: { tok
   const ask = async () => {
     const ratifying = (status?.vote as LaunchVote | undefined)?.ratifying;
     const question = ratifying
-      ? t({ message: "Open the vote on starting the Game? Issuance is already open and does not restart: the day this carries is the Game's birthday. It carries the moment enough of its roll have said yes, unless somebody on it has said no.", context: "JourneyToLaunch, confirm before opening the launch vote of a village already issuing" })
-      : t({ message: "Open the vote on starting the Game? It carries the moment enough of its roll have said yes, unless somebody on it has said no. It does not wait for its window to end.", context: "JourneyToLaunch, confirm before opening the launch vote" });
+      ? t({ message: "Open the vote on starting the Game? Issuance is already open and does not restart: the day this carries is the Game's birthday. The last yes it needs starts the Game right away, unless somebody on its roll has said no, and it cannot be undone.", context: "JourneyToLaunch, confirm before opening the launch vote of a village already issuing" })
+      : t({ message: "Open the vote on starting the Game? The last yes it needs starts the Game right away, unless somebody on its roll has said no. It does not wait for its window to end, and it cannot be undone.", context: "JourneyToLaunch, confirm before opening the launch vote" });
     setBusy(true);
     const sends = await listInTheQuestion();
     setBusy(false);

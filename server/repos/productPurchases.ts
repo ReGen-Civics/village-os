@@ -4,6 +4,7 @@
  * erasure and the exit desk need.
  */
 import type { Pool } from "mysql2/promise";
+import { addressIs, twice } from "./exactAddress";
 
 /** One Stripe subscription a member's purchase holds, and what it sells. */
 export interface LiveSubscription {
@@ -74,8 +75,8 @@ export async function liveSubscriptionsOf(pool: Pool, userId: string): Promise<L
 export async function forgetPayerEmailOf(pool: Pool, input: { userId: string; emailKey: string }): Promise<number> {
   const [r]: any = await pool.query(
     "UPDATE product_purchases SET payer_email = NULL " +
-      "WHERE payer_email IS NOT NULL AND (user_id = ? OR (? <> '' AND LOWER(TRIM(payer_email)) = ?))",
-    [input.userId, input.emailKey, input.emailKey],
+      `WHERE payer_email IS NOT NULL AND (user_id = ? OR (? <> '' AND ${addressIs("LOWER(TRIM(payer_email))")}))`,
+    [input.userId, input.emailKey, ...twice(input.emailKey)],
   );
   return Number(r?.affectedRows ?? 0);
 }

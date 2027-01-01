@@ -305,10 +305,11 @@ does not yet. Two variables let a founder back in without it:
 
   **So whoever knows `ADMIN_PASSWORD` can sign in as the founder at that address,
   as often as they like, until you change it in Railway.** Each use is on record
-  before a link exists: `GET /api/admin/audit`, admins only, no screen shows it yet.
-  A letter tells the founder when the village sends email, unless that address has
-  bounced or marked the village as spam. If it was not you: set a new password,
-  change `ADMIN_PASSWORD`, and look at the email addresses on your profile.
+  before a link exists (`GET /api/admin/audit`, admins only), and every admin sees a
+  notice in the village. A letter tells the founder when the village sends email,
+  unless that address has bounced or marked the village as spam. If it was not you:
+  set a new password, change `ADMIN_PASSWORD`, and look at the email addresses on
+  your profile.
 - **`FOUNDER_EMAILS=you@example.org`**, once Google sign-in works (step 6a).
   A Google sign-in from a listed address that Google has verified gives an
   existing account the founder role back, on every sign-in, so a role that

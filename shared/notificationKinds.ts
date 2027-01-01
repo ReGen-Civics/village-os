@@ -374,6 +374,11 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
     celebrate: false,
     waits: true,
   },
+  // An application's confirmation letter was lost after it went (server/lib/confirmationLost.ts). Bell only: no name, no address.
+  application_unconfirmed: {
+    group: "decisions",
+    celebrate: false,
+  },
   application_arrived: {
     group: "decisions",
     celebrate: false,
@@ -549,6 +554,11 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
   // Its own kind since 2026-11-24, so a crash no longer rides `payments_alert`,
   // and it goes to the accounts `ops.crash_alert_recipients` names (shared/crashAlerts.ts).
   crash_alert: {
+    group: "village",
+    celebrate: false,
+  },
+  // The server's emergency password made a link for a founder account (server/lib/emergencyNotice.ts). To every admin.
+  emergency_password: {
     group: "village",
     celebrate: false,
   },

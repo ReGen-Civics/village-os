@@ -147,6 +147,14 @@ export type PreferencesOutcome =
 
 const fail = (r: ChangeResult & { ok: false }): PreferencesOutcome => ({ ok: false, status: r.status, error: r.error });
 
+/** The same change made on another contact, when it is one that stops or holds email; null for one that starts it. */
+export function stopOf(deps: PreferencesDeps, change: PreferencesChange): ((contactId: string) => Promise<ChangeResult>) | null {
+  if (change.type === "stop_everything") return (contactId) => stopEverything(deps, { contactId });
+  if (change.type === "pause" && change.on) return (contactId) => setPause(deps, { contactId, until: new Date((deps.now ? deps.now() : Date.now()) + PAUSE_DAYS * 86_400_000) });
+  if (change.type === "kind" && !change.on) return (contactId) => unsubscribe(deps, { contactId, kind: change.kind, basis: "asked", source: "preferences" });
+  return null;
+}
+
 /**
  * Apply one change from the page or the account panel, and answer the page
  * as it now stands.
@@ -281,9 +289,12 @@ export async function askToConfirmLetters(
   return { ok: false, ...refusalWords("comms.confirmationEmailCouldNotSent", "The confirmation email could not be sent just now. Try again in a little while.") };
 }
 
-/** A fresh preferences link for one contact, for a page or an email to hand on. */
-export function preferencesToken(contactId: string): string {
-  return signLink("preferences", { c: contactId }, PREFERENCES_LINK_DAYS);
+/**
+ * A preferences link for one contact, for a page or an email to hand on. A page reached through a link in an email hands on
+ * one signed when that link was (`signedAt`, epoch seconds), so a stop made there covers what the first link covers.
+ */
+export function preferencesToken(contactId: string, signedAt?: number): string {
+  return signLink("preferences", { c: contactId }, PREFERENCES_LINK_DAYS, signedAt === undefined ? {} : { now: signedAt * 1000 });
 }
 
 /** A fresh one-click unsubscribe link's token for one kind, in the shape the post office signs. */

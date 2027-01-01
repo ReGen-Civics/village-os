@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { useLingui } from "@lingui/react/macro";
-import { CAMP_KEY_PARAM, CAMP_MODULE, CAMP_PATH, type GuestView } from "@shared/camp";
+import { CAMP_JOIN_PARAM, CAMP_KEY_PARAM, CAMP_MODULE, CAMP_PATH, type GuestView } from "@shared/camp";
 import Layout from "@/components/Layout";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import ModuleGate from "@/components/modules/ModuleGate";
@@ -19,28 +19,32 @@ import Schedule from "@/components/camp/Schedule";
 import Talk from "@/components/camp/Talk";
 import Welcome from "@/components/camp/Welcome";
 import YourDays from "@/components/camp/YourDays";
+import YourEmail from "@/components/camp/YourEmail";
 import { campCall, CampRefused, whyNot, type DoorView } from "@/components/camp/campApi";
-import { Panel, Said, type Act } from "@/components/camp/parts";
+import { Panel, Photos, Said, type Act } from "@/components/camp/parts";
 import { useLive } from "@/components/camp/useLive";
 import { DOOR, HINT, WORLD } from "@/components/journey/look";
 import { useAuth } from "@/contexts/AuthContext";
 import { useModules } from "@/modules/ModuleProvider";
 
-/** The key a private link carries, read once. It leaves the address bar when the page is drawn, so it is never copied on by accident. */
-const readKey = (): string => new URLSearchParams(window.location.hash.slice(1)).get(CAMP_KEY_PARAM) ?? "";
+/** What a link carries, read once: a guest's own key, or the camp's open link. It leaves the address bar when the page is drawn, so it is never copied on by accident. */
+const readLink = () => {
+  const after = new URLSearchParams(window.location.hash.slice(1));
+  return { key: after.get(CAMP_KEY_PARAM) ?? "", join: after.get(CAMP_JOIN_PARAM) ?? "" };
+};
 
 export default function Camp() {
   const { t } = useLingui();
   const { user, loading: signingIn } = useAuth();
   const modules = useModules();
   const on = modules.modules.some((m) => m.id === CAMP_MODULE);
-  /** The private link this page was opened with. Opening one is a new try each time, the same link included. */
-  const [link, setLink] = useState(() => ({ key: readKey() }));
-  // A private link opened in a tab that is already here changes only what follows the #, and draws no new page.
+  /** The link this page was opened with. Opening one is a new try each time, the same link included. */
+  const [link, setLink] = useState(readLink);
+  // A link opened in a tab that is already here changes only what follows the #, and draws no new page.
   useEffect(() => {
     const opened = () => {
-      const key = readKey();
-      if (key) setLink({ key });
+      const now = readLink();
+      if (now.key || now.join) setLink(now);
     };
     window.addEventListener("hashchange", opened);
     return () => window.removeEventListener("hashchange", opened);
@@ -64,7 +68,7 @@ export default function Camp() {
   }, []);
 
   useEffect(() => {
-    if (link.key) window.history.replaceState(null, "", CAMP_PATH);
+    if (link.key || link.join) window.history.replaceState(null, "", CAMP_PATH);
   }, [link]);
 
   useEffect(() => {
@@ -112,7 +116,7 @@ export default function Camp() {
   if (!view) {
     return (
       <Layout>
-        <div className={WORLD}><CampDoorPanel door={door} notice={notice} onNotice={setNotice} signedIn={!!user} onIn={() => void load()} /></div>
+        <div className={WORLD}><CampDoorPanel door={door} link={link.join} notice={notice} onNotice={setNotice} signedIn={!!user} onIn={() => void load()} /></div>
       </Layout>
     );
   }
@@ -131,12 +135,14 @@ export default function Camp() {
             </div>
           ) : null}
           {view.onList ? <YourDays view={view} act={act} /> : null}
+          {view.onList && !view.me.hasEmail && door.mail && view.me.rsvp.reply !== "cant" ? <YourEmail next={coming} act={act} /> : null}
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
             <div className="grid min-w-0 grid-cols-1 gap-6">
-              {view.onList && coming ? <Practical view={view} act={act} /> : null}
-              {w.about || w.expect ? (
+              {view.onList && (coming || view.me.rsvp.forHosts) ? <Practical view={view} act={act} /> : null}
+              {w.about || w.expect || view.pictures.some((p) => !p.day) ? (
                 <Panel id="about" title={t({ message: "What to expect", context: "camp" })}>
+                  <Photos all={view.pictures} day="" />
                   <Said en={w.about} es={w.aboutEs} x="mt-3 max-w-prose leading-relaxed" />
                   <Said en={w.expect} es={w.expectEs} x="mt-6 max-w-prose leading-relaxed" />
                 </Panel>

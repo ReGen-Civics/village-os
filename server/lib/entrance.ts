@@ -35,22 +35,55 @@ import { apiBehindEntrance, brochureKeysFor, entrancePath, isApiPath, ENTRANCE_P
 export const ENTRY_MS = ENTRY_DAYS * 24 * 60 * 60 * 1000;
 const KNOWN_TTL_MS = 5 * 60 * 1000;
 
-function keyOf(secret: string): Buffer {
-  return crypto.createHmac("sha256", secret).update("village-os/portal-entry/v1").digest();
+/**
+ * What a signed value is for, by the name of its key. Each has a key of its own, so one is never read as the other. A new
+ * number here retires every value signed under the last one: a visitor walks through the entrance once more.
+ */
+const KEY_NAME = { entry: "portal-entry/v2", codeStep: "visitor-code-step/v2" } as const;
+type SignedFor = keyof typeof KEY_NAME;
+
+function keyOf(secret: string, use: SignedFor): Buffer {
+  return crypto.createHmac("sha256", secret).update(`village-os/${KEY_NAME[use]}`).digest();
 }
 
-function mac(secret: string, id: string, exp: number): string {
-  return crypto.createHmac("sha256", keyOf(secret)).update(`${id}.${exp}`).digest("base64url");
+function mac(secret: string, id: string, exp: number, use: SignedFor): string {
+  return crypto.createHmac("sha256", keyOf(secret, use)).update(`${id}.${exp}`).digest("base64url");
 }
 
 /** The cookie's value for one entry. */
 export function signEntry(secret: string, id: string, now: number = Date.now()): string {
-  const exp = now + ENTRY_MS;
-  return `${id}.${exp}.${mac(secret, id, exp)}`;
+  return sign(secret, id, now + ENTRY_MS, "entry");
 }
 
 /** The entry id a cookie value carries, when the signature holds and it has not run out. */
 export function readEntry(secret: string, value: string | undefined | null, now: number = Date.now()): string | null {
+  return read(secret, value, now, "entry");
+}
+
+/** The entry a visitor's code was asked for, good for the code step alone and for `forMs` (server/routes/visitorProfile.ts). */
+export function signCodeStep(secret: string, id: string, now: number, forMs: number): string {
+  const iv = crypto.randomBytes(12);
+  const box = crypto.createCipheriv("aes-256-gcm", keyOf(secret, "codeStep"), iv);
+  return Buffer.concat([iv, box.update(`${id}.${now + forMs}`, "utf8"), box.final(), box.getAuthTag()]).toString("base64url");
+}
+
+/** Sealed as well as signed, so the value says nothing of whose it is, and is a new one each time. */
+export function readCodeStep(secret: string, value: string | undefined | null, now: number): string | null {
+  if (!value || value.length > 200) return null;
+  try {
+    const raw = Buffer.from(value, "base64url");
+    const box = crypto.createDecipheriv("aes-256-gcm", keyOf(secret, "codeStep"), raw.subarray(0, 12), { authTagLength: 16 });
+    box.setAuthTag(raw.subarray(-16));
+    const [id, exp] = Buffer.concat([box.update(raw.subarray(12, -16)), box.final()]).toString("utf8").split(".");
+    return /^pe-[0-9a-f]{20}$/.test(id) && Number(exp) > now ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+const sign = (secret: string, id: string, exp: number, use: SignedFor): string => `${id}.${exp}.${mac(secret, id, exp, use)}`;
+
+function read(secret: string, value: string | undefined | null, now: number, use: SignedFor): string | null {
   if (!value || value.length > 200) return null;
   const parts = value.split(".");
   if (parts.length !== 3) return null;
@@ -58,7 +91,7 @@ export function readEntry(secret: string, value: string | undefined | null, now:
   if (!/^pe-[0-9a-f]{20}$/.test(id)) return null;
   const exp = Number(expRaw);
   if (!Number.isFinite(exp) || exp <= now) return null;
-  const want = Buffer.from(mac(secret, id, exp));
+  const want = Buffer.from(mac(secret, id, exp, use));
   const got = Buffer.from(sig);
   if (want.length !== got.length || !crypto.timingSafeEqual(want, got)) return null;
   return id;

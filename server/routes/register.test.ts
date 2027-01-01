@@ -19,12 +19,13 @@ import { ACCOUNT_WORDS, NAME_MAX, PASSWORD_MAX, PASSWORD_MIN } from "../../share
 function signUp(mailed: { sent: boolean; reason?: string } = { sent: true }) {
   const added: any[] = [];
   const letters: any[] = [];
+  const asked: string[] = [];
   let handler: ((req: any, res: any) => Promise<unknown>) | null = null;
   const app = { post: (_path: string, h: any) => void (handler = h) } as any;
   register(app, {
     overLimit: async () => false,
     clientIp: () => "127.0.0.1",
-    members: { existsByEmail: async () => false, add: async (m: any) => void added.push(m) },
+    members: { existsByEmail: async (e: string) => (asked.push(e), false), add: async (m: any) => void added.push(m) },
     hashPassword: async (p: string) => `hashed:${p}`,
     makeHandle: async () => "wren",
     joined: async () => undefined,
@@ -41,6 +42,7 @@ function signUp(mailed: { sent: boolean; reason?: string } = { sent: true }) {
   });
   return {
     added,
+    asked,
     letters,
     async post(email: string, over: Record<string, unknown> = {}) {
       const out: { status: number; body: any } = { status: 200, body: null };
@@ -70,6 +72,28 @@ describe("sign-up and the address closed accounts are written at", () => {
     const res = await door.post("wren@example.test");
     expect(res.status).toBe(200);
     expect(door.added.map((m) => m.email)).toEqual(["wren@example.test"]);
+  });
+});
+
+describe("the address an account is made at", () => {
+  it.each([" wren@example.test", "wren@example.test ", "\u00a0Wren@Example.TEST\t"])("is checked and stored in one form, with no space around it: %j", async (typed) => {
+    const door = signUp();
+    expect((await door.post(typed)).status).toBe(200);
+    expect(door.asked).toEqual(["wren@example.test"]);
+    expect(door.added.map((m) => m.email)).toEqual(["wren@example.test"]);
+    expect(door.letters.map((l) => l.email)).toEqual(["wren@example.test"]);
+  });
+
+  it("is one address however its accent was typed", async () => {
+    const door = signUp();
+    await door.post("jose\u0301@example.test");
+    expect(door.added.map((m) => m.email)).toEqual(["jos\u00e9@example.test"]);
+  });
+
+  it.each(["wren", "wren@example", "wren @example.test", "\u212aate@example.test"])("is refused when no mail can reach it: %j", async (typed) => {
+    const door = signUp();
+    expect(await door.post(typed)).toMatchObject({ status: 400, body: { code: "auth.register.badAddress" } });
+    expect(door.added).toEqual([]);
   });
 });
 

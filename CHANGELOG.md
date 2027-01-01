@@ -40,7 +40,144 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 - **Credits that expire each month, switched off.** An admin can mark a new credit token "Expires each month" in Admin, Tokens, before it has ever moved. A member is given these usage credits and spends them at the village's ventures by the same pay page and code; they cannot pass them to another member, and they are never bought or swapped. With `ledger.usage_expiry_on` on (Admin, Game Mechanics, Ledger), what a member still holds when a month ends is gone at the start of the next. A venture's balance never expires. Ordinary credits are unchanged and never expire. The lead decided the two kinds of credits on 8 Dec 2026. Migration 0465 adds the column and two system accounts; going back leaves usage credits that simply do not expire.
 - **The guide can prepare a village-wide money setting, on unless you turn it off.** With the guide's dock on, the guide may now put a suggested value for a village-wide money setting on the save bar, and nothing changes until a person saves it. Pay, payments, anything about one person, and any setting that names where value goes stay a person's alone, and the guide never pays or moves value. Turn it off under Admin, Game Mechanics, Platform: "The guide prepares money settings" (Rye, 30 Nov 2026). It also brings the guide's advice cards and the line it shows before a press.
-- **An agent's read of an admin path asks no permission: `admin_read`.** The connector had one admin tool, `admin_request`, that both reads and writes, so a client such as Claude asked its person to approve every call of it, a plain read included, and an agent could wait a day on a yes for something that changes nothing. The connector now has a second tool, `admin_read`, that takes GET and HEAD alone and is announced to the client as a read. It asks nobody, so it is the stricter of the two: `admin_read` answers only the reads a village has named, which are its own agent paths list and the reads that ship open, and everything else goes through `admin_request`. For a read the village has named it answers what `admin_request` answers, under the same rules, the Anchor's switch for applicant data and everything that is always a person's among them. A read kept for a person's yes is refused by `admin_read` even on the list. It leaves the same record of what the agent did and the same line in the Macaw Nest, now worded as a read. Any other method sent to it is refused in words that point to `admin_request`, where every write still shows the person what it would do first. `admin_request` still takes reads, for a client holding an older tool list. What you must do: nothing. To let an agent read one more admin path without its person being asked, a person adds that path to the agent paths list. A connector finds the new tool the next time it lists the tools, which for some clients means disconnecting it and connecting it again. No migration, and it touches no data.
+- **An agent's read of an admin path asks no permission: `admin_read`.** The connector had one admin tool, `admin_request`, that both reads and writes, so a client such as Claude asked its person to approve every call of it, a plain read included, and an agent could wait a day on a yes for something that changes nothing. The connector now has a second tool, `admin_read`, that takes GET and HEAD alone and is announced to the client as a read. It asks nobody, so it is the stricter of the two: `admin_read` answers only the reads a village has named, which are its own agent paths list and the reads that ship open, and everything else goes through `admin_request`. For a read the village has named it answers what `admin_request` answers, under the same rules, the Anchor's switch for applicant data and everything that is always a person's among them. A read kept for a person's yes is refused by `admin_read` even on the list, and so are the downloads, whole files and key set-up pages a person reads for themselves. A page that writes something as it is read, such as one that settles a list on the way, is refused too: a read made this way runs where nothing can be written. It leaves the same record of what the agent did and the same line in the Macaw Nest, now worded as a read. Any other method sent to it is refused in words that point to `admin_request`, where every write still shows the person what it would do first. `admin_request` still takes reads, for a client holding an older tool list. What you must do: nothing. To let an agent read one more admin path without its person being asked, a person adds that path to the agent paths list. A connector finds the new tool the next time it lists the tools, which for some clients means disconnecting it and connecting it again. No migration, and it touches no data.
+
+---
+
+## 1.10.8 (2026-12-31)
+
+A camp's invitations go out in one press, guests can add themselves by a link, and every address stands for one person alone. Please take this release soon.
+
+### What changed for your village
+
+- **One press sends a camp's invitation to everybody who is ready for it.** A host reads the names and the email first, and can leave anybody out. Each person gets their own. If it stops halfway, the page says who has had it, and the next press takes only the rest.
+- **The invitation opens with one big button** to the guest's own page, in the village's letter.
+- **Pictures by day on the camp's page.** The hosts keep the list in Camp settings.
+- **An open link for a camp, off until a host opens it.** Whoever has it can add themselves with a first name and an email, and is on the list only once they have typed the code sent there. A host closes it at any time, and a closed link opens nothing again.
+- **A guest can say they come for only a few hours,** and which.
+- **An email address is compared exactly, everywhere.** Each one has its own place in the address book, its own answers about email and its own letters. A person's download and the closing of their account cover every address they proved.
+- **On a crowdpool offer, somebody named by an email address reads their part with that very address,** or with an account that is on the offer.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+A little, and no migration. The first start goes through the address book once and gives each address its own answers about email. Before going back to an older release, a host closes the camp's open link.
+
+---
+
+## 1.10.7 (2026-12-31)
+
+A camp's whole schedule set with one Yes, and easier ways for guests to offer something.
+
+### What changed for your village
+
+- **An agent can set a camp's whole schedule, with the holder's Yes.** The card shows the new week day by day, what is new or changed, and what goes away. All of it is written or none. A time that holds a guest's session, or words guests wrote about it, stays for a person to change. Places, dates, contacts and people stay out of the agent's reach.
+- **Three ways to begin an offer.** A guest starts with morning movement, team building or connection, or a workshop or wisdom share, and makes it their own. A fourth button starts from nothing.
+- **A double press on a choice is one press.** It used to choose and let go.
+- Words a guest writes about a time can't be left hanging on a time that was removed in that same moment.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration, and going back one release is safe.
+
+---
+
+## 1.10.6 (2026-12-31)
+
+Two buttons for camp guests, and a small crash put right.
+
+### What changed for your village
+
+- **A camp guest puts their days in Google or Apple Calendar in one press.** Any other calendar can take the file. The entry names the camp and the days, and leaves the place out.
+- **A camp guest can write to the hosts by email.** The addresses in the hosts' own contact words become one "Write an email" button. It opens the guest's own mail, and nothing is sent until they send it.
+- A page no longer reports a crash when the browser's window gets the focus back.
+
+### What you must do
+
+Nothing. If you host a camp and would like the email button, put your address in "Who to call or write to" on the camp's desk.
+
+### Does it touch your data
+
+No. No migration, and going back one release is safe.
+
+---
+
+## 1.10.5 (2026-12-31)
+
+A banner that keeps your changes, and Edit words on many more pages.
+
+### What changed for your village
+
+- **A banner counts your changes and saves them in one press.** On the settings pages it covers, it stands at the foot of the screen from your first change. Its number opens a list of what you changed, and a press on a line takes you back to that field. "Saved" shows only for what the village really kept. Discard asks first. The rest of the settings pages follow in a later release.
+- **Edit words now reaches your village's own words.** With Edit words on (Ctrl Shift E), tap a word on your camp's page, a story page, a quest, a tool, a lesson, a badge, a character, a place to stay or the line under every page, and change it right there. The page changes as you type, **Save for everyone** makes it live at once, and **Undo** takes it back. Each save keeps the permission and the checks that record always had, and it never writes over words somebody else changed meanwhile. Until now these words said they could not be changed here.
+- **Words that are changed somewhere else now take you there.** A role, a circle, a season, an agreement, an email, your village's name and an event's title say why they are not changed from the page and link to their own editor. Words on a screen where people sign in, pay, agree or vote still cannot be changed from the page; they now say why and offer Ask for a change.
+- **The Edit words panel stands beside the words you are changing** on a computer. It used to cover them.
+- **A camp's page asks for the whole camp first.** A guest says yes to the whole camp in one press, or picks the days that work for them.
+- **An agent can change a camp's words, with the holder's Yes.** The card shows the new text and what it says now. Dates, places, contacts, private answers and anything about a person stay out of its reach.
+- **The card that starts the Game can be read** in every look, and the launch vote says what the last yes does: it starts the Game at once and can't be taken back.
+- **The Gate says when an application's confirmation email did not arrive,** and the people who take applications through their steps get one notice for it.
+- **The entrance:** the video behind it has a pause button, a phone no longer shows the bottom bar there, and the Spanish speaks in usted throughout.
+- **What a person reads for themselves.** Through the connector, the agent of the role that holds full access is refused a named set of reads, with "Reads open" ticked and with it clear: the download of a village export a vote released or of a hidden map export; named whole files put together on asking (the uploads archive, the database, and the people, entrance, submissions and member-task files); and the set-up pages of the mail provider (the mail settings and its domain page), of the signing key, and of Saberra (its status and bridge). Through the connector those set-up pages are refused to every agent. What a person does in the app is the same.
+- **A key's last characters.** Through the connector, a field named for a key's last four characters is left out of every result, for every agent, and the fields beside it that say a key is set and where it lives stay. The set-up page still answers, and each handle says whether a key is planted and where from. A person in the app reads the last four as before.
+- Replacing a camp guest's private link while they are using a code no longer ends in an error.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration, and going back one release is safe.
+
+---
+
+## 1.10.4 (2026-12-31)
+
+A camp guest adds their own email, and the visitors' door is stronger. Please take this release soon.
+
+### What changed for your village
+
+- **A camp guest who came by their private link can add their own email.** It counts once they have typed the code sent to it. The hosts see who added one and when, and a new link takes it off again.
+- **The camp's page says its schedule is tentative**, until the camp's last day.
+- **"Who's coming" shows once seven people are coming.** Until then the page says nothing of it. The hosts' desk shows everybody, as before.
+- **Somebody not signed in sees the camp's page without the members' bar and buttons.**
+- **Every visitor comes through the entrance once more** after this release, with the same email. Words saved on their device come back then. Members stay signed in.
+- One package the site is built with (`ws`) is on its newest version.
+
+### What you must do
+
+Nothing. If you can, start it at a quiet hour: a visitor who is filling in a form at that moment is asked to come through the entrance before it sends.
+
+### Does it touch your data
+
+A little. Migration 0478 adds one empty column to the camp's list of people. Going back one release is safe, and leaves the column unused.
+
+---
+
+## 1.10.3 (2026-12-30)
+
+Two notices: a crowdpool offer that somebody sent, and each use of the server's emergency password.
+
+### What changed for your village
+
+- **The crowdpool's stewards see a notice when somebody sends an offer.** One notice for each offer, in the bell, with the campaign's title and a way to it. It names nobody and no amount.
+- **Every admin sees a notice each time the server's emergency password is used**, so nobody makes a founder's password link at `/claim` unseen, also in a village that sends no email. It says which founder account the link is for, or that somebody was made a founder, and what to do if nobody who runs the server did it.
+- **The Crowdpool module stays on while work is open.** It cannot be switched off while a campaign has an offer that is accepted, confirmed or delivering, or a payment nobody has settled. It says how many there are and where to look. A TEST campaign never holds it.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. There is no migration in this release. Going back one release is safe.
 
 ---
 

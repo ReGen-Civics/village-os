@@ -28,8 +28,8 @@ import { describe, expect, it } from "vitest";
 import { adminReadKept, callsWriteTool, handleMcpMessage, leavesAuditLine, MCP_TOOLS, toolCallOutcome, toolsFor, type RouteAnswer, type ToolContext, type ToolOutcome } from "./agentMcp";
 import type { AgentScope } from "./agentTokens";
 import { ADMIN_PATH_TOOLS, ADMIN_READ_METHODS, DEFAULT_AGENT_ADMIN_PATHS, isAdminPathTool, READ_FLOOR, readFloor, SHIPPED_AGENT_READS, type AgentAdminPathsDoc } from "../../shared/agentAdmin";
-import { LIVE_VIEW_ADMIN_REFUSED, refusedForAdminView } from "./liveViewAdmin";
-import { FULL_ACCESS_KEPT, READS_OPEN_KEPT, recordedPath } from "../../shared/agentFullAccess";
+import { LIVE_VIEW_ADMIN_REFUSED, REFUSED_TO_AN_AGENT, refusedForAdminView, SET_UP_PAGES_REFUSED_TO_EVERY_AGENT } from "./liveViewAdmin";
+import { FULL_ACCESS_KEPT, FULL_ACCESS_WORDS, READS_OPEN_KEPT, recordedPath } from "../../shared/agentFullAccess";
 
 const info = { name: "Example Village", version: "1.8.0" };
 const rpc = (name: string, args: Record<string, unknown>) => ({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } });
@@ -43,6 +43,8 @@ interface Opts {
   doc?: AgentAdminPathsDoc;
   /** The server has no admin tool wired. */
   closed?: boolean;
+  /** The route tries to write as it answers, so a read-only call of it comes back refused. */
+  writes?: boolean;
 }
 
 /** The routes a holder answers with. A read of the roster carries an email, so the strip of contact data shows. */
@@ -67,9 +69,13 @@ function holder(opts: Opts = {}) {
   const calls: Array<{ method: string; path: string; body?: unknown; asMember?: true }> = [];
   const actions: Array<{ scope: string; tool: string; method: string | null; path: string | null; echoHash: string; state: string }> = [];
   const touched: string[] = [];
+  /** Whether each call was made where no write can be, in the order of `calls`. */
+  const readOnly: boolean[] = [];
   const ctx: ToolContext = {
     dispatch: async (method, path, body, o) => {
       calls.push({ method, path, body, ...(o?.asMember ? { asMember: true as const } : {}) });
+      readOnly.push(o?.readOnly === true);
+      if (opts.writes && o?.readOnly === true) return { status: 409, body: null, writeRefused: true };
       return ROUTES(method, path) ?? { status: 404, body: { error: "Not found" } };
     },
     mintConfirm: () => {
@@ -103,7 +109,7 @@ function holder(opts: Opts = {}) {
       spend: async () => (touched.push("personYes.spend"), false),
     },
   };
-  return { ctx, calls, actions, touched };
+  return { ctx, calls, actions, touched, readOnly };
 }
 
 /** The village's list with one more read on it, saved by a person: the events an admin sees. */
@@ -128,6 +134,9 @@ async function both(args: Record<string, unknown>, opts: Opts = {}) {
   expect(read.actions.map((a) => a.tool)).toEqual(request.actions.map(() => "admin_read"));
   expect(request.actions.every((a) => a.tool === "admin_request")).toBe(true);
   expect(read.mark, "the audit line's mark").toBe(request.mark);
+  // Every read admin_read makes runs where no write can be made. admin_request's runs as it always has.
+  expect(read.readOnly, "admin_read reads read-only").toEqual(read.calls.map(() => true));
+  expect(request.readOnly, "admin_request is unchanged").toEqual(request.calls.map(() => false));
   // A read mints no confirm token and asks nobody, through either tool.
   expect(read.touched).toEqual([]);
   expect(request.touched).toEqual([]);
@@ -342,6 +351,65 @@ describe("admin_read refuses what admin_request refuses today, at every reach", 
   });
 });
 
+describe("admin_read never makes a read that writes", () => {
+  it("refuses a path that writes as it answers, drops the answer and records the refusal, at every reach that names it", async () => {
+    const path = "/api/admin/member-tasks/access";
+    for (const reach of reaches(path)) {
+      const r = await call("admin_read", { method: "GET", path }, { ...reach.opts, writes: true });
+      expect(r.reply.result.isError, reach.name).toBe(true);
+      expect(out(r.reply).detail, reach.name).toEqual({ code: "writes_when_read" });
+      expect(out(r.reply).error).toContain("Ask for it through admin_request with the same path");
+      expect(out(r.reply).on).toBeUndefined();
+      expect(r.readOnly).toEqual([true]);
+      expect(r.actions.map((a) => [a.tool, a.state])).toEqual([["admin_read", "refused"]]);
+      // The person's own yes is asked for admin_request, which reads the same path as it always has.
+      const asked = await call("admin_request", { method: "GET", path }, { ...reach.opts, writes: true });
+      expect(out(asked.reply), reach.name).toEqual({ on: ["u-1"] });
+    }
+  });
+
+  it("reads the shipped reads read-only too", async () => {
+    for (const e of SHIPPED_AGENT_READS) {
+      const r = await call("admin_read", { path: e.path.replace(/:[A-Za-z]+/g, "x1") });
+      expect(r.readOnly, e.path).toEqual([true]);
+    }
+  });
+});
+
+describe("the named set of reads a person makes for themselves (server/lib/liveViewAdmin.ts)", () => {
+  const plain = (p: string) => p.replace(/:[A-Za-z]+/g, "x1");
+
+  it("refuses each of them through admin_read as admin_request does, in the same words, with full access, listed or not", async () => {
+    for (const pattern of REFUSED_TO_AN_AGENT) {
+      const path = plain(pattern);
+      for (const method of ["GET", "HEAD"]) {
+        for (const reach of reaches(path, { applicantDataOpen: true }).filter((x) => x.opts.full)) {
+          const r = await both({ method, path }, reach.opts);
+          expect(r.reply.result.isError, `${method} ${path}, ${reach.name}`).toBe(true);
+          expect(r.calls, `${method} ${path}, ${reach.name}`).toEqual([]);
+          expect(r.actions.map((a) => a.state)).toEqual(["refused"]);
+        }
+      }
+    }
+    const said = await both({ method: "GET", path: "/api/admin/comms/settings" }, { full: true });
+    expect(out(said.reply).error).toBe(FULL_ACCESS_WORDS.neverRead);
+    expect(out(said.reply).detail).toEqual({ code: "always_a_person", stillAPersons: FULL_ACCESS_KEPT });
+  });
+
+  it("refuses the set-up pages of a key to every agent, and the rest of the set through admin_read whatever a village lists", async () => {
+    for (const pattern of REFUSED_TO_AN_AGENT) {
+      const path = plain(pattern);
+      const listed = reaches(path, { applicantDataOpen: true })[1]!;
+      expect(listed.opts.full).toBeUndefined();
+      const read = SET_UP_PAGES_REFUSED_TO_EVERY_AGENT.includes(pattern)
+        ? await both({ method: "GET", path }, listed.opts)
+        : await call("admin_read", { method: "GET", path }, listed.opts);
+      expect(read.reply.result.isError, path).toBe(true);
+      expect(read.calls, path).toEqual([]);
+    }
+  });
+});
+
 describe("admin_read is the stricter of the two: a read kept for a person's yes is refused at every reach", () => {
   /**
    * Fourteen real routes the read floor keeps for a person (`readFloor`: secrets, applicants, contact, money, voice),
@@ -412,6 +480,11 @@ describe("admin_read is the stricter of the two: a read kept for a person's yes 
     for (const path of FOURTEEN) {
       const kept = readFloor(path, { applicantDataOpen: false })!;
       const r = await call("admin_read", { method: "GET", path }, { doc: named(path), applicantDataOpen: false });
+      // A key's set-up page is refused to every agent by both tools, before admin_read's own rule is asked.
+      if (SET_UP_PAGES_REFUSED_TO_EVERY_AGENT.includes(path)) {
+        expect([path, out(r.reply).error, out(r.reply).detail]).toEqual([path, FULL_ACCESS_WORDS.neverRead, { code: "always_a_person" }]);
+        continue;
+      }
       expect(out(r.reply).detail, path).toEqual({ code: "kept_for_a_person", kept: kept.key });
       expect(out(r.reply).error.startsWith(kept.words), path).toBe(true);
     }

@@ -3,7 +3,7 @@ import { exportContributionsOf } from "./repos/launchContributions";
 import { circlesForReader } from "./lib/circleWords";
 import { findPerson } from "./lib/foundPerson";
 import { seatsForReader } from "./lib/roleWords";
-import { readsAsPlainMember } from "./lib/readAsMember";
+import { readsAsPlainMember } from "./lib/readAsMember"; import { readOnlyMark } from "./lib/readOnlyMark"; // a read made for admin_read writes nothing
 import { isAgentStopped, stoppedAccountIds } from "./repos/agentAccounts";
 import { AGENT_STOP_WORDS } from "../shared/agentStop";
 import { agentSendMark } from "./lib/comms/agentSent";
@@ -312,6 +312,7 @@ import { register as registerCrowdpoolShareRoutes, crowdpoolShareDiscovery } fro
 import { register as registerCrowdpoolDeliveryRoutes } from "./routes/crowdpoolDeliveries"; // crowdpool lane FLOW: the delivery routes (K15)
 import { registerCrowdpoolJobs } from "./lib/crowdpoolJobs"; // crowdpool lane FLOW: lapse, reminders, behind, digest
 import { crowdpoolLanguageOf, crowdpoolLetterListener } from "./lib/crowdpoolMail"; // crowdpool lane FLOW: each letter in its recipient's language
+import { sentFromAddressesOf } from "./lib/provedAddresses"; import { fileAnswersByAddress } from "./repos/answersByAddress";
 import { crowdpoolForMember } from "./lib/crowdpoolErasure"; // crowdpool K59: a member's own crowdpool, in the download of their data
 import { onCrowdpoolEvent } from "./routes/crowdpoolEvents"; // crowdpool lane ENGINE: the acts its routes announce, for FLOW's letters
 import { askLeaseForOffer, endLeasesOfOffer, endLotLease, markLeaseShort } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: leases end once each; a reversal marks one short; the daily sweep asks for those due
@@ -1126,6 +1127,7 @@ import { clientIpConfigFromEnv, clientIpModeLine, deriveClientIp } from "./lib/c
 import { decideAuthTokenSecretAtBoot } from "./lib/secretFloors";
 import { checkPasswordUniformly, dummyHash } from "./lib/passwordCheck";
 import { adminPasswordTooShort, emergencyAddress, passwordDoorThrottled, poolCounter, recordPasswordDoorFailure, SHORT_PASSWORD_ANSWER, shortPasswordLogLine } from "./lib/passwordDoors";
+import { tellAdminsOfEmergencyClaim } from "./lib/emergencyNotice";
 import { alignTableCollations } from "./db/collation";
 import { dbCollection, dbDocument } from "./repos/store-db";
 import {
@@ -2222,7 +2224,7 @@ async function ensureDataFiles() {
     await alignTableCollations(getPool(), (m) => console.log(m));
   });
   await runOnce("currency-name-into-tokens-2026-08-14", migrateCurrencyNameIntoTokens);
-  await runOnce("comms-address-book-backfill-2026-10", async () => { await backfillContacts({ getPool, members, submissions: submissionsRepo }); }); // Village Comms 5.3: grants nothing
+  await runOnce("comms-address-book-backfill-2026-10", async () => { await backfillContacts({ getPool, members, submissions: submissionsRepo }); }); await runOnce("answers-by-address-2026-12-31", () => fileAnswersByAddress(getPool()).then(() => undefined)); // Village Comms 5.3: grants nothing; then each address holds its own no (server/repos/answersByAddress.ts)
   await runOnce("cash-pay-to-treasury-2026-10-30", () => grantCashPayToTreasury(rolesRepo).then(() => undefined)); // Rye, 2026-10-30
   await runOnce("moon-review-keys-2026-11-03", () => grantMoonReviewKeys(rolesRepo, MOON_REVIEW_GRANTS).then(() => undefined)); // decisions 18 and 19
   await runOnce("role-pay-to-treasury-2026-11-06", () => grantMoonReviewKeys(rolesRepo, ROLE_PAY_GRANTS, "role.pay on the Treasury role (Rye, 2026-11-06)").then(() => undefined));
@@ -6851,7 +6853,7 @@ async function startServer() {
   app.use(express.json({ limit: "1mb" }));
   registerSeatGrantFreshness(app, seatGrants); // 0322: the seat grants the synchronous gate reads, fresh for every API request
   app.use(liveViewMiddleware({ verify: (t) => verifyToken(getPool(), t), userById: (id) => members.byId(id), stands: holderStands, mayView: mayLiveView, mayViewAdmin: mayLiveViewAdmin, auditAdminView: async (u, row) => { await recordEvent(getPool(), { kind: "audit", text: `live-view:admin-read:${row.prefix}`, actorUserId: String(u.id), entityType: "agent_token", entityRef: row.id, audience: "admin" }); }, sessionFor: (u) => encodeToken(AUTH_TOKEN_SECRET, u.id, u.email, u.tokenVersion ?? 0), overLimit })); // ahead of the people lock and the entrance: a live.view token reads as its holder, and only reads (server/lib/liveView.ts)
-  registerPeopleLock(app, { authedUser, getPool, boolVar });
+  app.use(readOnlyMark()); registerPeopleLock(app, { authedUser, getPool, boolVar }); // the mark first, so everything after it is inside it
   const entrance = registerEntrance(app, { getPool, uploadsDir: UPLOADS_DIR, authedUser, boolVar, stringVar, numberVar, turnstileSecret: () => secretValue("turnstile_secret_key"), secret: AUTH_TOKEN_SECRET, clientIp, overLimit, guardCapability, passToken: () => secretValue("entrance_pass_token"), brevo: { apiKey: () => secretValue("brevo_api_key"), listId: () => numberVar("entrance.brevo_list_id") }, isAgent: async (req) => isAgentBearer(req.headers.authorization) && (await verifyToken(getPool(), String(req.headers.authorization).slice(7))).ok, mail: { ready: () => commsPostOffice.hasApiKey() && !!commsPostOffice.sender(), sendEmail: (o) => sendResendEmail(o), escapeHtml, projectName: () => mergedConfig().project.name, origin: () => notifyDeps.origin() }, roleNames: async () => new Map((await listOrgRoles(getPool())).map((r) => [String(r.id), String(r.name)])), accounts: { byEmail: (e) => members.byEmail(e), update: (id, m) => members.update(id, m), encodeToken: (userId, email, v) => encodeToken(AUTH_TOKEN_SECRET, userId, email, v), publicUser, endReachAround: (id, change) => withAgentReachEnded(getPool(), id, change, { notify }).then((r) => r.changed), recordAudit: (t, id) => recordAuthAudit(t, id), add: (m) => members.add(m), makeHandle: (name) => uniqueHandle(slugifyHandle(name)), joined: (u) => void joined(u) } }); // the portal entrance, in front of every later route (shared/entrance.ts)
 
   // ── LANE L6 ZONE START: your agent ──────────────────────────────────────────
@@ -7464,10 +7466,11 @@ async function startServer() {
    * future. One registration instead of forty hand-placed calls: any non-GET
    * under /api/admin that succeeds with an attached admin account writes an
    * audit row naming the person. Endpoints with richer context (bootstrap,
-   * role changes) still write their own, more specific rows.
+   * role changes) still write their own, more specific rows. A HEAD is
+   * answered by the GET handler, so it is a read here too.
    */
   app.use("/api/admin", (req, res, next) => {
-    if (req.method === "GET" || req.method === "OPTIONS") return next();
+    if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return next();
     res.on("finish", () => {
       const actor = adminActor(req);
       if (!actor || res.statusCode >= 400) return;
@@ -8347,6 +8350,7 @@ async function startServer() {
       await recordEvent(getPool(), { kind: "audit", text: "bootstrap:break-glass", actorUserId: null, entityType: "user", entityRef: accountId, audience: "admin" }, { throwOnFailure: true });
     }
     const hadPassword = !!user?.passwordHash;
+    const was = !user ? "nobody" : user.role === "founder" ? "founder" : "member";
     if (user) {
       // R104: a password nobody proved here may be a stranger's, planted at this address first. raiseToFounder ends it (and its sessions and agent reach) in the write that raises the role, and the claim link below then goes to the address.
       user = (await raiseToFounder(members, user, (id, change) => withAgentReachEnded(getPool(), id, change, { notify }).then((r) => r.changed))) ?? user;
@@ -8373,10 +8377,8 @@ async function startServer() {
       const claim = makeSetPasswordToken(AUTH_TOKEN_SECRET, user.id, user.tokenVersion ?? 0);
       claimUrl = `${(process.env.FRONTEND_URL || "").replace(/\/$/, "")}/set-password?token=${encodeURIComponent(claim)}`;
       try {
-        const mail = await sendResendEmail({
-          to: [normEmail],
-          ...passwordLetter(letter.kind, { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(user), old: letter.old }),
-        });
+        const { origin, subject, html } = passwordLetter(letter.kind, { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(user), old: letter.old });
+        const mail = await sendResendEmail({ to: [normEmail], origin, subject, html });
         emailed = mail.sent;
         emailNote = noteForMail(mail);
       } catch {
@@ -8386,9 +8388,9 @@ async function startServer() {
 
     if (!bootstrapped) {
       void recordEvent(getPool(), { kind: "audit", text: "bootstrap:founder", actorUserId: user.id, entityType: "user", entityRef: user.id, audience: "admin" });
-      // The village's own news, which a visitor may read. The emergency claim is none: it stands in the admin record.
+      // The village's own news, which a visitor may read. The emergency claim is none: the admins hear of it.
       await addActivity("admin", `A founder account was established`, { actorUserId: user.id, entityType: "user", entityRef: user.id });
-    }
+    } else await tellAdminsOfEmergencyClaim({ admins: accountsWithAdminReach, notify }, { id: user.id, name: user.name, was });
     // The claim link is ALWAYS returned to the operator when one was minted:
     // the caller already holds the bootstrap credential, so the link is not an
     // escalation — and email providers accept sends they never deliver
@@ -8544,10 +8546,8 @@ async function startServer() {
     const claimUrl = `${notifyDeps.origin()}/set-password?token=${encodeURIComponent(claim)}`;
     let emailed = false; // what the post office did, never "it did not throw"
     try {
-      const mail = await sendResendEmail({
-        to: [target.email],
-        ...passwordLetter("admin_link", { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(target) }),
-      });
+      const { origin, subject, html } = passwordLetter("admin_link", { escapeHtml, village: mergedConfig().project.name, url: claimUrl, lang: languageOfMember(target) });
+      const mail = await sendResendEmail({ to: [target.email], origin, subject, html });
       emailed = mail.sent;
       if (!mail.sent) console.error(`[auth] admin password link NOT SENT for ${target.id}: reason=${mail.reason ?? "unknown"}`);
     } catch (e) {
@@ -25941,6 +25941,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       externalStores: await exportMemberEverywhere(getPool(), user.id),
       givenBeforeTheGame: await exportContributionsOf(pool, user.id), // what founders listed as given by them before the Game began (server/repos/launchContributions.ts)
       crowdpool: await crowdpoolForMember(pool, user), // their offers in the village's own crowdpool, the agreement they accepted and the payments recorded for them (server/lib/crowdpoolErasure.ts)
+      sentFromMyAddresses: await sentFromAddressesOf(pool, user, submissionsRepo.all()), // applications, saved drafts, visits and signed-out forms at every address they proved (server/lib/provedAddresses.ts)
       comms: await exportCommsForMember(pool, user), // Village Comms: the address book, answers, emails, journeys, paths and guest rows (server/repos/commsPeople.ts)
     };
     res.setHeader("Content-Disposition", `attachment; filename="my-data-${user.id}.json"`);

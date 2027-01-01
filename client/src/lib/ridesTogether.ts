@@ -25,15 +25,52 @@
  */
 export const RIDES_TOGETHER: Readonly<Record<string, readonly string[]>> = {
   // The import lists put this on two front doors, and neither uses it: it is loaded by the pages that load "smalls", and by no other.
-  smalls: ["shared/beyondTheRole.ts"],
+  // The second is 469 bytes, for the voice notes.
+  smalls: ["shared/beyondTheRole.ts", "client/src/components/voice/learnLength.ts"],
+  // A picture with its frame, and what a season's plan is called: all but two of the files that load one load the other.
+  image: ["client/src/components/Image.tsx", "shared/seasonPlans.ts"],
+  // The names of the menu's places, and a small drawing: the same files load both.
+  "menu-places": [
+    "client/src/config/navPlaces.ts",
+    "client/src/components/natural/celebrationPlan.ts",
+    "client/src/components/natural/Celebration.tsx",
+  ],
   // The kinds of notice, their words and the notices' words: Admin, two of its panels and the review page load all three, and nothing else loads any.
   "notice-kinds": ["shared/notificationKinds.ts", "shared/notificationKindWords.ts", "shared/noticeWords.ts"],
   // The import lists put this on two front doors, and only /propose-a-role uses it. It is the limits and words of a voice note; the recorder itself stays out of every group.
   "keyset-ProposeARole": ["shared/voiceNotes.ts"],
   // The import lists put this on every front door, and only /roles and /steward use it. It is 18 KB, so it stays by itself.
   "seat-settings": ["shared/seatSettings.ts"],
-  // Two small drawings of the land. The vesica's file already loads the fireflies' one; the pages with fireflies alone gain half a KB gzipped.
-  "land-drawings": ["client/src/components/journey/nature/Fireflies.tsx", "client/src/components/journey/nature/Vesica.tsx"],
+  // Small drawings of the land. The files of the vesica and the fern already load the one of the fireflies; a page with fireflies alone gains about 1 KB gzipped.
+  "land-drawings": ["client/src/components/journey/nature/Fireflies.tsx", "client/src/components/journey/nature/Vesica.tsx", "client/src/components/journey/nature/FernUnfurl.tsx"],
+  // The village's drawings and what a room draws beside a name: the same pages load both, every time (31 Dec 2026).
+  "room-marks": [
+    "shared/natureArtFiles.ts",
+    "shared/natureArt.ts",
+    "shared/playerCardEdit.ts",
+    "client/src/components/sessions/roomWords.ts",
+    "client/src/lib/natureArt.ts",
+    "client/src/components/roleProposal/roleWords.ts",
+    "client/src/components/roleProposal/parts.tsx",
+    "shared/alignments.ts",
+    "shared/portraitFrame.ts",
+    "client/src/components/FramelessImg.tsx",
+    "client/src/components/alignment/AlignmentMarks.tsx",
+    "client/src/components/roots/rootGlyph.ts",
+    "client/src/components/roots/RootTags.tsx",
+    "client/src/components/sessions/roomUi.ts",
+    "client/src/components/sessions/GrowingText.tsx",
+  ],
+  // The crowdpool's pieces are drawn only by pages that already ride here.
+  smallpages: ["client/src/components/crowdpool/PoolPieces.tsx", "client/src/components/crowdpool/NotMineDoor.tsx"],
+  // What a proposal's versions and notes draw, with the rules of a decision (1 KB): every page that decides shows them.
+  "proposal-versions": [
+    "client/src/components/openProposal/ConversationNotes.tsx",
+    "client/src/components/openProposal/ProposalVersions.tsx",
+    "client/src/components/openProposal/ProposalEdits.tsx",
+    "client/src/components/openProposal/OfferTrail.tsx",
+    "shared/openProposalDecide.ts",
+  ],
   // THE GARDEN, AND THE GUIDE'S DOCK. The dock also opens outside the garden, on the road to launch, so only what it draws with rides here.
   "garden-scope": [
     "client/src/components/admin/garden/Garden.tsx",

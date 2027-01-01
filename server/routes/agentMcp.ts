@@ -54,6 +54,7 @@ import { runSeraTool, undoSeraAction } from "../lib/seraAgent";
 import { wwwAuthenticate } from "../lib/agentOAuth";
 import { fullAccessFor, fullAccessRecipients, readsOpenFor, recordFullAccessWrite } from "../lib/agentFullAccess";
 import { asPlainMemberHeaders } from "../lib/readAsMember";
+import { readOnlyHeaders, writeWasRefused } from "../lib/readOnlyMark";
 import { readPowerDoorFacts, rememberPowerDoor } from "../lib/agentPowerDoor";
 import { loopbackPathRefused } from "../lib/loopbackPath";
 import { askConfirmation, liveConfirmation, spendConfirmation } from "../repos/agentWriteConfirmations";
@@ -119,7 +120,7 @@ async function asHolder(
   method: "GET" | "HEAD" | "POST" | "PATCH" | "PUT" | "DELETE",
   path: string,
   body?: unknown,
-  opts: { asMember?: boolean } = {},
+  opts: { asMember?: boolean; readOnly?: boolean } = {},
 ): Promise<RouteAnswer> {
   if (loopbackPathRefused(path)) return { status: 400, body: { ...refusalWords("agent.notRouteToolMayCall", "not a route a tool may call") } };
   const r = await fetch(`${loopback(port)}${path}`, {
@@ -131,6 +132,8 @@ async function asHolder(
       "x-village-connector": "1",
       // An open read outside /api/admin/ is answered as a plain member would be (server/lib/readAsMember.ts).
       ...(opts.asMember ? asPlainMemberHeaders() : {}),
+      // A read made for admin_read writes nothing, whatever the handler does (server/lib/readOnlyMark.ts).
+      ...(opts.readOnly ? readOnlyHeaders() : {}),
       ...(body === undefined ? {} : { "content-type": "application/json" }),
       ...(forwardedFor ? { "x-forwarded-for": forwardedFor } : {}),
     },
@@ -138,6 +141,10 @@ async function asHolder(
     redirect: "manual",
     signal: AbortSignal.timeout(20_000),
   });
+  if (opts.readOnly && writeWasRefused(r.headers)) {
+    await r.body?.cancel().catch(() => undefined);
+    return { status: 409, body: null, writeRefused: true };
+  }
   const text = method === "HEAD" ? "" : await r.text();
   let parsed: unknown = null;
   try {

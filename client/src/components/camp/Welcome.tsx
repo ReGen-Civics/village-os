@@ -9,7 +9,7 @@ import { inLocale, type CampDoor, type GuestView } from "@shared/camp";
 import EntranceBackdrop, { ON_VIDEO } from "@/components/EntranceBackdrop";
 import { BTN_PRIMARY, BTN_SECONDARY, EYEBROW, H1, HINT, LINK } from "@/components/journey/look";
 import Fireflies from "@/components/journey/nature/Fireflies";
-import { span } from "./campDates";
+import { span, villageNow } from "./campDates";
 import { ROW } from "./parts";
 
 type Film = CampDoor["film"];
@@ -44,7 +44,7 @@ export default function Welcome({ view, film }: { view: GuestView; film: Film })
   const asked = view.onList && !view.me.rsvp.reply;
   const main = (
     <a href={asked ? "#days" : "#week"} className={`${BTN_PRIMARY} text-base`}>
-      {asked ? t({ message: "Choose your days", context: "camp" }) : t({ message: "See the week", context: "camp" })}
+      {asked ? t({ message: "Say you're coming", context: "camp" }) : t({ message: "See the week", context: "camp" })}
       <ArrowDown className="size-4" aria-hidden="true" />
     </a>
   );
@@ -54,6 +54,7 @@ export default function Welcome({ view, film }: { view: GuestView; film: Film })
         <p className={l.eyebrow}>{span(view.startsOn, view.endsOn, (a, b) => t({ message: `${a} to ${b}`, context: "camp, its first and last day" }))}</p>
         <h1 className={`${l.h1} mt-2`}>{view.title}</h1>
         <p className={`${l.lede} mt-4 max-w-2xl whitespace-pre-line`}>{inLocale(w.purpose, w.purposeEs, i18n.locale)}</p>
+        {villageNow(view.timezone).day <= view.endsOn ? <p className={`${l.lede} mt-3 max-w-2xl font-semibold`}>{t({ message: "This is a tentative schedule, subject to change as we co-create it.", context: "camp" })}</p> : null}
         <p className={`${l.hint} mt-3 max-w-2xl whitespace-pre-line`}>{[w.place, inLocale(w.host, w.hostEs, i18n.locale)].filter(Boolean).join("\n")}</p>
         <div className={`${ROW} mt-6 gap-3`}>
           {asked ? <Fireflies>{main}</Fireflies> : main}

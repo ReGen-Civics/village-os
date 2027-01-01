@@ -21,6 +21,8 @@
  *   4. DEFAULT_MODE, once MODES_LIVE.
  */
 
+import { useSyncExternalStore } from "react";
+
 export type Mode = "light" | "dark";
 
 /** The localStorage key. The first-paint script in client/index.html names the same string. */
@@ -101,6 +103,16 @@ export function resolveMode(live: boolean = MODES_LIVE, followDevice: boolean = 
 export function currentMode(): Mode {
   const set = document.documentElement.dataset.mode;
   return isMode(set) ? set : resolveMode(true) ?? DEFAULT_MODE;
+}
+
+const hearMode = (heard: () => void) => {
+  window.addEventListener(MODE_CHANGED, heard);
+  return () => window.removeEventListener(MODE_CHANGED, heard);
+};
+
+/** The mode on the page now, for a component that draws by it: it draws again when the visitor changes the mode. */
+export function useColourMode(): Mode {
+  return useSyncExternalStore(hearMode, currentMode);
 }
 
 /**

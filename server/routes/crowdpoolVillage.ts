@@ -73,7 +73,6 @@ import {
   partCounts,
   PART_KINDS,
   nameVerdict,
-  personKeyOf,
   PREFERRED_LOTS_MAX,
   publishableDescription,
   SEAT_KINDS,
@@ -99,13 +98,14 @@ import { ownsItsAddress } from "../lib/applicantAccount";
 import { ipBucket } from "../../shared/openProposals";
 import { OFFER_WORDS_MAX, PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER, type CrowdpoolRouteCode } from "../../shared/crowdpoolRoutes";
 import type { Capability } from "../../shared/capabilities";
-import type { ModuleLifecycle } from "../../shared/modules";
+import { MODULES_BY_ID, type ModuleLifecycle } from "../../shared/modules";
 import { todayIn } from "../../shared/canvasSeason";
 import { listOrgRoles } from "../lib/orgChart";
 import { balanceOf, memberAccount, tokenDef } from "../lib/ledger";
 import { sectionsForMany } from "../lib/roleCardSections";
 import { register as registerAdmin, type CrowdpoolAdminDeps } from "./crowdpoolAdmin";
 import { emitCrowdpoolEvent } from "./crowdpoolEvents";
+import { crowdpoolOpenState } from "../lib/crowdpoolOpenState";
 import { ackWordsOf } from "./crowdpoolAck";
 import type { PayCeiling } from "../../shared/crowdpool";
 import {
@@ -488,14 +488,14 @@ export function serveMakerDeliveries(fn: MakerDeliveries | null): void {
 
 /**
  * REC-17: the refs a person is named under on somebody else's offer: by account, or by a CONFIRMED address that is
- * theirs after the contract's `personKeyOf` (K26). Never `self` (the maker reads their own offer in the maker view),
+ * exactly theirs (`emailKeyOf`). `personKeyOf` (K26) only ever holds a steward back, so it is not asked here. Never `self` (the maker reads their own offer in the maker view),
  * and never an address nobody confirmed. Pure.
  */
 export function namedHolderRefs(rec: Pick<OfferRecord, "holders">, who: Pick<Maker, "userId" | "emailKey">): string[] {
-  const me = personKeyOf(who.emailKey);
+  const me = emailKeyOf(who.emailKey ?? "");
   return rec.holders
     .filter((h) => h.ref !== "self")
-    .filter((h) => (who.userId !== null && h.userId === who.userId) || (me !== null && !!h.verifiedAt && personKeyOf(h.emailKey ?? null) === me))
+    .filter((h) => (who.userId !== null && h.userId === who.userId) || (me !== "" && !!h.verifiedAt && emailKeyOf(h.emailKey ?? "") === me))
     .map((h) => h.ref);
 }
 
@@ -1524,6 +1524,9 @@ export function placeInLineAfterEdit(
 export function registerCrowdpoolVillage(app: Express, d: CrowdpoolMountDeps): void {
   const now = () => new Date();
   const today = () => todayIn(d.timezone(), now());
+  // The switch is held while a campaign that is not TEST has an offer or a payment in the middle (server/lib/crowdpoolOpenState.ts).
+  // Attached here, at registration, because the check needs the pool, as the redemption module attaches its own.
+  MODULES_BY_ID["crowdpool"].openStateCheck = () => crowdpoolOpenState(d.getPool());
   register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool, d.markedForCrowdpool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
   registerAdmin(app, { getPool: d.getPool, seasonStart: d.seasonStart, moneyIn: d.moneyIn, cashRefusal: d.cashRefusal, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, verifiedAddress: d.verifiedAddress, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, today, now });
 }

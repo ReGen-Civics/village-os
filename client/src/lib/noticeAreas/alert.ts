@@ -41,6 +41,18 @@ export const ALERT_NOTICE_WORDS = {
   "alert.conflictAgreementNotLanded": {
     title: msg({ message: "A carried change to the conflict agreement could not land: {title}", context: "notice alert, title" }),
   },
+  "alert.emergencyPasswordMadeFounder": {
+    title: msg({ message: "The server's emergency password made somebody a founder", context: "notice alert, title" }),
+    body: msg({ message: "{name} is a founder now, and there is a link that sets the password of that account. If nobody who runs the server did this, that account must not stay a founder, and ADMIN_PASSWORD has to change where the village is hosted.", context: "notice alert, body" }),
+  },
+  "alert.emergencyPasswordNewFounder": {
+    title: msg({ message: "The server's emergency password made somebody a founder", context: "notice alert, title" }),
+    body: msg({ message: "There is a new founder account, and a link that sets its password. If nobody who runs the server did this, that account must not stay, and ADMIN_PASSWORD has to change where the village is hosted.", context: "notice alert, body" }),
+  },
+  "alert.emergencyPasswordUsed": {
+    title: msg({ message: "The server's emergency password was used", context: "notice alert, title" }),
+    body: msg({ message: "It made a link that sets the password of the founder account of {name}. If nobody who runs the server did this, that account needs a new password, and ADMIN_PASSWORD has to change where the village is hosted.", context: "notice alert, body" }),
+  },
   "alert.exchangeOrderDisputedUndelivered": {
     title: msg({ message: "Exchange order {orderId} was disputed but never delivered any {tokenSlug}. Nothing was clawed back. The treasury was probably short when it settled.", context: "notice alert, title" }),
   },
@@ -58,6 +70,12 @@ export const ALERT_NOTICE_WORDS = {
   },
   "alert.interviewSkipped": {
     title: msg({ message: "Nobody is left to interview for {skippedRole}, so that conversation was skipped", context: "notice alert, title" }),
+  },
+  "alert.confirmationBounced": {
+    title: msg({ message: "The confirmation email for an application did not arrive: {roles}", context: "notice alert, title" }),
+  },
+  "alert.confirmationSpam": {
+    title: msg({ message: "The confirmation email for an application was marked as spam: {roles}", context: "notice alert, title" }),
   },
   "alert.keptEmailFailed": {
     title: msg({ message: "A proposal came in, but its confirmation email failed. We kept it, marked as not confirmed, and will try the email again every hour.", context: "notice alert, title" }),
