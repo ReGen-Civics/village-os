@@ -9,8 +9,10 @@
  * own zone:
  *
  *   tokens, Voice   token_ledger rows paying this member for work: a quest
- *                   consent, a role's cycle, an accepted proposal, a cycle
- *                   pool share, a Voice claim. A posting a reversal undid is
+ *                   consent and its stay credits, a role's cycle, a role's
+ *                   share of an approved End of Moon invoice, a crowdpool
+ *                   role period, an accepted proposal, a cycle pool share, a
+ *                   Voice claim. A posting a reversal undid is
  *                   left out, and recognition never counts as earnings.
  *   cash            cash_owed (0285), owed in the season, and how much of
  *                   that has been paid. The platform never moves the money.
@@ -39,7 +41,16 @@ import {
 } from "../../shared/seasonSummary";
 
 /** Ledger sources that pay a member for work. Anything else (a swap, a purchase, a gift) is not earnings. */
-export const EARNING_SOURCES = ["quest_consent", "role_cycle", "proposal_accepted", "gratitude_pool", "voice_claim"] as const;
+export const EARNING_SOURCES = [
+  "quest_consent",
+  "quest_stay_reward",
+  "role_cycle",
+  "moon_invoice_reward",
+  "crowdpool_role",
+  "proposal_accepted",
+  "gratitude_pool",
+  "voice_claim",
+] as const;
 
 export interface SummaryCalendar {
   seasons: readonly SummarySeasonInput[];
@@ -50,6 +61,19 @@ export interface SummaryCalendar {
 
 const iso = (v: unknown): string => (v instanceof Date ? v.toISOString() : new Date(String(v)).toISOString());
 const isoOrNull = (v: unknown): string | null => (v == null ? null : iso(v));
+type Paid = SummaryContribution["paid"];
+
+/** One piece of work's pay from two sources, one line per token. */
+function together(a: Paid, b: Paid): Paid {
+  const out = a.map((p) => ({ ...p }));
+  for (const p of b) {
+    const same = out.find((x) => x.token === p.token);
+    if (same) same.amount += p.amount;
+    else out.push({ ...p });
+  }
+  return out;
+}
+
 const human = (units: unknown, decimals: unknown): number => Number(units) / 10 ** Number(decimals ?? 0);
 
 /** One member's summary, or null when the season is not one they can open. */
@@ -127,21 +151,28 @@ export async function seasonSummaryFor(
   for (const q of quests) {
     contributions.push({
       kind: "quest", id: String(q.id), title: String(q.title ?? "A quest"), at: iso(q.consented_at),
-      paid: paidFor.get(`quest_consent:${q.id}`) ?? [],
+      paid: together(paidFor.get(`quest_consent:${q.id}`) ?? [], paidFor.get(`quest_stay_reward:${q.id}`) ?? []),
     });
   }
 
   const [roles] = await pool.query<RowDataPacket[]>(
-    "SELECT a.id, r.name, a.started_at, COALESCE(a.ended_at, a.term_ends_at) AS ends_at FROM org_role_assignments a " +
+    "SELECT a.id, a.application_id, r.name, a.started_at, COALESCE(a.ended_at, a.term_ends_at) AS ends_at FROM org_role_assignments a " +
       "JOIN org_roles r ON r.id = a.org_role_id " +
-      "WHERE a.user_id = ? AND a.holder_kind = 'member' AND a.started_at < ? AND (a.ended_at IS NULL OR a.ended_at > ?)",
+      "WHERE a.user_id = ? AND a.holder_kind = 'member' AND a.started_at < ? AND (a.ended_at IS NULL OR a.ended_at > ?) ORDER BY a.started_at, a.id",
     [member.id, to, from],
   );
+  const invoiced = new Set<string>();
   for (const r of roles) {
+    // An invoice's pay line is keyed by the application its seats are held on.
+    // One application can seat a member more than once, so the line's pay goes
+    // to the first of those seats and is counted once.
+    const line = r.application_id == null ? "" : String(r.application_id);
+    const fromInvoices = line && !invoiced.has(line) ? (paidFor.get(`moon_invoice_reward:${line}`) ?? []) : [];
+    if (line) invoiced.add(line);
     contributions.push({
       kind: "role", id: String(r.id), title: String(r.name), at: iso(r.started_at),
       term: { from: iso(r.started_at), to: isoOrNull(r.ends_at) },
-      paid: paidFor.get(`role_cycle:${r.id}`) ?? [],
+      paid: together(paidFor.get(`role_cycle:${r.id}`) ?? [], fromInvoices),
     });
   }
 
