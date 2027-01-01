@@ -44,8 +44,8 @@ afterEach(() => vi.unstubAllEnvs());
 const CASES = [...ORDINARY_PROTOCOLS, ...ODD_PROTOCOLS];
 const own = (scheme: string) => `${scheme}://${new URL(base).host}`;
 const ask = async (headers: Record<string, string>) => (await fetch(`${base}/own`, { headers })).text(); // module-review-ok: the test client dialling its own in-process server
-const connector = (headers: Record<string, string>) => // module-review-ok: the test client dialling its own in-process server
-  fetch(`${base}/api/agent/v1/mcp`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }) });
+const connector = (headers: Record<string, string>) =>
+  fetch(`${base}/api/agent/v1/mcp`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }) }); // module-review-ok: the test client dialling its own in-process server
 const metadata = (origin: string) => `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource"`;
 
 describe("ownAddress", () => {
