@@ -13,12 +13,12 @@
  * Colours are the admin palette's tokens (card, border, foreground, muted), so a
  * village's own palette draws it.
  */
-import { useState } from "react";
 import { MapPin } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { LAYERS, VOUCH_WAYS, readConfig, type Layer, type VouchWay } from "@shared/hiddenMap";
 import { WAY_WORDS } from "@/components/hiddenMap/PinPanel";
 import { ConfigSaveBar, useModuleConfig } from "./ModuleConfigPanels";
+import { useSeededDraft } from "@/lib/keepTyped";
 
 const inputCls =
   "border border-border rounded-lg px-2 py-1.5 text-sm min-h-[44px] w-full focus:outline-none focus:ring-2 focus:ring-teal-deep";
@@ -70,15 +70,10 @@ export function configFromDraft(d: Draft): Record<string, unknown> {
 export default function HiddenMapConfigPanel({ password }: { password: string }) {
   const { t, i18n } = useLingui();
   const { config, loading, write } = useModuleConfig("hidden-map", password);
-  const [draft, setDraft] = useState<Draft>(() => draftOf(config));
   // The draft follows the loaded config IN THE SAME RENDER, never in an effect after it: an
   // effect left a window where the form was on screen with the defaults, and a word typed in
   // that window was overwritten when the effect ran (a red CI shard, 16 Nov 2026).
-  const [draftFor, setDraftFor] = useState<unknown>(config);
-  if (draftFor !== config) {
-    setDraftFor(config);
-    setDraft(draftOf(config));
-  }
+  const { draft, setDraft, send } = useSeededDraft<Draft>(config, () => draftOf(config));
 
   if (loading) return <p className="text-sm text-muted-foreground"><Trans context="hidden map settings">Loading</Trans></p>;
 
@@ -169,7 +164,7 @@ export default function HiddenMapConfigPanel({ password }: { password: string })
       <ConfigSaveBar
         draft={configFromDraft(draft)}
         stored={configFromDraft(draftOf(config))}
-        write={() => write(configFromDraft(draft))}
+        write={() => send(() => write(configFromDraft(draft)))}
         onDiscard={() => setDraft(draftOf(config))}
         what={t({ message: "the map's words and quests", context: "hidden map settings, save bar" })}
       />

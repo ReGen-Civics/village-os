@@ -24,7 +24,7 @@ import BreathingLoader from "@/components/natural/BreathingLoader";
 import { SeatSomebody } from "@/components/power/SeatSomebody";
 import { OrgChartTab } from "@/components/admin/OrgChartTab";
 import { changedKeys, confirmLeave, installLeaveGuard } from "@/lib/unsavedChanges";
-import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
+import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar"; import { keepTyped } from "@/lib/keepTyped"; // one line: length is ratcheted
 import SeasonPlanWindowFields, { type PlanWindowValue } from "@/components/admin/SeasonPlanWindowFields";
 import { AppointToRole } from "@/components/admin/AppointToRole";
 import PlayersTab from "@/components/admin/PlayersTab";
@@ -6661,11 +6661,11 @@ export function SeasonTab({ password }: { password: string }) { const { t, i18n 
   const [base, setBase] = useState<any>(null);
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (sent?: unknown) => { // `sent`: the read after a save, which keeps what was typed since
     try {
       const res = await fetch(`${API_BASE}/admin/seasons`, { headers: authHeaders(password) });
       const d = await res.json();
-      setCfg(d); setBase(d);
+      setCfg(sent ? keepTyped<any>(sent, d) : d); setBase(d);
     } catch { /* silent */ }
   }, [password]);
 
@@ -6681,7 +6681,7 @@ export function SeasonTab({ password }: { password: string }) { const { t, i18n 
       });
       setSaving(false);
       if (!res.ok) return { ok: false, reason: refusal(await res.json().catch(() => ({})), t({ message: "The seasons did not save.", context: "Admin, seasons, refusal when the seasons do not save" })) };
-      load();
+      load(cfg);
       return { ok: true };
     } catch { setSaving(false); return { ok: false, reason: t({ message: "The seasons did not reach the server.", context: "Admin, seasons, refusal when the server cannot be reached" }) }; }
   };
