@@ -25,6 +25,9 @@
  */
 import type { PageSpec } from "./types";
 
+/** One line of text. */
+const ONE_LINE = (key: string, label: string, max: number, fallback: string) => ({ key, label, kind: "text" as const, max, default: fallback });
+
 /** The four paths a signer can tick. The ids are what a signing stores. */
 export const LETTER_PATH_IDS = ["investor", "steward", "resident", "prosperity"] as const;
 
@@ -40,7 +43,7 @@ export const LOVE_LETTER_PAGE: PageSpec = {
       label: "Top of the page",
       shows: "The heading and the sentence above the letter.",
       fields: [
-        { key: "headline", label: "Heading", kind: "text", max: 60, default: "The {village} {commitment}" },
+        ONE_LINE("headline", "Heading", 60, "The {village} {commitment}"),
         {
           key: "lede",
           label: "Sentence under the heading",
@@ -57,7 +60,7 @@ export const LOVE_LETTER_PAGE: PageSpec = {
       shows:
         "The letter itself. A member who aligns keeps these exact words, so changing any of them makes a new version of the letter; members who already aligned keep the words they read. The opening and governance paragraphs are in Covenant.",
       fields: [
-        { key: "greeting", label: "Greeting", kind: "text", max: 80, default: "Dear friend of {village}," },
+        ONE_LINE("greeting", "Greeting", 80, "Dear friend of {village},"),
         {
           key: "joining",
           label: "Paragraph after the opening",
@@ -83,8 +86,8 @@ export const LOVE_LETTER_PAGE: PageSpec = {
           default:
             "In return, you become a full member of {entity}, gaining access to community spaces, governance participation, and the opportunity to deepen your involvement through roles, residency, or business creation.",
         },
-        { key: "closing", label: "Closing line", kind: "text", max: 60, default: "With a warm welcome," },
-        { key: "signature", label: "Signed by", kind: "text", max: 60, default: "The {village} Community" },
+        ONE_LINE("closing", "Closing line", 60, "With a warm welcome,"),
+        ONE_LINE("signature", "Signed by", 60, "The {village} Community"),
       ],
       lists: [
         {
@@ -95,7 +98,7 @@ export const LOVE_LETTER_PAGE: PageSpec = {
           titleKey: "text",
           minItems: 1,
           maxItems: 12,
-          fields: [{ key: "text", label: "Commitment", kind: "text", max: 100, default: "" }],
+          fields: [ONE_LINE("text", "Commitment", 100, "")],
           default: [
             { text: "Treat everyone here with respect, care, and honest communication" },
             { text: "Take part in how {village} makes its decisions" },
@@ -113,7 +116,7 @@ export const LOVE_LETTER_PAGE: PageSpec = {
       label: "The joining form",
       shows: "The form under the letter. A signed-in member sees their own account's words instead of the heading, the sentence and the button here.",
       fields: [
-        { key: "visitorHeading", label: "Heading", kind: "text", max: 40, default: "Sign Your Membership" },
+        ONE_LINE("visitorHeading", "Heading", 40, "Sign Your Membership"),
         {
           key: "visitorLede",
           label: "Sentence under the heading",
@@ -138,7 +141,7 @@ export const LOVE_LETTER_PAGE: PageSpec = {
           max: 240,
           default: "I have read the {commitment} above and commit to the values and agreements of the {village} community as a member of {entity}.",
         },
-        { key: "submitLabel", label: "Button", kind: "text", max: 60, default: "Sign the {commitment} & Join {village}" },
+        ONE_LINE("submitLabel", "Button", 60, "Sign the {commitment} & Join {village}"),
       ],
       lists: [
         {
@@ -149,7 +152,7 @@ export const LOVE_LETTER_PAGE: PageSpec = {
           titleKey: "label",
           fixed: LETTER_PATH_IDS,
           maxItems: 4,
-          fields: [{ key: "label", label: "Label", kind: "text", max: 48, default: "" }],
+          fields: [ONE_LINE("label", "Label", 48, "")],
           default: [
             { label: "Investor / Capital Contributor" },
             { label: "Village Steward / Co-Creator" },
@@ -164,7 +167,7 @@ export const LOVE_LETTER_PAGE: PageSpec = {
       label: "Monthly contribution",
       shows: "The contribution choice in the form. Your short note from Legal sits before the suggested line.",
       fields: [
-        { key: "heading", label: "Heading", kind: "text", max: 40, default: "Monthly Membership Contribution" },
+        ONE_LINE("heading", "Heading", 40, "Monthly Membership Contribution"),
         {
           key: "suggested",
           label: "Suggested amount line",
@@ -174,7 +177,7 @@ export const LOVE_LETTER_PAGE: PageSpec = {
           default: "",
           optional: true,
         },
-        { key: "customLabel", label: "Last choice: a custom amount", kind: "text", max: 60, default: "I'd like to discuss an amount" },
+        ONE_LINE("customLabel", "Last choice: a custom amount", 60, "I'd like to discuss an amount"),
         {
           key: "customPlaceholder",
           label: "Hint in the custom amount box",
@@ -192,8 +195,8 @@ export const LOVE_LETTER_PAGE: PageSpec = {
           titleKey: "label",
           maxItems: 6,
           fields: [
-            { key: "value", label: "Amount recorded", kind: "text", max: 12, default: "" },
-            { key: "label", label: "What the signer reads", kind: "text", max: 48, default: "" },
+            ONE_LINE("value", "Amount recorded", 12, ""),
+            ONE_LINE("label", "What the signer reads", 48, ""),
           ],
           default: [],
         },

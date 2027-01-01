@@ -62,6 +62,14 @@ Answer `202`:
 
 Now stop. Show the member the echo in plain words: "I am about to say you are GOING to Kitchen crew on Tue 18:00. Yes?" Wait for their yes. Nothing has been written.
 
+Some gatherings have a price, in the village's own credits. When this answer would take it from the member, the echo carries four more fields:
+
+```
+"seatPrice": 12, "seatToken": "credits", "seatTokenName": "Credits", "priceSentence": "The price is 12 Credits."
+```
+
+Tell the member the price aloud before you ask for the yes, in the words of `priceSentence`: "I am about to say you are GOING to Long supper on Fri 19:00. The price is 12 Credits. Yes?" The yes takes that amount from their balance. An echo with no `seatPrice` takes nothing: the gathering is free, or the member already holds a place at it or in its queue, or the answer is `maybe` or `declined`. Say a price only when the echo carries one.
+
 Call two, only after the yes, inside ten minutes, with the same echo:
 
 ```
@@ -69,7 +77,7 @@ POST /api/agent/v1/events/{id}/rsvp
 {"status": "going", "confirm": true, "confirmToken": "<from call one>", "echo": <the echo from call one, unchanged>}
 ```
 
-`200 {"success": true, "status": "going", "goingCount": 4}` means it is written. `409` with a `reason` (`missing`, `expired`, `echo_mismatch`, `wrong_holder`, `wrong_action`) means nothing was written; read the `message` to the member and start again from call one. `403` means the member cannot RSVP yet, or the village has RSVPs switched off; say so and stop. `409 {"reason": "full"}` means the gathering is full.
+`200 {"success": true, "status": "going", "goingCount": 4}` means it is written. `409` with an `error` of `missing`, `expired`, `echo_mismatch`, `wrong_holder`, `wrong_action`, `spent` or `price_changed` means nothing was written; read the `message` to the member and start again from call one. `price_changed` means the gathering got a price, or another price, after the echo: the earlier yes does not cover it, so tell the member the price in the new echo and ask again. `403` means the member cannot RSVP yet, or the village has RSVPs switched off; say so and stop. `409 {"reason": "full"}` means the gathering is full, and nothing was taken. `409 {"reason": "unpaid"}` means the member's balance does not cover the price; read them the `error`, which says so in words.
 
 Rate limits: 120 reads and 20 writes an hour per token. A `429` means wait.
 

@@ -3368,6 +3368,11 @@ so a weekly gathering's fees for evenings still ahead went to the treasury a day
 after its first evening, and a member who then gave their place back was refunded
 nothing. `server/lib/eventSeats.recurring.test.ts` holds the per-evening rule.
 
+**A place in the line that never became a seat is refunded, never kept.** When an
+evening settles, somebody still waiting with no `going` answer gets the fee back
+through `event_seat_refund`, the same claim and key as every other refund. A fee
+settled earlier is not read again.
+
 **`spendSinkFor` has exactly one POSTING user, and it is no longer the only
 caller.** It had one when this was written and the line number has moved twice
 since; measured again on `wt/econ-small` by grepping the whole tree, there are

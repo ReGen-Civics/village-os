@@ -149,7 +149,7 @@ describe("a Google sign-in that lands on a tombstone", () => {
     const out = await flow.callback();
 
     expect(out.cookies[OAUTH_HANDOFF_COOKIE], "a handoff was signed for a tombstone").toBeUndefined();
-    expect(out.redirect).toBe("/login?oauth=error&reason=account_unavailable");
+    expect(out.redirect).toBe("/login?oauth=error&reason=account_unavailable&next=%2Fprofile");
     // And the tombstone carries no link that would refuse this Google account forever.
     expect(readGoogleLink(SECRET, row), "a Google link was written onto a tombstone").toBeNull();
     expect(row.prefs.googleLink).toBeUndefined();
@@ -172,7 +172,7 @@ describe("a Google sign-in that lands on a tombstone", () => {
     const out = await flow.callback();
 
     expect(out.cookies[OAUTH_HANDOFF_COOKIE], "a handoff was signed for a tombstone").toBeUndefined();
-    expect(out.redirect).toBe("/login?oauth=error&reason=account_unavailable");
+    expect(out.redirect).toBe("/login?oauth=error&reason=account_unavailable&next=%2Fprofile");
     expect(row.role, "the founder role was written onto a tombstone").toBe("member");
   });
 

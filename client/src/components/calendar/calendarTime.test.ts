@@ -5,7 +5,7 @@
  */
 import { i18n } from "@lingui/core";
 import { beforeAll, describe, expect, it } from "vitest";
-import { GATHERING_DOT, kindColour, zoneNote } from "./calendarTime";
+import { GATHERING_DOT, kindColour, villageDateLine, zoneNote } from "./calendarTime";
 
 /** WCAG relative luminance of a #rrggbb colour. */
 function lum(hex: string): number {
@@ -46,5 +46,15 @@ describe("zoneNote", () => {
     expect(zoneNote("America/Costa_Rica")).not.toContain("America/");
     expect(zoneNote("America/Argentina/Buenos_Aires")).toMatch(/^Times are village time: Buenos Aires time /);
     expect(zoneNote("UTC")).toMatch(/^Times are village time: UTC/);
+  });
+});
+
+describe("an all-day item's line", () => {
+  const line = (startsAt: string, endsAt: string | null) => villageDateLine({ startsAt, endsAt, allDay: true }, "America/Costa_Rica");
+  it("names one day once, and a span by its first and last day", () => {
+    expect(line("2027-01-15T06:00:00Z", "2027-01-16T06:00:00Z")).toBe(line("2027-01-15T06:00:00Z", null));
+    const span = line("2027-01-15T06:00:00Z", "2027-01-18T06:00:00Z");
+    expect(span).toContain("15");
+    expect(span).toContain("17");
   });
 });

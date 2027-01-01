@@ -1205,7 +1205,6 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       // Somebody who left the village: welcoming them back is its own act. Nothing is granted, seated or sent.
       if (await isFormerMemberAccount(work, may.own)) return res.status(409).json({ error: "former_member", message: DECIDE_WORDS.formerMember });
       if (!(await store.decideOpenProposal(pool, p.id, "adopted", decision, at, note))) return refuse(res, 409, "open.somebodyElseDecidedProposalMoment", DECIDE_WORDS.raced);
-      await stampDecided(work, p.id, "adopted", { by: actorId, skipped });
       let placed: Awaited<ReturnType<typeof placeOnRoles>>;
       try {
         placed = await placeOnRoles(work, { account: may.own, proposal: p, adopterId: actorId, authority: decision.authority });
@@ -1218,6 +1217,8 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         await store.undoAdoption(pool, p.id);
         return res.status(409).json({ error: placed.code === "pending" ? DECIDE_WORDS.pending : placed.error, ...(placed.code === "pending" ? { applicationId: placed.applicationId } : {}) });
       }
+      // Only now: a step is stamped once and never taken back, and the applicant's page and the reminders read it.
+      await stampDecided(work, p.id, "adopted", { by: actorId, skipped });
       await keepBuddy();
       const start = await startOfLetter(p, at);
       const why = await sent(

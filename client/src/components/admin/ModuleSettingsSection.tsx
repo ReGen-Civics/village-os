@@ -49,6 +49,7 @@ import RitesConfigPanel from "@/components/admin/RitesConfigPanel";
 import ProtocolsEditor from "@/components/admin/ProtocolsEditor";
 import HiddenMapConfigPanel from "@/components/admin/HiddenMapConfigPanel";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
+import { dropSent } from "@/lib/keepTyped";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg, plural } from "@lingui/core/macro";
 import { i18n } from "@lingui/core";
@@ -322,7 +323,7 @@ export default function ModuleSettingsSection({
         return sentence;
       },
     })));
-    setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([k]) => failedKeys.has(k))));
+    setDrafts(dropSent(drafts, (k) => failedKeys.has(k)));
     setSaving(null);
     if (result.ok || (result.failed?.length ?? 0) < changedDials.length) window.dispatchEvent(new Event("module:saved"));
     await load();

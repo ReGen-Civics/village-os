@@ -34,6 +34,7 @@ import { CONTENT_EDITOR_STONES, type ContentEditorKey, type RoadStoneId } from "
 import { OrgChartTab } from "@/components/admin/OrgChartTab";
 import { changedKeys, confirmLeave } from "@/lib/unsavedChanges";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import SeasonPlanWindowFields, { type PlanWindowValue } from "@/components/admin/SeasonPlanWindowFields";
 import { AppointToRole } from "@/components/admin/AppointToRole";
 import PlayersTab from "@/components/admin/PlayersTab";
@@ -279,7 +280,7 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
 
   useEffect(() => { load(); }, [load]);
 
-  /** Null when it landed, the server's reason when it did not. Groups not in `partial` keep their unsaved edits. */
+  /** Null when it landed, the server's reason when it did not. Groups not in `partial` keep their unsaved edits, and so does a field written on while its group was being sent. */
   const saveBrand = async (section: string, partial: any): Promise<string | null> => {
     setSavingSection(section);
     try {
@@ -291,7 +292,7 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
       if (!res.ok) { setSavingSection(null); return refusal(await res.json().catch(() => ({})), t({ message: "Save failed", context: "setup wizard, save refused" })); }
       const data = await res.json();
       setSavedBrand(data.brand); void refreshGameConfig();
-      setBrand((prev: any) => ({ ...data.brand, ...Object.fromEntries(Object.keys(prev ?? {}).filter((k) => !(k in partial)).map((k) => [k, prev[k]])) }));
+      setBrand((prev: any) => ({ ...data.brand, ...Object.fromEntries(Object.keys(prev ?? {}).map((k) => [k, k in partial ? keepTyped(partial[k], data.brand[k])(prev[k]) : prev[k]])) }));
       setSavedCurrency(String(data.brand?.project?.fiatCurrency ?? ""));
       setSavingSection(null);
       return null;

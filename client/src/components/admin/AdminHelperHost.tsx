@@ -150,7 +150,8 @@ export default function AdminHelperHost({
       },
     })));
     setSaved((s) => [...s, ...now.filter((p) => !failedKeys.has(p.key)).map(proposalMark)]);
-    setWaiting((w) => w.filter((p) => failedKeys.has(p.key)));
+    // A change put on the bar while these were saving was not sent, so it waits on.
+    setWaiting((w) => w.filter((p) => failedKeys.has(p.key) || !now.includes(p)));
     return result;
   };
 

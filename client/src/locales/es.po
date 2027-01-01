@@ -2979,7 +2979,7 @@ msgid "Crowdpool"
 msgstr "Fondo colectivo"
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
-#: client/src/components/EventsAdminPanel.tsx
+#: client/src/components/gatheringFormTimes.ts
 msgctxt "gathering form, repeat choice"
 msgid "Does not repeat"
 msgstr "No se repite"
@@ -8318,7 +8318,7 @@ msgid "Key role"
 msgstr "Rol clave"
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
-#: client/src/components/EventsAdminPanel.tsx
+#: client/src/components/gatheringFormTimes.ts
 msgctxt "gathering form, repeat choice"
 msgid "Every week, on the start's weekday"
 msgstr "Cada semana, el día de la semana del inicio"
@@ -9823,6 +9823,12 @@ msgstr "de {0}"
 msgctxt "calendar feed card, button to make the private address"
 msgid "Make my address"
 msgstr "Crear mi dirección"
+
+# needs-native-review: a finish later link that did not open, 31 Dec 2026
+#: client/src/components/fireflyPath/SaveLater.tsx
+msgctxt "founding application, save and finish later: the link did not open"
+msgid "Your saved proposal did not open. Reload the page to try again."
+msgstr "Su propuesta guardada no se abrió. Recargue la página para intentarlo otra vez."
 
 # needs-native-review: hard-coded English made translatable (a03), 7 Dec 2026
 #: client/src/components/admin/RelationsEditor.tsx
@@ -19725,6 +19731,7 @@ msgid "Your offer"
 msgstr "Su oferta"
 
 # needs-native-review: new words, 24 Nov 2026 (public launch QA, the sign-in path)
+#: client/src/components/AccountEmailsPanel.tsx
 #: client/src/pages/Login.tsx
 msgctxt "sign in: the button"
 msgid "Sign in"
@@ -22073,6 +22080,12 @@ msgctxt "role card"
 msgid "A power this page cannot name yet"
 msgstr "Un poder que esta página aún no sabe nombrar"
 
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That WhatsApp number does not look right. Digits, spaces and a leading + are fine."
+msgstr "Ese número de WhatsApp no parece correcto. Puede llevar dígitos, espacios y un + al inicio."
+
 # needs-native-review: hard-coded English made translatable (m05), 7 Dec 2026
 #: client/src/components/governance/voteBars.ts
 msgctxt "vote agreement bar, spoken reading, consensus not met"
@@ -22464,6 +22477,12 @@ msgstr "Propósito en una línea"
 msgctxt "role editor"
 msgid "Is the whole commitment needed"
 msgstr "¿Hace falta todo el compromiso?"
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "Too many entries from this connection. Try again in an hour."
+msgstr "Demasiadas entradas desde esta conexión. Intente de nuevo en una hora."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/QuestDetail.tsx
@@ -30408,7 +30427,7 @@ msgid "Nobody has named a top priority yet this week."
 msgstr "Nadie ha nombrado una prioridad principal esta semana."
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
-#: client/src/components/EventsAdminPanel.tsx
+#: client/src/components/gatheringFormTimes.ts
 msgctxt "gathering form, repeat choice"
 msgid "Every month, on the start's day"
 msgstr "Cada mes, el día de inicio"
@@ -50933,6 +50952,12 @@ msgctxt "StewardSlate, h2"
 msgid "Who carries the steward role"
 msgstr "Quién lleva el rol de custodio"
 
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That email domain does not receive mail. Check the part after the @."
+msgstr "Ese dominio no recibe correo. Revise la parte después de la @."
+
 # needs-native-review: a newcomer's first hour on the profile, 23 Dec 2026
 #: client/src/components/profile/PathLadder.tsx
 msgctxt "a path's ladder, the day a step a role held stopped"
@@ -68182,7 +68207,7 @@ msgid "Machine translation from Spanish (by {0})"
 msgstr "Traducción automática del español (por {0})"
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
-#: client/src/components/EventsAdminPanel.tsx
+#: client/src/components/gatheringFormTimes.ts
 msgctxt "gathering form, repeat choice"
 msgid "Every solstice and equinox"
 msgstr "Cada solsticio y equinoccio"
@@ -69251,6 +69276,12 @@ msgstr "Su dirección está lista. Toque Copiar: este navegador no quiso copiarl
 msgctxt "host recap, after the draft is made from your notes"
 msgid "Drafted, with your notes polished. Read it over, then save or send."
 msgstr "Borrador listo, con sus notas pulidas. Léalo y luego guarde o envíe."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "Too many wrong tries for this code. Ask for a new one."
+msgstr "Demasiados intentos con este código. Pida uno nuevo."
 
 # needs-native-review: the portal's next moves, QA round 1, 27 Nov 2026
 #: client/src/components/profileDash/MyRoleCards.tsx
@@ -85464,6 +85495,12 @@ msgctxt "GameMechanics, shown when a proposal could not be saved"
 msgid "Something went wrong"
 msgstr "Algo salió mal"
 
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "Tell us your name."
+msgstr "Díganos su nombre."
+
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/MapChipsPanel.tsx
 msgctxt "map chips, label of the source picker"
@@ -87562,6 +87599,12 @@ msgstr "Dejará de recibir {what} de {0}. Todo lo demás sigue como está."
 msgctxt "profile, announced to screen readers while the bio saves"
 msgid "Saving your bio."
 msgstr "Guardando su biografía."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That link does not look right. Paste a web address or a handle such as @yourname."
+msgstr "Ese enlace no parece correcto. Pegue una dirección web o un usuario como @sunombre."
 
 # needs-native-review: hard-coded English made translatable (a03), 7 Dec 2026
 #: client/src/components/admin/SaberraSyncSchedule.tsx
@@ -107549,6 +107592,12 @@ msgctxt "edit words: the label over the platform's own words"
 msgid "The platform's words"
 msgstr "Las palabras de la plataforma"
 
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That is a lot of codes for one hour. Try again later."
+msgstr "Son muchos códigos para una hora. Intente más tarde."
+
 # needs-native-review: hard-coded English made translatable (notice10a), 7 Dec 2026
 #: client/src/lib/noticeAreas/agent.ts
 msgctxt "notice agent, body"
@@ -110376,6 +110425,7 @@ msgid "this category's minimum differs from an earlier row's"
 msgstr "el mínimo de esta categoría difiere del de una fila anterior"
 
 # needs-native-review: hard-coded English made translatable (m09), 7 Dec 2026
+#: client/src/components/AccountEmailsPanel.tsx
 #: client/src/lib/journalApi.ts
 msgctxt "journal, a request refused because the session ended"
 msgid "Your session has ended. Sign in again to carry on."
@@ -112004,6 +112054,12 @@ msgstr "Todavía no hay rutas abiertas para agentes."
 msgctxt "ConsentCard, li"
 msgid "Backups have been made and a restore has been tried."
 msgstr "Se han hecho copias de seguridad y se ha probado una restauración."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "Give the first code a moment to arrive, then ask again."
+msgstr "Espere un momento a que llegue el primer código y luego pida otro."
 
 # needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
 #: client/src/components/admin/fire/FixCard.tsx
@@ -115848,6 +115904,12 @@ msgstr "Queda esta luna"
 msgctxt "RolePowerGroupsEditor, p"
 msgid "Whoever holds this role holds the powers of each group you tick, for as long as they hold the role."
 msgstr "Quien ocupe este rol tiene los poderes de cada grupo que usted marque, mientras ocupe el rol."
+
+# needs-native-review: a repeating gathering is changed as a whole, 31 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, confirm before cancelling a gathering"
+msgid "Cancel \"{gatheringTitle}\"? Held seat fees go back, and everyone coming is told if gathering emails are on."
+msgstr "¿Cancelar \"{gatheringTitle}\"? Se devuelven las cuotas de lugar retenidas y, si los correos de encuentros están activos, se avisa a quienes vienen."
 
 # needs-native-review: the Power groups page, 1 Dec 2026
 #: client/src/components/admin/powerGroups/powerGroupsWords.ts
@@ -122132,6 +122194,12 @@ msgstr "No"
 msgctxt "roles page season"
 msgid "This season's goals"
 msgstr "Las metas de esta temporada"
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That code has been used. Ask for a new one."
+msgstr "Ese código ya se usó. Pida uno nuevo."
 
 # needs-native-review: Edit words screens, 5 Dec 2026
 #: client/src/components/words/WordsWaiting.tsx
@@ -131207,6 +131275,12 @@ msgctxt "the Fire, fixes board: the reporter's verdict, not fixed"
 msgid "The reporter says it is not fixed yet."
 msgstr "Quien lo reportó dice que todavía no está arreglado."
 
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "We cannot send email right now. Try again later."
+msgstr "No podemos enviar correos en este momento. Intente más tarde."
+
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #. placeholder {0}: w.money(row.valueMinor)
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
@@ -140199,6 +140273,12 @@ msgstr "Palabras para las cosas"
 #~ msgid "The Stage is quiet. No investor is asking to come in."
 #~ msgstr "El Escenario está en calma. Ningún inversor pide entrar."
 
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That was quicker than a person types. Take a breath and press Enter again."
+msgstr "Eso fue más rápido de lo que escribe una persona. Respire y presione Entrar otra vez."
+
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/product.ts
 msgctxt "server message: product"
@@ -141011,7 +141091,7 @@ msgid "Done"
 msgstr "Listo"
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
-#: client/src/components/EventsAdminPanel.tsx
+#: client/src/components/gatheringFormTimes.ts
 msgctxt "gathering form, repeat choice"
 msgid "Every new moon"
 msgstr "Cada luna nueva"
@@ -150875,6 +150955,12 @@ msgstr "Cómo puedo dar un paso atrás"
 msgid "There is no signal, and this phone has not opened the map before. Open it once with signal and it works offline after that."
 msgstr "No hay señal, y este teléfono no ha abierto el mapa antes. Ábralo una vez con señal y después funciona sin conexión."
 
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "The check that you are a person is not answering right now. Try again in a moment."
+msgstr "La verificación de que usted es una persona no responde en este momento. Intente de nuevo en un momento."
+
 # needs-native-review: hard-coded English made translatable (a11), 7 Dec 2026
 #: client/src/pages/StructureReview.tsx
 msgctxt "structure review, the preview button while it works"
@@ -159244,6 +159330,12 @@ msgctxt "garden ground picker"
 msgid "Pick the ground behind your garden. It changes only your own screen."
 msgstr "Elija el terreno detrás de su jardín. Solo cambia su propia pantalla."
 
+# needs-native-review: a repeating gathering is changed as a whole, 31 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, confirm before deleting a repeating gathering"
+msgid "Delete every evening of \"{gatheringTitle}\", the whole series? Answers to it go too."
+msgstr "¿Eliminar todas las fechas de \"{gatheringTitle}\", la serie completa? También se eliminan sus respuestas."
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/admin/NeedTagPicker.tsx
 msgctxt "NeedTagPicker, p"
@@ -159967,6 +160059,12 @@ msgstr ""
 msgctxt "proposal wizard"
 msgid "Leave blank for no end date."
 msgstr "Déjelo en blanco para que no tenga fecha de término."
+
+# needs-native-review: a repeating gathering is changed as a whole, 31 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, on the card of one evening of a repeating gathering"
+msgid "Edit, Cancel and Delete act on the whole series."
+msgstr "Editar, Cancelar y Eliminar actúan sobre la serie completa."
 
 #: client/src/pages/GratitudeWall.tsx
 msgctxt "thanks wall: the currency tooltip"
@@ -161801,6 +161899,12 @@ msgstr "Cambios"
 msgctxt "calendar moon grid, the dates a moon spans across two months"
 msgid "{firstDay} {firstMonth} to {lastDay} {lastMonth} {lastYear}"
 msgstr "{firstDay} de {firstMonth} al {lastDay} de {lastMonth} de {lastYear}"
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That looks like a throwaway inbox. Use an address you read, so we can reach you."
+msgstr "Esa dirección parece temporal. Use una que usted lea, para que podamos escribirle."
 
 # needs-native-review: deciding on /admin/review, 25 Nov 2026
 #: client/src/components/reviewInbox/HeldList.tsx
@@ -168072,6 +168176,12 @@ msgctxt "LoveLetter, placeholder"
 msgid "Your full name"
 msgstr "Su nombre completo"
 
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That code has run out. Ask for a new one."
+msgstr "Ese código ya venció. Pida uno nuevo."
+
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
 #: client/src/pages/RequestMembership.tsx
 msgctxt "request to join form, error when offline"
@@ -170041,6 +170151,12 @@ msgstr "Elegir su círculo"
 msgctxt "resources admin, spending rule note label when the pot is other"
 msgid "Note (required: which pot is this)"
 msgstr "Nota (obligatoria: de cuál fondo se trata)"
+
+# needs-native-review: a repeating gathering is changed as a whole, 31 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, editing a repeating gathering"
+msgid "You are editing the whole series. Starts and Ends are its first evening."
+msgstr "Está editando la serie completa. El inicio y el final son los de su primera fecha."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -176835,6 +176951,12 @@ msgctxt "role measures, empty"
 msgid "Nothing has been stamped yet."
 msgstr "Todavía no hay nada registrado."
 
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That code is not right. One more try, then you will need a new one."
+msgstr "Ese código no es correcto. Le queda un intento; después necesitará un código nuevo."
+
 # needs-native-review: votes hard to mis-tap on the Gate's card, 2026-12-08
 #: client/src/components/admin/gate/CardVotes.tsx
 msgctxt "admin gate card, what was recorded after a vote down"
@@ -177094,6 +177216,12 @@ msgstr "Resumen"
 #~ msgctxt "voice transcription"
 #~ msgid "You changed this answer, so we left it as you wrote it. The written-down words go with your clip."
 #~ msgstr "Cambiaste esta respuesta, así que la dejamos como la escribiste. Las palabras escritas van con tu clip."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "That code is not right. {left} more tries."
+msgstr "Ese código no es correcto. Le quedan {left} intentos."
 
 # needs-native-review: the fix desk's watch, when a fix makes errors rise, 4 Dec 2026
 #: client/src/components/admin/fire/FixesView.tsx
@@ -179992,7 +180120,7 @@ msgid "to come"
 msgstr "por venir"
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
-#: client/src/components/EventsAdminPanel.tsx
+#: client/src/components/gatheringFormTimes.ts
 msgctxt "gathering form, repeat choice"
 msgid "Every full moon"
 msgstr "Cada luna llena"
@@ -180419,6 +180547,12 @@ msgstr "Marcar como ejemplo"
 msgctxt "fixes page: how a name comes to show beside a fix"
 msgid "A name shows beside a fix only when that person chose it, in Your reports. Everyone else is counted, never named."
 msgstr "Un nombre aparece junto a un arreglo solo cuando esa persona lo eligió, en Sus reportes. A las demás personas se las cuenta, nunca se las nombra."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "Enter the portal first."
+msgstr "Primero entre al portal."
 
 # needs-native-review: the forms desk's acts on the Gate's card, 2026-12-02
 #: client/src/components/admin/gate/FormActs.tsx
@@ -182585,7 +182719,7 @@ msgid "Publishing does not start a vote. The village senses it first, and someon
 msgstr "Publicar no inicia una votación. Primero la aldea la siente, y alguien tiene que llevarla a una votación."
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
-#: client/src/components/EventsAdminPanel.tsx
+#: client/src/components/gatheringFormTimes.ts
 msgctxt "gathering form, repeat choice"
 msgid "Every cycle close"
 msgstr "Cada cierre de ciclo"
@@ -187697,6 +187831,12 @@ msgstr "Mostrar los rangos de pago en las tarjetas de rol"
 msgctxt "admin garden, the Hall's report card: what closing does and who is told"
 msgid "Either closes the report and leaves the post as it is. The person who reported it is told it was looked at. Hiding and locking are in the Reports room."
 msgstr ""
+
+# needs-native-review: a repeating gathering is changed as a whole, 31 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, confirm before cancelling a repeating gathering"
+msgid "Cancel every evening of \"{gatheringTitle}\", the whole series? Held seat fees go back, and everyone coming is told if gathering emails are on."
+msgstr "¿Cancelar todas las fechas de \"{gatheringTitle}\", la serie completa? Se devuelven las cuotas de lugar retenidas y, si los correos de encuentros están activos, se avisa a quienes vienen."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/InvoluntaryExitDialog.tsx
@@ -200571,6 +200711,12 @@ msgstr "¿Quitar esta pregunta y su respuesta?"
 msgctxt "player card, what the admin access level does"
 msgid "Opens this admin panel: settings, content, players and stage grants."
 msgstr "Abre este panel de administración: ajustes, contenido, jugadores y otorgamiento de etapas."
+
+# needs-native-review: what the entrance says when an entry or a code is not taken, 31 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "We could not confirm you are a person. Try the check again."
+msgstr "No pudimos confirmar que usted es una persona. Intente la verificación otra vez."
 
 # needs-native-review: hard-coded English made translatable (a11), 7 Dec 2026
 #: client/src/pages/ProjectHistory.tsx

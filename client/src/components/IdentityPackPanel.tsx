@@ -6,6 +6,7 @@ import { announceThemeChange } from "@/lib/liveTheme";
 import { Image } from "@/components/Image";
 import { prepareImageForUpload } from "@/lib/imagePrep";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { changedKeys } from "@/lib/unsavedChanges";
 
 /**
@@ -157,7 +158,7 @@ export default function IdentityPackPanel({ password }: { password: string }) {
       if (!res.ok) return { ok: false, reason: t({ message: "Save failed", context: "IdentityPackPanel, toast" }) };
       const data = await res.json();
       const stored = data.brand?.identityPack ?? next;
-      setPack(stored);
+      setPack(keepTyped(pack, stored));
       setSavedPack(stored);
       announceThemeChange();
       return { ok: true };
