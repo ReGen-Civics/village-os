@@ -513,7 +513,7 @@ describe.skipIf(!configured)("seat fees and the refunds that make them honest", 
 
     it("reads the host's whole number and hands back MINOR units", async () => {
       await gathering("ev-1", { price: PRICE });
-      expect(await seatPriceFor(pool, "ev-1")).toEqual({ tokenType: TOKEN, amount: PRICE * SCALE });
+      expect(await seatPriceFor(pool, "ev-1")).toEqual({ tokenType: TOKEN, amount: PRICE * SCALE, returned: 0 });
     });
 
     it("holds exactly the price in minor units, on the leg AND on the stored row", async () => {
@@ -569,7 +569,7 @@ describe.skipIf(!configured)("seat fees and the refunds that make them honest", 
       await member("u-1", PURSE);
       await chargeForPlace(pool, "ev-1", "u-1", "", "seat");
 
-      expect(await settleFinishedSeats(pool)).toEqual({ settled: 1, amount: PRICE * SCALE });
+      expect(await settleFinishedSeats(pool)).toEqual({ settled: 1, amount: PRICE * SCALE, returned: 0 });
       expect(await legs("keep")).toEqual(await legs("pay"));
       expect(await balanceOf(pool, "sys:treasury", TOKEN)).toBe(PRICE * SCALE);
       expect(await escrow()).toBe(0);
