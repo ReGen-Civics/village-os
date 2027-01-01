@@ -23,7 +23,7 @@ import {
   type SlotKind,
 } from "../../shared/gatherings";
 import { cleanRecurrence, iso } from "./calendar";
-import { chargeForPlace, finishRefund, keysFor, refundPlace, releaseCharge, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
+import { chargeForPlace, finishRefund, keysFor, placeWasUsed, refundPlace, releaseCharge, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
 import { ledgerEntryExists } from "./ledger";
 import { civilDateKey } from "../../shared/lunar";
 import { villageTimezone } from "./villageReaders";
@@ -449,6 +449,9 @@ export function eveningAhead(
   return !!end && end.getTime() > now.getTime();
 }
 
+/** How often `releasePlacesOf` goes round while it still finds an answer. Two is what it takes when nothing arrives meanwhile. */
+const PLACE_ROUNDS = 5;
+
 /**
  * Give up every place one person holds, for the erasure's
  * `event-places-after-tombstone` step (server/lib/erasure.ts), and for its
@@ -460,7 +463,9 @@ export function eveningAhead(
  *   A FEE STILL IN ESCROW on an evening ahead comes back, which is the seat
  *   module's own rule ("every exit refunds", server/lib/eventSeats.ts). A fee
  *   on an evening already held stays for the settle job, because that place
- *   was used.
+ *   was used (`placeWasUsed`). A place in the line that never became a seat,
+ *   an evening that was called off and a gathering that is gone were not used,
+ *   so those fees come back too.
  *   AN ANSWER goes under the gathering's row lock, the order `withdrawRsvp`
  *   takes. A `going` on an evening still ahead frees a seat, and the queue is
  *   served in the same transaction, so the person waiting for that seat gets
@@ -489,6 +494,13 @@ export function eveningAhead(
  *   to a resume hours later, by which time the evening could be over, and the
  *   fee for a place somebody else now held went to the treasury. Judged first,
  *   every place this run gives up was judged on the clock its fee was.
+ *
+ * AND THE FEES ARE READ AGAIN AFTER THE PLACES ARE GONE, on the same clock. A
+ * yes sent before the session ended can write its charge, or post its fee, after
+ * the first read. So the same round runs again, until one finds no answer left:
+ * a refund whose fee has arrived since is finished, and a charge written since
+ * goes back, whatever its evening. A fee that lands later still finds no place,
+ * and the call that posted it returns it (`keepFee`).
  */
 export async function releasePlacesOf(
   pool: Pool,
@@ -498,41 +510,49 @@ export async function releasePlacesOf(
   const now = opts.now ?? new Date();
   const zone = opts.timeZone ?? villageTimezone();
   let refunded = 0;
-  for (const charge of await openChargesOf(pool, userId)) {
-    if (charge.status === "released") {
-      // Claimed by an earlier attempt. Finish it only if its leg never landed.
-      if (await ledgerEntryExists(pool, keysFor(charge).refund)) continue;
-    } else if (!eveningAhead(charge, charge.occurrenceKey, now, zone)) {
-      continue;
-    }
-    const r = await refundPlace(pool, charge.eventId, userId, charge.occurrenceKey, "Place given up on leaving the village");
-    if (r.refunded > 0) refunded += 1;
-  }
   let answers = 0;
   let seated = 0;
-  for (const held of await answersOf(pool, userId)) {
-    let promoted: PromotedEntry[] = [];
-    const conn = await pool.getConnection();
-    try {
-      await conn.beginTransaction();
-      const gathering = await lockGathering(conn, held.eventId);
-      const prior = await dropAnswer(conn, held.eventId, userId, held.occurrenceKey);
-      if (prior === "going" && gathering && eveningAhead(gathering, held.occurrenceKey, now, zone)) {
-        promoted = await promoteWaitlist(conn, held.eventId, held.occurrenceKey);
+  /** The charges the first round leaves for the settlement, by pay key. */
+  const used = new Set<string>();
+  for (let round = 1; round <= PLACE_ROUNDS; round++) {
+    for (const charge of await openChargesOf(pool, userId)) {
+      const { pay, refund } = keysFor(charge);
+      if (charge.status === "released") {
+        // Claimed by an earlier attempt. Finish it only if its leg never landed.
+        if (await ledgerEntryExists(pool, refund)) continue;
+      } else if (round === 1 && !charge.gone && !eveningAhead(charge, charge.occurrenceKey, now, zone)) {
+        if (await placeWasUsed(pool, charge, zone)) used.add(pay);
       }
-      await conn.commit();
-      if (prior) answers += 1;
-    } catch (err) {
-      await conn.rollback();
-      throw err;
-    } finally {
-      conn.release();
+      if (used.has(pay)) continue;
+      const r = await refundPlace(pool, charge.eventId, userId, charge.occurrenceKey, "Place given up on leaving the village");
+      if (r.refunded > 0) refunded += 1;
     }
-    await firePromotionSink(promoted);
-    seated += promoted.length;
+    const given = await answersOf(pool, userId);
+    for (const held of given) {
+      let promoted: PromotedEntry[] = [];
+      const conn = await pool.getConnection();
+      try {
+        await conn.beginTransaction();
+        const gathering = await lockGathering(conn, held.eventId);
+        const prior = await dropAnswer(conn, held.eventId, userId, held.occurrenceKey);
+        if (prior === "going" && gathering && eveningAhead(gathering, held.occurrenceKey, now, zone)) {
+          promoted = await promoteWaitlist(conn, held.eventId, held.occurrenceKey);
+        }
+        await conn.commit();
+        if (prior) answers += 1;
+      } catch (err) {
+        await conn.rollback();
+        throw err;
+      } finally {
+        conn.release();
+      }
+      await firePromotionSink(promoted);
+      seated += promoted.length;
+    }
+    await dropQueuePlacesOf(pool, userId);
+    await dropSlotSignupsOf(pool, userId);
+    if (round > 1 && !given.length) break;
   }
-  await dropQueuePlacesOf(pool, userId);
-  await dropSlotSignupsOf(pool, userId);
   return { answers, promoted: seated, refunded };
 }
 

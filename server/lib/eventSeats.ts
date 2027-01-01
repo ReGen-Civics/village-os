@@ -576,6 +576,19 @@ function eveningOf(
 }
 
 /**
+ * Whether a place on a past evening was used, so its fee waits for the
+ * settlement: the gathering is on the calendar, that evening was held, and this
+ * person is not still standing in the line. `settleFinishedSeats` decides the
+ * same way, evening by evening.
+ */
+export async function placeWasUsed(pool: Pool, place: { eventId: string; userId: string; occurrenceKey: string }, zone: string): Promise<boolean> {
+  const gathering = await getCalendarRow(pool, place.eventId);
+  if (!gathering || gathering.removedAt || (gathering.status !== "scheduled" && gathering.status !== "postponed")) return false;
+  const evening = eveningOf(gathering, place.occurrenceKey, zone);
+  return !!evening && !evening.cancelled && !(await stillInLine(pool, place));
+}
+
+/**
  * The gathering happened, so the village keeps the fees.
  *
  * Without this the escrow only ever grows and a host is never paid, which is a

@@ -46,6 +46,8 @@ export interface OpenCharge extends PlaceGathering {
   occurrenceKey: string;
   chargeSeq: number;
   status: "held" | "released";
+  /** The gathering's row is gone, so the place is too. */
+  gone: boolean;
 }
 
 const dateOrNull = (v: unknown): Date | null => {
@@ -229,12 +231,13 @@ export async function dropSlotSignupsOf(pool: Pool, userId: string): Promise<num
  * gatherings' dates. A `released` row is read too: `refundPlace` claims the
  * row before it posts the leg, so a death between the two leaves a row that
  * says released over a fee still in escrow, and the only way to finish it is
- * to be handed the row again (server/lib/calendarCommunity.ts decides).
+ * to be handed the row again (server/lib/calendarCommunity.ts decides). A fee
+ * at a gathering that was removed is the member's all the same, and is marked.
  */
 export async function openChargesOf(pool: Pool, userId: string): Promise<OpenCharge[]> {
   const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT c.event_id, c.user_id, c.occurrence_key, c.charge_seq, c.status, e.starts_at, e.ends_at, e.recurrence FROM event_seat_charges c " +
-      "JOIN events e ON e.id = c.event_id WHERE c.user_id = ? AND c.status IN ('held', 'released') ORDER BY c.event_id, c.occurrence_key",
+    "SELECT c.event_id, c.user_id, c.occurrence_key, c.charge_seq, c.status, e.id AS gathering_id, e.starts_at, e.ends_at, e.recurrence FROM event_seat_charges c " +
+      "LEFT JOIN events e ON e.id = c.event_id WHERE c.user_id = ? AND c.status IN ('held', 'released') ORDER BY c.event_id, c.occurrence_key",
     [userId],
   );
   return rows.map((r) => ({
@@ -243,6 +246,7 @@ export async function openChargesOf(pool: Pool, userId: string): Promise<OpenCha
     occurrenceKey: String(r.occurrence_key ?? ""),
     chargeSeq: Number(r.charge_seq ?? 1),
     status: r.status === "released" ? "released" : "held",
+    gone: r.gathering_id == null,
     startsAt: dateOrNull(r.starts_at),
     endsAt: dateOrNull(r.ends_at),
     recurrence: r.recurrence ?? null,

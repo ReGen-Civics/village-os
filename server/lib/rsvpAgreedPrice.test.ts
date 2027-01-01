@@ -36,7 +36,7 @@ vi.mock("./ledger", async (original) => ({
   },
 }));
 
-import { joinWaitlist, leaveWaitlist, setPromotionSink } from "./calendarCommunity";
+import { joinWaitlist, leaveWaitlist, releasePlacesOf, setPromotionSink } from "./calendarCommunity";
 import { takeSeatOrQueue } from "./comms/guests";
 import { commsSink } from "./commsSink";
 import { chargeForPlace, refundPlace, seatPriceSent, seatPriceShown, settleFinishedSeats, type SeatPrice } from "./eventSeats";
@@ -60,7 +60,7 @@ class Village {
   gone = false;
   said: string[] = [];
   /** Runs after a statement was answered, as somebody else's save would. */
-  after: (sql: string) => void = () => {};
+  after: (sql: string) => void | Promise<void> = () => {};
   /** Runs before a connection is handed out, when nobody holds one. */
   released: () => Promise<void> = async () => {};
   /** Runs right after a transaction commits. */
@@ -92,7 +92,7 @@ class Village {
   query = async (sql: string, p: any[] = []): Promise<any> => {
     this.said.push(sql);
     const out = this.run(sql, p);
-    this.after(sql);
+    await this.after(sql);
     return out;
   };
   /** An UPDATE, which moves `updated_at` by itself unless the statement sets it. */
@@ -107,6 +107,13 @@ class Village {
     const closed = sql.match(/^UPDATE events SET status = '(\w+)' WHERE id = \?$/);
     if (closed) { this.event.status = closed[1]; return [{}]; }
     if (sql.startsWith("SELECT * FROM event_seat_charges WHERE event_id = ? AND status")) return [this.charges.filter((r) => sql.includes(`'${r.status}'`)).map((r) => ({ ...r }))];
+    // What an erasure reads and drops of one person.
+    if (sql.startsWith("SELECT c.event_id, c.user_id")) {
+      const { starts_at, ends_at, recurrence } = this.event;
+      return [this.charges.filter((r) => r.user_id === p[0] && r.status !== "kept").map((r) => ({ ...r, ...(this.gone ? { gathering_id: null } : { gathering_id: "ev", starts_at, ends_at, recurrence }) }))];
+    }
+    if (sql.startsWith("SELECT event_id, occurrence_key, status FROM event_rsvps WHERE user_id = ?")) return [this.rsvps.filter((r) => r.user_id === p[0]).map((r) => ({ ...r }))];
+    if (sql === "DELETE FROM event_waitlist WHERE user_id = ?") { this.queue = this.queue.filter((r) => r.user_id !== p[0]); return [{}]; }
     // The charges that say released, newest first and a page at a time, and which of their legs the ledger holds.
     if (sql.startsWith("SELECT * FROM event_seat_charges WHERE status = 'released'")) {
       const older = this.charges.filter((r) => r.status === "released" && (p.length === 1 || r.id < p[0]));
@@ -127,7 +134,7 @@ class Village {
       const on = !this.event.removed_at && ["scheduled", "postponed"].includes(this.event.status);
       return [on && (place(this.rsvps, 1, 2, 3).some((r) => r.status === "going") || place(this.queue, 4, 5, 6).some((r) => !r.promoted_at && !r.left_at)) ? [{ id: p[0] }] : []];
     }
-    if (sql.includes("FROM events e WHERE e.id")) return [[{ ...this.event, starts_at: new Date("2027-01-08T19:00:00Z") }]];
+    if (sql.includes("FROM events e WHERE e.id")) return [[{ starts_at: new Date("2027-01-08T19:00:00Z"), ...this.event }]];
     if (/^SELECT .* FROM events WHERE id = \?( FOR UPDATE)?$/.test(sql)) return [[{ ...this.event }]];
     if (sql.startsWith("SELECT COUNT(*) AS going FROM event_rsvps")) return [[{ going: this.rsvps.filter((r) => r.status === "going" && r.occurrence_key === p[1]).length }]];
     if (/^SELECT .* FROM event_rsvps WHERE event_id = \? AND user_id = \? AND occurrence_key = \?/.test(sql)) return [place(this.rsvps, 0, 1, 2)];
@@ -798,6 +805,79 @@ describe("a refund the ledger refuses keeps its charge row", () => {
       "UPDATE events SET status = 'draft'", "SELECT * FROM event_seat_charges", "DELETE FROM event_rsvps", "DELETE FROM event_seat_charges",
       "DELETE FROM event_waitlist", "DELETE ss FROM event_slot_signups ss JOIN event_slots s ON s.id = ss.slot_id", "DELETE FROM event_slots", "DELETE FROM events",
     ]);
+  });
+});
+
+describe("somebody who leaves the village gets every fee back", () => {
+  const ESCROW = "sys:event-escrow";
+  const AHEAD = { now: new Date("2027-01-05T12:00:00Z"), timeZone: "UTC" };
+  const AFTER = { now: new Date("2027-01-09T08:00:00Z"), timeZone: "UTC" };
+  const FEES = "SELECT c.event_id, c.user_id";
+  const leave = (opts = AHEAD) => releasePlacesOf(v.pool, "ana", opts);
+  /** Runs `step` once, right after the erasure first read the fees. */
+  const afterTheFirstRead = (step: () => Promise<unknown>) => {
+    let ran = false;
+    v.after = async (sql) => { if (!ran && sql.startsWith(FEES)) { ran = true; await step(); } };
+  };
+  beforeEach(() => { v.event.starts_at = new Date("2027-01-08T19:00:00Z"); });
+
+  it("a yes that is seated and paid for after the fees were read comes back, and the seat goes to the line", async () => {
+    v.event.capacity = 1;
+    afterTheFirstRead(async () => { expect(await going(shown(12))).toMatchObject({ ok: true, charged: 12 }); v.line("ben"); });
+    expect(await leave()).toEqual({ answers: 1, promoted: 1, refunded: 1 });
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([100, 0]);
+    expect(v.charges).toMatchObject([{ status: "released" }]);
+    expect(v.rsvps).toMatchObject([{ user_id: "ben", status: "going" }]);
+  });
+
+  it("so does a place in the line, and a fee that lands after the last read is returned by its own call", async () => {
+    v.event.capacity = 0;
+    afterTheFirstRead(() => joinWaitlist(v.pool, "ev", "ana", undefined, shown(12)));
+    expect(await leave()).toMatchObject({ refunded: 1 });
+    expect([purse.left["mem:ana"], purse.left[ESCROW], v.queue.length]).toEqual([100, 0, 0]);
+
+    v.event.capacity = null;
+    purse.before = () => leave();
+    expect(await going(shown(12), "ana")).toEqual({ ok: false, reason: "not_open" });
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([100, 0]);
+  });
+
+  it("a fee that arrives between the two reads, for a charge the first one ended, goes back once", async () => {
+    let landed: unknown;
+    purse.before = async () => {
+      // The erasure runs beside the answer, and its first round ends the charge before the fee is posted.
+      v.after = async (sql) => {
+        if (sql !== "DELETE FROM event_waitlist WHERE user_id = ?" || landed) return;
+        landed = true;
+        purse.keys.add("seat:ev:-:ana:1:pay");
+        purse.left["mem:ana"] -= 12;
+        purse.left[ESCROW] = 12;
+      };
+      expect(await leave()).toMatchObject({ refunded: 1 });
+      expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([100, 0]);
+    };
+    expect(await going(shown(12))).toEqual({ ok: false, reason: "not_open" });
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([100, 0]);
+  });
+
+  it("a place that was used on an evening that is over waits for the settlement, which keeps its fee", async () => {
+    await going();
+    expect(await leave(AFTER)).toMatchObject({ answers: 1, refunded: 0 });
+    expect(v.charges).toMatchObject([{ status: "held" }]);
+    expect(await settleFinishedSeats(v.pool, { now: new Date("2027-01-12T12:00:00Z"), timezone: "UTC" })).toMatchObject({ settled: 1 });
+  });
+
+  it.each([
+    ["a place in the line that never became a seat", async () => { v.event.capacity = 0; await joinWaitlist(v.pool, "ev", "ana"); }],
+    ["a gathering that was called off", async () => { await going(); v.event.status = "cancelled"; }],
+    ["a gathering that is gone", async () => { await going(); v.gone = true; }],
+    ["a charge written while the erasure runs", async () => { afterTheFirstRead(() => going()); }],
+  ])("%s was not used, so its fee comes back once the evening is over too, and a second run posts nothing", async (_what, before) => {
+    await before();
+    expect(await leave(AFTER)).toMatchObject({ refunded: 1 });
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([100, 0]);
+    expect(await leave(AFTER)).toMatchObject({ answers: 0, refunded: 0 });
+    expect(purse.posts).toHaveLength(2);
   });
 });
 
