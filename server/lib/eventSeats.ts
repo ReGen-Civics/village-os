@@ -397,6 +397,21 @@ function eveningOf(
 }
 
 /**
+ * Is this fee for a place in the line that never became a seat? True only for
+ * somebody still waiting (not seated by the queue, not stepped out) who holds
+ * no `going` answer for that evening.
+ */
+async function neverSeated(pool: Pool, row: SeatChargeRow): Promise<boolean> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT w.id FROM event_waitlist w WHERE w.event_id = ? AND w.user_id = ? AND w.occurrence_key = ? " +
+      "AND w.promoted_at IS NULL AND w.left_at IS NULL AND NOT EXISTS (" +
+      "SELECT 1 FROM event_rsvps r WHERE r.event_id = ? AND r.user_id = ? AND r.occurrence_key = ? AND r.status = 'going') LIMIT 1",
+    [row.eventId, row.userId, row.occurrenceKey, row.eventId, row.userId, row.occurrenceKey],
+  );
+  return rows.length > 0;
+}
+
+/**
  * The gathering happened, so the village keeps the fees.
  *
  * Without this the escrow only ever grows and a host is never paid, which is a
@@ -423,6 +438,13 @@ function eveningOf(
  * series never happened, so its fee is never kept. It stays held, where giving
  * the place back still returns it.
  *
+ * ── A PLACE THAT NEVER BECAME A SEAT GOES BACK WHOLE ────────────────────────
+ *
+ * Somebody still standing in the line when the evening ends was charged for a
+ * place and never seated, so their fee takes the refund path (`refundPlace`:
+ * the same atomic claim and the same keyed leg every other refund uses) and is
+ * never kept. A fee already settled is not read here at all.
+ *
  * UNITS: each leg posts `row.amount` unconverted, for the same reason the
  * refund does. The returned `amount` is therefore a sum of MINOR units across
  * tokens, and its one caller logs it. Group by token before printing it.
@@ -430,7 +452,7 @@ function eveningOf(
 export async function settleFinishedSeats(
   pool: Pool,
   opts: { now?: Date; graceHours?: number; timezone?: string } = {},
-): Promise<{ settled: number; amount: number }> {
+): Promise<{ settled: number; amount: number; returned: number }> {
   const grace = Math.max(0, Math.floor(opts.graceHours ?? 24));
   const now = opts.now ?? new Date();
   const zone = opts.timezone ?? villageTimezone();
@@ -444,6 +466,7 @@ export async function settleFinishedSeats(
   const gatherings = new Map<string, CalendarRow | null>();
   let settled = 0;
   let amount = 0;
+  let returned = 0;
   for (const raw of rows) {
     const row = toRow(raw);
     if (!gatherings.has(row.eventId)) gatherings.set(row.eventId, await getCalendarRow(pool, row.eventId));
@@ -452,6 +475,11 @@ export async function settleFinishedSeats(
     const evening = eveningOf(gathering, row.occurrenceKey, zone);
     if (!evening || evening.cancelled) continue;
     if ((evening.endsAt ?? evening.startsAt).getTime() >= cutoff) continue;
+    if (await neverSeated(pool, row)) {
+      const back = await refundPlace(pool, row.eventId, row.userId, row.occurrenceKey, "No seat came free");
+      if (back.refunded > 0) returned += 1;
+      continue;
+    }
     const [claim] = await pool.query<any>(
       "UPDATE event_seat_charges SET status = 'kept', settled_at = NOW() WHERE id = ? AND status = 'held'",
       [row.id],
@@ -473,7 +501,7 @@ export async function settleFinishedSeats(
       amount += row.amount;
     }
   }
-  return { settled, amount };
+  return { settled, amount, returned };
 }
 
 /** One token's share of what the events module is holding, in HUMAN units. */
