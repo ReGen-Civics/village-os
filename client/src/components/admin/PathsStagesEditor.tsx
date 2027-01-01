@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw, RotateCcw } from "lucide-react";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { docChangeCount } from "@/lib/unsavedChanges";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 import { refreshGameConfig } from "@/lib/gameApi";
@@ -193,7 +194,7 @@ export default function PathsStagesEditor({ password }: { password: string }) {
       if (!res.ok) return { ok: false, reason: refusal(body, t({ message: `The server refused this save (${res.status}). Nothing changed.`, context: "paths editor, a save the server refused" })) };
       const stored = body?.stored && typeof body.stored === "object" ? body.stored : {};
       setSaved(stored);
-      setDraft(stored);
+      setDraft(keepTyped(draft, stored));
       setMessage({ kind: "ok", text: t({ message: "Saved. New visitors see these words on their next page load.", context: "paths editor, said after a save" }) });
       // The menu, the footer and any page open in this tab read the config
       // once; read it again so a renamed path shows here now.

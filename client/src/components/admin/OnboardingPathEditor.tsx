@@ -23,6 +23,7 @@ import { useLingui } from "@lingui/react/macro";
 import { toast } from "sonner";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { docChangeCount } from "@/lib/unsavedChanges";
 // Types only: a value import of shared/onboardingPath here makes it a chunk two
 // lazy pages share, and that regroups the first page's chunks (guard-boot-set).
@@ -168,9 +169,9 @@ export default function OnboardingPathEditor({ password }: { password: string })
     setBusy(false);
     if (res.ok) {
       const now = JSON.stringify(out.doc ?? doc, null, 2);
-      setText(now);
+      setText(keepTyped(text, now));
       setSavedText(now);
-      setCheckinText(null);
+      setCheckinText(keepTyped(checkinText, null));
       return { ok: true };
     }
     return { ok: false, reason: refusal(out, WORDS.notSaved) };

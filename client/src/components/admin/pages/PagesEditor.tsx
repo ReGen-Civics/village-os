@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ExternalLink, Plus, RefreshCw, RotateCcw, Trash2 } from "lucide-react";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { changedKeys } from "@/lib/unsavedChanges";
 import { API_BASE, authHeaders, refusal } from "../adminApi";
 import { PAGE_SPECS } from "@shared/pageContent";
@@ -389,7 +390,7 @@ export default function PagesEditor({ password }: { password: string }) {
       });
       if (!res.ok) throw new Error(refusal(await res.json().catch(() => ({})), i18n._(msg({ message: "Save failed.", context: "admin pages editors, a save was refused" }))));
       setSaved(doc);
-      setDraft(doc);
+      setDraft(keepTyped(raw, doc));
       setMessage({ kind: "ok", text: done });
       setSaving(false);
       return { ok: true };
