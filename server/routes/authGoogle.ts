@@ -178,9 +178,12 @@ function bindMatches(binder: string | null, bind: string | null): boolean {
   return got.length === want.length && timingSafeEqual(got, want);
 }
 
-/** Where a failed sign-in lands, with a reason the page can turn into a sentence. */
-function failTo(res: Response, reason: string): void {
-  res.redirect(302, `/login?oauth=error&reason=${encodeURIComponent(reason)}`);
+/**
+ * Where a failed sign-in lands, with a reason the page can turn into a sentence, and the page the
+ * person was going to (already normalised), so trying again from there still ends on it.
+ */
+function failTo(res: Response, reason: string, next: string | null = null): void {
+  res.redirect(302, `/login?oauth=error&reason=${encodeURIComponent(reason)}${next ? `&next=${encodeURIComponent(next)}` : ""}`);
 }
 
 /**
@@ -319,7 +322,7 @@ export function register(app: Express, deps: GoogleAuthDeps): void {
     const state = readOAuthState(deps.authSecret, rawState);
     const confirm = state && isConfirmAction(state.confirm) ? state.confirm : null;
     const fail = (reason: string): void => {
-      if (!confirm) return failTo(res, reason);
+      if (!confirm) return failTo(res, reason, state?.next);
       res.redirect(302, confirmReturnUrl(confirm, `google_confirm=error&for=${confirm}&reason=${encodeURIComponent(reason)}`));
     };
 
@@ -467,11 +470,11 @@ export function register(app: Express, deps: GoogleAuthDeps): void {
     const extraMatches = !!viaExtra && viaExtra.userId === byEmail?.id && sameAddress(viaExtra.email, identity.email);
     if (byEmail && !sameAddress(byEmail.email, identity.email) && !extraMatches) {
       console.warn(`[oauth] Google sign-in refused for ${identity.sub}: its address only collates equal to ${byEmail.id}'s`);
-      return failTo(res, "account_unavailable");
+      return failTo(res, "account_unavailable", state.next);
     }
     if (extraMatches && holdsUnprovenPassword(byEmail)) {
       console.warn(`[oauth] Google sign-in refused for ${identity.sub}: an extra address of ${byEmail.id}, whose password was never proved`);
-      return failTo(res, "account_unavailable");
+      return failTo(res, "account_unavailable", state.next);
     }
 
     // Whether a sign-in has something to write to a row it signs into: a first
@@ -489,7 +492,7 @@ export function register(app: Express, deps: GoogleAuthDeps): void {
     let member: any = null;
     if (decision.kind === "refuse") {
       console.warn(`[oauth] Google sign-in refused for ${identity.sub}: ${decision.reason}`);
-      return failTo(res, decision.reason);
+      return failTo(res, decision.reason, state.next);
     }
     if (decision.kind === "sign_in" && !decision.takeOver && !proves(bySub)) {
       member = bySub;
@@ -528,8 +531,8 @@ export function register(app: Express, deps: GoogleAuthDeps): void {
       // An agent token is not a session, so the bump alone never reaches one
       // (withAgentReachEnded): the reach is ended on both sides of the write.
       member = takeOver ? await deps.endReachAround(decision.userId, write) : await write();
-      if (!member || gone) return failTo(res, "account_unavailable");
-      if (moved) return failTo(res, "account_changed");
+      if (!member || gone) return failTo(res, "account_unavailable", state.next);
+      if (moved) return failTo(res, "account_changed", state.next);
       if (linking) deps.recordAudit("auth:google-linked", member.id);
       if (ended) {
         console.warn(`[oauth] Google sign-in ended a password nobody proved on ${member.id} (R104)`);
@@ -568,7 +571,7 @@ export function register(app: Express, deps: GoogleAuthDeps): void {
        */
       const inviter = state.invite ? await deps.invites.claim(state.invite, userId) : null;
       if (deps.invites.required() && !inviter) {
-        return failTo(res, state.invite ? "invitation_used" : "invitation_required");
+        return failTo(res, state.invite ? "invitation_used" : "invitation_required", state.next);
       }
       const name = identity.name || identity.email.split("@")[0];
       member = {
@@ -598,7 +601,7 @@ export function register(app: Express, deps: GoogleAuthDeps): void {
         if (isAddressTaken(err)) {
           // The UNIQUE key has no place for this address. Refused, and nobody is named.
           console.warn(`[oauth] Google sign-in refused for ${identity.sub}: its address has no place of its own here`);
-          return failTo(res, "account_unavailable");
+          return failTo(res, "account_unavailable", state.next);
         }
         throw err;
       }
@@ -641,7 +644,7 @@ export function register(app: Express, deps: GoogleAuthDeps): void {
         if ((unproven = holdsUnprovenPassword(u))) return;
         u.role = "founder";
       });
-      if (gone) return failTo(res, "account_unavailable");
+      if (gone) return failTo(res, "account_unavailable", state.next);
       if (elevated) member = elevated;
       if (unproven) {
         console.warn(`[oauth] founder role NOT granted to ${member.id}: it holds a password its address never proved`);
@@ -653,7 +656,7 @@ export function register(app: Express, deps: GoogleAuthDeps): void {
 
     // The last word before a session is signed for: whatever the paths above
     // read or wrote, a tombstone or an example identity is never handed one.
-    if (!member || isUnclaimable(member)) return failTo(res, "account_unavailable");
+    if (!member || isUnclaimable(member)) return failTo(res, "account_unavailable", state.next);
     const handoff = makeHandoffToken(deps.authSecret, member.id, member.tokenVersion ?? 0);
     // HttpOnly so no script can read it. SameSite=Lax so it survives the
     // top-level navigation back from Google and is still refused on a

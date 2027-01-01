@@ -153,6 +153,12 @@ function mount(members: any, invites?: any, extra: Record<string, unknown> = {})
       await routes.get("GET /api/auth/google/callback")!({ query: { code: "code-1", state }, headers: { cookie: `${OAUTH_BIND_COOKIE}=binder-1` } }, res);
       return out;
     },
+    /** Google answered "the person pressed Cancel" for the trip this state started. */
+    async cancelled(state: string) {
+      const { out, res } = respond();
+      await routes.get("GET /api/auth/google/callback")!({ query: { error: "access_denied", state }, headers: {} }, res);
+      return out;
+    },
     async exchange(handoff: string) {
       const { out, res } = respond();
       await routes.get("POST /api/auth/google/exchange")!(
@@ -278,7 +284,7 @@ describe("a Google sign-in onto an account whose address was never proved (R104)
     const out = await flow.callback();
 
     expect(out.cookies[OAUTH_HANDOFF_COOKIE]).toBeUndefined();
-    expect(out.redirect).toBe("/login?oauth=error&reason=account_changed");
+    expect(out.redirect).toBe("/login?oauth=error&reason=account_changed&next=%2Fprofile");
     const row = members.rows.get("u-wren");
     expect(readGoogleLink(SECRET, row), "a link was written onto a row the decision never saw").toBeNull();
     expect(row.passwordHash).toBe("hash-of-a-password-somebody-else-typed");
@@ -296,7 +302,7 @@ describe("a Google sign-in onto an account whose address was never proved (R104)
     const out = await flow.callback("wrén@example.test");
 
     expect(out.cookies[OAUTH_HANDOFF_COOKIE]).toBeUndefined();
-    expect(out.redirect).toBe("/login?oauth=error&reason=account_unavailable");
+    expect(out.redirect).toBe("/login?oauth=error&reason=account_unavailable&next=%2Fprofile");
     const row = members.rows.get("u-wren");
     expect(row.passwordHash, "a lookalike address ended the real owner's password").toBe("hash-of-a-password-somebody-else-typed");
     expect(readGoogleLink(SECRET, row)).toBeNull();
@@ -313,7 +319,7 @@ describe("a Google sign-in onto an account whose address was never proved (R104)
 
     const out = await flow.callback("wrén@example.test", "inv-1");
 
-    expect(out.redirect).toBe("/login?oauth=error&reason=account_unavailable");
+    expect(out.redirect).toBe("/login?oauth=error&reason=account_unavailable&next=%2Fprofile");
     expect(out.cookies[OAUTH_HANDOFF_COOKIE]).toBeUndefined();
     expect(released).toEqual(["inv-1"]);
     expect(members.rows.size).toBe(1);
@@ -373,6 +379,19 @@ describe("the invited person arriving by Google on an account nobody proved (aud
     const b = invites();
     await mount(store([planted({ emailVerifiedAt: PROVED })]), b.door).callback(EMAIL, "inv-gv-1");
     expect(b.claimed).toEqual([]);
+  });
+});
+
+describe("a Google trip that was cancelled", () => {
+  it("comes back to the sign-in page with the page the person was going to", async () => {
+    const out = await mount(store([])).cancelled(makeOAuthState(SECRET, "/pay/inv-1?tab=card", Date.now(), {}));
+    expect(out.redirect).toBe("/login?oauth=error&reason=cancelled&next=%2Fpay%2Finv-1%3Ftab%3Dcard");
+  });
+
+  it("carries no page when the trip named none, or its state does not read", async () => {
+    const flow = mount(store([]));
+    expect((await flow.cancelled(makeOAuthState(SECRET, null, Date.now(), {}))).redirect).toBe("/login?oauth=error&reason=cancelled");
+    expect((await flow.cancelled("not.signed")).redirect).toBe("/login?oauth=error&reason=cancelled");
   });
 });
 
@@ -452,14 +471,14 @@ describe("a Google sign-in at an EXTRA address the member proved (0430)", () => 
   it("CONTROL: without the attached-address reader the same sign-in is refused, as before 0430", async () => {
     const { members, lookup } = withExtra();
     const out = await mount(lookup).callback();
-    expect(out.redirect).toBe("/login?oauth=error&reason=account_unavailable");
+    expect(out.redirect).toBe("/login?oauth=error&reason=account_unavailable&next=%2Fprofile");
     expect(readGoogleLink(SECRET, members.rows.get("u-wren"))).toBeNull();
   });
 
   it("refuses a lookalike that only folds to the attached address", async () => {
     const { members, lookup } = withExtra();
     const out = await mount(lookup, undefined, { attachedAddress: async () => ({ userId: "u-wren", email: EMAIL }) }).callback("wrén@example.test");
-    expect(out.redirect).toBe("/login?oauth=error&reason=account_unavailable");
+    expect(out.redirect).toBe("/login?oauth=error&reason=account_unavailable&next=%2Fprofile");
     expect(readGoogleLink(SECRET, members.rows.get("u-wren"))).toBeNull();
   });
 
@@ -467,7 +486,7 @@ describe("a Google sign-in at an EXTRA address the member proved (0430)", () => 
     const members = store([planted({ email: "wren.home@example.test" })]);
     const lookup = { ...members, byEmail: async () => structuredClone(members.rows.get("u-wren")) };
     const out = await mount(lookup, undefined, { attachedAddress: async () => ({ userId: "u-wren", email: EMAIL }) }).callback();
-    expect(out.redirect).toBe("/login?oauth=error&reason=account_unavailable");
+    expect(out.redirect).toBe("/login?oauth=error&reason=account_unavailable&next=%2Fprofile");
     expect(members.rows.get("u-wren").passwordHash).toBe("hash-of-a-password-somebody-else-typed");
   });
 });
