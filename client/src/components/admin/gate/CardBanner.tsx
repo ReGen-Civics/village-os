@@ -5,7 +5,8 @@
  * Its colour says who acts (shared/gateBoard.ts `bannerToneOf`): the reader's own move and the team's in the warm "your
  * move" colour, the applicant's neutral, the circle's in the garden's living green, and amber once a card has waited
  * on the village more than seven days. The colour is never the only sign: the words say who acts, and a late card says
- * "waiting 9 days".
+ * "waiting 9 days". The days count from what the village promised, never from the arrival alone (`waitsSince`): a role
+ * whose review opens on 27 December waits on nobody before it, and the line says that day.
  *
  * WHO ACTS IS NEVER GUESSED (23 Dec 2026). "You" stands only where something is due from the reader now (`mine`,
  * shared/myNextStep.ts `waitingOf`), and it names that very act. A card that waits on the applicant names the applicant,
@@ -21,8 +22,9 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import type { PrimaryAction, TalkTurn, TrackStage, WaitsOn } from "@shared/applicantOnboarding";
-import { bannerToneOf, LATE_AFTER_DAYS, type LatestStep } from "@shared/gateBoard";
+import { bannerToneOf, waitsSince, type LatestStep } from "@shared/gateBoard";
 import type { WaitingAct } from "@shared/myNextStep";
+import type { Door } from "./cardDoor";
 import { whoOnCard } from "./comingInModel";
 
 /** Each step as the status line says it happened. Keyed by the union, so a new step kind cannot draw an empty line. */
@@ -147,8 +149,8 @@ export interface BannerFacts {
   turn?: TalkTurn | null;
   talk?: string | null;
   callAt?: string | null;
-  /** When its role's review opens, while that is still to come. */
-  opensAt?: string | null;
+  /** When its role's review opens, or opened. */
+  opens?: string | null;
   /** The reader holds the conversation in play. */
   withYou?: boolean;
   /** The latest step, when the review has taken one. */
@@ -186,11 +188,10 @@ function moversOf(f: BannerFacts): Mover[] {
   return out;
 }
 
-/** The line's parts and its tone, for the card and its test. PURE but for the reader's language. */
-export function bannerOf(f: BannerFacts, nowMs: number): { tone: ReturnType<typeof bannerToneOf>; said: string; ago: string; next: string; late: number | null } {
+/** The line's parts and its tone, for the card and its test: `lines` says who acts, the reader's own part first. PURE but for the reader's language. */
+export function bannerOf(f: BannerFacts, nowMs: number): { tone: ReturnType<typeof bannerToneOf>; said: string; ago: string; lines: string[]; next: string; late: number | null } {
   const stepAt = f.latest?.at ?? f.arrived;
-  // A call that has been held waits from its own time, never from the day somebody booked it.
-  const since = f.turn === "held" && f.callAt && (!stepAt || Date.parse(f.callAt) > Date.parse(stepAt)) ? f.callAt : stepAt;
+  const since = waitsSince({ latest: f.latest?.at ?? null, arrived: f.arrived, opens: f.opens, heldAt: f.turn === "held" ? f.callAt : null });
   const tone = bannerToneOf({ yours: f.mine !== null, waits: f.waits, since }, nowMs);
   const said = i18n._(f.latest ? STEP_DONE[f.latest.kind] : STEP_DONE.confirmed);
   const ago = agoOf(stepAt, nowMs);
@@ -204,7 +205,7 @@ export function bannerOf(f: BannerFacts, nowMs: number): { tone: ReturnType<type
       : i18n._(msg({ message: `Next: ${actor}`, context: "admin gate card status line: who acts next" }));
   };
   // Before its role's review opens the day stands in place of the team's own act: nobody owes one yet.
-  const day = f.waits === "day" && f.turn !== "ahead" ? opensOn(f.opensAt) : "";
+  const day = f.waits === "day" && f.turn !== "ahead" && Date.parse(f.opens ?? "") > nowMs ? opensOn(f.opens) : "";
   const next = day ? [i18n._(msg({ message: `Review opens ${day}`, context: "admin gate card status line: nothing is due or booked before the role's review opens, on this day" }))] : moversOf(f).map((m, n) => line(m, n === 0)).filter(Boolean);
   if (f.turn === "ahead") {
     const day = callOn(f.callAt);
@@ -217,22 +218,33 @@ export function bannerOf(f: BannerFacts, nowMs: number): { tone: ReturnType<type
           : i18n._(msg({ message: `A call is booked for ${day}`, context: "admin gate card status line: a call is booked on this day" })),
     );
   }
-  return { tone, said, ago, next: next.join(" · "), late: tone === "late" ? daysSince(since, nowMs) : null };
+  return { tone, said, ago, lines: next, next: next.join(" · "), late: tone === "late" ? daysSince(since, nowMs) : null };
 }
 
-export default function CardBanner({ facts, nowMs }: { facts: BannerFacts; nowMs: number }) {
+/**
+ * The line itself. `door`: where the reader's own act is done, so what is due from them is one press from any card, with
+ * how many more wait after it. `short` (the kanban) leaves the latest step to the line's title: the column says the stage.
+ */
+export default function CardBanner({ facts, nowMs, door = null, more = 0, short = false }: { facts: BannerFacts; nowMs: number; door?: Door | null; more?: number; short?: boolean }) {
   // Subscribed to the reader's language, so the line follows a switch (the macro's hook, as every Gate file uses).
   const { t } = useLingui();
-  void t;
   const b = bannerOf(facts, nowMs);
   const days = b.late ?? 0;
-  const parts = [b.said, b.ago, b.next].filter(Boolean);
+  const before = [b.said, b.ago].filter(Boolean).join(" · ");
+  const [first, ...rest] = b.lines;
+  const mine = facts.mine !== null && !!door;
+  const after = [...(mine ? rest : b.lines), ...(more ? [t({ message: `and ${more} more`, context: "admin gate card status line: more acts wait on the reader after the one named" })] : [])];
   return (
-    <p className="gate-banner" data-gate-banner={b.tone} data-gate-banner-kind={facts.latest?.kind ?? "confirmed"}>
-      <span>{parts.join(" · ")}</span>
+    <p className="gate-banner" data-gate-banner={b.tone} data-gate-banner-kind={facts.latest?.kind ?? "confirmed"} title={short ? before : undefined}>
+      <span>
+        {short ? "" : `${before}${b.lines.length ? " · " : ""}`}
+        {mine ? <a className="gate-banner-act" {...door!} data-gate-your-step={facts.mine!}>{first}</a> : null}
+        {mine && after.length ? " · " : ""}
+        {after.join(" · ")}
+      </span>
       {b.late !== null ? (
         <span className="gate-banner-late" data-gate-banner-late={days}>
-          {i18n._(msg({ message: `Waiting ${days} days, more than ${LATE_AFTER_DAYS}`, context: "admin gate card status line: the card has waited on the village longer than a week" }))}
+          {t({ message: `Waiting ${days} days`, context: "admin gate card status line: the card has waited on the village longer than it should" })}
         </span>
       ) : null}
     </p>

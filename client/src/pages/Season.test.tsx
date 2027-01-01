@@ -496,6 +496,7 @@ describe("seasonSteps", () => {
     planLine: {
       filed: "filed",
       changed: "changed",
+      sent: "sent",
       notFiled: "not filed",
       before: (on: string) => `before ${on}`,
     },
@@ -544,6 +545,17 @@ describe("seasonSteps", () => {
       ["plan", "now", "changed"],
       ["aligned", "now", "agreement"],
     ]);
+  });
+
+  it("a proposal sent is an answer for the season: the plan's step is done, though no plan is filed", () => {
+    const stepOf = (over: object) => {
+      const [s] = seasonSteps({ join: null, plan: { ...plan, ...over }, aligned: null }, words, null);
+      return [s.state, s.line];
+    };
+    expect(stepOf({ sent: true })).toEqual(["done", "sent"]);
+    // CONTROL: neither sent nor filed is still to do, and changes to a filed plan are still to file.
+    expect(stepOf({})).toEqual(["now", "not filed"]);
+    expect(stepOf({ sent: true, filed: true, changed: true })).toEqual(["now", "changed"]);
   });
 
   it("a window not open yet waits, and says when it opens", () => {

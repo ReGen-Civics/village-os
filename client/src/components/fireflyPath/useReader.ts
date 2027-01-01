@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { gateHinted, readEntranceStatus } from "@/lib/entranceStatus";
+import { freshPage } from "@/lib/freshPage";
 import { authToken } from "@/lib/gameApi";
 
 export interface Reader {
@@ -52,11 +53,25 @@ export function useReader(): Reader | null | undefined {
   return askEntrance ? visiting : undefined;
 }
 
-/** Signing out with a form open reads the page again, so nothing they wrote stays on it for whoever comes next. */
-export function useFreshPageFor(reader: string): void {
-  const before = useRef(reader);
+/**
+ * SIGNING OUT WITH A FORM OPEN LEAVES NOTHING OF THEIRS ON IT. True from the very draw in which the reader we knew is gone,
+ * or is somebody else: the page then shows none of their words and keeps none, and is read again (lib/freshPage.ts). Until
+ * the new page comes this one still runs, so everything that keeps words asks this first.
+ *
+ * Signing out in another tab counts, and so does coming Back to a page the browser had put aside.
+ */
+export function useFreshPageFor(reader: string): boolean {
+  const known = useRef(reader);
+  const [away, setAway] = useState(false);
+  const left = away || (!!known.current && known.current !== reader);
   useEffect(() => {
-    if (before.current && before.current !== reader) window.location.reload();
-    before.current = reader;
-  }, [reader]);
+    if (left) return freshPage();
+    known.current = reader;
+    if (!reader || !authToken()) return;
+    const look = () => setAway(!authToken());
+    const when = ["storage", "pageshow"];
+    when.forEach((e) => window.addEventListener(e, look));
+    return () => when.forEach((e) => window.removeEventListener(e, look));
+  }, [left, reader]);
+  return left;
 }

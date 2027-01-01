@@ -76,11 +76,13 @@ import type {
 } from "../../../shared/comms/kinds";
 import { PAUSABLE_KINDS } from "../../../shared/comms/preferences";
 import { contactByEmailKey, contactById, type ContactRow } from "../../repos/commsContacts";
+import { alsoWrittenTo } from "../../repos/commsMessages";
 import { enrollmentsForContact, suppressionOf } from "../../repos/commsPeople";
 import { deletePermission, permissionRow, permissionsForContact, upsertPermission, type PermissionRow } from "../../repos/commsPermissions";
 import { isExampleUser } from "../examples";
 import { isTombstone } from "../oauthAccounts";
 import { stewardMailRefusal } from "../stewardship";
+import { ensureContact } from "./contacts";
 import { stop as stopJourney } from "./journeys";
 import {
   addSuppression as addSuppressionRow,
@@ -457,6 +459,20 @@ export async function stopEverything(deps: PeopleDeps, input: { contactId: strin
     if (!quiet.ok) return quiet;
   }
   return { ok: true, stopped: await stopJourneysOf(deps, contact.id, "all", "suppressed") };
+}
+
+/**
+ * A link in an email stops email for the address that email went to. The contact it names is the caller's to stop; this
+ * asks the same for any other address written to under that contact's id since the link was signed (`signedAt`, epoch
+ * seconds). The first refusal is the answer, so nobody is told their email stopped when it did not.
+ */
+export async function alsoStopFor(deps: PeopleDeps, contact: ContactRow, signedAt: number, stop: (contactId: string) => Promise<ChangeResult>): Promise<ChangeResult> {
+  for (const { emailKey, userId } of await alsoWrittenTo(deps.getPool(), contact, signedAt - 60)) {
+    const own = await ensureContact(deps, { email: emailKey, userId, source: contact.firstSource });
+    const done = own ? await stop(own.id) : null;
+    if (done && !done.ok) return done;
+  }
+  return { ok: true };
 }
 
 /**

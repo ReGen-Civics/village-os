@@ -11,6 +11,22 @@ import { msg } from "@lingui/core/macro";
 import type { APPLICATION_NOTICE_KEYS } from "@shared/noticeAreas/application";
 
 export const APPLICATION_NOTICE_WORDS = {
+  "application.keptConfirmBounced": {
+    title: msg({ message: "The confirmation email for an application did not arrive: {roles}", context: "notice application, title" }),
+    body: msg({ message: "The address on it is still not confirmed, so other emails to it may not arrive. Open the application to read it.", context: "notice application, body" }),
+  },
+  "application.keptConfirmSpam": {
+    title: msg({ message: "The confirmation email for an application was marked as spam: {roles}", context: "notice application, title" }),
+    body: msg({ message: "The address on it is still not confirmed, so other emails to it may not arrive. Open the application to read it.", context: "notice application, body" }),
+  },
+  "application.unseenConfirmBounced": {
+    title: msg({ message: "The confirmation email for an application did not arrive: {roles}", context: "notice application, title" }),
+    body: msg({ message: "Nobody has confirmed the address, so the application can't be opened. It is cleared 48 hours after it was sent unless they confirm.", context: "notice application, body" }),
+  },
+  "application.unseenConfirmSpam": {
+    title: msg({ message: "The confirmation email for an application was marked as spam: {roles}", context: "notice application, title" }),
+    body: msg({ message: "Nobody has confirmed the address, so the application can't be opened. It is cleared 48 hours after it was sent unless they confirm.", context: "notice application, body" }),
+  },
   "application.arrived": {
     title: msg({ message: "A proposal arrived for {roles}", context: "notice application, title" }),
     body: msg({ message: "The circle will be asked once the conversations are written up.", context: "notice application, body" }),
@@ -23,7 +39,7 @@ export const APPLICATION_NOTICE_WORDS = {
     body: msg({ message: "Open the application to read them. They are never shown to the applicant.", context: "notice application, body" }),
   },
   "application.conversationNudge": {
-    title: msg({ message: "A conversation for {roles} has been open {days} days and is not written up yet", context: "notice application, title" }),
+    title: msg({ message: "A conversation for {roles} has been open {days} days. If you have talked, write it up", context: "notice application, title" }),
   },
   "application.firstReplyDue": {
     title: msg({ message: "A first reply is due for a proposal for {roles}", context: "notice application, title" }),

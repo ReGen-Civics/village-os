@@ -249,6 +249,27 @@ describe.skipIf(!configured)("the agenda library against a real schema", () => {
     for (const who of Object.keys(PEOPLE)) expect(privacyProblems((await list(who)).library), who).toEqual([]);
   });
 
+  // The lead, 7 Dec 2026: "whenever showing agenda items show latest first".
+  it("lists what waits newest first, for an admin and for a member, by when it was added and then by the later id", async () => {
+    // Brought a moment apart in the case above, in this order: shed, picnic, compost, seed. Unsorted here: the order is the point.
+    const order = async (who: string) => (await cards(who)).filter((c) => c.status === "waiting").map((c) => c.id);
+    // The admin's read (everything) and a member's read (their circles, no circle, their own) are two statements.
+    expect(await order("m-founder")).toEqual([seed, compost, picnic, shed]);
+    expect(await order("m-ben")).toEqual([seed, picnic, shed]);
+    expect(await order("m-eve")).toEqual([compost, picnic]);
+
+    // When it was added decides before the id does: the item with the lowest id, added last, reads first.
+    const was = (await q("SELECT `created_at` FROM `live_session_library` WHERE `id` = ?", [shed]))[0].created_at;
+    await q("UPDATE `live_session_library` SET `created_at` = DATE_ADD(`created_at`, INTERVAL 1 DAY) WHERE `id` = ?", [shed]);
+    try {
+      expect(await order("m-founder")).toEqual([shed, seed, compost, picnic]);
+      expect(await order("m-ben")).toEqual([shed, seed, picnic]);
+    } finally {
+      await q("UPDATE `live_session_library` SET `created_at` = ? WHERE `id` = ?", [was, shed]);
+    }
+    expect(await order("m-founder")).toEqual([seed, compost, picnic, shed]);
+  });
+
   it("answers an item somebody may not see the same as a missing one, and gives the rest only their own rights", async () => {
     expect(await change("m-eve", shed, { title: "Mine now" })).toMatchObject({ status: 404, body: { error: LIBRARY_REFUSALS.notFound } });
     expect(await withdraw("m-eve", shed)).toMatchObject({ status: 404, body: { error: LIBRARY_REFUSALS.notFound } });

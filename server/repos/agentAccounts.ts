@@ -22,6 +22,12 @@ export async function isAgentAccount(db: Db, userId: string): Promise<boolean> {
   return Number(rows[0]?.is_agent ?? 0) === 1;
 }
 
+/** The account an id names, for `findPerson` (server/lib/foundPerson.ts), or null. */
+export async function accountById(db: Db, id: string): Promise<{ id: string } | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `id` FROM `users` WHERE `id` = ? LIMIT 1", [id]);
+  return rows[0] ? { id: String(rows[0].id) } : null;
+}
+
 /** Mark an account as an agent's, or as a person's again. */
 export async function setAgentAccount(db: Db, userId: string, isAgent: boolean): Promise<boolean> {
   // Callers that flip the flag also end the account's agent tokens (server/routes/agentAccounts.ts).
@@ -169,10 +175,10 @@ export async function markAgentActionUndone(db: Db, id: string, byUserId: string
 
 /** How many roles this account holds now. An account is marked an agent's only while it holds none. */
 export async function liveRoleCount(db: Db, userId: string): Promise<number> {
-  // Both planes: the org chart's seatings, and the permission roles that carry powers.
+  // Both planes: the org chart's seatings, and the permission roles that carry powers. A place there whose term is over is no role held.
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT (SELECT COUNT(*) FROM `org_role_assignments` WHERE `user_id` = ? AND `ended_at` IS NULL) + (SELECT COUNT(*) FROM `role_holders` WHERE `user_id` = ?) AS n",
-    [userId, userId],
+    "SELECT (SELECT COUNT(*) FROM `org_role_assignments` WHERE `user_id` = ? AND `ended_at` IS NULL) + (SELECT COUNT(*) FROM `role_holders` WHERE `user_id` = ? AND (`term_ends_at` IS NULL OR `term_ends_at` > ?)) AS n",
+    [userId, userId, new Date()],
   );
   return Number(rows[0]?.n ?? 0);
 }

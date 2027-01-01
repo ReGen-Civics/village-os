@@ -16,6 +16,7 @@ import { CATEGORY_DESCRIPTION_MAX, descriptionVerdict, type DescriptionRefusal }
 import { saveCategoryDescription, type BoardRead } from "./CrowdpoolApi";
 import type { CrowdpoolWords } from "./CrowdpoolWords";
 import { SaidLine, type Said } from "./CrowdpoolSetup";
+import { Labelled } from "./CrowdpoolLabelled";
 
 const REASONS: readonly DescriptionRefusal[] = ["EMPTY", "TOO_LONG", "HIDDEN_CHARACTER", "CONTACT_DETAIL"];
 
@@ -68,10 +69,9 @@ export function CategoryDescription({ token, board, w, reload, category }: { tok
             ? t({ message: "Write its description", context: "the Store, Crowdpool: opens a category's description editor (K34)" })
             : t({ message: "Change its description", context: "the Store, Crowdpool: opens a category's description editor (K34)" })}
         </summary>
-        <label className="block space-y-1">
-          <span className={LABEL}>{t({ message: "What a place in this category buys, in a line", context: "the Store, Crowdpool: a category's description field (K34)" })}</span>
+        <Labelled label={t({ message: "What a place in this category buys, in a line", context: "the Store, Crowdpool: a category's description field (K34)" })}>
           <KitTextBox className={FIELD} value={draft} onChange={(e) => setDraft(e.target.value)} data-crowdpool-description-box={category.id} />
-        </label>
+        </Labelled>
         <p className={HINT} data-crowdpool-description-length={length}>
           {t({ message: `${length} of ${max} characters. Write a price or a date in words: the category's minimum shows beside it.`, context: "the Store, Crowdpool: a category description's length and its one rule (K34)" })}
         </p>

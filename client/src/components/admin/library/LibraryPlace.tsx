@@ -18,7 +18,7 @@ import { fillVars } from "@shared/pageContent/resolve";
 import { setFindLine, useFindLine } from "./findStore";
 import { useLibraryReads, type LibraryReads } from "./libraryReads";
 import { useLibraryWords, type LibraryWords } from "./libraryWords";
-import { buildPageIndex, entryId, ownCount, storedPage, type WordEntry } from "./wordIndex";
+import { buildPageIndex, entryId, ownCount, storedPage, type WordEntry } from "@/lib/pageWords/wordIndex";
 import { findWords, onlyPhrase } from "./wordMatch";
 import WordCard from "./WordCard";
 import { LibraryFrame } from "./frame";

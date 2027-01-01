@@ -40,7 +40,7 @@ afterEach(() => {
 /** The page's one save bar (components/SaveBar.tsx): the editor has no Save of its own. */
 const barSave = async () => {
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save( all)?$/ }));
   });
 };
 

@@ -183,8 +183,10 @@ if (typeof window !== "undefined" && window.location.pathname === "/") void load
 const Home = lazy(loadHome);
 import Login from "./pages/Login";
 
-// The animation engine, after the first page: see lib/motionFeatures.ts.
+// The animation engine, after the first page: see lib/motionFeatures.ts. Asked for as soon as this file runs, ahead of the
+// thirty-odd lazy pieces a page then fetches: a reveal holds its words at opacity 0 until the engine is here.
 const loadMotionFeatures = () => import("./lib/motionFeatures").then((mod) => mod.default);
+if (typeof window !== "undefined") void loadMotionFeatures();
 
 const lazyPage = (loader: () => Promise<{ default: React.ComponentType<any> }>) => lazy(loader);
 const VillageWelcome = lazyPage(() => import("./pages/VillageWelcome"));
@@ -322,6 +324,8 @@ const CrowdpoolHolderConfirm = lazyPage(() => import("./pages/CrowdpoolHolderCon
 const Journal = lazyPage(() => import("./pages/Journal"));
 const Protocols = lazyPage(() => import("./pages/Protocols"));
 const HiddenMap = lazyPage(() => import("./pages/HiddenMap"));
+const Camp = lazyPage(() => import("./pages/Camp"));
+const CampDesk = lazyPage(() => import("./pages/CampDesk"));
 const FundingRounds = lazyPage(() => import("./pages/FundingRounds"));
 const Sessions = lazyPage(() => import("./pages/Sessions"));
 const SessionRoom = lazyPage(() => import("./pages/SessionRoom"));
@@ -533,7 +537,10 @@ function Router() {
       {/* How roles are going, its own page (the lead, 27 Nov 2026). The /admin/ path gates nothing: a circle's lead opens it too. */}
       <Route path="/admin/role-progress" component={RoleProgress} />
       <Route path="/admin/road" component={AdminRoad} />
+      {/* Notices sent before 24 Dec 2026 carry this address, /my-moon and /governance/ballots/:id: each opens the page it meant. */}
+      <Route path="/admin/store">{() => <Redirect to="/admin?place=store&view=crowdpool" replace />}</Route>
       <Route path="/admin/road/:stone" component={AdminRoad} />
+      <Route path="/my-moon">{() => <Redirect to="/profile#my-moon" replace />}</Route>
       <Route path="/profile" component={Profile} />
       {/* The class select. Under /profile because a party is part of who you
           are here, not a separate account setting. */}
@@ -610,6 +617,7 @@ function Router() {
       <Route path="/governance/decisions/changes">{() => <Redirect to="/governance/decisions#changes" replace />}</Route>
       <Route path="/governance/decisions/changes/:id" component={ChangeRequest} />
       <Route path="/governance/decisions/:id" component={Decision} />
+      <Route path="/governance/ballots/:id">{(p) => <Redirect to={`/governance/decisions/${encodeURIComponent(p.id)}`} replace />}</Route>
       {/* The old addresses, in links already sent (notifications, emails), keep working. */}
       <Route path="/decisions">{() => <Redirect to={`/governance/decisions${window.location.search}${window.location.hash}`} replace />}</Route>
       <Route path="/decisions/:id">{(p) => <Redirect to={`/governance/decisions/${encodeURIComponent(p.id)}${window.location.search}${window.location.hash}`} replace />}</Route>
@@ -646,6 +654,9 @@ function Router() {
       <Route path="/protocols" component={Protocols} />
       {/* The members-only map of logged places, behind ModuleGate("hidden-map") and sign-in. */}
       <Route path="/hidden-map" component={HiddenMap} />
+      {/* An invited gathering: its guests' page, open to a guest with no account, and the desk its team plans on (module `camp`). */}
+      <Route path="/camp" component={Camp} />
+      <Route path="/camp/admin" component={CampDesk} />
       {/* The village chooses which quests to fund, within a pot. Behind
           ModuleGate("funding-rounds") and sign-in. */}
       <Route path="/funding-rounds" component={FundingRounds} />

@@ -323,9 +323,11 @@ export const READERS: VillageReader[] = [
       (
         await rows(
           pool,
+          // A place whose term is over keeps its row and fills nothing.
           "SELECT r.id, r.name, COUNT(h.id) AS held FROM roles r " +
-            "LEFT JOIN role_holders h ON h.role_id = r.id WHERE r.is_example = 0 " +
+            "LEFT JOIN role_holders h ON h.role_id = r.id AND (h.term_ends_at IS NULL OR h.term_ends_at > ?) WHERE r.is_example = 0 " +
             "GROUP BY r.id, r.name ORDER BY held ASC, r.name",
+          [new Date()],
         )
       ).map((r) => ({ role: String(r.name), holders: Number(r.held) })),
   },
@@ -361,7 +363,8 @@ export const READERS: VillageReader[] = [
       const all = await rows(pool, "SELECT COUNT(*) AS n FROM users WHERE is_example = 0");
       const held = await rows(
         pool,
-        "SELECT COUNT(DISTINCT h.user_id) AS n FROM role_holders h JOIN users u ON u.id = h.user_id WHERE u.is_example = 0",
+        "SELECT COUNT(DISTINCT h.user_id) AS n FROM role_holders h JOIN users u ON u.id = h.user_id WHERE u.is_example = 0 AND (h.term_ends_at IS NULL OR h.term_ends_at > ?)",
+        [new Date()],
       );
       return { members: Number(all[0]?.n ?? 0), holdingARole: Number(held[0]?.n ?? 0) };
     },

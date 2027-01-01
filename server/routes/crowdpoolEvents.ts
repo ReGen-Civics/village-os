@@ -20,6 +20,8 @@ export type CrowdpoolEvent =
   | { kind: "offer-submitted"; campaignId: string; offerId: string; statusToken: string }
   | { kind: "offer-withdrawn"; campaignId: string; offerId: string }
   | { kind: "offer-moved"; campaignId: string; offerId: string; from: OfferState; to: OfferState }
+  /** K63: a steward recorded that a confirmed co-founder is leaving; what it came to is kept with the campaign (`leftOf`). */
+  | { kind: "offer-left"; campaignId: string; offerId: string }
   | { kind: "offers-accepted"; campaignId: string; offerIds: string[] }
   | { kind: "place-offered"; campaignId: string; offerId: string }
   | { kind: "offer-confirmed"; campaignId: string; offerId: string }

@@ -265,7 +265,7 @@ export async function markLeaseShort(
       body: reason
         ? `${reason} The lease no longer counts as held until its units are met again.`
         : "The record that backed this lease was reversed. The lease no longer counts as held until its units are met again.",
-      link: "/admin/store?view=crowdpool",
+      link: "/admin?place=store&view=crowdpool",
       dedupeKey: `cp:lease-short:${leaseId}:${ref}:${s}`,
       words: reason ? { key: "crowdpool.lotLeaseShort", params: { reason } } : { key: "crowdpool.lotLeaseShortRecordBacked", params: {} },
     });

@@ -21,12 +21,12 @@ function bookPool(contacts: Contact[], fail = false): { pool: Pool; queries: () 
   const query = async (sql: string, params: unknown[]) => {
     n += 1;
     if (fail) throw new Error("the address book is down");
-    if (/FROM users/.test(sql)) {
+    if (!/FROM comms_contacts/.test(sql)) {
       const owner = contacts.find((c) => c.user?.id === (params as string[])[0]);
       return [owner?.user ? [{ id: owner.user.id, name: "Member", email: owner.email, prefs: JSON.stringify(owner.user.locale ? { locale: owner.user.locale } : {}) }] : []];
     }
-    const [, by] = params as [string, string];
-    const hit = contacts.find((c) => c.id === by || `${c.email.toLowerCase()}` === by);
+    const by = [params[1]].flat() as string[]; // an id, or an address in each way it may be filed
+    const hit = contacts.find((c) => by.includes(c.id) || by.includes(c.email.toLowerCase()));
     return [hit ? [{ id: hit.id, email_key: hit.email.toLowerCase(), email: hit.email, name: null, first_source: "test", timezone: null, locale: hit.locale, user_id: hit.user?.id ?? null }] : []];
   };
   return { pool: { query } as unknown as Pool, queries: () => n };

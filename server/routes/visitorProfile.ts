@@ -33,10 +33,11 @@ import { emailKeyOf } from "../../shared/comms/address";
 import { cleanCode, cleanLink, cleanWhatsapp, isInterest, isUpdatesAnswer, LINK_MAX } from "../../shared/entrance";
 import { askAgainFrom, DELETE_WORD, INVITE_NOTE_MAX, mayRequestInvite, type InviteRequest, type VisitorProfile } from "../../shared/visitorProfile";
 import { ipBucket } from "../../shared/openProposals";
-import { cookieValue, entryCookieHeader, readEntry, signEntry } from "../lib/entrance";
+import { cookieValue, endVisit, entryCookieHeader, readCodeStep, signCodeStep, signEntry } from "../lib/entrance";
 import { makeSetPasswordToken } from "../lib/memberTokens";
 import { commsSink } from "../lib/commsSink";
 import { removeFromBrevo, type BrevoDeps } from "../lib/portalSync";
+import { isAddressTaken } from "../repos/exactAddress";
 import { codesSentTo, deletePortalCodesFor } from "../repos/portalCodes";
 import { deletePortalEntriesFor, entryLook, journeysFor, portalEmailsFor, setUpdatesAnswer, viewsFor } from "../repos/portalEntries";
 import {
@@ -62,11 +63,15 @@ import { readerLocale } from "../lib/contentTranslationRead";
 import { roleNamesInLanguage } from "../lib/roleWords";
 import { lookAt } from "../repos/visitorLooks";
 import { carryLookToMember } from "../lib/carryVisitorLook";
+import { handToProvedVisitor } from "../lib/unprovedAccount";
 import { forgetVisitorAddress } from "../lib/forgetVisitorAddress";
 
 /** The cookie that holds a sign-in waiting on its code: the entry the code was sent for, signed, short. */
 export const SIGN_IN_COOKIE = "vos_visitor_signin";
 const SIGN_IN_MS = 15 * 60 * 1000;
+/** Every code that does not fit is answered this long after it was asked, so how long it took says nothing. */
+export const WRONG_CODE_MS = 250;
+const newEntryId = () => `pe-${crypto.randomBytes(10).toString("hex")}`;
 
 export interface VisitorContext {
   getPool(): Pool;
@@ -92,6 +97,9 @@ export interface VisitorContext {
     makeHandle?(name: string): Promise<string>;
     /** A new member arrived: the host records the join and greets, as every door in does. Never rejects. */
     joined?(member: any): void;
+    /** Ends what an agent holds for the account on both sides of the change, and the audit line (server/lib/unprovedAccount.ts). */
+    endReachAround?<T>(userId: string, change: () => Promise<T>): Promise<T>;
+    recordAudit?(text: string, userId: string): void;
   };
   /** The promotion letter, through the one mail door. */
   sendEmail(opts: { to: string[]; subject: string; html: string; text?: string; origin?: string }): Promise<{ sent: boolean; reason?: string }>;
@@ -119,8 +127,6 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
   // The profile they fill out, as a member does: character, photo, bio (server/routes/visitorLook.ts).
   if (ctx.uploadsDir) registerVisitorLook(app, { getPool: ctx.getPool, now: ctx.now, overLimit: ctx.overLimit, uploadsDir: ctx.uploadsDir, visitorOf });
 
-  const clearEntryCookie = (req: Request) => entryCookieHeader("", ctx.secureOf(req)).replace(/Max-Age=\d+/, "Max-Age=0");
-
   // ── Signing back in ───────────────────────────────────────────────────────
 
   app.post("/api/visitor/sign-in", async (req, res) => {
@@ -130,28 +136,31 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     if (await ctx.overLimit(`visitor-sign-in:${ipBucket(ctx.clientIp(req))}`, 10, 60 * 60 * 1000)) {
       return res.status(429).json({ error: "slow_down", message: "Too many tries from this connection. Try again in an hour." });
     }
-    // The same answer whether or not we know the address, so this door names nobody.
-    const answer = { ok: true, message: "If this address has a visitor profile here, a 6-digit code is on its way to it." };
-    const entry = await latestVerifiedEntry(pool(), key);
-    if (!entry || !ctx.mailReady()) return res.json(answer);
-    if ((await codesSentTo(pool(), key, new Date(ctx.now() - 60 * 60 * 1000))) >= 6) return res.json(answer);
-    await ctx.sendNewCode(entry.id, entry.email);
-    res.setHeader("Set-Cookie", `${SIGN_IN_COOKIE}=${encodeURIComponent(signEntry(ctx.secret, entry.id, ctx.now()))}; Path=/api/visitor; HttpOnly; SameSite=Lax; Max-Age=${SIGN_IN_MS / 1000}${ctx.secureOf(req) ? "; Secure" : ""}`);
-    res.json(answer);
+    // One answer for everybody, given before any letter is written: its words, its cookie and its time name nobody.
+    const [known, sent] = await Promise.all([latestVerifiedEntry(pool(), key), codesSentTo(pool(), key, new Date(ctx.now() - 60 * 60 * 1000))]);
+    const entry = ctx.mailReady() && sent < 6 ? known : null;
+    res.setHeader("Set-Cookie", `${SIGN_IN_COOKIE}=${encodeURIComponent(signCodeStep(ctx.secret, known?.id ?? newEntryId(), ctx.now(), SIGN_IN_MS))}; Path=/api/visitor; HttpOnly; SameSite=Lax; Max-Age=${SIGN_IN_MS / 1000}${ctx.secureOf(req) ? "; Secure" : ""}`);
+    res.json({ ok: true, message: "If this address has a visitor profile here, a 6-digit code is on its way to it." });
+    if (entry) await ctx.sendNewCode(entry.id, entry.email).catch((e) => console.error("[visitor] a sign-in code was not sent", e instanceof Error ? e.message : "unknown"));
   });
 
   app.post("/api/visitor/sign-in/code", async (req, res) => {
     if (await ctx.overLimit(`visitor-sign-in-code:${ipBucket(ctx.clientIp(req))}`, 30, 60 * 60 * 1000)) {
       return res.status(429).json({ error: "slow_down", message: "Too many tries from this connection. Try again in an hour." });
     }
-    // The pending sign-in, signed by us; its own expiry is the code's, so the cookie's is checked against the sign-in window.
+    // The pending sign-in, signed by us for this step alone (server/lib/entrance.ts `signCodeStep`) and for as long as it stands.
     const raw = cookieValue(req, SIGN_IN_COOKIE);
-    const entryId = raw ? readEntry(ctx.secret, raw, ctx.now()) : null;
+    const entryId = raw ? readCodeStep(ctx.secret, raw, ctx.now()) : null;
     if (!entryId) return res.status(401).json({ error: "sign_in_expired", message: "Ask for a new code: the last one has run out or was for another device." });
     const typed = cleanCode(req.body?.code);
     if (!typed) return res.status(400).json({ error: "invalid", message: "The code is 6 digits." });
+    const asked = performance.now();
     const r = await ctx.redeemCode(entryId, typed);
-    if (!r.ok) return res.status(r.status).json(r.body);
+    // One answer again for a code that does not fit, whatever the reason, and after the same wait.
+    if (!r.ok) {
+      await new Promise((done) => setTimeout(done, Math.max(0, WRONG_CODE_MS - (performance.now() - asked))));
+      return res.status(400).json({ error: "wrong_code", message: "That code is not right, or it has run out. Check it, or ask for a new one." });
+    }
     res.setHeader("Set-Cookie", [
       entryCookieHeader(signEntry(ctx.secret, entryId, ctx.now()), ctx.secureOf(req)),
       `${SIGN_IN_COOKIE}=; Path=/api/visitor; HttpOnly; SameSite=Lax; Max-Age=0`,
@@ -284,12 +293,12 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     await deletePortalCodesFor(db, v.emailKey);
     await deleteVisitorAt(db, v.emailKey);
     const removed = await deletePortalEntriesFor(db, v.emailKey);
-    res.setHeader("Set-Cookie", clearEntryCookie(req));
+    endVisit(req, res);
     res.json({ ok: true, removed, withdrawn });
   });
 
   app.post("/api/visitor/me/sign-out", async (req, res) => { // limit-ok: it only clears this browser's own cookie, no database or mail work
-    res.setHeader("Set-Cookie", clearEntryCookie(req));
+    endVisit(req, res);
     res.json({ ok: true });
   });
 
@@ -354,7 +363,7 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
    * PROMOTE: the act of joining, done by somebody the village lets admit members (`member.superVouch`,
    * the same key the super vouch asks). Each visitor's member account is made already verified (the
    * code or Google proved the address), or, when the address already has an account, that account is
-   * the one admitted. Admitted through a super vouch on the promoter's name, then one letter: a link to
+   * the one admitted, once it is theirs (server/lib/unprovedAccount.ts). Admitted through a super vouch on the promoter's name, then one letter: a link to
    * set a password and fill out their profile.
    */
   app.post("/api/admin/visitors/invitations/promote", async (req, res) => {
@@ -379,7 +388,7 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
       member = {
         id: userId,
         name: entry.name,
-        email: entry.email,
+        email: emailKeyOf(entry.email),
         // No password yet: the letter carries a link to set one, as a Google member's account starts.
         passwordHash: "",
         handle: await ctx.accounts.makeHandle(entry.name),
@@ -393,8 +402,17 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
         // The visitor proved this address with a code or Google.
         emailVerifiedAt: entry.verifiedAt.toISOString(),
       };
-      await ctx.accounts.add(member);
+      try {
+        await ctx.accounts.add(member);
+      } catch (err) {
+        if (!isAddressTaken(err)) throw err;
+        return { ok: false, message: "An account cannot be made at that address here. Ask them for another address they read." };
+      }
       ctx.accounts.joined?.(member);
+    } else {
+      // An account that never proved this address passes to the visitor who did, before anybody is admitted on it.
+      member = await handToProvedVisitor(db, { ...ctx.accounts, uploadsDir: ctx.uploadsDir }, member, { name: entry.name, email: entry.email, verifiedAt: entry.verifiedAt });
+      if (!member) return { ok: false, message: "The account at that address changed just now. Try again." };
     }
     const memberId = String(member.id);
     await recordVouch(db, { id: `vch-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`, voucherUserId: actorId, vouchedUserId: memberId, kind: "super", note: "Promoted from a portal visitor's request" });

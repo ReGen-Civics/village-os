@@ -1,5 +1,5 @@
 /**
- * The moon line under "This month's tasks" ("October Moon, 10 Oct to 9 Nov")
+ * The moon line under "This month's tasks" ("October Moon, 10 Oct to 8 Nov")
  * lost the bottom of its letters at phone width. The rule that draws it has
  * to leave room under the baseline.
  */

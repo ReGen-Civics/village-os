@@ -2,7 +2,9 @@
  * How far a role-proposal draft has got, for the card on a member's profile.
  *
  * Three parts, in the order a person meets them: a role, their own words,
- * and a season. Terms can stay open on purpose, so they are not a part.
+ * and a season. A season is written once it holds what a proposal cannot be
+ * sent without: an aim and one goal. Terms can stay open on purpose, so they
+ * are not a part. The page says the count in the reader's language.
  * Pure: no clock, no pool.
  */
 
@@ -11,51 +13,35 @@ export const DRAFT_PARTS = 3;
 export interface DraftFill {
   done: number;
   total: number;
-  /** The sentence under the gold bar. */
-  line: string;
 }
 
-export function draftFill(input: {
+interface DraftParts {
   roleCount: number;
   love?: string | null;
   offer?: string | null;
   why?: string | null;
   aim?: string | null;
   goalCount: number;
-}): DraftFill {
-  const roles = input.roleCount > 0;
-  const words = [input.love, input.offer, input.why].some((s) => String(s ?? "").trim().length > 0);
-  const season = String(input.aim ?? "").trim().length > 0 || input.goalCount > 0;
-  const done = [roles, words, season].filter(Boolean).length;
-  const line =
-    done === 0
-      ? "Nothing written yet"
-      : done === DRAFT_PARTS
-        ? "Roles, your words and your season are written"
-        : `${done} of ${DRAFT_PARTS} parts written`;
-  return { done, total: DRAFT_PARTS, line };
+}
+
+const written = (s: string | null | undefined): boolean => String(s ?? "").trim().length > 0;
+const wordsWritten = (d: DraftParts): boolean => [d.love, d.offer, d.why].some(written);
+const seasonWritten = (d: DraftParts): boolean => written(d.aim) && d.goalCount > 0;
+
+export function draftFill(d: DraftParts): DraftFill {
+  return { done: [d.roleCount > 0, wordsWritten(d), seasonWritten(d)].filter(Boolean).length, total: DRAFT_PARTS };
 }
 
 /**
  * Where a draft opens when this browser has no place stored for it: the first
- * part not yet written, in the order the page asks for them (your own words,
- * then roles, then your season). Null when nothing is written, so a fresh
- * draft keeps its welcome. Derived from the saved draft, so a new tab agrees.
+ * part a proposal cannot be sent without and does not have yet (a role, then
+ * the season's aim and one goal), else the terms. Your own words are optional,
+ * so nobody is sent back to the three questions they passed over. Null when
+ * nothing is written, so a fresh draft keeps its welcome. Derived from the
+ * saved draft, so a new tab agrees.
  */
-export function resumeAt(input: {
-  roleCount: number;
-  love?: string | null;
-  offer?: string | null;
-  why?: string | null;
-  aim?: string | null;
-  goalCount: number;
-}): { front: "yours" | "steps"; step: "roles" | "season" | "terms" } | null {
-  const fill = draftFill(input);
-  if (fill.done === 0) return null;
-  const words = [input.love, input.offer, input.why].some((s) => String(s ?? "").trim().length > 0);
-  const season = String(input.aim ?? "").trim().length > 0 || input.goalCount > 0;
-  if (!words) return { front: "yours", step: "roles" };
-  if (input.roleCount === 0) return { front: "steps", step: "roles" };
-  if (!season) return { front: "steps", step: "season" };
-  return { front: "steps", step: "terms" };
+export function resumeAt(d: DraftParts): { front: "steps"; step: "roles" | "season" | "terms" } | null {
+  if (d.roleCount === 0 && !wordsWritten(d) && !written(d.aim) && d.goalCount === 0) return null;
+  if (d.roleCount === 0) return { front: "steps", step: "roles" };
+  return { front: "steps", step: seasonWritten(d) ? "terms" : "season" };
 }

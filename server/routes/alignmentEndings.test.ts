@@ -22,6 +22,8 @@
  *   - PARTY LEFT: leaving the village writes a `party_left` ending through the
  *     erasure sweep, before the seatings go, so the record says why;
  *   - TERM END: the sweep writes the `term_end` row once the term is over;
+ *   - CARRY ON after the end is asking again: taken with words of its own while
+ *     the place is free, and refused by the role's name once somebody has it;
  *   - a member who is not a party is refused, and the endings table holds no
  *     words at all (nothing for an erasure to scrub).
  *
@@ -363,9 +365,71 @@ describe.skipIf(!configured)("ending aligned terms, on a real schema", () => {
     as("u-ivo");
     const notTheirs = await h.call("POST", "/api/governance/role-applications", { ...base, seatIds: [t.seatId], supersedesId: t.appId });
     expect(notTheirs.status).toBe(403);
+    // From a later day on it is the same while these terms still run then: a role left out would keep them, and their pay,
+    // beside the new ones. Where they are over by then it is taken (server/routes/carryOnAtTheTurn.test.ts).
+    as("u-ana");
+    const later = await h.call("POST", "/api/governance/role-applications", { ...base, seatIds: [other], supersedesId: t.appId, startsNoEarlierThan: "2028-01-03" });
+    expect(later.status).toBe(409);
+    expect(later.body).toMatchObject({ code: "seat.earlierTermsStillRun", field: "seatIds" });
     // CONTROL: Ana's own amendment for the same seat is taken.
     as("u-ana");
     expect((await h.call("POST", "/api/governance/role-applications", { ...base, seatIds: [t.seatId], supersedesId: t.appId })).status).toBe(201);
+  });
+
+  // ── Carry on, a day late ──────────────────────────────────────────────────
+
+  /** The term ran out and nobody has done anything about it: the seating is still open, as on the day after a season turns. */
+  const termOver = (appId: string) =>
+    pool.query("UPDATE org_role_assignments SET term_ends_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 DAY) WHERE application_id = ?", [appId]); // module-review-ok: moves a fixture's own seating on the scratch schema
+
+  it("CARRY ON AFTER THE END is taken as asking again, with words of its own, linked to the terms it follows", async () => {
+    const t = await inForce("Late keeper");
+    await termOver(t.appId);
+    expect((await served(t.textId)).state).toBe("ended");
+    const late = await h.call("POST", "/api/governance/role-applications", { seatIds: [t.seatId], deliverables: "The ledger balances again.", fitStatement: "I kept it last season.", seatSettings: TERMS, supersedesId: t.appId });
+    expect(late.status, JSON.stringify(late.body)).toBe(201);
+    // Nothing was in force to amend, so this is no version 2 of it, and it supersedes nothing.
+    expect(await readText(pool, late.body.textId)).toMatchObject({ version: 1, supersedesId: null });
+    expect((await readApplication(pool, late.body.id))!.supersedesId).toBe(t.appId);
+    as("u-hal");
+    expect((await h.call("POST", `/api/governance/role-applications/${late.body.id}/adopt`)).body.status).toBe("adopted");
+    as("u-ana");
+    expect((await served(late.body.textId)).state).toBe("in-force");
+    expect((await endingsOf(pool, [t.textId])).some((e) => e.kind === "superseded")).toBe(false);
+  });
+
+  it("CARRY ON is refused, by the role's name, once somebody else was chosen for the place", async () => {
+    const t = await inForce("Taken keeper");
+    await termOver(t.appId);
+    const ask = { seatIds: [t.seatId], deliverables: "The gate opens on time.", fitStatement: "I can.", seatSettings: TERMS };
+    as("u-ivo");
+    const theirs = await h.call("POST", "/api/governance/role-applications", ask);
+    expect(theirs.status, JSON.stringify(theirs.body)).toBe(201);
+    as("u-hal");
+    expect((await h.call("POST", `/api/governance/role-applications/${theirs.body.id}/adopt`)).body.status).toBe("adopted");
+    as("u-ana");
+    const late = await h.call("POST", "/api/governance/role-applications", { ...ask, supersedesId: t.appId });
+    expect(late.status).toBe(409);
+    expect(late.body).toMatchObject({ code: "seat.someoneChosenSince", values: { name: "Taken keeper" }, seatId: t.seatId });
+  });
+
+  it("CARRY ON is not refused because the person who shares the place carried on first", async () => {
+    const t = await inForce("Shared keeper");
+    // Ivo holds the one place beside Ana, as two people who share a role do, and both terms run out.
+    await pool.query("INSERT INTO org_role_assignments (id, org_role_id, holder_kind, user_id, holder_key, started_at, term_ends_at) VALUES ('as-share', ?, 'member', 'u-ivo', 'u-ivo', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 90 DAY), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 DAY))", [t.seatId]); // module-review-ok: a fixture's own seating on the scratch schema
+    await termOver(t.appId);
+    const ask = { seatIds: [t.seatId], deliverables: "The gate opens on time.", fitStatement: "I kept it last season.", seatSettings: TERMS };
+    as("u-ivo");
+    const first = await h.call("POST", "/api/governance/role-applications", ask);
+    expect(first.status, JSON.stringify(first.body)).toBe(201);
+    as("u-hal");
+    expect((await h.call("POST", `/api/governance/role-applications/${first.body.id}/adopt`)).body.status).toBe("adopted");
+    as("u-ana");
+    const second = await h.call("POST", "/api/governance/role-applications", { ...ask, supersedesId: t.appId });
+    expect(second.status, JSON.stringify(second.body)).toBe(201);
+    // CONTROL: somebody new to it finds the one place held.
+    as("u-wren");
+    expect((await h.call("POST", "/api/governance/role-applications", ask)).body.code).toBe("seat_full");
   });
 
   // ── By agreement ──────────────────────────────────────────────────────────

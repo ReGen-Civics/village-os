@@ -38,6 +38,7 @@ import { CircleCheck, CircleMinus, CircleX } from "lucide-react";
 import type { VoteChoice } from "@shared/governanceEngine";
 import InfoTip from "@/components/InfoTip";
 import type { Ballot } from "./governanceApi";
+import { launchVotePress, type LaunchVotePress } from "@shared/launchVotePress";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { i18n, type MessageDescriptor } from "@lingui/core";
@@ -119,6 +120,9 @@ export default function VoteWidget({
   const mine = ballot.myVote?.choice ?? null;
   const mineWord = mine ? (CHOICE_IN_SENTENCE[mine] ? i18n._(CHOICE_IN_SENTENCE[mine]) : String(mine)) : "";
 
+  // The launch vote alone can act on a press, so it says what is in and what the last answer does (shared/launchVotePress.ts).
+  const press = launchVotePress({ subjectType: ballot.subjectType, quorumPct: ballot.quorumPct, electorateCount: ballot.electorateCount, tallies: ballot.tallies, mine });
+
   if (decided) return null;
 
   if (outside) {
@@ -199,6 +203,8 @@ export default function VoteWidget({
         </Trans></p>
       )}
 
+      {press && <LaunchPressLine press={press} />}
+
       <div role="group" aria-label={t({ message: "Your vote", context: "VoteWidget, aria-label" })} className="mt-3 grid gap-2 sm:grid-cols-3">
         {choicesFor(ballot.subjectType).map((c) => {
           const Icon = c.icon;
@@ -254,7 +260,7 @@ export default function VoteWidget({
           </label>
           <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
             {accepts
-              ? t({ message: "Your answer is stored with your vote, so cast or re-cast your vote to record it. You can uncheck this and vote again, or decline below, until the voting period closes.", context: "vote widget, help under the steward acceptance box when it is ticked" })
+              ? t({ message: "Your answer is stored with your vote, so cast or re-cast your vote to record it. You can uncheck this and vote again, or decline below, until this vote closes.", context: "vote widget, help under the steward acceptance box when it is ticked" })
               : t({ message: "Leave it unchecked and you are not seated. You can say no out loud instead, below, and the village sees that.", context: "vote widget, help under the steward acceptance box when it is not ticked" })}
           </p>
         </div>
@@ -291,7 +297,15 @@ export default function VoteWidget({
       )}
 
       <p className="mt-3 border-t border-border pt-3 text-sm text-muted-foreground leading-relaxed">
-        {mine ? (
+        {press ? (
+          mine ? (
+            <Trans context="vote widget, the launch vote, the note under the buttons once you have voted">
+              You voted <strong className="text-foreground">{mineWord}</strong>. You can change it until the Game starts or the voting period closes.
+            </Trans>
+          ) : (
+            <Trans context="vote widget, the launch vote, the note under the buttons before you have voted">You can change your vote until the Game starts or the voting period closes.</Trans>
+          )
+        ) : mine ? (
           <Trans context="vote widget, the note under the buttons once you have voted">
             You voted <strong className="text-foreground">{mineWord}</strong>. You can change it as many times as you like
             until the voting period closes. Pick another and it simply replaces this one.
@@ -301,5 +315,23 @@ export default function VoteWidget({
         )}
       </p>
     </div>
+  );
+}
+
+/** On the launch vote, above the buttons: how many yeses are in, and which answer starts the Game. */
+function LaunchPressLine({ press }: { press: LaunchVotePress }) {
+  const { yes, needed, next } = press;
+  return (
+    <p data-launch-press={next} className="mt-3 rounded-lg border-2 border-notice/60 bg-muted px-3 py-2 text-sm leading-relaxed text-foreground">
+      {next === "yes" ? (
+        <Trans context="vote widget, the launch vote, before a press: this reader's yes would be the last one needed">Yeses so far: {yes} of the {needed} needed. A yes from you starts the Game right away, and that can't be taken back or done twice.</Trans>
+      ) : next === "lift" ? (
+        <Trans context="vote widget, the launch vote, before a press: only this reader's own no holds it">Yeses so far: {yes} of the {needed} needed. Your no is holding the vote: if you change it to yes or abstain, the Game starts right away, and that can't be taken back or done twice.</Trans>
+      ) : next === "held" ? (
+        <Trans context="vote widget, the launch vote, before a press: somebody else's no holds it">Yeses so far: {yes} of the {needed} needed. A no is holding the vote: once {needed} have said yes and no one says no, the Game starts right away, and that can't be taken back or done twice.</Trans>
+      ) : (
+        <Trans context="vote widget, the launch vote, before a press: more yeses are needed first">Yeses so far: {yes} of the {needed} needed. The last one starts the Game right away, and that can't be taken back or done twice.</Trans>
+      )}
+    </p>
   );
 }

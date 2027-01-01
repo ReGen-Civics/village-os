@@ -145,6 +145,11 @@ export interface ActionChoice {
   value: string;
   label: string;
   primary?: boolean;
+  /**
+   * When present the answer is a LINK, not a press: a path on the village's own site ("/events?..."), built by the server from the
+   * gathering and never from the link's payload or a letter. The page draws it as a link and posts nothing. `ownSitePath` (shared/ownSitePath.ts) is the one test.
+   */
+  href?: string;
 }
 
 /**

@@ -28,15 +28,21 @@
  * scaled pay per role on their moon invoice. The percent itself never
  * reaches pay (server/lib/commitmentBoundary.test.ts).
  *
+ * NOTHING IS SHOWN AS SAID UNTIL IT IS SAID. A member who has not named a
+ * number starts at what their agreements name, marked as the agreement's; with
+ * no agreement to read, the card says that nothing has been said yet. It used
+ * to stand at 50, the code's own fallback, an hour after somebody agreed 100.
+ *
  * Private to the member. Nobody else sees it, and it never ranks anyone.
  */
 import { useMemo, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
-import { ChartPie, History } from "lucide-react";
+import { SlidersHorizontal, History } from "lucide-react";
 import { Gourd } from "@/components/sacred/living";
 import { useMyCommitment } from "@/lib/useMyCommitment";
 import {
   COMMITMENT_PERIODS,
+  agreedCommitment,
   evenSplit,
   rolePayFold,
   sharesOfYou,
@@ -52,6 +58,9 @@ export interface CommitmentSeat {
   id: string;
   name: string;
   heldThrough?: string | null;
+  /** What the agreement behind this role names (the server's `heldSeats`), and whether its term has run out. */
+  agreedPct?: number | null;
+  lapsed?: boolean;
 }
 
 const SUMMARY = "flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 text-sm font-semibold text-notice [&::-webkit-details-marker]:hidden";
@@ -81,7 +90,12 @@ export default function RolesCommitment({ seats, mine: given }: { seats: readonl
     moon: t({ message: "This moon", context: "commitment field: the period a member's word covers" }),
     week: t({ message: "This week", context: "commitment field: the period a member's word covers" }),
   };
-  const total = pct ?? mine.pct ?? 50;
+  const agreed = mine.pct === null ? agreedCommitment(seats) : null;
+  // The slider has to stand somewhere: with nothing said and nothing agreed it rests in the middle, and says so.
+  const total = pct ?? mine.pct ?? agreed ?? 50;
+  const unsaid = pct === null && mine.pct === null && agreed === null;
+  const fromAgreement = pct === null && agreed !== null;
+  const unsaidWords = t({ message: "Not said yet", context: "commitment on the roles card: in place of the percent, before a first word" });
   const shownPeriod = period ?? mine.now?.period ?? "season";
   const split = draft ?? saved;
   const splitSum = split ? split.reduce((s, x) => s + x.share, 0) : 100;
@@ -145,10 +159,20 @@ export default function RolesCommitment({ seats, mine: given }: { seats: readonl
             value={total}
             onChange={(e) => setPct(Number(e.target.value))}
             className="h-11 w-full min-w-[10rem] accent-notice"
-            aria-valuetext={`${total}%`}
+            aria-valuetext={unsaid ? unsaidWords : `${total}%`}
+            aria-describedby={fromAgreement ? "my-commitment-from" : undefined}
           />
-          <span className="w-14 text-right font-display text-xl font-bold text-foreground" aria-hidden="true">{total}%</span>
+          {unsaid ? (
+            <span className="text-right text-sm text-muted-foreground sm:shrink-0" aria-hidden="true" data-commitment-unsaid="">{unsaidWords}</span>
+          ) : (
+            <span className="w-14 text-right font-display text-xl font-bold text-foreground" aria-hidden="true">{total}%</span>
+          )}
         </label>
+        {fromAgreement ? (
+          <p id="my-commitment-from" className={`-mt-2 basis-full ${HINT}`} data-commitment-from="agreement">
+            {t({ message: "From your agreement", context: "commitment on the roles card: the percent is the one the member's role was agreed at, until they save their own" })}
+          </p>
+        ) : null}
         <select
           className={`${FIELD} min-h-11 w-auto`}
           value={shownPeriod}
@@ -164,12 +188,14 @@ export default function RolesCommitment({ seats, mine: given }: { seats: readonl
       {many && (
         <details className="mt-3 rounded-lg border border-border/60 px-3" open={fold === "apart" || saved !== null || undefined} data-commitment-split="">
           <summary className={SUMMARY}>
-            <ChartPie className="h-4 w-4" aria-hidden="true" />
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             {t({ message: "Split your time across roles (optional)", context: "commitment split: the disclosure" })}
           </summary>
           <p className={`pb-2 ${HINT}`}>{foldLine}</p>
           <p className={`pb-3 ${HINT}`}>
-            {t({ message: `Give each role a part of your ${total}%. The parts add up to 100%.`, context: "commitment split: how the parts work" })}
+            {unsaid
+              ? t({ message: "Give each role a part of what you give. The parts add up to 100%.", context: "commitment split: how the parts work, before a first percent" })
+              : t({ message: `Give each role a part of your ${total}%. The parts add up to 100%.`, context: "commitment split: how the parts work" })}
           </p>
           <ul className="space-y-3 pb-3">
             {seats.map((s) => {
@@ -196,7 +222,7 @@ export default function RolesCommitment({ seats, mine: given }: { seats: readonl
                     <span className="text-sm text-muted-foreground" aria-hidden="true">%</span>
                   </span>
                   <span className="w-24 text-sm text-muted-foreground">
-                    {t({ message: `${ofYou}% of you`, context: "commitment split: a role's part of the whole person" })}
+                    {unsaid ? null : t({ message: `${ofYou}% of you`, context: "commitment split: a role's part of the whole person" })}
                   </span>
                 </li>
               );
@@ -242,7 +268,7 @@ export default function RolesCommitment({ seats, mine: given }: { seats: readonl
       </details>
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <button type="button" className={BTN_SECONDARY} onClick={save} disabled={busy || !splitWhole || (!changed && !!mine.now)} data-commitment-save="">
+        <button type="button" className={BTN_SECONDARY} onClick={save} disabled={busy || unsaid || !splitWhole || (!changed && !!mine.now)} data-commitment-save="">
           {t({ message: "Save", context: "commitment field" })}
         </button>
         {said && <p role="status" className={HINT}>{said}</p>}

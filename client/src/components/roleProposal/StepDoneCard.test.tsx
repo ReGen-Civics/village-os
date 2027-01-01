@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Router } from "wouter";
-import { fakeServer, PROPOSAL_ID, proposalWith } from "@/test/roleProposalFixture";
+import { FRONT, fakeServer, PROPOSAL_ID, proposalWith } from "@/test/roleProposalFixture";
 import { stepDone } from "@shared/stepDone";
 import { AUTOSAVE } from "./useAutosave";
 import { RP_WORDS } from "./proposalWords";
@@ -49,7 +49,7 @@ describe("the step done card", () => {
         <ProposalEditor initial={proposalWith({ roles: [] })} me="u-me" />
       </Router>,
     );
-    fireEvent.click(await screen.findByRole("button", { name: RP_WORDS.startQuestions }));
+    fireEvent.click(await screen.findByRole("button", { name: FRONT.startQuestions }));
     const started = stepDone("welcome");
     const head = await screen.findByRole("heading", { name: started.saved });
     await waitFor(() => expect(head).toHaveFocus());
@@ -58,11 +58,11 @@ describe("the step done card", () => {
     expect(card.className).toContain("bg-card");
     expect(card.className).toContain("motion-reduce:transition-none");
     expect(card.className).not.toMatch(/animate-/);
-    expect(screen.getByLabelText(RP_WORDS.love)).toBeTruthy();
+    expect(screen.getByLabelText(FRONT.love)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: RP_WORDS.back }));
     expect(screen.queryByRole("heading", { name: started.saved })).toBeNull();
-    expect(screen.getByRole("heading", { name: RP_WORDS.welcomeTitle })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: FRONT.welcomeTitle })).toBeTruthy();
   });
 
   it("after the roles screen, names the roles and the words that come next", async () => {

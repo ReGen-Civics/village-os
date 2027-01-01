@@ -346,7 +346,7 @@ describe.skipIf(!configured)("waiting on you, on a real schema", () => {
     await age(decided.id, 49);
     await age(fresh.id, 47);
 
-    const deps = { pool, notify: h.notify, liveHoldersOf: async () => [...h.state.holders] };
+    const deps = { pool, notify: h.notify, liveHoldersOf: async () => [...h.state.holders], calendar: () => CALENDAR };
     await remindWaitingHolders(deps);
     await remindWaitingHolders(deps);
     await remindWaitingHolders(deps);

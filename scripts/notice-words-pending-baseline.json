@@ -143,7 +143,7 @@
    "role_access | title": 1
   },
   "server/lib/roleProposals.ts": {
-   "NUDGE_KINDS[n.reason] | NUDGE_WORDS.heading": 1
+   "NUDGE_KINDS[n.reason] | facts.begun ? NUDGE_WORDS.headingNow : NUDGE_WOR": 1
   },
   "server/lib/seasonPlaces.ts": {
    "CREW_NOTICE_TYPES[kind] | title": 1

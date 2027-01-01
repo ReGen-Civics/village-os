@@ -65,7 +65,7 @@ describe("the moon review settings panel", () => {
     fireEvent.change(screen.getByLabelText(ADMIN_WORDS.settings.hostCode), { target: { value: "xx" } });
     fireEvent.change(screen.getByLabelText(ADMIN_WORDS.settings.hostName), { target: { value: "Examplia" } });
     fireEvent.change(screen.getByLabelText(ADMIN_WORDS.settings.vat), { target: { value: "13" } });
-    fireEvent.click(screen.getByText(ADMIN_WORDS.save));
+    fireEvent.click(screen.getByRole("button", { name: "Save all" }));
     await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
     const put = calls.find((c) => c.method === "PUT")!;
     expect(put.body.document).toMatchObject({ hostCountry: { code: "XX", name: "Examplia" }, hostVatRateBp: 1300, pilotAck: null });

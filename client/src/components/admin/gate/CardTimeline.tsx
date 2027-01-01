@@ -16,7 +16,7 @@ import "./gate.css";
 import { useCallback, useState, type MouseEvent } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
-import { viewAddress } from "@/components/admin/gardenMount/placeKit";
+import { doorTo } from "./cardDoor";
 import type { ApplicantTimeline, LetterKind, TimelineEntry, TimelineEvent } from "@shared/applicantTimeline";
 import type { CalendarFlag } from "@shared/calendarBooking";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
@@ -250,7 +250,7 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
                     {e.other ? (
                       <>
                         {" "}
-                        <a href={viewAddress("gate", "application", { id: e.other })} data-gate-story-other={e.other}>
+                        <a {...doorTo(e.other, null)} data-gate-story-other={e.other}>
                           <Trans context="admin gate story, opens the same person's other application">Open it</Trans>
                         </a>
                       </>

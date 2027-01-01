@@ -1,7 +1,7 @@
 /**
  * THE NATURE KIT'S GEOMETRY, AS NUMBERS. Every shape the kit draws is held
  * to the maths it claims: the golden angle, the seed's and the flower's
- * lattice, the L-system fern, the vesica's lens and the seeded root.
+ * lattice, the L-system fern, and the vesica's lens.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -19,7 +19,6 @@ import {
   FERN_AXIOM,
   FERN_RULES,
   seedOfLifeCentres,
-  seeded,
   turtle,
   vesica,
   vogel,
@@ -192,16 +191,5 @@ describe("the vesica piscis", () => {
   it("has no lens when the circles only touch", () => {
     expect(vesica(0, 0, 10, 20).lens).toBe("");
     expect(vesica(0, 0, 10, 20).lensHeight).toBe(0);
-  });
-});
-
-describe("the seeded generator", () => {
-  it("draws from a generator in [0, 1)", () => {
-    const rnd = seeded(3);
-    for (let k = 0; k < 200; k++) {
-      const v = rnd();
-      expect(v).toBeGreaterThanOrEqual(0);
-      expect(v).toBeLessThan(1);
-    }
   });
 });

@@ -29,7 +29,7 @@ import { WORLD, CARD, H1, LEDE, HINT, BTN_PRIMARY, BTN_SECONDARY, TICK } from "@
  */
 export type OfferedScope =
   | "moon.read" | "moon.write" | "tasks.write" | "moon.review" | "roles.read" | "roles.propose" | "letters.draft" | "applicants.read"
-  | "onboarding.write" | "settings.propose" | "listing.propose" | "pages.propose" | "map.propose" | "sessions.write" | "consent.answer" | "applications.move" | "applications.notes" | "applications.letters"
+  | "onboarding.write" | "settings.propose" | "listing.propose" | "pages.propose" | "map.propose" | "sessions.write" | "consent.answer" | "applications.move" | "applications.notes" | "applications.letters" | "forms.letters"
   | "admin" | "sera.undoable";
 interface Offer { scope: OfferedScope; write: boolean; ticked: boolean }
 interface Request { clientName: string; redirectHost: string; scopes: Offer[] }
@@ -38,7 +38,7 @@ export const SCOPE_WORDS: Record<OfferedScope, MessageDescriptor> = {
   "moon.read": msg({ message: "Read your moon, your roles, the season and your task board", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "moon.write": msg({ message: "Draft your own moon: import a moon pack, change an item, set next moon's goals, each after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "tasks.write": msg({ message: "Mark your own board tasks Done, Let go or Undo, and hand a task to a role, each one after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
-  "moon.review": msg({ message: "If you review recaps: read the review queue and the role signals, never with amounts", context: "agent sign-in page, what a tool may do, one line per permission" }),
+  "moon.review": msg({ message: "If you review recaps: read the review queue, never an amount the site writes itself", context: "agent sign-in page, what a tool may do, one line per permission" }),
   admin: msg({ message: "As you, an admin: call the admin paths this village opened to agents, each write after a confirm. Erasure, powers, money and secrets stay with people", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "sera.undoable": msg({ message: "Sera's tools for this agent account: links, suggestions and drafts, each one undoable for 30 days", context: "agent sign-in page, what a tool may do, one line per permission" }),
   // The lead's words, 7 Dec 2026. Ticked by default (OAUTH_DEFAULT_SCOPES); each item still asks for your yes.
@@ -47,6 +47,7 @@ export const SCOPE_WORDS: Record<OfferedScope, MessageDescriptor> = {
   "applications.move": msg({ message: "Move an application you name on to a later step, after your Yes in the app, or on your express permission in the chat", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "applications.notes": msg({ message: "Add notes or a transcript to a conversation of an application, on your permission in the chat", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "applications.letters": msg({ message: "Send your letters to the applicants you name, a no included, after showing you each one whole and on your yes in the chat. A letter cannot be taken back", context: "agent sign-in page, what a tool may do, one line per permission" }),
+  "forms.letters": msg({ message: "Send your replies to the people who sent a form that you name, such as a quest idea or an offer to work with us, after showing you each one whole and on your yes in the chat. A letter cannot be taken back", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "roles.read": msg({ message: "Read the village's chart of roles: circles, open places and holders' first names, never pay or contact details", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "roles.propose": msg({ message: "Draft a change to a role's card, or propose seating someone in a role, for a person to decide, each after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "letters.draft": msg({ message: "Draft a reply to an application you look after, for you to read, change and send yourself, each after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
@@ -151,7 +152,7 @@ export default function OAuthAuthorize() {
             ))}
           </fieldset>
           <p className={HINT}>
-            <Trans context="OAuthAuthorize, p">It never sends money or recaps, approves or pays anything, and it never sees an amount or a pay route. You can end it any time in the Macaw Nest.
+            <Trans context="OAuthAuthorize, p">It never sends money or recaps, approves or pays anything. Fields for pay, amounts and pay routes are left out of what it reads. The text of a notice or a vote comes as it was written. You can end it any time in the Macaw Nest.
           </Trans></p>
           <div className="flex flex-wrap gap-3">
             <button type="button" disabled={busy || picked.length === 0} onClick={() => void decide("allow")} className={BTN_PRIMARY}><Trans context="OAuthAuthorize, button">Allow</Trans></button>

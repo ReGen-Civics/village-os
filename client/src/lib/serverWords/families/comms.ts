@@ -30,6 +30,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "comms.chooseWhatJourneyAboutThem": msg({ message: "Choose what the journey is about for them.", context: "server message: comms journeys" }),
   "comms.chooseYesNo": msg({ message: "Choose yes or no.", context: "server message: actions" }),
   "comms.confirmationEmailCouldNotSent": msg({ message: "The confirmation email could not be sent just now. Try again in a little while.", context: "server message: preferences" }),
+  "comms.confirmAddressFirst": msg({ message: "Confirm your email address first. Your profile has the button, under Your email addresses.", context: "server message: comms people" }),
   "comms.confirmingDomainHandNeedsNamed": msg({ message: "Confirming the domain by hand needs a named person.", context: "server message: comms settings" }),
   "comms.connectingDeliveryReportsNeedsNamed": msg({ message: "Connecting delivery reports needs a named person.", context: "server message: comms settings" }),
   "comms.doesNotLookLikeResend": msg({ message: "That does not look like a Resend signing secret. It starts with whsec_, and Resend shows it on the webhook's page.", context: "server message: comms settings" }),

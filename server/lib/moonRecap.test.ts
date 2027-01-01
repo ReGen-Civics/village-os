@@ -15,7 +15,7 @@ import type { AccomplishmentMoon } from "../../shared/taskAccomplishments";
 import type { BoardPress, BoardTask } from "../repos/moonGather";
 import type { InvoiceRow, RecapRow } from "../repos/moonRecaps";
 import {
-  boardCandidates, boundsForCycleId, defaultCycleId, moonOf, resolveMoon, roomCandidates, rolesHeldFrom, seasonOn, summaryFor, termsFrom,
+  boardCandidates, boundsForCycleId, defaultCycleId, moonOf, resolveMoon, roomCandidates, rolesHeldFrom, seasonOn, summaryFor, taggedAsRead, termsFrom,
 } from "./moonRecap";
 
 const TZ = "America/Costa_Rica";
@@ -165,6 +165,32 @@ describe("roles held and terms in force", () => {
     expect(terms).toHaveLength(1);
     expect(terms[0]).toMatchObject({ applicationId: "app-1", firstSeatId: "a", daysHeld: MOON.days.days });
     expect([...terms[0].roleIds].sort()).toEqual(["r-1", "r-2", "r-3"]);
+  });
+
+  /**
+   * ACCEPTED THROUGH THE PUBLIC PAGE (23 Dec 2026). The bed under "What I look after" listed the application's small
+   * print as duties left undone: the commitment, the time zone, what they wanted to talk about, and the role's own name.
+   */
+  it("reads what the person looks after out of their application, and none of its small print", () => {
+    const text = [
+      "One set of numbers every member trusts.", "",
+      "Role r-1", "- I'll move: Keep r-1", "- I'll move: Tend r-1 (every Friday)", "- Goal: Publish the first view: done when every circle has read it. By 2026-12-30",
+      "- Serves the season goal: Clear money: Everyone reads one page",
+      "Commitment: 100%", "Time zone: Europe/London", "Earliest start: 2026-12-23",
+      "Wants to talk about the terms: Allowance: Could it cover the books?", "Bonus: How is the share worked out",
+    ].join("\n");
+    const [held] = rolesHeldFrom([seat({ applicationId: "app-1" })], cards, () => text, MOON.days);
+    expect(held.accountabilities).toEqual(["Keep r-1", "Tend r-1"]);
+    // "Keep r-1" is on the role's card already, so it is not listed a second time.
+    expect(held.deliverables).toEqual(["One set of numbers every member trusts.", "Tend r-1 (every Friday)", "Publish the first view: done when every circle has read it"]);
+  });
+
+  it("keeps work under the duty it was tagged with before the duties were read clean, and never touches the stored item", () => {
+    const item = { id: "mi-1", accountabilityWords: "Goal: Publish the first view: done when every circle has read it. By 2026-12-30" };
+    const [shown] = taggedAsRead([item]);
+    expect(shown.accountabilityWords).toBe("Publish the first view: done when every circle has read it");
+    expect(item.accountabilityWords).toMatch(/^Goal: /);
+    expect(taggedAsRead([{ accountabilityWords: null }])).toEqual([{ accountabilityWords: null }]);
   });
 
   it("leaves out an application whose terms are not in force", () => {

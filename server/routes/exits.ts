@@ -493,7 +493,7 @@ export function register(app: Express, deps: ExitDeps): void {
       note: note ? String(note) : null,
     });
     if (!r.ok) return refuseWith(res, 409, r);
-    await deps.notifyAdmins("exit_opened", `${user.name ?? "A member"} has begun a departure`, `exit:${r.exit.id}:opened`, "/admin", [], { actorUserId: user.id });
+    await deps.notifyAdmins("exit_opened", `${user.name ?? "A member"} has begun a departure`, `exit:${r.exit.id}:opened`, "/admin?tab=exits-admin", [], { actorUserId: user.id });
     void recordEvent(deps.getPool(), {
       kind: "audit", text: "exit:opened:voluntary", actorUserId: user.id,
       entityType: "user", entityRef: user.id, audience: "admin",

@@ -121,7 +121,7 @@ function BothWays({ label }: { label: string }) {
 function OneThread() {
   return (
     <svg viewBox="0 0 64 24" className="h-6 w-16 shrink-0 overflow-visible text-open" aria-hidden="true">
-      <path d="M4 16 Q32 2 60 16" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" />
+      <path d="M4 12 L60 12" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" />
     </svg>
   );
 }

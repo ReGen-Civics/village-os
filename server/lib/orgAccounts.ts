@@ -111,14 +111,16 @@ export async function openOrgAccount(
   pool: Pool,
   input: { orgRoleId: string; label?: string | null; openedBy: string | null },
 ): Promise<OpenResult> {
-  const orgRoleId = String(input.orgRoleId ?? "").trim();
-  const idProblem = orgAccountIdProblem(orgRoleId);
+  const named = String(input.orgRoleId ?? "").trim();
+  const idProblem = orgAccountIdProblem(named);
   if (idProblem) return { ok: false, status: 400, error: idProblem };
-  const role = await orgRoleFacts(pool, orgRoleId);
+  const role = await orgRoleFacts(pool, named);
   if (!role) return { ok: false, status: 404, ...refusalWords("org.thereNoRoleIdOrg", "There is no role with that id in the org chart.") };
   if (role.isExample) return { ok: false, status: 409, ...refusalWords("org.roleStandingExampleOpenAccount", "That role is a standing example. Open an account for a real venture role.") };
   if (!role.active) return { ok: false, status: 409, ...refusalWords("org.retiredBringRoleBackBefore", "{name} is retired. Bring the role back before it holds credits.", { name: role.name }) };
 
+  // The account carries the id of the role that was found.
+  const orgRoleId = role.id;
   const before = await orgAccountRow(pool, orgRoleId);
   if (before) return { ok: true, account: before, existed: true };
 
@@ -259,7 +261,7 @@ export async function orgPayees(pool: Pool): Promise<OrgPayee[]> {
 // ── A member pays a venture ─────────────────────────────────────────────────
 
 export type SendToOrgResult =
-  | { ok: true; duplicate: boolean; sent: number; tokenName: string; to: string; balance: number; balanceDecimals: number }
+  | { ok: true; duplicate: boolean; sent: number; tokenName: string; to: string; orgRoleId: string; balance: number; balanceDecimals: number }
   | { ok: false; status: number; error: string };
 
 /**
@@ -284,9 +286,11 @@ export async function sendToOrg(
   const n = Math.trunc(Number(input.amountMinor) || 0);
   if (n <= 0) return { ok: false, status: 400, ...refusalWords("common.howMuchSending", "How much are you sending?") };
 
-  const orgRoleId = String(input.orgRoleId ?? "").trim();
-  const account = orgRoleId && !orgAccountIdProblem(orgRoleId) ? await orgAccountRow(pool, orgRoleId) : null;
+  const named = String(input.orgRoleId ?? "").trim();
+  const account = named && !orgAccountIdProblem(named) ? await orgAccountRow(pool, named) : null;
   if (!account) return { ok: false, status: 404, ...refusalWords("org.ventureNoAccountHere", "That venture has no account here.") };
+  // Ids are compared after the lookup.
+  const { orgRoleId } = account;
   if (await operatesOrg(pool, input.fromUserId, orgRoleId)) {
     return {
       ok: false,
@@ -322,6 +326,7 @@ export async function sendToOrg(
     sent: n,
     tokenName,
     to: account.label,
+    orgRoleId,
     balance: await balanceOf(pool, from, slug),
     balanceDecimals: tokenDef(slug)?.decimals ?? 0,
   };

@@ -77,9 +77,9 @@ const headers = (): Record<string, string> => {
   return { "Content-Type": "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}) };
 };
 
-export async function call<T>(path: string, method: "GET" | "POST" = "GET", body?: unknown): Promise<Answer<T>> {
+export async function call<T>(path: string, method: "GET" | "POST" = "GET", body?: unknown, signal?: AbortSignal): Promise<Answer<T>> {
   try {
-    const res = await fetch(path, { method, headers: headers(), ...(method === "POST" ? { body: JSON.stringify(body ?? {}) } : {}) });
+    const res = await fetch(path, { method, headers: headers(), ...(signal ? { signal } : {}), ...(method === "POST" ? { body: JSON.stringify(body ?? {}) } : {}) });
     const data = await res.json().catch(() => null);
     if (!res.ok) {
       return {
@@ -162,8 +162,8 @@ export const fetchRegister = (opts: { q?: string; offset?: number; kind?: string
   return call<RegisterPage>(qs ? `/api/aligned?${qs}` : "/api/aligned");
 };
 export const fetchConfirmState =() => call<ConfirmState>("/api/profile/alignments/confirm");
-export const confirmIdentity = (password?: string) =>
-  call<ConfirmState & { success: true }>("/api/profile/alignments/confirm", "POST", password ? { password } : {});
+export const confirmIdentity = (password?: string, signal?: AbortSignal) =>
+  call<ConfirmState & { success: true }>("/api/profile/alignments/confirm", "POST", password ? { password } : {}, signal);
 export const receiptHref = (textId: string) => `/api/profile/alignments/${encodeURIComponent(textId)}/receipt`;
 
 /** The words a Review step shows, rendered by the server exactly as it will store them. */

@@ -10,11 +10,16 @@ import type { NoticeKeyDef } from "../noticeKeyDefs";
 import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const WALLET_NOTICE_KEYS = {
+  "wallet.launchContribution": { type: "wallet", values: { amount: "text", token: "text", reason: "text" } },
   "wallet.sentToYou": { type: "wallet", values: { name: "text", amount: "count", tokenName: "text" } },
   "wallet.someoneSentToYou": { type: "wallet", values: { amount: "count", tokenName: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const WALLET_NOTICE_MESSAGES = {
+  "wallet.launchContribution": {
+    title: { message: "You received {amount} {token}", context: "notice wallet, title" },
+    body: { message: "For what you gave before the Game began: {reason}", context: "notice wallet, body" },
+  },
   "wallet.sentToYou": {
     title: { message: "{name} sent you {amount} {tokenName}", context: "notice wallet, title" },
   },

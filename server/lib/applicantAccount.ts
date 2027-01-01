@@ -35,6 +35,7 @@
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { GAME_CONFIG } from "../../shared/gameConfig";
+import { heldByAnother } from "../repos/memberEmails";
 import { isAdmitted } from "./admission";
 import { isExampleUser } from "./examples";
 import { holdsUnprovenPassword, isTombstone } from "./oauthAccounts";
@@ -72,9 +73,14 @@ export async function isAcceptedMember(
   return holdsALiveSeat(db, String(m.id ?? ""));
 }
 
-/** Whether this row owns its address for an application: proved it, or an accepted member (header). */
+/**
+ * Whether this row owns its address for an application: proved it, or an accepted member (header). An address has
+ * one holder, whatever space is stored around it (`heldByAnother`, ../repos/memberEmails.ts).
+ */
 export async function ownsItsAddress(m: any, db?: SeatReader): Promise<boolean> {
-  return provedItsAddress(m) || (await isAcceptedMember(m, db));
+  if (!provedItsAddress(m) && !(await isAcceptedMember(m, db))) return false;
+  const email = String(m?.email ?? "");
+  return email === email.trim() || (!!db && !(await heldByAnother(db, String(m.id ?? ""), email)));
 }
 
 /**

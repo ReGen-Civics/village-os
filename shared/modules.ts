@@ -1295,12 +1295,15 @@ export const MODULES: ModuleDef[] = [
     setup: "optional",
     name: "Crowdpool",
     description:
-      "The village's hub crowdpool, told in the living map's own language: a gold funding ring, a star lantern counting toward build day, a needs shelf with claim links to the hub, partner funders, and a ledger of arrivals. The game server reads the hub's public data and shows aggregates; every pledge happens on the hub itself.",
+      "The village's own crowdpooling campaign. People joining as co-founders offer what they bring, a role always among it, choose a lot or a place, and receive village equity as each part is delivered. Stewards answer the offers and run the campaign from the Crowdpool room in the Store. A village whose campaign lives on the hub can show that campaign here too, read only.",
     requires: [],
     recommends: ["map"],
     capabilities: ["crowdpool.manage"],
     variableKeys: ["crowdpool.cash_tokens_on", "crowdpool.part_value_cap_whole"],
     apiPrefixes: ["/api/crowdpool", "/api/admin/crowdpool"],
+    // openStateCheck attached by server/routes/crowdpoolVillage.ts at registration
+    // (needs the pool): an offer accepted, confirmed or delivering, or a payment
+    // recorded and still waiting, holds the switch. A TEST campaign never does.
     defaultConfig: { villageCampaigns: [] },
     validateConfig: (c: any) => {
       if (!c || typeof c !== "object") return "config must be an object";
@@ -1514,6 +1517,41 @@ export const MODULES: ModuleDef[] = [
     apiPrefixes: ["/api/gene-keys"],
     // No openStateCheck: it holds nothing anybody is owed. Off hides every
     // surface; saved results stay in their table and return when it is on.
+  },
+  {
+    id: "camp",
+    guild: [],
+    setupNeeds: [
+      {
+        id: "camp-host",
+        kind: "hands",
+        ref: "camp.host",
+        title: "Seat somebody who holds the camp, so its dates, words and guest list can be written",
+        scope: "village",
+        phase: "before-enable",
+        need: "recommended",
+        fixAt: "/admin?tab=circles-map",
+        since: "1.6.5",
+        certainty: "verified",
+        source: "docs/modules/camp.md Setup",
+      },
+    ],
+    tier: "included",
+    // Names, addresses, who was considered and what guests told the hosts (drizzle/0477_camp.sql). The guests' page is
+    // built from an allow-list, and practical answers go 30 days after the last day, the list itself 90.
+    dataClass: "member-pii",
+    group: "coordinate",
+    setup: "none",
+    name: "Camp",
+    description:
+      "An invited gathering of several days that its guests shape together. Guests open one private page to say which days they can come, see the schedule grow, offer sessions and write to the hosts. The team plans who to invite on a desk of its own.",
+    requires: [],
+    // The code and the invitation go out through the village's own mail door.
+    recommends: ["comms"],
+    capabilities: ["camp.desk", "camp.host"],
+    variableKeys: [],
+    apiPrefixes: ["/api/camp"],
+    // No openStateCheck: nothing here is owed to anybody. Off hides the page and the desk; the list stays in its tables.
   },
   {
     id: "rites",

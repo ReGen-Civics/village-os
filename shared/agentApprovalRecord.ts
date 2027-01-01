@@ -38,6 +38,46 @@ export interface ApprovalRecordPayload {
   summary: string;
   /** ISO time the write was made. */
   at: string;
+  /**
+   * When the person who holds the agent pressed Yes in the app, null when nobody did. Absent on a record queued
+   * before this field existed: the sender then reads it from the audit event (`confirmedInAppAt`). Never who.
+   */
+  confirmedInAppAt?: string | null;
+}
+
+/** The words the audit event carries once the holder pressed Yes in the app, and the ones it carries otherwise. */
+export const CONFIRMED_IN_APP_MARK = "confirmed it in the app at";
+export const NOT_CONFIRMED_IN_APP = "No person confirmed this in the app";
+
+/**
+ * When the holder pressed Yes, read back from the audit event's line, or null. The line quotes words the agent
+ * typed, so the server's own "No person confirmed" always wins: an agent quoting the mark never makes a press.
+ */
+export function confirmedInAppAt(eventText: string): string | null {
+  if (eventText.includes(NOT_CONFIRMED_IN_APP)) return null;
+  return new RegExp(`${CONFIRMED_IN_APP_MARK} (\\d{4}-\\d\\d-\\d\\d[T ][\\d:.]*\\dZ?)`).exec(eventText)?.[1] ?? null;
+}
+
+/** Why the memory does not hold a record yet, as the page says it in plain words. */
+export const MEMORY_REASONS = ["needs_access", "key_refused", "no_answer", "unreadable", "declined", "unknown"] as const;
+export type MemoryReason = (typeof MEMORY_REASONS)[number];
+
+/**
+ * The connection may not use the tool a record needs: the memory does not list it for this connection, or lists it
+ * and answers that its scope is too narrow. Trying again changes nothing until somebody gives fuller access.
+ */
+export const needsFullerAccess = (error: string): boolean =>
+  /^the service does not offer /i.test(error) || /\b(full|insufficient)[-_ ]scope\b|\bscope\b.{0,40}\b(only|required|not allow)/i.test(error);
+
+/** The stored `last_error` (server/lib/memberTaskBridge.ts writes it) as one of the reasons above. */
+export function memoryReasonOf(error: string | null): MemoryReason | null {
+  if (!error) return null;
+  if (needsFullerAccess(error)) return "needs_access";
+  if (/^refused: the service answered 40[13]\b/.test(error)) return "key_refused";
+  if (/^(refused|no-session): /.test(error)) return "no_answer";
+  if (/^unreadable: /.test(error)) return "unreadable";
+  if (/^vendor-error: /.test(error)) return "declined";
+  return "unknown";
 }
 
 export function approvalRecordPayload(a: {
@@ -50,6 +90,7 @@ export function approvalRecordPayload(a: {
   approvalNote: string;
   summary?: string;
   at: Date;
+  confirmedInAppAt: string | null;
 }): ApprovalRecordPayload {
   return {
     record: "agent_approval",
@@ -62,6 +103,7 @@ export function approvalRecordPayload(a: {
     approvalNote: stripContact(a.approvalNote),
     summary: stripContact(a.summary ?? "").slice(0, 400),
     at: a.at.toISOString(),
+    confirmedInAppAt: a.confirmedInAppAt,
   };
 }
 
@@ -80,6 +122,7 @@ export function readApprovalRecordPayload(raw: unknown): ApprovalRecordPayload |
     approvalNote: String(p.approvalNote ?? ""),
     summary: String(p.summary ?? ""),
     at: String(p.at ?? ""),
+    ...(p.confirmedInAppAt === null || typeof p.confirmedInAppAt === "string" ? { confirmedInAppAt: p.confirmedInAppAt } : {}),
   };
 }
 
@@ -89,11 +132,17 @@ export function readApprovalRecordPayload(raw: unknown): ApprovalRecordPayload |
  */
 export function approvalRecordDocument(p: ApprovalRecordPayload): { args: Record<string, unknown>; minimal: Record<string, unknown> } {
   const where = p.target ? ` (${p.target})` : "";
-  const title = `Agent change, approval as the agent states it: ${p.what}${where}`.slice(0, 200);
+  const pressed = p.confirmedInAppAt;
+  const title = `Agent change, ${pressed ? "confirmed by a person in the app" : "approval as the agent states it"}: ${p.what}${where}`.slice(0, 200);
+  const said = pressed
+    ? `The person who holds the agent confirmed it in the app at ${pressed}.`
+    : pressed === null
+      ? `${NOT_CONFIRMED_IN_APP}.`
+      : "The village's own audit record says whether a person confirmed it in the app.";
   const keyPoints = [
     `What: ${p.what}${where}`,
     p.changed.length ? `Fields: ${p.changed.join(", ")}` : null,
-    `The agent says ${p.approvedBy} approved it. No person confirmed this in the app.`,
+    `The agent says ${p.approvedBy} approved it. ${said}`,
     p.summary ? `Summary: ${p.summary}` : null,
     `Approval, in the agent's words: ${p.approvalNote}`,
     `When: ${p.at}`,
@@ -104,10 +153,10 @@ export function approvalRecordDocument(p: ApprovalRecordPayload): { args: Record
     .join("\n");
   const args = {
     title,
-    summary: `${p.what}${where}, made through the village connector, which says ${p.approvedBy} approved it.`,
+    summary: `${p.what}${where}, made through the village connector, which says ${p.approvedBy} approved it.${pressed ? ` ${said}` : ""}`,
     key_points: keyPoints,
     category: "Governance",
-    // The agent asserts this record; the person it names did not confirm it here (audit, 15 Nov 2026).
+    // The agent asserts this record (audit, 15 Nov 2026); a press in the app is stated in its key points.
     asserted_by: "the village connector",
     source_date: p.at.slice(0, 10),
   };

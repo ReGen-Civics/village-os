@@ -185,7 +185,7 @@ describe.skipIf(!configured)("who may adopt a role proposal, on a real schema (E
     expect(steward.you).toMatchObject({ mayAdopt: true, holdsThePower: true });
     const adopted = await adopt(s.applicationId, STEWARD);
     expect(adopted.status, adopted.text).toBe(200);
-    expect(adopted.body).toMatchObject({ status: "adopted", decided: `Adopted on ${today()} by the founder's power` });
+    expect(adopted.body).toMatchObject({ status: "adopted", decided: `Accepted on ${today()} by the founder` });
   });
 
   it("ADVERSARIAL: a fresh fork where no role carries the power: nobody adopts, the founder and an admin included, and the page says what has to happen first", async () => {
@@ -295,7 +295,7 @@ describe.skipIf(!configured)("who may adopt a role proposal, on a real schema (E
     expect(steward.you.mayAdopt).toBe(true);
     const adopted = await adopt(s.applicationId, STEWARD);
     expect(adopted.status, adopted.text).toBe(200);
-    expect(adopted.body.decided).toBe(`Adopted on ${today()} after the circle consented`);
+    expect(adopted.body.decided).toBe(`Accepted on ${today()} after the circle consented`);
   });
 
   it("ADVERSARIAL: one asked holder consents, then a second asked holder objects, and the objection blocks", async () => {

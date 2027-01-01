@@ -89,7 +89,7 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
     await variable("org.final_call_role", roleFinal);
 
     const app = express();
-    // As server/index.ts mounts it: a transcript from a person's agent is up to 150,000 characters.
+    // As server/index.ts mounts it: a transcript from a person's agent is up to 200,000 characters.
     app.use(express.json({ limit: "1mb" }));
     register(app, {
       getPool: () => pool,
@@ -321,7 +321,9 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
     expect(state.notices.filter((n) => n.type === "application_interview_turn").map((n) => n.userId)).toContain(IA.id);
     expect(state.notices.filter((n) => n.userId === APPLICANT_HOLDER.id && n.type !== "applicant_update").map((n) => n.type)).toEqual([]);
     const [first] = await q("SELECT id FROM application_interviews WHERE application_ref = ? ORDER BY position", [id]);
-    await q("UPDATE application_interviews SET state = 'open', opened_at = ? WHERE id = ?", [new Date(Date.now() - 4 * 86_400_000), first.id]);
+    // Shortlisted, and the call was four days ago: writing it up is the role's.
+    await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, actor_user_id, detail_json) VALUES (?, 'shortlist', '', ?, ?, ?)", [id, new Date(Date.now() - 9 * 86_400_000), FOUNDER.id, JSON.stringify({ answer: "yes" })]);
+    await q("UPDATE application_interviews SET state = 'open', opened_at = ?, booked_at = ? WHERE id = ?", [new Date(Date.now() - 9 * 86_400_000), new Date(Date.now() - 4 * 86_400_000), first.id]);
     try {
       state.notices.length = 0;
       const deps: any = { getPool: () => pool, notify: async (n: any) => { state.notices.push(n); return { fresh: true }; }, notifyAdmins: async () => {}, liveHoldersOf: async () => [FOUNDER.id, APPLICANT_HOLDER.id], now: () => new Date(), members: usersRepo(pool) };
@@ -677,8 +679,8 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
       expect((await viaConnector("POST", `${app(id)}/interviews/${await interviewOf(other)}/notes`, { kind: "notes", body: "x", ...APPROVAL }, IA.id)).status).toBe(404);
       // A kind the agent does not send, and bodies past their limits.
       expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "recording", body: "x", ...APPROVAL }, IA.id)).status).toBe(400);
-      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "notes", body: "x".repeat(18_001), ...APPROVAL }, IA.id)).status).toBe(400);
-      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "transcript", body: "x".repeat(150_001), ...APPROVAL }, IA.id)).status).toBe(400);
+      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "notes", body: "x".repeat(198_001), ...APPROVAL }, IA.id)).status).toBe(400);
+      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "transcript", body: "x".repeat(200_001), ...APPROVAL }, IA.id)).status).toBe(400);
       // A decided application takes no note.
       await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, detail_json) VALUES (?, 'decided', '', NOW(), ?)", [id, JSON.stringify({ how: "declined" })]);
       expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { kind: "notes", body: "x", ...APPROVAL }, IA.id)).status).toBe(409);

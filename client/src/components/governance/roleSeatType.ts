@@ -25,7 +25,7 @@ export const ROLE_SEAT_TYPE: WizardTypeConfig = {
   title: "Seat someone in a role", // i18n-ok: key, translated at draw time in wizardWords.ts
   description: "Ask the village to seat a member in one of its roles, until a date you pick or the end of the season.", // i18n-ok: key, translated at draw time in wizardWords.ts
   consequence:
-    "Publishing opens the vote to the whole roll. If it carries, the member sits in the role from that day until the end date, holding every power the role carries, and the village can vote the role back at any time.", // i18n-ok: key, translated at draw time in wizardWords.ts
+    "Publishing opens the vote to the whole roll. If it carries, the member sits in the role from the day it takes effect until the end date, holding every power the role carries, and the village can vote the role back at any time.", // i18n-ok: key, translated at draw time in wizardWords.ts
   opensVote: true,
   publish: {
     path: "/api/governance/role-seats",
@@ -51,7 +51,7 @@ export const ROLE_SEAT_TYPE: WizardTypeConfig = {
           label: "Role", // i18n-ok: key, translated at draw time in wizardWords.ts
           required: true,
           problem: required("A role"), // i18n-ok: key, translated at draw time in wizardWords.ts
-          help: "Whoever sits in this role can do everything it carries from the day the vote carries.", // i18n-ok: key, translated at draw time in wizardWords.ts
+          help: "Whoever sits in this role can do everything it carries from the day the vote takes effect.", // i18n-ok: key, translated at draw time in wizardWords.ts
         },
       ],
     },

@@ -22,25 +22,21 @@ import { useModule, useModules } from "@/modules/ModuleProvider";
 import { CHIP_SOFT, EYEBROW, H1, HINT, LEDE, LINK, LINK_DOOR, NOTE, QUIET, WORLD } from "@/components/journey/look";
 import { crowdpoolApi, type CampaignRead } from "@/components/crowdpool/api";
 import { CofounderGate, CofounderLine } from "@/components/crowdpool/Cofounder";
+import { AgreementFold } from "@/components/crowdpool/AgreementFold";
 import NamedOffers from "@/components/crowdpool/NamedOffers";
 import { TestBanner } from "@/components/crowdpool/TestBanner";
 import { AskPanel, CashLine, LotTable, NeedsList, TallyPanel } from "@/components/crowdpool/CampaignPieces";
 import { campaignStatusWord } from "@/components/crowdpool/words";
 import { villageMoment, zonePlace } from "@/components/crowdpool/format";
 
-export default function CrowdpoolVillage() {
-  const { t, i18n } = useLingui();
-  const [, params] = useRoute("/crowdpool/:slug");
-  const slug = params?.slug ?? "";
-  const modules = useModules();
-  const crowdpool = useModule("crowdpool");
-  const [read, setRead] = useState<CampaignRead | null>(null);
-  const [failed, setFailed] = useState<"missing" | "error" | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  // The reader's own live offer here, if any (ENGINE's /mine), so they can find it again (research REC-19).
+/**
+ * The reader's own live offer here, if any (ENGINE's /mine), so they can find it again (research REC-19). Drawn inside
+ * the gate, so the read is made only for a reader the gate has let in: one nobody is signed in as never asks for it.
+ */
+function MyOffer({ slug }: { slug: string }) {
+  const { t } = useLingui();
   const [mine, setMine] = useState<string | null>(null);
   useEffect(() => {
-    if (!crowdpool || !slug) return;
     let live = true;
     crowdpoolApi
       .mine(slug)
@@ -52,8 +48,27 @@ export default function CrowdpoolVillage() {
     return () => {
       live = false;
     };
-  }, [crowdpool?.id, slug]);
+  }, [slug]);
+  if (!mine) return null;
+  return (
+    <p className={`${QUIET} ${NOTE}`} data-my-offer="">
+      {t({ message: "You have an offer in this campaign.", context: "crowdpool campaign: the visitor's own offer" })}{" "}
+      <Link href={`/crowdpool/offer/${encodeURIComponent(mine)}`} className={LINK}>
+        {t({ message: "See where it stands", context: "crowdpool builder: link to the status page" })}
+      </Link>
+    </p>
+  );
+}
 
+export default function CrowdpoolVillage() {
+  const { t, i18n } = useLingui();
+  const [, params] = useRoute("/crowdpool/:slug");
+  const slug = params?.slug ?? "";
+  const modules = useModules();
+  const crowdpool = useModule("crowdpool");
+  const [read, setRead] = useState<CampaignRead | null>(null);
+  const [failed, setFailed] = useState<"missing" | "error" | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!crowdpool || !slug) return;
     let live = true;
@@ -96,7 +111,7 @@ export default function CrowdpoolVillage() {
           )}
 
           {read && (
-            <CofounderGate slug={read.campaign.slug} disclaimer={read.campaign.disclaimer}>
+            <CofounderGate slug={read.campaign.slug} disclaimer={read.campaign.disclaimer} above={<NamedOffers read={read} confirmedOnly />} pageHeading>
               <header className="flex flex-col gap-3">
                 <p className={EYEBROW}>{t({ message: "Crowdpooling", context: "crowdpool campaign: eyebrow" })}</p>
                 <h1 className={H1}>{read.campaign.title}</h1>
@@ -105,19 +120,15 @@ export default function CrowdpoolVillage() {
                 </span>
               </header>
 
-              {mine && (
-                <p className={`${QUIET} ${NOTE}`} data-my-offer="">
-                  {t({ message: "You have an offer in this campaign.", context: "crowdpool campaign: the visitor's own offer" })}{" "}
-                  <Link href={`/crowdpool/offer/${encodeURIComponent(mine)}`} className={LINK}>
-                    {t({ message: "See where it stands", context: "crowdpool builder: link to the status page" })}
-                  </Link>
-                </p>
-              )}
-              {/* REC-17: the offers others made that name the reader, with their own part and its yes. Nothing when none. */}
+              <MyOffer slug={read.campaign.slug} />
+              {/* REC-17: the offers others made that name the reader, with their own part and its yes. Nothing when none.
+                  K66: while the gate stands, the confirmed ones are above it instead, so none is drawn twice. */}
               <NamedOffers read={read} />
               {/* The ask first on a phone's first screen (research REC-04); the co-founder line right under it, and in the pop-up. */}
               <AskPanel read={read} href={`/crowdpool/${encodeURIComponent(read.campaign.slug)}/offer`} />
               <CofounderLine text={read.campaign.disclaimer.text} investorUrl={read.campaign.disclaimer.investorUrl} />
+              {/* The agreement a confirmation accepts, to read before anything is sent. */}
+              <AgreementFold slug={read.campaign.slug} />
               {read.campaign.story && <p className={LEDE}>{read.campaign.story}</p>}
               <CashLine settings={read.settings} cash={read.cash} />
               <TallyPanel read={read} />

@@ -290,9 +290,9 @@ ballot), when, why, the person, the power, the source, and where a passed power 
 
 **What is missing today (F4):** no table records grants and removals over time. `role_holders` keeps
 `granted_by` and `granted_at` until a removal deletes the row; `role_holder_terms` is written only by
-the ballot close and the launch, and no route reads it; the audit lines are readable only as the
-newest 200 admin events (`GET /api/admin/audit`); the generic line for adding or removing a holder
-does not name who; a re-pointed village holding keeps its first date. `power_events` is the Gate's
+the ballot close, the launch, and an appointment that follows an ended place
+(`server/lib/appointToGroup.ts`), and no route reads it; the audit lines are readable only as the
+newest 200 admin events (`GET /api/admin/audit`); a re-pointed village holding keeps its first date. `power_events` is the Gate's
 **Q23**, and the recommended answer is yes.
 
 ### 2.11 A role's card lists its powers (requirement f)

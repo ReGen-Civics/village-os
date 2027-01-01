@@ -79,6 +79,11 @@ const ALLOWLIST = {
   "/visitor/characters": "a visitor's roots, reached from About you on their visitor profile, which has no member nav",
   "/visitor/gene-keys": "a visitor's Human Design and Gene Keys, reached from About you on their visitor profile, which has no member nav",
 
+  // An invited gathering (module `camp`, docs/modules/camp.md). A guest arrives by the private link or the code they
+  // were emailed, and a row in the public menu would tell everybody about a gathering they were not asked to. The
+  // planning team reaches it from the camp desk.
+  "/camp": "a private gathering's page: guests come by the link or code they are sent, and the team from /camp/admin",
+
   // The road to launch, behind the village's dial (client/src/pages/AdminRoad.tsx). Every door to it is built from
   // `ROAD_PATH` and `roadStonePath` in shared/roadStones.ts, never a literal: the old launch page and the old setup
   // game send an admin here (shared/roadDoors.ts), every stone links the next, and the road lists all fourteen.
@@ -129,6 +134,9 @@ const ALLOWLIST = {
   // Your First Walk was removed (the lead, 27 Nov 2026: "Let's get rid of this"); its address redirects home, for links already sent.
   "/first-walk": "a redirect to the home page, the removed first walk's old address, kept for old links",
   "/review": "a redirect to /governance/work (the lead, 26 Nov 2026: call it governance), kept for links already sent",
+  "/admin/store": "a redirect to the Store's Crowdpool, kept for notices already sent",
+  "/my-moon": "a redirect to /profile#my-moon, kept for notices already sent",
+  "/governance/ballots/:id": "a redirect to /governance/decisions/:id, kept for notices already sent",
   "/decisions": "a redirect to /governance/decisions, kept for links already sent",
   // Game Mechanics folded into How we work together (26 Nov 2026). Notifications, emails and the canvas still link here.
   "/game-mechanics": "a redirect to /governance/how#game-mechanics keeping ?dial= and ?focus=, kept for links already sent",

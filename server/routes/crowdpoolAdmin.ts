@@ -20,6 +20,7 @@
  *   POST /api/admin/crowdpool/lots/confirm                    confirm drafted lots (R23)
  *   GET  /api/admin/crowdpool/offers/:id                      one offer whole, names and log included
  *   POST /api/admin/crowdpool/offers/:id/move                 shortlist, waitlist, decline, each with a reason
+ *   POST /api/admin/crowdpool/offers/:id/leaving              a confirmed co-founder leaves (K63); { dryRun: true } shows it first
  *   POST /api/admin/crowdpool/offers/:id/lot                  assign or clear its lot
  *   POST /api/admin/crowdpool/offers/:id/parts/:partId/agree  an agreed value, or an add-on's answer
  *   POST /api/admin/crowdpool/offers/:id/offer-place          a freed place to the next on the waitlist (R12)
@@ -44,9 +45,10 @@
  */
 import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
-import type { Pool } from "mysql2/promise";
+import type { Pool, PoolConnection } from "mysql2/promise";
 import {
   acceptAll,
+  minorDigits,
   APPRAISED_KINDS,
   canMove,
   cashPerOpenPlace,
@@ -64,6 +66,10 @@ import {
   unverifiedHolders,
   effectiveTargets,
   inTier,
+  isCalendarDay,
+  visibleText,
+  PART_WORKED_RULES,
+  type PartWorkedRule,
   LOT_ASSIGNMENTS,
   lotConflicts,
   needFill,
@@ -89,12 +95,13 @@ import {
   type ValueTable,
   TEST_MARK_VOTE_PATH,
 } from "../../shared/crowdpool";
-import { minorDigits } from "../../shared/crowdpool/digits";
 import type { Capability } from "../../shared/capabilities";
 import { emitCrowdpoolEvent, type CrowdpoolEvent } from "./crowdpoolEvents";
 import { ackWordsOf } from "./crowdpoolAck";
+import { offerBodyMark } from "./crowdpoolVillage";
 import type { CrowdpoolAdminCode } from "../../shared/crowdpoolRoutes";
 import { emailKeyOf } from "../../shared/comms/address";
+import { offerNamesPerson } from "../lib/crowdpoolOwnOffer";
 import {
   acknowledgementOf,
   addAgreementVersion,
@@ -118,6 +125,9 @@ import {
   replaceValueGuides,
   removeTestCampaign,
   setTestMark,
+  leftOf,
+  setPartWorked,
+  CampaignBusyError,
   CampaignGoneError,
   mergeCategoriesLocked,
   updateCampaignSettings,
@@ -150,9 +160,13 @@ import {
   type OfferRecord,
 } from "../repos/crowdpoolOffers";
 import { liveNoticeOfOffer, liveNoticesOfCampaign, noticesOfOffer, noticeView } from "../repos/crowdpoolNotices";
-import { underCampaignLock, type GoneRow } from "../repos/crowdpoolOffers";
-import { currentNotice, endNoticeAndTell, membersCanVote, namedOn, noticeAllows, noticeRoll, noticeWords, openOfferNotice, stopCovering, voteStillCounting, type NoticeVerdict, type NoticeWordsInput, type StopVoteDeps } from "../lib/crowdpoolNotice";
-import { firstNameOf, noticeRuleSentence, noticeTurnoutPct, type NoticeAct } from "../../shared/crowdpoolNotice";
+import { PressRefused, underCampaignLock, type GoneRow } from "../repos/crowdpoolOffers";
+import { leaveOn, leavingFacts, leavingPlan, outOfRange, setEndedAside, shownMark } from "../lib/crowdpoolLeaving";
+import type { MoneyInSeam } from "../lib/crowdpoolDelivery";
+import { scheduleOffer } from "../lib/crowdpoolSchedule";
+import { endNoticeAndTell, namedOn, noticeAllows, type NoticeVerdict, type StopVoteDeps } from "../lib/crowdpoolNotice";
+import type { NoticeAct } from "../../shared/crowdpoolNotice";
+import { registerNoticePanel } from "./crowdpoolNoticePanel";
 
 export { CROWDPOOL_ADMIN_CODES, type CrowdpoolAdminCode } from "../../shared/crowdpoolRoutes";
 
@@ -163,6 +177,8 @@ export const PUBLIC_FLOOR_MIN = 3;
 
 export interface CrowdpoolAdminDeps {
   getPool(): Pool;
+  /** K60 G3: money_in's refusal, in its own words, of cash in a currency (ECON's `cashCurrencyRefusal`); absent, none is said. */
+  cashRefusal?(currency: string): Promise<string | null>;
   guardCapability(req: Request, res: Response, cap: Capability): Promise<boolean>;
   /** The member behind the request, for the conflict rule and the record. Asked only after the gate passed. */
   authedUser(req: Request): Promise<any | null>;
@@ -173,6 +189,12 @@ export interface CrowdpoolAdminDeps {
   liveHoldersOf?(capability: string): Promise<string[]>;
   /** The village's IANA zone, which the room reads every date in (ROOM's gap 1). */
   timezone?(): string;
+  /** K65: a season's first day (YYYY-MM-DD) on the village's calendar, or null for one it does not hold. */
+  seasonStart?(seasonId: string): string | null;
+  /** K10: the address the presser's device proved at the entrance, for the one press here that posts to a ledger (K63). */
+  verifiedAddress?(req: Request): Promise<string | null>;
+  /** K66: money_in, asked what became of a record before a leaving is read. Absent or null: only what the morning's heal set aside is known. */
+  moneyIn?(): Pick<MoneyInSeam, "status"> | null;
   /** Lane FLOW's `endLotLease`, injected at composition: ends a lease and frees its units once (R19, ADV K-9). */
   endLotLease?(leaseId: string, endedBy: string): Promise<{ ok: boolean }>;
   /** A member's account, for the names the room shows beside each person (admin only). Absent: no account names. */
@@ -207,16 +229,6 @@ function rateOk(v: unknown): boolean {
   if (!intIn(f.numerator, 1, 1_000_000_000_000) || !intIn(f.denominator, 1, 1_000_000_000_000)) return false;
   return f.numerator <= f.denominator * 1_000_000;
 }
-/** K49: a figure in the campaign's currency, for the member notice's words. */
-const figureOf = (v: number, c: CampaignRecord): string => {
-  const currency = c.settings.currency;
-  const digits = minorDigits(currency);
-  try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v / 10 ** digits);
-  } catch {
-    return `${(v / 10 ** digits).toFixed(digits)} ${currency}`;
-  }
-};
 const intIn = (v: unknown, min: number, max: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 const twoPlaces = (v: unknown, min: number, max: number): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= min && v <= max && Math.abs(Math.round(v * 100) - v * 100) < 1e-9;
@@ -590,6 +602,8 @@ async function stewardOffer(pool: Pool, campaign: CampaignRecord, rec: OfferReco
     completedAt: rec.completedAt,
     acceptedAt: rec.acceptedAt,
     confirmedAt: rec.confirmedAt,
+    // K63: the last day, and what was counted of the role period that was running.
+    left: leftOf(campaign, rec.offer.id),
     agreement: rec.agreementTextId ? { id: rec.agreementTextId, hash: rec.agreementTextHash } : null,
     partLinks: rec.partLinks,
     showName: rec.showName,
@@ -603,6 +617,28 @@ async function stewardOffer(pool: Pool, campaign: CampaignRecord, rec: OfferReco
  * K50 finding 1 (c): accept all found its set changed under the lock, or (K52 point 1) its check refused it there; the
  * transaction rolls back and nothing is written.
  */
+/**
+ * K55 point 1: one mark for an offer as a steward's page shows it: its state, the lot it holds, what its person wrote
+ * (`offerBodyMark`), and each part's agreed value, proposed value and add-on answer. Opaque to the page, which sends it
+ * back as `basedOn` with a press on that offer; any of them moved since makes another mark (`OFFER_CHANGED`). K57 C6:
+ * also each part's counted value under the campaign's settings and guides (`offerValueVersion`), so a role's pay or a
+ * guide that moves the figure the page shows moves the mark.
+ */
+export function stewardMark(rec: Pick<OfferRecord, "offer" | "holders" | "partLinks">, campaign: Pick<CampaignRecord, "settings" | "table">): string {
+  const o = rec.offer;
+  const parts = o.parts.map((p) => [p.id, p.agreedValueMinor ?? null, rec.partLinks?.[p.id]?.pendingValueMinor ?? null, p.addOn ?? null]);
+  const lot = o.place.kind === "lot" ? o.place.assignedLotId ?? null : null;
+  const counted = offerValueVersion(o, campaign.settings, campaign.table);
+  return crypto.createHash("sha256").update(JSON.stringify([o.state, lot, offerBodyMark(rec), parts, counted])).digest("hex").slice(0, 32);
+}
+
+/** K53 point 5: an offer in accept all's set came to name the steward while the press waited; nothing was written. */
+class AcceptAllOwn extends Error {
+  constructor(readonly offers: OfferRecord[]) {
+    super("OWN_OFFER");
+  }
+}
+
 class AcceptAllStale extends Error {
   constructor(
     readonly extra: Record<string, unknown>,
@@ -611,6 +647,12 @@ class AcceptAllStale extends Error {
     super(code);
   }
 }
+
+/** K63 point 2: what a settings body says of an unfinished role period: undefined when it says nothing, null when it is no answer. */
+const partWorkedIn = (body: unknown): PartWorkedRule | undefined | null => {
+  const v = (body as { partWorked?: unknown } | null)?.partWorked;
+  return v === undefined ? undefined : (PART_WORKED_RULES as readonly unknown[]).includes(v) ? (v as PartWorkedRule) : null;
+};
 
 export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   const pool = () => deps.getPool();
@@ -647,7 +689,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       const u = deps.userById ? await deps.userById(id) : null;
       found.set(id, { name: u && typeof u.name === "string" ? u.name : null, email: u && typeof u.email === "string" ? u.email : null });
     }
-    const view = await stewardOffer(pool(), campaign, rec, deps.today(), stewardNamesOf(rec, (id) => found.get(id) ?? null));
+    // K55 point 1: the board, the one offer and every press's answer carry the offer's mark.
+    const view = { ...(await stewardOffer(pool(), campaign, rec, deps.today(), stewardNamesOf(rec, (id) => found.get(id) ?? null))), mark: stewardMark(rec, campaign) };
     // K49, ROOM's gap 8: the offer's member notices, newest first; `notice` is the one running or passed, else the newest.
     const now = deps.now();
     const notices = (await noticesOfOffer(pool(), rec.offer.id, 10)).map((n) => noticeView(n, now));
@@ -655,16 +698,18 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     return { ...view, notice, notices };
   };
   const actorId = async (req: Request): Promise<string | null> => (await actorOf(req))?.id ?? null;
+  /** `emailKey` is the account's own address, `emailKeys` every one they hold. */
+  type Steward = { id: string; emailKey: string | null; emailKeys: readonly string[] };
   /**
    * The person pressing, by account and by EVERY address they hold (K6, K10; K49 point 12, the review's M3): the
    * account's own and the one their device proved at the entrance, both, never one in place of the other.
    */
-  const actorOf = async (req: Request): Promise<{ id: string; emailKeys: string[] } | null> => {
+  const actorOf = async (req: Request): Promise<Steward | null> => {
     const u = await deps.authedUser(req);
     if (!u?.id) return null;
     const proved = deps.verifiedAddress ? await deps.verifiedAddress(req).catch(() => null) : null;
     const keys = [typeof u.email === "string" && u.email ? emailKeyOf(u.email) : null, typeof proved === "string" && proved ? emailKeyOf(proved) : null];
-    return { id: String(u.id), emailKeys: keys.filter((k): k is string => typeof k === "string" && k !== "") };
+    return { id: String(u.id), emailKey: keys[0], emailKeys: keys.filter((k): k is string => typeof k === "string" && k !== "") };
   };
   async function campaignOf(req: Request, res: Response, key = "id"): Promise<CampaignRecord | null> {
     const c = await campaignById(pool(), String(req.params[key] ?? req.body?.campaignId ?? ""));
@@ -678,7 +723,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
    * its write goes ahead only on a passed member notice that covers it (K49, `stewardPress`). Every other route refuses
    * them here, as before.
    */
-  async function offerOf(req: Request, res: Response, opts: { ownAllowed?: boolean; notice?: boolean } = {}): Promise<{ rec: OfferRecord; campaign: CampaignRecord; actor: string | null; own: boolean } | null> {
+  async function offerOf(req: Request, res: Response, opts: { ownAllowed?: (rec: OfferRecord) => boolean; notice?: boolean } = {}): Promise<Owned | null> {
     const rec = await offerById(pool(), String(req.params.id ?? ""));
     if (!rec || rec.offer.state === "draft") {
       no(res, 404, "NO_OFFER");
@@ -691,24 +736,42 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     }
     const who = await actorOf(req);
     const actor = who?.id ?? null;
-    if (!opts.ownAllowed && who !== null && isMine(rec, who)) {
+    if (!opts.ownAllowed?.(rec) && who !== null && isMine(rec, who)) {
       if (!opts.notice || (await otherHolders([rec], who.id)).length > 0) {
         await ownOfferRefusal(res, [rec], who.id);
         return null;
       }
-      return { rec, campaign, actor, own: true };
+      return { rec, campaign, actor, who, own: true };
     }
-    return { rec, campaign, actor, own: false };
+    return { rec, campaign, actor, who, own: false };
   }
 
-  type Owned = { rec: OfferRecord; campaign: CampaignRecord; actor: string | null; own: boolean };
+  /** K55 point 2: `basedOn` is the offer's mark as the steward's page showed it (`stewardMark`); absent, the press works as before. */
+  /**
+   * K56 point 7, K57 C2: `ownAllowed`, whether a steward may make this press on their own offer as it stands (clearing a lot
+   * while it is submitted or waitlisted, which gives nobody anything), judged before the lock and inside it.
+   */
+  /** `own`: the offer names the steward and nobody else can answer it, so the press waits for a member notice (K49). */
+  type Owned = { rec: OfferRecord; campaign: CampaignRecord; actor: string | null; who: Steward | null; own: boolean; basedOn?: string | null; ownAllowed?: (rec: OfferRecord) => boolean };
+  /** K55 point 2: the mark a press names, from its body: none, one, or a bad body (answered here, `false`). */
+  const basedOnOf = (res: Response, body: unknown): string | null | false => {
+    const v = (body as { basedOn?: unknown } | null)?.basedOn;
+    if (v === undefined || v === null) return null;
+    if (typeof v === "string" && /^[0-9a-f]{32}$/.test(v)) return v;
+    no(res, 400, "BAD_BODY", { field: "basedOn" });
+    return false;
+  };
+  /** K55 point 2: the offer moved since the steward's page showed it; nothing was written, and the page reads it again. */
+  const changedSince: Refusal = { status: 409, code: "OFFER_CHANGED", extra: { field: "basedOn" } };
+  type Locked<V> = { ok: true; value: V } | { ok: false; gone: GoneRow };
+  /** K53 point 1: the lot an offer holds, or none. */
+  const heldLotOf = (r: OfferRecord): string | null => (r.offer.place.kind === "lot" ? r.offer.place.assignedLotId ?? null : null);
   /**
    * K49 point 3: an act on an offer that names the steward, with nobody else to answer it, goes ahead only on a passed
    * member notice that covers it, checked under the campaign lock in the transaction that writes, on the offer and the
    * campaign as they stand under that lock (an edit between the read and the write is seen: the review's L1). There is
    * no claim to put back: a passed notice covers its acts until it expires.
    */
-  type OwnLocked<V> = { ok: true; value: V } | { ok: false; gone: GoneRow };
   type NoticeWait = { notice: NoticeVerdict & { ok: false } };
   /** K52 point 1: what a check judges: the campaign, the offer, and its rivals (the offer among them as read with them). */
   type PressView = { campaign: CampaignRecord; rec: OfferRecord; offers: OfferRecord[] };
@@ -727,16 +790,27 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     check: (v: PressView) => Checked<P>,
     act: (plan: P) => NoticeAct,
     write: (conn: import("../repos/crowdpool").Db, plan: P, v: PressView) => Promise<T>,
-  ): Promise<OwnLocked<{ refused: Refusal } | NoticeWait | { done: T }>> {
+  ): Promise<Locked<{ refused: Refusal } | { own: OfferRecord } | NoticeWait | { done: T }>> {
+    // K55 point 2: a press that names the offer as its page showed it is held to that, before the lock and inside it.
+    const basedOn = o.basedOn ?? null;
+    if (basedOn !== null && stewardMark(o.rec, o.campaign) !== basedOn) return { ok: true, value: { refused: changedSince } };
     const before = check({ campaign: o.campaign, rec: o.rec, offers: await offersOfCampaign(pool(), o.campaign.id, { withDrafts: false }) });
     if (!before.ok) return { ok: true, value: { refused: before.refusal } };
     return underCampaignLock(
       pool(),
       o.campaign.id,
       o.rec.offer.id,
-      async (conn): Promise<{ refused: Refusal } | NoticeWait | { done: T }> => {
+      async (conn): Promise<{ refused: Refusal } | { own: OfferRecord } | NoticeWait | { done: T }> => {
         const campaign = (await campaignById(conn, o.campaign.id))!;
         const rec = (await offerById(conn, o.rec.offer.id))!;
+        // K53 point 5 (the review's N8): whose offer it is, judged again here; one that came to name the steward is theirs.
+        // One that named them already, with nobody else to answer it, waits for its member notice below (K49 point 3).
+        if (!o.own && !o.ownAllowed?.(rec) && o.who !== null && isMine(rec, o.who)) return { own: rec };
+        if (basedOn !== null && stewardMark(rec, campaign) !== basedOn) return { refused: changedSince };
+        // K53 point 1 (N1): the press is held to what its steward read. Another state, or another lot held, writes nothing.
+        if (rec.offer.state !== o.rec.offer.state || heldLotOf(rec) !== heldLotOf(o.rec)) {
+          return { refused: { status: 409, code: "NOT_A_MOVE", extra: { code: "NOT_A_MOVE", from: rec.offer.state } } };
+        }
         const offers = (await offersOfCampaign(conn, o.campaign.id, { withDrafts: false })).map((x) => (x.offer.id === rec.offer.id ? rec : x));
         const view = { campaign, rec, offers };
         const inside = check(view);
@@ -750,6 +824,11 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       { exclusive: true },
     );
   }
+  /** The review's finding 11: an offer that ended, by anybody's press, takes its notice's permission back; the roll hears it once. */
+  const endNoticeOf = async (offerId: string): Promise<void> => {
+    const live = await liveNoticeOfOffer(pool(), offerId);
+    if (live) await endNoticeAndTell(pool(), deps.noticeVote, live, "offer-ended", deps.now());
+  };
   /** What a waiting press answers: information, and the way to the panel when no notice runs (K49 point 1). */
   const noticeRefusal = (res: Response, o: Owned, v: NoticeVerdict & { ok: false }) =>
     no(res, 409, v.code, { offers: [o.rec.offer.id], notice: v.notice ? noticeView(v.notice, deps.now()) : null });
@@ -759,14 +838,9 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
    * maker matched by the verified address the offer was made with. A household member named only by a typed
    * name, with no account, cannot be matched by anything the server holds.
    */
-  const isMine = (rec: OfferRecord, who: { id: string; emailKeys: readonly string[] }) => {
-    // K26: the person, not the spelling (the contract's personKeyOf). steward+cp@ is the steward, and so is a full-width at sign.
-    const named = namedOn(rec);
-    return named.userIds.has(who.id) || who.emailKeys.some((k) => {
-      const me = personKeyOf(k);
-      return me !== null && named.emailKeys.has(me);
-    });
-  };
+  // K26: the person, not the spelling. The rule is `offerNamesPerson` (server/lib/crowdpoolOwnOffer.ts), which the notice of a
+  // sent offer reads too; asked here for EVERY address the steward holds (K49 point 12).
+  const isMine = (rec: OfferRecord, who: Steward) => [who.emailKey, ...who.emailKeys].some((emailKey) => offerNamesPerson(rec, { id: who.id, emailKey }));
 
   /** K16: the holders still unconfirmed. While any is, the offer is not shortlisted, valued, placed or accepted. */
   const unverified = (rec: OfferRecord) => unverifiedHolders(rec.offer);
@@ -804,6 +878,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     return r !== null;
   };
   const lotRefusalOf = (code: CrowdpoolAdminCode): Refusal => ({ status: code === "BAD_BODY" ? 400 : 409, code, extra: { field: "lotId" } });
+  /** K53 point 4: the lot an offer already holds, refused: gone or of another category, it asks for a lot to be chosen. */
+  const heldLotRefusal = (code: CrowdpoolAdminCode): Refusal => lotRefusalOf(code === "BAD_BODY" ? "LOT_UNASSIGNED" : code);
 
   /** R19, ADV K-9: an offer that ends, or whose lot moves, frees every lease it holds, exactly once. */
   async function endLeases(offerId: string, endedBy: string, keepLotId: string | null = null): Promise<void> {
@@ -831,7 +907,14 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
    * offer's (`underCampaignLock`), so a TEST campaign's removal racing it leaves no stray event: the write lands wholly
    * before the removal (and is removed with the rest), or finds the campaign or the offer gone and writes nothing.
    */
-  const gone = (res: Response, what: GoneRow) => no(res, 404, what === "campaign" ? "CAMPAIGN_GONE" : "OFFER_GONE");
+  const gone = (res: Response, what: GoneRow) =>
+    // K53 point 7: a lock not granted within 5 s is busy, and nothing was written. (A steward's press refuses inside
+    // `stewardPress` and never throws `PressRefused`; one that did is answered as it says.)
+    what instanceof PressRefused
+      ? no(res, what.refusal.status, what.refusal.code as CrowdpoolAdminCode, what.refusal.extra)
+      : what === "busy"
+        ? no(res, 503, "BUSY")
+        : no(res, 404, what === "campaign" ? "CAMPAIGN_GONE" : "OFFER_GONE");
   /** K48: the steward's view after a write, read once it committed; an offer removed in between answers 404 with what is gone, never a 500. */
   const viewAfter = async (res: Response, campaign: CampaignRecord, offerId: string, extra: Record<string, unknown> = {}, status = 200): Promise<void> => {
     const fresh = await offerById(pool(), offerId);
@@ -860,6 +943,11 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     } catch (err) {
       if (err instanceof CampaignGoneError) {
         gone(res, "campaign");
+        return { ok: false };
+      }
+      // K53 point 7: the campaign row was not granted within 5 s; nothing was written.
+      if (err instanceof CampaignBusyError) {
+        gone(res, "busy");
         return { ok: false };
       }
       throw err;
@@ -901,6 +989,13 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   const heldLots = (offers: readonly OfferRecord[], except: string) =>
     new Set(offers.filter((o) => o.offer.id !== except && o.offer.place.kind === "lot" && o.offer.place.assignedLotId && inTier(o.offer.state, "shortlisted")).map((o) => (o.offer.place as { assignedLotId: string }).assignedLotId));
 
+  /**
+   * K53 point 3 (the review's N4): the lots the table keeps, every one an offer holds while it is live (submitted and
+   * waitlisted too) or held in the shortlisted tier. Who may be GIVEN a lot is `heldLots`, unchanged.
+   */
+  const keptLots = (offers: readonly OfferRecord[]) =>
+    new Set(offers.filter((o) => o.offer.place.kind === "lot" && o.offer.place.assignedLotId && (o.offer.state === "submitted" || o.offer.state === "waitlisted" || inTier(o.offer.state, "shortlisted"))).map((o) => (o.offer.place as { assignedLotId: string }).assignedLotId));
+
   /** Whether `lotId` may be given to this offer: a confirmed lot of its category nobody in the shortlisted tier holds. */
   function lotRefusal(campaign: CampaignRecord, rec: OfferRecord, offers: readonly OfferRecord[], lotId: string): CrowdpoolAdminCode | null {
     if (rec.offer.place.kind !== "lot") return "BAD_BODY";
@@ -922,10 +1017,21 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!(await guardCapability(req, res, MANAGE))) return;
     const read = readCampaignBody(req.body, "draft", false);
     if (!read.ok) return no(res, 400, "BAD_BODY", { field: read.field });
+    const partWorked = partWorkedIn(req.body);
+    if (partWorked === null) return no(res, 400, "BAD_BODY", { field: "partWorked" });
     if (await slugTaken(pool(), read.write.slug)) return no(res, 409, "SLUG_TAKEN");
-    const id = await insertCampaign(pool(), read.write, await actorId(req), deps.now());
+    const by = await actorId(req);
+    let id: string;
+    try {
+      id = await insertCampaign(pool(), read.write, by, deps.now());
+    } catch (err) {
+      // K53 point 6 (the review's N10): a campaign made meanwhile under the same slug: the unique index answers.
+      if ((err as { code?: unknown } | null)?.code === "ER_DUP_ENTRY") return no(res, 409, "SLUG_TAKEN");
+      throw err;
+    }
     // K46: a new campaign holds no offer, so the mark is set as asked.
     if (req.body?.test === true) await setTestMark(pool(), id, true, await actorId(req), deps.now());
+    if (partWorked !== undefined && !(await campaignWrite(res, () => withCampaignWrite(pool(), id, (conn) => setPartWorked(conn, id, partWorked)))).ok) return;
     const c = await readBack(res, id);
     if (!c) return;
     res.status(201).json({ campaign: c, problems: settingsProblems(c.settings) });
@@ -947,6 +1053,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       timeZone: deps.timezone?.() ?? null,
       today: deps.today(),
       ackVersion: ackWordsOf(c).version,
+      // K60 G3: money_in's own words when it takes no cash in this currency, said while the campaign is set up.
+      cashRefusal: deps.cashRefusal && /^[A-Z]{3}$/.test(c.settings.currency) ? await deps.cashRefusal(c.settings.currency) : null,
     });
   });
 
@@ -958,18 +1066,45 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!c) return;
     const read = readCampaignBody(req.body, c.status, c.shared);
     if (!read.ok) return no(res, 400, "BAD_BODY", { field: read.field });
+    const partWorked = partWorkedIn(req.body);
+    if (partWorked === null) return no(res, 400, "BAD_BODY", { field: "partWorked" });
     if (await slugTaken(pool(), read.write.slug, c.id)) return no(res, 409, "SLUG_TAKEN");
-    /** Whether the save changes what an offer already sent was made against (mode, currency): before the lock, and inside. */
-    const lockedBy = async (db: import("../repos/crowdpool").Db): Promise<boolean> => {
-      const now = await campaignById(db, c.id);
+    /**
+     * What the save may not change, before the lock and again inside it: how it runs once an offer is sent, and (K56 point
+     * 1, A1) the currency once the campaign has opened. Only a draft campaign, which holds no offer, changes its currency,
+     * so no figure is ever read in another one and no stranger's draft decides it.
+     */
+    const lockedBy = async (db: import("../repos/crowdpool").Db): Promise<Refusal | null> => {
+      const now = (await campaignById(db, c.id)) ?? c;
+      const to = read.write.settings.currency;
+      if (to !== now.settings.currency) {
+        if (now.status !== "draft") return { status: 409, code: "CURRENCY_SETTLED", extra: {} };
+        // K57 C3: a currency with another number of decimals would read every amount already stored at another scale.
+        if (minorDigits(to) !== minorDigits(now.settings.currency)) {
+          const held = [
+            now.settings.categories.length > 0 ? "categories" : null,
+            now.settings.lots.some((l) => l.minimumMinor !== null) ? "lots" : null,
+            Object.keys(now.table.guides).length > 0 ? "guides" : null,
+            (await needsOf(db, c.id)).some((n) => n.kind === "cash") ? "needs" : null,
+          ].filter((x): x is string => x !== null);
+          if (held.length > 0) return { status: 409, code: "CURRENCY_AMOUNTS_HELD", extra: { held } };
+        }
+      }
+      // K63 point 2: settled when the campaign opens, as its currency is: the person reads it before they confirm.
+      if (partWorked !== undefined && now.status !== "draft" && partWorked !== (now.settings.partWorked ?? "kept")) return { status: 409, code: "PART_WORKED_SETTLED", extra: {} };
       const sent = (await offersOfCampaign(db, c.id, { withDrafts: false })).length > 0;
-      return sent && (read.write.settings.mode !== (now ?? c).settings.mode || read.write.settings.currency !== (now ?? c).settings.currency);
+      return sent && read.write.settings.mode !== now.settings.mode ? { status: 409, code: "SETTINGS_LOCKED", extra: {} } : null;
     };
-    if (await lockedBy(pool())) return no(res, 409, "SETTINGS_LOCKED");
+    const early = await lockedBy(pool());
+    if (early) return refuse(res, early);
     // K46: the TEST mark changes only while the campaign holds no offer, under its row's lock; first, so a refusal writes nothing.
     if (req.body?.test !== undefined) {
       if (typeof req.body.test !== "boolean") return no(res, 400, "BAD_BODY", { field: "test" });
-      const marked = testMarkRefusal(await setTestMark(pool(), c.id, req.body.test, await actorId(req), deps.now()));
+      // K53 point 7: a lock not granted within 5 s is busy.
+      const by = await actorId(req);
+      const setMark = await campaignWrite(res, () => setTestMark(pool(), c.id, req.body.test, by, deps.now()));
+      if (!setMark.ok) return;
+      const marked = testMarkRefusal(setMark.value);
       if (marked === "NO_CAMPAIGN") return gone(res, "campaign");
       if (marked) return no(res, 409, marked, marked === "TEST_MARK_LOCKED" ? { votePath: { ...TEST_MARK_VOTE_PATH } } : {});
     }
@@ -977,13 +1112,22 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     // check runs again under the campaign row's exclusive lock.
     const saved = await campaignWrite(res, () =>
       withCampaignWrite(pool(), c.id, async (conn) => {
-        if (await lockedBy(conn)) return false;
-        await updateCampaignSettings(conn, c.id, read.write, deps.now());
-        return true;
+        const locked = await lockedBy(conn);
+        if (locked) return locked;
+        try {
+          await updateCampaignSettings(conn, c.id, read.write, deps.now());
+          if (partWorked !== undefined) await setPartWorked(conn, c.id, partWorked);
+        } catch (err) {
+          // K53 point 6 (N10): a slug another campaign took meanwhile, by the unique index's own answer.
+          if ((err as { code?: unknown } | null)?.code === "ER_DUP_ENTRY") return "slug" as const;
+          throw err;
+        }
+        return "saved" as const;
       }),
     );
     if (!saved.ok) return;
-    if (!saved.value) return no(res, 409, "SETTINGS_LOCKED");
+    if (saved.value === "slug") return no(res, 409, "SLUG_TAKEN");
+    if (saved.value !== "saved") return refuse(res, saved.value);
     // K52 point 4: a removal after the write answers as gone, never a 500 on the missing row.
     const back = await readBack(res, c.id);
     if (!back) return;
@@ -1033,8 +1177,17 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       const clash = lots.find((l) => now.settings.lots.some((x) => x.id === l.id && x.source !== "hand"));
       if (clash) return refused({ status: 400, code: "BAD_BODY", extra: { field: "lots", lot: clash.id } });
       const kept = new Set([...lots.map((l) => l.id), ...now.settings.lots.filter((l) => l.source !== "hand").map((l) => l.id)]);
-      const dropped = Array.from(heldLots(await offersOfCampaign(db, c.id, { withDrafts: false }), "")).filter((id) => !kept.has(id));
+      const offersNow = await offersOfCampaign(db, c.id, { withDrafts: false });
+      const dropped = Array.from(keptLots(offersNow)).filter((id) => !kept.has(id));
       if (dropped.length > 0) return refused({ status: 409, code: "LOT_HELD", extra: { lots: dropped } });
+      // K56 point 4 (A4): nor is a lot an offer holds moved to a category the offer is not in, an accepted offer's included.
+      const moved = offersNow.flatMap((o) => {
+        if (o.offer.place.kind !== "lot" || !o.offer.place.assignedLotId || keptLots([o]).size === 0) return [];
+        const held = o.offer.place.assignedLotId;
+        const typed = lots.find((l) => l.id === held);
+        return typed && typed.categoryId !== o.offer.place.categoryId ? [held] : [];
+      });
+      if (moved.length > 0) return refused({ status: 409, code: "LOT_HELD", extra: { lots: moved } });
       const described = (k: LotCategory): LotCategory => {
         if (!keepsDescription.has(k.id)) return k;
         const has = now.settings.categories.find((x) => x.id === k.id)?.description;
@@ -1122,15 +1275,31 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const c = await campaignOf(req, res);
     if (!c) return;
     const to = req.body?.to as CampaignRowStatus;
-    const allowed: Record<CampaignRowStatus, CampaignRowStatus[]> = { draft: ["open"], open: ["closed"], accepting: ["closed"], closed: ["open"] };
+    // A campaign that has accepted may take offers again in one press: it was already two (close, then open), and the
+    // same opening checks run on it below.
+    const allowed: Record<CampaignRowStatus, CampaignRowStatus[]> = { draft: ["open"], open: ["closed"], accepting: ["open", "closed"], closed: ["open"] };
     if (!(CAMPAIGN_STATUSES as readonly string[]).includes(to) || !allowed[c.status].includes(to)) return no(res, 409, "NOT_A_MOVE", { from: c.status, to });
-    if (to === "open") {
-      // R33: offers open only once the village's approvals are on record.
-      if (!c.settings.approvals) return no(res, 409, "APPROVALS_MISSING");
-      const problems = settingsProblems(c.settings);
-      if (problems.length > 0) return no(res, 409, "SETTINGS_INCOMPLETE", { problems });
-    }
-    if (!(await moveCampaignStatus(pool(), c.id, c.status, to, deps.now()))) return (await readBack(res, c.id)) ? no(res, 409, "NOTHING_CHANGED") : undefined;
+    /** R33: offers open only once the village's approvals are on record and every setting is whole. */
+    const openingRefusal = (k: CampaignRecord): Refusal | null => {
+      if (to !== "open") return null;
+      if (!k.settings.approvals) return { status: 409, code: "APPROVALS_MISSING", extra: {} };
+      const problems = settingsProblems(k.settings);
+      return problems.length > 0 ? { status: 409, code: "SETTINGS_INCOMPLETE", extra: { problems } } : null;
+    };
+    const early = openingRefusal(c);
+    if (early) return refuse(res, early);
+    // K56 point 6 (A6): through `withCampaignWrite`: the campaign row exclusively, 5 s at most, a lost race asked again.
+    // K57 C4: opening's whole check again on the campaign as it stands under that lock.
+    const moved = await campaignWrite(res, () =>
+      withCampaignWrite(pool(), c.id, async (conn) => {
+        const k = await campaignById(conn, c.id);
+        const inside = k ? openingRefusal(k) : null;
+        return inside ?? moveCampaignStatus(conn, c.id, c.status, to, deps.now());
+      }),
+    );
+    if (!moved.ok) return;
+    if (typeof moved.value === "object") return refuse(res, moved.value);
+    if (!moved.value) return no(res, 409, "NOTHING_CHANGED");
     if (to === "open" && c.status === "draft") await emitCrowdpoolEvent({ kind: "campaign-opened", campaignId: c.id });
     // K49 (the review's L2): a campaign that closes ends its member notices, and the system closes their votes.
     if (to === "closed") for (const n of await liveNoticesOfCampaign(pool(), c.id)) await endNoticeAndTell(pool(), deps.noticeVote, n, "offer-ended", deps.now());
@@ -1173,7 +1342,10 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!c) return;
     if (typeof req.body?.shared !== "boolean") return no(res, 400, "BAD_BODY", { field: "shared" });
     // K46 (d): a TEST campaign is never shared to the hub, judged under the campaign row's lock.
-    const shared = await shareCampaignIf(pool(), c.id, req.body.shared, deps.now());
+    // K53 point 7: a lock not granted within 5 s is busy.
+    const share = await campaignWrite(res, () => shareCampaignIf(pool(), c.id, req.body.shared, deps.now()));
+    if (!share.ok) return;
+    const shared = share.value;
     if (shared === "test") return no(res, 409, "TEST_NOT_SHARED");
     if (shared === "no-campaign") return gone(res, "campaign");
     const back = await readBack(res, c.id);
@@ -1218,146 +1390,30 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
 
   app.get("/api/admin/crowdpool/offers/:id", async (req, res) => {
     if (!(await guardCapability(req, res, MANAGE))) return;
-    const o = await offerOf(req, res, { ownAllowed: true });
+    const o = await offerOf(req, res, { ownAllowed: () => true });
     if (!o) return;
     res.json({ ...(await stewardView(o.campaign, o.rec)), acknowledgements: await acknowledgementsOf(o.campaign, o.rec), log: await offerEvents(pool(), o.rec.offer.id) });
   });
 
-  /**
-   * K49 point 1: the room's one panel for an offer that names the steward, with nobody else to answer it. It reads what
-   * members will read, word for word, and its one button opens the notice: the steward's consent to show those figures.
-   * The figures are the offer's as sent; the people are counted, never named; the steward is named by their first name.
-   */
-  const noticeWordsFor = async (campaign: CampaignRecord, rec: OfferRecord, by: string, lotId: string | null): Promise<{ input: NoticeWordsInput; rollSize: number | null; turnoutPct: number | null }> => {
-    const u = deps.userById ? await deps.userById(by) : null;
-    const byKind = new Map<string, number>();
-    let total = 0;
-    for (const p of rec.offer.parts) {
-      if (p.addOn) continue;
-      // K51 point 3: the most the steward may agree, the person's own figure (`agreedValueCeiling`), never an agreed one
-      // below it. Cash counts at face. A part only another holder's second key can value shows what it holds now.
-      const ceiling = p.kind === "cash" ? null : agreedValueCeiling(p, campaign.settings);
-      const v = ceiling && !ceiling.needsSecondKey && ceiling.ceilingMinor !== null ? ceiling.ceilingMinor : partValue(p, campaign.settings, campaign.table).valueMinor;
-      if (v === null) continue;
-      total += v;
-      byKind.set(p.kind, (byKind.get(p.kind) ?? 0) + v);
-    }
-    const lot = lotId ? campaign.settings.lots.find((l) => l.id === lotId) ?? null : null;
-    const minimum = lot ? (lot.minimumMinor ?? campaign.settings.categories.find((c) => c.id === lot.categoryId)?.minimumMinor ?? null) : null;
-    const vote = deps.noticeVote && membersCanVote(deps.noticeVote.governanceLifecycle()) ? await noticeRoll(pool(), deps.noticeVote, rec) : null;
-    return {
-      input: {
-        campaignTitle: campaign.title,
-        stewardFirst: firstNameOf(u && typeof u.name === "string" ? u.name : null),
-        people: Math.max(1, rec.holders.length),
-        totalWords: figureOf(total, campaign),
-        kindWords: Array.from(byKind.entries()).map(([kind, v]) => `${kind} ${figureOf(v, campaign)}`),
-        lot: lot ? { id: lot.id, label: lot.label, minimumWords: minimum !== null ? figureOf(minimum, campaign) : null } : null,
-        ruleSentence: vote ? noticeRuleSentence(vote.countedSize, vote.turnoutPct) : "",
-      },
-      rollSize: vote ? vote.countedSize : null,
-      turnoutPct: vote ? vote.turnoutPct : null,
-    };
-  };
-  /**
-   * The lots a notice may name: the offer's own choices that it may be given now (`lotRefusal`), its assigned one first.
-   * K51 point 5: judged on the values the person stated, as the notice would let the steward agree them, so an offer of
-   * goods, or of a role with a proposed figure, whose lot needs those values agreed can still open one.
-   */
-  const noticeLotsOf = async (campaign: CampaignRecord, rec: OfferRecord): Promise<string[]> => {
-    if (rec.offer.place.kind !== "lot") return [];
-    const offers = await offersOfCampaign(pool(), campaign.id, { withDrafts: false });
-    const asked = [rec.offer.place.assignedLotId, ...rec.offer.place.preferredLotIds].filter((id): id is string => typeof id === "string");
-    const stated: OfferRecord = { ...rec, offer: { ...rec.offer, parts: rec.offer.parts.map((p) => atStatedValue(p, campaign)) } };
-    return Array.from(new Set(asked)).filter((id) => lotRefusal(campaign, stated, offers, id) === null);
-  };
-  /** A part valued at what its person stated, as a passed notice would let the steward agree it (a part it cannot value stays as it is). */
-  const atStatedValue = (p: OfferPart, campaign: CampaignRecord): OfferPart => {
-    if (p.kind === "cash" || p.addOn) return p;
-    const ceiling = agreedValueCeiling(p, campaign.settings);
-    return ceiling.needsSecondKey || ceiling.ceilingMinor === null ? p : { ...p, agreedValueMinor: ceiling.ceilingMinor };
-  };
-  /** K51 point 5: why the panel can open no notice, said in place of a dead button. */
-  type NoticeBlock = "STOPPED" | "VOTE_STILL_COUNTS" | "NO_LOT_IN_REACH" | "NOBODY_CAN_VOTE";
-  const wordsHashOf = (w: { title: string; doc: string }) => crypto.createHash("sha256").update(`${w.title}\n${w.doc}`, "utf8").digest("hex").slice(0, 32);
-
-  app.get("/api/admin/crowdpool/offers/:id/notice", async (req, res) => {
-    if (!(await guardCapability(req, res, MANAGE))) return;
-    const o = await offerOf(req, res, { notice: true });
-    if (!o) return;
-    if (!o.own) return res.json({ needed: false });
-    // K51 point 5: as it stands now, so a notice past its 30 days reads as gone and the button works at once.
-    const live = await currentNotice(pool(), o.rec.offer.id, deps.now());
-    const lots = await noticeLotsOf(o.campaign, o.rec);
-    const asked = typeof req.query?.lotId === "string" ? String(req.query.lotId) : null;
-    const lotId = o.rec.offer.place.kind === "lot" ? (asked && lots.includes(asked) ? asked : lots[0] ?? null) : null;
-    const w = await noticeWordsFor(o.campaign, o.rec, o.actor ?? "steward", lotId);
-    const words = noticeWords(w.input);
-    const by = o.actor ?? "steward";
-    const blocked: NoticeBlock | null = live
-      ? null
-      : (await stopCovering(pool(), o.campaign.id, o.rec, by))
-        ? "STOPPED"
-        : (await voteStillCounting(pool(), o.campaign.id, o.rec.offer.id, by))
-          ? "VOTE_STILL_COUNTS"
-          : o.rec.offer.place.kind === "lot" && lotId === null
-            ? "NO_LOT_IN_REACH"
-            : o.campaign.test !== true && !(w.rollSize !== null && w.rollSize > 0)
-              ? "NOBODY_CAN_VOTE"
-              : null;
-    res.json({
-      needed: true,
-      notice: live ? noticeView(live, deps.now()) : null,
-      lots: lots.map((id) => ({ id, label: o.campaign.settings.lots.find((l) => l.id === id)?.label ?? id })),
-      lotId,
-      words,
-      wordsHash: wordsHashOf(words),
-      rule: { rollSize: w.rollSize, turnoutPct: w.turnoutPct },
-      canOpen: !live && blocked === null,
-      // K51 point 5: why no notice can open, said in place of a dead button.
-      blocked,
-    });
-  });
-
-  app.post("/api/admin/crowdpool/offers/:id/notice", async (req, res) => {
-    if (!(await guardCapability(req, res, MANAGE))) return;
-    const o = await offerOf(req, res, { notice: true });
-    if (!o) return;
-    if (!o.own) return no(res, 409, "NOTICE_NOT_NEEDED");
-    if (!["submitted", "shortlisted", "waitlisted"].includes(o.rec.offer.state)) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE", from: o.rec.offer.state });
-    let lotId: string | null = null;
-    if (o.rec.offer.place.kind === "lot") {
-      if (typeof req.body?.lotId !== "string") return no(res, 400, "BAD_BODY", { field: "lotId" });
-      if (!(await noticeLotsOf(o.campaign, o.rec)).includes(req.body.lotId)) return no(res, 409, "LOT_OUT_OF_REACH", { field: "lotId" });
-      lotId = req.body.lotId;
-    } else if (req.body?.lotId !== undefined && req.body?.lotId !== null) return no(res, 400, "BAD_BODY", { field: "lotId" });
-    const w = await noticeWordsFor(o.campaign, o.rec, o.actor ?? "steward", lotId);
-    const words = noticeWords(w.input);
-    // The steward consents to exactly the words they read: words that changed since are shown again, and nothing opens.
-    if (req.body?.wordsHash !== wordsHashOf(words)) return no(res, 409, "NOTICE_WORDS_CHANGED", { words, wordsHash: wordsHashOf(words) });
-    const opened = await openOfferNotice({ pool: pool(), now: deps.now, stopVote: deps.noticeVote }, { campaign: o.campaign, rec: o.rec, by: o.actor ?? "steward", lotId, words: w.input });
-    if (!opened.ok) {
-      if (opened.code === "GONE") return gone(res, opened.gone);
-      if (opened.code === "NOTICE_RUNNING") return no(res, 409, "NOTICE_RUNNING", { notice: noticeView(opened.notice, deps.now()) });
-      // K52 point 5: the notice ended while members were being told; nothing goes ahead on it, and its vote counts.
-      if (opened.code === "NOTICE_ENDED") return no(res, 409, "NOTICE_ENDED", { notice: noticeView(opened.notice, deps.now()) });
-      // K50 finding 4: the offer or its campaign changed between the words' read and the write; the words are read again.
-      if (opened.code === "NOTICE_WORDS_CHANGED") return no(res, 409, "NOTICE_WORDS_CHANGED", { words: null, wordsHash: null });
-      return opened.code === "NOTICE_STOPPED" ? no(res, 409, "NOTICE_STOPPED", { notice: noticeView(opened.notice, deps.now()) }) : no(res, 409, "NOTICE_UNAVAILABLE", { why: opened.why });
-    }
-    res.json({ opened: opened.opened, notice: noticeView(opened.notice, deps.now()) });
-  });
+  // K49 point 1: the room's one panel for an offer that names the steward: ./crowdpoolNoticePanel.ts.
+  registerNoticePanel(app, { deps, no, gone, offerOf: (req, res) => offerOf(req, res, { notice: true }), lotRefusal });
 
   // A steward's answer. `canMove` decides who may press it and whether it needs a reason. A move to
   // `accepted` goes only through accept all or a place offered in waitlist order.
   app.post("/api/admin/crowdpool/offers/:id/move", async (req, res) => {
     if (!(await guardCapability(req, res, MANAGE))) return;
-    const o = await offerOf(req, res, { notice: true });
-    if (!o) return;
+    const own = await offerOf(req, res, { notice: true });
+    if (!own) return;
+    // K55 point 2: the offer's mark as the page showed it.
+    const basedOn = basedOnOf(res, req.body);
+    if (basedOn === false) return;
+    const o: Owned = { ...own, basedOn };
     const { rec, campaign } = o;
     const to = req.body?.to as OfferState;
     if (!(OFFER_STATES as readonly string[]).includes(to)) return no(res, 400, "BAD_BODY", { field: "to" });
     if (to === "accepted") return no(res, 409, "ACCEPT_THROUGH_ACCEPT_ALL");
+    // K63 point 5: a confirmed co-founder leaves through the one door that counts the part they worked.
+    if (to === "withdrawn") return no(res, 409, "WITHDRAW_THROUGH_LEAVING", { door: `/api/admin/crowdpool/offers/${rec.offer.id}/leaving` });
     const reason = words(req.body?.reason, 2000);
     const alternative = words(req.body?.alternative, 2000);
     if (reason === false || alternative === false) return no(res, 400, "BAD_BODY", { field: reason === false ? "reason" : "alternative" });
@@ -1377,8 +1433,11 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
           const lot = lotRefusal(c, r, offers, lotAsked);
           if (lot) return refused(lotRefusalOf(lot));
           stamps.assignedLotId = lotAsked;
-        } else if (r.offer.place.kind === "lot" && r.offer.place.assignedLotId && heldLots(offers, r.offer.id).has(r.offer.place.assignedLotId)) {
-          return refused(lotRefusalOf("LOT_TAKEN"));
+        } else if (r.offer.place.kind === "lot" && r.offer.place.assignedLotId) {
+          // K53 point 4 (the review's N4, N5): the lot already held is judged like one just chosen, so one that is gone,
+          // or of another category, refuses (`LOT_UNASSIGNED`: choose a lot), as one another offer holds does.
+          const held = lotRefusal(c, r, offers, r.offer.place.assignedLotId);
+          if (held) return refused(heldLotRefusal(held));
         }
         const reach = shortlistRefusal(c, r, lotAsked);
         if (reach) return refused(reach);
@@ -1402,30 +1461,114 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!moved.ok) return gone(res, moved.gone);
     if ("refused" in moved.value) return refuse(res, moved.value.refused);
     if ("notice" in moved.value) return noticeRefusal(res, o, moved.value.notice);
+    if ("own" in moved.value) return ownOfferRefusal(res, [moved.value.own], o.who!.id);
     if (!moved.value.done) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
-    if (to === "withdrawn" || to === "complete") await endLeases(rec.offer.id, o.actor ?? "steward");
+    if (to === "complete") await endLeases(rec.offer.id, o.actor ?? "steward");
     // The review's finding 11: an answer that ends the offer, by anybody, takes back its notice's permission and tells the
-    // roll once; the vote runs its days and still counts (K51 point 1).
-    if (to === "declined" || to === "withdrawn" || to === "complete") {
-      const live = await liveNoticeOfOffer(pool(), rec.offer.id);
-      if (live) await endNoticeAndTell(pool(), deps.noticeVote, live, "offer-ended", deps.now());
-    }
+    // roll once; the vote runs its days and still counts (K51 point 1). A confirmed person's leaving does the same below.
+    if (to === "declined" || to === "complete") await endNoticeOf(rec.offer.id);
     await emitCrowdpoolEvent({ kind: "offer-moved", campaignId: campaign.id, offerId: rec.offer.id, from: rec.offer.state, to });
     await viewAfter(res, campaign, rec.offer.id);
   });
 
+  // K63 (R56): a confirmed co-founder is leaving. `{ dryRun: true }` answers what the press will do and writes nothing; the
+  // press carries that answer's `shown` and does exactly it, or refuses. Every rule is in server/lib/crowdpoolLeaving.ts.
+  app.post("/api/admin/crowdpool/offers/:id/leaving", async (req, res) => {
+    if (!(await guardCapability(req, res, MANAGE))) return;
+    const own = await offerOf(req, res);
+    if (!own) return;
+    const { rec, campaign, who } = own;
+    // The press posts to a ledger under the presser's name.
+    if (who === null) return no(res, 400, "BAD_BODY", { field: "actor" });
+    // K6, K10: by either address the presser holds, their account's (`offerOf`) or the one their device proved.
+    const proved = deps.verifiedAddress ? await deps.verifiedAddress(req).catch(() => null) : null;
+    if (proved && isMine(rec, { id: who.id, emailKey: emailKeyOf(proved), emailKeys: [] })) return ownOfferRefusal(res, [rec], who.id);
+    const basedOn = basedOnOf(res, req.body);
+    if (basedOn === false) return;
+    if (basedOn === null) return no(res, 400, "BAD_BODY", { field: "basedOn" });
+    const lastDay: unknown = req.body?.lastDay;
+    if (!isCalendarDay(lastDay)) return no(res, 400, "BAD_BODY", { field: "lastDay" });
+    const clock = { today: deps.today(), timeZone: deps.timezone?.() || "UTC", seasonStart: deps.seasonStart };
+    const notConfirmed = (r: OfferRecord): Refusal | null => (canMove(r.offer.state, "withdrawn", "steward").ok ? null : { status: 409, code: "LEAVING_NOT_CONFIRMED", extra: { state: r.offer.state } });
+    if (stewardMark(rec, campaign) !== basedOn) return refuse(res, changedSince);
+    const early = notConfirmed(rec);
+    if (early) return refuse(res, early);
+    // The part worked is read off the schedule. One whose writing failed at the yes is written here, as the daily sweep would
+    // (once for each part, nothing when it stands), so a role is never read as having no period.
+    try {
+      await scheduleOffer(pool(), rec.offer.id, { timeZone: () => clock.timeZone, now: () => deps.now() });
+    } catch (err) {
+      if (err instanceof CampaignBusyError) return gone(res, "busy");
+      throw err;
+    }
+    // K66 point 1: a record money_in already ended is set aside first, with no connection held, so it is asked about here.
+    try {
+      await setEndedAside({ pool: pool(), moneyIn: deps.moneyIn?.() ?? null }, rec.offer.id);
+    } catch (err) {
+      if (err instanceof CampaignBusyError) return gone(res, "busy");
+      throw err;
+    }
+    if (req.body?.dryRun === true) {
+      const conn = await pool().getConnection();
+      const facts = await leavingFacts(conn, rec, clock, false).finally(() => conn.release());
+      const made = leavingPlan(campaign, rec, facts, lastDay, clock);
+      if (!made.ok) return refuse(res, outOfRange(made));
+      const { names } = await stewardView(campaign, rec);
+      // K65 point 7: everybody who gets a letter, by the name and the address a steward reads them under.
+      const told = made.plan.told.map((ref) => {
+        const h = names.holders.find((x) => x.ref === ref);
+        return ref === "self" ? { name: names.maker, email: names.makerEmail } : { name: h?.accountName ?? h?.name ?? null, email: h?.email ?? null };
+      });
+      return res.json({ dryRun: true, plan: made.plan, shown: shownMark(made.plan), told });
+    }
+    const reason = words(req.body?.reason, 2000);
+    if (reason === false) return no(res, 400, "BAD_BODY", { field: "reason" });
+    if (reason === null || visibleText(reason) === "") return no(res, 400, "LEAVING_REASON_NEEDED");
+    const notDone: unknown = req.body?.notDone ?? [];
+    if (!Array.isArray(notDone) || notDone.length > 2000 || notDone.some((x) => typeof x !== "string")) return no(res, 400, "BAD_BODY", { field: "notDone" });
+    const shown: unknown = req.body?.shown;
+    if (typeof shown !== "string" || !/^[0-9a-f]{32}$/.test(shown)) return no(res, 400, "BAD_BODY", { field: "shown" });
+    const now = deps.now();
+    const check = ({ rec: r }: PressView): Checked<null> => {
+      const no = notConfirmed(r);
+      return no ? refused(no) : { ok: true, plan: null };
+    };
+    const left = await stewardPress({ ...own, basedOn }, check, () => ({ act: "other" }), (conn, _plan, view) =>
+      leaveOn(conn as PoolConnection, { ...clock, pool: pool(), now }, view, { lastDay, reason, notDone, shown, by: who.id, byEmailKeys: [who.emailKey, proved] }),
+    );
+    if (!left.ok) return gone(res, left.gone);
+    if ("refused" in left.value) return refuse(res, left.value.refused);
+    if ("own" in left.value) return ownOfferRefusal(res, [left.value.own], who.id);
+    if ("notice" in left.value) return noticeRefusal(res, own, left.value.notice);
+    if (!left.value.done.ok) return refuse(res, left.value.done.refusal);
+    // After the commit: the lease ends, so its units are locked no more, and the letter goes. The leaving stands either way.
+    await endLeases(rec.offer.id, who.id).catch((err) => console.error(`[crowdpool] the lease of ${rec.offer.id} did not end after its leaving`, err));
+    await endNoticeOf(rec.offer.id).catch((err) => console.error(`[crowdpool] the member notice of ${rec.offer.id} did not end after its leaving`, err));
+    await emitCrowdpoolEvent({ kind: "offer-left", campaignId: campaign.id, offerId: rec.offer.id });
+    const back = await readBack(res, campaign.id);
+    if (back) await viewAfter(res, back, rec.offer.id);
+  });
+
   app.post("/api/admin/crowdpool/offers/:id/lot", async (req, res) => {
     if (!(await guardCapability(req, res, MANAGE))) return;
-    const o = await offerOf(req, res, { notice: true });
-    if (!o) return;
-    const { rec, campaign } = o;
     const lotId = req.body?.lotId === null ? null : typeof req.body?.lotId === "string" ? req.body.lotId : undefined;
+    // K56 point 7 (B1): clearing a lot gives nobody anything, so a steward may clear the lot their own offer holds. K57 C2:
+    // only while it is submitted or waitlisted; from shortlisted on, a lot given back moves a rival's (accept all's plan).
+    const ownClear = (r: OfferRecord) => lotId === null && (r.offer.state === "submitted" || r.offer.state === "waitlisted");
+    const own = await offerOf(req, res, { ownAllowed: ownClear, notice: true });
+    if (!own) return;
     if (lotId === undefined) return no(res, 400, "BAD_BODY", { field: "lotId" });
+    // K55 point 2: the offer's mark as the page showed it.
+    const basedOn = basedOnOf(res, req.body);
+    if (basedOn === false) return;
+    const o: Owned = { ...own, basedOn, ownAllowed: ownClear };
+    const { rec, campaign } = o;
     const now = deps.now();
     /** K52 point 1: the lot press's whole check, before the lock and again inside it. */
     const check = ({ campaign: c, rec: r, offers }: PressView): Checked<{ state: OfferState }> => {
       if (!["submitted", "shortlisted", "waitlisted"].includes(r.offer.state)) return refused({ status: 409, code: "NOT_A_MOVE", extra: { code: "NOT_A_MOVE", from: r.offer.state } });
-      const holders = unverifiedRefusal(r);
+      // K56 point 7 (B1): a clear skips the holder check (it gives nobody anything); giving a lot keeps every check.
+      const holders = lotId === null ? null : unverifiedRefusal(r);
       if (holders) return refused(holders);
       if (lotId !== null) {
         const lot = lotRefusal(c, r, offers, lotId);
@@ -1442,6 +1585,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!assigned.ok) return gone(res, assigned.gone);
     if ("refused" in assigned.value) return refuse(res, assigned.value.refused);
     if ("notice" in assigned.value) return noticeRefusal(res, o, assigned.value.notice);
+    if ("own" in assigned.value) return ownOfferRefusal(res, [assigned.value.own], o.who!.id);
     if (!assigned.value.done) return no(res, 409, "NOTHING_CHANGED");
     await endLeases(rec.offer.id, o.actor ?? "steward", lotId);
     await viewAfter(res, campaign, rec.offer.id);
@@ -1451,8 +1595,12 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   // answer to an add-on (REC-18).
   app.post("/api/admin/crowdpool/offers/:id/parts/:partId/agree", async (req, res) => {
     if (!(await guardCapability(req, res, MANAGE))) return;
-    const o = await offerOf(req, res, { notice: true });
-    if (!o) return;
+    const own = await offerOf(req, res, { notice: true });
+    if (!own) return;
+    // K55 point 2: the offer's mark as the page showed it.
+    const basedOn = basedOnOf(res, req.body);
+    if (basedOn === false) return;
+    const o: Owned = { ...own, basedOn };
     const { rec, campaign } = o;
     const partId = String(req.params.partId ?? "");
     const part = rec.offer.parts.find((p) => p.id === partId);
@@ -1475,6 +1623,13 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       if (holders) return refused(holders);
       const p = r.offer.parts.find((x) => x.id === partId);
       if (!p) return refused({ status: 404, code: "NO_OFFER", extra: {} });
+      // K53 point 1: a part whose value moved since the steward read it (agreed, cleared, or proposed for a second key) is
+      // refused and never overwritten.
+      const was = rec.offer.parts.find((x) => x.id === partId);
+      const pendingOf = (x: OfferRecord) => x.partLinks[partId]?.pendingValueMinor ?? null;
+      if ((was?.agreedValueMinor ?? null) !== (p.agreedValueMinor ?? null) || pendingOf(rec) !== pendingOf(r) || (was?.addOn ?? null) !== (p.addOn ?? null)) {
+        return refused({ status: 409, code: "VALUE_MOVED", extra: { partId, agreedValueMinor: p.agreedValueMinor ?? null } });
+      }
       const ceiling = agreedValueCeiling(p, c.settings);
       if (addOnAnswer !== null) return { ok: true, plan: { mode: "add-on", ceiling, addOn: true } };
       if (valueLockedAtConfirm(r.offer.state, p)) return refused({ status: 409, code: "VALUE_LOCKED_AT_CONFIRM", extra: { state: r.offer.state, partId: p.id } });
@@ -1532,6 +1687,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!done.ok) return gone(res, done.gone);
     if ("refused" in done.value) return refuse(res, done.value.refused);
     if ("notice" in done.value) return noticeRefusal(res, o, done.value.notice);
+    if ("own" in done.value) return ownOfferRefusal(res, [done.value.own], o.who!.id);
     const out = done.value.done;
     if ("declined" in out) {
       if (!out.declined) return no(res, 409, "NOTHING_CHANGED");
@@ -1625,19 +1781,24 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     }
     if (String(req.query?.preview ?? "") === "1") return res.json({ preview: verdict, skipped });
     const expect = Array.isArray(req.body?.expect) ? [...req.body.expect].map(String).sort() : null;
+    // K57 C5: each offer's mark, from the read that drew the figures the steward saw. Absent: the press works as before.
+    const marks: unknown = req.body?.marks ?? null;
+    if (marks !== null && (typeof marks !== "object" || Array.isArray(marks) || Object.values(marks).some((m) => typeof m !== "string"))) return no(res, 400, "BAD_BODY", { field: "marks" });
+    const markOf = (id: string): string | undefined => (marks as Record<string, string> | null)?.[id];
     /**
      * K52 point 1: the set's whole check (every holder proved, the contract's yes, the set pressed on), on the plan and
      * the offers as a read holds them: once for the quick answer, and again under the lock on the offers read there.
      */
-    const setRefusal = (v: typeof verdict, offersNow: readonly OfferRecord[]): Refusal | null => {
+    const setRefusal = (v: typeof verdict, offersNow: readonly OfferRecord[], k: CampaignRecord): Refusal | null => {
       const inSet = offersNow.filter((o) => v.toAccept.includes(o.offer.id));
       const waitingOn = inSet.filter((o) => unverified(o).length > 0).map((o) => ({ offer: o.offer.id, holders: unverified(o) }));
       if (waitingOn.length > 0) return { status: 409, code: "HOLDER_UNVERIFIED", extra: { offers: waitingOn } };
       if (!v.ok) return { status: 409, code: "ACCEPT_ALL_SHUT", extra: { codes: v.codes, preview: v, skipped } };
       if (!expect || expect.join("\u0000") !== [...v.toAccept].sort().join("\u0000")) return { status: 409, code: "PREVIEW_STALE", extra: { preview: v, skipped } };
+      if (inSet.some((o) => markOf(o.offer.id) !== undefined && markOf(o.offer.id) !== stewardMark(o, k))) return { status: 409, code: "PREVIEW_STALE", extra: { preview: v, skipped } };
       return null;
     };
-    const early = setRefusal(verdict, all);
+    const early = setRefusal(verdict, all, c);
     if (early) return refuse(res, early);
     // K50 finding 1 (c): ONE transaction under the campaign's EXCLUSIVE lock, asked again on a lost race: everybody in
     // the set is accepted, or nobody. The campaign, its offers and each own offer's notice are read again under it, and
@@ -1650,7 +1811,11 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
         const fresh = await offersOfCampaign(conn, c.id, { withDrafts: false });
         if (!held) throw new AcceptAllStale({ preview: verdict, skipped });
         const again = acceptAll(fresh.filter((o) => !leftOut().has(o.offer.id)).map((o) => o.offer), held.settings, held.table, { asOf: deps.today() });
-        const inside = setRefusal(again, fresh);
+        // K53 point 5: whose offers they are, judged again here. One that came to name the steward while the press waited is
+        // theirs; one that named them already goes in only on its notice, checked again below (K49).
+        const ownNow = who === null ? [] : fresh.filter((o) => again.toAccept.includes(o.offer.id) && !noticeLot.has(o.offer.id) && isMine(o, who));
+        if (ownNow.length > 0) throw new AcceptAllOwn(ownNow);
+        const inside = setRefusal(again, fresh, held);
         if (inside) throw new AcceptAllStale(inside.extra, inside.code);
         if (planKey(again) !== planKey(verdict)) throw new AcceptAllStale({ preview: again, skipped });
         // R27, R29 item 2: by first come, first served each offer takes the lot the contract's plan gives it.
@@ -1673,6 +1838,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       }, { exclusive: true });
     } catch (err) {
       if (err instanceof AcceptAllStale) return no(res, 409, err.code, err.extra);
+      if (err instanceof AcceptAllOwn && who !== null) return ownOfferRefusal(res, err.offers, who.id);
       throw err;
     }
     // K50 finding 6: a campaign a TEST removal took meanwhile accepted nobody and says so; never a 200 with nobody in it.
@@ -1686,8 +1852,12 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   // it must meet its minimum on the place it gets, and the place must be free.
   app.post("/api/admin/crowdpool/offers/:id/offer-place", async (req, res) => {
     if (!(await guardCapability(req, res, MANAGE))) return;
-    const o = await offerOf(req, res, { notice: true });
-    if (!o) return;
+    const own = await offerOf(req, res, { notice: true });
+    if (!own) return;
+    // K55 point 2: the offer's mark as the page showed it.
+    const basedOn = basedOnOf(res, req.body);
+    if (basedOn === false) return;
+    const o: Owned = { ...own, basedOn };
     const { rec, campaign } = o;
     const lotBody = typeof req.body?.lotId === "string" ? (req.body.lotId as string) : null;
     const now = deps.now();
@@ -1707,7 +1877,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
         lotId = lotBody ?? r.offer.place.assignedLotId;
         if (!lotId) return refused({ status: 409, code: "LOT_UNASSIGNED", extra: {} });
         const lot = lotRefusal(c, r, offers, lotId);
-        if (lot) return refused(lotRefusalOf(lot));
+        // K53 point 4: the lot it already holds, gone or of another category, asks for a lot to be chosen.
+        if (lot) return refused(lotBody === null ? heldLotRefusal(lot) : lotRefusalOf(lot));
       } else if (r.offer.place.kind === "seat" && tally.shortlisted.places >= effectiveTargets(c.settings).places) {
         return refused({ status: 409, code: "NO_FREE_PLACE", extra: {} });
       }
@@ -1727,6 +1898,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!placed.ok) return gone(res, placed.gone);
     if ("refused" in placed.value) return refuse(res, placed.value.refused);
     if ("notice" in placed.value) return noticeRefusal(res, o, placed.value.notice);
+    if ("own" in placed.value) return ownOfferRefusal(res, [placed.value.own], o.who!.id);
     if (!placed.value.done) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
     await emitCrowdpoolEvent({ kind: "place-offered", campaignId: campaign.id, offerId: rec.offer.id });
     await viewAfter(res, campaign, rec.offer.id);

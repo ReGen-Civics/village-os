@@ -1182,7 +1182,7 @@ export async function tellStewards(deps: LandingDeps, b: BallotRow, landsAt: Dat
       type: MOMENT_TYPE[moment],
       title: titles[moment](b.title),
       body,
-      link: `/governance/ballots/${b.id}`,
+      link: `/governance/decisions/${b.id}`,
       dedupeKey: `bal:${b.id}:veto-window:${moment}`,
     });
   }

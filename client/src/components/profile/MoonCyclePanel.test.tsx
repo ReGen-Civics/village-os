@@ -48,6 +48,15 @@ describe("the moon popover's dates", () => {
     expect(screen.getByText("Second Season begins")).toBeTruthy();
   });
 
+  it("names no review of this moon to somebody the next moon is the first to ask, only the day of theirs", async () => {
+    gameFetch.mockResolvedValue({ ok: true, status: 200, json: async () => ({ ...CYCLE, past: [], moon: { ...CYCLE.moon!, asks: false, invoice: null } }) });
+    render(<Router><MoonCyclePanel /></Router>);
+    expect(await screen.findByText("The next moon's review is due")).toBeTruthy();
+    for (const words of ["Prepare your review", "Your review of this moon is due", "Open it"]) expect(screen.queryByText(words), words).toBeNull();
+    // This moon's own days are everybody's.
+    expect(screen.getByText("Last day of this moon")).toBeTruthy();
+  });
+
   it("leaves the invoice out when no terms carry money, and the moon out when the review module is off", async () => {
     gameFetch.mockResolvedValue({ ok: true, status: 200, json: async () => ({ ...CYCLE, moon: null, past: [] }) });
     render(<Router><MoonCyclePanel /></Router>);

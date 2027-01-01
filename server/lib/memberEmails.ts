@@ -158,12 +158,14 @@ export function addressCodeLetter(
   village: string,
   code: string,
   lang: MailLanguage = "en",
-): { subject: string; html: string; text: string } {
+): { subject: string; keptSubject: string; html: string; text: string } {
   const W = passwordMailWords(lang).addressCode;
   const v = escapeHtml(village);
   const minutes = Math.round(EMAIL_CODE_TTL_MS / 60000);
   return {
     subject: W.subject(code),
+    // What the record of the letter keeps (server/lib/entranceCode.ts says why).
+    keptSubject: W.subject("******"),
     html: `<p>${W.asked(v)}</p>
 <p style="font-size:24px;letter-spacing:4px;font-weight:bold">${escapeHtml(code)}</p>
 <p>${W.ifYou(minutes)}</p>

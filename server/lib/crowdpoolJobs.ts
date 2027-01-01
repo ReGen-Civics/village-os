@@ -42,7 +42,10 @@ import { canMove, confirmBy, deliveryState, lapseDue } from "../../shared/crowdp
 import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { civilDate, civilDateKey, zonedTimeToUtc } from "../../shared/lunar";
 import { lostConcurrencyRace } from "../db/concurrency";
+import { CampaignBusyError } from "../repos/crowdpool";
 import { sendCrowdpoolLetter, type CrowdpoolMailDeps, type ReminderMark } from "./crowdpoolMail";
+import { crowdpoolOfferSentListener, type OfferSentStore } from "./crowdpoolOfferSent";
+import { onCrowdpoolEvent } from "../routes/crowdpoolEvents";
 
 export const CROWDPOOL_JOBS = {
   lapse: "crowdpool-lapse",
@@ -177,6 +180,11 @@ export interface CrowdpoolJobStore {
    */
   offersAwaitingLease(): Promise<string[]>;
   /**
+   * K65: withdrawn or lapsed offers a lease still holds for: its ending failed after the offer's own was written. K66 point 3:
+   * never a complete one, whose lease is a steward's to record and to end. Absent: the sweep ends nothing.
+   */
+  offersOutlivedByLease?(): Promise<string[]>;
+  /**
    * Confirmed or delivering offers with a counted part (core, or an add-on accepted) that has no delivery row yet: the
    * schedule's backfill, for an offer whose `offer-confirmed` was missed or whose part was priced later.
    */
@@ -189,11 +197,22 @@ export interface CrowdpoolJobStore {
    */
   moneyInAwaitingIssueStamp(after?: string | null): Promise<string[]>;
   /**
+   * K58 (D1): deliveries confirmed by their first key, through money_in, whose row holds no record id, that issued
+   * nothing and are not set aside, one page at a time in id order after `after`. Absent: the record heal asks nothing.
+   */
+  deliveriesAwaitingRecord?(after?: string | null): Promise<string[]>;
+  /**
    * K38: money_in records a delivery points at that issued and is not set aside as reversed, one page at a time in
    * record-id order after `after`. The heal asks money_in's reversed reader about each page: a record reversed after it
    * issued sets its delivery aside, so it leaves every delivered figure.
    */
   moneyInIssuedStillCounted(after?: string | null): Promise<string[]>;
+  /**
+   * The two reads the notice of a sent offer makes (server/lib/crowdpoolOfferSent.ts): the offer with its campaign, and a
+   * steward's own address. Absent: no steward is told when an offer is sent.
+   */
+  sentOffer?: OfferSentStore["sentOffer"];
+  accountAddress?: OfferSentStore["accountAddress"];
 }
 
 export interface StewardNotice {
@@ -212,8 +231,9 @@ export interface CrowdpoolJobDeps {
   /**
    * End every lease an offer holds when it lapses (R19; ENGINE ends them on withdrawal, completion and reassignment).
    * A lapsed offer never reached confirmation, so it normally holds none; the call is the guarantee. Absent: nothing to end.
+   * K65: the daily sweep asks it again for an offer that ended while its lease did not. It answers each lease's ending.
    */
-  endLeasesOf?(offerId: string): Promise<void>;
+  endLeasesOf?(offerId: string): Promise<ReadonlyArray<{ ok: boolean }> | void>;
   /**
    * Ask for an offer's lot lease and write what it came to for the stewards, once per change (`askLeaseForOffer`
    * with ECON's doors). Absent: the sweep has no door and asks nothing.
@@ -227,6 +247,16 @@ export interface CrowdpoolJobDeps {
    * asks nothing.
    */
   issuedDue?(moneyInId: string): Promise<{ stamped: boolean; reversed?: boolean; declined?: boolean; disowned?: boolean }>;
+  /**
+   * K58 points 1 and 4 (D1): give one such delivery its money_in record (`healDeliveryRecord`): the record money_in holds
+   * for it, set aside when that one ended; or, when there never was one, a record asked for. Absent: the record heal asks nothing.
+   */
+  recordDue?(deliveryId: string): Promise<{ recorded: boolean; setAside?: string }>;
+  /**
+   * K60 G2: how many confirmed deliveries wait for nothing but a steward's press (cash to record with how it arrived, work
+   * to pay), as the room counts them (`pressWaits`). Absent: not counted.
+   */
+  pressWaiting?(): Promise<number>;
   /**
    * money_in's filtered reader (ECON's `issuedMoneyInAmong(pool, ids)`): of the ids given, the records that issued, with
    * when. The heal asks it once per page and keeps only those, oldest issue first. Absent: every candidate is asked, in
@@ -269,7 +299,7 @@ export interface CrowdpoolJobDeps {
 const OFF = "the crowdpool module is off, so nothing ran";
 
 const offerLink = (deps: CrowdpoolJobDeps, offerId: string) => `${deps.origin().replace(/\/+$/, "")}/crowdpool/offer/${encodeURIComponent(offerId)}`;
-const roomLink = "/admin/store?view=crowdpool";
+const roomLink = "/admin?place=store&view=crowdpool";
 
 const letterBase = (deps: CrowdpoolJobDeps, c: JobCampaign) => ({
   villageName: deps.villageName(),
@@ -391,10 +421,27 @@ export async function runBehind(deps: CrowdpoolJobDeps): Promise<string> {
  * Ask again for every lease that may be due. Each offer on its own: one that fails (a busy place, a read that broke)
  * is skipped until tomorrow, never stopping the rest. A refusal is a state, and the door writes it to the offer's
  * history only when it changed, so a person still short of their lot's units is not written up every day.
+ *
+ * K65: first, every lease that outlived a withdrawn or lapsed offer ends (`endLeasesOfOffer`, once each: an ended one is left alone), so its
+ * units are free and the next person on that lot can have theirs in the same run. It releases a lock on units the person
+ * already holds, and moves none.
  */
 export async function runLeaseSweep(deps: CrowdpoolJobDeps): Promise<string> {
   if (!deps.moduleOn()) return OFF;
-  if (!deps.leaseDue) return "no lease door is wired, so no lease was asked for";
+  let ended = 0;
+  let stuck = 0;
+  for (const offerId of deps.endLeasesOf && deps.store.offersOutlivedByLease ? await deps.store.offersOutlivedByLease() : []) {
+    try {
+      const answers = (await deps.endLeasesOf!(offerId)) ?? [];
+      if (answers.some((a) => !a.ok)) stuck += 1;
+      else ended += 1;
+    } catch (err) {
+      stuck += 1;
+      console.warn(`[crowdpool] the lease of ended offer ${offerId} did not end, and is asked again tomorrow`, err);
+    }
+  }
+  const outlived = ended + stuck > 0 ? `; ${ended} ended offer(s) freed of their lease, ${stuck} still holding` : "";
+  if (!deps.leaseDue) return `no lease door is wired, so no lease was asked for${outlived}`;
   let leased = 0;
   let waiting = 0;
   let failed = 0;
@@ -408,7 +455,7 @@ export async function runLeaseSweep(deps: CrowdpoolJobDeps): Promise<string> {
       console.warn(`[crowdpool] the lease sweep skipped offer ${offerId} until tomorrow`, err);
     }
   }
-  return `${leased} lease(s) recorded, ${waiting} still waiting, ${failed} skipped`;
+  return `${leased} lease(s) recorded, ${waiting} still waiting, ${failed} skipped${outlived}`;
 }
 
 /**
@@ -531,13 +578,62 @@ export async function runIssuedSweep(deps: CrowdpoolJobDeps): Promise<string> {
 }
 
 /**
- * The daily run: the schedule's backfill, the behind chase, the issued heal, then the lease sweep. Each runs whatever
- * the others did; a failure is reported after all four.
+ * K58 point 1 (D1): the record heal. A delivery its first key confirmed, through money_in, whose row never got its record
+ * id: money_in made the record and the row was not granted within 5 s, or money_in could not be reached. Nothing else
+ * finishes it (the second key needs the id, and the issued heal asks only about records a row names), so each morning
+ * every such delivery is handed to `recordDue`, which asks money_in with the same receipt key. It runs before the issued
+ * heal, so a record written here that money_in has issued, reversed, declined or disowned is stamped or set aside the
+ * same morning. A lost race is asked again at once, a few times; a row not granted within 5 s waits until tomorrow.
+ */
+export async function runRecordSweep(deps: CrowdpoolJobDeps): Promise<string> {
+  if (!deps.moduleOn()) return OFF;
+  if (!deps.recordDue || !deps.store.deliveriesAwaitingRecord) return "no money_in record heal is wired, so no delivery was given its record";
+  const due: string[] = [];
+  const seen = new Set<string>();
+  let after: string | null = null;
+  for (;;) {
+    const page = await deps.store.deliveriesAwaitingRecord(after);
+    const fresh = page.filter((id) => !seen.has(id));
+    if (fresh.length === 0) break;
+    for (const id of fresh) seen.add(id);
+    due.push(...fresh);
+    after = page[page.length - 1] as string;
+  }
+  let recorded = 0;
+  let setAside = 0;
+  let failed = 0;
+  for (const deliveryId of due) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const healed = await deps.recordDue(deliveryId);
+        if (healed.recorded) recorded += 1;
+        if (healed.setAside) setAside += 1;
+        break;
+      } catch (err) {
+        if (!(err instanceof CampaignBusyError) && lostConcurrencyRace(err) && attempt < ISSUED_HEAL_TRIES) {
+          await new Promise((r) => setTimeout(r, 10 * attempt));
+          continue;
+        }
+        failed += 1;
+        console.warn(`[crowdpool] the record heal skipped delivery ${deliveryId} until tomorrow`, err);
+        break;
+      }
+    }
+  }
+  // K60 G2: and what waits for a steward's press, which no job does: cash to record with how it arrived, work to pay.
+  // A count that fails is not said, and never undoes the heals already done (H5).
+  const waiting = deps.pressWaiting ? await deps.pressWaiting().catch((err) => (console.warn("[crowdpool] the deliveries waiting for a press could not be counted", err), null)) : null;
+  return `${recorded} delivery(ies) given their money_in record${setAside > 0 ? ` (${setAside} of them set aside, its record ended)` : ""}${waiting !== null ? `, ${waiting} wait for a steward's press` : ""}, ${failed} skipped`;
+}
+
+/**
+ * The daily run: the schedule's backfill, the behind chase, the record heal (K58), the issued heal, then the lease sweep.
+ * Each runs whatever the others did; a failure is reported after all five.
  */
 export async function runDaily(deps: CrowdpoolJobDeps): Promise<string> {
   const said: string[] = [];
   let failure: unknown = null;
-  for (const run of [runScheduleSweep, runBehind, runIssuedSweep, runLeaseSweep]) {
+  for (const run of [runScheduleSweep, runBehind, runRecordSweep, runIssuedSweep, runLeaseSweep]) {
     try {
       said.push(await run(deps));
     } catch (err) {
@@ -612,4 +708,23 @@ export function registerCrowdpoolJobs(registerJob: RegisterJob, deps: CrowdpoolJ
   registerJob(CROWDPOOL_JOBS.reminders, HOUR_MS, () => runReminders(deps));
   registerJob(CROWDPOOL_JOBS.behind, DAY_MS, () => runDaily(deps));
   registerJob(CROWDPOOL_JOBS.digest, 7 * DAY_MS, () => runDigest(deps));
+  listenForSentOffers(deps);
+}
+
+/**
+ * The stewards' notice when an offer is sent (server/lib/crowdpoolOfferSent.ts) listens from here because this is where
+ * the server already hands the crowdpool its notification spine and its list of stewards: the same `notify` and the
+ * same `stewards` the three notices above go through. No job: it runs when a person sends, on ENGINE's act. A store
+ * without the two reads tells nobody. Returns the way to stop listening (tests use it), or null when it never began.
+ */
+export function listenForSentOffers(deps: Pick<CrowdpoolJobDeps, "store" | "notify" | "stewards">): (() => void) | null {
+  const { sentOffer, accountAddress } = deps.store;
+  if (!sentOffer || !accountAddress) return null;
+  return onCrowdpoolEvent(
+    crowdpoolOfferSentListener({
+      store: { sentOffer: (id) => sentOffer.call(deps.store, id), accountAddress: (id) => accountAddress.call(deps.store, id) },
+      notify: deps.notify,
+      stewards: deps.stewards,
+    }),
+  );
 }

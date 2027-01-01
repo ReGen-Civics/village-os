@@ -81,7 +81,7 @@ import { dayPartOf, useGuideSpeaking } from "../garden/speaking";
 import type { NavGroup } from "../adminNavGroups";
 import { askGuide, askHelper, fetchHelperStatus, fileForReview, tabsFromGroups, type GuideConsulted, type HelperLine } from "../adminHelperApi";
 import { ConnectSteps, OpenLabel, proposalMarkOf, readPicked, rememberPicked, secondaryBtn, SwitchedOff, type ProposalState } from "../helperPieces";
-import { ActCards } from "./ActCards";
+import { ActCards, InPartLine } from "./ActCards";
 import { AdviceCard, ConsultedLine, FilingCard, GuideChoice, GuideFace, PreparedCard, PressCard, type FilingState } from "./DockCards";
 import { dockDraftKey, dockSaidKey, personTag, readDockShape, rememberDockShape, type DockShape } from "./dockState";
 import { useDockWords, type OneThing } from "./dockWords";
@@ -773,6 +773,7 @@ export default function GuideDock({
                       >
                         {turn.role === "assistant" ? <ReplyText text={turn.content} namer={namer} inAdmin={surface === "admin"} /> : turn.content}
                         {turn.role === "assistant" && <ConsultedLine consulted={turn.consulted} />}
+                        {turn.answer?.inPart?.length ? <InPartLine list={turn.answer.inPart} /> : null}
                       </div>
                       {turn.answer?.open && onOpenTab && (
                         <button

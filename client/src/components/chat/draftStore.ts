@@ -18,8 +18,9 @@ export function readDraft(key: string): string {
 
 export function writeDraft(key: string, value: string): void {
   try {
+    // The copy that was there goes first. When the new one has no room, a shorter one must not stay and pass for it.
+    window.sessionStorage.removeItem(DRAFT_PREFIX + key);
     if (value) window.sessionStorage.setItem(DRAFT_PREFIX + key, value);
-    else window.sessionStorage.removeItem(DRAFT_PREFIX + key);
   } catch {
     // Nowhere to keep it: the draft lives only while the panel is open.
   }

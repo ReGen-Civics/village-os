@@ -58,6 +58,7 @@
  * gift from a neighbour is not the village paying, whatever it is labelled.
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
+import { LAUNCH_CONTRIBUTION_SOURCES } from "../../shared/launchContributions";
 
 /**
  * Issued, returned, other-door issuance and the other doors' sources for one
@@ -78,7 +79,10 @@ export async function cycleIssuanceRows(
       "COALESCE(SUM(CASE WHEN to_account = ? THEN amount ELSE 0 END), 0) AS came_back, " +
       `COALESCE(SUM(CASE WHEN from_account = ? AND source NOT IN (${hand}) THEN amount ELSE 0 END), 0) AS other_doors, ` +
       `GROUP_CONCAT(DISTINCT CASE WHEN from_account = ? AND source NOT IN (${hand}) THEN source END SEPARATOR ',') AS other_sources ` +
-      "FROM token_ledger WHERE token_type = ? AND at >= ? AND (from_account = ? OR to_account = ?)",
+      // What the launch vote carried is not this moon's issuance: the village voted it in, so these
+      // two sources alone are outside the count (shared/launchContributions.ts). Every other door counts.
+      "FROM token_ledger WHERE token_type = ? AND at >= ? AND (from_account = ? OR to_account = ?) " +
+      `AND source NOT IN (${LAUNCH_CONTRIBUTION_SOURCES.map(() => "?").join(",")})`,
     [
       faucet,
       faucet,
@@ -90,6 +94,7 @@ export async function cycleIssuanceRows(
       since,
       faucet,
       faucet,
+      ...LAUNCH_CONTRIBUTION_SOURCES,
     ],
   );
   return rows;
@@ -304,6 +309,25 @@ export async function roleCycleLegsForApplication(conn: Pool | PoolConnection, a
     [account, seatIds],
   );
   return rows;
+}
+
+/**
+ * Every seating one person has had in one role, live and ended: a renewal, or a seat given again by hand, is a new
+ * row beside the old one. For the settlement's once-a-moon question (`onceForRoleMoon`, server/lib/economy.ts).
+ */
+export async function seatingIdsInRole(conn: Pool | PoolConnection, orgRoleId: string, userId: string): Promise<string[]> {
+  const [rows] = await conn.query<RowDataPacket[]>(
+    "SELECT `id` FROM `org_role_assignments` WHERE `org_role_id` = ? AND `user_id` = ?",
+    [orgRoleId, userId],
+  );
+  return rows.map((r) => String(r.id));
+}
+
+/** Which of these keys the ledger holds, spelled as it holds them. The caller matches byte-exactly. */
+export async function postedKeysAmong(conn: Pool | PoolConnection, keys: readonly string[]): Promise<string[]> {
+  if (keys.length === 0) return [];
+  const [rows] = await conn.query<RowDataPacket[]>("SELECT `idempotency_key` FROM `token_ledger` WHERE `idempotency_key` IN (?)", [[...keys]]);
+  return rows.map((r) => String(r.idempotency_key));
 }
 
 /** The faucet accounts, as the ledger_accounts rows mark them. */

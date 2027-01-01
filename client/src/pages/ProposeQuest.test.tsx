@@ -138,7 +138,9 @@ describe("each answer's limit (the ops request of 19 Nov 2026)", () => {
 });
 
 describe("their words and their file", () => {
+  /** The bare name is from before every name said who wrote. */
   const DRAFT = "propose-quest-draft";
+  const OUT = `${DRAFT}:by:@:`;
   const what = () => screen.getByLabelText(/What do you want to do/) as HTMLTextAreaElement;
 
   it("keeps what they typed when they leave and come back", () => {
@@ -154,12 +156,12 @@ describe("their words and their file", () => {
     serve({ success: true, idea: { queued: false, held: "contained_an_email" } });
     await send();
     await screen.findByText(/held back from review/);
-    expect(window.localStorage.getItem(DRAFT)).toContain("seed library");
+    expect(window.localStorage.getItem(OUT)).toContain("seed library");
     fireEvent.click(screen.getByRole("button", { name: /Change it and send again/ }));
     serve({ success: true, idea: { queued: true } });
     fireEvent.click(screen.getByRole("button", { name: /Send your Quest proposal/ }));
     await screen.findByText(/Your Quest idea is in/);
-    await waitFor(() => expect(window.localStorage.getItem(DRAFT)).toBeNull());
+    await waitFor(() => expect(window.localStorage.getItem(OUT)).toBeNull());
   });
 
   it("clears only on a second press", () => {
@@ -168,9 +170,10 @@ describe("their words and their file", () => {
     fireEvent.change(what(), { target: { value: "A seed library." } });
     fireEvent.click(screen.getByRole("button", { name: "Clear them" }));
     expect(what().value).toBe("A seed library.");
+    expect(window.localStorage.getItem(OUT)).toContain("A seed library.");
     fireEvent.click(screen.getByRole("button", { name: "Yes, clear every answer" }));
     expect(what().value).toBe("");
-    expect(window.localStorage.getItem(DRAFT)).toBeNull();
+    expect(window.localStorage.getItem(OUT)).toBeNull();
   });
 
   it("sends a PDF ahead and names it on the idea", async () => {
@@ -250,6 +253,72 @@ describe("whose words come back, and for how long", () => {
     auth.now = { user: ANA };
     render(<ProposeQuest />);
     expect(said()[2]).toBe("A seed library.");
+  });
+
+  it("signing out with the page open leaves nothing of theirs on it, and no idea under nobody's name", async () => {
+    const readAgain = vi.fn();
+    const real = window.location;
+    Object.defineProperty(window, "location", { configurable: true, value: new Proxy({} as Location, { get: (_t, k) => { const v = k === "reload" ? readAgain : (real as any)[k]; return typeof v === "function" && k !== "reload" ? v.bind(real) : v; } }) });
+    try {
+      auth.now = { user: ANA };
+      const page = render(<ProposeQuest />);
+      fireEvent.change(box(/What do you want to do/), { target: { value: "A seed library." } });
+      auth.now = { user: null };
+      page.rerender(<ProposeQuest />);
+      expect(screen.queryByLabelText(/What do you want to do/)).toBeNull();
+      expect(document.body.textContent).not.toContain("Ana");
+      expect(readAgain).toHaveBeenCalledTimes(1);
+      await new Promise((r) => setTimeout(r, 30));
+      expect(Object.keys(window.localStorage).filter((k) => k.startsWith(DRAFT))).toEqual([`${DRAFT}:by:ana%40example.test:`]);
+      page.unmount();
+      const next = render(<ProposeQuest />);
+      expect(said()).toEqual(["", "", ""]);
+      next.unmount();
+      auth.now = { user: ANA };
+      render(<ProposeQuest />);
+      expect(said()[2]).toBe("A seed library.");
+    } finally {
+      Object.defineProperty(window, "location", { configurable: true, value: real });
+    }
+  });
+
+  it("an idea begun before signing in goes under its writer's name as soon as we know them, so nobody signed out meets it after", () => {
+    keep();
+    auth.now = { user: ANA };
+    render(<ProposeQuest />).unmount();
+    expect(Object.keys(window.localStorage)).toEqual([`${DRAFT}:by:ana%40example.test:`]);
+    auth.now = { user: null };
+    render(<ProposeQuest />);
+    expect(said()).toEqual(["", "", ""]);
+  });
+
+  it("an idea written before signing in, with no address on it, is shown when asked for, and is theirs from then on", async () => {
+    const SHOW = { name: "Show what was written" };
+    keep({ name: "", email: "" });
+    auth.now = { user: ANA };
+    const page = render(<ProposeQuest />);
+    expect(said()).toEqual([ANA.name, ANA.email, ""]);
+    fireEvent.click(screen.getByRole("button", SHOW));
+    expect(said()).toEqual([ANA.name, ANA.email, "A seed library."]);
+    expect(document.activeElement?.textContent).toContain(KEPT);
+    expect(Object.keys(window.localStorage)).toEqual([`${DRAFT}:by:ana%40example.test:`]);
+    page.unmount();
+    // Control: with an idea of their own, or signed out, there is nothing to ask for.
+    keep({ name: "", email: "" });
+    const again = render(<ProposeQuest />);
+    expect(screen.queryByRole("button", SHOW)).toBeNull();
+    again.unmount();
+    auth.now = { user: null };
+    render(<ProposeQuest />);
+    expect(screen.queryByRole("button", SHOW)).toBeNull();
+  });
+
+  it("one under a name that does not say who, beside somebody's own, is offered to nobody signed out and is not deleted", () => {
+    keep();
+    keep({}, `${DRAFT}:by:ben%40example.test:`);
+    render(<ProposeQuest />);
+    expect(said()).toEqual(["", "", ""]);
+    expect(window.localStorage.getItem(DRAFT)).toContain("A seed library.");
   });
 
   it("the line at the top clears another person's words, their name and address with them, on the second press", async () => {

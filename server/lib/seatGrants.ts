@@ -52,6 +52,7 @@ import { isLapsed, type LapseContext, type OrgAssignment } from "./orgChart";
 import { resolvedExitUserIds } from "../repos/formerMembers";
 import { listSeatGroupLinks, liveSeatingsOn, seatFactsFor, type SeatFacts, type SeatGroupLink } from "../repos/seatPowerGroups";
 import { isFormerMember, type FormerMemberFacts } from "./formerMember";
+import { holdingHasLapsed } from "./stewardship";
 
 export type { SeatFacts, SeatGroupLink };
 export { listSeatGroupLinks };
@@ -124,16 +125,23 @@ export function bridgedHoldings(snap: SeatGrantSnapshot, ctx: LapseContext): Bri
  * The holdings every power READER sees: the direct rows, then each bridged one
  * that is not already a direct row for the same person and group. Deduplicated
  * so `liveHolderCount`, which counts rows, counts a person once.
+ *
+ * A direct row counts while it runs. One whose term is over gives way to the
+ * seat that still carries the group: a person who holds it through their role
+ * keeps it when a place given by hand comes to its end.
  */
-export function effectiveHoldings<T extends { roleId: string; userId: string }>(
+export function effectiveHoldings<T extends { roleId: string; userId: string; termEndsAt?: string | Date | null }>(
   direct: readonly T[],
   bridged: readonly BridgedHolding[],
+  now: Date = new Date(),
 ): Array<T | BridgedHolding> {
   if (bridged.length === 0) return direct as T[];
-  const seen = new Set(direct.map((h) => `${h.roleId}\u0000${h.userId}`));
-  const out: Array<T | BridgedHolding> = [...direct];
+  const key = (h: { roleId: string; userId: string }) => `${h.roleId}\u0000${h.userId}`;
+  const seated = new Set(bridged.map(key));
+  const out: Array<T | BridgedHolding> = direct.filter((h) => !(seated.has(key(h)) && holdingHasLapsed(h, now)));
+  const seen = new Set(out.map(key));
   for (const b of bridged) {
-    const k = `${b.roleId}\u0000${b.userId}`;
+    const k = key(b);
     if (seen.has(k)) continue;
     seen.add(k);
     out.push(b);

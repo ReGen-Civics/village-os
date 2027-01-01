@@ -13,8 +13,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { useEffect, useState } from "react";
 import { draftKey, toDraft, type ApplyDraft } from "./applyDraft";
 import { startFor, unfinishedHere, wordsOf } from "./applyStart";
-import { forgetApplyAnswers } from "./applyRemember";
-import { unfinishedOnDevice } from "./unfinished";
+import { forgetMine, unfinishedOnDevice } from "./unfinished";
 import { useKeptWords } from "./useKeptWords";
 
 const ROLES = ["r-gate", "r-host", "r-well"];
@@ -70,7 +69,7 @@ function usePage({ reader = "" }: { reader?: string }) {
     },
     untick() {
       kept.setRemember(false);
-      void forgetApplyAnswers();
+      forgetMine("");
     },
     list: () => unfinishedHere("", kept.held, 5, reader),
   };

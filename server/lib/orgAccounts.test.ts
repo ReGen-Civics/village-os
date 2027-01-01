@@ -196,8 +196,11 @@ describe.skipIf(!configured)("a venture's credit account", () => {
   });
 
   it("refuses a member paying a venture they run, because members never cash out", async () => {
-    const r = await sendToOrg(pool, { fromUserId: "operator", orgRoleId: VENTURE, tokenType: TOKEN, amountMinor: units(5), nonce: nonce() });
-    expect(r).toMatchObject({ ok: false, status: 409 });
+    // Ids are compared after the lookup.
+    for (const orgRoleId of [VENTURE, VENTURE.toUpperCase()]) {
+      const r = await sendToOrg(pool, { fromUserId: "operator", orgRoleId, tokenType: TOKEN, amountMinor: units(5), nonce: nonce() });
+      expect(r).toMatchObject({ ok: false, status: 409 });
+    }
     expect(await balanceOf(pool, memberAccount("operator"), TOKEN)).toBe(units(50));
     await conserves();
   });

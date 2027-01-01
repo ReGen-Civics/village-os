@@ -25,7 +25,8 @@ const session = vi.hoisted(() => ({ user: null as null | { id: string; name: str
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: session.user, loading: false }) }));
 vi.mock("@/hooks/useGuideName", () => ({ useGuideName: () => ({ name: "Scarlet", named: true, loaded: true, audience: "admin" }) }));
 
-import { ABOVE_ADMIN_BAR, FixDeskRoot, adminFootReach } from "./FixDeskRoot";
+import { footReach } from "@/lib/footReach";
+import { ABOVE_ADMIN_BAR, FixDeskRoot } from "./FixDeskRoot";
 import { pastedPicture } from "./fixDeskPaste";
 import { OPEN_FEEDBACK_EVENT, openGuideFeedback } from "@/lib/guideFeedback";
 
@@ -214,7 +215,7 @@ describe("the phone's corner where no shell is drawn", () => {
     foot.setAttribute("data-kit-foot", "");
     foot.getBoundingClientRect = () => ({ top: window.innerHeight - 120, height: 120, bottom: window.innerHeight, left: 0, right: 390, width: 390, x: 0, y: window.innerHeight - 120, toJSON: () => ({}) });
     document.body.appendChild(foot);
-    expect(adminFootReach()).toBe(120);
+    expect(footReach()).toBe(120);
     render(<FixDeskRoot />);
     const corner = (await cornerButton()).closest("[data-admin-corner]") as HTMLElement;
     await waitFor(() => expect(corner.style.getPropertyValue("--fab-bottom")).toBe("calc(120px + 0.75rem)"));
@@ -224,14 +225,14 @@ describe("the phone's corner where no shell is drawn", () => {
     document.body.innerHTML = '<nav data-mobile-tabbar=""></nav>';
     const bar = document.querySelector("[data-mobile-tabbar]") as HTMLElement;
     bar.getBoundingClientRect = () => ({ height: 64, top: window.innerHeight - 64, bottom: window.innerHeight }) as DOMRect;
-    expect(adminFootReach()).toBe(64);
+    expect(footReach()).toBe(64);
   });
 
   it("reads no reach from a bar that is not drawn", () => {
     const bar = document.createElement("div");
     bar.setAttribute("data-admin-bottom-bar", "");
     document.body.appendChild(bar);
-    expect(adminFootReach()).toBe(0);
+    expect(footReach()).toBe(0);
   });
 
   it("stands on a page under /admin/ too, which the corner leaves alone", async () => {
