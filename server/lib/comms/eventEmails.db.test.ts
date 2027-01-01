@@ -388,6 +388,38 @@ describe.skipIf(!configured)("event emails", () => {
     expect(states.every((s) => s.state === "stopped" && s.stop_reason === "gathering_removed")).toBe(true);
   });
 
+  it("a removal that stops part way sends no reminder meanwhile, and its letter goes once it is deleted again", async () => {
+    const doomed = await gathering({ title: "Stew evening" });
+    const una = await member("Una Waits");
+    await rsvp(pool, doomed, una.id, "going");
+    await deliver();
+    const stops = new Proxy(pool, {
+      get(t: any, key) {
+        if (key !== "query") return typeof t[key] === "function" ? t[key].bind(t) : t[key];
+        return async (...a: any[]) => {
+          if (String(a[0]).startsWith("SELECT * FROM event_seat_charges WHERE event_id = ?")) throw new Error("the connection dropped");
+          return t.query(...a);
+        };
+      },
+    }) as Pool;
+    await expect(deleteGathering(stops, doomed)).rejects.toThrow("the connection dropped");
+    const [row] = await rows("SELECT status, starts_at FROM events WHERE id = ?", [doomed]);
+    expect(row.status).toBe("draft");
+    const [enr] = await rows("SELECT id FROM comms_enrollments WHERE journey_key = 'gathering.going' AND subject_ref = ?", [`event:${doomed}:`]);
+    // Both reminders come due in turn while it is a draft.
+    for (const before of [20 * 3_600_000, 110 * 60_000]) {
+      const at = new Date(new Date(row.starts_at).getTime() - before);
+      expect(await runEnrollment(
+        { getPool: () => pool, postOffice: office(), lifecycle: () => "members", villageZone: () => TZ, quietHours: () => ({ start: 8, end: 20 }), reminderDials: () => ({ reminderMinutes: null, hostNudgeMinutes: null }), now: () => at },
+        String(enr.id),
+      )).toMatchObject({ checked: 1, posted: 0, stopped: 0, finished: 0, waiting: 1 });
+    }
+    expect(await deleteGathering(pool, doomed)).toBe(true);
+    expect((await deliver()).at(-1)).toMatchObject({ notices: 1 });
+    await drain(office());
+    expect(sentTo(una.email, /Cancelled: Stew evening/)).toHaveLength(1);
+  });
+
   it.each([
     ["the fees to return were read", "SELECT * FROM event_seat_charges WHERE event_id = ?", "Bread morning", 0],
     ["the answers went", "DELETE FROM event_rsvps WHERE event_id = ?", "Jam morning", 0],
