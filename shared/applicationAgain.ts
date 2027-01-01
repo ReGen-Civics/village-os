@@ -34,6 +34,10 @@ export function alreadyWaiting(waiting: ReadonlyArray<Pick<OpenProposalBody, "ki
  * An application without the roles in `without`, every other answer as it was sent. The role that comes first now has
  * its terms where a first role's are kept (shared/openProposals.ts, `OpenProposalRole`), and a role left alone keeps
  * none of its own beside them.
+ *
+ * What the person will deliver, and the season goals it serves, are the whole proposal's (the lead, 18 Nov 2026;
+ * `deliverablesOf` in server/lib/openProposalDecide.ts splits by the same rule). The form files them under the first
+ * role, so they move to the role that comes first now.
  */
 export function forRolesOnly<B extends OpenProposalBody>(body: B, without: readonly string[]): B {
   const stays = (id: string) => !without.includes(id);
@@ -43,12 +47,25 @@ export function forRolesOnly<B extends OpenProposalBody>(body: B, without: reado
   const { card, payAsk: _ask, paySplit: _split, pieceSuggestions, ...rest } = body;
   const pct = first.commitmentPct;
   const pieces = (pieceSuggestions ?? []).filter((p) => stays(p.roleId));
+  const firstMoon = (c: NonNullable<B["card"]>) => (c.roles.some((r) => stays(r.roleId) && r.firstMoon.length) ? [] : c.roles.filter((r) => !stays(r.roleId)).flatMap((r) => r.firstMoon));
+  const cardRoles = (c: NonNullable<B["card"]>) => {
+    const [moved, kept] = [firstMoon(c), c.roles.filter((r) => stays(r.roleId))];
+    if (!moved.length) return kept;
+    const own = kept.find((r) => r.roleId === roles[0].roleId);
+    return [{ ...(own ?? { roleId: roles[0].roleId, moves: [] }), firstMoon: moved }, ...kept.filter((r) => r !== own)];
+  };
+  const serves = (c: NonNullable<B["card"]>) => {
+    const to = roles[0].roleId;
+    const kept = c.serves.filter((s) => !s.roleId || stays(s.roleId));
+    const moved = c.serves.filter((s) => s.roleId && !stays(s.roleId) && !kept.some((k) => k.goalId === s.goalId && (!k.roleId || k.roleId === to)));
+    return [...moved.filter((s, i) => moved.findIndex((m) => m.goalId === s.goalId) === i).map((s) => ({ ...s, roleId: to })), ...kept];
+  };
   const alone = roles.map(({ commitmentPct: _pct, payAsk: _a, paySplit: _s, ...r }) => (!card && pct !== null ? { ...r, commitmentPct: pct } : r));
   return {
     ...rest,
     roles: roles.length > 1 ? roles : alone,
     ...(card
-      ? { card: { ...card, ...(pct !== null ? { commitmentPct: pct } : {}), roles: card.roles.filter((r) => stays(r.roleId)), serves: card.serves.filter((s) => !s.roleId || stays(s.roleId)) } }
+      ? { card: { ...card, ...(pct !== null ? { commitmentPct: pct } : {}), roles: cardRoles(card), serves: serves(card) } }
       : {}),
     ...(first.payAsk ? { payAsk: first.payAsk } : {}),
     ...(first.paySplit ? { paySplit: first.paySplit } : {}),

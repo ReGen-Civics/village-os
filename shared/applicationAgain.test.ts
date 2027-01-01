@@ -77,6 +77,22 @@ describe("an application kept for the roles not already waiting", () => {
     expect(forRolesOnly(body, [])).toBe(body);
   });
 
+  it("moves what the person will deliver, and the goals it serves, to the role that stays, as the form files them under the first", () => {
+    const items = [{ quest: "Open the garden gate", doneWhen: "It opens" }, { quest: "Write the plan", doneWhen: "It is read" }];
+    const sent = openBodyOf({
+      ...JSON.parse(JSON.stringify(body)),
+      card: { ...body.card, roles: [{ roleId: "a", moves: [], firstMoon: items }], serves: [{ goalId: "g", how: "By hand", roleId: "a" }, { goalId: "h", how: "", roleId: "a" }] },
+    });
+    const filed = sent.card!.roles[0].firstMoon;
+    expect(filed).toHaveLength(2);
+    for (const [without, first] of [[["a"], "b"], [["a", "b"], "c"]] as const) {
+      const one = forRolesOnly(sent, without);
+      expect(one.card!.roles).toEqual([{ roleId: first, moves: [], firstMoon: filed }]);
+      expect(one.card!.serves.map((s) => [s.goalId, s.how, s.roleId])).toEqual([["g", "By hand", first], ["h", "", first]]);
+    }
+    expect(forRolesOnly(sent, ["b"]).card, "the first role stays, and keeps its own").toEqual(sent.card);
+  });
+
   it("without a card, the role left alone still says its commitment", () => {
     const { card: _card, ...bare } = body;
     expect(termsOf(forRolesOnly(bare, ["a", "c"]))[0].slice(0, 2)).toEqual(["b", 60]);
