@@ -1,7 +1,7 @@
 /**
  * WHAT THE ADMIN LIVE VIEW NEVER READS (the coordinator's ruling on the design, 25 Nov 2026; server/lib/liveView.ts).
  *
- * The admin live view reads Admin as its holder's own admin access, for looking only. Three kinds of read are refused
+ * The admin live view reads Admin as its holder's own admin access, for looking only. Four kinds of read are refused
  * outright, whoever holds the token:
  *
  *   - BULK EXPORTS AND DOWNLOADS. A crawl never needs a whole list of people, a database dump or a file a person
@@ -11,6 +11,7 @@
  *   - SECRETS, masked or not: the integrations page's secret statuses and the memory service's connection state.
  *   - TOKENS AND AGENT ACCOUNTS: the holder's own agent tokens and inbox, and the agent-account pages. Reads of who
  *     holds which power stay open.
+ *   - THE WAY BACK FROM SIGNING IN TO HYPHA, which acts: it links a member's account.
  *
  * Paths are written the way the routes register them, `:param` included. A request is matched the way Express routes
  * it, so the list cannot be stepped round: case-insensitively, percent-decoded, with or without a trailing slash, and
@@ -52,6 +53,8 @@ export const LIVE_VIEW_ADMIN_REFUSED: Readonly<Record<string, string>> = {
   "/api/admin/comms/settings/domain": "the mail provider's sending domain and key state",
   "/api/saberra/status": "the memory service's key and connection",
   "/api/saberra/bridge": "the memory service's key and connection",
+  // Where a member comes back from signing in elsewhere. It acts, and only for the browser that began it.
+  "/api/hypha/people/connected": "a member coming back from signing in to Hypha, which links their account",
   // Tokens and agent accounts.
   "/api/agent/tokens": "the holder's agent tokens",
   "/api/agent/inbox": "the holder's agent inbox and its signing secret",
@@ -111,11 +114,12 @@ export function refusedForEveryView(path: string): string | null {
 /**
  * WHAT A PERSON READS FOR THEMSELVES, of the paths above (30 Dec 2026). A named set of reads is refused to the
  * full-access role's agent through the connector, with "Reads open" ticked and with it clear, and nothing is sent to
- * the route (server/lib/agentMcp.ts, `admin_request`). The rows are of three kinds:
+ * the route (server/lib/agentMcp.ts, `admin_request`). The rows are of four kinds:
  *
  *   - the download of a village export a vote released, and of a hidden map export;
  *   - the set-up pages of the mail provider, of the signing key and of Saberra, which show the state of a key;
- *   - whole files put together on asking.
+ *   - whole files put together on asking;
+ *   - the way back from signing in to Hypha, which links a member's account.
  *
  * The rule is its rows: it refuses what it names. It is the list above, named row by row, so the two cannot part: an
  * entry here that is not listed above fails the test (`server/lib/agentNeverReads.test.ts`). What a person does in the
@@ -138,6 +142,8 @@ export const REFUSED_TO_AN_AGENT: readonly string[] = [
   "/api/admin/export/database",
   "/api/admin/member-tasks/:userId/export",
   "/api/admin/submissions/export",
+  // The way back from signing in to Hypha.
+  "/api/hypha/people/connected",
 ];
 
 /** The row of the rule this request falls under, or null. */

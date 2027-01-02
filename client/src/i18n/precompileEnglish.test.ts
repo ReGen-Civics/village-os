@@ -210,8 +210,8 @@ describe("stripMirrorMessages: a word-table mirror ships its ids, the shared tab
     expect(out).toContain(`long: { id: "In00cc" }`);
     expect(out).not.toContain("Your task board");
     expect(out).not.toContain("plural");
-    // Dropped English is not moved to a part either: the shared table already ships it.
-    expect(long).toEqual([]);
+    // Dropped English is not moved to a part either: the shared table already ships it. The one outside the mirror moves.
+    expect(long).toEqual(["Out0aa"]);
   });
 
   it("keeps and compiles a descriptor outside the mirror, which has no shared entry behind it", () => {

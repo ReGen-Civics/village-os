@@ -18,6 +18,7 @@
  */
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import { MINT_FAUCET, TREASURY, allTokens, tokenDef, type TokenDef } from "./ledger";
+import { livesOnlyOnHypha } from "./hypha/homes";
 
 /**
  * Seat fees rest here between the moment a place is taken and the moment the
@@ -78,7 +79,7 @@ export const SENDABLE_KINDS: ReadonlySet<string> = new Set(["credit"]);
  * `transferable` alone would send recognition the moment a row said 1, and
  * `gratitude` shipped saying exactly that from 0006 until 0092 corrected it.
  */
-export function sendRefusal(slug: string): string | null {
+export function sendRefusal(slug: string, fromUserId?: string): string | null {
   const def = tokenDef(slug);
   if (!def) return `"${slug}" is not a token this village issues`;
   if (def.governance !== "platform") {
@@ -100,6 +101,12 @@ export function sendRefusal(slug: string): string | null {
   if (!def.transferable) {
     return `${def.name} is set to stay put. An admin can open sending in the token registry`;
   }
+  // 0480: a village may choose that a token lives on Hypha only. Members then send and spend it there, and a member
+  // with no wallet to send it on to still does both here, so this asks about them when it knows who they are. Written out
+  // here, in the words of `onlyThereRefusal`, because docs/ECONOMICS.md quotes every sentence this function returns.
+  if (livesOnlyOnHypha(def.slug, fromUserId)) {
+    return `${def.name} lives on Hypha in this village. Send or spend it there, from your own wallet`;
+  }
   return null;
 }
 
@@ -110,17 +117,17 @@ export function sendRefusal(slug: string): string | null {
  * is never transferable, because spending it at a provider is the only thing it is for, and a provider's balance
  * never expires. Every other condition is `sendRefusal`'s, by calling it, so the firewall has one spelling.
  */
-export function providerPayRefusal(slug: string): string | null {
+export function providerPayRefusal(slug: string, fromUserId?: string): string | null {
   const def = tokenDef(slug);
   if (def?.expiryPolicy && def.governance === "platform" && def.active && !def.isExample && SENDABLE_KINDS.has(def.kind) && !MODULE_VOUCHERS.has(def.slug)) {
     return null;
   }
-  return sendRefusal(slug);
+  return sendRefusal(slug, fromUserId);
 }
 
-/** Every token a member may send right now, in registry order. */
-export function sendableTokens(): TokenDef[] {
-  return allTokens().filter((t) => sendRefusal(t.slug) === null);
+/** Every token a member may send right now, in registry order. With nobody named, every token anybody may. */
+export function sendableTokens(fromUserId?: string): TokenDef[] {
+  return allTokens().filter((t) => sendRefusal(t.slug, fromUserId) === null);
 }
 
 /**
@@ -205,6 +212,10 @@ export function priceRefusal(slug: string): string | null {
       ? `${def.name} is recognition and can never be a price. Recognition is the signal, credits are the value`
       : `A price is posted in a credit token. ${def.name} is a ${def.kind} token`;
   }
+  // Nobody could pay it: members spend a token that lives on Hypha there (0480). Written out for the same reader.
+  if (livesOnlyOnHypha(def.slug)) {
+    return `${def.name} lives on Hypha in this village. Send or spend it there, from your own wallet`;
+  }
   return null;
 }
 
@@ -233,6 +244,8 @@ export interface SpendSurface {
  */
 export async function spendSurfacesFor(pool: Pool, slug: string): Promise<SpendSurface[]> {
   const found: SpendSurface[] = [];
+  // 0480: a token that lives on Hypha is used there, and no row in this village takes it.
+  if (livesOnlyOnHypha(slug)) return [{ key: "hypha", detail: "it goes to each member's own wallet on Hypha" }];
 
   const [rooms] = await pool.query<RowDataPacket[]>(
     "SELECT COUNT(*) AS n FROM accommodation_prices p JOIN accommodations a ON a.id = p.accommodation_id " +

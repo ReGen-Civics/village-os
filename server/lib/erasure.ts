@@ -265,6 +265,9 @@ import { forgetSubmissionWords } from "./submissionWords";
 import { emailKeyOf } from "../../shared/comms/address";
 import { guestPersonKey } from "../../shared/comms/kinds";
 import { ownsItsAddress } from "./applicantAccount";
+import { forgetHyphaBridgeFor } from "./hypha/bridge";
+import { forgetHyphaBooksFor } from "./hypha/seal";
+import { forgetRecordHands } from "../repos/hyphaDecisions";
 import { isTombstone } from "./oauthAccounts";
 import { forgetNotebookForMember } from "../repos/villageDocuments";
 import { DEPARTED_MEMBER_NAME } from "../../shared/memberFirstName";
@@ -842,6 +845,16 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       name: "wallet-challenges",
       run: async () => {
         await pool.query("DELETE FROM wallet_challenges WHERE user_id = ?", [target.id]); // module-review-ok: the proof-of-ownership challenge tying a wallet to this person; the erasure sweep reaches tables that have no repo, and one repo per table would still not give the single enumerable sweep the leaving-well promise depends on
+      },
+    },
+    {
+      // Their addresses on Hypha (0479), which tie a public record to this person. A move still waiting is given back
+      // first. The exit desk stops a departure while one is open, so this is for a door that did not ask.
+      // It runs again after the tombstone, because a steward can record an address until then.
+      name: "hypha-bridge",
+      run: async () => {
+        await forgetHyphaBridgeFor(pool, target.id);
+        await forgetRecordHands(pool, target.id); // which records on Hypha they named or read (0481); the records stay
       },
     },
     {
@@ -2138,6 +2151,20 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       },
     },
     {
+      // Their Hypha addresses again, once nothing can record one (see "hypha-bridge"). Tokens that come home from one
+      // later belong to nobody here until a steward says whose they are.
+      name: "hypha-bridge-after-tombstone",
+      run: async () => {
+        const waits = await forgetHyphaBridgeFor(pool, target.id);
+        // The salts that tie their sealed lines to them (0483). Only here: a sealed line with no salt has to stand on
+        // an account of somebody who left, so they have left by now. Every seal still holds.
+        await forgetHyphaBooksFor(pool, target.id);
+        await forgetRecordHands(pool, target.id); // which records on Hypha they named or read (0481); the records stay
+        // Their waiting move stays while the token is stopped, or while Hypha shows it was made there. The sweep comes back for it.
+        if (waits.length) throw new Error(`a move to Hypha waits until the village has read what was made there, or the stewards start this token again: ${waits.join(", ")}`);
+      },
+    },
+    {
       // A chat or a draft can still land between the first pass and the
       // tombstone, so it runs again, as the last step that deletes the
       // member's own data. Two steps follow it on purpose and touch none:
@@ -2813,6 +2840,8 @@ export const BACKFILL_LEAVES_OUT: Readonly<Record<string, string>> = {
     "its column is new in migration 0443, so no member whose erasure finished before it can have sent a screenshot",
   "sera-answers-after-tombstone":
     "its two tables are new in the a_sera_difference_is_answered migration, so no member whose erasure finished before them can have answered there",
+  "hypha-bridge-after-tombstone":
+    "its tables are new in migration 0479, so no member whose erasure finished before it can have a wallet there",
   audit: "the sweep wrote its line when it finished, and a second would say the erasure happened twice",
   [EXTERNAL_STEP]: "the outside stores were asked when the sweep finished, and asking them again is the /review button's job",
 };

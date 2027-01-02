@@ -55,6 +55,7 @@ export const TAB_OF_ANCHOR: Record<string, ProfileTab> = {
   treasury: "inventory",
   "cash-owed": "inventory",
   wallet: "inventory",
+  hypha: "inventory",
   ledger: "inventory",
   redeem: "inventory",
   ventures: "inventory",

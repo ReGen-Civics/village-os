@@ -575,8 +575,8 @@ import {
   currentMintRuleValue,
   mintRuleLabel, moduleChangeLabel,
   rowToProposal,
-  validateChangeSet, asChangeItem, CHANGE_SET_CAP_KEY,
-  type MintRuleValues,
+  validateChangeSet, CHANGE_SET_CAP_KEY,
+  type MintRuleValues, type ProposalRow,
 } from "./lib/mechanics";
 import { changeSetPriceNow } from "./lib/changeSetPriceNow";
 import { buildMechanicsHandoff } from "./lib/hypha-bridge";
@@ -587,6 +587,20 @@ import { listenerHeadline, listenerPosture } from "./lib/hypha/listener";
 import { checkSpace, matchOutcome, readInboundOutcome } from "./lib/hypha/outcomes";
 import { switchoverPreflight } from "./lib/hypha/switchover";
 import { villageFigure } from "./lib/hypha/village";
+import { planOnHypha, preparedFor } from "./lib/hypha/bridge";
+import { homeForNewTokens, livesOnlyOnHypha, loadTokenHomes, onlyThereRefusal } from "./lib/hypha/homes";
+import { register as registerHyphaHomeRoutes } from "./routes/hyphaHomes";
+import { exportHyphaBridge } from "./lib/hypha/bridgeViews";
+import { register as registerHyphaBridgeRoutes } from "./routes/hyphaBridge";
+import { register as registerHyphaOperatorRoutes, HYPHA_OPERATOR_KEY_CARD } from "./routes/hyphaOperator";
+import { keyWriteRefusal } from "./lib/plantingRequests";
+import { register as registerHyphaDecisionRoutes } from "./routes/hyphaDecisions";
+import { bringsDecisionsHome } from "../shared/hyphaDecisions";
+import { landHyphaOutcome, type OutcomeLandingDeps } from "./lib/hypha/outcomeLanding"; import { numberIsTaken } from "./repos/hyphaDecisions";
+import { exportHyphaBooks } from "./lib/hypha/seal";
+import { register as registerHyphaBooksRoutes, HYPHA_SPACE_KEY_CARD } from "./routes/hyphaBooks";
+import { register as registerHyphaPeopleRoutes } from "./routes/hyphaPeople";
+import { register as registerHyphaPartsRoutes } from "./routes/hyphaParts";
 import {
   amendedKeysFor,
   awaitingVote,
@@ -5173,6 +5187,7 @@ async function startServer() {
   // village's own amounts are never restored to a default by a redeploy.
   await seedEconomy(getPool(), villageId());
   await loadTokenRegistry(getPool());
+  await loadTokenHomes(getPool()); // 0480: which tokens live on Hypha only, asked by every send and spend door
   await runOnce("flat-role-mint-off-2026-11-01", () => blankFlatRoleMint(getPool()).then(() => undefined)); // Rye, 2026-11-01: no flat role mint, from the next cycle
   await runOnce("earned-equity-rules-on-2026-11-05", () => enableEarnedEquityRules(getPool()).then(() => undefined)); // Rye, 2026-11-05: on and blank, meaning set in Admin
   // Suggested class tags on work that already exists, so a fresh village does
@@ -15215,7 +15230,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // 0092: which of the tokens in that ledger can be sent to another
       // member. Derived from the registry, so a village that has not opened
       // sending gets an empty list and the page shows no form at all.
-      sendable: sendableTokens().map((t) => ({ slug: t.slug, name: t.name })),
+      sendable: sendableTokens(user.id).map((t) => ({ slug: t.slug, name: t.name })),
     });
   });
 
@@ -15253,7 +15268,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const { to, toEmail, tokenType, amount, note } = req.body ?? {};
 
     const slug = String(tokenType ?? "").trim();
-    const refusal = sendRefusal(slug);
+    const refusal = sendRefusal(slug, user.id);
     if (refusal) return res.status(400).json({ error: refusal });
 
     const n = Math.trunc(Number(amount) || 0); // ALREADY MINOR: the pay page (client/src/pages/Pay.tsx) converts with `amountToMinor` (shared/payLink.ts) beside the pad that shows the scale, so a `toLedgerUnits` here would post ten thousand times what was typed
@@ -15791,7 +15806,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
           if (reason) swap.notSwappable.push({ slug, name: tokenDef(slug)?.name ?? slug, reason });
         }
         for (const from of live) {
-          if ((held[from.tokenSlug] ?? 0) <= 0) continue;
+          if ((held[from.tokenSlug] ?? 0) <= 0 || livesOnlyOnHypha(from.tokenSlug, viewer.id)) continue;
           for (const to of live) {
             if (to.tokenSlug === from.tokenSlug) continue;
             if ((stock[to.tokenSlug] ?? 0) <= 0) continue;
@@ -15951,6 +15966,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
       const problem = await swapProblem(getPool(), slug, tainted);
       if (problem) return { ok: false, status: 409, body: { code: "FIREWALL", error: problem } };
     }
+    // Only what is handed over: a token that lives on Hypha can still be received, and is sent on from there (0480).
+    const onlyThere = onlyThereRefusal(payToken, tokenDef(payToken)?.name ?? payToken, user.id);
+    if (onlyThere) return { ok: false, status: 409, body: onlyThere };
 
     const [payPrice, receivePrice] = await Promise.all([
       latestPrice(getPool(), payToken),
@@ -16485,6 +16503,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     res.json({
       tokens: allTokens().map((x) => ({ ...x, issuedBy: byToken[x.slug] ?? {}, retired: retired[x.slug] ?? 0, treasuryHeld: t.byToken[x.slug] })),
       mintCapPerCycle: numberVar("ledger.admin_mint_cycle_cap"),
+      hyphaHome: homeForNewTokens(), // where the create form starts a new token (0480)
     });
   });
 
@@ -16525,6 +16544,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
       });
       if (blocked) return res.status(409).json({ error: blocked });
     }
+    // With the Hypha module on, a credit token is also to be made there unless the person said village only.
+    const onHypha = preparedFor(req.body, { slug: cleanSlug, name: String(name).trim().slice(0, 120), kind: cleanKind }, effectiveLifecycle("hypha") !== "off");
+    if ("error" in onHypha) return refuseWith(res, 400, onHypha);
     await registerToken(getPool(), {
       slug: cleanSlug,
       name: String(name).trim().slice(0, 120),
@@ -16534,10 +16556,11 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // Credit is currency-like from birth (stays.ts, library.ts). Voice kind stays whole: only Village Voice wanes.
       decimals: cleanKind === "credit" ? CURRENCY_DECIMALS : WHOLE_UNITS,
     });
+    if (onHypha.prepared) await planOnHypha(getPool(), cleanSlug, onHypha.prepared, onHypha.home);
     // The village minting its own token is the moment the example market has
     // done its job: real tokens replace the demonstration.
     onRealItemPublished(getPool(), "exchange", adminActor(req)?.id ?? null);
-    res.json({ success: true, token: tokenDef(cleanSlug) });
+    res.json({ success: true, token: tokenDef(cleanSlug), hypha: onHypha.prepared });
   });
 
   registerTokenEditRoutes(app, { isAdmin, getPool }); // PUT /api/admin/tokens/:slug, here because Express matches in order
@@ -17032,7 +17055,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     { key: "assistant_api_key", title: "Anthropic, the AI guide", unlocks: "The AI guide: proposal intake, the launch journey, and call synthesis. Blank means every form still works, with no guide on them.", getAt: "console.anthropic.com", placeholder: "sk-ant-…" },
     { key: "riverside_webhook_secret", title: "Riverside recording deliveries", unlocks: "Call automation's inbound deliveries. It fails closed: with no secret set, every payload is discarded with an inert 200 and nobody is told why.", getAt: "Riverside → webhook settings → send this same value as the x-riverside-secret header", placeholder: "a long random string you choose" },
     { key: "governance_hub_secret", title: "Governance hub deliveries", unlocks: "How a Hypha vote's executed outcome comes home. Fails closed the same way. Until it is set, outcomes are reported by the proposer and applied by an admin.", getAt: "Issued when your fork is registered with the hub", placeholder: "the value the hub issued you" },
-    { key: "basescan_api_key", title: "Basescan token lookup", unlocks: "Game Mechanics, Hypha Bridge lists the token contracts your founder account holds on Base. Without it that lookup answers 409 and addresses can still be pasted by hand.", getAt: "etherscan.io → API keys (one free key serves Base)", placeholder: "your Etherscan API key" }, HYPHA_VOICE_CARD, ...GOOGLE_CARDS, ERROR_WEBHOOK_CARD, BASE_RPC_CARD, ...ROOT_SLOT_CARDS, ...VOICE_TRANSCRIPTION_CARDS, TURNSTILE_CARD, ENTRANCE_PASS_CARD, BREVO_CARD, CALENDAR_BOOKINGS_CARD, CONSENT_HUB_CARD, FIX_DESK_CARD,
+    { key: "basescan_api_key", title: "Basescan token lookup", unlocks: "Game Mechanics, Hypha Bridge lists the token contracts your founder account holds on Base. Without it that lookup answers 409 and addresses can still be pasted by hand.", getAt: "etherscan.io → API keys (one free key serves Base)", placeholder: "your Etherscan API key" }, HYPHA_VOICE_CARD, ...GOOGLE_CARDS, ERROR_WEBHOOK_CARD, BASE_RPC_CARD, ...ROOT_SLOT_CARDS, ...VOICE_TRANSCRIPTION_CARDS, TURNSTILE_CARD, ENTRANCE_PASS_CARD, BREVO_CARD, CALENDAR_BOOKINGS_CARD, CONSENT_HUB_CARD, HYPHA_OPERATOR_KEY_CARD, FIX_DESK_CARD, HYPHA_SPACE_KEY_CARD,
   ];
 
   interface IntegrationCard {
@@ -17163,6 +17186,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // value: "" clears the admin-typed key (env fallback, if any, resumes).
     const voiceRefusal = voiceSecretWriteRefusal(key, value); if (voiceRefusal) return res.status(409).json({ error: voiceRefusal }); // R171: the voice secret's boot check, held at the write
     const deskRefusal = fixDeskTokenWriteRefusal(key, value); if (deskRefusal) return res.status(409).json({ error: deskRefusal }); // a desk token the desk could never use (server/lib/fixDeskOrders.ts)
+    const notNow = await keyWriteRefusal(getPool(), key, value); if (notNow) return refuseWith(res, 409, notNow); // a signing key that could not sign or is still in use, or after launch a Base node that reads another chain (server/lib/plantingRequests.ts)
     const asked = await plantingDoor(key, value, actor); if (asked) return res.status(202).json(asked); // after launch a keystone waits for a co-sign (server/routes/plantingRequests.ts)
     await putSecret(getPool(), key, value, actor);
     void recordEvent(getPool(), {
@@ -19982,6 +20006,12 @@ Send an empty drafts array when you are still listening. A role payload is {name
     force = false,
   ) => villageFigure(getPool(), { tokenSlug, metric, contractAddress, holderAddress, force });
 
+  registerHyphaHomeRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins }); // where a token lives, and the daily look at Hypha; above the gate below
+  registerHyphaBooksRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notifyAdmins, overLimit, seasonState, origin: () => notifyDeps.origin(), recordSeal: (s) => hyphaDecisions.sealed(s) }); // the sealed books and the signals; above the gate below, so what is sealed can be checked with the module off
+  registerHyphaBridgeRoutes(app, { authedUser, capabilityCtx, getPool, liveHoldersOf, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins, overLimit }); // above the gate below, so tokens can come home with the module off
+  registerHyphaOperatorRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, notifyAdmins }); // automatic delivery (0484); above the gate below, so what was signed is followed to its end
+  registerHyphaPeopleRoutes(app, { authedUser, capabilityCtx, getPool, liveHoldersOf, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins, overLimit, village: () => ({ name: mergedConfig().project.name, purpose: mergedConfig().project.tagline }) }); // 0482: whose Hypha account is whose, and the guide onto Hypha
+  registerHyphaPartsRoutes(app, { getPool, isAdmin, mayStillSee }); // each part's choice and what it waits for; above the gate below, because parts are chosen before the module is on
   app.use("/api/hypha", requireModule("hypha"));
 
   /**
@@ -20341,6 +20371,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     return {
       decidesBy: onSite ? "onsite" : "hypha",
       method: onSite ? conducts : null,
+      votesHere: engineOn, // a vote can be held here, which is how deciding comes home from Hypha
       // The founder's brake, and the reason a carried proposal can sit at
       // passed_onsite with nothing visibly wrong. Already public in the
       // variables list above (it belongs to no module, so no rank test hides
@@ -20438,6 +20469,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       hyphaProposalId: p.hyphaProposalId ?? null,
       hyphaProposalUrl: p.hyphaProposalUrl ?? null,
       hubLinkSynced: Boolean(p.hubLinkSynced),
+      votedHere: p.status === "open" && !!(await hyphaDecisions.votedHere(p)), // the door it goes through, by the routes' own rule
       createdAt: p.createdAt,
       proposer: proposer ? firstName(proposer.name) : "A departed member",
       supports: b.supports,
@@ -20614,24 +20646,25 @@ Send an empty drafts array when you are still listening. A role payload is {name
   });
 
   /** The canonical document — one rendering for the page, the clipboard and
-   *  (next phase) the bridge, so what is voted on is what was checked. */
+   *  the bridge, so what is voted on is what was checked. */
+  const mechanicsDocument = async (p: ProposalRow): Promise<string> => {
+    const proposer = await members.byId(p.proposerUserId);
+    const backers = await backerCounts(getPool(), [p.id]);
+    return proposalMarkdown({
+      id: p.id,
+      title: p.title,
+      rationale: p.rationale,
+      changeSet: publicChangeSet(p.changeSet), // a credential never reaches a public document: lib/mechanicsHistory.ts
+      villageName: mergedConfig().project.name,
+      proposerName: proposer ? firstName(proposer.name) : "A departed member",
+      supports: backers.get(p.id)?.supports ?? 0,
+      createdAt: p.createdAt,
+    });
+  };
   app.get("/api/game/mechanics/proposals/:id/document", async (req, res) => {
     const p = await proposalById(getPool(), req.params.id);
     if (!p) return refuse(res, 404, "common.notFound", "Not found");
-    const proposer = await members.byId(p.proposerUserId);
-    const backers = await backerCounts(getPool(), [p.id]);
-    res.json({
-      markdown: proposalMarkdown({
-        id: p.id,
-        title: p.title,
-        rationale: p.rationale,
-        changeSet: publicChangeSet(p.changeSet), // a credential never reaches a public document: lib/mechanicsHistory.ts
-        villageName: mergedConfig().project.name,
-        proposerName: proposer ? firstName(proposer.name) : "A departed member",
-        supports: backers.get(p.id)?.supports ?? 0,
-        createdAt: p.createdAt,
-      }),
-    });
+    res.json(await hyphaDecisions.documentFor(p)); // nobody named in it, and once it is on Hypha the very text its code there is made from
   });
 
   app.post("/api/game/mechanics/proposals/:id/to-hypha", async (req, res) => {
@@ -20643,6 +20676,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       return refuse(res, 403, "game.onlyProposerTakesTheirProposal", "Only the proposer takes their proposal to the vote");
     }
     if (p.status !== "open") return res.status(409).json({ error: `This proposal is ${p.status.replace("_", " ")}, not open` });
+    const votedHere = await hyphaDecisions.votedHere(p); if (votedHere) return refuseWith(res, 409, votedHere);
     const heldByFounders = await founderHeldVoteProblem(p.changeSet, () => founderPowerStands(getPool())); if (heldByFounders) return res.status(409).json({ error: heldByFounders });
     const threshold = Math.max(0, numberVar("governance.proposal_support_threshold"));
     const backers = await backerCounts(getPool(), [p.id]);
@@ -20654,15 +20688,16 @@ Send an empty drafts array when you are still listening. A role payload is {name
         "The village asks for {threshold} supporter(s) before a proposal goes to the vote. This one has {supports}. Gather more sensing first.", { threshold, supports }, { supports, threshold });
     }
     await getPool().query("UPDATE mechanics_proposals SET status = 'to_hypha' WHERE id = ? AND status = 'open'", [p.id]);
+    await hyphaDecisions.sent(p.id); // the words to put there, while the Hypha module runs this (0481)
     await notifyAdmins("governance", `A mechanics proposal went to Hypha for the vote: ${p.title}`, `gmp:${p.id}:to-hypha`, undefined, undefined, { words: { key: "alert.mechanicsToHypha", params: { title: p.title } } });
     res.json({ success: true });
   });
 
   /**
-   * Link the on-chain proposal: the founder pastes the Hypha proposal URL
-   * after creating it there. The chain's verified outcome carries only the
-   * numeric proposal id (never the title marker), so this link is what lets
-   * the vote find its way home. Best-effort registers the link with the
+   * Link the on-chain proposal: the founder pastes the Hypha proposal's number,
+   * or its URL. The chain's verified outcome carries only the numeric proposal
+   * id (never the title marker), so this link is what lets the vote find its way
+   * home. Hypha's own URL carries no number, so then Base is asked which one it is. Best-effort registers the link with the
    * ReGen hub (governance.hub_url), signed with the shared governance
    * secret; re-linking retries the sync and corrects a mispaste.
    */
@@ -20678,10 +20713,11 @@ Send an empty drafts array when you are still listening. A role payload is {name
       return res.status(409).json({ error: `This proposal is ${p.status.replace("_", " ")}. Take it to Hypha first` });
     }
     const rawInput = String(req.body?.url ?? "").trim().slice(0, 500);
-    const hyphaId = parseHyphaProposalId(rawInput);
+    const hyphaId = parseHyphaProposalId(rawInput) ?? (rawInput.startsWith("https://") ? await hyphaDecisions.numberOf(p.id) : null);
     if (!hyphaId) {
-      return refuse(res, 400, "game.pasteHyphaProposalSUrl", "Paste the Hypha proposal's URL (or its numeric id). No number found in that");
+      return refuse(res, 400, "game.pasteHyphaProposalSUrl", "No proposal number found in that. Hypha's page address does not carry it: paste the number, or ask a steward to find it under Decisions on the Hypha page of Admin");
     }
+    if (await numberIsTaken(getPool(), hyphaId, p.id)) return refuse(res, 409, "game.hyphaNumberTaken", "That proposal on Hypha is already tied to another change here. Look for the one that carries yours");
     const storedUrl = rawInput.startsWith("https://") ? rawInput : null;
     await getPool().query(
       "UPDATE mechanics_proposals SET hypha_proposal_id = ?, hypha_proposal_url = ?, hub_link_synced = 0 WHERE id = ?",
@@ -20827,6 +20863,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
         "mechanic.villageStartedItsGameCarried",
         "The village started its Game, so a carried change lands on its own instant and a steward can stop it until then. This door is closed.", undefined, { landsAt: (await landingRow(getPool(), String(p.ballotId ?? "")))?.landsAt?.toISOString() ?? null });
     }
+    const onHypha = p.status === "passed_onsite" && p.ballotId ? await hyphaDecisions.wait.waiting(p.ballotId) : null;
+    if (onHypha) return res.status(409).json({ error: onHypha.why });
     const actor = (await authedUser(req))?.id ?? adminActor(req)?.id ?? null;
     let result: ApplySetResult;
     try {
@@ -20860,13 +20898,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
    * Riverside webhook: FAIL CLOSED (no secret configured or mismatched =
    * inert 200 discard, a probe learns nothing), idempotent on replays.
    *
-   * A verified PASS upgrades the proposal to passed_verified, then:
-   *   auto-apply ON  + all-instant set        -> applies now
-   *   auto-apply ON  + any cycle-timed dial   -> holds for the next cycle
-   *                                              close (the whole set)
-   *   auto-apply OFF (the founder's brake)    -> holds for a human
-   * A verified FAIL closes the proposal as failed. Either way the proposer
-   * and the stewards hear about it.
+   * What a passed or failed vote then does is in
+   * server/lib/hypha/outcomeLanding.ts.
    */
   app.post("/api/webhooks/mechanics-governance", async (req, res) => {
     {
@@ -20982,110 +21015,46 @@ Send an empty drafts array when you are still listening. A role payload is {name
         orphaned: logOutcomes,
       });
     }
-    const p = await proposalById(getPool(), marker);
-    if (!p) return res.json({ received: true, discarded: `no proposal for marker gm:${marker}` });
-    if (p.status === "applied" || p.status === "failed") {
-      return res.json({ received: true, idempotent: true, status: p.status });
-    }
-    if (p.status !== "to_hypha" && p.status !== "passed_claimed" && p.status !== "passed_verified") {
-      return res.json({ received: true, discarded: `proposal is ${p.status}, not awaiting an outcome` });
-    }
-    const txHash = String(req.body?.txHash ?? "").slice(0, 100) || null;
-    const hyphaRef = String(req.body?.url ?? req.body?.hyphaProposalId ?? p.hyphaRef ?? "").slice(0, 500) || null;
-    if (outcome === "failed") {
-      await getPool().query(
-        "UPDATE mechanics_proposals SET status = 'failed', verified_at = NOW(), tx_hash = ?, hypha_ref = COALESCE(?, hypha_ref) WHERE id = ?",
-        [txHash, hyphaRef, p.id],
-      );
-      await notify({
-        userId: p.proposerUserId, type: "governance",
-        title: `The vote did not pass: ${p.title}`,
-        link: proposalLink(p.id), dedupeKey: `gmp:${p.id}:failed`, words: { key: "governance.voteDidNotPass", params: { title: p.title } },
-      });
-      void recordEvent(getPool(), {
-        kind: "audit", text: `gmp:failed:${p.id}`, entityType: "mechanics_proposal", entityRef: p.id, audience: "admin",
-      });
-      return res.json({ received: true, status: "failed" });
-    }
-    await getPool().query(
-      "UPDATE mechanics_proposals SET status = 'passed_verified', verified_at = NOW(), tx_hash = ?, hypha_ref = COALESCE(?, hypha_ref) WHERE id = ?",
-      [txHash, hyphaRef, p.id],
-    );
-    void recordEvent(getPool(), {
-      kind: "audit", text: `gmp:verified:${p.id}${txHash ? `:${txHash}` : ""}`,
-      entityType: "mechanics_proposal", entityRef: p.id, audience: "admin",
+    // What an outcome does here has one home, and the village's own reader of Base goes through it too.
+    const landed = await landHyphaOutcome(hyphaOutcomeDeps, {
+      proposalId: marker,
+      outcome,
+      txHash: String(req.body?.txHash ?? "").slice(0, 100) || null,
+      hyphaRef: String(req.body?.url ?? req.body?.hyphaProposalId ?? "").slice(0, 500) || null,
+      space: space.verdict,
+      from: "hub", number: inbound.agreementId, titled: inbound.titled,
     });
-    const fresh = await proposalById(getPool(), p.id);
-    if (!fresh) return res.json({ received: true, status: "passed_verified" });
-    /*
-     * THE INBOUND HUB IS RESTRICTED TO THE DIAL NAMESPACE, and stays there
-     * until a hub session proves the crossing end to end. A change arriving
-     * from somebody else's product may move a number this village governs; it
-     * may not seat anybody, move weight, switch the vote mode or turn a part of
-     * the Game on. The refusal names the namespace rather than failing quietly.
-     */
-    const outside = fresh.changeSet.filter((c: any) => {
-      const k = asChangeItem(c).kind;
-      return k !== "dial" && k !== "mint_rule";
-    });
-    if (outside.length > 0) {
-      return res.status(409).json({
-        received: true,
-        discarded: `an outcome from the hub may carry dial and minting changes only, and this one carries a ${asChangeItem(outside[0]).kind} change`,
-      });
-    }
-    if (!boolVar("governance.auto_apply_enabled")) {
-      await notifyAdmins("governance", `Verified on-chain but applying is off: ${p.title}${(await readGameStart(getPool())).started ? ". Any member can ask the village to decide it from Game Mechanics." : ""}`, `gmp:${p.id}:frozen`);
-      return res.json({ received: true, status: "passed_verified", held: "applying is switched off" });
-    }
-    // R039: an outcome nobody could check waits for a person
-    // (POST /api/admin/mechanics/proposals/:id/apply, or the village's vote after launch).
-    // With a space id recorded, an outcome naming no space could be another village's vote.
-    // With NO space id recorded, which is the default, nothing was checked at all, and the
-    // vote that passed may have been held in anybody's Hypha space: one hub listener serves
-    // every village, and a [gm:] marker is just text anyone can put in a proposal. An empty
-    // field must never be the setting that applies outcomes on its own.
-    if (space.verdict === "unstated" || space.verdict === "unconfigured") {
-      const why = space.verdict === "unstated" ? "the outcome named no Hypha space" : "this village has recorded no Hypha space to check it against";
-      await notifyAdmins("governance", (await readGameStart(getPool())).started ? `Verified, but ${why}. Any member can ask the village to decide it from Game Mechanics: ${p.title}` : `Verified, but ${why}, so it waits for you to apply it: ${p.title}`, `gmp:${p.id}:${space.verdict}-space`);
-      return res.json({ received: true, status: "passed_verified", held: `${why}, so a person applies it` });
-    }
-    const result = await applyMechanicsProposal(fresh, null);
-    return res.json({ received: true, status: result.ok ? "applied" : "passed_verified", applied: result.applied, failed: result.failed });
+    res.status(landed.status).json(landed.body);
+  });
+
+  const hyphaOutcomeDeps: OutcomeLandingDeps = {
+    getPool, notify, notifyAdmins, proposalLink,
+    autoApply: () => boolVar("governance.auto_apply_enabled"),
+    apply: (p) => applyMechanicsProposal(p, null),
+    checksItself: (id) => hyphaDecisions.checksItself(id), votedHere: (p) => hyphaDecisions.votedHere(p),
+  };
+  // Decisions on Hypha (0481): the routes, the job that reads Base, and the two questions the landing job asks.
+  const hyphaDecisions = registerHyphaDecisionRoutes(app, {
+    authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins, capabilityCtx, liveHoldersOf, firstName,
+    villageName: () => mergedConfig().project.name, origin: () => notifyDeps.origin(),
+    proposalDocument: async (id) => mechanicsDocument((await proposalById(getPool(), id))!),
+    land: (outcome) => landHyphaOutcome(hyphaOutcomeDeps, outcome),
+    landingDeps: () => landingDeps(),
   });
 
   /**
-   * The handoff: the pre-filled Hypha link plus the canonical document,
-   * always together — the copy is the fallback for DHO create pages that do
-   * not read prefill params yet, and the [gm:] marker in the title is the
-   * thread the outcome follows home.
+   * The handoff: the page on Hypha where an agreement is written, plus the
+   * words to paste there, always together and with nobody named in them. Hypha's page reads
+   * nothing from its address, so nothing is put in it.
    */
   app.get("/api/game/mechanics/proposals/:id/handoff", async (req, res) => {
     const p = await proposalById(getPool(), req.params.id);
     if (!p) return refuse(res, 404, "common.notFound", "Not found");
-    const proposer = await members.byId(p.proposerUserId);
-    const backers = await backerCounts(getPool(), [p.id]);
-    const markdown = proposalMarkdown({
-      id: p.id,
-      title: p.title,
-      rationale: p.rationale,
-      changeSet: publicChangeSet(p.changeSet), // the same rule as /document
-      villageName: mergedConfig().project.name,
-      proposerName: proposer ? firstName(proposer.name) : "A departed member",
-      supports: backers.get(p.id)?.supports ?? 0,
-      createdAt: p.createdAt,
-    });
     const links = resolveHyphaLinks(stringVar);
-    res.json({
-      ...buildMechanicsHandoff({
-        orgUrl: links.orgUrl,
-        proposalsUrl: links.links.proposals,
-        proposalId: p.id,
-        proposalTitle: p.title,
-        markdown,
-      }),
-      markdown,
-    });
+    const out = await hyphaDecisions.handoff(p); if (!out.ok) return refuseWith(res, out.status, out);
+    const { title, nameless, text } = out.handoff;
+    const plain = buildMechanicsHandoff({ orgUrl: links.orgUrl, proposalsUrl: links.links.proposals, proposalId: p.id, proposalTitle: nameless });
+    res.json({ ...plain, title: title ?? plain.title, recorded: title !== null, markdown: text });
   });
 
   // ── The on-site governance engine (round 5, lane G1) ──────────────────────
@@ -22400,6 +22369,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     composeDigest: digestComposerFor(activeClock),
     closerFor: (subjectType: string) => SUBJECT_CLOSERS[subjectType],
     notify: async (input) => { await notify(input); },
+    onHypha: hyphaDecisions.wait,
     endedUnclosedCycle: async () => {
       return (await cyclesRepo.all()).some((c: any) => c.status !== "closed" && boundsForNumber(Number(c.cycleNumber)).endsAt.getTime() <= Date.now());
     },
@@ -22688,6 +22658,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       outcomeNote: b.outcomeNote,
       // A launch vote that carried and was refused at the carry: why the Game did not start (server/lib/launchSeasonFrozen.ts).
       launchHeld: b.subjectType === VILLAGE_LAUNCH && b.status === "passed" ? await launchHeldOf(pool, b.id) : null,
+      hyphaRecord: b.status === "open" ? null : await hyphaDecisions.lineFor(b.id), // where it is recorded, or null (0481)
       closedBy: b.closedBy && ballotNamesItsCloser(b.subjectType) ? await nameOf(b.closedBy) : null, // red team S1: an application ballot names nobody
       closedAt: b.closedAt,
       tallies,
@@ -22856,8 +22827,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // function nothing called, which is two copies of one rule waiting to
     // disagree about what passing means.
     const conducts = villageBallotMethod(stringVar("governance.default_method"));
-    if (conducts === "hypha" && !held) {
-      return refuse(res, 409, "governance.villageDecidesMechanicsHyphaUse", "This village decides mechanics on Hypha. Use Take to Hypha, or change governance.default_method first");
+    if (conducts === "hypha" && !held && !bringsDecisionsHome(p.changeSet) && !(await hyphaDecisions.votedHere(p))) { // the way home, a constitutional change and what a steward stopped are always voted here (server/lib/hypha/decisions.ts)
+      return refuse(res, 409, "governance.villageDecidesMechanicsHyphaUse", "This village decides its rules on Hypha, so take this there. A constitutional change, and a proposal to decide here again with no other change in it, are voted here");
     }
     const method: BallotMethod = conducts === "hypha" ? "custom" : conducts;
     /*
@@ -23532,12 +23503,10 @@ Send an empty drafts array when you are still listening. A role payload is {name
         403,
         "governance.callingOffVoteWhoeverOpened", "Calling off a vote is for whoever opened it, a proposal.decide holder, or an admin");
     }
-    const result = await withdrawBallot(getPool(), {
-      ballotId: b.id,
-      withdrawnBy: user.id,
-      reason: String(req.body?.reason ?? req.body?.outcomeNote ?? ""),
-      withdrawerMayDiscardVotes: isFacilitator,
-    });
+    const reason = String(req.body?.reason ?? req.body?.outcomeNote ?? "");
+    // One that carried and waits for Hypha is stopped by a steward's veto and by no other press (0481, server/routes/governanceVetoes.ts).
+    if (b.status === "passed" && (await hyphaDecisions.wait.waiting(b.id))) return refuse(res, 409, "hypha.callOffIsAVeto", "This one carried, so while it waits for Hypha only a steward's veto stops it, inside the limits of any veto. Past those limits it takes another vote of the village");
+    const result = await withdrawBallot(getPool(), { ballotId: b.id, withdrawnBy: user.id, reason, withdrawerMayDiscardVotes: isFacilitator });
     if (!result.ok) {
       return refuseWith(res,
         result.alreadyClosed ? 409 : 400,
@@ -24757,7 +24726,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   });
   registerGovernanceVetoRoutes(app, { authedUser, mayAct, isAdmin, getPool, members, firstName, notify, closerFor: (subjectType: string) => SUBJECT_CLOSERS[subjectType] });
   registerQuorumFallbackRoutes(app, { authedUser, isAdmin, getPool, notify });
-  registerGovernanceLandingRoutes(app, { authedUser, mayAct, getPool, members, firstName, notify });
+  registerGovernanceLandingRoutes(app, { authedUser, capabilityCtx, mayAct, getPool, members, firstName, notify });
   registerChangeRequestRoutes(app, { authedUser, capabilityCtx, getPool, members, overLimit, validate: validateProposalChanges, liveHoldersOf, notify, cycleStart: () => new Date(currentCycle().startsAt), proposalsOpenedSince: (id, since) => proposalsOpenedSince(getPool(), id, since) });
   // The two founder doors onto the moon's settlement: ask the village now,
   // and land what the village has already carried. server/routes/moonSettlement.ts.
@@ -25869,6 +25838,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
       conciergeQueries: await mine("SELECT query, created_at FROM concierge_queries WHERE user_id = ?"),
       memberIntents: await exportIntentsForMember(pool, user.id),
       onchainBalances: await mine("SELECT * FROM onchain_balances WHERE user_id = ?"),
+      hyphaBooks: await exportHyphaBooks(pool, user.id), // which code was theirs in each sealed moon (server/repos/hyphaBooks.ts)
+      hyphaBridge: await exportHyphaBridge(pool, user.id), // their Hypha addresses and every move there and back (server/repos/hyphaBridge.ts)
       exits: await mine("SELECT * FROM exits WHERE user_id = ?"),
       notebook: await notebookForExport(pool, user.id), // their own documents (0359), private and shared, and their picks
       /*

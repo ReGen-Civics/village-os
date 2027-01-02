@@ -28,6 +28,31 @@ export const ALERT_NOTICE_KEYS = {
   "alert.exchangeOrdersStuck": { type: "payment", values: { count: "count", ids: "text" } },
   "alert.forumPostFlagged": { type: "moderation", values: {} },
   "alert.forumReportSerious": { type: "moderation", values: {} },
+  "alert.hyphaSpaceChanged": { type: "payments_alert", values: {} },
+  "alert.hyphaBooksChanged": { type: "governance", values: {} },
+  "alert.hyphaSignalsStopped": { type: "governance", values: {} },
+  "alert.hyphaPassedBrakeOn": { type: "governance", values: { title: "text" } },
+  "alert.hyphaPassedLinkedOnly": { type: "governance", values: { title: "text" } },
+  "alert.hyphaPassedUnchecked": { type: "governance", values: { title: "text" } },
+  "alert.hyphaPassedVotedHere": { type: "governance", values: { title: "text" } },
+  "alert.hyphaRecordAgain": { type: "governance", values: { title: "text" } },
+  "alert.hyphaRecordEnded": { type: "governance", values: { title: "text" } },
+  "alert.hyphaRecordRead": { type: "governance", values: { title: "text" } },
+  "alert.hyphaRecordReady": { type: "governance", values: { title: "text" } },
+  "alert.hyphaMadeAgain": { type: "payments_alert", values: { id: "text", name: "text" } },
+  "alert.hyphaArrivalAsked": { type: "payments_alert", values: { name: "text" } },
+  "alert.hyphaArrivalGiven": { type: "payments_alert", values: { name: "text", person: "text" } },
+  "alert.hyphaArrivalStuck": { type: "payments_alert", values: { name: "text" } },
+  "alert.hyphaReadingFailed": { type: "payments_alert", values: { name: "text" } },
+  "alert.hyphaTokenLinked": { type: "payments_alert", values: { name: "text" } },
+  "alert.hyphaWalletTyped": { type: "payments_alert", values: { person: "text" } },
+  "alert.hyphaArrivalCloseAsked": { type: "payments_alert", values: { name: "text" } },
+  "alert.hyphaArrivalClosed": { type: "payments_alert", values: { name: "text" } },
+  "alert.hyphaListStuck": { type: "payments_alert", values: { id: "text", name: "text" } },
+  "alert.hyphaTokenStopped": { type: "payments_alert", values: { name: "text" } },
+  "alert.hyphaBooksOlder": { type: "payments_alert", values: {} },
+  "alert.hyphaDeliveryGas": { type: "payments_alert", values: { name: "text", need: "text" } },
+  "alert.hyphaDeliveryStuck": { type: "payments_alert", values: { name: "text" } },
   "alert.interviewSkipped": { type: "governance", values: { skippedRole: "text" } },
   "alert.confirmationBounced": { type: "application_unconfirmed", values: { roles: "commaList" } },
   "alert.confirmationSpam": { type: "application_unconfirmed", values: { roles: "commaList" } },
@@ -128,6 +153,81 @@ export const ALERT_NOTICE_MESSAGES = {
   },
   "alert.forumReportSerious": {
     title: { message: "A serious report on a forum post is waiting for review", context: "notice alert, title" },
+  },
+  "alert.hyphaSpaceChanged": {
+    title: { message: "Something about your space on Hypha needs a look. The Hypha module's page says what", context: "notice alert, title" },
+  },
+  "alert.hyphaBooksChanged": {
+    title: { message: "The ledger no longer matches a sealed moon. Someone needs to look", context: "notice alert, title" },
+  },
+  "alert.hyphaSignalsStopped": {
+    title: { message: "Signals are not reaching Hypha. Someone needs to look", context: "notice alert, title" },
+  },
+  "alert.hyphaPassedBrakeOn": {
+    title: { message: "Hypha passed this, and applying is switched off here: {title}", context: "notice alert, title" },
+  },
+  "alert.hyphaPassedLinkedOnly": {
+    title: { message: "Hypha passed a proposal whose number was linked to this, so a person looks whether it is the same one: {title}", context: "notice alert, title" },
+  },
+  "alert.hyphaPassedUnchecked": {
+    title: { message: "Hypha passed this, and nobody could check whose space voted, so a person decides: {title}", context: "notice alert, title" },
+  },
+  "alert.hyphaPassedVotedHere": {
+    title: { message: "Hypha passed this, and the village votes on it here: {title}", context: "notice alert, title" },
+  },
+  "alert.hyphaRecordAgain": {
+    title: { message: "Hypha closed this with no answer, so it can be put there again: {title}", context: "notice alert, title" },
+  },
+  "alert.hyphaRecordEnded": {
+    title: { message: "Hypha ended this without passing it: {title}", context: "notice alert, title" },
+  },
+  "alert.hyphaRecordRead": {
+    title: { message: "Read this on Hypha and say whether the words match: {title}", context: "notice alert, title" },
+  },
+  "alert.hyphaRecordReady": {
+    title: { message: "A carried change waits to be put on Hypha: {title}", context: "notice alert, title" },
+  },
+  "alert.hyphaBooksOlder": {
+    title: { message: "Automatic delivery to Hypha switched itself off. The village's key has sent more on Base than is written here, so nothing is signed until someone has looked", context: "notice alert, title" },
+  },
+  "alert.hyphaDeliveryGas": {
+    title: { message: "{name} is waiting to be made on Hypha. The village's key needs at least {need} ether on Base", context: "notice alert, title" },
+  },
+  "alert.hyphaDeliveryStuck": {
+    title: { message: "{name} is waiting to be made on Hypha, and automatic delivery could not do it. Someone needs to look", context: "notice alert, title" },
+  },
+  "alert.hyphaMadeAgain": {
+    title: { message: "Proposal {id} on Hypha would make {name} a second time. Withdraw it, or vote no", context: "notice alert, title" },
+  },
+  "alert.hyphaArrivalAsked": {
+    title: { message: "A second steward has to agree whose {name} came home from Hypha", context: "notice alert, title" },
+  },
+  "alert.hyphaArrivalGiven": {
+    title: { message: "{name} from an unknown wallet on Hypha was given to {person}", context: "notice alert, title" },
+  },
+  "alert.hyphaArrivalStuck": {
+    title: { message: "{name} came home from Hypha and could not be put in its member's balance. A steward has to give it to them", context: "notice alert, title" },
+  },
+  "alert.hyphaReadingFailed": {
+    title: { message: "The village could not finish reading {name} from Hypha, so nothing of it crosses. Someone needs to look", context: "notice alert, title" },
+  },
+  "alert.hyphaTokenLinked": {
+    title: { message: "{name} was tied to a contract on Hypha. Look whether it is the village's own", context: "notice alert, title" },
+  },
+  "alert.hyphaWalletTyped": {
+    title: { message: "A steward linked a Hypha wallet to {person}", context: "notice alert, title" },
+  },
+  "alert.hyphaArrivalCloseAsked": {
+    title: { message: "A second steward has to agree to close {name} that came home from Hypha and is nobody's", context: "notice alert, title" },
+  },
+  "alert.hyphaArrivalClosed": {
+    title: { message: "{name} that came home from Hypha was closed as nobody's: made by mistake, or sent back there", context: "notice alert, title" },
+  },
+  "alert.hyphaListStuck": {
+    title: { message: "Proposal {id} on Hypha ended, and its list of {name} still waits, because the village cannot read all of Hypha's proposals. Look at the Base address it reads from", context: "notice alert, title" },
+  },
+  "alert.hyphaTokenStopped": {
+    title: { message: "{name} stopped crossing to Hypha, both ways. Someone needs to look", context: "notice alert, title" },
   },
   "alert.interviewSkipped": {
     title: { message: "Nobody is left to interview for {skippedRole}, so that conversation was skipped", context: "notice alert, title" },

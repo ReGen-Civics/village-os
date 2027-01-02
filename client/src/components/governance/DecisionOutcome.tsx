@@ -29,6 +29,7 @@ import { Celebration } from "@/components/natural";
 import { pctText, weightText } from "./voteBars";
 import type { Ballot, Landing } from "./governanceApi";
 import LandingClock from "./LandingClock";
+import { waitsNow } from "@shared/hyphaDecisions";
 
 /**
  * WHAT A CLOSED DECISION READS AS.
@@ -163,7 +164,9 @@ export default function DecisionOutcome({
   const { t } = useLingui();
   const refusedHere = ballot.status === "passed" && !!refused;
   const o = refusedHere ? { ...outcomeFor(ballot.status, landing), word: msg({ message: "Carried, and the Game has not started", context: "decision page, the chip on the outcome card" }), law: false } : outcomeFor(ballot.status, landing);
-  const counting = ballot.status === "passed" && landing?.landingStatus === "pending" && !!landing.landsAt && !o.law;
+  // While it waits for Hypha no day is set, so no clock names one. It gets a whole window of its own once Hypha passes it.
+  const waitsThere = !!ballot.hyphaRecord && waitsNow(ballot.hyphaRecord);
+  const counting = !waitsThere && ballot.status === "passed" && landing?.landingStatus === "pending" && !!landing.landsAt && !o.law;
   const Icon = o.icon;
   const note = ballot.outcomeNote ?? "";
   const closedOn = ballot.closedAt

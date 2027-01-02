@@ -307,6 +307,7 @@ export function strangerBallot<T extends Record<string, any>>(b: T): T {
     // Frozen words the members read: the document, the proposer's purpose line,
     // the closing note. Each can name a person, and none is a count.
     docMarkdown: "",
+    ...(b.hyphaRecord ? { hyphaRecord: { ...b.hyphaRecord, document: null } } : {}),
     purposeAlignment: null,
     outcomeNote: null,
     closedBy: null,

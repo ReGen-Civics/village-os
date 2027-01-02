@@ -46,6 +46,7 @@ import { abandonErasure, type AbandonedErasure } from "../repos/memberErasure";
 import { recordEvent } from "./events";
 import { isTombstone } from "./oauthAccounts";
 import { openRedemptionCount } from "./redemptionStore";
+import { openMovesOf } from "./hypha/bridge";
 import { liveSubscriptionsOf } from "../repos/productPurchases";
 import { stripeConfigured } from "./payments";
 import { cashWords, leftTheVillage, unpaidCashOf } from "./formerMember";
@@ -451,6 +452,15 @@ export async function exitOpenState(
     domain: "redemptions",
     count: redemptions,
     description: `${redemptions} open redemption(s). Each is withdrawn by the member, or confirmed or refused by whoever holds the key, before leaving`,
+    blocking: true,
+  });
+
+  // A move to Hypha sits outside the account the same way, until it lands there or comes back.
+  const moves = await openMovesOf(pool, userId);
+  states.push({
+    domain: "hypha-moves",
+    count: moves,
+    description: `${moves} move(s) to Hypha still on the way. Each is cancelled by the member, or arrives there, before leaving`,
     blocking: true,
   });
 
@@ -913,6 +923,11 @@ export async function sweepBalances(
     return nothing(
       `This member has ${openRedemptions} open redemption(s). Each is withdrawn, confirmed or refused before their balances settle.`,
     );
+  }
+
+  const openMoves = await openMovesOf(pool, input.userId);
+  if (openMoves > 0) {
+    return nothing(`This member has ${openMoves} move(s) to Hypha still on the way. Each is cancelled, or arrives, before their balances settle.`);
   }
 
   // A leaver's leases end before their balances settle (crowdpool program, coordinator 7a): the lease's owner ends

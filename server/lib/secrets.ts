@@ -169,6 +169,13 @@ const BASE_SECRET_KEYS = [
   // (server/routes/fixDeskOrders.ts), which compare it in constant time and nowhere else. Under 32 characters it
   // counts as no token. Typed under Admin, Integrations by the founder; no host variable.
   "fix_desk_token",
+  // The key automatic delivery to Hypha signs with (0484, server/lib/hypha/operator.ts). The Hypha module makes one
+  // that nobody has seen and seals it here; only its address is ever shown. What it can do is bounded on the chain by
+  // the village's own contract (ops/hypha/README.md). No host variable: a signing key never sits in the environment.
+  "hypha_operator_key",
+  // The key Hypha gives one space for posting signals on its board (server/lib/hypha/signals.ts). It can do nothing
+  // else. Typed under Admin, Integrations; no host variable.
+  "hypha_space_key",
 ] as const;
 export type BaseSecretKey = (typeof BASE_SECRET_KEYS)[number];
 
@@ -231,6 +238,8 @@ const BASE_ENV_FALLBACK: Record<BaseSecretKey, string | null> = {
   calendar_booking_webhook_secret: null,
   consent_hub_read_key: null,
   fix_desk_token: null,
+  hypha_operator_key: null,
+  hypha_space_key: null,
 };
 
 /**

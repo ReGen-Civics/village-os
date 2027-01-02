@@ -510,6 +510,9 @@ export interface ModuleDef {
   /** Open economic state that blocks disabling (invariant #13): count > 0
    *  refuses `off` with settle-first guidance. */
   openStateCheck?: () => Promise<{ count: number; description: string }> | { count: number; description: string };
+  /** What is open here finishes, or is given back, while the module is off. A person is still asked to settle it first;
+   *  the village's own vote to switch the module off is never held back by it. */
+  finishesWhileOff?: boolean;
 }
 
 /**
@@ -1998,50 +2001,65 @@ export const MODULES: ModuleDef[] = [
   },
   {
     id: "hypha",
-    guild: ["basescan-api-key", "base-rpc-url"],
+    finishesWhileOff: true,
+    guild: ["basescan-api-key", "base-rpc-url", "hypha-space-key", "hypha-operator-key"],
     setupNeeds: [
       {
-        id: "dho-address",
-        kind: "decision",
-        ref: "hypha.org_url",
-        title: "Set your DHO address",
-        scope: "village",
-        phase: "before-enable",
-        need: "required",
-        fixAt: "/modules/hypha#setting-hypha.org_url",
-        since: "1.2.0",
-        certainty: "verified",
-        source: "server/lib/modules.ts READINESS_HINTS and READINESS_TARGETS",
-      },
-      {
-        id: "first-contract",
+        id: "choose-parts",
         kind: "content",
         ref: "hypha",
-        title: "Confirm one token contract",
+        title: "Choose what Hypha should do here",
         scope: "village",
         phase: "before-enable",
         need: "required",
         fixAt: "/modules/hypha",
+        since: "1.11.0",
+        certainty: "verified",
+        source: "server/lib/modules.ts READINESS_HINTS and shared/hyphaParts.ts hyphaReadiness",
+      },
+      // Most parts need the two below. The sealed books and linked accounts need neither.
+      {
+        id: "dho-address",
+        kind: "decision",
+        ref: "hypha.org_url",
+        title: "Set your space's address on Hypha",
+        scope: "village",
+        phase: "before-enable",
+        need: "recommended",
+        fixAt: "/modules/hypha#setting-hypha.org_url",
         since: "1.2.0",
         certainty: "verified",
-        source: "server/lib/modules.ts READINESS_HINTS and READINESS_TARGETS",
+        source: "server/lib/hypha/parts.ts",
+      },
+      {
+        id: "space-number",
+        kind: "decision",
+        ref: "hypha.space_id",
+        title: "Set your space's number on Hypha",
+        scope: "village",
+        phase: "before-enable",
+        need: "recommended",
+        fixAt: "/modules/hypha#setting-hypha.space_id",
+        since: "1.11.0",
+        certainty: "verified",
+        source: "server/lib/hypha/parts.ts",
       },
     ],
     tier: "included",
-    // The module's own tables hold contract addresses, what those contracts
-    // call themselves, village-level supply and treasury figures, and a log of
-    // outcomes that arrived. Not one of them identifies a member. Per-member
-    // chain balances live in `onchain_balances`, which the economics section
-    // owns and this module does not touch.
-    dataClass: "village-content",
+    // Mostly facts about the village: contract addresses, what they call
+    // themselves, supply and treasury figures, and a log of outcomes. The
+    // bridge (0479) adds whose wallet address is whose and each member's moves,
+    // so the widest thing in its tables is a member's. Per-member chain
+    // balances live in `onchain_balances`, which the economics section owns and
+    // this module does not touch.
+    dataClass: "member-pii",
     group: "know-and-decide",
-    // Required, and honestly so: without a DHO address and a confirmed contract
-    // there is nothing to read. The Go-live card waits for readiness, which is
-    // what stops a fork shipping an empty page that looks broken.
+    // Required, and honestly so: every part starts off, so until somebody picks
+    // one there is nothing to go live with. The Go-live card waits for that.
     setup: "required",
     name: "Hypha Bridge",
     description:
-      "Your DAO on Hypha, read from Base and shown here: the contracts this village actually holds, total supply and treasury balance as the chain reports them, and governance outcomes that find their way back to the proposal they came from. Read only, always. Needs a Base endpoint somebody pays for, and it says which of the two listener paths this village is on.",
+      "Choose what your space on Hypha does for this village, part by part: where tokens live, where decisions are recorded or voted on, whose account there is whose, a seal on the books, and short signals. New tokens are made here and on Hypha unless you say otherwise, every other part starts off, and nothing crosses until you open the bridge. Village tokens keep working here, except one you choose to keep on Hypha only, which members who have a wallet there use there. What crossed can always come home. It also shows your token contracts, their supply and your treasury as Base reports them. People publish and vote on Hypha: nothing here signs there unless you set up automatic delivery.",
     // FREE TO EVERY VILLAGE (R58c). No pricing record, no licence key, no
     // entitlement gate, and that is the v1.0 commercial shape for every module:
     // modules earn $ReGen from the builders' pool and cost a village nothing.
@@ -2091,7 +2109,9 @@ export const MODULES: ModuleDef[] = [
     // would 404 a working founder surface on the deploy that added this module.
     apiPrefixes: ["/api/hypha", "/api/admin/hypha"],
     hyphaLinks: ["governance", "proposals", "treasury", "members"],
-    // Share-like: deep-link display only, never a mint path. Ring 0 says a
+    // Share-like: deep-link display only, never a mint path. The bridge does not
+    // change that. It moves the village's own credit tokens, which stay
+    // platform-governed here, and a person publishes on Hypha. Ring 0 says a
     // chain-governed token is read, displayed and linked out to, and never
     // minted, moved or priced. `server/lib/ledger.ts` refuses those tokens
     // outright and `weightTokenProblem` refuses them for voting weight, so this

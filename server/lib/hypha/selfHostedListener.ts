@@ -13,30 +13,29 @@
  * infrastructure, built once and shared, so the self-hosted posture is a
  * DEPLOY CHOICE instead.
  *
- * WHAT IT DELIBERATELY DOES NOT DO: decide which on-chain EVENT means
- * "passed" for YOUR Hypha space. That mapping is operator-supplied config
- * (`passedTopic0` / `failedTopic0` / `agreementIdTopicIndex`), not hardcoded
- * here, because there is no trustworthy ABI to hardcode against. Checked
- * before writing this: `hypha-dao/ethereum-contracts` (the org's own public
- * EVM contract repo) ships exactly one governance contract,
- * `contracts/DAO.sol`, and its own header reads "POC - these functions are
- * just stubs for the real methods they are not real implementations of a
- * DAO." Shipping a listener that silently watches for events from a
- * contract Hypha itself labels a stub would be worse than admitting the
- * gap: it would look configured and deliver nothing, which is exactly the
- * silent failure this whole module exists to avoid. A steward who CAN read
- * their own DHO's contract on Basescan (open the transaction from an
- * already-executed proposal, read its Logs tab) can fill in three config
- * values; writing the dialer, the checkpointing and the retry logic from
- * nothing is the part this file removes.
+ * MOST VILLAGES NO LONGER NEED IT. The Hypha module reads Base itself
+ * (`decisions.ts`, job `hypha-decisions`): it checks the space, the age and the
+ * one call of a proposal, and asks two people whether the words match. Run this
+ * only to feed the governance callback without that module.
+ *
+ * ONE CONTRACT HOLDS EVERY SPACE'S PROPOSALS, and the events that end one name
+ * the proposal and never the space. So for each event this asks the contract
+ * which space the proposal belongs to, delivers only this village's, and sends
+ * the space the chain answered, never the one it was configured with. It will
+ * not start without a space number and the position of the proposal's number,
+ * and a question the chain did not answer is asked again on the next poll.
+ *
+ * The events are the operator's to set. On Hypha's proposals contract the
+ * proposal's number is topic 1 in each: ProposalExecuted means passed, and
+ * ProposalRejected, ProposalExpired and ProposalWithdrawn mean it did not. This
+ * watches one of the three, and `decisions.ts` reads all of them.
  *
  * WHAT IT DOES HANDLE: polling a dedicated Base RPC for logs from one
  * contract address, filtered at the RPC by up to two configured topic0
  * hashes; waiting for a confirmation depth before treating a block as
  * final (a bounded, practical reorg guard - not a subscription); decoding
- * an agreement id from a configured indexed topic AND/OR scanning topics
- * and data for a `[gm:<id>]` marker, matching this platform's own
- * strong-key/fallback rule in `outcomes.ts`; delivering through
+ * an agreement id from a configured indexed topic, and scanning topics
+ * and data for a `[gm:<id>]` marker beside it; delivering through
  * `guardedFetchJson`, the SAME pinned, SSRF-guarded, per-hop-revalidating
  * dialer every other admin-typed outbound call in this codebase uses (see
  * `../toolcheck.ts`); a local, restart-safe checkpoint (block pointer plus
@@ -48,7 +47,7 @@
  * WHAT IT DOES NOT HANDLE, said out loud rather than discovered later:
  *
  *   - It does not discover the right contract address, topic hashes or
- *     agreement-id topic index. An operator supplies them (see
+ *     number's position. An operator supplies them (see
  *     `loadConfigFromEnv` below for the env vars and where to find each
  *     value).
  *   - It is not a websocket subscription. It polls on an interval and
@@ -86,6 +85,7 @@ import { base } from "viem/chains";
 import { guardedFetchJson, guardOutboundUrl } from "../toolcheck";
 import { rpcErrorText } from "../credentialRedaction";
 import { extractMechanicsMarker } from "../hypha-bridge";
+import { PROPOSALS_ABI } from "./abi";
 
 // ── Config ────────────────────────────────────────────────────────────────
 
@@ -109,9 +109,8 @@ export interface ListenerConfig {
   failedTopic0?: string;
   /** Which topics[] index (0 is the event signature itself, so a real
    *  indexed argument starts at 1) carries the agreement id as an indexed
-   *  uint256 or bytes32. Omit if this event does not index one; the
-   *  `[gm:<id>]` marker scan still runs either way. */
-  agreementIdTopicIndex?: number;
+   *  uint256 or bytes32. Without it nobody can ask whose proposal it was. */
+  agreementIdTopicIndex: number;
   /** This village's OWN webhook receiver, normally
    *  `https://<this-deployment>/api/webhooks/mechanics-governance`. */
   webhookUrl: string;
@@ -121,9 +120,9 @@ export interface ListenerConfig {
    *  requires the secret to have come from the hub. It only has to be the
    *  value this village's own webhook checks against. */
   webhookSecret: string;
-  /** This village's `hypha.space_id`, when set, so the webhook's own
-   *  space-provenance check (`checkSpace`) has something to compare. */
-  spaceId?: string;
+  /** This village's `hypha.space_id`. Only outcomes the chain says are this
+   *  space's are delivered. */
+  spaceId: string;
   /** Blocks to wait behind the chain head before treating a log as final.
    *  Default 5: conservative for an OP-Stack L2's ordinary reorg depth,
    *  not a guarantee. */
@@ -160,10 +159,14 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Listene
         "With neither set this listener would poll forever and deliver nothing.",
     );
   }
-  const agreementIdTopicIndexRaw = env.HYPHA_LISTENER_AGREEMENT_ID_TOPIC_INDEX?.trim();
-  const agreementIdTopicIndex = agreementIdTopicIndexRaw ? Number(agreementIdTopicIndexRaw) : undefined;
-  if (agreementIdTopicIndex !== undefined && (!Number.isInteger(agreementIdTopicIndex) || agreementIdTopicIndex < 0 || agreementIdTopicIndex > 3)) {
+  const agreementIdTopicIndexRaw = envOrThrow(env, "HYPHA_LISTENER_AGREEMENT_ID_TOPIC_INDEX");
+  const agreementIdTopicIndex = Number(agreementIdTopicIndexRaw);
+  if (!Number.isInteger(agreementIdTopicIndex) || agreementIdTopicIndex < 0 || agreementIdTopicIndex > 3) {
     throw new Error(`HYPHA_LISTENER_AGREEMENT_ID_TOPIC_INDEX must be an integer 0-3, got ${agreementIdTopicIndexRaw}`);
+  }
+  const spaceId = envOrThrow(env, "HYPHA_LISTENER_SPACE_ID");
+  if (!/^[1-9][0-9]{0,29}$/.test(spaceId)) {
+    throw new Error(`HYPHA_LISTENER_SPACE_ID must be the space's number on Hypha, got ${spaceId}`);
   }
   return {
     rpcUrl: envOrThrow(env, "HYPHA_LISTENER_RPC_URL"),
@@ -173,7 +176,7 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Listene
     agreementIdTopicIndex,
     webhookUrl: envOrThrow(env, "HYPHA_LISTENER_WEBHOOK_URL"),
     webhookSecret: envOrThrow(env, "HYPHA_LISTENER_WEBHOOK_SECRET"),
-    spaceId: env.HYPHA_LISTENER_SPACE_ID?.trim() || undefined,
+    spaceId,
     confirmations: env.HYPHA_LISTENER_CONFIRMATIONS ? Number(env.HYPHA_LISTENER_CONFIRMATIONS) : undefined,
     pollIntervalMs: env.HYPHA_LISTENER_POLL_INTERVAL_MS ? Number(env.HYPHA_LISTENER_POLL_INTERVAL_MS) : undefined,
     checkpointPath: env.HYPHA_LISTENER_CHECKPOINT_PATH?.trim() || undefined,
@@ -272,7 +275,7 @@ export interface DecodedDelivery {
  *  webhook for it. */
 export function decodeLog(
   log: RawLog,
-  cfg: Pick<ListenerConfig, "passedTopic0" | "failedTopic0" | "agreementIdTopicIndex">,
+  cfg: Pick<ListenerConfig, "passedTopic0" | "failedTopic0"> & { agreementIdTopicIndex?: number },
 ): DecodedDelivery | null {
   const outcome = decideOutcomeKind(log, cfg);
   if (!outcome) return null;
@@ -362,11 +365,14 @@ export function appendDeadLetter(filePath: string, entry: Record<string, unknown
 //    silently been bypassed before. ─────────────────────────────────────
 
 export async function deliverOutcome(webhookUrl: string, webhookSecret: string, payload: Record<string, unknown>): Promise<void> {
-  await guardedFetchJson(webhookUrl, 10_000, {
+  const answer = (await guardedFetchJson(webhookUrl, 10_000, {
     method: "POST",
     headers: { "x-governance-hub-secret": webhookSecret },
     body: payload,
-  });
+  })) as { discarded?: unknown } | null;
+  // A wrong secret answers 200, so a stranger learns nothing. To this process it must read as not delivered, or the outcome is lost.
+  const discarded = String(answer?.discarded ?? "");
+  if (discarded.startsWith("unauthenticated")) throw new Error(`the village did not accept the secret: ${discarded}`);
 }
 
 // ── The poll step, pure with respect to its inputs (reader and deliver are
@@ -378,7 +384,12 @@ export interface ChainReader {
    *  address and topic0 already; this function does not re-filter, it only
    *  decodes what it is handed. */
   logsInRange(fromBlock: bigint, toBlock: bigint): Promise<readonly RawLog[]>;
+  /** Which space a proposal belongs to, as the contract says. Throws when it does not answer. */
+  spaceOf(proposalId: string): Promise<string>;
 }
+
+/** Blocks asked for at once. After a long stop the whole gap is more than a provider answers. */
+const MAX_BLOCKS = BigInt(2_000);
 
 export type Deliver = (payload: Record<string, unknown>) => Promise<void>;
 
@@ -394,9 +405,10 @@ export async function pollOnce(
   const maxAttempts = cfg.maxAttempts ?? 20;
   const latest = await reader.latestBlock();
   if (latest <= confirmations) return cp; // chain younger than the confirmation depth; nothing is final yet
-  const safeHead = latest - confirmations;
+  const head = latest - confirmations;
   const from = BigInt(cp.lastScannedBlock) + BigInt(1);
-  if (from > safeHead) return cp; // already caught up to the safe head
+  if (from > head) return cp; // already caught up to the safe head
+  const safeHead = from + MAX_BLOCKS - BigInt(1) < head ? from + MAX_BLOCKS - BigInt(1) : head;
 
   const logs = await reader.logsInRange(from, safeHead);
   const delivered = new Set(cp.delivered);
@@ -411,7 +423,21 @@ export async function pollOnce(
       delivered.add(key); // not a match; never worth decoding again
       continue;
     }
-    const payload = buildDeliveryPayload(decoded, cfg.spaceId);
+    let space: string;
+    try {
+      if (!decoded.agreementId) throw new Error("the event names no proposal");
+      space = await reader.spaceOf(decoded.agreementId);
+    } catch (e) {
+      // Nobody knows whose it is, so it is neither delivered nor passed over.
+      allSettled = false;
+      onEvent(`could not ask whose proposal ${decoded.agreementId ?? "?"} is, will ask again next poll: ${(e as Error)?.message ?? String(e)}`);
+      continue;
+    }
+    if (space !== cfg.spaceId) {
+      delivered.add(key); // another space's vote
+      continue;
+    }
+    const payload = buildDeliveryPayload(decoded, space);
     try {
       await deliver(payload);
       delivered.add(key);
@@ -462,13 +488,17 @@ export function makeViemChainReader(cfg: Pick<ListenerConfig, "rpcUrl" | "contra
     async latestBlock() {
       return client.getBlockNumber();
     },
+    async spaceOf(proposalId) {
+      const core = await client.readContract({
+        address: cfg.contractAddress, abi: PROPOSALS_ABI, functionName: "getProposalCore", args: [BigInt(proposalId)],
+      });
+      if (core[1] === BigInt(0)) throw new Error(`the contract holds no proposal ${proposalId}`);
+      return core[0].toString();
+    },
     async logsInRange(fromBlock, toBlock) {
       // Raw `eth_getLogs`, not viem's typed `getLogs` action: that action's
-      // `topics` filter is only reachable through its ABI-event overloads
-      // (`event`/`events`/`args`), and this reader deliberately decodes no
-      // ABI - see the module header on why there is no trustworthy Hypha
-      // ABI to write one against. A raw JSON-RPC call is what "any log at
-      // this address whose topic0 is one of these two hashes" actually is.
+      // `topics` filter is only reachable through its ABI-event overloads, and
+      // which events to watch is the operator's setting, never this file's.
       const raw = (await client.request({
         method: "eth_getLogs",
         params: [
@@ -544,6 +574,10 @@ export async function runListener(cfg: ListenerConfig): Promise<void> {
   }
 
   const reader = makeViemChainReader(cfg);
+  // Proposal 1 exists on Hypha's contract. A contract that cannot say whose it is cannot be used here at all.
+  await reader.spaceOf("1").catch((e) => {
+    throw new Error(`HYPHA_LISTENER_CONTRACT_ADDRESS did not say which space a proposal belongs to, so nothing could be checked: ${rpcErrorText(e, cfg.rpcUrl)}`);
+  });
   const deliver: Deliver = (payload) => deliverOutcome(cfg.webhookUrl, cfg.webhookSecret, payload);
   const intervalMs = cfg.pollIntervalMs ?? 15_000;
 

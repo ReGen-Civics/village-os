@@ -365,7 +365,7 @@ export default function Mint() {
               <label className="mt-4 block text-sm font-semibold text-gray-900">
                 <Trans context="mint, voice claims space, field label">DHO slug</Trans>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <span className="text-sm text-gray-700"><Trans context="Mint, span">app.hypha.earth/</Trans></span>
+                  <span className="text-sm text-gray-700"><Trans context="Mint, span">app.hypha.earth/en/dho/</Trans></span>
                   {/* textbox-ok: a web address slug, typed letter by letter */}
                   <input
                     type="text"

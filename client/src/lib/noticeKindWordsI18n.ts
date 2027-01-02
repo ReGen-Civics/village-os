@@ -251,6 +251,10 @@ export const KIND_WORDS_MSG: Readonly<Record<string, Pair>> = {
     blurb: msg({ message: "A lunation closed, and its pool was split by the recognition people sent you inside it.", context: "the bell: why a notice of this kind matters, kind cycle_settled" }),
     many: msg({ message: "{n} cycles settled with a share for you.", context: "the bell: several notices of one kind batched into a line, kind cycle_settled" }),
   },
+  "token_home": {
+    blurb: msg({ message: "A token you hold goes to your own wallet on Hypha, and balances there are public.", context: "the bell: why a notice of this kind matters, kind token_home" }),
+    many: msg({ message: "{n} tokens you hold go to your own wallet on Hypha.", context: "the bell: several notices of one kind batched into a line, kind token_home" }),
+  },
   "wallet": {
     blurb: msg({ message: "Somebody sent you credits, and they are in your balance now.", context: "the bell: why a notice of this kind matters, kind wallet" }),
     many: msg({ message: "{n} people sent you credits.", context: "the bell: several notices of one kind batched into a line, kind wallet" }),

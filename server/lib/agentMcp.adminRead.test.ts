@@ -510,6 +510,7 @@ describe("admin_read is the stricter of the two: a read kept for a person's yes 
       secrets: "/api/admin/a-new-vault",
       applicants: "/api/admin/a-new-interviews-page",
       money: "/api/admin/a-new-wallet",
+      hypha: "/api/admin/hypha/a-new-page",
       contact: "/api/admin/a-new-phone-list",
       signin: "/api/admin/a-new-passkey",
       agent_paths: "/api/admin/a-new/agent-proposals",

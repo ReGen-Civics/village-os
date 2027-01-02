@@ -281,7 +281,7 @@ describe.skipIf(!configured)("earned equity, claimed toward Hypha", () => {
     if (!BRIDGE_DISPATCH_BUILT) {
       expect(ready.bridgeReady).toBe(false);
       expect(ready.claimable).toBe(false);
-      expect(ready.says).toContain("still being finished");
+      expect(ready.says).toContain("cannot go to Hypha yet");
       const out = await requestClaim(pool, u, EQUITY_LANE); // bare: the gate is what is under test
       expect(out.ok).toBe(false);
       if (!out.ok) expect(out.status).toBe(503);

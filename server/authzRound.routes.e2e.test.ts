@@ -29,7 +29,7 @@ import mysql from "mysql2/promise";
 import { spawn, type ChildProcess } from "child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { TIER_FLOORS } from "../shared/governanceEngine";
-import { testPool, provisionTestDb, testDbConfigured, type TestDb, waitForPortFree } from "./db/testDb";
+import { asIfBeforeLaunch, testPool, provisionTestDb, testDbConfigured, type TestDb, waitForPortFree } from "./db/testDb";
 import { waitForHealth } from "./db/e2eBoot";
 import { putADocumentInThePack } from "./testkit/investorPack";
 
@@ -275,7 +275,7 @@ describe.skipIf(!DB_CONFIGURED)("the public amendment history", () => {
   });
 
   it("an endpoint saved in Integrations is sealed on disk and reads back masked", async () => {
-    const put = await call("PUT", "/api/admin/integrations/base_rpc_url", { value: KEY_URL });
+    const put = await asIfBeforeLaunch(pool, () => call("PUT", "/api/admin/integrations/base_rpc_url", { value: KEY_URL })); // after the start it takes a second admin
     expect(put.status, put.text).toBe(200);
     expect(put.text).not.toContain("AuthzRoundKey");
     const st = (put.json?.secrets as any[]).find((s) => s.key === "base_rpc_url");
@@ -562,13 +562,15 @@ describe.skipIf(!DB_CONFIGURED)("a hub outcome that names no Hypha space (R039)"
     });
     return { status: res.status, json: (await res.json().catch(() => null)) as any };
   };
+  /** Which space the village listens to was settled before its Game started; after, only its vote moves it. */
+  const recordSpace = (value: string) => asIfBeforeLaunch(pool, () => call("PUT", "/api/admin/variables/hypha.space_id", { value }));
   const placeLine = async (): Promise<string | null> => {
     const [rows] = await pool.query<any[]>("SELECT value FROM game_variables WHERE config_key = 'sessions.place_line'"); // module-review-ok: the e2e harness reading its own scratch schema
     return rows[0] ? String(rows[0].value) : null;
   };
 
   it("holds an unstated outcome for a person, and applies one that names this village's space", async () => {
-    expect((await call("PUT", "/api/admin/variables/hypha.space_id", { value: "42" })).status).toBe(200);
+    expect((await recordSpace("42")).status).toBe(200);
     const made = await call("POST", "/api/game/mechanics/proposals", {
       title: "Meet at the long table", rationale: "The hall is warmer in the dry season.",
       changes: [{ key: "sessions.place_line", to: "Meet at the long table" }],
@@ -595,7 +597,7 @@ describe.skipIf(!DB_CONFIGURED)("a hub outcome that names no Hypha space (R039)"
     // Blank is how every village starts. A vote held in somebody else's Hypha
     // space, carrying this proposal's [gm:] marker, arrives correctly signed by
     // the shared hub, and with no space recorded there is nothing to compare it to.
-    expect((await call("PUT", "/api/admin/variables/hypha.space_id", { value: "" })).status).toBe(200);
+    expect((await recordSpace("")).status).toBe(200);
     const made = await call("POST", "/api/game/mechanics/proposals", {
       title: "Meet under the fig", rationale: "The fig gives the widest shade.",
       changes: [{ key: "sessions.place_line", to: "Meet under the fig" }],
@@ -614,15 +616,13 @@ describe.skipIf(!DB_CONFIGURED)("a hub outcome that names no Hypha space (R039)"
     expect(await placeLine(), "an outcome nobody could check changed nothing").toBe(before);
 
     // Put the recorded space back for the tests below.
-    expect((await call("PUT", "/api/admin/variables/hypha.space_id", { value: "42" })).status).toBe(200);
+    expect((await recordSpace("42")).status).toBe(200);
   });
 
   it("after launch, any member can ask the village to decide a held outcome, at its highest tier (Rye, 2026-11-06)", async () => {
     // This scratch village has started its Game, so the admin door is shut and
     // the held outcome would otherwise wait forever. The village's own vote
     // lives in the governance module, so it is on here.
-    const on = await call("PUT", "/api/admin/modules/governance/lifecycle", { lifecycle: "members", examples: false });
-    expect(on.status, on.text).toBe(200);
     const made = await call("POST", "/api/game/mechanics/proposals", {
       title: "Meet by the river", rationale: "Shade in the afternoon.",
       changes: [{ key: "sessions.place_line", to: "Meet by the river" }],
@@ -630,6 +630,8 @@ describe.skipIf(!DB_CONFIGURED)("a hub outcome that names no Hypha space (R039)"
     expect(made.status, made.text).toBe(200);
     const id = String(made.json?.id);
     expect((await call("POST", `/api/game/mechanics/proposals/${id}/to-hypha`, {})).status).toBe(200);
+    const on = await call("PUT", "/api/admin/modules/governance/lifecycle", { lifecycle: "members", examples: false });
+    expect(on.status, on.text).toBe(200);
     const held = await deliver(id, { deliveryId: "r039-held-ask" });
     expect(held.json?.status, JSON.stringify(held.json)).toBe("passed_verified");
     expect((await call("POST", `/api/admin/mechanics/proposals/${id}/apply`, {})).status, "the admin door is closed after launch").toBe(409);

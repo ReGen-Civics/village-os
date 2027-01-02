@@ -21,16 +21,17 @@ import { registerJob } from "../lib/scheduler";
 import { TOKEN_PREFIX } from "../lib/agentTokens";
 import {
   askToPlant,
-  cosignPhase,
   cosignPlanting,
   declinePlanting,
   needsCosign,
+  phaseForSlot,
   sweepPlantings,
   waitingPlantings,
   type Asked,
   type Person,
 } from "../lib/plantingRequests";
 import { refuse, refuseWith } from "../lib/refuse";
+import { allSecretStatuses, villageSecretsConfigured } from "../lib/secrets";
 
 export interface PlantingDeps extends Pick<AppDeps, "isAdmin" | "authedUser" | "notify"> {
   /** Every admin with their own login, as people. */
@@ -41,10 +42,14 @@ export interface PlantingDeps extends Pick<AppDeps, "isAdmin" | "authedUser" | "
 
 let door: PlantingDeps | null = null;
 
-/** After launch, a keystone save becomes a request. Null means save as before. */
+/**
+ * After launch, a keystone save becomes a request. Null means save as before. Clearing a key is never held, except the
+ * node that answers for Base, and only while there is one of ours to clear.
+ */
 export async function plantingDoor(key: string, value: string, actorId: string): Promise<Asked | null> {
-  if (!door || !value.trim()) return null;
-  if (!needsCosign(key, await cosignPhase(getPool()))) return null;
+  if (!door) return null;
+  if (!value.trim() && !(key === "base_rpc_url" && villageSecretsConfigured() && allSecretStatuses().some((s) => s.key === key && s.source === "admin"))) return null;
+  if (!needsCosign(key, await phaseForSlot(getPool(), key))) return null;
   const admins = await door.plantingAdmins();
   const requestedBy = admins.find((a) => a.id === actorId) ?? { id: actorId, name: "An admin" };
   return askToPlant(getPool(), {

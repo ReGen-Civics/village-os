@@ -15,7 +15,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "voice.alreadyClaimWaitingHypha": msg({ message: "You already have a claim waiting on Hypha.", context: "server message: voice claim" }),
   "voice.claimSettledSomethingElseMoment": msg({ message: "that claim was settled by something else a moment ago", context: "server message: voice claim" }),
   "voice.claimWhichNoClaimLane": msg({ message: "that claim is for \"{token_slug}\", which no claim lane in this build carries", context: "server message: voice claim" }),
-  "voice.connectionHyphaStillBeingFinished": msg({ message: "The connection to Hypha is still being finished, so claims cannot be carried yet.", context: "server message: voice claim" }),
+  "voice.claimNeedsItsOwnVote": msg({ message: "This token cannot go to Hypha yet. The bridge carries credit tokens only, and this one needs its own vote there, which nothing here can open yet.", context: "server message: voice claim" }),
   "voice.folderNeedsRecordingsWebmOgg": msg({ message: "The folder needs {COMPARE_TAKES} recordings (WebM, Ogg or MP4 audio); it has {length}.", context: "server message: voice compare" }),
   "voice.jfkNeedsRecordingJfkLine": msg({ message: "--jfk needs the recording of the JFK line (WebM, Ogg or MP4 audio).", context: "server message: voice compare" }),
   "voice.nameFolderRecordingsTakesFolder": msg({ message: "Name the folder of recordings with --takes <folder>.", context: "server message: voice compare" }),

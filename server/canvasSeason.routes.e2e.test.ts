@@ -31,7 +31,7 @@ import path from "path";
 import type { Pool } from "mysql2/promise";
 import { spawn, type ChildProcess } from "child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { provisionTestDb, testDbConfigured, testPool, type TestDb, waitForPortFree } from "./db/testDb";
+import { asIfBeforeLaunch, provisionTestDb, testDbConfigured, testPool, type TestDb, waitForPortFree } from "./db/testDb";
 import { waitForHealth } from "./db/e2eBoot";
 import { SEASON_PEN_REFUSAL } from "./routes/canvasSeason";
 import { CANVAS_MEMBERS_ONLY } from "./routes/canvas";
@@ -267,7 +267,8 @@ describe.skipIf(!DB_CONFIGURED)("the command centre names the Hypha space the Co
     return r.json.hyphaSpace;
   };
   const setVariable = async (key: string, value: string) => {
-    const r = await call("PUT", `/api/admin/variables/${key}`, { value });
+    // Both were settled while the village was being built: the space it listens to is the vote's once the Game starts.
+    const r = await asIfBeforeLaunch(pool, () => call("PUT", `/api/admin/variables/${key}`, { value }));
     expect(r.status, `${key}: ${r.text}`).toBe(200);
   };
 

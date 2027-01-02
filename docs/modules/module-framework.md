@@ -166,7 +166,7 @@ Capability checks stay in `shared/capabilities.ts`; modules only ADD keys to the
 
 ## Game variables
 
-- hypha.org_url: "" (https URL, ≤255) — The village's Hypha DHO base URL (e.g. https://app.hypha.earth/your-dho). Blank = every Hypha button in every module hides. Validated https like tokens.base_rpc_url.
+- hypha.org_url: "" (https URL, ≤255) — The village's Hypha DHO base URL (e.g. https://app.hypha.earth/en/dho/your-space). Blank = every Hypha button in every module hides. Validated https like tokens.base_rpc_url.
 - hypha.link_governance: "" (https URL or blank) — Override for the governance deep link; blank derives orgUrl + conventional suffix.
 - hypha.link_proposals: "" (https URL or blank) — Override for the proposals deep link; blank derives from org_url.
 - hypha.link_treasury: "" (https URL or blank) — Override for the treasury deep link; blank derives from org_url.

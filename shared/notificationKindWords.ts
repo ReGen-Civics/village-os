@@ -258,6 +258,10 @@ export const NOTIFICATION_KIND_WORDS: Record<string, NotificationKindWords> = {
     blurb: "Somebody sent you credits, and they are in your balance now.",
     many: "{n} people sent you credits.",
   },
+  token_home: {
+    blurb: "A token you hold goes to your own wallet on Hypha, and balances there are public.",
+    many: "{n} tokens you hold go to your own wallet on Hypha.",
+  },
   redemption_confirmed: {
     blurb: "A steward confirmed your redemption, and those tokens are gone from your balance.",
     many: "{n} of your redemptions were confirmed.",

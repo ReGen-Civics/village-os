@@ -62,6 +62,7 @@ import { rememberPath, type PathView } from "@/lib/usePath";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 const OnboardingPath = lazy(() => import("@/components/profile/OnboardingPath"));
 const GivenBeforeLine = lazy(() => import("@/components/profile/GivenBeforeLine"));
+const HyphaProfileCard = lazy(() => import("@/components/hypha/HyphaProfileCard"));
 // MEET YOUR COMPANION (approved design, 14 Nov 2026): the guided welcome and its resume card, never on the first page.
 const CompanionWelcomeMount = lazy(() => import("@/components/companionWelcome/CompanionWelcomeMount"));
 import { Link, useLocation } from "wouter";
@@ -921,6 +922,10 @@ export default function Profile() {
                 <SeasonSummarySection /> {/* idea 4: your season summed up, shareable as a picture */}
                 {/* S47: on-chain holdings, renders nothing until the village turns the economics section on */}
                 <OnchainCard />
+                {/* 0482: their Hypha account, and the way home for what they have there. Nothing where neither is open. */}
+                <div id="hypha" className="scroll-mt-28 empty:hidden">
+                  <Suspense fallback={null}><HyphaProfileCard /></Suspense>
+                </div>
                 {/* Deeds: stage turns, firsts, recognition flows, the ledger. */}
                 <div id="ledger" className="scroll-mt-28">
                   <Suspense fallback={null}>

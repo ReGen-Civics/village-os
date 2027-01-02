@@ -114,6 +114,7 @@ export const FULL_ACCESS_SETTINGS_KEPT = /email-?config|\/comms\/settings\/(webh
 export const FULL_ACCESS_FLOOR: ReadonlyArray<{ key: string; only?: RegExp; why: string }> = [
   { key: "erasure", why: "erasure" },
   { key: "money", why: "money" },
+  { key: "hypha", why: "whose wallet is whose, and everything that passes between the village and Hypha" },
   { key: "members", why: "letting a member in, a member leaving, and removing one" },
   { key: "voice", why: "an applicant's voice" },
   { key: "compare", why: "comparing proposals" },
@@ -138,6 +139,8 @@ export const FULL_ACCESS_FLOOR_WHOLE: readonly string[] = FULL_ACCESS_FLOOR.filt
 export const FULL_ACCESS_VARIABLE_CATEGORIES: readonly string[] = [
   "Gratitude", "Ledger", "The Mint", "Exchange", "Payments", "Stays", "Library", "Exit", "Hidden map",
   "Connector", "Accounts & sessions", "Abuse guards",
+  // Which server says whose wallet is whose, which contracts are believed, and whether tokens cross (2 Jan 2027).
+  "Hypha",
 ];
 
 /**
@@ -230,7 +233,7 @@ export function recipientsProblem(kind: FullAccessSendKind, r: FullAccessRecipie
  */
 export const FULL_ACCESS_KEPT: readonly string[] = [
   "Secrets and integration keys, including the email provider's key, webhook and domain: never read or written by an agent.",
-  "Money and value: pay, payers, invoices, payments, the ledger, minting, the treasury, credits and prices, money modules and money variables.",
+  "Money and value: pay, payers, invoices, payments, the ledger, minting, the treasury, credits and prices, money modules and money variables, and everything between the village and Hypha: wallets, moves, the sealed books and its settings.",
   "Erasing or anonymising a member.",
   "Letting a member in or out, invitations, and a member's sign-in, sessions and admin flag.",
   "The agent accounts, their tokens, the agent path list and the full-access switch itself.",

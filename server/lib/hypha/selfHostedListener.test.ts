@@ -171,14 +171,20 @@ describe("the poll step: idempotency, retry, and dead-lettering, with a fake cha
       async logsInRange() {
         return logs;
       },
+      async spaceOf(id: string) {
+        if (id === "404") throw new Error("node is down");
+        return id === "99" ? "8" : "7";
+      },
     };
   }
+  /** What every run of the listener now holds: whose space this is, and where the proposal's number sits. */
+  const MINE = { spaceId: "7", agreementIdTopicIndex: 1 };
 
   it("delivers a matching log exactly once and advances the checkpoint", async () => {
     const delivered: unknown[] = [];
     const cp = await pollOnce(
-      { passedTopic0: PASSED_TOPIC, confirmations: 5 },
-      reader([log({ topics: [PASSED_TOPIC], data: utf8Topic("[gm:a-1]") })]),
+      { ...MINE, passedTopic0: PASSED_TOPIC, confirmations: 5 },
+      reader([log({ topics: [PASSED_TOPIC, topicFor(41)] })]),
       async (p) => {
         delivered.push(p);
       },
@@ -193,8 +199,8 @@ describe("the poll step: idempotency, retry, and dead-lettering, with a fake cha
     const already: Checkpoint = { lastScannedBlock: "0", delivered: ["0xdeadbeef:0"], attempts: {} };
     const delivered: unknown[] = [];
     await pollOnce(
-      { passedTopic0: PASSED_TOPIC },
-      reader([log({ topics: [PASSED_TOPIC], data: utf8Topic("[gm:a-1]") })]),
+      { ...MINE, passedTopic0: PASSED_TOPIC },
+      reader([log({ topics: [PASSED_TOPIC, topicFor(41)] })]),
       async (p) => {
         delivered.push(p);
       },
@@ -205,8 +211,8 @@ describe("the poll step: idempotency, retry, and dead-lettering, with a fake cha
 
   it("a failed delivery is retried, and the checkpoint does NOT advance past it", async () => {
     const cp = await pollOnce(
-      { passedTopic0: PASSED_TOPIC, maxAttempts: 20 },
-      reader([log({ topics: [PASSED_TOPIC], data: utf8Topic("[gm:a-1]") })]),
+      { ...MINE, passedTopic0: PASSED_TOPIC, maxAttempts: 20 },
+      reader([log({ topics: [PASSED_TOPIC, topicFor(41)] })]),
       async () => {
         throw new Error("webhook down");
       },
@@ -221,8 +227,8 @@ describe("the poll step: idempotency, retry, and dead-lettering, with a fake cha
     let cp: Checkpoint = { lastScannedBlock: "0", delivered: [], attempts: { "0xdeadbeef:0": 2 } };
     const deadLettered: string[] = [];
     cp = await pollOnce(
-      { passedTopic0: PASSED_TOPIC, maxAttempts: 3 },
-      reader([log({ topics: [PASSED_TOPIC], data: utf8Topic("[gm:a-1]") })]),
+      { ...MINE, passedTopic0: PASSED_TOPIC, maxAttempts: 3 },
+      reader([log({ topics: [PASSED_TOPIC, topicFor(41)] })]),
       async () => {
         throw new Error("webhook down");
       },
@@ -239,7 +245,7 @@ describe("the poll step: idempotency, retry, and dead-lettering, with a fake cha
   it("a log matching no configured outcome is marked seen without ever calling deliver", async () => {
     const delivered: unknown[] = [];
     await pollOnce(
-      { passedTopic0: PASSED_TOPIC },
+      { ...MINE, passedTopic0: PASSED_TOPIC },
       reader([log({ topics: [OTHER_TOPIC] })]),
       async (p) => {
         delivered.push(p);
@@ -249,14 +255,47 @@ describe("the poll step: idempotency, retry, and dead-lettering, with a fake cha
     expect(delivered).toHaveLength(0);
   });
 
+  it("another space's vote on the same contract is never delivered, and never asked about again", async () => {
+    const delivered: unknown[] = [];
+    const cp = await pollOnce(
+      { ...MINE, passedTopic0: PASSED_TOPIC },
+      reader([log({ topics: [PASSED_TOPIC, topicFor(99)] }), log({ topics: [PASSED_TOPIC, topicFor(41)], logIndex: 1 })]),
+      async (p) => void delivered.push(p),
+      emptyCheckpoint(),
+    );
+    expect(delivered).toEqual([expect.objectContaining({ agreementId: "41", spaceId: "7" })]);
+    expect(cp.delivered).toContain("0xdeadbeef:0");
+  });
+
+  it("when the chain cannot say whose proposal it is, nothing is delivered and the block is asked for again", async () => {
+    const delivered: unknown[] = [];
+    const cp = await pollOnce(
+      { ...MINE, passedTopic0: PASSED_TOPIC, maxAttempts: 1 },
+      reader([log({ topics: [PASSED_TOPIC, topicFor(404)] })]),
+      async (p) => void delivered.push(p),
+      emptyCheckpoint(),
+    );
+    expect(delivered).toEqual([]);
+    expect(cp).toEqual(emptyCheckpoint());
+  });
+
+  it("asks for a long gap a stretch at a time and loses none of it", async () => {
+    const asked: Array<[bigint, bigint]> = [];
+    const far = { ...reader([], 5_005n), logsInRange: async (from: bigint, to: bigint) => (asked.push([from, to]), []) };
+    let cp: Checkpoint = { lastScannedBlock: "0", delivered: [], attempts: {} };
+    for (let i = 0; i < 3; i += 1) cp = await pollOnce({ ...MINE, passedTopic0: PASSED_TOPIC, confirmations: 5 }, far, async () => {}, cp);
+    expect(asked).toEqual([[1n, 2000n], [2001n, 4000n], [4001n, 5000n]]);
+    expect(cp.lastScannedBlock).toBe("5000");
+  });
+
   it("does nothing until the chain is past the confirmation depth", async () => {
-    const cp = await pollOnce({ passedTopic0: PASSED_TOPIC, confirmations: 5 }, reader([], 3n), async () => {}, emptyCheckpoint());
+    const cp = await pollOnce({ ...MINE, passedTopic0: PASSED_TOPIC, confirmations: 5 }, reader([], 3n), async () => {}, emptyCheckpoint());
     expect(cp).toEqual(emptyCheckpoint());
   });
 
   it("does nothing once already caught up to the safe head", async () => {
     const at = { lastScannedBlock: "995", delivered: [], attempts: {} };
-    const cp = await pollOnce({ passedTopic0: PASSED_TOPIC, confirmations: 5 }, reader([], 1000n), async () => {}, at);
+    const cp = await pollOnce({ ...MINE, passedTopic0: PASSED_TOPIC, confirmations: 5 }, reader([], 1000n), async () => {}, at);
     expect(cp).toBe(at);
   });
 });
@@ -308,7 +347,17 @@ describe("loading config from the environment: fails loud and specific, not conf
     HYPHA_LISTENER_PASSED_TOPIC0: PASSED_TOPIC,
     HYPHA_LISTENER_WEBHOOK_URL: "https://my-village.example/api/webhooks/mechanics-governance",
     HYPHA_LISTENER_WEBHOOK_SECRET: "shh",
+    HYPHA_LISTENER_SPACE_ID: "7",
+    HYPHA_LISTENER_AGREEMENT_ID_TOPIC_INDEX: "1",
   };
+
+  it("refuses to start when it could not tell whose outcomes it carries", () => {
+    const { HYPHA_LISTENER_SPACE_ID, ...noSpace } = BASE_ENV;
+    expect(() => loadConfigFromEnv(noSpace as NodeJS.ProcessEnv)).toThrow(/HYPHA_LISTENER_SPACE_ID is required/);
+    expect(() => loadConfigFromEnv({ ...BASE_ENV, HYPHA_LISTENER_SPACE_ID: "our-village" } as NodeJS.ProcessEnv)).toThrow(/space's number/);
+    const { HYPHA_LISTENER_AGREEMENT_ID_TOPIC_INDEX, ...noTopic } = BASE_ENV;
+    expect(() => loadConfigFromEnv(noTopic as NodeJS.ProcessEnv)).toThrow(/AGREEMENT_ID_TOPIC_INDEX is required/);
+  });
 
   it("reads a complete, valid environment", () => {
     const cfg = loadConfigFromEnv(BASE_ENV as NodeJS.ProcessEnv);

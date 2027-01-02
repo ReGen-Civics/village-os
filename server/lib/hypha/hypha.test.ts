@@ -185,6 +185,12 @@ describe("the switchover (R58 upgrade 4)", () => {
     expect(p.strands).toBe(false);
   });
 
+  it("says a change at Hypha takes a vote here once the village moves home, and comes home as voted otherwise", () => {
+    const say = (currentMethod: string, targetMethod: string) => switchoverPreflight({ currentMethod, targetMethod, byStatus: { to_hypha: 2 } }).effect;
+    expect(say("hypha", "custom")).toContain("take the village's own vote here");
+    expect(say("custom", "hypha")).toContain("comes home the same way");
+  });
+
   it("strands nothing in EITHER direction, whatever is running", () => {
     // The claim is unconditional, so the test is too. `server/hypha.test.ts`
     // proves the mechanism behind it against a real ballot.

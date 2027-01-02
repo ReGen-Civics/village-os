@@ -18,7 +18,11 @@
  *   expiry           an unsigned co-sign is dropped after
  *                    `platform.cosign_expiry_hours`, and its value wiped.
  *   clearing a key   stays immediate and is never held here: a leaked key must
- *                    always be pullable at once.
+ *                    always be pullable at once. Two exceptions. Hypha's signing
+ *                    key, held at the write, waits while a move it signed is on
+ *                    its way, and a steward's pause is what stops that key. And
+ *                    the node that answers for Base: clearing it changes who
+ *                    answers, so it is asked like any other change of it.
  *
  * THE VALUE is sealed with VILLAGE_SECRETS_KEY exactly as the store seals it,
  * read back only at the moment it is planted, and wiped the moment the request
@@ -34,6 +38,9 @@ import * as repo from "../repos/plantingRequests";
 import type { NotifyInput } from "./notify";
 import { launchBallotCarried } from "./launch";
 import { refusalWords } from "./refuse";
+import { founderPowerStands } from "./gameStart";
+import { baseNodeRefusal } from "./hypha/baseNode";
+import { operatorKeyWriteRefusal } from "./hypha/operator";
 
 /**
  * WHICH SIDE OF LAUNCH A PLANTING IS ON, for the co-sign and for what the
@@ -51,6 +58,29 @@ import { refusalWords } from "./refuse";
 export async function cosignPhase(pool: Pool): Promise<PlantingPhase> {
   return (await launchBallotCarried(pool)) ? "after-launch" : "before-launch";
 }
+
+/**
+ * WHO IS BELIEVED ABOUT HYPHA, where it is kept as a key: the node that answers for Base, and the secret that proves a
+ * delivery from the hub. They are the other half of `HYPHA_TRUST_DIALS` (./launchDoors.ts), so they close with them, the
+ * moment the Game has started, in a village that started it with no launch vote too.
+ */
+export const TRUST_SLOTS: ReadonlySet<string> = new Set(["base_rpc_url", "governance_hub_secret"]);
+
+/** The phase the trust slots read. */
+export async function trustPhase(pool: Pool): Promise<PlantingPhase> {
+  return (await cosignPhase(pool)) === "after-launch" || !(await founderPowerStands(pool)) ? "after-launch" : "before-launch";
+}
+
+export const phaseForSlot = (pool: Pool, slot: string): Promise<PlantingPhase> => (TRUST_SLOTS.has(slot) ? trustPhase(pool) : cosignPhase(pool));
+
+/** Why this value may not be saved in this slot now, or null. Asked when it is typed, and again as a waiting one lands. */
+export async function keyWriteRefusal(pool: Pool, slot: string, value: string, env: NodeJS.ProcessEnv = process.env): Promise<{ error: string } | null> {
+  if (slot === "base_rpc_url" && (await trustPhase(pool)) === "after-launch") return baseNodeRefusal(value, env);
+  return operatorKeyWriteRefusal(pool, slot, value);
+}
+
+/** What a request to clear a slot holds in place of a value: the store reads it as blank. */
+const CLEARED = " ";
 
 /** Slots whose seed is a keystone held in the village's own store: the only ones a co-sign can hold. Derived, never typed. */
 export const COSIGN_SLOTS: ReadonlyMap<string, string> = new Map(
@@ -104,7 +134,7 @@ export async function askToPlant(pool: Pool, input: AskInput): Promise<Asked> {
   await repo.insertPlantingRequest(pool, {
     id,
     slot: input.slot,
-    sealed: sealWith(key, value),
+    sealed: sealWith(key, value || CLEARED),
     last4: value.slice(-4),
     requestedBy: input.requestedBy.id,
     mode,
@@ -159,6 +189,9 @@ async function plant(pool: Pool, row: repo.PlantingRequestRow, by: string, env: 
     await repo.decidePlantingRequest(pool, row.id, "expired", by);
     return { ok: false, status: 409, ...refusalWords("planting.keyNoLongerOpenedHere", "This key can no longer be opened here, so nothing was saved. Save it again.") };
   }
+  // Asked again as it lands: what was free when it was asked for may be in use now, and a node may have changed. It stays pending.
+  const inUse = await keyWriteRefusal(pool, row.slot, value, env);
+  if (inUse) return { ok: false, status: 409, ...inUse };
   if (!(await repo.decidePlantingRequest(pool, row.id, "planted", by))) {
     return { ok: false, status: 409, ...refusalWords("planting.somebodyElseJustDecidedKey", "Somebody else has just decided this key.") };
   }

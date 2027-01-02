@@ -84,6 +84,7 @@ export const GOVERNANCE_NOTICE_KEYS = {
   "governance.villageStartedItsGame": { type: "governance", values: { title: "text" } },
   "governance.villageStartedItsGameTokenIssuance": { type: "governance", values: { title: "text" } },
   "governance.villageVoteDidNot": { type: "governance", values: { title: "text" } },
+  "governance.backFromHypha": { type: "governance", values: { title: "text" } },
   "governance.voiceBack": { type: "governance", values: {} },
   "governance.voteDidNotPass": { type: "governance", values: { title: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
@@ -370,6 +371,9 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
   },
   "governance.villageVoteDidNot": {
     title: { message: "The village vote did not pass: {title}", context: "notice governance, title" },
+  },
+  "governance.backFromHypha": {
+    title: { message: "This no longer waits for Hypha, and it is yours again: {title}", context: "notice governance, title" },
   },
   "governance.voiceBack": {
     title: { message: "Your vote is yours again", context: "notice governance, title" },

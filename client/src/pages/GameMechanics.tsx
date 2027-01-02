@@ -45,7 +45,7 @@
  */
 import { ballotIdIn, HistoryEntry, historyHeaders, SettingHistory, type Amendment } from "@/components/governance/SettingHistory";
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { ChevronDown, Lock, Copy, X } from "lucide-react";
+import { ChevronDown, Lock, X } from "lucide-react";
 import { GoldenSpiral, Labyrinth, SeedOfLife, Triad } from "@/components/sacred/glyphs";
 import { MushroomNetwork } from "@/components/sacred/living";
 import { Link } from "wouter";
@@ -62,12 +62,14 @@ import InfoTip, { DialFact } from "@/components/InfoTip";
 import LongText from "@/components/LongText";
 import PurposeAlignmentField, { usePurposeAlignment } from "@/components/governance/PurposeAlignmentField";
 import { AskVillageButton, mayAskVillageOn } from "./gameMechanicsAskVillage";
+import { FullText, HyphaDoors } from "./gameMechanicsHypha";
 import { BTN_PRIMARY, BTN_SECONDARY, BTN_NOTICE, CHIP_SOFT, FIELD, HINT, LINK, NOTE, RING, TILE } from "@/components/journey/look";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg, plural } from "@lingui/core/macro";
 import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
+import { bringsDecisionsHome } from "@shared/hyphaDecisions";
 
 interface MechanicsVariable {
   key: string;
@@ -101,6 +103,8 @@ interface MechanicsGovernance {
   /** `governance.auto_apply_enabled`: off holds a carried proposal for a hand. */
   autoApply: boolean;
   supportThreshold: number;
+  /** A vote can be held here at all, whichever place the village decides in. */
+  votesHere?: boolean;
 }
 
 interface MechanicsSnapshot {
@@ -157,6 +161,8 @@ interface Proposal {
   hyphaProposalId: string | null;
   hyphaProposalUrl: string | null;
   hubLinkSynced: boolean;
+  /** Voted here whatever the village decides on Hypha: a constitutional change, or one a steward stopped. */
+  votedHere?: boolean;
   createdAt: string;
   proposer: string;
   supports: number;
@@ -677,41 +683,6 @@ export default function GameMechanics() {
     }
   };
 
-  const copyDocument = async (id: string) => {
-    try {
-      const res = await fetch(`/api/game/mechanics/proposals/${id}/document`);
-      const d = await res.json();
-      await navigator.clipboard.writeText(d.markdown);
-      setFeedback({ ok: true, text: t({ message: "Proposal document copied. Paste it into the Hypha proposal, and keep the [gm:…] marker in the title.", context: "GameMechanics, shown after the proposal document is copied" }) });
-    } catch {
-      setFeedback({ ok: false, text: t({ message: "Couldn't copy. Open the document and copy it by hand.", context: "GameMechanics, shown when copying the proposal document fails" }) });
-    }
-  };
-
-  /** Copy ALWAYS, then open Hypha when the village has one configured; the
-   *  [gm:] marker in the title is the thread home. */
-  const continueToHypha = async (id: string) => {
-    try {
-      const res = await fetch(`/api/game/mechanics/proposals/${id}/handoff`);
-      const d = await res.json();
-      await navigator.clipboard.writeText(d.markdown).catch(() => {});
-      if (d.configured && d.url) {
-        window.open(d.url, "_blank", "noopener,noreferrer");
-        setFeedback({
-          ok: true,
-          text: t({ message: `Hypha opened and the document is on your clipboard. Keep ${d.title.slice(0, 24)}… in the title, and when the proposal exists, paste its URL back here with "Link the on-chain proposal". The chain reports outcomes by number, and that link is how the result finds its way home.`, context: "GameMechanics, shown after Hypha opens with the document on the clipboard" }),
-        });
-      } else {
-        setFeedback({
-          ok: true,
-          text: t({ message: "Document copied. This village has no Hypha configured yet. A founder sets it in Admin: the Greenhouse, Dials, under Hypha.", context: "GameMechanics, shown after copying when the village has no Hypha set up" }),
-        });
-      }
-    } catch {
-      setFeedback({ ok: false, text: t({ message: "Couldn't prepare the handoff. Try again.", context: "GameMechanics, shown when the Hypha handoff cannot be prepared" }) });
-    }
-  };
-
   /**
    * Take a proposal to the village's own vote. The confirm states the two
    * consequences a member cannot undo: the whole roll is asked, and the
@@ -774,13 +745,15 @@ export default function GameMechanics() {
   const onSite = gov?.decidesBy === "onsite";
   // The public answer, with the signed-in one as the fallback before the snapshot lands.
   const supportThreshold = gov?.supportThreshold ?? standing?.supportThreshold ?? 0;
+  /** Some changes are always voted here, by the open-ballot route's own rule: bringing deciding home, and what the server names. */
+  const votedHere = (p: Proposal) => onSite || (!!gov?.votesHere && (!!p.votedHere || bringsDecisionsHome(p.changes)));
   /**
    * Whether THIS viewer may take THIS proposal to the vote, answered from the
    * standing payload the routes enforce with: the proposer or a `proposal.open`
    * holder, at or past the support threshold.
    */
   const mayOpenBallotOn = (p: Proposal) =>
-    onSite &&
+    votedHere(p) &&
     p.status === "open" &&
     !!standing &&
     !standing.denied &&
@@ -1136,30 +1109,8 @@ export default function GameMechanics() {
                           </select>
                         </label>
                       )}
-                      {/* The Hypha route-out, offered while this village votes on
-                          Hypha and for a proposal ALREADY there whatever the village
-                          decided since. The proposal document is a Hypha paste, so its
-                          copy door goes with it. */}
-                      {(p.status === "to_hypha" || (p.status === "open" && !onSite)) && (
-                        <>
-                          <button type="button" onClick={() => copyDocument(p.id)} className={BTN_SECONDARY}>
-                            <Copy className="size-3.5" aria-hidden="true" /> <Trans context="GameMechanics, button">Copy for Hypha</Trans>
-                          </button>
-                          <button type="button" onClick={() => continueToHypha(p.id)} className={BTN_SECONDARY}>
-                            <Trans context="GameMechanics, button">Continue to Hypha ↗
-                          </Trans></button>
-                        </>
-                      )}
-                      {user && p.status === "open" && !onSite && (
-                        <button
-                          type="button"
-                          onClick={() => act(`/api/game/mechanics/proposals/${p.id}/to-hypha`)}
-                          className={BTN_SECONDARY}
-                          title={t({ message: "Proposer only: marks this as taken to Hypha for the binding vote", context: "GameMechanics, title" })}
-                        >
-                          <Trans context="GameMechanics, button">I've taken it to Hypha
-                        </Trans></button>
-                      )}
+                      {/* The way to Hypha, offered while this village votes there and for a proposal already there whatever the village decided since. */}
+                      <HyphaDoors proposal={p} signedIn={!!user} here={votedHere(p)} gov={gov} take={() => act(`/api/game/mechanics/proposals/${p.id}/to-hypha`)} say={setFeedback} />
                       {user && (p.status === "to_hypha" || p.status === "passed_claimed") && (
                         <button
                           type="button"
@@ -1263,6 +1214,7 @@ export default function GameMechanics() {
                           </Trans></Link>
                         </>
                       )}
+                      {p.hyphaRef && p.status !== "withdrawn" && <span className="ml-2"><FullText id={p.id} say={setFeedback} /></span>}
                     </li>
                   ))}
                 </ul>

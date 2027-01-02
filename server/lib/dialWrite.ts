@@ -43,6 +43,7 @@ import { setVariable } from "./variables";
 import { SOURCE_CAP_KEYS, WEIGHT_CAP_ON_KEY, WEIGHT_CAP_PCT_KEY } from "./governanceWeights";
 import { refusalWords } from "./refuse";
 import { askedGroupRefusal } from "./minYesCheck";
+import { deliveryDialRefusal } from "./hypha/operator";
 
 /** The dials a started Game answers for itself: the mode and token by a governance_mode ballot, the caps by a proposal. */
 export const WEIGHT_KEYS_AFTER_START = new Set<string>(["governance.weight_mode", "governance.weight_token", WEIGHT_CAP_ON_KEY, WEIGHT_CAP_PCT_KEY, ...SOURCE_CAP_KEYS]);
@@ -298,6 +299,10 @@ export async function writeDial(
     // is a refusal the member meets and the admin never sees.
     if (slug.length > 120) return { status: 400, body: { ...refusalWords("dial.hyphaSpaceSlugCannotLonger", "A Hypha space slug cannot be longer than 120 characters.") } };
   }
+
+  // Automatic delivery to Hypha cannot be switched on before a token has passed every check for it (0484).
+  const undelivered = key === "hypha.delivery" ? await deliveryDialRefusal(getPool(), String(raw)) : null;
+  if (undelivered) return { status: 409, body: { ...undelivered } };
 
   // A minimum of yeses no round can reach, or consenting roles that would leave the stored one unreachable, leaves
   // every round open for good (the lead, 8 Dec 2026, #2389 and finding 57). The change set runs the same check.

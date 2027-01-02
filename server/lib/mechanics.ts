@@ -68,6 +68,7 @@ import {
 } from "../../shared/mintRuleKeys";
 import { MODULES_BY_ID, type ModuleLifecycle } from "../../shared/modules";
 import { ceilingBinds } from "../../shared/workValue";
+import { bringsDecisionsHome, readProposalInput, takesDecisionsToHypha } from "../../shared/hyphaDecisions";
 import { VOTE_RUNS_ON, isLifecycle, lifecycleWords, voteModuleSwitchProblem } from "../../shared/moduleSwitch";
 import { highestTierFrom, type ThresholdSettings as HighestTierSettings } from "../../shared/ballotSubjects";
 import { exitChangeKey, exitChangeOf, judgeMatrixItem, matrixChangeKey, type ExitVoteDoor } from "./consequenceVote";
@@ -246,6 +247,8 @@ export function pricingOf(item: ChangeItem, settings?: HighestTierSettings): { s
     return { subject, criticality: settings ? settings.highest : highestTierFrom() };
   }
   if (item.kind === "dial") {
+    // Handing deciding to Hypha takes the constitutional bar away from most of what follows, so it costs that bar.
+    if (takesDecisionsToHypha(item)) return { subject, criticality: "constitutional" };
     const def = VARIABLES_BY_KEY[item.key];
     return { subject, criticality: def ? criticalityOf(def) : "routine" };
   }
@@ -912,7 +915,8 @@ export async function validateChangeSet(
       problems.push({ key, problem: "This change would not change anything. It already has that value" });
       continue;
     }
-    const cooling = await cooldownProblem(pool, key, cooldownDays, "This dial");
+    // Deciding may always come home from Hypha: a wait here could leave a village with nowhere to vote at all.
+    const cooling = bringsDecisionsHome([{ key, to }]) && from === "hypha" ? null : await cooldownProblem(pool, key, cooldownDays, "This dial");
     if (cooling) {
       problems.push({ key, problem: cooling });
       continue;
@@ -1135,7 +1139,7 @@ export function displayChangeValue(key: string, raw: string): string {
  * rule this build cannot see would be a sentence about a payment nobody
  * checked.
  */
-function changeLabel(key: string, mintRules: Map<string, MintRuleValues>): string {
+export function changeLabel(key: string, mintRules: Map<string, MintRuleValues>): string {
   if (moduleOfChangeKey(key) !== null) return moduleChangeLabel(key);
   if (isMintRuleCreateKey(key)) {
     const rest = key.slice(MINT_RULE_CREATE_KEY_PREFIX.length);
@@ -1279,25 +1283,11 @@ export function rowToProposal(r: RowDataPacket): ProposalRow {
 }
 
 /**
- * Pull the numeric on-chain proposal id out of whatever the founder pastes:
- * a full Hypha app URL (the id is the last numeric path segment, query and
- * hash tolerated) or the bare number itself. Null when nothing numeric is
- * there — the caller should ask again rather than guess.
+ * The on-chain proposal number in whatever the founder pastes, or null when
+ * there is none and the caller should ask again. `readProposalInput` says what
+ * Hypha's own addresses look like and why they carry no number.
  */
-export function parseHyphaProposalId(input: string): string | null {
-  const s = String(input ?? "").trim();
-  if (/^\d{1,40}$/.test(s)) return s;
-  try {
-    const url = new URL(s);
-    const segments = url.pathname.split("/").filter(Boolean);
-    for (let i = segments.length - 1; i >= 0; i--) {
-      if (/^\d{1,40}$/.test(segments[i])) return segments[i];
-    }
-  } catch {
-    /* not a URL either */
-  }
-  return null;
-}
+export const parseHyphaProposalId = (input: string): string | null => readProposalInput(input).number;
 
 export async function proposalById(pool: Pool, id: string): Promise<ProposalRow | null> {
   const [rows] = await pool.query<RowDataPacket[]>("SELECT * FROM mechanics_proposals WHERE id = ?", [id]);

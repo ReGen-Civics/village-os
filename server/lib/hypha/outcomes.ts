@@ -30,6 +30,8 @@ export interface InboundOutcome {
   agreementId: string;
   /** The `[gm:<id>]` marker, wherever it was found. The fallback. */
   marker: string;
+  /** The same marker, only where the delivery carries the proposal's own title. A marker field may be a link somebody typed, sent back. */
+  titled: string;
   verdict: OutcomeVerdict;
   /** One stable key per delivery, so a retry repairs instead of duplicating. */
   deliveryKey: string;
@@ -48,14 +50,12 @@ export function readInboundOutcome(payload: any, verdict: OutcomeVerdict): Inbou
   ).trim().slice(0, 64);
   // The marker can arrive on its own field or buried in a title. Both are
   // searched, and a field wins because a title is the editable one.
-  const marker =
-    extractMechanicsMarker(String(payload?.marker ?? "")) ??
-    extractMechanicsMarker(String(payload?.title ?? "")) ??
-    "";
+  const titled = extractMechanicsMarker(String(payload?.title ?? "")) ?? "";
+  const marker = extractMechanicsMarker(String(payload?.marker ?? "")) ?? titled;
   const deliveryKey = String(
     payload?.deliveryId ?? payload?.delivery_id ?? "",
   ).trim() || `${agreementId}:${marker}:${verdict}`;
-  return { agreementId, marker, verdict, deliveryKey: deliveryKey.slice(0, 190) };
+  return { agreementId, marker, titled, verdict, deliveryKey: deliveryKey.slice(0, 190) };
 }
 
 export interface OutcomeMatchResult {

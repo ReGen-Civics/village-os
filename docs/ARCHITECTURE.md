@@ -467,11 +467,13 @@ planes.
    **The bridge (game-amora side).** `server/lib/hypha-bridge.ts` is THE ONE
    HOME for action-bearing Hypha URLs (read-only deep links stay in
    shared/hypha.ts — regen-civics' never-hand-roll-a-hypha-URL rule,
-   imported): the handoff endpoint returns a pre-filled create-agreement URL
-   derived from `hypha.org_url` PLUS the canonical markdown, and the client
-   always copies before it opens — prefill params are hints until a DHO's
-   create page reads them; the `[gm:<id>]` marker in the TITLE is the
-   contract. Outcomes come home through
+   imported): the handoff endpoint returns the page where an agreement is
+   written, derived from `hypha.org_url`, PLUS the canonical markdown, and the
+   client always copies before it opens. Hypha's page reads nothing from its
+   address, and no event on the chain carries a title, so the proposal's NUMBER
+   is the contract. With the Hypha module on, the village reads Base itself
+   (`server/lib/hypha/decisions.ts`, job `hypha-decisions`). Otherwise outcomes
+   come home through
    `POST /api/webhooks/mechanics-governance`: the ReGen hub runs ONE Alchemy
    listener on Base for all forks and relays ProposalExecuted outcomes with
    the shared `governance_hub_secret` (fail closed, inert-200 discard,
@@ -485,7 +487,8 @@ planes.
    (founder-held) is the emergency brake: off = verified passes hold for a
    human. Verification metadata (verified_at, tx_hash) lives on the proposal
    (drizzle/0044); the amendment ledger's proposal_ref carries `gm:<id>` plus
-   the Hypha reference.
+   the Hypha reference. Both roads home end in one function,
+   `landHyphaOutcome` (`server/lib/hypha/outcomeLanding.ts`).
 4. **Module structural config — `module_settings.config`.** Validated JSON
    per module (`validateConfig`), seeded from `defaultConfig` — forum
    categories, tools categories, the exchange's `tradingEnabled` +

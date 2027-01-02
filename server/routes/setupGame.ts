@@ -36,7 +36,7 @@ import type { AppDeps } from "../lib/appDeps";
 import { PLATFORM_GUILDS, SEEDS_BY_ID, keystoneRule, type GuildSeed, type PlantingPhase } from "../../shared/guilds";
 import { MODULES } from "../../shared/modules";
 import { getPool } from "../db/pool";
-import { cosignPhase } from "../lib/plantingRequests";
+import { cosignPhase, TRUST_SLOTS, trustPhase } from "../lib/plantingRequests";
 import { effectiveLifecycle } from "../lib/modules";
 import { SECRET_KEYS, secretStatus, type SecretKey } from "../lib/secrets";
 
@@ -105,7 +105,8 @@ export const liveHandleReader: HandleReader = {
   },
 };
 
-export function seedState(seed: GuildSeed, read: HandleReader, phase: PlantingPhase): SeedState {
+/** `trust` is the phase of the keys that say who is believed about Hypha, which close when the Game starts (`trustPhase`). */
+export function seedState(seed: GuildSeed, read: HandleReader, phase: PlantingPhase, trust: PlantingPhase = phase): SeedState {
   const handles: HandleState[] = seed.handles.map((h) => {
     switch (h.store) {
       case "village-secret": {
@@ -134,7 +135,7 @@ export function seedState(seed: GuildSeed, read: HandleReader, phase: PlantingPh
   const yes = deciding.filter((h) => h.planted).length;
   const planted: SeedState["planted"] =
     deciding.length === 0 ? "unknown" : yes === deciding.length ? "yes" : yes > 0 ? "partly" : "no";
-  const demand = keystoneRule(seed.risk, phase);
+  const demand = keystoneRule(seed.risk, seed.handles.some((h) => h.store === "village-secret" && TRUST_SLOTS.has(h.slot)) ? trust : phase);
   return {
     id: seed.id,
     title: seed.title,
@@ -165,6 +166,7 @@ export function setupGameMap(
   phase: PlantingPhase,
   read: HandleReader,
   lifecycleOf: (id: string) => string,
+  trust: PlantingPhase = phase,
 ): SetupGameMap {
   const ids = new Set<string>();
   for (const g of PLATFORM_GUILDS) g.seeds.forEach((id) => ids.add(id));
@@ -172,7 +174,7 @@ export function setupGameMap(
   const seeds: Record<string, SeedState> = {};
   for (const id of Array.from(ids)) {
     const seed = SEEDS_BY_ID[id];
-    if (seed) seeds[id] = seedState(seed, read, phase);
+    if (seed) seeds[id] = seedState(seed, read, phase, trust);
   }
   return {
     village,
@@ -198,6 +200,6 @@ export function register(app: Express, deps: Deps): void {
     if (!(await deps.isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     // The co-sign's own signal (server/lib/plantingRequests.ts), so the map and the save door agree.
     const phase = await cosignPhase(getPool());
-    res.json(setupGameMap(deps.projectName(), phase, liveHandleReader, (id) => effectiveLifecycle(id)));
+    res.json(setupGameMap(deps.projectName(), phase, liveHandleReader, (id) => effectiveLifecycle(id), await trustPhase(getPool())));
   });
 }

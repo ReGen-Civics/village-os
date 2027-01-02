@@ -68,6 +68,81 @@ export const ALERT_NOTICE_WORDS = {
   "alert.forumReportSerious": {
     title: msg({ message: "A serious report on a forum post is waiting for review", context: "notice alert, title" }),
   },
+  "alert.hyphaSpaceChanged": {
+    title: msg({ message: "Something about your space on Hypha needs a look. The Hypha module's page says what", context: "notice alert, title" }),
+  },
+  "alert.hyphaBooksChanged": {
+    title: msg({ message: "The ledger no longer matches a sealed moon. Someone needs to look", context: "notice alert, title" }),
+  },
+  "alert.hyphaSignalsStopped": {
+    title: msg({ message: "Signals are not reaching Hypha. Someone needs to look", context: "notice alert, title" }),
+  },
+  "alert.hyphaPassedBrakeOn": {
+    title: msg({ message: "Hypha passed this, and applying is switched off here: {title}", context: "notice alert, title" }),
+  },
+  "alert.hyphaPassedLinkedOnly": {
+    title: msg({ message: "Hypha passed a proposal whose number was linked to this, so a person looks whether it is the same one: {title}", context: "notice alert, title" }),
+  },
+  "alert.hyphaPassedUnchecked": {
+    title: msg({ message: "Hypha passed this, and nobody could check whose space voted, so a person decides: {title}", context: "notice alert, title" }),
+  },
+  "alert.hyphaPassedVotedHere": {
+    title: msg({ message: "Hypha passed this, and the village votes on it here: {title}", context: "notice alert, title" }),
+  },
+  "alert.hyphaRecordAgain": {
+    title: msg({ message: "Hypha closed this with no answer, so it can be put there again: {title}", context: "notice alert, title" }),
+  },
+  "alert.hyphaRecordEnded": {
+    title: msg({ message: "Hypha ended this without passing it: {title}", context: "notice alert, title" }),
+  },
+  "alert.hyphaRecordRead": {
+    title: msg({ message: "Read this on Hypha and say whether the words match: {title}", context: "notice alert, title" }),
+  },
+  "alert.hyphaRecordReady": {
+    title: msg({ message: "A carried change waits to be put on Hypha: {title}", context: "notice alert, title" }),
+  },
+  "alert.hyphaBooksOlder": {
+    title: msg({ message: "Automatic delivery to Hypha switched itself off. The village's key has sent more on Base than is written here, so nothing is signed until someone has looked", context: "notice alert, title" }),
+  },
+  "alert.hyphaDeliveryGas": {
+    title: msg({ message: "{name} is waiting to be made on Hypha. The village's key needs at least {need} ether on Base", context: "notice alert, title" }),
+  },
+  "alert.hyphaDeliveryStuck": {
+    title: msg({ message: "{name} is waiting to be made on Hypha, and automatic delivery could not do it. Someone needs to look", context: "notice alert, title" }),
+  },
+  "alert.hyphaMadeAgain": {
+    title: msg({ message: "Proposal {id} on Hypha would make {name} a second time. Withdraw it, or vote no", context: "notice alert, title" }),
+  },
+  "alert.hyphaArrivalAsked": {
+    title: msg({ message: "A second steward has to agree whose {name} came home from Hypha", context: "notice alert, title" }),
+  },
+  "alert.hyphaArrivalGiven": {
+    title: msg({ message: "{name} from an unknown wallet on Hypha was given to {person}", context: "notice alert, title" }),
+  },
+  "alert.hyphaArrivalStuck": {
+    title: msg({ message: "{name} came home from Hypha and could not be put in its member's balance. A steward has to give it to them", context: "notice alert, title" }),
+  },
+  "alert.hyphaReadingFailed": {
+    title: msg({ message: "The village could not finish reading {name} from Hypha, so nothing of it crosses. Someone needs to look", context: "notice alert, title" }),
+  },
+  "alert.hyphaTokenLinked": {
+    title: msg({ message: "{name} was tied to a contract on Hypha. Look whether it is the village's own", context: "notice alert, title" }),
+  },
+  "alert.hyphaWalletTyped": {
+    title: msg({ message: "A steward linked a Hypha wallet to {person}", context: "notice alert, title" }),
+  },
+  "alert.hyphaArrivalCloseAsked": {
+    title: msg({ message: "A second steward has to agree to close {name} that came home from Hypha and is nobody's", context: "notice alert, title" }),
+  },
+  "alert.hyphaArrivalClosed": {
+    title: msg({ message: "{name} that came home from Hypha was closed as nobody's: made by mistake, or sent back there", context: "notice alert, title" }),
+  },
+  "alert.hyphaListStuck": {
+    title: msg({ message: "Proposal {id} on Hypha ended, and its list of {name} still waits, because the village cannot read all of Hypha's proposals. Look at the Base address it reads from", context: "notice alert, title" }),
+  },
+  "alert.hyphaTokenStopped": {
+    title: msg({ message: "{name} stopped crossing to Hypha, both ways. Someone needs to look", context: "notice alert, title" }),
+  },
   "alert.interviewSkipped": {
     title: msg({ message: "Nobody is left to interview for {skippedRole}, so that conversation was skipped", context: "notice alert, title" }),
   },

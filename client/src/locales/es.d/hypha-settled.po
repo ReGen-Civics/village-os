@@ -1,0 +1,291 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{name} was tied to a contract on Hypha. Look whether it is the village's own"
+msgstr "{name} se vinculó a un contrato en Hypha. Revise si es el de la aldea"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, hint under the space number box once the Game has started"
+msgid "This is the village's own space. Changing it takes the village's vote."
+msgstr "Este es el espacio propio de la aldea. Cambiarlo requiere el voto de la aldea."
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "The treasury stands behind everything that waits here, so none of it can be closed. Say whose it is"
+msgstr "La tesorería respalda todo lo que espera aquí, así que nada de eso se puede cerrar. Diga de quién es"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: game"
+msgid "That proposal on Hypha is already tied to another change here. Look for the one that carries yours"
+msgstr "Esa propuesta en Hypha ya está ligada a otro cambio de aquí. Busque la que lleva el suyo"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, hint under the space number box when none is set and the Game has started"
+msgid "No space is set yet. Since the Game started, the village's vote sets it."
+msgstr "Todavía no hay ningún espacio definido. Desde que empezó el Juego, lo define el voto de la aldea."
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Something of your own waits beside this one, so another steward decides about it"
+msgstr "Algo suyo espera junto a este, así que decide otro steward"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, a line of a list whose tokens have arrived"
+msgid "Arrived"
+msgstr "Llegó"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, button that takes a wrong wallet link away"
+msgid "Take the link away"
+msgstr "Quitar el vínculo"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, what another steward said about an arrival, and why"
+msgid "{steward} says these are nobody's: {because}"
+msgstr "{steward} dice que esto no es de nadie: {because}"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, a list some of whose lines have arrived"
+msgid "Part of this list has arrived. The file holds only the lines that still wait, so make any new proposal from it and not from an older file."
+msgstr "Parte de esta lista ya llegó. El archivo contiene solo las líneas que aún esperan, así que haga con él cualquier propuesta nueva y no use un archivo anterior."
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "No member here has that wallet"
+msgstr "Ningún miembro de aquí tiene esa billetera"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "The wallet linked to you changed a moment ago. Look at it again"
+msgstr "La billetera vinculada a usted cambió hace un momento. Mírela otra vez"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a finding"
+msgid "A token here is linked to a space that is not the village's own."
+msgstr "Un token de aquí está vinculado a un espacio que no es el de la aldea."
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/lib/noticeAreas/wallet.ts
+msgctxt "notice wallet, title"
+msgid "{name} from your wallet on Hypha was closed and not paid to you"
+msgstr "Lo que llegó en {name} desde su billetera en Hypha se cerró y no se le pagó"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Action {n} makes {amount} for {address} a second time. That line of the list has arrived already."
+msgstr "La acción {n} crea {amount} para {address} por segunda vez. Esa línea de la lista ya llegó."
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "{address} may move anybody's tokens on Hypha now without asking them"
+msgstr "{address} ahora puede mover los tokens de cualquiera en Hypha sin pedir permiso"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "You linked this one, so another steward takes the link away"
+msgstr "Usted vinculó esta, así que otro steward quita el vínculo"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx
+msgctxt "Hypha account, button: this wallet is mine"
+msgid "Yes, this wallet is mine"
+msgstr "Sí, esta billetera es mía"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "What waits here is {amount} more than the treasury stands behind, so giving any of it out could take somebody else's. First close what was made by mistake or was sent back on Hypha"
+msgstr "Lo que espera aquí supera en {amount} lo que respalda la tesorería, así que entregar una parte podría quitarle lo suyo a otra persona. Primero cierre lo que se creó por error o se devolvió en Hypha"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Tokens that came home from that address were given to another member, so it cannot be this one's"
+msgstr "Los tokens que volvieron desde esa dirección se entregaron a otro miembro, así que no puede ser de este"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx
+msgctxt "Hypha account, a wallet a steward linked"
+msgid "A steward linked this wallet for you. Is it yours? Until you say so, nothing goes to it by itself, and what comes home from it waits for a steward. If it is not yours, unlink it."
+msgstr "Un steward vinculó esta billetera por usted. ¿Es suya? Hasta que usted lo diga, nada va a ella por sí solo, y lo que vuelva desde ella espera a un steward. Si no es suya, desvincúlela."
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, what taking a wrong wallet link away does"
+msgid "The link goes and the address is free again. Another steward than the one who linked it does this, and only while nothing has crossed through this wallet. The person is told."
+msgstr "El vínculo se quita y la dirección vuelve a quedar libre. Lo hace un steward distinto del que la vinculó, y solo mientras nada haya cruzado por esta billetera. Se le avisa a la persona."
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{name} that came home from Hypha was closed as nobody's: made by mistake, or sent back there"
+msgstr "Lo que volvió de Hypha en {name} se cerró por no ser de nadie: se creó por error o se devolvió allí"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A second steward has to agree to close {name} that came home from Hypha and is nobody's"
+msgstr "Un segundo steward tiene que estar de acuerdo para cerrar lo que volvió de Hypha en {name} y no es de nadie"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, the number of the agreement that carries a seal"
+msgid "Agreement {ref} on Hypha"
+msgstr "Acuerdo {ref} en Hypha"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a finding"
+msgid "Who may move anybody's tokens without asking them was changed on Hypha."
+msgstr "En Hypha cambió quién puede mover los tokens de cualquiera sin pedir permiso."
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Tokens that came home from that address still wait for a steward to say whose they are. Settle those first, and then link it"
+msgstr "Los tokens que volvieron desde esa dirección aún esperan que un steward diga de quién son. Resuelva eso primero y luego vincúlela"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, toast after closing part of an arrival"
+msgid "The missing part is closed. The rest still waits for somebody to say whose it is"
+msgstr "La parte que faltaba quedó cerrada. El resto aún espera que alguien diga de quién es"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, fold over taking a wrong wallet link away"
+msgid "This link is wrong"
+msgstr "Este vínculo está mal"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A steward linked a Hypha wallet to {person}"
+msgstr "Un steward vinculó una billetera de Hypha a {person}"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Say how you know these are nobody's"
+msgstr "Diga cómo sabe que esto no es de nadie"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, when more waits than is covered"
+msgid "What waits is {short} {name} more than the treasury stands behind. That much was made by mistake, or was sent back on Hypha. Until somebody closes it, nothing of this token comes home by itself."
+msgstr "Lo que espera supera en {short} {name} lo que respalda la tesorería. Esa cantidad se creó por error o se devolvió en Hypha. Hasta que alguien la cierre, nada de este token vuelve por sí solo."
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx
+msgctxt "Hypha account, after saying a wallet is theirs"
+msgid "Thank you. The village knows this wallet is yours."
+msgstr "Gracias. La aldea sabe que esta billetera es suya."
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Since the Game started, a token is linked only to the village's own space on Hypha, number {spaceId}. Another space takes the village's vote"
+msgstr "Desde que empezó el Juego, un token se vincula solo al espacio propio de la aldea en Hypha, el número {spaceId}. Otro espacio requiere el voto de la aldea"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, over an arrival while more waits than is covered"
+msgid "What waits here is {short} {name} more than the treasury stands behind, so nothing can be given out yet. If this one was made by mistake, or was sent back on Hypha, close it. No more than the missing amount is closed."
+msgstr "Lo que espera aquí supera en {short} {name} lo que respalda la tesorería, así que todavía no se puede entregar nada. Si esto se creó por error o se devolvió en Hypha, ciérrelo. No se cierra más que la cantidad que falta."
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "This village has not said which space on Hypha is its own. Since the Game started, its vote says so. Then link the token"
+msgstr "Esta aldea no ha dicho cuál espacio de Hypha es el suyo. Desde que empezó el Juego, lo dice su voto. Después vincule el token"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, toast after taking a wrong wallet link away"
+msgid "{name} no longer has that wallet"
+msgstr "{name} ya no tiene esa billetera"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Tokens have crossed through that wallet, or Hypha confirmed it, so this link stays. Only its member can stop using it"
+msgstr "Ya cruzaron tokens por esa billetera, o Hypha la confirmó, así que este vínculo se queda. Solo su miembro puede dejar de usarla"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Proposal {id} on Hypha was opened before this list and is still open. It can bring this token to somebody on the list as well, so withdraw it there or let it run out before you vote for this one."
+msgstr "La propuesta {id} en Hypha se abrió antes de esta lista y sigue abierta. También puede llevar este token a alguien de la lista, así que retírela allí o deje que venza antes de votar por esta."
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, a wallet its member has not confirmed"
+msgid "They have not said it is theirs"
+msgstr "No ha dicho que es suya"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Proposal {id} on Hypha ended, and its list of {name} still waits, because the village cannot read all of Hypha's proposals. Look at the Base address it reads from"
+msgstr "La propuesta {id} en Hypha terminó, y su lista de {name} sigue esperando porque la aldea no puede leer todas las propuestas de Hypha. Revise la dirección de Base desde la que lee"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Hypha passed a proposal whose number was linked to this, so a person looks whether it is the same one: {title}"
+msgstr "Hypha aprobó una propuesta cuyo número se vinculó a esto, así que una persona revisa si es la misma: {title}"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Who may move anybody's tokens on Hypha without asking them was changed"
+msgstr "Cambió quién puede mover los tokens de cualquiera en Hypha sin pedir permiso"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Proposal {id} on Hypha can still bring these tokens to your wallet there, so this move cannot be cancelled yet. Once that proposal is withdrawn or has run out, you can cancel"
+msgstr "La propuesta {id} en Hypha todavía puede llevar estos tokens a su billetera de allí, así que este movimiento aún no se puede cancelar. Cuando esa propuesta se retire o venza, podrá cancelarlo"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, toast after closing an arrival"
+msgid "Closed. Nobody was paid"
+msgstr "Cerrado. No se le pagó a nadie"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, button that closes an arrival nobody is owed"
+msgid "Close it: these are nobody's"
+msgstr "Cerrarlo: esto no es de nadie"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, what this steward already said about an arrival"
+msgid "You said these are nobody's. Another steward has to agree."
+msgstr "Usted dijo que esto no es de nadie. Otro steward tiene que estar de acuerdo."
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, what happens after linking a person's wallet"
+msgid "They are told at once, and from then on only they can change it. Nothing goes to it by itself until they say on their profile that it is theirs."
+msgstr "Se le avisa de inmediato, y desde entonces solo esa persona puede cambiarla. Nada va a ella por sí solo hasta que diga en su perfil que es suya."
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, a member whose wallet a steward linked"
+msgid "{name} lives on Hypha now. A steward linked a wallet for you, and you have not said it is yours, so what you hold stays and works here."
+msgstr "{name} ahora vive en Hypha. Un steward vinculó una billetera por usted, y usted no ha dicho que es suya, así que lo que tiene se queda y funciona aquí."
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "From a wallet a steward linked, and its member has not said it is theirs yet"
+msgstr "De una billetera que vinculó un steward, y su miembro aún no ha dicho que es suya"
+
+# needs-native-review: what waits is always finished, and whose word a wallet stands on, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, button of the second steward who agrees that an arrival is nobody's"
+msgid "Agree, and close it"
+msgstr "Estar de acuerdo y cerrarlo"

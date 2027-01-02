@@ -113,6 +113,10 @@ export type SeedRisk = "ordinary" | "keystone";
  * have full ability to do a task before they go live", so keyed on game start
  * its keys would wait for a second person it was never asked to find.
  * `shared/launchFacts.ts` lists every launch fact and which door reads it.
+ *
+ * Two keys do close at game start, because what they say moves value and decisions
+ * from that moment: who answers for Base, and the secret of the governance hub
+ * (`trustPhase` in the same file).
  */
 export type PlantingPhase = "before-launch" | "after-launch";
 
@@ -1442,9 +1446,9 @@ export const SEEDS: readonly GuildSeed[] = [
       setting: "governance.hub_url",
       why: "The secret signs traffic to and from the hub, so a village that names no hub has nothing to sign.",
     },
-    risk: "ordinary",
+    risk: "keystone",
     lifespan: "lasting",
-    consequence: "A Hypha vote's executed outcome comes home to the village signed. Until it is set, outcomes are reported by hand.",
+    consequence: "A Hypha vote's executed outcome comes home to the village signed. Whoever holds this secret can say that a vote on Hypha passed, so after launch it changes only with a second admin or after the waiting time. Until it is set, outcomes are reported by hand.",
     undo: "Clear it and outcomes go back to being reported by the proposer and applied by an admin.",
     cost: "Free.",
     dependsOn: ["village-secrets-key"],
@@ -1539,6 +1543,66 @@ export const SEEDS: readonly GuildSeed[] = [
     source: "server/lib/hypha/discovery.ts; server/index.ts integration card.",
   },
   {
+    id: "hypha-operator-key",
+    kind: "hand-carried",
+    title: "The key automatic delivery to Hypha signs with",
+    provider: { name: "The village itself", url: "https://app.hypha.earth" },
+    scopes: [],
+    handles: [{ store: "village-secret", slot: "hypha_operator_key" }],
+    need: "optional",
+    risk: "keystone",
+    lifespan: "lasting",
+    byHand: { how: "Open the Hypha module, Automatic delivery, and press Make a key. The village makes it, seals it and shows only its address. Nobody has to see it or copy it." },
+    consequence: "With automatic delivery on, the village signs each member's move to Hypha with it. It can make a token only through the village's own contract, and only up to the cap the stewards set there. Whoever steals it can make up to the cap again in every period, until a steward pauses the contract.",
+    undo: "Switch automatic delivery off and clear it. If you think it was stolen, a steward pauses the contract first. One is enough.",
+    cost: "A little ether on Base for each move, sent to the key's address.",
+    dependsOn: ["village-secrets-key"],
+    liveCheck: {
+      via: "probe",
+      probe: "secret-present",
+      how: "The integrations status reports the slot as configured. The Hypha module checks that the contract takes its moves from this key.",
+      strength: "present",
+      proves: "A key is set.",
+    },
+    nursery: { how: "A different key, and a contract of its own, in staging. Never copy production's." },
+    compost: ["Switch automatic delivery off.", "Vote on Hypha to take the contract's minting right away.", "Send what ether is left somewhere else, then clear the slot."],
+    rotation: { every: "year" },
+    holder: { who: "any-founder" },
+    certainty: "unverified",
+    open: ["No village has used it on Base yet, and the contract has had no outside review."],
+    source: "server/lib/hypha/operator.ts; ops/hypha/README.md.",
+  },
+  {
+    id: "hypha-space-key",
+    kind: "hand-carried",
+    title: "Post signals on your space's board on Hypha",
+    provider: { name: "Hypha", url: "https://app.hypha.earth" },
+    scopes: ["signals:write"],
+    handles: [{ store: "village-secret", slot: "hypha_space_key" }],
+    need: "optional",
+    risk: "ordinary",
+    lifespan: "lasting",
+    byHand: { how: "Ask Hypha for an API key for your space with signals:write and nothing else. They show it once. Paste it under Admin, Integrations (Hypha signals)." },
+    consequence: "While signals are on, the village posts short notes on its space's Signals board, which anybody may be able to read. The key belongs to one space and reaches no token and no vote.",
+    undo: "Clear it, and ask Hypha to revoke the key. Nothing more is posted, and what was posted stays.",
+    cost: "Free.",
+    dependsOn: ["village-secrets-key"],
+    liveCheck: {
+      via: "probe",
+      probe: "secret-present",
+      how: "The integrations status reports the slot as configured. A signal that arrives on the board is what proves it.",
+      strength: "present",
+      proves: "A key is set.",
+    },
+    nursery: null,
+    compost: ["Ask Hypha to revoke the key.", "Clear the Hypha signals slot under Admin, Integrations."],
+    rotation: { every: "year" },
+    holder: { who: "any-founder" },
+    certainty: "unverified",
+    open: ["Whom to ask at Hypha for the key: it is issued by hand."],
+    source: "server/lib/secrets.ts hypha_space_key; server/lib/hypha/signals.ts.",
+  },
+  {
     id: "base-rpc-url",
     kind: "hand-carried",
     title: "Read Base through your own endpoint",
@@ -1546,11 +1610,11 @@ export const SEEDS: readonly GuildSeed[] = [
     scopes: [],
     handles: [{ store: "village-secret", slot: "base_rpc_url" }],
     need: "optional",
-    risk: "ordinary",
+    risk: "keystone",
     lifespan: "lasting",
     consequence:
-      "Token balances and the Hypha bridge read Base through an endpoint this village pays for. An Alchemy endpoint also lets the bridge list the founder's token contracts with no Basescan key.",
-    undo: "Clear it. Reads go back to the free public Base node, which is enough to start.",
+      "The village believes what this address says about Base: what was decided on Hypha, which tokens arrived there, and what members hold. So after launch it changes only with a second admin or after the waiting time, and only to a node that reads the same chain. An Alchemy endpoint also lets the bridge list the founder's token contracts with no Basescan key.",
+    undo: "Clear it. Reads go back to the free public Base node, which is enough to start. After launch, clearing it takes a second admin too.",
     cost: "A free tier serves a small village; a listener needs a paid plan.",
     dependsOn: ["village-secrets-key"],
     liveCheck: {

@@ -469,6 +469,8 @@ export const FROZEN_ACT_IDS: readonly string[] = [
   "key.brevo_api_key",
   "key.calendar_booking_webhook_secret",
   "key.fix_desk_token",
+  "key.hypha_operator_key",
+  "key.hypha_space_key",
   "key.stripe_secret_key",
   "key.stripe_webhook_secret",
   "key.governance_hub_secret",

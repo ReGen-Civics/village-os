@@ -61,6 +61,12 @@ describe("the real catalog", () => {
     expect(handles("env").map((h) => h.name).filter((n) => !documented.has(n))).toEqual([]);
   });
 
+  it("says that a stolen delivery key can make the cap again in every period, and never that the loss is fixed", () => {
+    const { consequence } = SEEDS.find((s) => s.id === "hypha-operator-key")!;
+    expect(consequence).toMatch(/up to the cap again in every period, until a steward pauses the contract/);
+    expect(consequence).not.toMatch(/that much and no more/);
+  });
+
   it("states what is open on every unverified seed", () => {
     for (const s of SEEDS.filter((x) => x.certainty === "unverified")) {
       expect(s.open?.length, s.id).toBeGreaterThan(0);
@@ -256,7 +262,7 @@ describe("the rulings of 2026-10-13", () => {
     const crossings = PLATFORM_GUILDS.find((g) => g.id === "crossings")!.seeds;
     expect(crossings).toEqual(["governance-hub-secret", "hypha-voice-webhook-secret"]);
     // And the Base RPC endpoint since it became a sealed slot: the bridge reads through it.
-    expect(MODULES.find((m) => m.id === "hypha")!.guild).toEqual(["basescan-api-key", "base-rpc-url"]);
+    expect(MODULES.find((m) => m.id === "hypha")!.guild).toEqual(["basescan-api-key", "base-rpc-url", "hypha-space-key", "hypha-operator-key"]);
   });
 
   it("names only real settings in a condition, and skips a conditional seed whose setting is empty", () => {

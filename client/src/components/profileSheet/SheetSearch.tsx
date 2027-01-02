@@ -17,6 +17,7 @@ import { Search } from "lucide-react";
 import { openFindAnything, useFindAnythingReady } from "@/components/search/findAnythingDoor";
 import MicInput from "@/components/form/MicInput";
 import { useTokenNameLower } from "@/hooks/useTokenNames";
+import { useModule } from "@/modules/ModuleProvider";
 import { SHEET_SEARCH_HINTS, findOnSheet, type SheetHit } from "./sheetIndex";
 
 /** True when a key press is going into something that takes text, where "/" is a letter and not a door. */
@@ -37,7 +38,8 @@ export default function SheetSearch() {
   const siteSearch = useFindAnythingReady();
   // The village names its own recognition token, so its name is a word for the treasury and the first hint.
   const token = useTokenNameLower().trim();
-  const hits: SheetHit[] = findOnSheet(query, i18n, 8, token ? { treasury: token } : {});
+  const hyphaOn = !!useModule("hypha");
+  const hits: SheetHit[] = findOnSheet(query, i18n, 8, { treasury: token, "settings-agents": hyphaOn ? "Hypha" : "" }); // i18n-ok: the product's own name, the same in every language
   const hints = [...(token ? [token] : []), ...SHEET_SEARCH_HINTS.map((h) => i18n._(h))];
   // The site's search is the last row whenever there is a query, so a miss here is never a dead end.
   const rows = hits.length + (query.trim() && siteSearch ? 1 : 0);

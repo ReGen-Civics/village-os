@@ -8,8 +8,6 @@
    "ballot_opened | `The village is deciding whether to start its Ga": 1,
    "ballot_opened | title": 1,
    "capability_override | \"Somebody reached past a power you hold\"": 1,
-   "governance | (await readGameStart(getPool())).started ? `Veri": 1,
-   "governance | `Verified on-chain but applying is off: ${p.titl": 1,
    "governance | result.queued.length > 0 && result.applied.lengt": 1,
    "governance | title": 1,
    "library | `Loan settled (${r.outcome}): ${r.released ?? 0}": 1,

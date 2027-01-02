@@ -1602,7 +1602,7 @@ function moduleIdsAtBuildEnd(): Plugin {
       await Promise.all(
         moduleIdList.filter((id) => !id.includes("node_modules") && /\.tsx?$/.test(id)).map(async (id) => {
           const code = this.getModuleInfo(id)?.code;
-          if (code) printedCode.set(id, (await transform(code, { loader: "js", target: "esnext", minifyWhitespace: true, legalComments: "none", charset: "utf8" })).code);
+          if (code) printedCode.set(id, (await transform(code, { loader: "js", target: "esnext", minifyWhitespace: true, legalComments: "none", charset: "utf8" })).code + longCopy.shortWords(id));
         }),
       );
     },

@@ -114,6 +114,12 @@ describe("changeSetPriceNow, the one price the preview and the ballot share", ()
     expect(now).toEqual(direct);
   });
 
+  it("asks the constitutional bar of handing decisions to Hypha, and the setting's own of coming home", () => {
+    const price = (to: string) => pricePreview([{ key: "governance.default_method", to }], readers("custom"));
+    expect(price("hypha")).toMatchObject({ criticality: "constitutional", unityPct: 97, quorumPct: 97 });
+    for (const to of ["custom", "consent", "majority"]) expect(price(to).criticality, to).toBe("structural");
+  });
+
   it("previews the price with the changes that set the bar, by index", () => {
     const preview = pricePreview([ROUTINE, CONSTITUTIONAL], readers("custom"));
     expect(preview.setBy).toEqual([1]);

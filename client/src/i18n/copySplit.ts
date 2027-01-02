@@ -9,7 +9,7 @@
  * the chunk that renders it (linguiMacros.ts). That is right for a short label
  * and wasteful for a paragraph: every word of every page sat in dist/public,
  * which CI caps. So the production build moves each message of
- * LONG_MESSAGE_CHARS or more out of its descriptor (precompileEnglish.ts,
+ * MOVED_MESSAGE_CHARS or more out of its descriptor (precompileEnglish.ts,
  * which leaves `{ id }`) and decides per CHUNK where its English goes:
  *
  *  - A chunk the first page loads (the entry and everything it imports
@@ -46,9 +46,9 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { parseAst, type Plugin } from "vite";
-import { LONG_MESSAGE_CHARS, type LongCopySink } from "./precompileEnglish";
+import { LONG_MESSAGE_CHARS, MOVED_MESSAGE_CHARS, type LongCopySink } from "./precompileEnglish";
 
-export { LONG_MESSAGE_CHARS };
+export { LONG_MESSAGE_CHARS, MOVED_MESSAGE_CHARS };
 
 /** The part names a chunk can carry and the server accepts: 12 base64url characters. */
 export const PART_NAME = /^[A-Za-z0-9_-]{12}$/;
@@ -67,7 +67,19 @@ export class CopyCollector implements LongCopySink {
   readonly byModule = new Map<string, Map<string, string>>();
   readonly parts = new Map<string, PartBody>();
 
-  record(moduleId: string, id: string, compiledJson: string): void {
+  /** Module id -> its moved messages under LONG_MESSAGE_CHARS, as the descriptors held them. */
+  private readonly short = new Map<string, string>();
+
+  /**
+   * The short words that left a module, for the chunk plan alone (vite.config.ts, printedCode). Every limit there was set
+   * while they were still in the code; measured without them, pages just over a limit join a group, and /wallet loads 329 KB more.
+   */
+  shortWords(moduleId: string): string {
+    return this.short.get(moduleId) ?? "";
+  }
+
+  record(moduleId: string, id: string, compiledJson: string, short = false): void {
+    if (short) this.short.set(moduleId, `${this.shortWords(moduleId)},message:${compiledJson}`);
     let m = this.byModule.get(moduleId);
     if (!m) this.byModule.set(moduleId, (m = new Map()));
     m.set(id, compiledJson);
@@ -75,6 +87,7 @@ export class CopyCollector implements LongCopySink {
 
   forget(moduleId: string): void {
     this.byModule.delete(moduleId);
+    this.short.delete(moduleId);
   }
 
   /** The moved messages of these modules, id -> compiled, or null when there are none. */

@@ -396,6 +396,8 @@ export async function guardedFetch(rawUrl: string, init: RequestInit = {}): Prom
     const location = res.headers.get("location");
     if (res.status >= 300 && res.status < 400 && location) {
       await res.body?.cancel().catch(() => undefined);
+      // A caller whose body is a secret asks for no second address, as `fetch` has it.
+      if (init.redirect === "error") throw new Error("redirect refused");
       url = new URL(location, target).toString();
       if (res.status !== 307 && res.status !== 308) {
         method = method === "HEAD" ? "HEAD" : "GET";
