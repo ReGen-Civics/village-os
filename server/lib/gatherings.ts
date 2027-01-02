@@ -412,7 +412,7 @@ async function removeGatheringRows(pool: Pool, id: string, reason: string): Prom
     return await dropClosedGathering(pool, id, reason);
   } catch (e) {
     // By its id, so somebody reading the log can find the draft in the editor.
-    console.error(`[gatherings] the removal of ${id} stopped part way. It is a draft, and deleting it again finishes the removal`, e);
+    console.error("[gatherings] a removal stopped part way. The gathering is a draft, and deleting it again finishes the removal:", id, e);
     throw e;
   }
 }

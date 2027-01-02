@@ -1011,7 +1011,7 @@ describe("a removal that stops part way", () => {
     stops();
     await expect(deleteGathering(v.pool, "ev")).rejects.toThrow("the connection dropped");
     expect([v.event.status, v.gone]).toEqual(["draft", false]);
-    expect(log.mock.calls.map(([line]) => line)).toEqual([expect.stringContaining("the removal of ev stopped part way")]);
+    expect(log.mock.calls.map(([line, id]) => [line, id])).toEqual([[expect.stringContaining("a removal stopped part way"), "ev"]]);
     expect(told.filter((t) => t === "gathering_cancelled")).toEqual([]);
     expect(await deleteGathering(v.pool, "ev")).toBe(true);
     expect(log).toHaveBeenCalledTimes(1);
