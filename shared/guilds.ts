@@ -1549,7 +1549,7 @@ export const SEEDS: readonly GuildSeed[] = [
     risk: "keystone",
     lifespan: "lasting",
     byHand: { how: "Open the Hypha module, Automatic delivery, and press Make a key. The village makes it, seals it and shows only its address. Nobody has to see it or copy it." },
-    consequence: "With automatic delivery on, the village signs each member's move to Hypha with it. It can make a token only through the village's own contract, and only up to the cap the stewards set there. Whoever steals it can make that much and no more.",
+    consequence: "With automatic delivery on, the village signs each member's move to Hypha with it. It can make a token only through the village's own contract, and only up to the cap the stewards set there. Whoever steals it can make up to the cap again in every period, until a steward pauses the contract.",
     undo: "Switch automatic delivery off and clear it. If you think it was stolen, a steward pauses the contract first. One is enough.",
     cost: "A little ether on Base for each move, sent to the key's address.",
     dependsOn: ["village-secrets-key"],

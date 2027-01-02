@@ -13,8 +13,8 @@ import { render, screen } from "@testing-library/react";
 import { i18n } from "@lingui/core";
 
 import LandingClock, { landingReading } from "./LandingClock";
-import { outcomeFor } from "./DecisionOutcome";
-import type { Landing } from "./governanceApi";
+import DecisionOutcome, { outcomeFor } from "./DecisionOutcome";
+import type { Ballot, Landing } from "./governanceApi";
 
 const NOW = Date.parse("2026-09-14T12:00:00Z");
 const CONSENT = "Every steward already said yes, so nobody can stop this one.";
@@ -79,5 +79,25 @@ describe("the countdown", () => {
     render(<LandingClock landsAt={new Date(Date.now() + 26 * 3_600_000).toISOString()} sentence={CONSENT} />);
     expect(screen.getByText(/until it takes effect/, { selector: ".sr-only" })).toBeTruthy();
     expect(screen.getByText(/Every steward already said yes/)).toBeTruthy();
+  });
+
+  it("names no day while the decision waits for Hypha, and counts again once Hypha has answered", () => {
+    const later = landing({ landsAt: new Date(Date.now() + 26 * 3_600_000).toISOString(), notYetInEffect: "It waits until the agreement on Hypha has passed too." });
+    const card = (state: "prepared" | "matched" | "confirmed") => {
+      const ballot = {
+        id: "b1", status: "passed", outcomeNote: "", closedAt: null, closedBy: null, rerunId: null, rerunOf: null,
+        tallies: { yesW: 6, noW: 0, abstainW: 0 }, unityPct: 80, quorumPct: 50,
+        hyphaRecord: { state, waits: true, url: null, proposalId: null },
+      } as unknown as Ballot;
+      const { container, unmount } = render(<DecisionOutcome ballot={ballot} landing={later} />);
+      const text = container.textContent ?? "";
+      unmount();
+      return text;
+    };
+    for (const state of ["prepared", "matched"] as const) {
+      expect(card(state)).toContain("waits until the agreement on Hypha has passed");
+      expect(card(state)).not.toMatch(/takes effect|Taking effect/i);
+    }
+    expect(card("confirmed")).toContain("until it takes effect");
   });
 });

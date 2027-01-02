@@ -10,6 +10,9 @@
 -- `chain_key` is the chain and the proposal's number, and it is unique: one proposal on Hypha records one
 -- decision here. It is NULL until a proposal is named, and MySQL lets any number of rows be NULL.
 --
+-- `ends_at` is when the vote there ends, in milliseconds from Base's own clock. It is kept here so a change never
+-- waits past that end because Base stopped answering.
+--
 -- EXPAND ONLY. One new table. The previous release never reads it. It also knows nothing of a change that
 -- waits, so after a rollback such a change takes effect at its own instant, as it did before this release.
 
@@ -30,6 +33,7 @@ CREATE TABLE IF NOT EXISTS `hypha_decisions` (
   `chain_key` varchar(64) NULL,
   `proposal_url` varchar(500) NULL,
   `chain_seen` varchar(16) NULL,
+  `ends_at` bigint NULL,
   `bound_by` varchar(64) NULL,
   `matched_by` varchar(64) NULL,
   `matched_alone` tinyint NOT NULL DEFAULT 0,

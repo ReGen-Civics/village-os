@@ -97,6 +97,7 @@
 import type { Pool } from "mysql2/promise";
 import type { LandingRow } from "../repos/ballotLandings";
 import { newestAttemptOf } from "../repos/governanceExecutorPending";
+import { waitsOnHypha } from "../repos/hyphaDecisions";
 import { executesAtPassWithNoWindow } from "../../shared/governanceKinds";
 import { decisionLink, notifyRollRows, type RollNotice, type RollNoticeDeps } from "./ballotNotices";
 
@@ -136,14 +137,20 @@ export function notYetInEffectSentence(input: {
   return null;
 }
 
-/** The same sentence, reading the newest attempt for the row. */
+/** What a member reads while a carried change waits for Hypha (0481). */
+export const NOT_YET_ON_HYPHA =
+  "The vote carried and the decision has not taken effect yet. It waits until the agreement on Hypha has passed too.";
+
+/** The same sentence, reading the newest attempt for the row. A change that waits for Hypha is not in effect either. */
 export async function notYetInEffectFor(pool: Pool, row: LandingRow): Promise<string | null> {
-  return notYetInEffectSentence({
+  const failed = notYetInEffectSentence({
     status: row.status,
     landingStatus: row.landingStatus,
     landsAt: row.landsAt,
     newestAttempt: await newestAttemptOf(pool, row.ballotId),
   });
+  if (failed || row.status !== "passed" || row.landingStatus !== "pending") return failed;
+  return (await waitsOnHypha(pool, row.ballotId)) ? NOT_YET_ON_HYPHA : null;
 }
 
 // ── What a steward reads, and what the roll hears afterwards ───────────────

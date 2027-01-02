@@ -33,7 +33,8 @@ export function confirmChoiceFrom(stored: string): ConfirmChoice {
 
 /**
  * The votes that are recorded on Hypha: changes to the Game's own rules, and the
- * governing purpose. Their text is public here already.
+ * governing purpose. What goes there is what a visitor may read here, with every
+ * member's name taken out (`prepareRecord` in server/lib/hypha/decisions.ts).
  *
  * A LIST OF WHAT GOES, so a kind of vote added later stays home until somebody
  * says otherwise. Everything about a named person stays out of it, and so does
@@ -72,6 +73,20 @@ export function bringsDecisionsHome(changes: ReadonlyArray<{ key?: unknown; to?:
 }
 
 /**
+ * Does this change hand deciding to Hypha? It is asked of the village at the constitutional bar (`pricingOf` in
+ * server/lib/mechanics.ts), because after it the smaller bar of the space there decides most changes. Coming home
+ * keeps the price of the setting itself.
+ */
+export function takesDecisionsToHypha(change: { key?: unknown; to?: unknown }): boolean {
+  return change.key === "governance.default_method" && villageBallotMethod(String(change.to ?? "")) === "hypha";
+}
+
+/** Waiting for Hypha: it carried here, and Hypha has not answered. A person who decides proposals may call it off, and a steward may stop it. */
+export function waitsNow(r: { waits: boolean; state: RecordState }): boolean {
+  return r.waits && (r.state === "prepared" || r.state === "bound" || r.state === "matched");
+}
+
+/**
  * Where one record stands.
  *   waiting    carried here and not in effect yet, so there is nothing to record
  *   prepared   ready for somebody to put on Hypha
@@ -91,8 +106,10 @@ export type RecordKind = "ballot" | "proposal" | "note";
  * What Base last said about the proposal a record names. Null until it has been read.
  * `over`: its time to vote has passed and nobody has asked Hypha to settle it. Hypha settles
  * nothing by itself, so such a one may still pass, and may also stay like this for good.
+ * `ended`: the votes there were counted and it did not pass.
+ * `gone`: it closed with no answer, because it was taken back or too few voted. The record may be published again.
  */
-export type ChainSeen = "open" | "over" | "passed" | "ended";
+export type ChainSeen = "open" | "over" | "passed" | "ended" | "gone";
 
 export interface HyphaRecordView {
   id: string;

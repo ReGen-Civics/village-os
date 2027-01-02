@@ -13,9 +13,11 @@ import HyphaBridgePanel, { totals } from "./HyphaBridgePanel";
 const A = "0x1111111111111111111111111111111111111111";
 const B = "0x2222222222222222222222222222222222222222";
 
+/** A sentence under a code this client does not know, so the English shows as it came. */
+const said = (error: string) => ({ error, code: "hypha.newerThanThisPage" });
 const link = (over: Partial<AdminBridgeLink> = {}): AdminBridgeLink => ({
-  slug: "beans", name: "Beans", state: "linked", reason: null, contract: A, spaceId: "42", bridgeAddress: B, canMove: false,
-  prepared: null, out: 1000, inFlight: 300, supply: 700, circulating: 700, agree: true, ...over,
+  slug: "beans", name: "Beans", state: "linked", reasons: [], contract: A, spaceId: "42", bridgeAddress: B, canMove: false,
+  prepared: null, out: 1000, inFlight: 300, supply: 700, circulating: 700, agree: true, unclaimed: 0, alsoOpen: [], ...over,
 });
 const batch = (over: Partial<AdminBridgeBatch> = {}): AdminBridgeBatch => ({
   id: "b1", token: "beans", state: "listed", lines: [{ moveNo: 3, name: "Ana", address: A, amount: "3" }], csv: `recipient,amount\n${A},3\n`, proposalId: null, check: null, ...over,
@@ -58,7 +60,7 @@ describe("HyphaBridgePanel", () => {
     expect(totals(state()).tone).toBe("good");
     expect(totals(state({ links: [link(), link({ slug: "x", agree: null })] })).tone).toBe("unknown");
     expect(totals(state({ network: { chainId: null, finalized: null } })).tone).toBe("unknown");
-    expect(totals(state({ links: [link({ agree: false, reason: "More there than left here" })] }))).toMatchObject({ tone: "bad", reason: "More there than left here" });
+    expect(totals(state({ links: [link({ agree: false, reasons: [said("More there than left here")] })] }))).toMatchObject({ tone: "bad", reasons: [{ error: "More there than left here" }] });
     // A stopped token stays red while the chain is silent.
     expect(totals(state({ network: { chainId: null, finalized: null }, links: [link({ state: "quarantined", agree: null })] })).tone).toBe("bad");
     expect(totals(state({ links: [link({ state: "pending", agree: null })] })).tone).toBe("none");
@@ -92,10 +94,10 @@ describe("HyphaBridgePanel", () => {
   });
 
   it("starts a stopped token again only with a reason", async () => {
-    serve(state({ links: [link({ state: "quarantined", reason: "A mint nobody listed" })] }));
+    serve(state({ links: [link({ state: "quarantined", reasons: [said("A mint nobody listed"), said("It was archived")] })] }));
     await draw();
     expect(screen.getByTestId("bridge-totals")).toHaveAttribute("data-tone", "bad");
-    expect(screen.getAllByText("A mint nobody listed").length).toBeGreaterThan(0);
+    for (const why of ["A mint nobody listed", "It was archived"]) expect(screen.getAllByText(why).length).toBeGreaterThan(0);
     const go = screen.getByRole("button", { name: "Start it again" });
     expect(go).toBeDisabled();
     await userEvent.type(screen.getByLabelText(/What did you find/), "It was ours");
@@ -120,7 +122,7 @@ describe("HyphaBridgePanel", () => {
 
   it.each([
     ["matches", { check: { result: "matches", proposalId: "9", warnings: [] } }, "Matches the list"],
-    ["differs", { check: { result: "differs", proposalId: "9", problems: ["One line too many"], warnings: ["Proposal 8 also touches it"] } }, "Do not vote"],
+    ["differs", { check: { result: "differs", proposalId: "9", problems: [said("One line too many")], warnings: [said("Proposal 8 also touches it")] } }, "Do not vote"],
     ["a bare answer", { result: "not_found", warnings: [] }, "No proposal yet"],
     ["a silent chain", { check: { result: "unknown" } }, "Not known. Do not vote yet"],
   ])("answers a check in large words: %s", async (_name, body, words) => {
@@ -132,6 +134,36 @@ describe("HyphaBridgePanel", () => {
       expect(screen.getByText("One line too many")).toBeInTheDocument();
       expect(screen.getByText("Proposal 8 also touches it")).toBeInTheDocument();
     }
+  });
+
+  it("fills an empty place only: whoever has a wallet changes it themselves", async () => {
+    serve(state({ wallets: [{ userId: "u1", name: "Ana", address: A, proof: "hypha-signin", active: true }] }));
+    await draw();
+    await userEvent.selectOptions(screen.getByLabelText("Person"), "u1");
+    await userEvent.type(screen.getByLabelText("Their wallet address"), B);
+    await userEvent.type(screen.getByLabelText("The address again"), B);
+    expect(screen.getByText(/only they can change it\. They do that on their own profile/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Link this wallet" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /retire/i })).toBeNull();
+  });
+
+  it("calls what waits for a steward theirs to settle, and only the rest nothing to fix", async () => {
+    serve(state({ links: [link({ out: 3000, inFlight: 0, circulating: 500, unclaimed: 2000 })] }));
+    await draw();
+    expect(screen.getByText(/20 Beans came home and waits for you to say whose it is/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Say whose it is" })).toHaveAttribute("href", "#bridge-unclaimed");
+    expect(document.getElementById("bridge-unclaimed")).not.toBeNull();
+    expect(screen.getByText(/Held there is 5 less than what arrived.*Nothing to fix/)).toBeInTheDocument();
+    cleanup();
+    serve(state({ links: [link({ out: 3000, inFlight: 0, circulating: 1000, unclaimed: 2000 })] }));
+    await draw();
+    expect(screen.queryByText(/Nothing to fix/)).toBeNull();
+  });
+
+  it("names a second proposal for a finished list for as long as it is open", async () => {
+    serve(state({ links: [link({ alsoOpen: ["821"] })] }));
+    await draw();
+    expect(screen.getByText(/Proposal 821 on Hypha would make a finished list's tokens a second time/)).toBeInTheDocument();
   });
 
   it("drops an old yes when the next check fails", async () => {
@@ -177,8 +209,8 @@ describe("HyphaBridgePanel", () => {
 
   it("gives tokens from an unknown wallet to a person, with a reason, and never rounds dust", async () => {
     serve(state({ unclaimed: [
-      { id: "h1", token: "beans", units: 150, wei: "1500000000000000000", address: B, txHash: null, note: "" },
-      { id: "h2", token: "beans", units: 0, wei: "5", address: B, txHash: null, note: "" },
+      { id: "h1", token: "beans", units: 150, wei: "1500000000000000000", address: B, txHash: null, note: null },
+      { id: "h2", token: "beans", units: 0, wei: "5", address: B, txHash: null, note: null },
     ] }));
     await draw();
     expect(await screen.findByText("1.5 Beans")).toBeInTheDocument();

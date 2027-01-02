@@ -9,6 +9,8 @@
  * and never "nothing happened": the engine leaves everything as it stands.
  * Everything is read at or below a finalized block.
  */
+import type { TokenKind } from "./tokenKind";
+
 export interface ChainTransfer {
   from: string;
   to: string;
@@ -29,7 +31,7 @@ export interface MoveMint {
   logIndex: number;
 }
 
-export interface TokenFacts {
+export interface TokenFacts extends TokenKind {
   name: string;
   symbol: string;
   decimals: number;

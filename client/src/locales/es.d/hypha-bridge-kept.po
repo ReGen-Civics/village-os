@@ -1,0 +1,164 @@
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "The stewards have to look at that token on Hypha before this move can be cancelled. Nothing is lost"
+msgstr "Los stewards tienen que revisar ese token en Hypha antes de que se pueda cancelar este movimiento. No se pierde nada"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "This one is about you, so another steward does it"
+msgstr "Esto es sobre usted, así que lo hace otro steward"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "They already have a wallet linked, and only they can change it. They do that on their own profile"
+msgstr "Ya tiene una billetera vinculada, y solo esa persona puede cambiarla. Lo hace en su propio perfil"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Proposal {id} on Hypha can still make tokens for somebody on this list. Withdraw it there, or let it run out, and then close the list"
+msgstr "La propuesta {id} en Hypha todavía puede crear tokens para alguien de esta lista. Retírela allí, o deje que venza, y luego cierre la lista"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That is not one of Hypha's ordinary tokens, so it could not come home whole. Make it there as Community Currency and give that address"
+msgstr "Ese no es uno de los tokens corrientes de Hypha, así que no podría volver entero. Créelo allí como Community Currency y dé esa dirección"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "On Hypha, turn Mutual Credit off for this token. It can make tokens nobody listed here"
+msgstr "En Hypha, desactive Mutual Credit para este token. Puede crear tokens que nadie puso en una lista aquí"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "On Hypha, end the sale of this token. A sale makes tokens nobody listed here"
+msgstr "En Hypha, termine la venta de este token. Una venta crea tokens que nadie puso en una lista aquí"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "There are many days of Hypha to read first. Press it again in a minute, and it goes on from where it is"
+msgstr "Primero hay que leer muchos días de Hypha. Presione otra vez en un minuto, y sigue desde donde está"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "What Base answered does not add up, so nothing was changed. Try again in a few minutes"
+msgstr "Lo que respondió Base no cuadra, así que no se cambió nada. Intente otra vez en unos minutos"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "For an hour, what Base says happened to this token has not added up to what it says there is. Look at the Base address this village reads from"
+msgstr "Durante una hora, lo que Base dice que pasó con este token no ha cuadrado con lo que dice que hay. Revise la dirección de Base de la que lee esta aldea"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "This is not one of Hypha's ordinary tokens, so it could not come home whole"
+msgstr "Este no es uno de los tokens corrientes de Hypha, así que no podría volver entero"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Mutual Credit was turned on for this token on Hypha, and it can make tokens nobody listed here"
+msgstr "En Hypha se activó Mutual Credit para este token, y puede crear tokens que nadie puso en una lista aquí"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "This token was put up for sale on Hypha, and a sale makes tokens nobody listed here"
+msgstr "Este token se puso a la venta en Hypha, y una venta crea tokens que nadie puso en una lista aquí"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "notice wallet, title"
+msgid "The Hypha wallet linked to you here has changed"
+msgstr "Cambió la billetera de Hypha vinculada a usted aquí"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "notice wallet, body"
+msgid "Open your profile to see it. If this was not you, and you did not ask for it, tell a steward today"
+msgstr "Abra su perfil para verla. Si no fue usted y no lo pidió, avise hoy a un steward"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "notice alert, title"
+msgid "Proposal {id} on Hypha would make {name} a second time. Withdraw it, or vote no"
+msgstr "La propuesta {id} en Hypha crearía {name} por segunda vez. Retírela, o vote que no"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "game variable hypha.token_factory_address, label"
+msgid "Hypha's token contract"
+msgstr "El contrato de tokens de Hypha"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "game variable hypha.token_factory_address, description"
+msgid "The contract that makes Hypha's ordinary tokens. The village asks it whether it made a token before that token is linked, because Hypha's other kinds cannot come home. The default is Hypha's own on Base. Change it only to test on another chain."
+msgstr "El contrato que crea los tokens corrientes de Hypha. La aldea le pregunta si creó un token antes de vincularlo, porque las otras clases de Hypha no pueden volver. El valor inicial es el de Hypha en Base. Cámbielo solo para probar en otra cadena."
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "Hypha bridge, notice while moving out is closed"
+msgid "Moving to Hypha is closed in this village just now. What you hold there is still yours."
+msgstr "Pasar tokens a Hypha está cerrado en esta aldea por ahora. Lo que usted tiene allá sigue siendo suyo."
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "Hypha bridge, notice while paused"
+msgid "New moves to Hypha are paused."
+msgstr "Los movimientos nuevos a Hypha están en pausa."
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "Hypha bridge, a token the stewards have stopped"
+msgid "Stopped while the stewards look into it. Do not send it anywhere for now. Nothing is lost."
+msgstr "Detenido mientras los stewards lo revisan. Por ahora no lo envíe a ninguna parte. No se pierde nada."
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "Hypha bridge, a member whose wallet is new"
+msgid "{name} lives on Hypha now. Your wallet was linked a short while ago, so until {when} what you hold stays and works here. From then on it goes to that wallet by itself. Balances there are public, for good."
+msgstr "{name} ahora vive en Hypha. Su billetera se vinculó hace poco, así que hasta el {when} lo que usted tiene se queda y funciona aquí. Desde entonces pasa solo a esa billetera. Los saldos allá son públicos, para siempre."
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "Hypha bridge, a member with no wallet"
+msgid "{name} lives on Hypha now. You have no wallet linked, so what you hold here works as it always did. Once you link one, it goes there. Balances there are public, for good."
+msgstr "{name} ahora vive en Hypha. Usted no tiene una billetera vinculada, así que lo que tiene aquí funciona como siempre. Cuando vincule una, pasa allá. Los saldos allá son públicos, para siempre."
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "Hypha bridge, on bringing home a token that lives on Hypha"
+msgid "{name} lives on Hypha, so what comes home waits here until you send it on."
+msgstr "{name} vive en Hypha, así que lo que vuelve espera aquí hasta que usted lo envíe de nuevo."
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "Hypha bridge, warning on bringing a token home from an earlier wallet"
+msgid "<0>Send only from these wallets.</0> An earlier one of yours counts too. From any other wallet the village cannot tell whose they are, and a steward has to sort it out by hand."
+msgstr "<0>Envíe solo desde estas billeteras.</0> Una anterior suya también cuenta. Desde cualquier otra billetera la aldea no puede saber de quién son, y un steward tiene que resolverlo a mano."
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "Hypha bridge, an arrival nobody claimed, under its token"
+msgid "{waits} {name} came home and waits for you to say whose it is."
+msgstr "Volvieron {waits} {name} y esperan a que usted diga de quién son."
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "Hypha bridge, link to the arrivals that wait for a steward"
+msgid "Say whose it is"
+msgstr "Diga de quién son"
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "Hypha bridge, a second proposal for a finished list"
+msgid "Proposal {id} on Hypha would make a finished list's tokens a second time. Withdraw it there, or vote no."
+msgstr "La propuesta {id} en Hypha crearía por segunda vez los tokens de una lista terminada. Retírela allá, o vote que no."
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "Hypha bridge, when a person already has a wallet"
+msgid "{personName} already has a wallet, and only they can change it. They do that on their own profile, and you confirm it under People."
+msgstr "{personName} ya tiene una billetera, y solo esa persona puede cambiarla. Lo hace en su propio perfil, y usted lo confirma en Personas."
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "Hypha bridge, what happens after linking a person's wallet"
+msgid "They are told at once, and from then on only they can change it."
+msgstr "Se le avisa enseguida, y desde entonces solo esa persona puede cambiarla."
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "Hypha watch, a finding"
+msgid "This is not one of Hypha's ordinary tokens, so it could not come home whole."
+msgstr "Este no es uno de los tokens corrientes de Hypha, así que no podría volver entero."
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "Hypha watch, a finding"
+msgid "Mutual Credit is on for this token on Hypha."
+msgstr "Mutual Credit está activado para este token en Hypha."
+
+# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
+msgctxt "Hypha watch, a finding"
+msgid "This token is for sale on Hypha, and a sale makes more of it."
+msgstr "Este token está a la venta en Hypha, y una venta crea más."

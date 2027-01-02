@@ -12,7 +12,7 @@
  */
 import type { ChainSeen } from "../../../shared/hyphaDecisions";
 import { PROPOSALS_ABI } from "./abi";
-import { askChain, chainAddress, chainNumber, settledBlock, type ChainClient } from "./spaceChain";
+import { askChain, chainAddress, chainNumber, settledBlock, SPACE_DETAILS_ABI, type ChainClient } from "./spaceChain";
 
 /** Hypha's agreements contract on Base, and the one function of it this platform recognises. */
 export const BASE_AGREEMENTS_ADDRESS = "0x83B5d4F555A68126bB302685e67767Bb7a2985F0";
@@ -29,6 +29,8 @@ export interface DecisionProposal {
   /** Marked expired on the chain. Its end time having passed is not this. */
   expired: boolean;
   withdrawn: boolean;
+  /** It closed with enough votes cast, and they did not carry it. */
+  turnedDown: boolean;
   calls: Array<{ target: string; value: bigint; data: string }>;
 }
 
@@ -46,7 +48,17 @@ const AT_ONCE = 5;
 const MAX_BACK = 3_000;
 const ONE = BigInt(1);
 
-async function read(client: ChainClient, proposals: `0x${string}`, id: bigint, blockNumber: bigint): Promise<DecisionProposal | null> {
+/**
+ * Did the votes turn it down? Hypha marks a proposal expired when it was voted down and also when its time ran out, so
+ * the votes are counted against the space's own quorum and unity the way its contract counts them.
+ */
+async function votedDown(client: ChainClient, factory: `0x${string}`, core: { space: bigint; yes: bigint; no: bigint; power: bigint }, blockNumber: bigint): Promise<boolean> {
+  const [unity, quorum] = await client.readContract({ address: factory, abi: SPACE_DETAILS_ABI, functionName: "getSpaceDetails", args: [core.space], blockNumber });
+  const [cast, hundred] = [core.yes + core.no, BigInt(100)];
+  return cast > BigInt(0) && cast * hundred >= quorum * core.power && core.yes * hundred < unity * cast;
+}
+
+async function read(client: ChainClient, proposals: `0x${string}`, factory: () => `0x${string}`, id: bigint, blockNumber: bigint): Promise<DecisionProposal | null> {
   const on = { address: proposals, abi: PROPOSALS_ABI, args: [id], blockNumber } as const;
   const [core, withdrawn] = await Promise.all([
     client.readContract({ ...on, functionName: "getProposalCore" }),
@@ -62,17 +74,19 @@ async function read(client: ChainClient, proposals: `0x${string}`, id: bigint, b
     executed: core[3],
     expired: core[4],
     withdrawn,
+    turnedDown: core[4] && !core[3] && !withdrawn && (await votedDown(client, factory(), { space: core[0], yes: core[5], no: core[6], power: core[7] }, blockNumber)),
     calls: core[9].map((t) => ({ target: t.target.toLowerCase(), value: t.value, data: t.data.toLowerCase() })),
   };
 }
 
-export function createDecisionChain(proposalsAddress: () => string): DecisionChain {
+export function createDecisionChain(proposalsAddress: () => string, spaceFactory: () => string): DecisionChain {
+  const factory = () => chainAddress(spaceFactory(), "hypha.space_factory_address");
   const at = () => chainAddress(proposalsAddress(), "hypha.proposals_address");
   return {
     chainId: () => askChain("chain id", (client) => client.getChainId()),
 
     proposal: (id) =>
-      askChain("decision", async (client) => (await read(client, at(), chainNumber(id, "the proposal"), await settledBlock(client))) ?? "none"),
+      askChain("decision", async (client) => (await read(client, at(), factory, chainNumber(id, "the proposal"), await settledBlock(client))) ?? "none"),
 
     openedSince: (spaceId, sinceMs) =>
       askChain("decisions", async (client) => {
@@ -85,7 +99,7 @@ export function createDecisionChain(proposalsAddress: () => string): DecisionCha
           if (seen >= MAX_BACK) throw new Error(`more than ${MAX_BACK} proposals since then`);
           const ids: bigint[] = [];
           for (; id > BigInt(0) && ids.length < AT_ONCE; id -= ONE) ids.push(id);
-          const found = await Promise.all(ids.map((i) => read(client, at(), i, blockNumber)));
+          const found = await Promise.all(ids.map((i) => read(client, at(), factory, i, blockNumber)));
           if (found.some((p) => p === null)) throw new Error("a numbered proposal came back empty");
           seen += ids.length;
           const page = found as DecisionProposal[];
@@ -131,10 +145,16 @@ const SETTLING_MS = 60 * 60 * 1000;
 /**
  * What became of it. `executed` always wins, because Hypha can mark one that has
  * run as expired. An end time that has passed ends nothing: one whose votes
- * sufficed still passes when somebody asks Hypha to settle it.
+ * sufficed still passes when somebody asks Hypha to settle it. Only votes that
+ * were counted and fell short end it. One that was taken back, or that too few
+ * voted on, says nothing about the decision.
  */
-export function seenOn(p: Pick<DecisionProposal, "executed" | "expired" | "withdrawn" | "endsAt">, now: number = Date.now()): ChainSeen {
+export function seenOn(p: Pick<DecisionProposal, "executed" | "expired" | "withdrawn" | "turnedDown" | "endsAt">, now: number = Date.now()): ChainSeen {
   if (p.executed) return "passed";
-  if (p.expired || p.withdrawn) return "ended";
-  return p.endsAt > 0 && now > p.endsAt + SETTLING_MS ? "over" : "open";
+  if (p.withdrawn) return "gone";
+  if (p.expired) return p.turnedDown ? "ended" : "gone";
+  return timeIsUp(p.endsAt, now) ? "over" : "open";
 }
+
+/** Its time to vote has passed, by the end Base gave for it. */
+export const timeIsUp = (endsAt: number, now: number): boolean => endsAt > 0 && now > endsAt + SETTLING_MS;

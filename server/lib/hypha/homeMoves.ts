@@ -11,7 +11,9 @@
  * NOBODY IS SURPRISED (0485). Choosing Hypha sets a day, `hypha.home_notice_days`
  * ahead, and tells everybody who holds the token that day. Until then it works
  * here as before. Somebody who first holds it later is told before theirs goes,
- * and a balance whose owner could not be told stays where it is.
+ * and a balance whose owner could not be told stays where it is. A wallet is
+ * held to the same days: nothing goes to a new one by itself before its owner,
+ * who is told whenever it is set, has had the time to say that it is not theirs.
  *
  * ONE LEDGER LINE, ONE MOVE. The row's `source_key` carries how many lines the
  * account has in this token, which only grows. Two runs at once write one row.
@@ -33,8 +35,7 @@ import type { NotifyInput } from "../notify";
 import { refusalWords, type RefusalWords } from "../refuse";
 import { deadlineInVillage } from "../villageReaders";
 import { Refused, bridgePaused, decide, inTransaction, takeOut, tokenRefusal, type BridgeCtx, type Outcome } from "./bridge";
-import { numberVar } from "../variables";
-import { homeForNewTokens, isOnlyThere, isSetToGo, livesOnlyOnHypha, loadTokenHomes } from "./homes";
+import { homeForNewTokens, isOnlyThere, isSetToGo, livesOnlyOnHypha, loadTokenHomes, noticeDays } from "./homes";
 
 /** Members handled for one token in one run. The next run goes on from there. */
 const AT_ONCE = 500;
@@ -85,7 +86,7 @@ export async function sendOnWhatLivesThere(ctx: TellingCtx): Promise<number> {
   let opened = 0;
   for (const link of links) {
     if (link.state !== "linked" || !livesOnlyOnHypha(link.slug)) continue;
-    for (const userId of await homesRepo.readyToSendOn(ctx.pool, link.slug, AT_ONCE)) {
+    for (const userId of await homesRepo.readyToSendOn(ctx.pool, link.slug, noticeDays(), AT_ONCE)) {
       try {
         if (!(await tellOne(ctx, link.slug, link.startsAt, userId))) continue;
         if (await sendOnFor(ctx, link.slug, userId)) opened += 1;
@@ -98,7 +99,8 @@ export async function sendOnWhatLivesThere(ctx: TellingCtx): Promise<number> {
   return opened;
 }
 
-async function sendOnFor(ctx: Pick<BridgeCtx, "pool">, slug: string, userId: string): Promise<boolean> {
+/** `asked` when the member pressed it themselves: a new wallet waits for everybody else's word, and not for its owner's. */
+async function sendOnFor(ctx: Pick<BridgeCtx, "pool">, slug: string, userId: string, asked = false): Promise<boolean> {
   const def = tokenDef(slug);
   if (bridgePaused() || tokenRefusal(def) || !def) return false;
   const account = memberAccount(userId);
@@ -110,6 +112,7 @@ async function sendOnFor(ctx: Pick<BridgeCtx, "pool">, slug: string, userId: str
     await lockLedgerAccounts(conn, account, HYPHA_BRIDGE_ACCOUNT);
     const wallet = await repo.activeWallet(conn, userId);
     if (!wallet || wallet.address === link.bridgeAddress) return false;
+    if (!asked && !(await homesRepo.walletHasWaited(conn, wallet.id, noticeDays()))) return false;
     if ((await repo.openOutCount(conn, userId, slug)) || (await homesRepo.isKept(conn, userId, slug))) return false;
     const units = (await balanceOf(conn, account, slug)) - (await lockedUnitsNow(conn, account, slug));
     if (units <= 0) return false;
@@ -122,7 +125,7 @@ async function sendOnFor(ctx: Pick<BridgeCtx, "pool">, slug: string, userId: str
 }
 
 /** Stop keeping it here. The next run sends it on. The member's own word, or a steward's for them. */
-export async function sendOn(ctx: BridgeCtx, input: { slug: string; userId: string }): Promise<Outcome<object>> {
+export async function sendOn(ctx: BridgeCtx, input: { slug: string; userId: string; bySteward?: boolean }): Promise<Outcome<object>> {
   const out = await decide(ctx.pool, async (conn) => {
     await repo.linkLocked(conn, input.slug);
     if (!(await homesRepo.dropHold(conn, input.userId, input.slug))) {
@@ -130,7 +133,7 @@ export async function sendOn(ctx: BridgeCtx, input: { slug: string; userId: stri
     }
     return {};
   });
-  if (out.ok) await sendOnFor(ctx, input.slug, input.userId).catch((e) => console.error(`[hypha-bridge] ${input.slug}: ${String(e?.message ?? e)}`));
+  if (out.ok) await sendOnFor(ctx, input.slug, input.userId, !input.bySteward).catch((e) => console.error(`[hypha-bridge] ${input.slug}: ${String(e?.message ?? e)}`));
   return out;
 }
 
@@ -163,17 +166,12 @@ export async function previewHome(ctx: BridgeCtx, slug: string, to: unknown): Pr
       noticeDays: noticeDays(),
       ...(await homesRepo.whoHolds(ctx.pool, slug)),
       prices: to === "hypha" ? (await spendSurfacesFor(ctx.pool, slug)).filter((s) => s.key === "stays" || s.key === "events").map((s) => s.detail) : [],
-      refused: refused?.error ?? null,
+      refused,
     },
   };
 }
 
 const badHome = () => refusalWords("hypha.homeShape", "A token lives in the village, in both places, or on Hypha");
-/** How long holders are told ahead. A figure nobody can read is the usual three. */
-const noticeDays = (): number => {
-  const n = numberVar("hypha.home_notice_days");
-  return Number.isFinite(n) && n >= 0 ? n : 3;
-};
 /** Linked, and with no day set yet for its balances to go. */
 const startsNow = (row: homesRepo.HomeRow | null, to: TokenHome): boolean => to === "hypha" && !!row && row.state !== "pending" && !isSetToGo(row);
 

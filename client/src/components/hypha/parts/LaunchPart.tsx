@@ -81,7 +81,7 @@ export default function LaunchPart() {
   const STEP: Record<LaunchStepId, { title: string; body: ReactNode }> = {
     space: {
       title: t({ message: "Make your space on Hypha", context: "Launch on Hypha, a step" }),
-      body: data.steps.space === "done" ? <p><a href={on("/agreements")} target="_blank" rel="noopener noreferrer" className={LINK}>{on("")}</a></p> : (
+      body: data.steps.space === "done" ? <p><a href={on("/agreements")} target="_blank" rel="noopener noreferrer" className={`${LINK} [overflow-wrap:anywhere]`}>{on("")}</a></p> : (
         <>
           <p><Trans context="Launch on Hypha, how to make a space">Sign in to Hypha, open its new space form, and paste these three. Leave everything else as it is.</Trans></p>
           <p><a href={HYPHA_NEW_SPACE} target="_blank" rel="noopener noreferrer" className={LINK}><Trans context="Launch on Hypha, link to Hypha's form">Open Hypha's new space form</Trans></a></p>

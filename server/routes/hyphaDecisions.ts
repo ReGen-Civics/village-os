@@ -26,7 +26,7 @@ import { recordEvent } from "../lib/events";
 import { createDecisionChain, type DecisionChain } from "../lib/hypha/decisionChain";
 import { createHyphaDecisions, type HyphaDecisions, type Outcome } from "../lib/hypha/decisions";
 import type { HyphaOutcome, Landed } from "../lib/hypha/outcomeLanding";
-import { effectiveLifecycle } from "../lib/modules";
+import { effectiveLifecycle, storedLifecycle } from "../lib/modules";
 import { refuseWith } from "../lib/refuse";
 import { registerJob } from "../lib/scheduler";
 import { stringVar } from "../lib/variables";
@@ -58,8 +58,10 @@ export function register(app: Express, deps: Deps): HyphaDecisions {
 
   const engine = createHyphaDecisions({
     getPool,
-    chain: deps.chain ?? createDecisionChain(() => stringVar("hypha.proposals_address")),
+    chain: deps.chain ?? createDecisionChain(() => stringVar("hypha.proposals_address"), () => stringVar("hypha.space_factory_address")),
     moduleOn: () => ["members", "public"].includes(effectiveLifecycle("hypha")),
+    switchedOff: () => storedLifecycle("hypha") === "off",
+    votesHere: () => ["members", "public"].includes(effectiveLifecycle("governance")),
     villageName: deps.villageName,
     origin: () => deps.origin().replace(/\/+$/, "") || null,
     proposalDocument: deps.proposalDocument,
@@ -87,6 +89,16 @@ export function register(app: Express, deps: Deps): HyphaDecisions {
         notifyAdmins("governance", `Read this on Hypha and say whether the words match: ${r.title}`, `hypha-decision:${r.id}:read:${r.proposalId}`, DECISIONS_PAGE, [except], {
           words: { key: "alert.hyphaRecordRead", params: { title: r.title } },
         }),
+      again: (r) =>
+        notifyAdmins("governance", `Hypha closed this with no answer, so it can be put there again: ${r.title}`, `hypha-decision:${r.id}:again:${r.proposalId}`, DECISIONS_PAGE, undefined, {
+          words: { key: "alert.hyphaRecordAgain", params: { title: r.title } },
+        }),
+      async returned(to, why) {
+        await notify({
+          userId: to.userId, type: "governance", title: `This no longer waits for Hypha, and it is yours again: ${to.title}`, body: why, link: to.path,
+          dedupeKey: `hypha-decision:${to.ref}:returned`, words: { key: "governance.backFromHypha", params: { title: to.title } },
+        });
+      },
       async ended(r, openedBy, title) {
         await notifyAdmins("governance", `Hypha ended this without passing it: ${r.title}`, `hypha-decision:${r.id}:ended:${r.proposalId}`, DECISIONS_PAGE, undefined, {
           words: { key: "alert.hyphaRecordEnded", params: { title: r.title } },
@@ -101,8 +113,10 @@ export function register(app: Express, deps: Deps): HyphaDecisions {
   });
 
   /*
-   * The module stays on while a change waits for Hypha, beside whatever else
-   * already holds it on. A record the village keeps only for the account holds nothing.
+   * A person is asked to settle a change that waits for Hypha before switching the
+   * module off, beside whatever else already holds it on. The village's own vote is
+   * not held back by it (`finishesWhileOff` in shared/modules.ts), and what waited
+   * then goes back to its proposer. A record kept only for the account holds nothing.
    */
   const hypha = MODULES_BY_ID["hypha"];
   const others = hypha.openStateCheck;
@@ -177,8 +191,8 @@ export function register(app: Express, deps: Deps): HyphaDecisions {
    */
   registerJob("hypha-decisions", 5 * 60 * 1000, async () => {
     const r = await engine.settle();
-    if (!r.passed && !r.ended && !r.dropped && !r.silent) return undefined;
-    return `${r.passed} passed on Hypha, ${r.ended} ended there, ${r.dropped} stopped here, ${r.silent} not read`;
+    if (!r.passed && !r.ended && !r.dropped && !r.freed && !r.silent) return undefined;
+    return `${r.passed} passed on Hypha, ${r.ended} ended there, ${r.freed} to put there again, ${r.dropped} stopped here, ${r.silent} not read`;
   });
 
   return engine;

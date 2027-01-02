@@ -10,6 +10,7 @@ import mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb } from "./db/testDb";
 import { adminSignals, runSignals, safeTitle, signalBody, signalSpace, trySignalAgain, type SignalDeps } from "./lib/hypha/signals";
+import { loadModuleSettings, setModuleLifecycle } from "./lib/modules";
 import { setVariable } from "./lib/variables";
 
 const roster = [{ id: "u1", names: ["José Mora", "José", "Mora", "@jose"] }, { id: "u2", names: ["Ann Lee", "Ann", "Lee"] }, { id: "u3", names: ["Ann Poe", "Ann", "Poe"] }];
@@ -87,6 +88,8 @@ describe.skipIf(!configured)("the signals outbox", () => {
     },
     now: () => clock, ...over,
   });
+  const governance = async (to: "off" | "members" | "public") =>
+    expect(await setModuleLifecycle("governance", to, null, { sharedPasswordPosture: () => false })).toMatchObject({ ok: true });
   const states = async () => {
     const [rows]: any = await sql("SELECT source_key, state, attempts, last_error FROM hypha_signals WHERE source_key NOT LIKE 'start:%' ORDER BY source_key");
     return rows.map((r: any) => [r.source_key, r.state]);
@@ -95,6 +98,7 @@ describe.skipIf(!configured)("the signals outbox", () => {
   beforeAll(async () => {
     db = await provisionTestDb();
     pool = testPool(db, { connectionLimit: 6 }); // module-review-ok: the S5 scratch-schema harness pool
+    await loadModuleSettings(pool);
   }, 180_000);
 
   afterAll(async () => {
@@ -107,6 +111,7 @@ describe.skipIf(!configured)("the signals outbox", () => {
     posts = [];
     answer = () => landed();
     clock = Date.now();
+    await governance("public");
     await setVariable(pool, "hypha.signals", "on");
     await setVariable(pool, "hypha.org_url", "https://app.hypha.earth/en/dho/ours");
     for (const [k, v] of [["decisions", "true"], ["seasons", "false"], ["moons", "false"], ["quests", "false"]]) await setVariable(pool, `hypha.signal_${k}`, v);
@@ -179,6 +184,30 @@ describe.skipIf(!configured)("the signals outbox", () => {
     const sent = posts.length;
     await expect(runSignals(deps({ roster: async () => { throw new Error("no roster"); } }))).rejects.toThrow("no roster");
     expect(posts).toHaveLength(sent);
+  });
+
+  it("names a decision only while a visitor here could read it too", async () => {
+    await runSignals(deps());
+    await governance("members");
+    await decision("Quiet hours");
+    await runSignals(deps());
+    expect(posts[0].body).toMatchObject({ title: "A decision passed", description: "The village passed a decision. https://village.test/decisions" });
+    await governance("off");
+    await decision("Quiet mornings");
+    await runSignals(deps());
+    expect(posts[1].body.title).toBe("A decision passed");
+
+    // Written down while governance was open to visitors, and closed to them before it went.
+    await governance("public");
+    answer = () => new Response("", { status: 503 });
+    await decision("Quiet evenings");
+    await runSignals(deps());
+    await governance("members");
+    answer = () => landed();
+    clock += HOUR;
+    await runSignals(deps());
+    expect(posts.at(-1)!.body.title).toBe("A decision passed");
+    expect(JSON.stringify([posts[0], posts[1], posts.at(-1)])).not.toContain("Quiet");
   });
 
   it("sends the other kinds only when each is chosen", async () => {

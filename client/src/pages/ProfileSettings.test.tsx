@@ -9,7 +9,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" }, loading: false, logout: vi.fn() }) }));
-vi.mock("@/lib/gameApi", () => ({ useGameConfig: () => null, gameFetch: vi.fn() }));
+vi.mock("@/lib/gameApi", () => ({ useGameConfig: () => null, gameFetch: vi.fn(), authToken: () => "a-session" }));
+let hypha: { id: string } | undefined;
+vi.mock("@/modules/ModuleProvider", () => ({ useModule: (id: string) => (id === "hypha" ? hypha : undefined) }));
 vi.mock("@/i18n/LanguagePicker", () => ({ LanguagePicker: () => <div data-stub="language" /> }));
 vi.mock("@/components/AccountEmailsPanel", () => ({ default: () => <div data-stub="emails" /> }));
 vi.mock("@/components/TimeZoneField", () => ({ default: () => <div data-stub="time-zone" /> }));
@@ -50,6 +52,34 @@ describe("ProfileSettings", () => {
     const door = document.getElementById("your-agent")!;
     expect(door.getAttribute("data-testid")).toBe("settings-nest-door");
     expect(door.querySelector("a")!.getAttribute("href")).toBe("/nest");
+  });
+
+  it("leads to linking Hypha from the agents group, and from a search for it, where linking is open", async () => {
+    const serve = (body: object) => vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => body })));
+    const nothing = { open: true, signIn: false, linked: null, request: null, moving: false };
+    try {
+      hypha = { id: "hypha" };
+      serve(nothing);
+      render(<ProfileSettings />);
+      fireEvent.change(screen.getByLabelText("Search settings"), { target: { value: "hypha" } });
+      expect(Array.from(document.querySelectorAll("[data-settings-group]")).map((b) => b.getAttribute("data-settings-group"))).toEqual(["agents"]);
+      fireEvent.click(document.querySelector('[data-settings-group="agents"]')!);
+      expect((await screen.findByRole("link", { name: "Link your Hypha account" })).getAttribute("href")).toBe("/profile#hypha");
+      cleanup();
+      serve({ ...nothing, linked: { address: "0x1", proof: "signed", profileSlug: null } });
+      render(<ProfileSettings />);
+      expect((await screen.findByRole("link", { name: "Open your Hypha account" })).getAttribute("href")).toBe("/profile#hypha");
+      cleanup();
+      // Closed here, and nothing of this member's: no door to an empty place.
+      hypha = undefined;
+      serve({ ...nothing, open: false });
+      render(<ProfileSettings />);
+      await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+      await new Promise((r) => setTimeout(r, 20));
+      expect(screen.queryByTestId("settings-hypha-door")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("opens the group its address names", () => {

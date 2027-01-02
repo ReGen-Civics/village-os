@@ -160,6 +160,8 @@ interface Proposal {
   hyphaProposalId: string | null;
   hyphaProposalUrl: string | null;
   hubLinkSynced: boolean;
+  /** Voted here whatever the village decides on Hypha: a constitutional change, or one a steward stopped. */
+  votedHere?: boolean;
   createdAt: string;
   proposer: string;
   supports: number;
@@ -777,8 +779,8 @@ export default function GameMechanics() {
   const onSite = gov?.decidesBy === "onsite";
   // The public answer, with the signed-in one as the fallback before the snapshot lands.
   const supportThreshold = gov?.supportThreshold ?? standing?.supportThreshold ?? 0;
-  /** Bringing deciding home from Hypha is always voted here, by the open-ballot route's own rule. */
-  const votedHere = (p: Proposal) => onSite || (!!gov?.votesHere && bringsDecisionsHome(p.changes));
+  /** Some changes are always voted here, by the open-ballot route's own rule: bringing deciding home, and what the server names. */
+  const votedHere = (p: Proposal) => onSite || (!!gov?.votesHere && (!!p.votedHere || bringsDecisionsHome(p.changes)));
   /**
    * Whether THIS viewer may take THIS proposal to the vote, answered from the
    * standing payload the routes enforce with: the proposer or a `proposal.open`

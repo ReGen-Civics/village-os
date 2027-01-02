@@ -6,8 +6,14 @@
  * send it back from that wallet. What this card has to say plainly is where the
  * tokens are at each step, and, before the first move, that Hypha is public.
  *
+ * Where the village's own contract delivers a token (0484) there is no list and
+ * no vote, and the words for that token say so.
+ *
  * It draws nothing when the bridge is closed here and this member has nothing
- * behind it. A member who does have something there always sees the way home.
+ * behind it. A member who does have something there always sees the way home,
+ * whichever of their wallets it is in, and wherever the token lives. The one
+ * exception is a token the stewards have stopped: then the card says so, and
+ * tells nobody to send it anywhere.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -110,6 +116,7 @@ export default function HyphaBridgeCard({ onMoved }: {
 
   const moves = [...mine.moves].sort((a, b) => b.moveNo - a.moveNo);
   const firstMove = !mine.moves.some((m) => m.direction === "out");
+  const wayHome = mine.tokens.some(comesHome);
   const movingOpen = mine.moduleOn && mine.mode === "live" && !mine.paused;
 
   return (
@@ -126,9 +133,13 @@ export default function HyphaBridgeCard({ onMoved }: {
       {!movingOpen && (
         <p role="note" className={`${BOX} text-sm text-foreground`}>
           {!mine.moduleOn || mine.mode === "off"
-            ? t({ message: "Moving to Hypha is closed in this village just now. What you hold there is still yours, and you can bring it home.", context: "Hypha bridge, notice while moving out is closed" })
+            ? wayHome
+              ? t({ message: "Moving to Hypha is closed in this village just now. What you hold there is still yours, and you can bring it home.", context: "Hypha bridge, notice while moving out is closed" })
+              : t({ message: "Moving to Hypha is closed in this village just now. What you hold there is still yours.", context: "Hypha bridge, notice while moving out is closed" })
             : mine.paused
-              ? t({ message: "New moves to Hypha are paused. You can still bring tokens home.", context: "Hypha bridge, notice while paused" })
+              ? wayHome
+                ? t({ message: "New moves to Hypha are paused. You can still bring tokens home.", context: "Hypha bridge, notice while paused" })
+                : t({ message: "New moves to Hypha are paused.", context: "Hypha bridge, notice while paused" })
               : t({ message: "The stewards are testing the bridge, so nobody can move tokens to Hypha yet.", context: "Hypha bridge, notice while the bridge only practises" })}
         </p>
       )}
@@ -157,9 +168,9 @@ export default function HyphaBridgeCard({ onMoved }: {
           {mine.tokens.map((tok) => {
             const isOpen = open?.slug === tok.slug ? open.what : null;
             const onItsWay = mine.moves.some((m) => m.token === tok.slug && m.direction === "out" && (m.state === "held" || m.state === "listed"));
-            // A token that lives on Hypha goes by itself, and is not brought home to be used here.
-            const canMove = movingOpen && tok.canMove && !!mine.wallet && !onItsWay && !tok.onlyThere;
-            const canComeHome = !tok.onlyThere && !!tok.homeAddress && !!mine.wallet && (tok.onHypha === null || tok.onHypha > 0);
+            // A token that lives on Hypha goes by itself, except to a wallet so new that only its owner sends there yet.
+            const canMove = movingOpen && tok.canMove && !!mine.wallet && !onItsWay && (!tok.onlyThere || !!tok.worksHere);
+            const canComeHome = comesHome(tok);
             const name = tok.name;
             return (
               <li key={tok.slug} className={BOX}>
@@ -171,7 +182,7 @@ export default function HyphaBridgeCard({ onMoved }: {
                   </div>
                   <div>
                     <dt className="text-muted-foreground"><Trans context="Hypha bridge, how much of a token is held on Hypha">On Hypha</Trans></dt>
-                    {!tok.contract || !mine.wallet ? (
+                    {!tok.contract || !tok.inWallets.length ? (
                       <dd className="text-muted-foreground"><Trans context="Hypha bridge, a token that is not on Hypha for this member">None</Trans></dd>
                     ) : tok.onHypha === null ? (
                       <dd className="text-muted-foreground"><Trans context="Hypha bridge, when the chain did not answer">No answer just now</Trans></dd>
@@ -180,9 +191,16 @@ export default function HyphaBridgeCard({ onMoved }: {
                     )}
                   </div>
                 </dl>
-                {tok.onlyThere && <LivesThere token={tok} wallet={!!mine.wallet} busy={cancelling === tok.slug} onSendOn={() => void press(tok.slug, `tokens/${encodeURIComponent(tok.slug)}/send-on`, t({ message: "It is waiting for a steward's list, and goes to Hypha from there.", context: "Hypha bridge, after a member sends a kept balance on" }))} />}
+                {tok.onlyThere && <LivesThere token={tok} wallet={!!mine.wallet} busy={cancelling === tok.slug} onSendOn={() => void press(tok.slug, `tokens/${encodeURIComponent(tok.slug)}/send-on`, tok.byContract
+                  ? t({ message: "It is waiting for the village's own contract, which sends it to Hypha, usually within minutes.", context: "Hypha bridge, after a member sends a kept balance on" })
+                  : t({ message: "It is waiting for a steward's list, and goes to Hypha from there.", context: "Hypha bridge, after a member sends a kept balance on" }))} />}
+                {tok.stopped && (
+                  <p role="note" className="mt-2 rounded-lg border border-notice/60 px-4 py-3 text-sm text-foreground">
+                    {t({ message: "Stopped while the stewards look into it. Do not send it anywhere for now. Nothing is lost.", context: "Hypha bridge, a token the stewards have stopped" })}
+                  </p>
+                )}
                 {/* The closed door, the missing wallet and the move already on its way are each said once, in their own place. */}
-                {tok.reason && !tok.canMove && !tok.onlyThere && movingOpen && !!mine.wallet && !onItsWay && <p className={`${HINT} mt-2`}>{tok.reason}</p>}
+                {tok.reason && !tok.canMove && !tok.stopped && !tok.onlyThere && movingOpen && !!mine.wallet && !onItsWay && <p className={`${HINT} mt-2`}>{tok.reason.error}</p>}
                 {movingOpen && onItsWay && !tok.onlyThere && (
                   <p className={`${HINT} mt-2`}>{t({ message: `You have a move of ${name} on its way. One at a time.`, context: "Hypha bridge, when a second move has to wait" })}</p>
                 )}
@@ -210,14 +228,16 @@ export default function HyphaBridgeCard({ onMoved }: {
                     onClose={() => setOpen(null)}
                     onDone={async () => {
                       setOpen(null);
-                      setNotice(t({ message: "Your move is waiting for a steward. Those tokens have left your balance here. You can cancel until they are on a list.", context: "Hypha bridge, after a move was asked for" }));
+                      setNotice(tok.byContract
+                        ? t({ message: "Those tokens have left your balance here. The village's own contract makes the move, usually within minutes. Once it starts, you cannot cancel.", context: "Hypha bridge, after a move was asked for" })
+                        : t({ message: "Your move is waiting for a steward. Those tokens have left your balance here. You can cancel until they are on a list.", context: "Hypha bridge, after a move was asked for" }));
                       onMoved?.();
                       await load();
                     }}
                     onUnsure={load}
                   />
                 )}
-                {isOpen === "home" && canComeHome && mine.wallet && <BringHome token={tok} wallet={mine.wallet.address} />}
+                {isOpen === "home" && canComeHome && <BringHome token={tok} />}
               </li>
             );
           })}
@@ -239,7 +259,9 @@ export default function HyphaBridgeCard({ onMoved }: {
                       ? t({ message: `${amount} to Hypha`, context: "Hypha bridge, one move on the member's list" })
                       : t({ message: `${amount} home from Hypha`, context: "Hypha bridge, one move on the member's list" })}
                   </p>
-                  <p className="text-muted-foreground">{m.byContract ? t({ message: "Being made on Hypha by the village's own contract", context: "Hypha bridge, where a move stands" }) : i18n._(MOVE_STATE[m.state])}</p>
+                  <p className="text-muted-foreground">{m.byContract ? t({ message: "Being made on Hypha by the village's own contract", context: "Hypha bridge, where a move stands" })
+                    : m.contractNext ? t({ message: "Waiting for the village's own contract, usually a few minutes. You can cancel until it starts", context: "Hypha bridge, where a move stands" })
+                      : i18n._(MOVE_STATE[m.state])}</p>
                   <p className="text-xs text-muted-foreground">
                     {t({ message: `Move ${moveNo}, ${when}`, context: "Hypha bridge, a move's number and day" })}
                   </p>
@@ -261,17 +283,31 @@ export default function HyphaBridgeCard({ onMoved }: {
   );
 }
 
+/** Some of it is in a wallet of theirs on Hypha, or nobody can say that it is not, and there is somewhere to send it. */
+const comesHome = (tok: BridgeTokenView): boolean => !!tok.homeAddress && !tok.stopped && tok.inWallets.some((w) => w.units === null || w.units > 0);
+
 /** A token that lives on Hypha: where what they hold here is going, in one sentence, and the one press there is. */
 function LivesThere({ token, wallet, busy, onSendOn }: { token: BridgeTokenView; wallet: boolean; busy: boolean; onSendOn: () => void }) {
   const { t } = useLingui();
   const name = token.name;
+  const when = token.goesFrom ? day(token.goesFrom) : "";
+  // No wallet there, or one so new that nothing goes to it yet: it works here for them as it always did.
+  if (token.worksHere) {
+    return (
+      <p className={`${HINT} mt-2`}>
+        {wallet
+          ? t({ message: `${name} lives on Hypha now. Your wallet was linked a short while ago, so until ${when} what you hold stays and works here. From then on it goes to that wallet by itself. Balances there are public, for good.`, context: "Hypha bridge, a member whose wallet is new" })
+          : t({ message: `${name} lives on Hypha now. You have no wallet linked, so what you hold here works as it always did. Once you link one, it goes there. Balances there are public, for good.`, context: "Hypha bridge, a member with no wallet" })}
+      </p>
+    );
+  }
   return (
     <div className={`${HINT} mt-2 space-y-2`}>
       <p>{t({ message: `${name} lives on Hypha. Send it and spend it there, from your own wallet.`, context: "Hypha bridge, a token that lives on Hypha only" })}</p>
       {token.balance > 0 && !token.keptHere && (
-        <p>{wallet
-          ? t({ message: "What you hold here goes to your wallet by itself. Balances there are public, for good. You can take a move back until a steward puts it on a list.", context: "Hypha bridge, a balance that is about to be sent on" })
-          : t({ message: "What you hold here is waiting for your Hypha account. It is yours, and it goes there once your wallet is linked. Balances there are public, for good.", context: "Hypha bridge, a balance with no wallet to go to" })}</p>
+        <p>{token.byContract
+          ? t({ message: "What you hold here goes to your wallet by itself, usually within minutes. Balances there are public, for good. Once the village's own contract starts a move, you cannot take it back.", context: "Hypha bridge, a balance that is about to be sent on" })
+          : t({ message: "What you hold here goes to your wallet by itself. Balances there are public, for good. You can take a move back until a steward puts it on a list.", context: "Hypha bridge, a balance that is about to be sent on" })}</p>
       )}
       {token.balance > 0 && token.keptHere && (
         <>
@@ -369,7 +405,9 @@ function MoveForm({ token, wallet, firstMove, onClose, onDone, onUnsure }: {
         </p>
       </div>
       <p className={HINT}>
-        <Trans context="Hypha bridge, what happens when a member moves a token">They go to <code className="break-all font-mono text-foreground">{wallet}</code>. They leave your balance here now, and arrive once the stewards have voted on Hypha.</Trans>
+        {token.byContract
+          ? <Trans context="Hypha bridge, what happens when a member moves a token">They go to <code className="break-all font-mono text-foreground">{wallet}</code>. They leave your balance here now, and the village's own contract makes them there, usually within minutes. Once it starts, you cannot cancel.</Trans>
+          : <Trans context="Hypha bridge, what happens when a member moves a token">They go to <code className="break-all font-mono text-foreground">{wallet}</code>. They leave your balance here now, and arrive once the stewards have voted on Hypha.</Trans>}
       </p>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex flex-wrap gap-2">
@@ -384,18 +422,36 @@ function MoveForm({ token, wallet, firstMove, onClose, onDone, onUnsure }: {
   );
 }
 
-function BringHome({ token, wallet }: { token: BridgeTokenView; wallet: string }) {
+function BringHome({ token }: { token: BridgeTokenView }) {
   const { t } = useLingui();
   const name = token.name;
+  const wallet = token.inWallets.find((w) => w.linked)?.address;
+  const earlier = token.inWallets.filter((w) => !w.linked);
   return (
     <div className="mt-4 space-y-3 border-t border-border pt-4">
       <p className="text-base leading-relaxed text-foreground">
         <Trans context="Hypha bridge, how to bring a token home">In your Hypha wallet, send the {name} you want back to this address. It shows up in your balance here a while after it arrives.</Trans>
       </p>
       <CopyAddress address={token.homeAddress ?? ""} label={t({ message: `Send ${name} here`, context: "Hypha bridge, label over the address that brings a token home" })} />
-      <p role="note" className="rounded-lg border border-notice/60 px-4 py-3 text-base leading-relaxed text-foreground">
-        <Trans context="Hypha bridge, warning on bringing a token home"><strong>Send only from your linked wallet</strong>, <code className="break-all font-mono text-sm">{wallet}</code>. From any other wallet the village cannot tell whose they are, and a steward has to sort it out by hand.</Trans>
-      </p>
+      {token.onlyThere && !token.worksHere && (
+        <p className={HINT}>{t({ message: `${name} lives on Hypha, so what comes home waits here until you send it on.`, context: "Hypha bridge, on bringing home a token that lives on Hypha" })}</p>
+      )}
+      {earlier.length > 0 ? (
+        <div role="note" className="rounded-lg border border-notice/60 px-4 py-3 text-base leading-relaxed text-foreground">
+          <p><Trans context="Hypha bridge, warning on bringing a token home from an earlier wallet"><strong>Send only from these wallets.</strong> An earlier one of yours counts too. From any other wallet the village cannot tell whose they are, and a steward has to sort it out by hand.</Trans></p>
+          <ul className="mt-2 space-y-1">
+            {token.inWallets.filter((w) => w.units !== 0).map((w) => (
+              <li key={w.address}>
+                <code className="break-all font-mono text-sm">{w.address}</code>{w.units !== null && <>: {formatTokenAmount(w.units, token.decimals)}</>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : wallet && (
+        <p role="note" className="rounded-lg border border-notice/60 px-4 py-3 text-base leading-relaxed text-foreground">
+          <Trans context="Hypha bridge, warning on bringing a token home"><strong>Send only from your linked wallet</strong>, <code className="break-all font-mono text-sm">{wallet}</code>. From any other wallet the village cannot tell whose they are, and a steward has to sort it out by hand.</Trans>
+        </p>
+      )}
     </div>
   );
 }

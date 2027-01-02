@@ -18,7 +18,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import express from "express";
 import mysql from "mysql2/promise";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { HYPHA_BRIDGE_ACCOUNT, MAX_BATCH_LINES, unitsToWei } from "../shared/hyphaBridge";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb } from "./db/testDb";
 import {
@@ -45,12 +45,12 @@ import {
   planOnHypha,
   preparedFor,
   requestMove,
-  retireWallet,
   type BridgeCtx,
 } from "./lib/hypha/bridge";
 import type { BridgeChain, ChainTransfer, ProposalFacts, TokenFacts } from "./lib/hypha/bridgePort";
 import { assignUnclaimed, releaseToken, runBridge, settleLists, verifyToken } from "./lib/hypha/bridgeVerify";
 import { adminBridge, exportHyphaBridge, myBridge } from "./lib/hypha/bridgeViews";
+import { askToLink, confirmAsk, unlinkMine } from "./lib/hypha/people";
 import { setVariable } from "./lib/variables";
 import * as repo from "./repos/hyphaBridge";
 import { usersRepo } from "./repos/users";
@@ -85,15 +85,17 @@ class FakeChain implements BridgeChain {
   async tokenFacts(): Promise<TokenFacts | null> {
     return this.say("tokenFacts", {
       name: "T", symbol: "T", decimals: 18, totalSupply: -this.heldAt(ZERO, this.head), transferable: true, autoMinting: false,
-      executor: this.treasury, spaceId: SPACE, ...this.facts,
+      regular: true, credit: false, selling: false, executor: this.treasury, spaceId: SPACE, ...this.facts,
     });
   }
   async spaceExecutor() { return this.say("spaceExecutor", this.treasury); }
   async supply(_c: string, block: number) { return this.say("supply", -this.heldAt(ZERO, block)); }
   async balance(_c: string, holder: string, block: number) { return this.say("balance", this.heldAt(holder, block)); }
+  /** Events this node leaves out of its answers, without a word about it. */
+  leftOut = new Set<string>();
   async transfers(_c: string, from: number, to: number) {
     if (to - from >= 2_000) throw new Error("asked for more than 2000 blocks at once");
-    return this.say("transfers", this.log.filter((t) => t.block >= from && t.block <= to));
+    return this.say("transfers", this.log.filter((t) => t.block >= from && t.block <= to && !this.leftOut.has(t.txHash)));
   }
   async proposalsSince(_s: string, from: number) { return this.say("proposalsSince", this.proposals.filter((p) => p.block >= from && p.block <= this.head)); }
   async proposal(id: string) { return this.say("proposal", this.proposals.find((p) => p.id === id) ?? null); }
@@ -188,6 +190,13 @@ describe.skipIf(!configured)("the Hypha bridge", () => {
       },
     };
     return w;
+  }
+
+  /** The member's own way to another wallet: they ask, and a steward who looked says yes. */
+  async function changeWallet(w: Awaited<ReturnType<typeof world>>, p: string, address: string) {
+    const ask = await askToLink(w.ctx, { userId: w.ids[p], address, profile: "" });
+    if (!ask.ok) throw new Error(ask.error);
+    expect(await confirmAsk(w.ctx, { id: ask.id, address, by: "steward" })).toMatchObject({ ok: true });
   }
 
   beforeAll(async () => {
@@ -400,7 +409,7 @@ describe.skipIf(!configured)("the Hypha bridge", () => {
     w.chain.supply = async () => wei(1_000);
     expect(await w.tick()).toMatchObject({ result: "read", arrived: 1 });
     // And the same stretch of blocks read again.
-    await pool.query("UPDATE hypha_links SET scan_block = ? WHERE token_slug = ?", [before, w.slug]); // module-review-ok: fixture SQL against the S5 scratch schema
+    await pool.query("UPDATE hypha_links SET scan_block = ?, scan_supply = '0', scan_treasury = '0' WHERE token_slug = ?", [before, w.slug]); // module-review-ok: fixture SQL against the S5 scratch schema
     expect(await w.tick()).toMatchObject({ result: "read", arrived: 0 });
     expect((await w.link()).state).toBe("linked");
   });
@@ -416,12 +425,15 @@ describe.skipIf(!configured)("the Hypha bridge", () => {
     const r = await w.tick();
     expect(r).toMatchObject({ result: "stopped" });
     expect(await w.link()).toMatchObject({ state: "quarantined", scanBlock: upTo });
-    expect((await w.link()).reason).toMatch(/^40 was made on Hypha for 0x[0-9a-f]{40}, and no list here asked for it/);
+    // Kept with its code and values, so a page can say it in the reader's language.
+    expect((await w.link()).reasons).toMatchObject([
+      { error: expect.stringMatching(/^40 was made on Hypha for 0x[0-9a-f]{40}, and no list here asked for it/), code: "hypha.stopNotListed", values: { amount: "40", address: w.at.ben } },
+    ]);
     expect([await w.here("ana"), await w.here("ben"), await w.out()]).toEqual([6_000, 10_000, 4_000]);
     // Both directions stay stopped, and the next look changes nothing.
     expect(await w.move("ben", 100)).toMatchObject({ ok: false, code: "hypha.tokenStopped" });
     expect(await w.tick()).toMatchObject({ result: "stopped" });
-    expect((await myBridge(w.ctx, w.ids.ana)).tokens.find((t) => t.slug === w.slug)).toMatchObject({ canMove: false, homeAddress: null });
+    expect((await myBridge(w.ctx, w.ids.ana)).tokens.find((t) => t.slug === w.slug)).toMatchObject({ canMove: false, homeAddress: null, reason: { code: "hypha.tokenStopped", values: { name: expect.any(String) } } });
 
     // A person starts it again. Nobody is paid by guesswork: a steward gives each arrival to its member.
     expect(await releaseToken(w.ctx, { slug: w.slug, reason: " " })).toMatchObject({ ok: false, status: 400 });
@@ -429,7 +441,7 @@ describe.skipIf(!configured)("the Hypha bridge", () => {
     expect([await w.here("ana"), await w.here("ben")]).toEqual([6_000, 10_000]);
     const waiting = (await repo.unclaimedMoves(pool)).filter((m) => m.slug === w.slug);
     expect(waiting.map((m) => m.units).sort()).toEqual([1_000, 4_000]);
-    const give = (units: number, p: string) => assignUnclaimed(w.ctx, { id: waiting.find((m) => m.units === units)!.id, userId: w.ids[p], reason: "her own wallet" });
+    const give = (units: number, p: string) => assignUnclaimed(w.ctx, { id: waiting.find((m) => m.units === units)!.id, userId: w.ids[p], reason: "her own wallet", by: "steward" });
     expect(await give(4_000, "ben"), "it would take what Ana still holds there").toMatchObject({ ok: false, code: "hypha.arrivalNotCovered" });
     expect(await give(1_000, "ana")).toMatchObject({ ok: true });
     expect(await give(1_000, "ana"), "once").toMatchObject({ ok: false });
@@ -517,12 +529,15 @@ describe.skipIf(!configured)("the Hypha bridge", () => {
     const w = await world(["ana", "ben"]);
     await w.cross("ana", 1_000);
     const next = hex(0xabc000 + n);
-    expect(await linkWallet(w.ctx, { userId: w.ids.ana, address: next, confirmAddress: next, by: "s" })).toMatchObject({ ok: true });
+    expect(await linkWallet(w.ctx, { userId: w.ids.ana, address: next, confirmAddress: next, by: "s" }), "hers to change, and nobody else's").toMatchObject({ ok: false, code: "hypha.walletTheirs" });
+    expect(await repo.activeWallet(pool, w.ids.ana)).toMatchObject({ address: w.at.ana });
+    await changeWallet(w, "ana", next);
+    await unlinkMine(w.ctx, w.ids.ben);
     expect(await linkWallet(w.ctx, { userId: w.ids.ben, address: w.at.ana, confirmAddress: w.at.ana, by: "s" }), "an address never changes hands").toMatchObject({ ok: false, code: "hypha.walletTaken" });
     w.chain.send(w.at.ana, w.chain.treasury, wei(1_000));
     await w.tick();
     expect(await w.here("ana")).toBe(10_000);
-    expect(await retireWallet(w.ctx, w.ids.ana)).toMatchObject({ ok: true });
+    expect(await unlinkMine(w.ctx, w.ids.ana)).toMatchObject({ ok: true });
     expect(await repo.activeWallet(pool, w.ids.ana)).toBeNull();
     // Her first address again: hers already, so it is only taken up again.
     expect(await linkWallet(w.ctx, { userId: w.ids.ana, address: w.at.ana, confirmAddress: w.at.ana, by: "s" })).toMatchObject({ ok: true });
@@ -538,9 +553,9 @@ describe.skipIf(!configured)("the Hypha bridge", () => {
     expect(await w.tick()).toMatchObject({ result: "read", home: 0, unclaimed: 2 });
     expect(await w.out()).toBe(3_000);
     const rows = (await repo.unclaimedMoves(pool)).filter((m) => m.slug === w.slug);
-    expect(await assignUnclaimed(w.ctx, { id: rows[0].id, userId: w.ids.ben, reason: "" })).toMatchObject({ ok: false, status: 400 });
-    expect(await assignUnclaimed(w.ctx, { id: rows[0].id, userId: "nobody", reason: "a guess" })).toMatchObject({ ok: false, status: 404 });
-    const press = () => assignUnclaimed(w.ctx, { id: rows[0].id, userId: w.ids.ben, reason: "Ben showed the transaction" });
+    expect(await assignUnclaimed(w.ctx, { id: rows[0].id, userId: w.ids.ben, reason: "", by: "s" })).toMatchObject({ ok: false, status: 400 });
+    expect(await assignUnclaimed(w.ctx, { id: rows[0].id, userId: "nobody", reason: "a guess", by: "s" })).toMatchObject({ ok: false, status: 404 });
+    const press = () => assignUnclaimed(w.ctx, { id: rows[0].id, userId: w.ids.ben, reason: "Ben showed the transaction", by: "s" });
     expect((await Promise.all([press(), press()])).filter((r) => r.ok)).toHaveLength(1);
     expect([await w.here("ben"), await w.out()]).toEqual([11_200, 1_800]);
     // The stewards send the other one back on Hypha. It is somebody's there again, and nothing here moves.
@@ -559,8 +574,8 @@ describe.skipIf(!configured)("the Hypha bridge", () => {
     expect(await w.tick()).toMatchObject({ result: "read", home: 0, unclaimed: 2 });
     const rows = (await repo.unclaimedMoves(pool)).filter((m) => m.slug === w.slug);
     expect(rows.map((m) => [m.units, m.wei])).toEqual([[250, wei(250) + BigInt(1)], [0, BigInt(7)]]);
-    expect(await assignUnclaimed(w.ctx, { id: rows[1].id, userId: w.ids.ana, reason: "hers" })).toMatchObject({ ok: false, code: "hypha.arrivalTooSmall" });
-    expect(await assignUnclaimed(w.ctx, { id: rows[0].id, userId: w.ids.ana, reason: "hers" })).toMatchObject({ ok: true });
+    expect(await assignUnclaimed(w.ctx, { id: rows[1].id, userId: w.ids.ana, reason: "hers", by: "s" })).toMatchObject({ ok: false, code: "hypha.arrivalTooSmall" });
+    expect(await assignUnclaimed(w.ctx, { id: rows[0].id, userId: w.ids.ana, reason: "hers", by: "s" })).toMatchObject({ ok: true });
     expect(await w.here("ana")).toBe(9_250);
     // A whole amount after it still comes home by itself.
     w.chain.send(w.at.ana, w.chain.treasury, wei(100));
@@ -646,10 +661,10 @@ describe.skipIf(!configured)("the Hypha bridge", () => {
     w.chain.propose("702", [{ address: w.at.ana, wei: wei(1_000) }, { address: w.at.ben, wei: wei(200) }]);
     const same = await checkList(w.ctx, id);
     expect(same).toMatchObject({ check: { result: "matches", proposalId: "702" } });
-    if (same.ok && same.check.result === "matches") expect(same.check.warnings.join(" ")).toMatch(/Proposal 701/);
+    if (same.ok && same.check.result === "matches") expect(same.check.warnings.map((w) => w.error).join(" ")).toMatch(/Proposal 701/);
     w.chain.propose("703", [{ address: w.at.ana, wei: wei(1_000) }, { address: w.at.ben, wei: wei(200) }]);
     const twice = await checkList(w.ctx, id);
-    if (twice.ok && twice.check.result === "matches") expect(twice.check.warnings.join(" ")).toMatch(/Vote for one of them only/);
+    if (twice.ok && twice.check.result === "matches") expect(twice.check.warnings.map((w) => w.error).join(" ")).toMatch(/Vote for one of them only/);
     expect((await adminBridge(w.ctx, async () => null)).batches.find((b) => b.id === id)?.check).toMatchObject({ result: "matches" });
   });
 
@@ -674,12 +689,204 @@ describe.skipIf(!configured)("the Hypha bridge", () => {
     expect([await w.here("ana"), await w.out()]).toEqual([9_000, 1_000]);
   });
 
+  it("gives nothing back that Hypha may already have made, whether or not a list ever asked for it", async () => {
+    const w = await world(["ana", "ben"]);
+    await w.cross("ben", 2_000);
+    const asked = await w.move("ana", 6_000);
+    if (!asked.ok) throw new Error(asked.error);
+    const cancel = () => cancelMove(w.ctx, { userId: w.ids.ana, id: asked.move.id });
+    // Made by hand on Hypha, on no list. Nobody here has read it yet, and then the token is stopped for it.
+    w.chain.mint(w.at.ana, wei(6_000));
+    expect(await cancel(), "it is there already").toMatchObject({ ok: false, code: "hypha.cancelWaits" });
+    expect(await w.tick()).toMatchObject({ result: "stopped" });
+    expect(await cancel(), "the token is stopped").toMatchObject({ ok: false, code: "hypha.cancelWaits" });
+    expect(await forgetHyphaBridgeFor(pool, w.ids.ana), "not even for somebody who leaves").toEqual([w.slug]);
+    expect([await w.here("ana"), await w.out()]).toEqual([4_000, 8_000]);
+    // So a steward can still match the one to the other, and nobody else's way home is blocked.
+    w.chain.send(w.at.ben, w.chain.treasury, wei(2_000));
+    expect(await releaseToken(w.ctx, { slug: w.slug, reason: "It is the move Ana asked for" })).toMatchObject({ ok: true });
+    expect((await w.moves("ana"))[0].state).toBe("confirmed");
+    expect(await w.here("ben")).toBe(10_000);
+    expect(await forgetHyphaBridgeFor(pool, w.ids.ana)).toEqual([]);
+  });
+
+  it("cancels while the chain says nothing, because nothing says it was made", async () => {
+    const w = await world(["ana"]);
+    const asked = await w.move("ana", 500);
+    if (!asked.ok) throw new Error(asked.error);
+    w.chain.silent = true;
+    expect(await cancelMove(w.ctx, { userId: w.ids.ana, id: asked.move.id })).toMatchObject({ ok: true });
+    w.chain.silent = false;
+  });
+
+  it("counts nothing from an answer that leaves an event out, and reads it again until it adds up", async () => {
+    const w = await world(["ana", "ben"]);
+    await w.cross("ana", 5_000);
+    const before = await w.link();
+    const home = w.chain.send(w.at.ana, w.chain.treasury, wei(5_000));
+    w.chain.leftOut.add(home.txHash);
+    expect(await w.tick()).toMatchObject({ result: "unknown", why: expect.stringContaining("does not add up") });
+    expect(await w.link(), "nothing moved on").toEqual(before);
+    w.chain.head += 500;
+    w.chain.leftOut.clear();
+    expect(await w.tick()).toMatchObject({ result: "read", home: 1 });
+    expect([await w.here("ana"), await w.out()]).toEqual([10_000, 0]);
+
+    // A listed mint left out while as much comes home: the two hide each other in what people hold, and not in the two figures.
+    await w.cross("ben", 1_000);
+    await w.move("ana", 1_000);
+    const id = await w.list();
+    w.chain.execute(w.chain.propose("991", [{ address: w.at.ana, wei: wei(1_000) }]));
+    w.chain.leftOut.add(w.chain.log.at(-1)!.txHash);
+    w.chain.send(w.at.ben, w.chain.treasury, wei(1_000));
+    expect(await w.tick()).toMatchObject({ result: "unknown" });
+    w.chain.leftOut.clear();
+    expect(await w.tick()).toMatchObject({ result: "read", arrived: 1, home: 1 });
+    expect(await repo.batchById(pool, id)).toMatchObject({ state: "executed" });
+  });
+
+  it("stops the token after an hour of answers that do not add up, and at once when more is there than ever left", async () => {
+    const w = await world(["ana"]);
+    await w.cross("ana", 1_000);
+    w.chain.leftOut.add(w.chain.send(w.at.ana, w.chain.treasury, wei(400)).txHash);
+    const clock = vi.spyOn(Date, "now");
+    const real = clock.getMockImplementation() ?? (() => new Date().getTime());
+    try {
+      expect(await w.tick()).toMatchObject({ result: "unknown" });
+      const now = real();
+      clock.mockImplementation(() => now + 59 * 60_000);
+      expect(await w.tick()).toMatchObject({ result: "unknown" });
+      clock.mockImplementation(() => now + 61 * 60_000);
+      expect(await w.tick()).toMatchObject({ result: "stopped", reason: expect.stringContaining("has not added up") });
+    } finally {
+      clock.mockRestore();
+    }
+    expect(await releaseToken(w.ctx, { slug: w.slug, reason: "looked" }), "it has to add up first").toMatchObject({ ok: false, code: "hypha.notWhole" });
+    w.chain.leftOut.clear();
+    expect(await releaseToken(w.ctx, { slug: w.slug, reason: "another Base address" })).toMatchObject({ ok: true });
+
+    w.chain.leftOut.add(w.chain.mint(hex(0xbad), wei(50_000)).txHash);
+    expect(await w.tick()).toMatchObject({ result: "stopped", reason: expect.stringMatching(/is held on Hypha and only/) });
+  });
+
+  it("keeps a list whose lines an open proposal still carries, even one that is not the whole list", async () => {
+    const w = await world(["ana", "ben"]);
+    await w.move("ana", 3_000);
+    await w.move("ben", 1_000);
+    const id = await w.list();
+    const close = () => closeList(w.ctx, { id, confirm: "close" });
+    // Ben's row was lost in the upload.
+    const half = w.chain.propose("801", [{ address: w.at.ana, wei: wei(3_000) }]);
+    expect(await checkList(w.ctx, id)).toMatchObject({ check: { result: "differs", proposalId: "801" } });
+    expect(await close()).toMatchObject({ ok: false, code: "hypha.listCarried", values: { id: "801" } });
+    // It has run, and the village has not read that yet.
+    half.executed = true;
+    expect(await close()).toMatchObject({ ok: false, code: "hypha.listCarried" });
+    half.executed = false;
+    half.withdrawn = true;
+    expect(await close()).toMatchObject({ ok: true, returned: 2 });
+  });
+
+  it("gives a dead proposal's lines back only when no other open proposal carries one of them", async () => {
+    const w = await world(["ana", "ben"]);
+    await w.move("ana", 3_000);
+    await w.move("ben", 1_000);
+    await w.list();
+    const whole = w.chain.propose("811", [{ address: w.at.ana, wei: wei(3_000) }, { address: w.at.ben, wei: wei(1_000) }]);
+    await w.tick();
+    const half = w.chain.propose("812", [{ address: w.at.ana, wei: wei(3_000) }]);
+    whole.withdrawn = true;
+    await w.tick();
+    expect((await w.moves("ana"))[0].state).toBe("listed");
+    half.expired = true;
+    await w.tick();
+    expect((await w.moves("ana"))[0].state).toBe("held");
+  });
+
+  it("goes on naming a second proposal for a finished list until it can no longer pass", async () => {
+    const w = await world(["ana"]);
+    await w.move("ana", 3_000);
+    const id = await w.list();
+    const line = [{ address: w.at.ana, wei: wei(3_000) }];
+    const twin = w.chain.propose("821", line);
+    w.chain.execute(w.chain.propose("822", line));
+    w.chain.propose("823", [{ address: w.at.ana, wei: wei(7) }]);
+    await pool.query("UPDATE hypha_links SET state = 'pending' WHERE token_slug <> ?", [w.slug]); // module-review-ok: fixture SQL against the S5 scratch schema
+    const again = async () => (await runBridge(w.ctx)).again.filter((a) => a.slug === w.slug);
+    expect(await again()).toEqual([{ slug: w.slug, proposalId: "821" }]);
+    expect(await repo.batchById(pool, id)).toMatchObject({ state: "executed", alsoOpen: ["821"] });
+    expect(await again(), "told once").toEqual([]);
+    const shown = async () => (await adminBridge(w.ctx, async () => null)).links.find((l) => l.slug === w.slug)?.alsoOpen;
+    expect(await shown(), "and shown for as long as it is open").toEqual(["821"]);
+    twin.withdrawn = true;
+    await again();
+    expect(await shown()).toEqual([]);
+  });
+
+  it("shows what is in every wallet a member ever linked, and the way home from it", async () => {
+    const w = await world(["ana", "ben"]);
+    await w.cross("ana", 3_000);
+    const mine = async (ctx: BridgeCtx = w.ctx) => (await myBridge(ctx, w.ids.ana)).tokens.find((t) => t.slug === w.slug)!;
+    const next = hex(0xabe000 + n);
+    await changeWallet(w, "ana", next);
+    expect(await mine()).toMatchObject({ onHypha: 3_000, homeAddress: w.chain.treasury, inWallets: [{ address: next, linked: true, units: 0 }, { address: w.at.ana, linked: false, units: 3_000 }] });
+    await unlinkMine(w.ctx, w.ids.ana);
+    expect(await mine({ ...w.ctx, moduleOn: false })).toMatchObject({ onHypha: 3_000, homeAddress: w.chain.treasury, inWallets: [{ address: w.at.ana, linked: false, units: 3_000 }] });
+    // Unread is not empty, for a wallet something of theirs went to. One nothing ever went to is left out.
+    const quiet = new FakeChain(w.chain.contract, w.chain.treasury);
+    quiet.silent = true;
+    expect(await mine({ ...w.ctx, chain: quiet })).toMatchObject({ onHypha: null, inWallets: [{ address: w.at.ana, linked: false, units: null }] });
+    w.chain.send(w.at.ana, w.chain.treasury, wei(3_000));
+    await w.tick();
+    expect(await mine()).toMatchObject({ onHypha: null, inWallets: [], balance: 10_000 });
+  });
+
+  it("says how much waits for a steward to say whose it is, and that a token is stopped", async () => {
+    const w = await world(["ana"]);
+    await w.cross("ana", 3_000);
+    w.chain.send(w.at.ana, hex(0x5717b + n), wei(2_000));
+    w.chain.send(hex(0x5717b + n), w.chain.treasury, wei(2_000));
+    await w.tick();
+    expect((await adminBridge(w.ctx, async () => null)).links.find((l) => l.slug === w.slug)).toMatchObject({ out: 3_000, circulating: 1_000, unclaimed: 2_000 });
+    w.chain.mint(w.at.ana, wei(1));
+    await w.tick();
+    expect((await myBridge(w.ctx, w.ids.ana)).tokens.find((t) => t.slug === w.slug)).toMatchObject({ stopped: true, homeAddress: null });
+  });
+
+  it("lets nobody give an arrival or a wallet to themselves while another steward could do it", async () => {
+    const w = await world(["ana", "ben"], { wallets: false });
+    const several = { ...w.ctx, stewards: async () => [w.ids.ana, w.ids.ben] };
+    const one = { ...w.ctx, stewards: async () => [w.ids.ana] };
+    const own = { userId: w.ids.ana, address: w.at.ana, confirmAddress: w.at.ana, by: w.ids.ana };
+    for (const ctx of [several, w.ctx]) expect(await linkWallet(ctx, own)).toMatchObject({ ok: false, code: "hypha.notForYourself" });
+    expect(await linkWallet(one, own), "in a village of one steward, and it says so").toMatchObject({ ok: true, alone: true, changed: true });
+    expect(await linkWallet(several, { userId: w.ids.ben, address: w.at.ben, confirmAddress: w.at.ben, by: w.ids.ana })).toMatchObject({ ok: true, alone: false });
+    const ask = await askToLink(w.ctx, { userId: w.ids.ana, address: hex(0xabf000 + n), profile: "" });
+    if (!ask.ok) throw new Error(ask.error);
+    expect(await confirmAsk(several, { id: ask.id, address: hex(0xabf000 + n), by: w.ids.ana })).toMatchObject({ ok: false, code: "hypha.notForYourself" });
+    expect(await confirmAsk(several, { id: ask.id, address: hex(0xabf000 + n), by: w.ids.ben })).toMatchObject({ ok: true, alone: false });
+
+    await w.cross("ben", 2_000);
+    w.chain.send(w.at.ben, hex(0x5717c + n), wei(2_000));
+    w.chain.send(hex(0x5717c + n), w.chain.treasury, wei(2_000));
+    await w.tick();
+    const [row] = (await repo.unclaimedMoves(pool)).filter((m) => m.slug === w.slug);
+    const mine = { id: row.id, userId: w.ids.ana, reason: "they are mine", by: w.ids.ana };
+    expect(await assignUnclaimed(several, mine)).toMatchObject({ ok: false, code: "hypha.notForYourself" });
+    expect(await w.here("ana")).toBe(10_000);
+    expect(await assignUnclaimed(one, mine)).toMatchObject({ ok: true, alone: true });
+    expect(await w.here("ana")).toBe(12_000);
+  });
+
   // ── Linking ────────────────────────────────────────────────────────────────
 
   it("links only a new, sendable token of the space named, and reads the treasury itself", async () => {
     const w = await world([], { link: false });
     const link = () => linkToken(w.ctx, { slug: w.slug, contract: w.chain.contract.toUpperCase().replace("0X", "0x"), spaceId: SPACE, by: "s" });
     const with_ = async (facts: Partial<TokenFacts>) => { w.chain.facts = facts; const r = await link(); w.chain.facts = {}; return r; };
+    expect(await with_({ regular: false }), "a kind that says it can be sent and cannot come home").toMatchObject({ ok: false, code: "hypha.contractOtherKind" });
+    expect(await with_({ credit: true })).toMatchObject({ ok: false, code: "hypha.contractCredit" });
+    expect(await with_({ selling: true })).toMatchObject({ ok: false, code: "hypha.contractSelling" });
     expect(await with_({ autoMinting: true })).toMatchObject({ ok: false, code: "hypha.contractAutoMints" });
     expect(await with_({ transferable: false })).toMatchObject({ ok: false, code: "hypha.contractNotTransferable" });
     expect(await with_({ executor: hex(0x123) })).toMatchObject({ ok: false, code: "hypha.contractOtherSpace" });
@@ -729,12 +936,13 @@ describe.skipIf(!configured)("the Hypha bridge", () => {
     expect(await blocking()).toContain("hypha-moves");
     expect((await hyphaBridgeOpenState(pool)).count).toBeGreaterThan(0);
     const next = hex(0xdef000 + n);
-    expect(await linkWallet(w.ctx, { userId: w.ids.ana, address: next, confirmAddress: next, by: "s" })).toMatchObject({ ok: false, code: "hypha.walletBusy" });
-    expect(await retireWallet(w.ctx, w.ids.ana)).toMatchObject({ ok: false, code: "hypha.walletBusy" });
+    expect(await linkWallet(w.ctx, { userId: w.ids.ana, address: next, confirmAddress: next, by: "s" })).toMatchObject({ ok: false, code: "hypha.walletTheirs" });
+    expect(await askToLink(w.ctx, { userId: w.ids.ana, address: next, profile: "" })).toMatchObject({ ok: false, code: "hypha.myWalletBusy" });
+    expect(await unlinkMine(w.ctx, w.ids.ana)).toMatchObject({ ok: false, code: "hypha.myWalletBusy" });
     await cancelMove(w.ctx, { userId: w.ids.ana, id: r.move.id });
     expect(await blocking()).not.toContain("hypha-moves");
     expect(await linkWallet(w.ctx, { userId: w.ids.ana, address: next, confirmAddress: w.at.ana, by: "s" })).toMatchObject({ ok: false, code: "hypha.walletTwice" });
-    expect(await linkWallet(w.ctx, { userId: w.ids.ana, address: next, confirmAddress: next, by: "s" })).toMatchObject({ ok: true });
+    await changeWallet(w, "ana", next);
   });
 
   it("gives a waiting move back and forgets the addresses when a member is erased", async () => {
@@ -747,7 +955,10 @@ describe.skipIf(!configured)("the Hypha bridge", () => {
     await forgetHyphaBridgeFor(pool, w.ids.ana);
     expect([await w.here("ana"), await w.out()]).toEqual([9_000, 1_000]);
     expect(await repo.walletAt(pool, w.at.ana)).toBeNull();
-    expect((await w.moves("ana")).every((m) => m.address === "")).toBe(true);
+    // The moves stay, with what the verifier needs to count each once, and say nothing of who made them.
+    expect(await w.moves("ana")).toEqual([]);
+    const [left] = await pool.query<any[]>("SELECT user_id, address, tx_hash, state FROM hypha_moves WHERE token_slug = ? ORDER BY move_no", [w.slug]); // module-review-ok: fixture SQL against the S5 scratch schema
+    expect(left).toMatchObject([{ user_id: null, address: "", state: "confirmed", tx_hash: expect.stringMatching(/^0x/) }, { user_id: null, address: "", state: "refunded" }]);
     w.chain.send(w.at.ana, w.chain.treasury, wei(1_000));
     expect(await w.tick()).toMatchObject({ result: "read", home: 0, unclaimed: 1 });
   });
@@ -766,16 +977,18 @@ describe.skipIf(!configured)("the Hypha bridge", () => {
     expect((await runBridge(w.ctx)).stopped, "told once").toHaveLength(0);
   });
 
-  it("catches up over several runs after a long silence, and pays what it is sure of on the way", async () => {
+  it("catches up over several runs after a long silence, and pays once the whole of it adds up", async () => {
     const w = await world(["ana"]);
     await w.cross("ana", 1_000);
     w.chain.send(w.at.ana, w.chain.treasury, wei(400));
     w.chain.head += 450_000;
-    // An ordinary node keeps no old balances, so the first run must not need one.
+    const before = (await w.link()).scanBlock;
+    // An ordinary node keeps no old balances, so the first run must not need one. It writes nothing down either.
     w.chain.mute = new Set(["supply", "balance"]);
-    expect(await w.tick()).toMatchObject({ result: "read", complete: false, home: 1 });
+    expect(await w.tick()).toMatchObject({ result: "read", complete: false, home: 0 });
+    expect([(await w.link()).scanBlock, await w.here("ana")]).toEqual([before, 9_000]);
     w.chain.mute = new Set();
-    expect(await w.tick()).toMatchObject({ result: "read", complete: true, home: 0, toBlock: w.chain.head });
+    expect(await w.tick(), "it goes on from where it was").toMatchObject({ result: "read", complete: true, home: 1, toBlock: w.chain.head });
     expect([await w.here("ana"), await w.out()]).toEqual([9_400, 600]);
   });
 
@@ -788,6 +1001,7 @@ describe.skipIf(!configured)("the Hypha bridge", () => {
     /** Who is asking, by the `x-as` header: a member, or the steward who may mint. */
     const stewards = new Set<string>();
     const told: string[] = [];
+    const notices: Array<{ userId: string; words: { key: string } }> = [];
     const call = async (as: string, method: string, path: string, body?: object) => {
       const res = await fetch(`${base}${path}`, { method, headers: { "x-as": as, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined }); // module-review-ok: the test calling its own server on this machine
       return { status: res.status, body: (await res.json()) as any };
@@ -809,6 +1023,9 @@ describe.skipIf(!configured)("the Hypha bridge", () => {
         mayStillSee: may,
         guardCapability: async (req: any, res: any) => (await may(req)) || (res.status(401).json({ error: "auth_required" }), false),
         notifyAdmins: async (_t: string, title: string) => { told.push(title); },
+        notify: async (x: any) => { notices.push(x); },
+        capabilityCtx: async (u: any) => ({ stageIndex: 0, stageIndexOf: () => 0, roleCapabilities: stewards.has(String(u.id)) ? ["token.mint"] : [] }),
+        liveHoldersOf: async () => Array.from(stewards),
       } as any);
       // What server/index.ts mounts after these doors: the module is off in this schema, so nothing below it answers.
       app.use("/api/hypha", (_req, res) => void res.status(404).json({ error: "module_disabled" }));
@@ -836,13 +1053,18 @@ describe.skipIf(!configured)("the Hypha bridge", () => {
       const w = await world(["ana", "stew"], { wallets: false });
       const doors: Array<[string, string, object?]> = [
         ["GET", ""], ["POST", "/links"], ["POST", `/links/${w.slug}/can-move`], ["POST", `/links/${w.slug}/release`], ["POST", "/wallets"],
-        ["POST", `/wallets/${w.ids.ana}/retire`], ["POST", "/batches"], ["POST", "/batches/x/check"], ["POST", "/batches/x/close"], ["POST", "/run"], ["POST", "/unclaimed/x/assign"],
+        ["POST", "/batches"], ["POST", "/batches/x/check"], ["POST", "/batches/x/close"], ["POST", "/run"], ["POST", "/unclaimed/x/assign"],
       ];
       for (const [method, path] of doors) expect((await call(w.ids.ana, method, `/api/admin/hypha/bridge${path}`, method === "GET" ? undefined : {})).status, path).toBe(401);
       stewards.add(w.ids.stew);
       const bad = await call(w.ids.stew, "POST", "/api/admin/hypha/bridge/wallets", { userId: "nobody", address: w.at.ana, confirmAddress: w.at.ana });
       expect(bad.status).toBe(404);
       expect(await call(w.ids.stew, "POST", "/api/admin/hypha/bridge/wallets", { userId: w.ids.ana, address: w.at.ana, confirmAddress: w.at.ana })).toMatchObject({ status: 200 });
+      expect(notices, "she hears of it").toMatchObject([{ userId: w.ids.ana, words: { key: "wallet.hyphaChanged" } }]);
+      const mine = hex(0xbad000 + n);
+      expect(await call(w.ids.stew, "POST", "/api/admin/hypha/bridge/wallets", { userId: w.ids.ana, address: mine, confirmAddress: mine }), "and nobody puts another in its place").toMatchObject({ status: 409, body: { code: "hypha.walletTheirs" } });
+      expect(await repo.activeWallet(pool, w.ids.ana)).toMatchObject({ address: w.at.ana });
+      expect((await call(w.ids.stew, "POST", `/api/admin/hypha/bridge/wallets/${w.ids.ana}/retire`, {}).catch(() => ({ status: 404 }))).status, "or takes it away").toBe(404);
       const page = await call(w.ids.stew, "GET", "/api/admin/hypha/bridge");
       expect(page.status).toBe(200);
       expect(page.body.wallets).toContainEqual({ userId: w.ids.ana, name: "Name ana", address: w.at.ana, proof: "steward-checked", active: true });

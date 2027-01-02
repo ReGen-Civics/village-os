@@ -13,6 +13,9 @@
  *      and until both have spoken what Hypha says moves nothing.
  *   4. A silent chain changes nothing, and every step may be taken twice.
  *   5. A vote held on Hypha goes through the village's own verify and apply path.
+ *   6. The village keeps the last word: what waits can be stopped, called off or
+ *      overtaken here, and nobody takes past its own vote what it votes on itself.
+ *   7. No record names a member.
  */
 import http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -21,7 +24,7 @@ import mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { MODULES_BY_ID, type ModuleLifecycle } from "../shared/modules";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb } from "./db/testDb";
-import { applyDueGovernance, landingRow, recordVeto, routeOutcome, type LandingDeps, type SubjectCloser } from "./lib/applyDue";
+import { applyDueGovernance, callOffWaiting, landingRow, recordVeto, routeOutcome, vetoWindowOn, type LandingDeps, type SubjectCloser } from "./lib/applyDue";
 import { ballotById, castVote, closeBallot, openBallot } from "./lib/ballots";
 import type { DecisionChain, DecisionProposal } from "./lib/hypha/decisionChain";
 import { ACCEPT_AGREEMENT_SELECTOR, BASE_AGREEMENTS_ADDRESS } from "./lib/hypha/decisionChain";
@@ -31,6 +34,7 @@ import { proposalById } from "./lib/mechanics";
 import { loadModuleSettings, setModuleLifecycle } from "./lib/modules";
 import { setVariable } from "./lib/variables";
 import { countUnfinishedBefore } from "./repos/ballotLandings";
+import { recordGpsChangeProposal } from "./repos/gpsChangeProposals";
 import { insertSeal, sealById } from "./repos/hyphaBooks";
 import * as repo from "./repos/hyphaDecisions";
 import { register } from "./routes/hyphaDecisions";
@@ -58,7 +62,7 @@ class FakeChain implements DecisionChain {
   agree(over: Partial<DecisionProposal> = {}): DecisionProposal {
     const id = String(this.list.length + 1);
     const p: DecisionProposal = {
-      id, spaceId: SPACE, openedAt: Date.now(), endsAt: Date.now() + 3 * DAY, executed: false, expired: false, withdrawn: false,
+      id, spaceId: SPACE, openedAt: Date.now(), endsAt: Date.now() + 3 * DAY, executed: false, expired: false, withdrawn: false, turnedDown: false,
       calls: [{ target: BASE_AGREEMENTS_ADDRESS, value: BigInt(0), data: `${ACCEPT_AGREEMENT_SELECTOR}${word(over.spaceId ?? SPACE)}${word(id)}` }],
       ...over,
     };
@@ -118,6 +122,7 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
       return { ok: true, applied: p.changeSet.map((c) => c.key), queued: [], landsAtCycle: null, refusal: null, failed: [] };
     },
     checksItself: (id) => engine.checksItself(id),
+    votedHere: (p) => engine.votedHere(p),
   });
 
   const call = async (as: string, method: string, path: string, body?: object) => {
@@ -129,24 +134,26 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
   const BIG = { key: "governance.tier_routine_quorum_pct", from: "0", to: "5", kind: "dial" };
   const SMALL = { key: "gratitude.base_budget", from: "100", to: "120", kind: "dial" };
 
-  const proposal = async (set: object[], status: string): Promise<string> => {
+  const proposal = async (set: object[], status: string, why = "Because it is better."): Promise<string> => {
     const id = `gmp-dec-${(n += 1)}`;
     await sql("INSERT INTO mechanics_proposals (id, title, rationale, status, proposer_user_id, change_set) VALUES (?,?,?,?,?,?)", [
-      id, `Change number ${n}`, "Because it is better.", status, "u-proposer", JSON.stringify(set),
+      id, `Change number ${n}`, why, status, "u-proposer", JSON.stringify(set),
     ]);
     return id;
   };
 
   /** A vote here that carried. Its window ended an hour ago, so its own instant is three days on. */
-  const carried = async (set: object[], over: { subjectType?: string } = {}) => {
+  const carried = async (set: object[], over: { subjectType?: string; title?: string; why?: string } = {}) => {
     const subjectType = over.subjectType ?? "mechanics";
-    const ref = subjectType === "gps_change" ? `gps-${(n += 1)}` : await proposal(set, "onsite_vote");
+    const ref = subjectType === "gps_change" ? `gps-${(n += 1)}` : await proposal(set, "onsite_vote", over.why);
     const opened = await openBallot(pool, {
-      subjectType, subjectRef: ref, title: `Vote on ${ref}`, docMarkdown: `# All of ${ref}`, method: "custom", weightMode: "equal",
+      subjectType, subjectRef: ref, title: over.title ?? `Vote on ${ref}`, docMarkdown: `# All of ${ref}\nProposed by Wren on 2027-01-01; 2 member(s) supported it.\n\nAsked by Wren on 2027-01-01.`, method: "custom", weightMode: "equal",
       unityPct: 60, quorumPct: 20, durationDays: 7, openedBy: "u-proposer", timing: "at_acceptance",
       electorate: ["u-a", "u-b", "u-st"].map((userId) => ({ userId, weight: 1 })),
     });
     if (!opened.ok) throw new Error(opened.error);
+    if (subjectType === "gps_change") await recordGpsChangeProposal(pool, { ballotId: opened.ballot.id, statement: "We keep the river with Wren", proposedBy: "u-proposer" });
+    else await sql("UPDATE mechanics_proposals SET ballot_id = ? WHERE id = ?", [opened.ballot.id, ref]);
     for (const u of ["u-a", "u-b"]) await castVote(pool, opened.ballot.id, u, "yes");
     const closesAt = new Date(Date.now() - HOUR);
     await sql("UPDATE ballots SET closes_at = ? WHERE id = ?", [closesAt, opened.ballot.id]);
@@ -289,7 +296,7 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
     const v = await carried([BIG]);
     const p = chain.agree();
     await onHypha(v.record!.id, p);
-    p.withdrawn = true;
+    p.expired = p.turnedDown = true;
     expect(await engine.settle()).toMatchObject({ ended: 1 });
     expect(await ballotById(pool, v.id)).toMatchObject({ status: "failed" });
     expect((await landingRow(pool, v.id))?.landingStatus).toBe("expired");
@@ -307,8 +314,8 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
     const v = await carried([BIG]);
     const p = chain.agree();
     await onHypha(v.record!.id, p);
-    p.expired = true;
-    await repo.noteSeen(pool, v.record!.id, "ended");
+    p.expired = p.turnedDown = true;
+    await repo.noteSeen(pool, v.record!.id, "ended", p.endsAt);
     await sql("UPDATE ballots SET status = 'failed', landing_status = 'expired' WHERE id = ?", [v.id]);
     expect(await engine.settle()).toMatchObject({ ended: 1, dropped: 0 });
     expect((await recordOf(v.record!.id)).state).toBe("refused");
@@ -329,7 +336,7 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
 
   it("writes off a change nobody put on Hypha like any other, and never one that is there", async () => {
     const [left, there] = [await carried([BIG]), await carried([BIG])];
-    await onHypha(there.record!.id, chain.agree());
+    await onHypha(there.record!.id, chain.agree({ endsAt: later(90).getTime() }));
     await applyDueGovernance(landing(), later(4 + 65));
     expect((await landingRow(pool, left.id))?.landingStatus).toBe("expired");
     expect((await landingRow(pool, there.id))?.landingStatus).toBe("pending");
@@ -369,7 +376,7 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
     await onHypha(v.record!.id, p);
     p.executed = true;
     await engine.settle();
-    await applyDueGovernance(landing());
+    await applyDueGovernance(landing(), later(4));
     expect(applied).toEqual([v.ref]);
   });
 
@@ -382,10 +389,10 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
     p.executed = true;
     await engine.settle();
     const at = (await landingRow(pool, v.id))!.landsAt!.getTime();
-    expect(Math.abs(at - (Date.now() + MOON))).toBeLessThan(60_000);
-    await applyDueGovernance(landing(), later(1));
-    expect(applied).toEqual([]);
+    expect(Math.abs(at - (Date.now() + 3 * DAY + MOON))).toBeLessThan(60_000);
     await applyDueGovernance(landing(), later(21));
+    expect(applied).toEqual([]);
+    await applyDueGovernance(landing(), later(24));
     expect(applied).toEqual([v.ref]);
   });
 
@@ -404,20 +411,177 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
     expect(await countUnfinishedBefore(pool, new Date())).toBe(1);
   });
 
-  it("finishes what is waiting after the module or the choice is switched off, and holds the module on until then", async () => {
+  // ── The village keeps the last word ───────────────────────────────────────
+
+  it("keeps the steward's door open while a change waits, long after its own instant", async () => {
     const v = await carried([BIG]);
-    expect(await MODULES_BY_ID["hypha"].openStateCheck!()).toMatchObject({ count: 1 });
-    await setVariable(pool, "hypha.decisions_home", "village");
-    await moduleAt("off");
-    await applyDueGovernance(landing(), later(4));
-    expect(applied).toEqual([]);
+    await sql("UPDATE ballots SET lands_at = ? WHERE id = ?", [new Date(Date.now() - 5 * DAY), v.id]);
+    expect(await vetoWindowOn(pool, v.id)).toEqual({ open: true, known: true });
+    // The brake does not turn it into a landing that failed.
+    autoApply = false;
+    await applyDueGovernance(landing());
+    expect(await recordVeto({ pool, closerFor: () => closer }, { ballotId: v.id, stewardId: "u-st", reason: "Not like this" })).toMatchObject({ ok: true });
+    expect(await statusOf(v.ref)).toBe("open");
+    // One that waits for nothing keeps its own window.
+    await setVariable(pool, "hypha.decisions_confirm", "none");
+    const plain = await carried([BIG]);
+    await sql("UPDATE ballots SET lands_at = ? WHERE id = ?", [new Date(Date.now() - DAY), plain.id]);
+    expect((await vetoWindowOn(pool, plain.id)).open).toBe(false);
+  });
+
+  it("starts a whole window of notice when Hypha passes a change that waited past its own instant", async () => {
+    const v = await carried([BIG]);
     const p = chain.agree();
     await onHypha(v.record!.id, p);
+    await sql("UPDATE ballots SET lands_at = ? WHERE id = ?", [new Date(Date.now() - 20 * DAY), v.id]);
     p.executed = true;
+    expect(await engine.settle()).toMatchObject({ passed: 1 });
+    await applyDueGovernance(landing(), later(2.9));
+    expect(applied).toEqual([]);
+    expect(await vetoWindowOn(pool, v.id)).toEqual({ open: true, known: true });
+    await applyDueGovernance(landing(), later(3.1));
+    expect(applied).toEqual([v.ref]);
+  });
+
+  it("lets whoever decides proposals call off a change that waits, with a reason, and nobody else", async () => {
+    const v = await carried([BIG]);
+    const ask = (over: object) => callOffWaiting(landing(), { ballotId: v.id, by: "ana", reason: "We measured it wrong", mayDecide: true, ...over });
+    expect(await ask({ mayDecide: false })).toMatchObject({ ok: false, code: "hypha.callOffWhoDecides" });
+    expect(await ask({ reason: " " })).toMatchObject({ ok: false });
+    expect((await landingRow(pool, v.id))?.landingStatus).toBe("pending");
+    expect(await ask({})).toMatchObject({ ok: true, ballot: { status: "withdrawn", outcomeNote: expect.stringContaining("We measured it wrong") } });
+    expect(await statusOf(v.ref)).toBe("open");
+    expect(await ask({})).toMatchObject({ ok: false, code: "hypha.nothingWaits" });
+    await applyDueGovernance(landing(), later(9));
+    expect(applied).toEqual([]);
+    expect(await engine.settle()).toMatchObject({ dropped: 1 });
+  });
+
+  it("drops a change that waited once a later decision has changed the same setting, before Hypha answers and after", async () => {
+    await setVariable(pool, "hypha.decisions_confirm", "all");
+    const [early, passed, other] = [await carried([BIG]), await carried([BIG]), await carried([SMALL])];
+    for (const v of [early, passed, other]) await sql("UPDATE ballots SET closed_at = DATE_SUB(closed_at, INTERVAL 2 DAY) WHERE id = ?", [v.id]);
+    const p = chain.agree({ executed: true });
+    await onHypha(passed.record!.id, p);
     await engine.settle();
+    await setVariable(pool, "hypha.decisions_confirm", "none");
+    const newer = await carried([{ ...BIG, to: "9" }]);
+    // Carried is not yet changed: until the newer one is in effect, nothing lapses.
+    expect(await engine.settle()).toMatchObject({ dropped: 0 });
+    await sql("UPDATE ballots SET lands_at = ? WHERE id = ?", [new Date(Date.now() - HOUR), newer.id]);
+    await applyDueGovernance(landing());
+    expect(applied).toEqual([newer.ref]);
+
+    await applyDueGovernance(landing(), later(9));
+    expect(applied, "neither older change lands over it").toEqual([newer.ref]);
+    for (const v of [early, passed]) {
+      expect((await landingRow(pool, v.id))?.landingStatus).toBe("expired");
+      expect(await statusOf(v.ref)).toBe("open");
+      expect(told).toContain(`u-proposer: This no longer waits for Hypha, and it is yours again: Vote on ${v.ref}`);
+    }
+    await engine.settle();
+    expect((await recordOf(early.record!.id)).state).toBe("dropped");
+    expect((await recordOf(other.record!.id)).state, "another setting waits on").toBe("prepared");
+  });
+
+  it.each([
+    ["switches the module off by its vote", async () => {
+      // By hand it is asked to settle first. By the village's vote it goes off.
+      expect(await setModuleLifecycle("hypha", "off", "ana", { sharedPasswordPosture: () => false })).toMatchObject({ ok: false, status: 409 });
+      expect(await setModuleLifecycle("hypha", "off", null, { sharedPasswordPosture: () => false, byVillageVote: true })).toMatchObject({ ok: true });
+    }],
+    ["brings its decisions home", async () => void (await setVariable(pool, "hypha.decisions_home", "village"))],
+  ])("gives back what waits when the village %s, with Base silent", async (_how, goHome) => {
+    const v = await carried([BIG]);
+    await onHypha(v.record!.id, chain.agree());
+    chain.silent = true;
+    expect(await MODULES_BY_ID["hypha"].openStateCheck!()).toMatchObject({ count: 1 });
+    await goHome();
+    expect(await engine.settle()).toMatchObject({ dropped: 1, silent: 0 });
+    expect(await statusOf(v.ref)).toBe("open");
+    expect(told).toContain(`u-proposer: This no longer waits for Hypha, and it is yours again: Vote on ${v.ref}`);
+    await applyDueGovernance(landing(), later(9));
+    expect(applied).toEqual([]);
+    expect(await MODULES_BY_ID["hypha"].openStateCheck!()).toMatchObject({ count: 0 });
+  });
+
+  it("keeps waiting when only an admin's hand lowers the module to preview", async () => {
+    const v = await carried([BIG]);
+    await moduleAt("preview");
+    expect(await engine.settle()).toMatchObject({ dropped: 0 });
+    expect((await recordOf(v.record!.id)).state).toBe("prepared");
+  });
+
+  it("writes off a change that is on Hypha once its vote there is over, though Base never answers again", async () => {
+    const v = await carried([BIG]);
+    await onHypha(v.record!.id, chain.agree());
+    await engine.settle();
+    chain.silent = true;
+    expect(await applyDueGovernance(landing(), later(4 + 65))).toMatchObject({ expired: 1 });
+    expect(await recordOf(v.record!.id)).toMatchObject({ seen: "open" });
+    expect((await landingRow(pool, v.id))?.landingStatus).toBe("expired");
+  });
+
+  it.each([
+    ["the one who published it took it back", { withdrawn: true }],
+    ["too few voted before its time ran out", { expired: true }],
+  ])("keeps the village's decision when %s on Hypha, and lets it be published again", async (_why, over) => {
+    const v = await carried([BIG]);
+    const id = v.record!.id;
+    const first = chain.agree();
+    await onHypha(id, first);
+    Object.assign(first, over);
+    expect(await engine.settle()).toMatchObject({ freed: 1, ended: 0, dropped: 0 });
+    expect(await recordOf(id)).toMatchObject({ state: "prepared", proposalId: null, endsAt: null, matchedBy: null, note: expect.stringContaining("Put this there again") });
+    expect(told).toContain(`Hypha closed this with no answer, so it can be put there again: ${v.record!.title}`);
+    expect(await ballotById(pool, v.id)).toMatchObject({ status: "passed" });
+    expect((await post("ana", id, "bind", { proposal: first.id })).body.code).toBe("hypha.proposalEnded");
+    const second = chain.agree();
+    await onHypha(id, second);
+    second.executed = true;
+    expect(await engine.settle()).toMatchObject({ passed: 1 });
     await applyDueGovernance(landing(), later(4));
     expect(applied).toEqual([v.ref]);
-    expect(await MODULES_BY_ID["hypha"].openStateCheck!()).toMatchObject({ count: 0 });
+  });
+
+  it("lets nobody take a change to Hypha past the village's own vote", async () => {
+    const small = (await proposalById(pool, await proposal([SMALL], "open")))!;
+    const big = (await proposalById(pool, await proposal([BIG], "open")))!;
+    expect(await engine.votedHere(small)).toMatchObject({ code: "hypha.voteIsHere" });
+    await engine.sent(small.id);
+    expect(await repo.recordFor(pool, "proposal", small.id)).toBeNull();
+
+    await setVariable(pool, "governance.default_method", "hypha");
+    expect(await engine.votedHere(small)).toBeNull();
+    expect(await engine.votedHere(big), "constitutional, whatever was chosen").toMatchObject({ code: "hypha.voteIsHereConstitutional" });
+    await engine.sent(big.id);
+    expect(await repo.recordFor(pool, "proposal", big.id)).toBeNull();
+
+    // A steward stopped it here, so Hypha is no way around that.
+    await setVariable(pool, "governance.default_method", "custom");
+    await setVariable(pool, "hypha.decisions_confirm", "none");
+    const v = await carried([SMALL]);
+    await recordVeto({ pool, closerFor: () => closer }, { ballotId: v.id, stewardId: "u-st", reason: "No" });
+    await setVariable(pool, "governance.default_method", "hypha");
+    expect(await engine.votedHere((await proposalById(pool, v.ref))!)).toMatchObject({ code: "hypha.voteIsHereStopped" });
+  });
+
+  it("names no member in anything it writes for Hypha or keeps beside it", async () => {
+    await sql("INSERT INTO users (id, name, email, password_hash) VALUES (?,?,?,?)", ["u-wren", "Wren Alder", "wren@example.test", "h"]);
+    try {
+      const gps = await carried([], { subjectType: "gps_change" });
+      const rule = await carried([BIG], { title: "What Wren asked for", why: "Wren Alder worked it out.\nIt is kinder." });
+      for (const v of [gps, rule]) {
+        const text = [v.record!.title, v.record!.body, await repo.documentOf(pool, v.record!.id)].join("\n");
+        expect(text).not.toMatch(/Wren|Alder|u-wren/);
+        expect(text).not.toMatch(/Asked by|Proposed by/);
+      }
+      expect(gps.record!.body).toContain("What this village is for: We keep the river with a member");
+      expect(rule.record!.body).toContain("It is kinder.");
+      expect(rule.record!.title).toContain("What a member asked for");
+    } finally {
+      await sql("DELETE FROM users WHERE id = 'u-wren'");
+    }
   });
 
   // ── A change that is only recorded ────────────────────────────────────────
@@ -438,7 +602,7 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
     // Hypha says no: the decision here stands, and the record may be tried again.
     const no = chain.agree();
     await onHypha(v.record!.id, no);
-    no.expired = true;
+    no.expired = no.turnedDown = true;
     expect(await engine.settle()).toMatchObject({ ended: 1 });
     expect(await statusOf(v.ref)).toBe("applied");
     expect(unlanded).toEqual([]);
@@ -461,7 +625,8 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
     await setVariable(pool, "hypha.decisions_confirm", "all");
     const held = await carried([], { subjectType: "gps_change" });
     expect(held.record).toMatchObject({ waits: true });
-    expect(held.record!.body).toContain(`# All of ${held.ref}`);
+    expect(held.record!.body).toContain("What this village is for: We keep the river");
+    expect(held.record!.body, "the document says who asked, and stays here").not.toContain("# All of");
   });
 
   // ── 3. Naming a proposal, and reading it ──────────────────────────────────
@@ -494,7 +659,7 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
     const [wrong, right] = [chain.agree(), chain.agree()];
     await post("ana", id, "bind", { proposal: wrong.id });
     expect(await post("ben", id, "match", { proposalId: wrong.id, matches: false })).toMatchObject({ status: 200, body: { matched: false } });
-    expect(await recordOf(id)).toMatchObject({ state: "prepared", proposalId: null, note: expect.stringContaining("ben read proposal") });
+    expect(await recordOf(id)).toMatchObject({ state: "prepared", proposalId: null, note: expect.stringContaining("A steward read proposal") });
     await post("ana", id, "bind", { proposal: wrong.id });
     expect((await post("ana", id, "bind", { proposal: right.id })).status).toBe(200);
     wrong.withdrawn = true;
@@ -578,7 +743,7 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
 
   it("gives each sealed moon a record of its own while decisions live in both places, and a seal Hypha passed says where it stands", async () => {
     const seal = (k: number) => ({ id: `seal-dec-${k}`, moon: `lunar-${k}`, until: `2026-12-0${k}T00:00:00.000Z`, seal: String(k).repeat(64) });
-    const rows = async () => (await repo.openRecords(pool)).filter((r) => r.kind === "note");
+    const rows = async () => (await repo.openRecords(pool)).filter((r) => r.kind === "note").sort((a, b) => a.ref.localeCompare(b.ref)); // two made in one second have no order of their own
     await setVariable(pool, "hypha.decisions_home", "village");
     await engine.sealed(seal(1));
     await setVariable(pool, "hypha.decisions_home", "both");
@@ -638,11 +803,33 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
       const { ref, record } = await taken();
       const p = chain.agree();
       await onHypha(record.id, p);
-      p.expired = true;
+      p.expired = p.turnedDown = true;
       await engine.settle();
       expect(await statusOf(ref)).toBe("failed");
       expect(applied).toEqual([]);
       expect(told.some((t) => t.startsWith("u-proposer: The vote did not pass"))).toBe(true);
+    });
+
+    it("gives a change back when the village votes here again before Hypha answered, and applies no late yes", async () => {
+      const { ref, record } = await taken();
+      const p = chain.agree();
+      await onHypha(record.id, p);
+      await setVariable(pool, "governance.default_method", "custom");
+      p.executed = true;
+      expect(await engine.settle()).toMatchObject({ dropped: 1, passed: 0 });
+      expect([await statusOf(ref), applied]).toEqual(["open", []]);
+    });
+
+    it("holds what Hypha passed for the village's own vote when it is the village's to vote on", async () => {
+      const big = await taken([BIG]).then((t) => t.ref);
+      expect(await repo.recordFor(pool, "proposal", big)).toBeNull();
+      expect((await hub(big, "passed")).body).toMatchObject({ status: "passed_verified", held: expect.stringContaining("always voted here") });
+      expect(told.some((t) => t.startsWith("Hypha passed this, and the village votes on it here"))).toBe(true);
+      const { ref } = await taken();
+      await setVariable(pool, "governance.default_method", "custom");
+      const chainSays = (r: string) => landHyphaOutcome(outcomeDeps(), { proposalId: r, outcome: "passed", txHash: null, hyphaRef: null, space: "match", from: "chain" });
+      expect((await chainSays(ref)).body).toMatchObject({ status: "passed_verified", held: expect.stringContaining("votes on its rules here") });
+      expect(applied).toEqual([]);
     });
 
     it("keeps the brake and the limit on what may come from Hypha", async () => {

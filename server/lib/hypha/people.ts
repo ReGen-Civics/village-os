@@ -27,12 +27,14 @@ import { VARIABLES_BY_KEY } from "../../../shared/gameVariables";
 import * as bridgeRepo from "../../repos/hyphaBridge";
 import * as repo from "../../repos/hyphaPeople";
 import { lockUserRowForUpdate } from "../../repos/users";
+import type { NotifyInput } from "../notify";
 import { refusalWords, type RefusalWords } from "../refuse";
 import { stringVar } from "../variables";
-import { Refused, decide, recordWallet, type BridgeCtx, type Outcome, type Refusal } from "./bridge";
+import { Refused, alone, decide, recordWallet, type BridgeCtx, type Outcome, type Refusal } from "./bridge";
+import { loadTokenHomes } from "./homes";
 import type { SpaceChain } from "./spaceChain";
 
-type Ctx = Pick<BridgeCtx, "pool" | "moduleOn">;
+type Ctx = Pick<BridgeCtx, "pool" | "moduleOn" | "stewards">;
 
 const no = (status: number, words: RefusalWords): Refusal => ({ ok: false, status, ...words });
 
@@ -125,32 +127,54 @@ export async function takeBackAsk(ctx: Ctx, userId: string): Promise<Outcome<obj
 
 /** The address stays theirs, so tokens that come home from it later still reach them. */
 export async function unlinkMine(ctx: Ctx, userId: string): Promise<Outcome<object>> {
-  return decide(ctx.pool, async (conn) => {
+  const out = await decide(ctx.pool, async (conn) => {
     await lockUserRowForUpdate(conn, userId);
     await refuseMyMove(conn, userId);
     if (!(await bridgeRepo.retireWallets(conn, userId))) throw new Refused(409, refusalWords("hypha.nothingLinked", "No Hypha account of yours is linked"));
     return {};
   });
+  if (out.ok) await loadTokenHomes(ctx.pool);
+  return out;
 }
 
-/** What Hypha itself said about a member who signed in there. */
+/**
+ * Whoever set or took away a wallet, its owner hears of it, so a change nobody
+ * asked for is never a quiet one. The bell, and an email for whoever wants one.
+ */
+export const walletTeller = (notify: (n: NotifyInput) => Promise<unknown>) => (userId: string): Promise<unknown> =>
+  notify({
+    userId, type: "wallet", title: "The Hypha wallet linked to you here has changed", body: "Open your profile to see it. If this was not you, and you did not ask for it, tell a steward today",
+    link: "/profile#hypha", dedupeKey: `hypha-wallet:${userId}:${Date.now()}`, words: { key: "wallet.hyphaChanged", params: {} },
+  });
+
+/**
+ * What Hypha itself said about a member who signed in there. It never takes the place of a wallet they have now: they
+ * unlink that one first, by a press of their own, so no wallet changes because of what another server answered.
+ */
 export async function linkSignedIn(
   ctx: Ctx,
   input: { userId: string; address: string; hyphaId: string; profileSlug: string | null },
-): Promise<{ ok: true } | { ok: false; result: "closed" | "taken" | "moving" }> {
+): Promise<{ ok: true } | { ok: false; result: "closed" | "taken" | "moving" | "another" }> {
   if (closed(ctx)) return { ok: false, result: "closed" };
   const out = await decide(ctx.pool, async (conn) => {
     await lockUserRowForUpdate(conn, input.userId);
     const owner = await repo.ownerOfHyphaId(conn, input.hyphaId);
     if (owner && owner !== input.userId) throw new Refused(409, refusalWords("hypha.accountTaken", "That Hypha account belongs to another member here"));
+    const now = await bridgeRepo.activeWallet(conn, input.userId);
+    if (now && now.address !== input.address) {
+      await refuseMyMove(conn, input.userId);
+      return { another: true };
+    }
     await recordWallet(conn, { userId: input.userId, address: input.address, by: input.userId });
     await repo.setWalletAccount(conn, input.address, { proof: "hypha-signin", profileSlug: input.profileSlug, hyphaId: input.hyphaId });
     // Hypha has answered, so an older ask for some other address has nothing left to answer.
     await repo.dropWaiting(conn, input.userId);
     return {};
   });
-  if (out.ok) return { ok: true };
-  return { ok: false, result: out.code === "hypha.walletBusy" ? "moving" : "taken" };
+  if (!out.ok) return { ok: false, result: out.code === "hypha.walletBusy" || out.code === "hypha.myWalletBusy" ? "moving" : "taken" };
+  if ("another" in out) return { ok: false, result: "another" };
+  await loadTokenHomes(ctx.pool);
+  return { ok: true };
 }
 
 // ── The stewards' ───────────────────────────────────────────────────────────
@@ -159,21 +183,26 @@ const movedOn = () => refusalWords("hypha.askMovedOn", "That ask changed a momen
 
 /**
  * Yes, this is their wallet. The steward sends back the address they looked at:
- * a member can take an ask back and make another while the page stands open.
+ * a member can take an ask back and make another while the page stands open. The
+ * ask is the member's own word, so it may take the place of a wallet they have.
  */
-export async function confirmAsk(ctx: Ctx, input: { id: string; address: unknown; by: string }): Promise<Outcome<{ userId: string }>> {
+export async function confirmAsk(ctx: Ctx, input: { id: string; address: unknown; by: string }): Promise<Outcome<{ userId: string; alone: boolean }>> {
   if (!ctx.moduleOn) return no(409, refusalWords("hypha.moduleOff", "Turn the Hypha module on first"));
   const seen = await repo.requestById(ctx.pool, input.id);
   if (!seen) return no(404, movedOn());
-  return decide(ctx.pool, async (conn) => {
+  const may = await alone(ctx, input.by, seen.userId);
+  if ("refusal" in may) return no(409, may.refusal);
+  const out = await decide(ctx.pool, async (conn) => {
     await lockUserRowForUpdate(conn, seen.userId);
     const ask = await repo.requestLocked(conn, seen.id);
     if (ask?.state !== "waiting" || ask.address !== cleanAddress(input.address)) throw new Refused(409, movedOn());
     await repo.decideRequest(conn, ask.id, "confirmed", input.by, null);
     await recordWallet(conn, { userId: ask.userId, address: ask.address, by: input.by });
     await repo.setWalletAccount(conn, ask.address, { proof: "steward-checked", profileSlug: ask.profileSlug, hyphaId: null });
-    return { userId: ask.userId };
+    return { userId: ask.userId, alone: may.alone };
   });
+  if (out.ok) await loadTokenHomes(ctx.pool);
+  return out;
 }
 
 /** No, with a reason the member reads. Open with the module off: it only answers. */

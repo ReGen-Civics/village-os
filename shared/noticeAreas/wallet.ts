@@ -11,6 +11,7 @@ import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const WALLET_NOTICE_KEYS = {
   "wallet.hyphaAsked": { type: "wallet", values: { name: "text" } },
+  "wallet.hyphaChanged": { type: "wallet", values: {} },
   "wallet.hyphaHomeNow": { type: "token_home", values: { name: "text" } },
   "wallet.hyphaHomeStarts": { type: "token_home", values: { name: "text", startsAt: "moment" } },
   "wallet.hyphaLinked": { type: "wallet", values: {} },
@@ -23,6 +24,10 @@ export const WALLET_NOTICE_KEYS = {
 export const WALLET_NOTICE_MESSAGES = {
   "wallet.hyphaAsked": {
     title: { message: "{name} asked to link their Hypha account", context: "notice wallet, title" },
+  },
+  "wallet.hyphaChanged": {
+    title: { message: "The Hypha wallet linked to you here has changed", context: "notice wallet, title" },
+    body: { message: "Open your profile to see it. If this was not you, and you did not ask for it, tell a steward today", context: "notice wallet, body" },
   },
   "wallet.hyphaHomeNow": {
     title: { message: "{name} lives on Hypha now", context: "notice wallet, title" },

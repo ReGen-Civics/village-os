@@ -258,7 +258,9 @@ export interface ClaimReadiness {
  *
  * The order of the messages is the contract: tell somebody the nearest true
  * thing. Being under the threshold is more useful than being told the window is
- * shut, when they could not have claimed either way.
+ * shut, when they could not have claimed either way. Ahead of both: while this
+ * build can carry no claim at all, a threshold or a missing space name would
+ * read as something a person could still do.
  *
  * The sentences name no token on purpose. Every surface that shows one already
  * names the token beside it, from the registry, so a rename never leaves an old
@@ -302,12 +304,12 @@ export async function claimReadinessFor(
 
   const says = openClaim
     ? `${openClaim.amount} is with Hypha, waiting on a vote.`
-    : !enough
-      ? `${balance} gathered. Claims open at ${threshold}.`
-      : !space
-        ? `${balance} gathered, and ready. The village has not named its Hypha space yet.`
-        : !bridgeReady
-          ? `${balance} gathered, and ready. The connection to Hypha is still being finished.`
+    : !bridgeReady
+      ? `${balance} gathered. It cannot go to Hypha yet.`
+      : !enough
+        ? `${balance} gathered. Claims open at ${threshold}.`
+        : !space
+          ? `${balance} gathered, and ready. The village has not named its Hypha space yet.`
           : !open
             ? nextOpens
               ? `${balance} gathered, and ready. Claims open on ${nextOpens.toISOString().slice(0, 10)}.`
@@ -380,7 +382,7 @@ export async function requestClaim(
     return {
       ok: false,
       status: 503,
-      ...refusalWords("voice.connectionHyphaStillBeingFinished", "The connection to Hypha is still being finished, so claims cannot be carried yet."),
+      ...refusalWords("voice.claimNeedsItsOwnVote", "This token cannot go to Hypha yet. The bridge carries credit tokens only, and this one needs its own vote there, which nothing here can open yet."),
     };
   }
   if (!ready.spaceConfigured) {

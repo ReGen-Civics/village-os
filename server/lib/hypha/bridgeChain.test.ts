@@ -13,16 +13,17 @@ import type { AddressInfo } from "node:net";
 import { decodeFunctionData, encodeAbiParameters, encodeEventTopics, encodeFunctionResult, type Abi } from "viem";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadSecrets } from "../secrets";
-import { PROPOSALS_ABI, SPACE_FACTORY_ABI, SPACE_TOKEN_ABI, TRANSFER_EVENT } from "./abi";
+import { PROPOSALS_ABI, SPACE_FACTORY_ABI, SPACE_TOKEN_ABI, TOKEN_FACTORY_ABI, TRANSFER_EVENT } from "./abi";
 import { createBridgeChain } from "./bridgeChain";
 
 const PROPOSALS = "0x00000000000000000000000000000000000000c1";
 const FACTORY = "0x00000000000000000000000000000000000000c2";
+const TOKEN_FACTORY = "0x00000000000000000000000000000000000000c3";
 const CONTRACT = "0x00000000000000000000000000000000000000aa";
 const TREASURY = "0x00000000000000000000000000000000000000ee";
 const ANA = "0x00000000000000000000000000000000000000a1";
 const ZERO = `0x${"0".repeat(40)}`;
-const ABIS: Record<string, Abi> = { [PROPOSALS]: PROPOSALS_ABI, [FACTORY]: SPACE_FACTORY_ABI, [CONTRACT]: SPACE_TOKEN_ABI };
+const ABIS: Record<string, Abi> = { [PROPOSALS]: PROPOSALS_ABI, [FACTORY]: SPACE_FACTORY_ABI, [TOKEN_FACTORY]: TOKEN_FACTORY_ABI, [CONTRACT]: SPACE_TOKEN_ABI };
 const hex = (n: number | bigint) => `0x${n.toString(16)}`;
 const word = (n: number) => `0x${n.toString(16).padStart(64, "0")}` as `0x${string}`;
 const n = (x: number) => BigInt(x);
@@ -37,6 +38,8 @@ let node: {
   facts: Record<string, unknown>;
   proposals: Proposal[];
   logs: Array<{ block: number; index: number; from: string; to: string; value: number; over?: object }>;
+  /** Whether Hypha's own factory of ordinary tokens made this one. */
+  ordinary: boolean;
   fail: ((a: Asked) => boolean) | null;
 };
 let asked: Asked[] = [];
@@ -70,13 +73,14 @@ function answer(a: Asked): unknown {
     : fn === "getProposalCore"
       ? [n(p?.space ?? 0), n(p?.time ?? 0), n(0), !!p?.executed, !!p?.expired, n(0), n(0), n(0), ZERO,
           p ? [{ target: CONTRACT, value: n(0), data: "0xAB01" }, { target: CONTRACT, value: n(2), data: "0xAB02" }] : []]
+    : fn === "isTokenDeployedByFactory" ? node.ordinary && String(a.args![0]).toLowerCase() === CONTRACT
     : node.facts[fn];
   return encodeFunctionResult({ abi, functionName: fn, result } as any);
 }
 
 let server: http.Server;
 const savedUrl = process.env.BASE_RPC_URL;
-const reader = () => createBridgeChain(() => ({ proposals: PROPOSALS, spaceFactory: FACTORY }));
+const reader = () => createBridgeChain(() => ({ proposals: PROPOSALS, spaceFactory: FACTORY, tokenFactory: TOKEN_FACTORY }));
 const reads = (fn: string) => asked.filter((a) => a.fn === fn).length;
 
 beforeAll(async () => {
@@ -93,8 +97,12 @@ beforeAll(async () => {
       }
       asked.push(a);
       const bad = node.fail?.(a);
+      // What the contract has no such function for, it refuses itself: an answer, and not a fault of the node.
+      const reverts = !bad && params?.[0]?.to?.toLowerCase() === CONTRACT && a.fn !== undefined && !(a.fn in node.facts);
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify(bad
+      res.end(JSON.stringify(reverts
+        ? { jsonrpc: "2.0", id, error: { code: 3, message: "execution reverted", data: "0x" } }
+        : bad
         ? { jsonrpc: "2.0", id, error: { code: -32000, message: "missing state" } }
         : { jsonrpc: "2.0", id, result: answer(a) }));
     });
@@ -120,6 +128,7 @@ beforeEach(() => {
     facts: {
       name: "Bean", symbol: "BEAN", decimals: 18, totalSupply: n(0), balanceOf: n(9), transferable: true,
       useTransferWhitelist: false, archived: false, autoMinting: false, executor: TREASURY, spaceId: n(7),
+      defaultCreditLimit: n(0), tokensForSale: n(0),
     },
     // Block 1000 is second 3000.
     proposals: [
@@ -127,6 +136,7 @@ beforeEach(() => {
       { space: 7, time: 3_200, executed: true, expired: true }, { space: 7, time: 3_300, withdrawn: true },
     ],
     logs: [],
+    ordinary: true,
     fail: null,
   };
 });
@@ -135,6 +145,7 @@ describe("a token and its space", () => {
   it("reads the settings at the finalized block, and zero supply as a real zero", async () => {
     expect(await reader().tokenFacts(CONTRACT)).toEqual({
       name: "Bean", symbol: "BEAN", decimals: 18, totalSupply: n(0), transferable: true, autoMinting: false, executor: TREASURY, spaceId: "7",
+      regular: true, credit: false, selling: false,
     });
     const calls = asked.filter((a) => a.method === "eth_call");
     expect(calls.length).toBeGreaterThan(0);
@@ -144,6 +155,27 @@ describe("a token and its space", () => {
   it.each(["useTransferWhitelist", "archived"])("is not transferable while %s is on", async (key) => {
     node.facts[key] = true;
     expect((await reader().tokenFacts(CONTRACT))?.transferable).toBe(false);
+  });
+
+  it("knows Hypha's ordinary token from the kinds that only look like it", async () => {
+    const kind = async () => { const f = await reader().tokenFacts(CONTRACT); return f && { regular: f.regular, credit: f.credit, selling: f.selling }; };
+    node.ordinary = false;
+    expect(await kind(), "another factory made it").toMatchObject({ regular: false });
+    node.ordinary = true;
+    for (const [only, answer] of [["decayPercentage", n(0)], ["ownershipSpacesContract", FACTORY]] as const) {
+      node.facts[only] = answer;
+      expect(await kind(), only).toMatchObject({ regular: false });
+      delete node.facts[only];
+    }
+    node.facts.defaultCreditLimit = n(1);
+    expect(await kind()).toEqual({ regular: true, credit: true, selling: false });
+    node.facts.defaultCreditLimit = n(0);
+    node.facts.tokensForSale = n(5);
+    expect(await kind()).toEqual({ regular: true, credit: false, selling: true });
+    for (const fn of ["isTokenDeployedByFactory", "decayPercentage", "defaultCreditLimit"]) {
+      node.fail = (a) => a.fn === fn;
+      expect(await reader().tokenFacts(CONTRACT), `${fn} unread is not a yes`).toBeNull();
+    }
   });
 
   it("answers nothing when one setting cannot be read", async () => {
@@ -158,7 +190,7 @@ describe("a token and its space", () => {
   });
 
   it("has no answer when the address setting is empty", async () => {
-    const chain = createBridgeChain(async () => ({ proposals: "", spaceFactory: "" }));
+    const chain = createBridgeChain(async () => ({ proposals: "", spaceFactory: "", tokenFactory: "" }));
     expect(await chain.spaceExecutor("7")).toBeNull();
     expect(await chain.proposal("1")).toBeNull();
   });

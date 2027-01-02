@@ -115,13 +115,22 @@ export default function ModuleDetail() {
   return (
     <Layout>
       <div className="container max-w-3xl py-8 sm:py-12">
-        <Link
-          href="/modules"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-teal-deep underline min-h-[44px]"
-        >
-          <Trans context="ModuleDetail, Link"><ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          Module Library
-        </Trans></Link>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/modules"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-teal-deep underline min-h-[44px]"
+          >
+            <Trans context="ModuleDetail, Link"><ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            Module Library
+          </Trans></Link>
+          {/* Hypha is a setup the village comes back to, so whoever runs it goes straight past the brochure. The panel
+              below hears this address, opens the settings and puts the focus on the setup (admin/moduleDeepLink.ts). */}
+          {steward && adminRow && m.id === "hypha" && (
+            <a href="#setting-config" className="inline-flex min-h-[44px] items-center rounded-lg bg-teal-deep px-5 text-sm font-semibold text-white">
+              <Trans context="ModuleDetail, button for whoever runs the village, down to the module's setup">Set it up</Trans>
+            </a>
+          )}
+        </div>
 
         <div className="mt-4 rounded-2xl overflow-hidden aspect-[8/5] sm:aspect-[2/1] bg-muted">
           <ModuleArt

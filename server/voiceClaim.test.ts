@@ -215,7 +215,7 @@ describe.skipIf(!configured)("carrying voice to Hypha", () => {
     if (!BRIDGE_DISPATCH_BUILT) {
       expect(ready.bridgeReady).toBe(false);
       expect(ready.claimable).toBe(false);
-      expect(ready.says).toContain("still being finished");
+      expect(ready.says).toContain("cannot go to Hypha yet");
 
       const out = await requestVoiceClaim(pool, u); // bare: the gate is what is under test
       expect(out.ok).toBe(false);

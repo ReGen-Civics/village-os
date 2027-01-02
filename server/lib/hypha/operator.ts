@@ -31,6 +31,19 @@
  * matches it (`bridgeVerify.ts`). No, and it can never be: nothing else can use
  * that number. Only then does the move go back to waiting, for a steward's list.
  * A receipt that could not be found is never taken as an answer.
+ *
+ * ── WHAT ONE TOKEN MAY DO TO ANOTHER ───────────────────────────────────────
+ *
+ * Nothing. One key signs for every token, so a number nobody uses holds them all
+ * up. When a token is stopped with a signed move that is in no block yet, its
+ * number is used by an empty transaction from the key to itself.
+ *
+ * ── WHEN THE CHAIN KNOWS MORE THAN THE BOOKS ───────────────────────────────
+ *
+ * A key that has sent more than is written here, or a number that was made and
+ * never sent from here, means these books were put back to an earlier day, or
+ * somebody else has the key. Nothing is signed, every token is switched off, and
+ * a person switches them on again once the village has read those blocks.
  */
 import { randomBytes, randomUUID } from "crypto";
 import type { Pool } from "mysql2/promise";
@@ -68,13 +81,17 @@ const MOST_IN_ONE_RUN = 25;
 const RUN_MS = 90_000;
 const PATIENCE_MS = 20_000;
 const LOOK_EVERY_MS = 1_000;
-/** A transaction no block took in this long is signed again with a higher fee. */
+/** Waiting moves looked at for one token in one run. Those the contract refused go behind the others. */
+const MOST_LOOKED_AT = 200;
+/** A transaction no block took in this long is signed again with a higher fee, if its price is what holds it up. */
 const RAISE_AFTER_S = 180;
 /** And after this long a person is told. */
 const STUCK_AFTER_S = 1_800;
 /** The most this village ever offers for one unit of gas: 10 gwei, many times what Base asks on a busy day. */
 const MOST_FEE = BigInt("10000000000");
 const MOST_GAS = BigInt(600_000);
+/** What a transaction that does nothing takes. */
+const EMPTY_GAS = BigInt(21_000);
 /** With the village's own reading this far behind, nobody would notice a mistake, so nothing new is made. */
 const MOST_BEHIND = 1_000;
 
@@ -94,10 +111,21 @@ export async function deliveryDialRefusal(pool: Pool, value: string): Promise<Re
 
 const KEY_SHAPE = /^(0x)?[0-9a-fA-F]{64}$/;
 
-/** What `PUT /api/admin/integrations/:key` asks before it saves: a value that could never sign is refused there. */
-export function operatorKeyWriteRefusal(slot: string, value: string): string | null {
-  if (slot !== "hypha_operator_key" || !value.trim() || KEY_SHAPE.test(value.trim())) return null;
-  return "That is not a signing key. Let the Hypha module make one: nobody has to see it, and it starts with nothing in it.";
+/**
+ * Every other way the key is written or cleared asks this first: `PUT /api/admin/integrations/:key`, and a
+ * co-signed or cooled-off key as it lands (server/lib/plantingRequests.ts).
+ */
+export async function operatorKeyWriteRefusal(pool: Pool, slot: string, value: string): Promise<{ error: string } | null> {
+  if (slot !== "hypha_operator_key") return null;
+  if (value.trim() && !KEY_SHAPE.test(value.trim())) {
+    return { error: "That is not a signing key. Let the Hypha module make one: nobody has to see it, and it starts with nothing in it." };
+  }
+  return keyBusy(pool);
+}
+
+/** The key stays while a transaction it signed is out there: that one may need signing again, and only this key can. */
+async function keyBusy(pool: Pool): Promise<RefusalWords | null> {
+  return (await repo.unsettledSends(pool)).length ? refusalWords("hypha.keyBusy", "A move is on its way with the key you have now. Wait until it has arrived") : null;
 }
 
 type Signer = Awaited<ReturnType<typeof signerFrom>>;
@@ -126,10 +154,11 @@ export async function newOperatorKey(): Promise<{ key: string; address: string }
   }
 }
 
-/** Why the key cannot be changed now, or null. A transaction that is out there may still need signing again. */
+/** Why the key cannot be changed now, or null. */
 export async function keyChangeRefusal(ctx: OperatorCtx, replace: boolean): Promise<RefusalWords | null> {
   if (!ctx.moduleOn) return refusalWords("hypha.moduleOff", "Turn the Hypha module on first");
-  if ((await repo.unsettledSends(ctx.pool)).length) return refusalWords("hypha.keyBusy", "A move is on its way with the key you have now. Wait until it has arrived");
+  const busy = await keyBusy(ctx.pool);
+  if (busy) return busy;
   if (ctx.key().trim() && !replace) return refusalWords("hypha.keyThere", "This village already has a key. Making another one stops every contract that knows the old one");
   return null;
 }
@@ -211,14 +240,25 @@ export async function armToken(ctx: OperatorCtx, input: { slug: string; words: u
   if (!mine || !link?.contract) return no(409, refusalWords("hypha.noBridgeContract", "Put the contract here first"));
   const chainId = await ctx.operator.chainId();
   if (chainId !== null && chainId !== mine.chainId) return no(409, otherChain());
-  const { checks } = await look(ctx, await signerOf(ctx), mine.contract, link.contract);
-  if (CHECK_ORDER.some((k) => checks[k] === false)) {
+  const signer = await signerOf(ctx);
+  const { checks } = await look(ctx, signer, mine.contract, link.contract);
+  if (!signer || CHECK_ORDER.some((k) => checks[k] === false)) {
     return no(409, refusalWords("hypha.checksFail", "Something on the list above is not ready, so nothing was switched on"));
   }
   if (chainId === null || !allGood(checks)) return no(503, silent());
+  // What the key has sent and these books do not know of must be in blocks this token has read, and read well.
+  const from = addressOf(signer);
+  const sent = await ctx.operator.sentCount(from);
+  if (sent === null) return no(503, silent());
+  if (sent > (await repo.laneNext(ctx.pool, chainId, from))) {
+    const read = await ctx.operator.sentCount(from, link.scanBlock);
+    if (read === null) return no(503, silent());
+    if (read < sent) return no(409, refusalWords("hypha.booksBehindKey", "This village's key has sent more on Base than is written here. Wait until the village has read those blocks, about twenty minutes, then look at what it found"));
+  }
   return decide(ctx.pool, async (conn) => {
     const now = await bridgeRepo.linkLocked(conn, input.slug);
     if (now?.state !== "linked") throw new Refused(409, refusalWords("hypha.tokenStopped", "{name} is stopped while the stewards look into it. Nothing is lost", { name: tokenDef(input.slug)?.name ?? input.slug }));
+    if (sent > (await repo.laneLocked(conn, chainId, from))) await repo.laneMovesOn(conn, chainId, from, sent);
     if (!(await repo.setArmed(conn, mine.contract, input.by, words))) throw new Refused(409, refusalWords("hypha.changedJustNow", "Something changed a moment ago. Look again, then decide"));
     return {};
   });
@@ -237,25 +277,42 @@ export async function disarmToken(ctx: OperatorCtx, input: { slug: string; by: s
 
 // ── Following what was signed ───────────────────────────────────────────────
 
-/** Why a token's moves are not being made. Each is a word the screen and the alert know. */
-export type Trouble = "checks" | "refused" | "gas" | "stuck" | "behind" | "failed";
+/** Why a token's moves are not being made. `older`: the chain knows more about the key than these books do. */
+export type Trouble = "checks" | "refused" | "gas" | "stuck" | "behind" | "failed" | "older";
+/** One of them. `need` is the ether the key has to hold, when that is what is missing. */
+export interface Problem { why: Trouble; need?: string }
 
 export interface DeliveryReport {
   made: number;
-  trouble: Array<{ slug: string; why: Trouble }>;
+  trouble: Array<{ slug: string } & Problem>;
 }
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const more = (fee: bigint): bigint => (fee * BigInt(5)) / BigInt(4) + BigInt(1);
 const larger = (a: bigint, b: bigint): bigint => (a > b ? a : b);
 
+/** An amount of ether a person can send: six decimals, rounded up. */
+const etherUp = (wei: bigint): string => {
+  const step = BigInt("1000000000000");
+  return formatUnits((((wei + step - BigInt(1)) / step) * step).toString(), 18);
+};
+const gasFor = (wei: bigint): Problem => ({ why: "gas", need: etherUp(wei) });
+
 /** The same call under the same number: the one thing that changes between two signings is the fee. */
 async function signMove(signer: Signer, m: { chainId: number; contract: string; nonce: number; gas: bigint; moveNo: number; to: string; wei: bigint }, fee: Fees) {
-  const { encodeFunctionData, keccak256 } = await import("viem");
+  const { encodeFunctionData } = await import("viem");
+  const data = encodeFunctionData({ abi: BRIDGE_ABI, functionName: "mintMove", args: [BigInt(m.moveNo), m.to as `0x${string}`, m.wei] });
+  return sign(signer, { ...m, to: m.contract, data }, fee);
+}
+
+/** Nothing, from the key to itself: it uses the number up and that is all it does. */
+const signEmpty = (signer: Signer, m: { chainId: number; nonce: number }, fee: Fees) => sign(signer, { chainId: m.chainId, nonce: m.nonce, gas: EMPTY_GAS, to: addressOf(signer) }, fee);
+
+async function sign(signer: Signer, t: { chainId: number; nonce: number; gas: bigint; to: string; data?: `0x${string}` }, fee: Fees) {
+  const { keccak256 } = await import("viem");
   const raw = await signer.signTransaction({
-    type: "eip1559", chainId: m.chainId, to: m.contract as `0x${string}`, nonce: m.nonce, gas: m.gas, value: BigInt(0),
+    type: "eip1559", chainId: t.chainId, to: t.to as `0x${string}`, nonce: t.nonce, gas: t.gas, value: BigInt(0), data: t.data,
     maxFeePerGas: fee.maxFee, maxPriorityFeePerGas: fee.tip,
-    data: encodeFunctionData({ abi: BRIDGE_ABI, functionName: "mintMove", args: [BigInt(m.moveNo), m.to as `0x${string}`, m.wei] }),
   });
   return { raw, txHash: keccak256(raw) };
 }
@@ -296,38 +353,64 @@ async function follow(ctx: OperatorCtx, send: repo.SendRow, finalized: number): 
   return "waiting";
 }
 
-/** Send what was signed, again, and with a higher fee once it has waited long enough. Answers what is wrong, if anything. */
-async function push(ctx: OperatorCtx, signer: Signer | null, send: repo.SendRow): Promise<Trouble | null> {
+const TOO_CHEAP = /underpriced|max fee per gas less than|fee cap/i;
+
+/**
+ * Send what was signed, again. Answers what is wrong, if anything.
+ *
+ * It is signed again with a higher fee only when the price is what holds it up:
+ * the chain asks for more than was offered, or the node said so. An endpoint that
+ * was down is no reason to pay more, and the key never offers more than it holds.
+ * Every signature of one number is the same move, so when the newest is refused
+ * the ones before it are sent too. Whichever lands, the others never can.
+ */
+async function push(ctx: OperatorCtx, signer: Signer | null, send: repo.SendRow): Promise<Problem | null> {
   const tries = await repo.triesOf(ctx.pool, send.id);
   const last = tries.at(-1);
-  if (!last) return "stuck";
-  const stuck = tries[0].age >= STUCK_AFTER_S ? "stuck" as const : null;
-  // While a person looks into a stopped token nothing of it is sent, even what was signed before.
-  if ((await bridgeRepo.linkRow(ctx.pool, send.slug))?.state !== "linked") return stuck;
-  let out = last;
-  if (last.age >= RAISE_AFTER_S && signer && addressOf(signer) === send.operator) {
-    const move = await bridgeRepo.moveById(ctx.pool, send.moveId);
-    const asks = await ctx.operator.fees();
-    if (move && asks) {
+  if (!last) return { why: "stuck" };
+  // While a person looks into a stopped token nothing of it is made, even what was signed before. Once its number
+  // was given to an empty transaction that is for good: the move goes back to waiting for a list.
+  const empty = last.empty || (await bridgeRepo.linkRow(ctx.pool, send.slug))?.state !== "linked";
+  const gas = empty ? EMPTY_GAS : send.gasLimit;
+  const first = empty !== last.empty;
+  const out = tries.filter((t) => t.empty === empty);
+  let short: bigint | null = null;
+  if ((first || last.age >= RAISE_AFTER_S) && signer && addressOf(signer) === send.operator) {
+    const [move, asks, money] = await Promise.all([bridgeRepo.moveById(ctx.pool, send.moveId), ctx.operator.fees(), ctx.operator.gasMoney(send.operator)]);
+    const wanted = asks && (first || asks.maxFee > last.maxFee || asks.tip > last.tip || TOO_CHEAP.test(last.answer));
+    if (move && asks && wanted && money !== null) {
       const fee = { maxFee: larger(more(last.maxFee), asks.maxFee), tip: larger(more(last.tip), asks.tip) };
       fee.maxFee = larger(fee.maxFee, fee.tip);
-      if (fee.maxFee <= MOST_FEE) {
-        const signed = await signMove(signer, { ...send, gas: send.gasLimit, to: move.address, wei: move.wei }, fee);
+      const fits = fee.maxFee <= (empty ? MOST_FEE * BigInt(2) : MOST_FEE);
+      if (fits && gas * fee.maxFee > money) short = gas * fee.maxFee;
+      else if (fits) {
+        const signed = empty ? await signEmpty(signer, send, fee) : await signMove(signer, { ...send, gas, to: move.address, wei: move.wei }, fee);
         const kept = await inTransaction(ctx.pool, async (conn) => {
           const now = await repo.sendLocked(conn, send.id);
           if (now?.state !== "open" || (await repo.triesOf(conn, send.id)).length !== tries.length) return null;
-          const next = { ...signed, sendId: send.id, tryNo: last.tryNo + 1, ...fee };
+          const next = { ...signed, sendId: send.id, tryNo: last.tryNo + 1, ...fee, empty };
           await repo.insertTry(conn, next);
-          return { ...next, age: 0 };
+          return { ...next, age: 0, answer: "" };
         });
         if (!kept) return null;
-        out = kept;
+        out.push(kept);
       }
     }
   }
-  const said = await ctx.operator.send(out.raw);
-  if (said) await repo.noteSent(ctx.pool, out.txHash, said.answer);
-  return stuck;
+  let refused = out.length > 0;
+  for (const t of [...out].reverse()) {
+    const said = await ctx.operator.send(t.raw);
+    if (said) await repo.noteSent(ctx.pool, t.txHash, said.answer);
+    refused = said?.taken === false;
+    if (!refused) break;
+  }
+  if (refused && short === null) {
+    const money = await ctx.operator.gasMoney(send.operator);
+    const least = gas * out[0].maxFee;
+    if (money !== null && money < least) short = least;
+  }
+  if (short !== null) return gasFor(short);
+  return tries[0].age >= STUCK_AFTER_S ? { why: "stuck" } : null;
 }
 
 /** Done on the chain, read past by the verifier, and matched to nothing: that number was spent on something else. */
@@ -344,7 +427,23 @@ async function takeBackTheUnmatched(ctx: OperatorCtx): Promise<string[]> {
 
 // ── Making a move ───────────────────────────────────────────────────────────
 
-type Made = { result: "sent"; send: repo.SendRow } | { result: "stop"; why: Trouble | null } | { result: "skip"; why?: Trouble };
+type Made = { result: "sent"; send: repo.SendRow } | { result: "stop"; why: Problem | null } | { result: "skip"; why?: Trouble };
+
+/** The contract would not take it. It waits for a list, and whoever is behind it does not wait with it. */
+async function passBy(ctx: OperatorCtx, moveId: string, why: string): Promise<Made> {
+  await repo.noteRefusal(ctx.pool, moveId, why);
+  return { result: "skip", why: "refused" };
+}
+
+/** Its number is spent on the chain and it was never sent from here. Every token is switched off, unless another server had it meanwhile. */
+async function madeWithoutUs(ctx: OperatorCtx, slug: string, moveId: string): Promise<boolean> {
+  return inTransaction(ctx.pool, async (conn) => {
+    await bridgeRepo.linkLocked(conn, slug);
+    if ((await bridgeRepo.moveLocked(conn, moveId))?.state !== "held" || (await repo.wasGiven(conn, moveId))) return false;
+    await repo.disarmAll(conn);
+    return true;
+  });
+}
 
 /** One waiting move: asked of the chain, taken and signed in one transaction, and sent. */
 async function makeOne(ctx: OperatorCtx, signer: Signer, mine: repo.OperatorContract, moveId: string): Promise<Made> {
@@ -353,36 +452,41 @@ async function makeOne(ctx: OperatorCtx, signer: Signer, mine: repo.OperatorCont
   const from = addressOf(signer);
   const trial = await ctx.operator.tryMove({ from, contract: mine.contract, moveNo: seen.moveNo, to: seen.address, wei: seen.wei });
   if (!trial) return { result: "stop", why: null };
-  // Too much for the cap, or a number already spent. It waits for a list, and whoever is behind it does not wait with it.
   if (!trial.ok) {
     console.warn(`[hypha-operator] move ${seen.moveNo} of ${seen.slug} was refused by the contract: ${trial.why}`);
-    return { result: "skip", why: "refused" };
+    if (trial.why !== "MoveAlreadyMade") return passBy(ctx, moveId, trial.why);
+    return (await madeWithoutUs(ctx, seen.slug, moveId)) ? { result: "stop", why: { why: "older" } } : { result: "skip" };
   }
   const [asks, count, money] = await Promise.all([ctx.operator.fees(), ctx.operator.sentCount(from), ctx.operator.gasMoney(from)]);
   if (!asks || count === null || money === null) return { result: "stop", why: null };
   const gas = (trial.gas * BigInt(13)) / BigInt(10);
   const fee = { maxFee: larger(asks.maxFee, asks.tip), tip: asks.tip };
-  if (gas > MOST_GAS || fee.maxFee > MOST_FEE) return { result: "stop", why: "gas" };
-  if (money < gas * fee.maxFee) return { result: "stop", why: "gas" };
+  if (gas > MOST_GAS || fee.maxFee > MOST_FEE) return { result: "stop", why: { why: "gas" } };
+  if (money < gas * fee.maxFee) return { result: "stop", why: gasFor(gas * fee.maxFee) };
 
   const taken = await inTransaction(ctx.pool, async (conn) => {
     const link = await bridgeRepo.linkLocked(conn, seen.slug);
     const contract = await repo.contractInUse(conn, seen.slug);
     if (link?.state !== "linked" || contract?.contract !== mine.contract || contract.state !== "armed" || !mayMake(ctx)) return null;
     const next = await repo.laneLocked(conn, mine.chainId, from);
+    // Every number this key ever used was written down here before it was sent.
+    if (count > next) {
+      await repo.disarmAll(conn);
+      return "older" as const;
+    }
     if (await repo.openSendOf(conn, mine.chainId, from)) return null;
     const move = await bridgeRepo.moveLocked(conn, moveId);
     if (!move || move.state !== "held" || move.address !== seen.address || move.wei !== seen.wei) return null;
     if (!(await repo.giveToContract(conn, moveId))) return null;
-    const nonce = Math.max(next, count);
-    const signed = await signMove(signer, { chainId: mine.chainId, contract: mine.contract, nonce, gas, moveNo: move.moveNo, to: move.address, wei: move.wei }, fee);
-    const send = { id: `hos-${randomUUID()}`, moveId, moveNo: move.moveNo, slug: move.slug, contract: mine.contract, chainId: mine.chainId, operator: from, nonce, gasLimit: gas };
+    const signed = await signMove(signer, { chainId: mine.chainId, contract: mine.contract, nonce: next, gas, moveNo: move.moveNo, to: move.address, wei: move.wei }, fee);
+    const send = { id: `hos-${randomUUID()}`, moveId, moveNo: move.moveNo, slug: move.slug, contract: mine.contract, chainId: mine.chainId, operator: from, nonce: next, gasLimit: gas };
     await repo.insertSend(conn, send);
-    await repo.insertTry(conn, { ...signed, sendId: send.id, tryNo: 1, ...fee });
-    await repo.laneMovesOn(conn, mine.chainId, from, nonce + 1);
+    await repo.insertTry(conn, { ...signed, sendId: send.id, tryNo: 1, ...fee, empty: false });
+    await repo.laneMovesOn(conn, mine.chainId, from, next + 1);
     return { send: { ...send, state: "open" as const, settledBlock: null, reason: null }, ...signed };
   });
   if (!taken) return { result: "skip" };
+  if (taken === "older") return { result: "stop", why: { why: "older" } };
   // From here on the bytes may be out there, whatever happens to this process.
   const said = await ctx.operator.send(taken.raw);
   if (said) await repo.noteSent(ctx.pool, taken.txHash, said.answer);
@@ -403,44 +507,62 @@ export function runDelivery(ctx: OperatorCtx): Promise<DeliveryReport> {
 /** One run. Another server may be in the middle of one too: the rows and their locks keep the two apart. */
 export async function deliverOnce(ctx: OperatorCtx): Promise<DeliveryReport> {
   const report: DeliveryReport = { made: 0, trouble: [] };
-  const trouble = (slug: string, why: Trouble | null) => {
-    if (why && !report.trouble.some((t) => t.slug === slug && t.why === why)) report.trouble.push({ slug, why });
+  const trouble = (slug: string, p: Problem | null) => {
+    if (p && !report.trouble.some((t) => t.slug === slug && t.why === p.why)) report.trouble.push({ slug, ...p });
   };
-  const until = Date.now() + RUN_MS;
+  const end = Date.now() + RUN_MS;
   const open = await repo.unsettledSends(ctx.pool);
   const armed = mayMake(ctx) ? (await repo.allContracts(ctx.pool)).filter((c) => c.state === "armed") : [];
   const signer = open.length || armed.length ? await signerOf(ctx) : null;
 
+  // What is wrong with the one transaction that everything else waits behind.
+  let held = false;
+  let ahead: Problem | null = null;
   if (open.length) {
     const [chainId, finalized] = [await ctx.operator.chainId(), await ctx.operator.finalizedBlock()];
     for (const send of open) {
       if (finalized === null || send.chainId !== chainId) continue;
       const at = await follow(ctx, send, finalized);
-      if (at === "failed") trouble(send.slug, "failed");
-      if (at === "waiting") trouble(send.slug, await push(ctx, signer, { ...send, state: "open" }));
+      if (at === "failed") trouble(send.slug, { why: "failed" });
+      if (at !== "waiting") continue;
+      const wrong = await push(ctx, signer, { ...send, state: "open" });
+      trouble(send.slug, wrong);
+      held = true;
+      ahead ??= wrong;
     }
   }
-  for (const slug of await takeBackTheUnmatched(ctx)) trouble(slug, "failed");
+  for (const slug of await takeBackTheUnmatched(ctx)) trouble(slug, { why: "failed" });
   if (!armed.length) return report;
 
-  for (const mine of armed) {
-    const waiting = await repo.movesToSend(ctx.pool, mine.slug, MOST_IN_ONE_RUN);
+  for (let i = 0; i < armed.length; i++) {
+    const mine = armed[i];
+    const waiting = await repo.movesToSend(ctx.pool, mine.slug, MOST_LOOKED_AT);
     if (!waiting.length) continue;
     const link = await bridgeRepo.linkRow(ctx.pool, mine.slug);
     if (link?.state !== "linked" || !link.contract || tokenRefusal(tokenDef(mine.slug))) continue;
+    if (held) { trouble(mine.slug, ahead); continue; }
     const [chainId, finalized] = [await ctx.operator.chainId(), await ctx.operator.finalizedBlock()];
     if (chainId === null || finalized === null) break;
-    if (chainId !== mine.chainId || chainId !== link.chainId) { trouble(mine.slug, "checks"); continue; }
-    if (finalized - link.scanBlock > MOST_BEHIND) { trouble(mine.slug, "behind"); continue; }
-    const { checks } = await look(ctx, signer, mine.contract, link.contract);
-    if (CHECK_ORDER.some((k) => checks[k] === false)) { trouble(mine.slug, "checks"); continue; }
-    if (!signer || !allGood(checks)) continue;
-    for (const moveId of waiting) {
-      if (report.made >= MOST_IN_ONE_RUN || Date.now() > until) return report;
-      const made = await makeOne(ctx, signer, mine, moveId);
-      if (made.result === "skip") { trouble(mine.slug, made.why ?? null); continue; }
-      if (made.result === "stop") { trouble(mine.slug, made.why); break; }
+    if (chainId !== mine.chainId || chainId !== link.chainId) { trouble(mine.slug, { why: "checks" }); continue; }
+    if (finalized - link.scanBlock > MOST_BEHIND) { trouble(mine.slug, { why: "behind" }); continue; }
+    const { checks, limits } = await look(ctx, signer, mine.contract, link.contract);
+    if (CHECK_ORDER.some((k) => checks[k] === false)) { trouble(mine.slug, { why: "checks" }); continue; }
+    if (!signer || !allGood(checks) || !limits) continue;
+    // Its share of the time that is left, so a token with a long line leaves some for the next.
+    const until = Date.now() + (end - Date.now()) / (armed.length - i);
+    let left = limits.left;
+    for (const move of waiting) {
+      if (report.made >= MOST_IN_ONE_RUN) return report;
+      if (Date.now() > until) break;
+      const made = move.wei > left ? await passBy(ctx, move.id, "OverCap") : await makeOne(ctx, signer, mine, move.id);
+      if (made.result === "skip") { trouble(mine.slug, made.why ? { why: made.why } : null); continue; }
+      if (made.result === "stop") {
+        trouble(mine.slug, made.why);
+        if (made.why?.why === "older") return report; // the books are one: nothing more is signed for any token
+        break;
+      }
       report.made += 1;
+      left -= move.wei;
       if (!(await landed(ctx, made.send))) return report; // the next number waits for this one
     }
   }
@@ -463,8 +585,20 @@ async function landed(ctx: OperatorCtx, send: repo.SendRow): Promise<boolean> {
 
 // ── The screen ──────────────────────────────────────────────────────────────
 
-/** About forty moves' worth at Base's usual price. Under it the screen asks somebody to send more. */
+/** About forty moves' worth at Base's usual price. Under it, or under what one move costs now, the screen asks for more. */
 const LOW_GAS = BigInt("100000000000000");
+const ONE_MOVE_GAS = BigInt(210_000);
+
+/** What the key should hold: enough for one more move, and for the one that is on its way. */
+async function gasNeeded(ctx: OperatorCtx): Promise<bigint> {
+  const asks = (await ctx.operator.fees())?.maxFee ?? BigInt(0);
+  let need = larger(LOW_GAS, ONE_MOVE_GAS * asks);
+  for (const send of await repo.unsettledSends(ctx.pool)) {
+    const [first] = send.state === "open" ? await repo.triesOf(ctx.pool, send.id) : [];
+    if (first) need = larger(need, send.gasLimit * larger(first.maxFee, asks));
+  }
+  return need;
+}
 
 export async function adminDelivery(ctx: OperatorCtx): Promise<AdminDelivery> {
   const signer = await signerOf(ctx);
@@ -472,6 +606,7 @@ export async function adminDelivery(ctx: OperatorCtx): Promise<AdminDelivery> {
   const contracts = await repo.allContracts(ctx.pool);
   const waiting = await repo.waitingCounts(ctx.pool);
   const money = signer && links.length ? await ctx.operator.gasMoney(addressOf(signer)) : null;
+  const need = money === null ? null : await gasNeeded(ctx);
   const tokens = await Promise.all(links.map(async (l): Promise<DeliveryToken> => {
     const mine = contracts.find((c) => c.slug === l.slug && c.state !== "retired") ?? null;
     const seen = mine ? await look(ctx, signer, mine.contract, l.contract!) : null;
@@ -494,7 +629,8 @@ export async function adminDelivery(ctx: OperatorCtx): Promise<AdminDelivery> {
     delivery: deliveryMode(),
     key: { set: !!ctx.key().trim(), address: signer ? addressOf(signer) : null },
     gas: money === null ? null : formatUnits(money.toString(), 18),
-    gasLow: money === null ? null : money < LOW_GAS,
+    gasLow: money === null || need === null ? null : money < need,
+    gasNeeded: need === null ? null : etherUp(need),
     tokens,
     sends: (await repo.recentSends(ctx.pool)).map((s) => ({ moveNo: s.moveNo, token: s.slug, state: s.state, tries: s.tries, txHash: s.txHash, reason: s.reason })),
   };

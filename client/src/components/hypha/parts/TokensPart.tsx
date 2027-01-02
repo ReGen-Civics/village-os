@@ -27,7 +27,7 @@ const HOME: Record<TokenHome, MessageDescriptor> = {
 const MEANS: Record<TokenHome, MessageDescriptor> = {
   village: msg({ message: "It stays here. Nothing goes to Hypha.", context: "Hypha tokens, what a home means" }),
   both: msg({ message: "It works here, and a member may move some to Hypha and bring it back.", context: "Hypha tokens, what a home means" }),
-  hypha: msg({ message: "It is given here and used on Hypha. What a member receives goes on to their own wallet there, and nobody sends or spends it here.", context: "Hypha tokens, what a home means" }),
+  hypha: msg({ message: "It is given here and used on Hypha. What a member receives goes on to their own wallet there, and they no longer send or spend it here. A member with no wallet there goes on using it here.", context: "Hypha tokens, what a home means" }),
 };
 
 const FOUND: Record<WatchCode, MessageDescriptor> = {
@@ -38,6 +38,9 @@ const FOUND: Record<WatchCode, MessageDescriptor> = {
   "other-owner": msg({ message: "This token answers to another address now.", context: "Hypha watch, a finding" }),
   "new-code": msg({ message: "The code of this token's contract was replaced.", context: "Hypha watch, a finding" }),
   "new-minter": msg({ message: "Somebody this village did not choose may make this token.", context: "Hypha watch, a finding" }),
+  "other-kind": msg({ message: "This is not one of Hypha's ordinary tokens, so it could not come home whole.", context: "Hypha watch, a finding" }),
+  "credit-on": msg({ message: "Mutual Credit is on for this token on Hypha.", context: "Hypha watch, a finding" }),
+  "for-sale": msg({ message: "This token is for sale on Hypha, and a sale makes more of it.", context: "Hypha watch, a finding" }),
   "space-treasury": msg({ message: "The space's treasury is not the address tokens come home to.", context: "Hypha watch, a finding" }),
   "weak-vote": msg({ message: "The space can pass a proposal with less than half its people (quorum / unity).", context: "Hypha watch, a finding" }),
   "one-member": msg({ message: "The space has fewer than two members, so one person decides.", context: "Hypha watch, a finding" }),
@@ -238,7 +241,7 @@ function Choice({ p, press, busy, onClose }: { p: HomePreview; press: Press; bus
           {t({ message: `Nobody could pay for these any more, so price them in another token: ${prices}.`, context: "Hypha tokens, rooms and gatherings still priced in the token" })}
         </p>
       )}
-      {p.refused && <p role="alert" className="text-sm text-destructive">{p.refused}</p>}
+      {p.refused && <p role="alert" className="text-sm text-destructive">{p.refused.error}</p>}
       {p.starts && !p.refused && (
         <div>
           <p className="mb-3 text-sm text-foreground">

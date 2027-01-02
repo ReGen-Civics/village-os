@@ -17,12 +17,6 @@ msgstr "Sus líneas en los libros sellados"
 
 # needs-native-review: the sealed books and the signals, 2 Jan 2027
 #: client/src/components/hypha/MyLinesCheck.tsx
-msgctxt "Check my lines, what it does"
-msgid "Each closed moon's ledger is sealed with a code. Your browser can check that your own lines are in it, and unchanged."
-msgstr "El registro de cada luna cerrada se sella con un código. Su navegador puede comprobar que sus propias líneas están ahí y sin cambios."
-
-# needs-native-review: the sealed books and the signals, 2 Jan 2027
-#: client/src/components/hypha/MyLinesCheck.tsx
 msgctxt "Check my lines, button while it works"
 msgid "Checking…"
 msgstr "Comprobando…"
@@ -32,18 +26,6 @@ msgstr "Comprobando…"
 msgctxt "Check my lines, button"
 msgid "Check my lines"
 msgstr "Comprobar mis líneas"
-
-# needs-native-review: the sealed books and the signals, 2 Jan 2027
-#: client/src/components/hypha/MyLinesCheck.tsx
-msgctxt "Check my lines, a bad result"
-msgid "{bad} of your {all} lines do not match the seal. Show this to a steward."
-msgstr "{bad} de sus {all} líneas no coinciden con el sello. Muéstreselo a un steward."
-
-# needs-native-review: the sealed books and the signals, 2 Jan 2027
-#: client/src/components/hypha/MyLinesCheck.tsx
-msgctxt "Check my lines, a good result"
-msgid "All {all} of your lines are in the sealed books, unchanged."
-msgstr "Sus {all} líneas están en los libros sellados, sin cambios."
 
 # needs-native-review: the sealed books and the signals, 2 Jan 2027
 #: client/src/components/hypha/MyLinesCheck.tsx

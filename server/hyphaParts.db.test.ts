@@ -93,6 +93,17 @@ describe.skipIf(!testDbConfigured)("the parts, from the village's own tables", (
     expect(await part("automatic")).toMatchObject({ choice: "automatic", needs: ["contract"] });
   });
 
+  it("signals: a key Hypha refused, or a note that gave up, is something to look at until it goes", async () => {
+    await set({ "hypha.signals": "on", "hypha.org_url": "https://app.hypha.earth/en/dho/river" });
+    const row = (state: string, error: string | null) =>
+      pool.query("REPLACE INTO hypha_signals (id, source_key, kind, state, last_error) VALUES ('sig-1','decision:b1','decision',?,?)", [state, error]); // module-review-ok: fixture SQL against the S5 scratch schema
+    for (const [state, error, needs] of [["waiting", "status:401", ["refused"]], ["waiting", "no-answer", []], ["gave_up", "status:400", ["refused"]], ["sent", null, []]] as const) {
+      await row(state, error);
+      expect((await part("signals", true)).needs, `${state} ${error}`).toEqual(needs);
+    }
+    await pool.query("DELETE FROM hypha_signals"); // module-review-ok: fixture SQL against the S5 scratch schema
+  });
+
   it("the module's readiness follows the parts, and points at what is missing first", async () => {
     const ready = () => MODULES_BY_ID.hypha!.readiness!();
     expect(await ready()).toMatchObject({ ready: false, hint: "Choose what Hypha should do for this village first", target: { kind: "config", module: "hypha" } });

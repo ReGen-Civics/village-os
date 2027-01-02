@@ -68,7 +68,7 @@ import {
 } from "../../shared/mintRuleKeys";
 import { MODULES_BY_ID, type ModuleLifecycle } from "../../shared/modules";
 import { ceilingBinds } from "../../shared/workValue";
-import { bringsDecisionsHome, readProposalInput } from "../../shared/hyphaDecisions";
+import { bringsDecisionsHome, readProposalInput, takesDecisionsToHypha } from "../../shared/hyphaDecisions";
 import { VOTE_RUNS_ON, isLifecycle, lifecycleWords, voteModuleSwitchProblem } from "../../shared/moduleSwitch";
 import { highestTierFrom, type ThresholdSettings as HighestTierSettings } from "../../shared/ballotSubjects";
 import { exitChangeKey, exitChangeOf, judgeMatrixItem, matrixChangeKey, type ExitVoteDoor } from "./consequenceVote";
@@ -247,6 +247,8 @@ export function pricingOf(item: ChangeItem, settings?: HighestTierSettings): { s
     return { subject, criticality: settings ? settings.highest : highestTierFrom() };
   }
   if (item.kind === "dial") {
+    // Handing deciding to Hypha takes the constitutional bar away from most of what follows, so it costs that bar.
+    if (takesDecisionsToHypha(item)) return { subject, criticality: "constitutional" };
     const def = VARIABLES_BY_KEY[item.key];
     return { subject, criticality: def ? criticalityOf(def) : "routine" };
   }

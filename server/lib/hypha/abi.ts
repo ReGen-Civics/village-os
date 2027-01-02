@@ -17,6 +17,8 @@ const address = [{ name: "", type: "address" }] as const;
 /** Where Hypha's contracts live on Base. The platform defaults of the two address settings. */
 export const BASE_PROPOSALS_ADDRESS = "0x001bA7a00a259Fb12d7936455e292a60FC2bef14";
 export const BASE_SPACE_FACTORY_ADDRESS = "0xc8B8454D2F9192FeCAbc2C6F5d88F6434A2a9cd9";
+/** The contract that makes Hypha's ordinary tokens, and no other kind. */
+export const BASE_TOKEN_FACTORY_ADDRESS = "0x95A33EC94de2189893884DaD63eAa19f7390144a";
 
 /** A space token: the standard reads and the settings a link is checked against. */
 export const SPACE_TOKEN_ABI = [
@@ -31,6 +33,15 @@ export const SPACE_TOKEN_ABI = [
   { type: "function", name: "autoMinting", stateMutability: "view", inputs: [], outputs: bool },
   { type: "function", name: "executor", stateMutability: "view", inputs: [], outputs: address },
   { type: "function", name: "spaceId", stateMutability: "view", inputs: [], outputs: uint },
+  { type: "function", name: "defaultCreditLimit", stateMutability: "view", inputs: [], outputs: uint },
+  { type: "function", name: "tokensForSale", stateMutability: "view", inputs: [], outputs: uint },
+  // Only Hypha's other kinds of token answer these two (`tokenKind.ts`).
+  { type: "function", name: "decayPercentage", stateMutability: "view", inputs: [], outputs: uint },
+  { type: "function", name: "ownershipSpacesContract", stateMutability: "view", inputs: [], outputs: address },
+] as const;
+
+export const TOKEN_FACTORY_ABI = [
+  { type: "function", name: "isTokenDeployedByFactory", stateMutability: "view", inputs: [{ name: "token", type: "address" }], outputs: bool },
 ] as const;
 
 /** The standard transfer event. A mint comes from the zero address, a burn goes to it. */

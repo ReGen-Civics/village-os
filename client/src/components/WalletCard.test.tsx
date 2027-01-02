@@ -47,8 +47,8 @@ import WalletCard from "./WalletCard";
 const unset = { state: "unset", says: "No price set" };
 const blocked = {
   claimable: false,
-  says: "3 gathered, and ready. The connection to Hypha is still being finished.",
-  opens: "Claims open once the connection to Hypha is finished. No date is set yet.",
+  says: "3 gathered. It cannot go to Hypha yet.",
+  opens: "The bridge to Hypha carries credit tokens only. This one needs its own vote there, and nothing here can open that vote yet. What you gathered stays yours.",
   threshold: 1,
   openClaim: null,
   claimedToHypha: 0,
@@ -152,9 +152,9 @@ describe("the wallet on a member's own profile", () => {
     vi.stubGlobal("fetch", serve(PAYLOAD));
     render(<I18nProvider i18n={i18n}><WalletCard /></I18nProvider>);
     await waitFor(() =>
-      expect(screen.getByText("3 gathered, and ready. The connection to Hypha is still being finished.")).toBeInTheDocument(),
+      expect(screen.getByText("3 gathered. It cannot go to Hypha yet.")).toBeInTheDocument(),
     );
-    expect(screen.getAllByText("Claims open once the connection to Hypha is finished. No date is set yet.").length).toBe(2);
+    expect(screen.getAllByText("The bridge to Hypha carries credit tokens only. This one needs its own vote there, and nothing here can open that vote yet. What you gathered stays yours.").length).toBe(2);
     expect(screen.queryByRole("button", { name: /Claim/ })).toBeNull();
   });
 

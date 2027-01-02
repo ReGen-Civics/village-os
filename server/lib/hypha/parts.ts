@@ -9,6 +9,7 @@ import type { HyphaPart, PartNeed } from "../../../shared/hyphaParts";
 import { spaceSlugOf } from "../../../shared/hyphaPeople";
 import { homeRows } from "../../repos/hyphaHomes";
 import { anyArmed } from "../../repos/hyphaOperator";
+import { anyRefused } from "../../repos/hyphaSignals";
 import { secretValue } from "../secrets";
 import { boolVar, stringVar } from "../variables";
 import { peoplePart, spaceNumber } from "./people";
@@ -46,7 +47,7 @@ export async function hyphaParts(pool: Pool, hasKey: () => boolean = () => !!sec
     { id: "decisions", choice: decisions, needs: quiet(decisions, "village", want(["address", !address], ["number", !number])) },
     { id: "people", choice: people.on ? "on" : "off", ...(people.on && people.because !== "chosen" ? { byItself: true } : {}), needs: [] },
     { id: "books", choice: stringVar("hypha.seal") === "on" ? "on" : "off", needs: [] },
-    { id: "signals", choice: signals ? "on" : "off", needs: signals ? want(["address", !address], ["key", !hasKey()]) : [] },
+    { id: "signals", choice: signals ? "on" : "off", needs: signals ? want(["address", !address], ["key", !hasKey()], ["refused", await anyRefused(pool)]) : [] },
     { id: "automatic", choice: automatic ? "automatic" : "people", needs: automatic && !(await anyArmed(pool)) ? ["contract"] : [] },
   ];
 }

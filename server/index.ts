@@ -198,7 +198,7 @@ import { register as registerStewardSlateRoutes } from "./routes/stewardSlate";
 import { register as registerLaunchFactsRoutes } from "./routes/launchFacts";
 import { registerMoonSettlementRoutes } from "./routes/moonSettlement";
 // The dispatcher lane: the landing path, the change-set executor and the roll notice.
-import { applyDueGovernance, autoSettleExpired, digestComposerFor, itemKindsOf, markNotApplicable, overrideDials, routeOutcome, runVetoWatch, vetoWindowOn, type CloseRouting, type LandingDeps, type SubjectCloser } from "./lib/applyDue";
+import { applyDueGovernance, autoSettleExpired, callOffWaiting, digestComposerFor, itemKindsOf, markNotApplicable, overrideDials, routeOutcome, runVetoWatch, vetoWindowOn, type CloseRouting, type LandingDeps, type SubjectCloser } from "./lib/applyDue";
 import { register as registerGovernanceModeRoutes } from "./routes/governanceMode";
 import { register as registerGoverningPurposeRoutes } from "./routes/governingPurpose";
 import { register as registerCanvasModuleGates } from "./routes/canvasModuleGates";
@@ -15230,7 +15230,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // 0092: which of the tokens in that ledger can be sent to another
       // member. Derived from the registry, so a village that has not opened
       // sending gets an empty list and the page shows no form at all.
-      sendable: sendableTokens().map((t) => ({ slug: t.slug, name: t.name })),
+      sendable: sendableTokens(user.id).map((t) => ({ slug: t.slug, name: t.name })),
     });
   });
 
@@ -15268,7 +15268,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const { to, toEmail, tokenType, amount, note } = req.body ?? {};
 
     const slug = String(tokenType ?? "").trim();
-    const refusal = sendRefusal(slug);
+    const refusal = sendRefusal(slug, user.id);
     if (refusal) return res.status(400).json({ error: refusal });
 
     const n = Math.trunc(Number(amount) || 0); // ALREADY MINOR: the pay page (client/src/pages/Pay.tsx) converts with `amountToMinor` (shared/payLink.ts) beside the pad that shows the scale, so a `toLedgerUnits` here would post ten thousand times what was typed
@@ -15806,7 +15806,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
           if (reason) swap.notSwappable.push({ slug, name: tokenDef(slug)?.name ?? slug, reason });
         }
         for (const from of live) {
-          if ((held[from.tokenSlug] ?? 0) <= 0 || livesOnlyOnHypha(from.tokenSlug)) continue;
+          if ((held[from.tokenSlug] ?? 0) <= 0 || livesOnlyOnHypha(from.tokenSlug, viewer.id)) continue;
           for (const to of live) {
             if (to.tokenSlug === from.tokenSlug) continue;
             if ((stock[to.tokenSlug] ?? 0) <= 0) continue;
@@ -15967,7 +15967,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       if (problem) return { ok: false, status: 409, body: { code: "FIREWALL", error: problem } };
     }
     // Only what is handed over: a token that lives on Hypha can still be received, and is sent on from there (0480).
-    const onlyThere = onlyThereRefusal(payToken, tokenDef(payToken)?.name ?? payToken);
+    const onlyThere = onlyThereRefusal(payToken, tokenDef(payToken)?.name ?? payToken, user.id);
     if (onlyThere) return { ok: false, status: 409, body: onlyThere };
 
     const [payPrice, receivePrice] = await Promise.all([
@@ -17186,7 +17186,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // value: "" clears the admin-typed key (env fallback, if any, resumes).
     const voiceRefusal = voiceSecretWriteRefusal(key, value); if (voiceRefusal) return res.status(409).json({ error: voiceRefusal }); // R171: the voice secret's boot check, held at the write
     const deskRefusal = fixDeskTokenWriteRefusal(key, value); if (deskRefusal) return res.status(409).json({ error: deskRefusal }); // a desk token the desk could never use (server/lib/fixDeskOrders.ts)
-    const signerRefusal = operatorKeyWriteRefusal(key, value); if (signerRefusal) return res.status(409).json({ error: signerRefusal }); // a value that could never sign (server/lib/hypha/operator.ts)
+    const signerRefusal = await operatorKeyWriteRefusal(getPool(), key, value); if (signerRefusal) return refuseWith(res, 409, signerRefusal); // a value that could never sign, or a key still needed by a move on its way (server/lib/hypha/operator.ts)
     const asked = await plantingDoor(key, value, actor); if (asked) return res.status(202).json(asked); // after launch a keystone waits for a co-sign (server/routes/plantingRequests.ts)
     await putSecret(getPool(), key, value, actor);
     void recordEvent(getPool(), {
@@ -20008,9 +20008,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
 
   registerHyphaHomeRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins }); // where a token lives, and the daily look at Hypha; above the gate below
   registerHyphaBooksRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notifyAdmins, overLimit, seasonState, origin: () => notifyDeps.origin(), signalKey: () => secretValue("hypha_space_key") ?? "", recordSeal: (s) => hyphaDecisions.sealed(s) }); // the sealed books and the signals; above the gate below, so what is sealed can be checked with the module off
-  registerHyphaBridgeRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins, overLimit }); // above the gate below, so tokens can come home with the module off
+  registerHyphaBridgeRoutes(app, { authedUser, capabilityCtx, getPool, liveHoldersOf, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins, overLimit }); // above the gate below, so tokens can come home with the module off
   registerHyphaOperatorRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, notifyAdmins }); // automatic delivery (0484); above the gate below, so what was signed is followed to its end
-  registerHyphaPeopleRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins, overLimit, village: () => ({ name: mergedConfig().project.name, purpose: mergedConfig().project.tagline }) }); // 0482: whose Hypha account is whose, and the guide onto Hypha
+  registerHyphaPeopleRoutes(app, { authedUser, capabilityCtx, getPool, liveHoldersOf, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins, overLimit, village: () => ({ name: mergedConfig().project.name, purpose: mergedConfig().project.tagline }) }); // 0482: whose Hypha account is whose, and the guide onto Hypha
   registerHyphaPartsRoutes(app, { getPool, isAdmin, mayStillSee }); // each part's choice and what it waits for; above the gate below, because parts are chosen before the module is on
   app.use("/api/hypha", requireModule("hypha"));
 
@@ -20469,6 +20469,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       hyphaProposalId: p.hyphaProposalId ?? null,
       hyphaProposalUrl: p.hyphaProposalUrl ?? null,
       hubLinkSynced: Boolean(p.hubLinkSynced),
+      votedHere: p.status === "open" && !!(await hyphaDecisions.votedHere(p)), // the door it goes through, by the routes' own rule
       createdAt: p.createdAt,
       proposer: proposer ? firstName(proposer.name) : "A departed member",
       supports: b.supports,
@@ -20675,6 +20676,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       return refuse(res, 403, "game.onlyProposerTakesTheirProposal", "Only the proposer takes their proposal to the vote");
     }
     if (p.status !== "open") return res.status(409).json({ error: `This proposal is ${p.status.replace("_", " ")}, not open` });
+    const votedHere = await hyphaDecisions.votedHere(p); if (votedHere) return refuseWith(res, 409, votedHere);
     const heldByFounders = await founderHeldVoteProblem(p.changeSet, () => founderPowerStands(getPool())); if (heldByFounders) return res.status(409).json({ error: heldByFounders });
     const threshold = Math.max(0, numberVar("governance.proposal_support_threshold"));
     const backers = await backerCounts(getPool(), [p.id]);
@@ -21028,7 +21030,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     getPool, notify, notifyAdmins, proposalLink,
     autoApply: () => boolVar("governance.auto_apply_enabled"),
     apply: (p) => applyMechanicsProposal(p, null),
-    checksItself: (id) => hyphaDecisions.checksItself(id),
+    checksItself: (id) => hyphaDecisions.checksItself(id), votedHere: (p) => hyphaDecisions.votedHere(p),
   };
   // Decisions on Hypha (0481): the routes, the job that reads Base, and the two questions the landing job asks.
   const hyphaDecisions = registerHyphaDecisionRoutes(app, {
@@ -22829,8 +22831,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // function nothing called, which is two copies of one rule waiting to
     // disagree about what passing means.
     const conducts = villageBallotMethod(stringVar("governance.default_method"));
-    if (conducts === "hypha" && !held && !bringsDecisionsHome(p.changeSet)) { // the way home is always voted here (shared/hyphaDecisions.ts)
-      return refuse(res, 409, "governance.villageDecidesMechanicsHyphaUse", "This village decides its rules on Hypha, so take this there. Only a proposal to decide here again, with no other change in it, is voted here");
+    if (conducts === "hypha" && !held && !bringsDecisionsHome(p.changeSet) && !(await hyphaDecisions.votedHere(p))) { // the way home, a constitutional change and what a steward stopped are always voted here (server/lib/hypha/decisions.ts)
+      return refuse(res, 409, "governance.villageDecidesMechanicsHyphaUse", "This village decides its rules on Hypha, so take this there. A constitutional change, and a proposal to decide here again with no other change in it, are voted here");
     }
     const method: BallotMethod = conducts === "hypha" ? "custom" : conducts;
     /*
@@ -23505,12 +23507,11 @@ Send an empty drafts array when you are still listening. A role payload is {name
         403,
         "governance.callingOffVoteWhoeverOpened", "Calling off a vote is for whoever opened it, a proposal.decide holder, or an admin");
     }
-    const result = await withdrawBallot(getPool(), {
-      ballotId: b.id,
-      withdrawnBy: user.id,
-      reason: String(req.body?.reason ?? req.body?.outcomeNote ?? ""),
-      withdrawerMayDiscardVotes: isFacilitator,
-    });
+    const reason = String(req.body?.reason ?? req.body?.outcomeNote ?? "");
+    // One that carried and waits for Hypha has not taken effect, so it may still be called off (0481).
+    const result = b.status === "passed" && (await hyphaDecisions.wait.waiting(b.id))
+      ? await callOffWaiting(landingDeps(), { ballotId: b.id, by: user.id, reason, mayDecide: isFacilitator })
+      : await withdrawBallot(getPool(), { ballotId: b.id, withdrawnBy: user.id, reason, withdrawerMayDiscardVotes: isFacilitator });
     if (!result.ok) {
       return refuseWith(res,
         result.alreadyClosed ? 409 : 400,

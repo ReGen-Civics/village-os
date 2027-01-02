@@ -6,7 +6,9 @@
  *
  *   1. With the module on and with it off, a proposal to decide here again is voted here, lands, and takes effect.
  *   2. Nothing else can ride on that vote, and every other change is still voted there.
- *   3. After the start, no admin moves the space's number or Hypha's three contracts. The village's vote does.
+ *   3. A constitutional change is voted here even then, and no proposer takes one to Hypha. In a village that decides in
+ *      both places nobody takes any change there for the vote.
+ *   4. After the start, no admin moves the space's number or Hypha's three contracts. The village's vote does.
  *
  * Boots the BUILT `dist/index.js`. Run `pnpm build` first. The cases run in order: run the whole file.
  */
@@ -140,6 +142,16 @@ describe.skipIf(!configured)("the way home from Hypha", () => {
     expect(there.status, there.text).toBe(409);
   });
 
+  it("a constitutional change is voted here all the same, and the door to Hypha is shut to it", async () => {
+    const id = await propose("A higher bar for the rules", [{ key: "governance.tier_structural_unity_pct", to: "85" }]);
+    expect((await call("GET", "/api/game/mechanics/proposals")).json.find((p: any) => p.id === id)).toMatchObject({ votedHere: true });
+    const there = await call("POST", `/api/game/mechanics/proposals/${id}/to-hypha`, {});
+    expect([there.status, there.json?.code], there.text).toEqual([409, "hypha.voteIsHereConstitutional"]);
+    const here = await openVote(id);
+    expect(here.status, here.text).toBe(200);
+    expect([here.json.ballot.unityPct, here.json.ballot.quorumPct]).toEqual([97, 97]);
+  });
+
   it.each(["members", "off"])("with the Hypha module %s, the village votes here to decide here again, and it takes effect", async (lifecycle) => {
     await moduleAt("hypha", lifecycle);
     if ((await method()) !== "hypha") {
@@ -155,6 +167,36 @@ describe.skipIf(!configured)("the way home from Hypha", () => {
     expect(opened.status, opened.text).toBe(200);
     await carry(String(opened.json.ballot.id));
     expect(await method(), logs.slice(-5).join("")).toBe("custom");
+  });
+
+  it("once it decides here, or in both places, nobody takes a change past that vote, and going back asks 97 and 97", async () => {
+    const id = await propose("Nine days to vote", [{ key: "governance.vote_days", to: "9" }]);
+    for (const home of ["village", "both"]) {
+      expect((await asIfBeforeLaunch(pool, () => call("PUT", "/api/admin/variables/hypha.decisions_home", { value: home }))).status).toBe(200);
+      const there = await call("POST", `/api/game/mechanics/proposals/${id}/to-hypha`, {});
+      expect([there.status, there.json?.code], there.text).toEqual([409, "hypha.voteIsHere"]);
+    }
+    const back = await call("POST", "/api/game/mechanics/proposals/dry-run", { changeSet: [{ key: "governance.default_method", to: "hypha" }] });
+    expect(back.json?.price, back.text).toMatchObject({ criticality: "constitutional", unityPct: 97, quorumPct: 97 });
+    expect((await asIfBeforeLaunch(pool, () => call("PUT", "/api/admin/variables/hypha.decisions_home", { value: "village" }))).status).toBe(200);
+  });
+
+  it("a carried change that waits for Hypha is called off or stopped here, and never after it has landed", async () => {
+    for (const [key, value] of [["hypha.decisions_home", "both"]]) expect((await asIfBeforeLaunch(pool, () => call("PUT", `/api/admin/variables/${key}`, { value }))).status).toBe(200);
+    await moduleAt("hypha", "members");
+    const id = await propose("A longer vote", [{ key: "governance.vote_days", to: "10" }]);
+    const opened = await openVote(id);
+    expect(opened.status, opened.text).toBe(200);
+    const ballot = String(opened.json.ballot.id);
+    await carry(ballot);
+    expect(await dial("governance.vote_days"), "its own instant came, and it waits").not.toBe("10");
+    expect((await call("GET", `/api/governance/ballots/${ballot}/landing`)).json.notYetInEffect).toContain("Hypha");
+    const off = await call("POST", `/api/governance/ballots/${ballot}/withdraw`, { reason: "We picked the wrong number." });
+    expect(off.status, off.text).toBe(200);
+    expect(off.json.ballot).toMatchObject({ status: "withdrawn" });
+    expect((await call("GET", "/api/game/mechanics/proposals")).json.find((p: any) => p.id === id).status).toBe("open");
+    expect((await call("POST", `/api/governance/ballots/${ballot}/withdraw`, { reason: "Once more for luck." })).status).toBe(409);
+    expect((await asIfBeforeLaunch(pool, () => call("PUT", "/api/admin/variables/hypha.decisions_home", { value: "village" }))).status).toBe(200);
   });
 
   it("and once it decides here, its vote changes the space it listens to", async () => {

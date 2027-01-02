@@ -333,6 +333,9 @@ const NOT_RENDERED = {
   openStateCheck:
     "a function the SERVER attaches at boot (`server/index.ts`), so the shared registry this " +
     "generator imports carries none at all. It counts live value in one village at the moment it runs.",
+  finishesWhileOff:
+    "it only says that the village's own vote to switch the module off is not held back by what that count " +
+    "finds, because the module finishes it while off. The module's own contract doc says what finishes.",
 };
 
 /** Every field is rendered or excused, and nothing is claimed that is not a field. */

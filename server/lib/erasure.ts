@@ -854,7 +854,6 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       name: "hypha-bridge",
       run: async () => {
         await forgetHyphaBridgeFor(pool, target.id);
-        await forgetHyphaBooksFor(pool, target.id); // the salts that tie their sealed lines to them (0483); every seal still holds
         await forgetRecordHands(pool, target.id); // which records on Hypha they named or read (0481); the records stay
       },
     },
@@ -2156,9 +2155,13 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       // later belong to nobody here until a steward says whose they are.
       name: "hypha-bridge-after-tombstone",
       run: async () => {
-        await forgetHyphaBridgeFor(pool, target.id);
-        await forgetHyphaBooksFor(pool, target.id); // the salts that tie their sealed lines to them (0483); every seal still holds
+        const waits = await forgetHyphaBridgeFor(pool, target.id);
+        // The salts that tie their sealed lines to them (0483). Only here: a sealed line with no salt has to stand on
+        // an account of somebody who left, so they have left by now. Every seal still holds.
+        await forgetHyphaBooksFor(pool, target.id);
         await forgetRecordHands(pool, target.id); // which records on Hypha they named or read (0481); the records stay
+        // A stopped token keeps their waiting move until a person has looked at it. The sweep comes back for it.
+        if (waits.length) throw new Error(`a move to Hypha waits until the stewards start this token again: ${waits.join(", ")}`);
       },
     },
     {

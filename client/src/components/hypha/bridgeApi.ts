@@ -7,7 +7,7 @@
  */
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import type { BridgeTokenView, MyBridge, ProposalCheck } from "@shared/hyphaBridge";
+import type { BridgeTokenView, MyBridge, ProposalCheck, Said } from "@shared/hyphaBridge";
 import { formatTokenAmount, toMinorUnits } from "@/lib/tokenAmount";
 
 export type Answer<T> = { ok: true; body: T } | { ok: false; status: number; reason: string };
@@ -21,13 +21,38 @@ export function reasonOf(body: any, fallback: string): string {
   return fallback;
 }
 
+/** Every sentence of the server's inside an answer: whatever carries a code beside its English. */
+function saidIn(v: unknown, found: Said[] = []): Said[] {
+  if (!v || typeof v !== "object") return found;
+  const one = v as Partial<Said>;
+  if (typeof one.code === "string" && typeof one.error === "string") found.push(one as Said);
+  else for (const inside of Object.values(v)) saidIn(inside, found);
+  return found;
+}
+
+/**
+ * The same answer with those sentences in the reader's language. A refusal is worded on its way in
+ * (lib/serverWords/install.ts); this is the same for an answer that went through and says why something cannot be done.
+ */
+async function worded<T>(body: T): Promise<T> {
+  const said = saidIn(body);
+  if (!said.length) return body;
+  try {
+    const { plainValues, serverWord } = await import("@/lib/serverWords/words");
+    for (const s of said) s.error = serverWord(s.code, plainValues(s.values)) ?? s.error;
+  } catch {
+    // The table did not load. The server's own English says it.
+  }
+  return body;
+}
+
 export async function ask<T>(request: Promise<Response>): Promise<Answer<T>> {
   const fallback = i18n._(msg({ message: "That did not go through. Nothing was changed.", context: "Hypha bridge, a request that failed with no reason given" }));
   try {
     const res = await request;
     const body = await res.json().catch(() => null);
     if (!res.ok) return { ok: false, status: res.status, reason: reasonOf(body, fallback) };
-    return { ok: true, body: body as T };
+    return { ok: true, body: await worded(body as T) };
   } catch {
     return {
       ok: false,
@@ -60,10 +85,10 @@ export function amountWords(units: number, token: string, tokens: readonly Pick<
   return row ? `${formatTokenAmount(units, row.decimals)} ${row.name}` : token;
 }
 
-/** Whether this member has anything on Hypha, or on its way there or back. An unread balance counts: it is not a zero. */
+/** Whether this member has anything on Hypha, in any wallet of theirs, or on its way there or back. An unread balance counts: it is not a zero. */
 export function hasSomethingOnHypha(mine: MyBridge): boolean {
   if (mine.moves.some((m) => m.state === "held" || m.state === "listed" || m.state === "unclaimed")) return true;
-  return mine.tokens.some((x) => (x.onHypha ?? 0) > 0 || (x.onHypha === null && !!x.contract && !!mine.wallet));
+  return mine.tokens.some((x) => x.inWallets.some((w) => w.units === null || w.units > 0));
 }
 
 /** Nothing to draw: the bridge is not open here and this member has nothing behind it. */

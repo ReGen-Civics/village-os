@@ -18,6 +18,7 @@ import type {
   BridgeMoveState,
   PreparedToken,
   ProposalCheck,
+  Said,
   WalletProof,
 } from "../../shared/hyphaBridge";
 
@@ -34,13 +35,17 @@ export interface LinkRow {
   bridgeAddress: string | null;
   canMove: boolean;
   state: BridgeLinkState;
-  reason: string | null;
+  /** What stopped it. Empty while nothing did. */
+  reasons: Said[];
   prepared: PreparedToken | null;
   /** Where the token lives (0480). */
   home: TokenHome;
   /** When its balances start going on by themselves (0485). */
   startsAt: Date | null;
   scanBlock: number;
+  /** How many there were at `scanBlock`, and how many of those the treasury held, in the chain's count. */
+  scanSupply: bigint;
+  scanTreasury: bigint;
 }
 
 export interface WalletRow {
@@ -78,6 +83,8 @@ export interface BatchRow {
   lineCount: number;
   totalUnits: number;
   lastCheck: ProposalCheck | null;
+  /** Proposals still open that would make lines of this finished list again. Null until somebody has looked. */
+  alsoOpen: string[] | null;
 }
 
 const text = (v: unknown): string | null => (v == null ? null : String(v));
@@ -101,11 +108,13 @@ const toLink = (r: RowDataPacket): LinkRow => ({
   bridgeAddress: text(r.bridge_address),
   canMove: !!r.can_move,
   state: String(r.state) as BridgeLinkState,
-  reason: text(r.state_reason),
+  reasons: json<Said[]>(r.state_reason) ?? [],
   prepared: json<PreparedToken>(r.prepared),
   home: homeOf(r.home),
   startsAt: r.home_starts_at ? new Date(r.home_starts_at) : null,
   scanBlock: Number(r.scan_block),
+  scanSupply: BigInt(String(r.scan_supply)),
+  scanTreasury: BigInt(String(r.scan_treasury)),
 });
 
 const toWallet = (r: RowDataPacket): WalletRow => ({
@@ -143,6 +152,7 @@ const toBatch = (r: RowDataPacket): BatchRow => ({
   lineCount: Number(r.line_count),
   totalUnits: Number(r.total_units),
   lastCheck: json<ProposalCheck>(r.last_check),
+  alsoOpen: json<string[]>(r.also_open),
 });
 
 // ── Links ───────────────────────────────────────────────────────────────────
@@ -176,13 +186,14 @@ export async function ensureLinkRow(db: Db, slug: string): Promise<void> {
   await db.query("INSERT IGNORE INTO hypha_links (token_slug, state) VALUES (?, 'pending')", [slug]);
 }
 
+/** A contract nobody holds any of yet, so what was read so far is a count of zero. */
 export async function saveLinked(
   conn: PoolConnection,
   l: { slug: string; contract: string; chainId: number; spaceId: string; bridgeAddress: string; decimals: number; scanBlock: number; by: string },
 ): Promise<void> {
   await conn.query(
     "UPDATE hypha_links SET contract_address = ?, chain_id = ?, space_id = ?, bridge_address = ?, chain_decimals = ?, " +
-      "can_move = 0, home_starts_at = NULL, state = 'linked', state_reason = NULL, scan_block = ?, linked_by = ?, linked_at = CURRENT_TIMESTAMP WHERE token_slug = ?",
+      "can_move = 0, home_starts_at = NULL, state = 'linked', state_reason = NULL, scan_block = ?, scan_supply = '0', scan_treasury = '0', linked_by = ?, linked_at = CURRENT_TIMESTAMP WHERE token_slug = ?",
     [l.contract, l.chainId, l.spaceId, l.bridgeAddress, l.decimals, l.scanBlock, l.by, l.slug],
   );
 }
@@ -191,12 +202,13 @@ export async function setCanMove(conn: PoolConnection, slug: string, canMove: bo
   await conn.query("UPDATE hypha_links SET can_move = ? WHERE token_slug = ?", [canMove ? 1 : 0, slug]);
 }
 
-export async function setLinkState(conn: PoolConnection, slug: string, state: BridgeLinkState, reason: string | null): Promise<void> {
-  await conn.query("UPDATE hypha_links SET state = ?, state_reason = ? WHERE token_slug = ?", [state, reason?.slice(0, 500) ?? null, slug]);
+export async function setLinkState(conn: PoolConnection, slug: string, state: BridgeLinkState, reasons: readonly Said[]): Promise<void> {
+  await conn.query("UPDATE hypha_links SET state = ?, state_reason = ? WHERE token_slug = ?", [state, reasons.length ? JSON.stringify(reasons) : null, slug]);
 }
 
-export async function setScanBlock(conn: PoolConnection, slug: string, block: number): Promise<void> {
-  await conn.query("UPDATE hypha_links SET scan_block = ? WHERE token_slug = ?", [block, slug]);
+/** The village has read up to here, and this is what there was. */
+export async function setScanned(conn: PoolConnection, slug: string, at: { block: number; supply: bigint; treasury: bigint }): Promise<void> {
+  await conn.query("UPDATE hypha_links SET scan_block = ?, scan_supply = ?, scan_treasury = ? WHERE token_slug = ?", [at.block, at.supply.toString(), at.treasury.toString(), slug]);
 }
 
 // ── Wallets ─────────────────────────────────────────────────────────────────
@@ -209,6 +221,12 @@ export async function allWallets(db: Db): Promise<WalletRow[]> {
 export async function activeWallet(db: Db, userId: string): Promise<WalletRow | null> {
   const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM hypha_wallets WHERE user_id = ? AND active = 1 LIMIT 1", [userId]);
   return rows[0] ? toWallet(rows[0]) : null;
+}
+
+/** Every wallet this member ever had here, the one in use first. What is in any of them is theirs. */
+export async function walletsOf(db: Db, userId: string): Promise<WalletRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM hypha_wallets WHERE user_id = ? ORDER BY active DESC, added_at DESC, id", [userId]);
+  return rows.map(toWallet);
 }
 
 export async function walletAt(db: Db, address: string): Promise<WalletRow | null> {
@@ -377,6 +395,19 @@ export async function closedBatches(db: Db, limit = 10): Promise<BatchRow[]> {
   return rows.map(toBatch);
 }
 
+/** Finished lists that nobody has looked for a second proposal of yet, or that had one open at the last look. */
+export async function finishedToWatch(db: Db, slug?: string): Promise<BatchRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT * FROM hypha_batches WHERE state = 'executed' AND (also_open IS NULL OR JSON_LENGTH(also_open) > 0)" + (slug ? " AND token_slug = ?" : "") + " ORDER BY made_at, id",
+    slug ? [slug] : [],
+  );
+  return rows.map(toBatch);
+}
+
+export async function saveAlsoOpen(db: Db, id: string, proposals: readonly string[]): Promise<void> {
+  await db.query("UPDATE hypha_batches SET also_open = ? WHERE id = ?", [JSON.stringify(proposals), id]);
+}
+
 /** Proposals other lists of this token already belong to. */
 export async function proposalsOfOtherBatches(db: Db, slug: string, batchId: string): Promise<Set<string>> {
   const [rows] = await db.query<RowDataPacket[]>(
@@ -421,10 +452,14 @@ export async function heldMovesOf(db: Db, userId: string): Promise<MoveRow[]> {
  * The member's addresses go. A line already on a list keeps its address, because
  * the village has to recognise it when it arrives. A later arrival from one of
  * these addresses is nobody's until a steward looks at it.
+ *
+ * A finished move keeps its transaction, which the verifier needs so that nothing is counted twice, and no longer says
+ * whose it was. The ledger's own row still names the move, because the ledger is never edited, so the two together can
+ * still be followed. docs/modules/hypha.md and the member's own notice say so.
  */
 export async function forgetAddressesOf(db: Db, userId: string): Promise<void> {
   await db.query("DELETE FROM hypha_wallets WHERE user_id = ?", [userId]);
-  await db.query("UPDATE hypha_moves SET address = '' WHERE user_id = ? AND state IN ('confirmed','refunded','released')", [userId]);
+  await db.query("UPDATE hypha_moves SET address = '', user_id = NULL WHERE user_id = ? AND state IN ('confirmed','refunded','released')", [userId]);
 }
 
 /** Everything these tables hold about one member, for their own download. */

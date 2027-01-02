@@ -67,7 +67,8 @@ export default function SignalsPart() {
       <div>
         <h3 id="hypha-signals" className="font-semibold text-foreground"><Trans context="Hypha signals, h3">Signals</Trans></h3>
         <p className={`${HINT} mt-1`}>
-          <Trans context="Hypha signals, what they are">Short notes on your space's Signals board, which anybody may be able to read. A note never holds a member's name or an amount. Nothing from before you switch a kind on is sent.</Trans>
+          <Trans context="Hypha signals, what they are">Short notes on your space's Signals board, which anybody may be able to read. A note never holds a member's name or an amount. Nothing from before you switch a kind on is sent.</Trans>{" "}
+          <Trans context="Hypha signals, when a decision is named">A decision is named only while visitors can read decisions here.</Trans>
         </p>
         <ul className={`${HINT} mt-2 list-disc space-y-1 pl-5`}>
           {!view.on && <li><Trans context="Hypha signals, while it is off">This is off, so nothing is posted.</Trans></li>}

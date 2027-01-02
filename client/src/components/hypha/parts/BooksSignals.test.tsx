@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { NO_SEAL_BEFORE, accountCode, headerText, leavesOf, lineOf, pathsFor, rootOf, sealOf } from "@shared/hyphaSeal";
+import { NO_SEAL_BEFORE, accountCode, headerText, leavesOf, lineOf, pathsFor, rootOf, rowCode, sealOf } from "@shared/hyphaSeal";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/gameApi", () => ({ authToken: () => "tok" }));
@@ -79,14 +79,25 @@ describe("the signals, for stewards", () => {
 });
 
 describe("check my lines", () => {
-  async function lines(amount = "250") {
+  async function lines(bend: (line: any, all: any) => void = () => undefined) {
     const account = "mem:me";
-    const code = await accountCode("salt", account);
-    const row = lineOf({ id: "led-1", at: "2026-11-02T00:00:00.000Z", from: "sys:mint", to: code, token: "beans", amount: "250", key: "k" });
+    const words = { id: "led-1", at: "2026-11-02T00:00:00.000Z", source: "stay_comp", description: null };
+    const row = lineOf({ row: await rowCode("r", words), day: "2026-11-02", from: "sys:mint", to: await accountCode("m", account, 1, 1), token: "beans", amount: "250", key: "k" });
     const leaves = await leavesOf([["s", row]]);
     const header = headerText({ moon: "lunar-7", until: "2026-12-01T00:00:00.000Z", rows: 1, root: await rootOf(leaves), previous: NO_SEAL_BEFORE });
-    return { moons: [{ moon: "lunar-7", header, seal: await sealOf(header), publishedRef: "https://app.hypha.earth/x", account, codeSalt: "salt", lines: [{ salt: "s", line: row.replace('"250"', `"${amount}"`), path: (await pathsFor(leaves, [0]))[0] }] }], tokens: { beans: { name: "Beans", decimals: 2 } } };
+    const line = { salt: "s", line: row, path: (await pathsFor(leaves, [0]))[0], mine: [{ side: "to", salt: "m", n: 1, of: 1 }], rowSalt: "r", now: { ...words, token: "beans", amount: "250", sides: ["to"] }, restSame: true };
+    const all = {
+      moons: [{ moon: "lunar-7", header, seal: await sealOf(header), onHypha: { ref: "https://app.hypha.earth/x", moon: "lunar-7", chain: [] }, account, lines: [line] }],
+      without: [], older: 0, unsealed: { late: 0, since: 0 }, tokens: { beans: { name: "Beans", decimals: 2 } },
+    };
+    bend(line, all);
+    return all;
   }
+  const checked = async (answer: unknown) => {
+    serve({ "/api/hypha/books/me": { moons: 1 }, "/api/hypha/books/me/lines": answer });
+    render(<MyLinesCheck />);
+    await userEvent.click(await screen.findByRole("button", { name: "Check my lines" }));
+  };
 
   it("draws nothing for a member no seal holds a line of", async () => {
     serve({ "/api/hypha/books/me": { moons: 0 } });
@@ -96,18 +107,38 @@ describe("check my lines", () => {
   });
 
   it("works it out in the browser and shows the lines", async () => {
-    serve({ "/api/hypha/books/me": { moons: 1 }, "/api/hypha/books/me/lines": await lines() });
-    render(<MyLinesCheck />);
-    await userEvent.click(await screen.findByRole("button", { name: "Check my lines" }));
-    await screen.findByText("All 1 of your lines are in the sealed books, unchanged.");
+    await checked(await lines());
+    await screen.findByText(/Lines of yours checked: 1, in sealed moons: 1\. Each is in the sealed books, and the ledger says the same today\./);
     expect(screen.getByText(/2\.50? Beans came to you/)).toBeInTheDocument();
     expect(screen.getByText("Compare it on Hypha")).toHaveAttribute("href", "https://app.hypha.earth/x");
+    expect(screen.queryByText(/agrees with itself/)).toBeNull();
   });
 
   it("does not take the server's word for a line that was altered", async () => {
-    serve({ "/api/hypha/books/me": { moons: 1 }, "/api/hypha/books/me/lines": await lines("900") });
-    render(<MyLinesCheck />);
-    await userEvent.click(await screen.findByRole("button", { name: "Check my lines" }));
-    await screen.findByText(/1 of your 1 lines do not match the seal/);
+    await checked(await lines((l) => { l.line = l.line.replace('"250"', '"900"'); }));
+    await screen.findByText(/Something does not match/);
+    expect(screen.getByText("Lines that are not in the seal: 1")).toBeInTheDocument();
+    expect(screen.queryByText(/Each is in the sealed books/)).toBeNull();
+  });
+
+  it("never says the same about a ledger that changed since", async () => {
+    await checked(await lines((l) => { l.now.amount = "1"; }));
+    await screen.findByText("Lines the ledger says something else about today: 1");
+    expect(screen.queryByText(/Each is in the sealed books/)).toBeNull();
+    cleanup();
+    await checked(await lines((l) => { l.now = null; }));
+    await screen.findByText("Lines that are gone from the ledger: 1");
+    expect(screen.queryByText(/Each is in the sealed books/)).toBeNull();
+  });
+
+  it("says what a good answer leaves out", async () => {
+    await checked(await lines((_l, all) => { all.moons[0].onHypha = null; all.without = ["lunar-6"]; all.older = 3; all.unsealed = { late: 2, since: 4 }; }));
+    const good = await screen.findByText(/Each is in the sealed books/);
+    expect(good.className, "no green while the seal stands nowhere outside the village").not.toContain("text-open");
+    expect(screen.getByText(/No agreement on Hypha is known to carry these seals yet: lunar-7\..*agrees with itself/)).toBeInTheDocument();
+    expect(screen.getByText("Older sealed moons with lines of yours, not checked here: 3")).toBeInTheDocument();
+    expect(screen.getByText("Sealed moons with no line of yours: lunar-6")).toBeInTheDocument();
+    expect(screen.getByText(/that no seal holds: 2/)).toBeInTheDocument();
+    expect(screen.getByText(/not sealed yet: 4/)).toBeInTheDocument();
   });
 });

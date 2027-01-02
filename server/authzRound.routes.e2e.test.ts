@@ -623,8 +623,6 @@ describe.skipIf(!DB_CONFIGURED)("a hub outcome that names no Hypha space (R039)"
     // This scratch village has started its Game, so the admin door is shut and
     // the held outcome would otherwise wait forever. The village's own vote
     // lives in the governance module, so it is on here.
-    const on = await call("PUT", "/api/admin/modules/governance/lifecycle", { lifecycle: "members", examples: false });
-    expect(on.status, on.text).toBe(200);
     const made = await call("POST", "/api/game/mechanics/proposals", {
       title: "Meet by the river", rationale: "Shade in the afternoon.",
       changes: [{ key: "sessions.place_line", to: "Meet by the river" }],
@@ -632,6 +630,8 @@ describe.skipIf(!DB_CONFIGURED)("a hub outcome that names no Hypha space (R039)"
     expect(made.status, made.text).toBe(200);
     const id = String(made.json?.id);
     expect((await call("POST", `/api/game/mechanics/proposals/${id}/to-hypha`, {})).status).toBe(200);
+    const on = await call("PUT", "/api/admin/modules/governance/lifecycle", { lifecycle: "members", examples: false });
+    expect(on.status, on.text).toBe(200);
     const held = await deliver(id, { deliveryId: "r039-held-ask" });
     expect(held.json?.status, JSON.stringify(held.json)).toBe("passed_verified");
     expect((await call("POST", `/api/admin/mechanics/proposals/${id}/apply`, {})).status, "the admin door is closed after launch").toBe(409);

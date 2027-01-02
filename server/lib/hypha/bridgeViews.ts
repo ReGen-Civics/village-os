@@ -20,10 +20,14 @@ import {
 import * as repo from "../../repos/hyphaBridge";
 import { exportHyphaPersonFor } from "../../repos/hyphaPeople";
 import { exportHoldsOf, keptSlugsOf } from "../../repos/hyphaHomes";
-import { isOnlyThere } from "./homes";
+import { goesFrom, isOnlyThere, livesOnlyOnHypha } from "./homes";
 import { balanceOf, memberAccount, tokenDef } from "../ledger";
 import { bridgeMode, bridgePaused, leaveRefusal, type BridgeCtx } from "./bridge";
 import type { BridgeChain } from "./bridgePort";
+import { asideWords } from "./bridgeVerify";
+import { deliveryMode } from "./operator";
+import { allContracts, notForTheContract } from "../../repos/hyphaOperator";
+import { refusalWords } from "../refuse";
 
 const WAIT_MS = 4_000;
 const KEEP_MS = 30_000;
@@ -70,19 +74,28 @@ function blockFor(link: repo.LinkRow, at: { chainId: number | null; finalized: n
   return link.state === "linked" && at.finalized - link.scanBlock <= RECENT ? link.scanBlock : at.finalized;
 }
 
-const moveView = (m: repo.MoveRow): BridgeMoveView => ({
+const moveView = (m: repo.MoveRow, contractNext = false): BridgeMoveView => ({
   id: m.id, moveNo: m.moveNo, direction: m.direction, token: m.slug, units: m.units, state: m.state, createdAt: m.createdAt, txHash: m.txHash,
   ...(m.state === "listed" && !m.batchId ? { byContract: true } : {}),
+  ...(m.state === "held" && contractNext ? { contractNext } : {}),
 });
 
-/** One member's bridge: their wallet, their tokens in both places, their moves. */
+/**
+ * One member's bridge: their wallet, their tokens in both places, their moves.
+ * What they hold there is asked of every wallet they ever had here. One they
+ * stopped using is still theirs, and so is what is in it.
+ */
 export async function myBridge(ctx: BridgeCtx, userId: string): Promise<MyBridge> {
   const { pool, chain } = ctx;
-  const wallet = await repo.activeWallet(pool, userId);
+  const wallets = await repo.walletsOf(pool, userId);
+  const wallet = wallets.find((w) => w.active) ?? null;
   const moves = await repo.movesOfMember(pool, userId);
   const links = (await repo.allLinks(pool)).filter((l) => l.state !== "pending");
   const kept = await keptSlugsOf(pool, userId);
-  const at = links.length && wallet ? await head(chain) : { chainId: null, finalized: null };
+  const armed = deliveryMode() === "automatic" ? (await allContracts(pool)).filter((c) => c.state === "armed").map((c) => c.slug) : [];
+  const delivered = new Set(links.filter((l) => l.state === "linked" && armed.includes(l.slug)).map((l) => l.slug));
+  const forAList = await notForTheContract(pool, moves.filter((m) => m.state === "held" && delivered.has(m.slug)).map((m) => m.id));
+  const at = links.length && wallets.length ? await head(chain) : { chainId: null, finalized: null };
   const tokens = await Promise.all(
     links.flatMap((link) => {
       const def = tokenDef(link.slug);
@@ -90,11 +103,16 @@ export async function myBridge(ctx: BridgeCtx, userId: string): Promise<MyBridge
       return [(async () => {
         const open = moves.some((m) => m.slug === link.slug && (m.state === "held" || m.state === "listed"));
         const refusal = leaveRefusal(ctx, link, def);
-        const reason = refusal?.error ?? (!wallet ? "Ask a steward to link your Hypha wallet first" : open ? `You already have a move of ${def.name} on its way` : null);
+        const reason = refusal
+          ?? (!wallet ? refusalWords("hypha.noWallet", "Ask a steward to link your Hypha wallet first")
+            : open ? refusalWords("hypha.moveOpen", "You already have a move of {name} on its way. Wait for it, or cancel it first", { name: def.name }) : null);
         const block = blockFor(link, at);
-        const wei = wallet && link.contract && block !== null
-          ? await keep(chain, `${link.contract}:${wallet.address}:${block}`, () => chain.balance(link.contract!, wallet.address, block))
-          : null;
+        const inWallets = (await Promise.all(wallets.map(async (w) => {
+          const wei = link.contract && block !== null ? await keep(chain, `${link.contract}:${w.address}:${block}`, () => chain.balance(link.contract!, w.address, block)) : null;
+          return { address: w.address, linked: w.active, units: wei === null ? null : unitsOf(wei, def.decimals) };
+        }))).filter((w) => w.linked || (w.units ?? 0) > 0 || (w.units === null && moves.some((m) => m.slug === link.slug && m.state === "confirmed" && m.address === w.address)));
+        const onlyThere = isOnlyThere(link);
+        const from = goesFrom(userId);
         return {
           slug: link.slug,
           name: def.name,
@@ -102,11 +120,16 @@ export async function myBridge(ctx: BridgeCtx, userId: string): Promise<MyBridge
           balance: await balanceOf(pool, memberAccount(userId), link.slug),
           canMove: reason === null,
           reason,
-          onHypha: wei === null ? null : unitsOf(wei, def.decimals),
+          onHypha: !inWallets.length || inWallets.some((w) => w.units === null) ? null : inWallets.reduce((s, w) => s + w.units!, 0),
+          inWallets,
+          stopped: link.state === "quarantined",
           contract: link.contract,
           // While a token is stopped nobody is told to send it anywhere.
           homeAddress: link.state === "linked" ? link.bridgeAddress : null,
-          onlyThere: isOnlyThere(link),
+          byContract: delivered.has(link.slug),
+          onlyThere,
+          worksHere: onlyThere && !livesOnlyOnHypha(link.slug, userId),
+          goesFrom: from && from.getTime() > Date.now() ? from.toISOString() : null,
           keptHere: kept.has(link.slug),
         };
       })()];
@@ -118,7 +141,7 @@ export async function myBridge(ctx: BridgeCtx, userId: string): Promise<MyBridge
     moduleOn: ctx.moduleOn,
     wallet: wallet ? { address: wallet.address, proof: wallet.proof } : null,
     tokens,
-    moves: moves.map(moveView),
+    moves: moves.map((m) => moveView(m, delivered.has(m.slug) && !forAList.has(m.id))),
   };
 }
 
@@ -136,6 +159,8 @@ export async function adminBridge(ctx: BridgeCtx, nameOf: (userId: string) => Pr
   const links = await repo.allLinks(pool);
   const network = links.length ? await head(chain) : { chainId: null, finalized: null };
   const waiting = new Map((await repo.openOutRows(pool)).map((r) => [r.slug, r.units]));
+  const unclaimed = await repo.unclaimedMoves(pool);
+  const again = await repo.finishedToWatch(pool);
   const names = new Map<string, string>();
   const named = async (userId: string | null): Promise<string> => {
     if (!userId) return "";
@@ -156,7 +181,7 @@ export async function adminBridge(ctx: BridgeCtx, nameOf: (userId: string) => Pr
       slug: l.slug,
       name: def?.name ?? l.slug,
       state: l.state,
-      reason: l.reason,
+      reasons: l.reasons,
       contract: l.contract,
       spaceId: l.spaceId,
       bridgeAddress: l.bridgeAddress,
@@ -168,6 +193,8 @@ export async function adminBridge(ctx: BridgeCtx, nameOf: (userId: string) => Pr
       supply: supply === null ? null : unitsOf(supply, decimals),
       circulating: circulating === null ? null : unitsOf(circulating, decimals),
       agree: circulating === null ? null : circulating <= unitsToWei(Math.max(0, out), decimals),
+      unclaimed: unclaimed.reduce((s, m) => s + (m.slug === l.slug ? m.units : 0), 0),
+      alsoOpen: Array.from(new Set(again.flatMap((b) => (b.slug === l.slug ? b.alsoOpen ?? [] : [])))),
     };
   }));
 
@@ -194,8 +221,8 @@ export async function adminBridge(ctx: BridgeCtx, nameOf: (userId: string) => Pr
     links: linkViews,
     batches,
     wallets,
-    unclaimed: (await repo.unclaimedMoves(pool)).map((m) => ({
-      id: m.id, token: m.slug, units: m.units, wei: m.wei.toString(), address: m.address, txHash: m.txHash, note: m.note ?? "",
+    unclaimed: unclaimed.map((m) => ({
+      id: m.id, token: m.slug, units: m.units, wei: m.wei.toString(), address: m.address, txHash: m.txHash, note: asideWords(m.note),
     })),
   };
 }

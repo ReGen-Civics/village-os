@@ -86,7 +86,8 @@ export default function BooksPart() {
       <div>
         <h3 id="hypha-books" className="font-semibold text-foreground"><Trans context="Hypha books, h3">Sealed books</Trans></h3>
         <p className={`${HINT} mt-1`}>
-          <Trans context="Hypha books, what a seal is and what it proves">Each closed moon's ledger rows are closed with one code. Put the code in an agreement on Hypha, and anybody with the file can check that no row was changed since. It does not show that a row was right, or whose code is whose.</Trans>
+          <Trans context="Hypha books, what a seal is and what it proves">Each closed moon's ledger rows are closed with one code. Put the code in an agreement on Hypha, and anybody with the file can check that no row was changed since. It does not show that a row was right, or whose code is whose.</Trans>{" "}
+          <Trans context="Hypha books, what the file gives away">Each row has codes of its own and only its day. Amounts are plain, so somebody who already knows of one payment can find that row, and no other through it.</Trans>
         </p>
         {!books.on && <p className={`${HINT} mt-2`}><Trans context="Hypha books, while it is off">This is off, so no new moon is sealed. What is sealed stays here.</Trans></p>}
       </div>

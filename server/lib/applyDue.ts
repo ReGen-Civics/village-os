@@ -117,6 +117,7 @@ import { criticalityOfItems } from "../../shared/ballotSubjects";
  * those; each is one statement and the guard clauses in its WHERE.
  */
 import {
+  callOffCarried,
   claimDueRow,
   countUnfinishedBefore,
   dueBallotIds,
@@ -168,7 +169,8 @@ import {
 } from "../repos/governanceExecutorPending";
 import { voteReasonOf } from "../repos/voteReasons";
 import { lastDigestedCycleEnd } from "../repos/digestBoundaries";
-import { refusalWords } from "./refuse";
+import { waitsOnHypha } from "../repos/hyphaDecisions";
+import { refusalWords, type RefusalWords } from "./refuse";
 /*
  * The digest composer is re-exported from beside the `composeDigest` dep that
  * takes it, so a caller wiring the landing job reaches one module for the job
@@ -214,13 +216,15 @@ export interface CloseRouting {
  * stopped before `execute` could run, so it is the one ending the other three
  * hooks never hear. A subject that holds something while its vote runs (a
  * redemption's held tokens) gives it back here, or the value is stranded.
- * `closeUnlanded` below calls it, exactly once per ballot, from the two places
+ * `closeUnlanded` below calls it, exactly once per ballot, from the places
  * that decide the state:
  *
  *   "vetoed"       a steward stopped it inside its window, alone or as the
  *                  council majority (`recordVeto`, through `recordVetoOnBallot`)
  *   "written_off"  it sat passed and unlanded through `landing_expiry_cycles`
- *                  boundaries (`writeOffExpired`, through `markExpired`)
+ *                  boundaries (`writeOffExpired`, through `markExpired`), or it
+ *                  waited for Hypha and was called off, overtaken or turned down
+ *                  (`callOffWaiting` and `stopRefusedOnHypha`)
  *
  * The gate is the affected-rows count of the guarded UPDATE that moved the row,
  * so a second veto, a second tick, and a veto racing the write-off each call it
@@ -313,8 +317,13 @@ export interface LandingDeps extends VetoDeps {
 export interface HyphaWait {
   /** The vote carried. Writes the record for Hypha, and says whether the change waits for it. */
   carried(b: BallotRow): Promise<string | null>;
-  /** Does this one wait now? `named`: a proposal there carries it and can still be voted on, so its answer is to come. */
-  waiting(ballotId: string): Promise<{ why: string; named: boolean } | null>;
+  /** Does this one wait now? `named`: a proposal there carries it and its time to vote runs past `at`, so its answer is to come. */
+  waiting(ballotId: string, at?: Date): Promise<{ why: string; named: boolean } | null>;
+  /**
+   * Asked of every due row before it lands. A later decision may have changed the same thing, or the village may decide
+   * in one place again. Then the change goes back to its proposer here and now, and the answer is the reason.
+   */
+  letGo(b: BallotRow): Promise<string | null>;
 }
 
 const nowOf = (deps: VetoDeps): Date => (deps.now ? deps.now() : new Date());
@@ -583,7 +592,8 @@ export async function recordVeto(
     };
   }
   const at = nowOf(deps);
-  if (!vetoIsInTime(row.landsAt, at)) {
+  // While it waits for Hypha it has not landed, whatever its own instant was, so the door stays open.
+  if (!vetoIsInTime(row.landsAt, at) && !(await waitsOnHypha(deps.pool, b.id))) {
     return { ok: false, error: lateVetoRefusal(row.landsAt) };
   }
   /*
@@ -771,6 +781,8 @@ export async function applyDueGovernance(deps: LandingDeps, at: Date = new Date(
     // on is marked so the reopened window can be honest about it later.
     let stalled = 0;
     for (const id of dueIds) {
+      // One that waits for Hypha was not due yet. Hypha's answer gives it a window of its own.
+      if (await deps.onHypha?.waiting(id)) continue;
       if ((await markStalled(deps.pool, id)) === 1) stalled += 1;
     }
     return {
@@ -803,6 +815,11 @@ export async function applyDueGovernance(deps: LandingDeps, at: Date = new Date(
     const b = await ballotById(deps.pool, id);
     if (!b || !before) continue;
 
+    const lapsed = await deps.onHypha?.letGo(b);
+    if (lapsed) {
+      notes.push(`${b.title}: ${lapsed}`);
+      continue;
+    }
     // Hypha has not passed it yet, so its instant having come is not enough.
     const onHypha = await deps.onHypha?.waiting(id);
     if (onHypha) {
@@ -922,7 +939,7 @@ async function writeOffExpired(deps: LandingDeps, at: Date, notes: string[]): Pr
     for (let i = 0; i < cycles; i += 1) deadline = deps.nextBoundaryAfter(deadline);
     if (at.getTime() < deadline.getTime()) continue;
     // It is being voted on Hypha. One that nobody put there, or that Hypha never settled, is written off like any other.
-    if ((await deps.onHypha?.waiting(r.id))?.named) continue;
+    if ((await deps.onHypha?.waiting(r.id, at))?.named) continue;
     if ((await markExpired(deps.pool, r.id)) !== 1) continue;
     expired += 1;
     notes.push(
@@ -938,25 +955,52 @@ async function writeOffExpired(deps: LandingDeps, at: Date, notes: string[]): Pr
 }
 
 /**
- * HYPHA PASSED A CHANGE THAT WAITED, so its own instant decides again.
+ * HYPHA PASSED A CHANGE THAT WAITED, so its notice starts now.
  *
- * That instant is usually behind it. A change that may only land on a boundary
- * is given the next one, for the reason `snappedWindowEnd` states: it would
- * otherwise land in the middle of a cycle people are already playing.
+ * It may have waited for weeks, and whoever read its first window has long
+ * stopped watching. So the village gets a whole window again, the stewards are
+ * told, and it lands at the end of it, or at its own instant when that is
+ * later. A change that may only land on a boundary is given the next one, for
+ * the reason `snappedWindowEnd` states.
  */
 export async function releaseFromHypha(deps: LandingDeps, ballotId: string, at: Date = new Date()): Promise<void> {
   const [b, row] = [await ballotById(deps.pool, ballotId), await landingRow(deps.pool, ballotId)];
-  if (!b || !row?.landsAt || row.landingStatus !== "pending" || row.landsAt.getTime() > at.getTime()) return;
-  const restamped = await snappedWindowEnd(deps, b, at, 0);
-  if (restamped.getTime() <= at.getTime()) return;
-  await restampLateSettled(deps.pool, { ballotId, restamped, at, reason: "Hypha passed it after the instant it was due, so it lands at the next turn of the cycle." });
+  if (!b || !row?.landsAt || row.landingStatus !== "pending") return;
+  const restamped = await snappedWindowEnd(deps, b, at);
+  if (restamped.getTime() <= row.landsAt.getTime()) return;
+  await restampLateSettled(deps.pool, { ballotId, restamped, at, reason: "It waited for Hypha, which has passed it, so its notice is counted from now." });
   if (hasProposal(b.subjectType)) await stampProposalLanding(deps.pool, b.subjectRef, restamped);
+  await tellStewards(deps, b, restamped, "hypha");
 }
 
 /**
- * HYPHA ENDED IT WITHOUT PASSING IT, so the change never lands. The proposal
- * goes back to its proposer with its backers, the way a veto returns it. False
- * when it was no longer waiting, and then nothing was touched.
+ * A CHANGE THAT WAITS FOR HYPHA IS CALLED OFF HERE. Calling off a vote is the
+ * power of whoever decides proposals, with a reason the whole roll reads, and a
+ * decision that has not taken effect is still inside it. The proposal goes back
+ * to its proposer with its backers, so the village may ask it again the same day.
+ */
+export async function callOffWaiting(
+  deps: UnlandedDeps,
+  input: { ballotId: string; by: string; reason: string; mayDecide: boolean },
+): Promise<{ ok: true; ballot: BallotRow; votesDiscarded: number } | ({ ok: false; alreadyClosed?: undefined } & RefusalWords)> {
+  const reason = String(input.reason ?? "").trim();
+  if (!reason) return { ok: false, ...refusalWords("ballot.callingOffVoteRecordsWhy", "Calling off a vote records why, in a human sentence. The reason is required") };
+  if (!input.mayDecide) return { ok: false, ...refusalWords("hypha.callOffWhoDecides", "This one carried, so calling it off while it waits for Hypha takes somebody who decides proposals") };
+  const b = await ballotById(deps.pool, input.ballotId);
+  const note = `${reason}\n\nIt had carried here and was waiting for Hypha.`.slice(0, 4000);
+  if (!b || !(await waitsOnHypha(deps.pool, b.id)) || (await callOffCarried(deps.pool, { ballotId: b.id, by: input.by, note })) !== 1) {
+    return { ok: false, ...refusalWords("hypha.nothingWaits", "This one is no longer waiting for Hypha, so there is nothing to call off") };
+  }
+  if (hasProposal(b.subjectType)) await returnProposalToProposer(deps.pool, b.subjectRef);
+  await closeUnlanded(deps, b.id, "written_off");
+  return { ok: true, ballot: (await ballotById(deps.pool, b.id))!, votesDiscarded: 0 };
+}
+
+/**
+ * IT NEVER LANDS: Hypha's votes turned it down, a later decision changed the
+ * same thing, or the village decides in one place again. The proposal goes back
+ * to its proposer with its backers, the way a veto returns it. False when it
+ * was no longer waiting, and then nothing was touched.
  */
 export async function stopRefusedOnHypha(deps: LandingDeps, ballotId: string): Promise<boolean> {
   if ((await failRefusedOnHypha(deps.pool, ballotId)) !== 1) return false;
@@ -1152,7 +1196,7 @@ async function touchesCycleTimed(deps: LandingDeps, b: BallotRow): Promise<boole
 
 // ── Telling the stewards ────────────────────────────────────────────────────
 
-export type StewardMoment = "carry" | "halfway" | "two_hours" | "reopened" | "late_settled";
+export type StewardMoment = "carry" | "halfway" | "two_hours" | "reopened" | "late_settled" | "hypha";
 
 const MOMENT_TITLE: Readonly<Record<StewardMoment, (title: string) => string>> = {
   carry: (t) => `The village carried this, and you can stop it: ${t}`,
@@ -1160,6 +1204,7 @@ const MOMENT_TITLE: Readonly<Record<StewardMoment, (title: string) => string>> =
   two_hours: (t) => `Two hours left to stop this: ${t}`,
   reopened: (t) => `Applying is back on and your window is open again: ${t}`,
   late_settled: (t) => `This was read late, so your window starts now: ${t}`,
+  hypha: (t) => `Hypha passed this too, and your window to stop it starts now: ${t}`,
 };
 
 /**
@@ -1182,6 +1227,7 @@ const MOMENT_TITLE_LOCKED: Readonly<Record<StewardMoment, (title: string) => str
   two_hours: (t) => `Two hours until this takes effect: ${t}`,
   reopened: (t) => `Applying is back on and this is due again: ${t}`,
   late_settled: (t) => `This was read late, so its wait starts now: ${t}`,
+  hypha: (t) => `Hypha passed this too, and its wait starts now: ${t}`,
 };
 
 /**
@@ -1210,6 +1256,8 @@ export const MOMENT_TYPE: Readonly<Record<StewardMoment, string>> = {
   // act on, so it carries the carry type rather than a fourth name nothing
   // pins to immediate. `MOMENT_TITLE` is where the two read differently.
   late_settled: "veto_window_opened",
+  // The window again, after the wait for Hypha.
+  hypha: "veto_window_opened",
 };
 
 /**
@@ -1663,7 +1711,7 @@ export async function vetoWindowOn(pool: Pool, ballotId: string, now: Date = new
   if (!row.landsAt) {
     return { open: false, known: true, ...refusalWords("apply.oneTookEffectMomentCarried", "This one took effect the moment it carried, so there is no window on it.") };
   }
-  if (!vetoIsInTime(row.landsAt, now)) return { open: false, known: true, error: lateVetoRefusal(row.landsAt) };
+  if (!vetoIsInTime(row.landsAt, now) && !(await waitsOnHypha(pool, ballotId))) return { open: false, known: true, error: lateVetoRefusal(row.landsAt) };
   return { open: true, known: true };
 }
 

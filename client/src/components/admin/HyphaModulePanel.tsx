@@ -102,6 +102,7 @@ const CHOICE: Record<HyphaPart["choice"], MessageDescriptor> = {
 const STANDS: Record<Exclude<PartState, "unused">, MessageDescriptor> = {
   waiting: msg({ message: "Not ready yet", context: "Hypha setup, how a chosen part stands" }),
   ready: msg({ message: "Ready. The module is off", context: "Hypha setup, how a chosen part stands" }),
+  preview: msg({ message: "Ready. Members are not let in yet", context: "Hypha setup, how a chosen part stands" }),
   working: msg({ message: "Working", context: "Hypha setup, how a chosen part stands" }),
 };
 
@@ -113,6 +114,7 @@ const NEED: Record<PartNeed, MessageDescriptor> = {
   paused: msg({ message: "The pause to end.", context: "Hypha setup, what a part waits for" }),
   stopped: msg({ message: "Somebody to look at a token that stopped.", context: "Hypha setup, what a part waits for" }),
   key: msg({ message: "The key Hypha gives your space.", context: "Hypha setup, what a part waits for" }),
+  refused: msg({ message: "Somebody to look at a note that did not go.", context: "Hypha setup, what a part waits for" }),
   contract: msg({ message: "A delivery contract that passed every check below.", context: "Hypha setup, what a part waits for" }),
 };
 
@@ -234,13 +236,16 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved, focu
         {view && !view.moduleOn && used > 0 && (
           <p className={`${HINT} mt-1`}><Trans context="Hypha setup, while the module is off">The module is off, so no part does anything yet. What crossed before can still come home.</Trans></p>
         )}
+        {view?.moduleOn && !view.open && used > 0 && (
+          <p className={`${HINT} mt-1`}><Trans context="Hypha setup, while the module is in preview">Members are not let into the module yet, so nothing is posted, recorded or sent on. Closed moons are sealed already, if you chose that.</Trans></p>
+        )}
       </div>
 
       <ul className="space-y-2">
         {SECTIONS.map((id) => {
           const part = parts.find((p) => p.id === id) ?? null;
           const shown = open === id;
-          const state = part && partState(part, !!view?.moduleOn);
+          const state = part && partState(part, { moduleOn: !!view?.moduleOn, open: !!view?.open });
           const Part = id === "readings" ? null : PART[id];
           return (
             <li key={id} data-section={id}>

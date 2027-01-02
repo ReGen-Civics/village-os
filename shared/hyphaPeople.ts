@@ -40,7 +40,7 @@ export interface MyHypha {
 }
 
 /** How a sign-in to Hypha ended. The profile says each of these in a sentence. */
-export const CONNECT_RESULTS = ["linked", "cancelled", "expired", "no-profile", "no-wallet", "not-allowed", "silent", "not-proven", "moving", "taken", "closed"] as const;
+export const CONNECT_RESULTS = ["linked", "cancelled", "expired", "no-profile", "no-wallet", "not-allowed", "silent", "not-proven", "moving", "another", "taken", "closed"] as const;
 export type ConnectResult = (typeof CONNECT_RESULTS)[number];
 
 export interface AdminLinkRequest {

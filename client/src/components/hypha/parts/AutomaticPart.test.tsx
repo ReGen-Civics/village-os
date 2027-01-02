@@ -19,7 +19,7 @@ const token = (over: Partial<DeliveryToken> = {}): DeliveryToken => ({
   slug: "beans", name: "Beans", tokenContract: A, contract: C, armed: false, checks: good,
   limits: { cap: "500", left: "120", hours: 24, threshold: 2, stewards: [A, C, "0x" + "e".repeat(40)] }, waiting: 2, ...over,
 });
-const view = (over: Partial<AdminDelivery> = {}): AdminDelivery => ({ delivery: "people", key: { set: true, address: A }, gas: "0.02", gasLow: false, tokens: [token()], sends: [], ...over });
+const view = (over: Partial<AdminDelivery> = {}): AdminDelivery => ({ delivery: "people", key: { set: true, address: A }, gas: "0.02", gasLow: false, gasNeeded: "0.0003", tokens: [token()], sends: [], ...over });
 
 let posts: Array<{ url: string; body: any }>;
 function serve(v: AdminDelivery | null, answer: { ok: boolean; body: unknown } = { ok: true, body: { success: true } }) {
@@ -98,7 +98,8 @@ describe("automatic delivery, for stewards", () => {
     expect(await screen.findByText("At most 500 Beans in any 24 hours. 120 left now.")).toBeInTheDocument();
     expect(screen.getByText(/2 of 3 can change it/)).toBeInTheDocument();
     expect(screen.getByText("Not made. It waits for a list again")).toBeInTheDocument();
-    expect(screen.getByText(/Send it a little more/)).toBeInTheDocument();
+    expect(screen.getByText(/holds 0\.02 ether on Base and needs at least 0\.0003/)).toBeInTheDocument();
+    expect(screen.getByText(/up to the cap your stewards set, again in every period, until one of them pauses it/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Stop for this token" }));
     expect(posts[0].url).toBe("/api/admin/hypha/auto-mint/contracts/beans/disarm");
   });

@@ -192,8 +192,8 @@ describe("who the village believes on Hypha closes with the vote rules", () => {
   const VALUES: Record<string, string> = { "hypha.space_id": "42" };
   beforeEach(() => { started = false; });
 
-  it("names the space and the three contracts, each one a change the village weighs as structural", () => {
-    expect([...HYPHA_TRUST_DIALS].sort()).toEqual(["hypha.agreements_address", "hypha.proposals_address", "hypha.space_factory_address", "hypha.space_id"]);
+  it("names the space, the four contracts and the server people sign in to, each one a change the village weighs as structural", () => {
+    expect([...HYPHA_TRUST_DIALS].sort()).toEqual(["hypha.agreements_address", "hypha.oauth_client_id", "hypha.oauth_issuer", "hypha.oauth_resource", "hypha.proposals_address", "hypha.space_factory_address", "hypha.space_id", "hypha.token_factory_address"]);
     for (const k of HYPHA_TRUST_DIALS) expect(VARIABLES_BY_KEY[k]?.criticality, k).toBe("structural");
     expect(closesAtLaunch("hypha.org_url"), "the address in the links decides nothing").toBe(false);
   });

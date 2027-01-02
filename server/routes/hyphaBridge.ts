@@ -11,8 +11,7 @@
  *   POST /api/admin/hypha/bridge/links                   tie a token to its contract on Hypha
  *   POST /api/admin/hypha/bridge/links/:slug/can-move    open or close members' moves of it
  *   POST /api/admin/hypha/bridge/links/:slug/release     start a stopped token again, with a reason
- *   POST /api/admin/hypha/bridge/wallets                 record whose address is whose
- *   POST /api/admin/hypha/bridge/wallets/:userId/retire  they stop using it
+ *   POST /api/admin/hypha/bridge/wallets                 record the wallet of somebody who has none
  *   POST /api/admin/hypha/bridge/batches                 put the waiting moves on a list
  *   POST /api/admin/hypha/bridge/batches/:id/check       is the proposal on Hypha exactly this list?
  *   POST /api/admin/hypha/bridge/batches/:id/close       close a list nobody published
@@ -27,7 +26,11 @@
  * Only the doors that send more out are closed, and the engine closes those.
  *
  * WRITING NEEDS `token.mint`, the village's own minting power, through the one
- * gate. These doors decide what exists on Hypha in the village's name.
+ * gate. These doors decide what exists on Hypha in the village's name. They do
+ * not decide where a member's tokens go: a steward fills an empty place, the
+ * member is told, and from then on only the member changes it, on their profile.
+ * Nobody fills their own, or takes an arrival for themselves, while another
+ * steward could do it.
  */
 import type { Express, Request, Response } from "express";
 import { MODULES_BY_ID } from "../../shared/modules";
@@ -43,12 +46,14 @@ import {
   linkWallet,
   makeList,
   requestMove,
-  retireWallet,
   type BridgeCtx,
   type Outcome,
 } from "../lib/hypha/bridge";
+import { hyphaAddresses } from "../lib/hypha/addresses";
 import { createBridgeChain } from "../lib/hypha/bridgeChain";
 import { homeTeller, sendOnWhatLivesThere } from "../lib/hypha/homeMoves";
+import { everybodyWhoMay, type StewardDeps } from "../lib/hypha/stewards";
+import { walletTeller } from "../lib/hypha/people";
 import { acceptWhatWasSeen } from "../lib/hypha/watch";
 import type { BridgeChain } from "../lib/hypha/bridgePort";
 import { assignUnclaimed, releaseToken, runBridge, type RunReport } from "../lib/hypha/bridgeVerify";
@@ -58,9 +63,8 @@ import { tokenDef } from "../lib/ledger";
 import { isTombstone } from "../lib/oauthAccounts";
 import { refuse, refuseWith } from "../lib/refuse";
 import { registerJob } from "../lib/scheduler";
-import { stringVar } from "../lib/variables";
 
-type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "isAdmin" | "mayStillSee" | "members" | "notify" | "notifyAdmins" | "overLimit"> & {
+type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "isAdmin" | "mayStillSee" | "members" | "notify" | "notifyAdmins" | "overLimit"> & StewardDeps & {
   /** A test hands in a chain of its own. The server reads Base. */
   chain?: BridgeChain;
 };
@@ -76,9 +80,10 @@ const moduleOnFor = (user: { role?: string } | null): boolean => {
 
 export function register(app: Express, deps: Deps): void {
   const { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins, overLimit } = deps;
-  const chain = deps.chain ?? createBridgeChain(() => ({ proposals: stringVar("hypha.proposals_address"), spaceFactory: stringVar("hypha.space_factory_address") }));
-  const ctxFor = (user: { role?: string } | null): BridgeCtx => ({ pool: getPool(), chain, moduleOn: moduleOnFor(user) });
+  const chain = deps.chain ?? createBridgeChain(hyphaAddresses);
+  const ctxFor = (user: { role?: string } | null): BridgeCtx => ({ pool: getPool(), chain, moduleOn: moduleOnFor(user), stewards: () => everybodyWhoMay(deps, "token.mint") });
   const tell = homeTeller(notify);
+  const tellWallet = walletTeller(notify);
   const slugOf = (raw: unknown) => String(raw ?? "").trim().toLowerCase();
 
   // A move between the two places holds the module open. What has arrived on Hypha does not: it can always come home.
@@ -178,14 +183,8 @@ export function register(app: Express, deps: Deps): void {
     const member = userId ? await members.byId(userId) : null;
     if (!member || isTombstone({ email: String(member.email ?? "") })) return refuse(res, 404, "common.noSuchMember", "no such member");
     const out = await linkWallet(who.ctx, { userId, address: req.body?.address, confirmAddress: req.body?.confirmAddress, by: who.id });
-    await answer(res, out, () => note(who.id, "wallet-linked", userId, "user"));
-  });
-
-  app.post("/api/admin/hypha/bridge/wallets/:userId/retire", async (req, res) => {
-    const who = await steward(req, res);
-    if (!who) return;
-    const userId = String(req.params.userId);
-    await answer(res, await retireWallet(who.ctx, userId), () => note(who.id, "wallet-retired", userId, "user"));
+    if (out.ok && out.changed) await tellWallet(userId);
+    await answer(res, out, () => note(who.id, out.ok && out.alone ? "wallet-linked:alone" : "wallet-linked", userId, "user"));
   });
 
   app.post("/api/admin/hypha/bridge/batches", async (req, res) => {
@@ -218,6 +217,7 @@ export function register(app: Express, deps: Deps): void {
     const report = await runBridge(who.ctx);
     await sendOnWhatLivesThere({ pool: getPool(), tell });
     await tellStopped(report);
+    await tellAgain(report);
     res.json({ success: true, tokens: report.tokens });
   });
 
@@ -227,8 +227,8 @@ export function register(app: Express, deps: Deps): void {
     const userId = String(req.body?.userId ?? "").trim();
     const member = userId ? await members.byId(userId) : null;
     if (userId && (!member || isTombstone({ email: String(member.email ?? "") }))) return refuse(res, 404, "common.noSuchMember", "no such member");
-    const out = await assignUnclaimed(who.ctx, { id: String(req.params.id), userId, reason: req.body?.reason });
-    await answer(res, out, () => note(who.id, `arrival-assigned:${String(req.params.id)}`, userId, "user"));
+    const out = await assignUnclaimed(who.ctx, { id: String(req.params.id), userId, reason: req.body?.reason, by: who.id });
+    await answer(res, out, () => note(who.id, `arrival-assigned${out.ok && out.alone ? "-alone" : ""}:${String(req.params.id)}`, userId, "user"));
   });
 
   // ── The reader ───────────────────────────────────────────────────────────
@@ -242,6 +242,14 @@ export function register(app: Express, deps: Deps): void {
     }
   }
 
+  /** A second proposal for a finished list is told to every admin once, and stays on the token until it is gone. */
+  async function tellAgain(report: RunReport): Promise<void> {
+    for (const { slug, proposalId } of report.again) {
+      const name = tokenDef(slug)?.name ?? slug;
+      await notifyAdmins("payments_alert", `Proposal ${proposalId} on Hypha would make ${name} a second time. Withdraw it, or vote no`, `hypha-bridge:${slug}:again:${proposalId}`, "/modules/hypha", undefined, { words: { key: "alert.hyphaMadeAgain", params: { id: proposalId, name } } });
+    }
+  }
+
   /*
    * It finishes what people decided and decides nothing: a member pressed Move, a
    * steward made the list, the stewards voted on Hypha, a member sent tokens home.
@@ -252,6 +260,7 @@ export function register(app: Express, deps: Deps): void {
     // After the reading, so what just came home is kept here and not sent out again.
     const sentOn = await sendOnWhatLivesThere({ pool: getPool(), tell });
     await tellStopped(report);
+    await tellAgain(report);
     const moved = report.tokens.reduce((n, t) => (t.outcome.result === "read" ? n + t.outcome.arrived + t.outcome.home : n), 0);
     const silent = report.tokens.filter((t) => t.outcome.result === "unknown").length;
     if (!moved && !silent && !sentOn && !report.stopped.length) return undefined;

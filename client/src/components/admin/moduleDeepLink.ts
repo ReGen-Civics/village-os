@@ -15,7 +15,7 @@
  *
  * It lives in its own file because the reading is testable on its own.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /** The dial a fragment names (`#setting-calendar.hemisphere`), or null. */
 export function readSettingFragment(hash: string): string | null {
@@ -59,12 +59,29 @@ export function useModuleDeepLink(loaded: boolean): ModuleDeepLink {
   const [settingsOpen, setSettingsOpen] = useState<boolean>(!!initial);
   const [focusKey, setFocusKey] = useState<string | null>(initial);
 
+  // Settings that were open already land on the dial before this runs, and scrolling to their top would undo it.
+  const landed = useRef(false);
   useEffect(() => {
-    if (!loaded || !settingsOpen || !focusKey) return;
+    const done = landed.current;
+    landed.current = false;
+    if (!loaded || !settingsOpen || !focusKey || done) return;
     document.getElementById("module-settings")?.scrollIntoView?.({ block: "start" });
   }, [loaded, settingsOpen, focusKey]);
 
+  // The same address pressed on the page itself (the library page's "Set it up") loads nothing, so it is heard here.
+  useEffect(() => {
+    const heard = () => {
+      const key = readSettingFragment(window.location.hash);
+      if (!key) return;
+      setSettingsOpen(true);
+      setFocusKey(key);
+    };
+    window.addEventListener("hashchange", heard);
+    return () => window.removeEventListener("hashchange", heard);
+  }, []);
+
   const clearFocusKey = useCallback(() => {
+    landed.current = true;
     setFocusKey(null);
     forgetSettingFragment();
   }, []);

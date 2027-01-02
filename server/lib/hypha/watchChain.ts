@@ -12,7 +12,8 @@
  * One of these not being found proves nothing, which is why the verifier still
  * matches every single mint to a line.
  */
-import { createSpaceChain, askChain, chainAddress, settledBlock, type SpaceChain } from "./spaceChain";
+import { createSpaceChain, askChain, chainAddress, settledBlock, type SpaceAddresses, type SpaceChain } from "./spaceChain";
+import { readTokenKind, refusedByContract, type TokenKind } from "./tokenKind";
 
 const bool = [{ name: "", type: "bool" }] as const;
 const address = [{ name: "", type: "address" }] as const;
@@ -41,7 +42,7 @@ const LOG_STEP = 500;
 /** Steps in one look: more than two days of Base. A longer gap is read over several looks. */
 const MAX_STEPS = 200;
 
-export interface TokenWatchFacts {
+export interface TokenWatchFacts extends TokenKind {
   transferable: boolean;
   sendList: boolean;
   archived: boolean;
@@ -62,10 +63,10 @@ export interface WatchChain extends SpaceChain {
   token(contract: string, ask: { fromBlock: number; people: readonly string[] }): Promise<TokenWatchFacts | null>;
 }
 
-/** The contract itself said no, which is an answer. A node that failed is not one. */
-const refusedByContract = (e: any): boolean => ["ContractFunctionRevertedError", "ContractFunctionZeroDataError"].includes(String(e?.cause?.name ?? ""));
+/** Read at each use, so a changed setting needs no restart. */
+export type WatchAddresses = SpaceAddresses & { tokenFactory: string };
 
-export function createWatchChain(addresses: Parameters<typeof createSpaceChain>[0]): WatchChain {
+export function createWatchChain(addresses: () => WatchAddresses | Promise<WatchAddresses>): WatchChain {
   return {
     ...createSpaceChain(addresses),
 
@@ -76,7 +77,9 @@ export function createWatchChain(addresses: Parameters<typeof createSpaceChain>[
         // An older answer than the last one would read a change as undone, or as made again.
         if (Number(blockNumber) < fromBlock - 1) throw new Error("the node is behind the last look");
         const on = { address: at, abi: TOKEN_WATCH_ABI, blockNumber } as const;
-        const [transferable, sendList, archived, autoMinting, executor, owner, slot] = await Promise.all([
+        const factory = chainAddress((await addresses()).tokenFactory, "hypha.token_factory_address");
+        const [kind, transferable, sendList, archived, autoMinting, executor, owner, slot] = await Promise.all([
+          readTokenKind(client, at, factory, blockNumber),
           client.readContract({ ...on, functionName: "transferable" }),
           client.readContract({ ...on, functionName: "useTransferWhitelist" }),
           client.readContract({ ...on, functionName: "archived" }),
@@ -112,6 +115,7 @@ export function createWatchChain(addresses: Parameters<typeof createSpaceChain>[
         }
         const code = slot && !/^0x0*$/.test(slot) ? `0x${slot.slice(-40).toLowerCase()}` : "";
         return {
+          ...kind,
           transferable, sendList, archived, autoMinting, executor: executor.toLowerCase(), owner: owner.toLowerCase(), code,
           minters: minters.sort(), announced: Array.from(announced).sort(), toBlock: reached,
         };

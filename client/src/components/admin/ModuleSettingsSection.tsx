@@ -246,7 +246,8 @@ export default function ModuleSettingsSection({
       // effect and took the focus below it with it. A page that scrolls but
       // never focuses is precisely the half-kept promise this exists to fix,
       // and only a test environment would have shown it.
-      el.scrollIntoView?.({ block: "center" });
+      // A target taller than the window is met at its top: its middle would hide the heading that says what it is.
+      el.scrollIntoView?.({ block: el.offsetHeight > window.innerHeight ? "start" : "center" });
       const control = el.querySelector<HTMLElement>("input, select, textarea, button, a") ?? el;
       control.focus({ preventScroll: true });
     } else {
@@ -419,7 +420,7 @@ export default function ModuleSettingsSection({
           {moduleId === "hypha" && (
             // The landing target for a `config` readiness address. First on the page, because it is
             // where the module is set up: what follows it is addresses a village seldom changes.
-            <div className="mb-6" id={`module-config-${moduleId}`}>
+            <div className="mb-6 scroll-mt-40" id={`module-config-${moduleId}`}>
               <HyphaModulePanel password={password} vars={dials ?? []} onVariableSaved={load} focusKey={focusKey} />
               <h5 className="mt-6 text-sm font-semibold text-foreground"><Trans context="ModuleSettingsSection, over the settings Hypha's own screen does not hold">Everything else this module reads</Trans></h5>
             </div>

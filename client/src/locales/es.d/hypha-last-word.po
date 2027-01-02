@@ -1,0 +1,106 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the village keeps the last word beside Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable governance.default_method, description"
+msgid "The method a village-wide ballot uses when nothing more specific applies. Your own dials use the unity and quorum settings above. Majority means more than half of the votes cast carries it. Consensus means everyone who takes a side agrees. Consent means a decision passes when nobody sustains a reasoned objection. Hypha hands the vote on the Game's rules to your space there: its own members decide, by its own unity and quorum, and no steward here can stop what passes. Constitutional changes are still voted here. Moving to Hypha takes the constitutional bar."
+msgstr "El método que usa una votación de toda la aldea cuando no aplica nada más específico. Sus propios diales usan los ajustes de unidad y quórum de arriba. Mayoría significa que más de la mitad de los votos emitidos la aprueba. Consenso significa que todas las personas que toman partido están de acuerdo. Consentimiento significa que una decisión se aprueba cuando nadie sostiene una objeción razonada. Hypha entrega el voto sobre las reglas del Juego a su espacio de allá: deciden los miembros de ese espacio, con su propia unidad y su propio quórum, y ningún custodio de aquí puede detener lo que se aprueba. Los cambios constitucionales se siguen votando aquí. Pasar a Hypha pide la vara constitucional."
+
+# needs-native-review: the village keeps the last word beside Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable governance.default_method, choice hypha, hint"
+msgid "Your Hypha space votes on most changes to the rules. Constitutional ones stay here."
+msgstr "Su espacio de Hypha vota la mayoría de los cambios a las reglas. Los constitucionales se quedan aquí."
+
+# needs-native-review: the village keeps the last word beside Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, what a choice means"
+msgid "Your space on Hypha votes on most changes to the rules, and they come back here."
+msgstr "Su espacio en Hypha vota la mayoría de los cambios a las reglas, y vuelven aquí."
+
+# needs-native-review: the village keeps the last word beside Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, what a village gives up when its rules are voted on Hypha"
+msgid "What the village gives up with Hypha: the members of your space there decide, by that space's own unity and quorum. Members who are not in the space have no vote on those changes, and no steward here can stop what passes."
+msgstr "Lo que la aldea cede con Hypha: deciden los miembros de su espacio de allá, con la unidad y el quórum de ese espacio. Los miembros que no están en el espacio no votan esos cambios, y ningún custodio de aquí puede detener lo que se aprueba."
+
+# needs-native-review: the village keeps the last word beside Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, what stays here when rules are voted on Hypha"
+msgid "Constitutional changes are still voted here. Once the Game has started, moving to Hypha takes the village's own vote at the constitutional bar, and coming back takes less."
+msgstr "Los cambios constitucionales se siguen votando aquí. Cuando el Juego ya empezó, pasar a Hypha pide el voto de la propia aldea con la vara constitucional, y volver pide menos."
+
+# needs-native-review: the village keeps the last word beside Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, how to put a record on Hypha"
+msgid "Copy the title and the words into a new Collective Agreement on Hypha, and publish it. Change nothing. Anybody can read it there: the proposer's reason is in it, and no member is named."
+msgstr "Copie el título y las palabras en un nuevo Acuerdo Colectivo en Hypha y publíquelo. No cambie nada. Allá cualquiera puede leerlo: lleva la razón de quien lo propuso, y no nombra a ningún miembro."
+
+# needs-native-review: the village keeps the last word beside Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, when the choice counts"
+msgid "It counts for votes that close from now on. While a change waits, a steward may stop it and whoever decides proposals may call it off, on the decision's own page."
+msgstr "Cuenta para las votaciones que cierren de ahora en adelante. Mientras un cambio espera, un custodio puede detenerlo y quien decide las propuestas puede cancelarlo, en la página de la decisión."
+
+# needs-native-review: the village keeps the last word beside Hypha, 2 Jan 2027
+#: client/src/pages/Decision.tsx
+msgctxt "Decision, calling off a decision that carried and waits for Hypha"
+msgid "This carried, and it takes effect only after Hypha passes it too. Until then it can be called off by somebody who decides proposals. The reason goes to everybody on the roll, and the proposal goes back to its proposer with its backers."
+msgstr "Esto se aprobó, y entra en vigor solo después de que Hypha también lo apruebe. Hasta entonces puede cancelarlo alguien que decide las propuestas. La razón llega a todas las personas del padrón, y la propuesta vuelve a quien la propuso con su respaldo."
+
+# needs-native-review: the village keeps the last word beside Hypha, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Hypha passed this, and the village votes on it here: {title}"
+msgstr "Hypha aprobó esto, y la aldea lo vota aquí: {title}"
+
+# needs-native-review: the village keeps the last word beside Hypha, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Hypha closed this with no answer, so it can be put there again: {title}"
+msgstr "Hypha cerró esto sin respuesta, así que puede ponerse allá otra vez: {title}"
+
+# needs-native-review: the village keeps the last word beside Hypha, 2 Jan 2027
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "This no longer waits for Hypha, and it is yours again: {title}"
+msgstr "Esto ya no espera a Hypha, y vuelve a ser suyo: {title}"
+
+# needs-native-review: the village keeps the last word beside Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "This village decides its rules on Hypha, so take this there. A constitutional change, and a proposal to decide here again with no other change in it, are voted here"
+msgstr "Esta aldea decide sus reglas en Hypha, así que lleve esto allá. Un cambio constitucional, y una propuesta para volver a decidir aquí sin ningún otro cambio en ella, se votan aquí"
+
+# needs-native-review: the village keeps the last word beside Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "This one carried, so calling it off while it waits for Hypha takes somebody who decides proposals"
+msgstr "Esto se aprobó, así que para cancelarlo mientras espera a Hypha hace falta alguien que decide las propuestas"
+
+# needs-native-review: the village keeps the last word beside Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "This one is no longer waiting for Hypha, so there is nothing to call off"
+msgstr "Esto ya no espera a Hypha, así que no hay nada que cancelar"
+
+# needs-native-review: the village keeps the last word beside Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "This village votes on its rules here, so open the vote here. What carries here may then be recorded on Hypha"
+msgstr "Esta aldea vota sus reglas aquí, así que abra la votación aquí. Lo que se apruebe aquí puede registrarse después en Hypha"
+
+# needs-native-review: the village keeps the last word beside Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "A constitutional change is always voted here, even in a village that decides the rest on Hypha"
+msgstr "Un cambio constitucional siempre se vota aquí, incluso en una aldea que decide el resto en Hypha"
+
+# needs-native-review: the village keeps the last word beside Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "A steward stopped this one, so the village votes here on whether it comes back"
+msgstr "Un custodio detuvo esto, así que la aldea vota aquí si vuelve"

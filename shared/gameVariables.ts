@@ -2065,7 +2065,7 @@ export const VARIABLES: VariableDef[] = [
     label: "How village-wide ballots decide",
     criticality: "structural",
     description:
-      "The method a village-wide ballot uses when nothing more specific applies. Your own dials use the unity and quorum settings above. Majority means more than half of the votes cast carries it. Consensus means everyone who takes a side agrees. Consent means a decision passes when nobody sustains a reasoned objection. Hypha keeps the shipped loop: proposals go to your Hypha space for the binding vote.",
+      "The method a village-wide ballot uses when nothing more specific applies. Your own dials use the unity and quorum settings above. Majority means more than half of the votes cast carries it. Consensus means everyone who takes a side agrees. Consent means a decision passes when nobody sustains a reasoned objection. Hypha hands the vote on the Game's rules to your space there: its own members decide, by its own unity and quorum, and no steward here can stop what passes. Constitutional changes are still voted here. Moving to Hypha takes the constitutional bar.",
     type: "choice",
     default: "custom",
     choices: [
@@ -2073,7 +2073,7 @@ export const VARIABLES: VariableDef[] = [
       { value: "majority", label: "Majority", hint: "More than half of the votes cast carries it." },
       { value: "consensus", label: "Consensus", hint: "Everyone who takes a side agrees." },
       { value: "consent", label: "Consent", hint: "Passes when no reasoned objection stands." },
-      { value: "hypha", label: "Decide on Hypha", hint: "The shipped loop: the binding vote happens in your Hypha space." },
+      { value: "hypha", label: "Decide on Hypha", hint: "Your Hypha space votes on most changes to the rules. Constitutional ones stay here." },
     ],
   },
   // -- Governance: what each tier of change costs (Q11, 2026-09-02) ---------
@@ -2511,6 +2511,7 @@ export const VARIABLES: VariableDef[] = [
   },
   {
     key: "hypha.oauth_issuer",
+    criticality: "structural",
     category: "Hypha",
     label: "Connect with Hypha: login server",
     description:
@@ -2521,6 +2522,7 @@ export const VARIABLES: VariableDef[] = [
   },
   {
     key: "hypha.oauth_client_id",
+    criticality: "structural",
     category: "Hypha",
     label: "Connect with Hypha: client id",
     description:
@@ -2531,6 +2533,7 @@ export const VARIABLES: VariableDef[] = [
   },
   {
     key: "hypha.oauth_resource",
+    criticality: "structural",
     category: "Hypha",
     label: "Connect with Hypha: resource",
     description:
@@ -2602,6 +2605,17 @@ export const VARIABLES: VariableDef[] = [
       "The contract the village asks for a space's own treasury address, where tokens come home to. The default is Hypha's own on Base. Change it only to test on another chain.",
     type: "text",
     default: "0xc8B8454D2F9192FeCAbc2C6F5d88F6434A2a9cd9",
+    ring: "founder",
+  },
+  {
+    key: "hypha.token_factory_address",
+    criticality: "structural",
+    category: "Hypha",
+    label: "Hypha's token contract",
+    description:
+      "The contract that makes Hypha's ordinary tokens. The village asks it whether it made a token before that token is linked, because Hypha's other kinds cannot come home. The default is Hypha's own on Base. Change it only to test on another chain.",
+    type: "text",
+    default: "0x95A33EC94de2189893884DaD63eAa19f7390144a",
     ring: "founder",
   },
   {

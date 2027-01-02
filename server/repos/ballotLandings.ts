@@ -635,3 +635,16 @@ export async function failRefusedOnHypha(pool: Pool, ballotId: string): Promise<
   );
   return Number(res.affectedRows);
 }
+
+/**
+ * A change that was waiting for Hypha is called off here. It reads as withdrawn, like a vote called off while it ran,
+ * and it can never land. Zero means it was no longer waiting to land.
+ */
+export async function callOffCarried(pool: Pool, input: { ballotId: string; by: string; note: string }): Promise<number> {
+  const [res] = await pool.query<ResultSetHeader>(
+    "UPDATE ballots SET status = 'withdrawn', landing_status = 'not_applicable', outcome_note = ?, closed_by = ? " +
+      "WHERE id = ? AND status = 'passed' AND vetoed_at IS NULL AND landing_status IN ('pending','stalled')",
+    [input.note, input.by, input.ballotId],
+  );
+  return Number(res.affectedRows);
+}

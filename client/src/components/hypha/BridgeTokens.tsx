@@ -6,7 +6,7 @@ import { cleanAddress } from "@shared/hyphaBridge";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { formatTokenAmount } from "@/lib/tokenAmount";
 import MicInput from "@/components/form/MicInput";
-import { BTN_PRIMARY, BTN_SECONDARY, CHIP_SOFT, FIELD, HINT, LABEL, TILE } from "@/components/journey/look";
+import { BTN_PRIMARY, BTN_SECONDARY, CHIP_SOFT, FIELD, HINT, LABEL, LINK, TILE } from "@/components/journey/look";
 import HandToClaude from "./HandToClaude";
 import type { BridgeVillageToken, Press } from "./HyphaBridgePanel";
 
@@ -167,7 +167,10 @@ function Linked({ link, decimals, password, press, busy }: Shared & { link: Admi
     ? t({ message: "No answer", context: "Hypha bridge, a figure the chain did not give" })
     : formatTokenAmount(n, decimals));
   const settled = link.out - link.inFlight;
-  const gone = link.circulating !== null && link.agree === true && decimals !== null && settled > link.circulating ? formatTokenAmount(settled - link.circulating, decimals) : null;
+  // What came home and waits for a steward is at the treasury there and still counted as left here. It is not gone, and it is somebody's.
+  const waits = link.unclaimed > 0 && decimals !== null ? formatTokenAmount(link.unclaimed, decimals) : null;
+  const less = link.circulating !== null && link.agree === true ? settled - link.unclaimed - link.circulating : 0;
+  const gone = less > 0 && decimals !== null ? formatTokenAmount(less, decimals) : null;
 
   return (
     <div className="mt-3 space-y-3">
@@ -185,6 +188,17 @@ function Linked({ link, decimals, password, press, busy }: Shared & { link: Admi
           <dd className="font-bold text-foreground">{show(link.circulating)}</dd>
         </div>
       </dl>
+      {waits && (
+        <p role="note" className="rounded-lg border border-notice/60 px-4 py-3 text-sm text-foreground">
+          {t({ message: `${waits} ${name} came home and waits for you to say whose it is.`, context: "Hypha bridge, an arrival nobody claimed, under its token" })}{" "}
+          <a href="#bridge-unclaimed" className={LINK}><Trans context="Hypha bridge, link to the arrivals that wait for a steward">Say whose it is</Trans></a>
+        </p>
+      )}
+      {link.alsoOpen.map((id) => (
+        <p key={id} role="note" className="rounded-lg border border-destructive/60 bg-destructive/10 px-4 py-3 text-sm text-foreground">
+          {t({ message: `Proposal ${id} on Hypha would make a finished list's tokens a second time. Withdraw it there, or vote no.`, context: "Hypha bridge, a second proposal for a finished list" })}
+        </p>
+      ))}
       {gone && (
         <p className={HINT}>{t({ message: `Held there is ${gone} less than what arrived: on its way home, or destroyed by whoever held it. Nothing to fix.`, context: "Hypha bridge, when fewer are held on Hypha than arrived" })}</p>
       )}
@@ -225,7 +239,9 @@ function Release({ link, password, press, busy }: Shared & { link: AdminBridgeLi
   return (
     <div className="mt-3 space-y-3 rounded-lg border border-destructive/60 bg-destructive/10 px-4 py-3">
       <p className="text-sm font-semibold text-destructive"><Trans context="Hypha bridge, heading on a stopped token">Both directions are stopped for this token</Trans></p>
-      <p className="text-sm text-foreground">{link.reason || t({ message: "No reason was written down.", context: "Hypha bridge, a stopped token with no reason" })}</p>
+      {link.reasons.length > 0
+        ? link.reasons.map((r) => <p key={r.error} className="text-sm [overflow-wrap:anywhere] text-foreground">{r.error}</p>)
+        : <p className="text-sm text-foreground">{t({ message: "No reason was written down.", context: "Hypha bridge, a stopped token with no reason" })}</p>}
       <div>
         <label htmlFor={field} className={LABEL}><Trans context="Hypha bridge, label of the reason box when starting a stopped token again">What did you find, and why is it safe to start again?</Trans></label>
         <MicInput id={field} value={reason} onChange={(e) => setReason(e.target.value)} className={`${FIELD} mt-1`} />

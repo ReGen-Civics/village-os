@@ -35,6 +35,7 @@ const ENDED: Record<ConnectResult, MessageDescriptor> = {
   silent: msg({ message: "Hypha did not answer, so nothing was linked. Try again in a few minutes.", context: "Hypha account, after a sign-in to Hypha" }),
   "not-proven": msg({ message: "Hypha's answer did not check out, so nothing was linked. Tell a steward if it happens again.", context: "Hypha account, after a sign-in to Hypha" }),
   moving: msg({ message: "You have a move on its way to the wallet you have now. Wait for it, or cancel it, then connect again.", context: "Hypha account, after a sign-in to Hypha" }),
+  another: msg({ message: "Hypha named another wallet than the one linked here, so nothing changed. If that wallet is yours too, unlink this one first, then connect again.", context: "Hypha account, after a sign-in to Hypha" }),
   taken: msg({ message: "That Hypha account or its wallet belongs to another member here. Ask a steward to look at it with you.", context: "Hypha account, after a sign-in to Hypha" }),
   closed: msg({ message: "Linking a Hypha account is closed in this village just now.", context: "Hypha account, after a sign-in to Hypha" }),
 };
@@ -180,7 +181,8 @@ export default function HyphaProfileCard() {
               {!slugOk && <p className="mt-1 text-sm text-destructive"><Trans context="Hypha account, when a profile link is not one">That is not a Hypha profile link.</Trans></p>}
             </div>
             <p role="note" className="rounded-lg border border-border px-4 py-3 text-sm text-foreground">
-              <Trans context="Hypha account, the notice before asking">Hypha is public. Anybody can see what a wallet holds and every move in and out of it, for good. Here, the stewards see that this wallet is yours, and no other member is told.</Trans>
+              <Trans context="Hypha account, the notice before asking">Hypha is public. Anybody can see what a wallet holds and every move in and out of it, for good. Here, the stewards see that this wallet is yours, and no other member is told.</Trans>{" "}
+              <Trans context="Hypha account, the notice before asking: what stays after leaving">If you leave the village, this address is deleted here. The village's ledger keeps its own lines, and somebody who holds them could still follow your past moves to the public ones on Hypha.</Trans>
             </p>
             <div className="flex flex-wrap gap-2">
               <button type="submit" disabled={!clean || !slugOk || !!busy} className={BTN_PRIMARY}><Trans context="Hypha account, button that asks">Ask a steward to link it</Trans></button>

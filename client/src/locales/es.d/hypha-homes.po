@@ -4,12 +4,6 @@ msgstr ""
 "Language: es\n"
 
 # needs-native-review: where a token lives, 2 Jan 2027
-#: client/src/components/hypha/HyphaBridgeCard.tsx
-msgctxt "Hypha bridge, a balance with no wallet to go to"
-msgid "What you hold here is waiting for your Hypha account. It is yours, and it goes there once your wallet is linked. Balances there are public, for good."
-msgstr "Lo que tiene aquí espera su cuenta de Hypha. Es suyo, y va para allá cuando su billetera esté vinculada. Los saldos allá son públicos, para siempre."
-
-# needs-native-review: where a token lives, 2 Jan 2027
 #: client/src/lib/serverWords/families/hypha.ts
 msgctxt "server message: hypha"
 msgid "{name} lives on Hypha in this village. Send or spend it there, from your own wallet"
@@ -282,8 +276,8 @@ msgstr "La aldea"
 # needs-native-review: where a token lives, 2 Jan 2027
 #: client/src/components/hypha/parts/TokensPart.tsx
 msgctxt "Hypha tokens, what a home means"
-msgid "It is given here and used on Hypha. What a member receives goes on to their own wallet there, and nobody sends or spends it here."
-msgstr "Se entrega aquí y se usa en Hypha. Lo que recibe un miembro sigue a su propia billetera allá, y nadie lo envía ni lo gasta aquí."
+msgid "It is given here and used on Hypha. What a member receives goes on to their own wallet there, and they no longer send or spend it here. A member with no wallet there goes on using it here."
+msgstr "Se entrega aquí y se usa en Hypha. Lo que recibe un miembro sigue a su propia billetera allá, y ya no lo envía ni lo gasta aquí. Un miembro sin billetera allá lo sigue usando aquí."
 
 # needs-native-review: where a token lives, 2 Jan 2027
 #: client/src/components/hypha/parts/TokensPart.tsx

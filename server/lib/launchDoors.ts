@@ -69,7 +69,7 @@ export const ISSUANCE_DIALS_CLOSED_AT_LAUNCH: readonly string[] = ["ledger.admin
 
 /**
  * WHO THE VILLAGE BELIEVES ON HYPHA (2 Jan 2027). The space's number says whose vote there confirms a decision here,
- * and the three contracts are what the village asks for an answer: whether an agreement passed, where tokens come
+ * and the four contracts are what the village asks for an answer: whether an agreement passed, where tokens come
  * home to, what a mint is. Whoever moves one of them can point the village at a space or a contract of their own and
  * have it say anything. Before the Game starts the founder fills them in; after, they move by the village's vote.
  *
@@ -80,7 +80,12 @@ export const HYPHA_TRUST_DIALS: readonly string[] = [
   "hypha.space_id",
   "hypha.proposals_address",
   "hypha.space_factory_address",
+  "hypha.token_factory_address",
   "hypha.agreements_address",
+  // The server a member signs in to says whose wallet is whose, so what it is, and what it is asked, moves the same way.
+  "hypha.oauth_issuer",
+  "hypha.oauth_client_id",
+  "hypha.oauth_resource",
 ];
 
 /** Whether this dial decides how a vote passes, who counts, or who may bring one. */
@@ -108,7 +113,7 @@ export const ISSUANCE_DIAL_CLOSED_AT_LAUNCH =
   "The issuance cap changes only by the village's vote now. Raise it as a proposal.";
 
 export const HYPHA_TRUST_DIAL_CLOSED_AT_LAUNCH =
-  "The village started its Game, so which space on Hypha it listens to is the village's to decide. " +
+  "The village started its Game, so which space on Hypha it listens to, and who it believes there, is the village's to decide. " +
   "This changes only by the village's vote now. Raise it as a proposal.";
 
 /** The refusal the dial write gives for a closed dial, in the words that fit it. */

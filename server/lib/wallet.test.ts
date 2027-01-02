@@ -149,15 +149,17 @@ describe("the member wallet's decisions", () => {
   });
 
   it("says why a claim cannot be made, and gives no date while the bridge is unbuilt", () => {
-    const r = ready("earned-equity", { balance: 4, says: "4 gathered, and ready. The connection to Hypha is still being finished.", nextOpens: "2026-12-21T06:00:00.000Z", windowOpen: false });
+    const r = ready("earned-equity", { balance: 4, says: "4 gathered. It cannot go to Hypha yet.", nextOpens: "2026-12-21T06:00:00.000Z", windowOpen: false });
     const { rows } = assembleWallet(inputs({ readiness: { "earned-equity": r, "village-voice": ready("village-voice") } }));
     const eq = row(rows, "earned-equity");
     expect(eq.claim).toMatchObject({
       claimable: false,
-      says: "4 gathered, and ready. The connection to Hypha is still being finished.",
-      opens: "Claims open once the connection to Hypha is finished. No date is set yet.",
+      says: "4 gathered. It cannot go to Hypha yet.",
+      opens: "The bridge to Hypha carries credit tokens only. This one needs its own vote there, and nothing here can open that vote yet. What you gathered stays yours.",
     });
     expect(eq.claim?.opens).not.toContain("2026-12-21");
+    // A bridge that carries credits works beside these two, so the words say why it does not carry them.
+    expect(eq.claim?.opens).toContain("credit tokens only");
   });
 
   it("names the next Claims Week once nothing but the calendar is in the way", () => {

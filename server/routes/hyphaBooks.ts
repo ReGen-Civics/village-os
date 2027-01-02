@@ -70,15 +70,15 @@ export function register(app: Express, deps: Deps): void {
     if (await overLimit(`hypha-books:${user.id}`, 30, HOUR)) {
       return refuse(res, 429, "hypha.manyBookChecks", "You have checked your lines many times this hour. Try again later");
     }
-    const moons = await myLines(getPool(), String(user.id));
+    const mine = await myLines(getPool(), String(user.id));
     // What to call each token and how it counts, for the page. The sealed lines hold neither.
     const tokens: Record<string, { name: string; decimals: number }> = {};
-    for (const line of moons.flatMap((m) => m.lines)) {
+    for (const line of mine.moons.flatMap((m) => m.lines)) {
       const slug = readLine(line.line)?.token;
       const def = slug && !tokens[slug] ? tokenDef(slug) : undefined;
       if (slug && def) tokens[slug] = { name: def.name, decimals: def.decimals };
     }
-    res.json({ moons, tokens });
+    res.json({ ...mine, tokens });
   });
 
   // ── The stewards': books ─────────────────────────────────────────────────

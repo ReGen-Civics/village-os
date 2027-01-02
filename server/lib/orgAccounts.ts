@@ -281,7 +281,7 @@ export async function sendToOrg(
     return { ok: false, status: 403, ...refusalWords("org.payingVentureSAccountNot", "Paying a venture's account is not open in this village yet.") };
   }
   const slug = String(input.tokenType ?? "").trim();
-  const refusal = providerPayRefusal(slug); // usage credits may be spent here although they are never sent between members
+  const refusal = providerPayRefusal(slug, input.fromUserId); // usage credits may be spent here although they are never sent between members
   if (refusal) return { ok: false, status: 400, error: refusal };
   const n = Math.trunc(Number(input.amountMinor) || 0);
   if (n <= 0) return { ok: false, status: 400, ...refusalWords("common.howMuchSending", "How much are you sending?") };

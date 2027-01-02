@@ -28,11 +28,13 @@ import { baseChainClient, baseRpcUrl, rpcErrorText } from "../base-reads";
 import { PROPOSALS_ABI, SPACE_FACTORY_ABI, SPACE_TOKEN_ABI, TRANSFER_EVENT } from "./abi";
 import type { BridgeChain, ChainTransfer, MoveMint, ProposalFacts } from "./bridgePort";
 import { MOVE_MINTED_EVENT } from "./operatorAbi";
+import { readTokenKind } from "./tokenKind";
 
-/** The two contract addresses, read at each use so a changed setting needs no restart. */
+/** Read at each use, so a changed setting needs no restart. */
 export interface HyphaAddresses {
   proposals: string;
   spaceFactory: string;
+  tokenFactory: string;
 }
 export type HyphaAddressesGetter = () => HyphaAddresses | Promise<HyphaAddresses>;
 
@@ -139,7 +141,9 @@ export function createBridgeChain(addresses: HyphaAddressesGetter): BridgeChain 
         const address = mustAddress(contract, "the token contract");
         const blockNumber = BigInt(await finalized(client));
         const on = { address, abi: SPACE_TOKEN_ABI, blockNumber } as const;
-        const [name, symbol, decimals, totalSupply, transferable, sendList, archived, autoMinting, executor, spaceId] = await Promise.all([
+        const factory = mustAddress((await addresses()).tokenFactory, "hypha.token_factory_address");
+        const [kind, name, symbol, decimals, totalSupply, transferable, sendList, archived, autoMinting, executor, spaceId] = await Promise.all([
+          readTokenKind(client, address, factory, blockNumber),
           client.readContract({ ...on, functionName: "name" }),
           client.readContract({ ...on, functionName: "symbol" }),
           client.readContract({ ...on, functionName: "decimals" }),
@@ -152,6 +156,7 @@ export function createBridgeChain(addresses: HyphaAddressesGetter): BridgeChain 
           client.readContract({ ...on, functionName: "spaceId" }),
         ]);
         return {
+          ...kind,
           name,
           symbol,
           decimals,

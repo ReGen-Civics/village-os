@@ -13,8 +13,19 @@
  *   READ     the words are on Hypha and never on the chain, so a second person
  *            reads them there and says they match.
  *   ANSWER   the job reads what became of the proposal. Passed: a change that
- *            waited is let go, and one that was voted there goes through the
- *            village's own verify and apply path. Ended: it never takes effect.
+ *            waited gets a whole window again and then lands, and one that was
+ *            voted there goes through the village's own verify and apply path.
+ *            Turned down by the votes there: it never takes effect. Taken back,
+ *            or closed with too few votes: that is no answer, and the record may
+ *            be published again.
+ *
+ * THE VILLAGE KEEPS THE LAST WORD. Only a village that decides on Hypha takes a
+ * change there for the vote, and `votedHere` names the ones it never does. One
+ * that waits can be stopped or called off here at any time, and it lapses when a
+ * later decision changed the same thing or the village decides in one place again.
+ *
+ * NO NAMES. What goes to Hypha is public for good, so every record is written
+ * without the name of anybody here.
  *
  * NOTHING HERE APPLIES A CHANGE. A change that passed here is applied by the
  * landing job (server/lib/applyDue.ts), which asks `waiting` first. A change
@@ -38,7 +49,9 @@ import {
   recordTitle,
   spaceAddress,
   waitsForHypha,
+  waitsNow,
   type AdminDecisions,
+  type ChainSeen,
   type ConfirmChoice,
   type DecisionRecordLine,
   type DecisionsHome,
@@ -51,16 +64,18 @@ import { criticalityOfItems, thresholdsForSubject } from "../../../shared/ballot
 import type { Criticality } from "../../../shared/governanceEngine";
 import { sealWords } from "../../../shared/hyphaSeal";
 import { parseMintRuleKey } from "../../../shared/mintRuleKeys";
-import { changeSetOf, type HyphaWait } from "../applyDue";
+import { changeSetOf, isOverride, landingRow, type HyphaWait } from "../applyDue";
 import { ballotById, type BallotRow } from "../ballots";
 import { mintRulesByIds } from "../economy";
-import { asChangeItem, changeLabel, displayChangeValue, pricingOf, proposalById, type ChangeInput } from "../mechanics";
+import { asChangeItem, changeLabel, displayChangeValue, pricingOf, proposalById, type ChangeInput, type ProposalRow } from "../mechanics";
 import { publicChangeSet } from "../mechanicsHistory";
+import { compileRoster, readRoster, scrubPeople } from "../peopleLock";
 import { refusalWords, type RefusalWords } from "../refuse";
 import { stringVar } from "../variables";
 import * as repo from "../../repos/hyphaDecisions";
+import { gpsChangeProposalFor } from "../../repos/gpsChangeProposals";
 import { setPublished } from "../../repos/hyphaBooks";
-import { BASE_AGREEMENTS_ADDRESS, bindingFault, seenOn, type BindingFault, type DecisionChain, type DecisionProposal } from "./decisionChain";
+import { BASE_AGREEMENTS_ADDRESS, bindingFault, seenOn, timeIsUp, type BindingFault, type DecisionChain, type DecisionProposal } from "./decisionChain";
 import type { HyphaOutcome, Landed } from "./outcomeLanding";
 
 type Refusal = { ok: false; status: number } & RefusalWords;
@@ -104,11 +119,23 @@ export interface NewRecord {
   state?: "waiting" | "prepared";
 }
 
+/** The line a decision's document says who asked on. It goes whole, whatever name it carries. */
+const WHO_ASKED = /^(?:Asked|Proposed) by .*(?:\r?\n|$)/gm;
+
+/** Words of ours with everybody in the village taken out of them, for a page anybody may read and nobody can unwrite. */
+async function nameless(pool: Pool): Promise<(text: string) => string> {
+  const roster = compileRoster(await readRoster(pool));
+  return (text) => scrubPeople(text.replace(WHO_ASKED, ""), roster);
+}
+
 /**
  * Write the one record for a decision, or find the one it has. Any part of the
- * module may record something of its own with kind `note`.
+ * module may record something of its own with kind `note`. No member is named in
+ * any of it, the full text kept here included.
  */
-export async function prepareRecord(pool: Pool, r: NewRecord): Promise<repo.DecisionRow> {
+export async function prepareRecord(pool: Pool, asked: NewRecord): Promise<repo.DecisionRow> {
+  const clean = await nameless(pool);
+  const r = { ...asked, title: clean(asked.title), why: clean(asked.why ?? ""), document: clean(asked.document) };
   const code = codeFor(r.kind, r.ref);
   const digest = createHash("sha256").update(r.document).digest("hex");
   await repo.insertRecord(pool, {
@@ -117,7 +144,7 @@ export async function prepareRecord(pool: Pool, r: NewRecord): Promise<repo.Deci
     ref: r.ref,
     code,
     title: recordTitle(r.title, code),
-    body: recordText({ opening: r.opening, title: r.title, url: r.url, changes: r.changes ?? [], why: r.why ?? "", code, digest }),
+    body: recordText({ opening: r.opening, title: r.title, url: r.url, changes: r.changes ?? [], why: r.why, code, digest }),
     document: r.document,
     digest,
     waits: !!r.waits,
@@ -136,6 +163,7 @@ async function changeLines(pool: Pool, set: readonly ChangeInput[]): Promise<str
   const shown = publicChangeSet(set as Array<{ key: string; from?: unknown; to?: unknown }>);
   const ruleIds = shown.map((c) => parseMintRuleKey(String(c.key))?.ruleId ?? "").filter(Boolean);
   const rules = ruleIds.length ? await mintRulesByIds(pool, ruleIds) : new Map();
+  const clean = await nameless(pool);
   const lines: string[] = [];
   let others = 0;
   shown.forEach((c, i) => {
@@ -145,7 +173,8 @@ async function changeLines(pool: Pool, set: readonly ChangeInput[]): Promise<str
       return;
     }
     const key = String(c.key);
-    lines.push(`${changeLabel(key, rules as never)}: ${displayChangeValue(key, String(c.from ?? ""))} to ${displayChangeValue(key, String(c.to ?? ""))}`);
+    const said = (v: unknown) => clean(displayChangeValue(key, String(v ?? "")));
+    lines.push(`${changeLabel(key, rules as never)}: ${said(c.from)} to ${said(c.to)}`);
   });
   if (others) lines.push(others === 1 ? "One more change, written out in the full decision" : `${others} more changes, written out in the full decision`);
   return lines;
@@ -174,6 +203,10 @@ export interface DecisionsDeps {
   /** The Hypha module is on for members. */
   moduleOn(): boolean;
   villageName(): string;
+  /** The module's own switch stands at off, by a person's hand or the village's vote. */
+  switchedOff(): boolean;
+  /** Members can vote here: the Governance module is on for them. */
+  votesHere(): boolean;
   /** This village's own address, with no slash at the end, or null when it has none set. */
   origin(): string | null;
   /** The full text of a change taken to Hypha, as its own page shows it. */
@@ -190,6 +223,10 @@ export interface DecisionsDeps {
     ready(r: repo.DecisionRow): Promise<void>;
     read(r: repo.DecisionRow, except: string): Promise<void>;
     ended(r: repo.DecisionRow, openedBy: string | null, title: string): Promise<void>;
+    /** Hypha closed it with no answer, so it can be put there again. */
+    again(r: repo.DecisionRow): Promise<void>;
+    /** It stopped waiting for Hypha and is its proposer's again. `why` is a sentence. */
+    returned(to: { userId: string; title: string; path: string; ref: string }, why: string): Promise<void>;
   };
 }
 
@@ -197,6 +234,8 @@ export interface SettleReport {
   passed: number;
   ended: number;
   dropped: number;
+  /** Records Hypha closed with no answer, ready to be put there again. */
+  freed: number;
   /** Records whose proposal Base did not answer for. */
   silent: number;
 }
@@ -208,6 +247,8 @@ const FAULT: Record<BindingFault, RefusalWords> = {
   not_agreement: refusalWords("hypha.proposalNotAgreement", "That proposal is not a plain agreement. On Hypha, choose Collective Agreement"),
   wrong_number: refusalWords("hypha.proposalWrongNumber", "Hypha gave that proposal another number than the one written inside it, which happens when two are published at once. Publish it again"),
 };
+/** It closed there, with an answer or without one, so no record can be tied to it any more. */
+const closedThere = (seen: ChainSeen): boolean => seen === "ended" || seen === "gone";
 const silent = () => no(503, refusalWords("hypha.chainSilent", "Base did not answer, so nothing was changed. Try again in a few minutes"));
 const noSpace = () => no(409, refusalWords("hypha.spaceMissing", "Give this village's space number on Hypha first"));
 const noRecord = () => no(404, refusalWords("hypha.noSuchRecord", "There is no such record"));
@@ -233,8 +274,8 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
           `${deps.villageName()} decided this by its own vote on ${new Date().toISOString().slice(0, 10)}. ` +
           (waits ? "It takes effect in the village once this agreement passes." : "It is in effect in the village."),
         url: pageOf(`/governance/decisions/${b.id}`),
-        changes: await changeLines(pool(), set),
-        why: set.length ? ((await proposalById(pool(), b.subjectRef))?.rationale ?? "") : b.docMarkdown,
+        changes: set.length ? await changeLines(pool(), set) : await purposeLine(b.id),
+        why: set.length ? ((await proposalById(pool(), b.subjectRef))?.rationale ?? "") : "",
         document: b.docMarkdown,
         waits,
         state: waits ? "prepared" : "waiting",
@@ -243,18 +284,69 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
       await deps.tell.ready(row);
       return WAITS_WHY.prepared!;
     },
-    async waiting(ballotId) {
+    async waiting(ballotId, at = new Date()) {
       const r = await repo.recordFor(pool(), "ballot", ballotId);
       if (!r?.waits || r.state === "confirmed") return null;
-      return { why: WAITS_WHY[r.state] ?? "Hypha did not pass it.", named: (r.state === "bound" || r.state === "matched") && r.seen !== "over" };
+      // By the end Base gave when it was named, so a Base that stops answering cannot keep it here for good.
+      const votable = (r.state === "bound" || r.state === "matched") && r.seen !== "over" && r.endsAt !== null && !timeIsUp(r.endsAt, at.getTime());
+      return { why: WAITS_WHY[r.state] ?? "Hypha did not pass it.", named: votable };
+    },
+    async letGo(b) {
+      const r = await repo.recordFor(pool(), "ballot", b.id);
+      if (!r?.waits) return null;
+      const why = (await changedSince(b))
+        ? "A later decision of the village changed the same thing, so this one no longer takes effect."
+        : waitsNow(r) && decidesInOnePlace()
+          ? "The village decides in one place again, so nothing waits for Hypha any more. It can go to a vote here."
+          : null;
+      if (!why || !(await deps.stop(b.id))) return null;
+      await deps.tell.returned({ userId: b.openedBy, title: b.title, path: `/governance/decisions/${b.id}`, ref: b.id }, why);
+      return why;
     },
   };
 
+  /** The module was switched off, or the village chose to keep its decisions here only. */
+  const decidesInOnePlace = (): boolean => deps.switchedOff() || decisionsHome() === "village";
+
+  /** Did a later decision of the village change something this one changes too? */
+  async function changedSince(b: BallotRow): Promise<boolean> {
+    const keyOf = (c: unknown) => String((c as { key?: unknown }).key ?? "");
+    const mine = new Set((await changeSetOf(pool(), b)).map(keyOf));
+    if (!mine.size) return repo.sameVoteSince(pool(), b.id);
+    return (await repo.changesDecidedAfter(pool(), b.id)).some((c) => mine.has(keyOf(c)));
+  }
+
+  /** What the village voted to be for. The sentence alone: the document it was read in says who asked. */
+  async function purposeLine(ballotId: string): Promise<string[]> {
+    const asked = await gpsChangeProposalFor(pool(), ballotId);
+    return asked ? [`What this village is for: ${(await nameless(pool()))(asked.statement)}`] : [];
+  }
+
+  /** A vote on the Game's rules is held here: the village decides in both places, or here alone with its votes switched on. */
+  const rulesVotedHere = (): boolean => decisionsHome() === "both" || (decisionsHome() === "village" && deps.votesHere());
+
+  /**
+   * Why this change is voted here and never on Hypha, or null when Hypha's vote may decide it. The door that takes a
+   * change there asks it, the door that opens a vote here asks it, and so does the path an outcome lands on.
+   */
+  async function votedHere(p: Pick<ProposalRow, "id" | "changeSet" | "ballotId">): Promise<RefusalWords | null> {
+    if (rulesVotedHere()) {
+      return refusalWords("hypha.voteIsHere", "This village votes on its rules here, so open the vote here. What carries here may then be recorded on Hypha");
+    }
+    if (tierOf("mechanics", p.changeSet as ChangeInput[]) === "constitutional") {
+      return refusalWords("hypha.voteIsHereConstitutional", "A constitutional change is always voted here, even in a village that decides the rest on Hypha");
+    }
+    const stopped = p.ballotId ? (await landingRow(pool(), p.ballotId))?.vetoedAt : null;
+    return stopped || (await isOverride(pool(), "mechanics", p.id))
+      ? refusalWords("hypha.voteIsHereStopped", "A steward stopped this one, so the village votes here on whether it comes back")
+      : null;
+  }
+
   /** A change was taken to Hypha for the vote, so its words are written for somebody to put there. */
   async function sent(proposalId: string): Promise<void> {
-    if (!deps.moduleOn() || decisionsHome() === "village") return;
+    if (!deps.moduleOn() || decisionsHome() !== "hypha") return;
     const p = await proposalById(pool(), proposalId);
-    if (!p) return;
+    if (!p || (await votedHere(p))) return;
     const set = p.changeSet as ChangeInput[];
     await prepareRecord(pool(), {
       kind: "proposal",
@@ -303,7 +395,7 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
     const opened = chainId === null ? null : await deps.chain.openedSince(space, r.createdAt.getTime() - 2 * 60 * 1000);
     if (chainId === null || !opened) return null;
     const used = await repo.boundNumbers(pool(), chainId);
-    return opened.filter((p) => bindingFault(p, wantFor(r, space)) === null && seenOn(p) !== "ended" && (!used.has(p.id) || p.id === r.proposalId));
+    return opened.filter((p) => bindingFault(p, wantFor(r, space)) === null && !closedThere(seenOn(p)) && (!used.has(p.id) || p.id === r.proposalId));
   }
 
   async function find(id: string): Promise<Outcome<{ found: FoundProposal[] }>> {
@@ -351,9 +443,9 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
     const fault = bindingFault(p, wantFor(r, space));
     if (fault) return no(409, FAULT[fault]);
     const seen = seenOn(p);
-    if (seen === "ended") return no(409, refusalWords("hypha.proposalEnded", "That proposal has already ended without passing"));
+    if (closedThere(seen)) return no(409, refusalWords("hypha.proposalEnded", "That proposal has already ended without passing"));
     try {
-      if (!(await repo.bindRecord(pool(), { id, chainId, spaceId: space, proposalId: p.id, url: said.url, seen, by: input.by }))) return moved();
+      if (!(await repo.bindRecord(pool(), { id, chainId, spaceId: space, proposalId: p.id, url: said.url, seen, endsAt: p.endsAt, by: input.by }))) return moved();
     } catch (e) {
       if ((e as { code?: string }).code === "ER_DUP_ENTRY") return taken();
       throw e;
@@ -375,8 +467,8 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
     const proposalId = String(input.proposalId ?? "");
     if (r.state !== "bound" || r.proposalId !== proposalId) return moved();
     if (!input.matches) {
-      const note = `${await deps.nameOf(input.by)} read proposal ${proposalId} on Hypha and its words are not these.`;
-      return (await repo.unbindRecord(pool(), { id, proposalId, note })) ? { ok: true, matched: false } : moved();
+      const note = `A steward read proposal ${proposalId} on Hypha and its words are not these.`;
+      return (await repo.unbindRecord(pool(), { id, proposalId, note, from: "bound" })) ? { ok: true, matched: false } : moved();
     }
     const same = r.boundBy === input.by;
     if (same && (await deps.stewards()).some((u) => u !== input.by)) {
@@ -396,6 +488,12 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
     };
     if (r.kind === "proposal") {
       const status = await repo.proposalStanding(pool(), r.ref);
+      if ((status === "to_hypha" || status === "passed_claimed") && rulesVotedHere()) {
+        const p = await proposalById(pool(), r.ref);
+        const why = "The village votes on its rules here again, so this one goes to a vote here.";
+        if (p && (await repo.returnFromHypha(pool(), r.ref))) await deps.tell.returned({ userId: p.proposerUserId, title: p.title, path: "/game/mechanics", ref: p.id }, why);
+        return drop(why);
+      }
       if (status && ["to_hypha", "passed_claimed", "passed_verified"].includes(status)) return false;
       // Ours to finish: the last run wrote the outcome and stopped before it closed the record.
       if (r.state === "matched" && ((r.seen === "passed" && status === "applied") || (r.seen === "ended" && status === "failed"))) return false;
@@ -406,7 +504,9 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
     if (r.state === "matched" && r.seen === "ended" && b?.landing === "expired") return false;
     if (!b || b.status !== "passed" || b.landing === "vetoed" || b.landing === "expired") return drop("The village stopped this one, so it does not take effect.");
     if (r.state === "waiting" && b.landing === "applied") return repo.markPrepared(pool(), r.id);
-    return false;
+    const ballot = r.waits ? await ballotById(pool(), r.ref) : null;
+    const why = ballot && (await wait.letGo(ballot));
+    return why ? drop(why) : false;
   }
 
   async function passedThere(r: repo.DecisionRow): Promise<string | null> {
@@ -430,7 +530,7 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
 
   /** One pass over every open record. The job runs it, and a steward may. */
   async function settle(): Promise<SettleReport> {
-    const report: SettleReport = { passed: 0, ended: 0, dropped: 0, silent: 0 };
+    const report: SettleReport = { passed: 0, ended: 0, dropped: 0, freed: 0, silent: 0 };
     const named: repo.DecisionRow[] = [];
     for (const r of await repo.openRecords(pool())) {
       if (!(await followVillage(r, report)) && (r.state === "bound" || r.state === "matched")) named.push(r);
@@ -445,7 +545,18 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
         continue;
       }
       const seen = seenOn(p);
-      if (seen !== r.seen) await repo.noteSeen(pool(), r.id, seen);
+      if (seen === "gone" && (r.state === "bound" || r.state === "matched")) {
+        // Whoever published it can take it back, and too few may have voted. Neither is an answer, so the decision here stands.
+        const note = p.withdrawn
+          ? `Proposal ${p.id} was taken back on Hypha before its vote ended. Put this there again.`
+          : `Proposal ${p.id} closed on Hypha without enough votes to settle it. Put this there again.`;
+        if (await repo.unbindRecord(pool(), { id: r.id, proposalId: p.id, note, from: r.state })) {
+          report.freed += 1;
+          await deps.tell.again(r);
+        }
+        continue;
+      }
+      if (seen !== r.seen || (p.endsAt || null) !== r.endsAt) await repo.noteSeen(pool(), r.id, seen, p.endsAt);
       // Until somebody has read the words, what became of the proposal says nothing about this decision.
       if (r.state !== "matched" || seen === "open" || seen === "over") continue;
       if (seen === "passed") {
@@ -505,7 +616,7 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
     };
   }
 
-  return { wait, sent, sealed, checksItself, numberOf, find, bind, match, settle, lineFor, adminView };
+  return { wait, votedHere, sent, sealed, checksItself, numberOf, find, bind, match, settle, lineFor, adminView };
 }
 
 export type HyphaDecisions = ReturnType<typeof createHyphaDecisions>;

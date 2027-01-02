@@ -90,7 +90,7 @@ describe("TokensPart", () => {
   });
 
   it("keeps the button shut on a refusal, and says why", async () => {
-    serve(view(), preview({ refused: "1 stay(s) are being charged in Beans" }));
+    serve(view(), preview({ refused: { error: "1 stay(s) are being charged in Beans", code: "hypha.newerThanThisPage" } }));
     render(<TokensPart />);
     await userEvent.click(await screen.findByRole("button", { name: "Beans: Hypha only" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("1 stay(s)");

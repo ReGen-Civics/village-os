@@ -2,6 +2,7 @@
  * WHERE A TOKEN LIVES, and what the daily look at Hypha can find. The words both
  * sides of the wire share. Pure: no chain, no database, no clock.
  */
+import type { Said } from "./hyphaBridge";
 
 /** `both` is the bridge as built: it works here, and a member may move some across. */
 export const TOKEN_HOMES = ["village", "both", "hypha"] as const;
@@ -31,9 +32,9 @@ export interface HomePreview {
   noticeDays: number;
   /** Members holding some here. */
   members: HeldBy;
-  /** Of those: sent on by itself, because their Hypha wallet is linked. */
+  /** Of those: sent on by itself, because their Hypha wallet is linked. A new one waits the same days first. */
   goes: HeldBy;
-  /** Of those: waiting here until they link a wallet. */
+  /** Of those: no wallet linked. They go on using it here until they link one. */
   waits: HeldBy;
   /** Of those: kept here, because it came home or they took a move back. */
   kept: HeldBy;
@@ -42,7 +43,7 @@ export interface HomePreview {
   /** Rooms and gatherings still priced in it. Nobody could pay them. */
   prices: string[];
   /** Why it cannot be chosen now, or null. */
-  refused: string | null;
+  refused: Said | null;
 }
 
 export interface TokenHomeRow {
@@ -63,7 +64,7 @@ export interface TokenHomeRow {
 
 /** Everything the daily look can find wrong. The screen has a sentence for each. */
 export const WATCH_CODES = [
-  "not-sendable", "send-list", "archived", "mints-alone", "other-owner", "new-code", "new-minter",
+  "not-sendable", "send-list", "archived", "mints-alone", "other-owner", "new-code", "new-minter", "other-kind", "credit-on", "for-sale",
   "space-treasury", "weak-vote", "one-member", "member-in", "member-out", "vote-changed", "unpaid", "unpaid-soon",
 ] as const;
 export type WatchCode = (typeof WATCH_CODES)[number];

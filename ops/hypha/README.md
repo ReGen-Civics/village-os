@@ -29,10 +29,15 @@ right and uses a small part of it.
 - An approval belongs to one round. Every change starts a new one, so an old approval never counts
   toward a later change.
 
-**If the village's key is stolen**, the thief can make up to the cap, to any address, until a steward
-pauses it. The village's own reader sees a move it never listed and stops the token both ways, within
-minutes of Base settling the block. The thief can also write a wrong seal for a moon that has none
-yet, and use up move numbers, which makes real moves wait for a vote.
+**If the village's key is stolen**, the thief can make up to the cap, to any address, and as much again
+in every period after, until a steward pauses it. The village's own reader sees a move it never listed and
+stops the token both ways, within minutes of Base settling the block. Automatic delivery switches itself
+off for every token when the key has sent more than the village wrote down. The thief can also write a
+wrong seal for a moon that has none yet, and use up move numbers, which makes real moves wait for a vote.
+
+**If the village's database is put back to an earlier copy**, the chain knows of moves the books have
+forgotten. The server sees that by the key's own count and by each move's number, signs nothing, and
+switches every token off. Steps: `docs/FORK_RUNBOOK.md`, "Automatic delivery to Hypha".
 
 **If a steward's key is lost**, the others replace it, as long as enough are left to reach the
 threshold. Two of three survives one lost key. Two of two does not: nothing can be changed again, and
@@ -46,7 +51,8 @@ the space has to take the minting right away and start with a new contract.
 2. The stewards each give the engineer an address on Base that only they control, and agree on the
    threshold, the cap and the period. Hypha accounts are smart wallets; use an address each steward can
    send a transaction from.
-3. The engineer deploys it with their own key, which has no power over it afterwards:
+3. The engineer deploys it with their own key, which has no power over it afterwards. It cannot be one of
+   the stewards' addresses, and the script refuses it if it is:
 
    ```
    DEPLOYER_KEY=0x... BASE_RPC_URL=https://... node scripts/hypha-deploy-bridge.mjs \
@@ -61,11 +67,17 @@ the space has to take the minting right away and start with a new contract.
    with the people you chose.
 5. On Hypha, the space votes to add the contract under the token's **Authorized Minters**. Do this after
    step 4: the village stops a token when an address it does not know gets that right.
-6. Send the key's address a little ether on Base. One move takes about 160,000 gas.
+6. Send the key's address a little ether on Base. One move takes about 160,000 gas. When it holds too
+   little, the admins are told the amount.
 7. Type `no outside review` beside the token and allow it. Then set **Who makes members' moves on Hypha**
    to Automatic.
 
-To stop: set it back to People. What was already signed is followed to its end. In an emergency a
+A move the contract will not take, such as one over the cap, stays with the person who asked until a steward
+puts it on a list. The moves behind it go on.
+
+To stop: set it back to People. What was already signed is followed to its end. When the village stops one
+token, a signed move of it that is in no block yet is replaced by an empty transaction, so the other tokens
+go on. In an emergency a
 steward calls `pause()` on the contract, which needs nobody else and no server.
 
 ## Calls the stewards make

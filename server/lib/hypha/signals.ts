@@ -12,6 +12,8 @@
  *   - no journal, and nothing that is about one person. Only decisions about the
  *     village's own rules are sent (`VILLAGE_DECISIONS`), never a seat, a badge, an
  *     application or a payment.
+ *   - no title the village keeps to its members. A decision is named only while a
+ *     visitor here could read it too, which is the village's own setting for governance.
  * A title is looked at twice: when it is written down, and again as it goes.
  *
  * NOTHING FROM BEFORE. Switching a kind on marks everything that already happened
@@ -32,6 +34,7 @@ import * as repo from "../../repos/hyphaSignals";
 import { withNamedLock } from "../../repos/namedLock";
 import { mentionedMembers, type NamedMember } from "../nameSwap";
 import { boolVar, stringVar } from "../variables";
+import { openToVisitors } from "../visitorDoors";
 
 export interface SignalSpace {
   origin: string;
@@ -95,6 +98,15 @@ export function safeTitle(title: string | null, roster: readonly NamedMember[]):
   return mentionedMembers([text], [everyone]).size ? null : text;
 }
 
+/** The module whose visitors decide whether a title may be read outside. A season and a moon are on the village's own front page. */
+const TITLE_FROM: Partial<Record<SignalKind, string>> = { decision: "governance", quest: "quests" };
+
+/** What a signal may name, as the village stands now. */
+function wordsFor(kind: SignalKind, title: string | null, roster: readonly NamedMember[]): string | null {
+  const from = TITLE_FROM[kind];
+  return from && !openToVisitors(from) ? null : safeTitle(title, roster);
+}
+
 const SAYS: Record<SignalKind, { title: string; plain: string; named: (t: string) => string; page: string; type: "Insight" | "Opportunity" }> = {
   decision: { title: "A decision passed", plain: "The village passed a decision.", named: (t) => `The village passed a decision: ${t}.`, page: "/decisions", type: "Insight" },
   season: { title: "A season opened", plain: "A new season opened in the village.", named: (t) => `A new season opened in the village: ${t}.`, page: "/", type: "Insight" },
@@ -145,7 +157,7 @@ async function collect(deps: SignalDeps, roster: readonly NamedMember[]): Promis
     const fresh = (await factsOf(deps, kind, started)).filter((f) => !known.has(`${kind}:${f.ref}`));
     await repo.insertSignals(deps.pool, fresh.map((f) => {
       const sourceKey = `${kind}:${f.ref}`;
-      return { id: idOf(sourceKey), sourceKey, kind, state: started ? "waiting" : "before", words: started ? safeTitle(f.title, roster) : null };
+      return { id: idOf(sourceKey), sourceKey, kind, state: started ? "waiting" : "before", words: started ? wordsFor(kind, f.title, roster) : null };
     }));
     // Last, so a run that stops half way starts over and sends nothing old.
     if (!started) await repo.insertSignals(deps.pool, [{ id: idOf(startKey(kind)), sourceKey: startKey(kind), kind, state: "before", words: null }]);
@@ -193,7 +205,7 @@ async function drain(deps: SignalDeps, space: SignalSpace, key: string, roster: 
   const now = deps.now ?? Date.now;
   const run: SignalRun = { sent: 0, failed: 0, tell: false };
   for (const row of await repo.dueSignals(deps.pool, now(), PER_RUN)) {
-    const got = await send(deps, space, key, signalBody(row.kind, safeTitle(row.words, roster), row.sourceKey, deps.origin()));
+    const got = await send(deps, space, key, signalBody(row.kind, wordsFor(row.kind, row.words, roster), row.sourceKey, deps.origin()));
     if (got.how === "landed") {
       await repo.markSent(deps.pool, row.id, got.url);
       run.sent += 1;

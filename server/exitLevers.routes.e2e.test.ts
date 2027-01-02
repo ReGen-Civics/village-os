@@ -722,7 +722,7 @@ describe.skipIf(!DB_CONFIGURED)("resolving a departure: a former member, or a to
     // answer and no refusal of their own.
     const claim = await call("POST", "/api/me/wallet/claim", { token: fresh, body: { token: VILLAGE_VOICE } });
     expect(claim.status, `claim: ${JSON.stringify(claim.json)}`).toBe(503);
-    expect(String(claim.json?.error ?? "")).toContain("The connection to Hypha is still being finished");
+    expect(String(claim.json?.error ?? "")).toContain("This token cannot go to Hypha yet");
     expect(await balanceOf(pool, memberAccount(holder.id), VILLAGE_VOICE)).toBe(VOICE_UNITS);
   });
 

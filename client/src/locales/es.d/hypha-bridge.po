@@ -593,12 +593,6 @@ msgstr "Vincular esta billetera"
 
 # needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
 #: client/src/components/hypha/BridgeWallets.tsx
-msgctxt "Hypha bridge, button that retires a wallet"
-msgid "Retire"
-msgstr "Retirar"
-
-# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
-#: client/src/components/hypha/BridgeWallets.tsx
 msgctxt "Hypha bridge, h4 on the admin panel"
 msgid "2. People's wallets"
 msgstr "2. Billeteras de las personas"
@@ -623,12 +617,6 @@ msgstr "Pídale a la persona que le muestre la dirección en su propio perfil de
 
 # needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
 #: client/src/components/hypha/BridgeWallets.tsx
-msgctxt "Hypha bridge, keep a wallet after all"
-msgid "Keep it"
-msgstr "Dejarla"
-
-# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
-#: client/src/components/hypha/BridgeWallets.tsx
 msgctxt "Hypha bridge, label of the person picker"
 msgid "Person"
 msgstr "Persona"
@@ -647,33 +635,9 @@ msgstr "La dirección de su billetera"
 
 # needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
 #: client/src/components/hypha/BridgeWallets.tsx
-msgctxt "Hypha bridge, retire button, read aloud"
-msgid "Retire {walletName}'s wallet"
-msgstr "Retirar la billetera de {walletName}"
-
-# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
-#: client/src/components/hypha/BridgeWallets.tsx
-msgctxt "Hypha bridge, the second press that retires a wallet"
-msgid "Yes, retire {walletName}'s wallet"
-msgstr "Sí, retirar la billetera de {walletName}"
-
-# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
-#: client/src/components/hypha/BridgeWallets.tsx
 msgctxt "Hypha bridge, toast after linking a wallet"
 msgid "{personName}'s wallet is linked"
 msgstr "La billetera de {personName} quedó vinculada"
-
-# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
-#: client/src/components/hypha/BridgeWallets.tsx
-msgctxt "Hypha bridge, toast after retiring a wallet"
-msgid "{walletName}'s wallet is retired. Nothing new goes to it"
-msgstr "La billetera de {walletName} quedó retirada. No se le envía nada nuevo"
-
-# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
-#: client/src/components/hypha/BridgeWallets.tsx
-msgctxt "Hypha bridge, when a person already has a wallet"
-msgid "{personName} already has a wallet. Linking this one takes its place, and tokens sent from the old one still come home to them."
-msgstr "{personName} ya tiene una billetera. Esta toma su lugar, y los tokens enviados desde la anterior todavía vuelven a su saldo."
 
 # needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
 #: client/src/components/hypha/BridgeWallets.tsx

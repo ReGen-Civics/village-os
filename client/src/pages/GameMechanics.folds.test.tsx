@@ -261,11 +261,12 @@ describe("foldFromUrl", () => {
 });
 
 describe("a village that votes on Hypha", () => {
-  it("offers its own vote for the proposal that brings deciding home, and for no other", async () => {
+  it("offers its own vote for what is always voted here, and for no other", async () => {
     const change = (key: string, to: string) => ({ key, label: key, from: "x", fromDisplay: "x", to, toDisplay: to, applyTiming: "instant", currentValue: "x" });
     proposalList = [
       { ...PROPOSAL, id: "home", title: "Decide here again", changes: [change("governance.default_method", "custom")] },
       { ...PROPOSAL, id: "other", title: "More vouches", changes: [change("membership.vouches_required", "3")] },
+      { ...PROPOSAL, id: "constitutional", title: "A higher bar", votedHere: true, changes: [change("governance.tier_structural_unity_pct", "85")] },
     ];
     const read = globalThis.fetch;
     vi.stubGlobal("fetch", vi.fn(async (url: string) => {
@@ -276,8 +277,11 @@ describe("a village that votes on Hypha", () => {
     await renderAt("/governance/how#mechanics-proposals");
     const home = document.getElementById("proposal-home")!;
     const other = document.getElementById("proposal-other")!;
+    const big = document.getElementById("proposal-constitutional")!;
     expect(await within(home).findByRole("button", { name: /Open the village vote/ })).toBeInTheDocument();
     expect(within(home).queryByRole("button", { name: /taken it to Hypha/ })).toBeNull();
+    expect(within(big).getByRole("button", { name: /Open the village vote/ })).toBeInTheDocument();
+    expect(within(big).queryByRole("button", { name: /taken it to Hypha/ })).toBeNull();
     expect(within(other).queryByRole("button", { name: /Open the village vote/ })).toBeNull();
     expect(within(other).getByRole("button", { name: /taken it to Hypha/ })).toBeInTheDocument();
   });

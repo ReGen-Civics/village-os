@@ -5,7 +5,9 @@
  *      end is in exactly one seal, however late it reached the ledger.
  *   2. The file holds no member's id, no posting key and no salt that makes a code.
  *   3. A row changed, moved, deleted or added in the database afterwards is named.
- *   4. A member checks their own lines and is handed nobody else's.
+ *   3b. The file never says which rows are one person's, and a row holds its day alone.
+ *   4. A member checks their own lines against the ledger as it stands now, misses
+ *      one that is kept back, and is handed nobody else's.
  *   5. Somebody who leaves takes their salts with them, and every seal still holds.
  */
 import http from "node:http";
@@ -13,7 +15,7 @@ import type { AddressInfo } from "node:net";
 import express from "express";
 import mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { NO_SEAL_BEFORE, checkChain, checkMine, readLine, type SealedFile } from "../shared/hyphaSeal";
+import { NO_SEAL_BEFORE, accountCode, checkChain, checkMine, readLine, type SealedFile } from "../shared/hyphaSeal";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb } from "./db/testDb";
 import { MINT_FAUCET, checkLedgerInvariants, loadTokenRegistry, memberAccount, postTransfer, registerToken } from "./lib/ledger";
 import { loadModuleSettings, setModuleLifecycle } from "./lib/modules";
@@ -117,7 +119,8 @@ describe.skipIf(!configured)("the sealed books", () => {
     expect(await checkBooks(pool)).toMatchObject({ ok: true, waiting: 1 });
     await moon(2);
     expect(await sealFinishedMoons(pool)).toMatchObject([{ rows: 1, late: 1 }]);
-    expect(readLine((await files())[1].rows[0][1])).toMatchObject({ id: late, at: new Date(end(0).getTime() + 9 * DAY).toISOString() });
+    expect(readLine((await files())[1].rows[0][1])).toMatchObject({ day: new Date(end(0).getTime() + 9 * DAY).toISOString().slice(0, 10) });
+    expect((await repo.frozenRows(pool, (await repo.allSeals(pool))[1].id)).map((r) => r.ledgerId)).toEqual([late]);
     // A moon closed out of order has its rows in a later seal, so it gets none of its own.
     await moon(3, "open");
     await moon(4);
@@ -134,7 +137,7 @@ describe.skipIf(!configured)("the sealed books", () => {
     expect(await repo.allSeals(pool)).toHaveLength(1);
   });
 
-  it("writes the village's accounts plainly and a member as a code that is new every moon", async () => {
+  it("writes the village's accounts plainly, and a member as a code that is new on every row", async () => {
     const [ana, ben] = [await person("Ana"), await person("Ben")];
     await post(MINT_FAUCET, memberAccount(ana), 500, 1, 1);
     await post(memberAccount(ana), memberAccount(ben), 200, 1, 2);
@@ -145,20 +148,41 @@ describe.skipIf(!configured)("the sealed books", () => {
     await moon(2);
     await sealFinishedMoons(pool);
     const [one, two] = await files();
-    const [minted, sent] = one.rows.map((r) => readLine(r[1])!);
-    expect(minted.from).toBe("sys:mint");
-    expect(minted.to).toBe(sent.from);
-    expect(readLine(two.rows[0][1])!.from).not.toBe(sent.from);
+    const lines = [one, two].flatMap((f) => f.rows.map((r) => readLine(r[1])!));
+    expect(lines[0].from).toBe("sys:mint");
+    const codes = lines.flatMap((l) => [l.from, l.to]).filter((c) => !c.startsWith("sys:"));
+    expect(codes, "seven sides that are not the village's own").toHaveLength(7);
+    expect(new Set(codes).size, "no code twice, so no row leads to another").toBe(7);
     const out = JSON.stringify([one, two]);
-    for (const never of [ana, ben, "mem:", "secret-circle", "bk-key", "@example.test"]) expect(out, never).not.toContain(never);
-    const [salts]: any = await sql("SELECT salt AS s FROM hypha_seal_codes UNION ALL SELECT key_salt FROM hypha_seal_rows");
+    for (const never of [ana, ben, "mem:", "secret-circle", "bk-key", "@example.test", "led-", "stay_comp"]) expect(out, never).not.toContain(never);
+    const [salts]: any = await sql("SELECT salt AS s FROM hypha_seal_codes UNION ALL SELECT key_salt FROM hypha_seal_rows UNION ALL SELECT row_salt FROM hypha_seal_rows");
     for (const { s } of salts) expect(out).not.toContain(s);
+  });
+
+  it("gives a reader who knows one payment that one row, and nothing else of the same person's", async () => {
+    const ana = await person("Ana");
+    await post(MINT_FAUCET, memberAccount(ana), 7, 1, 5);
+    const noon = new Date(end(0).getTime() + 5 * DAY + 11 * 3600_000 + 654_000);
+    await sql("UPDATE token_ledger SET at = ? WHERE to_account = ?", [noon, memberAccount(ana)]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    for (const [amount, day] of [[123_456, 5], [300, 6], [41, 5]]) await post(MINT_FAUCET, memberAccount(ana), amount, 1, day);
+    await moon(1);
+    await sealFinishedMoons(pool);
+    const [file] = await files();
+    const lines = file.rows.map((r) => readLine(r[1])!);
+    const known = lines.filter((l) => l.amount === "7");
+    expect(known).toHaveLength(1);
+    expect(lines.filter((l) => l.to === known[0].to).map((l) => l.amount)).toEqual(["7"]);
+    const said = JSON.stringify(file.rows);
+    for (const hint of [noon.toISOString().slice(0, 16), String(noon.getTime()).slice(0, 8), "T11:"]) expect(said, hint).not.toContain(hint);
+    expect(lines.map((l) => l.day)).toEqual([...lines.map((l) => l.day)].sort());
   });
 
   it("names a row that was changed, moved to somebody else, redated or deleted after it was sealed", async () => {
     const [ana, ben] = [await person("Ana"), await person("Ben")];
     const ids: string[] = [];
     for (let i = 1; i <= 6; i++) ids.push(await post(MINT_FAUCET, memberAccount(i % 2 ? ana : ben), 100 * i, 1, i));
+    const extra: string[] = [];
+    for (let i = 1; i <= 4; i++) extra.push(await post(MINT_FAUCET, memberAccount(ana), 7, 1, i));
     await moon(1);
     await sealFinishedMoons(pool);
     await sql("UPDATE token_ledger SET amount = 9999 WHERE id = ?", [ids[0]]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
@@ -166,9 +190,12 @@ describe.skipIf(!configured)("the sealed books", () => {
     await sql("UPDATE token_ledger SET at = ? WHERE id = ?", [new Date(START), ids[2]]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
     await sql("UPDATE token_ledger SET idempotency_key = 'another' WHERE id = ?", [ids[3]]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
     await sql("DELETE FROM token_ledger WHERE id = ?", [ids[4]]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    for (const [i, change] of ["description = 'For something else'", "source = 'admin_adjustment'", "at = DATE_ADD(at, INTERVAL 1 SECOND)", "source_ref = 'another'"].entries()) {
+      await sql(`UPDATE token_ledger SET ${change} WHERE id = ?`, [extra[i]]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    }
     const got = await checkBooks(pool);
     expect(got.ok).toBe(false);
-    expect(got.moons[0].changed.sort()).toEqual(ids.slice(0, 4).sort());
+    expect(got.moons[0].changed.sort()).toEqual([...ids.slice(0, 4), ...extra].sort());
     expect(got.moons[0].missing).toEqual([ids[4]]);
     expect(got.moons[0].file, "the sealed file itself is untouched").toEqual([]);
   });
@@ -195,13 +222,67 @@ describe.skipIf(!configured)("the sealed books", () => {
     await sealFinishedMoons(pool);
     const mine = JSON.parse(JSON.stringify(await myLines(pool, ana)));
     const got = await checkMine(mine);
-    expect(got).toMatchObject({ lines: 3, good: 3 });
-    expect(got.rows.map((r) => [r.id, r.came])).toEqual([[a2, true], [a1, true], [ab, false]]);
+    expect(got).toMatchObject({ ok: true, lines: 3, missing: 0, count: { same: 3 } });
+    expect(mine.moons.flatMap((m: any) => m.lines.map((l: any) => l.now.id)).sort()).toEqual([a1, a2, ab].sort());
+    expect(got.rows.map((r) => [r.moon, r.amount, r.came])).toEqual([["lunar-2", "50", true], ["lunar-1", "500", true], ["lunar-1", "200", false]]);
     expect(JSON.stringify(mine)).not.toContain(b1);
     expect(JSON.stringify(mine)).not.toContain(ben);
+    expect(JSON.stringify(mine), "a posting's key can hold somebody's id").not.toContain("bk-key");
     expect([await sealedMoonsOf(pool, ana), await sealedMoonsOf(pool, ben), await sealedMoonsOf(pool, cat)]).toEqual([2, 1, 0]);
-    expect(await myLines(pool, cat)).toEqual([]);
-    expect(await exportHyphaBooks(pool, ana)).toMatchObject([{ moon: "lunar-2" }, { moon: "lunar-1" }]);
+    expect(await myLines(pool, cat)).toMatchObject({ moons: [], without: ["lunar-2", "lunar-1"] });
+    expect(await myLines(pool, ben)).toMatchObject({ without: ["lunar-2"] });
+    const copy = (await exportHyphaBooks(pool, ana)) as any[];
+    expect(copy.map((c) => [c.moon, c.side, c.n, c.of])).toEqual([["lunar-2", "to", 1, 1], ["lunar-1", "to", 1, 2], ["lunar-1", "from", 2, 2]]);
+    for (const c of copy) expect(readLine(c.line)![c.side as "from" | "to"]).toBe(await accountCode(c.salt, memberAccount(ana), c.n, c.of));
+  });
+
+  it("tells a member when the ledger behind their lines was changed, emptied or given to somebody else", async () => {
+    const [ana, ben] = [await person("Ana"), await person("Ben")];
+    const ids: string[] = [];
+    for (let i = 1; i <= 6; i++) ids.push(await post(MINT_FAUCET, memberAccount(ana), 50_000 + i, 1, i));
+    const sent = await post(memberAccount(ana), memberAccount(ben), 9, 1, 8);
+    await moon(1);
+    await sealFinishedMoons(pool);
+    const look = async () => checkMine(JSON.parse(JSON.stringify(await myLines(pool, ana))));
+    expect(await look()).toMatchObject({ ok: true, lines: 7 });
+    await sql("UPDATE token_ledger SET amount = 1 WHERE id = ?", [ids[0]]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    await sql("DELETE FROM token_ledger WHERE id = ?", [ids[1]]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    await sql("UPDATE token_ledger SET to_account = ? WHERE id = ?", [memberAccount(ben), ids[2]]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    await sql("UPDATE token_ledger SET description = 'For nothing' WHERE id = ?", [ids[3]]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    await sql("UPDATE token_ledger SET source = 'admin_adjustment' WHERE id = ?", [ids[4]]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    await sql("UPDATE token_ledger SET to_account = ? WHERE id = ?", [memberAccount(await person("Dov")), sent]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    expect(await look()).toMatchObject({ ok: false, missing: 0, count: { same: 1, changed: 5, gone: 1 } });
+    // And when what says a line is theirs is taken away with it.
+    await sql("DELETE FROM hypha_seal_codes WHERE account_id = ? AND line_no = 2", [memberAccount(ana)]);
+    expect(await look()).toMatchObject({ ok: false, lines: 6, missing: 1 });
+  });
+
+  it("says which of a member's rows no seal holds, and where a seal stands outside the village", async () => {
+    const ana = await person("Ana");
+    for (const k of [1, 2, 3, 4]) await post(MINT_FAUCET, memberAccount(ana), 100, k);
+    for (const k of [1, 2, 3]) await moon(k);
+    const made = await sealFinishedMoons(pool);
+    await post(MINT_FAUCET, memberAccount(ana), 30, 2, 9);
+    await repo.setPublished(pool, made[1].id, "512");
+    const mine = JSON.parse(JSON.stringify(await myLines(pool, ana)));
+    expect(mine).toMatchObject({ older: 0, without: [], unsealed: { late: 1, since: 1 } });
+    const on = { ref: "512", moon: "lunar-2", seal: made[1].seal };
+    expect((await checkMine(mine)).seals).toEqual([{ moon: "lunar-3", onHypha: null }, { moon: "lunar-2", onHypha: on }, { moon: "lunar-1", onHypha: on }]);
+  });
+
+  it("keeps the seals and everybody's check good when a departure rewrites the words of a thank-you", async () => {
+    const [ana, ben] = [await person("Ana"), await person("Ben")];
+    const thanks = `gl-${n}`;
+    await sql("INSERT INTO gratitude_log (id, from_id, from_name, to_id, to_name, amount, cycle_id) VALUES (?,?,?,?,?,?,?)", [thanks, ana, "Ana", ben, "Ben", 7, "lunar-1"]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    const row = await post(MINT_FAUCET, memberAccount(ben), 7, 1);
+    await post(MINT_FAUCET, memberAccount(ben), 8, 1);
+    await sql("UPDATE token_ledger SET source = 'gratitude_received', source_ref = ?, description = 'Gratitude from Ana' WHERE id = ?", [thanks, row]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    await moon(1);
+    await sealFinishedMoons(pool);
+    await sql("UPDATE token_ledger SET description = 'Gratitude from a departed member' WHERE id = ?", [row]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    await forgetHyphaBooksFor(pool, ana);
+    expect(await checkBooks(pool)).toMatchObject({ ok: true });
+    expect(await checkMine(await myLines(pool, ben))).toMatchObject({ ok: true, count: { same: 1, partly: 1 } });
   });
 
   it("lets somebody leave: their salts go, no byte of the file moves, and every seal and every other row still checks", async () => {
@@ -213,15 +294,17 @@ describe.skipIf(!configured)("the sealed books", () => {
     await sealFinishedMoons(pool);
     const before = JSON.stringify(await files());
 
+    // The sweep empties the account first (server/lib/erasure.ts).
+    await sql("UPDATE users SET email = CONCAT(id, '@anonymized.invalid') WHERE id = ?", [ana]);
     await forgetHyphaBooksFor(pool, ana);
     await forgetHyphaBooksFor(pool, ana);
     expect(JSON.stringify(await files())).toBe(before);
     expect(await checkBooks(pool)).toMatchObject({ ok: true });
     expect(await sealedMoonsOf(pool, ana)).toBe(0);
-    expect((await repo.codesOfSeal(pool, (await repo.allSeals(pool))[0].id)).has(memberAccount(ana))).toBe(false);
+    expect(await repo.sidesOfSeal(pool, (await repo.allSeals(pool))[0].id, memberAccount(ana))).toEqual([]);
     const [[left]]: any = await sql("SELECT COUNT(*) AS c FROM hypha_seal_rows WHERE key_salt IS NOT NULL");
     expect(Number(left.c), "every row here was part theirs").toBe(0);
-    expect(await checkMine(await myLines(pool, ben)), "the person who stayed still checks their own").toMatchObject({ lines: 1, good: 1 });
+    expect(await checkMine(await myLines(pool, ben)), "the person who stayed still checks their own").toMatchObject({ ok: true, lines: 1, count: { same: 1 } });
 
     // And a change to one of their rows is still caught, by the amount and by whose it says it is.
     await sql("UPDATE token_ledger SET from_account = ? WHERE id = ?", [memberAccount(ben), ab]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
@@ -243,14 +326,15 @@ describe.skipIf(!configured)("the sealed books", () => {
 
   it("keeps no salt for somebody who had already left when their moon was sealed", async () => {
     const [ana, ben] = [await person("Ana"), await person("Ben")];
-    await post(MINT_FAUCET, memberAccount(ana), 500, 1, 1);
-    await post(MINT_FAUCET, memberAccount(ben), 500, 1, 2);
+    const hers = await post(MINT_FAUCET, memberAccount(ana), 500, 1, 1);
+    const his = await post(MINT_FAUCET, memberAccount(ben), 500, 1, 2);
     await sql("UPDATE users SET email = CONCAT(id, '@anonymized.invalid') WHERE id = ?", [ana]);
     await moon(1);
     await sealFinishedMoons(pool);
     expect([await sealedMoonsOf(pool, ana), await sealedMoonsOf(pool, ben)]).toEqual([0, 1]);
     const [s] = await repo.allSeals(pool);
-    expect((await repo.frozenRows(pool, s.id)).map((r) => r.keySalt === null), "hers, then his").toEqual([true, false]);
+    const kept = new Map((await repo.frozenRows(pool, s.id)).map((r) => [r.ledgerId, r.keySalt !== null]));
+    expect([kept.get(hers), kept.get(his)]).toEqual([false, true]);
     expect(await checkBooks(pool)).toMatchObject({ ok: true });
   });
 
@@ -314,8 +398,8 @@ describe.skipIf(!configured)("the sealed books", () => {
       expect((await call("GET", "/api/admin/hypha/books/check", "steward")).body.ok).toBe(true);
       // With the module off a member still reads their own.
       expect((await call("GET", "/api/hypha/books/me", ana)).body).toEqual({ moons: 1 });
-      expect(await checkMine((await call("GET", "/api/hypha/books/me/lines", ana)).body.moons)).toMatchObject({ lines: 1, good: 1 });
-      expect((await call("GET", "/api/hypha/books/me/lines", ben)).body).toEqual({ moons: [], tokens: {} });
+      expect(await checkMine((await call("GET", "/api/hypha/books/me/lines", ana)).body)).toMatchObject({ ok: true, lines: 1 });
+      expect((await call("GET", "/api/hypha/books/me/lines", ben)).body).toEqual({ moons: [], without: ["lunar-1"], older: 0, unsealed: { late: 0, since: 0 }, tokens: {} });
 
       for (const ref of ["javascript:alert(1)", "http://app.hypha.earth/x", "0", "two words", `https://x.test/"onload=`, `https://x.test/${"a".repeat(400)}`]) {
         expect((await call("POST", `/api/admin/hypha/books/${id}/published`, "steward", { ref })).status, ref).toBe(400);

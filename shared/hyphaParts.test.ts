@@ -17,13 +17,20 @@ const none = { address: false, contract: false };
 describe("how a part stands", () => {
   it("nothing is in use until somebody picks", () => {
     expect(quiet.filter(partInUse)).toEqual([]);
-    expect(quiet.map((p) => partState(p, true))).toEqual(Array(6).fill("unused"));
+    expect(quiet.map((p) => partState(p, { moduleOn: true, open: true }))).toEqual(Array(6).fill("unused"));
   });
   it("a chosen part waits, is ready, or works, and works only while the module is on", () => {
-    expect(partState({ id: "tokens", choice: "both", needs: ["live"] }, true)).toBe("waiting");
-    expect(partState({ id: "tokens", choice: "both", needs: [] }, false)).toBe("ready");
-    expect(partState({ id: "tokens", choice: "hypha", needs: [] }, true)).toBe("working");
-    expect(partState({ id: "automatic", choice: "automatic", needs: [] }, true)).toBe("working");
+    expect(partState({ id: "tokens", choice: "both", needs: ["live"] }, { moduleOn: true, open: true })).toBe("waiting");
+    expect(partState({ id: "tokens", choice: "both", needs: [] }, { moduleOn: false, open: false })).toBe("ready");
+    expect(partState({ id: "tokens", choice: "hypha", needs: [] }, { moduleOn: true, open: true })).toBe("working");
+    expect(partState({ id: "automatic", choice: "automatic", needs: [] }, { moduleOn: true, open: true })).toBe("working");
+  });
+  it("in a preview only the books work", () => {
+    const at = { moduleOn: true, open: false };
+    for (const p of [{ id: "tokens", choice: "hypha", needs: [] }, { id: "decisions", choice: "both", needs: [] }, { id: "signals", choice: "on", needs: [] }, { id: "people", choice: "on", needs: [] }] satisfies HyphaPart[]) {
+      expect(partState(p, at), p.id).toBe("preview");
+    }
+    expect(partState({ id: "books", choice: "on", needs: [] }, at)).toBe("working");
   });
 });
 

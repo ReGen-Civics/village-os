@@ -510,6 +510,9 @@ export interface ModuleDef {
   /** Open economic state that blocks disabling (invariant #13): count > 0
    *  refuses `off` with settle-first guidance. */
   openStateCheck?: () => Promise<{ count: number; description: string }> | { count: number; description: string };
+  /** What is open here finishes, or is given back, while the module is off. A person is still asked to settle it first;
+   *  the village's own vote to switch the module off is never held back by it. */
+  finishesWhileOff?: boolean;
 }
 
 /**
@@ -1998,6 +2001,7 @@ export const MODULES: ModuleDef[] = [
   },
   {
     id: "hypha",
+    finishesWhileOff: true,
     guild: ["basescan-api-key", "base-rpc-url", "hypha-space-key", "hypha-operator-key"],
     setupNeeds: [
       {
@@ -2055,7 +2059,7 @@ export const MODULES: ModuleDef[] = [
     setup: "required",
     name: "Hypha Bridge",
     description:
-      "Choose what your space on Hypha does for this village, part by part: where tokens live, where decisions are recorded or voted on, whose account there is whose, a seal on the books, and short signals. New tokens are made here and on Hypha unless you say otherwise, every other part starts off, and nothing crosses until you open the bridge. Village tokens keep working here either way, and what crossed can always come home. It also shows your token contracts, their supply and your treasury as Base reports them. People publish and vote on Hypha: nothing here signs there unless you set up automatic delivery.",
+      "Choose what your space on Hypha does for this village, part by part: where tokens live, where decisions are recorded or voted on, whose account there is whose, a seal on the books, and short signals. New tokens are made here and on Hypha unless you say otherwise, every other part starts off, and nothing crosses until you open the bridge. Village tokens keep working here, except one you choose to keep on Hypha only, which members who have a wallet there use there. What crossed can always come home. It also shows your token contracts, their supply and your treasury as Base reports them. People publish and vote on Hypha: nothing here signs there unless you set up automatic delivery.",
     // FREE TO EVERY VILLAGE (R58c). No pricing record, no licence key, no
     // entitlement gate, and that is the v1.0 commercial shape for every module:
     // modules earn $ReGen from the builders' pool and cost a village nothing.

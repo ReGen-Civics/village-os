@@ -185,6 +185,20 @@ export function stripContactData(value: unknown, depth = 0): unknown {
 //   AUDIT: each open read keeps the connector's audit line, marked "read (open)".
 
 /**
+ * THE HYPHA MODULE'S DOORS (2 Jan 2027). Whose wallet is whose, the two people who read the words on Hypha, a list of
+ * moves, where a token lives, a contract started: each press there says something about people, words or money that only
+ * a person may say, so every write is a person's. Its pages hold names beside wallets, and the ledger's rows, so a read
+ * is a person's too, but for the pages named here, which hold settings and counts. A route added later is closed until
+ * somebody names it here. The public page, `GET /api/hypha`, is anybody's. `to-hypha` and `link-hypha` are the same
+ * acts under a proposal's own address.
+ */
+const HYPHA_OPEN_READS = /^\/api\/(hypha|admin\/hypha\/(parts|launch|signals))\/?$/i;
+export function isHyphaPersonsPath(method: string, path: string): boolean {
+  if (/^\/api\/(admin\/)?hypha(\/|$)/i.test(path)) return !(/^(GET|HEAD)$/i.test(method) && HYPHA_OPEN_READS.test(path));
+  return /\/(to|link)-hypha\/?$/i.test(path);
+}
+
+/**
  * THE READ FLOOR, for the full-access role's agent with "Reads open" on (shared/agentFullAccess.ts): a deny-list of
  * path patterns, one per category, checked before any open read. A category refuses the read whatever the route
  * would answer. Applicant data alone opens with the Anchor's approval of AI agents, as it always has.
@@ -206,6 +220,11 @@ export const READ_FLOOR: ReadonlyArray<{ key: string; words: string; test: (path
     words: "Money is never read by an agent: pay amounts, payers, invoices, payments, ledger rows and the treasury.",
     test: (p) =>
       /launch\/contributions|pay|invoice|ledger|treasury|wallet|cash|settle|exchange|mint|refund|purchase|budget|owed|economy|\/terms?(\/|$)|terms-?offer|\/comps?(\/|$)|\/api\/(admin\/)?tokens?(\/|$)|token-jobs|\/moon-review\/(?!rhythm$)|\/cycles?(\/|$)|redemption|balances?/i.test(p),
+  },
+  {
+    key: "hypha",
+    words: "Members' wallets, the sealed books and the moves to Hypha are never read by an agent.",
+    test: (p) => isHyphaPersonsPath("GET", p),
   },
   {
     key: "contact",
@@ -308,6 +327,12 @@ export const ALWAYS_A_PERSON: ReadonlyArray<{ key: string; words: string; mode: 
     test: (m, p) =>
       /launch\/contributions|payer|pay-?route|\/pay(\/|$)|invoice|payout|payment|cash|settle|ledger|wallet|treasury|exchange|mint|approv|refund|\/comps?(\/|$)|purchase|budget|\/cycles?(\/|$)|economy|owed|\/api\/admin\/tokens|token-jobs|role-?pay|\/terms?(\/|$)|terms-?offer|\/moon-review\/(?!rhythm$)/i.test(p) ||
       namesValueRoute(m, p),
+  },
+  {
+    key: "hypha",
+    mode: "always",
+    words: "What passes between the village and Hypha is a person's to read and to press: whose wallet is whose, which words match, and every move of a token.",
+    test: (m, p) => isHyphaPersonsPath(m, p),
   },
   {
     key: "members",

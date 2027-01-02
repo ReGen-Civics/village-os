@@ -156,10 +156,11 @@ const nameOf = (tokens: TokenDef[], slug: string): string =>
  *
  * The bridge first, because it is the one gate no setting opens: telling a
  * member the next Claims Week date while nothing can carry a claim would be a
- * date that is not true.
+ * date that is not true. The token bridge (server/lib/hypha) is another road and
+ * takes credits only, so this says which one these two wait for.
  */
 export function claimOpensSentence(r: ClaimReadiness): string {
-  if (!r.bridgeReady) return "Claims open once the connection to Hypha is finished. No date is set yet.";
+  if (!r.bridgeReady) return "The bridge to Hypha carries credit tokens only. This one needs its own vote there, and nothing here can open that vote yet. What you gathered stays yours.";
   if (!r.spaceConfigured) return "Claims open once the village names its Hypha space.";
   if (r.windowOpen) return "Claims Week is open now.";
   if (r.nextOpens) return `Claims Week next opens on ${r.nextOpens.slice(0, 10)}.`;

@@ -359,11 +359,6 @@ msgid "{name} lives on Hypha now"
 msgstr "{name} ahora vive en Hypha"
 
 # needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
-msgctxt "server message: governance"
-msgid "This village decides its rules on Hypha, so take this there. Only a proposal to decide here again, with no other change in it, is voted here"
-msgstr "Esta aldea decide sus reglas en Hypha, así que lleve esto allá. Aquí solo se vota una propuesta para volver a decidir aquí, sin ningún otro cambio en ella"
-
-# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
 msgctxt "server message: wallet"
 msgid "Nobody claims that token. Move it to Hypha on your Wallet page, under Move tokens to Hypha and back."
 msgstr "Nadie reclama ese token. Muévalo a Hypha en su página Billetera, en Llevar tokens a Hypha y traerlos de vuelta."

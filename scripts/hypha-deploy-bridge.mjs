@@ -4,9 +4,9 @@
  *
  * For the engineer a village's stewards ask. It runs on your machine with your
  * own key, which pays for the deployment and has no power over the contract
- * afterwards. Village OS never asks for it, and it is read from the environment
- * so it stays out of your shell's history. Read ops/hypha/README.md first: the
- * contract has had no outside review.
+ * afterwards, so it may not be a steward's too. Village OS never asks for it,
+ * and it is read from the environment so it stays out of your shell's history.
+ * Read ops/hypha/README.md first: the contract has had no outside review.
  *
  *   DEPLOYER_KEY=0x... BASE_RPC_URL=https://... node scripts/hypha-deploy-bridge.mjs \
  *     --token 0x...            the token's contract on Hypha
@@ -60,6 +60,7 @@ if (threshold < 1 || threshold > stewards.length) stop(`--threshold must be from
 if (hours < 1 || hours > 366 * 24) stop("--period-hours must be from 1 to 8784.");
 
 const account = privateKeyToAccount(key);
+if (stewards.includes(account.address)) stop("Your own key is one of the stewards. Deploy with a key that is nobody's in this village: whoever deploys keeps no power over the contract.");
 if (account.address === operator) stop("Use your own key to deploy, never the village's.");
 const probe = createPublicClient({ transport: http(rpc) });
 const chainId = await probe.getChainId().catch(() => stop("The chain did not answer at BASE_RPC_URL."));
@@ -75,6 +76,10 @@ await reader
   .readContract({ address: token, abi: [view("isAuthorizedMinter", "bool", [{ name: "", type: "address" }])], functionName: "isAuthorizedMinter", args: [operator] })
   .then((already) => already && stop("The operator's own address may already make this token, with no cap and no brake. Take that right away on Hypha first."))
   .catch(() => stop("That token cannot give a contract the right to mint, so automatic delivery cannot work with it."));
+
+// An address with code is a contract and acts by its own rules. A key that lent itself code for a while (0xef0100) is still a key.
+const codes = await Promise.all(stewards.map((address) => reader.getCode({ address }).catch(() => stop(`The chain did not say what ${address} is.`))));
+const contracts = stewards.filter((_, i) => codes[i] && codes[i] !== "0x" && !codes[i].startsWith("0xef0100"));
 
 const constructorArgs = [token, operator, stewards, BigInt(threshold), cap, BigInt(hours * 3600)];
 const data = encodeDeployData({ abi: bridge.abi, bytecode: bridge.bytecode, args: constructorArgs });
@@ -96,6 +101,7 @@ You pay     about ${formatEther(gas * fees.maxFeePerGas)} ether from ${account.a
 This contract has had no outside review.`);
 if (threshold === 1 && stewards.length > 1) console.log("CARE: with a threshold of 1, any single steward can raise the cap and change the operator alone.");
 if (threshold === stewards.length) console.log("CARE: every steward is needed for a change. If one key is lost nothing can ever be changed, and the space has to take the minting right away.");
+for (const one of contracts) console.log(`CARE: the steward ${one} is a contract, not a person's key. If it acts only after a vote, it cannot pause the bridge at once.`);
 if (cap === 0n) console.log("CARE: a cap of 0 makes nothing until the stewards raise it.");
 
 if (!args.includes("--yes")) {

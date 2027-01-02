@@ -169,7 +169,7 @@ export function register(app: Express, deps: Deps): void {
     const pool = getPool();
     const held = await balancesFor(pool, memberAccount(me.id));
     const tokens = [];
-    for (const t of sendableTokens()) {
+    for (const t of sendableTokens(me.id)) {
       tokens.push({
         slug: t.slug,
         name: t.name,

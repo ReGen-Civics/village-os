@@ -33,10 +33,15 @@ export const ALERT_NOTICE_KEYS = {
   "alert.hyphaSignalsStopped": { type: "governance", values: {} },
   "alert.hyphaPassedBrakeOn": { type: "governance", values: { title: "text" } },
   "alert.hyphaPassedUnchecked": { type: "governance", values: { title: "text" } },
+  "alert.hyphaPassedVotedHere": { type: "governance", values: { title: "text" } },
+  "alert.hyphaRecordAgain": { type: "governance", values: { title: "text" } },
   "alert.hyphaRecordEnded": { type: "governance", values: { title: "text" } },
   "alert.hyphaRecordRead": { type: "governance", values: { title: "text" } },
   "alert.hyphaRecordReady": { type: "governance", values: { title: "text" } },
+  "alert.hyphaMadeAgain": { type: "payments_alert", values: { id: "text", name: "text" } },
   "alert.hyphaTokenStopped": { type: "payments_alert", values: { name: "text" } },
+  "alert.hyphaBooksOlder": { type: "payments_alert", values: {} },
+  "alert.hyphaDeliveryGas": { type: "payments_alert", values: { name: "text", need: "text" } },
   "alert.hyphaDeliveryStuck": { type: "payments_alert", values: { name: "text" } },
   "alert.interviewSkipped": { type: "governance", values: { skippedRole: "text" } },
   "alert.confirmationBounced": { type: "application_unconfirmed", values: { roles: "commaList" } },
@@ -154,6 +159,12 @@ export const ALERT_NOTICE_MESSAGES = {
   "alert.hyphaPassedUnchecked": {
     title: { message: "Hypha passed this, and nobody could check whose space voted, so a person decides: {title}", context: "notice alert, title" },
   },
+  "alert.hyphaPassedVotedHere": {
+    title: { message: "Hypha passed this, and the village votes on it here: {title}", context: "notice alert, title" },
+  },
+  "alert.hyphaRecordAgain": {
+    title: { message: "Hypha closed this with no answer, so it can be put there again: {title}", context: "notice alert, title" },
+  },
   "alert.hyphaRecordEnded": {
     title: { message: "Hypha ended this without passing it: {title}", context: "notice alert, title" },
   },
@@ -163,8 +174,17 @@ export const ALERT_NOTICE_MESSAGES = {
   "alert.hyphaRecordReady": {
     title: { message: "A carried change waits to be put on Hypha: {title}", context: "notice alert, title" },
   },
+  "alert.hyphaBooksOlder": {
+    title: { message: "Automatic delivery to Hypha switched itself off. The village's key has sent more on Base than is written here, so nothing is signed until someone has looked", context: "notice alert, title" },
+  },
+  "alert.hyphaDeliveryGas": {
+    title: { message: "{name} is waiting to be made on Hypha. The village's key needs at least {need} ether on Base", context: "notice alert, title" },
+  },
   "alert.hyphaDeliveryStuck": {
     title: { message: "{name} is waiting to be made on Hypha, and automatic delivery could not do it. Someone needs to look", context: "notice alert, title" },
+  },
+  "alert.hyphaMadeAgain": {
+    title: { message: "Proposal {id} on Hypha would make {name} a second time. Withdraw it, or vote no", context: "notice alert, title" },
   },
   "alert.hyphaTokenStopped": {
     title: { message: "{name} stopped crossing to Hypha, both ways. Someone needs to look", context: "notice alert, title" },

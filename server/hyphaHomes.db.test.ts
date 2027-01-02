@@ -23,6 +23,7 @@ import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "./db/t
 import { chargeForPlace } from "./lib/eventSeats";
 import { allowMoves, cancelMove, forgetHyphaBridgeFor, linkToken, linkWallet, makeList, planOnHypha, type BridgeCtx } from "./lib/hypha/bridge";
 import type { BridgeChain, ChainTransfer, ProposalFacts } from "./lib/hypha/bridgePort";
+import { unlinkMine } from "./lib/hypha/people";
 import { assignUnclaimed, releaseToken, verifyToken } from "./lib/hypha/bridgeVerify";
 import { adminBridge, exportHyphaBridge, myBridge } from "./lib/hypha/bridgeViews";
 import { homeTeller, homesView, previewHome, sendOn, sendOnWhatLivesThere, setHome, tellHolders, type TellingCtx } from "./lib/hypha/homeMoves";
@@ -63,7 +64,7 @@ class FakeChain implements BridgeChain {
   async chainId() { return this.say(CHAIN); }
   async finalizedBlock() { return this.say(this.head); }
   async tokenFacts() {
-    return this.say({ name: "T", symbol: "T", decimals: 18, totalSupply: -this.heldAt(ZERO, this.head), transferable: true, autoMinting: false, executor: this.treasury, spaceId: SPACE });
+    return this.say({ name: "T", symbol: "T", decimals: 18, totalSupply: -this.heldAt(ZERO, this.head), transferable: true, autoMinting: false, regular: true, credit: false, selling: false, executor: this.treasury, spaceId: SPACE });
   }
   async spaceExecutor() { return this.say(this.treasury); }
   async supply(_c: string, block: number) { return this.say(-this.heldAt(ZERO, block)); }
@@ -82,7 +83,7 @@ class FakeChain implements BridgeChain {
 
 const TREASURY_ADDRESS = hex(0xfeed);
 const facts = (over: Partial<TokenWatchFacts> = {}): TokenWatchFacts => ({
-  transferable: true, sendList: false, archived: false, autoMinting: false, executor: TREASURY_ADDRESS, owner: hex(0x99), code: hex(0xc0de), minters: [], announced: [], toBlock: 5, ...over,
+  regular: true, credit: false, selling: false, transferable: true, sendList: false, archived: false, autoMinting: false, executor: TREASURY_ADDRESS, owner: hex(0x99), code: hex(0xc0de), minters: [], announced: [], toBlock: 5, ...over,
 });
 const space = (over: Partial<SpaceFacts> = {}): SpaceFacts => ({
   members: [hex(1), hex(2), hex(3)], quorum: 51, unity: 51, votingPowerSource: 2, joinMethod: 2, executor: TREASURY_ADDRESS, creator: hex(1), ...over,
@@ -102,6 +103,7 @@ describe("what the daily look finds", () => {
     [{ transferable: false }, "not-sendable"], [{ sendList: true }, "send-list"], [{ archived: true }, "archived"],
     [{ autoMinting: true }, "mints-alone"], [{ executor: hex(5) }, "other-owner"], [{ code: hex(6) }, "new-code"], [{ code: "" }, "new-code"],
     [{ minters: [hex(7)] }, "new-minter"],
+    [{ regular: false }, "other-kind"], [{ credit: true }, "credit-on"], [{ selling: true }, "for-sale"],
   ] as Array<[Partial<TokenWatchFacts>, string]>)("names %o", (f, code) => {
     expect(codes(f)).toEqual([code]);
   });
@@ -271,7 +273,7 @@ describe.skipIf(!configured)("where a token lives", () => {
     expect(await setHome(w.ctx, { slug: "gratitude", home: "hypha", confirm: "gratitude" })).toMatchObject({ ok: false, code: "hypha.tokenRecognition" });
     expect(await setHome(w.ctx, { slug: "nothing-here", home: "village", confirm: "" })).toMatchObject({ ok: false });
     await pool.query("INSERT INTO stays (id, user_id, accommodation_id, status, arrive_on, rate_snapshot_credits, rate_snapshot_token) VALUES (?,?,'acc-x','active',CURDATE(),100,?)", [`st-${w.slug}`, w.ids.ana, w.slug]); // module-review-ok: fixture SQL against the S5 scratch schema
-    expect(await previewHome(w.ctx, w.slug, "hypha")).toMatchObject({ ok: true, preview: { refused: expect.stringContaining("1 stay(s)") } });
+    expect(await previewHome(w.ctx, w.slug, "hypha")).toMatchObject({ ok: true, preview: { refused: { code: "hypha.staysCharged", error: expect.stringContaining("1 stay(s)") } } });
     expect(await setHome(w.ctx, { slug: w.slug, home: "hypha", confirm: w.name })).toMatchObject({ ok: false, code: "hypha.staysCharged" });
     await pool.query("UPDATE stays SET status = 'ended' WHERE id = ?", [`st-${w.slug}`]); // module-review-ok: fixture SQL against the S5 scratch schema
     await w.start();
@@ -296,7 +298,15 @@ describe.skipIf(!configured)("where a token lives", () => {
   // ── Told first ─────────────────────────────────────────────────────────────
 
   /** As if the day had come. */
-  const dayComes = (slug: string) => pool.query("UPDATE hypha_links SET home_starts_at = DATE_SUB(NOW(), INTERVAL 1 MINUTE) WHERE token_slug = ?", [slug]); // module-review-ok: fixture SQL against the S5 scratch schema
+  const dayComes = async (slug: string) => {
+    await pool.query("UPDATE hypha_links SET home_starts_at = DATE_SUB(NOW(), INTERVAL 1 MINUTE) WHERE token_slug = ?", [slug]); // module-review-ok: fixture SQL against the S5 scratch schema
+    await linkedDaysAgo(3);
+  };
+  /** As if every wallet had been linked that long ago. */
+  const linkedDaysAgo = async (days: number) => {
+    await pool.query("UPDATE hypha_wallets SET added_at = DATE_SUB(NOW(), INTERVAL ? MINUTE)", [days * 1_440 + 1]); // module-review-ok: fixture SQL against the S5 scratch schema
+    await loadTokenHomes(pool);
+  };
 
   it("tells everybody who holds it first, and sends nothing before the day they were given", async () => {
     await setVariable(pool, "hypha.home_notice_days", "3");
@@ -403,6 +413,46 @@ describe.skipIf(!configured)("where a token lives", () => {
     expect(await w.job()).toBe(1);
   });
 
+  it("works here as before for a member with no wallet to send it on to", async () => {
+    const w = await world(["ana", "ben"], { wallets: ["ana"] });
+    await pool.query("INSERT INTO events (id, title, starts_at, status, seat_price, seat_token) VALUES (?,?,NOW(),'scheduled',5,?)", [`ev-${w.slug}`, "Dance", w.slug]); // module-review-ok: fixture SQL against the S5 scratch schema
+    await w.start();
+    expect([sendRefusal(w.slug, w.ids.ana), providerPayRefusal(w.slug, w.ids.ana)].every(Boolean), "Ana uses it there").toBe(true);
+    expect([sendRefusal(w.slug, w.ids.ben), providerPayRefusal(w.slug, w.ids.ben)]).toEqual([null, null]);
+    expect(sendableTokens(w.ids.ben).map((t) => t.slug)).toContain(w.slug);
+    expect(sendableTokens(w.ids.ana).map((t) => t.slug)).not.toContain(w.slug);
+    expect(await chargeForPlace(pool, `ev-${w.slug}`, w.ids.ben, "one", "Dance")).toMatchObject({ ok: true, charged: 500 });
+    expect((await myBridge(w.ctx, w.ids.ben)).tokens.find((t) => t.slug === w.slug)).toMatchObject({ onlyThere: true, worksHere: true, goesFrom: null });
+    expect((await myBridge(w.ctx, w.ids.ana)).tokens.find((t) => t.slug === w.slug)).toMatchObject({ onlyThere: true, worksHere: false });
+    // Once he links one, and no notice is asked for, it is there for him as well.
+    expect(await linkWallet(w.ctx, { userId: w.ids.ben, address: w.at.ben, confirmAddress: w.at.ben, by: "s" })).toMatchObject({ ok: true });
+    expect(sendRefusal(w.slug, w.ids.ben)).not.toBeNull();
+    await unlinkMine(w.ctx, w.ids.ben);
+    expect(sendRefusal(w.slug, w.ids.ben)).toBeNull();
+  });
+
+  it("sends nothing by itself to a new wallet until the notice days are over, and works here until then", async () => {
+    await setVariable(pool, "hypha.home_notice_days", "3");
+    const w = await world(["ana"], { wallets: [] });
+    await w.start();
+    await dayComes(w.slug);
+    expect(await linkWallet(w.ctx, { userId: w.ids.ana, address: w.at.ana, confirmAddress: w.at.ana, by: "s" })).toMatchObject({ ok: true });
+    expect(await w.job()).toBe(0);
+    expect([await w.here("ana"), sendRefusal(w.slug, w.ids.ana)]).toEqual([10_000, null]);
+    const view = (await myBridge(w.ctx, w.ids.ana)).tokens.find((t) => t.slug === w.slug)!;
+    expect(view).toMatchObject({ worksHere: true });
+    expect(Math.round((new Date(view.goesFrom!).getTime() - Date.now()) / 3_600_000)).toBe(72);
+    // A steward cannot hurry it. She can.
+    await pool.query("INSERT INTO hypha_holds (user_id, token_slug, why) VALUES (?,?,'came-home')", [w.ids.ana, w.slug]); // module-review-ok: fixture SQL against the S5 scratch schema
+    expect(await sendOn(w.ctx, { slug: w.slug, userId: w.ids.ana, bySteward: true })).toMatchObject({ ok: true });
+    expect([await w.job(), await w.here("ana")]).toEqual([0, 10_000]);
+
+    await linkedDaysAgo(3);
+    expect(sendRefusal(w.slug, w.ids.ana)).not.toBeNull();
+    expect(await w.job()).toBe(1);
+    expect((await w.moves("ana"))[0]).toMatchObject({ address: w.at.ana, units: 10_000 });
+  });
+
   // ── Sending on ─────────────────────────────────────────────────────────────
 
   it("sends on the whole free balance, once, for whoever has a wallet", async () => {
@@ -463,7 +513,7 @@ describe.skipIf(!configured)("where a token lives", () => {
     w.chain.send(stranger, w.chain.treasury, wei(500));
     await w.job();
     const [arrival] = (await repo.unclaimedMoves(pool)).filter((x) => x.slug === w.slug);
-    expect(await assignUnclaimed(w.ctx, { id: arrival.id, userId: w.ids.ana, reason: "she told us" })).toMatchObject({ ok: true });
+    expect(await assignUnclaimed(w.ctx, { id: arrival.id, userId: w.ids.ana, reason: "she told us", by: "s" })).toMatchObject({ ok: true });
     expect([await w.job(), await w.here("ana")]).toEqual([0, 500]);
   });
 
@@ -483,7 +533,7 @@ describe.skipIf(!configured)("where a token lives", () => {
   it("sends nothing on while the token is stopped, and goes on after", async () => {
     const w = await world(["ana", "ben"]);
     await w.start();
-    await pool.query("UPDATE hypha_links SET state = 'quarantined', state_reason = 'looked at' WHERE token_slug = ?", [w.slug]); // module-review-ok: fixture SQL against the S5 scratch schema
+    await pool.query("UPDATE hypha_links SET state = 'quarantined', state_reason = '[]' WHERE token_slug = ?", [w.slug]); // module-review-ok: fixture SQL against the S5 scratch schema
     expect(await w.job()).toBe(0);
     expect(sendRefusal(w.slug)).not.toBeNull();
     expect(await releaseToken(w.ctx, { slug: w.slug, reason: "all is well" })).toMatchObject({ ok: true });
@@ -546,7 +596,7 @@ describe.skipIf(!configured)("where a token lives", () => {
     const report = await look();
     expect(report.stopped).toMatchObject([{ slug: w.slug, reason: expect.stringMatching(/was replaced.*no list here covers/) }]);
     expect(at.asked[1].fromBlock).toBe(6);
-    expect(await repo.linkRow(pool, w.slug)).toMatchObject({ state: "quarantined", reason: report.stopped[0].reason });
+    expect(await repo.linkRow(pool, w.slug)).toMatchObject({ state: "quarantined", reasons: [{ code: "hypha.stopNewCode" }, { code: "hypha.stopNewMinter", values: { address: hex(7) } }] });
     expect((await look()).stopped, "told once").toEqual([]);
 
     expect(await releaseToken(w.ctx, { slug: w.slug, reason: "Hypha told us about it" })).toMatchObject({ ok: true });
@@ -607,7 +657,7 @@ describe.skipIf(!configured)("where a token lives", () => {
     app.use(express.json());
     const members = usersRepo(pool as any);
     const deps: any = {
-      getPool: () => pool, members, chain: w.chain, overLimit: async () => false, notify: async (x: any) => insertNotification({ pool, ...NO_MAIL }, x), notifyAdmins: jobs, mayStillSee: async () => false,
+      getPool: () => pool, members, capabilityCtx: async () => ({ stageIndex: 0, stageIndexOf: () => 0, roleCapabilities: [] }), liveHoldersOf: async () => [], chain: w.chain, overLimit: async () => false, notify: async (x: any) => insertNotification({ pool, ...NO_MAIL }, x), notifyAdmins: jobs, mayStillSee: async () => false,
       watchChain: { token: async () => facts({ executor: w.chain.treasury, archived: true }), spaceFacts: async () => null, subscription: async () => null },
       authedUser: async (req: any) => { const id = String(req.headers["x-user"] ?? ""); return id ? { id, role: id === w.ids.stew ? "admin" : "member" } : null; },
       isAdmin: async (req: any) => req.headers["x-user"] === w.ids.stew,

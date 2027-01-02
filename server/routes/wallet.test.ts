@@ -212,8 +212,8 @@ describe.skipIf(!configured)("GET /api/me/wallet and the claim door", () => {
     const claim = rowFor(json, EARNED_EQUITY).claim;
     expect(claim.claimable).toBe(false);
     if (!BRIDGE_DISPATCH_BUILT) {
-      expect(claim.says).toContain("still being finished");
-      expect(claim.opens).toBe("Claims open once the connection to Hypha is finished. No date is set yet.");
+      expect(claim.says).toContain("cannot go to Hypha yet");
+      expect(claim.opens).toBe("The bridge to Hypha carries credit tokens only. This one needs its own vote there, and nothing here can open that vote yet. What you gathered stays yours.");
       const asked = await call("POST", "/api/me/wallet/claim", ora, { token: EARNED_EQUITY });
       expect(asked.status).toBe(503);
       expect(await balanceOf(pool, memberAccount(ora), EARNED_EQUITY)).toBe(before);

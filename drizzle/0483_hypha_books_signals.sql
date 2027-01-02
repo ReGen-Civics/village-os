@@ -8,14 +8,19 @@
 --   hypha_seals       one row per sealed moon. `header` is the exact text the seal is the hash of, and it
 --                     names the seal before it, so a moon cannot be dropped from the middle.
 --   hypha_seal_rows   one row per sealed ledger row. `ledger_id` is unique, so a row is sealed once for
---                     ever. `line` is the frozen text with members written as codes. `key_salt` is the
---                     village's own and is never handed out.
---   hypha_seal_codes  which code a member's account has in one moon, and the salt that makes it. The code
---                     is a new one every moon, so two files do not say who is the same person in both.
+--                     ever. `line` is the frozen text with members written as codes and the day alone.
+--                     `row_salt` opens the code of the row's own words, and is handed to the members on
+--                     that row. `key_salt` is the village's own and is never handed out.
+--   hypha_seal_codes  whose side of a sealed row is whose, and the salt that makes the code written there.
+--                     Every side of every row has a code of its own, so a file never says which rows
+--                     belong to one person. `line_no` of `line_of` is in the code as well: which of that
+--                     account's lines in that moon it is, so a member notices when one is missing.
 --
 -- SOMEBODY WHO LEAVES. Their rows in `hypha_seal_codes` are deleted and `key_salt` is emptied on the rows
--- they are part of (server/repos/hyphaBooks.ts). The sealed file holds no salt of theirs, so it does not
--- change by one letter and its seal still holds, and nobody can work out which code was theirs from an id.
+-- they are part of (server/repos/hyphaBooks.ts). `row_salt` is emptied where their name was in the words of
+-- somebody else's row, because those words are rewritten. The sealed file holds no salt of theirs, so it
+-- does not change by one letter and its seal still holds, and nobody can work out which code was theirs
+-- from an id.
 --
 -- SIGNALS. `hypha_signals` is an outbox: one row per thing that happened, `source_key` is unique and is the
 -- id Hypha is given, so a second send finds the first. A kind that is switched on writes a `before` row for
@@ -48,6 +53,7 @@ CREATE TABLE IF NOT EXISTS `hypha_seal_rows` (
   `line` text NOT NULL,
   `salt` varchar(32) NOT NULL,
   `leaf` varchar(64) NOT NULL,
+  `row_salt` varchar(32) NULL,
   `key_salt` varchar(32) NULL,
   PRIMARY KEY (`seal_id`, `place`),
   UNIQUE KEY `hypha_seal_rows_ledger` (`ledger_id`)
@@ -55,11 +61,14 @@ CREATE TABLE IF NOT EXISTS `hypha_seal_rows` (
 
 CREATE TABLE IF NOT EXISTS `hypha_seal_codes` (
   `seal_id` varchar(64) NOT NULL,
+  `place` int NOT NULL,
+  `side` varchar(4) NOT NULL,
   `account_id` varchar(80) NOT NULL,
-  `code` varchar(32) NOT NULL,
+  `line_no` int NOT NULL,
+  `line_of` int NOT NULL,
   `salt` varchar(32) NOT NULL,
-  PRIMARY KEY (`seal_id`, `account_id`),
-  KEY `hypha_seal_codes_account_idx` (`account_id`)
+  PRIMARY KEY (`seal_id`, `place`, `side`),
+  KEY `hypha_seal_codes_account_idx` (`account_id`, `seal_id`)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `hypha_signals` (

@@ -26,6 +26,16 @@ export type WalletProof = "steward-checked" | "signed" | "hypha-signin";
 export const MAX_BATCH_LINES = 50;
 /** Every Hypha token counts in this many decimals. */
 export const HYPHA_DECIMALS = 18;
+/**
+ * A sentence of the server's inside an answer that went through: the English, and the code and values the page draws
+ * it from in the reader's language, as a refusal carries them (server/lib/refuse.ts).
+ */
+export interface Said {
+  error: string;
+  code: string;
+  values?: Record<string, string | number>;
+}
+
 /** Where everything that has left for Hypha sits in the village's ledger. Never a faucet. */
 export const HYPHA_BRIDGE_ACCOUNT = "sys:hypha-bridge";
 
@@ -41,6 +51,8 @@ export interface BridgeMoveView {
   txHash: string | null;
   /** True while the village's own contract has it (0484): no steward's list and no vote is in the way. */
   byContract?: boolean;
+  /** True while it waits for that contract, which takes it by itself. One the contract refused waits for a list. */
+  contractNext?: boolean;
 }
 
 export interface BridgeTokenView {
@@ -49,15 +61,28 @@ export interface BridgeTokenView {
   decimals: number;
   balance: number;
   canMove: boolean;
-  /** Why it cannot move, in a sentence, or null when it can. */
-  reason: string | null;
-  /** Held on Hypha by this member's linked wallet, in village units. Null when the chain did not answer. */
+  /** Why it cannot move, or null when it can. */
+  reason: Said | null;
+  /** Held on Hypha by this member, in every wallet of theirs together, in village units. Null when the chain did not answer for one. */
   onHypha: number | null;
+  /**
+   * The same, wallet by wallet: the linked one always, and an earlier one while it holds some, or while nobody can say
+   * that it does not. What comes home from any of them is theirs.
+   */
+  inWallets: Array<{ address: string; units: number | null; linked: boolean }>;
+  /** The stewards are looking into it: nothing crosses, either way. */
+  stopped: boolean;
   contract: string | null;
-  /** Where a member sends this token to bring it home. */
+  /** Where a member sends this token to bring it home. Null while it is stopped. */
   homeAddress: string | null;
+  /** The village's own contract delivers it (0484), so a move waits for no list and no vote. */
+  byContract?: boolean;
   /** It lives on Hypha (0480): what arrives here is sent on, and nobody sends or spends it here. */
   onlyThere?: boolean;
+  /** It lives on Hypha and this member uses it here all the same: they have no wallet there, or a new one (`goesFrom`). */
+  worksHere?: boolean;
+  /** When what this member holds may first go to their new wallet by itself. Null when that day has come, or there is no wallet. */
+  goesFrom?: string | null;
   /** Theirs stays here until they say to send it on: it came home, or they took a move back. */
   keptHere?: boolean;
 }
@@ -79,16 +104,17 @@ export interface PreparedToken {
 }
 
 export type ProposalCheck =
-  | { result: "matches"; proposalId: string; warnings: string[] }
-  | { result: "differs"; proposalId: string; problems: string[]; warnings: string[] }
-  | { result: "not_found"; warnings: string[] }
+  | { result: "matches"; proposalId: string; warnings: Said[] }
+  | { result: "differs"; proposalId: string; problems: Said[]; warnings: Said[] }
+  | { result: "not_found"; warnings: Said[] }
   | { result: "unknown" };
 
 export interface AdminBridgeLink {
   slug: string;
   name: string;
   state: BridgeLinkState;
-  reason: string | null;
+  /** What stopped it, one sentence for each thing found. Empty while nothing did. */
+  reasons: Said[];
   contract: string | null;
   spaceId: string | null;
   bridgeAddress: string | null;
@@ -104,6 +130,10 @@ export interface AdminBridgeLink {
   circulating: number | null;
   /** True when circulating is at most `out`. Null when the chain did not answer. */
   agree: boolean | null;
+  /** Units that came home and wait for a steward to say whose they are. They are at the treasury there, and still counted as left here. */
+  unclaimed: number;
+  /** Proposals still open on Hypha that would make a finished list's lines once more. */
+  alsoOpen: string[];
 }
 
 export interface AdminBridgeBatch {
@@ -124,7 +154,7 @@ export interface AdminBridge {
   links: AdminBridgeLink[];
   batches: AdminBridgeBatch[];
   wallets: Array<{ userId: string; name: string; address: string; proof: WalletProof; active: boolean }>;
-  unclaimed: Array<{ id: string; token: string; units: number; wei: string; address: string; txHash: string | null; note: string }>;
+  unclaimed: Array<{ id: string; token: string; units: number; wei: string; address: string; txHash: string | null; /** Why it was kept aside. */ note: Said | null }>;
 }
 
 const ten = (n: number): bigint => BigInt("1" + "0".repeat(n));

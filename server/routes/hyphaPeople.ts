@@ -23,6 +23,7 @@
  * WRITING NEEDS `token.mint`, the same power the bridge's wallets need, because
  * whose wallet is whose decides where tokens go.
  */
+import { createHash } from "node:crypto";
 import type { Express, Request, Response } from "express";
 import type { ConnectResult } from "../../shared/hyphaPeople";
 import { spaceSlugOf } from "../../shared/hyphaPeople";
@@ -32,8 +33,9 @@ import { recordEvent } from "../lib/events";
 import type { BridgeCtx } from "../lib/hypha/bridge";
 import { CONNECT_CALLBACK, CONNECT_COOKIE, CONNECT_TTL_MS, beginConnect, connectSettings, finishConnect, type Fetch } from "../lib/hypha/connect";
 import { findSpaceNumber, hyphaLaunch } from "../lib/hypha/launch";
-import { adminPeople, askToLink, confirmAsk, linkSignedIn, myHypha, refuseAsk, takeBackAsk, unlinkMine } from "../lib/hypha/people";
+import { adminPeople, askToLink, confirmAsk, linkSignedIn, myHypha, refuseAsk, takeBackAsk, unlinkMine, walletTeller } from "../lib/hypha/people";
 import { createSpaceChain, type SpaceChain } from "../lib/hypha/spaceChain";
+import { everybodyWhoMay, type StewardDeps } from "../lib/hypha/stewards";
 import { hostCookieName, readCookieValue } from "../lib/identityConfirm";
 import { effectiveLifecycle } from "../lib/modules";
 import { isTombstone } from "../lib/oauthAccounts";
@@ -41,7 +43,7 @@ import { refuse, refuseWith } from "../lib/refuse";
 import { guardedFetch, guardedFetchJson } from "../lib/toolcheck";
 import { stringVar } from "../lib/variables";
 
-type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "isAdmin" | "mayStillSee" | "members" | "notify" | "notifyAdmins" | "overLimit"> & {
+type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "isAdmin" | "mayStillSee" | "members" | "notify" | "notifyAdmins" | "overLimit"> & StewardDeps & {
   /** The village's own name, and what it says it is for. */
   village(): { name: string; purpose: string };
   /** A test hands in a space and a wire of its own. The server reads Base and dials Hypha. */
@@ -66,7 +68,8 @@ export function register(app: Express, deps: Deps): void {
   const { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins, overLimit } = deps;
   const space = deps.space ?? createSpaceChain(() => ({ spaceFactory: stringVar("hypha.space_factory_address") }));
   const dial = deps.fetchOut ?? dialHypha;
-  const ctxFor = (user: { role?: unknown } | null): Pick<BridgeCtx, "pool" | "moduleOn"> => ({ pool: getPool(), moduleOn: moduleOnFor(user) });
+  const ctxFor = (user: { role?: unknown } | null): Pick<BridgeCtx, "pool" | "moduleOn" | "stewards"> => ({ pool: getPool(), moduleOn: moduleOnFor(user), stewards: () => everybodyWhoMay(deps, "token.mint") });
+  const tellWallet = walletTeller(notify);
   const nameOf = async (id: string) => (await members.byId(id).catch(() => null))?.name ?? null;
 
   /** Who did what, on the admins' trail. No address goes in it. */
@@ -106,6 +109,7 @@ export function register(app: Express, deps: Deps): void {
     const out = await unlinkMine(ctxFor(user), String(user.id));
     if (!out.ok) return refuseWith(res, out.status, out);
     await note(String(user.id), "unlinked", String(user.id));
+    await tellWallet(String(user.id));
     res.json({ success: true });
   });
 
@@ -151,6 +155,9 @@ export function register(app: Express, deps: Deps): void {
     const linked = await linkSignedIn(ctxFor({ role: (member as { role?: unknown }).role }), done.person);
     if (!linked.ok) return end(linked.result);
     await note(done.person.userId, "linked-by-hypha", done.person.userId);
+    // Told here as well, so a link they did not expect is one they hear about. One sign-in, one notice.
+    const once = createHash("sha256").update(String(req.query.state ?? "")).digest("hex").slice(0, 32);
+    await notify({ userId: done.person.userId, type: "wallet", title: "Your Hypha account is linked", link: "/profile#hypha", dedupeKey: `hypha-signin:${once}`, words: { key: "wallet.hyphaLinked", params: {} } });
     end("linked");
   });
 
@@ -182,7 +189,7 @@ export function register(app: Express, deps: Deps): void {
     const id = String(req.params.id);
     const out = await confirmAsk(who.ctx, { id, address: req.body?.address, by: who.id });
     if (!out.ok) return refuseWith(res, out.status, out);
-    await note(who.id, "ask-confirmed", out.userId);
+    await note(who.id, out.alone ? "ask-confirmed:alone" : "ask-confirmed", out.userId);
     await notify({ userId: out.userId, type: "wallet", title: "Your Hypha account is linked", link: "/profile#hypha", dedupeKey: `hypha-ask:${id}:answered`, words: { key: "wallet.hyphaLinked", params: {} } });
     res.json({ success: true });
   });

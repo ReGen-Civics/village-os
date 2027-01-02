@@ -16,8 +16,11 @@
  *   - Applying a passed proposal keys on the PROPOSAL's own status, never on the
  *     village's current method. A proposal that passed an on-site ballot still
  *     applies after the flip, through the path it was already on.
- *   - The flip's only live effect is on the next open: opening an on-site ballot
- *     is refused once the method is `hypha`, with a sentence saying so.
+ *   - The flip's live effect is on the next open: opening an on-site ballot is
+ *     refused once the method is `hypha`, with a sentence saying so, except for
+ *     what is always voted here (`votedHere` in ./decisions.ts).
+ *   - A change at Hypha when the village moves home goes back to its proposer,
+ *     or waits for a vote here, because no vote but the village's own binds it.
  *
  * The gap this closes is that none of that was VISIBLE. A founder flipping the
  * dial saw a saved value and no statement about the decisions already running,
@@ -52,7 +55,7 @@ const RULE =
   "Decisions already running finish under the rules they opened with. A ballot freezes its method, " +
   "its electorate and its weights when it opens, and it reads them from that frozen copy for the rest " +
   "of its life. Changing how the village decides takes effect on the next decision opened, never on one " +
-  "already under way.";
+  "already under way. The one exception is a change at Hypha when the village decides here again: it takes a vote here.";
 
 /**
  * What flipping `governance.default_method` would do to what is running now.
@@ -106,7 +109,11 @@ function effectFor(
     );
   }
   if (byStatus.to_hypha) {
-    parts.push(`${byStatus.to_hypha} already at Hypha for the vote, which comes home the same way`);
+    parts.push(
+      direction === "to-onsite"
+        ? `${byStatus.to_hypha} at Hypha for the vote, which then ${byStatus.to_hypha === 1 ? "takes" : "take"} the village's own vote here instead`
+        : `${byStatus.to_hypha} already at Hypha for the vote, which comes home the same way`,
+    );
   }
   if (byStatus.passed_claimed) {
     parts.push(`${byStatus.passed_claimed} reported passed and waiting to be verified, which is unaffected`);

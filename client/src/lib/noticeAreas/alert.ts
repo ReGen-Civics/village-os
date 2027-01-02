@@ -83,6 +83,12 @@ export const ALERT_NOTICE_WORDS = {
   "alert.hyphaPassedUnchecked": {
     title: msg({ message: "Hypha passed this, and nobody could check whose space voted, so a person decides: {title}", context: "notice alert, title" }),
   },
+  "alert.hyphaPassedVotedHere": {
+    title: msg({ message: "Hypha passed this, and the village votes on it here: {title}", context: "notice alert, title" }),
+  },
+  "alert.hyphaRecordAgain": {
+    title: msg({ message: "Hypha closed this with no answer, so it can be put there again: {title}", context: "notice alert, title" }),
+  },
   "alert.hyphaRecordEnded": {
     title: msg({ message: "Hypha ended this without passing it: {title}", context: "notice alert, title" }),
   },
@@ -92,8 +98,17 @@ export const ALERT_NOTICE_WORDS = {
   "alert.hyphaRecordReady": {
     title: msg({ message: "A carried change waits to be put on Hypha: {title}", context: "notice alert, title" }),
   },
+  "alert.hyphaBooksOlder": {
+    title: msg({ message: "Automatic delivery to Hypha switched itself off. The village's key has sent more on Base than is written here, so nothing is signed until someone has looked", context: "notice alert, title" }),
+  },
+  "alert.hyphaDeliveryGas": {
+    title: msg({ message: "{name} is waiting to be made on Hypha. The village's key needs at least {need} ether on Base", context: "notice alert, title" }),
+  },
   "alert.hyphaDeliveryStuck": {
     title: msg({ message: "{name} is waiting to be made on Hypha, and automatic delivery could not do it. Someone needs to look", context: "notice alert, title" }),
+  },
+  "alert.hyphaMadeAgain": {
+    title: msg({ message: "Proposal {id} on Hypha would make {name} a second time. Withdraw it, or vote no", context: "notice alert, title" }),
   },
   "alert.hyphaTokenStopped": {
     title: msg({ message: "{name} stopped crossing to Hypha, both ways. Someone needs to look", context: "notice alert, title" }),

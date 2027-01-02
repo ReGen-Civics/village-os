@@ -258,12 +258,12 @@ export function Verdict({ check }: { check: ProposalCheck }) {
               : t({ message: "Base did not answer. Try again in a few minutes.", context: "Hypha bridge, under the answer when the chain did not answer" })}
       </p>
       {check.result === "differs" && (
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm [overflow-wrap:anywhere] text-foreground">{check.problems.map((p) => <li key={p}>{p}</li>)}</ul>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm [overflow-wrap:anywhere] text-foreground">{check.problems.map((p) => <li key={p.error}>{p.error}</li>)}</ul>
       )}
       {warnings.length > 0 && (
         <div className="mt-3 border-t border-border pt-3">
           <p className={LABEL}><Trans context="Hypha bridge, heading over warnings beside the answer">Also look at</Trans></p>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm [overflow-wrap:anywhere] text-foreground">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm [overflow-wrap:anywhere] text-foreground">{warnings.map((w) => <li key={w.error}>{w.error}</li>)}</ul>
         </div>
       )}
     </div>

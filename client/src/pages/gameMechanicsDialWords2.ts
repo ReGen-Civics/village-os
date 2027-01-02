@@ -101,6 +101,10 @@ export const DIAL_WORDS_2: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "Hypha's spaces contract", context: "game variable hypha.space_factory_address, label" }),
     description: msg({ message: "The contract the village asks for a space's own treasury address, where tokens come home to. The default is Hypha's own on Base. Change it only to test on another chain.", context: "game variable hypha.space_factory_address, description" }),
   },
+  "hypha.token_factory_address": {
+    label: msg({ message: "Hypha's token contract", context: "game variable hypha.token_factory_address, label" }),
+    description: msg({ message: "The contract that makes Hypha's ordinary tokens. The village asks it whether it made a token before that token is linked, because Hypha's other kinds cannot come home. The default is Hypha's own on Base. Change it only to test on another chain.", context: "game variable hypha.token_factory_address, description" }),
+  },
   "hypha.seal": {
     label: msg({ message: "Seal the books at each moon close", context: "game variable hypha.seal, label" }),
     description: msg({ message: "Whether each moon a person has closed is written down once more and closed with one short code, which a steward puts in an agreement on Hypha. Anybody with the file can then check that no row was changed, added or taken out since. Members are written as codes. It moves nothing and closes no moon. Moons closed before it was on are sealed too, oldest first.", context: "game variable hypha.seal, description" }),

@@ -1,0 +1,160 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:39
+msgctxt "Hypha account, after a sign-in to Hypha"
+msgid "Hypha named another wallet than the one linked here, so nothing changed. If that wallet is yours too, unlink this one first, then connect again."
+msgstr "Hypha nombró otra billetera, distinta de la que está vinculada aquí, así que nada cambió. Si esa billetera también es suya, desvincule esta primero y conecte otra vez."
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, how a chosen part stands"
+msgid "Ready. Members are not let in yet"
+msgstr "Listo. Los miembros todavía no pueden entrar"
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a part waits for"
+msgid "Somebody to look at a note that did not go."
+msgstr "Que alguien mire una nota que no salió."
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, while the module is in preview"
+msgid "Members are not let into the module yet, so nothing is posted, recorded or sent on. Closed moons are sealed already, if you chose that."
+msgstr "Los miembros todavía no pueden entrar en el módulo, así que nada se publica, se registra ni se envía. Las lunas cerradas ya se sellan, si eligió eso."
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, when a decision is named"
+msgid "A decision is named only while visitors can read decisions here."
+msgstr "Una decisión se nombra solo mientras los visitantes puedan leer las decisiones aquí."
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx
+msgctxt "Hypha account, the notice before asking: what stays after leaving"
+msgid "If you leave the village, this address is deleted here. The village's ledger keeps its own lines, and somebody who holds them could still follow your past moves to the public ones on Hypha."
+msgstr "Si usted deja la aldea, esta dirección se borra aquí. El registro de la aldea conserva sus propias líneas, y quien las tenga todavía podría seguir sus movimientos pasados hasta los públicos en Hypha."
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, what it does"
+msgid "Each closed moon's ledger is sealed with a code. Your browser can check that your own lines are in it, and that the ledger still says the same today."
+msgstr "El registro de cada luna cerrada se sella con un código. Su navegador puede comprobar que sus propias líneas están ahí, y que el registro todavía dice lo mismo hoy."
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, beside a line"
+msgid "its words were rewritten"
+msgstr "sus palabras se reescribieron"
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, beside a line"
+msgid "changed since"
+msgstr "cambió desde entonces"
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, beside a line"
+msgid "gone from the ledger"
+msgstr "ya no está en el registro"
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, a bad result"
+msgid "Something does not match. Show this to a steward."
+msgstr "Algo no coincide. Muéstrele esto a un steward."
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, a bad result"
+msgid "No line of yours came back. Show this to a steward."
+msgstr "No llegó ninguna línea suya. Muéstrele esto a un steward."
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, what is wrong"
+msgid "Lines the ledger says something else about today: {changed}"
+msgstr "Líneas sobre las que el registro dice otra cosa hoy: {changed}"
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, what is wrong"
+msgid "Lines that are gone from the ledger: {gone}"
+msgstr "Líneas que ya no están en el registro: {gone}"
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, what is wrong"
+msgid "Lines sealed as yours that you were not shown: {missing}"
+msgstr "Líneas selladas como suyas que no se le mostraron: {missing}"
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, what is wrong"
+msgid "Lines that are not in the seal: {unproven}"
+msgstr "Líneas que no están en el sello: {unproven}"
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, a good result with something that could not be compared"
+msgid "Lines of yours checked: {all}, in sealed moons: {seen}. Each is in the sealed books, with the same day and amount in the ledger today."
+msgstr "Líneas suyas comprobadas: {all}, en lunas selladas: {seen}. Cada una está en los libros sellados, con el mismo día y la misma cantidad en el registro de hoy."
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, a good result"
+msgid "Lines of yours checked: {all}, in sealed moons: {seen}. Each is in the sealed books, and the ledger says the same today."
+msgstr "Líneas suyas comprobadas: {all}, en lunas selladas: {seen}. Cada una está en los libros sellados, y el registro dice lo mismo hoy."
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, seals that stand nowhere outside the village"
+msgid "No agreement on Hypha is known to carry these seals yet: {nowhere}. Until one does, this shows only that the village agrees with itself."
+msgstr "Todavía no se conoce ningún acuerdo en Hypha que lleve estos sellos: {nowhere}. Hasta que lo haya, esto solo muestra que la aldea coincide consigo misma."
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, what it could not look at"
+msgid "Lines whose words were rewritten because somebody named in them left, so the words cannot be compared: {partly}"
+msgstr "Líneas cuyas palabras se reescribieron porque alguien nombrado en ellas se fue, así que las palabras no se pueden comparar: {partly}"
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, what it could not look at"
+msgid "Lines of yours from a sealed moon that no seal holds: {late}. They reached the ledger late, and go in the next seal."
+msgstr "Líneas suyas de una luna sellada que ningún sello contiene: {late}. Llegaron tarde al registro, y van en el próximo sello."
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, what it could not look at"
+msgid "Lines of yours since the last sealed moon, not sealed yet: {since}"
+msgstr "Líneas suyas desde la última luna sellada, todavía sin sellar: {since}"
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, what it could not look at"
+msgid "Older sealed moons with lines of yours, not checked here: {older}"
+msgstr "Lunas selladas más antiguas con líneas suyas, no comprobadas aquí: {older}"
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, moons where the village has nothing of theirs"
+msgid "Sealed moons with no line of yours: {without}"
+msgstr "Lunas selladas sin ninguna línea suya: {without}"
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, a later seal that names this one"
+msgid "Carried by the seal of {on}:"
+msgstr "Lo lleva el sello de {on}:"
+
+# needs-native-review: wallets, sealed books and signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, what the file gives away"
+msgid "Each row has codes of its own and only its day. Amounts are plain, so somebody who already knows of one payment can find that row, and no other through it."
+msgstr "Cada fila tiene sus propios códigos y solo su día. Las cantidades se ven, así que quien ya conoce un pago puede encontrar esa fila, y ninguna otra a partir de ella."

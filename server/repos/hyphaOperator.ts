@@ -1,6 +1,7 @@
 /**
- * `hypha_operator_contracts`, `hypha_operator_lanes`, `hypha_operator_sends` and
- * `hypha_operator_tries` (0484): every statement against the four lives here.
+ * `hypha_operator_contracts`, `hypha_operator_lanes`, `hypha_operator_sends`,
+ * `hypha_operator_tries` and `hypha_operator_refusals` (0484): every statement
+ * against the five lives here.
  *
  * Nothing here posts, touches a balance, signs or sends. A row of
  * `hypha_operator_tries` holds a transaction that is already signed, so its
@@ -40,6 +41,10 @@ export interface TryRow {
   raw: string;
   maxFee: bigint;
   tip: bigint;
+  /** It makes nothing. It only uses the number up, because the token was stopped first. */
+  empty: boolean;
+  /** What the node said the last time it was sent. */
+  answer: string;
   /** Seconds since it was signed, by the database's own clock. */
   age: number;
 }
@@ -103,12 +108,24 @@ export async function setArmed(conn: PoolConnection, contract: string, by: strin
   return r.affectedRows === 1;
 }
 
+/** Switch every token off at once. The answer is how many were on. Each needs its words typed again. */
+export async function disarmAll(conn: PoolConnection): Promise<number> {
+  const [r] = await conn.query<ResultSetHeader>("UPDATE hypha_operator_contracts SET state = 'ready' WHERE state = 'armed'");
+  return r.affectedRows;
+}
+
 export async function anyArmed(db: Db): Promise<boolean> {
   const [rows] = await db.query<RowDataPacket[]>("SELECT 1 FROM hypha_operator_contracts WHERE state = 'armed' LIMIT 1");
   return rows.length > 0;
 }
 
 // ── The line of transactions ────────────────────────────────────────────────
+
+/** The next number as the books have it. A key that never sent anything from here is at 0. */
+export async function laneNext(db: Db, chainId: number, operator: string): Promise<number> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT next_nonce FROM hypha_operator_lanes WHERE chain_id = ? AND operator_address = ?", [chainId, operator]);
+  return Number(rows[0]?.next_nonce ?? 0);
+}
 
 /** The next number this key's transactions take, locked until the caller's transaction ends. */
 export async function laneLocked(conn: PoolConnection, chainId: number, operator: string): Promise<number> {
@@ -174,16 +191,40 @@ export async function claimSend(conn: PoolConnection, id: string, from: SendStat
 }
 
 /**
- * The oldest moves waiting for anybody, that were never given to the contract.
- * One that was and came back is for a list: a move has one transaction number.
+ * The moves waiting for anybody that were never given to the contract. Whoever it
+ * never refused comes first, oldest first, then the ones it refused longest ago.
+ * One that it had and that came back is for a list: a move has one transaction number.
  */
-export async function movesToSend(db: Db, slug: string, limit: number): Promise<string[]> {
+export async function movesToSend(db: Db, slug: string, limit: number): Promise<Array<{ id: string; wei: bigint }>> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT m.id FROM hypha_moves m LEFT JOIN hypha_operator_sends s ON s.move_id = m.id " +
-      "WHERE m.token_slug = ? AND m.direction = 'out' AND m.state = 'held' AND s.id IS NULL ORDER BY m.move_no LIMIT ?",
+    "SELECT m.id, m.wei FROM hypha_moves m LEFT JOIN hypha_operator_sends s ON s.move_id = m.id LEFT JOIN hypha_operator_refusals r ON r.move_id = m.id " +
+      "WHERE m.token_slug = ? AND m.direction = 'out' AND m.state = 'held' AND s.id IS NULL ORDER BY r.refused_at IS NOT NULL, r.refused_at, m.move_no LIMIT ?",
     [slug, limit],
   );
-  return rows.map((r) => String(r.id));
+  return rows.map((r) => ({ id: String(r.id), wei: BigInt(String(r.wei)) }));
+}
+
+/** The contract would not take it. It can go on a steward's list, and it is asked about again after the others. */
+export async function noteRefusal(db: Db, moveId: string, why: string): Promise<void> {
+  await db.query(
+    "INSERT INTO hypha_operator_refusals (move_id, why) VALUES (?,?) ON DUPLICATE KEY UPDATE why = VALUES(why), refused_at = CURRENT_TIMESTAMP",
+    [moveId, why.slice(0, 120)],
+  );
+}
+
+export async function wasGiven(db: Db, moveId: string): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT 1 FROM hypha_operator_sends WHERE move_id = ? LIMIT 1", [moveId]);
+  return rows.length > 0;
+}
+
+/** Of these moves, the ones the contract refused or gave up. They wait for a steward's list. */
+export async function notForTheContract(db: Db, moveIds: readonly string[]): Promise<Set<string>> {
+  if (!moveIds.length) return new Set();
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT move_id FROM hypha_operator_refusals WHERE move_id IN (?) UNION SELECT move_id FROM hypha_operator_sends WHERE move_id IN (?)",
+    [[...moveIds], [...moveIds]],
+  );
+  return new Set(rows.map((r) => String(r.move_id)));
 }
 
 /** The move is with the contract now: no steward's list can take it and nobody can cancel it. */
@@ -207,13 +248,14 @@ export async function triesOf(db: Db, sendId: string): Promise<TryRow[]> {
   );
   return rows.map((r) => ({
     txHash: String(r.tx_hash), sendId: String(r.send_id), tryNo: Number(r.try_no), raw: String(r.raw),
-    maxFee: BigInt(String(r.max_fee)), tip: BigInt(String(r.tip)), age: Number(r.age),
+    maxFee: BigInt(String(r.max_fee)), tip: BigInt(String(r.tip)),
+    empty: !!r.makes_nothing, answer: String(r.answer ?? ""), age: Number(r.age),
   }));
 }
 
-export async function insertTry(conn: PoolConnection, t: Omit<TryRow, "age">): Promise<void> {
-  await conn.query("INSERT INTO hypha_operator_tries (tx_hash, send_id, try_no, raw, max_fee, tip) VALUES (?,?,?,?,?,?)", [
-    t.txHash, t.sendId, t.tryNo, t.raw, t.maxFee.toString(), t.tip.toString(),
+export async function insertTry(conn: PoolConnection, t: Omit<TryRow, "age" | "answer">): Promise<void> {
+  await conn.query("INSERT INTO hypha_operator_tries (tx_hash, send_id, try_no, raw, max_fee, tip, makes_nothing) VALUES (?,?,?,?,?,?,?)", [
+    t.txHash, t.sendId, t.tryNo, t.raw, t.maxFee.toString(), t.tip.toString(), t.empty ? 1 : 0,
   ]);
 }
 

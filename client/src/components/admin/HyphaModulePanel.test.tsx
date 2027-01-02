@@ -79,6 +79,14 @@ describe("HyphaModulePanel", () => {
     expect(screen.queryByText("Working")).toBeNull();
   });
 
+  it("never says Working for a part that waits until members are let in", async () => {
+    answer = view({ moduleOn: true, open: false }, { id: "tokens", choice: "hypha", needs: [] }, { id: "decisions", choice: "both", needs: [] }, { id: "signals", choice: "on", needs: [] });
+    draw();
+    await screen.findByText(/Members are not let into the module yet, so nothing is posted/);
+    expect(screen.queryByText("Working")).toBeNull();
+    expect(screen.getAllByText("Ready. Members are not let in yet")).toHaveLength(3);
+  });
+
   it("opens one part at a time and draws only that one", async () => {
     draw();
     openPart(/^Books/);

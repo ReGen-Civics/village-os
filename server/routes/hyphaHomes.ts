@@ -16,6 +16,7 @@
 import type { Express, Request, Response } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { recordEvent } from "../lib/events";
+import { hyphaAddresses } from "../lib/hypha/addresses";
 import { createBridgeChain } from "../lib/hypha/bridgeChain";
 import type { BridgeChain } from "../lib/hypha/bridgePort";
 import type { BridgeCtx } from "../lib/hypha/bridge";
@@ -27,7 +28,6 @@ import { tokenDef } from "../lib/ledger";
 import { effectiveLifecycle } from "../lib/modules";
 import { refuseWith } from "../lib/refuse";
 import { registerJob } from "../lib/scheduler";
-import { stringVar } from "../lib/variables";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "isAdmin" | "mayStillSee" | "members" | "notify" | "notifyAdmins"> & {
   /** A test hands in chains of its own. The server reads Base. */
@@ -39,8 +39,8 @@ const DAY = 24 * 60 * 60 * 1000;
 
 export function register(app: Express, deps: Deps): void {
   const { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins } = deps;
-  const chain = deps.chain ?? createBridgeChain(() => ({ proposals: stringVar("hypha.proposals_address"), spaceFactory: stringVar("hypha.space_factory_address") }));
-  const watchChain = deps.watchChain ?? createWatchChain(() => ({ spaceFactory: stringVar("hypha.space_factory_address") }));
+  const chain = deps.chain ?? createBridgeChain(hyphaAddresses);
+  const watchChain = deps.watchChain ?? createWatchChain(hyphaAddresses);
   const slugOf = (raw: unknown) => String(raw ?? "").trim().toLowerCase();
 
   // Preview is the admins' own look at a module, so it closes no member's door.
@@ -103,7 +103,7 @@ export function register(app: Express, deps: Deps): void {
     if (!who) return;
     const userId = String(req.body?.userId ?? "").trim();
     const slug = slugOf(req.params.slug);
-    const out = await sendOn(ctx(), { slug, userId: (await members.byId(userId)) ? userId : "" });
+    const out = await sendOn(ctx(), { slug, userId: (await members.byId(userId)) ? userId : "", bySteward: true });
     if (!out.ok) return refuseWith(res, out.status, out);
     await note(who, `sent-on:${slug}`, userId, "user");
     res.json({ success: true });

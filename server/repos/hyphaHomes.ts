@@ -89,20 +89,33 @@ export async function exportHoldsOf(db: Db, userId: string): Promise<unknown[]> 
 
 // ── Sending on ──────────────────────────────────────────────────────────────
 
+/** How long each member has had the wallet they use now, by the database's own clock. */
+export async function linkedFor(db: Db): Promise<Array<{ userId: string; seconds: number }>> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT user_id, TIMESTAMPDIFF(SECOND, added_at, CURRENT_TIMESTAMP) AS s FROM hypha_wallets WHERE active = 1");
+  return rows.map((r) => ({ userId: String(r.user_id), seconds: Number(r.s) }));
+}
+
+/** Whether a wallet has been in use for this many days, asked under the locks of the move that would go to it. */
+export async function walletHasWaited(db: Db, walletId: string, days: number): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT 1 FROM hypha_wallets WHERE id = ? AND active = 1 AND added_at <= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ? SECOND)", [walletId, Math.round(days * 86_400)]);
+  return rows.length > 0;
+}
+
 /**
  * Members holding free units of a token that lives on Hypha, with a wallet to
- * send them to and nothing in the way: no move of it open, nothing kept here,
- * and nobody who is leaving, whose balance the leaving rules settle.
+ * send them to and nothing in the way: a wallet as old as the notice they were
+ * given about it, no move of the token open, nothing kept here, and nobody who is
+ * leaving, whose balance the leaving rules settle.
  */
-export async function readyToSendOn(db: Db, slug: string, limit: number): Promise<string[]> {
+export async function readyToSendOn(db: Db, slug: string, days: number, limit: number): Promise<string[]> {
   const [rows] = await db.query<RowDataPacket[]>(
     "SELECT w.user_id FROM hypha_wallets w JOIN token_balances b ON b.account_id = CONCAT('mem:', w.user_id) AND b.token_type = ? " +
-      "WHERE w.active = 1 AND b.balance > (SELECT COALESCE(SUM(l.units), 0) FROM unit_locks l WHERE l.account_id = b.account_id AND l.token_type = b.token_type AND l.released_at IS NULL) " +
+      "WHERE w.active = 1 AND w.added_at <= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ? SECOND) AND b.balance > (SELECT COALESCE(SUM(l.units), 0) FROM unit_locks l WHERE l.account_id = b.account_id AND l.token_type = b.token_type AND l.released_at IS NULL) " +
       "AND NOT EXISTS (SELECT 1 FROM hypha_holds h WHERE h.user_id = w.user_id AND h.token_slug = ?) " +
       "AND NOT EXISTS (SELECT 1 FROM hypha_moves m WHERE m.user_id = w.user_id AND m.token_slug = ? AND m.state IN ('held','listed')) " +
       "AND NOT EXISTS (SELECT 1 FROM exits e WHERE e.user_id = w.user_id AND e.status IN ('open','settling')) " +
       "ORDER BY w.added_at, w.id LIMIT ?",
-    [slug, slug, slug, limit],
+    [slug, Math.round(days * 86_400), slug, slug, limit],
   );
   return rows.map((r) => String(r.user_id));
 }

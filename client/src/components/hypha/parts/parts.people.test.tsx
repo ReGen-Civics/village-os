@@ -74,6 +74,8 @@ describe("the stewards' parts", () => {
     expect(step("voting").textContent).toMatch(/50% must vote, and 80%/);
     expect(within(step("voting")).getByRole("link").getAttribute("href")).toBe("https://app.hypha.earth/en/dho/our-place/agreements/create/change-voting-method");
     expect(step("subscription").textContent).toMatch(/free month/);
+    // One unbroken address, on a page a founder opens on a phone: it has to be allowed to break.
+    expect(within(step("space")).getByRole("link", { name: "https://app.hypha.earth/en/dho/our-place" }).className).toContain("overflow-wrap:anywhere");
     unmount();
     serve({ "hypha/launch": launch({ steps: { ...launch().steps, voting: "unread", people: "unread" }, space: null }) });
     const again = render(<LaunchPart />);

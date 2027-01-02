@@ -12,7 +12,7 @@
  *
  * Settings are only ever the signed-in member's own: a signed-out reader is sent to sign in.
  */
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link, Redirect, useLocation } from "wouter";
 import { useLingui } from "@lingui/react/macro";
 import { ArrowLeft, ChevronRight, LogOut, Search } from "lucide-react";
@@ -32,9 +32,12 @@ import { useGameConfig } from "@/lib/gameApi";
 import { MODE_CHANGED, applyMode, currentMode, type Mode } from "@/lib/colourMode";
 import { comeBack } from "@/lib/confirmTrip";
 import MicInput from "@/components/form/MicInput";
+import { useModule } from "@/modules/ModuleProvider";
 import { SETTINGS_GROUPS, SETTINGS_GROUP_WORDS, type SettingsGroup } from "@/components/profileSheet/settingsGroupWords";
 
 export { SETTINGS_GROUPS, type SettingsGroup };
+
+const HyphaSettingsDoor = lazy(() => import("@/components/hypha/HyphaSettingsDoor"));
 
 const isGroup = (v: string): v is SettingsGroup => (SETTINGS_GROUPS as readonly string[]).includes(v);
 
@@ -83,6 +86,7 @@ function Settings() {
   const { user, loading, logout } = useAuth();
   const [, navigate] = useLocation();
   const config = useGameConfig();
+  const hyphaOn = !!useModule("hypha");
   const searchId = useId();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<SettingsGroup | null>(() => {
@@ -172,7 +176,7 @@ function Settings() {
     agents: {
       label: i18n._(SETTINGS_GROUP_WORDS.agents.label),
       Icon: Cell,
-      words: i18n._(SETTINGS_GROUP_WORDS.agents.words),
+      words: `${i18n._(SETTINGS_GROUP_WORDS.agents.words)}${hyphaOn ? ", Hypha" : ""}`,
       body: (
         <>
           <GuideChoiceCard />
@@ -182,6 +186,7 @@ function Settings() {
             <p className="text-base text-foreground">{t({ message: "Make a token, connect Claude, and see what your agents did, in the Macaw Nest.", context: "settings: what the Macaw Nest holds" })}</p>
             <Link href="/nest" className={BTN_PRIMARY}>{t({ message: "Open the Macaw Nest", context: "settings: the door to the Macaw Nest" })}</Link>
           </section>
+          <Suspense fallback={null}><HyphaSettingsDoor /></Suspense>
         </>
       ),
     },

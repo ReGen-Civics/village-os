@@ -40,11 +40,6 @@ msgstr "Los stewards todavía están probando el puente, así que nada se mueve 
 
 # needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
 msgctxt "server message: hypha"
-msgid "This move was on a list, and the stewards are looking into that token. Nothing is lost"
-msgstr "Este movimiento estuvo en una lista y los stewards están revisando ese token. No se ha perdido nada"
-
-# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
-msgctxt "server message: hypha"
 msgid "Base did not answer, so nothing was changed. Try again in a few minutes"
 msgstr "Base no respondió, así que no se cambió nada. Inténtelo de nuevo en unos minutos"
 
@@ -195,11 +190,6 @@ msgstr "Primero pida a un steward que vincule su billetera de Hypha"
 
 # needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
 msgctxt "server message: hypha"
-msgid "That member has no wallet linked"
-msgstr "Esa persona no tiene ninguna billetera vinculada"
-
-# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
-msgctxt "server message: hypha"
 msgid "You do not hold that much {name} free to move"
 msgstr "No tiene tanto {name} libre para mover"
 
@@ -342,3 +332,138 @@ msgstr "Su DAO en Hypha, leída desde Base y mostrada aquí: los contratos que e
 msgctxt "module hypha, data"
 msgid "Contract addresses, what those contracts call themselves, village-level supply and treasury figures, and a log of outcomes that arrived. Once the bridge is used, which member has which wallet address, and every move there and back."
 msgstr "Direcciones de contratos, cómo se llaman esos contratos a sí mismos, cifras de suministro y tesorería de la aldea, y un registro de los resultados que llegaron. Cuando se usa el puente, qué miembro tiene qué dirección de billetera y cada movimiento de ida y vuelta."
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "The village's list has no lines."
+msgstr "La lista de la aldea no tiene líneas."
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Actions in the proposal: {actions}. Lines on the village's list: {lines}."
+msgstr "Acciones en la propuesta: {actions}. Líneas en la lista de la aldea: {lines}."
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Action {n} calls another contract, {target}."
+msgstr "La acción {n} llama a otro contrato, {target}."
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Action {n} sends {amount} ETH from the treasury along with the call."
+msgstr "La acción {n} envía además {amount} ETH de la tesorería."
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Action {n} pays {amount} out of the treasury to {address}. The list needs Mint chosen on Hypha's form, and this is Transfer."
+msgstr "La acción {n} paga {amount} de la tesorería a {address}. La lista necesita que se elija Mint en el formulario de Hypha, y esto es Transfer."
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Action {n} asks the token for something other than a mint."
+msgstr "La acción {n} le pide al token algo distinto de crear tokens."
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Action {n} makes {amount} for {address}. The list says {listed}."
+msgstr "La acción {n} crea {amount} para {address}. La lista dice {listed}."
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Action {n} makes {amount} for {address}, which is on no line of the list."
+msgstr "La acción {n} crea {amount} para {address}, y eso no está en ninguna línea de la lista."
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "The list has {amount} for {address}, and the proposal does not make it."
+msgstr "La lista tiene {amount} para {address}, y la propuesta no los crea."
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Proposal {id} makes this same list again. Vote for one of them only, or the tokens are made twice."
+msgstr "La propuesta {id} hace otra vez esta misma lista. Vote solo por una de las dos, o los tokens se crean dos veces."
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Proposal {id} on Hypha is open and also uses this token. Read it before you vote."
+msgstr "La propuesta {id} en Hypha está abierta y también usa este token. Léala antes de votar."
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "{amount} was made on Hypha for {address}, and no list here asked for it. Transaction {tx}"
+msgstr "Se crearon {amount} en Hypha para {address}, y ninguna lista de aquí los pidió. Transacción {tx}"
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "More was made the same way: {n}"
+msgstr "Otras creaciones iguales: {n}"
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "{held} is held on Hypha and only {owed} went there from here"
+msgstr "Hay {held} en Hypha y desde aquí solo salieron {owed}"
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "On Hypha this token can no longer be sent, so nobody could bring it home"
+msgstr "En Hypha este token ya no se puede enviar, así que nadie podría traerlo de vuelta"
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "On Hypha only a list of addresses may send this token now, so a member may not be able to bring it home"
+msgstr "En Hypha ahora solo una lista de direcciones puede enviar este token, así que quizá un miembro no pueda traerlo de vuelta"
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "This token was archived on Hypha"
+msgstr "Este token fue archivado en Hypha"
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Proposal Auto-Minting was turned on for this token on Hypha, and it can make tokens nobody listed here"
+msgstr "En Hypha se activó Proposal Auto-Minting para este token, y puede crear tokens que nadie puso en una lista aquí"
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "This token answers to another address on Hypha now: {address}"
+msgstr "Este token ahora responde a otra dirección en Hypha: {address}"
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "The code of this token's contract was replaced. It runs {address} now"
+msgstr "Se reemplazó el código del contrato de este token. Ahora usa {address}"
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "The code of this token's contract was replaced"
+msgstr "Se reemplazó el código del contrato de este token"
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "{address} may make this token on Hypha now, and no list here covers what it makes"
+msgstr "{address} ahora puede crear este token en Hypha, y ninguna lista de aquí cubre lo que cree"
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "More than this village's ledger can count"
+msgstr "Más de lo que el libro de la aldea puede contar"
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Not a whole amount here"
+msgstr "Aquí no es una cantidad entera"
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "From an address nobody here has linked"
+msgstr "De una dirección que nadie ha vinculado aquí"
+
+# needs-native-review: what the Hypha bridge found, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "More came home than the village could be sure of, so a steward decides"
+msgstr "Volvió más de lo que la aldea podía dar por seguro, así que decide un steward"
+
+# needs-native-review: a claim that cannot go to Hypha yet, 2 Jan 2027
+msgctxt "server message: voice claim"
+msgid "This token cannot go to Hypha yet. The bridge carries credit tokens only, and this one needs its own vote there, which nothing here can open yet."
+msgstr "Este token todavía no puede ir a Hypha. El puente solo lleva tokens de crédito, y este necesita su propio voto allí, que aquí nada puede abrir aún."

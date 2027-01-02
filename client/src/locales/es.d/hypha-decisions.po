@@ -35,12 +35,6 @@ msgstr "Hypha"
 
 # needs-native-review: decisions and Hypha, 2 Jan 2027
 #: client/src/components/hypha/parts/DecisionsPart.tsx
-msgctxt "Hypha decisions, what a choice means"
-msgid "Changes to the rules are voted on Hypha and come back here."
-msgstr "Los cambios a las reglas se votan en Hypha y vuelven aquí."
-
-# needs-native-review: decisions and Hypha, 2 Jan 2027
-#: client/src/components/hypha/parts/DecisionsPart.tsx
 msgctxt "Hypha decisions, which changes wait for Hypha"
 msgid "The big ones"
 msgstr "Los grandes"
@@ -227,12 +221,6 @@ msgstr "La votación allá terminó, y Hypha no cierra nada por sí sola. Alguie
 
 # needs-native-review: decisions and Hypha, 2 Jan 2027
 #: client/src/components/hypha/parts/DecisionsPart.tsx
-msgctxt "Hypha decisions, how to put a record on Hypha"
-msgid "Copy the title and the words into a new Collective Agreement on Hypha, and publish it. Change nothing."
-msgstr "Copie el título y el texto en un nuevo Collective Agreement en Hypha y publíquelo. No cambie nada."
-
-# needs-native-review: decisions and Hypha, 2 Jan 2027
-#: client/src/components/hypha/parts/DecisionsPart.tsx
 msgctxt "Hypha decisions, link to Hypha's page for a new agreement"
 msgid "Write it on Hypha"
 msgstr "Escribirlo en Hypha"
@@ -302,12 +290,6 @@ msgstr "El módulo de Hypha no está abierto a los miembros, así que no se regi
 msgctxt "Hypha decisions, label of the picker for which changes wait"
 msgid "Which changes wait until Hypha has passed them too?"
 msgstr "¿Qué cambios esperan a que Hypha también los apruebe?"
-
-# needs-native-review: decisions and Hypha, 2 Jan 2027
-#: client/src/components/hypha/parts/DecisionsPart.tsx
-msgctxt "Hypha decisions, when the choice counts"
-msgid "It counts for votes that close from now on."
-msgstr "Vale para las votaciones que cierren de ahora en adelante."
 
 # needs-native-review: decisions and Hypha, 2 Jan 2027
 #: client/src/components/hypha/parts/DecisionsPart.tsx

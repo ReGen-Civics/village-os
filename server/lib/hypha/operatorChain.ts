@@ -138,10 +138,13 @@ export function createOperatorChain(): OperatorChain {
           await c.sendRawTransaction({ serializedTransaction: raw as Hex });
           return { taken: true, answer: "taken" };
         } catch (e: any) {
-          // A node that answered "no" is an answer. A node that did not answer is silence.
-          const answer = rpcErrorText(e, baseRpcUrl());
-          if (/already known|known transaction|already imported/i.test(answer)) return { taken: true, answer: "already there" };
-          for (let x = e; x; x = x.cause) if (typeof x.code === "number" && x.code < 0) return { taken: false, answer: answer.slice(0, 200) };
+          // A node that answered "no" is an answer, in its own words. A node that did not answer is silence.
+          for (let x = e; x; x = x.cause) {
+            if (typeof x.code !== "number" || x.code >= 0) continue;
+            const answer = rpcErrorText({ message: String(x.details || x.message) }, baseRpcUrl());
+            if (/already known|known transaction|already imported/i.test(answer)) return { taken: true, answer: "already there" };
+            return { taken: false, answer: answer.slice(0, 200) };
+          }
           throw e;
         }
       }),

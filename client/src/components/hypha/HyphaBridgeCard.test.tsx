@@ -18,10 +18,12 @@ const mine = (over: Partial<MyBridge> = {}): MyBridge => ({
   paused: false,
   moduleOn: true,
   wallet: { address: WALLET, proof: "steward-checked" },
-  tokens: [{ slug: "beans", name: "Beans", decimals: 2, balance: 1250, canMove: true, reason: null, onHypha: 0, contract: "0x3333333333333333333333333333333333333333", homeAddress: HOME }],
+  tokens: [{ slug: "beans", name: "Beans", decimals: 2, balance: 1250, canMove: true, reason: null, onHypha: 0, inWallets: [{ address: WALLET, units: 0, linked: true }], stopped: false, contract: "0x3333333333333333333333333333333333333333", homeAddress: HOME }],
   moves: [],
   ...over,
 });
+/** What the linked wallet holds there. */
+const holds = (state: MyBridge, units: number | null) => Object.assign(state.tokens[0], { onHypha: units, inWallets: [{ address: WALLET, units, linked: true }] });
 const moveRow = (over: Partial<BridgeMoveView> = {}): BridgeMoveView => ({
   id: "m1", moveNo: 7, direction: "out", token: "beans", units: 500, state: "held", createdAt: "2027-01-02T10:00:00Z", txHash: null, ...over,
 });
@@ -63,7 +65,7 @@ describe("HyphaBridgeCard", () => {
 
   it("keeps the way home open with the module off, and no way out", async () => {
     const state = mine({ moduleOn: false });
-    state.tokens[0].onHypha = 300;
+    holds(state, 300);
     serve(state);
     render(<HyphaBridgeCard />);
     await drawn();
@@ -75,7 +77,7 @@ describe("HyphaBridgeCard", () => {
 
   it("never reads a silent chain as zero", async () => {
     const state = mine({ moduleOn: false });
-    state.tokens[0].onHypha = null;
+    holds(state, null);
     serve(state);
     render(<HyphaBridgeCard />);
     await drawn();
@@ -165,28 +167,120 @@ describe("HyphaBridgeCard", () => {
     expect(screen.queryByRole("button", { name: "Move Beans to Hypha" })).toBeNull();
   });
 
+  // ── A token the village's own contract delivers (0484) ───────────────────
+
+  const delivered = (rest: Partial<MyBridge> = {}, over: object = {}) => {
+    const state = mine(rest);
+    Object.assign(state.tokens[0], { byContract: true }, over);
+    return state;
+  };
+
+  it("names no list and no vote where the village's own contract makes the move", async () => {
+    serve(delivered({ moves: [moveRow({ id: "old", state: "confirmed" })] }));
+    render(<HyphaBridgeCard />);
+    await drawn();
+    await userEvent.click(screen.getByRole("button", { name: "Move Beans to Hypha" }));
+    expect(screen.getByText(/the village's own contract makes them there, usually within minutes\. Once it starts, you cannot cancel/)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("How much Beans to move"), "1");
+    await userEvent.click(screen.getByRole("button", { name: "Move to Hypha" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(/own contract makes the move, usually within minutes\. Once it starts, you cannot cancel/);
+    expect(document.body.textContent).not.toMatch(/on a list|have voted|waiting for a steward/i);
+  });
+
+  it("says who a waiting move waits for, and names the steward once the contract would not take it", async () => {
+    serve(delivered({ moves: [moveRow({ contractNext: true })] }));
+    render(<HyphaBridgeCard />);
+    await drawn();
+    expect(screen.getByText(/Waiting for the village's own contract/)).toBeInTheDocument();
+    expect(screen.queryByText(/put it on a list/)).toBeNull();
+    cleanup();
+    serve(delivered({ moves: [moveRow()] }));
+    render(<HyphaBridgeCard />);
+    await drawn();
+    expect(screen.getByText("Waiting for a steward to put it on a list")).toBeInTheDocument();
+  });
+
+  it("says the same for a token that lives on Hypha only", async () => {
+    serve(delivered({}, { onlyThere: true, keptHere: false }));
+    render(<HyphaBridgeCard />);
+    await drawn();
+    expect(screen.getByText(/by itself, usually within minutes/)).toBeInTheDocument();
+    cleanup();
+    serve(delivered({}, { onlyThere: true, keptHere: true }));
+    render(<HyphaBridgeCard />);
+    await drawn();
+    await userEvent.click(screen.getByRole("button", { name: "Send Beans on to Hypha" }));
+    expect(await screen.findByText(/waiting for the village's own contract/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/steward's list|on a list/);
+  });
+
   // ── A token that lives on Hypha only (0480) ──────────────────────────────
 
   const livesThere = (over: object = {}, rest: Partial<MyBridge> = {}) => {
     const state = mine(rest);
-    Object.assign(state.tokens[0], { onlyThere: true, keptHere: false, onHypha: 300 }, over);
+    holds(state, 300);
+    Object.assign(state.tokens[0], { onlyThere: true, keptHere: false }, over);
     return state;
   };
 
-  it("offers neither a move nor a way home for a token that lives on Hypha, and says it goes by itself", async () => {
+  it("offers no move for a token that lives on Hypha, says it goes by itself, and still shows the way home", async () => {
     serve(livesThere());
     render(<HyphaBridgeCard />);
     await drawn();
     expect(screen.getByText(/Beans lives on Hypha/)).toBeInTheDocument();
     expect(screen.getByText(/goes to your wallet by itself/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Move Beans|Bring Beans/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Move Beans/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Bring Beans home" }));
+    expect(screen.getByText(HOME)).toBeInTheDocument();
+    expect(screen.getByText(/what comes home waits here until you send it on/)).toBeInTheDocument();
   });
 
-  it("says what waits for a wallet", async () => {
-    serve(livesThere({ onHypha: null }, { wallet: null }));
+  it("tells a member with no wallet that it works here for them as before", async () => {
+    serve(livesThere({ onHypha: null, inWallets: [], worksHere: true, goesFrom: null }, { wallet: null }));
     render(<HyphaBridgeCard />);
     await drawn();
-    expect(screen.getByText(/waiting for your Hypha account/)).toBeInTheDocument();
+    expect(screen.getByText(/You have no wallet linked, so what you hold here works as it always did/)).toBeInTheDocument();
+    expect(screen.queryByText(/Send it and spend it there/)).toBeNull();
+  });
+
+  it("gives a member with a new wallet the day it starts going there, and lets them move some before it", async () => {
+    serve(livesThere({ worksHere: true, goesFrom: "2027-01-09T10:00:00Z" }));
+    render(<HyphaBridgeCard />);
+    await drawn();
+    expect(screen.getByText(/until (9 January|January 9) what you hold stays and works here/)).toBeInTheDocument();
+    expect(screen.queryByText(/by itself, and nobody|Send it and spend it there/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Move Beans to Hypha" })).toBeInTheDocument();
+  });
+
+  // ── An earlier wallet, and a token that is stopped ───────────────────────
+
+  const OLD = "0x4444444444444444444444444444444444444444";
+
+  it("shows what is in a wallet they unlinked, and the way home from it, with the module off too", async () => {
+    const state = mine({ moduleOn: false, wallet: null });
+    Object.assign(state.tokens[0], { onHypha: 3000, inWallets: [{ address: OLD, units: 3000, linked: false }] });
+    serve(state);
+    render(<HyphaBridgeCard />);
+    await drawn();
+    expect(screen.getByText("30")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Bring Beans home" }));
+    expect(screen.getByText(HOME)).toBeInTheDocument();
+    expect(screen.getByText(OLD)).toBeInTheDocument();
+    expect(screen.getByText("Send only from these wallets.")).toBeInTheDocument();
+    expect(screen.queryByText("Send only from your linked wallet")).toBeNull();
+  });
+
+  it.each([["paused", { paused: true }], ["with the module off", { moduleOn: false }], ["open", {}]] as Array<[string, Partial<MyBridge>]>)("says a token is stopped, %s, and promises no way home for it", async (_at, over) => {
+    const state = mine(over);
+    holds(state, 300);
+    Object.assign(state.tokens[0], { stopped: true, homeAddress: null, canMove: false, reason: { code: "hypha.tokenStopped", error: "Beans is stopped while the stewards look into it" } });
+    serve(state);
+    render(<HyphaBridgeCard />);
+    await drawn();
+    expect(screen.getByText(/Stopped while the stewards look into it\. Do not send it anywhere for now/)).toBeInTheDocument();
+    expect(screen.queryByText(/bring (tokens|it) home/)).toBeNull();
+    expect(screen.queryByText("Beans is stopped while the stewards look into it"), "said once").toBeNull();
+    expect(screen.queryByRole("button", { name: /Bring|Move/ })).toBeNull();
   });
 
   it("sends a kept balance on when the member says so", async () => {

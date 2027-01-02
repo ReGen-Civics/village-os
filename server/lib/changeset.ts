@@ -747,6 +747,8 @@ export async function applyChangeSet(deps: ChangesetDeps, input: ApplySetInput):
     if (item.kind === "module_lifecycle") {
       const out = await setModuleLifecycle(item.moduleId, item.to as ModuleLifecycle, input.actor, {
         sharedPasswordPosture: deps.sharedPasswordPosture,
+        // `gmp:` marks a set no ballot here carried (`applyMechanicsProposal` below).
+        byVillageVote: !input.ballotId.startsWith("gmp:"),
       });
       if (!out.ok) {
         failed.push({ key: `module:${item.moduleId}`, problem: out.error });

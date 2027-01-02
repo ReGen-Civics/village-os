@@ -40,6 +40,12 @@ describe("DecisionsPart", () => {
     await waitFor(() => expect(sent).toEqual([{ url: "/api/admin/variables/governance.default_method", method: "PUT", body: { value: "hypha" } }]));
   });
 
+  it("says what the village gives up, before anybody chooses Hypha", async () => {
+    await draw(state({ home: "village" }));
+    expect(screen.getByText(/What the village gives up with Hypha/).textContent).toMatch(/no steward here can stop what passes/);
+    expect(screen.getByText(/Constitutional changes are still voted here/)).toBeTruthy();
+  });
+
   it("coming back, stops at the first refusal and says it in the server's words", async () => {
     await draw(state({ home: "hypha" }), () => ({ status: 409, body: { error: "This dial changes only by the village's vote now." } }));
     await userEvent.click(screen.getByRole("radio", { name: /^The village/ }));

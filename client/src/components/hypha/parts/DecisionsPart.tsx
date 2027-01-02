@@ -32,7 +32,7 @@ const HOMES: ReadonlyArray<{ value: DecisionsHome; name: MessageDescriptor; mean
   {
     value: "hypha",
     name: msg({ message: "Hypha", context: "Hypha decisions, where decisions live" }),
-    means: msg({ message: "Changes to the rules are voted on Hypha and come back here.", context: "Hypha decisions, what a choice means" }),
+    means: msg({ message: "Your space on Hypha votes on most changes to the rules, and they come back here.", context: "Hypha decisions, what a choice means" }),
   },
 ];
 
@@ -149,7 +149,7 @@ function Record({ record: r, createUrl, press, busy }: { record: HyphaRecordView
 
       {(r.state === "prepared" || (!r.waits && (r.state === "refused" || r.seen === "over"))) && (
         <>
-          <p className={NOTE}><Trans context="Hypha decisions, how to put a record on Hypha">Copy the title and the words into a new Collective Agreement on Hypha, and publish it. Change nothing.</Trans></p>
+          <p className={NOTE}><Trans context="Hypha decisions, how to put a record on Hypha">Copy the title and the words into a new Collective Agreement on Hypha, and publish it. Change nothing. Anybody can read it there: the proposer's reason is in it, and no member is named.</Trans></p>
           <div className="flex flex-wrap gap-2">
             <CopyButton text={r.title} label={t({ message: "Copy the title", context: "Hypha decisions, button" })} />
             <CopyButton text={r.text} label={t({ message: "Copy the words", context: "Hypha decisions, button" })} />
@@ -255,6 +255,10 @@ export default function DecisionsPart() {
           </label>
         ))}
       </fieldset>
+      <div className={`${NOTE} space-y-2`}>
+        <p><Trans context="Hypha decisions, what a village gives up when its rules are voted on Hypha">What the village gives up with Hypha: the members of your space there decide, by that space's own unity and quorum. Members who are not in the space have no vote on those changes, and no steward here can stop what passes.</Trans></p>
+        <p><Trans context="Hypha decisions, what stays here when rules are voted on Hypha">Constitutional changes are still voted here. Once the Game has started, moving to Hypha takes the village's own vote at the constitutional bar, and coming back takes less.</Trans></p>
+      </div>
       {data.home === "hypha" && <p className={HINT}><Trans context="Hypha decisions, what coming back from Hypha does">Coming back here starts with this village's own unity and quorum. Choose another way to vote under Governance.</Trans></p>}
       {missing && <p className={NOTE}><Trans context="Hypha decisions, what has to be set first">First give this module your space's address and its number on Hypha.</Trans></p>}
       {!data.moduleOn && data.home === "both" && <p className={NOTE}><Trans context="Hypha decisions, while the module is off">The Hypha module is not open to members, so nothing new is recorded.</Trans></p>}
@@ -265,7 +269,7 @@ export default function DecisionsPart() {
           <select id="hypha-decisions-confirm" value={data.confirm} disabled={busy === "dials"} onChange={(e) => void save([["hypha.decisions_confirm", e.target.value]])} className={`${FIELD} mt-1`}>
             {WAITS.map((w) => <option key={w.value} value={w.value}>{i18n._(w.name)}</option>)}
           </select>
-          <p className={`${HINT} mt-1`}><Trans context="Hypha decisions, when the choice counts">It counts for votes that close from now on.</Trans></p>
+          <p className={`${HINT} mt-1`}><Trans context="Hypha decisions, when the choice counts">It counts for votes that close from now on. While a change waits, a steward may stop it and whoever decides proposals may call it off, on the decision's own page.</Trans></p>
         </div>
       )}
 

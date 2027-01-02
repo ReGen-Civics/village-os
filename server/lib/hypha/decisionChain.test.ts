@@ -24,7 +24,7 @@ describe("what a proposal must be to carry a record", () => {
   const made = Date.parse("2027-01-10T12:00:00Z");
   const want = { spaceId: "7", agreements: AGREEMENTS, madeAt: made };
   const good: DecisionProposal = {
-    id: "41", spaceId: "7", openedAt: made + 60_000, endsAt: made + 9e8, executed: false, expired: false, withdrawn: false,
+    id: "41", spaceId: "7", openedAt: made + 60_000, endsAt: made + 9e8, executed: false, expired: false, withdrawn: false, turnedDown: false,
     calls: [{ target: AGREEMENTS, value: n(0), data: accept(7, 41) }],
   };
   const one = good.calls[0];
@@ -58,8 +58,11 @@ describe("what a proposal must be to carry a record", () => {
   it("reads one that ran as passed even when Hypha has also marked it expired", () => {
     const at = (over: object, now = made) => seenOn({ ...good, ...over }, now);
     expect(at({ executed: true, expired: true })).toBe("passed");
-    expect(at({ expired: true })).toBe("ended");
-    expect(at({ withdrawn: true })).toBe("ended");
+    expect(at({ expired: true, turnedDown: true })).toBe("ended");
+    // Nobody's votes ended these two: one was taken back, and too few voted on the other.
+    expect(at({ withdrawn: true })).toBe("gone");
+    expect(at({ withdrawn: true, expired: true })).toBe("gone");
+    expect(at({ expired: true })).toBe("gone");
     expect(at({})).toBe("open");
     // Its time has passed and nobody settled it. That ends nothing.
     expect(at({}, good.endsAt + 2 * 3_600_000)).toBe("over");
@@ -70,7 +73,7 @@ describe("what a proposal must be to carry a record", () => {
 
 describe("the reader, against a node that may misbehave", () => {
   const ABIS: Record<string, Abi> = { [PROPOSALS]: PROPOSALS_ABI, [FACTORY]: SPACE_DETAILS_ABI, [PAYMENTS]: SPACE_PAYMENTS_ABI };
-  let held: Array<{ space: number; time: number }> = [];
+  let held: Array<{ space: number; time: number; expired?: boolean; yes?: number; no?: number; power?: number }> = [];
   let fail: string | null = null;
   let tags: unknown[] = [];
   let server: http.Server;
@@ -100,7 +103,7 @@ describe("the reader, against a node that may misbehave", () => {
           : functionName === "isSpaceActive" ? true
           : functionName === "getSpaceExpiryTime" ? n(1_800_000_000)
           : functionName === "hasUsedFreeTrial" ? true
-          : [n(p?.space ?? 0), n(p?.time ?? 0), n(0), false, false, n(0), n(0), n(0), ZERO, []];
+          : [n(p?.space ?? 0), n(p?.time ?? 0), n(0), false, !!p?.expired, n(p?.yes ?? 0), n(p?.no ?? 0), n(p?.power ?? 0), ZERO, []];
         say({ result: encodeFunctionResult({ abi: ABIS[to], functionName, result } as never) });
       });
     });
@@ -122,7 +125,7 @@ describe("the reader, against a node that may misbehave", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
-  const chain = () => createDecisionChain(() => PROPOSALS);
+  const chain = () => createDecisionChain(() => PROPOSALS, () => FACTORY);
 
   it("finds the space's proposals since a moment, among everybody else's, and reads settled blocks only", async () => {
     held = [{ space: 7, time: 90 }, { space: 7, time: 200 }, ...Array.from({ length: 11 }, (_, i) => ({ space: 8, time: 210 + i })), { space: 7, time: 300 }];
@@ -139,7 +142,17 @@ describe("the reader, against a node that may misbehave", () => {
     expect(await chain().openedSince("7", 0)).toBeNull();
     fail = null;
     expect(await chain().proposal("not a number")).toBeNull();
-    expect(await createDecisionChain(() => "nowhere").proposal("1")).toBeNull();
+    expect(await createDecisionChain(() => "nowhere", () => FACTORY).proposal("1")).toBeNull();
+  });
+
+  it("tells a proposal the votes turned down from one that ran out of time, by the space's own quorum and unity", async () => {
+    // The space asks 50 of a hundred to vote and 51 of a hundred of them to agree.
+    const closed = (yes: number, no: number, power: number) => ({ space: 7, time: 90, expired: true, yes, no, power });
+    held = [closed(1, 2, 3), closed(0, 1, 3), closed(0, 0, 3), closed(2, 0, 3), { space: 7, time: 90, yes: 1, no: 2, power: 3 }];
+    const said = await Promise.all(held.map((_, i) => chain().proposal(String(i + 1))));
+    expect(said.map((p) => (p as DecisionProposal).turnedDown)).toEqual([true, false, false, false, false]);
+    fail = "getSpaceDetails";
+    expect(await chain().proposal("1"), "no answer is no answer").toBeNull();
   });
 
   it("reads a space's facts and its subscription, and never takes a missing space for an empty one", async () => {

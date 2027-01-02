@@ -5,7 +5,7 @@
 import { encodeFunctionData, erc20Abi, parseAbi, toFunctionSelector } from "viem";
 import { describe, expect, it } from "vitest";
 import { MINT_SELECTOR, TRANSFER_SELECTOR } from "./abi";
-import { decodeMint, proposalDifferences, touchesToken } from "./proposalMatch";
+import { decodeMint, proposalDifferences as differences, touchesToken } from "./proposalMatch";
 
 const CONTRACT = "0x00000000000000000000000000000000000000aa";
 const ANA = "0x00000000000000000000000000000000000000a1";
@@ -46,7 +46,16 @@ describe("decodeMint", () => {
   });
 });
 
+/** The English alone. The codes it travels under have a case of their own. */
+const proposalDifferences = (...of: Parameters<typeof differences>) => differences(...of).map((d) => d.error);
+
 describe("proposalDifferences", () => {
+  it("gives every difference a code and its values, so a page can say it in any language", () => {
+    expect(differences([call(ANA, wei(6)), good[1], good[2]], CONTRACT, list)).toEqual([
+      { error: `Action 1 makes 6 for ${ANA}. The list says 5.`, code: "hypha.actionOtherAmount", values: { n: 1, amount: "6", address: ANA, listed: "5" } },
+    ]);
+  });
+
   it("is empty when every action is one line, in any order and any letter case", () => {
     expect(proposalDifferences(good, CONTRACT, list)).toEqual([]);
     expect(proposalDifferences([...good].reverse(), CONTRACT.toUpperCase().replace("0X", "0x"), list)).toEqual([]);
@@ -69,14 +78,14 @@ describe("proposalDifferences", () => {
     const more = { target: BO, value: BigInt(0), data: "0x12345678" };
     const out = proposalDifferences([...good, more], CONTRACT, list);
     expect(out).toEqual([
-      "The proposal has 4 actions and the village's list has 3 lines.",
+      "Actions in the proposal: 4. Lines on the village's list: 3.",
       `Action 4 calls another contract, ${BO}.`,
     ]);
   });
 
   it("names a missing line", () => {
     expect(proposalDifferences(good.slice(0, 2), CONTRACT, list)).toEqual([
-      "The proposal has 2 actions and the village's list has 3 lines.",
+      "Actions in the proposal: 2. Lines on the village's list: 3.",
       `The list has 5 for ${ANA}, and the proposal does not make it.`,
     ]);
   });

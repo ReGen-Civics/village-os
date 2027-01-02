@@ -884,3 +884,33 @@ msgstr "Su espacio en Hypha"
 msgctxt "Hypha account, label over the linked wallet"
 msgid "Your wallet there"
 msgstr "Su billetera de allá"
+
+# needs-native-review: the door from settings to a Hypha account, 2 Jan 2027
+msgctxt "settings: eyebrow over the door to the member's Hypha account"
+msgid "Your Hypha account"
+msgstr "Su cuenta de Hypha"
+
+# needs-native-review: the door from settings to a Hypha account, 2 Jan 2027
+msgctxt "settings: what the Hypha door leads to, once an account is linked"
+msgid "Your wallet there is linked. Change it, or see what you hold, on your profile."
+msgstr "Su billetera allí está vinculada. Cámbiela, o vea lo que tiene, en su perfil."
+
+# needs-native-review: the door from settings to a Hypha account, 2 Jan 2027
+msgctxt "settings: what the Hypha door leads to, while a steward looks"
+msgid "A steward is looking at the wallet you sent. See how it stands on your profile."
+msgstr "Un steward está revisando la billetera que envió. Vea cómo va en su perfil."
+
+# needs-native-review: the door from settings to a Hypha account, 2 Jan 2027
+msgctxt "settings: what the Hypha door leads to, before an account is linked"
+msgid "Link it, so this village knows which wallet there is yours."
+msgstr "Vincúlela, para que esta aldea sepa qué billetera de allí es suya."
+
+# needs-native-review: the door from settings to a Hypha account, 2 Jan 2027
+msgctxt "settings: the door to a Hypha account"
+msgid "Open your Hypha account"
+msgstr "Abrir su cuenta de Hypha"
+
+# needs-native-review: the door from settings to a Hypha account, 2 Jan 2027
+msgctxt "settings: the door to linking a Hypha account"
+msgid "Link your Hypha account"
+msgstr "Vincular su cuenta de Hypha"

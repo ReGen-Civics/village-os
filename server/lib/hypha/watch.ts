@@ -21,6 +21,7 @@ import type { WatchCode, WatchFinding } from "../../../shared/hyphaHomes";
 import { acceptWatch, saveWatch, watchRow } from "../../repos/hyphaHomes";
 import * as repo from "../../repos/hyphaBridge";
 import { contractsOf } from "../../repos/hyphaOperator";
+import { refusalWords, sentences, type RefusalWords } from "../refuse";
 import { inTransaction } from "./bridge";
 import type { SpaceFacts, SpaceSubscription } from "./spaceChain";
 import type { TokenWatchFacts, WatchChain } from "./watchChain";
@@ -54,6 +55,9 @@ export function tokenFindings(
 ): WatchFinding[] {
   const out: WatchFinding[] = [];
   const say = (code: WatchCode, detail = "") => out.push({ code, detail });
+  if (!now.regular) say("other-kind");
+  if (now.credit) say("credit-on");
+  if (now.selling) say("for-sale");
   if (!now.transferable) say("not-sendable");
   if (now.sendList) say("send-list");
   if (now.archived) say("archived");
@@ -96,15 +100,20 @@ export function spaceFindings(
   return out;
 }
 
-/** The reason a stopped token carries, in the village's own English, as the verifier writes its own. */
-const REASON: Partial<Record<WatchCode, (detail: string) => string>> = {
-  "not-sendable": () => "On Hypha this token can no longer be sent, so nobody could bring it home",
-  "send-list": () => "On Hypha only a list of addresses may send this token now, so a member may not be able to bring it home",
-  archived: () => "This token was archived on Hypha",
-  "mints-alone": () => "Proposal Auto-Minting was turned on for this token on Hypha, and it can make tokens nobody listed here",
-  "other-owner": (d) => `This token answers to another address on Hypha now: ${d}`,
-  "new-code": (d) => `The code of this token's contract was replaced. It runs ${d || "different code"} now`,
-  "new-minter": (d) => `${d} may make this token on Hypha now, and no list here covers what it makes`,
+/** What a stopped token carries for each finding, with its code, as the verifier writes its own. */
+const REASON: Partial<Record<WatchCode, (detail: string) => RefusalWords>> = {
+  "other-kind": () => refusalWords("hypha.stopOtherKind", "This is not one of Hypha's ordinary tokens, so it could not come home whole"),
+  "credit-on": () => refusalWords("hypha.stopCreditOn", "Mutual Credit was turned on for this token on Hypha, and it can make tokens nobody listed here"),
+  "for-sale": () => refusalWords("hypha.stopForSale", "This token was put up for sale on Hypha, and a sale makes tokens nobody listed here"),
+  "not-sendable": () => refusalWords("hypha.stopNotSendable", "On Hypha this token can no longer be sent, so nobody could bring it home"),
+  "send-list": () => refusalWords("hypha.stopSendList", "On Hypha only a list of addresses may send this token now, so a member may not be able to bring it home"),
+  archived: () => refusalWords("hypha.stopArchived", "This token was archived on Hypha"),
+  "mints-alone": () => refusalWords("hypha.stopMintsAlone", "Proposal Auto-Minting was turned on for this token on Hypha, and it can make tokens nobody listed here"),
+  "other-owner": (address) => refusalWords("hypha.stopOtherOwner", "This token answers to another address on Hypha now: {address}", { address }),
+  "new-code": (address) => address
+    ? refusalWords("hypha.stopNewCode", "The code of this token's contract was replaced. It runs {address} now", { address })
+    : refusalWords("hypha.stopOtherCode", "The code of this token's contract was replaced"),
+  "new-minter": (address) => refusalWords("hypha.stopNewMinter", "{address} may make this token on Hypha now, and no list here covers what it makes", { address }),
 };
 
 export interface WatchReport {
@@ -167,15 +176,15 @@ async function lookAtToken(ctx: WatchCtx, link: repo.LinkRow, space: SpaceFacts 
   const news = fresh(found, before?.findings ?? []);
   // The first reading is what later ones are held to. A right to mint found on that day is not accepted by being there.
   const accepted = before?.accepted ?? { ...seen, minters: [] };
-  const reason = news.map((f) => REASON[f.code]?.(f.detail)).filter(Boolean).join(". ");
+  const reasons = news.flatMap((f) => REASON[f.code]?.(f.detail) ?? []);
   return inTransaction(ctx.pool, async (conn) => {
     const row = await repo.linkLocked(conn, link.slug);
     // It was linked to another contract meanwhile: this reading is about the old one.
     if (row?.contract !== link.contract) return "";
     await saveWatch(conn, { subject, seen, accepted, findings: found, scanBlock: now.toBlock });
     if (!news.length || row.state !== "linked") return "";
-    await repo.setLinkState(conn, link.slug, "quarantined", reason);
-    return reason;
+    await repo.setLinkState(conn, link.slug, "quarantined", reasons);
+    return sentences(reasons);
   });
 }
 

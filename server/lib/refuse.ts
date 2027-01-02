@@ -35,6 +35,9 @@ export function fillWords(english: string, values?: RefusalValues): string {
   return english.replace(/\{(\w+)\}/g, (whole, key: string) => (Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : whole));
 }
 
+/** Several of them as one English text, for the record and for whoever reads no codes. */
+export const sentences = (said: readonly RefusalWords[]): string => said.map((s) => s.error).join(". ");
+
 /** The three fields of a coded refusal. Spread it into an outcome (`{ ok: false, status, ...refusalWords(...) }`). */
 export function refusalWords(code: string, english: string, values?: RefusalValues): RefusalWords {
   return values ? { error: fillWords(english, values), code, values } : { error: english, code };

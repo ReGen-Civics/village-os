@@ -525,7 +525,7 @@ export const DIAL_WORDS_1: Readonly<Record<string, DialWords>> = {
   },
   "governance.default_method": {
     label: msg({ message: "How village-wide ballots decide", context: "game variable governance.default_method, label" }),
-    description: msg({ message: "The method a village-wide ballot uses when nothing more specific applies. Your own dials use the unity and quorum settings above. Majority means more than half of the votes cast carries it. Consensus means everyone who takes a side agrees. Consent means a decision passes when nobody sustains a reasoned objection. Hypha keeps the shipped loop: proposals go to your Hypha space for the binding vote.", context: "game variable governance.default_method, description" }),
+    description: msg({ message: "The method a village-wide ballot uses when nothing more specific applies. Your own dials use the unity and quorum settings above. Majority means more than half of the votes cast carries it. Consensus means everyone who takes a side agrees. Consent means a decision passes when nobody sustains a reasoned objection. Hypha hands the vote on the Game's rules to your space there: its own members decide, by its own unity and quorum, and no steward here can stop what passes. Constitutional changes are still voted here. Moving to Hypha takes the constitutional bar.", context: "game variable governance.default_method, description" }),
     choices: {
       "custom": {
         label: msg({ message: "This village's own dials", context: "game variable governance.default_method, choice custom, label" }),
@@ -545,7 +545,7 @@ export const DIAL_WORDS_1: Readonly<Record<string, DialWords>> = {
       },
       "hypha": {
         label: msg({ message: "Decide on Hypha", context: "game variable governance.default_method, choice hypha, label" }),
-        hint: msg({ message: "The shipped loop: the binding vote happens in your Hypha space.", context: "game variable governance.default_method, choice hypha, hint" }),
+        hint: msg({ message: "Your Hypha space votes on most changes to the rules. Constitutional ones stay here.", context: "game variable governance.default_method, choice hypha, hint" }),
       },
     },
   },

@@ -4,13 +4,15 @@
  *
  * Stewards vote on the strength of this answer, so it has no "close enough".
  * Every action must be one mint of this token, for one line of the list, with
- * every line used once. Anything else is a difference, named in a sentence.
+ * every line used once. Anything else is a difference, named in a
+ * sentence that carries its code, so the page can say it in the reader's language.
  *
  * Pure. What the proposal holds is read by `bridgeChain.ts`.
  */
 import { HYPHA_DECIMALS } from "../../../shared/hyphaBridge";
 import { formatUnits } from "../base-reads";
 import { MINT_SELECTOR, TRANSFER_SELECTOR } from "./abi";
+import { refusalWords, type RefusalWords } from "../refuse";
 import type { ProposalFacts } from "./bridgePort";
 
 export interface ExpectedMint {
@@ -40,40 +42,38 @@ export function touchesToken(calls: readonly Call[], token: string): boolean {
 }
 
 const amount = (wei: bigint): string => formatUnits(wei.toString(), HYPHA_DECIMALS);
-const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-/** What one action is, when it is not a plain mint of this token. Null when it is one. */
-function notAMint(call: Call, token: string): string | null {
-  if (call.target.toLowerCase() !== token.toLowerCase()) return `calls another contract, ${call.target.toLowerCase()}`;
-  if (call.value !== BigInt(0)) return `sends ${amount(call.value)} ETH from the treasury along with the call`;
+/** What action `n` is, when it is not a plain mint of this token. Null when it is one. */
+function notAMint(call: Call, token: string, n: number): RefusalWords | null {
+  const target = call.target.toLowerCase();
+  if (target !== token.toLowerCase()) return refusalWords("hypha.actionOtherContract", "Action {n} calls another contract, {target}.", { n, target });
+  if (call.value !== BigInt(0)) return refusalWords("hypha.actionSendsEth", "Action {n} sends {amount} ETH from the treasury along with the call.", { n, amount: amount(call.value) });
   if (decodeMint(call.data)) return null;
   const c = readCall(call.data);
   if (c?.selector === TRANSFER_SELECTOR) {
-    return `pays ${amount(c.wei)} out of the treasury to ${c.to}. The list needs Mint chosen on Hypha's form, and this is Transfer`;
+    return refusalWords("hypha.actionTransfers", "Action {n} pays {amount} out of the treasury to {address}. The list needs Mint chosen on Hypha's form, and this is Transfer.", { n, amount: amount(c.wei), address: c.to });
   }
-  return "asks the token for something other than a mint";
+  return refusalWords("hypha.actionNotMint", "Action {n} asks the token for something other than a mint.", { n });
 }
 
 /**
  * Every way the proposal differs from the list. An empty answer means it
  * matches. An empty list matches nothing: there is nothing to vote for.
  */
-export function proposalDifferences(calls: readonly Call[], token: string, expected: readonly ExpectedMint[]): string[] {
-  const problems: string[] = [];
-  if (expected.length === 0) problems.push("The village's list has no lines.");
+export function proposalDifferences(calls: readonly Call[], token: string, expected: readonly ExpectedMint[]): RefusalWords[] {
+  const problems: RefusalWords[] = [];
+  if (expected.length === 0) problems.push(refusalWords("hypha.listEmpty", "The village's list has no lines."));
   if (calls.length !== expected.length) {
-    problems.push(
-      `The proposal has ${count(calls.length, "action", "actions")} and the village's list has ${count(expected.length, "line", "lines")}.`,
-    );
+    problems.push(refusalWords("hypha.countsDiffer", "Actions in the proposal: {actions}. Lines on the village's list: {lines}.", { actions: calls.length, lines: expected.length }));
   }
 
   // Two lines may be identical, so each action uses up one line.
   const left = expected.map((e) => ({ address: e.address.toLowerCase(), wei: e.wei }));
   const extra: Array<ExpectedMint & { n: number }> = [];
   calls.forEach((call, i) => {
-    const wrong = notAMint(call, token);
+    const wrong = notAMint(call, token, i + 1);
     if (wrong) {
-      problems.push(`Action ${i + 1} ${wrong}.`);
+      problems.push(wrong);
       return;
     }
     const mint = decodeMint(call.data)!;
@@ -85,13 +85,16 @@ export function proposalDifferences(calls: readonly Call[], token: string, expec
   // An action and a line for the same address are one mistake, so say it once.
   for (const mint of extra) {
     const at = left.findIndex((l) => l.address === mint.address);
+    const { n, address } = mint;
     if (at >= 0) {
-      problems.push(`Action ${mint.n} makes ${amount(mint.wei)} for ${mint.address}. The list says ${amount(left[at].wei)}.`);
+      problems.push(refusalWords("hypha.actionOtherAmount", "Action {n} makes {amount} for {address}. The list says {listed}.", { n, amount: amount(mint.wei), address, listed: amount(left[at].wei) }));
       left.splice(at, 1);
     } else {
-      problems.push(`Action ${mint.n} makes ${amount(mint.wei)} for ${mint.address}, which is on no line of the list.`);
+      problems.push(refusalWords("hypha.actionNotListed", "Action {n} makes {amount} for {address}, which is on no line of the list.", { n, amount: amount(mint.wei), address }));
     }
   }
-  for (const l of left) problems.push(`The list has ${amount(l.wei)} for ${l.address}, and the proposal does not make it.`);
+  for (const l of left) {
+    problems.push(refusalWords("hypha.lineNotMade", "The list has {amount} for {address}, and the proposal does not make it.", { amount: amount(l.wei), address: l.address }));
+  }
   return problems;
 }

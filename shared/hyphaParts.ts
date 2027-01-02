@@ -16,9 +16,10 @@ export type HyphaPartId = (typeof HYPHA_PARTS)[number];
  *   paused    the token bridge is paused
  *   stopped   a token was stopped, and a person has to look
  *   key       Hypha's key for the space is not saved
+ *   refused   a note to the space's board did not go, and a person has to look
  *   contract  no delivery contract is checked and started
  */
-export const PART_NEEDS = ["address", "number", "link", "live", "paused", "stopped", "key", "contract"] as const;
+export const PART_NEEDS = ["address", "number", "link", "live", "paused", "stopped", "key", "refused", "contract"] as const;
 export type PartNeed = (typeof PART_NEEDS)[number];
 
 /** What a person fills in before the module goes live. The rest is work the parts do once it is on. */
@@ -46,10 +47,13 @@ const QUIET: readonly HyphaPart["choice"][] = ["village", "off", "people"];
 
 export const partInUse = (p: HyphaPart): boolean => !QUIET.includes(p.choice);
 
-/** Not used, waiting for something, ready but the module is off, or working. */
-export type PartState = "unused" | "waiting" | "ready" | "working";
-export const partState = (p: HyphaPart, moduleOn: boolean): PartState =>
-  !partInUse(p) ? "unused" : p.needs.length ? "waiting" : moduleOn ? "working" : "ready";
+/**
+ * Not used, waiting for something, ready but the module is off, ready but members are not served yet, or working.
+ * In a preview only the books do their work: nothing is posted, recorded or sent on until members are served.
+ */
+export type PartState = "unused" | "waiting" | "ready" | "preview" | "working";
+export const partState = (p: HyphaPart, at: { moduleOn: boolean; open: boolean }): PartState =>
+  !partInUse(p) ? "unused" : p.needs.length ? "waiting" : !at.moduleOn ? "ready" : at.open || p.id === "books" ? "working" : "preview";
 
 /**
  * May this module go live? Yes when one part somebody chose has what a person

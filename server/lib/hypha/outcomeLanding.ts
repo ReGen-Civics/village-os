@@ -8,6 +8,7 @@
  *   auto-apply ON  + the outcome was checked against this village's space -> applies now
  *   auto-apply ON  + nobody could check the space                         -> holds for a person
  *   auto-apply OFF (the founder's brake)                                  -> holds for a human
+ *   the change is one this village votes on itself                        -> holds for its own vote
  * A verified FAIL closes the proposal as failed. Either way the proposer and the
  * stewards hear about it, and a repeat changes nothing.
  */
@@ -16,6 +17,7 @@ import type { AppDeps } from "../appDeps";
 import type { ApplySetResult } from "../changeset";
 import { recordEvent } from "../events";
 import { asChangeItem, proposalById, type ProposalRow } from "../mechanics";
+import type { RefusalWords } from "../refuse";
 import { markProposalOutcome } from "../../repos/hyphaDecisions";
 
 export interface HyphaOutcome {
@@ -43,6 +45,8 @@ export interface OutcomeLandingDeps {
   apply(p: ProposalRow): Promise<ApplySetResult>;
   /** This village is checking the same proposal on Base itself (./decisions.ts). */
   checksItself(proposalId: string): Promise<boolean>;
+  /** Why this change is the village's own to vote on, whatever Hypha said, or null (`votedHere` in ./decisions.ts). */
+  votedHere(p: ProposalRow): Promise<RefusalWords | null>;
 }
 
 export async function landHyphaOutcome(deps: OutcomeLandingDeps, input: HyphaOutcome): Promise<Landed> {
@@ -89,6 +93,12 @@ export async function landHyphaOutcome(deps: OutcomeLandingDeps, input: HyphaOut
   const outside = fresh.changeSet.map((c) => asChangeItem(c as never).kind).filter((k) => k !== "dial" && k !== "mint_rule");
   if (outside.length > 0) {
     return { status: 409, body: { received: true, discarded: `an outcome from Hypha may carry dial and minting changes only, and this one carries a ${outside[0]} change` } };
+  }
+  // Kept as passed_verified, where any member may ask the village itself (the open-ballot route).
+  const here = await deps.votedHere(fresh);
+  if (here) {
+    await deps.notifyAdmins("governance", `Hypha passed this, and the village votes on it here: ${p.title}`, `gmp:${p.id}:voted-here`, undefined, undefined, { words: { key: "alert.hyphaPassedVotedHere", params: { title: p.title } } });
+    return ok({ status: "passed_verified", held: here.error });
   }
   if (!deps.autoApply()) {
     await deps.notifyAdmins("governance", `Hypha passed this, and applying is switched off here: ${p.title}`, `gmp:${p.id}:frozen`, undefined, undefined, { words: { key: "alert.hyphaPassedBrakeOn", params: { title: p.title } } });

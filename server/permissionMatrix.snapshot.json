@@ -297,7 +297,6 @@
     "POST /api/admin/hypha/bridge/run": [401, 401, 200, 401, 200, 200],
     "POST /api/admin/hypha/bridge/unclaimed/:id/assign": [401, 401, 400, 401, 400, 400],
     "POST /api/admin/hypha/bridge/wallets": [401, 401, 404, 401, 404, 404],
-    "POST /api/admin/hypha/bridge/wallets/:userId/retire": [401, 401, 404, 401, 404, 404],
     "POST /api/admin/hypha/candidates": [401, 401, 409, 409, 409, 409],
     "GET /api/admin/hypha/decisions": [401, 401, 401, 200, 200, 200],
     "POST /api/admin/hypha/decisions/:id/bind": [401, 401, 401, 401, 404, 404],

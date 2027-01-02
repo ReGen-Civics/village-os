@@ -80,8 +80,8 @@ msgstr "La aldea tiene una clave"
 
 # needs-native-review: automatic delivery to Hypha, 2 Jan 2027
 msgctxt "Hypha automatic delivery, the warning"
-msgid "Nobody outside has reviewed this contract. If the village's key is stolen, whoever has it can make tokens up to the cap your stewards set, until one of them pauses it. Keep the cap small."
-msgstr "Nadie externo ha revisado este contrato. Si roban la clave de la aldea, quien la tenga puede crear tokens hasta el tope que fijaron sus stewards, hasta que uno de ellos lo pause. Mantenga el tope bajo."
+msgid "Nobody outside has reviewed this contract. If the village's key is stolen, whoever has it can make tokens up to the cap your stewards set, again in every period, until one of them pauses it. Keep the cap small and the period long."
+msgstr "Nadie externo ha revisado este contrato. Si roban la clave de la aldea, quien la tenga puede crear tokens hasta el tope que fijaron sus stewards, otra vez en cada período, hasta que uno de ellos lo pause. Mantenga el tope bajo y el período largo."
 
 # needs-native-review: automatic delivery to Hypha, 2 Jan 2027
 msgctxt "Hypha automatic delivery, h4"
@@ -95,8 +95,8 @@ msgstr "Su dirección. Paga la comisión de Base por cada movimiento"
 
 # needs-native-review: automatic delivery to Hypha, 2 Jan 2027
 msgctxt "Hypha automatic delivery, the key's money is low"
-msgid "It holds {gas} ether on Base. Send it a little more, or moves will wait."
-msgstr "Tiene {gas} ether en Base. Envíele un poco más, o los movimientos esperarán."
+msgid "It holds {gas} ether on Base and needs at least {need}. Send it more, or moves will wait."
+msgstr "Tiene {gas} ether en Base y necesita al menos {need}. Envíele más, o los movimientos esperarán."
 
 # needs-native-review: automatic delivery to Hypha, 2 Jan 2027
 msgctxt "Hypha automatic delivery, the key's money"
@@ -352,3 +352,48 @@ msgstr "El contrato de la propia aldea lo está creando en Hypha"
 msgctxt "server message: hypha"
 msgid "Press Make a key to make one"
 msgstr "Presione Crear una clave para crear una"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "notice alert, title"
+msgid "Automatic delivery to Hypha switched itself off. The village's key has sent more on Base than is written here, so nothing is signed until someone has looked"
+msgstr "La entrega automática a Hypha se apagó sola. La clave de la aldea ha enviado más en Base de lo que está anotado aquí, así que no se firma nada hasta que alguien lo revise"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "notice alert, title"
+msgid "{name} is waiting to be made on Hypha. The village's key needs at least {need} ether on Base"
+msgstr "{name} espera a crearse en Hypha. La clave de la aldea necesita al menos {need} ether en Base"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "This village's key has sent more on Base than is written here. Wait until the village has read those blocks, about twenty minutes, then look at what it found"
+msgstr "La clave de esta aldea ha enviado más en Base de lo que está anotado aquí. Espere a que la aldea lea esos bloques, unos veinte minutos, y luego revise lo que encontró"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "The village's own contract is making that move on Hypha now, so it can no longer be cancelled"
+msgstr "El contrato de la propia aldea está creando ese movimiento en Hypha ahora, así que ya no se puede cancelar"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha bridge, after a member sends a kept balance on"
+msgid "It is waiting for the village's own contract, which sends it to Hypha, usually within minutes."
+msgstr "Espera al contrato de la propia aldea, que lo envía a Hypha, por lo general en minutos."
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha bridge, after a move was asked for"
+msgid "Those tokens have left your balance here. The village's own contract makes the move, usually within minutes. Once it starts, you cannot cancel."
+msgstr "Esos tokens ya salieron de su saldo aquí. El contrato de la propia aldea hace el movimiento, por lo general en minutos. Una vez que empieza, no se puede cancelar."
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha bridge, where a move stands"
+msgid "Waiting for the village's own contract, usually a few minutes. You can cancel until it starts"
+msgstr "Espera al contrato de la propia aldea, por lo general unos minutos. Puede cancelar hasta que empiece"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha bridge, a balance that is about to be sent on"
+msgid "What you hold here goes to your wallet by itself, usually within minutes. Balances there are public, for good. Once the village's own contract starts a move, you cannot take it back."
+msgstr "Lo que tiene aquí va a su billetera por sí solo, por lo general en minutos. Los saldos allá son públicos, para siempre. Una vez que el contrato de la propia aldea empieza un movimiento, no puede recuperarlo."
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha bridge, what happens when a member moves a token"
+msgid "They go to <0>{wallet}</0>. They leave your balance here now, and the village's own contract makes them there, usually within minutes. Once it starts, you cannot cancel."
+msgstr "Van a <0>{wallet}</0>. Salen de su saldo aquí ahora, y el contrato de la propia aldea los crea allá, por lo general en minutos. Una vez que empieza, no se puede cancelar."

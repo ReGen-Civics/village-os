@@ -375,7 +375,10 @@ describe.skipIf(!configured)("people's Hypha accounts", () => {
     expect(await linkSignedIn(on(), { userId: ben.id, address: ben.at, hyphaId: "one", profileSlug: "ana" })).toEqual({ ok: false, result: "taken" });
     expect(await linkSignedIn(on(), { userId: ben.id, address: ana.at, hyphaId: "two", profileSlug: null })).toEqual({ ok: false, result: "taken" });
     expect((await myHypha(on(), ben.id, false)).linked).toBeNull();
-    // Her wallet there changed: the old one retires and both stay hers.
+    // Another answer never takes the place of the wallet she has. She unlinks that one herself, and both stay hers.
+    expect(await linkSignedIn(on(), { userId: ana.id, address: ana.other, hyphaId: "one", profileSlug: "ana" })).toEqual({ ok: false, result: "another" });
+    expect((await myHypha(on(), ana.id, false)).linked).toMatchObject({ address: ana.at });
+    expect(await unlinkMine(on(), ana.id)).toMatchObject({ ok: true });
     expect(await linkSignedIn(on(), { userId: ana.id, address: ana.other, hyphaId: "one", profileSlug: "ana" })).toEqual({ ok: true });
     expect((await myHypha(on(), ana.id, false)).linked).toMatchObject({ address: ana.other, proof: "hypha-signin" });
   });
@@ -541,6 +544,7 @@ describe.skipIf(!configured)("people's Hypha accounts", () => {
       // The browser's secret is in its cookie and nowhere a passer-by could read it.
       expect(b.url).not.toContain(b.jar.split("=")[1]);
       expect(await comeBack(hypha.agree(b.url), b.jar)).toBe("linked");
+      expect(told.at(-1)).toBe(`${ana.id}: Your Hypha account is linked`);
       expect((await call(ana.id, "GET", "/api/hypha/people/me")).body.linked).toEqual({ address: hypha.address, profileSlug: "ana-there", proof: "hypha-signin" });
       expect(hypha.seen.filter((s) => s.path.startsWith("/api/v2"))).toMatchObject([{ path: "/api/v2/people/me", query: "include=address" }]);
       expect(hypha.seen.find((s) => s.path.endsWith("/revoke"))?.form?.get("token")).toBe("the-long-one");
@@ -572,6 +576,17 @@ describe.skipIf(!configured)("people's Hypha accounts", () => {
       await setVariable(pool, "hypha.oauth_issuer", "http://127.0.0.1:1");
       expect(await comeBack(hypha.agree(moved.url), moved.jar)).toBe("expired");
       await setVariable(pool, "hypha.oauth_issuer", hypha.issuer);
+    });
+
+    it("never takes the place of a linked wallet because a sign-in named another", async () => {
+      const ana = await person();
+      const first = await begin(ana.id);
+      const mine = hypha.address;
+      expect(await comeBack(hypha.agree(first.url), first.jar)).toBe("linked");
+      hypha.address = hex(0xbad000 + ++n);
+      const second = await begin(ana.id);
+      expect(await comeBack(hypha.agree(second.url), second.jar)).toBe("another");
+      expect((await call(ana.id, "GET", "/api/hypha/people/me")).body.linked.address).toBe(mine);
     });
 
     it("says what went wrong, and links nothing, for every answer Hypha can give", async () => {

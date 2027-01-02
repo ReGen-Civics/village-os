@@ -8,7 +8,9 @@
  *   2. One move has one transaction number, through every crash, silence, lost
  *      transaction, undone block and second server.
  *   3. A move comes back only once it is proved it was never made.
- *   4. What the contract made is matched by the move's own number, and anything
+ *   4. One token's trouble never stops another's deliveries.
+ *   5. Where the chain knows more than the books, nothing is signed.
+ *   6. What the contract made is matched by the move's own number, and anything
  *      else it made stops the token.
  */
 import type { AddressInfo } from "node:net";
@@ -25,11 +27,12 @@ import { writeDial } from "./lib/dialWrite";
 import { allowMoves, cancelMove, linkToken, linkWallet, makeList, requestMove } from "./lib/hypha/bridge";
 import type { BridgeChain, ChainTransfer, MoveMint } from "./lib/hypha/bridgePort";
 import { releaseToken, verifyToken } from "./lib/hypha/bridgeVerify";
+import { myBridge } from "./lib/hypha/bridgeViews";
 import { addContract, adminDelivery, armToken, deliverOnce, disarmToken, keyChangeRefusal, newOperatorKey, operatorKeyWriteRefusal, type OperatorCtx } from "./lib/hypha/operator";
 import { BRIDGE_ABI } from "./lib/hypha/operatorAbi";
 import type { BridgeLimits, OperatorChain } from "./lib/hypha/operatorPort";
 import { loadModuleSettings } from "./lib/modules";
-import { loadSecrets, secretValue } from "./lib/secrets";
+import { loadSecrets, putSecret, secretValue } from "./lib/secrets";
 import { setVariable } from "./lib/variables";
 import * as bridgeRepo from "./repos/hyphaBridge";
 import * as repo from "./repos/hyphaOperator";
@@ -44,17 +47,26 @@ const hex = (n: number, width = 40) => "0x" + n.toString(16).padStart(width, "0"
 
 interface Tx { raw: string; hash: string; from: string; nonce: number; maxFee: bigint; to: string; data: `0x${string}` }
 
+/** What two tokens on one chain have in common: its blocks, and the transactions no block has yet. */
+interface Line { head: number; final: number; pool: Tx[]; blocks: Array<{ at: number; from: string; nonce: number }>; tokens: FakeBase[] }
+
 /** One chain: a token, the village's contract, one line of transactions for each key, blocks that settle when told to. */
 class FakeBase implements BridgeChain, OperatorChain {
-  head = 1_000;
-  final = 1_000;
+  get head() { return this.line.head; }
+  set head(v) { this.line.head = v; }
+  get final() { return this.line.final; }
+  set final(v) { this.line.final = v; }
+  get pool() { return this.line.pool; }
+  set pool(v) { this.line.pool = v; }
+  get blocks() { return this.line.blocks; }
+  set blocks(v) { this.line.blocks = v; }
   silent = false;
   mute = new Set<string>();
   /** What the node says to a transaction handed to it. `lose` takes it and forgets it. */
   node: "ok" | "lose" | "dead" | "refuse" = "ok";
-  pool: Tx[] = [];
   handed: string[] = [];
-  blocks: Array<{ at: number; from: string; nonce: number }> = [];
+  /** Wallets the token will make nothing for. */
+  shut = new Set<string>();
   log: ChainTransfer[] = [];
   made: Array<MoveMint & { block: number }> = [];
   minter = true;
@@ -64,7 +76,8 @@ class FakeBase implements BridgeChain, OperatorChain {
   fee = GWEI;
   lim: BridgeLimits;
   private n = 0;
-  constructor(readonly contract: string, readonly treasury: string, readonly bridge: string, operator: string) {
+  constructor(readonly contract: string, readonly treasury: string, readonly bridge: string, operator: string, readonly line: Line = { head: 1_000, final: 1_000, pool: [], blocks: [], tokens: [] }) {
+    line.tokens.push(this);
     this.lim = { token: contract, operator, paused: false, cap: BigInt("1000000000000000000000"), left: BigInt(0), periodSeconds: 86_400, threshold: 2, stewards: [hex(1), hex(2), hex(3)] };
     this.lim.left = this.lim.cap;
   }
@@ -72,7 +85,7 @@ class FakeBase implements BridgeChain, OperatorChain {
   private heldAt(h: string, b: number): bigint { return this.log.filter((t) => t.block <= b).reduce((s, t) => s + (t.to === h ? t.wei : BigInt(0)) - (t.from === h ? t.wei : BigInt(0)), BigInt(0)); }
   async chainId() { return this.say("chainId", CHAIN); }
   async finalizedBlock() { return this.say("finalizedBlock", this.final); }
-  async tokenFacts() { return this.say("tokenFacts", { name: "T", symbol: "T", decimals: 18, totalSupply: BigInt(0), transferable: true, autoMinting: false, executor: this.treasury, spaceId: SPACE }); }
+  async tokenFacts() { return this.say("tokenFacts", { name: "T", symbol: "T", decimals: 18, totalSupply: BigInt(0), transferable: true, autoMinting: false, regular: true, credit: false, selling: false, executor: this.treasury, spaceId: SPACE }); }
   async spaceExecutor() { return this.say("spaceExecutor", this.treasury); }
   async supply(_c: string, b: number) { return this.say("supply", -this.heldAt(ZERO, b)); }
   async balance(_c: string, h: string, b: number) { return this.say("balance", this.heldAt(h, b)); }
@@ -89,15 +102,15 @@ class FakeBase implements BridgeChain, OperatorChain {
   async sentCount(who: string, at?: number) { return this.say("sentCount", this.blocks.filter((b) => b.from === who && b.at <= (at ?? this.head)).length); }
   async gasMoney() { return this.say("gasMoney", this.money); }
   async fees() { return this.say("fees", { maxFee: this.fee, tip: ONE }); }
-  private refusal(from: string, no: bigint, wei: bigint): string | null {
+  private refusal(from: string, no: bigint, wei: bigint, to: string): string | null {
     if (from !== this.lim.operator) return "NotOperator";
     if (this.lim.paused) return "IsPaused";
     if (this.made.some((m) => m.moveNo === no)) return "MoveAlreadyMade";
     if (wei > this.lim.left) return "OverCap";
-    return this.minter ? null : "!executor";
+    return this.shut.has(to) ? "blacklisted" : this.minter ? null : "!executor";
   }
-  async tryMove(m: { from: string; moveNo: number; wei: bigint }) {
-    const why = this.refusal(m.from, BigInt(m.moveNo), m.wei);
+  async tryMove(m: { from: string; moveNo: number; to: string; wei: bigint }) {
+    const why = this.refusal(m.from, BigInt(m.moveNo), m.wei, m.to);
     return this.say("tryMove", why ? { ok: false as const, why } : { ok: true as const, gas: BigInt(160_000) });
   }
   async send(raw: string) {
@@ -111,6 +124,7 @@ class FakeBase implements BridgeChain, OperatorChain {
     const from = (await recoverTransactionAddress({ serializedTransaction: raw as `0x02${string}` })).toLowerCase();
     if (t.chainId !== CHAIN) return { taken: false, answer: "invalid chain id" };
     if (Number(t.nonce ?? 0) < this.blocks.filter((b) => b.from === from).length) return { taken: false, answer: "nonce too low" };
+    if (t.gas! * t.maxFeePerGas! > this.money) return { taken: false, answer: "insufficient funds for gas * price + value" };
     this.pool.push({ raw, hash, from, nonce: Number(t.nonce ?? 0), maxFee: t.maxFeePerGas!, to: t.to!.toLowerCase(), data: t.data! });
     if (this.auto) this.mine();
     return { taken: true, answer: "taken" };
@@ -125,9 +139,10 @@ class FakeBase implements BridgeChain, OperatorChain {
       if (!next) return;
       this.pool = this.pool.filter((t) => !(t.from === next.from && t.nonce === next.nonce));
       this.blocks.push({ at: this.head, from: next.from, nonce: next.nonce });
-      if (next.to !== this.bridge) continue;
+      const on = this.line.tokens.find((x) => x.bridge === next.to);
+      if (!on) continue;
       const [no, to, wei] = decodeFunctionData({ abi: BRIDGE_ABI, data: next.data }).args as [bigint, string, bigint];
-      if (!this.refusal(next.from, no, wei)) this.make(no, to.toLowerCase(), wei, next.hash);
+      if (!on.refusal(next.from, no, wei, to.toLowerCase())) on.make(no, to.toLowerCase(), wei, next.hash);
     }
   }
   make(no: bigint, to: string, wei: bigint, hash = "0x" + "b".repeat(32) + hex(++this.n, 32).slice(2)) {
@@ -150,6 +165,16 @@ class FakeBase implements BridgeChain, OperatorChain {
   }
 }
 
+/** Two tokens seen through one endpoint: a question that names the second's contract goes to the second. */
+const both = (a: FakeBase, b: FakeBase): OperatorChain =>
+  new Proxy(a, {
+    get: (_t, k) => (...args: any[]) => {
+      const named = [...args, ...Object.values(args[0] ?? {})];
+      const at: any = named.includes(b.bridge) || named.includes(b.contract) ? b : a;
+      return at[k](...args);
+    },
+  }) as unknown as OperatorChain;
+
 const configured = testDbConfigured();
 if (!configured) {
   // eslint-disable-next-line no-console
@@ -163,11 +188,12 @@ describe.skipIf(!configured)("automatic delivery to Hypha", () => {
   let pool: mysql.Pool;
   let n = 0;
 
-  async function world(people: string[], opts: { arm?: boolean } = {}) {
+  async function world(people: string[], opts: { arm?: boolean; beside?: { chain: FakeBase; state: { key: string }; operator: string } } = {}) {
     const k = ++n;
     const slug = `ha-${k}`;
-    const made = await newOperatorKey();
-    const chain = new FakeBase(hex(0xc0000 + k), hex(0xe0000 + k), hex(0xb0000 + k), made.address);
+    // Beside another token: the same key and the same blocks.
+    const made = opts.beside ? { key: opts.beside.state.key, address: opts.beside.operator } : await newOperatorKey();
+    const chain = new FakeBase(hex(0xc0000 + k), hex(0xe0000 + k), hex(0xb0000 + k), made.address, opts.beside?.chain.line);
     const state = { key: made.key };
     const ctx: OperatorCtx = { pool, chain, operator: chain, moduleOn: true, key: () => state.key, patienceMs: 0 };
     await registerToken(pool, { slug, name: `Coin ${k}`, kind: "credit", governance: "platform", transferable: true, decimals: DEC });
@@ -376,7 +402,9 @@ describe.skipIf(!configured)("automatic delivery to Hypha", () => {
     const w = await world(["ana"]);
     await w.move("ana", 500);
     w.chain.money = BigInt(1_000);
-    expect(await w.run()).toEqual({ made: 0, trouble: [{ slug: w.slug, why: "gas" }] });
+    // 208,000 gas at 1 gwei: the admins are told how much is missing.
+    expect(await w.run()).toEqual({ made: 0, trouble: [{ slug: w.slug, why: "gas", need: "0.000208" }] });
+    expect(await adminDelivery(w.ctx)).toMatchObject({ gasLow: true, gasNeeded: "0.00021" });
     w.chain.money = BigInt("1000000000000000000");
     w.chain.fee = BigInt(11) * GWEI;
     expect(await w.run()).toEqual({ made: 0, trouble: [{ slug: w.slug, why: "gas" }] });
@@ -449,7 +477,10 @@ describe.skipIf(!configured)("automatic delivery to Hypha", () => {
     await w.run();
     expect(new Set(w.chain.handed).size).toBe(1);
     await w.older(200);
+    await w.run();
+    expect((await w.sends())[0].tries, "the chain asks for no more than was offered, so nothing more is offered").toBe(1);
     w.chain.node = "ok";
+    w.chain.fee = GWEI + ONE;
     await w.run();
     const tries = await repo.triesOf(pool, (await w.sends())[0].id);
     expect(tries).toHaveLength(2);
@@ -482,7 +513,7 @@ describe.skipIf(!configured)("automatic delivery to Hypha", () => {
     await w.run();
     expect((await w.sends())[0].tries).toBe(1);
     w.chain.fee = GWEI;
-    for (let i = 0; i < 20; i++) { await w.run(); await w.older(2_000); }
+    for (let i = 0; i < 20; i++) { w.chain.fee = (w.chain.fee * BigInt(6)) / BigInt(5); await w.run(); await w.older(2_000); }
     const tries = await repo.triesOf(pool, (await w.sends())[0].id);
     expect(tries.length).toBeGreaterThan(5);
     expect(tries.every((t) => t.maxFee <= BigInt(10) * GWEI)).toBe(true);
@@ -550,17 +581,156 @@ describe.skipIf(!configured)("automatic delivery to Hypha", () => {
     expect([(await w.of(m.id)).state, (await w.sends())[0].state]).toEqual(["confirmed", "done"]);
   });
 
-  it("sends nothing of a stopped token, not even what was signed before", async () => {
+  it("makes nothing of a stopped token that was signed before, and gives its number to an empty transaction", async () => {
     const w = await world(["ana"]);
-    await w.move("ana", 500);
+    const m = await w.move("ana", 500);
     w.chain.node = "lose";
     await w.run();
     w.chain.mint(hex(0xdead), wei(1)); w.chain.settle();
     expect(await w.tick()).toMatchObject({ result: "stopped" });
     const before = w.chain.handed.length;
-    await w.older(2_000);
-    expect((await w.run()).trouble).toContainEqual({ slug: w.slug, why: "stuck" });
-    expect(w.chain.handed.length).toBe(before);
+    for (let i = 0; i < 2; i++) { w.chain.fee *= BigInt(2); await w.older(2_000); await w.run(); }
+    const [first] = await repo.triesOf(pool, (await w.sends())[0].id);
+    for (const raw of w.chain.handed.slice(before)) {
+      const t = parseTransaction(raw as `0x02${string}`);
+      expect([t.to?.toLowerCase(), t.nonce ?? 0, t.data ?? "0x", t.value ?? BigInt(0)]).toEqual([w.operator, 0, "0x", BigInt(0)]);
+      expect(t.maxFeePerGas! >= (first.maxFee * BigInt(5)) / BigInt(4)).toBe(true);
+    }
+    // Started again in the meantime: the number stays given away, and the move is for a list.
+    expect(await releaseToken(w.ctx, { slug: w.slug, reason: "looked" })).toMatchObject({ ok: false });
+    w.chain.node = "ok";
+    await w.run(); w.chain.settle(); await w.run();
+    expect([w.chain.made.length, (await w.of(m.id)).state, (await w.sends())[0].state]).toEqual([0, "held", "failed"]);
+  });
+
+  it("keeps delivering one token when another is stopped with a signed move in no block", async () => {
+    const a = await world(["ana"]);
+    const b = await world(["ben"], { beside: a });
+    const ctx = { ...a.ctx, operator: both(a.chain, b.chain) };
+    const lost = await a.move("ana", 500);
+    a.chain.node = "lose";
+    await deliverOnce(ctx);
+    a.chain.mint(hex(0xdead), wei(1)); a.chain.settle();
+    expect(await a.tick()).toMatchObject({ result: "stopped" });
+    const fine = await b.move("ben", 300);
+    // No money for even an empty one: the token that waits behind it is named too, with what is missing.
+    a.chain.node = "ok";
+    a.chain.money = BigInt(1);
+    const need = { why: "gas", need: "0.000027" };
+    expect((await deliverOnce(ctx)).trouble).toEqual([{ slug: a.slug, ...need }, { slug: b.slug, ...need }]);
+    a.chain.money = BigInt("1000000000000000000");
+    await deliverOnce(ctx);
+    expect((await deliverOnce(ctx)).made).toBe(1);
+    expect([(await b.of(fine.id)).state, (await a.of(lost.id)).state]).toEqual(["listed", "listed"]);
+    a.chain.settle();
+    expect(await b.tick()).toMatchObject({ result: "read", arrived: 1 });
+    expect((await deliverOnce(ctx)).trouble).toEqual([{ slug: a.slug, why: "failed" }]);
+    expect([(await a.of(lost.id)).state, a.chain.made.length, b.chain.made.length]).toEqual(["held", 0, 1]);
+  });
+
+  it("pays no more because an endpoint was down, and sends an earlier signature when the key cannot pay for the newest", async () => {
+    const w = await world(["ana"]);
+    const m = await w.move("ana", 500);
+    w.chain.node = "dead";
+    for (let i = 0; i < 10; i++) { await w.run(); await w.older(300); }
+    expect((await w.sends())[0].tries).toBe(1);
+    // The chain asks for more than the key holds: nothing is signed, the amount is named, and the first is still sent.
+    w.chain.auto = false;
+    w.chain.node = "ok";
+    w.chain.fee = GWEI * BigInt(2);
+    w.chain.money = BigInt("250000000000000");
+    expect((await w.run()).trouble).toEqual([{ slug: w.slug, why: "gas", need: "0.000416" }]);
+    expect([(await w.sends())[0].tries, w.chain.pool.length]).toEqual([1, 1]);
+    // It could pay, and then it could not: the newest is refused and the one before it goes.
+    w.chain.pool = [];
+    w.chain.money = BigInt("1000000000000000000");
+    w.chain.node = "lose";
+    await w.run();
+    expect((await w.sends())[0].tries).toBe(2);
+    w.chain.money = BigInt("250000000000000");
+    w.chain.node = "ok";
+    await w.run();
+    expect(w.chain.pool.map((t) => t.maxFee)).toEqual([GWEI]);
+    w.chain.mine(); w.chain.settle();
+    expect(await w.tick()).toMatchObject({ arrived: 1 });
+    expect((await w.of(m.id)).state).toBe("confirmed");
+  });
+
+  it("goes past any number of moves the contract will not take, and asks about those again last", async () => {
+    const people = Array.from({ length: 30 }, (_, i) => `p${i}`);
+    const w = await world([...people, "ben", "cai"]);
+    w.chain.lim.left = wei(1_000);
+    for (const p of people) { await w.move(p, 5_000); }
+    const small = await w.move("ben", 900);
+    expect(await w.run()).toEqual({ made: 1, trouble: [{ slug: w.slug, why: "refused" }] });
+    expect((await w.of(small.id)).state).toBe("listed");
+    // Refused by the token itself, which only asking shows. Whoever was never refused is ahead of them from then on.
+    w.chain.lim.left = wei(1_000_000);
+    for (const p of people) w.chain.shut.add(w.at[p]);
+    await w.run();
+    const late = await w.move("cai", 100);
+    expect((await repo.movesToSend(pool, w.slug, 1))[0].id).toBe(late.id);
+    // They are still anybody's to put on a list, and nobody's tokens are stuck.
+    expect(await makeList(w.ctx, { slug: w.slug, by: "s" })).toMatchObject({ ok: true });
+  });
+
+  // ── The chain knows more than the books ────────────────────────────────────
+
+  it("signs nothing and switches itself off when the key has sent more than is written here", async () => {
+    const w = await world(["ana", "ben"]);
+    const first = await w.move("ana", 500);
+    await w.run();
+    expect(w.chain.made).toHaveLength(1);
+    // The books go back to the moment before that run, and the same people press again.
+    await pool.query("DELETE t FROM hypha_operator_tries t JOIN hypha_operator_sends s ON s.id = t.send_id WHERE s.token_slug = ?", [w.slug]); // module-review-ok: fixture SQL against the S5 scratch schema
+    await pool.query("DELETE FROM hypha_operator_sends WHERE token_slug = ?", [w.slug]); // module-review-ok: fixture SQL against the S5 scratch schema
+    await pool.query("UPDATE hypha_operator_lanes SET next_nonce = 0 WHERE operator_address = ?", [w.operator]); // module-review-ok: fixture SQL against the S5 scratch schema
+    await pool.query("UPDATE hypha_moves SET state = 'held' WHERE id = ?", [first.id]); // module-review-ok: fixture SQL against the S5 scratch schema
+    expect(await cancelMove(w.ctx, { userId: w.ids.ana, id: first.id })).toMatchObject({ ok: true });
+    await w.move("ana", 500);
+    expect(await w.run()).toEqual({ made: 0, trouble: [{ slug: w.slug, why: "older" }] });
+    expect([w.chain.handed.length, await w.onHypha("ana"), await repo.anyArmed(pool)]).toEqual([1, wei(500), false]);
+    // Nobody switches it on again before the village has read what the key did, and the reading stops this token.
+    expect(await w.arm()).toMatchObject({ ok: false, status: 409, code: "hypha.booksBehindKey" });
+    w.chain.settle();
+    expect(await w.tick()).toMatchObject({ result: "stopped" });
+    expect(await w.arm()).toMatchObject({ ok: false });
+    await w.run();
+    expect(w.chain.handed).toHaveLength(1);
+  });
+
+  it("goes on after the village has read those blocks and a person types the words again", async () => {
+    const w = await world(["ana"]);
+    await w.move("ana", 500);
+    w.chain.spend(w.operator); // a key somebody brought, or something of ours the books forgot
+    expect((await w.run()).trouble).toEqual([{ slug: w.slug, why: "older" }]);
+    w.chain.mute = new Set(["sentCount"]);
+    expect(await w.arm()).toMatchObject({ ok: false, status: 503 });
+    w.chain.mute.clear();
+    w.chain.settle();
+    expect(await w.tick()).toMatchObject({ result: "read" });
+    expect(await w.arm()).toMatchObject({ ok: true });
+    expect((await w.run()).made).toBe(1);
+    expect((await w.sends()).map((x) => x.nonce)).toEqual([1]);
+  });
+
+  // ── What the member is told ────────────────────────────────────────────────
+
+  it("tells the member's page who makes the move: the contract, or a steward's list once the contract would not", async () => {
+    const w = await world(["ana", "ben"]);
+    const page = async (p: string) => {
+      const mine = await myBridge(w.ctx, w.ids[p]);
+      return [mine.tokens.find((t) => t.slug === w.slug)?.byContract, mine.moves[0]?.contractNext ?? false];
+    };
+    w.chain.lim.left = wei(1_000);
+    await w.move("ana", 50_000);
+    const m = await w.move("ben", 500);
+    expect([await page("ana"), await page("ben")]).toEqual([[true, true], [true, true]]);
+    await w.run();
+    expect([await page("ana"), await page("ben")]).toEqual([[true, false], [true, false]]);
+    expect(await cancelMove(w.ctx, { userId: w.ids.ben, id: m.id })).toMatchObject({ ok: false, code: "hypha.moveBeingMade" });
+    await setVariable(pool, "hypha.delivery", "people");
+    expect(await page("ana")).toEqual([false, false]);
   });
 
   // ── Two hands at once ──────────────────────────────────────────────────────
@@ -639,7 +809,7 @@ describe.skipIf(!configured)("automatic delivery to Hypha", () => {
     const m = await w.move("ana", 500);
     w.chain.head += 1;
     w.chain.make(BigInt(m.moveNo), w.at.ana, wei(500)); // made by this village's own key, before the books went back
-    expect((await w.run()).trouble).toEqual([{ slug: w.slug, why: "refused" }]); // the contract will not make it twice
+    expect((await w.run()).trouble).toEqual([{ slug: w.slug, why: "older" }]); // the contract will not make it twice, and nothing is signed
     w.chain.settle();
     expect(await w.tick()).toMatchObject({ result: "read", arrived: 1 });
     expect((await w.of(m.id)).state).toBe("confirmed");
@@ -672,6 +842,9 @@ describe.skipIf(!configured)("automatic delivery to Hypha", () => {
     w.chain.node = "lose";
     await w.run();
     expect(await keyChangeRefusal(w.ctx, true)).toMatchObject({ code: "hypha.keyBusy" });
+    // Nor through the Integrations card, replaced or cleared.
+    for (const value of ["0x" + "a".repeat(64), ""]) expect(await operatorKeyWriteRefusal(pool, "hypha_operator_key", value)).toMatchObject({ code: "hypha.keyBusy" });
+    expect(await operatorKeyWriteRefusal(pool, "stripe_secret_key", "")).toBeNull();
     expect(await w.add({ contract: hex(0xb9999) })).toMatchObject({ ok: false, code: "hypha.contractBusy" });
   });
 
@@ -720,11 +893,45 @@ describe.skipIf(!configured)("automatic delivery to Hypha", () => {
     }
   });
 
-  it("refuses a pasted value that is no key, and lets a slot be cleared", () => {
-    expect(operatorKeyWriteRefusal("hypha_operator_key", "my dog's name")).toMatch(/not a signing key/);
-    expect(operatorKeyWriteRefusal("hypha_operator_key", "")).toBeNull();
-    expect(operatorKeyWriteRefusal("hypha_operator_key", "0x" + "a".repeat(64))).toBeNull();
-    expect(operatorKeyWriteRefusal("stripe_secret_key", "my dog's name")).toBeNull();
+  it("tells the admins the amount that is missing, and that it switched itself off and why", async () => {
+    const was = process.env.VILLAGE_SECRETS_KEY;
+    process.env.VILLAGE_SECRETS_KEY = "5a".repeat(32);
+    const w = await world(["ana"]);
+    const told: any[] = [];
+    const app = express();
+    register(app, {
+      getPool: () => pool, isAdmin: async () => true, mayStillSee: async () => true, guardCapability: async () => true, authedUser: async () => ({ id: "the-admin" }),
+      notifyAdmins: async (...args: any[]) => { told.push([args[1], args[5]?.words]); }, chain: w.chain, operatorChain: w.chain,
+    } as never);
+    const server = app.listen(0);
+    const look = () => fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/admin/hypha/auto-mint/run`, { method: "POST" }).then((r) => r.status); // module-review-ok: this file's own server on loopback, never an outbound call
+    try {
+      await pool.query("INSERT INTO module_settings (module_id, lifecycle) VALUES ('hypha', 'members') ON DUPLICATE KEY UPDATE lifecycle = 'members'"); // module-review-ok: fixture SQL against the S5 scratch schema
+      await loadModuleSettings(pool);
+      await putSecret(pool, "hypha_operator_key", w.state.key, "the-admin");
+      await w.move("ana", 500);
+      w.chain.money = ONE;
+      expect(await look()).toBe(200);
+      w.chain.money = BigInt("1000000000000000000");
+      w.chain.spend(w.operator);
+      expect(await look()).toBe(200);
+      expect(told).toEqual([
+        [expect.stringMatching(/needs at least 0\.000208 ether on Base$/), { key: "alert.hyphaDeliveryGas", params: { name: expect.any(String), need: "0.000208" } }],
+        [expect.stringMatching(/switched itself off.*nothing is signed until someone has looked$/), { key: "alert.hyphaBooksOlder", params: {} }],
+      ]);
+      expect(w.chain.handed).toEqual([]);
+    } finally {
+      server.close();
+      if (was === undefined) delete process.env.VILLAGE_SECRETS_KEY;
+      else process.env.VILLAGE_SECRETS_KEY = was;
+    }
+  });
+
+  it("refuses a pasted value that is no key, and lets a slot be cleared", async () => {
+    expect(await operatorKeyWriteRefusal(pool, "hypha_operator_key", "my dog's name")).toMatchObject({ error: expect.stringMatching(/not a signing key/) });
+    expect(await operatorKeyWriteRefusal(pool, "hypha_operator_key", "")).toBeNull();
+    expect(await operatorKeyWriteRefusal(pool, "hypha_operator_key", "0x" + "a".repeat(64))).toBeNull();
+    expect(await operatorKeyWriteRefusal(pool, "stripe_secret_key", "my dog's name")).toBeNull();
   });
 
   it("keeps every door for a person, whatever an agent is allowed", () => {

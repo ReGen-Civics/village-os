@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
-import type { AdminBridge, BridgeMode } from "@shared/hyphaBridge";
+import type { AdminBridge, BridgeMode, Said } from "@shared/hyphaBridge";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { BTN_SECONDARY, CHIP_SOFT, HINT, LINK_DOOR, NOTE } from "@/components/journey/look";
 import { type Answer, ask } from "./bridgeApi";
@@ -41,13 +41,13 @@ const MODE_MEANS: Record<BridgeMode, MessageDescriptor> = {
 };
 
 /** Red beats grey: a stopped token is a fact, whatever the chain says just now. */
-export function totals(data: AdminBridge): { tone: "good" | "bad" | "unknown" | "none"; token: string; reason: string | null } {
+export function totals(data: AdminBridge): { tone: "good" | "bad" | "unknown" | "none"; token: string; reasons: readonly Said[] } {
   const live = data.links.filter((l) => l.state !== "pending");
   const bad = live.find((l) => l.state === "quarantined") ?? live.find((l) => l.agree === false);
-  if (bad) return { tone: "bad", token: bad.name, reason: bad.reason };
-  if (live.length === 0) return { tone: "none", token: "", reason: null };
-  if (data.network.finalized === null || live.some((l) => l.agree === null)) return { tone: "unknown", token: "", reason: null };
-  return { tone: "good", token: "", reason: null };
+  if (bad) return { tone: "bad", token: bad.name, reasons: bad.reasons };
+  if (live.length === 0) return { tone: "none", token: "", reasons: [] };
+  if (data.network.finalized === null || live.some((l) => l.agree === null)) return { tone: "unknown", token: "", reasons: [] };
+  return { tone: "good", token: "", reasons: [] };
 }
 
 export default function HyphaBridgePanel({ password }: { password: string }) {
@@ -144,7 +144,7 @@ export default function HyphaBridgePanel({ password }: { password: string }) {
               : t({ message: "Check now", context: "Hypha bridge, button that reads the chain now" })}
           </button>
         </div>
-        {sum.tone === "bad" && sum.reason && <p role="alert" className="mt-2 text-sm text-destructive">{sum.reason}</p>}
+        {sum.reasons.length > 0 && <div role="alert" className="mt-2 space-y-1 text-sm [overflow-wrap:anywhere] text-destructive">{sum.reasons.map((r) => <p key={r.error}>{r.error}</p>)}</div>}
         {sum.tone === "unknown" && (
           <p className={`${HINT} mt-2`}><Trans context="Hypha bridge, what a silent chain means">Nothing changes until it does. Balances stay as they were.</Trans></p>
         )}

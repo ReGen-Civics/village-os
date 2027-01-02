@@ -96,6 +96,14 @@ export async function markFailed(db: Db, id: string, error: string, next: number
   await db.query("UPDATE hypha_signals SET state = ?, last_error = ?, attempts = attempts + 1, next_try_at = ? WHERE id = ?", [next === null ? "gave_up" : "waiting", error.slice(0, 300), next ?? 0, id]);
 }
 
+/** A note that gave up, or that waits while Hypha refuses the key or the space. Somebody has to look. */
+export async function anyRefused(db: Db): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT 1 FROM hypha_signals WHERE state = 'gave_up' OR (state = 'waiting' AND last_error IN ('status:401','status:403','status:404')) LIMIT 1",
+  );
+  return rows.length > 0;
+}
+
 /** One press of Try again: a signal that gave up starts over. False when it is not one that did. */
 export async function tryAgain(db: Db, id: string): Promise<boolean> {
   const [done]: any = await db.query("UPDATE hypha_signals SET state = 'waiting', attempts = 0, next_try_at = 0 WHERE id = ? AND state = 'gave_up'", [id]);

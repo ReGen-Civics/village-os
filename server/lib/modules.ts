@@ -782,6 +782,8 @@ export interface LifecycleGuards {
   /** True while the deployment's only admin credential is a shared password —
    *  funds-bearing modules REFUSE to enable under that posture (invariant #11/#12). */
   sharedPasswordPosture(): boolean;
+  /** The village's own vote carried this switch, and no hand made it. */
+  byVillageVote?: boolean;
 }
 
 export async function setModuleLifecycle(
@@ -880,8 +882,9 @@ export async function setModuleLifecycle(
     if (dependents.length) {
       return { ok: false, status: 409, error: `${dependents.join(", ")} still require${dependents.length === 1 ? "s" : ""} "${def.name}"`, dependents };
     }
-    // …and open economic state blocks the switch (invariant #13).
-    if (def.openStateCheck) {
+    // …and open economic state blocks the switch (invariant #13). A module that finishes what is open while it is off
+    // never holds the village's own vote back, because what it waits for may be a service that has gone quiet for good.
+    if (def.openStateCheck && !(guards.byVillageVote && def.finishesWhileOff)) {
       const open = await def.openStateCheck();
       if (open.count > 0) {
         return {

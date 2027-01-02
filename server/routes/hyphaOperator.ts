@@ -24,6 +24,7 @@
 import type { Express, Request, Response } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { recordEvent } from "../lib/events";
+import { hyphaAddresses } from "../lib/hypha/addresses";
 import { createBridgeChain } from "../lib/hypha/bridgeChain";
 import type { BridgeChain } from "../lib/hypha/bridgePort";
 import type { Outcome } from "../lib/hypha/bridge";
@@ -35,7 +36,6 @@ import { effectiveLifecycle } from "../lib/modules";
 import { refuse, refuseWith } from "../lib/refuse";
 import { registerJob } from "../lib/scheduler";
 import { NO_VILLAGE_SECRETS_KEY_SENTENCE, putSecret, secretValue, villageSecretsConfigured, villageSecretsRefusal } from "../lib/secrets";
-import { stringVar } from "../lib/variables";
 import { plantingDoor } from "./plantingRequests";
 
 /** The Integrations card. The Hypha module makes the key; this is where it is seen to be there, replaced by hand, or cleared. */
@@ -43,7 +43,7 @@ export const HYPHA_OPERATOR_KEY_CARD = {
   key: "hypha_operator_key" as const,
   title: "Hypha automatic delivery, signing key",
   unlocks:
-    "Signs each member's move to Hypha while automatic delivery is on. It makes tokens only through the village's own contract, up to the cap the stewards set there. Clear it and no new move is made by itself.",
+    "Signs each member's move to Hypha while automatic delivery is on. It makes tokens only through the village's own contract, up to the cap the stewards set there for each period. Clear it and no new move is made by itself.",
   getAt: "Open the Hypha module, Automatic delivery, and press Make a key. Nobody has to see it or type it",
   placeholder: "0x and 64 letters and numbers, only if you must bring your own",
 };
@@ -56,7 +56,7 @@ type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "isAdmi
 
 export function register(app: Express, deps: Deps): void {
   const { authedUser, getPool, guardCapability, isAdmin, mayStillSee, notifyAdmins } = deps;
-  const chain = deps.chain ?? createBridgeChain(() => ({ proposals: stringVar("hypha.proposals_address"), spaceFactory: stringVar("hypha.space_factory_address") }));
+  const chain = deps.chain ?? createBridgeChain(hyphaAddresses);
   const operator = deps.operatorChain ?? createOperatorChain();
   const ctx = (): OperatorCtx => ({ pool: getPool(), chain, operator, moduleOn: effectiveLifecycle("hypha") !== "off", key: () => secretValue("hypha_operator_key") });
   const slugOf = (raw: unknown) => String(raw ?? "").trim().toLowerCase();
@@ -131,10 +131,16 @@ export function register(app: Express, deps: Deps): void {
     const day = new Date().toISOString().slice(0, 10);
     for (const t of report.trouble) {
       const name = tokenDef(t.slug)?.name ?? t.slug;
-      await notifyAdmins(
-        "payments_alert", `${name} is waiting to be made on Hypha, and automatic delivery could not do it. Someone needs to look`,
-        `hypha-operator:${t.slug}:${t.why}:${day}`, "/modules/hypha", undefined, { words: { key: "alert.hyphaDeliveryStuck", params: { name } } },
-      );
+      const once = `hypha-operator:${t.slug}:${t.why}:${day}`;
+      if (t.why === "older") {
+        await note(null, "switched-off:the chain knows more than the books", t.slug);
+        await notifyAdmins("payments_alert", "Automatic delivery to Hypha switched itself off. The village's key has sent more on Base than is written here, so nothing is signed until someone has looked", once, "/modules/hypha", undefined, { words: { key: "alert.hyphaBooksOlder", params: {} } });
+      } else if (t.need) {
+        const need = t.need;
+        await notifyAdmins("payments_alert", `${name} is waiting to be made on Hypha. The village's key needs at least ${need} ether on Base`, once, "/modules/hypha", undefined, { words: { key: "alert.hyphaDeliveryGas", params: { name, need } } });
+      } else {
+        await notifyAdmins("payments_alert", `${name} is waiting to be made on Hypha, and automatic delivery could not do it. Someone needs to look`, once, "/modules/hypha", undefined, { words: { key: "alert.hyphaDeliveryStuck", params: { name } } });
+      }
     }
   }
 

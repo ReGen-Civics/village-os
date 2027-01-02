@@ -17,7 +17,7 @@ export default function BridgeUnclaimed({ data, villageTokens, people, password,
   const rows = data.unclaimed ?? [];
 
   return (
-    <div>
+    <div id="bridge-unclaimed" className="scroll-mt-24">
       <h4 className="font-semibold text-foreground"><Trans context="Hypha bridge, h4 on the admin panel">4. Came home from an unknown wallet</Trans></h4>
       {rows.length === 0 ? (
         <p className={`${HINT} mt-1`}><Trans context="Hypha bridge, when nothing came home from an unknown wallet">None waiting.</Trans></p>
@@ -38,7 +38,7 @@ export default function BridgeUnclaimed({ data, villageTokens, people, password,
                 <p className="break-all text-sm text-muted-foreground">
                   <Trans context="Hypha bridge, the wallet an unknown amount came from">From <code className="select-all font-mono">{r.address}</code></Trans>
                 </p>
-                {r.note && <p className={HINT}>{r.note}</p>}
+                {r.note && <p className={HINT}>{r.note.error}</p>}
                 {r.units > 0 && (
                   <form className="space-y-3" onSubmit={(e) => {
                     e.preventDefault();

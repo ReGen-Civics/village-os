@@ -13,7 +13,7 @@ import mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { COSIGN_SLOTS, askToPlant, cosignPlanting, declinePlanting, needsCosign, sweepPlantings, waitingPlantings } from "./plantingRequests";
-import { VILLAGE_SECRETS_ENV, loadSecrets, secretStatus, secretValue } from "./secrets";
+import { VILLAGE_SECRETS_ENV, loadSecrets, putSecret, secretStatus, secretValue } from "./secrets";
 import { loadVariables } from "./variables";
 import { backdatePlantingRequest, plantingRequestById, sealedValueOf } from "../repos/plantingRequests";
 import type { NotifyInput } from "./notify";
@@ -24,7 +24,7 @@ const BEN = { id: "u-ben", name: "Ben" };
 const STRIPE = "sk_live_cosign_value_ab12";
 
 describe("which keys wait for a co-sign", () => {
-  it("the eight keystone slots in the village's own store, and only after launch", () => {
+  it("the nine keystone slots in the village's own store, and only after launch", () => {
     expect([...COSIGN_SLOTS.keys()].sort()).toEqual([
       "assistant_api_key",
       "dns_zone_token",
@@ -32,6 +32,8 @@ describe("which keys wait for a co-sign", () => {
       // seed is a keystone, so after launch a typed pair waits for a co-sign.
       "google_client_id",
       "google_client_secret",
+      // What signs automatic delivery to Hypha (0484).
+      "hypha_operator_key",
       "railway_project_token",
       "resend_api_key",
       "stripe_secret_key",
@@ -120,6 +122,25 @@ describe.skipIf(!configured)("the co-sign against a real schema", () => {
     // Signed once; a second press is told it is decided.
     expect(await cosignPlanting(pool, asked.id, BEN, ENV)).toMatchObject({ ok: false, status: 409 });
     expect(await dump()).not.toContain("re_cosign_value_zz99");
+  });
+
+  it("Hypha's signing key does not land while a move the old one signed is on its way, and lands once it is settled", async () => {
+    const was = `0x${"1a".repeat(32)}`;
+    const next = `0x${"2b".repeat(32)}`;
+    await putSecret(pool, "hypha_operator_key", was, ADA.id, ENV);
+    const ask = (admins: Array<typeof ADA>) => askToPlant(pool, { slot: "hypha_operator_key", value: next, requestedBy: ADA, admins, objectors: [], notify, env: ENV });
+    const signed = await ask([ADA, BEN]);
+    await pool.query("INSERT INTO hypha_operator_sends (id, move_id, move_no, token_slug, contract_address, chain_id, operator_address, nonce, gas_limit) VALUES ('hos-1','hmv-1',1,'beans','0xb','8453','0xa',0,1)"); // module-review-ok: fixture SQL against the S5 scratch schema
+    expect(await cosignPlanting(pool, signed.id, BEN, ENV)).toMatchObject({ ok: false, status: 409, code: "hypha.keyBusy" });
+    expect((await plantingRequestById(pool, signed.id))?.status).toBe("pending");
+    // The same where nobody else can sign and the time has passed.
+    const cooled = await ask([ADA]);
+    await backdatePlantingRequest(pool, cooled.id, 49);
+    expect(await sweepPlantings(pool, ENV)).toEqual({ landed: 0, expired: 0 });
+    expect(secretValue("hypha_operator_key", ENV)).toBe(was);
+    await pool.query("UPDATE hypha_operator_sends SET state = 'done'"); // module-review-ok: fixture SQL against the S5 scratch schema
+    expect(await sweepPlantings(pool, ENV)).toEqual({ landed: 1, expired: 0 });
+    expect(secretValue("hypha_operator_key", ENV)).toBe(next);
   });
 
   it("an unsigned co-sign expires, its value wiped, and nothing is saved", async () => {

@@ -24,6 +24,7 @@ import { describe, expect, it } from "vitest";
 import {
   adminRequestDecision,
   ALWAYS_A_PERSON,
+  alwaysAPerson,
   effectiveAgentAdminPaths,
   parseAgentAdminPaths,
   DEFAULT_AGENT_ADMIN_PATHS,
@@ -208,6 +209,24 @@ describe("the floor: a person's act even with full access on, one case per categ
       ["POST", "/api/admin/products"], ["POST", "/api/admin/quest-claims/c-1/consent"], ["POST", "/api/admin/resources/rules"],
       ["POST", "/api/admin/mechanics/proposals/p-1/apply"], ["POST", "/api/admin/identity/signing-key/rotate"],
     ] as const) expect(fullAccessDecision(m, p, EMPTY, SELF, FULL), `${m} ${p}`).toMatchObject({ ok: false, code: "always_a_person" });
+  });
+
+  // The Hypha module (2 Jan 2027): whose wallet is whose, the two people who read the words, and every move.
+  it("keeps every door of the Hypha module a person's, but the pages that hold settings and counts", () => {
+    const doors = registeredRoutes().filter((r) => /hypha/i.test(r.pattern) && !r.pattern.startsWith("/api/webhooks/"));
+    expect(doors.length).toBeGreaterThan(50);
+    const open = doors.filter((r) => fullAccessDecision(r.method, r.path, EMPTY, SELF, { ...FULL, readsOpen: true }).ok).map((r) => `${r.method} ${r.pattern}`).sort();
+    const named = ["GET /api/admin/hypha/launch", "GET /api/admin/hypha/parts", "GET /api/admin/hypha/signals", "GET /api/hypha"];
+    expect(open).toEqual(named);
+    for (const r of doors) {
+      const shut = !named.includes(`${r.method} ${r.pattern}`);
+      expect(alwaysAPerson(r.method, r.path) !== null, `${r.method} ${r.pattern}`).toBe(shut);
+      if (r.method === "GET") expect(readFloor(r.path) !== null, r.pattern).toBe(shut);
+      // A list an admin saves cannot open one either.
+      if (shut) expect(parseAgentAdminPaths({ paths: [{ method: r.method, path: r.pattern, confirm: "agent", label: "x" }] }).ok, `${r.method} ${r.pattern}`).toBe(false);
+    }
+    expect(alwaysAPerson("GET", "/api/admin/hypha/a-page-of-tomorrow")).toMatchObject({ key: "hypha" });
+    for (const k of ["hypha.oauth_issuer", "hypha.bridge_mode", "hypha.space_id"]) expect(fullAccessDecision("PUT", `/api/admin/variables/${k}`, EMPTY, SELF, FULL), k).toMatchObject({ ok: false });
   });
 
   it("keeps a money module's lifecycle a person's", () => {
@@ -680,6 +699,7 @@ describe("25 Nov 2026: reads open for the full-access seat", () => {
     ["secrets", "/api/admin/integrations"], ["secrets", "/api/admin/secrets/resend_api_key"], ["secrets", "/api/admin/email-config"], ["secrets", "/api/admin/comms/settings/webhook"],
     ["applicants", "/api/admin/applications"], ["applicants", "/api/admin/join-requests"], ["applicants", "/api/org/applicants/a-1"], ["applicants", "/api/admin/score-cards/s-1"],
     ["money", "/api/admin/payouts"], ["money", "/api/moon-review/payers"], ["money", "/api/admin/invoices/i-1"], ["money", "/api/admin/payments"], ["money", "/api/admin/ledger/rows"], ["money", "/api/admin/treasury"], ["money", "/api/org/role-pay/r-1"], ["money", "/api/wallet"],
+    ["hypha", "/api/admin/hypha/people"], ["hypha", "/api/admin/hypha/bridge"], ["hypha", "/api/admin/hypha/books/seal-1/file"], ["hypha", "/api/hypha/books/me/lines"],
     ["contact", "/api/admin/comms/people"], ["contact", "/api/members/contacts"], ["contact", "/api/admin/players/u-1/phone"], ["contact", "/api/org/legal-names"],
     ["signin", "/api/auth/me"], ["signin", "/api/admin/users/u-1/sessions"], ["signin", "/api/oauth/clients"], ["signin", "/api/me/tokens"],
     ["agent_paths", "/api/admin/agent-admin-paths"], ["agent_paths", "/api/admin/agent-accounts/full-access"], ["agent_paths", "/api/admin/agent-actions"],
@@ -696,7 +716,7 @@ describe("25 Nov 2026: reads open for the full-access seat", () => {
   }
 
   it("has a deny-list category for every floor the lead named, and each has a case above", () => {
-    expect(READ_FLOOR.map((r) => r.key)).toEqual(["secrets", "applicants", "money", "contact", "signin", "agent_paths", "voice", "erasure"]);
+    expect(READ_FLOOR.map((r) => r.key)).toEqual(["secrets", "applicants", "money", "hypha", "contact", "signin", "agent_paths", "voice", "erasure"]);
     for (const r of READ_FLOOR) expect(FLOOR.some(([k, p]) => k === r.key && r.test(p)), r.key).toBe(true);
     expect(READS_OPEN_KEPT).toEqual(READ_FLOOR.map((r) => r.words));
   });

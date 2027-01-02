@@ -1,7 +1,7 @@
 -- 0484: automatic delivery to Hypha, through a village's own contract.
 --
 -- It ships off and it does nothing until a village chooses it. No amount of anybody's tokens is kept in
--- these four tables: the moves themselves stay in hypha_moves (0479).
+-- these five tables: the moves themselves stay in hypha_moves (0479).
 --
 --   hypha_operator_contracts  which contract on the chain may make a token's moves, and who switched it on
 --                             after writing that it has had no outside review. Rows are never deleted: a
@@ -12,9 +12,12 @@
 --                             unique key on move_id is the rule that a move never has two.
 --   hypha_operator_tries      every signed form of that transaction (the same number, a higher fee). Written
 --                             BEFORE it is sent, so a server that stops in between knows what may be out there.
---                             The signed bytes are emptied once the move is settled.
+--                             The signed bytes are emptied once the move is settled. An empty one (`makes_nothing` = 1)
+--                             makes nothing: it uses the number up when the token was stopped first.
+--   hypha_operator_refusals   the waiting moves the contract would not take, and when it last said so. They
+--                             are asked about again after everybody who was never refused.
 --
--- EXPAND ONLY. Four new tables. Nothing existing changes, and the previous release never reads them.
+-- EXPAND ONLY. Five new tables. Nothing existing changes, and the previous release never reads them.
 
 CREATE TABLE IF NOT EXISTS `hypha_operator_contracts` (
   `contract_address` varchar(42) NOT NULL,
@@ -66,9 +69,17 @@ CREATE TABLE IF NOT EXISTS `hypha_operator_tries` (
   `raw` text NOT NULL,
   `max_fee` varchar(40) NOT NULL,
   `tip` varchar(40) NOT NULL,
+  `makes_nothing` tinyint(1) NOT NULL DEFAULT 0,
   `signed_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `sent_at` timestamp NULL,
   `answer` varchar(200) NULL,
   PRIMARY KEY (`tx_hash`),
   UNIQUE KEY `hypha_operator_tries_no` (`send_id`, `try_no`)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `hypha_operator_refusals` (
+  `move_id` varchar(64) NOT NULL,
+  `why` varchar(120) NOT NULL,
+  `refused_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`move_id`)
 ) ENGINE=InnoDB;

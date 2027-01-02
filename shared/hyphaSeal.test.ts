@@ -5,13 +5,13 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
-  ABOUT_FILE, NO_SEAL_BEFORE, SEAL_FORMAT, accountCode, checkChain, checkFile, checkMine, checkRow, headerText, keyCode, leavesOf, lineOf, pathsFor, readHeader, readLine, rootOf,
-  sealIn, sealOf, sealWords, type MyMoon, type SealedFile, type SealedRow,
+  ABOUT_FILE, NO_SEAL_BEFORE, SEAL_FORMAT, accountCode, checkChain, checkFile, checkMine, checkRow, headerText, keyCode, leavesOf, lineOf, pathsFor, readHeader, readLine, rootOf, rowCode,
+  sealIn, sealOf, sealWords, type MyMoon, type RowNow, type SealedFile, type SealedRow,
 } from "./hyphaSeal";
 
 const plain = (s: string) => createHash("sha256").update(s).digest("hex");
 const row = (n: number, over: Partial<SealedRow> = {}): SealedRow => ({
-  id: `led-${n}`, at: "2026-12-01T10:00:00.000Z", from: "sys:mint", to: "a".repeat(32), token: "beans", amount: String(100 + n), key: "b".repeat(32), ...over,
+  row: `row-${n}`, day: "2026-12-01", from: "sys:mint", to: "a".repeat(32), token: "beans", amount: String(100 + n), key: "b".repeat(32), ...over,
 });
 async function make(rows: SealedRow[], over: { moon?: string; previous?: string } = {}): Promise<SealedFile> {
   const pairs = rows.map((r, i): [string, string] => [`salt${i}`, lineOf(r)]);
@@ -104,26 +104,74 @@ describe("one line against a seal", () => {
 
 describe("what a member is handed", () => {
   const account = "mem:ana";
+  const words = (n: number) => ({ id: `led-${n}`, at: "2026-12-01T10:00:0" + n + ".000Z", source: "stay_comp", description: `Night ${n}` });
   async function moon(): Promise<MyMoon> {
-    const mine = await accountCode("my-salt", account);
-    const all = [row(0, { to: mine }), row(1), row(2, { from: mine, to: "c".repeat(32) })];
+    const all = [
+      row(0, { row: await rowCode("r0", words(0)), to: await accountCode("m0", account, 1, 2) }),
+      row(1),
+      row(2, { row: await rowCode("r2", words(2)), from: await accountCode("m2", account, 2, 2), to: "c".repeat(32) }),
+    ];
     const f = await make(all);
     const paths = await pathsFor(await leavesOf(f.rows), [0, 2]);
-    return { moon: "lunar-1", header: f.header, seal: f.seal, publishedRef: null, account, codeSalt: "my-salt", lines: [0, 2].map((i, k) => ({ salt: f.rows[i][0], line: f.rows[i][1], path: paths[k] })) };
+    const now = (i: number, sides: RowNow["sides"]): RowNow => ({ ...words(i), token: "beans", amount: String(100 + i), sides });
+    return {
+      moon: "lunar-1", header: f.header, seal: f.seal, onHypha: null, account,
+      lines: [
+        { salt: f.rows[0][0], line: f.rows[0][1], path: paths[0], mine: [{ side: "to", salt: "m0", n: 1, of: 2 }], rowSalt: "r0", now: now(0, ["to"]), restSame: true },
+        { salt: f.rows[2][0], line: f.rows[2][1], path: paths[1], mine: [{ side: "from", salt: "m2", n: 2, of: 2 }], rowSalt: "r2", now: now(2, ["from"]), restSame: true },
+      ],
+    };
   }
+  const check = async (bend: (m: MyMoon) => void = () => undefined) => {
+    const m = await moon();
+    bend(m);
+    return checkMine({ moons: [m] });
+  };
 
   it("says which lines are theirs, which way each went, and that all hold", async () => {
-    const got = await checkMine([await moon()]);
-    expect(got).toMatchObject({ lines: 2, good: 2 });
-    expect(got.rows.map((r) => [r.id, r.came])).toEqual([["led-0", true], ["led-2", false]]);
+    const got = await check();
+    expect(got).toMatchObject({ ok: true, lines: 2, missing: 0, count: { same: 2 } });
+    expect(got.rows.map((r) => [r.day, r.came, r.state])).toEqual([["2026-12-01", true, "same"], ["2026-12-01", false, "same"]]);
   });
 
   it("does not count a line that was altered, or one written with somebody else's code", async () => {
+    expect(await check((m) => { m.lines[0].line = m.lines[0].line.replace('"100"', '"900"'); })).toMatchObject({ ok: false, count: { same: 1, unproven: 1 }, missing: 1 });
+    expect(await check((m) => { m.account = "mem:ben"; })).toMatchObject({ ok: false, count: { same: 0, unproven: 2 } });
+    expect(await check((m) => { m.lines[1].mine[0].salt = "other"; })).toMatchObject({ ok: false, count: { unproven: 1 } });
+    expect(await check((m) => { m.lines[0].mine[0].of = 1; })).toMatchObject({ ok: false, count: { unproven: 1 } });
+    expect(await check((m) => { m.lines[0].mine = []; })).toMatchObject({ ok: false, count: { unproven: 1 } });
+  });
+
+  it("notices when the ledger says something else now, whatever was changed", async () => {
+    const changes: Array<[string, (now: RowNow) => void]> = [
+      ["amount", (n) => { n.amount = "1"; }], ["token", (n) => { n.token = "stones"; }], ["day", (n) => { n.at = "2026-12-02T10:00:00.000Z"; }], ["second", (n) => { n.at = "2026-12-01T10:00:09.000Z"; }],
+      ["source", (n) => { n.source = "admin_adjustment"; }], ["description", (n) => { n.description = "Something else"; }], ["no description", (n) => { n.description = null; }], ["row", (n) => { n.id = "led-9"; }], ["side", (n) => { n.sides = []; }],
+    ];
+    for (const [what, change] of changes) expect(await check((m) => change(m.lines[0].now!)), what).toMatchObject({ ok: false, count: { same: 1, changed: 1 } });
+    expect(await check((m) => { m.lines[0].restSame = false; }), "the other account, or the key").toMatchObject({ ok: false, count: { changed: 1 } });
+    expect(await check((m) => { m.lines[0].now = null; })).toMatchObject({ ok: false, count: { gone: 1 } });
+  });
+
+  it("counts their lines, so one that is kept back is missed", async () => {
+    expect(await check((m) => { m.lines.pop(); })).toMatchObject({ ok: false, lines: 1, missing: 1, count: { same: 1 } });
+    expect(await check((m) => { m.lines = []; }), "nothing at all is no good answer").toMatchObject({ ok: false, lines: 0 });
+  });
+
+  it("says apart a line whose words can no longer be compared, and still compares the rest", async () => {
+    expect(await check((m) => { m.lines[0].rowSalt = null; m.lines[0].now!.description = "Gratitude from a departed member"; })).toMatchObject({ ok: true, count: { same: 1, partly: 1 } });
+    expect(await check((m) => { m.lines[0].rowSalt = null; m.lines[0].now!.amount = "1"; })).toMatchObject({ ok: false, count: { changed: 1 } });
+  });
+
+  it("finds the seal to compare on Hypha through the headers between, and takes no broken chain", async () => {
     const m = await moon();
-    m.lines[0].line = m.lines[0].line.replace('"100"', '"900"');
-    expect(await checkMine([m])).toMatchObject({ lines: 2, good: 1 });
-    expect(await checkMine([{ ...(await moon()), account: "mem:ben" }])).toMatchObject({ lines: 2, good: 0 });
-    expect(await checkMine([{ ...(await moon()), codeSalt: "other" }])).toMatchObject({ good: 0 });
+    const two = await make([row(7)], { moon: "lunar-2", previous: m.seal });
+    const three = await make([row(8)], { moon: "lunar-3", previous: two.seal });
+    const at = async (onHypha: MyMoon["onHypha"]) => (await checkMine({ moons: [{ ...m, onHypha }] })).seals[0].onHypha;
+    expect(await at(null)).toBeNull();
+    expect(await at({ ref: "5", moon: "lunar-1", chain: [] })).toEqual({ ref: "5", moon: "lunar-1", seal: m.seal });
+    expect(await at({ ref: "5", moon: "lunar-3", chain: [two.header, three.header] })).toEqual({ ref: "5", moon: "lunar-3", seal: three.seal });
+    expect(await at({ ref: "5", moon: "lunar-3", chain: [three.header] })).toBeNull();
+    expect(await at({ ref: "5", moon: "lunar-3", chain: [two.header] })).toBeNull();
   });
 });
 
@@ -136,10 +184,11 @@ describe("the words and the codes", () => {
     expect(sealIn("nothing here")).toBeNull();
   });
 
-  it("gives one account another code under another salt, and keys their own kind of code", async () => {
-    expect(await accountCode("s", "mem:a")).toMatch(/^[0-9a-f]{32}$/);
-    expect(await accountCode("s", "mem:a")).not.toBe(await accountCode("t", "mem:a"));
-    expect(await accountCode("s", "mem:a")).not.toBe(await keyCode("s", "mem:a"));
+  it("gives one account another code under another salt or count, and keys and rows their own kind of code", async () => {
+    const one = await accountCode("s", "mem:a", 1, 3);
+    expect(one).toMatch(/^[0-9a-f]{32}$/);
+    for (const other of [await accountCode("t", "mem:a", 1, 3), await accountCode("s", "mem:a", 2, 3), await accountCode("s", "mem:a", 1, 4), await accountCode("s", "mem:b", 1, 3), await keyCode("s", "mem:a", null)]) expect(other).not.toBe(one);
+    expect(await keyCode("s", "k", "ref")).not.toBe(await keyCode("s", "k", null));
   });
 
   it("reads back only what it would write", () => {

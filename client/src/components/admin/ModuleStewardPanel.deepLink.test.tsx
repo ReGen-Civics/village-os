@@ -143,6 +143,20 @@ describe("a module's page, arriving from a setup link", () => {
     });
   });
 
+  it("hears the same address pressed on the page itself, each time it is pressed", async () => {
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this.id); };
+    panel();
+    for (const _press of [1, 2]) {
+      (document.activeElement as HTMLElement | null)?.blur();
+      window.location.hash = "#setting-calendar.hemisphere";
+      await waitFor(() => expect((document.activeElement as HTMLElement)?.getAttribute("aria-label")).toBe("Hemisphere"));
+      await waitFor(() => expect(window.location.hash).toBe(""));
+      expect(scrolled.at(-1), "the dial is what is left in view").toBe("module-setting-calendar.hemisphere");
+    }
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  });
+
   it("takes the fragment out of the address once it has been used", async () => {
     at("#setting-calendar.hemisphere");
     panel();

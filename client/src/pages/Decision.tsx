@@ -47,6 +47,7 @@ import StewardSlate from "@/components/governance/StewardSlate";
 import SeatAgainCard from "@/components/governance/SeatAgainCard";
 import VoterRoll from "@/components/governance/VoterRoll";
 import WeightRecord from "@/components/governance/WeightRecord";
+import { waitsNow } from "@shared/hyphaDecisions";
 import { CYCLE_SETTLEMENT } from "@shared/moonSettlement";
 import { DATABASE_EXPORT, VILLAGE_LAUNCH } from "@shared/ballotSubjects";
 import { ExportDelivery } from "@/components/governance/ExportByVote";
@@ -357,6 +358,7 @@ function Decision() {
   }
 
   const open = ballot.status === "open";
+  const waitsThere = ballot.status === "passed" && !!ballot.hyphaRecord && waitsNow(ballot.hyphaRecord);
   const expired = Date.parse(ballot.closesAt) <= Date.now();
   const inRoll = ballot.myWeight !== null;
   // A stranger's roll arrives empty (R098), so the server's count is the count.
@@ -642,10 +644,12 @@ function Decision() {
                 what the act would discard. A member who did not open it reads
                 who this is for and closes the panel; nobody meets the rule
                 for the first time as a refusal. */}
-            {open && user && !closing && (!!standing?.mayDecide || ballot.votes.length === 0) && (
+            {user && !closing && (waitsThere ? !!standing?.mayDecide : open && (!!standing?.mayDecide || ballot.votes.length === 0)) && (
               <section className="rounded-xl border border-border bg-card p-4">
                 <h2 className="text-base font-bold text-foreground"><Trans context="Decision, h2">Calling this off</Trans></h2>
-                <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
+                {waitsThere ? <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
+                  <Trans context="Decision, calling off a decision that carried and waits for Hypha">This carried, and it takes effect only after Hypha passes it too. Until then it can be called off by somebody who decides proposals. The reason goes to everybody on the roll, and the proposal goes back to its proposer with its backers.</Trans>
+                </p> : <><p className="mt-1 text-sm text-muted-foreground leading-relaxed">
                   <Trans context="Decision, p">A vote opened by mistake can be called off. It decides nothing, records why, and leaves the subject
                   free to go to a vote again straight away.
                 </Trans></p>
@@ -659,7 +663,7 @@ function Decision() {
                         }),
                         context: "decision page, who can call off a vote with votes cast",
                       })}
-                </p>
+                </p></>}
                 {!withdrawing ? (
                   <button
                     type="button"

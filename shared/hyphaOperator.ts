@@ -64,6 +64,8 @@ export interface AdminDelivery {
   /** What the key has to pay the chain with, in ether, as text. Null when the chain did not say. */
   gas: string | null;
   gasLow: boolean | null;
+  /** The least it should hold, in ether, as text. Null when the chain did not say what it holds. */
+  gasNeeded: string | null;
   tokens: DeliveryToken[];
   sends: DeliverySend[];
 }

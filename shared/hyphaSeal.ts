@@ -21,9 +21,16 @@
  * code. A seal nobody put anywhere else proves only that the village agrees
  * with itself.
  *
- * NAMES. A member's account is written as a code. The salt that makes the code
- * is never in the file, so a person who knows a member's id cannot find them in
- * it. The village's own accounts are written plainly, because they name no one.
+ * NAMES. A member's account is written as a code, and every row has codes of its
+ * own, so the file never says which rows belong to one person. The salts that
+ * make the codes are never in the file, so a person who knows a member's id
+ * cannot find them in it. A row holds the day and not the hour. Its own id, its
+ * second, its source and its words are in one code together. The village's own
+ * accounts are written plainly, because they name no one.
+ *
+ * HOW MANY. A member's code also holds which of their lines in that moon it is,
+ * and out of how many. So a line that is missing from what they are handed is
+ * missed by their own browser.
  */
 
 export const SEAL_FORMAT = "village-books/1";
@@ -35,18 +42,28 @@ export const MAX_SEAL_ROWS = 500_000;
 const HEX64 = /^[0-9a-f]{64}$/;
 const CHUNK = 2_000;
 
-/** One row as the seal holds it. `from`, `to` and `key` are already codes. */
+/** One row as the seal holds it. `row`, `key` and a member's `from` and `to` are already codes. */
 export interface SealedRow {
-  id: string;
-  /** To the second, UTC. */
-  at: string;
+  /** A salted code of what the ledger row says beside the rest: its id, its second, its source and its description. */
+  row: string;
+  /** The day, UTC. */
+  day: string;
   from: string;
   to: string;
   token: string;
   /** Ledger units, as digits. */
   amount: string;
-  /** A salted code of the posting's own key. */
+  /** A salted code of the posting's own key and what it refers to. The village alone can open it. */
   key: string;
+}
+
+/** What a ledger row says that the file holds only as one code. */
+export interface RowWords {
+  id: string;
+  /** To the second, UTC. */
+  at: string;
+  source: string;
+  description: string | null;
 }
 
 export interface SealHeader {
@@ -109,10 +126,12 @@ async function hashAll(texts: readonly string[]): Promise<string[]> {
   return out;
 }
 
-/** An account's code: thirty-two characters nobody can turn back without the salt. */
-export const accountCode = async (salt: string, account: string): Promise<string> => (await sha256(`account\n${salt}\n${account}`)).slice(0, 32);
+/** An account's code on one row: thirty-two characters nobody can turn back without the salt. `n` of `of` is which of the account's lines in that moon it is. */
+export const accountCode = async (salt: string, account: string, n: number, of: number): Promise<string> => (await sha256(`account\n${salt}\n${account}\n${n} of ${of}`)).slice(0, 32);
 /** A posting key's code. Keys often hold a member's id, so they are never written plainly. */
-export const keyCode = async (salt: string, key: string): Promise<string> => (await sha256(`key\n${salt}\n${key}`)).slice(0, 32);
+export const keyCode = async (salt: string, key: string, ref: string | null): Promise<string> => (await sha256(`key\n${salt}\n${JSON.stringify([key, ref])}`)).slice(0, 32);
+/** The code of what a row says beside its token, its amount, its day and its two accounts. */
+export const rowCode = async (salt: string, w: RowWords): Promise<string> => (await sha256(`row\n${salt}\n${JSON.stringify([w.id, w.at, w.source, w.description])}`)).slice(0, 32);
 
 const leafText = (salt: string, line: string) => `leaf\n${salt}\n${line}`;
 export const leavesOf = (rows: ReadonlyArray<readonly [string, string]>): Promise<string[]> => hashAll(rows.map(([salt, line]) => leafText(salt, line)));
@@ -151,15 +170,15 @@ export async function pathsFor(leaves: readonly string[], places: readonly numbe
 
 // ── Lines and headers ───────────────────────────────────────────────────────
 
-export const lineOf = (r: SealedRow): string => JSON.stringify([r.id, r.at, r.from, r.to, r.token, r.amount, r.key]);
+export const lineOf = (r: SealedRow): string => JSON.stringify([r.row, r.day, r.from, r.to, r.token, r.amount, r.key]);
 
 /** A line read back, or null when it is not one this format writes. */
 export function readLine(line: string): SealedRow | null {
   try {
     const v: unknown = JSON.parse(line);
     if (!Array.isArray(v) || v.length !== 7 || v.some((x) => typeof x !== "string")) return null;
-    const [id, at, from, to, token, amount, key] = v as string[];
-    const row = { id, at, from, to, token, amount, key };
+    const [code, day, from, to, token, amount, key] = v as string[];
+    const row = { row: code, day, from, to, token, amount, key };
     // Written back the same, so two spellings of one row are never both good.
     return /^[1-9][0-9]*$/.test(amount) && lineOf(row) === line ? row : null;
   } catch {
@@ -206,8 +225,8 @@ export async function checkFile(raw: unknown): Promise<FileCheck> {
       problems.add("row-unreadable");
       continue;
     }
-    if (seen.has(row.id)) problems.add("row-twice");
-    seen.add(row.id);
+    if (seen.has(row.row)) problems.add("row-twice");
+    seen.add(row.row);
   }
   if (!problems.has("row-unreadable") && (await rootOf(await leavesOf(f.rows))) !== header.root) problems.add("root-differs");
   return { ok: problems.size === 0, problems: Array.from(problems), header, seal };
@@ -240,47 +259,136 @@ export async function checkRow(header: string, seal: string, proof: RowProof): P
 
 // ── What a member is handed ─────────────────────────────────────────────────
 
+export type Side = "from" | "to";
+
+/** A ledger row as it stands now, as far as it is this member's. */
+export interface RowNow extends RowWords {
+  token: string;
+  amount: string;
+  /** The sides of it that are theirs. */
+  sides: Side[];
+}
+
+export interface MyLine extends RowProof {
+  /** The sides that were theirs, and what makes each code from their account. */
+  mine: Array<{ side: Side; salt: string; n: number; of: number }>;
+  /** Opens the row's own code. Null when somebody who left was named in its words, which were then rewritten. */
+  rowSalt: string | null;
+  /** The ledger's row now, or null when it is gone. */
+  now: RowNow | null;
+  /** The village's word that what this member may not be shown, the other account and the posting's key, is as it was. */
+  restSame: boolean;
+}
+
 export interface MyMoon {
   moon: string;
   header: string;
   seal: string;
-  /** The Hypha agreement that carries this seal, when a steward has said which. */
-  publishedRef: string | null;
-  /** This member's own account, and the salt that makes their code from it. */
+  /**
+   * The Hypha agreement that carries this seal or a later one, when a steward has said which. `chain` is every
+   * header after this one up to the one that agreement carries, each naming the seal before it.
+   */
+  onHypha: { ref: string; moon: string; chain: string[] } | null;
+  /** This member's own account. */
   account: string;
-  codeSalt: string;
-  lines: RowProof[];
+  lines: MyLine[];
 }
 
-/** What their browser found: how many lines were handed over, and which of them hold. */
+/** Everything a member's check is made from. */
+export interface MyLines {
+  moons: MyMoon[];
+  /** Sealed moons the village has no line of theirs in. */
+  without: string[];
+  /** Older moons that hold lines of theirs and are not in this answer. */
+  older: number;
+  /** Rows of theirs in the ledger now that no seal holds: from a moon that is sealed already, and from after it. */
+  unsealed: { late: number; since: number };
+}
+
+/**
+ *   same      in the seal, and the ledger says the same now
+ *   partly    the same as far as it can still be compared
+ *   changed   the ledger says something else now
+ *   gone      the ledger has no such row now
+ *   unproven  the line handed over is not in the seal, or is not theirs
+ */
+export type LineState = "same" | "partly" | "changed" | "gone" | "unproven";
+
 export interface MyCheck {
   lines: number;
-  good: number;
-  /** Rows that are theirs and hold, newest moon first. */
-  rows: Array<{ moon: string; id: string; at: string; token: string; amount: string; came: boolean }>;
+  count: Record<LineState, number>;
+  /** Lines the seal says are theirs and that were not handed over. */
+  missing: number;
+  /** Their lines, newest moon first. */
+  rows: Array<{ moon: string; row: string; day: string; token: string; amount: string; came: boolean; state: LineState }>;
+  /** For each moon, the seal to look for on Hypha and where, or null when no agreement is known to carry it. */
+  seals: Array<{ moon: string; onHypha: { ref: string; moon: string; seal: string } | null }>;
+  /** Nothing they could be shown has changed, and every line of theirs was there to look at. */
+  ok: boolean;
 }
 
-/** Every line handed to a member, checked in their own browser: in the seal, and written with their code. */
-export async function checkMine(moons: readonly MyMoon[]): Promise<MyCheck> {
-  const out: MyCheck = { lines: 0, good: 0, rows: [] };
-  for (const m of moons) {
-    const mine = await accountCode(m.codeSalt, m.account);
-    for (const proof of m.lines) {
-      out.lines += 1;
-      const row = readLine(proof.line);
-      if (!row || (row.from !== mine && row.to !== mine) || !(await checkRow(m.header, m.seal, proof))) continue;
-      out.good += 1;
-      out.rows.push({ moon: m.moon, id: row.id, at: row.at, token: row.token, amount: row.amount, came: row.to === mine });
-    }
+/** One line against the ledger's row as it stands now. */
+async function againstLedger(line: MyLine, was: SealedRow): Promise<LineState> {
+  const now = line.now;
+  if (!now) return "gone";
+  const sides = (s: readonly Side[]) => [...s].sort().join();
+  const same =
+    line.restSame && was.token === now.token && was.amount === now.amount && was.day === now.at.slice(0, 10) && sides(now.sides) === sides(line.mine.map((m) => m.side));
+  if (!same) return "changed";
+  if (line.rowSalt === null) return "partly";
+  return was.row === (await rowCode(line.rowSalt, now)) ? "same" : "changed";
+}
+
+/** The seal an agreement on Hypha should carry for this moon, worked out from header to header, or null when the chain does not hold. */
+async function sealOnHypha(m: MyMoon): Promise<MyCheck["seals"][number]["onHypha"]> {
+  if (!m.onHypha || !Array.isArray(m.onHypha.chain)) return null;
+  let seal = m.seal;
+  let moon = m.moon;
+  for (const text of m.onHypha.chain) {
+    const h = readHeader(text);
+    if (h?.previous !== seal) return null;
+    seal = await sealOf(text);
+    moon = h.moon;
   }
+  return moon === m.onHypha.moon ? { ref: m.onHypha.ref, moon, seal } : null;
+}
+
+/**
+ * Every line handed to a member, checked in their own browser: that it is in the seal and written with their code,
+ * that none of theirs is missing, and that the ledger still says the same.
+ */
+export async function checkMine(mine: Pick<MyLines, "moons">): Promise<MyCheck> {
+  const out: MyCheck = { lines: 0, count: { same: 0, partly: 0, changed: 0, gone: 0, unproven: 0 }, missing: 0, rows: [], seals: [], ok: false };
+  for (const m of mine.moons) {
+    const seen = new Set<number>();
+    let all = 0;
+    for (const line of m.lines) {
+      out.lines += 1;
+      const row = readLine(line.line);
+      let theirs = !!row && line.mine.length > 0 && (await checkRow(m.header, m.seal, line));
+      for (const s of line.mine) theirs &&= row![s.side] === (await accountCode(s.salt, m.account, s.n, s.of));
+      const state: LineState = theirs ? await againstLedger(line, row!) : "unproven";
+      out.count[state] += 1;
+      if (!theirs) continue;
+      for (const s of line.mine) {
+        seen.add(s.n);
+        all = Math.max(all, s.of);
+      }
+      out.rows.push({ moon: m.moon, row: row!.row, day: row!.day, token: row!.token, amount: row!.amount, came: line.mine.some((s) => s.side === "to"), state });
+    }
+    for (let n = 1; n <= all; n++) if (!seen.has(n)) out.missing += 1;
+    out.seals.push({ moon: m.moon, onHypha: await sealOnHypha(m) });
+  }
+  out.ok = out.lines > 0 && !out.missing && !out.count.changed && !out.count.gone && !out.count.unproven;
   return out;
 }
 
 /** Said in the file itself, so it can be checked by somebody who has nothing else. */
 export const ABOUT_FILE: readonly string[] = [
   "These are a village's ledger rows up to the moment in the header, closed with one seal.",
-  "A member's account is written as a code. The village's own accounts start with sys: and name no one.",
-  "Each row is [salt, line]. A line holds, in order: row id, time, from, to, token, amount in the token's smallest unit, key code.",
+  "A member's account is written as a code, and it is another code on every row, so nothing here says which rows are one person's. The village's own accounts start with sys: and name no one.",
+  "Amounts and days are plain. Somebody who already knows of one payment can find that row, and no other row through it.",
+  "Each row is [salt, line]. A line holds, in order: row code, day, from, to, token, amount in the token's smallest unit, key code.",
   "Leaf: sha256 of the word leaf, the salt and the line, with a line break between each.",
   "Root: join neighbours two by two, sha256 of the word node, the left one and the right one, with a line break between each. One left over goes up as it is. Stop at one.",
   "Seal: sha256 of the header exactly as written. The header names the root and the seal before it.",

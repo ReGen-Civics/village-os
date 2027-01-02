@@ -13,11 +13,14 @@
 --   hypha_links    one row per village token that crosses: its contract, its space, the address tokens
 --                  come home to (the space's treasury, read from the chain and never typed), and
 --                  `scan_block`, the last settled block the village has read. The block moves on only in
---                  the transaction that wrote what was found up to it.
+--                  the transaction that wrote what was found up to it, with how many of the token there
+--                  were at it and how many of those the treasury held. What is read next has to account
+--                  for every change to both.
 --   hypha_wallets  whose address is whose. An address belongs to one member for good.
 --   hypha_moves    every crossing, both ways. `source_key` is unique: a second press of the same ask, or
 --                  a second reading of the same transfer, finds the row that is already there.
---   hypha_batches  the lists a steward makes and publishes on Hypha, fifty lines at most.
+--   hypha_batches  the lists a steward makes and publishes on Hypha, fifty lines at most. `also_open`
+--                  holds the proposals that would make a finished list's lines again.
 --
 -- `wei` is the chain's own count, kept as digits: it can be longer than any number type here holds.
 --
@@ -36,9 +39,11 @@ CREATE TABLE IF NOT EXISTS `hypha_links` (
   `chain_decimals` int NOT NULL DEFAULT 18,
   `can_move` tinyint(1) NOT NULL DEFAULT 0,
   `state` varchar(16) NOT NULL DEFAULT 'pending',
-  `state_reason` varchar(500) NULL,
+  `state_reason` text NULL,
   `prepared` json NULL,
   `scan_block` bigint NOT NULL DEFAULT 0,
+  `scan_supply` varchar(80) NOT NULL DEFAULT '0',
+  `scan_treasury` varchar(80) NOT NULL DEFAULT '0',
   `linked_by` varchar(64) NULL,
   `linked_at` timestamp NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -96,6 +101,7 @@ CREATE TABLE IF NOT EXISTS `hypha_batches` (
   `total_units` bigint NOT NULL,
   `digest` varchar(64) NOT NULL,
   `last_check` json NULL,
+  `also_open` json NULL,
   `made_by` varchar(64) NOT NULL,
   `made_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `closed_at` timestamp NULL,

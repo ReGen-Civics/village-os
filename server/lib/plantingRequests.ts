@@ -18,7 +18,9 @@
  *   expiry           an unsigned co-sign is dropped after
  *                    `platform.cosign_expiry_hours`, and its value wiped.
  *   clearing a key   stays immediate and is never held here: a leaked key must
- *                    always be pullable at once.
+ *                    always be pullable at once. One exception, held at the
+ *                    write: Hypha's signing key waits while a move it signed is
+ *                    on its way, and a steward's pause is what stops that key.
  *
  * THE VALUE is sealed with VILLAGE_SECRETS_KEY exactly as the store seals it,
  * read back only at the moment it is planted, and wiped the moment the request
@@ -34,6 +36,7 @@ import * as repo from "../repos/plantingRequests";
 import type { NotifyInput } from "./notify";
 import { launchBallotCarried } from "./launch";
 import { refusalWords } from "./refuse";
+import { operatorKeyWriteRefusal } from "./hypha/operator";
 
 /**
  * WHICH SIDE OF LAUNCH A PLANTING IS ON, for the co-sign and for what the
@@ -159,6 +162,9 @@ async function plant(pool: Pool, row: repo.PlantingRequestRow, by: string, env: 
     await repo.decidePlantingRequest(pool, row.id, "expired", by);
     return { ok: false, status: 409, ...refusalWords("planting.keyNoLongerOpenedHere", "This key can no longer be opened here, so nothing was saved. Save it again.") };
   }
+  // Asked again as it lands: what was free when it was asked for may be in use now. It stays pending.
+  const inUse = await operatorKeyWriteRefusal(pool, row.slot, value);
+  if (inUse) return { ok: false, status: 409, ...inUse };
   if (!(await repo.decidePlantingRequest(pool, row.id, "planted", by))) {
     return { ok: false, status: 409, ...refusalWords("planting.somebodyElseJustDecidedKey", "Somebody else has just decided this key.") };
   }

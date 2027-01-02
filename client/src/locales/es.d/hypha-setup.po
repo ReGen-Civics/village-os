@@ -66,8 +66,8 @@ msgstr "Todavía necesita"
 # needs-native-review: the Hypha module's setup, 2 Jan 2027
 #: client/src/components/admin/greenhouse/moduleNames.ts
 msgctxt "module hypha, description"
-msgid "Choose what your space on Hypha does for this village, part by part: where tokens live, where decisions are recorded or voted on, whose account there is whose, a seal on the books, and short signals. New tokens are made here and on Hypha unless you say otherwise, every other part starts off, and nothing crosses until you open the bridge. Village tokens keep working here either way, and what crossed can always come home. It also shows your token contracts, their supply and your treasury as Base reports them. People publish and vote on Hypha: nothing here signs there unless you set up automatic delivery."
-msgstr "Elija qué hace su espacio en Hypha por esta aldea, parte por parte: dónde viven los tokens, dónde se registran o se votan las decisiones, de quién es cada cuenta allá, un sello sobre los libros y señales cortas. Los tokens nuevos se crean aquí y en Hypha a menos que usted diga otra cosa, todas las demás partes empiezan apagadas, y nada cruza hasta que usted abra el puente. Los tokens de la aldea siguen funcionando aquí en todo caso, y lo que cruzó siempre puede volver a casa. También muestra los contratos de sus tokens, cuántos existen y su tesorería, tal como lo informa Base. Las personas publican y votan en Hypha: nada de aquí firma allá a menos que usted configure la entrega automática."
+msgid "Choose what your space on Hypha does for this village, part by part: where tokens live, where decisions are recorded or voted on, whose account there is whose, a seal on the books, and short signals. New tokens are made here and on Hypha unless you say otherwise, every other part starts off, and nothing crosses until you open the bridge. Village tokens keep working here, except one you choose to keep on Hypha only, which members who have a wallet there use there. What crossed can always come home. It also shows your token contracts, their supply and your treasury as Base reports them. People publish and vote on Hypha: nothing here signs there unless you set up automatic delivery."
+msgstr "Elija qué hace su espacio en Hypha por esta aldea, parte por parte: dónde viven los tokens, dónde se registran o se votan las decisiones, de quién es cada cuenta allá, un sello sobre los libros y señales cortas. Los tokens nuevos se crean aquí y en Hypha a menos que usted diga otra cosa, todas las demás partes empiezan apagadas, y nada cruza hasta que usted abra el puente. Los tokens de la aldea siguen funcionando aquí, salvo el que usted decida tener solo en Hypha, que usan allá los miembros que tienen billetera allá. Lo que cruzó siempre puede volver a casa. También muestra los contratos de sus tokens, cuántos existen y su tesorería, tal como lo informa Base. Las personas publican y votan en Hypha: nada de aquí firma allá a menos que usted configure la entrega automática."
 
 # needs-native-review: the Hypha module's setup, 2 Jan 2027
 #: client/src/components/admin/ModuleSettingsSection.tsx
@@ -560,3 +560,8 @@ msgstr "El módulo está apagado, así que ninguna parte hace nada todavía. Lo 
 msgctxt "HyphaModulePanel, p"
 msgid "What this village reads from, and where it reads it. Who changed one, and when, is on the record."
 msgstr "De dónde lee esta aldea, y dónde lo lee. Queda registrado quién cambió cada dato y cuándo."
+
+# needs-native-review: the button down to the Hypha setup, 2 Jan 2027
+msgctxt "ModuleDetail, button for whoever runs the village, down to the module's setup"
+msgid "Set it up"
+msgstr "Configurarlo"

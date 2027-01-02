@@ -72,6 +72,7 @@ export default function AutomaticPart() {
   }
 
   const { key, gas } = data;
+  const need = data.gasNeeded ?? "";
   const makeKey = async () => {
     await press("key", () => sendJson(`${API_BASE}/admin/hypha/auto-mint/key`, password(), { make: true, replace: key.set }, "POST"), t({ message: "The village has a key", context: "Hypha automatic delivery, toast" }));
     setReplacing(false);
@@ -80,7 +81,7 @@ export default function AutomaticPart() {
   return (
     <div className="space-y-5">
       <p className={NOTE} role="note">
-        <Trans context="Hypha automatic delivery, the warning">Nobody outside has reviewed this contract. If the village's key is stolen, whoever has it can make tokens up to the cap your stewards set, until one of them pauses it. Keep the cap small.</Trans>
+        <Trans context="Hypha automatic delivery, the warning">Nobody outside has reviewed this contract. If the village's key is stolen, whoever has it can make tokens up to the cap your stewards set, again in every period, until one of them pauses it. Keep the cap small and the period long.</Trans>
       </p>
 
       <section className={TILE}>
@@ -91,7 +92,7 @@ export default function AutomaticPart() {
             {gas !== null && (
               <p className={data.gasLow ? "text-sm text-destructive" : HINT}>
                 {data.gasLow
-                  ? t({ message: `It holds ${gas} ether on Base. Send it a little more, or moves will wait.`, context: "Hypha automatic delivery, the key's money is low" })
+                  ? t({ message: `It holds ${gas} ether on Base and needs at least ${need}. Send it more, or moves will wait.`, context: "Hypha automatic delivery, the key's money is low" })
                   : t({ message: `It holds ${gas} ether on Base.`, context: "Hypha automatic delivery, the key's money" })}
               </p>
             )}

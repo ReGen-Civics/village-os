@@ -245,7 +245,7 @@ async function claimCharge(
       return { done: FREE };
     }
     // A price set before the village chose that this token lives on Hypha only (0480). A place already paid for stood above.
-    const onlyThere = onlyThereRefusal(price.tokenType, tokenDef(price.tokenType)?.name ?? price.tokenType);
+    const onlyThere = onlyThereRefusal(price.tokenType, tokenDef(price.tokenType)?.name ?? price.tokenType, userId);
     if (onlyThere) {
       await conn.rollback();
       return { done: { ok: false, ...onlyThere } };
