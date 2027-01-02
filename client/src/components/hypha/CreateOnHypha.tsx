@@ -1,6 +1,6 @@
 /**
  * Where a new token lives, asked in Admin's create form while the Hypha module
- * is on. It starts on the village's own dial, which ships as "village". The
+ * is on. It starts on the village's own dial, which ships as "both". The
  * token is made here either way; this records where it will live, and the two
  * figures a person then types on Hypha.
  */

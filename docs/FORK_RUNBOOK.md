@@ -2342,11 +2342,14 @@ Admin, Integrations has two new cards, `railway_project_token` (one Railway proj
 
 ## Where a token lives, and the daily look at Hypha (migration 0480, 2027-01-02)
 
-- No env var. Migration 0480 adds `hypha_links.home`, which reads as both places for every token linked before it, and the tables `hypha_holds` and `hypha_watch`. Dial `hypha.tokens_home` (village) is only where a new token starts; each token's own home is chosen on the Hypha Bridge module's page. A token that lives on Hypha only is sent on by the `hypha-bridge` job, so switch its home back, or pause the bridge, before turning the module off. Job `hypha-watch` reads Base once a day while anything is linked and can stop a token by itself. `docs/modules/hypha.md`, "Where a token lives" and "The daily look".
+- No env var. Migration 0480 adds `hypha_links.home`, which reads as both places for every token linked before it, and the tables `hypha_holds` and `hypha_watch`. Dial `hypha.tokens_home` (both) is only where a new token starts while the module is on; each token's own home is chosen on the Hypha Bridge module's page. A token that lives on Hypha only is sent on by the `hypha-bridge` job, so switch its home back, or pause the bridge, before turning the module off. Job `hypha-watch` reads Base once a day while anything is linked and can stop a token by itself. `docs/modules/hypha.md`, "Where a token lives" and "The daily look".
+
+- Migration 0485 adds `hypha_links.home_starts_at`, and dial `hypha.home_notice_days` (3) is how many days ahead every holder is told, in the bell and by email, before a token set to Hypha only starts sending balances on. A row set to Hypha only before 0485 stands still until a steward starts it again with the token's name.
+- **Settle `hypha.space_id`, `hypha.proposals_address`, `hypha.space_factory_address` and `hypha.agreements_address` before the Game starts.** After that they close to admins like the vote rules, and only the village's vote changes them.
 
 ## Linking Hypha accounts (migration 0482, 2027-01-02)
 
-- No new env var. Migration 0482 adds `hypha_link_requests` and `hypha_connects`, and two nullable columns on `hypha_wallets`. Dial `hypha.people` (off) opens the card on the profile. For the Connect with Hypha button, have Hypha register the village as a public client with the return address `<FRONTEND_URL>/api/hypha/people/connected`, then set `hypha.oauth_issuer`, `hypha.oauth_client_id` and `hypha.oauth_resource`. All three blank is no button and nothing else changes. A village that changes its domain needs a new registration.
+- No new env var. Migration 0482 adds `hypha_link_requests` and `hypha_connects`, and two nullable columns on `hypha_wallets`. Dial `hypha.people` (off) opens the card on the profile, which is open by itself while the module is on and `hypha.tokens_home` is not the village. For the Connect with Hypha button, have Hypha register the village as a public client with the return address `<FRONTEND_URL>/api/hypha/people/connected`, then set `hypha.oauth_issuer`, `hypha.oauth_client_id` and `hypha.oauth_resource`. All three blank is no button and nothing else changes. A village that changes its domain needs a new registration.
 
 ## Decisions on Hypha (migration 0481, 2027-01-02)
 

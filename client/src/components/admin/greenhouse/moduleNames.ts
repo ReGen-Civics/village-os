@@ -208,7 +208,7 @@ export const GREENHOUSE_MODULE_WORDS: Readonly<Record<string, ModuleNameWords>> 
   },
   "hypha": {
     name: msg({ message: "Hypha Bridge", context: "module hypha, name" }),
-    description: msg({ message: "Choose what your space on Hypha does for this village, part by part: where tokens live, where decisions are recorded or voted on, whose account there is whose, a seal on the books, and short signals. Every part starts off, so switching the module on changes nothing until somebody picks one. Village tokens keep working here either way, and what crossed can always come home. It also shows your token contracts, their supply and your treasury as Base reports them. People publish and vote on Hypha: nothing here signs there unless you set up automatic delivery.", context: "module hypha, description" }),
+    description: msg({ message: "Choose what your space on Hypha does for this village, part by part: where tokens live, where decisions are recorded or voted on, whose account there is whose, a seal on the books, and short signals. New tokens are made here and on Hypha unless you say otherwise, every other part starts off, and nothing crosses until you open the bridge. Village tokens keep working here either way, and what crossed can always come home. It also shows your token contracts, their supply and your treasury as Base reports them. People publish and vote on Hypha: nothing here signs there unless you set up automatic delivery.", context: "module hypha, description" }),
     promise: msg({ message: "Tokens, decisions and accounts, shared with your space on Hypha as far as you choose.", context: "module hypha, promise" }),
   },
   "comms": {

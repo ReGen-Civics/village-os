@@ -67,6 +67,22 @@ export const VOTE_RULE_DIAL_EXTRAS: readonly string[] = [
  */
 export const ISSUANCE_DIALS_CLOSED_AT_LAUNCH: readonly string[] = ["ledger.admin_mint_cycle_cap"];
 
+/**
+ * WHO THE VILLAGE BELIEVES ON HYPHA (2 Jan 2027). The space's number says whose vote there confirms a decision here,
+ * and the three contracts are what the village asks for an answer: whether an agreement passed, where tokens come
+ * home to, what a mint is. Whoever moves one of them can point the village at a space or a contract of their own and
+ * have it say anything. Before the Game starts the founder fills them in; after, they move by the village's vote.
+ *
+ * A village whose space is gone first votes deciding home, which it can always do here (`bringsDecisionsHome` in
+ * shared/hyphaDecisions.ts), and then changes these.
+ */
+export const HYPHA_TRUST_DIALS: readonly string[] = [
+  "hypha.space_id",
+  "hypha.proposals_address",
+  "hypha.space_factory_address",
+  "hypha.agreements_address",
+];
+
 /** Whether this dial decides how a vote passes, who counts, or who may bring one. */
 export function isVoteRuleDial(key: string): boolean {
   const k = String(key ?? "");
@@ -78,9 +94,9 @@ export function isIssuanceDialClosedAtLaunch(key: string): boolean {
   return ISSUANCE_DIALS_CLOSED_AT_LAUNCH.includes(String(key ?? ""));
 }
 
-/** Every dial the dial write refuses once the Game has started: the vote rules and the issuance cap. */
+/** Every dial the dial write refuses once the Game has started: the vote rules, the issuance cap and who is believed on Hypha. */
 export function closesAtLaunch(key: string): boolean {
-  return isVoteRuleDial(key) || isIssuanceDialClosedAtLaunch(key);
+  return isVoteRuleDial(key) || isIssuanceDialClosedAtLaunch(key) || HYPHA_TRUST_DIALS.includes(String(key ?? ""));
 }
 
 export const VOTE_RULE_DIAL_CLOSED_AT_LAUNCH =
@@ -91,8 +107,13 @@ export const ISSUANCE_DIAL_CLOSED_AT_LAUNCH =
   "The village started its Game, so how much it may issue is the village's to decide. " +
   "The issuance cap changes only by the village's vote now. Raise it as a proposal.";
 
+export const HYPHA_TRUST_DIAL_CLOSED_AT_LAUNCH =
+  "The village started its Game, so which space on Hypha it listens to is the village's to decide. " +
+  "This changes only by the village's vote now. Raise it as a proposal.";
+
 /** The refusal the dial write gives for a closed dial, in the words that fit it. */
 export function closedAtLaunchRefusal(key: string): string {
+  if (HYPHA_TRUST_DIALS.includes(String(key ?? ""))) return HYPHA_TRUST_DIAL_CLOSED_AT_LAUNCH;
   return isIssuanceDialClosedAtLaunch(key) ? ISSUANCE_DIAL_CLOSED_AT_LAUNCH : VOTE_RULE_DIAL_CLOSED_AT_LAUNCH;
 }
 

@@ -9,6 +9,142 @@ export { i18n as dialWordsRuntime2 } from "@lingui/core";
 import type { DialWords } from "./gameMechanicsDialWords";
 
 export const DIAL_WORDS_2: Readonly<Record<string, DialWords>> = {
+  "hypha.bridge_mode": {
+    label: msg({ message: "Moving tokens to Hypha", context: "game variable hypha.bridge_mode, label" }),
+    description: msg({ message: "Whether members may move village tokens to their own wallets on Hypha. Off: nobody can. Shadow: stewards link tokens and wallets and read every figure, and no member can move anything. Live: members can move the tokens the stewards open. Each move waits for a steward's list and a vote on Hypha. Tokens already there can come home whatever this says.", context: "game variable hypha.bridge_mode, description" }),
+    choices: {
+      "off": {
+        label: msg({ message: "Off", context: "game variable hypha.bridge_mode, choice off, label" }),
+        hint: msg({ message: "Nobody can move tokens to Hypha.", context: "game variable hypha.bridge_mode, choice off, hint" }),
+      },
+      "shadow": {
+        label: msg({ message: "Shadow", context: "game variable hypha.bridge_mode, choice shadow, label" }),
+        hint: msg({ message: "Try the steps. Nothing moves.", context: "game variable hypha.bridge_mode, choice shadow, hint" }),
+      },
+      "live": {
+        label: msg({ message: "Live", context: "game variable hypha.bridge_mode, choice live, label" }),
+        hint: msg({ message: "Members can move the tokens the stewards open.", context: "game variable hypha.bridge_mode, choice live, hint" }),
+      },
+    },
+  },
+  "hypha.bridge_paused": {
+    label: msg({ message: "Pause new moves to Hypha", context: "game variable hypha.bridge_paused, label" }),
+    description: msg({ message: "Stops new moves and new lists at once, for every token. A move that is waiting can still be cancelled, a list already on Hypha still finishes, and tokens can still come home.", context: "game variable hypha.bridge_paused, description" }),
+  },
+  "hypha.tokens_home": {
+    label: msg({ message: "Where a new token lives", context: "game variable hypha.tokens_home, label" }),
+    description: msg({ message: "The choice a new credit token starts with while the Hypha module is on: made here and on Hypha, until you say otherwise. Whoever makes the token can choose another. Nothing crosses before the bridge is live. Village: it stays here. Both: it works here, and members may move some to Hypha. Hypha: what members are given is sent on to their own wallets there, and they use it there. A token that already exists keeps the home it has; each one's home is set on the Hypha Bridge module's page.", context: "game variable hypha.tokens_home, description" }),
+    choices: {
+      "village": {
+        label: msg({ message: "The village", context: "game variable hypha.tokens_home, choice village, label" }),
+        hint: msg({ message: "It stays here.", context: "game variable hypha.tokens_home, choice village, hint" }),
+      },
+      "both": {
+        label: msg({ message: "Both", context: "game variable hypha.tokens_home, choice both, label" }),
+        hint: msg({ message: "Here, and on Hypha for whoever moves some.", context: "game variable hypha.tokens_home, choice both, hint" }),
+      },
+      "hypha": {
+        label: msg({ message: "Hypha only", context: "game variable hypha.tokens_home, choice hypha, label" }),
+        hint: msg({ message: "Given here, held and used on Hypha.", context: "game variable hypha.tokens_home, choice hypha, hint" }),
+      },
+    },
+  },
+  "hypha.home_notice_days": {
+    label: msg({ message: "Notice before a token moves to Hypha", context: "game variable hypha.home_notice_days, label" }),
+    description: msg({ message: "When a token is set to live on Hypha only, everybody who holds it is told that day. This many days later their balances start going to their own wallets there, and until then it works here as before. 0 tells them and starts at once. A token already on its way keeps the day it was given.", context: "game variable hypha.home_notice_days, description" }),
+  },
+  "hypha.people": {
+    label: msg({ message: "Members link their Hypha accounts", context: "game variable hypha.people, label" }),
+    description: msg({ message: "Whether members may link their own Hypha account on their profile, for a steward to confirm. It is on by itself while tokens or decisions live on Hypha, because both need to know whose account is whose. Turning it off unlinks nobody, and a member can always unlink their own.", context: "game variable hypha.people, description" }),
+    choices: {
+      "off": {
+        label: msg({ message: "Off", context: "game variable hypha.people, choice off, label" }),
+        hint: msg({ message: "Only a steward links accounts.", context: "game variable hypha.people, choice off, hint" }),
+      },
+      "on": {
+        label: msg({ message: "On", context: "game variable hypha.people, choice on, label" }),
+        hint: msg({ message: "Members ask, and a steward confirms.", context: "game variable hypha.people, choice on, hint" }),
+      },
+    },
+  },
+  "hypha.oauth_issuer": {
+    label: msg({ message: "Connect with Hypha: login server", context: "game variable hypha.oauth_issuer, label" }),
+    description: msg({ message: "The address of Hypha's own login server, for the Connect with Hypha button on the profile. Hypha's is https://auth.hypha.earth. The button appears once this, the client id and the resource are all set, and this village has its own address (FRONTEND_URL). Blank means no button.", context: "game variable hypha.oauth_issuer, description" }),
+  },
+  "hypha.oauth_client_id": {
+    label: msg({ message: "Connect with Hypha: client id", context: "game variable hypha.oauth_client_id, label" }),
+    description: msg({ message: "The name Hypha knows this village by, which Hypha gives you when they register it. It is no secret. Ask for a public client, and give them the return address shown under People on this module's page.", context: "game variable hypha.oauth_client_id, description" }),
+  },
+  "hypha.oauth_resource": {
+    label: msg({ message: "Connect with Hypha: resource", context: "game variable hypha.oauth_resource, label" }),
+    description: msg({ message: "What the village asks Hypha to read: the person's own record, once, to learn which wallet is theirs. Hypha's is https://app.hypha.earth/api/v2.", context: "game variable hypha.oauth_resource, description" }),
+  },
+  "hypha.delivery": {
+    label: msg({ message: "Who makes members' moves on Hypha", context: "game variable hypha.delivery, label" }),
+    description: msg({ message: "People: a steward publishes each list on Hypha and the stewards vote. Automatic: a contract of the village's own makes each move by itself, up to a cap the stewards set on the chain. It cannot be turned to automatic until a token has passed every check under Automatic delivery in the Hypha module. That contract has had no outside review.", context: "game variable hypha.delivery, description" }),
+    choices: {
+      "people": {
+        label: msg({ message: "People", context: "game variable hypha.delivery, choice people, label" }),
+        hint: msg({ message: "Each list is voted on.", context: "game variable hypha.delivery, choice people, hint" }),
+      },
+      "automatic": {
+        label: msg({ message: "Automatic", context: "game variable hypha.delivery, choice automatic, label" }),
+        hint: msg({ message: "The village's own contract makes them, under a cap.", context: "game variable hypha.delivery, choice automatic, hint" }),
+      },
+    },
+  },
+  "hypha.proposals_address": {
+    label: msg({ message: "Hypha's proposals contract", context: "game variable hypha.proposals_address, label" }),
+    description: msg({ message: "The contract the village reads Hypha's proposals from, to check that a proposal is exactly the list a steward made. The default is Hypha's own on Base. Change it only to test on another chain.", context: "game variable hypha.proposals_address, description" }),
+  },
+  "hypha.space_factory_address": {
+    label: msg({ message: "Hypha's spaces contract", context: "game variable hypha.space_factory_address, label" }),
+    description: msg({ message: "The contract the village asks for a space's own treasury address, where tokens come home to. The default is Hypha's own on Base. Change it only to test on another chain.", context: "game variable hypha.space_factory_address, description" }),
+  },
+  "hypha.seal": {
+    label: msg({ message: "Seal the books at each moon close", context: "game variable hypha.seal, label" }),
+    description: msg({ message: "Whether each moon a person has closed is written down once more and closed with one short code, which a steward puts in an agreement on Hypha. Anybody with the file can then check that no row was changed, added or taken out since. Members are written as codes. It moves nothing and closes no moon. Moons closed before it was on are sealed too, oldest first.", context: "game variable hypha.seal, description" }),
+    choices: {
+      "off": {
+        label: msg({ message: "Off", context: "game variable hypha.seal, choice off, label" }),
+        hint: msg({ message: "Nothing is sealed.", context: "game variable hypha.seal, choice off, hint" }),
+      },
+      "on": {
+        label: msg({ message: "On", context: "game variable hypha.seal, choice on, label" }),
+        hint: msg({ message: "Each closed moon is sealed within the hour.", context: "game variable hypha.seal, choice on, hint" }),
+      },
+    },
+  },
+  "hypha.signals": {
+    label: msg({ message: "Tell Hypha what happens here", context: "game variable hypha.signals, label" }),
+    description: msg({ message: "Whether the village posts short notes on its space's Signals board on Hypha, which anybody may be able to read. It needs the space's own key from Hypha, kept under Integrations. A note never holds a member's name or an amount. Nothing that happened before it was switched on is sent.", context: "game variable hypha.signals, description" }),
+    choices: {
+      "off": {
+        label: msg({ message: "Off", context: "game variable hypha.signals, choice off, label" }),
+        hint: msg({ message: "Nothing is posted.", context: "game variable hypha.signals, choice off, hint" }),
+      },
+      "on": {
+        label: msg({ message: "On", context: "game variable hypha.signals, choice on, label" }),
+        hint: msg({ message: "What you pick below is posted.", context: "game variable hypha.signals, choice on, hint" }),
+      },
+    },
+  },
+  "hypha.signal_decisions": {
+    label: msg({ message: "Signal: a decision passed", context: "game variable hypha.signal_decisions, label" }),
+    description: msg({ message: "Posts when the village passes a decision about how it works, once nobody can veto it any more. Decisions about a person or a payment are never posted.", context: "game variable hypha.signal_decisions, description" }),
+  },
+  "hypha.signal_seasons": {
+    label: msg({ message: "Signal: a season opened", context: "game variable hypha.signal_seasons, label" }),
+    description: msg({ message: "Posts when a new season begins.", context: "game variable hypha.signal_seasons, description" }),
+  },
+  "hypha.signal_moons": {
+    label: msg({ message: "Signal: a moon closed", context: "game variable hypha.signal_moons, label" }),
+    description: msg({ message: "Posts when somebody closes a moon. It says that and no figure.", context: "game variable hypha.signal_moons, description" }),
+  },
+  "hypha.signal_quests": {
+    label: msg({ message: "Signal: a quest opened", context: "game variable hypha.signal_quests, label" }),
+    description: msg({ message: "Posts when a quest opens. Its title is left out if it holds a name or a figure.", context: "game variable hypha.signal_quests, description" }),
+  },
   "hypha.link_treasury": {
     label: msg({ message: "Override: treasury link", context: "game variable hypha.link_treasury, label" }),
     description: msg({ message: "Only if your DHO's treasury page is not at /treasury. Blank derives from the DHO address.", context: "game variable hypha.link_treasury, description" }),

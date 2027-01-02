@@ -2055,7 +2055,7 @@ export const MODULES: ModuleDef[] = [
     setup: "required",
     name: "Hypha Bridge",
     description:
-      "Choose what your space on Hypha does for this village, part by part: where tokens live, where decisions are recorded or voted on, whose account there is whose, a seal on the books, and short signals. Every part starts off, so switching the module on changes nothing until somebody picks one. Village tokens keep working here either way, and what crossed can always come home. It also shows your token contracts, their supply and your treasury as Base reports them. People publish and vote on Hypha: nothing here signs there unless you set up automatic delivery.",
+      "Choose what your space on Hypha does for this village, part by part: where tokens live, where decisions are recorded or voted on, whose account there is whose, a seal on the books, and short signals. New tokens are made here and on Hypha unless you say otherwise, every other part starts off, and nothing crosses until you open the bridge. Village tokens keep working here either way, and what crossed can always come home. It also shows your token contracts, their supply and your treasury as Base reports them. People publish and vote on Hypha: nothing here signs there unless you set up automatic delivery.",
     // FREE TO EVERY VILLAGE (R58c). No pricing record, no licence key, no
     // entitlement gate, and that is the v1.0 commercial shape for every module:
     // modules earn $ReGen from the builders' pool and cost a village nothing.

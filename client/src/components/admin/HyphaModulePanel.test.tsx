@@ -125,6 +125,20 @@ describe("HyphaModulePanel", () => {
     await screen.findByText("Launch screen");
   });
 
+  it.each([["hypha.decisions_confirm", "Decisions screen"], ["hypha.space_id", "Launch screen"], ["hypha.bridge_mode", "Tokens screen"]])("opens the part that holds %s when a link names it", async (key, screenOf) => {
+    const at = (focusKey: string | null) => <HyphaModulePanel password="secret" vars={VARS} onVariableSaved={onSaved} focusKey={focusKey} />;
+    const { rerender } = render(at(key));
+    await screen.findByText(screenOf);
+    // The page lets go of the link once it has landed, and what it opened stays open.
+    rerender(at(null));
+    expect(screen.getByText(screenOf)).toBeInTheDocument();
+  });
+
+  it("opens nothing for a link to a setting it does not hold", () => {
+    render(<HyphaModulePanel password="secret" vars={VARS} onVariableSaved={onSaved} focusKey="hypha.oauth_issuer" />);
+    expect(document.querySelector('[aria-expanded="true"]')).toBeNull();
+  });
+
   it("gives every setting it holds one place a link can land, with a button to focus", async () => {
     draw();
     for (const key of HYPHA_PANEL_KEYS) {

@@ -1,5 +1,6 @@
 /** When a part is in use, how it stands, and when the module may go live. */
 import { describe, expect, it } from "vitest";
+import { VARIABLES_BY_KEY } from "./gameVariables";
 import { hyphaReadiness, partInUse, partState, type HyphaPart } from "./hyphaParts";
 
 const quiet: HyphaPart[] = [
@@ -23,6 +24,15 @@ describe("how a part stands", () => {
     expect(partState({ id: "tokens", choice: "both", needs: [] }, false)).toBe("ready");
     expect(partState({ id: "tokens", choice: "hypha", needs: [] }, true)).toBe("working");
     expect(partState({ id: "automatic", choice: "automatic", needs: [] }, true)).toBe("working");
+  });
+});
+
+describe("what ships", () => {
+  it("makes a new token for both places, holds nothing else anywhere but here, and lets nothing cross", () => {
+    const ships = (key: string) => VARIABLES_BY_KEY[key].default;
+    expect(ships("hypha.tokens_home")).toBe("both");
+    expect(["hypha.bridge_mode", "hypha.decisions_home", "hypha.seal", "hypha.signals", "hypha.delivery"].map(ships)).toEqual(["off", "village", "off", "off", "people"]);
+    expect(ships("hypha.home_notice_days")).toBe("3");
   });
 });
 

@@ -16,6 +16,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { NO_SEAL_BEFORE, checkChain, checkMine, readLine, type SealedFile } from "../shared/hyphaSeal";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb } from "./db/testDb";
 import { MINT_FAUCET, checkLedgerInvariants, loadTokenRegistry, memberAccount, postTransfer, registerToken } from "./lib/ledger";
+import { loadModuleSettings, setModuleLifecycle } from "./lib/modules";
 import { checkBooks, exportHyphaBooks, forgetHyphaBooksFor, myLines, sealFinishedMoons, sealLineForRecord, sealedFile, sealedMoonsOf, sealsToPublish } from "./lib/hypha/seal";
 import { setVariable } from "./lib/variables";
 import * as repo from "./repos/hyphaBooks";
@@ -271,6 +272,7 @@ describe.skipIf(!configured)("the sealed books", () => {
     await moon(1);
     const app = express();
     app.use(express.json());
+    const recorded: string[] = [];
     const who = (req: express.Request) => String(req.headers["x-user"] ?? "");
     const gate = async (req: express.Request) => who(req) === "steward";
     register(app, {
@@ -285,6 +287,7 @@ describe.skipIf(!configured)("the sealed books", () => {
       seasonState: () => ({ current: null, seasons: [], timezone: "UTC" }),
       origin: () => "",
       signalKey: () => "",
+      recordSeal: async (s: { id: string }) => void recorded.push(s.id),
     } as any);
     const server = http.createServer(app);
     await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -320,6 +323,22 @@ describe.skipIf(!configured)("the sealed books", () => {
       expect((await call("POST", `/api/admin/hypha/books/${id}/published`, "steward", { ref: "https://app.hypha.earth/en/dho/x/agreements/proposal/a-1" })).status).toBe(200);
       expect((await repo.sealById(pool, id))!.publishedRef).toMatch(/^https:/);
       expect((await call("POST", "/api/admin/hypha/books/none/published", "steward", { ref: "5" })).status).toBe(404);
+
+      // Each new seal is offered to the decisions' own records, and the newest again until one is known to carry it.
+      await setVariable(pool, "hypha.seal", "on");
+      await loadModuleSettings(pool);
+      expect(await setModuleLifecycle("hypha", "preview", null, { sharedPasswordPosture: () => false })).toMatchObject({ ok: true });
+      expect((await call("POST", "/api/admin/hypha/books/run", "steward", {})).body).toEqual({ success: true, sealed: 0 });
+      expect(recorded, "the only seal stands in an agreement already").toEqual([]);
+      await post(MINT_FAUCET, memberAccount(ana), 5, 2);
+      await moon(2);
+      await moon(3);
+      expect((await call("POST", "/api/admin/hypha/books/run", "steward", {})).body).toMatchObject({ sealed: 2 });
+      const [, second, third] = (await repo.allSeals(pool)).map((x) => x.id);
+      expect(recorded).toEqual([second, third]);
+      await call("POST", "/api/admin/hypha/books/run", "steward", {});
+      expect(recorded).toEqual([second, third, third]);
+      await setVariable(pool, "hypha.seal", "off");
     } finally {
       await new Promise((done) => server.close(done));
     }

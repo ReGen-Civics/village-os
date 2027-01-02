@@ -29,9 +29,11 @@ import type { Express } from "express";
 
 import type { AppDeps } from "../lib/appDeps";
 import { recordEvent } from "../lib/events";
+import { placeOnHypha } from "../lib/hypha/homes";
 import { laneForToken, requestClaim } from "../lib/voiceClaim";
 import { walletFor, type WalletDeps } from "../lib/wallet";
 import { refuse, refuseWith } from "../lib/refuse";
+import { homeRow } from "../repos/hyphaHomes";
 
 /**
  * The allowance arrives as a FUNCTION, because the member's stage multiplier
@@ -57,7 +59,9 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/me/wallet/claim", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
-    const lane = laneForToken(String(req.body?.token ?? ""));
+    const slug = String(req.body?.token ?? "");
+    const lane = laneForToken(slug);
+    if (!lane && (await homeRow(getPool(), slug).then(placeOnHypha))) return refuse(res, 400, "wallet.tokenMovesToHypha", "Nobody claims that token. Move it to Hypha on your Wallet page, under Move tokens to Hypha and back.");
     if (!lane) return refuse(res, 400, "wallet.tokenStaysVillageThereNothing", "That token stays in the village. There is nothing to claim on Hypha.");
     const out = await requestClaim(getPool(), user.id, lane);
     if (!out.ok) return refuseWith(res, out.status, out);

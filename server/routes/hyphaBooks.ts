@@ -38,6 +38,8 @@ import * as books from "../repos/hyphaBooks";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "isAdmin" | "mayStillSee" | "members" | "notifyAdmins" | "overLimit" | "seasonState"> & {
   origin: () => string;
+  /** Put a seal among what the stewards carry to Hypha, while decisions live in both places (server/lib/hypha/decisions.ts). */
+  recordSeal: (seal: { id: string; moon: string; until: string; seal: string }) => Promise<void>;
   /** The space's key for signals, or "" when there is none. */
   signalKey: () => string;
   /** A test hands in its own. The server uses the guarded one. */
@@ -135,7 +137,17 @@ export function register(app: Express, deps: Deps): void {
         await notifyAdmins("governance", "The ledger no longer matches a sealed moon. Someone needs to look", `hypha-books:changed:${made[made.length - 1].id}`, "/modules/hypha", undefined, { words: { key: "alert.hyphaBooksChanged", params: {} } });
       }
     }
+    await recordSeals(made.map((s) => s.id));
     return made;
+  }
+
+  /** The new seals, and the newest whatever run made it, so a record one run did not finish is written by the next. */
+  async function recordSeals(made: readonly string[]): Promise<void> {
+    const all = await books.allSeals(getPool());
+    for (const s of all) {
+      if (s.publishedRef || (!made.includes(s.id) && s !== all[all.length - 1])) continue;
+      await deps.recordSeal({ id: s.id, moon: s.moon, until: new Date(s.until).toISOString(), seal: s.seal });
+    }
   }
 
   // ── The stewards': signals ───────────────────────────────────────────────

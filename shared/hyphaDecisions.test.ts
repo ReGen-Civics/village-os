@@ -6,6 +6,7 @@ import {
   HYPHA_TITLE_MAX,
   RECORDED_SUBJECTS,
   assistantText,
+  bringsDecisionsHome,
   confirmChoiceFrom,
   decisionsHomeFrom,
   newAgreementUrl,
@@ -54,6 +55,23 @@ describe("which changes wait", () => {
     expect(confirmChoiceFrom("sometimes")).toBe("structural");
     expect(confirmChoiceFrom("")).toBe("structural");
     expect(confirmChoiceFrom("none")).toBe("none");
+  });
+});
+
+describe("the vote that brings deciding home", () => {
+  const to = (key: string, value: string) => ({ key, to: value });
+  it("is the one that moves the voting method off Hypha, alone or with the other dials that say where decisions live", () => {
+    for (const m of ["custom", "majority", "consensus", "consent"]) expect(bringsDecisionsHome([to("governance.default_method", m)]), m).toBe(true);
+    expect(bringsDecisionsHome([to("governance.default_method", "custom"), to("hypha.decisions_home", "both"), to("hypha.decisions_confirm", "none"), to("module:hypha", "off")])).toBe(true);
+  });
+  it("carries nothing else with it, and is nothing that leaves deciding on Hypha", () => {
+    expect(bringsDecisionsHome([])).toBe(false);
+    expect(bringsDecisionsHome([to("governance.default_method", "hypha")])).toBe(false);
+    expect(bringsDecisionsHome([{ key: "governance.default_method" }])).toBe(false);
+    expect(bringsDecisionsHome([to("hypha.decisions_home", "village")])).toBe(false);
+    expect(bringsDecisionsHome([to("module:hypha", "off")])).toBe(false);
+    expect(bringsDecisionsHome([to("governance.default_method", "custom"), to("hypha.space_id", "9")])).toBe(false);
+    expect(bringsDecisionsHome([to("governance.default_method", "custom"), to("governance.unity_pct", "51")])).toBe(false);
   });
 });
 

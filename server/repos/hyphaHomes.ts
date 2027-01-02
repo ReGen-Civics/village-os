@@ -23,25 +23,31 @@ export interface HomeRow {
   home: TokenHome;
   state: string;
   canMove: boolean;
+  /** When balances start going on by themselves (0485). Null until somebody starts it, and then they never do. */
+  startsAt: Date | null;
 }
+
+const toHome = (r: RowDataPacket): HomeRow => ({
+  slug: String(r.token_slug), home: homeOf(r.home), state: String(r.state), canMove: !!r.can_move, startsAt: r.home_starts_at ? new Date(r.home_starts_at) : null,
+});
+const HOME_COLUMNS = "token_slug, home, state, can_move, home_starts_at";
 
 /** A value this build does not know reads as `both`, which is what the column says for every row it did not choose. */
 export const homeOf = (v: unknown): TokenHome => (isTokenHome(v) ? v : "both");
 
 export async function homeRows(db: Db): Promise<HomeRow[]> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT token_slug, home, state, can_move FROM hypha_links");
-  return rows.map((r) => ({ slug: String(r.token_slug), home: homeOf(r.home), state: String(r.state), canMove: !!r.can_move }));
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT ${HOME_COLUMNS} FROM hypha_links`);
+  return rows.map(toHome);
 }
 
 /** Read under the lock `linkLocked` already holds, or on its own. */
 export async function homeRow(db: Db, slug: string): Promise<HomeRow | null> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT token_slug, home, state, can_move FROM hypha_links WHERE token_slug = ?", [slug]);
-  const r = rows[0];
-  return r ? { slug: String(r.token_slug), home: homeOf(r.home), state: String(r.state), canMove: !!r.can_move } : null;
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT ${HOME_COLUMNS} FROM hypha_links WHERE token_slug = ?`, [slug]);
+  return rows[0] ? toHome(rows[0]) : null;
 }
 
-export async function setHomeRow(db: Db, slug: string, home: TokenHome, canMove: boolean): Promise<void> {
-  await db.query("UPDATE hypha_links SET home = ?, can_move = ? WHERE token_slug = ?", [home, canMove ? 1 : 0, slug]);
+export async function setHomeRow(db: Db, slug: string, home: TokenHome, canMove: boolean, startsAt: Date | null): Promise<void> {
+  await db.query("UPDATE hypha_links SET home = ?, can_move = ?, home_starts_at = ? WHERE token_slug = ?", [home, canMove ? 1 : 0, startsAt, slug]);
 }
 
 // ── Kept here ───────────────────────────────────────────────────────────────
@@ -97,6 +103,24 @@ export async function readyToSendOn(db: Db, slug: string, limit: number): Promis
       "AND NOT EXISTS (SELECT 1 FROM exits e WHERE e.user_id = w.user_id AND e.status IN ('open','settling')) " +
       "ORDER BY w.added_at, w.id LIMIT ?",
     [slug, slug, slug, limit],
+  );
+  return rows.map((r) => String(r.user_id));
+}
+
+/** The one notice a member gets about one start of one token. */
+export const homeNoticeKey = (slug: string, startsAt: Date, userId: string): string => `hypha-home:${slug}:${startsAt.getTime()}:${userId}`;
+
+export async function wasTold(db: Db, key: string): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT 1 FROM notifications WHERE dedupe_key = ?", [key]);
+  return rows.length > 0;
+}
+
+/** Members holding some of a token who have not been told that it goes to Hypha. */
+export async function holdersNotTold(db: Db, slug: string, startsAt: Date): Promise<string[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT SUBSTRING(b.account_id, 5) AS user_id FROM token_balances b WHERE b.token_type = ? AND b.balance > 0 AND b.account_id LIKE 'mem:%' " +
+      "AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.dedupe_key = CONCAT(?, SUBSTRING(b.account_id, 5))) ORDER BY b.account_id",
+    [slug, homeNoticeKey(slug, startsAt, "")],
   );
   return rows.map((r) => String(r.user_id));
 }

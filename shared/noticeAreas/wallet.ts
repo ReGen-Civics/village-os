@@ -11,6 +11,8 @@ import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const WALLET_NOTICE_KEYS = {
   "wallet.hyphaAsked": { type: "wallet", values: { name: "text" } },
+  "wallet.hyphaHomeNow": { type: "token_home", values: { name: "text" } },
+  "wallet.hyphaHomeStarts": { type: "token_home", values: { name: "text", startsAt: "moment" } },
   "wallet.hyphaLinked": { type: "wallet", values: {} },
   "wallet.hyphaNotLinked": { type: "wallet", values: {} },
   "wallet.launchContribution": { type: "wallet", values: { amount: "text", token: "text", reason: "text" } },
@@ -21,6 +23,14 @@ export const WALLET_NOTICE_KEYS = {
 export const WALLET_NOTICE_MESSAGES = {
   "wallet.hyphaAsked": {
     title: { message: "{name} asked to link their Hypha account", context: "notice wallet, title" },
+  },
+  "wallet.hyphaHomeNow": {
+    title: { message: "{name} lives on Hypha now", context: "notice wallet, title" },
+    body: { message: "What you hold here goes to your own wallet there, where balances are public. Open your profile to link your account", context: "notice wallet, body" },
+  },
+  "wallet.hyphaHomeStarts": {
+    title: { message: "{name} goes to Hypha on {startsAt}", context: "notice wallet, title" },
+    body: { message: "Until then it works here as always. From that day what you hold goes to your own wallet on Hypha, where balances are public. Open your profile to link your account", context: "notice wallet, body" },
   },
   "wallet.hyphaLinked": {
     title: { message: "Your Hypha account is linked", context: "notice wallet, title" },

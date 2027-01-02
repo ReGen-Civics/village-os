@@ -17,6 +17,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "wallet.ownAccountSendingYourselfMoves": msg({ message: "That is your own account. Sending to yourself moves nothing", context: "server message: wallet" }),
   "wallet.standingExampleNotMemberCredits": msg({ message: "That is a standing example, not a member. Credits go to real people", context: "server message: wallet" }),
   "wallet.tenChallengesHourPlenty": msg({ message: "Ten challenges an hour is plenty", context: "server message: wallet" }),
+  "wallet.tokenMovesToHypha": msg({ message: "Nobody claims that token. Move it to Hypha on your Wallet page, under Move tokens to Hypha and back.", context: "server message: wallet" }),
   "wallet.tokenStaysVillageThereNothing": msg({ message: "That token stays in the village. There is nothing to claim on Hypha.", context: "server message: wallet" }),
   "wallet.walletAlreadyBoundAnotherMember": msg({ message: "That wallet is already bound to another member", context: "server message: wallet" }),
   "wallet.who": msg({ message: "Who is it for?", context: "server message: wallet" }),

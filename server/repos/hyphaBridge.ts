@@ -38,6 +38,8 @@ export interface LinkRow {
   prepared: PreparedToken | null;
   /** Where the token lives (0480). */
   home: TokenHome;
+  /** When its balances start going on by themselves (0485). */
+  startsAt: Date | null;
   scanBlock: number;
 }
 
@@ -102,6 +104,7 @@ const toLink = (r: RowDataPacket): LinkRow => ({
   reason: text(r.state_reason),
   prepared: json<PreparedToken>(r.prepared),
   home: homeOf(r.home),
+  startsAt: r.home_starts_at ? new Date(r.home_starts_at) : null,
   scanBlock: Number(r.scan_block),
 });
 
@@ -179,7 +182,7 @@ export async function saveLinked(
 ): Promise<void> {
   await conn.query(
     "UPDATE hypha_links SET contract_address = ?, chain_id = ?, space_id = ?, bridge_address = ?, chain_decimals = ?, " +
-      "can_move = 0, state = 'linked', state_reason = NULL, scan_block = ?, linked_by = ?, linked_at = CURRENT_TIMESTAMP WHERE token_slug = ?",
+      "can_move = 0, home_starts_at = NULL, state = 'linked', state_reason = NULL, scan_block = ?, linked_by = ?, linked_at = CURRENT_TIMESTAMP WHERE token_slug = ?",
     [l.contract, l.chainId, l.spaceId, l.bridgeAddress, l.decimals, l.scanBlock, l.by, l.slug],
   );
 }

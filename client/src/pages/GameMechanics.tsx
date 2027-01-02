@@ -68,6 +68,7 @@ import { msg, plural } from "@lingui/core/macro";
 import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
+import { bringsDecisionsHome } from "@shared/hyphaDecisions";
 
 interface MechanicsVariable {
   key: string;
@@ -101,6 +102,8 @@ interface MechanicsGovernance {
   /** `governance.auto_apply_enabled`: off holds a carried proposal for a hand. */
   autoApply: boolean;
   supportThreshold: number;
+  /** A vote can be held here at all, whichever place the village decides in. */
+  votesHere?: boolean;
 }
 
 interface MechanicsSnapshot {
@@ -774,13 +777,15 @@ export default function GameMechanics() {
   const onSite = gov?.decidesBy === "onsite";
   // The public answer, with the signed-in one as the fallback before the snapshot lands.
   const supportThreshold = gov?.supportThreshold ?? standing?.supportThreshold ?? 0;
+  /** Bringing deciding home from Hypha is always voted here, by the open-ballot route's own rule. */
+  const votedHere = (p: Proposal) => onSite || (!!gov?.votesHere && bringsDecisionsHome(p.changes));
   /**
    * Whether THIS viewer may take THIS proposal to the vote, answered from the
    * standing payload the routes enforce with: the proposer or a `proposal.open`
    * holder, at or past the support threshold.
    */
   const mayOpenBallotOn = (p: Proposal) =>
-    onSite &&
+    votedHere(p) &&
     p.status === "open" &&
     !!standing &&
     !standing.denied &&
@@ -1140,7 +1145,7 @@ export default function GameMechanics() {
                           Hypha and for a proposal ALREADY there whatever the village
                           decided since. The proposal document is a Hypha paste, so its
                           copy door goes with it. */}
-                      {(p.status === "to_hypha" || (p.status === "open" && !onSite)) && (
+                      {(p.status === "to_hypha" || (p.status === "open" && !votedHere(p))) && (
                         <>
                           <button type="button" onClick={() => copyDocument(p.id)} className={BTN_SECONDARY}>
                             <Copy className="size-3.5" aria-hidden="true" /> <Trans context="GameMechanics, button">Copy for Hypha</Trans>
@@ -1150,7 +1155,7 @@ export default function GameMechanics() {
                           </Trans></button>
                         </>
                       )}
-                      {user && p.status === "open" && !onSite && (
+                      {user && p.status === "open" && !votedHere(p) && (
                         <button
                           type="button"
                           onClick={() => act(`/api/game/mechanics/proposals/${p.id}/to-hypha`)}

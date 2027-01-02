@@ -259,3 +259,26 @@ describe("foldFromUrl", () => {
     expect(foldFromUrl("#conflict", "?focus=ballot-1")).toBeNull();
   });
 });
+
+describe("a village that votes on Hypha", () => {
+  it("offers its own vote for the proposal that brings deciding home, and for no other", async () => {
+    const change = (key: string, to: string) => ({ key, label: key, from: "x", fromDisplay: "x", to, toDisplay: to, applyTiming: "instant", currentValue: "x" });
+    proposalList = [
+      { ...PROPOSAL, id: "home", title: "Decide here again", changes: [change("governance.default_method", "custom")] },
+      { ...PROPOSAL, id: "other", title: "More vouches", changes: [change("membership.vouches_required", "3")] },
+    ];
+    const read = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (String(url) === "/api/game/mechanics") return new Response(JSON.stringify({ ...SNAPSHOT, governance: { decidesBy: "hypha", method: null, autoApply: true, supportThreshold: 0, votesHere: true } }), { status: 200 });
+      if (String(url) === "/api/game/mechanics/standing") return new Response(JSON.stringify({ qualified: true, denied: false, backed: [], mine: [], mayOpenBallot: true, supportThreshold: 0 }), { status: 200 });
+      return read(url);
+    }));
+    await renderAt("/governance/how#mechanics-proposals");
+    const home = document.getElementById("proposal-home")!;
+    const other = document.getElementById("proposal-other")!;
+    expect(await within(home).findByRole("button", { name: /Open the village vote/ })).toBeInTheDocument();
+    expect(within(home).queryByRole("button", { name: /taken it to Hypha/ })).toBeNull();
+    expect(within(other).queryByRole("button", { name: /Open the village vote/ })).toBeNull();
+    expect(within(other).getByRole("button", { name: /taken it to Hypha/ })).toBeInTheDocument();
+  });
+});

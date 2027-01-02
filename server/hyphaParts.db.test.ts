@@ -121,7 +121,7 @@ describe.skipIf(!testDbConfigured)("the parts, from the village's own tables", (
     const app = express();
     register(app, { getPool: () => pool, isAdmin: async () => who.admin, mayStillSee: async (_req: unknown, key: string) => key === "token.mint" && who.mint } as any);
     const server = app.listen(0);
-    const ask = () => fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/admin/hypha/parts`);
+    const ask = () => fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/admin/hypha/parts`); // module-review-ok: the test's own server on loopback
     try {
       expect((await ask()).status).toBe(401);
       who.mint = true;

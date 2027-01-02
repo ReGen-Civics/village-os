@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** The create form: it starts where the village's dial says, which ships as the village, and nobody is signed up unasked. */
+/** The create form: it starts where the village's dial says, which ships as both places, and nobody is signed up unasked. */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -36,7 +36,7 @@ describe("Create on Hypha", () => {
   });
   afterEach(() => { cleanup(); resetUnsavedForTests(); vi.unstubAllGlobals(); });
 
-  it("stays in the village when the module is on and nobody chose anything", async () => {
+  it("stays in the village when the server names no dial", async () => {
     await draw({ hypha: "members" });
     expect(screen.getByRole("radio", { name: "Village only" })).toBeChecked();
     await userEvent.click(create());

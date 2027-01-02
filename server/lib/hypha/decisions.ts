@@ -49,6 +49,7 @@ import {
 } from "../../../shared/hyphaDecisions";
 import { criticalityOfItems, thresholdsForSubject } from "../../../shared/ballotSubjects";
 import type { Criticality } from "../../../shared/governanceEngine";
+import { sealWords } from "../../../shared/hyphaSeal";
 import { parseMintRuleKey } from "../../../shared/mintRuleKeys";
 import { changeSetOf, type HyphaWait } from "../applyDue";
 import { ballotById, type BallotRow } from "../ballots";
@@ -58,6 +59,7 @@ import { publicChangeSet } from "../mechanicsHistory";
 import { refusalWords, type RefusalWords } from "../refuse";
 import { stringVar } from "../variables";
 import * as repo from "../../repos/hyphaDecisions";
+import { setPublished } from "../../repos/hyphaBooks";
 import { BASE_AGREEMENTS_ADDRESS, bindingFault, seenOn, type BindingFault, type DecisionChain, type DecisionProposal } from "./decisionChain";
 import type { HyphaOutcome, Landed } from "./outcomeLanding";
 
@@ -154,6 +156,9 @@ function tierOf(subjectType: string, set: readonly ChangeInput[]): Criticality {
   if (!set.length) return thresholdsForSubject(subjectType)?.criticality ?? "routine";
   return criticalityOfItems(set.map((c) => pricingOf(asChangeItem(c)).criticality));
 }
+
+/** What a record of a sealed moon is named by, before the seal's own id. */
+const SEAL_REF = "seal:";
 
 const WAITS_WHY: Partial<Record<RecordState, string>> = {
   prepared: "It waits until the stewards put it on Hypha and it passes there.",
@@ -261,6 +266,24 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
       why: p.rationale,
       document: await deps.proposalDocument(p.id),
       waits: true,
+    });
+  }
+
+  /**
+   * Each sealed moon gets a record of its own while decisions live in both places, so its seal reaches Hypha by the
+   * same road (kind `note`: it records, and nothing here waits for it). Asked twice, it finds the one it wrote.
+   */
+  async function sealed(s: { id: string; moon: string; until: string; seal: string }): Promise<void> {
+    if (!deps.moduleOn() || decisionsHome() !== "both") return;
+    const line = sealWords(s.moon, s.seal);
+    await prepareRecord(pool(), {
+      kind: "note",
+      ref: `${SEAL_REF}${s.id}`,
+      title: `Sealed books: ${s.moon}`,
+      opening: `${deps.villageName()} sealed its books up to ${s.until.slice(0, 10)}. ${line}`,
+      url: null,
+      why: "Anybody with the sealed file can work this code out again and see that no row was changed since. It names every seal before it.",
+      document: line,
     });
   }
 
@@ -388,6 +411,7 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
 
   async function passedThere(r: repo.DecisionRow): Promise<string | null> {
     if (r.kind === "ballot" && r.waits) await deps.release(r.ref);
+    if (r.kind === "note" && r.ref.startsWith(SEAL_REF)) await setPublished(pool(), r.ref.slice(SEAL_REF.length), r.proposalId);
     if (r.kind !== "proposal") return null;
     const landed = await deps.land({ proposalId: r.ref, outcome: "passed", txHash: null, hyphaRef: r.proposalUrl ?? r.proposalId, space: "match", from: "chain" });
     const held = landed.body.held ?? landed.body.discarded;
@@ -481,7 +505,7 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
     };
   }
 
-  return { wait, sent, checksItself, numberOf, find, bind, match, settle, lineFor, adminView };
+  return { wait, sent, sealed, checksItself, numberOf, find, bind, match, settle, lineFor, adminView };
 }
 
 export type HyphaDecisions = ReturnType<typeof createHyphaDecisions>;

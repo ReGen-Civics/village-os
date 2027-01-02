@@ -18,7 +18,7 @@
  */
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import { MINT_FAUCET, TREASURY, allTokens, tokenDef, type TokenDef } from "./ledger";
-import { livesOnlyOnHypha, onlyThereRefusal } from "./hypha/homes";
+import { livesOnlyOnHypha } from "./hypha/homes";
 
 /**
  * Seat fees rest here between the moment a place is taken and the moment the
@@ -101,8 +101,12 @@ export function sendRefusal(slug: string): string | null {
   if (!def.transferable) {
     return `${def.name} is set to stay put. An admin can open sending in the token registry`;
   }
-  // 0480: a village may choose that a token lives on Hypha only. Members then send and spend it there.
-  return onlyThereRefusal(def.slug, def.name)?.error ?? null;
+  // 0480: a village may choose that a token lives on Hypha only. Members then send and spend it there. Written out
+  // here, in the words of `onlyThereRefusal`, because docs/ECONOMICS.md quotes every sentence this function returns.
+  if (livesOnlyOnHypha(def.slug)) {
+    return `${def.name} lives on Hypha in this village. Send or spend it there, from your own wallet`;
+  }
+  return null;
 }
 
 /**
@@ -207,8 +211,11 @@ export function priceRefusal(slug: string): string | null {
       ? `${def.name} is recognition and can never be a price. Recognition is the signal, credits are the value`
       : `A price is posted in a credit token. ${def.name} is a ${def.kind} token`;
   }
-  // Nobody could pay it: members spend a token that lives on Hypha there (0480).
-  return onlyThereRefusal(def.slug, def.name)?.error ?? null;
+  // Nobody could pay it: members spend a token that lives on Hypha there (0480). Written out for the same reader.
+  if (livesOnlyOnHypha(def.slug)) {
+    return `${def.name} lives on Hypha in this village. Send or spend it there, from your own wallet`;
+  }
+  return null;
 }
 
 // ── The launch guard ────────────────────────────────────────────────────────

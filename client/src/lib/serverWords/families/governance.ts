@@ -55,7 +55,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "governance.thereNoRoleNameHold": msg({ message: "There is no role by that name to hold it.", context: "server message: governance" }),
   "governance.villageAlreadyDecidingWherePower": msg({ message: "The village is already deciding where this power lives. Let that one finish first.", context: "server message: governance" }),
   "governance.villageAlreadyRoleName": msg({ message: "This village already has a role by that name.", context: "server message: governance" }),
-  "governance.villageDecidesMechanicsHyphaUse": msg({ message: "This village decides mechanics on Hypha. Use Take to Hypha, or change governance.default_method first", context: "server message: governance" }),
+  "governance.villageDecidesMechanicsHyphaUse": msg({ message: "This village decides its rules on Hypha, so take this there. Only a proposal to decide here again, with no other change in it, is voted here", context: "server message: governance" }),
   "governance.villageNotHoldingOneThere": msg({ message: "This village is not holding that one, so there is nothing to hand back.", context: "server message: governance" }),
   "governance.villageStartedItsGameWhat": msg({ message: "The village started its Game, so what a member's vote weighs is the village's to decide. Raise it as a proposal.", context: "server message: governance weights" }),
   "governance.votingPeriodStillRunningBefore": msg({ message: "The voting period is still running. Before it ends, only a proposal.decide holder or an admin may close", context: "server message: governance" }),

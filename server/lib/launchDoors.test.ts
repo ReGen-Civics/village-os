@@ -17,6 +17,8 @@ vi.mock("./villageFloors", () => ({ floorDialRefusal: vi.fn(async () => null) })
 
 import {
   GOVERNANCE_DIALS_CLOSE_AT_LAUNCH,
+  HYPHA_TRUST_DIALS,
+  HYPHA_TRUST_DIAL_CLOSED_AT_LAUNCH,
   ISSUANCE_DIAL_CLOSED_AT_LAUNCH,
   ISSUANCE_DIALS_CLOSED_AT_LAUNCH,
   closesAtLaunch,
@@ -73,7 +75,7 @@ describe("D2a: the dials that decide how votes pass", () => {
 
 describe("the refusals follow the house voice", () => {
   it("carries no em or en dash and no contrast framing", () => {
-    for (const s of [VOTE_RULE_DIAL_CLOSED_AT_LAUNCH, ISSUANCE_DIAL_CLOSED_AT_LAUNCH]) {
+    for (const s of [VOTE_RULE_DIAL_CLOSED_AT_LAUNCH, ISSUANCE_DIAL_CLOSED_AT_LAUNCH, HYPHA_TRUST_DIAL_CLOSED_AT_LAUNCH]) {
       expect(s).not.toMatch(/[–—]/);
       expect(s.toLowerCase()).not.toContain("rather than");
     }
@@ -183,5 +185,24 @@ describe("the issuance cap closes at launch beside the vote rules (2026-11-18)",
 
   it("CONTROL: with the flag off, the cap writes after launch as before", () => {
     expect(voteRuleDialClosed(CAP, true, false, false)).toBe(false);
+  });
+});
+
+describe("who the village believes on Hypha closes with the vote rules", () => {
+  const VALUES: Record<string, string> = { "hypha.space_id": "42" };
+  beforeEach(() => { started = false; });
+
+  it("names the space and the three contracts, each one a change the village weighs as structural", () => {
+    expect([...HYPHA_TRUST_DIALS].sort()).toEqual(["hypha.agreements_address", "hypha.proposals_address", "hypha.space_factory_address", "hypha.space_id"]);
+    for (const k of HYPHA_TRUST_DIALS) expect(VARIABLES_BY_KEY[k]?.criticality, k).toBe("structural");
+    expect(closesAtLaunch("hypha.org_url"), "the address in the links decides nothing").toBe(false);
+  });
+
+  it.each([...HYPHA_TRUST_DIALS])("%s: a founder fills it in, then only the vote moves it", async (key) => {
+    const value = VALUES[key] ?? "0x" + "1".repeat(40);
+    expect((await writeDial(dialDeps({}), {} as any, key, value)).status).toBe(200);
+    started = true;
+    expect(await writeDial(dialDeps({}), {} as any, key, value)).toMatchObject({ status: 409, body: { error: HYPHA_TRUST_DIAL_CLOSED_AT_LAUNCH, proposeInstead: true } });
+    expect((await writeDial(dialDeps({ reachedPast: true }), {} as any, key, value)).status, "the founder-steward who broke the glass").toBe(200);
   });
 });

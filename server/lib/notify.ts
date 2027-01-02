@@ -412,6 +412,10 @@ export function emailCadenceFor(type: string, p: NotifyPrefs): "immediate" | "da
     // waiting weeks for, and it only ever fires on a real transition.
     case "submission_status":
       return "immediate";
+    // A token the member holds goes to a public chain on a day that is days away
+    // (server/lib/hypha/homeMoves.ts). Once for each time a village chooses it.
+    case "token_home":
+      return "immediate";
     case "payments_alert":
       return "immediate"; // ops: sig-fails and disputes cannot wait for a digest
     // Something broke (server/lib/errors.ts). Immediate, like the money alerts

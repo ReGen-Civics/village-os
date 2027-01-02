@@ -14,12 +14,12 @@ import TokensPart from "./TokensPart";
 const none = { people: 0, units: 0 };
 const view = (over: Partial<HomesView["tokens"][number]> = {}, rest: Partial<HomesView> = {}): HomesView => ({
   newTokens: "village",
-  tokens: [{ slug: "beans", name: "Beans", decimals: 2, home: "both", state: "linked", onlyThere: false, waits: none, kept: none, keptBy: [], ...over }],
+  tokens: [{ slug: "beans", name: "Beans", decimals: 2, home: "both", state: "linked", onlyThere: false, startsAt: null, waits: none, kept: none, keptBy: [], ...over }],
   watch: [],
   ...rest,
 });
 const preview = (over: Partial<HomePreview> = {}): HomePreview => ({
-  slug: "beans", name: "Beans", decimals: 2, from: "both", to: "hypha", starts: true, members: { people: 3, units: 60_00 }, goes: { people: 2, units: 40_00 },
+  slug: "beans", name: "Beans", decimals: 2, from: "both", to: "hypha", starts: true, noticeDays: 3, members: { people: 3, units: 60_00 }, goes: { people: 2, units: 40_00 },
   waits: { people: 1, units: 20_00 }, kept: none, elsewhere: none, prices: [], refused: null, ...over,
 });
 
@@ -56,6 +56,39 @@ describe("TokensPart", () => {
     await waitFor(() => expect(sent).toEqual([{ method: "POST", url: "/api/admin/hypha/homes/beans", body: { home: "hypha", confirm: "beans" } }]));
   });
 
+  it("says everybody is told, and the day it starts, before the press", async () => {
+    serve(view());
+    render(<TokensPart />);
+    await userEvent.click(await screen.findByRole("button", { name: "Beans: Hypha only" }));
+    const day = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toLocaleDateString(undefined, { day: "numeric", month: "long" });
+    expect(await screen.findByText(new RegExp(`told now, and balances start going on ${day}`))).toBeInTheDocument();
+    cleanup();
+    serve(view(), preview({ noticeDays: 0 }));
+    render(<TokensPart />);
+    await userEvent.click(await screen.findByRole("button", { name: "Beans: Hypha only" }));
+    expect(await screen.findByText(/told now, and balances start going at once/)).toBeInTheDocument();
+  });
+
+  it("says when a token that was started goes, and offers no second start", async () => {
+    serve(view({ home: "hypha", startsAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString() }));
+    render(<TokensPart />);
+    expect(await screen.findByText(/Everybody who holds it was told\. It works here until/)).toBeInTheDocument();
+    expect(screen.queryByText("Start it")).toBeNull();
+  });
+
+  it("folds its long stretches on a phone, and opens them where there is room", async () => {
+    for (const wide of [false, true]) {
+      vi.stubGlobal("matchMedia", () => ({ matches: wide }));
+      serve(view({}, { watch: [{ subject: "space:7", checkedAt: null, findings: [] }] }));
+      render(<TokensPart />);
+      await screen.findByText("Where each token lives");
+      const folds = Array.from(document.querySelectorAll("details")).map((d) => [d.querySelector("h4")?.textContent, d.open]);
+      expect(folds).toEqual([["Where each token lives", wide], ["What we watch on Hypha", wide], ["The bridge", wide]]);
+      expect(screen.getByRole("group", { name: "Where should a new token live?" }).closest("details"), "the question stays in view").toBeNull();
+      cleanup();
+    }
+  });
+
   it("keeps the button shut on a refusal, and says why", async () => {
     serve(view(), preview({ refused: "1 stay(s) are being charged in Beans" }));
     render(<TokensPart />);
@@ -65,7 +98,7 @@ describe("TokensPart", () => {
   });
 
   it("asks no name on the way back to the village", async () => {
-    serve(view({ home: "hypha", onlyThere: true, waits: { people: 4, units: 5_00 }, kept: { people: 1, units: 1_00 }, keptBy: [{ userId: "u1", name: "Ana" }] }), preview({ from: "hypha", to: "village", starts: false }));
+    serve(view({ home: "hypha", onlyThere: true, startsAt: "2027-01-01T00:00:00Z", waits: { people: 4, units: 5_00 }, kept: { people: 1, units: 1_00 }, keptBy: [{ userId: "u1", name: "Ana" }] }), preview({ from: "hypha", to: "village", starts: false }));
     render(<TokensPart />);
     expect(await screen.findByText(/waits here for a Hypha wallet. People: 4/)).toBeInTheDocument();
     expect(screen.getByText(/came home or a move was taken back. People: 1/)).toBeInTheDocument();

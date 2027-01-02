@@ -103,8 +103,10 @@ that proposal then passes, its mint is on no list and the token stops.
 ## Where a token lives
 
 Added in `drizzle/0480_hypha_token_homes.sql`. Each token that crosses has a home
-(`hypha_links.home`), and the dial `hypha.tokens_home` says where a new one starts. It ships as the
-village, so switching this module on makes no token go anywhere. Code: `server/lib/hypha/homes.ts`
+(`hypha_links.home`), and the dial `hypha.tokens_home` says where a new one starts. It ships as
+`both`: while this module is on, Hypha is where a new token is made, and the form that makes one still
+offers the village alone. Nothing crosses before somebody makes it on Hypha, links it and sets the
+bridge live, and a token that already exists keeps the home it has. Code: `server/lib/hypha/homes.ts`
 (what the doors ask) and `homeMoves.ts` (choosing, and sending on).
 
 | home | what it means |
@@ -118,8 +120,15 @@ wait for a wallet, and which rooms and gatherings are still priced in it. Starti
 token's name typed. A token that is not linked yet only keeps the choice, and linking it starts
 nothing. Going back to `both` or `village` is always open, with the module off too, and moves nothing.
 
+**Told first.** Starting `hypha` sends nothing that day. It sets `hypha_links.home_starts_at`,
+`hypha.home_notice_days` ahead (3 as shipped, 0 allowed), and tells everybody who holds the token, in
+the bell and by email. Until that day it works here as before. The `hypha-bridge` job tells whoever came
+to hold it since, and never sends on a balance whose owner has no such notice. Pressing it again does not
+move the day. Going back to another home and choosing `hypha` again asks for the name again and gives new
+days. A row with no day on it never starts by itself.
+
 **The doors here close only while the one to Hypha is open**: the module on for members, the bridge
-live, and the token linked and started. With any of those off it works here as it always did. A pause
+live, and the token linked and its day come. With any of those off it works here as it always did. A pause
 or a stopped token is temporary and does not open it again.
 
 **Nothing circles.** Tokens that come home, and a move the member took back, leave a row in
@@ -188,6 +197,17 @@ instant, the steward's window and the brake are as they were. `applyDueGovernanc
 so there is no path around it, and the admin's Apply refuses too. A change that only moves where decisions
 live never waits, or a village whose space has stopped working could not vote its way back.
 
+**The way home.** A village that decides on Hypha can always vote here to decide here again, whatever has
+become of its space, of Base or of this module. `bringsDecisionsHome` names that one vote: it moves
+`governance.default_method` off Hypha and moves nothing but the dials saying where decisions live. The
+open-ballot route asks it, the page offers the vote by the same rule, and the cooldown between two changes
+of one dial does not hold it back. Every other change is still voted there until it lands.
+
+**Who is believed.** `hypha.space_id` and the three contract addresses (`HYPHA_TRUST_DIALS` in
+`server/lib/launchDoors.ts`) say whose vote confirms a decision and what a mint is, so they close to
+admins when the Game starts and move by the village's vote, like the vote rules. Settle them before the
+start. A village whose space is gone votes deciding home first and then changes the number.
+
 **The road of one record** (`server/lib/hypha/decisions.ts`):
 
 1. The vote carries, and the words for Hypha are written once: a title of at most 50 characters that ends in
@@ -216,7 +236,7 @@ while a change waits.
 ## Whose Hypha account is whose
 
 Part of the module since migration 0482. Dial `hypha.people`, off by default, and on by itself while
-tokens or decisions reach Hypha (`peoplePart()` in `server/lib/hypha/people.ts` derives it and says why).
+tokens or decisions reach Hypha, which new tokens do as shipped (`peoplePart()` in `server/lib/hypha/people.ts` derives it and says why).
 
 - **Asking.** A member gives their wallet address, and their Hypha profile if they want, on their profile
   (`HyphaProfileCard`). A steward with `token.mint` looks at the person's own Hypha screen, then confirms or sends it
@@ -287,6 +307,11 @@ server, a browser and an outsider's script) and `server/lib/hypha/seal.ts`.
   as it stands now, and names each row that changed or is gone. The job does the same after each new
   seal and tells the admins. A member checks their own lines on the wallet page, in their own browser,
   and is handed nobody else's.
+
+**On to Hypha.** While decisions live in both places, each new seal prepares a record of its own beside the
+village's decisions (kind `note`), with the line in its text, and the stewards put it there by the same road.
+Once Hypha has passed it, the seal says which agreement carries it. Otherwise a steward copies the line into
+an agreement and says which one.
 
 **What it proves.** A seal that stands in an agreement on Hypha shows the rows in the file are the rows the
 village had that day. It does not show that a row was right when it was written, that nothing was left out
@@ -543,7 +568,7 @@ worked and carries no call count. Neither of those is the meter.
 
 `drizzle/0480_hypha_token_homes.sql`
 
-- `hypha_links` gains `home`.
+- `hypha_links` gains `home`, and `home_starts_at` in `drizzle/0485_hypha_home_notice.sql`.
 - `hypha_holds` (PK `user_id, token_slug`): whose tokens stay here although the token lives on Hypha, and why.
 - `hypha_watch` (PK `subject`): what the daily look read last, what a person accepted, and what it found.
 
@@ -602,8 +627,9 @@ module.
 ## The parts, the setup screen and readiness
 
 The module's page asks one question, "What should Hypha do for this village?", and answers it part
-by part: tokens, decisions, people, books, signals and automatic delivery. Each starts at its quiet
-choice, so switching the module on changes nothing. `GET /api/admin/hypha/parts` says what was
+by part: tokens, decisions, people, books, signals and automatic delivery. A new token starts in both
+places, and with it members may link their Hypha accounts. Every other part starts at its quiet choice,
+so switching the module on moves nothing and closes nothing. `GET /api/admin/hypha/parts` says what was
 chosen for each and what it still waits for (`server/lib/hypha/parts.ts`, settings and the village's
 own tables only, never Base). The screen is `client/src/components/admin/HyphaModulePanel.tsx`; it
 fetches a part's own screen when that part is opened. What this page was before the parts (the

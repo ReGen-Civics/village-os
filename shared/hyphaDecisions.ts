@@ -12,7 +12,7 @@
  *
  * Nothing here reads a chain, a database or a clock.
  */
-import type { Criticality } from "./governanceEngine";
+import { villageBallotMethod, type Criticality } from "./governanceEngine";
 
 export const DECISIONS_HOMES = ["village", "both", "hypha"] as const;
 export type DecisionsHome = (typeof DECISIONS_HOMES)[number];
@@ -55,6 +55,20 @@ const WAY_BACK_KEYS: readonly string[] = ["hypha.decisions_home", "hypha.decisio
 export function waitsForHypha(choice: ConfirmChoice, tier: Criticality, keys: readonly string[]): boolean {
   if (keys.length > 0 && keys.every((k) => WAY_BACK_KEYS.includes(k))) return false;
   return choice === "all" || (choice === "structural" && tier !== "routine");
+}
+
+/**
+ * The one vote a village that decides on Hypha always holds here: the one that
+ * brings deciding home. It moves the voting method off Hypha, and it moves
+ * nothing but the dials saying where decisions live, so no other change can ride
+ * on it. It asks nothing of Hypha, of the module or of Base, because each of
+ * them may be the very thing that stopped working.
+ */
+export function bringsDecisionsHome(changes: ReadonlyArray<{ key?: unknown; to?: unknown }>): boolean {
+  return (
+    changes.every((c) => WAY_BACK_KEYS.includes(String(c.key ?? ""))) &&
+    changes.some((c) => c.key === "governance.default_method" && villageBallotMethod(String(c.to ?? "hypha")) !== "hypha")
+  );
 }
 
 /**

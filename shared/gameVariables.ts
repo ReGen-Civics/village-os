@@ -2377,6 +2377,7 @@ export const VARIABLES: VariableDef[] = [
   },
   {
     key: "hypha.space_id",
+    criticality: "structural",
     category: "Hypha",
     label: "Hypha space id (on-chain)",
     description:
@@ -2471,15 +2472,28 @@ export const VARIABLES: VariableDef[] = [
     category: "Hypha",
     label: "Where a new token lives",
     description:
-      "The choice a new credit token starts with while the Hypha module is on. Whoever makes the token can choose another. Village: it stays here. Both: it works here, and members may move some to Hypha. Hypha: what members are given is sent on to their own wallets there, and they use it there. A token that already exists keeps the home it has; each one's home is set on the Hypha Bridge module's page.",
+      "The choice a new credit token starts with while the Hypha module is on: made here and on Hypha, until you say otherwise. Whoever makes the token can choose another. Nothing crosses before the bridge is live. Village: it stays here. Both: it works here, and members may move some to Hypha. Hypha: what members are given is sent on to their own wallets there, and they use it there. A token that already exists keeps the home it has; each one's home is set on the Hypha Bridge module's page.",
     type: "choice",
-    default: "village",
+    default: "both",
     ring: "founder",
     choices: [
       { value: "village", label: "The village", hint: "It stays here." },
       { value: "both", label: "Both", hint: "Here, and on Hypha for whoever moves some." },
       { value: "hypha", label: "Hypha only", hint: "Given here, held and used on Hypha." },
     ],
+  },
+  {
+    key: "hypha.home_notice_days",
+    category: "Hypha",
+    label: "Notice before a token moves to Hypha",
+    description:
+      "When a token is set to live on Hypha only, everybody who holds it is told that day. This many days later their balances start going to their own wallets there, and until then it works here as before. 0 tells them and starts at once. A token already on its way keeps the day it was given.",
+    type: "integer",
+    default: "3",
+    min: 0,
+    max: 60,
+    unit: "days",
+    ring: "founder",
   },
   {
     key: "hypha.people",
@@ -2570,6 +2584,7 @@ export const VARIABLES: VariableDef[] = [
   },
   {
     key: "hypha.proposals_address",
+    criticality: "structural",
     category: "Hypha",
     label: "Hypha's proposals contract",
     description:
@@ -2580,6 +2595,7 @@ export const VARIABLES: VariableDef[] = [
   },
   {
     key: "hypha.space_factory_address",
+    criticality: "structural",
     category: "Hypha",
     label: "Hypha's spaces contract",
     description:
@@ -2590,6 +2606,7 @@ export const VARIABLES: VariableDef[] = [
   },
   {
     key: "hypha.agreements_address",
+    criticality: "structural",
     category: "Hypha",
     label: "Hypha's agreements contract",
     description:

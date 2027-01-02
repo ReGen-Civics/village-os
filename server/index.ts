@@ -595,6 +595,7 @@ import { register as registerHyphaBridgeRoutes } from "./routes/hyphaBridge";
 import { register as registerHyphaOperatorRoutes, HYPHA_OPERATOR_KEY_CARD } from "./routes/hyphaOperator";
 import { operatorKeyWriteRefusal } from "./lib/hypha/operator";
 import { register as registerHyphaDecisionRoutes } from "./routes/hyphaDecisions";
+import { bringsDecisionsHome } from "../shared/hyphaDecisions";
 import { landHyphaOutcome, type OutcomeLandingDeps } from "./lib/hypha/outcomeLanding";
 import { exportHyphaBooks } from "./lib/hypha/seal";
 import { register as registerHyphaBooksRoutes, HYPHA_SPACE_KEY_CARD } from "./routes/hyphaBooks";
@@ -20005,9 +20006,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
     force = false,
   ) => villageFigure(getPool(), { tokenSlug, metric, contractAddress, holderAddress, force });
 
-  registerHyphaHomeRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notifyAdmins }); // where a token lives, and the daily look at Hypha; above the gate below
-  registerHyphaBooksRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notifyAdmins, overLimit, seasonState, origin: () => notifyDeps.origin(), signalKey: () => secretValue("hypha_space_key") ?? "" }); // the sealed books and the signals; above the gate below, so what is sealed can be checked with the module off
-  registerHyphaBridgeRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notifyAdmins, overLimit }); // above the gate below, so tokens can come home with the module off
+  registerHyphaHomeRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins }); // where a token lives, and the daily look at Hypha; above the gate below
+  registerHyphaBooksRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notifyAdmins, overLimit, seasonState, origin: () => notifyDeps.origin(), signalKey: () => secretValue("hypha_space_key") ?? "", recordSeal: (s) => hyphaDecisions.sealed(s) }); // the sealed books and the signals; above the gate below, so what is sealed can be checked with the module off
+  registerHyphaBridgeRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins, overLimit }); // above the gate below, so tokens can come home with the module off
   registerHyphaOperatorRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, notifyAdmins }); // automatic delivery (0484); above the gate below, so what was signed is followed to its end
   registerHyphaPeopleRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins, overLimit, village: () => ({ name: mergedConfig().project.name, purpose: mergedConfig().project.tagline }) }); // 0482: whose Hypha account is whose, and the guide onto Hypha
   registerHyphaPartsRoutes(app, { getPool, isAdmin, mayStillSee }); // each part's choice and what it waits for; above the gate below, because parts are chosen before the module is on
@@ -20370,6 +20371,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     return {
       decidesBy: onSite ? "onsite" : "hypha",
       method: onSite ? conducts : null,
+      votesHere: engineOn, // a vote can be held here, which is how deciding comes home from Hypha
       // The founder's brake, and the reason a carried proposal can sit at
       // passed_onsite with nothing visibly wrong. Already public in the
       // variables list above (it belongs to no module, so no rank test hides
@@ -22827,8 +22829,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // function nothing called, which is two copies of one rule waiting to
     // disagree about what passing means.
     const conducts = villageBallotMethod(stringVar("governance.default_method"));
-    if (conducts === "hypha" && !held) {
-      return refuse(res, 409, "governance.villageDecidesMechanicsHyphaUse", "This village decides mechanics on Hypha. Use Take to Hypha, or change governance.default_method first");
+    if (conducts === "hypha" && !held && !bringsDecisionsHome(p.changeSet)) { // the way home is always voted here (shared/hyphaDecisions.ts)
+      return refuse(res, 409, "governance.villageDecidesMechanicsHyphaUse", "This village decides its rules on Hypha, so take this there. Only a proposal to decide here again, with no other change in it, is voted here");
     }
     const method: BallotMethod = conducts === "hypha" ? "custom" : conducts;
     /*

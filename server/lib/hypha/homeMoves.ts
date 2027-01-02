@@ -8,6 +8,11 @@
  * waits for a steward's list and a vote on Hypha, and the member may take it
  * back until then.
  *
+ * NOBODY IS SURPRISED (0485). Choosing Hypha sets a day, `hypha.home_notice_days`
+ * ahead, and tells everybody who holds the token that day. Until then it works
+ * here as before. Somebody who first holds it later is told before theirs goes,
+ * and a balance whose owner could not be told stays where it is.
+ *
  * ONE LEDGER LINE, ONE MOVE. The row's `source_key` carries how many lines the
  * account has in this token, which only grows. Two runs at once write one row.
  *
@@ -24,22 +29,65 @@ import * as repo from "../../repos/hyphaBridge";
 import { lockedUnitsNow } from "../../repos/unitLocks";
 import { lockUserRowForUpdate } from "../../repos/users";
 import { allTokens, balanceOf, lockLedgerAccounts, memberAccount, tokenDef } from "../ledger";
+import type { NotifyInput } from "../notify";
 import { refusalWords, type RefusalWords } from "../refuse";
+import { deadlineInVillage } from "../villageReaders";
 import { Refused, bridgePaused, decide, inTransaction, takeOut, tokenRefusal, type BridgeCtx, type Outcome } from "./bridge";
-import { homeForNewTokens, isOnlyThere, livesOnlyOnHypha, loadTokenHomes } from "./homes";
+import { numberVar } from "../variables";
+import { homeForNewTokens, isOnlyThere, isSetToGo, livesOnlyOnHypha, loadTokenHomes } from "./homes";
 
 /** Members handled for one token in one run. The next run goes on from there. */
 const AT_ONCE = 500;
 
+const DAY = 24 * 60 * 60 * 1000;
+
+/** What one holder is told. The route turns it into a notice under `dedupeKey`. */
+export interface HomeNotice { userId: string; name: string; startsAt: Date; now: boolean; dedupeKey: string }
+/** A pool, and the way to tell a member something. */
+export interface TellingCtx extends Pick<BridgeCtx, "pool"> { tell: (notice: HomeNotice) => Promise<unknown> }
+
+/** The notice itself, in the village's own day. Its link lands on the card where a member links their account. */
+export const homeTeller = (notify: (n: NotifyInput) => Promise<unknown>): TellingCtx["tell"] => ({ userId, name, startsAt, now, dedupeKey }) =>
+  now
+    ? notify({
+        userId, type: "token_home", title: `${name} lives on Hypha now`, body: "What you hold here goes to your own wallet there, where balances are public. Open your profile to link your account",
+        link: "/profile#hypha", dedupeKey, words: { key: "wallet.hyphaHomeNow", params: { name } },
+      })
+    : notify({
+        userId, type: "token_home", title: `${name} goes to Hypha on ${deadlineInVillage(startsAt)}`,
+        body: "Until then it works here as always. From that day what you hold goes to your own wallet on Hypha, where balances are public. Open your profile to link your account",
+        link: "/profile#hypha", dedupeKey, words: { key: "wallet.hyphaHomeStarts", params: { name, startsAt } },
+      });
+
+async function tellOne(ctx: TellingCtx, slug: string, startsAt: Date, userId: string): Promise<boolean> {
+  const dedupeKey = homesRepo.homeNoticeKey(slug, startsAt, userId);
+  if (await homesRepo.wasTold(ctx.pool, dedupeKey)) return true;
+  await ctx.tell({ userId, name: tokenDef(slug)?.name ?? slug, startsAt, now: startsAt.getTime() <= Date.now(), dedupeKey });
+  return homesRepo.wasTold(ctx.pool, dedupeKey);
+}
+
+/** Tell everybody who holds this token that it goes to Hypha, and when. Pressed twice, it tells nobody twice. */
+export async function tellHolders(ctx: TellingCtx, slug: string): Promise<number> {
+  const row = await homesRepo.homeRow(ctx.pool, slug);
+  if (!isSetToGo(row)) return 0;
+  let told = 0;
+  for (const userId of await homesRepo.holdersNotTold(ctx.pool, slug, row.startsAt)) if (await tellOne(ctx, slug, row.startsAt, userId)) told += 1;
+  return told;
+}
+
 /** Send on what lives on Hypha, for everybody who is ready. Answers how many moves it opened. */
-export async function sendOnWhatLivesThere(ctx: Pick<BridgeCtx, "pool">): Promise<number> {
+export async function sendOnWhatLivesThere(ctx: TellingCtx): Promise<number> {
   await loadTokenHomes(ctx.pool);
+  const links = (await repo.allLinks(ctx.pool)).filter(isSetToGo);
+  // Whoever came to hold it since, and whoever the first telling missed.
+  for (const link of links) if (link.startsAt.getTime() > Date.now()) await tellHolders(ctx, link.slug);
   if (bridgePaused()) return 0;
   let opened = 0;
-  for (const link of await repo.allLinks(ctx.pool)) {
+  for (const link of links) {
     if (link.state !== "linked" || !livesOnlyOnHypha(link.slug)) continue;
     for (const userId of await homesRepo.readyToSendOn(ctx.pool, link.slug, AT_ONCE)) {
       try {
+        if (!(await tellOne(ctx, link.slug, link.startsAt, userId))) continue;
         if (await sendOnFor(ctx, link.slug, userId)) opened += 1;
       } catch (e: any) {
         // One person's row must not hold up everybody else's.
@@ -112,6 +160,7 @@ export async function previewHome(ctx: BridgeCtx, slug: string, to: unknown): Pr
     preview: {
       slug, name: def.name, decimals: def.decimals, from: row?.home ?? "village", to,
       starts: startsNow(row, to),
+      noticeDays: noticeDays(),
       ...(await homesRepo.whoHolds(ctx.pool, slug)),
       prices: to === "hypha" ? (await spendSurfacesFor(ctx.pool, slug)).filter((s) => s.key === "stays" || s.key === "events").map((s) => s.detail) : [],
       refused: refused?.error ?? null,
@@ -120,16 +169,21 @@ export async function previewHome(ctx: BridgeCtx, slug: string, to: unknown): Pr
 }
 
 const badHome = () => refusalWords("hypha.homeShape", "A token lives in the village, in both places, or on Hypha");
-/** Linked, and not yet sending on by itself. */
-const startsNow = (row: homesRepo.HomeRow | null, to: TokenHome): boolean => to === "hypha" && !!row && row.state !== "pending" && !(row.home === "hypha" && row.canMove);
+/** How long holders are told ahead. A figure nobody can read is the usual three. */
+const noticeDays = (): number => {
+  const n = numberVar("hypha.home_notice_days");
+  return Number.isFinite(n) && n >= 0 ? n : 3;
+};
+/** Linked, and with no day set yet for its balances to go. */
+const startsNow = (row: homesRepo.HomeRow | null, to: TokenHome): boolean => to === "hypha" && !!row && row.state !== "pending" && !isSetToGo(row);
 
 /**
  * Choose where a token lives. Nothing moves in this call. Choosing Hypha for a
- * token that is already there starts the job sending balances on, so it asks for
- * the token's name, typed. For one that is not there yet it only records the
+ * token that is already there sets the day the job starts sending balances on, so
+ * it asks for the token's name, typed. The caller then tells the holders. For one that is not there yet it only records the
  * choice, and the same press with the name starts it once it is linked.
  */
-export async function setHome(ctx: BridgeCtx, input: { slug: string; home: unknown; confirm: unknown }): Promise<Outcome<{ home: TokenHome; started: boolean }>> {
+export async function setHome(ctx: BridgeCtx, input: { slug: string; home: unknown; confirm: unknown }): Promise<Outcome<{ home: TokenHome; started: boolean; startsAt: Date | null }>> {
   const { slug, home } = input;
   if (!isTokenHome(home)) return { ok: false, status: 400, ...badHome() };
   const refused = await homeRefusal(ctx, slug, home);
@@ -137,17 +191,20 @@ export async function setHome(ctx: BridgeCtx, input: { slug: string; home: unkno
   const name = tokenDef(slug)!.name;
   const out = await decide(ctx.pool, async (conn) => {
     // A token with no row lives in the village already.
-    if (home === "village" && !(await homesRepo.homeRow(conn, slug))) return { home, started: false };
+    if (home === "village" && !(await homesRepo.homeRow(conn, slug))) return { home, started: false, startsAt: null };
     await repo.ensureLinkRow(conn, slug);
     const row = await repo.linkLocked(conn, slug);
     if (!row) throw new Error(`hypha bridge: ${slug} has no row to choose a home on`);
     const onHypha = row.state !== "pending";
-    if (startsNow(row, home) && String(input.confirm ?? "").trim().toLowerCase() !== name.trim().toLowerCase()) {
+    const starts = startsNow(row, home);
+    if (starts && String(input.confirm ?? "").trim().toLowerCase() !== name.trim().toLowerCase()) {
       throw new Refused(400, refusalWords("hypha.typeTokenName", "Type {name} to say its balances may start going to Hypha", { name }));
     }
     const canMove = home === "hypha" ? onHypha : home === "village" ? false : row.home === "village" ? false : row.canMove;
-    await homesRepo.setHomeRow(conn, slug, home, canMove);
-    return { home, started: home === "hypha" && onHypha };
+    // Whole seconds, as the column keeps them. Pressing it again does not move the day.
+    const startsAt = starts ? new Date(Math.floor(Date.now() / 1000) * 1000 + noticeDays() * DAY) : home === "hypha" ? row.startsAt : null;
+    await homesRepo.setHomeRow(conn, slug, home, canMove, startsAt);
+    return { home, started: home === "hypha" && onHypha, startsAt };
   });
   if (out.ok) await loadTokenHomes(ctx.pool);
   return out;
@@ -170,6 +227,7 @@ export async function homesView(ctx: Pick<BridgeCtx, "pool">, nameOf: (userId: s
       home: row?.home ?? "village",
       state: (row?.state as HomesView["tokens"][number]["state"]) ?? "none",
       onlyThere: isOnlyThere(row),
+      startsAt: isSetToGo(row) ? row.startsAt.toISOString() : null,
       waits: held?.waits ?? none,
       kept: held?.kept ?? none,
       keptBy,

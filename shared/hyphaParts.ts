@@ -26,7 +26,7 @@ const BEFORE: readonly PartNeed[] = ["address", "number", "key"];
 
 export interface HyphaPart {
   id: HyphaPartId;
-  /** Village or off is the quiet choice, and every part starts there. */
+  /** Village or off is the quiet choice, and every part starts there but tokens, which start at both (hypha.tokens_home). */
   choice: "village" | "both" | "hypha" | "off" | "on" | "people" | "automatic";
   /** On because another part needs it. Nobody chose it. */
   byItself?: boolean;

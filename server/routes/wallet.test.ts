@@ -17,6 +17,7 @@ import express from "express";
 import mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
+import { hyphaServesMembersWhen } from "../lib/hypha/homes";
 import { allowanceFor, EARNED_EQUITY, ensureVoiceToken, faucetFor, mint, toLedgerUnits } from "../lib/economy";
 import { balanceOf, loadTokenRegistry, memberAccount } from "../lib/ledger";
 import { loadVariables, numberVar, setVariable } from "../lib/variables";
@@ -147,6 +148,34 @@ describe.skipIf(!configured)("GET /api/me/wallet and the claim door", () => {
     const theirs = await call("GET", "/api/me/wallet", bex);
     expect(rowFor(theirs.json, EARNED_EQUITY).heldUnits).toBe(99);
     expect(rowFor(theirs.json, "credits").heldUnits).toBe(0);
+  });
+
+  it("says where a token lives that is on Hypha too, and sends nobody to claim it", async () => {
+    const ora = await makeMember("w-ora");
+    const says = async () => rowFor((await call("GET", "/api/me/wallet", ora)).json, "credits").staysHere;
+    const claim = async () => (await call("POST", "/api/me/wallet/claim", ora, { token: "credits" })).json;
+    const link = (state: string, home: string, canMove: number, startsAt: Date | null = null) =>
+      pool.query("REPLACE INTO hypha_links (token_slug, state, home, can_move, home_starts_at) VALUES ('credits',?,?,?,?)", [state, home, canMove, startsAt]); // module-review-ok: fixture SQL against the S5 scratch schema
+    hyphaServesMembersWhen(() => true);
+    try {
+      await setVariable(pool, "hypha.bridge_mode", "live");
+      for (const [state, home] of [["pending", "both"], ["linked", "village"]]) {
+        await link(state, home, 0);
+        expect(await says(), `${state}, ${home}`).toBe("Stays in the village. There is nothing to claim on Hypha.");
+        expect(await claim()).toMatchObject({ code: "wallet.tokenStaysVillageThereNothing" });
+      }
+      await link("linked", "both", 1);
+      expect(await says()).toBe("Lives here and on Hypha. You can move some there and bring it back.");
+      expect(await claim()).toMatchObject({ code: "wallet.tokenMovesToHypha" });
+      await link("linked", "both", 0);
+      expect(await says()).toBe("Lives here and on Hypha. Moving some there is closed just now.");
+      await link("linked", "hypha", 1, new Date(Date.now() - 60_000));
+      expect(await says()).toBe("Lives on Hypha. What you receive here goes on to your own wallet there.");
+    } finally {
+      await pool.query("DELETE FROM hypha_links"); // module-review-ok: fixture SQL against the S5 scratch schema
+      await setVariable(pool, "hypha.bridge_mode", "off");
+      hyphaServesMembersWhen(() => false);
+    }
   });
 
   it("says no price while the exchange is off, and never prices gratitude", async () => {

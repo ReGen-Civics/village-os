@@ -48,7 +48,7 @@ import {
   type Outcome,
 } from "../lib/hypha/bridge";
 import { createBridgeChain } from "../lib/hypha/bridgeChain";
-import { sendOnWhatLivesThere } from "../lib/hypha/homeMoves";
+import { homeTeller, sendOnWhatLivesThere } from "../lib/hypha/homeMoves";
 import { acceptWhatWasSeen } from "../lib/hypha/watch";
 import type { BridgeChain } from "../lib/hypha/bridgePort";
 import { assignUnclaimed, releaseToken, runBridge, type RunReport } from "../lib/hypha/bridgeVerify";
@@ -60,7 +60,7 @@ import { refuse, refuseWith } from "../lib/refuse";
 import { registerJob } from "../lib/scheduler";
 import { stringVar } from "../lib/variables";
 
-type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "isAdmin" | "mayStillSee" | "members" | "notifyAdmins" | "overLimit"> & {
+type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "isAdmin" | "mayStillSee" | "members" | "notify" | "notifyAdmins" | "overLimit"> & {
   /** A test hands in a chain of its own. The server reads Base. */
   chain?: BridgeChain;
 };
@@ -75,9 +75,10 @@ const moduleOnFor = (user: { role?: string } | null): boolean => {
 };
 
 export function register(app: Express, deps: Deps): void {
-  const { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notifyAdmins, overLimit } = deps;
+  const { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins, overLimit } = deps;
   const chain = deps.chain ?? createBridgeChain(() => ({ proposals: stringVar("hypha.proposals_address"), spaceFactory: stringVar("hypha.space_factory_address") }));
   const ctxFor = (user: { role?: string } | null): BridgeCtx => ({ pool: getPool(), chain, moduleOn: moduleOnFor(user) });
+  const tell = homeTeller(notify);
   const slugOf = (raw: unknown) => String(raw ?? "").trim().toLowerCase();
 
   // A move between the two places holds the module open. What has arrived on Hypha does not: it can always come home.
@@ -215,7 +216,7 @@ export function register(app: Express, deps: Deps): void {
     const who = await steward(req, res);
     if (!who) return;
     const report = await runBridge(who.ctx);
-    await sendOnWhatLivesThere(who.ctx);
+    await sendOnWhatLivesThere({ pool: getPool(), tell });
     await tellStopped(report);
     res.json({ success: true, tokens: report.tokens });
   });
@@ -249,7 +250,7 @@ export function register(app: Express, deps: Deps): void {
   registerJob("hypha-bridge", 5 * 60 * 1000, async () => {
     const report = await runBridge({ pool: getPool(), chain, moduleOn: false });
     // After the reading, so what just came home is kept here and not sent out again.
-    const sentOn = await sendOnWhatLivesThere({ pool: getPool() });
+    const sentOn = await sendOnWhatLivesThere({ pool: getPool(), tell });
     await tellStopped(report);
     const moved = report.tokens.reduce((n, t) => (t.outcome.result === "read" ? n + t.outcome.arrived + t.outcome.home : n), 0);
     const silent = report.tokens.filter((t) => t.outcome.result === "unknown").length;

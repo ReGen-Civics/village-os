@@ -420,7 +420,7 @@ export default function ModuleSettingsSection({
             // The landing target for a `config` readiness address. First on the page, because it is
             // where the module is set up: what follows it is addresses a village seldom changes.
             <div className="mb-6" id={`module-config-${moduleId}`}>
-              <HyphaModulePanel password={password} vars={dials ?? []} onVariableSaved={load} />
+              <HyphaModulePanel password={password} vars={dials ?? []} onVariableSaved={load} focusKey={focusKey} />
               <h5 className="mt-6 text-sm font-semibold text-foreground"><Trans context="ModuleSettingsSection, over the settings Hypha's own screen does not hold">Everything else this module reads</Trans></h5>
             </div>
           )}

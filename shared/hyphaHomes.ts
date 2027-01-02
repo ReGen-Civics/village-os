@@ -25,8 +25,10 @@ export interface HomePreview {
   decimals: number;
   from: TokenHome;
   to: TokenHome;
-  /** Balances start moving at once when this is pressed, so the name has to be typed. */
+  /** Pressing this sets the day balances start going, so the name has to be typed. */
   starts: boolean;
+  /** Days between telling the holders and the first balance going. */
+  noticeDays: number;
   /** Members holding some here. */
   members: HeldBy;
   /** Of those: sent on by itself, because their Hypha wallet is linked. */
@@ -51,6 +53,8 @@ export interface TokenHomeRow {
   state: "none" | "pending" | "linked" | "quarantined";
   /** Members cannot use it here now, and what they get is sent on. */
   onlyThere: boolean;
+  /** When balances start going by themselves, once somebody started it. Everybody who holds it was told. */
+  startsAt: string | null;
   waits: HeldBy;
   kept: HeldBy;
   /** Whose stays here, so a steward can send it on for them. */

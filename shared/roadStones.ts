@@ -215,6 +215,7 @@ export const SEED_STONES: Readonly<Record<string, RoadStoneId>> = {
   "fix-desk-token": "connect",
   "basescan-api-key": "connect",
   "hypha-space-key": "connect",
+  "hypha-operator-key": "connect",
   "base-rpc-url": "connect",
   "satellite-imagery-key": "connect",
   "riverside-webhook-secret": "connect",

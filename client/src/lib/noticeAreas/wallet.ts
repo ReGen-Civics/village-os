@@ -14,6 +14,14 @@ export const WALLET_NOTICE_WORDS = {
   "wallet.hyphaAsked": {
     title: msg({ message: "{name} asked to link their Hypha account", context: "notice wallet, title" }),
   },
+  "wallet.hyphaHomeNow": {
+    title: msg({ message: "{name} lives on Hypha now", context: "notice wallet, title" }),
+    body: msg({ message: "What you hold here goes to your own wallet there, where balances are public. Open your profile to link your account", context: "notice wallet, body" }),
+  },
+  "wallet.hyphaHomeStarts": {
+    title: msg({ message: "{name} goes to Hypha on {startsAt}", context: "notice wallet, title" }),
+    body: msg({ message: "Until then it works here as always. From that day what you hold goes to your own wallet on Hypha, where balances are public. Open your profile to link your account", context: "notice wallet, body" }),
+  },
   "wallet.hyphaLinked": {
     title: msg({ message: "Your Hypha account is linked", context: "notice wallet, title" }),
   },

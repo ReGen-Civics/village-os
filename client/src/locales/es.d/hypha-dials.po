@@ -1,0 +1,379 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "Hypha tokens, a token whose day has come while the way there is closed"
+msgid "Started. Balances go as soon as the bridge is live and the module is on for members."
+msgstr "Ya empezó. Los saldos salen en cuanto el puente esté en vivo y el módulo esté abierto a los miembros."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "Hypha tokens, a token whose day to go has been set"
+msgid "Everybody who holds it was told. It works here until {from}, and then balances start going to Hypha."
+msgstr "Ya se avisó a todas las personas que lo tienen. Funciona aquí hasta el {from}, y desde entonces los saldos empiezan a ir a Hypha."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "Hypha tokens, h4"
+msgid "The bridge"
+msgstr "El puente"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "Hypha tokens, what starting does, with no days of notice"
+msgid "Everybody who holds it is told now, and balances start going at once."
+msgstr "Se avisa ahora a todas las personas que lo tienen, y los saldos empiezan a salir de inmediato."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "Hypha tokens, what starting does, with the day it begins"
+msgid "Everybody who holds it is told now, and balances start going on {starts}. You can change your mind until then, and after."
+msgstr "Se avisa ahora a todas las personas que lo tienen, y los saldos empiezan a salir el {starts}. Puede cambiar de idea hasta entonces, y también después."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.bridge_mode, choice live, hint"
+msgid "Members can move the tokens the stewards open."
+msgstr "Los miembros pueden mover los tokens que abran los custodios."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.bridge_mode, choice live, label"
+msgid "Live"
+msgstr "En vivo"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.bridge_mode, choice off, hint"
+msgid "Nobody can move tokens to Hypha."
+msgstr "Nadie puede mover tokens a Hypha."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.bridge_mode, choice off, label"
+msgid "Off"
+msgstr "Apagado"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.bridge_mode, choice shadow, hint"
+msgid "Try the steps. Nothing moves."
+msgstr "Pruebe los pasos. Nada se mueve."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.bridge_mode, choice shadow, label"
+msgid "Shadow"
+msgstr "Ensayo"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.bridge_mode, description"
+msgid "Whether members may move village tokens to their own wallets on Hypha. Off: nobody can. Shadow: stewards link tokens and wallets and read every figure, and no member can move anything. Live: members can move the tokens the stewards open. Each move waits for a steward's list and a vote on Hypha. Tokens already there can come home whatever this says."
+msgstr "Si los miembros pueden mover tokens de la aldea a sus propias billeteras en Hypha. Apagado: nadie puede. Ensayo: los custodios vinculan tokens y billeteras y leen cada cifra, y ningún miembro puede mover nada. En vivo: los miembros pueden mover los tokens que abran los custodios. Cada movimiento espera la lista de un custodio y una votación en Hypha. Los tokens que ya están allá pueden volver a casa, diga lo que diga esto."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.bridge_mode, label"
+msgid "Moving tokens to Hypha"
+msgstr "Mover tokens a Hypha"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.bridge_paused, description"
+msgid "Stops new moves and new lists at once, for every token. A move that is waiting can still be cancelled, a list already on Hypha still finishes, and tokens can still come home."
+msgstr "Detiene de inmediato los movimientos nuevos y las listas nuevas, para todos los tokens. Un movimiento que espera todavía se puede cancelar, una lista que ya está en Hypha termina igual, y los tokens siguen pudiendo volver a casa."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.bridge_paused, label"
+msgid "Pause new moves to Hypha"
+msgstr "Pausar los movimientos nuevos a Hypha"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.delivery, choice automatic, hint"
+msgid "The village's own contract makes them, under a cap."
+msgstr "Los hace el contrato propio de la aldea, con un tope."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.delivery, choice automatic, label"
+msgid "Automatic"
+msgstr "Automático"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.delivery, choice people, hint"
+msgid "Each list is voted on."
+msgstr "Cada lista se vota."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.delivery, choice people, label"
+msgid "People"
+msgstr "Personas"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.delivery, description"
+msgid "People: a steward publishes each list on Hypha and the stewards vote. Automatic: a contract of the village's own makes each move by itself, up to a cap the stewards set on the chain. It cannot be turned to automatic until a token has passed every check under Automatic delivery in the Hypha module. That contract has had no outside review."
+msgstr "Personas: un custodio publica cada lista en Hypha y los custodios votan. Automático: un contrato propio de la aldea hace cada movimiento por sí solo, hasta un tope que los custodios fijan en la cadena. No se puede poner en automático hasta que un token pase todas las verificaciones en Entrega automática, en el módulo de Hypha. Ese contrato no ha tenido una revisión externa."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.delivery, label"
+msgid "Who makes members' moves on Hypha"
+msgstr "Quién hace los movimientos de los miembros en Hypha"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.home_notice_days, description"
+msgid "When a token is set to live on Hypha only, everybody who holds it is told that day. This many days later their balances start going to their own wallets there, and until then it works here as before. 0 tells them and starts at once. A token already on its way keeps the day it was given."
+msgstr "Cuando un token pasa a vivir solo en Hypha, ese mismo día se avisa a todas las personas que lo tienen. Esta cantidad de días después, sus saldos empiezan a ir a sus propias billeteras allá, y hasta entonces funciona aquí como antes. Con 0 se les avisa y empieza de inmediato. Un token que ya va en camino conserva el día que se le dio."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.home_notice_days, label"
+msgid "Notice before a token moves to Hypha"
+msgstr "Aviso antes de que un token pase a Hypha"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.oauth_client_id, description"
+msgid "The name Hypha knows this village by, which Hypha gives you when they register it. It is no secret. Ask for a public client, and give them the return address shown under People on this module's page."
+msgstr "El nombre con el que Hypha conoce a esta aldea, que Hypha le da cuando la registra. No es un secreto. Pida un cliente público y deles la dirección de retorno que aparece en Personas, en la página de este módulo."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.oauth_client_id, label"
+msgid "Connect with Hypha: client id"
+msgstr "Conectar con Hypha: id de cliente"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.oauth_issuer, description"
+msgid "The address of Hypha's own login server, for the Connect with Hypha button on the profile. Hypha's is https://auth.hypha.earth. The button appears once this, the client id and the resource are all set, and this village has its own address (FRONTEND_URL). Blank means no button."
+msgstr "La dirección del servidor de inicio de sesión de Hypha, para el botón Conectar con Hypha del perfil. La de Hypha es https://auth.hypha.earth. El botón aparece cuando esto, el id de cliente y el recurso están puestos, y esta aldea tiene su propia dirección (FRONTEND_URL). En blanco, no hay botón."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.oauth_issuer, label"
+msgid "Connect with Hypha: login server"
+msgstr "Conectar con Hypha: servidor de inicio de sesión"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.oauth_resource, description"
+msgid "What the village asks Hypha to read: the person's own record, once, to learn which wallet is theirs. Hypha's is https://app.hypha.earth/api/v2."
+msgstr "Lo que la aldea le pide leer a Hypha: el registro de la propia persona, una sola vez, para saber qué billetera es la suya. El de Hypha es https://app.hypha.earth/api/v2."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.oauth_resource, label"
+msgid "Connect with Hypha: resource"
+msgstr "Conectar con Hypha: recurso"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.people, choice off, hint"
+msgid "Only a steward links accounts."
+msgstr "Solo un custodio vincula cuentas."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.people, choice off, label"
+msgid "Off"
+msgstr "Apagado"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.people, choice on, hint"
+msgid "Members ask, and a steward confirms."
+msgstr "Los miembros lo piden y un custodio lo confirma."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.people, choice on, label"
+msgid "On"
+msgstr "Encendido"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.people, description"
+msgid "Whether members may link their own Hypha account on their profile, for a steward to confirm. It is on by itself while tokens or decisions live on Hypha, because both need to know whose account is whose. Turning it off unlinks nobody, and a member can always unlink their own."
+msgstr "Si los miembros pueden vincular su propia cuenta de Hypha en su perfil, para que un custodio la confirme. Se enciende por sí solo mientras los tokens o las decisiones viven en Hypha, porque ambos necesitan saber de quién es cada cuenta. Apagarlo no desvincula a nadie, y un miembro siempre puede desvincular la suya."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.people, label"
+msgid "Members link their Hypha accounts"
+msgstr "Los miembros vinculan sus cuentas de Hypha"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.proposals_address, description"
+msgid "The contract the village reads Hypha's proposals from, to check that a proposal is exactly the list a steward made. The default is Hypha's own on Base. Change it only to test on another chain."
+msgstr "El contrato del que la aldea lee las propuestas de Hypha, para verificar que una propuesta sea exactamente la lista que hizo un custodio. El valor inicial es el de Hypha en Base. Cámbielo solo para hacer pruebas en otra cadena."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.proposals_address, label"
+msgid "Hypha's proposals contract"
+msgstr "El contrato de propuestas de Hypha"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.seal, choice off, hint"
+msgid "Nothing is sealed."
+msgstr "Nada se sella."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.seal, choice off, label"
+msgid "Off"
+msgstr "Apagado"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.seal, choice on, hint"
+msgid "Each closed moon is sealed within the hour."
+msgstr "Cada luna cerrada se sella en menos de una hora."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.seal, choice on, label"
+msgid "On"
+msgstr "Encendido"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.seal, description"
+msgid "Whether each moon a person has closed is written down once more and closed with one short code, which a steward puts in an agreement on Hypha. Anybody with the file can then check that no row was changed, added or taken out since. Members are written as codes. It moves nothing and closes no moon. Moons closed before it was on are sealed too, oldest first."
+msgstr "Si cada luna que una persona cerró se escribe una vez más y se cierra con un código corto, que un custodio pone en un acuerdo en Hypha. Cualquiera que tenga el archivo puede verificar entonces que ninguna fila se cambió, se agregó ni se quitó desde ese día. Los miembros se escriben como códigos. No mueve nada y no cierra ninguna luna. Las lunas cerradas antes de encenderlo también se sellan, de la más antigua a la más nueva."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.seal, label"
+msgid "Seal the books at each moon close"
+msgstr "Sellar los libros al cierre de cada luna"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.signal_decisions, description"
+msgid "Posts when the village passes a decision about how it works, once nobody can veto it any more. Decisions about a person or a payment are never posted."
+msgstr "Publica cuando la aldea aprueba una decisión sobre cómo funciona, una vez que nadie puede vetarla. Las decisiones sobre una persona o un pago nunca se publican."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.signal_decisions, label"
+msgid "Signal: a decision passed"
+msgstr "Señal: se aprobó una decisión"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.signal_moons, description"
+msgid "Posts when somebody closes a moon. It says that and no figure."
+msgstr "Publica cuando alguien cierra una luna. Dice eso y ninguna cifra."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.signal_moons, label"
+msgid "Signal: a moon closed"
+msgstr "Señal: se cerró una luna"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.signal_quests, description"
+msgid "Posts when a quest opens. Its title is left out if it holds a name or a figure."
+msgstr "Publica cuando se abre una misión. Su título se omite si contiene un nombre o una cifra."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.signal_quests, label"
+msgid "Signal: a quest opened"
+msgstr "Señal: se abrió una misión"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.signal_seasons, description"
+msgid "Posts when a new season begins."
+msgstr "Publica cuando empieza una temporada nueva."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.signal_seasons, label"
+msgid "Signal: a season opened"
+msgstr "Señal: se abrió una temporada"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.signals, choice off, hint"
+msgid "Nothing is posted."
+msgstr "Nada se publica."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.signals, choice off, label"
+msgid "Off"
+msgstr "Apagado"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.signals, choice on, hint"
+msgid "What you pick below is posted."
+msgstr "Se publica lo que elija abajo."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.signals, choice on, label"
+msgid "On"
+msgstr "Encendido"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.signals, description"
+msgid "Whether the village posts short notes on its space's Signals board on Hypha, which anybody may be able to read. It needs the space's own key from Hypha, kept under Integrations. A note never holds a member's name or an amount. Nothing that happened before it was switched on is sent."
+msgstr "Si la aldea publica notas breves en el tablero de Señales de su espacio en Hypha, que tal vez cualquiera pueda leer. Necesita la clave propia del espacio, que da Hypha y se guarda en Integraciones. Una nota nunca lleva el nombre de un miembro ni un monto. Nada de lo que ocurrió antes de encenderlo se envía."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.signals, label"
+msgid "Tell Hypha what happens here"
+msgstr "Contarle a Hypha lo que pasa aquí"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.space_factory_address, description"
+msgid "The contract the village asks for a space's own treasury address, where tokens come home to. The default is Hypha's own on Base. Change it only to test on another chain."
+msgstr "El contrato al que la aldea le pregunta la dirección de la tesorería de un espacio, adonde vuelven los tokens. El valor inicial es el de Hypha en Base. Cámbielo solo para hacer pruebas en otra cadena."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.space_factory_address, label"
+msgid "Hypha's spaces contract"
+msgstr "El contrato de espacios de Hypha"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.tokens_home, choice both, hint"
+msgid "Here, and on Hypha for whoever moves some."
+msgstr "Aquí, y en Hypha para quien mueva algunos."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.tokens_home, choice both, label"
+msgid "Both"
+msgstr "Ambos"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.tokens_home, choice hypha, hint"
+msgid "Given here, held and used on Hypha."
+msgstr "Se entrega aquí, se guarda y se usa en Hypha."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.tokens_home, choice hypha, label"
+msgid "Hypha only"
+msgstr "Solo Hypha"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.tokens_home, choice village, hint"
+msgid "It stays here."
+msgstr "Se queda aquí."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.tokens_home, choice village, label"
+msgid "The village"
+msgstr "La aldea"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.tokens_home, description"
+msgid "The choice a new credit token starts with while the Hypha module is on: made here and on Hypha, until you say otherwise. Whoever makes the token can choose another. Nothing crosses before the bridge is live. Village: it stays here. Both: it works here, and members may move some to Hypha. Hypha: what members are given is sent on to their own wallets there, and they use it there. A token that already exists keeps the home it has; each one's home is set on the Hypha Bridge module's page."
+msgstr "La opción con la que empieza un token de crédito nuevo mientras el módulo de Hypha está encendido: se crea aquí y en Hypha, hasta que usted diga otra cosa. Quien crea el token puede elegir otra. Nada cruza antes de que el puente esté en vivo. La aldea: se queda aquí. Ambos: funciona aquí, y los miembros pueden mover algunos a Hypha. Hypha: lo que reciben los miembros se envía a sus propias billeteras allá, y allá lo usan. Un token que ya existe conserva el hogar que tiene; el de cada uno se fija en la página del módulo Puente de Hypha."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "game variable hypha.tokens_home, label"
+msgid "Where a new token lives"
+msgstr "Dónde vive un token nuevo"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "notice wallet, body"
+msgid "Until then it works here as always. From that day what you hold goes to your own wallet on Hypha, where balances are public. Open your profile to link your account"
+msgstr "Hasta entonces funciona aquí como siempre. Desde ese día, lo que tenga va a su propia billetera en Hypha, donde los saldos son públicos. Abra su perfil para vincular su cuenta"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "notice wallet, body"
+msgid "What you hold here goes to your own wallet there, where balances are public. Open your profile to link your account"
+msgstr "Lo que tenga aquí va a su propia billetera allá, donde los saldos son públicos. Abra su perfil para vincular su cuenta"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "notice wallet, title"
+msgid "{name} goes to Hypha on {startsAt}"
+msgstr "{name} pasa a Hypha el {startsAt}"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "notice wallet, title"
+msgid "{name} lives on Hypha now"
+msgstr "{name} ahora vive en Hypha"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "server message: governance"
+msgid "This village decides its rules on Hypha, so take this there. Only a proposal to decide here again, with no other change in it, is voted here"
+msgstr "Esta aldea decide sus reglas en Hypha, así que lleve esto allá. Aquí solo se vota una propuesta para volver a decidir aquí, sin ningún otro cambio en ella"
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "server message: wallet"
+msgid "Nobody claims that token. Move it to Hypha on your Wallet page, under Move tokens to Hypha and back."
+msgstr "Nadie reclama ese token. Muévalo a Hypha en su página Billetera, en Llevar tokens a Hypha y traerlos de vuelta."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "the bell: several notices of one kind batched into a line, kind token_home"
+msgid "{n} tokens you hold go to your own wallet on Hypha."
+msgstr "{n} tokens que usted tiene van a su propia billetera en Hypha."
+
+# needs-native-review: the Hypha dials and the notice before a token moves, 2 Jan 2027
+msgctxt "the bell: why a notice of this kind matters, kind token_home"
+msgid "A token you hold goes to your own wallet on Hypha, and balances there are public."
+msgstr "Un token que usted tiene va a su propia billetera en Hypha, y allá los saldos son públicos."

@@ -8,7 +8,7 @@
  *
  * IT CLOSES A DOOR ONLY WHILE THE OTHER ONE IS OPEN. The refusal holds while the
  * module is on for members, the bridge is live, and the token is linked and
- * started. With any of those off the token works here as it always did, because
+ * started, which is some days after everybody who holds it was told (0485). With any of those off the token works here as it always did, because
  * a member must never hold something they can use in neither place. A pause is
  * short, and a stopped token is being looked at, so neither opens it here again.
  *
@@ -20,7 +20,7 @@ import type { Pool } from "mysql2/promise";
 import { isTokenHome, type TokenHome } from "../../../shared/hyphaHomes";
 import { homeRows, type HomeRow } from "../../repos/hyphaHomes";
 import { refusalWords, type RefusalWords } from "../refuse";
-import { stringVar } from "../variables";
+import { boolVar, stringVar } from "../variables";
 
 const homes = new Map<string, HomeRow>();
 let servesMembers: () => boolean = () => false;
@@ -45,8 +45,21 @@ export function homeForNewTokens(): TokenHome {
 /** Members of this village can reach Hypha through the bridge right now. */
 export const bridgeServes = (): boolean => servesMembers() && stringVar("hypha.bridge_mode") === "live";
 
-/** Started, for a row just read under a lock. */
-export const isOnlyThere = (r: HomeRow | null | undefined): boolean => !!r && r.home === "hypha" && r.canMove && r.state !== "pending" && bridgeServes();
+/** Chosen, on Hypha, and with a day set for its balances to start going. */
+export const isSetToGo = <R extends HomeRow>(r: R | null | undefined): r is R & { startsAt: Date } => !!r && r.home === "hypha" && r.canMove && r.state !== "pending" && !!r.startsAt;
+
+/** Started, for a row just read under a lock. Its day came, and its holders were told before it. */
+export const isOnlyThere = (r: HomeRow | null | undefined): boolean => isSetToGo(r) && r.startsAt.getTime() <= Date.now() && bridgeServes();
+
+/** On Hypha only, or in both places with the way there open or closed. */
+export type PlaceOnHypha = "only" | "open" | "closed";
+
+/** What a member's wallet says of a token that is on Hypha too. Null for one that is in the village and nowhere else. */
+export function placeOnHypha(r: HomeRow | null | undefined): PlaceOnHypha | null {
+  if (!r || r.state === "pending" || r.home === "village") return null;
+  if (isOnlyThere(r)) return "only";
+  return r.state === "linked" && r.canMove && bridgeServes() && !boolVar("hypha.bridge_paused") ? "open" : "closed";
+}
 
 export const livesOnlyOnHypha = (slug: string): boolean => isOnlyThere(homes.get(slug));
 

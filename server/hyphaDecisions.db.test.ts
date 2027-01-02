@@ -19,7 +19,7 @@ import type { AddressInfo } from "node:net";
 import express from "express";
 import mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { MODULES_BY_ID } from "../shared/modules";
+import { MODULES_BY_ID, type ModuleLifecycle } from "../shared/modules";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb } from "./db/testDb";
 import { applyDueGovernance, landingRow, recordVeto, routeOutcome, type LandingDeps, type SubjectCloser } from "./lib/applyDue";
 import { ballotById, castVote, closeBallot, openBallot } from "./lib/ballots";
@@ -28,9 +28,10 @@ import { ACCEPT_AGREEMENT_SELECTOR, BASE_AGREEMENTS_ADDRESS } from "./lib/hypha/
 import type { HyphaDecisions } from "./lib/hypha/decisions";
 import { landHyphaOutcome, type HyphaOutcome, type OutcomeLandingDeps } from "./lib/hypha/outcomeLanding";
 import { proposalById } from "./lib/mechanics";
-import { loadModuleSettings } from "./lib/modules";
+import { loadModuleSettings, setModuleLifecycle } from "./lib/modules";
 import { setVariable } from "./lib/variables";
 import { countUnfinishedBefore } from "./repos/ballotLandings";
+import { insertSeal, sealById } from "./repos/hyphaBooks";
 import * as repo from "./repos/hyphaDecisions";
 import { register } from "./routes/hyphaDecisions";
 
@@ -163,9 +164,17 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
     expect((await post("ben", recordId, "match", { proposalId: p.id, matches: true })).status).toBe(200);
   };
 
-  const moduleAt = async (lifecycle: string) => {
-    await sql("INSERT INTO module_settings (module_id, lifecycle) VALUES ('hypha', ?) ON DUPLICATE KEY UPDATE lifecycle = VALUES(lifecycle)", [lifecycle]);
+  const moduleAt = async (lifecycle: ModuleLifecycle) => {
     await loadModuleSettings(pool);
+    // A change that waits holds the module on. Some of these cases need it off all the same, as a village whose row was changed before this build.
+    const hypha = MODULES_BY_ID.hypha!;
+    const holds = hypha.openStateCheck;
+    hypha.openStateCheck = undefined;
+    try {
+      expect(await setModuleLifecycle("hypha", lifecycle, null, { sharedPasswordPosture: () => false })).toMatchObject({ ok: true });
+    } finally {
+      hypha.openStateCheck = holds;
+    }
   };
 
   beforeAll(async () => {
@@ -563,6 +572,35 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
     await applyDueGovernance(landing(), later(4));
     expect(applied).toEqual([]);
     expect(await engine.settle()).toMatchObject({ passed: 1 });
+  });
+
+  // ── The sealed books ──────────────────────────────────────────────────────
+
+  it("gives each sealed moon a record of its own while decisions live in both places, and a seal Hypha passed says where it stands", async () => {
+    const seal = (k: number) => ({ id: `seal-dec-${k}`, moon: `lunar-${k}`, until: `2026-12-0${k}T00:00:00.000Z`, seal: String(k).repeat(64) });
+    const rows = async () => (await repo.openRecords(pool)).filter((r) => r.kind === "note");
+    await setVariable(pool, "hypha.decisions_home", "village");
+    await engine.sealed(seal(1));
+    await setVariable(pool, "hypha.decisions_home", "both");
+    await moduleAt("off");
+    await engine.sealed(seal(1));
+    expect(await rows(), "nothing for a village that did not choose it").toEqual([]);
+
+    await moduleAt("members");
+    await insertSeal(pool as never, { ...seal(1), until: Date.parse(seal(1).until), rows: 0, header: "h", previous: "p" });
+    for (const s of [seal(1), seal(1), seal(2)]) await engine.sealed(s);
+    const made = await rows();
+    expect(made.map((r) => [r.ref, r.state, r.waits])).toEqual([["seal:seal-dec-1", "prepared", false], ["seal:seal-dec-2", "prepared", false]]);
+    expect(made[0].title).toMatch(/^Sealed books: lunar-1 V[0-9A-Z]{7}$/);
+    expect(made[0].body).toContain(`Village books, lunar-1. Seal: ${"1".repeat(64)}`);
+    expect(made[0].body).toContain("Our Village sealed its books up to 2026-12-01");
+
+    const p = chain.agree();
+    await onHypha(made[0].id, p);
+    p.executed = true;
+    expect(await engine.settle()).toMatchObject({ passed: 1 });
+    expect((await recordOf(made[0].id)).state).toBe("confirmed");
+    expect((await sealById(pool, "seal-dec-1"))?.publishedRef).toBe(p.id);
   });
 
   // ── 5. The vote held on Hypha ─────────────────────────────────────────────

@@ -50,6 +50,17 @@ const FOUND: Record<WatchCode, MessageDescriptor> = {
 
 const password = () => authToken() ?? "";
 
+/** One stretch of this long page. Open where there is room for it, and folded to its heading on a phone. */
+function Fold({ name, children }: { name: string; children: ReactNode }) {
+  const [wide] = useState(() => typeof window.matchMedia !== "function" || window.matchMedia("(min-width: 640px)").matches);
+  return (
+    <details open={wide}>
+      <summary className="flex min-h-11 cursor-pointer items-center py-2"><h4 className="inline font-semibold text-foreground">{name}</h4></summary>
+      {children}
+    </details>
+  );
+}
+
 export default function TokensPart() {
   const { t, i18n } = useLingui();
   const [view, setView] = useState<HomesView | null>(null);
@@ -100,17 +111,18 @@ export default function TokensPart() {
         ))}
       </fieldset>
 
-      <div>
-        <h4 className="font-semibold text-foreground"><Trans context="Hypha tokens, h4">Where each token lives</Trans></h4>
+      <Fold name={t({ message: "Where each token lives", context: "Hypha tokens, h4" })}>
         {view.tokens.length === 0 && <p className={`${HINT} mt-1`}><Trans context="Hypha tokens, when there are none">No credit token here yet. Make one under Tokens.</Trans></p>}
         <ul className="mt-3 space-y-3">
           {view.tokens.map((row) => <Token key={row.slug} row={row} press={press} busy={busy} />)}
         </ul>
-      </div>
+      </Fold>
 
       {view.watch.length > 0 && <Watch rows={view.watch} tokens={view.tokens} press={press} busy={busy} />}
       {/* Drawn again after a change, because its own switches follow where a token lives. */}
-      <HyphaBridgePanel key={view.tokens.map((x) => `${x.slug}:${x.home}:${x.onlyThere}`).join()} password={password()} />
+      <Fold name={t({ message: "The bridge", context: "Hypha tokens, h4" })}>
+        <HyphaBridgePanel key={view.tokens.map((x) => `${x.slug}:${x.home}:${x.onlyThere}`).join()} password={password()} />
+      </Fold>
     </div>
   );
 }
@@ -128,6 +140,8 @@ function Token({ row, press, busy }: { row: TokenHomeRow; press: Press; busy: st
   const keeping = row.kept.people;
   const started = row.onlyThere;
   const ready = row.state === "linked" || row.state === "quarantined";
+  /** Somebody started it, and its day has not come. */
+  const from = row.startsAt && Date.parse(row.startsAt) > Date.now() ? dayOf(row.startsAt) : null;
 
   const look = async (to: TokenHome) => {
     setTrouble("");
@@ -144,7 +158,11 @@ function Token({ row, press, busy }: { row: TokenHomeRow; press: Press; busy: st
       </div>
       {row.home === "hypha" && !started && (
         <p className={`${HINT} mt-1`}>
-          {ready
+          {from
+            ? t({ message: `Everybody who holds it was told. It works here until ${from}, and then balances start going to Hypha.`, context: "Hypha tokens, a token whose day to go has been set" })
+            : row.startsAt
+            ? t({ message: "Started. Balances go as soon as the bridge is live and the module is on for members.", context: "Hypha tokens, a token whose day has come while the way there is closed" })
+            : ready
             ? t({ message: "Chosen, and not running: it works here until the bridge is live and you start it.", context: "Hypha tokens, a token that should live on Hypha and does not yet" })
             : t({ message: "It works here until it is made on Hypha and linked below. Then you start it.", context: "Hypha tokens, a token that should live on Hypha and does not yet" })}
         </p>
@@ -167,7 +185,7 @@ function Token({ row, press, busy }: { row: TokenHomeRow; press: Press; busy: st
         </ul>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
-        {TOKEN_HOMES.filter((h) => h !== row.home || (h === "hypha" && ready && !started)).map((h) => (
+        {TOKEN_HOMES.filter((h) => h !== row.home || (h === "hypha" && ready && !row.startsAt)).map((h) => (
           <button key={h} type="button" onClick={() => void look(h)} className={BTN_SECONDARY} aria-label={`${name}: ${i18n._(HOME[h])}`}>
             {h === row.home ? t({ message: "Start it", context: "Hypha tokens, button that starts a token living on Hypha" }) : i18n._(HOME[h])}
           </button>
@@ -179,6 +197,7 @@ function Token({ row, press, busy }: { row: TokenHomeRow; press: Press; busy: st
   );
 }
 
+const dayOf = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long" });
 const LINE = "flex justify-between gap-4";
 
 function Held({ held, decimals, children }: { held: HeldBy; decimals: number; children: ReactNode }) {
@@ -196,6 +215,8 @@ function Choice({ p, press, busy, onClose }: { p: HomePreview; press: Press; bus
   const field = `hypha-home-${p.slug}`;
   const named = !p.starts || typed.trim().toLowerCase() === name.trim().toLowerCase();
   const prices = p.prices.join(", ");
+  const days = p.noticeDays;
+  const starts = dayOf(new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString());
   return (
     <form className="mt-4 space-y-3 border-t border-border pt-4" onSubmit={async (e) => {
       e.preventDefault();
@@ -220,6 +241,11 @@ function Choice({ p, press, busy, onClose }: { p: HomePreview; press: Press; bus
       {p.refused && <p role="alert" className="text-sm text-destructive">{p.refused}</p>}
       {p.starts && !p.refused && (
         <div>
+          <p className="mb-3 text-sm text-foreground">
+            {days > 0
+              ? t({ message: `Everybody who holds it is told now, and balances start going on ${starts}. You can change your mind until then, and after.`, context: "Hypha tokens, what starting does, with the day it begins" })
+              : t({ message: "Everybody who holds it is told now, and balances start going at once.", context: "Hypha tokens, what starting does, with no days of notice" })}
+          </p>
           <label htmlFor={field} className={LABEL}>{t({ message: `Type ${name} to start`, context: "Hypha tokens, label of the box that confirms" })}</label>
           {/* textbox-ok: the token's own name, typed to confirm */}
           <input id={field} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" className={`${FIELD} mt-1 max-w-60`} />
@@ -241,8 +267,7 @@ function Watch({ rows, tokens, press, busy }: { rows: WatchRow[]; tokens: TokenH
     return subject.startsWith("token:") ? tokens.find((x) => x.slug === ref)?.name ?? ref : t({ message: `Space ${ref}`, context: "Hypha watch, a space by its number" });
   };
   return (
-    <div>
-      <h4 className="font-semibold text-foreground"><Trans context="Hypha watch, h4">What we watch on Hypha</Trans></h4>
+    <Fold name={t({ message: "What we watch on Hypha", context: "Hypha watch, h4" })}>
       <p className={`${HINT} mt-1`}><Trans context="Hypha watch, what it is for">Read once a day. A token whose contract changes stops by itself, both ways.</Trans></p>
       <ul className="mt-3 space-y-2 text-sm text-foreground">
         {rows.map((w) => (
@@ -258,6 +283,6 @@ function Watch({ rows, tokens, press, busy }: { rows: WatchRow[]; tokens: TokenH
         onClick={() => void press("watch", () => sendJson(`${API_BASE}/admin/hypha/watch/run`, password(), {}, "POST"), t({ message: "Looked at Hypha", context: "Hypha watch, toast" }))}>
         <Trans context="Hypha watch, button">Look now</Trans>
       </button>
-    </div>
+    </Fold>
   );
 }

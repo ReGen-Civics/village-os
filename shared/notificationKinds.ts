@@ -480,6 +480,11 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
     group: "economy",
     celebrate: false,
   },
+  /** A token somebody holds goes to live on Hypha (0485), told before any of it moves, because balances there are public. */
+  token_home: {
+    group: "economy",
+    celebrate: false,
+  },
   /**
    * The two ends of a redemption (`server/routes/redemption.ts`). A member
    * asked for tokens to become something off the platform, and a steward has

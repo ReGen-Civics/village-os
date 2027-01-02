@@ -5,7 +5,7 @@
  *   POST /api/hypha/bridge/tokens/:slug/send-on                a member stops keeping theirs here
  *   GET  /api/admin/hypha/homes                                every token's home, and what the last look found
  *   GET  /api/admin/hypha/homes/:slug/preview?to=              what choosing a home would do, people and amounts
- *   POST /api/admin/hypha/homes/:slug                          choose it
+ *   POST /api/admin/hypha/homes/:slug                          choose it, and tell whoever holds the token
  *   POST /api/admin/hypha/homes/:slug/send-on                  send one member's on, for them
  *   POST /api/admin/hypha/watch/run                            look at Hypha now
  *   job  hypha-watch                                           looks once a day while anything is linked
@@ -19,7 +19,7 @@ import { recordEvent } from "../lib/events";
 import { createBridgeChain } from "../lib/hypha/bridgeChain";
 import type { BridgeChain } from "../lib/hypha/bridgePort";
 import type { BridgeCtx } from "../lib/hypha/bridge";
-import { homesView, previewHome, sendOn, setHome } from "../lib/hypha/homeMoves";
+import { homeTeller, homesView, previewHome, sendOn, setHome, tellHolders } from "../lib/hypha/homeMoves";
 import { hyphaServesMembersWhen } from "../lib/hypha/homes";
 import { lookAtHypha, type WatchReport } from "../lib/hypha/watch";
 import { createWatchChain, type WatchChain } from "../lib/hypha/watchChain";
@@ -29,7 +29,7 @@ import { refuseWith } from "../lib/refuse";
 import { registerJob } from "../lib/scheduler";
 import { stringVar } from "../lib/variables";
 
-type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "isAdmin" | "mayStillSee" | "members" | "notifyAdmins"> & {
+type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "isAdmin" | "mayStillSee" | "members" | "notify" | "notifyAdmins"> & {
   /** A test hands in chains of its own. The server reads Base. */
   chain?: BridgeChain;
   watchChain?: WatchChain;
@@ -38,7 +38,7 @@ type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "isAdmi
 const DAY = 24 * 60 * 60 * 1000;
 
 export function register(app: Express, deps: Deps): void {
-  const { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notifyAdmins } = deps;
+  const { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins } = deps;
   const chain = deps.chain ?? createBridgeChain(() => ({ proposals: stringVar("hypha.proposals_address"), spaceFactory: stringVar("hypha.space_factory_address") }));
   const watchChain = deps.watchChain ?? createWatchChain(() => ({ spaceFactory: stringVar("hypha.space_factory_address") }));
   const slugOf = (raw: unknown) => String(raw ?? "").trim().toLowerCase();
@@ -93,7 +93,9 @@ export function register(app: Express, deps: Deps): void {
     const out = await setHome(ctx(), { slug, home: req.body?.home, confirm: req.body?.confirm });
     if (!out.ok) return refuseWith(res, out.status, out);
     await note(who, `home:${out.home}${out.started ? ":started" : ""}`, slug);
-    res.json({ success: true, home: out.home, started: out.started });
+    // Whoever this misses is told by the bridge's job, which sends nobody's balance on untold.
+    const told = await tellHolders({ pool: getPool(), tell: homeTeller(notify) }, slug);
+    res.json({ success: true, home: out.home, started: out.started, startsAt: out.startsAt?.toISOString() ?? null, told });
   });
 
   app.post("/api/admin/hypha/homes/:slug/send-on", async (req, res) => {

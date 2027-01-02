@@ -7,7 +7,8 @@
  *   3. The job sends on what is free, once, for whoever has a wallet.
  *   4. What came home, or was taken back, stays: nothing circles.
  *   5. Every other choice can be made again at any time, and moves nothing.
- *   6. The daily look stops a token once for each change, and silence is not a change.
+ *   6. Everybody who holds it is told before any of it goes, some days ahead, and nothing goes untold (0485).
+ *   7. The daily look stops a token once for each change, and silence is not a change.
  *
  * Every case ends on `checkLedgerInvariants`.
  */
@@ -24,15 +25,17 @@ import { allowMoves, cancelMove, forgetHyphaBridgeFor, linkToken, linkWallet, ma
 import type { BridgeChain, ChainTransfer, ProposalFacts } from "./lib/hypha/bridgePort";
 import { assignUnclaimed, releaseToken, verifyToken } from "./lib/hypha/bridgeVerify";
 import { adminBridge, exportHyphaBridge, myBridge } from "./lib/hypha/bridgeViews";
-import { homesView, previewHome, sendOn, sendOnWhatLivesThere, setHome } from "./lib/hypha/homeMoves";
+import { homeTeller, homesView, previewHome, sendOn, sendOnWhatLivesThere, setHome, tellHolders, type TellingCtx } from "./lib/hypha/homeMoves";
 import { hyphaServesMembersWhen, livesOnlyOnHypha, loadTokenHomes } from "./lib/hypha/homes";
 import type { SpaceFacts, SpaceSubscription } from "./lib/hypha/spaceChain";
 import { acceptWhatWasSeen, fresh, lookAtHypha, spaceFindings, tokenFindings, type WatchCtx } from "./lib/hypha/watch";
 import type { TokenWatchFacts, WatchChain } from "./lib/hypha/watchChain";
 import { MINT_FAUCET, balanceOf, checkLedgerInvariants, loadTokenRegistry, memberAccount, postTransfer, registerToken } from "./lib/ledger";
+import { insertNotification, type NotifyDeps } from "./lib/notify";
 import { ventureRedeemableToken } from "./lib/orgRedemptions";
 import { isPriceableToken, priceRefusal, providerPayRefusal, sendRefusal, sendableTokens, spendSurfacesFor } from "./lib/spending";
 import { setVariable } from "./lib/variables";
+import { deadlineInVillage } from "./lib/villageReaders";
 import * as repo from "./repos/hyphaBridge";
 import * as homesRepo from "./repos/hyphaHomes";
 import { insertUnitLock } from "./repos/unitLocks";
@@ -135,6 +138,9 @@ describe("what the daily look finds", () => {
   });
 });
 
+const NO_MAIL: Omit<NotifyDeps, "pool"> = {
+  memberById: async () => null, isPresent: () => true, origin: () => "", projectName: () => "Our Village", sendEmail: async () => { throw new Error("no mail in this file"); },
+};
 const configured = testDbConfigured();
 // eslint-disable-next-line no-console
 if (!configured) console.warn("[hyphaHomes.db.test] TEST_DATABASE_URL not set. Where a token lives is UNCHECKED here.");
@@ -144,6 +150,13 @@ describe.skipIf(!configured)("where a token lives", () => {
   let pool: mysql.Pool;
   let n = 0;
   let served = true;
+  /** The village's own notices, kept in the scratch schema, with no mail. `deaf` is a run that could not write one. */
+  let deaf = false;
+  const telling = (): TellingCtx => ({ pool, tell: homeTeller(async (x) => (deaf ? undefined : insertNotification({ pool, ...NO_MAIL }, x))) });
+  const noticesOf = async (userId: string) => {
+    const [rows] = await pool.query<any[]>("SELECT title, body, link FROM notifications WHERE user_id = ? AND type = 'token_home' ORDER BY created_at, id", [userId]); // module-review-ok: fixture SQL against the S5 scratch schema
+    return rows as Array<{ title: string; body: string; link: string }>;
+  };
 
   async function world(people: string[], opts: { link?: boolean; wallets?: string[] } = {}) {
     const k = ++n;
@@ -176,7 +189,7 @@ describe.skipIf(!configured)("where a token lives", () => {
       home: () => homesRepo.homeRow(pool, slug),
       start: async () => expect(await setHome(ctx, { slug, home: "hypha", confirm: name })).toMatchObject({ ok: true, started: true }),
       /** What the job does. */
-      job: async () => { await verifyToken(ctx, slug); return sendOnWhatLivesThere({ pool }); },
+      job: async () => { await verifyToken(ctx, slug); return sendOnWhatLivesThere(telling()); },
       /** What is waiting is listed, voted through on Hypha, and seen. */
       arrive: async (p: string) => {
         const [m] = await w.moves(p);
@@ -200,12 +213,15 @@ describe.skipIf(!configured)("where a token lives", () => {
     await db?.drop();
   });
 
-  beforeAll(async () => { await setVariable(pool, "hypha.bridge_mode", "live"); });
+  // Every case but the ones about the notice starts a token on the day it is chosen.
+  beforeAll(async () => { await setVariable(pool, "hypha.bridge_mode", "live"); await setVariable(pool, "hypha.home_notice_days", "0"); });
   afterEach(async () => {
     served = true;
     hyphaServesMembersWhen(() => served);
     await setVariable(pool, "hypha.bridge_mode", "live");
     await setVariable(pool, "hypha.bridge_paused", "false");
+    await setVariable(pool, "hypha.home_notice_days", "0");
+    deaf = false;
     // Each case's token is out of the way of the next one's run of the job.
     await pool.query("UPDATE hypha_links SET home = 'both', state = 'pending', contract_address = NULL"); // module-review-ok: fixture SQL against the S5 scratch schema
     await loadTokenHomes(pool);
@@ -277,6 +293,77 @@ describe.skipIf(!configured)("where a token lives", () => {
     expect(await w.job()).toBe(1);
   });
 
+  // ── Told first ─────────────────────────────────────────────────────────────
+
+  /** As if the day had come. */
+  const dayComes = (slug: string) => pool.query("UPDATE hypha_links SET home_starts_at = DATE_SUB(NOW(), INTERVAL 1 MINUTE) WHERE token_slug = ?", [slug]); // module-review-ok: fixture SQL against the S5 scratch schema
+
+  it("tells everybody who holds it first, and sends nothing before the day they were given", async () => {
+    await setVariable(pool, "hypha.home_notice_days", "3");
+    const w = await world(["ana", "ben", "cleo"], { wallets: ["ana", "cleo"] });
+    expect(await previewHome(w.ctx, w.slug, "hypha")).toMatchObject({ preview: { noticeDays: 3, starts: true } });
+    const out = await setHome(w.ctx, { slug: w.slug, home: "hypha", confirm: w.name });
+    if (!out.ok || !out.startsAt) throw new Error("it did not start");
+    expect(Math.round((out.startsAt.getTime() - Date.now()) / 3_600_000)).toBe(72);
+    expect(await tellHolders(telling(), w.slug)).toBe(3);
+    expect(await tellHolders(telling(), w.slug), "nobody is told twice").toBe(0);
+    for (const p of ["ana", "ben", "cleo"]) {
+      const [notice, ...more] = await noticesOf(w.ids[p]);
+      expect(more).toEqual([]);
+      expect(notice).toMatchObject({ title: `${w.name} goes to Hypha on ${deadlineInVillage(out.startsAt)}`, body: expect.stringContaining("balances are public"), link: "/profile#hypha" });
+    }
+
+    expect(await w.job()).toBe(0);
+    expect([await w.here("ana"), await w.out()]).toEqual([10_000, 0]);
+    expect([sendRefusal(w.slug), priceRefusal(w.slug), livesOnlyOnHypha(w.slug)], "it works here until then").toEqual([null, null, false]);
+    expect((await homesView({ pool }, async () => null)).tokens.find((t) => t.slug === w.slug)).toMatchObject({ home: "hypha", onlyThere: false, startsAt: out.startsAt.toISOString() });
+
+    // Pressing it again does not bring the day nearer, and neither does a shorter notice.
+    await setVariable(pool, "hypha.home_notice_days", "0");
+    expect(await setHome(w.ctx, { slug: w.slug, home: "hypha", confirm: w.name })).toMatchObject({ ok: true, startsAt: out.startsAt });
+    expect(await w.job()).toBe(0);
+
+    await dayComes(w.slug);
+    expect(await w.job()).toBe(2);
+    expect(sendRefusal(w.slug)).not.toBeNull();
+  });
+
+  it("gives a new day when somebody changes their mind and back", async () => {
+    await setVariable(pool, "hypha.home_notice_days", "3");
+    const w = await world(["ana"]);
+    await w.start();
+    await dayComes(w.slug);
+    expect(await setHome(w.ctx, { slug: w.slug, home: "both", confirm: "" })).toMatchObject({ ok: true, startsAt: null });
+    expect(await w.job()).toBe(0);
+    expect(await setHome(w.ctx, { slug: w.slug, home: "hypha", confirm: "" }), "the name again").toMatchObject({ ok: false, code: "hypha.typeTokenName" });
+    await w.start();
+    expect(await w.job(), "three days more").toBe(0);
+    expect(await noticesOf(w.ids.ana)).toHaveLength(1);
+  });
+
+  it("holds back a balance whose owner could not be told, and tells whoever came to hold it since", async () => {
+    await setVariable(pool, "hypha.home_notice_days", "3");
+    const w = await world(["ana", "ben"]);
+    await w.start();
+    await dayComes(w.slug);
+    deaf = true;
+    expect(await w.job()).toBe(0);
+    expect([await w.here("ana"), await w.out()]).toEqual([10_000, 0]);
+    deaf = false;
+    expect(await w.job()).toBe(2);
+    expect(await noticesOf(w.ids.ben)).toMatchObject([{ title: `${w.name} lives on Hypha now` }]);
+  });
+
+  it("starts nothing for a row written before there were notices", async () => {
+    const w = await world(["ana"]);
+    await pool.query("UPDATE hypha_links SET home = 'hypha', can_move = 1 WHERE token_slug = ?", [w.slug]); // module-review-ok: fixture SQL against the S5 scratch schema
+    expect(await w.job()).toBe(0);
+    expect(sendRefusal(w.slug)).toBeNull();
+    expect(await setHome(w.ctx, { slug: w.slug, home: "hypha", confirm: "" })).toMatchObject({ ok: false, code: "hypha.typeTokenName" });
+    await w.start();
+    expect(await w.job()).toBe(1);
+  });
+
   // ── The doors ──────────────────────────────────────────────────────────────
 
   it("closes every door that takes a member's tokens, and says where to go", async () => {
@@ -322,7 +409,7 @@ describe.skipIf(!configured)("where a token lives", () => {
     const w = await world(["ana", "ben", "cleo"], { wallets: ["ana", "cleo"] });
     await insertUnitLock(pool as any, { id: `l-${w.slug}`, lockRef: `l-${w.slug}`, accountId: memberAccount(w.ids.cleo), tokenType: w.slug, units: 4_000, reason: "a promise", lockedBy: "s", lockedAt: new Date() });
     await w.start();
-    const runs = await Promise.all([w.job(), sendOnWhatLivesThere({ pool }), sendOnWhatLivesThere({ pool })]);
+    const runs = await Promise.all([w.job(), sendOnWhatLivesThere(telling()), sendOnWhatLivesThere(telling())]);
     expect(runs.reduce((a, b) => a + b, 0)).toBe(2);
     expect([await w.here("ana"), await w.here("ben"), await w.here("cleo"), await w.out()]).toEqual([0, 10_000, 4_000, 16_000]);
     expect(await w.moves("ana")).toMatchObject([{ state: "held", units: 10_000, address: w.at.ana, sourceKey: `auto:${w.slug}:${w.ids.ana}:1` }]);
@@ -520,7 +607,7 @@ describe.skipIf(!configured)("where a token lives", () => {
     app.use(express.json());
     const members = usersRepo(pool as any);
     const deps: any = {
-      getPool: () => pool, members, chain: w.chain, overLimit: async () => false, notifyAdmins: jobs, mayStillSee: async () => false,
+      getPool: () => pool, members, chain: w.chain, overLimit: async () => false, notify: async (x: any) => insertNotification({ pool, ...NO_MAIL }, x), notifyAdmins: jobs, mayStillSee: async () => false,
       watchChain: { token: async () => facts({ executor: w.chain.treasury, archived: true }), spaceFacts: async () => null, subscription: async () => null },
       authedUser: async (req: any) => { const id = String(req.headers["x-user"] ?? ""); return id ? { id, role: id === w.ids.stew ? "admin" : "member" } : null; },
       isAdmin: async (req: any) => req.headers["x-user"] === w.ids.stew,
@@ -533,7 +620,7 @@ describe.skipIf(!configured)("where a token lives", () => {
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     const call = async (method: string, path: string, who: string, body?: unknown) => {
-      const r = await fetch(base + path, { method, headers: { "x-user": who, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+      const r = await fetch(base + path, { method, headers: { "x-user": who, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined }); // module-review-ok: the test's own server on loopback
       return { status: r.status, body: await r.json() as any };
     };
     try {
@@ -543,7 +630,7 @@ describe.skipIf(!configured)("where a token lives", () => {
       }
       expect((await call("POST", `/api/admin/hypha/homes/${w.slug}`, w.ids.stew, { home: "hypha", confirm: w.name })).body).toMatchObject({ error: expect.stringMatching(/module on first/) });
       expect((await call("GET", `/api/admin/hypha/homes/${w.slug}/preview?to=hypha`, w.ids.stew)).body.preview).toMatchObject({ goes: { people: 1 }, waits: { people: 1 } });
-      expect((await call("GET", "/api/admin/hypha/homes", w.ids.stew)).body).toMatchObject({ newTokens: "village" });
+      expect((await call("GET", "/api/admin/hypha/homes", w.ids.stew)).body).toMatchObject({ newTokens: "both" });
       await w.start();
       await w.job();
       await cancelMove(w.ctx, { userId: w.ids.ana, id: (await w.moves("ana"))[0].id });

@@ -68,7 +68,7 @@ import {
 } from "../../shared/mintRuleKeys";
 import { MODULES_BY_ID, type ModuleLifecycle } from "../../shared/modules";
 import { ceilingBinds } from "../../shared/workValue";
-import { readProposalInput } from "../../shared/hyphaDecisions";
+import { bringsDecisionsHome, readProposalInput } from "../../shared/hyphaDecisions";
 import { VOTE_RUNS_ON, isLifecycle, lifecycleWords, voteModuleSwitchProblem } from "../../shared/moduleSwitch";
 import { highestTierFrom, type ThresholdSettings as HighestTierSettings } from "../../shared/ballotSubjects";
 import { exitChangeKey, exitChangeOf, judgeMatrixItem, matrixChangeKey, type ExitVoteDoor } from "./consequenceVote";
@@ -913,7 +913,8 @@ export async function validateChangeSet(
       problems.push({ key, problem: "This change would not change anything. It already has that value" });
       continue;
     }
-    const cooling = await cooldownProblem(pool, key, cooldownDays, "This dial");
+    // Deciding may always come home from Hypha: a wait here could leave a village with nowhere to vote at all.
+    const cooling = bringsDecisionsHome([{ key, to }]) && from === "hypha" ? null : await cooldownProblem(pool, key, cooldownDays, "This dial");
     if (cooling) {
       problems.push({ key, problem: cooling });
       continue;

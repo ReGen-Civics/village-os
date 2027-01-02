@@ -16,6 +16,7 @@ import type { AddressInfo } from "node:net";
 import express from "express";
 import mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { VARIABLES_BY_KEY } from "../shared/gameVariables";
 import { cleanProfileSlug, slugFrom, spaceSlugOf } from "../shared/hyphaPeople";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "./db/testDb";
 import { MINT_FAUCET, loadTokenRegistry, memberAccount, postTransfer, registerToken } from "./lib/ledger";
@@ -248,12 +249,15 @@ describe.skipIf(!configured)("people's Hypha accounts", () => {
     await db?.drop();
   });
   beforeEach(async () => {
-    for (const [k, v] of Object.entries({ "hypha.people": "on", "hypha.bridge_mode": "off", "hypha.treasury_address": "" })) await setVariable(pool, k, v);
+    for (const [k, v] of Object.entries({ "hypha.people": "on", "hypha.tokens_home": "village", "hypha.bridge_mode": "off", "hypha.treasury_address": "" })) await setVariable(pool, k, v);
   });
 
   it("is off until somebody chooses it, and on by itself when tokens need it, and says which", async () => {
     await setVariable(pool, "hypha.people", "off");
     expect(peoplePart()).toEqual({ on: false, because: null });
+    await setVariable(pool, "hypha.tokens_home", VARIABLES_BY_KEY["hypha.tokens_home"].default);
+    expect(peoplePart(), "a village that changed nothing links accounts with the module").toEqual({ on: true, because: "tokens" });
+    await setVariable(pool, "hypha.tokens_home", "village");
     const ana = await person();
     expect(await askToLink(on(), { userId: ana.id, address: ana.at, profile: "" })).toMatchObject({ ok: false, code: "hypha.peopleClosed" });
     expect(await myHypha(on(), ana.id, true)).toMatchObject({ open: false, signIn: false, linked: null, request: null });
@@ -440,7 +444,7 @@ describe.skipIf(!configured)("people's Hypha accounts", () => {
     let env: string | undefined;
 
     const call = async (as: string, method: string, path: string, body?: object, cookie?: string) => {
-      const res = await fetch(base + path, {
+      const res = await fetch(base + path, { // module-review-ok: the test's own server on loopback
         method, redirect: "manual",
         headers: { ...(as ? { "x-as": as } : {}), ...(cookie ? { cookie } : {}), "content-type": "application/json" },
         ...(body ? { body: JSON.stringify(body) } : {}),

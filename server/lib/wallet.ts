@@ -49,6 +49,7 @@ import { formatUnits } from "./base-reads";
 import { HEARTS, villageId, type Allowance } from "./economy";
 import { latestPrice, type PriceRow } from "./exchange";
 import { holdingsFor, type TokenHolding } from "./holdings";
+import { placeOnHypha, type PlaceOnHypha } from "./hypha/homes";
 import { allTokens, tokenDef, type TokenDef } from "./ledger";
 import { effectiveLifecycle } from "./modules";
 import { isPriceableToken } from "./spending";
@@ -61,6 +62,7 @@ import {
   type ClaimLane,
   type ClaimReadiness,
 } from "./voiceClaim";
+import { homeRows } from "../repos/hyphaHomes";
 import { cachedChainBalances, confirmedClaimTotals, type CachedChainBalance } from "../repos/wallet";
 
 /** The currency `currency_prices.price_minor` is held in. Measured, see `RateAsk.postedCurrency`. */
@@ -104,7 +106,7 @@ export interface WalletRow {
   locks: string[];
   /** Present on the claimable rows. */
   claim: WalletClaim | null;
-  /** Present on the rows that never cross: what that means, in one sentence. */
+  /** Present on the rows nobody claims: where the token lives and what that means, in one sentence. */
   staysHere: string | null;
   onBase: WalletOnBase | null;
   /** Present on the recognition row only. */
@@ -136,7 +138,15 @@ export interface WalletInputs {
   /** Contract addresses by mirror slug, so "not connected" can be told from "not read". */
   contracts: Record<string, string>;
   bridgeReady: boolean;
+  /** The village's own tokens that are on Hypha too, by slug (0480). One that is nowhere else is left out. */
+  onHypha?: Record<string, PlaceOnHypha>;
 }
+
+const IN_BOTH: Record<PlaceOnHypha, string> = {
+  only: "Lives on Hypha. What you receive here goes on to your own wallet there.",
+  open: "Lives here and on Hypha. You can move some there and bring it back.",
+  closed: "Lives here and on Hypha. Moving some there is closed just now.",
+};
 
 const nameOf = (tokens: TokenDef[], slug: string): string =>
   tokens.find((t) => t.slug === slug)?.name?.trim() || slug;
@@ -280,7 +290,9 @@ export function assembleWallet(inputs: WalletInputs): Wallet {
           ? `${def.name?.trim() || def.slug} is given and received here, and never claimed or sent to Base.`
           : role === "village"
             ? def.governance === "platform"
-              ? "Stays in the village. There is nothing to claim on Hypha."
+              ? inputs.onHypha?.[def.slug]
+                ? IN_BOTH[inputs.onHypha[def.slug]]
+                : "Stays in the village. There is nothing to claim on Hypha."
               : "Lives on Base. This village only reads it."
             : null,
       onBase: lane && role === "claimable" ? onBaseFor(lane, inputs) : null,
@@ -322,13 +334,14 @@ export async function walletFor(pool: Pool, user: any, deps: WalletDeps): Promis
   const exchangeOn = effectiveLifecycle("exchange") !== "off";
   const priceable = tokens.filter((t) => isPriceableToken(t.slug)).map((t) => t.slug);
 
-  const [holdings, claimedTotals, chain, allowance, readinessList, priceList] = await Promise.all([
+  const [holdings, claimedTotals, chain, allowance, readinessList, priceList, homes] = await Promise.all([
     holdingsFor(pool, userId),
     confirmedClaimTotals(pool, villageId(), userId),
     cachedChainBalances(pool, userId),
     tokenDef(HEARTS) ? deps.allowanceFor(user) : Promise.resolve(null),
     Promise.all(CLAIM_LANES.filter((l) => tokenDef(l.token)).map((l) => claimReadinessFor(pool, userId, l))),
     exchangeOn ? Promise.all(priceable.map((s) => latestPrice(pool, s))) : Promise.resolve([] as Array<PriceRow | null>),
+    homeRows(pool),
   ]);
 
   const readiness: Record<string, ClaimReadiness> = {};
@@ -353,5 +366,6 @@ export async function walletFor(pool: Pool, user: any, deps: WalletDeps): Promis
       voice: stringVar("tokens.voice_address"),
     },
     bridgeReady: BRIDGE_DISPATCH_BUILT,
+    onHypha: Object.fromEntries(homes.flatMap((h) => { const at = placeOnHypha(h); return at ? [[h.slug, at]] : []; })),
   });
 }

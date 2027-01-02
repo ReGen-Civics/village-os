@@ -45,7 +45,9 @@ const home = (key: string): string => (VARIABLES_BY_KEY[key] ? stringVar(key) : 
  * On when a person chose it, and on by itself when another part cannot work
  * without it: tokens that go to Hypha need a wallet to go to, and a vote there
  * needs a voter. Nothing is written for that, so turning the other part back
- * turns this one back too, and the screen always says why.
+ * turns this one back too, and the screen always says why. New tokens start in
+ * both places, so a village that changed nothing has this on with the module:
+ * members link their account on their profile from the first day.
  */
 export function peoplePart(): PeoplePartState {
   const because: PeopleReason | null =

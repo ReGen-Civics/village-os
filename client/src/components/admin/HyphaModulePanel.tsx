@@ -4,7 +4,8 @@
  * One line for each part, always in view: what the village chose and how it
  * stands. Opening a line says what the part does and what it still waits for,
  * and draws that part's own screen, which is fetched then and not before. Every
- * part starts at its quiet choice, so nothing here changes until somebody picks.
+ * part starts at its quiet choice but one: a new token is made for both places,
+ * and nothing crosses before somebody links a token and sets the bridge live.
  *
  * How a part stands is the server's answer (server/lib/hypha/parts.ts), the same
  * one the module's readiness reads, so the two can never disagree.
@@ -165,12 +166,14 @@ const DIALS: Record<string, { asks: MessageDescriptor; choices: ReadonlyArray<{ 
   },
 };
 
-export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
+export default function HyphaModulePanel({ password, vars, onVariableSaved, focusKey = null }: {
   password: string;
   /** The setting rows the module's page already loaded. */
   vars: any[];
   /** Read them again. A press here changes rows that page also draws. */
   onVariableSaved: () => void;
+  /** The setting a `#setting-<key>` link names. The part that holds it opens. */
+  focusKey?: string | null;
 }) {
   const { t, i18n } = useLingui();
   const [view, setView] = useState<HyphaParts | null>(null);
@@ -181,6 +184,11 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
   const last = useRef("");
   const soon = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(soon.current), []);
+  // The link lands on the part's button (Landing below) and lets go of its key. What it opened stays open.
+  useEffect(() => {
+    const holds = focusKey && SECTIONS.find((id) => KEYS[id].includes(focusKey));
+    if (holds) setOpen(holds);
+  }, [focusKey]);
 
   const load = useCallback(async () => {
     const got = await ask<HyphaParts>(fetch(`${API_BASE}/admin/hypha/parts`, { headers: authHeaders(password) }));
