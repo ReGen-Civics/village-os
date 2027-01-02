@@ -1924,6 +1924,8 @@ const SUBJECT_WORDS = {
   // Funding rounds S4: opened by a round itself when its two counts disagree
   // (server/lib/fundingRounds.ts). Carried, the other count funds the held quests.
   funding_divergence: "Funds the quests a funding round's two counts disagree on by the round's other count. Voting it down, or letting it lapse, funds them by the pot's deciding count.",
+  // K14: opened by a crowdpool member notice itself (server/lib/crowdpoolNotice.ts), never by a member.
+  crowdpool_notice: "Stops a steward's act on a crowdpool offer that names them, which waits 7 days because nobody else holds the power to answer it. Voting it down, or letting it lapse, lets the act go ahead once the 7 days are over.",
 };
 
 /**

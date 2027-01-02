@@ -160,6 +160,8 @@ import {
   type OfferRecord,
   type StoredHolder,
 } from "../repos/crowdpoolOffers";
+import { liveNoticeOfOffer } from "../repos/crowdpoolNotices";
+import { endNoticeAndTell, type StopVoteDeps } from "../lib/crowdpoolNotice";
 
 export { CROWDPOOL_ROUTE_CODES, PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER, type CrowdpoolRouteCode } from "../../shared/crowdpoolRoutes";
 
@@ -207,6 +209,8 @@ export interface CrowdpoolVillageDeps {
   origin(): string;
   /** The listed role cards these ids name, with the band and least commitment an offer copies (R3, R8). */
   roleCards(roleIds: readonly string[]): Promise<Map<string, RoleCardTerms>>;
+  /** K49: the village vote of a member notice, so the person's edit or withdrawal ends a notice and closes its vote. */
+  noticeVote?: StopVoteDeps;
   /** Lane ROLES' library read (`crowdpoolRoleLibrary`), served as it comes. Absent until wired: 503. */
   roleLibrary?(campaign: CampaignRecord): Promise<unknown[]>;
   /** A member's role becomes a seat application tagged crowdpooling (ROLES' `createTaggedApplication`). */
@@ -615,6 +619,11 @@ async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord,
 export function register(app: Express, deps: CrowdpoolVillageDeps): void {
   const pool = () => deps.getPool();
   const no = (res: Response, status: number, code: CrowdpoolRouteCode, extra: Record<string, unknown> = {}) => res.status(status).json({ error: code, ...extra });
+  /** K49, K51 point 1: an offer's live notice ends, taking back its permission only; while its vote runs, the roll is told once that it still counts. */
+  const endOffersNotice = async (offerId: string, reason: "offer-changed" | "offer-ended", now: Date) => {
+    const live = await liveNoticeOfOffer(pool(), offerId);
+    if (live) await endNoticeAndTell(pool(), deps.noticeVote, live, reason, now);
+  };
   /** K47: a write that found its campaign or offer removed while it waited wrote nothing, and says which is gone. */
   const gone = (res: Response, what: GoneRow) =>
     // K53 point 2: the press's own check refused it inside its lock; nothing was kept.
@@ -971,6 +980,8 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!saved.value) return no(res, 409, "NOT_EDITABLE");
     // K53 point 4: the leases of a lot cleared end with it.
     if (clearedLot) await endLeases(rec.offer.id, rec.userId ?? "the person");
+    // K49: the offer the village was told about has changed, so its notice ends and its vote is closed.
+    await endOffersNotice(rec.offer.id, "offer-changed", now);
     // K16 timing: a sent offer may take a new holder before shortlisting, and the new holder gets a link. K56 point 3 (A3):
     // sent as it is saved, read inside, so a holder named by a draft save that lands just after Send is asked.
     if (stateInside !== "draft") await askHolders(campaign, rec.offer.id, maker);
@@ -1058,6 +1069,8 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!withdrawn.ok) return gone(res, withdrawn.gone);
     if ("refused" in withdrawn.value) return refuse(res, withdrawn.value.refused);
     if (!withdrawn.value.done) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
+    // K49: the offer the village was told about has ended, so its notice ends and its vote is closed.
+    await endOffersNotice(rec.offer.id, "offer-ended", now);
     await endLeases(rec.offer.id, rec.userId ?? "the person");
     await emitCrowdpoolEvent({ kind: "offer-withdrawn", campaignId: campaign.id, offerId: rec.offer.id });
     const view = await viewAfterWrite(res, campaign, rec.offer.id);
@@ -1449,6 +1462,8 @@ export interface CrowdpoolMountDeps {
   markedForCrowdpool?(): Promise<ReadonlySet<string>>;
   /** K46 (e): lanes FLOW's and ECON's seams for removing a TEST campaign. Absent: the removal is refused (TEST_REMOVAL_UNWIRED). */
   testCampaignSeams?: CrowdpoolAdminDeps["testCampaignSeams"];
+  /** K14: the village vote that can stop a member notice. Absent: no notice opens outside a TEST campaign. */
+  noticeVote?: CrowdpoolAdminDeps["noticeVote"];
 }
 
 /** What the holder's confirm link needs: no account, no address, nothing that names a person. */
@@ -1528,5 +1543,5 @@ export function registerCrowdpoolVillage(app: Express, d: CrowdpoolMountDeps): v
   // Attached here, at registration, because the check needs the pool, as the redemption module attaches its own.
   MODULES_BY_ID["crowdpool"].openStateCheck = () => crowdpoolOpenState(d.getPool());
   register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool, d.markedForCrowdpool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
-  registerAdmin(app, { getPool: d.getPool, seasonStart: d.seasonStart, moneyIn: d.moneyIn, cashRefusal: d.cashRefusal, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, verifiedAddress: d.verifiedAddress, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, today, now });
+  registerAdmin(app, { getPool: d.getPool, seasonStart: d.seasonStart, moneyIn: d.moneyIn, cashRefusal: d.cashRefusal, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, verifiedAddress: d.verifiedAddress, endLotLease: d.endLotLease, userById: d.userById, testCampaignSeams: d.testCampaignSeams, noticeVote: d.noticeVote, today, now });
 }

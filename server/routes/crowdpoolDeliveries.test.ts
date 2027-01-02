@@ -548,6 +548,15 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     }
   });
 
+  it("K49 point 12 (the review's L3): nobody the offer names pauses its delivery or asks its lease, by account or by address", async () => {
+    expect(await call("POST", "/api/admin/crowdpool/deliveries/dv-role2/pause", "maker", { paused: true })).toEqual({ status: 403, body: { error: "OWN_DELIVERY" } });
+    // st-maker-alias's own account address is the one the offer was made with.
+    expect(await call("POST", "/api/admin/crowdpool/deliveries/dv-role2/pause", "st-maker-alias", { paused: true })).toEqual({ status: 403, body: { error: "OWN_DELIVERY" } });
+    expect(await call("POST", `/api/admin/crowdpool/offers/${offerId}/lease`, "maker", {})).toEqual({ status: 403, body: { error: "OWN_DELIVERY" } });
+    expect((await call("POST", "/api/admin/crowdpool/deliveries/dv-role2/pause", "st-1", { paused: true })).status).toBe(200);
+    expect((await call("POST", "/api/admin/crowdpool/deliveries/dv-role2/pause", "st-1", { paused: false })).status).toBe(200);
+  });
+
   /** Until `n` transactions on this schema wait on a lock, read from InnoDB and the live process list (polled at 150 ms). */
   async function untilWaiting(n: number, timeoutMs = 15_000): Promise<void> {
     const deadline = Date.now() + timeoutMs;

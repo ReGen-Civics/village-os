@@ -198,6 +198,8 @@ vi.mock("../repos/crowdpoolOffers", async (importOriginal) => {
   };
 });
 
+// K49: the steward's read carries the offer's member notices, and the person's edit or withdrawal ends a live one; this rig's offers have none.
+vi.mock("../repos/crowdpoolNotices", async (importOriginal) => ({ ...(await importOriginal<any>()), noticesOfOffer: async () => [], liveNoticeOfOffer: async () => null }));
 
 const { offerValueVersion } = await import("../repos/crowdpoolOffers");
 // The store's own locked writes, never the stand-ins the routes are handed above.

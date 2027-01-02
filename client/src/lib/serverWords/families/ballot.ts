@@ -24,6 +24,8 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "ballot.memberSAlreadyVotedDiscarding": msg({ message: "{votes} member(s) have already voted on this. Discarding votes that are already cast takes a proposal.decide holder or an admin. Close it and record the outcome instead", context: "server message: ballots" }),
   "ballot.noLongerHoldFounderRole": msg({ message: "You no longer hold the founder role, so you cannot answer the village's launch vote. A yes you gave was taken off it when the role was stood down", context: "server message: ballots" }),
   "ballot.nobodyEligibleVoteBallotRefuses": msg({ message: "Nobody is eligible to vote on this, so the ballot refuses to open. Check who holds ballot.vote and, in custom mode, who holds weight", context: "server message: ballots" }),
+  "ballot.noticeVoteNotCalledOff": msg({ message: "This vote can stop a steward's answer to their own offer, so nobody calls it off. It runs its whole time.", context: "server message: ballots" }),
+  "ballot.noticeVoteRunsItsDays": msg({ message: "This vote can stop a steward's answer to their own offer, so it runs its whole time. Nobody closes it early.", context: "server message: ballots" }),
   "ballot.objectionAlreadyRuledDoesNot": msg({ message: "That objection is already ruled, or does not exist", context: "server message: ballots" }),
   "ballot.objectionItsReasoningSayWhat": msg({ message: "An objection is its reasoning. Say what consequence or risk you see", context: "server message: ballots" }),
   "ballot.objectionsBelongConsentBallotsVoting": msg({ message: "Objections belong to consent ballots. On a voting ballot, vote no and say why", context: "server message: ballots" }),

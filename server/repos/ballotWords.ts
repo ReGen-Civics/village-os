@@ -28,7 +28,8 @@
 import type { Pool, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 
 /** The ballot subjects whose `subject_ref` is `<userId>@<something>`: a role, or a badge (server/lib/badgeGrantCloser.ts). */
-export const SUBJECTS_ABOUT_A_MEMBER: readonly string[] = ["role_seat", "role_unseat", "badge_grant"];
+// K49 point 13: a crowdpool member notice's stop vote is about the steward it names (`<userId>@<noticeId>`).
+export const SUBJECTS_ABOUT_A_MEMBER: readonly string[] = ["role_seat", "role_unseat", "badge_grant", "crowdpool_notice"];
 
 export interface BallotWords {
   id: string;

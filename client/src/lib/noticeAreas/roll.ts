@@ -22,6 +22,14 @@ export const ROLL_NOTICE_WORDS = {
   "roll.calledOff": {
     title: msg({ message: "Called off: {title}", context: "notice roll, title" }),
   },
+  "roll.crowdpoolNotice": {
+    title: msg({ message: "Stop {stewardFirst} from answering their own offer?", context: "notice roll, title" }),
+    body: msg({ message: "\"{campaignTitle}\": the vote runs {voteDays} days, and more yes than no stops it.", context: "notice roll, body" }),
+  },
+  "roll.crowdpoolNoticeEnded": {
+    title: msg({ message: "A crowdpool notice ended before its vote closed", context: "notice roll, title" }),
+    body: msg({ message: "Nothing goes ahead on it now, and the vote still counts.", context: "notice roll, body" }),
+  },
   "roll.divergenceMany": {
     title: msg({ message: "{title}: the two counts disagree, and the village decides", context: "notice roll, title" }),
     body: msg({ message: "{count} quests are held back until the vote closes in {hours} hours.", context: "notice roll, body" }),

@@ -914,7 +914,30 @@ export async function setModuleLifecycle(
     [`mev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, id, "lifecycle", current, next, byUserId],
   );
   if (next !== "off") await stampListing(def, byUserId);
+  await tellLifecycleListeners();
   return { ok: true, lifecycle: next };
+}
+
+/**
+ * WHO HEARS A LIFECYCLE CHANGE, once it is written and the graph reconciled (so a module a dependency took down reads
+ * as it now is). The crowdpool's member notice is the first (K49 point 8): a notice's stop vote must be one members can
+ * reach, so governance closing to members ends every notice whose vote still runs, on the switch itself. A listener
+ * that throws is reported and never undoes the change.
+ */
+const lifecycleListeners: Array<() => Promise<unknown>> = [];
+
+export function onModuleLifecycleChange(listener: () => Promise<unknown>): void {
+  lifecycleListeners.push(listener);
+}
+
+async function tellLifecycleListeners(): Promise<void> {
+  for (const listener of lifecycleListeners) {
+    try {
+      await listener();
+    } catch (err) {
+      console.error(`[modules] a lifecycle listener failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
 }
 
 /** What a village agreed to when it turned a listing on. Written into module_settings.config. */

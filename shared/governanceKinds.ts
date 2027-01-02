@@ -242,6 +242,13 @@ export const NO_WINDOW_SUBJECTS: ReadonlySet<string> = new Set([
    * the village's own ticks produced, within money the pot already reserved.
    */
   "funding_divergence",
+  /*
+   * THE VOTE THAT CAN STOP A CROWDPOOL MEMBER NOTICE (`crowdpool_notice`, server/lib/crowdpoolNotice.ts; K14, under
+   * K6). A steward named on an offer, with nobody else holding the power to answer it, waits 7 days while the
+   * village may vote to stop the act. A carried stop lands at the close: a window after it would be a door for a
+   * seated steward, and the steward the notice is about would hold it over the village's own stop.
+   */
+  "crowdpool_notice",
 ]);
 
 /**
@@ -253,6 +260,8 @@ const NO_WINDOW_BECAUSE: Readonly<Record<string, string>> = {
     "This one takes effect the moment it carries, the same as when a holder of the power publishes a change to the structure.",
   funding_divergence:
     "This one takes effect the moment it carries: the quests it decides already waited for this vote, and their money is held for them.",
+  crowdpool_notice:
+    "This one takes effect the moment it carries: the act it stops already waited the whole notice for this vote.",
 };
 
 /** Does this subject skip the window entirely and execute the moment it carries? */

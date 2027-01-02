@@ -68,6 +68,7 @@ import {
   VILLAGE_LAUNCH,
   type QuorumMissReading,
 } from "../../shared/ballotSubjects";
+import { CROWDPOOL_NOTICE } from "../../shared/crowdpoolNotice";
 // THRESHOLDS LANE (19G): whose weight the quorum counts, and the seat facts
 // that answer it. The clock turns "silent for N cycles" into an instant.
 import {
@@ -1013,6 +1014,26 @@ export interface QuorumFacts {
   reduced: boolean;
 }
 
+/** The seats a roll holds and the quorum base they make, as the close reads them (`quorumFactsFor`). */
+async function seatsAndBase(pool: Pool, roll: ReadonlyArray<{ userId: string; weight: number }>) {
+  const policy = quorumPolicyFrom((key) => stringVar(key));
+  const facts = await seatFacts(pool, {
+    roll: [...roll],
+    absentCycles: Number(numberVar("governance.absent_cycles")) || ABSENT_CYCLES_DEFAULT,
+    clock: clockFor(stringVar("cycle.mode")),
+  });
+  return { policy, facts, base: quorumBaseOf(facts.seats, policy) };
+}
+
+/**
+ * The weight a roll's quorum counts, before its ballot opens: the same base the close reads, so a vote that says its
+ * rule in people (the crowdpool's member notice, K51 point 7) names the people the count uses. A seat that speaks for a
+ * being the village keeps outside the quorum, or one that cannot vote, is outside it.
+ */
+export async function quorumBaseWeightOf(pool: Pool, roll: ReadonlyArray<{ userId: string; weight: number }>): Promise<number> {
+  return (await seatsAndBase(pool, roll)).base.baseWeight;
+}
+
 export async function quorumFactsFor(
   pool: Pool,
   ballot: BallotRow,
@@ -1023,13 +1044,7 @@ export async function quorumFactsFor(
     [ballot.id],
   );
   const roll = rollRows.map((r) => ({ userId: String(r.user_id), weight: Number(r.weight) || 0 }));
-  const policy = quorumPolicyFrom((key) => stringVar(key));
-  const facts = await seatFacts(pool, {
-    roll,
-    absentCycles: Number(numberVar("governance.absent_cycles")) || ABSENT_CYCLES_DEFAULT,
-    clock: clockFor(stringVar("cycle.mode")),
-  });
-  const base = quorumBaseOf(facts.seats, policy);
+  const { policy, facts, base } = await seatsAndBase(pool, roll);
   const excluded = new Set(
     facts.seats
       .filter((seat) => (seat.nonHuman && !policy.nonHumanInQuorum) || seat.canVote === false)
@@ -1182,6 +1197,15 @@ export async function closeBallot(pool: Pool, input: CloseBallotInput): Promise<
       ok: false,
       ...refusalWords("ballot.votingPeriodStillRunningBefore", "The voting period is still running. Before it ends, only a proposal.decide holder or an admin may close a ballot"),
     };
+  }
+  /*
+   * NOR IS A CROWDPOOL MEMBER NOTICE'S STOP VOTE CLOSED EARLY, BY ANYBODY (K49 point 5, K51 point 1; the reviews of #2542,
+   * H1 and finding 1). Its days are what the members were promised, and a proposal.decide holder may be the very steward
+   * it is about. Ending the notice takes back the steward's permission only: the system closes nothing early either, so
+   * a save, a resend or a switch can never orphan a stop that is winning.
+   */
+  if (!expired && ballot.subjectType === CROWDPOOL_NOTICE) {
+    return { ok: false, ...refusalWords("ballot.noticeVoteRunsItsDays", "This vote can stop a steward's answer to their own offer, so it runs its whole time. Nobody closes it early.") };
   }
   /*
    * THRESHOLDS LANE (19G). The quorum fraction, worked out over the seats this
@@ -1483,6 +1507,10 @@ export async function withdrawBallot(pool: Pool, input: WithdrawBallotInput): Pr
         ...refusalWords("ballot.otherPeopleVotedLaunchNo", "Other people have voted on the launch, so it can no longer be called off. It carries the moment enough of its roll have said yes with nobody saying no, and otherwise it runs its whole window."),
       };
     }
+  }
+  // NOR IS A CROWDPOOL MEMBER NOTICE'S STOP VOTE CALLED OFF, by anybody (K49 point 5; the review of #2542, H2).
+  if (ballot.subjectType === CROWDPOOL_NOTICE) {
+    return { ok: false, ...refusalWords("ballot.noticeVoteNotCalledOff", "This vote can stop a steward's answer to their own offer, so nobody calls it off. It runs its whole time.") };
   }
   if (votes > 0 && !input.withdrawerMayDiscardVotes) {
     return {

@@ -25,8 +25,8 @@ import { agreedValueCeiling, needsValuation, partCounts, partValue } from "@shar
 import { agreePart, markOf, type BoardRead, type Pressed } from "./CrowdpoolApi";
 import { toMinor } from "./CrowdpoolSetup";
 import type { CrowdpoolWords } from "./CrowdpoolWords";
+import { refusedSaid, SaidLine, type Said } from "./CrowdpoolSaid";
 
-type Said = { text: string; alert?: boolean } | null;
 
 /** The states in which a steward still values a part: before the offer is accepted. */
 const VALUED_IN: readonly OfferState[] = ["submitted", "shortlisted", "waitlisted"];
@@ -135,7 +135,7 @@ function AddOnAnswer({ token, board, w, reload, offer, part }: { token: string; 
       });
       reload();
     } else {
-      setSaid({ text: refused(r), alert: true });
+      setSaid(refusedSaid(refused(r), r.code));
       // K55 point 3: the offer changed since this page showed it: it is read again.
       if (r.code === "OFFER_CHANGED") reload();
     }
@@ -188,11 +188,7 @@ function AddOnAnswer({ token, board, w, reload, offer, part }: { token: string; 
           </KitAct>
         </div>
       )}
-      {said ? (
-        <p role={said.alert ? "alert" : "status"} className={said.alert ? "text-sm text-destructive" : "text-sm text-foreground"}>
-          {said.text}
-        </p>
-      ) : null}
+      <SaidLine said={said} />
     </div>
   );
 }
@@ -234,7 +230,7 @@ function PartValueBox({ token, board, w, reload, offer, part }: { token: string;
       });
       reload();
     } else {
-      setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
+      setSaid(refusedSaid(w.pressRefused(r.code, r.message), r.code));
       // K55 point 3: read again; the figure typed stays.
       if (r.code === "OFFER_CHANGED") reload();
     }
@@ -305,11 +301,7 @@ function PartValueBox({ token, board, w, reload, offer, part }: { token: string;
           ) : null}
         </div>
       )}
-      {said ? (
-        <p role={said.alert ? "alert" : "status"} className={said.alert ? "text-sm text-destructive" : "text-sm text-foreground"}>
-          {said.text}
-        </p>
-      ) : null}
+      <SaidLine said={said} panel={{ token, offerId: offer.id, w, zone: board.campaign.timeZone, reload }} />
     </div>
   );
 }

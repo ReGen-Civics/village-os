@@ -13,6 +13,10 @@ export const ROLL_NOTICE_KEYS = {
   "roll.agreementAdopted": { type: "governance", values: { title: "text", reviewAt: "day" } },
   "roll.agreementAdoptedNoReview": { type: "governance", values: { title: "text" } },
   "roll.calledOff": { type: "ballot_withdrawn", values: { title: "text" } },
+  // K49: the vote a crowdpool member notice opens, and its close by the system when the notice ends on its own
+  // (server/lib/crowdpoolNotice.ts).
+  "roll.crowdpoolNotice": { type: "ballot_opened", values: { stewardFirst: "text", campaignTitle: "text", voteDays: "count" } },
+  "roll.crowdpoolNoticeEnded": { type: "governance", values: {} },
   "roll.divergenceMany": { type: "ballot_opened", values: { title: "text", count: "count", hours: "count" } },
   "roll.divergenceOne": { type: "ballot_opened", values: { title: "text", hours: "count" } },
   "roll.openAgain": { type: "ballot_rerun_opened", values: { title: "text" } },
@@ -29,6 +33,14 @@ export const ROLL_NOTICE_MESSAGES = {
   },
   "roll.calledOff": {
     title: { message: "Called off: {title}", context: "notice roll, title" },
+  },
+  "roll.crowdpoolNotice": {
+    title: { message: "Stop {stewardFirst} from answering their own offer?", context: "notice roll, title" },
+    body: { message: "\"{campaignTitle}\": the vote runs {voteDays} days, and more yes than no stops it.", context: "notice roll, body" },
+  },
+  "roll.crowdpoolNoticeEnded": {
+    title: { message: "A crowdpool notice ended before its vote closed", context: "notice roll, title" },
+    body: { message: "Nothing goes ahead on it now, and the vote still counts.", context: "notice roll, body" },
   },
   "roll.divergenceMany": {
     title: { message: "{title}: the two counts disagree, and the village decides", context: "notice roll, title" },

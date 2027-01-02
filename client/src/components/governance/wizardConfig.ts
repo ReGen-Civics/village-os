@@ -966,6 +966,11 @@ export const SUBJECT_NOUN: Record<string, string> = {
    */
   funding_divergence: "The quests a funding round's two counts disagree on", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   /*
+   * ALSO NOT A WIZARD TYPE. The vote that can stop a crowdpool member notice, opened by the notice itself when a
+   * steward is named on the offer they answer and nobody else holds the power (server/lib/crowdpoolNotice.ts, K14).
+   */
+  crowdpool_notice: "A steward's act on an offer that names them", // i18n-ok: key, translated at draw time in decisionNounWords.ts
+  /*
    * The vote mode became something the village decides on 2026-09-02 (Q8),
    * with its own subject type so it can carry the constitutional bar. The
    * noun is what is being decided, which is how every vote after it will be

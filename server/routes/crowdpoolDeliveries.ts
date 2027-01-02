@@ -51,6 +51,9 @@ import { campaignRate, deliveriesOfCampaign, deliveryStore, secondKeyCandidates,
 import { readTestMark } from "../repos/crowdpool";
 import { PlaceBusyError, askLeaseForOffer, type LeaseLedger } from "../lib/crowdpoolLots";
 import { crowdpoolLeaseDeps } from "../lib/crowdpoolLeaseLedger";
+import { namedOn } from "../lib/crowdpoolNotice";
+import { offerById, offerIdOfDelivery } from "../repos/crowdpoolOffers";
+import { personKeyOf } from "../../shared/crowdpool";
 
 export const MANAGE = "crowdpool.manage" as Capability;
 /**
@@ -254,6 +257,20 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
     return { id: String(user.id), emailKeys: await addressesOf(req, user), deliveryId };
   };
 
+  /**
+   * K49 point 12 (the review's L3): whether the presser is anybody the offer names, by account or by any address they
+   * hold. A pause and a lease ask it as the keys do: nobody answers their own offer.
+   */
+  const namesPresser = async (offerId: string | null, s: { id: string; emailKeys: readonly string[] }): Promise<boolean> => {
+    const rec = offerId ? await offerById(deps.getPool(), offerId) : null;
+    if (!rec) return false;
+    const named = namedOn(rec);
+    return named.userIds.has(s.id) || s.emailKeys.some((k) => {
+      const key = personKeyOf(k);
+      return key !== null && named.emailKeys.has(key);
+    });
+  };
+
   // ── The first key ──
   app.post(
     "/api/admin/crowdpool/deliveries/:id/confirm",
@@ -289,6 +306,7 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
       const s = await steward(req, res);
       if (!s) return;
       if (typeof req.body?.paused !== "boolean") return res.status(400).json({ error: "PAUSED_REQUIRED" });
+      if (await namesPresser(await offerIdOfDelivery(deps.getPool(), s.deliveryId), s)) return res.status(403).json({ error: "OWN_DELIVERY" });
       const r = await setDeliveryPaused(deliveryDeps(), { deliveryId: s.deliveryId, paused: req.body.paused });
       return r.ok ? res.json({ ok: true }) : refusal(res, r);
     }),
@@ -306,6 +324,7 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
       // Whose units: a holder the steward names, else everyone the offer holds the lot for, the maker first.
       const named = req.body?.userId;
       if (named !== undefined && named !== null && (typeof named !== "string" || !ID.test(named))) return res.status(400).json({ error: "USER_ID_INVALID" });
+      if (await namesPresser(offerId, { id: String(user.id), emailKeys: await addressesOf(req, user) })) return res.status(403).json({ error: "OWN_DELIVERY" });
       let r: Awaited<ReturnType<typeof lease>>;
       try {
         r = await lease(offerId, typeof named === "string" ? named : null, String(user.id));
