@@ -122114,6 +122114,11 @@ msgctxt "CommunityCalendarCard, li"
 msgid "<0/><1>{0}</1> is waiting for the crew."
 msgstr "<0/><1>{0}</1> is waiting for the crew."
 
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, toast after deleting a gathering stopped part way"
+msgid "\"{gatheringTitle}\" is not deleted yet. It is a draft now, and you can delete it again."
+msgstr "\"{gatheringTitle}\" is not deleted yet. It is a draft now, and you can delete it again."
+
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.voice_dictation_per_person_day, description"
 msgid "The same as the hourly count, over a day. Each recording is at most 5 minutes. 0 turns the service off for members."

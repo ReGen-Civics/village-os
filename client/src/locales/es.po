@@ -144890,6 +144890,12 @@ msgctxt "CommunityCalendarCard, li"
 msgid "<0/><1>{0}</1> is waiting for the crew."
 msgstr "<0/><1>{0}</1> está esperando al equipo."
 
+# needs-native-review: a gathering that can be deleted again, 1 Jan 2027
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, toast after deleting a gathering stopped part way"
+msgid "\"{gatheringTitle}\" is not deleted yet. It is a draft now, and you can delete it again."
+msgstr "\"{gatheringTitle}\" todavía no se ha eliminado. Ahora es un borrador, y usted puede eliminarlo otra vez."
+
 # needs-native-review: dictation in every box, usted, 2026-11-30
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.voice_dictation_per_person_day, description"
