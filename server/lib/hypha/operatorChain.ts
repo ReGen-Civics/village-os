@@ -8,11 +8,16 @@
  */
 import { cleanAddress } from "../../../shared/hyphaBridge";
 import { baseChainClient, baseRpcUrl, rpcErrorText } from "../base-reads";
-import { BRIDGE_ABI, BRIDGE_CODE_HASH, BRIDGE_CREATION_BYTES, BRIDGE_CREATION_HASH, MINTER_ABI } from "./operatorAbi";
+import { BRIDGE_ABI, BRIDGE_CODE_HASH, BRIDGE_CREATION_BYTES, BRIDGE_CREATION_HASH, MINTER_ABI, MOVE_MINTED_EVENT } from "./operatorAbi";
 import type { OperatorChain } from "./operatorPort";
+import { refusedByContract } from "./tokenKind";
 
 type Client = NonNullable<Awaited<ReturnType<typeof baseChainClient>>>;
 type Hex = `0x${string}`;
+
+/** Blocks per log request, like the verifier's reader, and the longest stretch one question may cover. */
+const LOG_STEP = 500;
+const MOST_BLOCKS = 10_000;
 
 const at = (raw: string, what: string): Hex => {
   const a = cleanAddress(raw);
@@ -27,12 +32,18 @@ async function settled(client: Client): Promise<number> {
   return n;
 }
 
-/** The contract's own name for a refusal, or the token's words, out of whatever viem wrapped it in. */
+/** A refusal that came with no name and no words. */
+const UNNAMED = "refused";
+
+/** The contract's own name for a refusal, or the token's words, out of whatever viem wrapped it in. Null for a node's own fault. */
 function refusalOf(e: any): string | null {
+  if (!refusedByContract(e)) return null;
   for (let x = e; x; x = x.cause) {
-    if (x.name === "ContractFunctionRevertedError") return String(x.data?.errorName ?? x.reason ?? x.signature ?? "refused").slice(0, 120);
+    if (x.name !== "ContractFunctionRevertedError") continue;
+    const words = String(x.data?.errorName || x.reason || x.signature || "").slice(0, 120);
+    return /^(execution reverted)?\.?$/i.test(words) ? UNNAMED : words;
   }
-  return null;
+  return UNNAMED;
 }
 
 export function createOperatorChain(): OperatorChain {
@@ -110,7 +121,9 @@ export function createOperatorChain(): OperatorChain {
         } catch (e) {
           const why = refusalOf(e);
           if (why === null) throw e;
-          return { ok: false as const, why };
+          // Not every node passes the name on. A number that is already spent is told apart from the rest, because its move may never go on a list.
+          const spent = why === UNNAMED && (await c.readContract({ address: call.address, abi: BRIDGE_ABI, functionName: "moveDone", args: [call.args[0]] }));
+          return { ok: false as const, why: spent ? "MoveAlreadyMade" : why };
         }
       }),
 
@@ -123,6 +136,22 @@ export function createOperatorChain(): OperatorChain {
       ask("a move's number", (c) =>
         c.readContract({ address: at(contract, "the bridge"), abi: BRIDGE_ABI, functionName: "moveDone", args: [BigInt(moveNo)], blockNumber: BigInt(atBlock) }),
       ),
+
+    madeSince: (contract, fromBlock) =>
+      ask("the moves it made", async (c) => {
+        const address = at(contract, "the bridge");
+        const top = Number(await c.getBlockNumber({ cacheTime: 0 }));
+        if (top < fromBlock - 1 || top - fromBlock >= MOST_BLOCKS) throw new Error(`blocks ${fromBlock} to ${top} cannot be read at once`);
+        const out: bigint[] = [];
+        for (let start = fromBlock; start <= top; start += LOG_STEP) {
+          const logs = await c.getLogs({ address, event: MOVE_MINTED_EVENT, fromBlock: BigInt(start), toBlock: BigInt(Math.min(start + LOG_STEP - 1, top)), strict: false });
+          for (const log of logs) {
+            if (log.address.toLowerCase() !== address || log.args.moveNo === undefined) throw new Error("a move came back unreadable");
+            if (!log.removed) out.push(log.args.moveNo);
+          }
+        }
+        return out;
+      }),
 
     gasMoney: (address) => ask("the key's balance", (c) => c.getBalance({ address: at(address, "the key") })),
 

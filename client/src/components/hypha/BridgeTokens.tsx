@@ -48,7 +48,7 @@ export default function BridgeTokens({ data, villageTokens, ...shared }: Shared 
                     : t({ message: "Stopped", context: "Hypha bridge, the state of a token's link" })}
               </span>
             </div>
-            {link.state === "pending" && <MakeAndLink slug={link.slug} name={link.name} prepared={link.prepared} open={data.moduleOn} sendable={sendable(link.slug)} {...shared} />}
+            {link.state === "pending" && <MakeAndLink slug={link.slug} name={link.name} prepared={link.prepared} space={data.space} open={data.moduleOn} sendable={sendable(link.slug)} {...shared} />}
             {link.state === "quarantined" && <Release link={link} {...shared} />}
             {link.state !== "pending" && <Linked link={link} decimals={decimals(link.slug)} {...shared} />}
           </li>
@@ -62,7 +62,7 @@ export default function BridgeTokens({ data, villageTokens, ...shared }: Shared 
             <option value="">{t({ message: "Choose a token", context: "Hypha bridge, empty choice in the token picker" })}</option>
             {offer.map((x) => <option key={x.slug} value={x.slug}>{x.name}</option>)}
           </select>
-          {chosen && <MakeAndLink key={chosen.slug} slug={chosen.slug} name={chosen.name} prepared={null} open sendable={sendable(chosen.slug)} {...shared} />}
+          {chosen && <MakeAndLink key={chosen.slug} slug={chosen.slug} name={chosen.name} prepared={null} space={data.space} open sendable={sendable(chosen.slug)} {...shared} />}
         </div>
       )}
     </div>
@@ -70,7 +70,7 @@ export default function BridgeTokens({ data, villageTokens, ...shared }: Shared 
 }
 
 /** What to choose on Hypha, word for word, and the two things to bring back. */
-function MakeAndLink({ slug, name, prepared, open, sendable, password, press, busy }: Shared & { slug: string; name: string; prepared: PreparedToken | null; open: boolean; sendable: boolean }) {
+function MakeAndLink({ slug, name, prepared, space: ours, open, sendable, password, press, busy }: Shared & { slug: string; name: string; prepared: PreparedToken | null; space: AdminBridge["space"]; open: boolean; sendable: boolean }) {
   const { t } = useLingui();
   const [contract, setContract] = useState("");
   const [spaceId, setSpaceId] = useState("");
@@ -144,9 +144,16 @@ function MakeAndLink({ slug, name, prepared, open, sendable, password, press, bu
           </div>
           <div>
             <label htmlFor={`${field}-space`} className={LABEL}><Trans context="Hypha bridge, label of the space number box">Your space's number on Hypha</Trans></label>
-            <input id={`${field}-space`} inputMode="numeric" value={spaceId} onChange={(e) => setSpaceId(e.target.value)} autoComplete="off"
+            {/* Once the Game has started it is the village's vote, so the box only shows it. */}
+            <input id={`${field}-space`} inputMode="numeric" value={ours?.fixed ? ours.id : spaceId} readOnly={ours?.fixed} onChange={(e) => setSpaceId(e.target.value)} autoComplete="off"
               aria-invalid={!spaceOk} className={`${FIELD} mt-1`} />
-            <p className={`${HINT} mt-1`}><Trans context="Hypha bridge, hint under the space number box">Leave it empty to use the one in your settings.</Trans></p>
+            <p className={`${HINT} mt-1`}>
+              {!ours?.fixed
+                ? <Trans context="Hypha bridge, hint under the space number box">Leave it empty to use the one in your settings.</Trans>
+                : ours.id
+                  ? <Trans context="Hypha bridge, hint under the space number box once the Game has started">This is the village's own space. Changing it takes the village's vote.</Trans>
+                  : <Trans context="Hypha bridge, hint under the space number box when none is set and the Game has started">No space is set yet. Since the Game started, the village's vote sets it.</Trans>}
+            </p>
           </div>
         </div>
         <button type="submit" disabled={!open || !address || !spaceOk || busy === `link:${slug}`} className={BTN_PRIMARY}>
@@ -169,6 +176,7 @@ function Linked({ link, decimals, password, press, busy }: Shared & { link: Admi
   const settled = link.out - link.inFlight;
   // What came home and waits for a steward is at the treasury there and still counted as left here. It is not gone, and it is somebody's.
   const waits = link.unclaimed > 0 && decimals !== null ? formatTokenAmount(link.unclaimed, decimals) : null;
+  const short = link.short ?? null;
   const less = link.circulating !== null && link.agree === true ? settled - link.unclaimed - link.circulating : 0;
   const gone = less > 0 && decimals !== null ? formatTokenAmount(less, decimals) : null;
 
@@ -192,6 +200,11 @@ function Linked({ link, decimals, password, press, busy }: Shared & { link: Admi
         <p role="note" className="rounded-lg border border-notice/60 px-4 py-3 text-sm text-foreground">
           {t({ message: `${waits} ${name} came home and waits for you to say whose it is.`, context: "Hypha bridge, an arrival nobody claimed, under its token" })}{" "}
           <a href="#bridge-unclaimed" className={LINK}><Trans context="Hypha bridge, link to the arrivals that wait for a steward">Say whose it is</Trans></a>
+        </p>
+      )}
+      {short && (
+        <p role="note" className="rounded-lg border border-destructive/60 bg-destructive/10 px-4 py-3 text-sm text-foreground">
+          {t({ message: `What waits is ${short} ${name} more than the treasury stands behind. That much was made by mistake, or was sent back on Hypha. Until somebody closes it, nothing of this token comes home by itself.`, context: "Hypha bridge, when more waits than is covered" })}
         </p>
       )}
       {link.alsoOpen.map((id) => (

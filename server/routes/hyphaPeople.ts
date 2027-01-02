@@ -7,6 +7,7 @@
  *   GET  /api/hypha/people/me                          their own account, and what they asked
  *   POST /api/hypha/people/ask                         ask for an account to be linked
  *   POST /api/hypha/people/ask/take-back               take that back
+ *   POST /api/hypha/people/mine                        say that the wallet a steward linked is theirs
  *   POST /api/hypha/people/unlink                      stop using the linked wallet
  *   POST /api/hypha/people/connect                     begin a sign-in to Hypha
  *   GET  /api/hypha/people/connected                   Hypha sends the browser back here
@@ -31,9 +32,9 @@ import type { AppDeps } from "../lib/appDeps";
 import { loopbackRpcAllowed } from "../lib/base-reads";
 import { recordEvent } from "../lib/events";
 import type { BridgeCtx } from "../lib/hypha/bridge";
-import { CONNECT_CALLBACK, CONNECT_COOKIE, CONNECT_TTL_MS, beginConnect, connectSettings, finishConnect, type Fetch } from "../lib/hypha/connect";
+import { CONNECT_COOKIE, CONNECT_TTL_MS, beginConnect, connectSettings, finishConnect, type Fetch } from "../lib/hypha/connect";
 import { findSpaceNumber, hyphaLaunch } from "../lib/hypha/launch";
-import { adminPeople, askToLink, confirmAsk, linkSignedIn, myHypha, refuseAsk, takeBackAsk, unlinkMine, walletTeller } from "../lib/hypha/people";
+import { adminPeople, askToLink, confirmAsk, linkSignedIn, myHypha, refuseAsk, sayMine, takeBackAsk, unlinkMine, walletTeller } from "../lib/hypha/people";
 import { createSpaceChain, type SpaceChain } from "../lib/hypha/spaceChain";
 import { everybodyWhoMay, type StewardDeps } from "../lib/hypha/stewards";
 import { hostCookieName, readCookieValue } from "../lib/identityConfirm";
@@ -103,6 +104,15 @@ export function register(app: Express, deps: Deps): void {
     res.json({ success: true });
   });
 
+  app.post("/api/hypha/people/mine", async (req, res) => {
+    const user = await authedUser(req);
+    if (!user) return res.status(401).json({ error: "auth_required" });
+    const out = await sayMine(ctxFor(user), { userId: String(user.id), address: req.body?.address });
+    if (!out.ok) return refuseWith(res, out.status, out);
+    await note(String(user.id), "said-mine", String(user.id));
+    res.json({ success: true });
+  });
+
   app.post("/api/hypha/people/unlink", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
@@ -139,9 +149,10 @@ export function register(app: Express, deps: Deps): void {
   /*
    * A browser arriving from Hypha carries no session of ours, so the member is
    * the one the sign-in was begun by, and only the browser that began it gets
-   * past `finishConnect`. Nothing here is told to the page but one word.
+   * past `finishConnect`. Nothing here is told to the page but one word. The path
+   * is CONNECT_CALLBACK, written as text so the rules over every read can name it.
    */
-  app.get(CONNECT_CALLBACK, async (req: Request, res: Response) => {
+  app.get("/api/hypha/people/connected", async (req: Request, res: Response) => {
     const end = (result: ConnectResult) => res.set("Cache-Control", "no-store").set("Referrer-Policy", "no-referrer").redirect(302, `/profile?hypha=${result}#hypha`);
     const { config } = connectSettings();
     if (!config) return end("closed");
@@ -155,6 +166,10 @@ export function register(app: Express, deps: Deps): void {
     const linked = await linkSignedIn(ctxFor({ role: (member as { role?: unknown }).role }), done.person);
     if (!linked.ok) return end(linked.result);
     await note(done.person.userId, "linked-by-hypha", done.person.userId);
+    if (linked.freed) {
+      await note(done.person.userId, "freed-by-hypha", linked.freed);
+      await tellWallet(linked.freed);
+    }
     // Told here as well, so a link they did not expect is one they hear about. One sign-in, one notice.
     const once = createHash("sha256").update(String(req.query.state ?? "")).digest("hex").slice(0, 32);
     await notify({ userId: done.person.userId, type: "wallet", title: "Your Hypha account is linked", link: "/profile#hypha", dedupeKey: `hypha-signin:${once}`, words: { key: "wallet.hyphaLinked", params: {} } });

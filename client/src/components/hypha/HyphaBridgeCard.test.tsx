@@ -17,7 +17,7 @@ const mine = (over: Partial<MyBridge> = {}): MyBridge => ({
   mode: "live",
   paused: false,
   moduleOn: true,
-  wallet: { address: WALLET, proof: "steward-checked" },
+  wallet: { address: WALLET, proof: "steward-checked", spoken: true },
   tokens: [{ slug: "beans", name: "Beans", decimals: 2, balance: 1250, canMove: true, reason: null, onHypha: 0, inWallets: [{ address: WALLET, units: 0, linked: true }], stopped: false, contract: "0x3333333333333333333333333333333333333333", homeAddress: HOME }],
   moves: [],
   ...over,

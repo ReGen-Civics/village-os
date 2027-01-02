@@ -370,6 +370,11 @@ msgstr "La clave de esta aldea ha enviado más en Base de lo que está anotado a
 
 # needs-native-review: automatic delivery to Hypha, 2 Jan 2027
 msgctxt "server message: hypha"
+msgid "The village has not read the newest blocks on Base yet. It reads on by itself every five minutes, so press this again a little later"
+msgstr "La aldea todavía no ha leído los bloques más nuevos de Base. Sigue leyendo sola cada cinco minutos, así que presione esto de nuevo un poco más tarde"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "server message: hypha"
 msgid "The village's own contract is making that move on Hypha now, so it can no longer be cancelled"
 msgstr "El contrato de la propia aldea está creando ese movimiento en Hypha ahora, así que ya no se puede cancelar"
 

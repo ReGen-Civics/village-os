@@ -198,7 +198,7 @@ import { register as registerStewardSlateRoutes } from "./routes/stewardSlate";
 import { register as registerLaunchFactsRoutes } from "./routes/launchFacts";
 import { registerMoonSettlementRoutes } from "./routes/moonSettlement";
 // The dispatcher lane: the landing path, the change-set executor and the roll notice.
-import { applyDueGovernance, autoSettleExpired, callOffWaiting, digestComposerFor, itemKindsOf, markNotApplicable, overrideDials, routeOutcome, runVetoWatch, vetoWindowOn, type CloseRouting, type LandingDeps, type SubjectCloser } from "./lib/applyDue";
+import { applyDueGovernance, autoSettleExpired, digestComposerFor, itemKindsOf, markNotApplicable, overrideDials, routeOutcome, runVetoWatch, vetoWindowOn, type CloseRouting, type LandingDeps, type SubjectCloser } from "./lib/applyDue";
 import { register as registerGovernanceModeRoutes } from "./routes/governanceMode";
 import { register as registerGoverningPurposeRoutes } from "./routes/governingPurpose";
 import { register as registerCanvasModuleGates } from "./routes/canvasModuleGates";
@@ -593,10 +593,10 @@ import { register as registerHyphaHomeRoutes } from "./routes/hyphaHomes";
 import { exportHyphaBridge } from "./lib/hypha/bridgeViews";
 import { register as registerHyphaBridgeRoutes } from "./routes/hyphaBridge";
 import { register as registerHyphaOperatorRoutes, HYPHA_OPERATOR_KEY_CARD } from "./routes/hyphaOperator";
-import { operatorKeyWriteRefusal } from "./lib/hypha/operator";
+import { keyWriteRefusal } from "./lib/plantingRequests";
 import { register as registerHyphaDecisionRoutes } from "./routes/hyphaDecisions";
 import { bringsDecisionsHome } from "../shared/hyphaDecisions";
-import { landHyphaOutcome, type OutcomeLandingDeps } from "./lib/hypha/outcomeLanding";
+import { landHyphaOutcome, type OutcomeLandingDeps } from "./lib/hypha/outcomeLanding"; import { numberIsTaken } from "./repos/hyphaDecisions";
 import { exportHyphaBooks } from "./lib/hypha/seal";
 import { register as registerHyphaBooksRoutes, HYPHA_SPACE_KEY_CARD } from "./routes/hyphaBooks";
 import { register as registerHyphaPeopleRoutes } from "./routes/hyphaPeople";
@@ -17186,7 +17186,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // value: "" clears the admin-typed key (env fallback, if any, resumes).
     const voiceRefusal = voiceSecretWriteRefusal(key, value); if (voiceRefusal) return res.status(409).json({ error: voiceRefusal }); // R171: the voice secret's boot check, held at the write
     const deskRefusal = fixDeskTokenWriteRefusal(key, value); if (deskRefusal) return res.status(409).json({ error: deskRefusal }); // a desk token the desk could never use (server/lib/fixDeskOrders.ts)
-    const signerRefusal = await operatorKeyWriteRefusal(getPool(), key, value); if (signerRefusal) return refuseWith(res, 409, signerRefusal); // a value that could never sign, or a key still needed by a move on its way (server/lib/hypha/operator.ts)
+    const notNow = await keyWriteRefusal(getPool(), key, value); if (notNow) return refuseWith(res, 409, notNow); // a signing key that could not sign or is still in use, or after launch a Base node that reads another chain (server/lib/plantingRequests.ts)
     const asked = await plantingDoor(key, value, actor); if (asked) return res.status(202).json(asked); // after launch a keystone waits for a co-sign (server/routes/plantingRequests.ts)
     await putSecret(getPool(), key, value, actor);
     void recordEvent(getPool(), {
@@ -20007,7 +20007,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   ) => villageFigure(getPool(), { tokenSlug, metric, contractAddress, holderAddress, force });
 
   registerHyphaHomeRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins }); // where a token lives, and the daily look at Hypha; above the gate below
-  registerHyphaBooksRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notifyAdmins, overLimit, seasonState, origin: () => notifyDeps.origin(), signalKey: () => secretValue("hypha_space_key") ?? "", recordSeal: (s) => hyphaDecisions.sealed(s) }); // the sealed books and the signals; above the gate below, so what is sealed can be checked with the module off
+  registerHyphaBooksRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notifyAdmins, overLimit, seasonState, origin: () => notifyDeps.origin(), recordSeal: (s) => hyphaDecisions.sealed(s) }); // the sealed books and the signals; above the gate below, so what is sealed can be checked with the module off
   registerHyphaBridgeRoutes(app, { authedUser, capabilityCtx, getPool, liveHoldersOf, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins, overLimit }); // above the gate below, so tokens can come home with the module off
   registerHyphaOperatorRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, notifyAdmins }); // automatic delivery (0484); above the gate below, so what was signed is followed to its end
   registerHyphaPeopleRoutes(app, { authedUser, capabilityCtx, getPool, liveHoldersOf, guardCapability, isAdmin, mayStillSee, members, notify, notifyAdmins, overLimit, village: () => ({ name: mergedConfig().project.name, purpose: mergedConfig().project.tagline }) }); // 0482: whose Hypha account is whose, and the guide onto Hypha
@@ -20664,7 +20664,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   app.get("/api/game/mechanics/proposals/:id/document", async (req, res) => {
     const p = await proposalById(getPool(), req.params.id);
     if (!p) return refuse(res, 404, "common.notFound", "Not found");
-    res.json({ markdown: await mechanicsDocument(p) });
+    res.json(await hyphaDecisions.documentFor(p)); // nobody named in it, and once it is on Hypha the very text its code there is made from
   });
 
   app.post("/api/game/mechanics/proposals/:id/to-hypha", async (req, res) => {
@@ -20717,6 +20717,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if (!hyphaId) {
       return refuse(res, 400, "game.pasteHyphaProposalSUrl", "No proposal number found in that. Hypha's page address does not carry it: paste the number, or ask a steward to find it under Decisions on the Hypha page of Admin");
     }
+    if (await numberIsTaken(getPool(), hyphaId, p.id)) return refuse(res, 409, "game.hyphaNumberTaken", "That proposal on Hypha is already tied to another change here. Look for the one that carries yours");
     const storedUrl = rawInput.startsWith("https://") ? rawInput : null;
     await getPool().query(
       "UPDATE mechanics_proposals SET hypha_proposal_id = ?, hypha_proposal_url = ?, hub_link_synced = 0 WHERE id = ?",
@@ -21021,7 +21022,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       txHash: String(req.body?.txHash ?? "").slice(0, 100) || null,
       hyphaRef: String(req.body?.url ?? req.body?.hyphaProposalId ?? "").slice(0, 500) || null,
       space: space.verdict,
-      from: "hub",
+      from: "hub", number: inbound.agreementId, titled: inbound.titled,
     });
     res.status(landed.status).json(landed.body);
   });
@@ -21043,22 +21044,17 @@ Send an empty drafts array when you are still listening. A role payload is {name
 
   /**
    * The handoff: the page on Hypha where an agreement is written, plus the
-   * canonical document to paste there, always together. Hypha's page reads
+   * words to paste there, always together and with nobody named in them. Hypha's page reads
    * nothing from its address, so nothing is put in it.
    */
   app.get("/api/game/mechanics/proposals/:id/handoff", async (req, res) => {
     const p = await proposalById(getPool(), req.params.id);
     if (!p) return refuse(res, 404, "common.notFound", "Not found");
     const links = resolveHyphaLinks(stringVar);
-    res.json({
-      ...buildMechanicsHandoff({
-        orgUrl: links.orgUrl,
-        proposalsUrl: links.links.proposals,
-        proposalId: p.id,
-        proposalTitle: p.title,
-      }),
-      markdown: await mechanicsDocument(p),
-    });
+    const out = await hyphaDecisions.handoff(p); if (!out.ok) return refuseWith(res, out.status, out);
+    const { title, nameless, text } = out.handoff;
+    const plain = buildMechanicsHandoff({ orgUrl: links.orgUrl, proposalsUrl: links.links.proposals, proposalId: p.id, proposalTitle: nameless });
+    res.json({ ...plain, title: title ?? plain.title, recorded: title !== null, markdown: text });
   });
 
   // ── The on-site governance engine (round 5, lane G1) ──────────────────────
@@ -23508,10 +23504,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
         "governance.callingOffVoteWhoeverOpened", "Calling off a vote is for whoever opened it, a proposal.decide holder, or an admin");
     }
     const reason = String(req.body?.reason ?? req.body?.outcomeNote ?? "");
-    // One that carried and waits for Hypha has not taken effect, so it may still be called off (0481).
-    const result = b.status === "passed" && (await hyphaDecisions.wait.waiting(b.id))
-      ? await callOffWaiting(landingDeps(), { ballotId: b.id, by: user.id, reason, mayDecide: isFacilitator })
-      : await withdrawBallot(getPool(), { ballotId: b.id, withdrawnBy: user.id, reason, withdrawerMayDiscardVotes: isFacilitator });
+    // One that carried and waits for Hypha is stopped by a steward's veto and by no other press (0481, server/routes/governanceVetoes.ts).
+    if (b.status === "passed" && (await hyphaDecisions.wait.waiting(b.id))) return refuse(res, 409, "hypha.callOffIsAVeto", "This one carried, so while it waits for Hypha only a steward's veto stops it, inside the limits of any veto. Past those limits it takes another vote of the village");
+    const result = await withdrawBallot(getPool(), { ballotId: b.id, withdrawnBy: user.id, reason, withdrawerMayDiscardVotes: isFacilitator });
     if (!result.ok) {
       return refuseWith(res,
         result.alreadyClosed ? 409 : 400,
@@ -24731,7 +24726,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   });
   registerGovernanceVetoRoutes(app, { authedUser, mayAct, isAdmin, getPool, members, firstName, notify, closerFor: (subjectType: string) => SUBJECT_CLOSERS[subjectType] });
   registerQuorumFallbackRoutes(app, { authedUser, isAdmin, getPool, notify });
-  registerGovernanceLandingRoutes(app, { authedUser, mayAct, getPool, members, firstName, notify });
+  registerGovernanceLandingRoutes(app, { authedUser, capabilityCtx, mayAct, getPool, members, firstName, notify });
   registerChangeRequestRoutes(app, { authedUser, capabilityCtx, getPool, members, overLimit, validate: validateProposalChanges, liveHoldersOf, notify, cycleStart: () => new Date(currentCycle().startsAt), proposalsOpenedSince: (id, since) => proposalsOpenedSince(getPool(), id, since) });
   // The two founder doors onto the moon's settlement: ask the village now,
   // and land what the village has already carried. server/routes/moonSettlement.ts.

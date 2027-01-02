@@ -137,6 +137,21 @@ export async function laneLocked(conn: PoolConnection, chainId: number, operator
   return Number(rows[0].next_nonce);
 }
 
+/** How many of the numbers from `first` up to, and without, `end` were given to a move here. */
+export async function numbersWrittenHere(db: Db, chainId: number, operator: string, first: number, end: number): Promise<number> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT COUNT(*) AS n FROM hypha_operator_sends WHERE chain_id = ? AND operator_address = ? AND nonce >= ? AND nonce < ?",
+    [chainId, operator, first, end],
+  );
+  return Number(rows[0]?.n ?? 0);
+}
+
+/** The moves this contract was given from here and can have made. One that came back was proved not made. */
+export async function movesGivenTo(db: Db, contract: string): Promise<Set<bigint>> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT move_no FROM hypha_operator_sends WHERE contract_address = ? AND state <> 'failed'", [contract]);
+  return new Set(rows.map((r) => BigInt(String(r.move_no))));
+}
+
 export async function laneMovesOn(conn: PoolConnection, chainId: number, operator: string, next: number): Promise<void> {
   await conn.query("UPDATE hypha_operator_lanes SET next_nonce = ? WHERE chain_id = ? AND operator_address = ?", [next, chainId, operator]);
 }

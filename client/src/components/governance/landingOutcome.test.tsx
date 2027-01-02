@@ -87,7 +87,7 @@ describe("the countdown", () => {
       const ballot = {
         id: "b1", status: "passed", outcomeNote: "", closedAt: null, closedBy: null, rerunId: null, rerunOf: null,
         tallies: { yesW: 6, noW: 0, abstainW: 0 }, unityPct: 80, quorumPct: 50,
-        hyphaRecord: { state, waits: true, url: null, proposalId: null },
+        hyphaRecord: { state, waits: true, url: null, proposalId: null, digest: "c0de", document: null },
       } as unknown as Ballot;
       const { container, unmount } = render(<DecisionOutcome ballot={ballot} landing={later} />);
       const text = container.textContent ?? "";

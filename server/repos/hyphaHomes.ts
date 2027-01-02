@@ -43,7 +43,8 @@ export async function homeRows(db: Db): Promise<HomeRow[]> {
 /** Read under the lock `linkLocked` already holds, or on its own. */
 export async function homeRow(db: Db, slug: string): Promise<HomeRow | null> {
   const [rows] = await db.query<RowDataPacket[]>(`SELECT ${HOME_COLUMNS} FROM hypha_links WHERE token_slug = ?`, [slug]);
-  return rows[0] ? toHome(rows[0]) : null;
+  // To the letter, for the reason `named` in hyphaBridge.ts gives.
+  return rows[0] && String(rows[0].token_slug) === slug ? toHome(rows[0]) : null;
 }
 
 export async function setHomeRow(db: Db, slug: string, home: TokenHome, canMove: boolean, startsAt: Date | null): Promise<void> {
@@ -89,28 +90,41 @@ export async function exportHoldsOf(db: Db, userId: string): Promise<unknown[]> 
 
 // ── Sending on ──────────────────────────────────────────────────────────────
 
-/** How long each member has had the wallet they use now, by the database's own clock. */
-export async function linkedFor(db: Db): Promise<Array<{ userId: string; seconds: number }>> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT user_id, TIMESTAMPDIFF(SECOND, added_at, CURRENT_TIMESTAMP) AS s FROM hypha_wallets WHERE active = 1");
-  return rows.map((r) => ({ userId: String(r.user_id), seconds: Number(r.s) }));
+/**
+ * For each wallet its member has said is theirs, by the database's own clock: how long they have had it, and how many
+ * seconds are left of the days fixed when it was linked.
+ */
+export async function linkedFor(db: Db): Promise<Array<{ userId: string; seconds: number; left: number }>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT user_id, TIMESTAMPDIFF(SECOND, added_at, CURRENT_TIMESTAMP) AS s, TIMESTAMPDIFF(SECOND, CURRENT_TIMESTAMP, COALESCE(goes_from, added_at)) AS l FROM hypha_wallets WHERE active = 1 AND spoken_at IS NOT NULL",
+  );
+  return rows.map((r) => ({ userId: String(r.user_id), seconds: Number(r.s), left: Number(r.l) }));
 }
 
-/** Whether a wallet has been in use for this many days, asked under the locks of the move that would go to it. */
+/**
+ * A wallet balances may go to by themselves: its member said it is theirs, the day fixed when it was linked has come,
+ * and so has the one today's setting gives. The later of the two counts, so a setting moved afterwards hurries nothing.
+ */
+const MAY_GO_TO =
+  "w.active = 1 AND w.spoken_at IS NOT NULL AND COALESCE(w.goes_from, w.added_at) <= CURRENT_TIMESTAMP AND w.added_at <= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ? SECOND)";
+
+/** The same of one wallet, asked under the locks of the move that would go to it. */
 export async function walletHasWaited(db: Db, walletId: string, days: number): Promise<boolean> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT 1 FROM hypha_wallets WHERE id = ? AND active = 1 AND added_at <= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ? SECOND)", [walletId, Math.round(days * 86_400)]);
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT 1 FROM hypha_wallets w WHERE w.id = ? AND ${MAY_GO_TO}`, [walletId, Math.round(days * 86_400)]);
   return rows.length > 0;
 }
 
 /**
  * Members holding free units of a token that lives on Hypha, with a wallet to
- * send them to and nothing in the way: a wallet as old as the notice they were
- * given about it, no move of the token open, nothing kept here, and nobody who is
+ * send them to and nothing in the way: a wallet they said is theirs and whose days
+ * are over, no move of the token open, nothing kept here, and nobody who is
  * leaving, whose balance the leaving rules settle.
  */
 export async function readyToSendOn(db: Db, slug: string, days: number, limit: number): Promise<string[]> {
   const [rows] = await db.query<RowDataPacket[]>(
     "SELECT w.user_id FROM hypha_wallets w JOIN token_balances b ON b.account_id = CONCAT('mem:', w.user_id) AND b.token_type = ? " +
-      "WHERE w.active = 1 AND w.added_at <= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ? SECOND) AND b.balance > (SELECT COALESCE(SUM(l.units), 0) FROM unit_locks l WHERE l.account_id = b.account_id AND l.token_type = b.token_type AND l.released_at IS NULL) " +
+      `WHERE ${MAY_GO_TO} ` +
+      "AND b.balance > (SELECT COALESCE(SUM(l.units), 0) FROM unit_locks l WHERE l.account_id = b.account_id AND l.token_type = b.token_type AND l.released_at IS NULL) " +
       "AND NOT EXISTS (SELECT 1 FROM hypha_holds h WHERE h.user_id = w.user_id AND h.token_slug = ?) " +
       "AND NOT EXISTS (SELECT 1 FROM hypha_moves m WHERE m.user_id = w.user_id AND m.token_slug = ? AND m.state IN ('held','listed')) " +
       "AND NOT EXISTS (SELECT 1 FROM exits e WHERE e.user_id = w.user_id AND e.status IN ('open','settling')) " +
@@ -156,7 +170,7 @@ export async function whoHolds(db: Db, slug: string): Promise<{ members: HeldBy;
     `SELECT ${sum("members", "x.member")}, ${sum("goes", "x.member AND NOT x.kept AND x.wallet")}, ` +
       `${sum("waits", "x.member AND NOT x.kept AND NOT x.wallet")}, ${sum("kept", "x.member AND x.kept")}, ${sum("elsewhere", "NOT x.member")} FROM (` +
       "SELECT b.balance, b.account_id LIKE 'mem:%' AS member, " +
-      "EXISTS (SELECT 1 FROM hypha_wallets w WHERE w.active = 1 AND w.user_id = SUBSTRING(b.account_id, 5)) AS wallet, " +
+      "EXISTS (SELECT 1 FROM hypha_wallets w WHERE w.active = 1 AND w.spoken_at IS NOT NULL AND w.user_id = SUBSTRING(b.account_id, 5)) AS wallet, " +
       "EXISTS (SELECT 1 FROM hypha_holds h WHERE h.token_slug = b.token_type AND h.user_id = SUBSTRING(b.account_id, 5)) AS kept " +
       "FROM token_balances b WHERE b.token_type = ? AND b.balance > 0 AND b.account_id <> 'sys:hypha-bridge') x",
     [slug],

@@ -28,12 +28,18 @@ const hex = (n: number | bigint) => `0x${n.toString(16)}`;
 const word = (n: number) => `0x${n.toString(16).padStart(64, "0")}` as `0x${string}`;
 const n = (x: number) => BigInt(x);
 
-interface Proposal { space: number; time: number; executed?: boolean; expired?: boolean; withdrawn?: boolean }
+/** `unsettled`: opened in a block newer than the settled one. */
+interface Proposal { space: number; time: number; unsettled?: boolean; executed?: boolean; expired?: boolean; withdrawn?: boolean }
 interface Asked { method: string; params: any[]; fn?: string; args?: readonly unknown[] }
 
 /** The chain the stub serves. Block b is mined at second 1000 + 2b. */
 let node: {
   finalized: number;
+  latest: number;
+  /** How this node words a refusal of the contract's own. */
+  refusal: object;
+  /** And how it words a fault of its own. */
+  fault: object;
   chainSalt: number;
   facts: Record<string, unknown>;
   proposals: Proposal[];
@@ -47,6 +53,7 @@ let asked: Asked[] = [];
 function answer(a: Asked): unknown {
   const { method, params } = a;
   if (method === "eth_chainId") return hex(8453);
+  if (method === "eth_blockNumber") return hex(node.latest);
   if (method === "eth_getBlockByNumber") {
     const b = params[0] === "finalized" ? node.finalized : Number(params[0]);
     return { number: hex(b), hash: word(node.chainSalt + b), timestamp: hex(1000 + 2 * b), transactions: [] };
@@ -67,7 +74,7 @@ function answer(a: Asked): unknown {
   const fn = a.fn!;
   const p = node.proposals[Number(a.args?.[0] ?? 0) - 1];
   const result: unknown =
-    fn === "proposalCounter" ? n(node.proposals.length)
+    fn === "proposalCounter" ? n(node.proposals.filter((x) => !x.unsettled || Number(params[1]) > node.finalized).length)
     : fn === "isProposalWithdrawn" ? !!p?.withdrawn
     : fn === "getSpaceExecutor" ? (a.args![0] === n(7) ? TREASURY : ZERO)
     : fn === "getProposalCore"
@@ -101,9 +108,9 @@ beforeAll(async () => {
       const reverts = !bad && params?.[0]?.to?.toLowerCase() === CONTRACT && a.fn !== undefined && !(a.fn in node.facts);
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify(reverts
-        ? { jsonrpc: "2.0", id, error: { code: 3, message: "execution reverted", data: "0x" } }
+        ? { jsonrpc: "2.0", id, error: node.refusal }
         : bad
-        ? { jsonrpc: "2.0", id, error: { code: -32000, message: "missing state" } }
+        ? { jsonrpc: "2.0", id, error: node.fault }
         : { jsonrpc: "2.0", id, result: answer(a) }));
     });
   });
@@ -124,6 +131,9 @@ beforeEach(() => {
   asked = [];
   node = {
     finalized: 2_000,
+    latest: 2_040,
+    refusal: { code: 3, message: "execution reverted", data: "0x" },
+    fault: { code: -32000, message: "missing state" },
     chainSalt: 1_000_000,
     facts: {
       name: "Bean", symbol: "BEAN", decimals: 18, totalSupply: n(0), balanceOf: n(9), transferable: true,
@@ -178,6 +188,18 @@ describe("a token and its space", () => {
     }
   });
 
+  it("tells a contract's refusal from a node's fault, however the node words either", async () => {
+    for (const refusal of [{ code: 3, message: "execution reverted" }, { code: -32000, message: "execution reverted" }, { code: -32603, message: "execution reverted: nope" }, { code: -32015, message: "VM execution error.", data: "Reverted 0x" }]) {
+      node.refusal = refusal;
+      expect(await reader().tokenFacts(CONTRACT), JSON.stringify(refusal)).toMatchObject({ regular: true });
+    }
+    for (const fault of [{ code: -32603, message: "internal error" }, { code: -32005, message: "rate limited" }, { code: -32000, message: "request timed out" }, { code: -32000, message: "gas required exceeds allowance (0)" }]) {
+      node.fault = fault;
+      node.fail = (a) => a.fn === "decayPercentage";
+      expect(await reader().tokenFacts(CONTRACT), JSON.stringify(fault)).toBeNull();
+    }
+  });
+
   it("answers nothing when one setting cannot be read", async () => {
     node.fail = (a) => a.fn === "autoMinting";
     expect(await reader().tokenFacts(CONTRACT)).toBeNull();
@@ -223,6 +245,14 @@ describe("transfers", () => {
     expect(await reader().transfers(CONTRACT, 1, 900)).toBeNull();
   });
 
+  it("reads past the settled blocks only when asked to, and never past the newest", async () => {
+    node.logs = [mint(2_030, 0)];
+    expect(await reader().latestBlock()).toBe(2_040);
+    expect(await reader().transfers(CONTRACT, 2_001, 2_040)).toBeNull();
+    expect(await reader().transfers(CONTRACT, 2_001, 2_040, true)).toMatchObject([{ block: 2_030, to: ANA }]);
+    expect(await reader().transfers(CONTRACT, 2_001, 2_041, true)).toBeNull();
+  });
+
   it("refuses a node that has not reached the end of the range", async () => {
     node.finalized = 50;
     expect(await reader().transfers(CONTRACT, 1, 60)).toBeNull();
@@ -262,12 +292,52 @@ describe("proposals", () => {
     expect(reads("getProposalCore")).toBe(6);
   });
 
+  it("looks at the newest block when asked to, and keeps nothing of what is not settled", async () => {
+    const chain = reader();
+    await chain.proposalsSince("7", 1_000);
+    asked = [];
+    await chain.proposalsSince("7", 1_000, true);
+    // What is settled is brought up to date first, and every state is read at the newest block.
+    expect(asked.filter((a) => a.fn === "proposalCounter").map((a) => a.params[1])).toEqual([hex(2_000), hex(2_040)]);
+    expect(asked.filter((a) => a.fn === "getProposalCore").every((a) => a.params[1] === hex(2_040))).toBe(true);
+    node.proposals.push({ space: 7, time: 3_600, unsettled: true });
+    expect((await chain.proposalsSince("7", 1_000, true))!.at(-1)!.id).toBe("6");
+    node.proposals.pop();
+    expect((await chain.proposalsSince("7", 1_000))!.at(-1)!.id).toBe("5");
+  });
+
   it("starts over on another chain with the same addresses", async () => {
     const chain = reader();
     await chain.proposalsSince("7", 1_000);
     node.chainSalt = 2_000_000;
     node.proposals = [{ space: 7, time: 3_050 }];
     expect((await chain.proposalsSince("7", 1_000))!.map((p) => p.id)).toEqual(["1"]);
+  });
+
+  it("finishes a walk past any number of other spaces' proposals over a few calls, and then reads only what is new", async () => {
+    node.proposals = [{ space: 8, time: 2_000 }, { space: 7, time: 3_050 }, ...Array.from({ length: 3_001 }, () => ({ space: 999, time: 3_060 }))];
+    const chain = reader();
+    expect(await chain.proposalsSince("7", 1_000), "more than one call reads").toBeNull();
+    expect((await chain.proposalsSince("7", 1_000))!.map((p) => p.id)).toEqual(["2"]);
+    // As many again while the village was not looking.
+    node.proposals.push(...Array.from({ length: 3_001 }, () => ({ space: 999, time: 3_070 })), { space: 7, time: 3_080 });
+    expect(await chain.proposalsSince("7", 1_000)).toBeNull();
+    expect((await chain.proposalsSince("7", 1_000))!.map((p) => p.id)).toEqual(["2", "6005"]);
+    asked = [];
+    // Another block to start from, or another space, needs nothing read twice.
+    expect((await chain.proposalsSince("7", 1_035, true))!.map((p) => p.id)).toEqual(["6005"]);
+    expect(reads("getProposalCore")).toBe(1);
+    expect((await chain.proposalsSince("999", 1_000, true))!.length).toBe(6_002);
+  }, 60_000);
+
+  it("leaves no gap when two searches run at once, or when one broke off", async () => {
+    const chain = reader();
+    node.fail = (a) => a.fn === "getProposalCore" && a.args![0] === n(2);
+    expect(await chain.proposalsSince("7", 1_040)).toBeNull();
+    node.fail = null;
+    node.proposals.push({ space: 7, time: 3_400 });
+    const [late, early] = await Promise.all([chain.proposalsSince("7", 1_150), chain.proposalsSince("7", 500)]);
+    expect([late!.map((p) => p.id), early!.map((p) => p.id)]).toEqual([["5", "6"], ["1", "2", "4", "5", "6"]]);
   });
 
   it("answers nothing when one proposal cannot be read, and remembers nothing from that try", async () => {

@@ -229,6 +229,7 @@ export const CLOSED_NOW: readonly string[] = [
   "POST /api/admin/hypha/bridge/links/:slug/release",
   "POST /api/admin/hypha/bridge/run",
   "POST /api/admin/hypha/bridge/unclaimed/:id/assign",
+  "POST /api/admin/hypha/bridge/unclaimed/:id/close",
   // A token that lives on Hypha (0480, 2 Jan 2027): a balance kept here is sent on to its owner's wallet there.
   "POST /api/hypha/bridge/tokens/:slug/send-on",
   "POST /api/admin/hypha/homes/:slug/send-on",

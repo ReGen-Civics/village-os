@@ -38,12 +38,46 @@
  * up. When a token is stopped with a signed move that is in no block yet, its
  * number is used by an empty transaction from the key to itself.
  *
- * ── WHEN THE CHAIN KNOWS MORE THAN THE BOOKS ───────────────────────────────
+ * ── ON, OFF, AND WHEN THE CHAIN KNOWS MORE THAN THE BOOKS ──────────────────
  *
- * A key that has sent more than is written here, or a number that was made and
- * never sent from here, means these books were put back to an earlier day, or
- * somebody else has the key. Nothing is signed, every token is switched off, and
- * a person switches them on again once the village has read those blocks.
+ * The books can be put back to an earlier day, and a key can be in somebody
+ * else's hands. Either way the chain holds something that is not written here:
+ * a transaction of the key, or a move the contract made. A token is always in
+ * one of four states:
+ *
+ *   OFF       nothing new is signed for it. A person switches it on.
+ *   ON        its waiting moves are made, one after another.
+ *   STOPPED   its reading found what no move here explains (`bridgeVerify.ts`).
+ *             Nothing is signed for it. A steward settles it with the people and
+ *             starts the token again, and then it is on or off as it was.
+ *   RETIRED   another contract took this one's place. What it made is still read.
+ *
+ *   on to off      a person, or this file for EVERY token at once, the moment any
+ *                  of them meets something newer than its own reading that is not
+ *                  written here. Whoever meets it first, a run or a person's own
+ *                  press, switches all of them off and the admins are told.
+ *   off to on      a person's typed words, and the token has read for itself every
+ *                  block that holds something not written here. What another token
+ *                  read is no proof for this one. Moves written here never count
+ *                  against it, so a busy village can always switch one on.
+ *
+ * So a token that is on has read whatever was made for its people, and whoever
+ * already has their tokens on Hypha is found before anything is signed again.
+ *
+ * A MOVE'S NUMBER SPENT ON SOMETHING ELSE is one of two things. In a block its
+ * token has not read, it is news, and everything goes off. In a block it has
+ * read, it is settled: that one move is passed by, for a steward's list or its
+ * member's cancel, every token stays on, and the numbers the reading saw spent
+ * are not given to anybody (`passSpentNumbers`).
+ *
+ * WHY NO STATE IS A TRAP. Everything newer than a reading is in some block, every
+ * block settles, and the reading goes on to the newest settled one by itself. A
+ * transaction that is undone is no longer in the count, and nothing here
+ * remembers it. A stopped token holds back itself and no other.
+ *
+ * WHY NOTHING IS MADE TWICE. Each move has one transaction at most. The contract
+ * makes a number once. And what these books forgot has been read before the
+ * token is on.
  */
 import { randomBytes, randomUUID } from "crypto";
 import type { Pool } from "mysql2/promise";
@@ -227,8 +261,49 @@ export async function addContract(ctx: OperatorCtx, input: { slug: string; contr
   });
 }
 
-/** Switch one token on. Everything must hold at this moment, and the admin types what they know about the contract. */
-export async function armToken(ctx: OperatorCtx, input: { slug: string; words: unknown; by: string }): Promise<Outcome<object>> {
+/** The key's count, beside what these books and this token's own reading explain of it. */
+interface Newer { sent: number; unexplained: boolean }
+
+/**
+ * Whether the chain holds something newer than this token's own reading that is
+ * not written here: a transaction of the key, or a move one of its contracts
+ * made. Null when the chain did not say.
+ *
+ * The chain is asked first and the books after it. Every number is written down
+ * before it is sent, so what another server sends meanwhile is always found here.
+ */
+async function newerThanRead(ctx: OperatorCtx, from: string, chainId: number, link: bridgeRepo.LinkRow): Promise<Newer | null> {
+  const contracts = await repo.contractsOf(ctx.pool, link.slug);
+  const [sent, read, ...made] = await Promise.all([
+    ctx.operator.sentCount(from),
+    ctx.operator.sentCount(from, link.scanBlock),
+    ...contracts.map((c) => ctx.operator.madeSince(c.contract, link.scanBlock + 1)),
+  ]);
+  if (sent === null || read === null) return null;
+  // The node may be a block behind another one. What was ever taken as sent here still counts.
+  const end = Math.max(sent, await repo.laneNext(ctx.pool, chainId, from));
+  let unexplained = end > read && (await repo.numbersWrittenHere(ctx.pool, chainId, from, read, end)) < end - read;
+  for (let i = 0; i < contracts.length; i++) {
+    const [numbers, c] = [made[i], contracts[i]];
+    if (numbers === null) return null;
+    if (!numbers.length) continue;
+    const ours = await repo.movesGivenTo(ctx.pool, c.contract);
+    unexplained ||= numbers.some((n) => !ours.has(n));
+  }
+  return { sent, unexplained };
+}
+
+const booksBehind = () => refusalWords("hypha.booksBehindKey", "This village's key has sent more on Base than is written here. Wait until the village has read those blocks, about twenty minutes, then look at what it found");
+
+/** Switch every token off, whichever of them found out. True when one was on. */
+const allOff = (ctx: OperatorCtx): Promise<boolean> => inTransaction(ctx.pool, async (conn) => (await repo.disarmAll(conn)) > 0);
+
+/**
+ * Switch one token on. Everything must hold at this moment, and the admin types
+ * what they know about the contract. `switchedOff` says that this press was the
+ * first to see that the chain knows more, so the admins are told.
+ */
+export async function armToken(ctx: OperatorCtx, input: { slug: string; words: unknown; by: string }): Promise<Outcome<object> & { switchedOff?: boolean }> {
   const no = (status: number, words: RefusalWords) => ({ ok: false as const, status, ...words });
   if (!ctx.moduleOn) return no(409, refusalWords("hypha.moduleOff", "Turn the Hypha module on first"));
   const words = String(input.words ?? "").trim().toLowerCase().replace(/\s+/g, " ");
@@ -238,6 +313,8 @@ export async function armToken(ctx: OperatorCtx, input: { slug: string; words: u
   const mine = await repo.contractInUse(ctx.pool, input.slug);
   const link = await bridgeRepo.linkRow(ctx.pool, input.slug);
   if (!mine || !link?.contract) return no(409, refusalWords("hypha.noBridgeContract", "Put the contract here first"));
+  const stopped = () => refusalWords("hypha.tokenStopped", "{name} is stopped while the stewards look into it. Nothing is lost", { name: tokenDef(input.slug)?.name ?? input.slug });
+  if (link.state !== "linked") return no(409, stopped());
   const chainId = await ctx.operator.chainId();
   if (chainId !== null && chainId !== mine.chainId) return no(409, otherChain());
   const signer = await signerOf(ctx);
@@ -246,18 +323,21 @@ export async function armToken(ctx: OperatorCtx, input: { slug: string; words: u
     return no(409, refusalWords("hypha.checksFail", "Something on the list above is not ready, so nothing was switched on"));
   }
   if (chainId === null || !allGood(checks)) return no(503, silent());
-  // What the key has sent and these books do not know of must be in blocks this token has read, and read well.
   const from = addressOf(signer);
-  const sent = await ctx.operator.sentCount(from);
-  if (sent === null) return no(503, silent());
-  if (sent > (await repo.laneNext(ctx.pool, chainId, from))) {
-    const read = await ctx.operator.sentCount(from, link.scanBlock);
-    if (read === null) return no(503, silent());
-    if (read < sent) return no(409, refusalWords("hypha.booksBehindKey", "This village's key has sent more on Base than is written here. Wait until the village has read those blocks, about twenty minutes, then look at what it found"));
+  const finalized = await ctx.operator.finalizedBlock();
+  if (finalized === null) return no(503, silent());
+  if (finalized - link.scanBlock > MOST_BEHIND) {
+    return no(409, refusalWords("hypha.readingBehind", "The village has not read the newest blocks on Base yet. It reads on by itself every five minutes, so press this again a little later"));
   }
+  const newer = await newerThanRead(ctx, from, chainId, link);
+  if (!newer) return no(503, silent());
+  const { sent } = newer;
+  if (sent > (await repo.laneNext(ctx.pool, chainId, from)) && (await allOff(ctx))) return { ...no(409, booksBehind()), switchedOff: true };
+  if (newer.unexplained) return no(409, booksBehind());
   return decide(ctx.pool, async (conn) => {
     const now = await bridgeRepo.linkLocked(conn, input.slug);
-    if (now?.state !== "linked") throw new Refused(409, refusalWords("hypha.tokenStopped", "{name} is stopped while the stewards look into it. Nothing is lost", { name: tokenDef(input.slug)?.name ?? input.slug }));
+    if (now?.state !== "linked") throw new Refused(409, stopped());
+    // Every number below this one is written here or in a settled block this token has read.
     if (sent > (await repo.laneLocked(conn, chainId, from))) await repo.laneMovesOn(conn, chainId, from, sent);
     if (!(await repo.setArmed(conn, mine.contract, input.by, words))) throw new Refused(409, refusalWords("hypha.changedJustNow", "Something changed a moment ago. Look again, then decide"));
     return {};
@@ -435,14 +515,24 @@ async function passBy(ctx: OperatorCtx, moveId: string, why: string): Promise<Ma
   return { result: "skip", why: "refused" };
 }
 
-/** Its number is spent on the chain and it was never sent from here. Every token is switched off, unless another server had it meanwhile. */
-async function madeWithoutUs(ctx: OperatorCtx, slug: string, moveId: string): Promise<boolean> {
-  return inTransaction(ctx.pool, async (conn) => {
-    await bridgeRepo.linkLocked(conn, slug);
-    if ((await bridgeRepo.moveLocked(conn, moveId))?.state !== "held" || (await repo.wasGiven(conn, moveId))) return false;
+/**
+ * Its number is spent on the chain and it was never sent from here. In a block
+ * this token has read, the reading matched that to something else, so this one
+ * move is passed by. In a newer one nobody here knows yet what it was, so every
+ * token goes off, unless another server had the move meanwhile.
+ */
+async function numberSpent(ctx: OperatorCtx, mine: repo.OperatorContract, move: bridgeRepo.MoveRow): Promise<Made> {
+  const link = await bridgeRepo.linkRow(ctx.pool, mine.slug);
+  const read = link && (await ctx.operator.moveDone(mine.contract, move.moveNo, link.scanBlock));
+  if (read === null) return { result: "stop", why: null };
+  if (read) return passBy(ctx, move.id, "MoveAlreadyMade");
+  const news = await inTransaction(ctx.pool, async (conn) => {
+    await bridgeRepo.linkLocked(conn, move.slug);
+    if ((await bridgeRepo.moveLocked(conn, move.id))?.state !== "held" || (await repo.wasGiven(conn, move.id))) return false;
     await repo.disarmAll(conn);
     return true;
   });
+  return news ? { result: "stop", why: { why: "older" } } : { result: "skip" };
 }
 
 /** One waiting move: asked of the chain, taken and signed in one transaction, and sent. */
@@ -454,8 +544,7 @@ async function makeOne(ctx: OperatorCtx, signer: Signer, mine: repo.OperatorCont
   if (!trial) return { result: "stop", why: null };
   if (!trial.ok) {
     console.warn(`[hypha-operator] move ${seen.moveNo} of ${seen.slug} was refused by the contract: ${trial.why}`);
-    if (trial.why !== "MoveAlreadyMade") return passBy(ctx, moveId, trial.why);
-    return (await madeWithoutUs(ctx, seen.slug, moveId)) ? { result: "stop", why: { why: "older" } } : { result: "skip" };
+    return trial.why === "MoveAlreadyMade" ? numberSpent(ctx, mine, seen) : passBy(ctx, moveId, trial.why);
   }
   const [asks, count, money] = await Promise.all([ctx.operator.fees(), ctx.operator.sentCount(from), ctx.operator.gasMoney(from)]);
   if (!asks || count === null || money === null) return { result: "stop", why: null };
@@ -548,6 +637,13 @@ export async function deliverOnce(ctx: OperatorCtx): Promise<DeliveryReport> {
     const { checks, limits } = await look(ctx, signer, mine.contract, link.contract);
     if (CHECK_ORDER.some((k) => checks[k] === false)) { trouble(mine.slug, { why: "checks" }); continue; }
     if (!signer || !allGood(checks) || !limits) continue;
+    const newer = await newerThanRead(ctx, addressOf(signer), chainId, link);
+    if (!newer) continue;
+    if (newer.unexplained) {
+      await allOff(ctx);
+      trouble(mine.slug, { why: "older" });
+      return report;
+    }
     // Its share of the time that is left, so a token with a long line leaves some for the next.
     const until = Date.now() + (end - Date.now()) / (armed.length - i);
     let left = limits.left;

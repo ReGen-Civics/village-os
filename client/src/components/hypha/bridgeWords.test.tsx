@@ -34,7 +34,7 @@ const admin: AdminBridge = {
   unclaimed: [{ id: "h1", token: "beans", units: 150, wei: "1500000000000000000", address: B, txHash: null, note: { error: "From an address nobody here has linked", code: "hypha.asideUnknownWallet" } }],
 };
 const mine: MyBridge = {
-  mode: "live", paused: false, moduleOn: true, wallet: { address: A, proof: "steward-checked" }, moves: [],
+  mode: "live", paused: false, moduleOn: true, wallet: { address: A, proof: "steward-checked", spoken: true }, moves: [],
   tokens: [{ slug: "beans", name: "Beans", decimals: 2, balance: 1250, canMove: false, reason: { error: "The stewards have not opened Beans for moving", code: "hypha.movesNotOpen", values: { name: "Beans" } }, onHypha: 0, contract: A, homeAddress: B, inWallets: [{ address: A, units: 0, linked: true }], stopped: false }],
 };
 

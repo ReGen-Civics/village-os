@@ -26,7 +26,7 @@ import { MINT_FAUCET, balanceOf, checkLedgerInvariants, loadTokenRegistry, membe
 import { writeDial } from "./lib/dialWrite";
 import { allowMoves, cancelMove, linkToken, linkWallet, makeList, requestMove } from "./lib/hypha/bridge";
 import type { BridgeChain, ChainTransfer, MoveMint } from "./lib/hypha/bridgePort";
-import { releaseToken, verifyToken } from "./lib/hypha/bridgeVerify";
+import { releaseToken, runBridge, verifyToken } from "./lib/hypha/bridgeVerify";
 import { myBridge } from "./lib/hypha/bridgeViews";
 import { addContract, adminDelivery, armToken, deliverOnce, disarmToken, keyChangeRefusal, newOperatorKey, operatorKeyWriteRefusal, type OperatorCtx } from "./lib/hypha/operator";
 import { BRIDGE_ABI } from "./lib/hypha/operatorAbi";
@@ -85,6 +85,7 @@ class FakeBase implements BridgeChain, OperatorChain {
   private heldAt(h: string, b: number): bigint { return this.log.filter((t) => t.block <= b).reduce((s, t) => s + (t.to === h ? t.wei : BigInt(0)) - (t.from === h ? t.wei : BigInt(0)), BigInt(0)); }
   async chainId() { return this.say("chainId", CHAIN); }
   async finalizedBlock() { return this.say("finalizedBlock", this.final); }
+  async latestBlock() { return this.say("latestBlock", this.head); }
   async tokenFacts() { return this.say("tokenFacts", { name: "T", symbol: "T", decimals: 18, totalSupply: BigInt(0), transferable: true, autoMinting: false, regular: true, credit: false, selling: false, executor: this.treasury, spaceId: SPACE }); }
   async spaceExecutor() { return this.say("spaceExecutor", this.treasury); }
   async supply(_c: string, b: number) { return this.say("supply", -this.heldAt(ZERO, b)); }
@@ -99,6 +100,7 @@ class FakeBase implements BridgeChain, OperatorChain {
   async limits() { return this.say("limits", { ...this.lim }); }
   async mayMint() { return this.say("mayMint", this.minter); }
   async moveDone(_c: string, no: number, at: number) { return this.say("moveDone", this.made.some((m) => m.moveNo === BigInt(no) && m.block <= at)); }
+  async madeSince(c: string, from: number) { return this.say("madeSince", c === this.bridge ? this.made.filter((m) => m.block >= from).map((m) => m.moveNo) : []); }
   async sentCount(who: string, at?: number) { return this.say("sentCount", this.blocks.filter((b) => b.from === who && b.at <= (at ?? this.head)).length); }
   async gasMoney() { return this.say("gasMoney", this.money); }
   async fees() { return this.say("fees", { maxFee: this.fee, tip: ONE }); }
@@ -166,14 +168,14 @@ class FakeBase implements BridgeChain, OperatorChain {
 }
 
 /** Two tokens seen through one endpoint: a question that names the second's contract goes to the second. */
-const both = (a: FakeBase, b: FakeBase): OperatorChain =>
+const both = (a: FakeBase, b: FakeBase): OperatorChain & BridgeChain =>
   new Proxy(a, {
     get: (_t, k) => (...args: any[]) => {
       const named = [...args, ...Object.values(args[0] ?? {})];
       const at: any = named.includes(b.bridge) || named.includes(b.contract) ? b : a;
       return at[k](...args);
     },
-  }) as unknown as OperatorChain;
+  }) as unknown as OperatorChain & BridgeChain;
 
 const configured = testDbConfigured();
 if (!configured) {
@@ -239,6 +241,7 @@ describe.skipIf(!configured)("automatic delivery to Hypha", () => {
     db = await provisionTestDb();
     pool = testPool(db, { connectionLimit: 8 }); // module-review-ok: the S5 scratch-schema harness pool
     await loadTokenRegistry(pool);
+    await setVariable(pool, "hypha.space_id", SPACE);
     await setVariable(pool, "hypha.bridge_mode", "live");
     await setVariable(pool, "hypha.delivery", "automatic");
   }, 180_000);
@@ -674,6 +677,41 @@ describe.skipIf(!configured)("automatic delivery to Hypha", () => {
     expect(await makeList(w.ctx, { slug: w.slug, by: "s" })).toMatchObject({ ok: true });
   });
 
+  /** Two tokens, one key, one chain. */
+  async function pair(as: string[], bs: string[]) {
+    const a = await world(as);
+    const b = await world(bs, { beside: a });
+    const op = both(a.chain, b.chain);
+    a.ctx.operator = op; b.ctx.operator = op;
+    return { a, b, op };
+  }
+
+  /** The next number a move would get, and nothing of it is kept. */
+  async function nextNo(): Promise<number> {
+    const [rows] = await pool.query<mysql.RowDataPacket[]>("SELECT COALESCE(MAX(move_no), 0) + 1 AS n FROM hypha_moves"); // module-review-ok: fixture SQL against the S5 scratch schema
+    return Number(rows[0].n);
+  }
+
+  /** The key made this many numbered moves for the treasury, and the books know nothing of them. */
+  function spentElsewhere(w: { chain: FakeBase; operator: string }, from: number, count: number) {
+    for (let i = 0; i < count; i++) {
+      w.chain.spend(w.operator);
+      w.chain.make(BigInt(from + i), w.chain.treasury, wei(100));
+    }
+  }
+
+  /** The books go back to before this move was sent: the row, its bytes and its number, and the member has the tokens. */
+  async function forgotten(w: Awaited<ReturnType<typeof world>>, p: string, id: string) {
+    await pool.query("DELETE t FROM hypha_operator_tries t JOIN hypha_operator_sends s ON s.id = t.send_id WHERE s.move_id = ?", [id]); // module-review-ok: fixture SQL against the S5 scratch schema
+    await pool.query("DELETE FROM hypha_operator_sends WHERE move_id = ?", [id]); // module-review-ok: fixture SQL against the S5 scratch schema
+    await pool.query("UPDATE hypha_operator_lanes SET next_nonce = 0 WHERE operator_address = ?", [w.operator]); // module-review-ok: fixture SQL against the S5 scratch schema
+    await pool.query("UPDATE hypha_moves SET state = 'held' WHERE id = ?", [id]); // module-review-ok: fixture SQL against the S5 scratch schema
+    const kept = w.chain.log; w.chain.log = [];
+    expect(await cancelMove(w.ctx, { userId: w.ids[p], id })).toMatchObject({ ok: true });
+    w.chain.log = kept;
+  }
+  const isOn = async (slug: string) => (await repo.contractInUse(pool, slug))?.state === "armed";
+
   // ── The chain knows more than the books ────────────────────────────────────
 
   it("signs nothing and switches itself off when the key has sent more than is written here", async () => {
@@ -682,11 +720,7 @@ describe.skipIf(!configured)("automatic delivery to Hypha", () => {
     await w.run();
     expect(w.chain.made).toHaveLength(1);
     // The books go back to the moment before that run, and the same people press again.
-    await pool.query("DELETE t FROM hypha_operator_tries t JOIN hypha_operator_sends s ON s.id = t.send_id WHERE s.token_slug = ?", [w.slug]); // module-review-ok: fixture SQL against the S5 scratch schema
-    await pool.query("DELETE FROM hypha_operator_sends WHERE token_slug = ?", [w.slug]); // module-review-ok: fixture SQL against the S5 scratch schema
-    await pool.query("UPDATE hypha_operator_lanes SET next_nonce = 0 WHERE operator_address = ?", [w.operator]); // module-review-ok: fixture SQL against the S5 scratch schema
-    await pool.query("UPDATE hypha_moves SET state = 'held' WHERE id = ?", [first.id]); // module-review-ok: fixture SQL against the S5 scratch schema
-    expect(await cancelMove(w.ctx, { userId: w.ids.ana, id: first.id })).toMatchObject({ ok: true });
+    await forgotten(w, "ana", first.id);
     await w.move("ana", 500);
     expect(await w.run()).toEqual({ made: 0, trouble: [{ slug: w.slug, why: "older" }] });
     expect([w.chain.handed.length, await w.onHypha("ana"), await repo.anyArmed(pool)]).toEqual([1, wei(500), false]);
@@ -712,6 +746,158 @@ describe.skipIf(!configured)("automatic delivery to Hypha", () => {
     expect(await w.arm()).toMatchObject({ ok: true });
     expect((await w.run()).made).toBe(1);
     expect((await w.sends()).map((x) => x.nonce)).toEqual([1]);
+  });
+
+  it("passes by a move whose number was spent in blocks the village has read, and every token stays on", async () => {
+    const { a, b } = await pair(["ana", "ben", "cyd", "dee"], ["eve"]);
+    spentElsewhere(a, await nextNo(), 3);
+    const [ana, ben, cyd, dee] = [await a.move("ana", 100), await a.move("ben", 100), await a.move("cyd", 100), await a.move("dee", 100)];
+    const eve = await b.move("eve", 100);
+    expect((await a.run()).trouble).toEqual([{ slug: a.slug, why: "older" }]);
+    a.chain.settle();
+    expect(await a.tick()).toMatchObject({ result: "stopped" });
+    // The other token has read the same blocks and found nothing of its own in them. It does not wait for the first.
+    await b.tick();
+    expect(await a.arm()).toMatchObject({ ok: false, code: "hypha.tokenStopped" });
+    expect(await b.arm()).toMatchObject({ ok: true });
+    expect((await a.run()).made).toBe(1);
+    expect((await b.of(eve.id)).state).toBe("listed");
+
+    expect(await releaseToken(a.ctx, { slug: a.slug, reason: "settled with everybody" })).toMatchObject({ ok: true });
+    expect(await a.arm()).toMatchObject({ ok: true });
+    for (let i = 0; i < 3; i++) {
+      const seen = await a.run();
+      expect(seen, `run ${i}`).toEqual({ made: i ? 0 : 1, trouble: [{ slug: a.slug, why: "refused" }] });
+      expect([await isOn(a.slug), await isOn(b.slug)]).toEqual([true, true]);
+      a.chain.settle(); await a.tick(); await b.tick();
+    }
+    expect((await a.of(dee.id)).state).toBe("confirmed");
+    // The three are for a steward's list, or their members may have them back. Whoever presses again gets a number that is free.
+    for (const m of [ana, ben, cyd]) expect((await a.of(m.id)).state).toBe("held");
+    expect(await repo.notForTheContract(pool, [ana.id, ben.id, cyd.id])).toEqual(new Set([ana.id, ben.id, cyd.id]));
+    expect(await cancelMove(a.ctx, { userId: a.ids.ana, id: ana.id })).toMatchObject({ ok: true });
+    const again = await a.move("ana", 100);
+    expect((await a.run()).made).toBe(1);
+    expect((await a.of(again.id)).state).toBe("listed");
+    expect(await makeList(a.ctx, { slug: a.slug, by: "s" })).toMatchObject({ ok: true });
+  });
+
+  it("never gives anybody a number it has read as spent, and a number far out of reach uses none of the others up", async () => {
+    const w = await world(["ana", "ben"]);
+    const from = await nextNo();
+    spentElsewhere(w, from, 40);
+    w.chain.make(BigInt(Number.MAX_SAFE_INTEGER - 5), w.chain.treasury, wei(100));
+    w.chain.make(BigInt("0x" + "f".repeat(64)), w.chain.treasury, wei(100));
+    w.chain.settle();
+    expect(await w.tick()).toMatchObject({ result: "stopped" });
+    expect(await releaseToken(w.ctx, { slug: w.slug, reason: "settled with everybody" })).toMatchObject({ ok: true });
+    const m = await w.move("ana", 100);
+    expect([m.moveNo >= from + 40, m.moveNo < from + 1_000]).toEqual([true, true]);
+    expect((await w.run()).trouble).toEqual([{ slug: w.slug, why: "older" }]); // the key sent more than is written here: told once
+    expect(await w.arm()).toMatchObject({ ok: true });
+    expect((await w.run()).made).toBe(1);
+  });
+
+  it("switches a token on only once it has read the blocks itself, whatever another token has read", async () => {
+    const { a, b } = await pair(["ana"], ["ben"]);
+    const first = await b.move("ben", 10_000);
+    expect((await b.run()).made).toBe(1);
+    await forgotten(b, "ben", first.id);
+    await b.move("ben", 10_000);
+    expect((await b.run()).trouble).toEqual([{ slug: b.slug, why: "older" }]);
+    a.chain.settle();
+    expect(await a.tick()).toMatchObject({ result: "read" });
+    b.chain.mute = new Set(["transfers"]); // this one's reading does not get through
+    expect(await b.tick()).toMatchObject({ result: "unknown" });
+    const unread = { ok: false, status: 409, code: "hypha.booksBehindKey" };
+    expect(await b.arm()).toMatchObject(unread);
+    expect(await a.arm()).toMatchObject({ ok: true });
+    expect(await b.arm()).toMatchObject(unread);
+    // The first token's own deliveries do not fill the gap in the second's reading.
+    await a.move("ana", 100);
+    expect((await a.run()).made).toBe(1);
+    expect(await b.arm()).toMatchObject(unread);
+    expect([await isOn(a.slug), await isOn(b.slug)]).toEqual([true, false]);
+    a.chain.settle();
+    expect(await b.arm()).toMatchObject(unread);
+    expect(await b.onHypha("ben")).toBe(wei(10_000));
+    // Once it has read, it finds what was made for Ben, and a person settles that first.
+    b.chain.mute.clear();
+    expect(await b.tick()).toMatchObject({ result: "stopped" });
+  });
+
+  it("lets a second token on in a busy village, though the first has moves in blocks nobody has read yet", async () => {
+    const { a, b } = await pair(["ana", "ben"], ["cai"]);
+    await disarmToken(b.ctx, { slug: b.slug, by: "s" });
+    await a.move("ana", 100); await a.move("ben", 100);
+    expect((await a.run()).made).toBe(2);
+    expect(await b.arm()).toMatchObject({ ok: true });
+    await b.move("cai", 100);
+    expect((await b.run()).made).toBe(1);
+  });
+
+  it("switches off every token that was on in an older copy before it switches the first one on again", async () => {
+    const { a, b } = await pair(["ana"], ["ben"]);
+    const first = await b.move("ben", 500);
+    await b.run();
+    await forgotten(b, "ben", first.id);
+    a.chain.settle();
+    await a.tick();
+    // Both stand as on, as they did in the copy, and nobody has pressed anything since.
+    expect(await a.arm()).toMatchObject({ ok: false, code: "hypha.booksBehindKey", switchedOff: true });
+    expect(await repo.anyArmed(pool)).toBe(false);
+    expect(await a.arm()).toMatchObject({ ok: true });
+    await b.move("ben", 500);
+    expect((await b.run()).made).toBe(0);
+    expect(await b.arm()).toMatchObject({ ok: false, code: "hypha.booksBehindKey" });
+    expect(await b.onHypha("ben")).toBe(wei(500));
+  });
+
+  it("knows what its contract made with a key these books never had, and makes nothing until that is read", async () => {
+    const w = await world(["ana"]);
+    w.chain.head += 1;
+    w.chain.make(BigInt((await nextNo()) + 50), w.at.ana, wei(500)); // by the key the village had after this copy was taken
+    await w.move("ana", 500);
+    w.chain.mute = new Set(["madeSince"]);
+    expect(await w.run()).toEqual({ made: 0, trouble: [] });
+    w.chain.mute.clear();
+    expect(await w.run()).toEqual({ made: 0, trouble: [{ slug: w.slug, why: "older" }] });
+    expect(await w.arm()).toMatchObject({ ok: false, code: "hypha.booksBehindKey" });
+    w.chain.mute = new Set(["madeSince"]);
+    expect(await w.arm()).toMatchObject({ ok: false, status: 503 });
+    w.chain.mute.clear();
+    expect(w.chain.handed).toEqual([]);
+    w.chain.settle();
+    expect(await w.tick()).toMatchObject({ result: "stopped" });
+  });
+
+  it("is not held up by a transaction of the key that was undone, and waits while the reading is far behind", async () => {
+    const w = await world(["ana"]);
+    await w.move("ana", 500);
+    w.chain.spend(w.operator);
+    expect((await w.run()).trouble).toEqual([{ slug: w.slug, why: "older" }]);
+    expect(w.chain.undo()).toBe(1);
+    expect(await w.arm()).toMatchObject({ ok: true });
+    expect((await w.run()).made).toBe(1);
+    expect((await w.sends()).map((s) => s.nonce)).toEqual([0]);
+    w.chain.head = w.chain.final = 9_000;
+    expect(await w.arm()).toMatchObject({ ok: false, status: 409, code: "hypha.readingBehind" });
+    expect(await w.tick()).toMatchObject({ result: "read", arrived: 1 });
+    expect(await w.arm()).toMatchObject({ ok: true });
+  });
+
+  it("reads every other token when the answers about one do not come", async () => {
+    const { a, b, op } = await pair(["ana"], ["ben"]);
+    await pool.query("UPDATE hypha_links SET state = 'pending' WHERE token_slug NOT IN (?)", [[a.slug, b.slug]]); // module-review-ok: fixture SQL against the S5 scratch schema
+    const ctx = { ...a.ctx, chain: op };
+    a.chain.settle();
+    const before = (await b.link()).scanBlock;
+    a.chain.mute = new Set(["transfers"]);
+    expect((await runBridge(ctx)).tokens.map((t) => [t.slug, t.outcome.result])).toEqual([[a.slug, "unknown"], [b.slug, "read"]]);
+    expect((await b.link()).scanBlock).toBeGreaterThan(before);
+    // A chain that answers nobody is asked once.
+    a.chain.mute = new Set(["finalizedBlock"]);
+    expect((await runBridge(ctx)).tokens).toHaveLength(1);
   });
 
   // ── What the member is told ────────────────────────────────────────────────
@@ -899,6 +1085,7 @@ describe.skipIf(!configured)("automatic delivery to Hypha", () => {
     const w = await world(["ana"]);
     const told: any[] = [];
     const app = express();
+    app.use(express.json());
     register(app, {
       getPool: () => pool, isAdmin: async () => true, mayStillSee: async () => true, guardCapability: async () => true, authedUser: async () => ({ id: "the-admin" }),
       notifyAdmins: async (...args: any[]) => { told.push([args[1], args[5]?.words]); }, chain: w.chain, operatorChain: w.chain,
@@ -919,6 +1106,14 @@ describe.skipIf(!configured)("automatic delivery to Hypha", () => {
         [expect.stringMatching(/needs at least 0\.000208 ether on Base$/), { key: "alert.hyphaDeliveryGas", params: { name: expect.any(String), need: "0.000208" } }],
         [expect.stringMatching(/switched itself off.*nothing is signed until someone has looked$/), { key: "alert.hyphaBooksOlder", params: {} }],
       ]);
+      // A person's own press that is the first to see it switches everything off and tells them just the same.
+      w.chain.settle();
+      await w.tick();
+      expect(await w.arm()).toMatchObject({ ok: true });
+      w.chain.spend(w.operator);
+      const press = () => fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/admin/hypha/auto-mint/contracts/${w.slug}/arm`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ words: NO_REVIEW_WORDS }) }).then((r) => r.status); // module-review-ok: this file's own server on loopback, never an outbound call
+      expect([await press(), await press(), await repo.anyArmed(pool)]).toEqual([409, 409, false]);
+      expect(told.map((t) => t[1].key)).toEqual(["alert.hyphaDeliveryGas", "alert.hyphaBooksOlder", "alert.hyphaBooksOlder"]);
       expect(w.chain.handed).toEqual([]);
     } finally {
       server.close();

@@ -109,7 +109,9 @@ export function register(app: Express, deps: Deps): void {
     const by = await steward(req, res);
     if (!by) return;
     const slug = slugOf(req.params.slug);
-    await answer(res, await armToken(ctx(), { slug, words: req.body?.words, by }), () => note(by, "armed:said it has had no outside review", slug));
+    const out = await armToken(ctx(), { slug, words: req.body?.words, by });
+    if (out.switchedOff) await tell({ made: 0, trouble: [{ slug, why: "older" }] });
+    await answer(res, out, () => note(by, "armed:said it has had no outside review", slug));
   });
 
   app.post("/api/admin/hypha/auto-mint/contracts/:slug/disarm", async (req, res) => {

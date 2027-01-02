@@ -59,7 +59,7 @@
  * decides whether the decision may land mid-cycle, and a stale copy of it would
  * move a ceiling under a member already spending against it.
  */
-import type { Pool, RowDataPacket } from "mysql2/promise";
+import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { sqlInstant } from "./ballotLandings";
 
 /**
@@ -120,7 +120,7 @@ export async function stampProposalVeto(
  * a plain falsy check, so an empty string reads the same way, which is what an
  * unwritten `json` column looks like on some connections.
  */
-export async function rawChangeSet(pool: Pool, proposalId: string): Promise<unknown> {
+export async function rawChangeSet(pool: Pool | PoolConnection, proposalId: string): Promise<unknown> {
   const [rows] = await pool.query<RowDataPacket[]>("SELECT change_set FROM mechanics_proposals WHERE id = ?", [
     proposalId,
   ]);

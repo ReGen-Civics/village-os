@@ -21,12 +21,13 @@ import { createBridgeChain } from "../lib/hypha/bridgeChain";
 import type { BridgeChain } from "../lib/hypha/bridgePort";
 import type { BridgeCtx } from "../lib/hypha/bridge";
 import { homeTeller, homesView, previewHome, sendOn, setHome, tellHolders } from "../lib/hypha/homeMoves";
+import { memberNamed } from "../lib/hypha/stewards";
 import { hyphaServesMembersWhen } from "../lib/hypha/homes";
 import { lookAtHypha, type WatchReport } from "../lib/hypha/watch";
 import { createWatchChain, type WatchChain } from "../lib/hypha/watchChain";
 import { tokenDef } from "../lib/ledger";
 import { effectiveLifecycle } from "../lib/modules";
-import { refuseWith } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 import { registerJob } from "../lib/scheduler";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "isAdmin" | "mayStillSee" | "members" | "notify" | "notifyAdmins"> & {
@@ -101,9 +102,10 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/hypha/homes/:slug/send-on", async (req, res) => {
     const who = await steward(req, res);
     if (!who) return;
-    const userId = String(req.body?.userId ?? "").trim();
+    const userId = await memberNamed(members, req.body?.userId);
+    if (!userId) return refuse(res, 404, "common.noSuchMember", "no such member");
     const slug = slugOf(req.params.slug);
-    const out = await sendOn(ctx(), { slug, userId: (await members.byId(userId)) ? userId : "", bySteward: true });
+    const out = await sendOn(ctx(), { slug, userId, bySteward: true });
     if (!out.ok) return refuseWith(res, out.status, out);
     await note(who, `sent-on:${slug}`, userId, "user");
     res.json({ success: true });

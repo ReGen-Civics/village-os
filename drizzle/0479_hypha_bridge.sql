@@ -16,9 +16,16 @@
 --                  the transaction that wrote what was found up to it, with how many of the token there
 --                  were at it and how many of those the treasury held. What is read next has to account
 --                  for every change to both.
---   hypha_wallets  whose address is whose. An address belongs to one member for good.
+--   hypha_wallets  whose address is whose. An address belongs to one member for good. `spoken_at` is when that
+--                  member said it is theirs: they asked for it, signed in with it, pressed that it is, or sent
+--                  tokens to it. While it is NULL only a steward has said so, nothing goes to it by itself and
+--                  nothing from it is paid out by itself. `goes_from` is the day balances may first go to it by
+--                  themselves, fixed when it was linked: a setting changed later can move it back and never forward.
 --   hypha_moves    every crossing, both ways. `source_key` is unique: a second press of the same ask, or
 --                  a second reading of the same transfer, finds the row that is already there.
+--                  `asked_for`, `asked_by`, `asked_why` and `asked_at` hold what one steward said about a
+--                  large arrival from an address nobody linked, until a second steward agrees. With no
+--                  `asked_for` they said it is nobody's: it was made by mistake, or was sent back there.
 --   hypha_batches  the lists a steward makes and publishes on Hypha, fifty lines at most. `also_open`
 --                  holds the proposals that would make a finished list's lines again.
 --
@@ -60,6 +67,8 @@ CREATE TABLE IF NOT EXISTS `hypha_wallets` (
   `active` tinyint(1) NOT NULL DEFAULT 1,
   `added_by` varchar(64) NOT NULL,
   `added_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `spoken_at` timestamp NULL,
+  `goes_from` timestamp NULL,
   `retired_at` timestamp NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `hypha_wallets_address` (`address`),
@@ -81,6 +90,10 @@ CREATE TABLE IF NOT EXISTS `hypha_moves` (
   `log_index` int NULL,
   `source_key` varchar(190) NOT NULL,
   `note` varchar(500) NULL,
+  `asked_for` varchar(64) NULL,
+  `asked_by` varchar(64) NULL,
+  `asked_why` varchar(500) NULL,
+  `asked_at` timestamp NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `settled_at` timestamp NULL,
   PRIMARY KEY (`id`),

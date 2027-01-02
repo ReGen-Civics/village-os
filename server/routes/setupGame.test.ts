@@ -55,6 +55,12 @@ describe("the setup game's map", () => {
     expect(seedState(ordinary, reader({}), "after-launch").readPause).toBe(false);
   });
 
+  it("shows the keys that say who is believed about Hypha closed by their own phase, and no other", () => {
+    const map = setupGameMap("A village", "before-launch", reader({}), () => "off", "after-launch");
+    for (const id of ["base-rpc-url", "governance-hub-secret"]) expect(map.seeds[id].approval, id).toBe("co-sign-or-cooling-off");
+    expect(map.seeds["resend-api-key"].approval).toBe("one-founder");
+  });
+
   it("says an env variable is set without ever reading what it holds", () => {
     const envSeed = Object.values(SEEDS_BY_ID).find((s) => s.handles.some((h) => h.store === "env"));
     expect(envSeed).toBeDefined();

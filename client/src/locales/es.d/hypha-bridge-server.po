@@ -1,10 +1,5 @@
 # needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
 msgctxt "server message: hypha"
-msgid "Giving these out would take tokens other people still hold on Hypha"
-msgstr "Entregar estos tokens quitaría los que otras personas todavía tienen en Hypha"
-
-# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
-msgctxt "server message: hypha"
 msgid "This token is stopped while the stewards look into it. Start it again first"
 msgstr "Este token está detenido mientras los stewards lo revisan. Actívelo primero"
 

@@ -15,7 +15,9 @@
  *                      ledger reads it on every faucet posting, and
  *                      `POST /api/admin/launch/propose` lets a village that was
  *                      issuing before the vote existed hold it once, and
- *                      refuses every other village once this is set.
+ *                      refuses every other village once this is set. The two keys
+ *                      that say who is believed about Hypha close on it
+ *                      (`trustPhase`, server/lib/plantingRequests.ts).
  *   vote carried       `launch-state.launchedByBallotId`
  *                      (`launchBallotCarried`, `server/lib/launch.ts`). The
  *                      module switch, the key co-sign and the seating read it.

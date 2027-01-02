@@ -35,6 +35,8 @@ export interface OperatorChain {
   /** How many transactions this address has had accepted: now, or at a settled block. */
   sentCount(address: string, atBlock?: number): Promise<number | null>;
   moveDone(contract: string, moveNo: number, atBlock: number): Promise<boolean | null>;
+  /** The number of every move this contract made from a block on, up to the newest block, settled or not. */
+  madeSince(contract: string, fromBlock: number): Promise<bigint[] | null>;
   gasMoney(address: string): Promise<bigint | null>;
   fees(): Promise<Fees | null>;
   /** Hand over a signed transaction. `taken` is false when the node refused it, which proves nothing about what is already out there. */

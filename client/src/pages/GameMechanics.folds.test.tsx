@@ -261,6 +261,33 @@ describe("foldFromUrl", () => {
 });
 
 describe("a village that votes on Hypha", () => {
+  const drawWith = async (votesHere: boolean) => {
+    const read = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (String(url) === "/api/game/mechanics") return new Response(JSON.stringify({ ...SNAPSHOT, governance: { decidesBy: "hypha", method: null, autoApply: true, supportThreshold: 0, votesHere } }), { status: 200 });
+      if (String(url) === "/api/game/mechanics/standing") return new Response(JSON.stringify({ qualified: true, denied: false, backed: [], mine: [], mayOpenBallot: true, supportThreshold: 0 }), { status: 200 });
+      return read(url);
+    }));
+    await renderAt("/governance/how#mechanics-proposals");
+  };
+  const doors = (id: string) => within(document.getElementById(`proposal-${id}`)!).queryAllByRole("button").map((b) => b.textContent!.trim()).filter((t) => /Hypha|full text|village vote/.test(t));
+
+  it("hands the words over only once the change is taken there, which is what writes them", async () => {
+    proposalList = [{ ...PROPOSAL, id: "open", title: "More vouches" }, { ...PROPOSAL, id: "taken", title: "Fewer vouches", status: "to_hypha" }];
+    await drawWith(true);
+    await screen.findByText("More vouches");
+    expect(doors("open")).toEqual(["Take it to Hypha"]);
+    expect(doors("taken").slice(0, 3)).toEqual(["Copy for Hypha", "Continue to Hypha ↗", "Copy the full text"]);
+  });
+
+  it("names what opens the vote where nobody can vote here, and offers no door that leads nowhere", async () => {
+    proposalList = [{ ...PROPOSAL, id: "shut", title: "A higher bar", votedHere: true }];
+    await drawWith(false);
+    await screen.findByText("A higher bar");
+    expect(doors("shut")).toEqual([]);
+    expect(screen.getByText(/An admin switches on the Governance module/)).toBeInTheDocument();
+  });
+
   it("offers its own vote for what is always voted here, and for no other", async () => {
     const change = (key: string, to: string) => ({ key, label: key, from: "x", fromDisplay: "x", to, toDisplay: to, applyTiming: "instant", currentValue: "x" });
     proposalList = [
@@ -268,21 +295,15 @@ describe("a village that votes on Hypha", () => {
       { ...PROPOSAL, id: "other", title: "More vouches", changes: [change("membership.vouches_required", "3")] },
       { ...PROPOSAL, id: "constitutional", title: "A higher bar", votedHere: true, changes: [change("governance.tier_structural_unity_pct", "85")] },
     ];
-    const read = globalThis.fetch;
-    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-      if (String(url) === "/api/game/mechanics") return new Response(JSON.stringify({ ...SNAPSHOT, governance: { decidesBy: "hypha", method: null, autoApply: true, supportThreshold: 0, votesHere: true } }), { status: 200 });
-      if (String(url) === "/api/game/mechanics/standing") return new Response(JSON.stringify({ qualified: true, denied: false, backed: [], mine: [], mayOpenBallot: true, supportThreshold: 0 }), { status: 200 });
-      return read(url);
-    }));
-    await renderAt("/governance/how#mechanics-proposals");
+    await drawWith(true);
     const home = document.getElementById("proposal-home")!;
     const other = document.getElementById("proposal-other")!;
     const big = document.getElementById("proposal-constitutional")!;
     expect(await within(home).findByRole("button", { name: /Open the village vote/ })).toBeInTheDocument();
-    expect(within(home).queryByRole("button", { name: /taken it to Hypha/ })).toBeNull();
+    expect(within(home).queryByRole("button", { name: /Take it to Hypha/ })).toBeNull();
     expect(within(big).getByRole("button", { name: /Open the village vote/ })).toBeInTheDocument();
-    expect(within(big).queryByRole("button", { name: /taken it to Hypha/ })).toBeNull();
+    expect(within(big).queryByRole("button", { name: /Take it to Hypha/ })).toBeNull();
     expect(within(other).queryByRole("button", { name: /Open the village vote/ })).toBeNull();
-    expect(within(other).getByRole("button", { name: /taken it to Hypha/ })).toBeInTheDocument();
+    expect(within(other).getByRole("button", { name: /Take it to Hypha/ })).toBeInTheDocument();
   });
 });

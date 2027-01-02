@@ -72,14 +72,26 @@ would stop the village at its next boot, because a boot check refuses any ledger
 | List | a holder of `token.mint` | up to fifty waiting moves go on one list, with the file Hypha's airdrop form takes |
 | Vote | the stewards, on Hypha | nothing. Check says first whether the proposal is exactly the list |
 | Arrive | nobody: the verifier reads it | a mint that matches a line, address and amount, confirms that line |
-| Come home | the member, on Hypha | they send the token to the space's treasury, and the verifier gives it back |
+| Come home | the member, on Hypha | they send the token to the space's treasury, and the verifier gives it back, once they have said the wallet is theirs |
 
 `sys:hypha-bridge` is no faucet, so it can never go below zero and more can never come home than
-went out. A member may cancel until their move is on a list, and not while the token is stopped or once Base
-shows that the move was made there. A line returns to the queue only when Base says its proposal can never pass,
-or when a steward closes a list nobody published, and in both cases only while no other open proposal would
-make something for that line's wallet. A finished list is looked at again: a second proposal that would make
-its lines once more stays named on the token, and is told to the admins, until it is withdrawn or has run out.
+went out. A member may cancel until their move is on a list, and not while the token is stopped, once Base
+shows that their wallet was given any of it since the village last read, in the newest block too, or while an open
+proposal there can still bring it to them, which is then named (`lookForMade`).
+While Base answers and has not said everything, the cancel asks them to try again in a few minutes. Only a Base that
+says nothing at all keeps nobody's tokens from them. A line returns to the queue only when Base says its proposal can
+never pass, or when a steward closes a list nobody published, and in both cases only while no open proposal
+touches this token and names that line's wallet, whatever kind of call it makes and whenever it was opened
+(`carrierOf`). A finished list is looked at again: a proposal that would bring its lines once more, made new or paid
+out of the treasury, stays named on the token, and is told to the admins, until it is withdrawn or has run out.
+
+**The check goes by what still waits.** Once a line has arrived, the file holds only the others, and a proposal that
+makes the arrived one again differs, and says which line it is. An open proposal from before the list that could
+bring one of its lines is named beside the answer.
+
+**Other spaces' proposals hold nobody up.** Hypha numbers proposals across every space. Each number is read once and
+kept in memory, a walk too long for one run goes on at the next (`readBook` in `bridgeChain.ts`), and a list whose
+proposal has ended but which still waits after four hours is told to the admins.
 
 **The verifier** (`server/lib/hypha/bridgeVerify.ts`, job `hypha-bridge`, every five minutes) reads
 settled blocks only and moves `scan_block` on in the same transaction as what it wrote.
@@ -89,8 +101,17 @@ Base gave. If one is missing nothing is counted and the same blocks are read aga
 token stops. A long gap is read over several runs and written down once, at its end. It stops a
 token, both ways, when something was made on Hypha that no list asked for, or when more is held there
 than went. Nothing from that stretch of blocks goes home. A person starts it again with a reason,
-and only once the sum holds. Arrivals that cannot all be covered then wait for a steward. Fewer held
+and only once the sum holds. Arrivals that cannot all be covered wait for a steward. So does one the ledger
+would not take: each is paid by itself, the rest of the stretch goes on, and the admins are told. Fewer held
 there than went is no fault: people may destroy their own.
+
+**What waits is always finished.** What was made by mistake comes back to the treasury, and some arrivals are sent
+back to whoever they came from. Then more waits than the treasury stands behind, and while it does nothing comes home
+by itself and nothing is given out (`short` on the token, in the panel). Three things settle it, and none of them pays
+anybody. Starting a stopped token again settles the extra that came back from the wallet it was made for. A payment
+from the treasury settles what waits from that address, as far as it goes. And a steward closes any other with a
+reason (`closeArrival`): never more than is missing, two stewards where giving it out would take two, and not while an
+arrival of their own waits beside it. The admins are told, and so is the member whose wallet it came from.
 
 **Every reason travels with its code.** Why a token stopped (`hypha_links.state_reason`, one `{error, code, values}`
 for each thing found), what differs in a proposal, why a move or a home cannot be chosen and why an arrival waits are
@@ -104,7 +125,8 @@ Hypha's ordinary token, has no supply, is transferable, has auto-minting and mut
 and belongs to the space named. Which kind it is is asked of the chain (`server/lib/hypha/tokenKind.ts`):
 `hypha.token_factory_address` names the contract that makes ordinary tokens and no other kind, and it has to say
 that it made this one. Hypha's ownership and decaying tokens say that they can be sent, and could not come home
-whole. The address tokens come home to is read from the chain and never typed.
+whole. The address tokens come home to is read from the chain and never typed. Once the Game has started, a token is
+linked only to the space in `hypha.space_id`, which only the village's vote changes. Every admin is told of each link.
 
 **Off, and paused.** `hypha.bridge_mode` (off, shadow, live) and `hypha.bridge_paused` close doors
 outward only. With the module off a member can still see what they have on Hypha, cancel and bring it
@@ -118,12 +140,16 @@ exception: the card says it is stopped and tells nobody to send it anywhere. An 
 to the stewards under its token as waiting for them.
 
 **Nobody gives an arrival to themselves** while another steward could do it (`alone` in `bridge.ts`). In a village
-with one steward that person may, and the audit line says they were alone.
+with one steward that person may, and the audit line says they were alone. **Above `ledger.admin_mint_cosign_over` it
+takes two**, the line a grant by hand has, counted over everything that came from one address. The first steward's
+word stands on the arrival and pays nothing until a second one, who is not the member it goes to, names the same
+member. Where nobody else could be the second, one is enough and the audit line says so. The member and every admin
+are told each time. Who a request names is looked up once, and only the id on that member's own row is used after that.
 
 **Limits of this version.** Mint rules cannot pay a token created here, so it is issued by hand.
-Closing a list rests on the steward's word for the minutes before Base settles a new proposal: if
-that proposal then passes, its mint is on no list and the token stops. An erasure waits for a move of a token that
-is stopped, and the sweep comes back for it. An arrival from a member's earlier wallet is theirs for good; one from
+Closing a list rests on the steward's word for a proposal that is in no block yet: if that proposal then passes,
+its mint is on no list and the token stops. An erasure waits for a move for every reason a cancel does, and the sweep
+comes back for it. An arrival from a member's earlier wallet is theirs for good; one from
 an address nobody linked always needs a steward.
 
 ## Where a token lives
@@ -154,7 +180,11 @@ move the day. Going back to another home and choosing `hypha` again asks for the
 days. A row with no day on it never starts by itself.
 
 **A new wallet waits the same days.** Nothing goes by itself to a wallet linked less than `hypha.home_notice_days`
-ago, whoever linked it, so its owner, who is told, can say it is not theirs. Only their own press sends sooner.
+ago, whoever linked it, so its owner, who is told, can say it is not theirs. Only their own press sends sooner. The day
+is fixed when the wallet is linked (`hypha_wallets.goes_from`): a dial moved later can put it back and never forward.
+
+**And nothing goes to a wallet only a steward has named.** Its member says it is theirs first (`spoken_at`): they asked
+for it, signed in with it, pressed that it is, or moved some of their own there. Until then it works here as before.
 
 **And only for whoever can go through it.** A member with no wallet linked, or a new one, goes on sending and
 spending the token here as before (`livesOnlyOnHypha(slug, userId)`, `goesFrom`). Who has a wallet is kept in memory
@@ -194,10 +224,11 @@ contract and its space again at a settled block. Code: `server/lib/hypha/watch.t
 - **About a token**, it stops the token both ways: it can no longer be sent, a list of who may send it
   was switched on, it was archived, auto-minting or mutual credit was switched on, it was put up for sale, it is not
   Hypha's ordinary token, it answers to another address, its
-  code was replaced, or an address that is none of the village's own delivery contracts may make it.
+  code was replaced, the address that may move anybody's tokens without asking them was changed, or an address that is
+  none of the village's own delivery contracts may make it.
 - **About a space**, it tells the admins and stops nothing: another treasury, a quorum or unity under
   51, fewer than two members, somebody in or out, a changed vote, a subscription that ends within a
-  week or has ended.
+  week or has ended, a token linked to a space that is not the one in `hypha.space_id`.
 
 Each finding acts once. It stays on the page while it is true. Starting a stopped token again accepts
 what was read, and only something new stops it after that. **Limit:** the contract can be asked about
@@ -224,7 +255,8 @@ started only the village's own vote changes them. Handing decisions to Hypha is 
 change to Hypha, by the door that opens a vote here, and by the path an outcome lands on. In a village that
 decides in both places every change is voted here first. In one that decides on Hypha a constitutional change is
 still voted here, and so is one a steward stopped. An outcome that arrives for such a change anyway is kept as
-passed and waits for the village's own vote. The setup card says what a village gives up with the third choice:
+passed and waits for the village's own vote. Where nobody can vote here, because the Governance module is off, the
+answer is `hypha.voteIsHereSwitchOn` and names what opens the vote. The setup card says what a village gives up with the third choice:
 the space's members decide, by its own unity and quorum, and no steward here can stop what passes.
 
 **What goes.** Changes to the Game's rules, and the governing purpose (`RECORDED_SUBJECTS`). It is a list of
@@ -238,9 +270,19 @@ asked goes whole. The reason is the proposer's own, which the Game Mechanics pag
 the governing purpose carries its new sentence and not the document it was voted on. The note on a record says a
 steward read it and never which one.
 
+**One set of words, and a code anybody here can check.** A change is taken to Hypha first and its words are handed
+over after: `/api/game/mechanics/proposals/:id/handoff` gives the record's own title and text, refuses while there is
+none (`hypha.takeItFirst`), and with the module off gives the document with nobody named. The digest at the end of a
+record is made from the text the village keeps, names taken out, and that very text is served beside the decision: on
+the decision's page to whoever reads its document there, in the Decisions part, and for a change voted on Hypha
+through Copy the full text on Game Mechanics (`/document`).
+
 **What waits.** With both, `hypha.decisions_confirm` says which carried changes wait until Hypha has passed
-them too: none, the structural and constitutional ones (ships), or all. It is read when the vote here closes
-and frozen on the record. Waiting is one more condition on landing and replaces none: the change's own
+them too: none, the structural and constitutional ones (ships), or all. It is read when the vote here opens
+and kept with it (`hypha_ballots`), so the voters get what they were told, whatever anybody's hand does to the module
+or the dial while the vote runs. Once the Game has started a module lowered to preview changes nothing of it for later
+votes either, and a person who switches the module off is asked to let such a vote close first. Only the village
+choosing to decide in one place ends it. Waiting is one more condition on landing and replaces none: the change's own
 instant, the steward's window and the brake are as they were. `applyDueGovernance` asks it of every due row,
 so there is no path around it, and the admin's Apply refuses too. A change that only moves where decisions
 live never waits, or a village whose space has stopped working could not vote its way back.
@@ -248,8 +290,12 @@ live never waits, or a village whose space has stopped working could not vote it
 **While it waits, the village keeps the last word.** It has not landed, whatever its own instant was, and the
 decision's page says so.
 
-- A steward may stop it, inside the same limits as any veto.
-- Whoever decides proposals (`proposal.decide`) may call it off on the decision's page, with a reason the whole roll reads.
+- Calling it off is a steward's veto and nothing else: the same door (`POST /api/governance/ballots/:id/veto`), the
+  same sizes of decision, the same council majority, the same named record. It never reaches a decision locked because
+  it is about the role itself or every steward said yes, nor one the village brought back over a veto. The
+  decision's page offers it to a steward whose veto would reach (`mayStop` on the landing read), and the door that
+  calls off an open vote refuses a carried one (`hypha.callOffIsAVeto`).
+- Past those limits only another vote of the village ends it, in one of the two ways below.
 - It lapses when a later decision that took effect changed one of the same settings (`letGo`, asked of every due row).
 - It lapses when the village decides in one place again: its vote switched the module off, or moved
   `hypha.decisions_home` back. A hand that only lowers the module to preview ends nothing.
@@ -270,10 +316,18 @@ of one dial does not hold it back. Every other change is still voted there until
 admins when the Game starts and move by the village's vote, like the vote rules. Settle them before the
 start. A village whose space is gone votes deciding home first and then changes the number.
 
+Two keys are the other half of it (`TRUST_SLOTS` in `server/lib/plantingRequests.ts`): `base_rpc_url`, the node every
+reading of Base comes from, and `governance_hub_secret`, which proves a delivery from the hub. Once the Game has
+started each changes only with a second admin, or after the cooling-off where there is none, and clearing the node
+counts as changing it. A new node must also name the same chain id and the same settled block as the one in use or
+the public one, and be no more than an hour behind (`server/lib/hypha/baseNode.ts`), asked when it is typed and again as
+it lands. **Limit:** that shows it follows the same chain. It cannot show that every later answer is true, which is
+what the second person is for. `BASE_RPC_URL` on the host is the operator's and is not held by any of this.
+
 **The road of one record** (`server/lib/hypha/decisions.ts`):
 
 1. The vote carries, and the words for Hypha are written once: a title of at most 50 characters that ends in
-   the record's code, and a text of at most 4000 that ends in the SHA-256 of the full text kept here.
+   the record's code, and a text of at most 4000 that ends in the SHA-256 of the text kept here, names taken out.
 2. A holder of `proposal.decide` publishes them as a Collective Agreement and names the proposal. Hypha's page
    address carries no number, so it may be found on Base instead. Base must say it is this space's, opened
    after the record, and makes exactly one call, `acceptAgreement(this space, this proposal)`, on
@@ -293,7 +347,10 @@ not answer changes nothing else.
 
 **A vote held on Hypha** goes through `landHyphaOutcome` (`server/lib/hypha/outcomeLanding.ts`), the same path
 the governance callback takes, with its brake and its limit to dials and minting rules. While a record of the
-village's own is open for a change, a delivery from outside leaves that change alone.
+village's own is open for a change, a delivery from outside leaves that change alone. Where there is none, a delivery
+is held for a person (`surelyThisOne`) when the change has a number linked to it, unless the proposal's own title on
+Hypha names this change and the numbers agree. The proposer links that number and nobody here checks it. A marker sent
+on its own may be that same link, sent back, so it does not count. No number is linked that another change or record has.
 
 With the module off nothing new is recorded, and an agreement already there still gets its answer. A person who
 switches the module off is asked to settle what waits first. The village's own vote is never held back by it
@@ -321,6 +378,13 @@ tokens or decisions reach Hypha, which new tokens do as shipped (`peoplePart()` 
   empty place and nothing more: a wallet somebody has is changed or unlinked by that member alone, on their profile,
   where changing it is a new ask that a steward confirms. Nobody records or confirms their own while another steward
   could, and where there is only one the audit line says so.
+- **Until the member has said it is theirs**, nothing goes to a wallet a steward typed by itself, and what comes home
+  from it waits for a steward. Their profile asks them (`POST /api/hypha/people/mine`). Every admin is told who typed a
+  wallet for whom.
+- **An address tokens already came home from** is linked to nobody while those wait, and then only to whoever they were
+  given to. Hypha's own sign-in is the exception.
+- **A wrong link has a way out** while nothing has crossed through the wallet: another steward than the one who made it
+  takes it away (`freeWallet`), or the person it belongs to signs in with Hypha. One that Hypha confirmed stays.
 - **The member is always told** when a wallet is linked to them or unlinked, whoever did it.
 - **Either way** the wallet rules are the bridge's own (`recordWallet`): an address belongs to one member for good, and
   nothing changes while a move is on its way. Unlinking and taking an ask back stay open with the module off.
@@ -368,9 +432,17 @@ low. It never offers more than the key holds. When the newest signature is refus
 number are sent too. What is missing is told to the admins as an amount.
 
 **Where the chain knows more than the books, it signs nothing.** The key's count on Base is above the last number
-written here, or the contract has already made a number that was never sent from here: the database was put back
-to an earlier copy, or somebody else has the key. Every token is switched off and the admins are told. A token is
-switched on again by its typed words, and only once its own reading has passed every block the key sent in.
+written here, or a contract has made a number that was never sent from here: the database was put back
+to an earlier copy, or somebody else has the key. Whoever meets it first, a run or a person switching a token on,
+switches every token off and the admins are told. A token is switched on again by its typed words, and only once its
+own reading has passed every block that holds something not written here. What another token has read is no proof for
+it. Moves written here never count against it, so a token can be switched on while another is being delivered.
+
+**A number that is already spent does not stop anybody else.** In a block the token has read, it was matched to
+something else there, so that one move waits for a steward's list, or its member cancels it, and every token stays on.
+In a newer block it is news, and every token goes off. Once a stopped token is started again, the numbers the reading
+saw spent are not given to new moves. One that is more than 100,000 ahead is left where it is, because going past it
+would use up all the numbers between.
 
 **The key waits for its moves.** It is neither replaced nor cleared while a move it signed is unsettled, at the
 module's own door, on the Integrations card, and when a co-signed key lands.
@@ -567,9 +639,8 @@ the proposal's number.
 `mechanics_proposals.hypha_proposal_id` stores at link time. The marker stays as the fallback for a delivery from
 a sender that read the words on Hypha.
 
-When both resolve and disagree, the agreement id wins and the disagreement is reported. The only
-ways it happens are a mispasted link or two proposals sharing an id, and both are worth a human
-looking at.
+When both resolve and disagree, the agreement id names the change, the disagreement is reported, and nothing is
+applied: a person looks first. The only ways it happens are a mispasted link or two proposals sharing an id.
 
 When neither matches, the delivery is recorded in `hypha_outcomes` with `matched_by = 'none'` and
 appears in the admin panel's orphan list. It used to be answered and forgotten, so a village
@@ -674,7 +745,8 @@ worked and carries no call count. Neither of those is the meter.
 
 - `hypha_links` (PK `token_slug`): the contract, chain, space and treasury of a token that crosses,
   whether members may move it, and `scan_block`.
-- `hypha_wallets`: whose address is whose. An address belongs to one member for good.
+- `hypha_wallets`: whose address is whose, when that member said so, and from which day balances may go to it by
+  themselves. An address belongs to one member for good.
 - `hypha_moves`: every crossing, both ways, with a NOT NULL unique `source_key`.
 - `hypha_batches`: the lists, at most one open for each token.
 
@@ -713,6 +785,7 @@ follow a departed member's id to those public transactions. The member is told s
 
 - `hypha_decisions`: one row for each decision recorded or voted on Hypha, unique on what it records and on the
   proposal that carries it, with the exact words, the full text they were made from, and who named and read it.
+- `hypha_ballots`: whether what a vote decides waits for Hypha, written in the transaction that opens it.
 
 An erased member's id comes off the records they worked on. The records stay.
 

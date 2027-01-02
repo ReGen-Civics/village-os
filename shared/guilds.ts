@@ -113,6 +113,10 @@ export type SeedRisk = "ordinary" | "keystone";
  * have full ability to do a task before they go live", so keyed on game start
  * its keys would wait for a second person it was never asked to find.
  * `shared/launchFacts.ts` lists every launch fact and which door reads it.
+ *
+ * Two keys do close at game start, because what they say moves value and decisions
+ * from that moment: who answers for Base, and the secret of the governance hub
+ * (`trustPhase` in the same file).
  */
 export type PlantingPhase = "before-launch" | "after-launch";
 
@@ -1442,9 +1446,9 @@ export const SEEDS: readonly GuildSeed[] = [
       setting: "governance.hub_url",
       why: "The secret signs traffic to and from the hub, so a village that names no hub has nothing to sign.",
     },
-    risk: "ordinary",
+    risk: "keystone",
     lifespan: "lasting",
-    consequence: "A Hypha vote's executed outcome comes home to the village signed. Until it is set, outcomes are reported by hand.",
+    consequence: "A Hypha vote's executed outcome comes home to the village signed. Whoever holds this secret can say that a vote on Hypha passed, so after launch it changes only with a second admin or after the waiting time. Until it is set, outcomes are reported by hand.",
     undo: "Clear it and outcomes go back to being reported by the proposer and applied by an admin.",
     cost: "Free.",
     dependsOn: ["village-secrets-key"],
@@ -1606,11 +1610,11 @@ export const SEEDS: readonly GuildSeed[] = [
     scopes: [],
     handles: [{ store: "village-secret", slot: "base_rpc_url" }],
     need: "optional",
-    risk: "ordinary",
+    risk: "keystone",
     lifespan: "lasting",
     consequence:
-      "Token balances and the Hypha bridge read Base through an endpoint this village pays for. An Alchemy endpoint also lets the bridge list the founder's token contracts with no Basescan key.",
-    undo: "Clear it. Reads go back to the free public Base node, which is enough to start.",
+      "The village believes what this address says about Base: what was decided on Hypha, which tokens arrived there, and what members hold. So after launch it changes only with a second admin or after the waiting time, and only to a node that reads the same chain. An Alchemy endpoint also lets the bridge list the founder's token contracts with no Basescan key.",
+    undo: "Clear it. Reads go back to the free public Base node, which is enough to start. After launch, clearing it takes a second admin too.",
     cost: "A free tier serves a small village; a listener needs a paid plan.",
     dependsOn: ["village-secrets-key"],
     liveCheck: {

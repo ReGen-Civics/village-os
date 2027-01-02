@@ -314,6 +314,17 @@ export function setSubjectCloserCheck(fn: ((subjectType: string) => boolean) | n
   closerCheck = fn;
 }
 
+/**
+ * What another part writes down in the transaction that opens a vote, registered at boot like the check above. The
+ * Hypha module keeps whether what this vote decides waits for Hypha (0481), so a switch turned while the vote runs
+ * changes nothing the voters were told. Whatever it throws opens no vote.
+ */
+type OpenedHook = (conn: PoolConnection, ballot: { id: string; subjectType: string; subjectRef: string }) => Promise<void>;
+let openedHook: OpenedHook | null = null;
+export function setBallotOpenedHook(fn: OpenedHook | null): void {
+  openedHook = fn;
+}
+
 export interface OpenBallotInput {
   subjectType: string;
   subjectRef: string;
@@ -538,6 +549,7 @@ export async function openBallot(pool: Pool, input: OpenBallotInput): Promise<Op
       ]);
     }
     if (input.onOpen) await input.onOpen(conn, id);
+    if (openedHook) await openedHook(conn, { id, subjectType: input.subjectType, subjectRef: input.subjectRef });
     await conn.commit();
   } catch (e: any) {
     await conn.rollback();

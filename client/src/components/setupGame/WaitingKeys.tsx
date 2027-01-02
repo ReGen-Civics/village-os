@@ -62,7 +62,7 @@ export default function WaitingKeys({ frame }: { frame?: (card: ReactNode) => Re
           const expires = when(w.expiresAt);
           return (
           <li key={w.id}>
-            {w.title} ····{w.last4}
+            {w.title} {w.last4 ? `····${w.last4}` : t({ message: "(to be cleared)", context: "setup game, waiting keys: a request to clear a key" })}
             <span>
               {w.mode === "cooling_off" && w.appliesAt
                 ? t({ message: `Lands on ${lands} unless somebody declines it. Nobody else can co-sign.`, context: "setup game, waiting keys: a key in its cooling-off" })

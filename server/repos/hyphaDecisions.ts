@@ -85,6 +85,10 @@ export function insertRecord(
   );
 }
 
+/** A change that came back to the village and is taken to Hypha again starts a record afresh. Only a dropped one goes. */
+export const clearDropped = (db: Db, kind: RecordKind, ref: string): Promise<boolean> =>
+  changed(db, "DELETE FROM hypha_decisions WHERE kind = ? AND ref = ? AND state = 'dropped'", [kind, ref]);
+
 export async function recordById(db: Db, id: string): Promise<DecisionRow | null> {
   const [rows] = await db.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM hypha_decisions WHERE id = ?`, [id]);
   return rows[0] ? toRow(rows[0]) : null;
@@ -203,6 +207,33 @@ export async function ballotStanding(db: Db, ballotId: string): Promise<{ status
 export async function proposalStanding(db: Db, proposalId: string): Promise<string | null> {
   const [rows] = await db.query<RowDataPacket[]>("SELECT status FROM mechanics_proposals WHERE id = ?", [proposalId]);
   return rows[0] ? String(rows[0].status) : null;
+}
+
+/** Whether what a vote decides waits for Hypha, as it stood when the vote opened. Written once, with the vote. */
+export async function keepWhetherItWaits(conn: PoolConnection, ballotId: string, waits: boolean): Promise<void> {
+  await conn.query("INSERT INTO hypha_ballots (ballot_id, waits) VALUES (?,?)", [ballotId, waits ? 1 : 0]);
+}
+
+/** Null for a vote that was opened while nothing of it was for Hypha. */
+export async function keptWhetherItWaits(db: Db, ballotId: string): Promise<boolean | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT waits FROM hypha_ballots WHERE ballot_id = ?", [ballotId]);
+  return rows[0] ? Number(rows[0].waits) === 1 : null;
+}
+
+/** Votes running now whose decision will wait for Hypha if it carries. */
+export async function runningThatWait(db: Db): Promise<number> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM hypha_ballots h JOIN ballots b ON b.id = h.ballot_id WHERE h.waits = 1 AND b.status = 'open'");
+  return Number(rows[0]?.n ?? 0);
+}
+
+/** Does another change or another record here already have this number on Hypha? */
+export async function numberIsTaken(db: Db, number: string, proposalId: string): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT 1 FROM mechanics_proposals WHERE hypha_proposal_id = ? AND id <> ? UNION ALL " +
+      "SELECT 1 FROM hypha_decisions WHERE proposal_id = ? AND chain_key IS NOT NULL AND NOT (kind = 'proposal' AND ref = ?) LIMIT 1",
+    [number, proposalId, number, proposalId],
+  );
+  return rows.length > 0;
 }
 
 /** Is this carried decision waiting for Hypha right now? The veto asks it, and so does the door that calls one off. */

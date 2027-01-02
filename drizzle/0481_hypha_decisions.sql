@@ -13,7 +13,11 @@
 -- `ends_at` is when the vote there ends, in milliseconds from Base's own clock. It is kept here so a change never
 -- waits past that end because Base stopped answering.
 --
--- EXPAND ONLY. One new table. The previous release never reads it. It also knows nothing of a change that
+-- `hypha_ballots` holds one row for each vote opened while the village decides in both places: whether what it
+-- decides waits for Hypha once it carries. It is written in the transaction that opens the vote, so nobody's hand
+-- on a switch while the vote runs changes what the voters were told.
+--
+-- EXPAND ONLY. Two new tables. The previous release never reads them. It also knows nothing of a change that
 -- waits, so after a rollback such a change takes effect at its own instant, as it did before this release.
 
 CREATE TABLE IF NOT EXISTS `hypha_decisions` (
@@ -47,4 +51,11 @@ CREATE TABLE IF NOT EXISTS `hypha_decisions` (
   UNIQUE KEY `hypha_decisions_code_unique` (`code`),
   UNIQUE KEY `hypha_decisions_chain_unique` (`chain_key`),
   KEY `hypha_decisions_state_idx` (`state`, `created_at`)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `hypha_ballots` (
+  `ballot_id` varchar(64) NOT NULL,
+  `waits` tinyint NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ballot_id`)
 ) ENGINE=InnoDB;

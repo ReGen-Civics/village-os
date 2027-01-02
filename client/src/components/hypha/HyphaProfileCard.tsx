@@ -115,6 +115,14 @@ export default function HyphaProfileCard() {
               <code className="break-all font-mono">{mine.linked.address}</code>{" "}
               <span className={CHIP_SOFT}>{i18n._(PROOF[mine.linked.proof])}</span>
             </p>
+            {!mine.linked.spoken && (
+              <div role="note" className="space-y-3 rounded-lg border border-notice/60 px-4 py-3">
+                <p className="text-sm text-foreground"><Trans context="Hypha account, a wallet a steward linked">A steward linked this wallet for you. Is it yours? Until you say so, nothing goes to it by itself, and what comes home from it waits for a steward. If it is not yours, unlink it.</Trans></p>
+                <button type="button" disabled={!!busy} className={BTN_PRIMARY} onClick={() => void press("mine", "mine", { address: mine.linked?.address }, t({ message: "Thank you. The village knows this wallet is yours.", context: "Hypha account, after saying a wallet is theirs" }))}>
+                  <Trans context="Hypha account, button: this wallet is mine">Yes, this wallet is mine</Trans>
+                </button>
+              </div>
+            )}
             {mine.linked.profileSlug && (
               <p className="text-sm"><a href={hyphaProfileUrl(mine.linked.profileSlug)} target="_blank" rel="noopener noreferrer" className={LINK}><Trans context="Hypha account, link to the member's page on Hypha">Your page on Hypha</Trans></a></p>
             )}

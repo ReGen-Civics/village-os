@@ -28,7 +28,7 @@ import { carryLangFrom, type CarryLang } from "../lib/launchCarryChanges";
 import { readLaunchFacts } from "../lib/launchFacts";
 import { launchPreflight } from "../lib/launchPreflight";
 import { effectiveLifecycle } from "../lib/modules";
-import { cosignPhase } from "../lib/plantingRequests";
+import { cosignPhase, trustPhase } from "../lib/plantingRequests";
 import { roadView, type RoadView } from "../lib/roadView";
 import { measureSetup } from "../../shared/setupMeasure";
 import { readStoredBrand } from "./brandPreview";
@@ -51,13 +51,13 @@ async function youOf(deps: RoadPersonDeps, req: Request | null): Promise<{ membe
 /** The whole view, read now. */
 export async function readRoad(deps: PreflightDeps & RoadPersonDeps, lang: CarryLang = "en", req: Request | null = null): Promise<RoadView> {
   const pool = deps.getPool();
-  const [facts, status, phase, stored, listed, none] = await Promise.all([readLaunchFacts(pool), deps.launchStatus(), cosignPhase(pool), readStoredBrand(pool), contributionRows(pool), readNone(pool)]);
+  const [facts, status, phase, trust, stored, listed, none] = await Promise.all([readLaunchFacts(pool), deps.launchStatus(), cosignPhase(pool), trustPhase(pool), readStoredBrand(pool), contributionRows(pool), readNone(pool)]);
   const pre = await preflightFacts(deps, status);
   return roadView(
     {
       facts,
       rows: status.items,
-      map: setupGameMap("", phase, liveHandleReader, (id) => effectiveLifecycle(id)),
+      map: setupGameMap("", phase, liveHandleReader, (id) => effectiveLifecycle(id), trust),
       modules: MODULES.map((m) => ({ id: m.id, name: m.name, lifecycle: effectiveLifecycle(m.id), setupNeeds: m.setupNeeds })),
       preflight: launchPreflight(pre, lang),
       you: await youOf(deps, req),

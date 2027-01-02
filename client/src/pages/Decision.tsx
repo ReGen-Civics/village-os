@@ -71,6 +71,7 @@ import {
   fetchWeightRecord,
   fileObjection,
   ruleObjection,
+  stopDecision,
   withdrawBallot,
   type Ballot,
   type CloseResult,
@@ -305,6 +306,16 @@ function Decision() {
     }
     setBusy(false);
   };
+
+  /** A change that waits for Hypha is stopped by a steward's veto, and by no other press. */
+  const onStop = () =>
+    act(async () => {
+      const answer = await stopDecision(params.id!, withdrawReason.trim());
+      if (!answer.ok) return answer;
+      setWithdrawing(false);
+      setWithdrawReason("");
+      return { ok: answer.data.stopped, error: answer.data.unstoppable ?? answer.data.standing.sentence };
+    });
 
   const onClose = async (outcomeNote: string) => {
     setBusy(true);
@@ -644,11 +655,11 @@ function Decision() {
                 what the act would discard. A member who did not open it reads
                 who this is for and closes the panel; nobody meets the rule
                 for the first time as a refusal. */}
-            {user && !closing && (waitsThere ? !!standing?.mayDecide : open && (!!standing?.mayDecide || ballot.votes.length === 0)) && (
+            {user && !closing && (waitsThere ? !!landing?.mayStop : open && (!!standing?.mayDecide || ballot.votes.length === 0)) && (
               <section className="rounded-xl border border-border bg-card p-4">
-                <h2 className="text-base font-bold text-foreground"><Trans context="Decision, h2">Calling this off</Trans></h2>
+                <h2 className="text-base font-bold text-foreground">{waitsThere ? <Trans context="Decision, heading over a steward's veto on a decision that waits for Hypha">Stopping this</Trans> : <Trans context="Decision, h2">Calling this off</Trans>}</h2>
                 {waitsThere ? <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
-                  <Trans context="Decision, calling off a decision that carried and waits for Hypha">This carried, and it takes effect only after Hypha passes it too. Until then it can be called off by somebody who decides proposals. The reason goes to everybody on the roll, and the proposal goes back to its proposer with its backers.</Trans>
+                  <Trans context="Decision, a steward's veto on a decision that carried and waits for Hypha">This carried, and it takes effect only after Hypha passes it too. Until then you may stop it as a steward. Your name and your reason stay on the record, and the proposal goes back to its proposer with its backers. The village can bring it back over your veto.</Trans>
                 </p> : <><p className="mt-1 text-sm text-muted-foreground leading-relaxed">
                   <Trans context="Decision, p">A vote opened by mistake can be called off. It decides nothing, records why, and leaves the subject
                   free to go to a vote again straight away.
@@ -670,41 +681,41 @@ function Decision() {
                     onClick={() => setWithdrawing(true)}
                     className="mt-3 min-h-[44px] rounded-lg border border-border px-5 text-sm font-semibold text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <Trans context="Decision, button">Call this vote off
-                  </Trans></button>
+                    {waitsThere ? t({ message: "Stop it", context: "Decision, a steward's veto on a decision that waits for Hypha" }) : <Trans context="Decision, button">Call this vote off
+                  </Trans>}</button>
                 ) : (
                   <div className="mt-3">
                     <label htmlFor="withdraw-reason" className="block text-sm font-semibold text-foreground">
-                      <Trans context="Decision, label">Why is it being called off?
-                    </Trans></label>
-                    <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
+                      {waitsThere ? t({ message: "What did you see?", context: "Decision, the reason for a steward's veto" }) : <Trans context="Decision, label">Why is it being called off?
+                    </Trans>}</label>
+                    {!waitsThere && <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
                       <Trans context="Decision, p">The roll was told this vote was open and will be told it is not. This sentence is what they read.
-                    </Trans></p>
+                    </Trans></p>}
                     <GrowingTextField
                       id="withdraw-reason"
                       rows={3}
                       value={withdrawReason}
                       maxLength={4000}
                       onChange={(e) => setWithdrawReason(e.target.value)}
-                      placeholder={t({ message: "Opened against the wrong draft. The corrected one goes to a vote today.", context: "Decision, placeholder" })}
+                      placeholder={waitsThere ? undefined : t({ message: "Opened against the wrong draft. The corrected one goes to a vote today.", context: "Decision, placeholder" })}
                       className="mt-2 w-full rounded-lg border border-border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={onWithdraw}
+                        onClick={waitsThere ? onStop : onWithdraw}
                         className="inline-flex min-h-[44px] items-center rounded-lg bg-destructive px-5 text-sm font-semibold text-destructive-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive disabled:opacity-60"
                       >
-                        <Trans context="Decision, button">Call it off
-                      </Trans></button>
+                        {waitsThere ? t({ message: "Stop it", context: "Decision, a steward's veto on a decision that waits for Hypha" }) : <Trans context="Decision, button">Call it off
+                      </Trans>}</button>
                       <button
                         type="button"
                         onClick={() => setWithdrawing(false)}
                         className="min-h-[44px] rounded-lg border border-border px-5 text-sm font-medium text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <Trans context="Decision, button">Leave it running
-                      </Trans></button>
+                        {waitsThere ? t({ message: "Leave it waiting", context: "Decision, a steward's veto on a decision that waits for Hypha" }) : <Trans context="Decision, button">Leave it running
+                      </Trans>}</button>
                     </div>
                   </div>
                 )}

@@ -83,8 +83,14 @@ function chunkFiles(): string[] {
   return fs.readdirSync(ASSETS).filter((f) => f.endsWith(".js"));
 }
 
+/** The words the build moved out of a chunk (client/src/i18n/copySplit.ts). They are served to anyone too, so they are read with it. */
+const PARTS = path.resolve(process.cwd(), "dist/i18n/parts/en");
+
+/** A chunk and the words it loads: what a stranger can download of it. */
 function readChunk(name: string): string {
-  return fs.readFileSync(path.join(ASSETS, name), "utf8");
+  const code = fs.readFileSync(path.join(ASSETS, name), "utf8");
+  const parts = Array.from(code.matchAll(/__villageCopyGet\("([A-Za-z0-9_-]{12})"\)/g), (m) => fs.readFileSync(path.join(PARTS, `${m[1]}.json`), "utf8"));
+  return [code, ...parts].join("\n");
 }
 
 /** The one chunk the tracker page compiles into. */

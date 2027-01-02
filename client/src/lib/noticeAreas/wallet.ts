@@ -11,6 +11,14 @@ import { msg } from "@lingui/core/macro";
 import type { WALLET_NOTICE_KEYS } from "@shared/noticeAreas/wallet";
 
 export const WALLET_NOTICE_WORDS = {
+  "wallet.hyphaArrivalClosed": {
+    title: msg({ message: "{name} from your wallet on Hypha was closed and not paid to you", context: "notice wallet, title" }),
+    body: msg({ message: "A steward said it was made by mistake, or was sent back to you there. If that is wrong, tell them today", context: "notice wallet, body" }),
+  },
+  "wallet.hyphaArrivalGiven": {
+    title: msg({ message: "{name} that came home from Hypha is in your balance now", context: "notice wallet, title" }),
+    body: msg({ message: "A steward said it is yours. If it is not, tell them today", context: "notice wallet, body" }),
+  },
   "wallet.hyphaAsked": {
     title: msg({ message: "{name} asked to link their Hypha account", context: "notice wallet, title" }),
   },

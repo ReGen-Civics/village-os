@@ -26,11 +26,10 @@ import {
 import { VARIABLES_BY_KEY } from "../../../shared/gameVariables";
 import * as bridgeRepo from "../../repos/hyphaBridge";
 import * as repo from "../../repos/hyphaPeople";
-import { lockUserRowForUpdate } from "../../repos/users";
 import type { NotifyInput } from "../notify";
 import { refusalWords, type RefusalWords } from "../refuse";
 import { stringVar } from "../variables";
-import { Refused, alone, decide, recordWallet, type BridgeCtx, type Outcome, type Refusal } from "./bridge";
+import { Refused, alone, decide, lockMember, recordWallet, undoWallet, type BridgeCtx, type Outcome, type Refusal } from "./bridge";
 import { loadTokenHomes } from "./homes";
 import type { SpaceChain } from "./spaceChain";
 
@@ -75,7 +74,7 @@ export async function myHypha(ctx: Ctx, userId: string, signIn: boolean): Promis
   return {
     open,
     signIn: open && signIn,
-    linked: wallet ? { address: wallet.address, profileSlug: slugs.get(wallet.address) ?? null, proof: wallet.proof } : null,
+    linked: wallet ? { address: wallet.address, profileSlug: slugs.get(wallet.address) ?? null, proof: wallet.proof, spoken: wallet.spoken } : null,
     request: shown ? { address: shown.address, profileSlug: shown.profileSlug, state: shown.state, reason: shown.reason, askedAt: shown.askedAt } : null,
     moving: (await bridgeRepo.openOutCount(ctx.pool, userId)) > 0,
   };
@@ -103,7 +102,7 @@ export async function askToLink(ctx: Ctx, input: { userId: string; address: unkn
   if (typed && !profileSlug) return no(400, refusalWords("hypha.profileShape", "That is not a Hypha profile. Paste the link to your own page there, or leave it empty"));
 
   return decide(ctx.pool, async (conn) => {
-    if (!(await lockUserRowForUpdate(conn, input.userId)).length) throw new Refused(404, refusalWords("common.noSuchMember", "no such member"));
+    await lockMember(conn, input.userId);
     if (await repo.waitingRequestLocked(conn, input.userId)) {
       throw new Refused(409, refusalWords("hypha.askWaiting", "You already asked. Take that one back first if it was wrong"));
     }
@@ -125,10 +124,26 @@ export async function takeBackAsk(ctx: Ctx, userId: string): Promise<Outcome<obj
   return { ok: true };
 }
 
+/**
+ * "Yes, this wallet is mine", of one a steward linked. They send back the address they looked at. Open whatever the
+ * module says, like unlinking: it is the member's own word about their own account.
+ */
+export async function sayMine(ctx: Ctx, input: { userId: string; address: unknown }): Promise<Outcome<object>> {
+  const out = await decide(ctx.pool, async (conn) => {
+    await lockMember(conn, input.userId);
+    const wallet = await bridgeRepo.activeWallet(conn, input.userId);
+    if (!wallet || wallet.address !== cleanAddress(input.address)) throw new Refused(409, refusalWords("hypha.walletMoved", "The wallet linked to you changed a moment ago. Look at it again"));
+    await bridgeRepo.speakForWallet(conn, wallet.id);
+    return {};
+  });
+  if (out.ok) await loadTokenHomes(ctx.pool);
+  return out;
+}
+
 /** The address stays theirs, so tokens that come home from it later still reach them. */
 export async function unlinkMine(ctx: Ctx, userId: string): Promise<Outcome<object>> {
   const out = await decide(ctx.pool, async (conn) => {
-    await lockUserRowForUpdate(conn, userId);
+    await lockMember(conn, userId);
     await refuseMyMove(conn, userId);
     if (!(await bridgeRepo.retireWallets(conn, userId))) throw new Refused(409, refusalWords("hypha.nothingLinked", "No Hypha account of yours is linked"));
     return {};
@@ -150,14 +165,21 @@ export const walletTeller = (notify: (n: NotifyInput) => Promise<unknown>) => (u
 /**
  * What Hypha itself said about a member who signed in there. It never takes the place of a wallet they have now: they
  * unlink that one first, by a press of their own, so no wallet changes because of what another server answered.
+ *
+ * Where somebody else here has the address on a steward's word and nothing has crossed through it, that link was
+ * wrong: it goes, and `freed` says whose it was, so they can be told.
  */
 export async function linkSignedIn(
   ctx: Ctx,
   input: { userId: string; address: string; hyphaId: string; profileSlug: string | null },
-): Promise<{ ok: true } | { ok: false; result: "closed" | "taken" | "moving" | "another" }> {
+): Promise<{ ok: true; freed: string | null } | { ok: false; result: "closed" | "taken" | "moving" | "another" }> {
   if (closed(ctx)) return { ok: false, result: "closed" };
+  let freed: string | null = null;
   const out = await decide(ctx.pool, async (conn) => {
-    await lockUserRowForUpdate(conn, input.userId);
+    freed = null;
+    // Both people's rows in one order, so two sign-ins that cross wait for each other.
+    const has = await bridgeRepo.walletAt(conn, input.address);
+    for (const id of Array.from(new Set([input.userId, ...(has ? [has.userId] : [])])).sort()) await lockMember(conn, id);
     const owner = await repo.ownerOfHyphaId(conn, input.hyphaId);
     if (owner && owner !== input.userId) throw new Refused(409, refusalWords("hypha.accountTaken", "That Hypha account belongs to another member here"));
     const now = await bridgeRepo.activeWallet(conn, input.userId);
@@ -165,7 +187,9 @@ export async function linkSignedIn(
       await refuseMyMove(conn, input.userId);
       return { another: true };
     }
-    await recordWallet(conn, { userId: input.userId, address: input.address, by: input.userId });
+    const held = await bridgeRepo.walletAt(conn, input.address);
+    if (held && has && held.userId === has.userId && held.userId !== input.userId && (await undoWallet(conn, held))) freed = held.userId;
+    await recordWallet(conn, { userId: input.userId, address: input.address, by: input.userId, word: "hypha" });
     await repo.setWalletAccount(conn, input.address, { proof: "hypha-signin", profileSlug: input.profileSlug, hyphaId: input.hyphaId });
     // Hypha has answered, so an older ask for some other address has nothing left to answer.
     await repo.dropWaiting(conn, input.userId);
@@ -174,7 +198,7 @@ export async function linkSignedIn(
   if (!out.ok) return { ok: false, result: out.code === "hypha.walletBusy" || out.code === "hypha.myWalletBusy" ? "moving" : "taken" };
   if ("another" in out) return { ok: false, result: "another" };
   await loadTokenHomes(ctx.pool);
-  return { ok: true };
+  return { ok: true, freed };
 }
 
 // ── The stewards' ───────────────────────────────────────────────────────────
@@ -193,11 +217,11 @@ export async function confirmAsk(ctx: Ctx, input: { id: string; address: unknown
   const may = await alone(ctx, input.by, seen.userId);
   if ("refusal" in may) return no(409, may.refusal);
   const out = await decide(ctx.pool, async (conn) => {
-    await lockUserRowForUpdate(conn, seen.userId);
+    await lockMember(conn, seen.userId);
     const ask = await repo.requestLocked(conn, seen.id);
     if (ask?.state !== "waiting" || ask.address !== cleanAddress(input.address)) throw new Refused(409, movedOn());
     await repo.decideRequest(conn, ask.id, "confirmed", input.by, null);
-    await recordWallet(conn, { userId: ask.userId, address: ask.address, by: input.by });
+    await recordWallet(conn, { userId: ask.userId, address: ask.address, by: input.by, word: "member" });
     await repo.setWalletAccount(conn, ask.address, { proof: "steward-checked", profileSlug: ask.profileSlug, hyphaId: null });
     return { userId: ask.userId, alone: may.alone };
   });
@@ -212,7 +236,7 @@ export async function refuseAsk(ctx: Ctx, input: { id: string; reason: unknown; 
   const seen = await repo.requestById(ctx.pool, input.id);
   if (!seen) return no(404, movedOn());
   return decide(ctx.pool, async (conn) => {
-    await lockUserRowForUpdate(conn, seen.userId);
+    await lockMember(conn, seen.userId);
     const ask = await repo.requestLocked(conn, seen.id);
     if (ask?.state !== "waiting") throw new Refused(409, movedOn());
     await repo.decideRequest(conn, ask.id, "refused", input.by, reason);

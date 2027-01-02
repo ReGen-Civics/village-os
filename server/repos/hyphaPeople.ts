@@ -50,12 +50,12 @@ export async function latestRequest(db: Db, userId: string): Promise<LinkRequest
 
 export async function requestLocked(conn: PoolConnection, id: string): Promise<LinkRequestRow | null> {
   const [rows] = await conn.query<RowDataPacket[]>("SELECT * FROM hypha_link_requests WHERE id = ? FOR UPDATE", [id]);
-  return rows[0] ? toRequest(rows[0]) : null;
+  return rows[0] && String(rows[0].id) === id ? toRequest(rows[0]) : null;
 }
 
 export async function requestById(db: Db, id: string): Promise<LinkRequestRow | null> {
   const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM hypha_link_requests WHERE id = ?", [id]);
-  return rows[0] ? toRequest(rows[0]) : null;
+  return rows[0] && String(rows[0].id) === id ? toRequest(rows[0]) : null;
 }
 
 /** Locked, so an ask another press has just written is seen. */

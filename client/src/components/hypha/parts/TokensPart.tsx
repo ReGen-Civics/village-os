@@ -38,6 +38,7 @@ const FOUND: Record<WatchCode, MessageDescriptor> = {
   "other-owner": msg({ message: "This token answers to another address now.", context: "Hypha watch, a finding" }),
   "new-code": msg({ message: "The code of this token's contract was replaced.", context: "Hypha watch, a finding" }),
   "new-minter": msg({ message: "Somebody this village did not choose may make this token.", context: "Hypha watch, a finding" }),
+  "new-helper": msg({ message: "Who may move anybody's tokens without asking them was changed on Hypha.", context: "Hypha watch, a finding" }),
   "other-kind": msg({ message: "This is not one of Hypha's ordinary tokens, so it could not come home whole.", context: "Hypha watch, a finding" }),
   "credit-on": msg({ message: "Mutual Credit is on for this token on Hypha.", context: "Hypha watch, a finding" }),
   "for-sale": msg({ message: "This token is for sale on Hypha, and a sale makes more of it.", context: "Hypha watch, a finding" }),
@@ -49,6 +50,7 @@ const FOUND: Record<WatchCode, MessageDescriptor> = {
   "vote-changed": msg({ message: "The space changed how it votes (quorum / unity).", context: "Hypha watch, a finding" }),
   unpaid: msg({ message: "The space's Hypha subscription ran out, so nobody can propose or vote there.", context: "Hypha watch, a finding" }),
   "unpaid-soon": msg({ message: "The space's Hypha subscription ends soon.", context: "Hypha watch, a finding" }),
+  "other-space": msg({ message: "A token here is linked to a space that is not the village's own.", context: "Hypha watch, a finding" }),
 };
 
 const password = () => authToken() ?? "";

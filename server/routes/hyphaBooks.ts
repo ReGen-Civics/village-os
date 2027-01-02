@@ -33,6 +33,7 @@ import { effectiveLifecycle } from "../lib/modules";
 import { refuse } from "../lib/refuse";
 import { rosterOf } from "../lib/saberraOutbox";
 import { registerJob } from "../lib/scheduler";
+import { secretValue } from "../lib/secrets";
 import { guardedFetch } from "../lib/toolcheck";
 import * as books from "../repos/hyphaBooks";
 
@@ -40,8 +41,8 @@ type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "isAdmi
   origin: () => string;
   /** Put a seal among what the stewards carry to Hypha, while decisions live in both places (server/lib/hypha/decisions.ts). */
   recordSeal: (seal: { id: string; moon: string; until: string; seal: string }) => Promise<void>;
-  /** The space's key for signals, or "" when there is none. */
-  signalKey: () => string;
+  /** The space's key for signals, or "" when there is none. A test hands in its own. The server reads the one the village stored. */
+  signalKey?: () => string;
   /** A test hands in its own. The server uses the guarded one. */
   fetch?: SignalDeps["fetch"];
 };
@@ -51,6 +52,7 @@ const REF_CAP = 300;
 
 export function register(app: Express, deps: Deps): void {
   const { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notifyAdmins, overLimit } = deps;
+  const signalKey = deps.signalKey ?? (() => secretValue("hypha_space_key") ?? "");
   const moduleOn = () => effectiveLifecycle("hypha") !== "off";
   const mayLook = async (req: Parameters<AppDeps["isAdmin"]>[0]) => (await isAdmin(req)) || (await mayStillSee(req, "token.mint"));
   const note = (by: string | null, what: string, ref: string) =>
@@ -154,7 +156,7 @@ export function register(app: Express, deps: Deps): void {
 
   app.get("/api/admin/hypha/signals", async (req, res) => {
     if (!(await mayLook(req))) return res.status(401).json({ error: "auth_required" });
-    res.json(await adminSignals(getPool(), { moduleOn: moduleOn(), hasKey: !!deps.signalKey() }));
+    res.json(await adminSignals(getPool(), { moduleOn: moduleOn(), hasKey: !!signalKey() }));
   });
 
   app.post("/api/admin/hypha/signals/:id/again", async (req, res) => {
@@ -178,7 +180,7 @@ export function register(app: Express, deps: Deps): void {
     const run = await runSignals({
       pool: getPool(),
       moduleOn: LIFECYCLE_RANK[effectiveLifecycle("hypha")] >= LIFECYCLE_RANK.members,
-      key: deps.signalKey,
+      key: signalKey,
       roster: async () => rosterOf(await members.all()),
       season: () => deps.seasonState().current,
       origin: deps.origin,

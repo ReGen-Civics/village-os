@@ -137,7 +137,7 @@ describe("HyphaBridgePanel", () => {
   });
 
   it("fills an empty place only: whoever has a wallet changes it themselves", async () => {
-    serve(state({ wallets: [{ userId: "u1", name: "Ana", address: A, proof: "hypha-signin", active: true }] }));
+    serve(state({ wallets: [{ userId: "u1", name: "Ana", address: A, proof: "hypha-signin", spoken: true, active: true }] }));
     await draw();
     await userEvent.selectOptions(screen.getByLabelText("Person"), "u1");
     await userEvent.type(screen.getByLabelText("Their wallet address"), B);
@@ -219,5 +219,75 @@ describe("HyphaBridgePanel", () => {
     await userEvent.type(screen.getByLabelText("How do you know?"), "She told me");
     await userEvent.click(screen.getByRole("button", { name: "Put them in their balance" }));
     await waitFor(() => expect(posts[0]).toEqual({ url: "/api/admin/hypha/bridge/unclaimed/h1/assign", body: { userId: "u1", reason: "She told me" } }));
+  });
+
+  it("says when more waits than the treasury stands behind, gives nothing out then, and closes what is nobody's", async () => {
+    const row = { id: "h1", token: "beans", units: 5000, wei: "1", address: B, txHash: null, note: null };
+    serve(state({ links: [link({ unclaimed: 8000, short: "30" })], unclaimed: [row] }), () => ({ body: { success: true, rest: true } }));
+    await draw();
+    expect(await screen.findByText(/What waits is 30 Beans more than the treasury stands behind/)).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Whose are they?"), "u1");
+    await userEvent.type(screen.getByLabelText("How do you know?"), "It was the mistake");
+    expect(screen.getByRole("button", { name: "Put them in their balance" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Close it: these are nobody's" }));
+    await waitFor(() => expect(posts[0]).toEqual({ url: "/api/admin/hypha/bridge/unclaimed/h1/close", body: { reason: "It was the mistake" } }));
+    expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/The missing part is closed/));
+    cleanup();
+    serve(state({ links: [link({ short: "30" })], unclaimed: [{ ...row, asked: { by: "Bo", mine: false, userId: null, person: "", why: "sent back" } }] }));
+    await draw();
+    expect(await screen.findByText("Bo says these are nobody's: sent back")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Agree, and close it" })).toBeInTheDocument();
+  });
+
+  it("only shows the village's own space once the Game has started", async () => {
+    const bare = link({ state: "pending", contract: null, prepared: { name: "Beans", symbol: "BEAN", maxSupply: 5000 } });
+    serve(state({ links: [bare], space: { id: "42", fixed: true } }));
+    await draw();
+    const box = screen.getByLabelText("Your space's number on Hypha");
+    expect(box).toHaveValue("42");
+    expect(box).toHaveAttribute("readonly");
+    expect(screen.getByText(/Changing it takes the village's vote/)).toBeInTheDocument();
+  });
+
+  it("gives Hypha only the lines that still wait, and marks the ones that arrived", async () => {
+    serve(state({ batches: [batch({ lines: [{ moveNo: 3, name: "Ana", address: A, amount: "3", arrived: true }, { moveNo: 4, name: "Bo", address: B, amount: "1" }] })] }));
+    await draw();
+    expect(screen.getByText("Arrived")).toBeInTheDocument();
+    expect(screen.getByText(/It should count 1/)).toBeInTheDocument();
+    expect(screen.getByText(/Part of this list has arrived/)).toBeInTheDocument();
+  });
+
+  it("says that a member has not spoken for their wallet, and lets a wrong link go", async () => {
+    serve(state({ wallets: [{ userId: "u1", name: "Ana", address: A, proof: "steward-checked", active: true, spoken: false }] }));
+    await draw();
+    expect(screen.getByText("They have not said it is theirs")).toBeInTheDocument();
+    await userEvent.click(screen.getByText("This link is wrong"));
+    await userEvent.click(screen.getByRole("button", { name: "Take the link away" }));
+    await waitFor(() => expect(posts[0]).toEqual({ url: "/api/admin/hypha/bridge/wallets/free", body: { address: A } }));
+  });
+
+  it("takes a large arrival to a second steward, and shows them what the first one said", async () => {
+    const row = { id: "h1", token: "beans", units: 20000, wei: "1", address: B, txHash: null, note: null, takesTwo: true };
+    serve(state({ unclaimed: [row] }), () => ({ status: 202, body: { success: true, waits: true } }));
+    await draw();
+    expect(await screen.findByText(/more than one steward may give alone/)).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Whose are they?"), "u1");
+    await userEvent.type(screen.getByLabelText("How do you know?"), "She told me");
+    await userEvent.click(screen.getByRole("button", { name: "Put them in their balance" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Written down. Another steward has to agree"));
+    cleanup();
+    posts = [];
+    const asked = { by: "Bo", userId: "u1", person: "Ana", why: "She told me" };
+    serve(state({ unclaimed: [{ ...row, asked: { ...asked, mine: true } }] }));
+    await draw();
+    expect(await screen.findByText("You said these belong to Ana. Another steward has to agree.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Put them in their balance" })).toBeDisabled();
+    cleanup();
+    serve(state({ unclaimed: [{ ...row, asked: { ...asked, mine: false } }] }));
+    await draw();
+    expect(await screen.findByText("Bo says these belong to Ana: She told me")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("How do you know?"), "I asked her too");
+    await userEvent.click(screen.getByRole("button", { name: "Agree, and put them in their balance" }));
+    await waitFor(() => expect(posts[0].body).toEqual({ userId: "u1", reason: "I asked her too" }));
   });
 });

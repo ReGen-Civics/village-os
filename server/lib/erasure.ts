@@ -2160,8 +2160,8 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
         // an account of somebody who left, so they have left by now. Every seal still holds.
         await forgetHyphaBooksFor(pool, target.id);
         await forgetRecordHands(pool, target.id); // which records on Hypha they named or read (0481); the records stay
-        // A stopped token keeps their waiting move until a person has looked at it. The sweep comes back for it.
-        if (waits.length) throw new Error(`a move to Hypha waits until the stewards start this token again: ${waits.join(", ")}`);
+        // Their waiting move stays while the token is stopped, or while Hypha shows it was made there. The sweep comes back for it.
+        if (waits.length) throw new Error(`a move to Hypha waits until the village has read what was made there, or the stewards start this token again: ${waits.join(", ")}`);
       },
     },
     {

@@ -13,18 +13,20 @@
  *      and until both have spoken what Hypha says moves nothing.
  *   4. A silent chain changes nothing, and every step may be taken twice.
  *   5. A vote held on Hypha goes through the village's own verify and apply path.
- *   6. The village keeps the last word: what waits can be stopped, called off or
- *      overtaken here, and nobody takes past its own vote what it votes on itself.
- *   7. No record names a member.
+ *   6. The village keeps the last word: what waits can be stopped or overtaken here,
+ *      inside the limits of any veto, and nobody takes past its own vote what it votes on itself.
+ *   7. No record names a member, and no page hands over other words than the record's.
+ *   8. The text a code is made from is served beside the decision, byte for byte.
  */
+import { createHash } from "node:crypto";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import express from "express";
 import mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { MODULES_BY_ID, type ModuleLifecycle } from "../shared/modules";
-import { testPool, provisionTestDb, testDbConfigured, type TestDb } from "./db/testDb";
-import { applyDueGovernance, callOffWaiting, landingRow, recordVeto, routeOutcome, vetoWindowOn, type LandingDeps, type SubjectCloser } from "./lib/applyDue";
+import { asIfBeforeLaunch, testPool, provisionTestDb, testDbConfigured, type TestDb } from "./db/testDb";
+import { applyDueGovernance, landingRow, recordVeto, routeOutcome, vetoWindowOn, type LandingDeps, type SubjectCloser } from "./lib/applyDue";
 import { ballotById, castVote, closeBallot, openBallot } from "./lib/ballots";
 import type { DecisionChain, DecisionProposal } from "./lib/hypha/decisionChain";
 import { ACCEPT_AGREEMENT_SELECTOR, BASE_AGREEMENTS_ADDRESS } from "./lib/hypha/decisionChain";
@@ -143,7 +145,7 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
   };
 
   /** A vote here that carried. Its window ended an hour ago, so its own instant is three days on. */
-  const carried = async (set: object[], over: { subjectType?: string; title?: string; why?: string } = {}) => {
+  const carried = async (set: object[], over: { subjectType?: string; title?: string; why?: string; while?: () => Promise<unknown> } = {}) => {
     const subjectType = over.subjectType ?? "mechanics";
     const ref = subjectType === "gps_change" ? `gps-${(n += 1)}` : await proposal(set, "onsite_vote", over.why);
     const opened = await openBallot(pool, {
@@ -154,6 +156,7 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
     if (!opened.ok) throw new Error(opened.error);
     if (subjectType === "gps_change") await recordGpsChangeProposal(pool, { ballotId: opened.ballot.id, statement: "We keep the river with Wren", proposedBy: "u-proposer" });
     else await sql("UPDATE mechanics_proposals SET ballot_id = ? WHERE id = ?", [opened.ballot.id, ref]);
+    await over.while?.();
     for (const u of ["u-a", "u-b"]) await castVote(pool, opened.ballot.id, u, "yes");
     const closesAt = new Date(Date.now() - HOUR);
     await sql("UPDATE ballots SET closes_at = ? WHERE id = ?", [closesAt, opened.ballot.id]);
@@ -171,14 +174,14 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
     expect((await post("ben", recordId, "match", { proposalId: p.id, matches: true })).status).toBe(200);
   };
 
-  const moduleAt = async (lifecycle: ModuleLifecycle) => {
+  const moduleAt = async (lifecycle: ModuleLifecycle, id = "hypha") => {
     await loadModuleSettings(pool);
     // A change that waits holds the module on. Some of these cases need it off all the same, as a village whose row was changed before this build.
-    const hypha = MODULES_BY_ID.hypha!;
+    const hypha = MODULES_BY_ID[id]!;
     const holds = hypha.openStateCheck;
     hypha.openStateCheck = undefined;
     try {
-      expect(await setModuleLifecycle("hypha", lifecycle, null, { sharedPasswordPosture: () => false })).toMatchObject({ ok: true });
+      expect(await setModuleLifecycle(id, lifecycle, null, { sharedPasswordPosture: () => false })).toMatchObject({ ok: true });
     } finally {
       hypha.openStateCheck = holds;
     }
@@ -206,7 +209,7 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
       notifyAdmins: async (_t: string, title: string) => void told.push(title),
       villageName: () => "Our Village",
       origin: () => "https://village.example/",
-      proposalDocument: async (id: string) => `# Full text of ${id}`,
+      proposalDocument: async (id: string) => `# All of ${id}\nProposed by Wren on 2027-01-02; 0 member(s) supported it.\n\nWren Alder worked it out.`,
       land: (o: HyphaOutcome) => landHyphaOutcome(outcomeDeps(), o),
       landingDeps: () => landing(),
     } as any);
@@ -233,6 +236,7 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
     await setVariable(pool, "hypha.decisions_confirm", "structural");
     await setVariable(pool, "governance.default_method", "custom");
     await moduleAt("members");
+    await moduleAt("members", "governance");
   });
 
   // ── 1. Nothing chosen changes nothing ─────────────────────────────────────
@@ -240,10 +244,10 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
   it.each([
     ["the village decides here", async () => void (await setVariable(pool, "hypha.decisions_home", "village"))],
     ["the module is off", () => moduleAt("off")],
-    ["the module is only previewed by admins", () => moduleAt("preview")],
-  ])("writes no record and holds nothing when %s", async (_why, set) => {
+    ["the module is only previewed by admins, before the Game has started", () => moduleAt("preview"), true],
+  ] as Array<[string, () => Promise<void>, boolean?]>)("writes no record and holds nothing when %s", async (_why, set, early) => {
     await set();
-    const v = await carried([BIG]);
+    const v = await (early ? asIfBeforeLaunch(pool, () => carried([BIG])) : carried([BIG]));
     expect(v.record).toBeNull();
     expect(v.routing.held).not.toContain("Hypha");
     await applyDueGovernance(landing(), later(2));
@@ -443,18 +447,19 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
     expect(applied).toEqual([v.ref]);
   });
 
-  it("lets whoever decides proposals call off a change that waits, with a reason, and nobody else", async () => {
-    const v = await carried([BIG]);
-    const ask = (over: object) => callOffWaiting(landing(), { ballotId: v.id, by: "ana", reason: "We measured it wrong", mayDecide: true, ...over });
-    expect(await ask({ mayDecide: false })).toMatchObject({ ok: false, code: "hypha.callOffWhoDecides" });
-    expect(await ask({ reason: " " })).toMatchObject({ ok: false });
-    expect((await landingRow(pool, v.id))?.landingStatus).toBe("pending");
-    expect(await ask({})).toMatchObject({ ok: true, ballot: { status: "withdrawn", outcomeNote: expect.stringContaining("We measured it wrong") } });
-    expect(await statusOf(v.ref)).toBe("open");
-    expect(await ask({})).toMatchObject({ ok: false, code: "hypha.nothingWaits" });
-    await applyDueGovernance(landing(), later(9));
-    expect(applied).toEqual([]);
-    expect(await engine.settle()).toMatchObject({ dropped: 1 });
+  it("lets no steward stop a change that waits when the vote locked it, or when the village brought it back over a veto", async () => {
+    const stop = (ballotId: string) => recordVeto({ pool, closerFor: () => closer }, { ballotId, stewardId: "u-st", reason: "Not this" });
+    const locked = await carried([{ key: "governance.steward_subjects", from: "", to: "gratitude", kind: "dial" }]);
+    expect(locked.record).toMatchObject({ waits: true });
+    expect(await landingRow(pool, locked.id)).toMatchObject({ vetoLocked: true });
+    expect(await stop(locked.id)).toMatchObject({ ok: false });
+
+    const first = await carried([BIG]);
+    expect(await stop(first.id)).toMatchObject({ ok: true });
+    const again = await carried([BIG]);
+    await sql("UPDATE mechanics_proposals SET supersedes_proposal_id = ?, supersedes_relation = 'overrides' WHERE id = ?", [first.ref, again.ref]);
+    expect(await stop(again.id)).toMatchObject({ ok: false });
+    for (const v of [locked, again]) expect((await landingRow(pool, v.id))?.landingStatus).toBe("pending");
   });
 
   it("drops a change that waited once a later decision has changed the same setting, before Hypha answers and after", async () => {
@@ -503,6 +508,30 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
     await applyDueGovernance(landing(), later(9));
     expect(applied).toEqual([]);
     expect(await MODULES_BY_ID["hypha"].openStateCheck!()).toMatchObject({ count: 0 });
+  });
+
+  it("fixes whether a change waits when its vote opens, whatever anybody's hand does to the module while it runs", async () => {
+    const v = await carried([BIG], { while: () => moduleAt("preview") });
+    expect(v.record).toMatchObject({ waits: true, state: "prepared" });
+    await applyDueGovernance(landing(), later(9));
+    expect(applied).toEqual([]);
+    // Lowered before the vote opens, in a village that has started, it is the same choice of the village's.
+    expect((await carried([BIG])).record).toMatchObject({ waits: true });
+    await moduleAt("members");
+    // The dial that says what waits is the village's too, and a vote already open keeps what it was opened on.
+    expect((await carried([BIG], { while: () => setVariable(pool, "hypha.decisions_confirm", "none") })).record).toMatchObject({ waits: true });
+    expect((await carried([SMALL], { while: () => setVariable(pool, "hypha.decisions_confirm", "all") })).record).toMatchObject({ waits: false });
+    await setVariable(pool, "hypha.decisions_confirm", "structural");
+    // Only the village's own choice to decide in one place ends it.
+    expect((await carried([BIG], { while: () => setVariable(pool, "hypha.decisions_home", "village") })).record).toBeNull();
+  });
+
+  it("asks a person to let a vote finish that was opened on those terms, before the module goes off", async () => {
+    let asked: unknown;
+    await carried([BIG], { while: async () => { asked = await MODULES_BY_ID["hypha"].openStateCheck!(); } });
+    expect(asked).toMatchObject({ count: 1, description: expect.stringContaining("running now") });
+    await carried([SMALL], { while: async () => { asked = await MODULES_BY_ID["hypha"].openStateCheck!(); } });
+    expect(asked, "the one above waits, and this one will not").toMatchObject({ count: 1, description: expect.not.stringContaining("running now") });
   });
 
   it("keeps waiting when only an admin's hand lowers the module to preview", async () => {
@@ -564,6 +593,83 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
     await recordVeto({ pool, closerFor: () => closer }, { ballotId: v.id, stewardId: "u-st", reason: "No" });
     await setVariable(pool, "governance.default_method", "hypha");
     expect(await engine.votedHere((await proposalById(pool, v.ref))!)).toMatchObject({ code: "hypha.voteIsHereStopped" });
+  });
+
+  it("names what opens the vote when a change is always voted here and nobody can vote here", async () => {
+    await setVariable(pool, "governance.default_method", "hypha");
+    const [big, small] = [(await proposalById(pool, await proposal([BIG], "open")))!, (await proposalById(pool, await proposal([SMALL], "open")))!];
+    await moduleAt("off", "governance");
+    expect(await engine.votedHere(big)).toMatchObject({ code: "hypha.voteIsHereSwitchOn" });
+    expect(await engine.votedHere(small), "this one still has its door to Hypha").toBeNull();
+    await setVariable(pool, "governance.default_method", "custom");
+    await setVariable(pool, "hypha.decisions_home", "village");
+    expect(await engine.votedHere(big)).toMatchObject({ code: "hypha.voteIsHereSwitchOn" });
+    await setVariable(pool, "hypha.decisions_home", "both");
+    expect(await engine.votedHere(small)).toMatchObject({ code: "hypha.voteIsHereSwitchOn" });
+  });
+
+  // ── One set of words ──────────────────────────────────────────────────────
+
+  const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+
+  it("serves the very text each code is made from, where the record says it is", async () => {
+    const v = await carried([BIG]);
+    const view = (await call("ana", "GET", "/api/admin/hypha/decisions")).body.records[0];
+    const line = (await engine.lineFor(v.id))!;
+    for (const said of [view, line]) {
+      expect(said.digest).toBe(v.record!.digest);
+      expect(sha(said.document)).toBe(said.digest);
+    }
+    expect(v.record!.body.endsWith(line.digest)).toBe(true);
+    expect(v.record!.body).not.toContain("full text");
+
+    await setVariable(pool, "governance.default_method", "hypha");
+    const ref = await proposal([SMALL], "open");
+    await sql("UPDATE mechanics_proposals SET status = 'to_hypha' WHERE id = ?", [ref]);
+    await engine.sent(ref);
+    const doc = await engine.documentFor((await proposalById(pool, ref))!);
+    expect(sha(doc.markdown)).toBe(doc.digest);
+    expect((await repo.recordFor(pool, "proposal", ref))!.body.endsWith(doc.digest!)).toBe(true);
+  });
+
+  it("hands a page the record's own words, none before there is a record, and no name where there never is one", async () => {
+    await sql("INSERT INTO users (id, name, email, password_hash) VALUES (?,?,?,?)", ["u-wren", "Wren Alder", "wren@example.test", "h"]);
+    try {
+      await setVariable(pool, "governance.default_method", "hypha");
+      const ref = await proposal([SMALL], "open", "Wren Alder worked it out.");
+      const at = async () => (await proposalById(pool, ref))!;
+      const to = (status: string) => sql("UPDATE mechanics_proposals SET status = ? WHERE id = ?", [status, ref]);
+      expect(await engine.handoff(await at())).toMatchObject({ ok: false, status: 409, code: "hypha.takeItFirst" });
+      const big = (await proposalById(pool, await proposal([BIG], "open")))!;
+      expect(await engine.handoff(big)).toMatchObject({ ok: false, code: "hypha.voteIsHereConstitutional" });
+
+      await to("to_hypha");
+      await engine.sent(ref);
+      const r = (await repo.recordFor(pool, "proposal", ref))!;
+      expect(await engine.handoff(await at())).toMatchObject({ ok: true, handoff: { title: r.title, text: r.body } });
+
+      // It came back here, and goes there once more: new words, and a record somebody can name a proposal for.
+      await setVariable(pool, "governance.default_method", "custom");
+      expect(await engine.settle()).toMatchObject({ dropped: 1 });
+      expect(await statusOf(ref)).toBe("open");
+      await setVariable(pool, "governance.default_method", "hypha");
+      expect(await engine.handoff(await at())).toMatchObject({ ok: false, code: "hypha.takeItFirst" });
+      await to("to_hypha");
+      await engine.sent(ref);
+      expect((await repo.recordFor(pool, "proposal", ref))!.state).toBe("prepared");
+
+      // With the module off nothing is recorded, and the page hands over the document with nobody in it.
+      await moduleAt("off");
+      const plain = await proposal([SMALL], "to_hypha", "Wren Alder worked it out.");
+      await sql("UPDATE mechanics_proposals SET title = 'Ask Wren' WHERE id = ?", [plain]);
+      const p = (await proposalById(pool, plain))!;
+      expect(await engine.handoff(p)).toMatchObject({ ok: true, handoff: { title: null, nameless: "Ask a member" } });
+      const out = JSON.stringify([await engine.handoff(p), await engine.documentFor(p)]);
+      expect(out).toContain("All of");
+      expect(out).not.toMatch(/Wren|Alder|Proposed by/);
+    } finally {
+      await sql("DELETE FROM users WHERE id = 'u-wren'");
+    }
   });
 
   it("names no member in anything it writes for Hypha or keeps beside it", async () => {
@@ -777,8 +883,8 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
       await engine.sent(ref);
       return { ref, record: (await repo.recordFor(pool, "proposal", ref))! };
     };
-    const hub = (ref: string, outcome: "passed" | "failed") =>
-      landHyphaOutcome(outcomeDeps(), { proposalId: ref, outcome, txHash: "0xabc", hyphaRef: null, space: "match", from: "hub" });
+    const hub = (ref: string, outcome: "passed" | "failed", about: { number?: string; titled?: string } = {}) =>
+      landHyphaOutcome(outcomeDeps(), { proposalId: ref, outcome, txHash: "0xabc", hyphaRef: null, space: "match", from: "hub", ...about });
 
     it("applies what Hypha passed, through the same path the callback takes, once", async () => {
       const { ref, record } = await taken();
@@ -845,6 +951,28 @@ describe.skipIf(!testDbConfigured())("decisions on Hypha", () => {
       await onHypha(role.record.id, chain.agree({ executed: true }));
       await engine.settle();
       expect([await statusOf(role.ref), applied]).toEqual(["passed_verified", []]);
+    });
+
+    it.each(["off", "preview"] as const)("holds a delivery that only a number somebody linked ties to the change, with the module at %s", async (at) => {
+      await moduleAt(at);
+      await setVariable(pool, "governance.default_method", "hypha");
+      const linked = async (number: string) => {
+        const ref = await proposal([SMALL], "to_hypha");
+        await sql("UPDATE mechanics_proposals SET hypha_proposal_id = ? WHERE id = ?", [number, ref]);
+        return ref;
+      };
+      const number = `50${n}`;
+      const a = await linked(number);
+      expect((await hub(a, "passed", { number, titled: "" })).body).toMatchObject({ status: "passed_verified", held: expect.stringContaining("somebody linked") });
+      expect(told.some((t) => t.startsWith("Hypha passed a proposal whose number was linked to this"))).toBe(true);
+      const b = await linked(`${number}1`);
+      expect((await hub(b, "passed", { number: `${number}1`, titled: a })).body, "its words name another change").toMatchObject({ status: "passed_verified", held: expect.any(String) });
+      const c = await linked(`${number}2`);
+      expect((await hub(c, "passed", { number: "9", titled: c })).body, "and its number is another one").toMatchObject({ status: "passed_verified" });
+      expect(applied).toEqual([]);
+      const d = await linked(`${number}3`);
+      expect((await hub(d, "passed", { number: `${number}3`, titled: d })).body, "both agree").toMatchObject({ status: "applied" });
+      expect([await repo.numberIsTaken(pool, number, a), await repo.numberIsTaken(pool, number, b), await repo.numberIsTaken(pool, "77", b)]).toEqual([false, true, false]);
     });
 
     it("leaves the callback exactly as it was where no record was made", async () => {

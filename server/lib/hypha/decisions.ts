@@ -21,11 +21,14 @@
  *
  * THE VILLAGE KEEPS THE LAST WORD. Only a village that decides on Hypha takes a
  * change there for the vote, and `votedHere` names the ones it never does. One
- * that waits can be stopped or called off here at any time, and it lapses when a
- * later decision changed the same thing or the village decides in one place again.
+ * that waits is stopped here by a steward's veto, inside the limits of any veto, and
+ * it lapses when a later decision changed the same thing or the village decides in
+ * one place again.
  *
  * NO NAMES. What goes to Hypha is public for good, so every record is written
- * without the name of anybody here.
+ * without the name of anybody here. ONE SET OF WORDS: every page that hands a change
+ * over hands the record's own (`handoff`), and the text its code is made from is
+ * served beside the decision, so anybody who may read the decision can check it.
  *
  * NOTHING HERE APPLIES A CHANGE. A change that passed here is applied by the
  * landing job (server/lib/applyDue.ts), which asks `waiting` first. A change
@@ -36,7 +39,7 @@
  * the next one does: every step may be taken twice.
  */
 import { createHash, randomUUID } from "crypto";
-import type { Pool } from "mysql2/promise";
+import type { Pool, PoolConnection } from "mysql2/promise";
 import {
   RECORDED_SUBJECTS,
   agreementsUrl,
@@ -66,6 +69,7 @@ import { sealWords } from "../../../shared/hyphaSeal";
 import { parseMintRuleKey } from "../../../shared/mintRuleKeys";
 import { changeSetOf, isOverride, landingRow, type HyphaWait } from "../applyDue";
 import { ballotById, type BallotRow } from "../ballots";
+import { readGameStart } from "../gameStart";
 import { mintRulesByIds } from "../economy";
 import { asChangeItem, changeLabel, displayChangeValue, pricingOf, proposalById, type ChangeInput, type ProposalRow } from "../mechanics";
 import { publicChangeSet } from "../mechanicsHistory";
@@ -126,6 +130,15 @@ const WHO_ASKED = /^(?:Asked|Proposed) by .*(?:\r?\n|$)/gm;
 async function nameless(pool: Pool): Promise<(text: string) => string> {
   const roster = compileRoster(await readRoster(pool));
   return (text) => scrubPeople(text.replace(WHO_ASKED, ""), roster);
+}
+
+/** What a page hands over for Hypha. `text` is what to paste there, and `document` is the text its code is made from. */
+export interface Handoff {
+  /** Null where no record was written, so the caller names it its own way. `nameless` is the title it may use then. */
+  title: string | null;
+  nameless: string;
+  text: string;
+  document: string;
 }
 
 /**
@@ -263,9 +276,12 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
 
   const wait: HyphaWait = {
     async carried(b) {
-      if (!deps.moduleOn() || decisionsHome() !== "both" || !RECORDED_SUBJECTS.includes(b.subjectType)) return null;
+      if (!RECORDED_SUBJECTS.includes(b.subjectType)) return null;
+      // What the voters were told when the vote opened stands, and only the village's own choice to decide in one place ends it.
+      const kept = decidesInOnePlace() ? null : await repo.keptWhetherItWaits(pool(), b.id);
+      if (!kept && (!deps.moduleOn() || decisionsHome() !== "both")) return null;
       const set = (await changeSetOf(pool(), b)) as ChangeInput[];
-      const waits = waitsForHypha(confirmChoice(), tierOf(b.subjectType, set), set.map((c) => String((c as { key?: unknown }).key ?? asChangeItem(c).kind)));
+      const waits = kept ?? wouldWait(b.subjectType, set);
       const row = await prepareRecord(pool(), {
         kind: "ballot",
         ref: b.id,
@@ -305,6 +321,20 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
     },
   };
 
+  const wouldWait = (subjectType: string, set: readonly ChangeInput[]): boolean =>
+    waitsForHypha(confirmChoice(), tierOf(subjectType, set), set.map((c) => String((c as { key?: unknown }).key ?? asChangeItem(c).kind)));
+
+  /**
+   * A vote opens. While the village decides in both places, whether its decision waits for Hypha is fixed now, in the
+   * same transaction. Once the Game has started that choice is the village's vote, so a module that stands at preview
+   * by somebody's hand does not undo it.
+   */
+  async function opened(conn: PoolConnection, b: { id: string; subjectType: string; subjectRef: string }): Promise<void> {
+    if (!RECORDED_SUBJECTS.includes(b.subjectType) || deps.switchedOff() || decisionsHome() !== "both") return;
+    if (!deps.moduleOn() && !(await readGameStart(conn)).started) return;
+    await repo.keepWhetherItWaits(conn, b.id, wouldWait(b.subjectType, (await changeSetOf(conn, b)) as ChangeInput[]));
+  }
+
   /** The module was switched off, or the village chose to keep its decisions here only. */
   const decidesInOnePlace = (): boolean => deps.switchedOff() || decisionsHome() === "village";
 
@@ -330,6 +360,14 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
    * change there asks it, the door that opens a vote here asks it, and so does the path an outcome lands on.
    */
   async function votedHere(p: Pick<ProposalRow, "id" | "changeSet" | "ballotId">): Promise<RefusalWords | null> {
+    const why = await whyHere(p);
+    // The other door is shut too while nobody can vote here, so the answer names what opens it.
+    return !why || deps.votesHere()
+      ? why
+      : refusalWords("hypha.voteIsHereSwitchOn", "This one is always voted here, and voting here is switched off. An admin switches on the Governance module, and then the village can vote on it");
+  }
+
+  async function whyHere(p: Pick<ProposalRow, "id" | "changeSet" | "ballotId">): Promise<RefusalWords | null> {
     if (rulesVotedHere()) {
       return refusalWords("hypha.voteIsHere", "This village votes on its rules here, so open the vote here. What carries here may then be recorded on Hypha");
     }
@@ -348,6 +386,8 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
     const p = await proposalById(pool(), proposalId);
     if (!p || (await votedHere(p))) return;
     const set = p.changeSet as ChangeInput[];
+    // One that came back here and goes there again is a new ask, with new words and a new proposal on Hypha.
+    await repo.clearDropped(pool(), "proposal", p.id);
     await prepareRecord(pool(), {
       kind: "proposal",
       ref: p.id,
@@ -359,6 +399,35 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
       document: await deps.proposalDocument(p.id),
       waits: true,
     });
+  }
+
+  /**
+   * What a page hands over for a change, with nobody named in any of it: the record's own words once it has one.
+   * While this village puts its changes on Hypha as records, one that has none yet is refused, because a proposal
+   * published before its record could never be tied to it.
+   */
+  async function handoff(p: ProposalRow): Promise<Outcome<{ handoff: Handoff }>> {
+    const clean = await nameless(pool());
+    const r = await repo.recordFor(pool(), "proposal", p.id);
+    if (r && r.state !== "dropped") {
+      return { ok: true, handoff: { title: r.title, nameless: clean(p.title), text: r.body, document: (await repo.documentOf(pool(), r.id))! } };
+    }
+    if (p.status === "open") {
+      const here = await votedHere(p);
+      if (here) return no(409, here);
+      if (deps.moduleOn() && decisionsHome() === "hypha") {
+        return no(409, refusalWords("hypha.takeItFirst", "Press Take it to Hypha first. That writes the words to put there, and a proposal published before them cannot be tied to this change"));
+      }
+    }
+    const text = clean(await deps.proposalDocument(p.id));
+    return { ok: true, handoff: { title: null, nameless: clean(p.title), text, document: text } };
+  }
+
+  /** The text a proposal's code is made from, or its document with nobody named while it has no record. */
+  async function documentFor(p: ProposalRow): Promise<{ markdown: string; digest: string | null }> {
+    const r = await repo.recordFor(pool(), "proposal", p.id);
+    const kept = r ? await repo.documentOf(pool(), r.id) : null;
+    return kept === null ? { markdown: (await nameless(pool()))(await deps.proposalDocument(p.id)), digest: null } : { markdown: kept, digest: r!.digest };
   }
 
   /**
@@ -584,7 +653,7 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
   async function lineFor(ballotId: string): Promise<DecisionRecordLine | null> {
     const r = await repo.recordFor(pool(), "ballot", ballotId);
     if (!r || r.state === "waiting" || r.state === "dropped") return null;
-    return { state: r.state, waits: r.waits, url: r.proposalId ? linkOf(r) : null, proposalId: r.proposalId };
+    return { state: r.state, waits: r.waits, url: r.proposalId ? linkOf(r) : null, proposalId: r.proposalId, digest: r.digest, document: await repo.documentOf(pool(), r.id) };
   }
 
   const pathOf = (r: repo.DecisionRow): string | null =>
@@ -603,7 +672,7 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
     const records: HyphaRecordView[] = [];
     for (const r of await repo.listRecords(pool())) {
       records.push({
-        id: r.id, kind: r.kind, state: r.state, waits: r.waits, title: r.title, text: r.body, code: r.code, digest: r.digest, path: pathOf(r),
+        id: r.id, kind: r.kind, state: r.state, waits: r.waits, title: r.title, text: r.body, document: (await repo.documentOf(pool(), r.id)) ?? "", code: r.code, digest: r.digest, path: pathOf(r),
         proposalId: r.proposalId, proposalUrl: r.proposalId ? linkOf(r) : null, seen: r.seen,
         boundBy: await nameOf(r.boundBy), matchedBy: await nameOf(r.matchedBy), alone: r.matchedAlone, note: r.note, createdAt: r.createdAt.toISOString(),
         mayMatch: r.state === "bound" && (r.boundBy !== viewerId || !stewards.some((u) => u !== viewerId)),
@@ -616,7 +685,7 @@ export function createHyphaDecisions(deps: DecisionsDeps) {
     };
   }
 
-  return { wait, votedHere, sent, sealed, checksItself, numberOf, find, bind, match, settle, lineFor, adminView };
+  return { wait, opened, votedHere, sent, handoff, documentFor, sealed, checksItself, numberOf, find, bind, match, settle, lineFor, adminView };
 }
 
 export type HyphaDecisions = ReturnType<typeof createHyphaDecisions>;

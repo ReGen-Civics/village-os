@@ -30,7 +30,8 @@ import { effectiveLifecycle, storedLifecycle } from "../lib/modules";
 import { refuseWith } from "../lib/refuse";
 import { registerJob } from "../lib/scheduler";
 import { stringVar } from "../lib/variables";
-import { openRecords } from "../repos/hyphaDecisions";
+import { openRecords, runningThatWait } from "../repos/hyphaDecisions";
+import { setBallotOpenedHook } from "../lib/ballots";
 
 type Deps = Pick<
   AppDeps,
@@ -114,7 +115,8 @@ export function register(app: Express, deps: Deps): HyphaDecisions {
 
   /*
    * A person is asked to settle a change that waits for Hypha before switching the
-   * module off, beside whatever else already holds it on. The village's own vote is
+   * module off, beside whatever else already holds it on. So is a vote that runs now
+   * and was opened on those terms. The village's own vote is
    * not held back by it (`finishesWhileOff` in shared/modules.ts), and what waited
    * then goes back to its proposer. A record kept only for the account holds nothing.
    */
@@ -123,10 +125,15 @@ export function register(app: Express, deps: Deps): HyphaDecisions {
   hypha.openStateCheck = async () => {
     const before = others ? await others() : { count: 0, description: "" };
     const n = (await openRecords(getPool())).filter((r) => r.waits && r.kind === "ballot").length;
-    if (!n) return before;
-    const mine = `${n} carried change(s) still waiting for Hypha. Each takes effect, or ends, with the vote there`;
-    return { count: before.count + n, description: before.count ? `${before.description}. ${mine}` : mine };
+    const running = await runningThatWait(getPool());
+    const said = [
+      ...(before.count ? [before.description] : []),
+      ...(n ? [`${n} carried change(s) still waiting for Hypha. Each takes effect, or ends, with the vote there`] : []),
+      ...(running ? [`${running} vote(s) running now whose decision waits for Hypha if it carries. Each has to close first`] : []),
+    ];
+    return { count: before.count + n + running, description: said.join(". ") };
   };
+  setBallotOpenedHook(engine.opened);
 
   app.get("/api/admin/hypha/decisions", async (req, res) => {
     if (!(await isAdmin(req)) && !(await mayStillSee(req, DECIDE))) return res.status(401).json({ error: "auth_required" });

@@ -11,7 +11,7 @@ import RecordedOnHypha from "../RecordedOnHypha";
 import DecisionsPart from "./DecisionsPart";
 
 const record = (over: Partial<HyphaRecordView> = {}): HyphaRecordView => ({
-  id: "r1", kind: "ballot", state: "prepared", waits: true, title: "A change VABCDEFG", text: "The whole text", code: "VABCDEFG", digest: "d", path: "/governance/decisions/b1",
+  id: "r1", kind: "ballot", state: "prepared", waits: true, title: "A change VABCDEFG", text: "The whole text", document: "The kept text", code: "VABCDEFG", digest: "d", path: "/governance/decisions/b1",
   proposalId: null, proposalUrl: null, seen: null, boundBy: null, matchedBy: null, alone: false, note: null, createdAt: "2027-01-02T00:00:00Z", mayMatch: false, assistant: "hypha_create_proposal_draft", ...over,
 });
 const state = (over: Partial<AdminDecisions> = {}): AdminDecisions => ({
@@ -83,12 +83,15 @@ describe("DecisionsPart", () => {
 describe("the line on a decision's page", () => {
   afterEach(cleanup);
   it("says whether the decision waits, and links only to a proposal that is known", () => {
-    const { rerender } = render(<RecordedOnHypha record={{ state: "prepared", waits: true, url: null, proposalId: null }} />);
+    const { rerender } = render(<RecordedOnHypha record={{ state: "prepared", waits: true, url: null, proposalId: null, digest: "c0de", document: "Every word of it" }} />);
+    expect(screen.getByText("Every word of it")).toBeTruthy();
+    expect(screen.getByText("c0de")).toBeTruthy();
     expect(screen.getByTestId("recorded-on-hypha").textContent).toContain("takes effect once it passes on Hypha too");
     expect(screen.queryByRole("link")).toBeNull();
-    rerender(<RecordedOnHypha record={{ state: "confirmed", waits: false, url: "https://app.hypha.earth/x", proposalId: "41" }} />);
+    rerender(<RecordedOnHypha record={{ state: "confirmed", waits: false, url: "https://app.hypha.earth/x", proposalId: "41", digest: "c0de", document: null }} />);
+    expect(screen.queryByText("c0de"), "a reader the document is kept from").toBeNull();
     expect(screen.getByRole("link", { name: "Proposal 41 on Hypha" }).getAttribute("href")).toBe("https://app.hypha.earth/x");
-    rerender(<RecordedOnHypha record={{ state: "refused", waits: true, url: null, proposalId: "41" }} />);
+    rerender(<RecordedOnHypha record={{ state: "refused", waits: true, url: null, proposalId: "41", digest: "c0de", document: null }} />);
     expect(screen.getByTestId("recorded-on-hypha").textContent).toContain("It does not take effect");
   });
 });

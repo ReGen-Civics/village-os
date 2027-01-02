@@ -191,7 +191,7 @@ export default function HyphaBridgeCard({ onMoved }: {
                     )}
                   </div>
                 </dl>
-                {tok.onlyThere && <LivesThere token={tok} wallet={!!mine.wallet} busy={cancelling === tok.slug} onSendOn={() => void press(tok.slug, `tokens/${encodeURIComponent(tok.slug)}/send-on`, tok.byContract
+                {tok.onlyThere && <LivesThere token={tok} wallet={!mine.wallet ? "none" : mine.wallet.spoken ? "new" : "unsaid"} busy={cancelling === tok.slug} onSendOn={() => void press(tok.slug, `tokens/${encodeURIComponent(tok.slug)}/send-on`, tok.byContract
                   ? t({ message: "It is waiting for the village's own contract, which sends it to Hypha, usually within minutes.", context: "Hypha bridge, after a member sends a kept balance on" })
                   : t({ message: "It is waiting for a steward's list, and goes to Hypha from there.", context: "Hypha bridge, after a member sends a kept balance on" }))} />}
                 {tok.stopped && (
@@ -287,7 +287,7 @@ export default function HyphaBridgeCard({ onMoved }: {
 const comesHome = (tok: BridgeTokenView): boolean => !!tok.homeAddress && !tok.stopped && tok.inWallets.some((w) => w.units === null || w.units > 0);
 
 /** A token that lives on Hypha: where what they hold here is going, in one sentence, and the one press there is. */
-function LivesThere({ token, wallet, busy, onSendOn }: { token: BridgeTokenView; wallet: boolean; busy: boolean; onSendOn: () => void }) {
+function LivesThere({ token, wallet, busy, onSendOn }: { token: BridgeTokenView; wallet: "none" | "unsaid" | "new"; busy: boolean; onSendOn: () => void }) {
   const { t } = useLingui();
   const name = token.name;
   const when = token.goesFrom ? day(token.goesFrom) : "";
@@ -295,7 +295,9 @@ function LivesThere({ token, wallet, busy, onSendOn }: { token: BridgeTokenView;
   if (token.worksHere) {
     return (
       <p className={`${HINT} mt-2`}>
-        {wallet
+        {wallet === "unsaid"
+          ? t({ message: `${name} lives on Hypha now. A steward linked a wallet for you, and you have not said it is yours, so what you hold stays and works here.`, context: "Hypha bridge, a member whose wallet a steward linked" })
+          : wallet === "new"
           ? t({ message: `${name} lives on Hypha now. Your wallet was linked a short while ago, so until ${when} what you hold stays and works here. From then on it goes to that wallet by itself. Balances there are public, for good.`, context: "Hypha bridge, a member whose wallet is new" })
           : t({ message: `${name} lives on Hypha now. You have no wallet linked, so what you hold here works as it always did. Once you link one, it goes there. Balances there are public, for good.`, context: "Hypha bridge, a member with no wallet" })}
       </p>

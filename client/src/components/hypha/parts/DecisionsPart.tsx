@@ -17,6 +17,7 @@ import { BTN_PRIMARY, BTN_SECONDARY, CHIP_SOFT, FIELD, HINT, LABEL, LINK, LINK_D
 import { ask } from "@/components/hypha/bridgeApi";
 import MicInput from "@/components/form/MicInput";
 import { gameFetch } from "@/lib/gameApi";
+import { KeptText } from "@/components/hypha/RecordedOnHypha";
 
 const HOMES: ReadonlyArray<{ value: DecisionsHome; name: MessageDescriptor; means: MessageDescriptor }> = [
   {
@@ -142,6 +143,7 @@ function Record({ record: r, createUrl, press, busy }: { record: HyphaRecordView
           <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-background p-3 font-sans text-sm text-foreground">{r.text}</pre>
         </details>
       )}
+      {r.document && <KeptText document={r.document} digest={r.digest} />}
 
       {r.seen === "over" && !DONE.has(r.state) && (
         <p className={NOTE}><Trans context="Hypha decisions, when the time to vote on Hypha has passed and nothing came of it">Voting there is over, and Hypha settles nothing by itself. Somebody in your space opens the proposal and asks it to finish.</Trans></p>
@@ -269,7 +271,7 @@ export default function DecisionsPart() {
           <select id="hypha-decisions-confirm" value={data.confirm} disabled={busy === "dials"} onChange={(e) => void save([["hypha.decisions_confirm", e.target.value]])} className={`${FIELD} mt-1`}>
             {WAITS.map((w) => <option key={w.value} value={w.value}>{i18n._(w.name)}</option>)}
           </select>
-          <p className={`${HINT} mt-1`}><Trans context="Hypha decisions, when the choice counts">It counts for votes that close from now on. While a change waits, a steward may stop it and whoever decides proposals may call it off, on the decision's own page.</Trans></p>
+          <p className={`${HINT} mt-1`}><Trans context="Hypha decisions, when the choice counts">It counts for votes that close from now on. While a change waits, a steward may stop it on the decision's own page, inside the limits of any veto, and so may another vote of the village.</Trans></p>
         </div>
       )}
 

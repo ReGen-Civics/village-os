@@ -7,6 +7,7 @@
  * A verified PASS upgrades the proposal to passed_verified, then:
  *   auto-apply ON  + the outcome was checked against this village's space -> applies now
  *   auto-apply ON  + nobody could check the space                         -> holds for a person
+ *   a delivery tied to it by a number its proposer typed, and no more     -> holds for a person
  *   auto-apply OFF (the founder's brake)                                  -> holds for a human
  *   the change is one this village votes on itself                        -> holds for its own vote
  * A verified FAIL closes the proposal as failed. Either way the proposer and the
@@ -29,6 +30,19 @@ export interface HyphaOutcome {
   space: "match" | "unstated" | "unconfigured";
   /** A delivery from outside, or this village's own reading of Base. */
   from: "hub" | "chain";
+  /** The number on Hypha a delivery is about, and the change its words on Hypha name (`titled` in ./outcomes.ts). */
+  number?: string;
+  titled?: string;
+}
+
+/**
+ * Is a delivery from outside about this very change? A proposer links a number to their own change, and nobody checks
+ * that number here. So once there is one, the words of the proposal on Hypha have to name this change as well, and the
+ * two have to agree. With none linked, the delivery was matched by the change's own mark, as it always was.
+ */
+export function surelyThisOne(linked: string | null, change: string, delivery: { number?: string; titled?: string }): boolean {
+  if (!linked) return true;
+  return delivery.titled === change && (!delivery.number || delivery.number === linked);
 }
 
 export interface Landed {
@@ -62,6 +76,7 @@ export async function landHyphaOutcome(deps: OutcomeLandingDeps, input: HyphaOut
    * A proposer may link any number to their own proposal, so a delivery that
    * matched on that link proves only that SOME proposal passed. Where the village
    * checks the proposal itself, two people and Base answer, and the delivery waits.
+   * Where it does not, `surelyThisOne` below holds it for a person.
    */
   if (input.from === "hub" && (await deps.checksItself(p.id))) {
     return ok({ status: p.status, held: "this village checks that proposal on Base itself" });
@@ -115,6 +130,10 @@ export async function landHyphaOutcome(deps: OutcomeLandingDeps, input: HyphaOut
     const why = input.space === "unstated" ? "the outcome named no Hypha space" : "this village has recorded no Hypha space to check it against";
     await deps.notifyAdmins("governance", `Hypha passed this, and nobody could check whose space voted, so a person decides: ${p.title}`, `gmp:${p.id}:${input.space}-space`, undefined, undefined, { words: { key: "alert.hyphaPassedUnchecked", params: { title: p.title } } });
     return ok({ status: "passed_verified", held: `${why}, so a person applies it` });
+  }
+  if (input.from === "hub" && !surelyThisOne(p.hyphaProposalId, p.id, input)) {
+    await deps.notifyAdmins("governance", `Hypha passed a proposal whose number was linked to this, so a person looks whether it is the same one: ${p.title}`, `gmp:${p.id}:linked-only`, undefined, undefined, { words: { key: "alert.hyphaPassedLinkedOnly", params: { title: p.title } } });
+    return ok({ status: "passed_verified", held: "only a number somebody linked ties this to the proposal that passed, so a person looks first" });
   }
   const result = await deps.apply(fresh);
   return ok({ status: result.ok ? "applied" : "passed_verified", applied: result.applied, failed: result.failed });

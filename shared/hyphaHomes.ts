@@ -64,8 +64,8 @@ export interface TokenHomeRow {
 
 /** Everything the daily look can find wrong. The screen has a sentence for each. */
 export const WATCH_CODES = [
-  "not-sendable", "send-list", "archived", "mints-alone", "other-owner", "new-code", "new-minter", "other-kind", "credit-on", "for-sale",
-  "space-treasury", "weak-vote", "one-member", "member-in", "member-out", "vote-changed", "unpaid", "unpaid-soon",
+  "not-sendable", "send-list", "archived", "mints-alone", "other-owner", "new-code", "new-minter", "new-helper", "other-kind", "credit-on", "for-sale",
+  "space-treasury", "weak-vote", "one-member", "member-in", "member-out", "vote-changed", "unpaid", "unpaid-soon", "other-space",
 ] as const;
 export type WatchCode = (typeof WATCH_CODES)[number];
 

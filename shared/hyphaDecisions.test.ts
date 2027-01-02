@@ -90,7 +90,7 @@ describe("the words for Hypha", () => {
     const long = recordText({ ...base, why: "because ".repeat(2_000) });
     expect(long.length).toBeLessThanOrEqual(HYPHA_TEXT_MAX);
     expect(long).toContain("Votes: 5 days to 7 days");
-    expect(long.endsWith(`SHA-256 of the full text: ${base.digest}`)).toBe(true);
+    expect(long.endsWith(`SHA-256 of the text the village keeps, with nobody named in it: ${base.digest}`)).toBe(true);
     const many = recordText({ ...base, changes: Array.from({ length: 400 }, (_, i) => `Setting ${i}: 1 to 2`), why: "why" });
     expect(many.length).toBeLessThanOrEqual(HYPHA_TEXT_MAX);
     expect(many.endsWith(base.digest)).toBe(true);

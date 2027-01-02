@@ -81,7 +81,7 @@ export function takesDecisionsToHypha(change: { key?: unknown; to?: unknown }): 
   return change.key === "governance.default_method" && villageBallotMethod(String(change.to ?? "")) === "hypha";
 }
 
-/** Waiting for Hypha: it carried here, and Hypha has not answered. A person who decides proposals may call it off, and a steward may stop it. */
+/** Waiting for Hypha: it carried here, and Hypha has not answered. A steward's veto stops it here, inside the limits of any veto, and so does another vote of the village. */
 export function waitsNow(r: { waits: boolean; state: RecordState }): boolean {
   return r.waits && (r.state === "prepared" || r.state === "bound" || r.state === "matched");
 }
@@ -119,6 +119,8 @@ export interface HyphaRecordView {
   waits: boolean;
   title: string;
   text: string;
+  /** The text `digest` is made from, byte for byte. */
+  document: string;
   code: string;
   digest: string;
   /** The decision's own page here. */
@@ -163,6 +165,9 @@ export interface DecisionRecordLine {
   /** The proposal's page on Hypha, or the village's agreements there. Null when neither is known. */
   url: string | null;
   proposalId: string | null;
+  /** The code the record on Hypha carries, and the text it is made from. The text is null for a reader the decision's own document is kept from. */
+  digest: string;
+  document: string | null;
 }
 
 // ── Hypha's own limits ──────────────────────────────────────────────────────
@@ -191,7 +196,7 @@ export function recordText(input: {
     "",
     input.url ? `The full decision: ${input.url}` : null,
     `Record ${input.code}`,
-    `SHA-256 of the full text: ${input.digest}`,
+    `SHA-256 of the text the village keeps, with nobody named in it: ${input.digest}`,
   ].filter((l): l is string => l !== null).join("\n");
   const room = HYPHA_TEXT_MAX - foot.length - 1;
   const head = `${input.opening}\n\n**${input.title.trim()}**`;

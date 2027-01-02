@@ -660,7 +660,9 @@ describe.skipIf(!configured)("the seed fallback, and saying it is a seed", () =>
     // where a venture's redemption is held. Four times: `sys:usage-mint` and
     // `sys:usage-expired` arrived with drizzle/0465_a_token_can_expire (the
     // credits lane): usage credits are issued from one and expire into the
-    // other. If you are here
+    // other. Five times: `sys:hypha-bridge` arrived with
+    // drizzle/0479_hypha_bridge, and holds what has gone to Hypha until it
+    // comes home. If you are here
     // because you added an account, add it to the list and read the sentence
     // above to check the snapshot should carry it. It almost certainly should.
     expect(Object.keys(snapshot.balances).sort()).toEqual([
@@ -671,6 +673,7 @@ describe.skipIf(!configured)("the seed fallback, and saying it is a seed", () =>
       "sys:event-escrow",
       "sys:exit-settlement",
       "sys:gratitude-pool",
+      "sys:hypha-bridge",
       "sys:library-escrow",
       "sys:library-mint",
       "sys:library-pool",

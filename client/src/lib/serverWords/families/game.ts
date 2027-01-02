@@ -14,6 +14,7 @@ export const compiledBy = i18n;
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "game.draftNeedsSomeoneElseS": msg({ message: "A draft needs someone ELSE's standing behind it", context: "server message: game" }),
   "game.onlyProposerAdminWithdrawProposal": msg({ message: "Only the proposer or an admin can withdraw a proposal", context: "server message: game" }),
+  "game.hyphaNumberTaken": msg({ message: "That proposal on Hypha is already tied to another change here. Look for the one that carries yours", context: "server message: game" }),
   "game.onlyProposerLinksTheirProposal": msg({ message: "Only the proposer links their proposal", context: "server message: game" }),
   "game.onlyProposerReportsTheirProposal": msg({ message: "Only the proposer reports their proposal's outcome", context: "server message: game" }),
   "game.onlyProposerTakesTheirProposal": msg({ message: "Only the proposer takes their proposal to the vote", context: "server message: game" }),

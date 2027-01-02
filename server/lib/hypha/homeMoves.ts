@@ -12,8 +12,9 @@
  * ahead, and tells everybody who holds the token that day. Until then it works
  * here as before. Somebody who first holds it later is told before theirs goes,
  * and a balance whose owner could not be told stays where it is. A wallet is
- * held to the same days: nothing goes to a new one by itself before its owner,
- * who is told whenever it is set, has had the time to say that it is not theirs.
+ * held to the same days, fixed on the day it is linked, so a setting changed
+ * afterwards hurries nothing. And nothing goes by itself to one that only a
+ * steward has named: its owner says it is theirs first.
  *
  * ONE LEDGER LINE, ONE MOVE. The row's `source_key` carries how many lines the
  * account has in this token, which only grows. Two runs at once write one row.
@@ -108,7 +109,8 @@ async function sendOnFor(ctx: Pick<BridgeCtx, "pool">, slug: string, userId: str
     // The same locks in the same order as a member's own press.
     const link = await repo.linkLocked(conn, slug);
     if (link?.state !== "linked" || !isOnlyThere(link)) return false;
-    if (!(await lockUserRowForUpdate(conn, userId)).length) return false;
+    const [who] = await lockUserRowForUpdate(conn, userId);
+    if (!who || String(who.id) !== userId) return false;
     await lockLedgerAccounts(conn, account, HYPHA_BRIDGE_ACCOUNT);
     const wallet = await repo.activeWallet(conn, userId);
     if (!wallet || wallet.address === link.bridgeAddress) return false;
@@ -120,6 +122,8 @@ async function sendOnFor(ctx: Pick<BridgeCtx, "pool">, slug: string, userId: str
     if (await repo.moveBySourceLocked(conn, sourceKey)) return false;
     const id = await takeOut(conn, { def, userId, address: wallet.address, units, sourceKey, note: "Sent on by itself, because this token lives on Hypha" });
     if (!id) throw new Error("the ledger refused the amount it had just said was free");
+    // Their own press, to the wallet they have: that says it is theirs.
+    if (asked) await repo.speakForWallet(conn, wallet.id);
     return true;
   });
 }

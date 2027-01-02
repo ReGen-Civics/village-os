@@ -25,6 +25,7 @@ const RIGHT_AS_THEY_STAND: Record<string, string> = {
   "server/lib/economy.ts: input.fromUserId === input.toUserId": "the thanks door hands it the recipient it found",
   "server/lib/vouches.ts: input.voucherUserId === input.vouchedUserId": "the vouch route and the invite door hand it the person they found",
   "server/lib/crowdpoolDelivery.ts: by === f.recipientUserId": "the recipient is a stored row's",
+  "server/lib/hypha/bridge.ts: by !== forUserId": "the routes hand it the row's own id, from `memberNamed` or a stored ask, and the row is locked by that exact id",
   "server/lib/onboarding.ts: viewerId === p.userId": "the path is a stored row",
 };
 

@@ -59,7 +59,7 @@ export default function PeoplePart() {
     setBusy(what);
     const got = await ask<any>(request());
     setBusy("");
-    if (got.ok) toast.success(landed);
+    if (got.ok) toast.success(typeof landed === "string" ? landed : landed(got.body));
     else toast.error(got.reason);
     await Promise.all([load(), direct ? loadDirect() : null]);
     return got;

@@ -8,6 +8,7 @@
 import type { Pool } from "mysql2/promise";
 import {
   HYPHA_BRIDGE_ACCOUNT,
+  HYPHA_DECIMALS,
   batchCsv,
   unitsToText,
   unitsToWei,
@@ -24,7 +25,10 @@ import { goesFrom, isOnlyThere, livesOnlyOnHypha } from "./homes";
 import { balanceOf, memberAccount, tokenDef } from "../ledger";
 import { bridgeMode, bridgePaused, leaveRefusal, type BridgeCtx } from "./bridge";
 import type { BridgeChain } from "./bridgePort";
-import { asideWords } from "./bridgeVerify";
+import { arrivalsShort, asideWords, takesTwo } from "./bridgeVerify";
+import { formatUnits } from "../base-reads";
+import { readGameStart } from "../gameStart";
+import { stringVar } from "../variables";
 import { deliveryMode } from "./operator";
 import { allContracts, notForTheContract } from "../../repos/hyphaOperator";
 import { refusalWords } from "../refuse";
@@ -139,7 +143,7 @@ export async function myBridge(ctx: BridgeCtx, userId: string): Promise<MyBridge
     mode: bridgeMode(),
     paused: bridgePaused(),
     moduleOn: ctx.moduleOn,
-    wallet: wallet ? { address: wallet.address, proof: wallet.proof } : null,
+    wallet: wallet ? { address: wallet.address, proof: wallet.proof, spoken: wallet.spoken } : null,
     tokens,
     moves: moves.map((m) => moveView(m, delivered.has(m.slug) && !forAList.has(m.id))),
   };
@@ -154,7 +158,7 @@ function unitsOf(wei: bigint, decimals: number): number | null {
 }
 
 /** The stewards' page, whole. */
-export async function adminBridge(ctx: BridgeCtx, nameOf: (userId: string) => Promise<string | null>): Promise<AdminBridge> {
+export async function adminBridge(ctx: BridgeCtx, nameOf: (userId: string) => Promise<string | null>, viewer: string | null = null): Promise<AdminBridge> {
   const { pool, chain } = ctx;
   const links = await repo.allLinks(pool);
   const network = links.length ? await head(chain) : { chainId: null, finalized: null };
@@ -177,6 +181,7 @@ export async function adminBridge(ctx: BridgeCtx, nameOf: (userId: string) => Pr
     const supply = readable ? await keep(chain, `${l.contract}:supply:${block}`, () => chain.supply(l.contract!, block)) : null;
     const treasury = supply !== null ? await keep(chain, `${l.contract}:${l.bridgeAddress}:${block}`, () => chain.balance(l.contract!, l.bridgeAddress!, block!)) : null;
     const circulating = supply === null || treasury === null ? null : supply - treasury;
+    const short = l.state === "linked" ? await arrivalsShort(pool, l, decimals, unclaimed, waiting.get(l.slug) ?? 0) : null;
     return {
       slug: l.slug,
       name: def?.name ?? l.slug,
@@ -194,6 +199,7 @@ export async function adminBridge(ctx: BridgeCtx, nameOf: (userId: string) => Pr
       circulating: circulating === null ? null : unitsOf(circulating, decimals),
       agree: circulating === null ? null : circulating <= unitsToWei(Math.max(0, out), decimals),
       unclaimed: unclaimed.reduce((s, m) => s + (m.slug === l.slug ? m.units : 0), 0),
+      short: short ? formatUnits(short.toString(), HYPHA_DECIMALS) : null,
       alsoOpen: Array.from(new Set(again.flatMap((b) => (b.slug === l.slug ? b.alsoOpen ?? [] : [])))),
     };
   }));
@@ -203,14 +209,25 @@ export async function adminBridge(ctx: BridgeCtx, nameOf: (userId: string) => Pr
     const decimals = tokenDef(b.slug)?.decimals ?? 0;
     const lines: AdminBridgeBatch["lines"] = [];
     for (const m of await repo.movesOfBatch(pool, b.id)) {
-      lines.push({ moveNo: m.moveNo, name: await named(m.userId), address: m.address, amount: unitsToText(m.units, decimals) });
+      lines.push({ moveNo: m.moveNo, name: await named(m.userId), address: m.address, amount: unitsToText(m.units, decimals), arrived: m.state === "confirmed" });
     }
-    batches.push({ id: b.id, token: b.slug, state: b.state, lines, csv: batchCsv(lines), proposalId: b.proposalId, check: b.lastCheck });
+    // The file of an open list holds what still waits. A line that has arrived would be made a second time.
+    const file = b.state === "listed" || b.state === "published" ? lines.filter((l) => !l.arrived) : lines;
+    batches.push({ id: b.id, token: b.slug, state: b.state, lines, csv: batchCsv(file), proposalId: b.proposalId, check: b.lastCheck });
   }
 
   const wallets: AdminBridge["wallets"] = [];
   for (const w of await repo.allWallets(pool)) {
-    wallets.push({ userId: w.userId, name: await named(w.userId), address: w.address, proof: w.proof, active: w.active });
+    wallets.push({ userId: w.userId, name: await named(w.userId), address: w.address, proof: w.proof, active: w.active, spoken: w.spoken });
+  }
+
+  const arrivals: AdminBridge["unclaimed"] = [];
+  for (const m of unclaimed) {
+    arrivals.push({
+      id: m.id, token: m.slug, units: m.units, wei: m.wei.toString(), address: m.address, txHash: m.txHash, note: asideWords(m.note),
+      takesTwo: await takesTwo(pool, m),
+      asked: m.asked && { by: await named(m.asked.by), mine: m.asked.by === viewer, userId: m.asked.userId, person: await named(m.asked.userId), why: m.asked.why },
+    });
   }
 
   return {
@@ -218,12 +235,11 @@ export async function adminBridge(ctx: BridgeCtx, nameOf: (userId: string) => Pr
     paused: bridgePaused(),
     moduleOn: ctx.moduleOn,
     network,
+    space: { id: stringVar("hypha.space_id").trim(), fixed: (await readGameStart(pool)).started },
     links: linkViews,
     batches,
     wallets,
-    unclaimed: unclaimed.map((m) => ({
-      id: m.id, token: m.slug, units: m.units, wei: m.wei.toString(), address: m.address, txHash: m.txHash, note: asideWords(m.note),
-    })),
+    unclaimed: arrivals,
   };
 }
 

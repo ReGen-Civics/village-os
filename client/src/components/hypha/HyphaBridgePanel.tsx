@@ -27,7 +27,7 @@ export interface BridgePerson { id: string; name: string; handle?: string | null
 export interface BridgeVillageToken { slug: string; name: string; kind: string; decimals: number; governance: string; transferable?: boolean; isExample?: boolean; expiryPolicy?: string | null }
 
 /** One press of a button on this screen: what it sends, and what it says when it landed. */
-export type Press = (key: string, request: () => Promise<Response>, landed: string) => Promise<Answer<any>>;
+export type Press = (key: string, request: () => Promise<Response>, landed: string | ((body: any) => string)) => Promise<Answer<any>>;
 
 const MODE: Record<BridgeMode, MessageDescriptor> = {
   off: msg({ message: "Off", context: "Hypha bridge, admin status line, the bridge's mode" }),
@@ -84,7 +84,7 @@ export default function HyphaBridgePanel({ password }: { password: string }) {
     setBusy(key);
     const got = await ask<any>(request());
     setBusy("");
-    if (got.ok) toast.success(landed);
+    if (got.ok) toast.success(typeof landed === "string" ? landed : landed(got.body));
     else toast.error(got.reason);
     await load();
     return got;

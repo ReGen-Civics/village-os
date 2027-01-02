@@ -7,7 +7,8 @@
  *
  *   about a token   it stops, both ways, and a person looks. The reason is the
  *                   finding, and starting it again accepts what was read.
- *   about a space   the stewards are told. Nothing stops.
+ *   about a space   the stewards are told. Nothing stops. So they are of a token
+ *                   linked to a space that is not the village's own.
  *
  * ONCE FOR EACH CHANGE. What was already found stays on the page and is not
  * told again, and a token a person has started again is not stopped for the same
@@ -22,6 +23,7 @@ import { acceptWatch, saveWatch, watchRow } from "../../repos/hyphaHomes";
 import * as repo from "../../repos/hyphaBridge";
 import { contractsOf } from "../../repos/hyphaOperator";
 import { refusalWords, sentences, type RefusalWords } from "../refuse";
+import { stringVar } from "../variables";
 import { inTransaction } from "./bridge";
 import type { SpaceFacts, SpaceSubscription } from "./spaceChain";
 import type { TokenWatchFacts, WatchChain } from "./watchChain";
@@ -64,6 +66,7 @@ export function tokenFindings(
   if (now.autoMinting) say("mints-alone");
   if (now.executor !== link.bridgeAddress) say("other-owner", now.executor);
   if (accepted && now.code !== accepted.code) say("new-code", now.code);
+  if (accepted?.helper !== undefined && now.helper !== accepted.helper) say("new-helper", now.helper ?? "");
   const fine = new Set([...(accepted?.minters ?? []), ...ownMinters.map((a) => a.toLowerCase()), link.bridgeAddress ?? ""]);
   // On the first look nobody has accepted anything yet, so every right to mint is news.
   for (const m of now.minters) if (!fine.has(m)) say("new-minter", m);
@@ -113,6 +116,9 @@ const REASON: Partial<Record<WatchCode, (detail: string) => RefusalWords>> = {
   "new-code": (address) => address
     ? refusalWords("hypha.stopNewCode", "The code of this token's contract was replaced. It runs {address} now", { address })
     : refusalWords("hypha.stopOtherCode", "The code of this token's contract was replaced"),
+  "new-helper": (address) => address
+    ? refusalWords("hypha.stopNewHelper", "{address} may move anybody's tokens on Hypha now without asking them", { address })
+    : refusalWords("hypha.stopHelperGone", "Who may move anybody's tokens on Hypha without asking them was changed"),
   "new-minter": (address) => refusalWords("hypha.stopNewMinter", "{address} may make this token on Hypha now, and no list here covers what it makes", { address }),
 };
 
@@ -153,6 +159,8 @@ export async function lookAtHypha(ctx: WatchCtx): Promise<WatchReport> {
     const found = spaceFindings(space, paid, before?.seen ?? null, mine.map((l) => l.bridgeAddress!), (ctx.now ?? (() => new Date()))());
     // No answer about the payment says nothing new about it, and forgets nothing.
     if (!paid) found.push(...(before?.findings ?? []).filter((f) => f.code === "unpaid" || f.code === "unpaid-soon"));
+    const ours = stringVar("hypha.space_id").trim();
+    if (ours && ours !== spaceId) found.push({ code: "other-space", detail: spaceId });
     const news = fresh(found, before?.findings ?? []);
     const seen: SpaceSeen = { members: space.members, unity: space.unity, quorum: space.quorum, votingPowerSource: space.votingPowerSource };
     await saveWatch(ctx.pool, { subject, seen, accepted: null, findings: found, scanBlock: 0 });

@@ -402,6 +402,7 @@ export const FREE_TEXT_MONEY: Readonly<Record<string, { names: FreeTextNames; wh
   "tokens.equity_address": { names: "address", why: "The contract address of the equity token." },
   "tokens.voice_address": { names: "address", why: "The contract address of the governance token." },
   "hypha.treasury_address": { names: "address", why: "The address that holds the treasury." },
+  "hypha.token_factory_address": { names: "address", why: "The contract that says whether a token may be linked." },
   "tokens.base_rpc_url": { names: "destination", why: "The endpoint balances are read from. It is sealed, so no card and no sentence here is ever read for it." },
   "hypha.link_treasury": { names: "destination", why: "The link people follow to the treasury." },
   "economy.hypha_space": { names: "destination", why: "The space that claims to move real value are raised into." },

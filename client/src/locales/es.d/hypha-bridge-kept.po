@@ -15,8 +15,8 @@ msgstr "Ya tiene una billetera vinculada, y solo esa persona puede cambiarla. Lo
 
 # needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
 msgctxt "server message: hypha"
-msgid "Proposal {id} on Hypha can still make tokens for somebody on this list. Withdraw it there, or let it run out, and then close the list"
-msgstr "La propuesta {id} en Hypha todavía puede crear tokens para alguien de esta lista. Retírela allí, o deje que venza, y luego cierre la lista"
+msgid "Proposal {id} on Hypha can still make or pay tokens to somebody on this list. Withdraw it there, or let it run out, and then close the list"
+msgstr "La propuesta {id} en Hypha todavía puede crear o pagar tokens a alguien de esta lista. Retírela allí, o deje que venza, y luego cierre la lista"
 
 # needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
 msgctxt "server message: hypha"
@@ -142,11 +142,6 @@ msgstr "La propuesta {id} en Hypha crearía por segunda vez los tokens de una li
 msgctxt "Hypha bridge, when a person already has a wallet"
 msgid "{personName} already has a wallet, and only they can change it. They do that on their own profile, and you confirm it under People."
 msgstr "{personName} ya tiene una billetera, y solo esa persona puede cambiarla. Lo hace en su propio perfil, y usted lo confirma en Personas."
-
-# needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
-msgctxt "Hypha bridge, what happens after linking a person's wallet"
-msgid "They are told at once, and from then on only they can change it."
-msgstr "Se le avisa enseguida, y desde entonces solo esa persona puede cambiarla."
 
 # needs-native-review: what the Hypha bridge holds to, 2 Jan 2027
 msgctxt "Hypha watch, a finding"

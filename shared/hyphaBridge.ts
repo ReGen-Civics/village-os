@@ -91,7 +91,8 @@ export interface MyBridge {
   mode: BridgeMode;
   paused: boolean;
   moduleOn: boolean;
-  wallet: { address: string; proof: WalletProof } | null;
+  /** `spoken`: they said it is theirs. */
+  wallet: { address: string; proof: WalletProof; spoken: boolean } | null;
   tokens: BridgeTokenView[];
   moves: BridgeMoveView[];
 }
@@ -132,6 +133,8 @@ export interface AdminBridgeLink {
   agree: boolean | null;
   /** Units that came home and wait for a steward to say whose they are. They are at the treasury there, and still counted as left here. */
   unclaimed: number;
+  /** By how much everything that waits is more than the treasury stands behind, in whole tokens. Null when it is not. Then some of it is nobody's. */
+  short?: string | null;
   /** Proposals still open on Hypha that would make a finished list's lines once more. */
   alsoOpen: string[];
 }
@@ -140,10 +143,27 @@ export interface AdminBridgeBatch {
   id: string;
   token: string;
   state: BridgeBatchState;
-  lines: Array<{ moveNo: number; name: string; address: string; amount: string }>;
+  lines: Array<{ moveNo: number; name: string; address: string; amount: string; arrived?: boolean }>;
+  /** The file for Hypha: while the list is open, the lines that have not arrived. */
   csv: string;
   proposalId: string | null;
   check: ProposalCheck | null;
+}
+
+/** Something that came home and waits for a steward to say whose it is. */
+export interface BridgeArrival {
+  id: string;
+  token: string;
+  units: number;
+  wei: string;
+  address: string;
+  txHash: string | null;
+  /** Why it was kept aside. */
+  note: Said | null;
+  /** More than one steward may give out alone, so a second has to agree. */
+  takesTwo?: boolean;
+  /** What one steward already said, for the second to agree to: whose it is, or with no `userId` that it is nobody's. `mine`: the one who said it is the one reading. */
+  asked?: { by: string; mine: boolean; userId: string | null; person: string; why: string } | null;
 }
 
 export interface AdminBridge {
@@ -151,10 +171,12 @@ export interface AdminBridge {
   paused: boolean;
   moduleOn: boolean;
   network: { chainId: number | null; finalized: number | null };
+  /** The village's own space on Hypha. `fixed` once the Game has started: then no other can be linked to. */
+  space?: { id: string; fixed: boolean };
   links: AdminBridgeLink[];
   batches: AdminBridgeBatch[];
-  wallets: Array<{ userId: string; name: string; address: string; proof: WalletProof; active: boolean }>;
-  unclaimed: Array<{ id: string; token: string; units: number; wei: string; address: string; txHash: string | null; /** Why it was kept aside. */ note: Said | null }>;
+  wallets: Array<{ userId: string; name: string; address: string; proof: WalletProof; active: boolean; spoken: boolean }>;
+  unclaimed: BridgeArrival[];
 }
 
 const ten = (n: number): bigint => BigInt("1" + "0".repeat(n));

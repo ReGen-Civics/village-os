@@ -32,7 +32,8 @@ export interface MyHypha {
   open: boolean;
   /** Whether "Connect with Hypha" can be offered. */
   signIn: boolean;
-  linked: { address: string; profileSlug: string | null; proof: WalletProof } | null;
+  /** `spoken`: they said it is theirs. Until then only a steward has, and nothing goes to it or comes from it by itself. */
+  linked: { address: string; profileSlug: string | null; proof: WalletProof; spoken: boolean } | null;
   /** The one that waits, or the last refusal while nothing is linked. */
   request: MyHyphaRequest | null;
   /** A move is on its way, so the account stays as it is for now. */

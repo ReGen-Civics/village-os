@@ -14,8 +14,9 @@
  *
  * AND ONLY FOR WHOEVER CAN GO THROUGH THE OTHER ONE. A member with no wallet
  * linked has nowhere to send theirs on to, so it works here for them as before.
- * So it does for somebody whose wallet is new: nothing goes to it by itself
- * until the days they were given to look at it are over (`goesFrom`).
+ * So it does for somebody whose wallet is new, or was linked by a steward and
+ * they have not said it is theirs: nothing goes to it by itself until they have,
+ * and the days they were given to look at it are over (`goesFrom`).
  *
  * Kept in memory like the token registry, and read again after each change and
  * by the bridge's job. This file imports no other part of the bridge, so the
@@ -28,8 +29,8 @@ import { refusalWords, type RefusalWords } from "../refuse";
 import { boolVar, numberVar, stringVar } from "../variables";
 
 const homes = new Map<string, HomeRow>();
-/** Since when each member has had the wallet they use now. */
-const linkedAt = new Map<string, number>();
+/** For each wallet its member said is theirs: since when they have it, and the day fixed when it was linked. */
+const linkedAt = new Map<string, { since: number; from: number }>();
 let servesMembers: () => boolean = () => false;
 
 /** The server says how to ask whether the Hypha module is on for members. Until it does, nothing is closed. */
@@ -43,7 +44,7 @@ export async function loadTokenHomes(pool: Pool): Promise<void> {
   homes.clear();
   for (const r of rows) homes.set(r.slug, r);
   linkedAt.clear();
-  for (const w of linked) linkedAt.set(w.userId, Date.now() - w.seconds * 1000);
+  for (const w of linked) linkedAt.set(w.userId, { since: Date.now() - w.seconds * 1000, from: Date.now() + w.left * 1000 });
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -53,10 +54,10 @@ export const noticeDays = (): number => {
   return Number.isFinite(n) && n >= 0 ? n : 3;
 };
 
-/** From when what this member holds may go to their wallet by itself. Null while they have none. */
+/** From when what this member holds may go to their wallet by itself. Null while they have none they said is theirs. Today's setting can make it later and never sooner. */
 export function goesFrom(userId: string): Date | null {
-  const since = linkedAt.get(userId);
-  return since === undefined ? null : new Date(since + noticeDays() * DAY);
+  const w = linkedAt.get(userId);
+  return w ? new Date(Math.max(w.from, w.since + noticeDays() * DAY)) : null;
 }
 
 /** The dial: where a new token lives unless the person making it says otherwise. */

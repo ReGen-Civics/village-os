@@ -1,12 +1,13 @@
 /**
  * Whose wallet is whose. A wrong address sends a person's tokens to a stranger, so it is typed twice. This fills an
- * empty place only: whoever has a wallet changes it or stops using it on their own profile.
+ * empty place only: whoever has a wallet changes it or stops using it on their own profile. A link that was wrong is
+ * taken away by another steward, as long as nothing has crossed through it.
  */
 import { useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { cleanAddress, type AdminBridge } from "@shared/hyphaBridge";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
-import { BTN_PRIMARY, CHIP_SOFT, FIELD, HINT, LABEL } from "@/components/journey/look";
+import { BTN_PRIMARY, BTN_SECONDARY, CHIP_SOFT, FIELD, HINT, LABEL } from "@/components/journey/look";
 import type { BridgePerson, Press } from "./HyphaBridgePanel";
 
 export default function BridgeWallets({ data, people, password, press, busy }: {
@@ -38,7 +39,7 @@ export default function BridgeWallets({ data, people, password, press, busy }: {
       <h4 className="font-semibold text-foreground"><Trans context="Hypha bridge, h4 on the admin panel">2. People's wallets</Trans></h4>
       <p className={`${HINT} mt-1`}>
         <Trans context="Hypha bridge, how to link a person's wallet">Ask the person to show you the address in their own Hypha profile. Tokens sent to a wrong address cannot be called back.</Trans>{" "}
-        <Trans context="Hypha bridge, what happens after linking a person's wallet">They are told at once, and from then on only they can change it.</Trans>
+        <Trans context="Hypha bridge, what happens after linking a person's wallet">They are told at once, and from then on only they can change it. Nothing goes to it by itself until they say on their profile that it is theirs.</Trans>
       </p>
       <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); void link(); }}>
         <div className="grid gap-3 lg:grid-cols-3">
@@ -84,11 +85,35 @@ export default function BridgeWallets({ data, people, password, press, busy }: {
                       ? t({ message: "Confirmed by Hypha", context: "Hypha bridge, how a wallet was proven" })
                       : t({ message: "Checked by a steward", context: "Hypha bridge, how a wallet was proven" })}
                 </span>
+                {w.active && !w.spoken && <span className={CHIP_SOFT}><Trans context="Hypha bridge, a wallet its member has not confirmed">They have not said it is theirs</Trans></span>}
+                {w.proof !== "hypha-signin" && <WrongLink address={w.address} name={w.name} password={password} press={press} busy={busy} />}
               </li>
             );
           })}
         </ul>
       )}
     </div>
+  );
+}
+
+/** The way out of a wrong link. The server says whether it is still open: not once anything has crossed through it. */
+function WrongLink({ address, name, password, press, busy }: { address: string; name: string; password: string; press: Press; busy: string }) {
+  const { t } = useLingui();
+  const key = `free:${address}`;
+  return (
+    <details className="basis-full">
+      <summary className="min-h-11 cursor-pointer py-2.5 text-sm text-muted-foreground"><Trans context="Hypha bridge, fold over taking a wrong wallet link away">This link is wrong</Trans></summary>
+      <div className="space-y-3">
+        <p className={HINT}><Trans context="Hypha bridge, what taking a wrong wallet link away does">The link goes and the address is free again. Another steward than the one who linked it does this, and only while nothing has crossed through this wallet. The person is told.</Trans></p>
+        <button type="button" disabled={busy === key} className={BTN_SECONDARY}
+          onClick={() => void press(key, () => fetch(`${API_BASE}/admin/hypha/bridge/wallets/free`, {
+            method: "POST",
+            headers: authHeaders(password, { "Content-Type": "application/json" }),
+            body: JSON.stringify({ address }),
+          }), t({ message: `${name} no longer has that wallet`, context: "Hypha bridge, toast after taking a wrong wallet link away" }))}>
+          <Trans context="Hypha bridge, button that takes a wrong wallet link away">Take the link away</Trans>
+        </button>
+      </div>
+    </details>
   );
 }

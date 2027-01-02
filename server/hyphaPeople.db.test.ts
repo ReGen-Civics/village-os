@@ -371,7 +371,7 @@ describe.skipIf(!configured)("people's Hypha accounts", () => {
 
   it("lets one Hypha account belong to one member here", async () => {
     const [ana, ben] = [await person(), await person("Ben")];
-    expect(await linkSignedIn(on(), { userId: ana.id, address: ana.at, hyphaId: "one", profileSlug: "ana" })).toEqual({ ok: true });
+    expect(await linkSignedIn(on(), { userId: ana.id, address: ana.at, hyphaId: "one", profileSlug: "ana" })).toEqual({ ok: true, freed: null });
     expect(await linkSignedIn(on(), { userId: ben.id, address: ben.at, hyphaId: "one", profileSlug: "ana" })).toEqual({ ok: false, result: "taken" });
     expect(await linkSignedIn(on(), { userId: ben.id, address: ana.at, hyphaId: "two", profileSlug: null })).toEqual({ ok: false, result: "taken" });
     expect((await myHypha(on(), ben.id, false)).linked).toBeNull();
@@ -379,7 +379,7 @@ describe.skipIf(!configured)("people's Hypha accounts", () => {
     expect(await linkSignedIn(on(), { userId: ana.id, address: ana.other, hyphaId: "one", profileSlug: "ana" })).toEqual({ ok: false, result: "another" });
     expect((await myHypha(on(), ana.id, false)).linked).toMatchObject({ address: ana.at });
     expect(await unlinkMine(on(), ana.id)).toMatchObject({ ok: true });
-    expect(await linkSignedIn(on(), { userId: ana.id, address: ana.other, hyphaId: "one", profileSlug: "ana" })).toEqual({ ok: true });
+    expect(await linkSignedIn(on(), { userId: ana.id, address: ana.other, hyphaId: "one", profileSlug: "ana" })).toEqual({ ok: true, freed: null });
     expect((await myHypha(on(), ana.id, false)).linked).toMatchObject({ address: ana.other, proof: "hypha-signin" });
   });
 
@@ -545,7 +545,7 @@ describe.skipIf(!configured)("people's Hypha accounts", () => {
       expect(b.url).not.toContain(b.jar.split("=")[1]);
       expect(await comeBack(hypha.agree(b.url), b.jar)).toBe("linked");
       expect(told.at(-1)).toBe(`${ana.id}: Your Hypha account is linked`);
-      expect((await call(ana.id, "GET", "/api/hypha/people/me")).body.linked).toEqual({ address: hypha.address, profileSlug: "ana-there", proof: "hypha-signin" });
+      expect((await call(ana.id, "GET", "/api/hypha/people/me")).body.linked).toEqual({ address: hypha.address, profileSlug: "ana-there", proof: "hypha-signin", spoken: true });
       expect(hypha.seen.filter((s) => s.path.startsWith("/api/v2"))).toMatchObject([{ path: "/api/v2/people/me", query: "include=address" }]);
       expect(hypha.seen.find((s) => s.path.endsWith("/revoke"))?.form?.get("token")).toBe("the-long-one");
       const [rows] = await pool.query<any[]>("SELECT * FROM hypha_wallets WHERE user_id = ?", [ana.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
@@ -587,6 +587,36 @@ describe.skipIf(!configured)("people's Hypha accounts", () => {
       const second = await begin(ana.id);
       expect(await comeBack(hypha.agree(second.url), second.jar)).toBe("another");
       expect((await call(ana.id, "GET", "/api/hypha/people/me")).body.linked.address).toBe(mine);
+    });
+
+    it("takes a member's word for a wallet a steward linked, and only for the one they were looking at", async () => {
+      const ana = await person();
+      expect(await linkWallet({ pool, chain: {} as BridgeChain, moduleOn: true }, { userId: ana.id, address: ana.at, confirmAddress: ana.at, by: "steward" })).toMatchObject({ ok: true });
+      const mine = async () => (await call(ana.id, "GET", "/api/hypha/people/me")).body.linked;
+      expect(await mine()).toMatchObject({ address: ana.at, spoken: false });
+      expect((await call("", "POST", "/api/hypha/people/mine", { address: ana.at })).status).toBe(401);
+      expect((await call(ana.id, "POST", "/api/hypha/people/mine", { address: ana.other })).status).toBe(409);
+      expect((await call(ana.id, "POST", "/api/hypha/people/mine", { address: ana.at })).status).toBe(200);
+      expect(await mine()).toMatchObject({ spoken: true });
+    });
+
+    it("gives an address back to whoever signs in with it, when a steward had linked it to somebody else and nothing crossed", async () => {
+      const [ana, ben] = [await person(), await person("Ben")];
+      const ctx: BridgeCtx = { pool, chain: {} as BridgeChain, moduleOn: true };
+      expect(await linkWallet(ctx, { userId: ben.id, address: hypha.address, confirmAddress: hypha.address, by: "steward" })).toMatchObject({ ok: true });
+      const b = await begin(ana.id);
+      expect(await comeBack(hypha.agree(b.url), b.jar)).toBe("linked");
+      expect((await call(ana.id, "GET", "/api/hypha/people/me")).body.linked).toMatchObject({ address: hypha.address, spoken: true });
+      expect((await call(ben.id, "GET", "/api/hypha/people/me")).body.linked).toBeNull();
+      expect(told).toContain(`${ben.id}: The Hypha wallet linked to you here has changed`);
+      // Once something has crossed through it, the sign-in alone takes it from nobody.
+      hypha.address = hex(0xfee000 + ++n);
+      hypha.sub = `did:privy:${n}`;
+      expect(await linkWallet(ctx, { userId: ben.id, address: hypha.address, confirmAddress: hypha.address, by: "steward" })).toMatchObject({ ok: true });
+      await openMove(ben.id);
+      const cleo = await person("Cleo");
+      const c = await begin(cleo.id);
+      expect(await comeBack(hypha.agree(c.url), c.jar)).toBe("taken");
     });
 
     it("says what went wrong, and links nothing, for every answer Hypha can give", async () => {

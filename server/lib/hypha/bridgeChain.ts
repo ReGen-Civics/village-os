@@ -22,6 +22,11 @@
  * newest until one is older than that block. No gap can hide one, which a node
  * returning a short page of events could do. Age goes by the clock in the block,
  * so one opened in the very same second as that block counts as since.
+ *
+ * A LONG WALK IS FINISHED OVER SEVERAL RUNS. How many proposals other spaces open
+ * is nobody's here to decide. So each number is read once and kept, whoever asks
+ * and from whichever block, and a walk too long for one call goes on from where
+ * it was at the next.
  */
 import { cleanAddress } from "../../../shared/hyphaBridge";
 import { baseChainClient, baseRpcUrl, rpcErrorText } from "../base-reads";
@@ -45,10 +50,8 @@ type Hex = `0x${string}`;
 const LOG_STEP = 500;
 /** Proposals read at once, kind to a shared public node. */
 const AT_ONCE = 5;
-/** How far back one search goes before it gives up and says so. */
-const MAX_PROPOSALS_BACK = 3_000;
-/** Searches remembered: one per open list is plenty. */
-const MAX_SEARCHES = 50;
+/** New numbers looked at in one call. The next call goes on from there. */
+const MOST_NUMBERS = 3_000;
 
 function mustAddress(raw: string, what: string): Hex {
   const a = cleanAddress(raw);
@@ -67,6 +70,15 @@ async function finalized(client: Client): Promise<number> {
   const n = Number(block.number);
   if (block.number === null || !Number.isSafeInteger(n)) throw new Error("the node named no finalized block");
   return n;
+}
+
+/** The newest block this node has, never one it remembers. */
+const newest = async (client: Client): Promise<number> => Number(await client.getBlockNumber({ cacheTime: 0 }));
+
+/** Refuses a block this node has not reached. */
+async function mustBeReached(client: Client, block: number): Promise<void> {
+  const top = await newest(client);
+  if (!Number.isSafeInteger(block) || block > top) throw new Error(`block ${block} is past the newest block ${top}`);
 }
 
 /** Refuses a block the chain may still change, or this node has not reached. */
@@ -109,14 +121,82 @@ async function readProposal(client: Client, proposals: Hex, id: bigint, blockNum
   };
 }
 
+const ONE = BigInt(1);
+
+/**
+ * The proposals of one contract as far as they were read: every number from
+ * `bottom` to `top`, with none missing between them, each at a settled block. A
+ * proposal's space and the second it opened never change, so they are kept. Its
+ * state does, so that is read again every time.
+ *
+ * `hash` is the settled block this was last read at. Another chain, or a local one
+ * that was started again, has another block there, and then nothing is kept.
+ */
+interface Book {
+  proposals: Hex;
+  block: bigint;
+  hash: string;
+  top: bigint;
+  bottom: bigint;
+  /** When the proposal numbered `bottom` opened. Null while none was read. */
+  bottomTime: bigint | null;
+  opened: Map<bigint, { space: bigint; time: bigint }>;
+}
+
+/** Read these numbers, a few at once, and hand each group over as it arrives. */
+async function readNumbers(client: Client, proposals: Hex, ids: readonly bigint[], at: bigint, keep: (got: Array<{ id: bigint; core: Core }>) => void): Promise<void> {
+  for (let i = 0; i < ids.length; i += AT_ONCE) {
+    const some = ids.slice(i, i + AT_ONCE);
+    const cores = await Promise.all(some.map((id) => readCore(client, proposals, id, at)));
+    keep(some.map((id, n) => ({ id, core: cores[n] })));
+  }
+}
+
 export function createBridgeChain(addresses: HyphaAddressesGetter): BridgeChain {
-  /**
-   * What an earlier search already settled, so the next one reads only what is
-   * new. Keyed by the starting block's HASH: another chain, or a restarted local
-   * one, never shares an entry. A proposal's space never changes; its state does,
-   * so that is read again every time.
-   */
-  const searches = new Map<string, { upTo: bigint; mine: bigint[] }>();
+  let book: Book | null = null;
+  /** One reading of the book at a time, or two would leave a gap between what each of them found. */
+  let turn: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(run: () => Promise<T>): Promise<T> => {
+    const mine = turn.then(run);
+    turn = mine.catch(() => undefined);
+    return mine;
+  };
+
+  const countAt = (client: Client, proposals: Hex, blockNumber: bigint) =>
+    client.readContract({ address: proposals, abi: PROPOSALS_ABI, functionName: "proposalCounter", blockNumber });
+
+  /** Bring the book up to this settled block, and back to this second. Throws when there is more to read, and keeps what was read. */
+  async function readBook(client: Client, proposals: Hex, settled: bigint, since: bigint): Promise<Book> {
+    const same = book && book.proposals === proposals && (await client.getBlock({ blockNumber: book.block })).hash === book.hash;
+    const { hash } = await client.getBlock({ blockNumber: settled });
+    const counter = await countAt(client, proposals, settled);
+    const b: Book = same && book ? book : { proposals, block: settled, hash: hash!, top: counter, bottom: counter + ONE, bottomTime: null, opened: new Map() };
+    book = b;
+    if (settled > b.block) Object.assign(b, { block: settled, hash });
+    let left = MOST_NUMBERS;
+    const tooMany = () => new Error(`more than ${MOST_NUMBERS} proposals to look at, so the rest is read next time`);
+    const note = (got: Array<{ id: bigint; core: Core }>) => {
+      for (const { id, core } of got) b.opened.set(id, { space: core.spaceId, time: core.startTime });
+      left -= got.length;
+    };
+
+    while (b.top < counter) {
+      if (left <= 0) throw tooMany();
+      const ids: bigint[] = [];
+      for (let id = b.top + ONE; id <= counter && ids.length < AT_ONCE; id += ONE) ids.push(id);
+      await readNumbers(client, proposals, ids, settled, note);
+      b.top = ids[ids.length - 1];
+    }
+    while (b.bottom > ONE && (b.bottomTime === null || b.bottomTime >= since)) {
+      if (left <= 0) throw tooMany();
+      const ids: bigint[] = [];
+      for (let id = b.bottom - ONE; id > BigInt(0) && ids.length < AT_ONCE; id -= ONE) ids.push(id);
+      await readNumbers(client, proposals, ids, settled, note);
+      b.bottom = ids[ids.length - 1];
+      b.bottomTime = b.opened.get(b.bottom)!.time;
+    }
+    return b;
+  }
 
   async function ask<T>(what: string, read: (client: Client) => Promise<T>): Promise<T | null> {
     try {
@@ -135,6 +215,7 @@ export function createBridgeChain(addresses: HyphaAddressesGetter): BridgeChain 
     chainId: () => ask("chain id", (client) => client.getChainId()),
 
     finalizedBlock: () => ask("finalized block", finalized),
+    latestBlock: () => ask("newest block", newest),
 
     tokenFacts: (contract) =>
       ask("token", async (client) => {
@@ -207,12 +288,12 @@ export function createBridgeChain(addresses: HyphaAddressesGetter): BridgeChain 
         }),
       ),
 
-    transfers: (contract, fromBlock, toBlock) =>
+    transfers: (contract, fromBlock, toBlock, unsettled = false) =>
       ask("transfers", async (client) => {
         const address = mustAddress(contract, "the token contract");
         if (!Number.isSafeInteger(fromBlock) || fromBlock < 0) throw new Error(`not a block number: ${fromBlock}`);
         // A node that is behind answers "no events" for blocks it has not seen.
-        await mustBeFinal(client, toBlock);
+        await (unsettled ? mustBeReached : mustBeFinal)(client, toBlock);
         const out: ChainTransfer[] = [];
         for (let start = fromBlock; start <= toBlock; start += LOG_STEP) {
           const end = Math.min(start + LOG_STEP - 1, toBlock);
@@ -261,41 +342,31 @@ export function createBridgeChain(addresses: HyphaAddressesGetter): BridgeChain 
         return out;
       }),
 
-    proposalsSince: (spaceId, fromBlock) =>
+    proposalsSince: (spaceId, fromBlock, unsettled = false) =>
       ask("proposals", async (client) => {
         const space = mustId(spaceId, "the space");
         const proposals = await proposalsAddress();
         await mustBeFinal(client, fromBlock);
-        const at = BigInt(await finalized(client));
-        const since = await client.getBlock({ blockNumber: BigInt(fromBlock) });
-        const counter = await client.readContract({
-          address: proposals, abi: PROPOSALS_ABI, functionName: "proposalCounter", blockNumber: at,
-        });
+        const settled = BigInt(await finalized(client));
+        const since = (await client.getBlock({ blockNumber: BigInt(fromBlock) })).timestamp;
+        const read = await inTurn(() => readBook(client, proposals, settled, since));
+        const mine = Array.from(read.opened).filter(([, p]) => p.space === space && p.time >= since).map(([id]) => id);
 
-        const key = `${proposals}:${space}:${since.hash}`;
-        const known = searches.get(key);
-        const floor = known?.upTo ?? BigInt(0);
-        const fresh: bigint[] = [];
-        let read = 0;
-        for (let id = counter; id > floor; ) {
-          if (read >= MAX_PROPOSALS_BACK) throw new Error(`more than ${MAX_PROPOSALS_BACK} proposals since block ${fromBlock}`);
-          const ids: bigint[] = [];
-          for (; id > floor && ids.length < AT_ONCE; id -= BigInt(1)) ids.push(id);
-          const cores = await Promise.all(ids.map((i) => readCore(client, proposals, i, at)));
-          read += ids.length;
-          cores.forEach((c, i) => {
-            if (c.startTime >= since.timestamp && c.spaceId === space) fresh.push(ids[i]);
-          });
-          if (cores[cores.length - 1].startTime < since.timestamp) break;
+        // What is not settled is looked at again every time, and never kept.
+        const at = unsettled ? BigInt(await newest(client)) : settled;
+        if (unsettled) {
+          const top = await countAt(client, proposals, at);
+          if (top - read.top > BigInt(MOST_NUMBERS)) throw new Error("too many proposals in the newest blocks to look at");
+          const fresh: bigint[] = [];
+          for (let id = read.top + ONE; id <= top; id += ONE) fresh.push(id);
+          await readNumbers(client, proposals, fresh, at, (got) => mine.push(...got.filter((g) => g.core.spaceId === space && g.core.startTime >= since).map((g) => g.id)));
         }
-        const mine = [...(known?.mine ?? []), ...fresh.reverse()];
-        // A counter below what was settled is a node that is behind: keep what we know.
-        searches.delete(key);
-        searches.set(key, { upTo: counter > floor ? counter : floor, mine });
-        if (searches.size > MAX_SEARCHES) searches.delete(searches.keys().next().value as string);
 
+        mine.sort((x, y) => (x < y ? -1 : 1));
         const out: ProposalFacts[] = [];
-        for (const id of mine) out.push(await readProposal(client, proposals, id, at));
+        for (let i = 0; i < mine.length; i += AT_ONCE) {
+          out.push(...(await Promise.all(mine.slice(i, i + AT_ONCE).map((id) => readProposal(client, proposals, id, at)))));
+        }
         return out;
       }),
 

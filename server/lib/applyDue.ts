@@ -72,7 +72,7 @@
  * dealt with. It runs when a tick crosses a cycle boundary, after that
  * assertion, once per cycle id. See `server/lib/moonDigest.ts`.
  */
-import type { Pool } from "mysql2/promise";
+import type { Pool, PoolConnection } from "mysql2/promise";
 import {
   carriesChangeSet,
   defaultTimingFor,
@@ -117,7 +117,6 @@ import { criticalityOfItems } from "../../shared/ballotSubjects";
  * those; each is one statement and the guard clauses in its WHERE.
  */
 import {
-  callOffCarried,
   claimDueRow,
   countUnfinishedBefore,
   dueBallotIds,
@@ -170,7 +169,7 @@ import {
 import { voteReasonOf } from "../repos/voteReasons";
 import { lastDigestedCycleEnd } from "../repos/digestBoundaries";
 import { waitsOnHypha } from "../repos/hyphaDecisions";
-import { refusalWords, type RefusalWords } from "./refuse";
+import { refusalWords } from "./refuse";
 /*
  * The digest composer is re-exported from beside the `composeDigest` dep that
  * takes it, so a caller wiring the landing job reaches one module for the job
@@ -223,8 +222,8 @@ export interface CloseRouting {
  *                  council majority (`recordVeto`, through `recordVetoOnBallot`)
  *   "written_off"  it sat passed and unlanded through `landing_expiry_cycles`
  *                  boundaries (`writeOffExpired`, through `markExpired`), or it
- *                  waited for Hypha and was called off, overtaken or turned down
- *                  (`callOffWaiting` and `stopRefusedOnHypha`)
+ *                  waited for Hypha and was overtaken or turned down
+ *                  (`stopRefusedOnHypha`)
  *
  * The gate is the affected-rows count of the guarded UPDATE that moved the row,
  * so a second veto, a second tick, and a veto racing the write-off each call it
@@ -974,29 +973,6 @@ export async function releaseFromHypha(deps: LandingDeps, ballotId: string, at: 
 }
 
 /**
- * A CHANGE THAT WAITS FOR HYPHA IS CALLED OFF HERE. Calling off a vote is the
- * power of whoever decides proposals, with a reason the whole roll reads, and a
- * decision that has not taken effect is still inside it. The proposal goes back
- * to its proposer with its backers, so the village may ask it again the same day.
- */
-export async function callOffWaiting(
-  deps: UnlandedDeps,
-  input: { ballotId: string; by: string; reason: string; mayDecide: boolean },
-): Promise<{ ok: true; ballot: BallotRow; votesDiscarded: number } | ({ ok: false; alreadyClosed?: undefined } & RefusalWords)> {
-  const reason = String(input.reason ?? "").trim();
-  if (!reason) return { ok: false, ...refusalWords("ballot.callingOffVoteRecordsWhy", "Calling off a vote records why, in a human sentence. The reason is required") };
-  if (!input.mayDecide) return { ok: false, ...refusalWords("hypha.callOffWhoDecides", "This one carried, so calling it off while it waits for Hypha takes somebody who decides proposals") };
-  const b = await ballotById(deps.pool, input.ballotId);
-  const note = `${reason}\n\nIt had carried here and was waiting for Hypha.`.slice(0, 4000);
-  if (!b || !(await waitsOnHypha(deps.pool, b.id)) || (await callOffCarried(deps.pool, { ballotId: b.id, by: input.by, note })) !== 1) {
-    return { ok: false, ...refusalWords("hypha.nothingWaits", "This one is no longer waiting for Hypha, so there is nothing to call off") };
-  }
-  if (hasProposal(b.subjectType)) await returnProposalToProposer(deps.pool, b.subjectRef);
-  await closeUnlanded(deps, b.id, "written_off");
-  return { ok: true, ballot: (await ballotById(deps.pool, b.id))!, votesDiscarded: 0 };
-}
-
-/**
  * IT NEVER LANDS: Hypha's votes turned it down, a later decision changed the
  * same thing, or the village decides in one place again. The proposal goes back
  * to its proposer with its backers, the way a veto returns it. False when it
@@ -1682,7 +1658,7 @@ export async function editsVetoMap(deps: LandingDeps, b: BallotRow): Promise<boo
  * nobody could read.
  */
 export async function changeSetOf(
-  pool: Pool,
+  pool: Pool | PoolConnection,
   b: { subjectType: string; subjectRef: string },
 ): Promise<Array<{ key?: unknown; kind?: unknown }>> {
   if (!hasProposal(b.subjectType)) return [];

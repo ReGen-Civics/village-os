@@ -200,8 +200,7 @@ export function loopbackRpcAllowed(env: NodeJS.ProcessEnv = process.env): boolea
  * See `loopbackRpcAllowed`. `redirect: "error"` stops viem hopping off the
  * vetted host afterwards.
  */
-async function rpcClient() {
-  const url = baseRpcUrl();
+async function rpcClient(url: string = baseRpcUrl()) {
   if (!url) return null;
   let host = "";
   try {
@@ -252,6 +251,9 @@ async function rpcClient() {
 export async function baseChainClient(): Promise<Awaited<ReturnType<typeof rpcClient>>> {
   return rpcClient();
 }
+
+/** The same guarded client for an address nobody has saved yet, so a new node can be asked before it is trusted. */
+export const baseChainClientAt = (url: string): ReturnType<typeof rpcClient> => rpcClient(url);
 
 /** What a contract calls itself, plus the decimals every figure is scaled by. */
 export interface TokenIdentity {

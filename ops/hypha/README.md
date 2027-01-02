@@ -36,8 +36,8 @@ off for every token when the key has sent more than the village wrote down. The 
 wrong seal for a moon that has none yet, and use up move numbers, which makes real moves wait for a vote.
 
 **If the village's database is put back to an earlier copy**, the chain knows of moves the books have
-forgotten. The server sees that by the key's own count and by each move's number, signs nothing, and
-switches every token off. Steps: `docs/FORK_RUNBOOK.md`, "Automatic delivery to Hypha".
+forgotten. The server sees that by the key's own count and by what the contract made, signs nothing, and
+switches every token off. Each token is switched on again once it has read those blocks itself. Steps: `docs/FORK_RUNBOOK.md`, "Automatic delivery to Hypha".
 
 **If a steward's key is lost**, the others replace it, as long as enough are left to reach the
 threshold. Two of three survives one lost key. Two of two does not: nothing can be changed again, and

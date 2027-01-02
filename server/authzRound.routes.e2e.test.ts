@@ -275,7 +275,7 @@ describe.skipIf(!DB_CONFIGURED)("the public amendment history", () => {
   });
 
   it("an endpoint saved in Integrations is sealed on disk and reads back masked", async () => {
-    const put = await call("PUT", "/api/admin/integrations/base_rpc_url", { value: KEY_URL });
+    const put = await asIfBeforeLaunch(pool, () => call("PUT", "/api/admin/integrations/base_rpc_url", { value: KEY_URL })); // after the start it takes a second admin
     expect(put.status, put.text).toBe(200);
     expect(put.text).not.toContain("AuthzRoundKey");
     const st = (put.json?.secrets as any[]).find((s) => s.key === "base_rpc_url");

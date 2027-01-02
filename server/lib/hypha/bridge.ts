@@ -47,12 +47,15 @@ import { lockUserRowForUpdate } from "../../repos/users";
 import { lockLedgerAccounts, memberAccount, postTransferOn, tokenDef, type TokenDef } from "../ledger";
 import { refusalWords, type RefusalWords } from "../refuse";
 import { MODULE_VOUCHERS } from "../spending";
+import { readGameStart } from "../gameStart";
 import { boolVar, stringVar } from "../variables";
+import { hyphaAddresses } from "./addresses";
+import { createBridgeChain } from "./bridgeChain";
 import type { BridgeChain, ProposalFacts } from "./bridgePort";
 import { forgetHoldsOf, keepHere } from "../../repos/hyphaHomes";
 import { isTokenHome, type TokenHome } from "../../../shared/hyphaHomes";
-import { homeForNewTokens, loadTokenHomes } from "./homes";
-import { decodeMint, proposalDifferences, touchesToken } from "./proposalMatch";
+import { homeForNewTokens, loadTokenHomes, noticeDays } from "./homes";
+import { couldReach, decodeMint, proposalDifferences, touchesToken } from "./proposalMatch";
 
 export interface BridgeCtx {
   pool: Pool;
@@ -102,6 +105,16 @@ export async function decide<T extends object>(pool: Pool, run: (conn: PoolConne
 }
 
 const no = (status: number, words: RefusalWords): Refusal => ({ ok: false, status, ...words });
+
+/**
+ * The member's row, locked. The id has to be the row's own, letter for letter:
+ * the database finds a row whatever the case of what was typed, and the ledger,
+ * and the rule that nobody acts for themselves, go by the exact id.
+ */
+export async function lockMember(conn: PoolConnection, userId: string): Promise<void> {
+  const [row] = await lockUserRowForUpdate(conn, userId);
+  if (!row || String(row.id) !== userId) throw new Refused(404, refusalWords("common.noSuchMember", "no such member"));
+}
 
 /**
  * What a steward does for themselves waits for another steward. In a village
@@ -204,6 +217,7 @@ const NONCE = /^[A-Za-z0-9_-]{8,64}$/;
 /**
  * Press Move. The same ask pressed twice, or arriving twice at once, is one
  * move: the nonce makes one `source_key`, and the second finds the first's row.
+ * Sending their own tokens to a wallet says that it is theirs, as pressing so does.
  */
 export async function requestMove(
   ctx: BridgeCtx,
@@ -219,7 +233,8 @@ export async function requestMove(
   const sourceKey = `out:${input.userId}:${nonce}`;
   const account = memberAccount(input.userId);
 
-  return decide(ctx.pool, async (conn) => {
+  let spoke = false;
+  const out = await decide(ctx.pool, async (conn) => {
     const link = await repo.linkLocked(conn, slug);
     const before = await repo.moveBySourceLocked(conn, sourceKey);
     if (before) {
@@ -232,7 +247,7 @@ export async function requestMove(
     if (closed || !link || !def) throw new Refused(409, closed ?? refusalWords("hypha.noSuchToken", "There is no such token here"));
 
     // The person's row next: a change of wallet waits on the same one.
-    if (!(await lockUserRowForUpdate(conn, input.userId)).length) throw new Refused(404, refusalWords("common.noSuchMember", "no such member"));
+    await lockMember(conn, input.userId);
     await lockLedgerAccounts(conn, account, HYPHA_BRIDGE_ACCOUNT);
     const wallet = await repo.activeWallet(conn, input.userId);
     if (!wallet) throw new Refused(409, refusalWords("hypha.noWallet", "Ask a steward to link your Hypha wallet first"));
@@ -244,8 +259,12 @@ export async function requestMove(
     const id = await takeOut(conn, { def, userId: input.userId, address: wallet.address, units, sourceKey, note: null });
     // The ledger's own sentence names accounts by their internal ids, so a member reads this one.
     if (!id) throw new Refused(409, refusalWords("hypha.notEnough", "You do not hold that much {name} free to move", { name }));
+    spoke = !wallet.spoken;
+    if (spoke) await repo.speakForWallet(conn, wallet.id);
     return { move: (await repo.moveById(conn, id))!, again: false };
   });
+  if (out.ok && spoke) await loadTokenHomes(ctx.pool);
+  return out;
 }
 
 /**
@@ -293,37 +312,74 @@ async function refundHeld(conn: PoolConnection, move: repo.MoveRow, note: string
   return true;
 }
 
-/** How long a cancel waits for the chain. One that says nothing does not keep a member's tokens from them. */
+/** How long giving a move back waits for the chain. */
 const LOOK_MS = 4_000;
 
-/** Whether this very move has already been made on Hypha, in a settled block the village has not read yet. */
-async function madeUnread(ctx: BridgeCtx, move: repo.MoveRow): Promise<boolean> {
-  const link = await repo.linkRow(ctx.pool, move.slug);
-  if (link?.state !== "linked" || !link.contract) return false;
-  const look = async (): Promise<boolean> => {
-    const top = (await ctx.chain.chainId()) === link.chainId ? await ctx.chain.finalizedBlock() : null;
-    for (let at = link.scanBlock; top !== null && at < top; at += 2_000) {
-      const got = await ctx.chain.transfers(link.contract!, at + 1, Math.min(at + 2_000, top));
-      if (!got) return false;
-      if (got.some((t) => BigInt(t.from) === BigInt(0) && t.to === move.address && t.wei === move.wei)) return true;
+/**
+ * Whether Hypha shows this member's wallet was given any of this token since
+ * the village last read it, or still can be by a proposal that is open. Asked
+ * before a move is given back, so nobody has the same tokens in both places.
+ *
+ * READ UP TO THE NEWEST BLOCK, settled or not. Saying "wait" over a block that is
+ * undone later costs a minute, and a balance given back over one that settles
+ * costs everybody the token. Any amount counts, made new or paid out of the
+ * treasury: nothing was listed for a move that still waits here.
+ *
+ *   made     something is there
+ *   carried  nothing is, and an open proposal names the token and the wallet
+ *   clear    the whole stretch was read, and neither is so
+ *   unread   the chain is answering, and not with the whole of it
+ *   silent   the chain says nothing at all. That alone keeps nobody's tokens from them
+ */
+type Look = { found: "made" | "clear" | "unread" | "silent" } | { found: "carried"; id: string };
+async function lookForMade(chain: BridgeChain, link: repo.LinkRow | null, address: string): Promise<Look> {
+  if (link?.state !== "linked" || !link.contract) return { found: "clear" };
+  const { contract, spaceId } = link;
+  let heard = false;
+  const hear = async <T>(ask: () => Promise<T | null>): Promise<T | null> => {
+    try {
+      const said = await ask();
+      if (said !== null) heard = true;
+      return said;
+    } catch {
+      return null;
     }
-    return false;
+  };
+  const short = (): Look => ({ found: heard ? "unread" : "silent" });
+  const look = async (): Promise<Look> => {
+    const [chainId, top] = [await hear(() => chain.chainId()), await hear(() => chain.latestBlock())];
+    if (chainId !== link.chainId || top === null || top < link.scanBlock) return short();
+    for (let at = link.scanBlock; at < top; at += 2_000) {
+      const got = await hear(() => chain.transfers(contract, at + 1, Math.min(at + 2_000, top), true));
+      if (!got) return short();
+      if (got.some((t) => t.to === address && t.wei > BigInt(0) && (BigInt(t.from) === BigInt(0) || t.from === link.bridgeAddress))) return { found: "made" };
+    }
+    const open = spaceId === null ? [] : await hear(() => chain.proposalsSince(spaceId, longestBefore(link.scanBlock), true));
+    if (!open) return short();
+    const carrier = open.find((p) => !p.executed && !isDead(p) && couldReach(p.calls, contract, address));
+    return carrier ? { found: "carried", id: carrier.id } : { found: "clear" };
   };
   let timer: NodeJS.Timeout;
-  const late = new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(false), LOOK_MS); });
-  return Promise.race([look().catch(() => false), late]).finally(() => clearTimeout(timer));
+  const late = new Promise<Look>((resolve) => { timer = setTimeout(() => resolve(short()), LOOK_MS); });
+  return Promise.race([look(), late]).finally(() => clearTimeout(timer));
 }
 
 /**
  * Cancel a move that no steward has listed. Open whatever the module, the mode
  * or the pause says: it only gives back. It gives nothing back while the token
- * is stopped, or once Hypha shows the tokens were made there: until a person has
- * looked, nobody can say they are not in both places.
+ * is stopped, or once Hypha shows the tokens were made there, or while an open
+ * proposal there can still make them, or while the chain answers and has not said:
+ * until somebody knows, nobody can say they are not in both places.
  */
 export async function cancelMove(ctx: BridgeCtx, input: { userId: string; id: string }): Promise<Outcome<{ move: repo.MoveRow }>> {
   const seen = await repo.moveById(ctx.pool, input.id);
   if (!seen || seen.direction !== "out" || seen.userId !== input.userId) return no(404, refusalWords("hypha.noSuchMove", "You have no such move"));
-  if (seen.state === "held" && (await madeUnread(ctx, seen))) return no(409, cancelWaits());
+  const look: Look = seen.state === "held" ? await lookForMade(ctx.chain, await repo.linkRow(ctx.pool, seen.slug), seen.address) : { found: "clear" };
+  if (look.found === "made") return no(409, cancelWaits());
+  if (look.found === "carried") {
+    return no(409, refusalWords("hypha.cancelCarried", "Proposal {id} on Hypha can still bring these tokens to your wallet there, so this move cannot be cancelled yet. Once that proposal is withdrawn or has run out, you can cancel", { id: look.id }));
+  }
+  if (look.found === "unread") return no(409, refusalWords("hypha.cancelAgain", "The village has not read all of Hypha yet, so it cannot say whether these tokens were made there. Nothing is lost. Try again in a few minutes"));
   return decide(ctx.pool, async (conn) => {
     const link = await repo.linkLocked(conn, seen.slug);
     const move = await repo.moveLocked(conn, seen.id);
@@ -352,13 +408,18 @@ export const openMovesOf = (pool: Pool, userId: string): Promise<number> => repo
 /**
  * Waiting moves go back, then the member's addresses go. Safe to run again.
  *
- * A move of a stopped token stays where it is, for the reason `cancelMove`
- * gives. Everything else about them is forgotten all the same. Answers those
+ * A move stays where it is for every reason `cancelMove` gives: its token is
+ * stopped, Hypha shows that it was made there or an open proposal still can, or
+ * the chain answers and has not said. Everything else about them is forgotten all the same. Answers those
  * tokens: while there is one the erasure is not finished, and asks again later.
  */
-export async function forgetHyphaBridgeFor(pool: Pool, userId: string): Promise<string[]> {
+export async function forgetHyphaBridgeFor(pool: Pool, userId: string, chain: BridgeChain = createBridgeChain(hyphaAddresses)): Promise<string[]> {
   const waits = new Set<string>();
   for (const held of await repo.heldMovesOf(pool, userId)) {
+    if (["made", "carried", "unread"].includes((await lookForMade(chain, await repo.linkRow(pool, held.slug), held.address)).found)) {
+      waits.add(held.slug);
+      continue;
+    }
     await inTransaction(pool, async (conn) => {
       const link = await repo.linkLocked(conn, held.slug);
       const move = await repo.moveLocked(conn, held.id);
@@ -421,21 +482,34 @@ export async function makeList(ctx: BridgeCtx, input: { slug: string; by: string
 /** Nothing can come of a proposal any more. `executed` always wins: Hypha can mark one that has run as expired. */
 export const isDead = (p: ProposalFacts): boolean => !p.executed && (p.expired || p.withdrawn);
 
+/** No proposal on Hypha can be voted on for longer than this, so an older one can never pass: thirty days of Base. */
+const LONGEST_VOTE = 30 * 24 * 60 * 30;
+const longestBefore = (block: number): number => Math.max(0, block - LONGEST_VOTE);
+
 /** The mints of this token that a proposal would make. */
 const mintsIn = (p: ProposalFacts, contract: string) => p.calls.filter((c) => c.target.toLowerCase() === contract).flatMap((c) => decodeMint(c.data) ?? []);
 
-/** What the space's proposals say about one list. Null when the chain did not answer. */
-export async function readProposals(ctx: BridgeCtx, link: repo.LinkRow, batch: repo.BatchRow): Promise<{ chosen: ProposalFacts | null; carriedBy: string | null; check: ProposalCheck } | null> {
+/**
+ * What the space's proposals say about one list. Null when the chain did not answer.
+ *
+ * ONLY WHAT STILL WAITS IS COMPARED. Once a line has arrived, a proposal that
+ * makes it again is a difference, though it is the list as it was first made. And
+ * every open proposal that could bring one of the waiting lines is named beside
+ * the answer, however long before this list it was opened.
+ */
+export async function readProposals(ctx: BridgeCtx, link: repo.LinkRow, batch: repo.BatchRow): Promise<{ chosen: ProposalFacts | null; check: ProposalCheck } | null> {
   if (!link.contract || !link.spaceId) return null;
-  const facts = await ctx.chain.proposalsSince(link.spaceId, batch.fromBlock);
-  if (!facts) return null;
+  const long = await ctx.chain.proposalsSince(link.spaceId, longestBefore(batch.fromBlock));
+  const facts = long && (await ctx.chain.proposalsSince(link.spaceId, batch.fromBlock));
+  if (!long || !facts) return null;
   const others = await repo.proposalsOfOtherBatches(ctx.pool, batch.slug, batch.id);
   const moves = await repo.movesOfBatch(ctx.pool, batch.id);
-  const lines = moves.map((m) => ({ address: m.address, wei: m.wei }));
+  const waiting = moves.filter((m) => m.state === "listed");
+  const arrived = moves.filter((m) => m.state === "confirmed");
   const contract = link.contract;
   const alive = facts
     .filter((p) => !others.has(p.id) && !isDead(p) && touchesToken(p.calls, contract))
-    .map((p) => ({ p, problems: proposalDifferences(p.calls, contract, lines) }));
+    .map((p) => ({ p, problems: proposalDifferences(p.calls, contract, waiting, arrived) }));
 
   const same = alive.filter((a) => a.problems.length === 0);
   const chosen = same.find((a) => a.p.executed) ?? same.at(-1) ?? null;
@@ -448,30 +522,55 @@ export async function readProposals(ctx: BridgeCtx, link: repo.LinkRow, batch: r
         ? refusalWords("hypha.proposalTwice", "Proposal {id} makes this same list again. Vote for one of them only, or the tokens are made twice.", { id: a.p.id })
         : refusalWords("hypha.proposalAlsoOpen", "Proposal {id} on Hypha is open and also uses this token. Read it before you vote.", { id: a.p.id }),
     );
-  // A line may not go back to waiting while something on Hypha can still make it, whatever else that proposal does: an
-  // open one that names its wallet, or one that has run and made exactly this, which the village is about to read.
-  const waiting = moves.filter((m) => m.state === "listed");
-  const carries = ({ p }: { p: ProposalFacts }) => mintsIn(p, contract).some((c) => waiting.some((m) => m.address === c.address && (!p.executed || m.wei === c.wei)));
-  const carriedBy = alive.find(carries)?.p.id ?? null;
-  if (chosen) return { chosen: chosen.p, carriedBy, check: { result: "matches", proposalId: chosen.p.id, warnings } };
-  if (differs) return { chosen: null, carriedBy, check: { result: "differs", proposalId: differs.p.id, problems: differs.problems, warnings } };
-  return { chosen: null, carriedBy, check: { result: "not_found", warnings } };
+  const named = new Set(facts.map((p) => p.id));
+  for (const p of long) {
+    if (named.has(p.id) || p.executed || isDead(p) || !waiting.some((m) => couldReach(p.calls, contract, m.address))) continue;
+    warnings.push(refusalWords("hypha.proposalOlderOpen", "Proposal {id} on Hypha was opened before this list and is still open. It can bring this token to somebody on the list as well, so withdraw it there or let it run out before you vote for this one.", { id: p.id }));
+  }
+  if (chosen) return { chosen: chosen.p, check: { result: "matches", proposalId: chosen.p.id, warnings } };
+  if (differs) return { chosen: null, check: { result: "differs", proposalId: differs.p.id, problems: differs.problems, warnings } };
+  return { chosen: null, check: { result: "not_found", warnings } };
 }
 
 /**
- * Proposals still open that would make a line of this finished list once more.
- * Null when the chain did not answer. One that another list of ours is, is that
- * list's own business.
+ * The proposal that can still put some of this token into the wallet of a line
+ * that waits on this list. Null when the chain did not answer.
+ *
+ * A line may not go back to waiting while there is one. What kind of call it is
+ * makes no difference, and neither does the list it was made for, or whether it
+ * was opened before this list was: while it can pass and names the wallet, the
+ * line stays. Read up to the newest block, because this is only a reason to hold
+ * the line. One that has run and made exactly the line counts too, until the
+ * village has read it.
+ */
+export async function carrierOf(ctx: BridgeCtx, link: repo.LinkRow, batch: repo.BatchRow): Promise<{ id: string | null } | null> {
+  if (!link.contract || !link.spaceId) return null;
+  const contract = link.contract;
+  const open = await ctx.chain.proposalsSince(link.spaceId, longestBefore(batch.fromBlock), true);
+  const since = open && (await ctx.chain.proposalsSince(link.spaceId, batch.fromBlock));
+  if (!open || !since) return null;
+  const others = await repo.proposalsOfOtherBatches(ctx.pool, batch.slug, batch.id);
+  const waiting = (await repo.movesOfBatch(ctx.pool, batch.id)).filter((m) => m.state === "listed");
+  const can = open.find((p) => !p.executed && !isDead(p) && waiting.some((m) => couldReach(p.calls, contract, m.address)));
+  const has = since.find((p) => p.executed && !others.has(p.id) && mintsIn(p, contract).some((c) => waiting.some((m) => m.address === c.address && m.wei === c.wei)));
+  return { id: (can ?? has)?.id ?? null };
+}
+
+/**
+ * Proposals still open that would bring a line of this finished list once more,
+ * made new or paid out of the treasury. Null when the chain did not answer. One
+ * that another list of ours is, is that list's own business. This list's own
+ * proposal counts while it is open: then something else made the line.
  */
 export async function stillOpenFor(ctx: BridgeCtx, link: repo.LinkRow, batch: repo.BatchRow): Promise<string[] | null> {
   if (!link.contract || !link.spaceId) return null;
-  const facts = await ctx.chain.proposalsSince(link.spaceId, batch.fromBlock);
+  const facts = await ctx.chain.proposalsSince(link.spaceId, longestBefore(batch.fromBlock));
   if (!facts) return null;
   const others = await repo.proposalsOfOtherBatches(ctx.pool, batch.slug, batch.id);
   const made = await repo.movesOfBatch(ctx.pool, batch.id);
   return facts
-    .filter((p) => p.id !== batch.proposalId && !others.has(p.id) && !p.executed && !isDead(p))
-    .filter((p) => mintsIn(p, link.contract!).some((c) => made.some((m) => m.address === c.address && m.wei === c.wei)))
+    .filter((p) => !others.has(p.id) && !p.executed && !isDead(p))
+    .filter((p) => made.some((m) => m.address && couldReach(p.calls, link.contract!, m.address, m.wei)))
     .map((p) => p.id);
 }
 
@@ -499,8 +598,8 @@ export const publish = (pool: Pool, slug: string, batchId: string, proposalId: s
 
 /**
  * Close a list nobody published. The chain is asked first, and a silent chain
- * closes nothing: lines go back to people only when no open proposal carries them,
- * the whole list or any line of it.
+ * closes nothing: lines go back to people only when no open proposal can reach the
+ * wallet of any of them (`carrierOf`).
  */
 export async function closeList(ctx: BridgeCtx, input: { id: string; confirm: unknown }): Promise<Outcome<{ returned: number }>> {
   if (String(input.confirm ?? "").trim().toLowerCase() !== "close") {
@@ -521,8 +620,10 @@ export async function closeList(ctx: BridgeCtx, input: { id: string; confirm: un
     await publish(ctx.pool, batch.slug, batch.id, found.chosen.id);
     return no(409, onHypha(found.chosen.id));
   }
-  if (found.carriedBy) {
-    return no(409, refusalWords("hypha.listCarried", "Proposal {id} on Hypha can still make tokens for somebody on this list. Withdraw it there, or let it run out, and then close the list", { id: found.carriedBy }));
+  const carrier = await carrierOf(ctx, link, batch);
+  if (!carrier) return no(503, noAnswer());
+  if (carrier.id) {
+    return no(409, refusalWords("hypha.listCarried", "Proposal {id} on Hypha can still make or pay tokens to somebody on this list. Withdraw it there, or let it run out, and then close the list", { id: carrier.id }));
   }
   return decide(ctx.pool, async (conn) => {
     const now = await repo.linkLocked(conn, batch.slug);
@@ -544,6 +645,11 @@ const onHypha = (id: string) =>
  * Tie a village token to its contract on Hypha. Everything about the contract is
  * read from the chain, and the address tokens come home to is the space's own
  * treasury, read from both the contract and the space. Nobody types it.
+ *
+ * AFTER THE START, ONLY THE VILLAGE'S OWN SPACE. Who votes in the space decides
+ * what is made there, so which one it is is the village's vote
+ * (`hypha.space_id`, closed to admins in ../launchDoors.ts), and no link names
+ * another.
  */
 export async function linkToken(ctx: BridgeCtx, input: { slug: string; contract: unknown; spaceId: unknown; by: string }): Promise<Outcome<{ slug: string }>> {
   if (!ctx.moduleOn) return no(409, refusalWords("hypha.moduleOff", "Turn the Hypha module on first"));
@@ -553,7 +659,13 @@ export async function linkToken(ctx: BridgeCtx, input: { slug: string; contract:
   const name = def.name;
   const contract = cleanAddress(input.contract);
   if (!contract) return no(400, refusalWords("hypha.contractShape", "That is not a contract address. It is 0x and 40 letters and numbers"));
-  const spaceId = String(input.spaceId ?? "").trim() || stringVar("hypha.space_id").trim();
+  const ours = stringVar("hypha.space_id").trim();
+  const typed = String(input.spaceId ?? "").trim();
+  if ((await readGameStart(ctx.pool)).started) {
+    if (!ours) return no(409, refusalWords("hypha.spaceNotChosen", "This village has not said which space on Hypha is its own. Since the Game started, its vote says so. Then link the token"));
+    if (typed && typed !== ours) return no(409, refusalWords("hypha.spaceIsTheVillages", "Since the Game started, a token is linked only to the village's own space on Hypha, number {spaceId}. Another space takes the village's vote", { spaceId: ours }));
+  }
+  const spaceId = typed || ours;
   if (!/^[1-9][0-9]{0,29}$/.test(spaceId)) return no(400, refusalWords("hypha.spaceShape", "Give your space's number on Hypha, in digits"));
 
   const chainId = await ctx.chain.chainId();
@@ -633,8 +745,10 @@ export async function allowMoves(ctx: BridgeCtx, input: { slug: string; canMove:
  * ever be given it.
  *
  * A STEWARD FILLS AN EMPTY PLACE AND NOTHING MORE. Where a member's tokens go is
- * the member's to say. Once they have a wallet, only they change it or stop using
- * it, on their own profile, whatever anybody was told.
+ * the member's to say. Until they have said the wallet is theirs, nothing goes to
+ * it by itself and nothing from it is paid out by itself. Once they have a wallet,
+ * only they change it or stop using it, on their own profile, whatever anybody was
+ * told. `freeWallet` is the one way out for a link that was wrong.
  */
 export async function linkWallet(
   ctx: BridgeCtx,
@@ -646,47 +760,93 @@ export async function linkWallet(
   const may = await alone(ctx, input.by, input.userId);
   if ("refusal" in may) return no(409, may.refusal);
   const out = await decide(ctx.pool, async (conn) => {
-    await lockUserRowForUpdate(conn, input.userId);
+    await lockMember(conn, input.userId);
     const has = await repo.activeWallet(conn, input.userId);
     if (has && has.address !== address) {
       throw new Refused(409, refusalWords("hypha.walletTheirs", "They already have a wallet linked, and only they can change it. They do that on their own profile"));
     }
-    const changed = await recordWallet(conn, { userId: input.userId, address, by: input.by });
+    const changed = await recordWallet(conn, { userId: input.userId, address, by: input.by, word: "steward" });
     return { address, alone: may.alone, changed };
   });
   if (out.ok) await loadTokenHomes(ctx.pool);
   return out;
 }
 
+/** Who says this wallet is the member's: a steward alone, the member with a steward's yes, or Hypha when they signed in there. */
+export type WalletWord = "steward" | "member" | "hypha";
+
 /**
  * The same, inside a caller's own transaction (people.ts: the member asked and a steward confirmed, or the member
  * signed in to Hypha), which is the member's own word, so it may take the place of the wallet they had. True when
  * something changed. Throws `Refused`.
+ *
+ * AN ADDRESS THAT SENT SOMETHING HOME BEFORE ANYBODY LINKED IT is given to nobody while that waits, or to somebody
+ * else than whoever it was given to. Whose those tokens are is settled first, by as many stewards as the amount
+ * takes, and the address follows. Only Hypha's own answer stands without that.
  */
-export async function recordWallet(conn: PoolConnection, w: { userId: string; address: string; by: string }): Promise<boolean> {
+export async function recordWallet(conn: PoolConnection, w: { userId: string; address: string; by: string; word: WalletWord }): Promise<boolean> {
   const taken = () => new Refused(409, refusalWords("hypha.walletTaken", "That address belongs to another member here, and an address never changes hands"));
-  if (!(await lockUserRowForUpdate(conn, w.userId)).length) throw new Refused(404, refusalWords("common.noSuchMember", "no such member"));
+  await lockMember(conn, w.userId);
   if ((await repo.allLinks(conn)).some((l) => l.bridgeAddress === w.address || l.contract === w.address)) {
     throw new Refused(409, refusalWords("hypha.walletIsTreasury", "That address is the village's own on Hypha"));
   }
   const known = await repo.walletAt(conn, w.address);
   if (known && known.userId !== w.userId) throw taken();
+  if (!known && w.word !== "hypha") {
+    const came = await repo.arrivalsFrom(conn, w.address, w.userId);
+    if (came.waiting) throw new Refused(409, refusalWords("hypha.walletHasArrivals", "Tokens that came home from that address still wait for a steward to say whose they are. Settle those first, and then link it"));
+    if (came.elsewhere) throw new Refused(409, refusalWords("hypha.walletWasSomebodys", "Tokens that came home from that address were given to another member, so it cannot be this one's"));
+  }
   await dropWaitingFor(conn, w.userId, w.address);
-  if (known?.active) return false;
+  const use = { addedBy: w.by, spoken: w.word !== "steward", days: noticeDays() };
+  if (known?.active) {
+    if (use.spoken) await repo.speakForWallet(conn, known.id);
+    return false;
+  }
   await refuseWhileMoving(conn, w.userId);
   await repo.retireWallets(conn, w.userId);
   if (known) {
-    await repo.reviveWallet(conn, known.id, w.by);
+    await repo.reviveWallet(conn, known.id, use);
     return true;
   }
   try {
-    await repo.insertWallet(conn, { id: shortId("hwl"), userId: w.userId, address: w.address, proof: "steward-checked", addedBy: w.by });
+    await repo.insertWallet(conn, { id: shortId("hwl"), userId: w.userId, address: w.address, proof: "steward-checked", ...use });
   } catch (e) {
     // Two people given one address in the same moment: the address's own key let one of them through.
     if ((e as { code?: string })?.code === "ER_DUP_ENTRY") throw taken();
     throw e;
   }
   return true;
+}
+
+/** The link was wrong, and nothing has crossed through the address or is on its way to it: it is nobody's again. */
+export async function undoWallet(conn: PoolConnection, wallet: repo.WalletRow): Promise<boolean> {
+  if (wallet.proof === "hypha-signin" || (await repo.crossedThrough(conn, wallet.address))) return false;
+  await repo.deleteWallet(conn, wallet.id);
+  return true;
+}
+
+/**
+ * Take a wrong link away, so the address is free for whoever it belongs to. Another steward than the one who made it
+ * does this, where there is one, and only while nothing has crossed through it. It gives the address to nobody. One
+ * that Hypha itself confirmed stays.
+ */
+export async function freeWallet(ctx: BridgeCtx, input: { address: unknown; by: string }): Promise<Outcome<{ userId: string; alone: boolean }>> {
+  const address = cleanAddress(input.address);
+  const seen = address ? await repo.walletAt(ctx.pool, address) : null;
+  if (!seen) return no(404, refusalWords("hypha.noSuchWallet", "No member here has that wallet"));
+  const may = await alone(ctx, input.by, seen.addedBy);
+  if ("refusal" in may) return no(409, refusalWords("hypha.freeTakesAnother", "You linked this one, so another steward takes the link away"));
+  const out = await decide(ctx.pool, async (conn) => {
+    await lockMember(conn, seen.userId);
+    const now = await repo.walletAt(conn, seen.address);
+    if (!now || now.id !== seen.id || !(await undoWallet(conn, now))) {
+      throw new Refused(409, refusalWords("hypha.walletInUse", "Tokens have crossed through that wallet, or Hypha confirmed it, so this link stays. Only its member can stop using it"));
+    }
+    return { userId: now.userId, alone: may.alone };
+  });
+  if (out.ok) await loadTokenHomes(ctx.pool);
+  return out;
 }
 
 async function refuseWhileMoving(conn: PoolConnection, userId: string): Promise<void> {

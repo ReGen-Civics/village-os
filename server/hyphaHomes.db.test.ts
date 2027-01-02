@@ -21,13 +21,13 @@ import { HYPHA_BRIDGE_ACCOUNT, unitsToWei } from "../shared/hyphaBridge";
 import { MODULES_BY_ID } from "../shared/modules";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "./db/testDb";
 import { chargeForPlace } from "./lib/eventSeats";
-import { allowMoves, cancelMove, forgetHyphaBridgeFor, linkToken, linkWallet, makeList, planOnHypha, type BridgeCtx } from "./lib/hypha/bridge";
+import { allowMoves, cancelMove, forgetHyphaBridgeFor, linkToken, linkWallet, makeList, planOnHypha, requestMove, type BridgeCtx } from "./lib/hypha/bridge";
 import type { BridgeChain, ChainTransfer, ProposalFacts } from "./lib/hypha/bridgePort";
-import { unlinkMine } from "./lib/hypha/people";
+import { sayMine, unlinkMine } from "./lib/hypha/people";
 import { assignUnclaimed, releaseToken, verifyToken } from "./lib/hypha/bridgeVerify";
 import { adminBridge, exportHyphaBridge, myBridge } from "./lib/hypha/bridgeViews";
 import { homeTeller, homesView, previewHome, sendOn, sendOnWhatLivesThere, setHome, tellHolders, type TellingCtx } from "./lib/hypha/homeMoves";
-import { hyphaServesMembersWhen, livesOnlyOnHypha, loadTokenHomes } from "./lib/hypha/homes";
+import { goesFrom, hyphaServesMembersWhen, livesOnlyOnHypha, loadTokenHomes } from "./lib/hypha/homes";
 import type { SpaceFacts, SpaceSubscription } from "./lib/hypha/spaceChain";
 import { acceptWhatWasSeen, fresh, lookAtHypha, spaceFindings, tokenFindings, type WatchCtx } from "./lib/hypha/watch";
 import type { TokenWatchFacts, WatchChain } from "./lib/hypha/watchChain";
@@ -63,6 +63,7 @@ class FakeChain implements BridgeChain {
   }
   async chainId() { return this.say(CHAIN); }
   async finalizedBlock() { return this.say(this.head); }
+  async latestBlock() { return this.say(this.head); }
   async tokenFacts() {
     return this.say({ name: "T", symbol: "T", decimals: 18, totalSupply: -this.heldAt(ZERO, this.head), transferable: true, autoMinting: false, regular: true, credit: false, selling: false, executor: this.treasury, spaceId: SPACE });
   }
@@ -83,7 +84,7 @@ class FakeChain implements BridgeChain {
 
 const TREASURY_ADDRESS = hex(0xfeed);
 const facts = (over: Partial<TokenWatchFacts> = {}): TokenWatchFacts => ({
-  regular: true, credit: false, selling: false, transferable: true, sendList: false, archived: false, autoMinting: false, executor: TREASURY_ADDRESS, owner: hex(0x99), code: hex(0xc0de), minters: [], announced: [], toBlock: 5, ...over,
+  regular: true, credit: false, selling: false, transferable: true, sendList: false, archived: false, autoMinting: false, executor: TREASURY_ADDRESS, owner: hex(0x99), code: hex(0xc0de), helper: hex(0x4e1), minters: [], announced: [], toBlock: 5, ...over,
 });
 const space = (over: Partial<SpaceFacts> = {}): SpaceFacts => ({
   members: [hex(1), hex(2), hex(3)], quorum: 51, unity: 51, votingPowerSource: 2, joinMethod: 2, executor: TREASURY_ADDRESS, creator: hex(1), ...over,
@@ -97,12 +98,13 @@ describe("what the daily look finds", () => {
   it("finds nothing on a token that is as it was linked", () => {
     expect(codes({})).toEqual([]);
     expect(codes({}, null), "a first look has nothing to compare the code with").toEqual([]);
+    expect(codes({}, facts({ helper: undefined })), "nor the helper with a look taken before it was read").toEqual([]);
   });
 
   it.each([
     [{ transferable: false }, "not-sendable"], [{ sendList: true }, "send-list"], [{ archived: true }, "archived"],
     [{ autoMinting: true }, "mints-alone"], [{ executor: hex(5) }, "other-owner"], [{ code: hex(6) }, "new-code"], [{ code: "" }, "new-code"],
-    [{ minters: [hex(7)] }, "new-minter"],
+    [{ minters: [hex(7)] }, "new-minter"], [{ helper: hex(9) }, "new-helper"], [{ helper: "" }, "new-helper"],
     [{ regular: false }, "other-kind"], [{ credit: true }, "credit-on"], [{ selling: true }, "for-sale"],
   ] as Array<[Partial<TokenWatchFacts>, string]>)("names %o", (f, code) => {
     expect(codes(f)).toEqual([code]);
@@ -160,6 +162,12 @@ describe.skipIf(!configured)("where a token lives", () => {
     return rows as Array<{ title: string; body: string; link: string }>;
   };
 
+  /** A steward links it, and the member says it is theirs. */
+  async function wallet(ctx: BridgeCtx, userId: string, address: string) {
+    expect(await linkWallet(ctx, { userId, address, confirmAddress: address, by: "s" })).toMatchObject({ ok: true });
+    expect(await sayMine(ctx, { userId, address })).toMatchObject({ ok: true });
+  }
+
   async function world(people: string[], opts: { link?: boolean; wallets?: string[] } = {}) {
     const k = ++n;
     const slug = `hh-${k}`;
@@ -182,7 +190,7 @@ describe.skipIf(!configured)("where a token lives", () => {
     for (const p of people) await give(p, 10_000);
     const link = async () => expect(await linkToken(ctx, { slug, contract: chain.contract, spaceId: SPACE, by: "s" })).toMatchObject({ ok: true });
     if (opts.link !== false) await link();
-    for (const p of opts.wallets ?? people) expect(await linkWallet(ctx, { userId: ids[p], address: at[p], confirmAddress: at[p], by: "s" })).toMatchObject({ ok: true });
+    for (const p of opts.wallets ?? people) await wallet(ctx, ids[p], at[p]);
     const w = {
       slug, name, chain, ctx, ids, at, give, link,
       here: (p: string) => balanceOf(pool, memberAccount(ids[p]), slug),
@@ -216,7 +224,7 @@ describe.skipIf(!configured)("where a token lives", () => {
   });
 
   // Every case but the ones about the notice starts a token on the day it is chosen.
-  beforeAll(async () => { await setVariable(pool, "hypha.bridge_mode", "live"); await setVariable(pool, "hypha.home_notice_days", "0"); });
+  beforeAll(async () => { await setVariable(pool, "hypha.space_id", SPACE); await setVariable(pool, "hypha.bridge_mode", "live"); await setVariable(pool, "hypha.home_notice_days", "0"); });
   afterEach(async () => {
     served = true;
     hyphaServesMembersWhen(() => served);
@@ -304,7 +312,7 @@ describe.skipIf(!configured)("where a token lives", () => {
   };
   /** As if every wallet had been linked that long ago. */
   const linkedDaysAgo = async (days: number) => {
-    await pool.query("UPDATE hypha_wallets SET added_at = DATE_SUB(NOW(), INTERVAL ? MINUTE)", [days * 1_440 + 1]); // module-review-ok: fixture SQL against the S5 scratch schema
+    await pool.query("UPDATE hypha_wallets SET goes_from = DATE_SUB(goes_from, INTERVAL ? MINUTE), added_at = DATE_SUB(added_at, INTERVAL ? MINUTE)", [days * 1_440 + 1, days * 1_440 + 1]); // module-review-ok: fixture SQL against the S5 scratch schema
     await loadTokenHomes(pool);
   };
 
@@ -425,7 +433,7 @@ describe.skipIf(!configured)("where a token lives", () => {
     expect((await myBridge(w.ctx, w.ids.ben)).tokens.find((t) => t.slug === w.slug)).toMatchObject({ onlyThere: true, worksHere: true, goesFrom: null });
     expect((await myBridge(w.ctx, w.ids.ana)).tokens.find((t) => t.slug === w.slug)).toMatchObject({ onlyThere: true, worksHere: false });
     // Once he links one, and no notice is asked for, it is there for him as well.
-    expect(await linkWallet(w.ctx, { userId: w.ids.ben, address: w.at.ben, confirmAddress: w.at.ben, by: "s" })).toMatchObject({ ok: true });
+    await wallet(w.ctx, w.ids.ben, w.at.ben);
     expect(sendRefusal(w.slug, w.ids.ben)).not.toBeNull();
     await unlinkMine(w.ctx, w.ids.ben);
     expect(sendRefusal(w.slug, w.ids.ben)).toBeNull();
@@ -436,7 +444,7 @@ describe.skipIf(!configured)("where a token lives", () => {
     const w = await world(["ana"], { wallets: [] });
     await w.start();
     await dayComes(w.slug);
-    expect(await linkWallet(w.ctx, { userId: w.ids.ana, address: w.at.ana, confirmAddress: w.at.ana, by: "s" })).toMatchObject({ ok: true });
+    await wallet(w.ctx, w.ids.ana, w.at.ana);
     expect(await w.job()).toBe(0);
     expect([await w.here("ana"), sendRefusal(w.slug, w.ids.ana)]).toEqual([10_000, null]);
     const view = (await myBridge(w.ctx, w.ids.ana)).tokens.find((t) => t.slug === w.slug)!;
@@ -453,6 +461,40 @@ describe.skipIf(!configured)("where a token lives", () => {
     expect((await w.moves("ana"))[0]).toMatchObject({ address: w.at.ana, units: 10_000 });
   });
 
+  it("goes by the days fixed when a wallet was linked, and a setting changed afterwards hurries nothing", async () => {
+    await setVariable(pool, "hypha.home_notice_days", "3");
+    const w = await world(["ana"]);
+    await w.start();
+    await pool.query("UPDATE hypha_links SET home_starts_at = DATE_SUB(NOW(), INTERVAL 1 MINUTE) WHERE token_slug = ?", [w.slug]); // module-review-ok: fixture SQL against the S5 scratch schema
+    await setVariable(pool, "hypha.home_notice_days", "0");
+    expect([await w.job(), await w.here("ana"), sendRefusal(w.slug, w.ids.ana)]).toEqual([0, 10_000, null]);
+    expect(Math.round((goesFrom(w.ids.ana)!.getTime() - Date.now()) / 3_600_000)).toBe(72);
+    await linkedDaysAgo(3);
+    await setVariable(pool, "hypha.home_notice_days", "9");
+    expect(await w.job(), "a longer one counts").toBe(0);
+    await setVariable(pool, "hypha.home_notice_days", "0");
+    expect(await w.job()).toBe(1);
+  });
+
+  it("sends nothing by itself to a wallet only a steward has named, until its member says it is theirs or moves some there", async () => {
+    const w = await world(["ana", "ben"], { wallets: [] });
+    for (const p of ["ana", "ben"]) expect(await linkWallet(w.ctx, { userId: w.ids[p], address: w.at[p], confirmAddress: w.at[p], by: "s" })).toMatchObject({ ok: true });
+    await w.start();
+    expect([await w.job(), sendRefusal(w.slug, w.ids.ana), goesFrom(w.ids.ana)]).toEqual([0, null, null]);
+    expect(await previewHome(w.ctx, w.slug, "hypha")).toMatchObject({ preview: { goes: { people: 0 }, waits: { people: 2 } } });
+    await sayMine(w.ctx, { userId: w.ids.ana, address: w.at.ana });
+    expect(await requestMove(w.ctx, { userId: w.ids.ben, slug: w.slug, units: 100, nonce: "ben-presses-1" })).toMatchObject({ ok: true });
+    expect(await w.job()).toBe(1);
+    expect([await w.here("ana"), await w.here("ben")]).toEqual([0, 9_900]);
+    await w.arrive("ben");
+    expect(await w.job()).toBe(1);
+    // A steward who links it once more starts from nothing said.
+    await cancelMove(w.ctx, { userId: w.ids.ben, id: (await w.moves("ben"))[0].id });
+    await unlinkMine(w.ctx, w.ids.ben);
+    await linkWallet(w.ctx, { userId: w.ids.ben, address: w.at.ben, confirmAddress: w.at.ben, by: "s" });
+    expect((await repo.activeWallet(pool, w.ids.ben))!.spoken).toBe(false);
+  });
+
   // ── Sending on ─────────────────────────────────────────────────────────────
 
   it("sends on the whole free balance, once, for whoever has a wallet", async () => {
@@ -467,7 +509,7 @@ describe.skipIf(!configured)("where a token lives", () => {
 
     await w.give("ana", 300);
     expect(await w.job(), "one at a time").toBe(0);
-    expect(await linkWallet(w.ctx, { userId: w.ids.ben, address: w.at.ben, confirmAddress: w.at.ben, by: "s" })).toMatchObject({ ok: true });
+    await wallet(w.ctx, w.ids.ben, w.at.ben);
     expect(await w.job(), "the one who was waiting for a wallet").toBe(1);
   });
 
@@ -644,6 +686,13 @@ describe.skipIf(!configured)("where a token lives", () => {
     expect((await look()).spaces).toEqual([]);
     at.paid = { active: false, paidUntil: null, trialLeft: false };
     expect((await look()).spaces, "an unanswered day is not a change and back").toEqual([]);
+    await setVariable(pool, "hypha.space_id", "8");
+    try {
+      expect((await look()).spaces[0].found, "a token linked to a space that is not the village's own").toEqual([{ code: "other-space", detail: SPACE }]);
+      expect((await look()).spaces).toEqual([]);
+    } finally {
+      await setVariable(pool, "hypha.space_id", SPACE);
+    }
     expect((await repo.linkRow(pool, w.slug))!.state).toBe("linked");
   });
 
@@ -685,7 +734,13 @@ describe.skipIf(!configured)("where a token lives", () => {
       await w.job();
       await cancelMove(w.ctx, { userId: w.ids.ana, id: (await w.moves("ana"))[0].id });
       expect((await call("POST", `/api/hypha/bridge/tokens/${w.slug}/send-on`, "", {})).status).toBe(401);
-      expect((await call("POST", `/api/admin/hypha/homes/${w.slug}/send-on`, w.ids.stew, { userId: "nobody" })).status).toBe(409);
+      expect((await call("POST", `/api/admin/hypha/homes/${w.slug}/send-on`, w.ids.stew, { userId: "nobody" })).status).toBe(404);
+      // However it was typed, it is her own id that the row is found by and the line is written about.
+      expect((await call("POST", `/api/admin/hypha/homes/${w.slug}/send-on`, w.ids.stew, { userId: w.ids.ana.toUpperCase() })).status).toBe(200);
+      const [about] = await pool.query<any[]>("SELECT entity_ref FROM health_events WHERE text = ?", [`hypha-bridge:sent-on:${w.slug}`]); // module-review-ok: fixture SQL against the S5 scratch schema
+      expect(about.map((r) => r.entity_ref)).toEqual([w.ids.ana]);
+      await homesRepo.keepHere(pool as any, w.ids.ana, w.slug, "cancelled");
+      for (const m of await w.moves("ana")) if (m.state === "held") await cancelMove(w.ctx, { userId: w.ids.ana, id: m.id });
       expect((await call("POST", `/api/hypha/bridge/tokens/${w.slug}/send-on`, w.ids.ana, {})).status).toBe(200);
       expect((await w.moves("ana"))[0].state).toBe("held");
       expect((await call("POST", `/api/admin/hypha/homes/${w.slug}`, w.ids.stew, { home: "village" })).status).toBe(200);

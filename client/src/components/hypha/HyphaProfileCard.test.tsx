@@ -81,7 +81,7 @@ describe("HyphaProfileCard", () => {
   });
 
   it("unlinks on a second press, with linking closed, and not while a move is on its way", async () => {
-    const linked = { address: A, profileSlug: "ana", proof: "hypha-signin" as const };
+    const linked = { address: A, profileSlug: "ana", proof: "hypha-signin" as const, spoken: true };
     serve(mine({ open: false, linked }));
     const { unmount } = render(<HyphaProfileCard />);
     await title();
@@ -96,6 +96,21 @@ describe("HyphaProfileCard", () => {
     render(<HyphaProfileCard />);
     await title();
     expect(screen.queryAllByRole("button")).toEqual([]);
+  });
+
+  it("asks about a wallet a steward linked, and sends back the address they looked at", async () => {
+    const linked = { address: A, profileSlug: null, proof: "steward-checked" as const, spoken: false };
+    serve(mine({ open: false, linked }));
+    render(<HyphaProfileCard />);
+    await title();
+    expect(screen.getByText(/Until you say so, nothing goes to it by itself/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Yes, this wallet is mine" }));
+    expect(posts).toEqual([{ path: "mine", body: { address: A } }]);
+    cleanup();
+    serve(mine({ linked: { ...linked, spoken: true } }));
+    render(<HyphaProfileCard />);
+    await title();
+    expect(screen.queryByRole("button", { name: "Yes, this wallet is mine" })).toBeNull();
   });
 
   it("says how a sign-in ended, takes the word out of the address, and believes no other word", async () => {

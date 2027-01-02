@@ -5,7 +5,7 @@
 import { encodeFunctionData, erc20Abi, parseAbi, toFunctionSelector } from "viem";
 import { describe, expect, it } from "vitest";
 import { MINT_SELECTOR, TRANSFER_SELECTOR } from "./abi";
-import { decodeMint, proposalDifferences as differences, touchesToken } from "./proposalMatch";
+import { couldReach, decodeMint, proposalDifferences as differences, touchesToken } from "./proposalMatch";
 
 const CONTRACT = "0x00000000000000000000000000000000000000aa";
 const ANA = "0x00000000000000000000000000000000000000a1";
@@ -116,5 +116,17 @@ describe("touchesToken", () => {
     const elsewhere = { target: BO, value: BigInt(0), data: "0x12345678" };
     expect(touchesToken([elsewhere, good[0]], CONTRACT.toUpperCase().replace("0X", "0x"))).toBe(true);
     expect(touchesToken([elsewhere], CONTRACT)).toBe(false);
+  });
+});
+
+describe("couldReach", () => {
+  it("finds the token and the wallet wherever they stand, and the amount beside the wallet", () => {
+    const other = "0x00000000000000000000000000000000000000f1";
+    const wrapped = { target: other, value: BigInt(0), data: `0x12345678${"0".repeat(24)}${CONTRACT.slice(2)}${"0".repeat(24)}${ANA.slice(2).toUpperCase()}${wei(5).toString(16).padStart(64, "0")}` };
+    expect(couldReach(good, CONTRACT, ANA)).toBe(true);
+    expect(couldReach([wrapped], CONTRACT, ANA, wei(5))).toBe(true);
+    expect(couldReach([wrapped], CONTRACT, ANA, wei(6))).toBe(false);
+    expect(couldReach([wrapped], CONTRACT, other.replace("f1", "f2"))).toBe(false);
+    expect(couldReach([{ ...wrapped, data: wrapped.data.replace(CONTRACT.slice(2), other.slice(2)) }], CONTRACT, ANA)).toBe(false);
   });
 });

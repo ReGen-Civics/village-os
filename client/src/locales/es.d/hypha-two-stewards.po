@@ -1,0 +1,86 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: an arrival takes two stewards, and giving back waits for a whole reading, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A second steward has to agree whose {name} came home from Hypha"
+msgstr "Un segundo steward tiene que confirmar de quién es lo que volvió de Hypha en {name}"
+
+# needs-native-review: an arrival takes two stewards, and giving back waits for a whole reading, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{name} from an unknown wallet on Hypha was given to {person}"
+msgstr "Lo que llegó en {name} de una billetera desconocida en Hypha se entregó a {person}"
+
+# needs-native-review: an arrival takes two stewards, and giving back waits for a whole reading, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{name} came home from Hypha and could not be put in its member's balance. A steward has to give it to them"
+msgstr "Volvió {name} de Hypha y no se pudo poner en el saldo de su miembro. Un steward tiene que entregárselo"
+
+# needs-native-review: an arrival takes two stewards, and giving back waits for a whole reading, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "The village could not finish reading {name} from Hypha, so nothing of it crosses. Someone needs to look"
+msgstr "La aldea no pudo terminar de leer {name} en Hypha, así que nada de ese token cruza. Alguien tiene que revisarlo"
+
+# needs-native-review: an arrival takes two stewards, and giving back waits for a whole reading, 2 Jan 2027
+#: client/src/lib/noticeAreas/wallet.ts
+msgctxt "notice wallet, title"
+msgid "{name} that came home from Hypha is in your balance now"
+msgstr "Lo que volvió de Hypha en {name} ya está en su saldo"
+
+# needs-native-review: an arrival takes two stewards, and giving back waits for a whole reading, 2 Jan 2027
+#: client/src/lib/noticeAreas/wallet.ts
+msgctxt "notice wallet, body"
+msgid "A steward said it is yours. If it is not, tell them today"
+msgstr "Un steward dijo que es suyo. Si no lo es, avise hoy mismo"
+
+# needs-native-review: an arrival takes two stewards, and giving back waits for a whole reading, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "The village has not read all of Hypha yet, so it cannot say whether these tokens were made there. Nothing is lost. Try again in a few minutes"
+msgstr "La aldea todavía no ha leído todo Hypha, así que no puede decir si estos tokens se crearon allí. No se pierde nada. Inténtelo de nuevo en unos minutos"
+
+# needs-native-review: an arrival takes two stewards, and giving back waits for a whole reading, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "From a member's wallet, and the village could not put it in their balance, so a steward gives it to them"
+msgstr "De la billetera de un miembro, y la aldea no pudo ponerlo en su saldo, así que un steward se lo entrega"
+
+# needs-native-review: an arrival takes two stewards, and giving back waits for a whole reading, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, an arrival too large for one steward"
+msgid "This is more than one steward may give alone, so a second one has to agree."
+msgstr "Esto es más de lo que un steward puede entregar por su cuenta, así que un segundo tiene que estar de acuerdo."
+
+# needs-native-review: an arrival takes two stewards, and giving back waits for a whole reading, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, what this steward already said about an arrival"
+msgid "You said these belong to {owner}. Another steward has to agree."
+msgstr "Usted dijo que son de {owner}. Otro steward tiene que estar de acuerdo."
+
+# needs-native-review: an arrival takes two stewards, and giving back waits for a whole reading, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, what another steward said about an arrival, and why"
+msgid "{steward} says these belong to {owner}: {because}"
+msgstr "{steward} dice que son de {owner}: {because}"
+
+# needs-native-review: an arrival takes two stewards, and giving back waits for a whole reading, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, toast after the first of two stewards said whose tokens they are"
+msgid "Written down. Another steward has to agree"
+msgstr "Quedó anotado. Otro steward tiene que estar de acuerdo"
+
+# needs-native-review: an arrival takes two stewards, and giving back waits for a whole reading, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, button of the second steward who agrees whose tokens they are"
+msgid "Agree, and put them in their balance"
+msgstr "Estar de acuerdo y ponerlos en su saldo"
+
+# needs-native-review: an arrival takes two stewards, and giving back waits for a whole reading, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable ledger.admin_mint_cosign_over, description"
+msgid "A hand-mint larger than this waits for a SECOND steward to agree before any tokens move. COUNTED IN WHOLE TOKENS, so 100 means a hundred of the token. Set it against what a large grant looks like in your village. Tokens that came home from Hypha with no known owner are held to the same line, when a steward says whose they are. The record keeps who asked, who agreed, when, and the exact amount and token, so nobody can change what was signed for afterwards. 0 turns the second signature off. Minting to your own account is refused at any amount and this dial does not reach that rule."
+msgstr "Una acuñación manual mayor que esto espera a que una SEGUNDA persona custodia esté de acuerdo antes de que se mueva cualquier ficha. SE CUENTA EN FICHAS ENTERAS, así que 100 significa cien de la ficha. Configúrelo según cómo se ve una concesión grande en su aldea. Las fichas que volvieron de Hypha sin dueño conocido se rigen por el mismo límite, cuando una persona custodia dice de quién son. El registro guarda quién pidió, quién estuvo de acuerdo, cuándo, y la cantidad y la ficha exactas, así que nadie puede cambiar después lo que se firmó. 0 apaga la segunda firma. Acuñar a su propia cuenta se rechaza a cualquier cantidad y este dial no alcanza esa regla."

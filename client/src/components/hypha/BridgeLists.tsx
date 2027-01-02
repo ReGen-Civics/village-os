@@ -122,9 +122,11 @@ function OpenList({ batch, name, contract, password, press, busy }: Shared & { b
   const [typed, setTyped] = useState("");
   const check = fresh ?? batch.check;
   const word = t({ message: "close", context: "Hypha bridge, the word a steward types to close a list" });
-  const count = batch.lines.length;
+  const still = batch.lines.filter((l) => !l.arrived);
+  const count = still.length;
+  const arrived = batch.lines.length - count;
   const checking = busy === `check:${batch.id}`;
-  const numbers = batch.lines.map((l) => l.moveNo);
+  const numbers = still.map((l) => l.moveNo);
   const [first, last] = [Math.min(...numbers), Math.max(...numbers)];
   const short = name.slice(0, 18).trim(); // Hypha takes 50 letters in a title
 
@@ -147,7 +149,7 @@ function OpenList({ batch, name, contract, password, press, busy }: Shared & { b
             {batch.lines.map((l) => (
               <tr key={l.moveNo} className="border-t border-border text-foreground">
                 <td className="py-1.5 pr-3 tabular-nums">{l.moveNo}</td>
-                <td className="py-1.5 pr-3">{l.name}</td>
+                <td className="py-1.5 pr-3">{l.name}{l.arrived && <> <span className={CHIP_SOFT}><Trans context="Hypha bridge, a line of a list whose tokens have arrived">Arrived</Trans></span></>}</td>
                 <td className="py-1.5 pr-3 font-mono text-xs">{l.address}</td>
                 <td className="py-1.5 text-right tabular-nums">{l.amount}</td>
               </tr>
@@ -155,6 +157,12 @@ function OpenList({ batch, name, contract, password, press, busy }: Shared & { b
           </tbody>
         </table>
       </div>
+
+      {arrived > 0 && (
+        <p role="note" className="rounded-lg border border-notice/60 px-4 py-3 text-sm text-foreground">
+          <Trans context="Hypha bridge, a list some of whose lines have arrived">Part of this list has arrived. The file holds only the lines that still wait, so make any new proposal from it and not from an older file.</Trans>
+        </p>
+      )}
 
       <div className="space-y-2">
         <p className={LABEL}><Trans context="Hypha bridge, heading over how to publish a list">Publish it on Hypha</Trans></p>
@@ -185,7 +193,7 @@ function OpenList({ batch, name, contract, password, press, busy }: Shared & { b
           </button>
         </div>
         {batch.state === "listed" && (
-          <HandToClaude kind="airdrop" token={contract} lines={batch.lines}
+          <HandToClaude kind="airdrop" token={contract} lines={still}
             title={t({ message: `${short}, moves ${first} to ${last}`, context: "Hypha bridge, title of a proposal on Hypha, 50 letters at most" })}
             text={t({ message: `Moves ${first} to ${last} on our village's list: ${count} people take ${name} to their own wallets on Hypha. These amounts have already left their balances in the village. Vote once the village says this proposal matches its list.`, context: "Hypha bridge, text of a proposal on Hypha that sends a list" })} />
         )}

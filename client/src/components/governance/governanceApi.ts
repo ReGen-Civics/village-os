@@ -466,6 +466,8 @@ export interface Landing {
    * sentence saying it has not taken effect yet and what happens next.
    */
   notYetInEffect?: string | null;
+  /** This reader holds a steward's seat, and a veto of theirs would reach this decision now. */
+  mayStop?: boolean;
 }
 
 export const fetchLanding = (id: string) => call<Landing>(`/api/governance/ballots/${encodeURIComponent(id)}/landing`);
@@ -581,6 +583,16 @@ export interface CloseResult {
 export const withdrawBallot = (id: string, reason: string) =>
   call<{ success: true; votesDiscarded: number; ballot: Ballot }>(
     `/api/governance/ballots/${encodeURIComponent(id)}/withdraw`,
+    { method: "POST", body: JSON.stringify({ reason }) },
+  );
+
+/**
+ * A steward stops a decision that carried and has not taken effect. `stopped` is false where the stewards act as a
+ * council and more of them have to say it too, or where the village had already overruled one veto.
+ */
+export const stopDecision = (id: string, reason: string) =>
+  call<{ success: true; stopped: boolean; unstoppable: string | null; standing: { sentence: string } }>(
+    `/api/governance/ballots/${encodeURIComponent(id)}/veto`,
     { method: "POST", body: JSON.stringify({ reason }) },
   );
 

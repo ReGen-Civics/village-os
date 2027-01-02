@@ -30,21 +30,23 @@
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { numberVar, boolVar } from "../lib/variables";
-import { landingRow } from "../lib/applyDue";
+import { changeSetOf, isOverride, landingRow, vetoWindowOn, type LandingRow } from "../lib/applyDue";
+import { ballotById } from "../lib/ballots";
 import { notYetInEffectFor } from "../lib/atCloseLanding";
 import { activeClock } from "../lib/gratitude-cycles";
 import { dryRunProposal } from "../lib/proposalDryRun";
 import { changeSetSnapsToBoundary, elementsFor, type ChangesetDeps } from "../lib/changeset";
 import { CHANGE_SET_CAP_KEY, changeSetCapFrom } from "../lib/mechanics";
 import { pricePreview } from "../lib/changeSetPriceNow";
-import { stewardsSeated } from "../lib/stewardship";
+import { stewardsSeated, subjectIsVetoable } from "../lib/stewardship";
+import { hasCapability } from "../../shared/capabilities";
 import { countdownSentence, vetoHoursFrom } from "../../shared/governanceKinds";
 import { refuse } from "../lib/refuse";
 
-type Deps = Pick<AppDeps, "authedUser" | "mayAct" | "getPool" | "members" | "firstName" | "notify">;
+type Deps = Pick<AppDeps, "authedUser" | "capabilityCtx" | "mayAct" | "getPool" | "members" | "firstName" | "notify">;
 
 export function register(app: Express, deps: Deps): void {
-  const { authedUser, getPool } = deps;
+  const { authedUser, capabilityCtx, getPool } = deps;
 
   /** Phase 1 needs a pool and nothing else. The rest are honestly inert here. */
   const previewDeps = (): ChangesetDeps => ({
@@ -53,6 +55,15 @@ export function register(app: Express, deps: Deps): void {
     reloadCaches: async () => {},
     sharedPasswordPosture: () => false,
   });
+
+  /** Would this reader's veto stop this decision now? The veto route's own limits, asked before anybody is offered the button. */
+  async function mayStop(user: { id: string } | null, seated: ReadonlyArray<{ userId: string }>, row: LandingRow): Promise<boolean> {
+    if (!user || row.vetoedAt || row.vetoLocked || !seated.some((h) => h.userId === user.id)) return false;
+    const b = await ballotById(getPool(), row.ballotId);
+    if (!b || b.status !== "passed" || !hasCapability("steward.veto", await capabilityCtx(user))) return false;
+    if (!(await vetoWindowOn(getPool(), b.id)).open || (await isOverride(getPool(), b.subjectType, b.subjectRef))) return false;
+    return (await subjectIsVetoable(getPool(), b, (await changeSetOf(getPool(), b)) as Array<{ key?: unknown }>)).vetoable;
+  }
 
   /**
    * The countdown, and the trail. One read, so a page never has to ask four
@@ -78,6 +89,7 @@ export function register(app: Express, deps: Deps): void {
       vetoLocked: row.vetoLocked,
       lockedByConsent: row.lockedByConsent,
       countdownSentence: countdownSentence(row.lockedByConsent ? 2 : row.vetoLocked ? 1 : 0),
+      mayStop: await mayStop((await authedUser(req)) ?? null, seated, row),
       // A carried decision whose landing failed, in plain words, or null.
       notYetInEffect: await notYetInEffectFor(getPool(), row),
       elements: await elementsFor(getPool(), req.params.id),

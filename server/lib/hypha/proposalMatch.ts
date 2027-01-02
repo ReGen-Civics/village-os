@@ -41,6 +41,18 @@ export function touchesToken(calls: readonly Call[], token: string): boolean {
   return calls.some((c) => c.target.toLowerCase() === token.toLowerCase());
 }
 
+/**
+ * Could this proposal put any of the token into this wallet? Read as widely as
+ * the bytes allow: anything in it touches the token, and anything in it names
+ * the wallet, whatever the call is and however deep inside another one. With
+ * `wei`, the same call has to hold that amount as well.
+ */
+export function couldReach(calls: readonly Call[], token: string, wallet: string, wei?: bigint): boolean {
+  const holds = (c: Call, address: string) => c.target.toLowerCase() === address.toLowerCase() || c.data.toLowerCase().includes(address.slice(2).toLowerCase());
+  const much = wei?.toString(16).padStart(64, "0") ?? "";
+  return calls.some((c) => holds(c, token)) && calls.some((c) => holds(c, wallet) && c.data.toLowerCase().includes(much));
+}
+
 const amount = (wei: bigint): string => formatUnits(wei.toString(), HYPHA_DECIMALS);
 
 /** What action `n` is, when it is not a plain mint of this token. Null when it is one. */
@@ -59,8 +71,10 @@ function notAMint(call: Call, token: string, n: number): RefusalWords | null {
 /**
  * Every way the proposal differs from the list. An empty answer means it
  * matches. An empty list matches nothing: there is nothing to vote for.
+ * `arrived` are lines of it that were made already, so making one again is named
+ * for what it is.
  */
-export function proposalDifferences(calls: readonly Call[], token: string, expected: readonly ExpectedMint[]): RefusalWords[] {
+export function proposalDifferences(calls: readonly Call[], token: string, expected: readonly ExpectedMint[], arrived: readonly ExpectedMint[] = []): RefusalWords[] {
   const problems: RefusalWords[] = [];
   if (expected.length === 0) problems.push(refusalWords("hypha.listEmpty", "The village's list has no lines."));
   if (calls.length !== expected.length) {
@@ -84,6 +98,10 @@ export function proposalDifferences(calls: readonly Call[], token: string, expec
 
   // An action and a line for the same address are one mistake, so say it once.
   for (const mint of extra) {
+    if (arrived.some((a) => a.address.toLowerCase() === mint.address && a.wei === mint.wei)) {
+      problems.push(refusalWords("hypha.actionArrived", "Action {n} makes {amount} for {address} a second time. That line of the list has arrived already.", { n: mint.n, amount: amount(mint.wei), address: mint.address }));
+      continue;
+    }
     const at = left.findIndex((l) => l.address === mint.address);
     const { n, address } = mint;
     if (at >= 0) {

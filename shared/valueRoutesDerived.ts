@@ -20,6 +20,7 @@ export const VALUE_ROUTES_DERIVED: Readonly<Record<string, string>> = {
   "POST /api/admin/hypha/bridge/links/:slug/release": "releaseToken > applySpan > giveBack > postTransferOn",
   "POST /api/admin/hypha/bridge/run": "sendOnWhatLivesThere > sendOnFor > takeOut > postTransferOn",
   "POST /api/admin/hypha/bridge/unclaimed/:id/assign": "assignUnclaimed > giveBack > postTransferOn",
+  "POST /api/admin/hypha/bridge/unclaimed/:id/close": "closeArrival > withArrival > verifyToken > applySpan > giveBack > postTransferOn",
   "POST /api/admin/hypha/homes/:slug/send-on": "sendOn > sendOnFor > takeOut > postTransferOn",
   "POST /api/admin/library/adjust": "postTransfer",
   "POST /api/admin/library/intake": "recordIntake > postTransfer",

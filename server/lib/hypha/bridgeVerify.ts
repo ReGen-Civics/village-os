@@ -9,12 +9,19 @@
  *   made there, and on a list     the line has arrived
  *   made by the village's own contract, which names the move: that move has arrived, and no other
  *   made there, and on no list    the token stops, both ways, and a person looks
- *   sent home from a known wallet given back to that member here
+ *   sent home from a known wallet given back to that member here, once they said the wallet is theirs
  *   sent home from anywhere else  kept aside for a steward to assign
  *
  * THE SUM THAT MUST HOLD, in the chain's own count: what people hold on Hypha is
  * never more than what left the village and arrived. If it is, the token stops.
  * Less is fine: somebody destroyed theirs, or it is at the treasury.
+ *
+ * WHAT IS KEPT ASIDE IS ALWAYS FINISHED. Tokens made by mistake come back to the
+ * treasury, and some are sent back to whoever they came from. What waits then adds
+ * up to more than the treasury stands behind, and while it does, nobody's tokens
+ * come home by themselves. So a payment back settles as much of what waits as it
+ * paid, the extra of a stopped token is settled as it starts again, and a steward
+ * closes any other (`closeArrival`): never more than the sum is short by.
  *
  * NOTHING GOES HOME ON A HALF-READ PAGE. The whole stretch is read first. One
  * transaction then writes everything found in it and moves `scan_block` on, or
@@ -27,15 +34,16 @@
  * the last block has to be among them. When it is not, the answer is no answer.
  */
 import { randomUUID } from "crypto";
-import type { PoolConnection } from "mysql2/promise";
+import type { Pool, PoolConnection } from "mysql2/promise";
 import { HYPHA_BRIDGE_ACCOUNT, HYPHA_DECIMALS, unitsToWei, weiToUnits } from "../../../shared/hyphaBridge";
 import * as repo from "../../repos/hyphaBridge";
 import { homeRow, keepHere } from "../../repos/hyphaHomes";
-import { lockUserRowForUpdate } from "../../repos/users";
+import { toLedgerUnits } from "../economy";
+import { cosignOver } from "../handMint";
 import { balanceOf, memberAccount, postTransferOn, tokenDef } from "../ledger";
 import { refusalWords, sentences, type RefusalWords } from "../refuse";
 import { formatUnits } from "../base-reads";
-import { Refused, decide, inTransaction, isDead, otherChain, publish, readProposals, stillOpenFor, alone, type BridgeCtx, type Outcome } from "./bridge";
+import { Refused, carrierOf, decide, inTransaction, isDead, lockMember, otherChain, publish, readProposals, stillOpenFor, alone, type BridgeCtx, type Outcome } from "./bridge";
 import type { ChainTransfer } from "./bridgePort";
 import { contractsOf } from "../../repos/hyphaOperator";
 import { isThisMove, numberTheMints } from "./operatorMatch";
@@ -49,7 +57,8 @@ const ZERO = BigInt(0);
 const NOBODY = "0x" + "0".repeat(40);
 
 export type VerifyOutcome =
-  | { result: "read"; toBlock: number; complete: boolean; arrived: number; home: number; unclaimed: number }
+  /** `unpaid`: how many of `unclaimed` are a known member's, and could not be put in their balance. */
+  | { result: "read"; toBlock: number; complete: boolean; arrived: number; home: number; unclaimed: number; unpaid: number }
   | { result: "unknown"; why: string }
   | { result: "stopped"; reason: string }
   | { result: "idle" };
@@ -68,6 +77,8 @@ const ASIDE = {
   tooLarge: refusalWords("hypha.asideTooLarge", "More than this village's ledger can count"),
   fraction: refusalWords("hypha.asideFraction", "Not a whole amount here"),
   unknownWallet: refusalWords("hypha.asideUnknownWallet", "From an address nobody here has linked"),
+  notSpoken: refusalWords("hypha.asideNotSpoken", "From a wallet a steward linked, and its member has not said it is theirs yet"),
+  notPaid: refusalWords("hypha.asideNotPaid", "From a member's wallet, and the village could not put it in their balance, so a steward gives it to them"),
   unsure: refusalWords("hypha.asideUnsure", "More came home than the village could be sure of, so a steward decides"),
 };
 export const asideWords = (note: string | null): RefusalWords | null => Object.values(ASIDE).find((w) => w.error === note) ?? null;
@@ -137,6 +148,11 @@ const waitedTooLong = (link: repo.LinkRow): boolean => {
   return false;
 };
 
+const sum = (list: ReadonlyArray<{ wei: bigint }>): bigint => list.reduce((s, r) => s + r.wei, ZERO);
+/** What settled part of an arrival without paying anybody. */
+const SENT_BACK = "Sent back on Hypha";
+const THE_EXTRA = "Made there by mistake, and sent to the treasury";
+
 /** What has left the village for Hypha and arrived there, in the chain's count. */
 async function owedOnHypha(conn: PoolConnection, slug: string, decimals: number): Promise<bigint> {
   const waiting = [...(await repo.movesLocked(conn, slug, "listed")), ...(await repo.movesLocked(conn, slug, "held"))];
@@ -148,6 +164,7 @@ async function owedOnHypha(conn: PoolConnection, slug: string, decimals: number)
 const exact = (wei: bigint): string => formatUnits(wei.toString(), HYPHA_DECIMALS);
 const overHeld = (held: bigint, owed: bigint) =>
   refusalWords("hypha.stopOverHeld", "{held} is held on Hypha and only {owed} went there from here", { held: exact(held), owed: exact(owed) });
+const SILENT = "Base did not answer";
 const NOT_WHOLE = "what Base answered does not add up, so none of it was counted";
 /** Units of a count that may be far past anything this ledger can hold. */
 function weiOrMany(wei: bigint, decimals: number): { units: number | null; dust: bigint } {
@@ -223,13 +240,7 @@ async function applySpan(conn: PoolConnection, span: Span, accepted: boolean): P
     await repo.claimMove(conn, row.id, row.state, "confirmed", { txHash: mint.txHash, logIndex: mint.logIndex, note });
   }
   await repo.finishBatches(conn, slug);
-
-  // ── Sent back to somebody the village did not know ───────────────────────
-  const unclaimed = await repo.movesLocked(conn, slug, "unclaimed");
-  for (const t of sentOut) {
-    const i = unclaimed.findIndex((r) => r.address === t.to && r.wei === t.wei);
-    if (i >= 0) await repo.claimMove(conn, unclaimed.splice(i, 1)[0].id, "unclaimed", "refunded", { note: "Sent back on Hypha" });
-  }
+  await repo.passSpentNumbers(conn, slug, mints.flatMap((m) => (m.moveNo === undefined ? [] : [m.moveNo])));
 
   // ── The sum ──────────────────────────────────────────────────────────────
   const owed = await owedOnHypha(conn, slug, decimals);
@@ -241,40 +252,124 @@ async function applySpan(conn: PoolConnection, span: Span, accepted: boolean): P
   }
 
   // ── Home ─────────────────────────────────────────────────────────────────
-  const rows: Array<{ t: ChainTransfer; userId: string | null; units: number; note: RefusalWords | null }> = [];
-  for (const t of arrivals) {
-    if (await repo.moveBySourceLocked(conn, homeKey(chainId, t))) continue;
-    const wallet = await repo.walletAt(conn, t.from);
-    const { units, dust } = weiOrMany(t.wei, decimals);
-    const note =
+  const waiting = (await repo.movesLocked(conn, slug, "unclaimed")).map((row) => ({ row, wei: row.wei }));
+  /** `wei` is what is still to be settled of the transfer `t`, and `closed` says what settled the rest. */
+  const rows: Array<{ t: ChainTransfer; wei: bigint; closed: string | null; userId: string | null; units: number; note: RefusalWords | null }> = [];
+  const look = async (r: (typeof rows)[number]): Promise<void> => {
+    const wallet = await repo.walletAt(conn, r.t.from);
+    const { units, dust } = weiOrMany(r.wei, decimals);
+    r.note =
       units === null ? ASIDE.tooLarge
         : dust > ZERO ? ASIDE.fraction
           : !wallet ? ASIDE.unknownWallet
-            : null;
-    rows.push({ t, userId: note ? null : wallet!.userId, units: units ?? 0, note });
+            : !wallet.spoken ? ASIDE.notSpoken
+              : null;
+    r.units = units ?? 0;
+    r.userId = r.note ? null : wallet!.userId;
+  };
+  for (const t of arrivals) {
+    if (await repo.moveBySourceLocked(conn, homeKey(chainId, t))) continue;
+    const r = { t, wei: t.wei, closed: null, userId: null, units: 0, note: null };
+    await look(r);
+    rows.push(r);
   }
-  const sum = (list: Array<{ wei: bigint }>) => list.reduce((s, r) => s + r.wei, ZERO);
-  const aside = sum(unclaimed) + sum(rows.filter((r) => !r.userId).map((r) => r.t));
-  // What may be given back without touching what somebody else still holds there.
-  const room = owed - span.circulating - aside;
-  const fits = sum(rows.filter((r) => r.userId).map((r) => r.t)) <= room;
 
+  // A payment back settles what waits from that address, the one it equals first and then the oldest, in part if that is all it paid.
+  const earlier = (a: ChainTransfer, b: ChainTransfer) => a.block < b.block || (a.block === b.block && a.logIndex < b.logIndex);
+  for (const t of sentOut) {
+    const theirs = [...waiting.filter((w) => w.row.address === t.to), ...rows.filter((r) => !r.userId && r.t.from === t.to && earlier(r.t, t))].filter((w) => w.wei > ZERO);
+    let paid = t.wei;
+    for (const w of [...theirs.filter((x) => x.wei === paid).slice(0, 1), ...theirs]) {
+      const part = w.wei < paid ? w.wei : paid;
+      if (part === ZERO) continue;
+      w.wei -= part;
+      paid -= part;
+      if ("t" in w) w.closed = SENT_BACK;
+    }
+  }
+
+  // What was made by mistake and came back to the treasury is nobody's. It is settled as the token starts again, and never more of it than what waits is short by.
+  const stands = owed - span.circulating;
+  let short = sum(waiting) + sum(rows) - stands;
+  for (const mint of strangers) {
+    let extra = mint.wei;
+    for (const r of rows) {
+      const part = [r.wei, extra, short].reduce((a, b) => (b < a ? b : a));
+      if (r.t.from !== mint.to || !earlier(mint, r.t) || part <= ZERO) continue;
+      r.wei -= part;
+      extra -= part;
+      short -= part;
+      r.closed = THE_EXTRA;
+    }
+  }
+
+  for (const { row, wei } of waiting) if (wei < row.wei) await settlePart(conn, row, row.wei - wei, decimals, SENT_BACK);
+  for (const r of rows) if (r.wei > ZERO && r.wei < r.t.wei) await look(r);
+  const open = rows.filter((r) => r.wei > ZERO);
+  // What may be given back without touching what somebody else still holds there.
+  const room = stands - sum(waiting) - sum(open.filter((r) => !r.userId));
+  const fits = sum(open.filter((r) => r.userId)) <= room;
+
+  // ONE THAT CANNOT BE PAID HOLDS UP NOBODY. Each is paid by itself, and when the ledger will not have it, whatever
+  // the reason, it waits for a steward like any other arrival, and the rest of the stretch goes on.
+  const here = fits ? await membersHere(conn, open.flatMap((r) => r.userId ?? [])) : new Set<string>();
   let home = 0;
+  let unpaid = 0;
   for (const r of rows) {
-    const userId = fits ? r.userId : null;
-    const note = r.note ?? (userId ? null : ASIDE.unsure);
-    const id = `hmv-${randomUUID()}`;
-    await repo.insertMove(conn, {
-      id, direction: "home", slug, userId, address: r.t.from, units: r.units, wei: r.t.wei,
-      state: userId ? "released" : "unclaimed", txHash: r.t.txHash, logIndex: r.t.logIndex, sourceKey: homeKey(chainId, r.t), note: note?.error ?? null,
-    });
-    if (!userId) continue;
-    await giveBack(conn, { slug, userId, units: r.units, moveId: id, key: homeKey(chainId, r.t) });
-    home += 1;
+    if (r.closed) await repo.insertMove(conn, closedPart({ slug, address: r.t.from, wei: r.t.wei - r.wei, txHash: r.t.txHash, logIndex: r.t.logIndex, sourceKey: homeKey(chainId, r.t) + (r.wei > ZERO ? ":settled" : "") }, decimals, r.closed));
+  }
+  for (const r of open) {
+    const settleArrival = async (userId: string | null, note: RefusalWords | null): Promise<true> => {
+      const id = `hmv-${randomUUID()}`;
+      await repo.insertMove(conn, {
+        id, direction: "home", slug, userId, address: r.t.from, units: r.units, wei: r.wei,
+        state: userId ? "released" : "unclaimed", txHash: r.t.txHash, logIndex: r.t.logIndex, sourceKey: homeKey(chainId, r.t), note: note?.error ?? null,
+      });
+      if (userId) await giveBack(conn, { slug, userId, units: r.units, moveId: id, key: homeKey(chainId, r.t) });
+      return true;
+    };
+    const { userId } = r;
+    if (fits && userId && here.has(userId) && (await repo.orUndone(conn, `${slug}: an arrival could not be paid`, () => settleArrival(userId, null)))) {
+      home += 1;
+      continue;
+    }
+    if (userId) unpaid += 1;
+    await settleArrival(null, r.note ?? (fits ? ASIDE.notPaid : ASIDE.unsure));
   }
   await repo.setScanned(conn, slug, { block: span.toBlock, supply: span.supply, treasury: span.treasury });
   if (accepted) await repo.setLinkState(conn, slug, "linked", []);
-  return { result: "read", toBlock: span.toBlock, complete: true, arrived: landed.length, home, unclaimed: rows.length - home };
+  return { result: "read", toBlock: span.toBlock, complete: true, arrived: landed.length, home, unclaimed: open.length - home, unpaid };
+}
+
+/** Those of these ids that are a member here, letter for letter. Every row is locked before the first balance is, in one order. */
+async function membersHere(conn: PoolConnection, ids: readonly string[]): Promise<Set<string>> {
+  const here = new Set<string>();
+  for (const id of Array.from(new Set(ids)).sort()) {
+    try {
+      await lockMember(conn, id);
+      here.add(id);
+    } catch (e) {
+      if (!(e instanceof Refused)) throw e;
+    }
+  }
+  return here;
+}
+
+/** The row of an arrival, or of a part of one, that was settled without paying anybody. */
+function closedPart(a: { slug: string; address: string; wei: bigint; txHash: string | null; logIndex: number | null; sourceKey: string }, decimals: number, note: string): repo.NewMove {
+  return { id: `hmv-${randomUUID()}`, direction: "home", userId: null, units: weiOrMany(a.wei, decimals).units ?? 0, state: "refunded", note, ...a };
+}
+
+/** Settle so much of an arrival that waits, paying nobody. The whole of it ends the row, and a part leaves the rest waiting. */
+async function settlePart(conn: PoolConnection, row: repo.MoveRow, wei: bigint, decimals: number, note: string): Promise<void> {
+  if (wei >= row.wei) {
+    await repo.claimMove(conn, row.id, "unclaimed", "refunded", { note });
+    return;
+  }
+  const id = randomUUID();
+  await repo.insertMove(conn, closedPart({ slug: row.slug, address: row.address, wei, txHash: row.txHash, logIndex: row.logIndex, sourceKey: `${row.sourceKey}:settled:${id}` }, decimals, note));
+  const left = row.wei - wei;
+  await repo.leaveWaiting(conn, row.id, { wei: left, units: weiOrMany(left, decimals).units ?? 0 });
 }
 
 /** One arrival, named for ever by where it happened. */
@@ -320,13 +415,13 @@ export async function verifyToken(ctx: BridgeCtx, slug: string): Promise<VerifyO
 /** A whole stretch, or why there is none yet. */
 async function spanOf(ctx: BridgeCtx, link: repo.LinkRow): Promise<Span | Extract<VerifyOutcome, { result: "unknown" | "read" }>> {
   const chainId = await ctx.chain.chainId();
-  if (chainId === null) return { result: "unknown", why: "Base did not answer" };
+  if (chainId === null) return { result: "unknown", why: SILENT };
   if (chainId !== link.chainId) return { result: "unknown", why: otherChain().error };
   const finalized = await ctx.chain.finalizedBlock();
-  if (finalized === null || finalized < link.scanBlock) return { result: "unknown", why: "Base did not answer" };
+  if (finalized === null || finalized < link.scanBlock) return { result: "unknown", why: SILENT };
   const got = await readSpan(ctx, link, finalized);
-  if (typeof got === "number") return { result: "read", toBlock: got, complete: false, arrived: 0, home: 0, unclaimed: 0 };
-  return got ?? { result: "unknown", why: "Base did not answer" };
+  if (typeof got === "number") return { result: "read", toBlock: got, complete: false, arrived: 0, home: 0, unclaimed: 0, unpaid: 0 };
+  return got ?? { result: "unknown", why: "Base did not answer about this token" };
 }
 
 /**
@@ -353,26 +448,45 @@ export async function releaseToken(ctx: BridgeCtx, input: { slug: string; reason
   });
 }
 
+/** Lists that a proposal which ended holds all the same, because the village could not read whether another still carries them: since when. */
+const heldUp = new Map<string, number>();
+const HELD_UP_MS = 4 * 60 * 60 * 1000;
+
+/** Finished lists whose own proposal one look has found open. */
+const ownOnce = new Set<string>();
+
 /**
  * Lists follow their proposals: found, or proved unable to pass. A finished list
  * is looked at once more, and for as long as a second proposal stands open that
  * would make its lines again. Answers the ones seen for the first time.
+ *
+ * A list whose own proposal has ended waits until the village has read that no
+ * other can carry it. That takes a few runs at most. One that waits for hours is
+ * added to `stuck`, so that somebody hears of it.
  */
-export async function settleLists(ctx: BridgeCtx, slug: string): Promise<string[]> {
+export async function settleLists(ctx: BridgeCtx, slug: string, stuck: string[] = []): Promise<string[]> {
   const link = await repo.linkRow(ctx.pool, slug);
   if (link?.state !== "linked") return [];
   for (const batch of await repo.openBatches(ctx.pool, slug)) {
     const found = await readProposals(ctx, link, batch);
-    if (!found) continue;
-    if (found.chosen) {
+    if (found?.chosen) {
+      heldUp.delete(batch.id);
       if (found.chosen.id !== batch.proposalId) await publish(ctx.pool, slug, batch.id, found.chosen.id);
       continue;
     }
     if (batch.state !== "published" || !batch.proposalId) continue;
     const proposal = await ctx.chain.proposal(batch.proposalId);
     if (!proposal || !isDead(proposal)) continue;
-    // Another proposal still carries some of these lines. They wait for it.
-    if (found.carriedBy) continue;
+    // Another proposal can still reach somebody on it, or the chain did not say. The lines wait.
+    const carrier = found && (await carrierOf(ctx, link, batch));
+    if (!carrier) {
+      const since = heldUp.get(batch.id) ?? Date.now();
+      heldUp.set(batch.id, since);
+      if (Date.now() - since >= HELD_UP_MS) stuck.push(batch.proposalId);
+      continue;
+    }
+    heldUp.delete(batch.id);
+    if (carrier.id) continue;
     await inTransaction(ctx.pool, async (conn) => {
       const now = await repo.linkLocked(conn, slug);
       const row = await repo.batchLocked(conn, batch.id);
@@ -384,6 +498,11 @@ export async function settleLists(ctx: BridgeCtx, slug: string): Promise<string[
   for (const batch of await repo.finishedToWatch(ctx.pool, slug)) {
     const open = await stillOpenFor(ctx, link, batch);
     if (!open) continue;
+    // Its own proposal, seen open right after the lines arrived, may be one node a moment behind another. It is looked at twice.
+    if (batch.proposalId && open.includes(batch.proposalId) && batch.alsoOpen === null && !ownOnce.delete(batch.id)) {
+      ownOnce.add(batch.id);
+      continue;
+    }
     fresh.push(...open.filter((id) => !batch.alsoOpen?.includes(id) && !fresh.includes(id)));
     await repo.saveAlsoOpen(ctx.pool, batch.id, open);
   }
@@ -398,6 +517,12 @@ export interface RunReport {
   stopped: Array<{ slug: string; reason: string }>;
   /** Proposals this run first saw that would make a finished list's lines again. */
   again: Array<{ slug: string; proposalId: string }>;
+  /** Proposals that ended, whose lists have waited for hours because the village could not read the others. */
+  stuck: Array<{ slug: string; proposalId: string }>;
+  /** Tokens where something came home to a known member and could not be put in their balance, and up to which block. */
+  unpaid: Array<{ slug: string; toBlock: number }>;
+  /** Tokens whose reading broke off on a fault of the village's own. Nothing of them crosses until somebody looks. */
+  failed: string[];
 }
 
 /**
@@ -405,60 +530,156 @@ export interface RunReport {
  * pause say: what has already crossed must always be able to finish.
  */
 export async function runBridge(ctx: BridgeCtx): Promise<RunReport> {
-  const report: RunReport = { tokens: [], stopped: [], again: [] };
+  const report: RunReport = { tokens: [], stopped: [], again: [], stuck: [], unpaid: [], failed: [] };
   const links = (await repo.allLinks(ctx.pool)).filter((l) => l.state !== "pending");
   for (const link of links) {
     let outcome: VerifyOutcome;
     try {
       outcome = await verifyToken(ctx, link.slug);
-      if (outcome.result === "read") report.again.push(...(await settleLists(ctx, link.slug)).map((proposalId) => ({ slug: link.slug, proposalId })));
+      if (outcome.result === "read" && outcome.unpaid) report.unpaid.push({ slug: link.slug, toBlock: outcome.toBlock });
+      if (outcome.result === "read") {
+        const stuck: string[] = [];
+        report.again.push(...(await settleLists(ctx, link.slug, stuck)).map((proposalId) => ({ slug: link.slug, proposalId })));
+        report.stuck.push(...stuck.map((proposalId) => ({ slug: link.slug, proposalId })));
+      }
     } catch (e: any) {
       console.error(`[hypha-bridge] ${link.slug}: ${String(e?.message ?? e)}`);
       outcome = { result: "unknown", why: "the reading failed, and the log says why" };
+      report.failed.push(link.slug);
     }
     report.tokens.push({ slug: link.slug, outcome });
     if (outcome.result === "stopped" && link.state === "linked") report.stopped.push({ slug: link.slug, reason: outcome.reason });
-    // A silent chain is silent for every token, and each question waits for its own timeout.
-    if (outcome.result === "unknown" && outcome.why === "Base did not answer") break;
+    // A silent chain is silent for every token, and each question waits for its own timeout. One token nobody
+    // answers about keeps none of the others unread.
+    if (outcome.result === "unknown" && outcome.why === SILENT) break;
   }
   return report;
 }
 
 /**
- * Give an arrival nobody claimed to the member it belongs to. A steward's
- * decision with a reason, never one about themselves while another steward
- * could make it, and refused when it would take what others still hold.
+ * By how much everything that waits is more than the treasury stands behind, at the block the books have reached.
+ * Zero or less is as it should be.
  */
-export async function assignUnclaimed(ctx: BridgeCtx, input: { id: string; userId: unknown; reason: unknown; by: string }): Promise<Outcome<{ move: repo.MoveRow; alone: boolean }>> {
+const shortBy = (waiting: bigint, owed: bigint, link: repo.LinkRow): bigint => waiting - (owed - (link.scanSupply - link.scanTreasury));
+
+/** The same for the stewards' page, read without a lock. */
+export async function arrivalsShort(pool: Pool, link: repo.LinkRow, decimals: number, waiting: readonly repo.MoveRow[], inFlight: number): Promise<bigint> {
+  const left = await balanceOf(pool, HYPHA_BRIDGE_ACCOUNT, link.slug);
+  const by = shortBy(sum(waiting.filter((m) => m.slug === link.slug)), unitsToWei(Math.max(0, left - inFlight), decimals), link);
+  return by > ZERO ? by : ZERO;
+}
+
+interface Waiting { move: repo.MoveRow; decimals: number; others: repo.MoveRow[]; short: bigint }
+
+/** One arrival that waits, with the books read up to now and everything that could change it locked. */
+async function withArrival<T extends object>(
+  ctx: BridgeCtx, id: string, userId: string | null, act: (conn: PoolConnection, w: Waiting) => Promise<T>,
+): Promise<Outcome<T>> {
+  const seen = await repo.moveById(ctx.pool, id);
+  if (!seen || seen.state !== "unclaimed") return { ok: false, status: 404, ...refusalWords("hypha.noSuchArrival", "There is no such arrival waiting") };
+  // Up to date first, so the sum is about the same moment as the ledger.
+  const now = await verifyToken(ctx, seen.slug);
+  if (now.result === "stopped") return { ok: false, status: 409, ...refusalWords("hypha.arrivalStopped", "This token is stopped while the stewards look into it. Start it again first") };
+  const link = await repo.linkRow(ctx.pool, seen.slug);
+  if (now.result !== "read" || !now.complete || !link) return { ok: false, status: 503, ...refusalWords("hypha.chainSilent", "Base did not answer, so nothing was changed. Try again in a few minutes") };
+  return decide(ctx.pool, async (conn) => {
+    const held = await repo.linkLocked(conn, seen.slug);
+    if (userId !== null) await lockMember(conn, userId);
+    const all = await repo.movesLocked(conn, seen.slug, "unclaimed");
+    const move = all.find((m) => m.id === seen.id);
+    // The reading just now may have settled part of it, and then somebody looks at what is left.
+    if (held?.state !== "linked" || held.scanBlock !== link.scanBlock || !move || move.wei !== seen.wei) throw new Refused(409, changedJustNow());
+    const decimals = tokenDef(move.slug)?.decimals ?? HYPHA_DECIMALS;
+    return act(conn, { move, decimals, others: all.filter((m) => m !== move), short: shortBy(sum(all), await owedOnHypha(conn, move.slug, decimals), held) });
+  });
+}
+
+/**
+ * Whether one steward's word is enough for this arrival now, and whether they were alone with it. Null when it was
+ * written down and waits for a second one. `whose` is the member it goes to, or null when they say it is nobody's.
+ */
+async function enough(ctx: BridgeCtx, conn: PoolConnection, move: repo.MoveRow, said: { whose: string | null; by: string; why: string }): Promise<{ alone: boolean } | null> {
+  if (!(await takesTwo(conn, move))) return { alone: false };
+  const stewards = ctx.stewards ? await ctx.stewards() : null;
+  const agreed = move.asked !== null && move.asked.userId === said.whose && move.asked.by !== said.by && (stewards?.includes(move.asked.by) ?? true);
+  const another = stewards?.some((id) => id !== said.by && id !== said.whose) ?? true;
+  if (agreed || !another) return { alone: !agreed };
+  await repo.askWhose(conn, move.id, { userId: said.whose, by: said.by, why: said.why });
+  return null;
+}
+
+/**
+ * Give an arrival nobody claimed to the member it belongs to. A steward's
+ * decision with a reason, and never one about themselves while another steward
+ * could make it.
+ *
+ * NOT WHILE WHAT WAITS IS MORE THAN THE TREASURY STANDS BEHIND. Then some of it is
+ * nobody's, and giving one away could pay it with another's. Every one is refused
+ * until the part that is nobody's is closed (`closeArrival`).
+ *
+ * ABOVE THE LINE FOR A GRANT BY HAND IT TAKES TWO (`ledger.admin_mint_cosign_over`,
+ * in whole tokens, 0 is off). Everything that came from one address weighs
+ * together. The first steward's word is written on the row and pays nothing. It
+ * is paid when a second one, who is not the member it goes to, says the same
+ * name. Where nobody else could be the second, one is enough, and it says so.
+ */
+export async function assignUnclaimed(ctx: BridgeCtx, input: { id: string; userId: unknown; reason: unknown; by: string }): Promise<Outcome<{ move: repo.MoveRow; alone: boolean; waits: boolean }>> {
   const userId = String(input.userId ?? "").trim();
   const reason = String(input.reason ?? "").trim();
   if (!userId) return { ok: false, status: 400, ...refusalWords("hypha.assignWho", "Say whose these tokens are") };
   if (reason.length < 3) return { ok: false, status: 400, ...refusalWords("hypha.assignWhy", "Say how you know they are theirs") };
   const may = await alone(ctx, input.by, userId);
   if ("refusal" in may) return { ok: false, status: 409, ...may.refusal };
-  const seen = await repo.moveById(ctx.pool, input.id);
-  if (!seen || seen.state !== "unclaimed") return { ok: false, status: 404, ...refusalWords("hypha.noSuchArrival", "There is no such arrival waiting") };
-  if (seen.units <= 0) return { ok: false, status: 409, ...refusalWords("hypha.arrivalTooSmall", "That arrival is smaller than the least this token counts here, so there is nothing to give") };
 
-  // Up to date first, so the sum below is about the same moment as the ledger.
-  const now = await verifyToken(ctx, seen.slug);
-  if (now.result === "stopped") return { ok: false, status: 409, ...refusalWords("hypha.arrivalStopped", "This token is stopped while the stewards look into it. Start it again first") };
-  const link = await repo.linkRow(ctx.pool, seen.slug);
-  if (now.result !== "read" || !now.complete || !link) return { ok: false, status: 503, ...refusalWords("hypha.chainSilent", "Base did not answer, so nothing was changed. Try again in a few minutes") };
-
-  return decide(ctx.pool, async (conn) => {
-    const held = await repo.linkLocked(conn, seen.slug);
-    if (!(await lockUserRowForUpdate(conn, userId)).length) throw new Refused(404, refusalWords("common.noSuchMember", "no such member"));
-    const move = await repo.moveLocked(conn, seen.id);
-    if (held?.state !== "linked" || held.scanBlock !== link.scanBlock || move?.state !== "unclaimed") {
-      throw new Refused(409, changedJustNow());
+  return withArrival(ctx, input.id, userId, async (conn, { move, short }) => {
+    if (move.units <= 0) throw new Refused(409, refusalWords("hypha.arrivalTooSmall", "That arrival is smaller than the least this token counts here, so there is nothing to give"));
+    if (short > ZERO) {
+      throw new Refused(409, refusalWords("hypha.arrivalNotCovered", "What waits here is {amount} more than the treasury stands behind, so giving any of it out could take somebody else's. First close what was made by mistake or was sent back on Hypha", { amount: exact(short) }));
     }
-    const decimals = tokenDef(move.slug)?.decimals ?? HYPHA_DECIMALS;
-    if (unitsToWei(move.units, decimals) > (await owedOnHypha(conn, move.slug, decimals)) - (held.scanSupply - held.scanTreasury)) {
-      throw new Refused(409, refusalWords("hypha.arrivalNotCovered", "Giving these out would take tokens other people still hold on Hypha"));
-    }
+    const word = await enough(ctx, conn, move, { whose: userId, by: input.by, why: reason });
+    if (!word) return { move: (await repo.moveById(conn, move.id))!, alone: false, waits: true };
     await repo.claimMove(conn, move.id, "unclaimed", "released", { userId, note: reason });
     await giveBack(conn, { slug: move.slug, userId, units: move.units, moveId: move.id, key: move.sourceKey });
-    return { move: (await repo.moveById(conn, move.id))!, alone: may.alone };
+    return { move: (await repo.moveById(conn, move.id))!, alone: may.alone || word.alone, waits: false };
   });
+}
+
+/**
+ * Close an arrival that is nobody's: it was made on Hypha by mistake, or it was
+ * sent back there. A steward's word with a reason. It pays nobody.
+ *
+ * ONLY AS MUCH AS IS MISSING. What waits has to be more than the treasury stands
+ * behind, and no more than the difference is closed, so an arrival that is really
+ * there can never be closed away. The rest of it goes on waiting.
+ *
+ * It takes two stewards where giving it away would. And nobody closes one while
+ * something from a wallet of their own waits beside it, if another steward could.
+ */
+export async function closeArrival(ctx: BridgeCtx, input: { id: string; reason: unknown; by: string }): Promise<Outcome<{ move: repo.MoveRow; owner: string | null; rest: boolean; alone: boolean; waits: boolean }>> {
+  const reason = String(input.reason ?? "").trim();
+  if (reason.length < 3) return { ok: false, status: 400, ...refusalWords("hypha.closeWhy", "Say how you know these are nobody's") };
+  return withArrival(ctx, input.id, null, async (conn, { move, decimals, others, short }) => {
+    if (short <= ZERO) {
+      throw new Refused(409, refusalWords("hypha.arrivalCovered", "The treasury stands behind everything that waits here, so none of it can be closed. Say whose it is"));
+    }
+    const ownerOf = async (address: string) => (await repo.walletAt(conn, address))?.userId ?? null;
+    let single = false;
+    for (const other of others) {
+      if ((await ownerOf(other.address)) !== input.by) continue;
+      const may = await alone(ctx, input.by, input.by);
+      if ("refusal" in may) throw new Refused(409, refusalWords("hypha.closeBesideYours", "Something of your own waits beside this one, so another steward decides about it"));
+      single = true;
+    }
+    const owner = await ownerOf(move.address);
+    const word = await enough(ctx, conn, move, { whose: null, by: input.by, why: reason });
+    if (!word) return { move: (await repo.moveById(conn, move.id))!, owner, rest: false, alone: false, waits: true };
+    await settlePart(conn, move, short, decimals, `Closed by a steward: ${reason}`);
+    return { move, owner, rest: short < move.wei, alone: single || word.alone, waits: false };
+  });
+}
+
+/** Whether this arrival is more than one steward may decide about alone. */
+export async function takesTwo(db: Parameters<typeof repo.unitsByHandFrom>[0], move: Pick<repo.MoveRow, "slug" | "address" | "units">): Promise<boolean> {
+  const over = cosignOver();
+  return over > 0 && Math.max(move.units, await repo.unitsByHandFrom(db, move.slug, move.address)) > toLedgerUnits(move.slug, over);
 }

@@ -32,7 +32,7 @@ import { useGameConfig } from "@/lib/gameApi";
 import { MODE_CHANGED, applyMode, currentMode, type Mode } from "@/lib/colourMode";
 import { comeBack } from "@/lib/confirmTrip";
 import MicInput from "@/components/form/MicInput";
-import { useModule } from "@/modules/ModuleProvider";
+import { useModuleOn } from "@/modules/ModuleProvider";
 import { SETTINGS_GROUPS, SETTINGS_GROUP_WORDS, type SettingsGroup } from "@/components/profileSheet/settingsGroupWords";
 
 export { SETTINGS_GROUPS, type SettingsGroup };
@@ -86,7 +86,7 @@ function Settings() {
   const { user, loading, logout } = useAuth();
   const [, navigate] = useLocation();
   const config = useGameConfig();
-  const hyphaOn = !!useModule("hypha");
+  const hyphaOn = useModuleOn("hypha");
   const searchId = useId();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<SettingsGroup | null>(() => {

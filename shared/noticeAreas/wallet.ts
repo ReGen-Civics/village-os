@@ -10,6 +10,8 @@ import type { NoticeKeyDef } from "../noticeKeyDefs";
 import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const WALLET_NOTICE_KEYS = {
+  "wallet.hyphaArrivalClosed": { type: "wallet", values: { name: "text" } },
+  "wallet.hyphaArrivalGiven": { type: "wallet", values: { name: "text" } },
   "wallet.hyphaAsked": { type: "wallet", values: { name: "text" } },
   "wallet.hyphaChanged": { type: "wallet", values: {} },
   "wallet.hyphaHomeNow": { type: "token_home", values: { name: "text" } },
@@ -22,6 +24,14 @@ export const WALLET_NOTICE_KEYS = {
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const WALLET_NOTICE_MESSAGES = {
+  "wallet.hyphaArrivalClosed": {
+    title: { message: "{name} from your wallet on Hypha was closed and not paid to you", context: "notice wallet, title" },
+    body: { message: "A steward said it was made by mistake, or was sent back to you there. If that is wrong, tell them today", context: "notice wallet, body" },
+  },
+  "wallet.hyphaArrivalGiven": {
+    title: { message: "{name} that came home from Hypha is in your balance now", context: "notice wallet, title" },
+    body: { message: "A steward said it is yours. If it is not, tell them today", context: "notice wallet, body" },
+  },
   "wallet.hyphaAsked": {
     title: { message: "{name} asked to link their Hypha account", context: "notice wallet, title" },
   },

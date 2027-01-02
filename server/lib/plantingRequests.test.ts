@@ -11,8 +11,8 @@
  */
 import mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
-import { COSIGN_SLOTS, askToPlant, cosignPlanting, declinePlanting, needsCosign, sweepPlantings, waitingPlantings } from "./plantingRequests";
+import { asIfBeforeLaunch, provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
+import { COSIGN_SLOTS, askToPlant, cosignPlanting, declinePlanting, needsCosign, phaseForSlot, sweepPlantings, waitingPlantings } from "./plantingRequests";
 import { VILLAGE_SECRETS_ENV, loadSecrets, putSecret, secretStatus, secretValue } from "./secrets";
 import { loadVariables } from "./variables";
 import { backdatePlantingRequest, plantingRequestById, sealedValueOf } from "../repos/plantingRequests";
@@ -24,14 +24,17 @@ const BEN = { id: "u-ben", name: "Ben" };
 const STRIPE = "sk_live_cosign_value_ab12";
 
 describe("which keys wait for a co-sign", () => {
-  it("the nine keystone slots in the village's own store, and only after launch", () => {
+  it("the eleven keystone slots in the village's own store, and only after launch", () => {
     expect([...COSIGN_SLOTS.keys()].sort()).toEqual([
       "assistant_api_key",
+      // Who answers for Base, and who may say a vote on Hypha passed: what they say decides things here.
+      "base_rpc_url",
       "dns_zone_token",
       // Google sign-in's pair, since it has store slots (readiness R171): its
       // seed is a keystone, so after launch a typed pair waits for a co-sign.
       "google_client_id",
       "google_client_secret",
+      "governance_hub_secret",
       // What signs automatic delivery to Hypha (0484).
       "hypha_operator_key",
       "railway_project_token",
@@ -141,6 +144,31 @@ describe.skipIf(!configured)("the co-sign against a real schema", () => {
     await pool.query("UPDATE hypha_operator_sends SET state = 'done'"); // module-review-ok: fixture SQL against the S5 scratch schema
     expect(await sweepPlantings(pool, ENV)).toEqual({ landed: 1, expired: 0 });
     expect(secretValue("hypha_operator_key", ENV)).toBe(next);
+  });
+
+  it("who is believed about Hypha closes when the Game starts, launch vote or none, and every other key waits for the vote", async () => {
+    // The harness starts the Game with no launch vote, the way an older village stands.
+    for (const slot of ["base_rpc_url", "governance_hub_secret"]) {
+      expect(await phaseForSlot(pool, slot)).toBe("after-launch");
+      expect(await asIfBeforeLaunch(pool, () => phaseForSlot(pool, slot))).toBe("before-launch");
+    }
+    expect(await phaseForSlot(pool, "stripe_secret_key")).toBe("before-launch");
+  });
+
+  it("clearing the node that answers for Base waits like any change of it, and then leaves the slot empty", async () => {
+    await putSecret(pool, "base_rpc_url", "https://node.example/v2/key", ADA.id, ENV);
+    const asked = await askToPlant(pool, { slot: "base_rpc_url", value: "", requestedBy: ADA, admins: [ADA, BEN], objectors: [], notify, env: ENV });
+    expect(secretValue("base_rpc_url", ENV)).toBe("https://node.example/v2/key");
+    expect((await waitingPlantings(pool)).map((w) => w.last4)).toEqual([""]);
+    expect(await cosignPlanting(pool, asked.id, BEN, ENV)).toEqual({ ok: true });
+    expect(secretStatus("base_rpc_url", ENV).configured).toBe(false);
+  });
+
+  it("a node that no longer answers does not land, and the request stays for another try", async () => {
+    const asked = await askToPlant(pool, { slot: "base_rpc_url", value: "http://127.0.0.1:1", requestedBy: ADA, admins: [ADA, BEN], objectors: [], notify, env: ENV });
+    expect(await cosignPlanting(pool, asked.id, BEN, ENV)).toMatchObject({ ok: false, status: 409, code: "hypha.nodeSilent" });
+    expect((await plantingRequestById(pool, asked.id))?.status).toBe("pending");
+    expect(secretValue("base_rpc_url", ENV)).toBe("");
   });
 
   it("an unsigned co-sign expires, its value wiped, and nothing is saved", async () => {

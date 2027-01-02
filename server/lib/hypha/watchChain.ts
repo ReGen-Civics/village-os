@@ -26,6 +26,7 @@ export const TOKEN_WATCH_ABI = [
   { ...view, name: "autoMinting", outputs: bool },
   { ...view, name: "executor", outputs: address },
   { ...view, name: "owner", outputs: address },
+  { ...view, name: "transferHelper", outputs: address },
   { type: "function", name: "isAuthorizedMinter", stateMutability: "view", inputs: address, outputs: bool },
 ] as const;
 
@@ -49,6 +50,8 @@ export interface TokenWatchFacts extends TokenKind {
   autoMinting: boolean;
   executor: string;
   owner: string;
+  /** The one address the contract lets move anybody's tokens without asking them. Empty when it has none. Absent from a look taken before this was read. */
+  helper?: string;
   /** The code it runs. Empty when it is not a replaceable contract. */
   code: string;
   /** Everybody asked about who may make more of it. */
@@ -78,7 +81,7 @@ export function createWatchChain(addresses: () => WatchAddresses | Promise<Watch
         if (Number(blockNumber) < fromBlock - 1) throw new Error("the node is behind the last look");
         const on = { address: at, abi: TOKEN_WATCH_ABI, blockNumber } as const;
         const factory = chainAddress((await addresses()).tokenFactory, "hypha.token_factory_address");
-        const [kind, transferable, sendList, archived, autoMinting, executor, owner, slot] = await Promise.all([
+        const [kind, transferable, sendList, archived, autoMinting, executor, owner, helper, slot] = await Promise.all([
           readTokenKind(client, at, factory, blockNumber),
           client.readContract({ ...on, functionName: "transferable" }),
           client.readContract({ ...on, functionName: "useTransferWhitelist" }),
@@ -86,6 +89,8 @@ export function createWatchChain(addresses: () => WatchAddresses | Promise<Watch
           client.readContract({ ...on, functionName: "autoMinting" }),
           client.readContract({ ...on, functionName: "executor" }),
           client.readContract({ ...on, functionName: "owner" }),
+          // An older token has no such right at all.
+          client.readContract({ ...on, functionName: "transferHelper" }).catch((e) => { if (refusedByContract(e)) return NOBODY; throw e; }),
           client.getStorageAt({ address: at, slot: CODE_SLOT, blockNumber }),
         ]);
 
@@ -116,7 +121,7 @@ export function createWatchChain(addresses: () => WatchAddresses | Promise<Watch
         const code = slot && !/^0x0*$/.test(slot) ? `0x${slot.slice(-40).toLowerCase()}` : "";
         return {
           ...kind,
-          transferable, sendList, archived, autoMinting, executor: executor.toLowerCase(), owner: owner.toLowerCase(), code,
+          transferable, sendList, archived, autoMinting, executor: executor.toLowerCase(), owner: owner.toLowerCase(), helper: helper === NOBODY ? "" : helper.toLowerCase(), code,
           minters: minters.sort(), announced: Array.from(announced).sort(), toBlock: reached,
         };
       }),

@@ -25,8 +25,21 @@ export interface TokenKind {
   selling: boolean;
 }
 
-/** The contract itself said no, which is an answer. A node that failed is not one. */
-export const refusedByContract = (e: any): boolean => ["ContractFunctionRevertedError", "ContractFunctionZeroDataError"].includes(String(e?.cause?.name ?? ""));
+/**
+ * The contract itself said no, which is an answer. A node that failed is not one.
+ *
+ * Nodes say it in different ways: with the code kept for it, or with a general
+ * one and only the word for it. The library's own name for the error follows the
+ * code, so a node's fault under a general code could pass for a refusal, and a
+ * plain refusal for a fault. The code and the node's own words decide.
+ */
+export function refusedByContract(e: any): boolean {
+  for (let x = e; x; x = x.cause) {
+    if (x.name === "ContractFunctionZeroDataError" || x.code === 3) return true;
+    if (/\brevert(ed)?\b/i.test(`${x.details ?? ""} ${typeof x.data === "string" ? x.data : ""}`)) return true;
+  }
+  return false;
+}
 
 const OTHER_KINDS = ["decayPercentage", "ownershipSpacesContract"] as const;
 
