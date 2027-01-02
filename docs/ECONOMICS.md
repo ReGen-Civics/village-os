@@ -3370,8 +3370,17 @@ nothing. `server/lib/eventSeats.recurring.test.ts` holds the per-evening rule.
 
 **A place in the line that never became a seat is refunded, never kept.** When an
 evening settles, somebody still waiting with no `going` answer gets the fee back
-through `event_seat_refund`, the same claim and key as every other refund. A fee
-settled earlier is not read again.
+through `event_seat_refund`, the same claim and key as every other refund. Somebody
+with a seat used it, also when a place in the line is still open beside it, and
+their fee is kept once. A fee settled earlier is not read again.
+
+**One person, one evening, one place, one fee.** A charge belongs to the person and
+the evening, so a seat and a place in the line for the same evening share it.
+`releaseChargeWithoutPlace` (`server/lib/eventSeats.ts`) is the one door through which a
+press ends a charge: taking an answer back, answering maybe or declined, leaving the
+line, or a position given back. It asks, in the press's own transaction, whether the
+person still has a seat or a live place in the line. With either the fee stays in
+escrow, and with neither it goes back.
 
 **The fee taken is the price the person was shown, or there is no fee.** A page, an
 agent's echo or an assistant's draft sends the price it named, and `chargeForPlace`
@@ -3383,13 +3392,11 @@ refused fee gives the seat or the position back and leaves an earlier answer as 
 `event_seat_charges` is written first, the pay leg second, and `keepFee`
 (`server/lib/calendarCommunity.ts`) then asks whether that row, at that `<seq>`, still
 stands and the place with it. If not, that fee goes back by its own key and amount.
-Giving a place up marks its charge `released` in the same transaction, so the next yes
-has a `<seq>` and a fee of its own. `event_seat_refund` and `event_seat_kept` are
+Giving the last place up marks its charge `released` in the same transaction, so the
+next yes has a `<seq>` and a fee of its own. `event_seat_refund` and `event_seat_kept` are
 posted only for a charge whose `event_seat_fee` is in the ledger. A refund that stopped
-between the row and the leg is finished by the next press of the same thing. Taking an
-answer back or leaving the line also ends a charge still held for somebody who has
-neither a seat nor a place in the line (`releaseChargeWithoutPlace`), and its fee goes
-back. The settlement does not ask that question, so it keeps the fee of a used place
+between the row and the leg is finished by the next press of the same thing. The
+settlement does not ask whether there is a place, so it keeps the fee of a used place
 whose answer is gone.
 
 **Removing a gathering closes it first, then returns its fees, then drops its rows.** A

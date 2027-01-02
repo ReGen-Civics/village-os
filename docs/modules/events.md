@@ -217,6 +217,20 @@ the fee is taken when somebody takes a place, promotion moves no money
 because the money is already held, and it comes back whole if the place
 never becomes a seat.
 
+**One person, one evening, one place, one fee.** Somebody can have a seat and a
+live place in the line for the same evening: they were waiting, room opened, and
+they said yes before the line was served. There is one charge, and it stays while
+they have either. Leaving the line keeps the seat and its fee. Giving the seat up
+serves the line: it can seat the same person again, or they go on waiting, and the
+fee stays with that place. The press that leaves them with neither returns it.
+Taking an answer back, answering maybe or declined, and leaving the line all ask
+the same question, `releaseChargeWithoutPlace` (`server/lib/eventSeats.ts`), under
+the locks they hold. A yes leaves the person's place in the line as it is, so the
+line, its count and its notices go by the line alone; when their turn comes the
+place is spent and nobody is told anything. The settlement reads the same rule: a
+seat on an evening that was held is a used place, with or without a place in the
+line beside it, and its fee is kept once.
+
 **The order is the seat first, then the fee**, the same shape the library's
 borrow path uses. `postTransfer` owns its own transaction and cannot join the
 one holding the events-row lock, so the seat commits, the fee posts, and a
@@ -266,8 +280,11 @@ gathering called off, while the fee was on its way, that very fee goes back, by
 the key and the amount it was claimed with, and the answer is `not_open`.
 Somebody who gave the place up and took it again in that moment has one place
 and one fee, and both answers say where they stand: going, or waiting and in
-which position. Giving a place up ends its charge in the same transaction
-(`releaseCharge`), so the next yes is asked for a fee of its own. A refund is
+which position. The same holds when the seat went and a place in the line is left,
+or the line gave the seat back: the fee stays with that place, the answer is read
+again (`answerNow`), and it says `full` or going. Giving the last place up ends its
+charge in the same transaction (`releaseChargeWithoutPlace`), so the next yes is
+asked for a fee of its own. A refund is
 paid only for a fee whose pay leg is in the ledger, because escrow holds
 everybody's fees together.
 
@@ -279,14 +296,13 @@ once, and a refund that stopped part way is completed by the next attempt: the
 same press again, the gathering called off or removed again, the next yes to
 it (`finishRefund` and `refundAllPlaces`, `server/lib/eventSeats.ts`), or the
 `seat-fee-settle` job. Taking an answer back, answering maybe or "can't make it",
-and leaving the line also end a charge that is still held when this person has
-neither a seat nor a live place in the line after the press
-(`releaseChargeWithoutPlace`), under the locks those calls hold, and its fee goes
-back. Only a press does that. The settlement keeps the fee of a used place whose
-answer is gone, as somebody who left the village leaves it, and once the evening is
-over the "can't make it" in a letter leaves such a fee to the settlement too.
-Withdrawing, answering anything other than `going`, leaving the queue, the
-gathering being cancelled, and the gathering being taken back to draft all
+and leaving the line end a charge that is held when this person has neither a seat
+nor a live place in the line after the press, and its fee goes back, also when
+there was no place to give up. Only a press does that. The settlement keeps the
+fee of a used place whose answer is gone, as somebody who left the village leaves
+it, and once the evening is over the "can't make it" in a letter leaves such a fee to the settlement too.
+Giving the last place up by withdrawing, by answering anything other than `going`
+or by leaving the queue, the gathering being cancelled, and the gathering being taken back to draft all
 come through it. `deleteGathering` closes the gathering under its row lock
 (`closeGathering`), as a draft, so no new answer is taken, it is off the calendar,
 and the people who said yes can still be told. Then it refunds, and deletes the
