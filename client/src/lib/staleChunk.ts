@@ -21,6 +21,13 @@
  * files while its visitor already fills a form, and a reload empties it. While
  * a text field has the focus or holds words, a missing file is left missing.
  *
+ * NEVER OVER SOMEBODY WHO IS LEAVING (1 Jan 2027). A browser that leaves a page stops what it was still loading, and
+ * Safari tells the page so, as a module that did not arrive. The page took that for a missing file, reloaded itself, and
+ * the person was back where they had left. So before the page reloads for one of its later files, it asks the village which
+ * build it serves (`outlived`), and reloads for another build alone. No answer is no reload. A page whose own part is
+ * missing has nothing to show, so that one still reloads once for the same build, after `LEAVING_MS`: whoever was
+ * leaving is gone by then.
+ *
  * This module is on the first page on purpose (main.tsx and the error
  * boundary import it): code that recovers from a missing chunk cannot itself
  * live in a chunk. It is a few hundred bytes and imports only the list of
@@ -80,6 +87,15 @@ export interface RecoveryEnv {
   online?: () => boolean;
   /** Whether somebody is in a text field, or one holds words: a reload would take them. Absent means no. */
   typing?: () => boolean;
+  /** Whether the village serves another build than this page's. Absent means yes. */
+  outlived?: () => Promise<boolean>;
+}
+
+/** The village's page as it is served now no longer names the script this page runs: every build names its own. */
+export async function pageOutlived(): Promise<boolean> {
+  const mine = document.querySelector('script[type="module"][src]')?.getAttribute("src");
+  const now = await fetch("/", { cache: "no-store" }).then((r) => (r.ok ? r.text() : ""), () => "");
+  return !!mine && now.includes('type="module"') && !now.includes(mine);
 }
 
 /** `:read-write` leaves out what cannot be typed in: a link shown to copy, a tick, a hidden field. */
@@ -100,6 +116,7 @@ const browserEnv: RecoveryEnv = {
   now: () => Date.now(),
   online: () => isOnline(),
   typing: () => isTyping(),
+  outlived: pageOutlived,
 };
 
 /** False only when the browser says it is offline; a browser that cannot tell counts as online. */
@@ -111,19 +128,35 @@ export function isOnline(): boolean {
   }
 }
 
+/** How long a broken page waits for a person who may be leaving it, when its build is still the village's. */
+export const LEAVING_MS = 4000;
+
 let reloadPending = false;
+/** The broken pages that wait for the reload, by what tells them it will not come. */
+const waiting = new Set<() => void>();
+
+/** A reload that has not replaced the page by then was stopped: the page is not left empty for it. */
+export const STOPPED_MS = 10_000;
+
+/** No reload after all: later failures may ask again, and every page that waits shows its card. */
+function noReload(): void {
+  reloadPending = false;
+  waiting.forEach((tell) => tell());
+  waiting.clear();
+}
+
+function reloadNow(env: RecoveryEnv): void {
+  env.reload();
+  setTimeout(noReload, STOPPED_MS);
+}
 
 /** True once this page has asked for a reload, so the boundary can stay quiet while it happens. */
 export function isReloadPending(): boolean {
   return reloadPending;
 }
 
-/**
- * Reload once for a missing chunk. Returns true when a reload was started (or
- * already is), false when the member should see the reload card.
- */
-export function reloadOnceForStaleChunk(env: RecoveryEnv = browserEnv): boolean {
-  if (reloadPending) return true;
+/** Whether this page may reload itself now, and the marker that it does. */
+function claimReload(env: RecoveryEnv): boolean {
   if (env.online?.() === false || env.typing?.()) return false;
   try {
     const store = env.store();
@@ -137,19 +170,48 @@ export function reloadOnceForStaleChunk(env: RecoveryEnv = browserEnv): boolean 
   } catch {
     return false;
   }
-  reloadPending = true;
-  env.reload();
+  return (reloadPending = true);
+}
+
+/**
+ * Reload once for a missing part of the page itself. Returns true when a reload
+ * is on its way, false when the member should see the reload card.
+ *
+ * It comes `LEAVING_MS` after the failure, or as soon as the village says it serves another build. By then the person may
+ * have gone back (`brokenPageLeft`), lost the connection or begun to type: then there is no reload, and every broken page
+ * that still waits hears `giveUp` and shows its card. Nobody is left on an empty page.
+ */
+export function reloadOnceForStaleChunk(env: RecoveryEnv = browserEnv, giveUp: () => void = () => {}): boolean {
+  const coming = reloadPending;
+  if (!coming && !claimReload(env)) return false;
+  waiting.add(giveUp);
+  if (coming) return true;
+  const go = () => {
+    clearTimeout(timer);
+    if (waiting.size && env.online?.() !== false && !env.typing?.()) return reloadNow(env);
+    noReload();
+  };
+  const timer = setTimeout(go, LEAVING_MS);
+  if (env.outlived) void env.outlived().then((old) => old && go());
+  else go();
   return true;
+}
+
+/** The broken page is no longer on the screen: it waits for no reload. */
+export function brokenPageLeft(giveUp: () => void): void {
+  waiting.delete(giveUp);
 }
 
 /** Test seam: forget that this page asked for a reload. */
 export function resetStaleChunkStateForTests(): void {
   reloadPending = false;
+  waiting.clear();
 }
 
 /**
  * Listen for Vite's own signal. Vite fires `vite:preloadError` when a lazy
- * page's chunk, or a file it depends on, fails to load. We reload once and
+ * page's chunk, or a file it depends on, fails to load. We reload once, when
+ * this page's build is no longer the village's, and
  * let the error carry on otherwise, so the boundary still sees it and shows
  * the card when a reload is not allowed.
  */
@@ -157,6 +219,6 @@ export function installStaleChunkRecovery(target: Pick<Window, "addEventListener
   // Every preload error is a chunk or a file it needs failing to arrive, so
   // the message is not consulted here; the boundary matches on it instead.
   target.addEventListener("vite:preloadError", () => {
-    reloadOnceForStaleChunk(env);
+    void Promise.resolve(env.outlived?.() ?? true).then((old) => old && !reloadPending && claimReload(env) && reloadNow(env));
   });
 }
