@@ -255,7 +255,8 @@ this call took, under the gathering's row lock. Somebody who was already waiting
 goes on waiting in the same position, and a place paid for by another call in
 the meantime stands: its charge is held and its fee is in the ledger
 (`giveQueuePlaceBack`). A charge that is held with no fee in the ledger ends with
-the position, in one transaction, and a fee that arrives for it goes back.
+the position, in one transaction, and a fee that arrives for it goes back. Somebody
+who has a seat by then keeps the charge with the seat.
 
 **A fee is kept only for a place that still stands.** Once the fee is posted,
 `rsvp()` and `joinWaitlist` ask whether that payment's own charge still stands,
@@ -282,7 +283,8 @@ and leaving the line also end a charge that is still held when this person has
 neither a seat nor a live place in the line after the press
 (`releaseChargeWithoutPlace`), under the locks those calls hold, and its fee goes
 back. Only a press does that. The settlement keeps the fee of a used place whose
-answer is gone, as somebody who left the village leaves it.
+answer is gone, as somebody who left the village leaves it, and once the evening is
+over the "can't make it" in a letter leaves such a fee to the settlement too.
 Withdrawing, answering anything other than `going`, leaving the queue, the
 gathering being cancelled, and the gathering being taken back to draft all
 come through it. `deleteGathering` closes the gathering under its row lock
@@ -292,18 +294,24 @@ rows last. It drops a charge row once the ledger holds its refund or its keep le
 Every other row stays. A fee that arrives after that is returned by the call that
 posted it, or by the settlement job, which also tries again a refund the ledger
 refused, and the failed-actions report goes on naming a kept fee whose transfer is
-not in the ledger. Everybody who said yes is written to from their journey, also
-when the journeys' own run looks at it while the gathering is being removed or
-right after.
+not in the ledger. Everybody who said yes is written to from their journey
+(`enrollmentsOfRemoved`, `server/repos/eventComms.ts`), also when its last reminder
+has gone or reminders are off, and when the journeys' own run looks at it while the
+gathering is being removed or right after. Somebody who takes a yes back leaves the
+journey, a finished one included, and is not written to.
 
 **A removal that stops part way leaves a draft, and doing it again finishes it.**
 The server logs the gathering's id. Admin, Calendar reads its list again after a
-removal that failed, and when the row says draft it says so and that the gathering
-can be deleted again. While a gathering is a draft its journeys send nothing and
-everybody stays on them (`waitsForDraft`, `server/lib/comms/journeys.ts`), looked at
-every fifteen minutes, so the letter that it is off still reaches them. Once it is
-back on the calendar the planner goes on: a reminder whose moment has passed is
-left out. A draft's journeys end when its evening is over and nothing on the plan
+Delete that did not go through. When the removal stopped part way and the row says
+draft, it says so and that the gathering can be deleted again. When the gathering is
+gone from the list, it says Deleted. While a gathering is a draft its journeys send
+nothing and everybody stays on them (`waitsForDraft`,
+`server/lib/comms/journeys.ts`), looked at every fifteen minutes, so the letter that
+it is off still reaches them. They can give their seat back from a letter meanwhile.
+Once it is back on the calendar the next run plans everybody again
+(`onGatheringPublished`): a reminder goes while it is still in time, six hours after
+its moment for the day before and one hour for the two hours before, and is left out
+after that. A draft's journeys end when its evening is over and nothing on the plan
 is ahead. The same holds for a gathering a host takes back to draft.
 
 **Somebody who leaves the village gets back the fee of every place they have not
