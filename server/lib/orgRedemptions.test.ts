@@ -20,8 +20,11 @@
  * cache equals recomputation, no non-faucet account negative) and on the hold
  * reconciling with the waiting rows.
  */
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import express from "express";
 import mysql from "mysql2/promise";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb } from "../db/testDb";
 import {
   CYCLE_POOL_FAUCET,
@@ -32,11 +35,17 @@ import {
   loadTokenRegistry,
   memberAccount,
   postTransfer,
+  tokenDef,
 } from "./ledger";
 import { toLedgerUnits } from "./economy";
 import { setVariable } from "./variables";
 import { openOrgAccount, orgBalance } from "./orgAccounts";
 import { REDEEMED } from "./redemption";
+import { orgRedemptionRow } from "../repos/orgRedemptions";
+import { orgAccountRow } from "../repos/orgAccounts";
+import { register as registerRoutes } from "../routes/orgRedemptions";
+import { VARIABLES } from "../../shared/gameVariables";
+import { formatMoney } from "../../shared/money";
 import {
   REMIND_AFTER_MS,
   decideOrgRedemption,
@@ -51,6 +60,7 @@ import {
 import {
   ORG_REDEMPTION_CAP_KEY,
   ORG_REDEMPTION_CURRENCIES_KEY,
+  ORG_REDEMPTION_FEE_KEY,
   ORG_REDEMPTION_HOLD,
   ORG_REDEMPTION_OPEN_KEY,
   orgDecideRefusal,
@@ -59,6 +69,8 @@ import {
   orgRedemptionMoveRefusal,
   parseOrgRedemptionCurrencies,
   quoteOrgRedemption,
+  feeBpsOf,
+  orgRedemptionNet,
 } from "../../shared/orgRedemptions";
 
 describe("the pure decisions", () => {
@@ -91,11 +103,34 @@ describe("the pure decisions", () => {
   });
 
   it("works out the rate actually paid from what went out", () => {
-    expect(paidFigures({ paidMinor: 1000, paidCurrency: "USD", credits: 10, pegCurrency: "USD", pegRate: 1 })).toEqual({ rateMinor: 100, fxRate: null });
-    const crc = paidFigures({ paidMinor: 512000, paidCurrency: "CRC", credits: 10, pegCurrency: "USD", pegRate: 1 });
+    expect(paidFigures({ paidMinor: 1000, paidCurrency: "USD", credits: 10, pegCurrency: "USD", pegRate: 1, feeBps: null })).toEqual({ rateMinor: 100, fxRate: null });
+    const crc = paidFigures({ paidMinor: 512000, paidCurrency: "CRC", credits: 10, pegCurrency: "USD", pegRate: 1, feeBps: null });
     expect(crc.rateMinor).toBe(51200);
     expect(crc.fxRate).toBeCloseTo(512, 6);
     expect(lastFour("Bank account 0001 2345 6789")).toBe("6789");
+  });
+
+  it("takes the cash-out fee from the payment, rounds it, and has none on an old row", () => {
+    expect(feeBpsOf(2)).toBe(200);
+    expect(feeBpsOf(2.5)).toBe(250);
+    expect(feeBpsOf(0)).toBe(0);
+    expect(feeBpsOf(-3)).toBe(0);
+    expect(feeBpsOf(Number.NaN)).toBe(0);
+    expect(feeBpsOf(250)).toBe(10000);
+    expect(orgRedemptionNet(1000, 200)).toEqual({ feeMinor: 20, netMinor: 980 });
+    expect(orgRedemptionNet(1000, null), "a row from before the fee has none").toEqual({ feeMinor: 0, netMinor: 1000 });
+    expect(orgRedemptionNet(33, 250)).toEqual({ feeMinor: 1, netMinor: 32 });
+    expect(orgRedemptionNet(500, 99999), "never more than the payment").toEqual({ feeMinor: 500, netMinor: 0 });
+  });
+
+  it("reads the rate paid with the fee added back, so the fee is never recorded as a worse exchange rate", () => {
+    const paid = { paidMinor: 490000, paidCurrency: "CRC", credits: 10, pegCurrency: "USD", pegRate: 1 };
+    // Worth 5,000 colones at 500 to the dollar, 4,900 sent after a fee of 2%.
+    expect(paidFigures({ ...paid, feeBps: 200 })).toEqual({ rateMinor: 50000, fxRate: 500 });
+    expect(paidFigures({ ...paid, paidMinor: 980, paidCurrency: "USD", feeBps: 200 })).toEqual({ rateMinor: 100, fxRate: null });
+    // No fee, and a row from before it: the amount as it stands.
+    for (const feeBps of [0, null]) expect(paidFigures({ ...paid, feeBps })).toEqual({ rateMinor: 49000, fxRate: 490 });
+    expect(paidFigures({ ...paid, feeBps: 10000 }), "a fee of everything leaves no rate to read").toEqual({ rateMinor: 0, fxRate: null });
   });
 
   it("never moves a settled redemption", () => {
@@ -143,8 +178,8 @@ describe.skipIf(!configured)("a venture redeems its credits", () => {
     const r = await postTransfer(pool, { from: CYCLE_POOL_FAUCET, to: `org:${roleId}`, tokenType: TOKEN, amount: units(credits), source: "org_send", idempotencyKey: `fund:${roleId}:${++n}` });
     expect(r.ok, r.error).toBe(true);
   };
-  const ask = (userId: string, orgRoleId: string, amount: number, extra: Partial<{ currency: string; payTo: string; payRef: string }> = {}) =>
-    requestOrgRedemption(pool, { userId, orgRoleId, tokenSlug: TOKEN, amount, currency: extra.currency ?? "USD", payTo: extra.payTo ?? "Bank account 0001 2345 6789", payRef: extra.payRef, cycleStart: since(), fx: FX });
+  const ask = (userId: string, orgRoleId: string, amount: number, extra: Partial<{ currency: string; payTo: string; payRef: string; feePct: number }> = {}) =>
+    requestOrgRedemption(pool, { userId, orgRoleId, tokenSlug: TOKEN, amount, currency: extra.currency ?? "USD", payTo: extra.payTo ?? "Bank account 0001 2345 6789", payRef: extra.payRef, feePct: extra.feePct, cycleStart: since(), fx: FX });
   const KEY = "ab".repeat(32);
   const keyBefore = process.env.VILLAGE_SECRETS_KEY;
 
@@ -166,7 +201,7 @@ describe.skipIf(!configured)("a venture redeems its credits", () => {
   afterAll(async () => {
     if (keyBefore === undefined) delete process.env.VILLAGE_SECRETS_KEY;
     else process.env.VILLAGE_SECRETS_KEY = keyBefore;
-    for (const k of [ORG_REDEMPTION_OPEN_KEY, ORG_REDEMPTION_CAP_KEY, ORG_REDEMPTION_CURRENCIES_KEY]) await setVariable(pool, k, "").catch(() => undefined);
+    for (const k of [ORG_REDEMPTION_OPEN_KEY, ORG_REDEMPTION_CAP_KEY, ORG_REDEMPTION_CURRENCIES_KEY, ORG_REDEMPTION_FEE_KEY]) await setVariable(pool, k, "").catch(() => undefined);
     await pool?.end();
     await db?.drop();
   });
@@ -329,5 +364,170 @@ describe.skipIf(!configured)("a venture redeems its credits", () => {
   it("never counts a venture's payout as the village paying the person who runs it", async () => {
     expect(await hasBeenPaidByVillage(pool, "runner", contributionTokens())).toBe(false);
     expect(await balanceOf(pool, memberAccount("runner"), TOKEN)).toBe(0);
+  });
+
+  it("snapshots the fee at the ask, pays the rest, and still retires every credit", async () => {
+    await setVariable(pool, ORG_REDEMPTION_CAP_KEY, "1000000");
+    await setVariable(pool, ORG_REDEMPTION_FEE_KEY, "2");
+    await fund("cafe", 20);
+    const r = await ask("runner", "cafe", 10, { feePct: 2 });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.row).toMatchObject({ grossMinor: 1000, feeBps: 200 });
+    // A dial moved while it waits changes nothing about this request.
+    await setVariable(pool, ORG_REDEMPTION_FEE_KEY, "5");
+    const view = await orgRedemptionView((await orgRedemptionRow(pool, r.row.id))!, async () => null, async () => null);
+    expect(view).toMatchObject({ feeBps: 200, feeMinor: 20, netMinor: 980, grossMinor: 1000 });
+    expect((await orgRedemptionTerms(pool, since(), FX)).feePct).toBe(5);
+
+    const retiredBefore = await balanceOf(pool, REDEEMED, TOKEN);
+    const treasuryBefore = await balanceOf(pool, "sys:treasury", TOKEN);
+    const ok = await decideOrgRedemption(pool, { id: r.row.id, to: "confirmed", actorHoldsKey: true, actorUserId: "treasurer", paymentRef: "TX-fee" });
+    expect(ok.ok).toBe(true);
+    expect(await balanceOf(pool, REDEEMED, TOKEN), "the fee is never a smaller burn").toBe(retiredBefore + units(10));
+    expect(await balanceOf(pool, "sys:treasury", TOKEN), "nothing about the fee is posted").toBe(treasuryBefore);
+    await conserves();
+    await setVariable(pool, ORG_REDEMPTION_FEE_KEY, "0");
+  });
+
+  it("counts a blank confirmation as the amount after the fee, one way in SQL and in code", async () => {
+    await role("mill");
+    await seat("mill", "runner");
+    expect((await openOrgAccount(pool, { orgRoleId: "mill", openedBy: null })).ok).toBe(true);
+    await fund("mill", 100);
+    let owed = 0;
+    // 0.33 at 2.5% rounds up, 0.20 at 2.5% sits on the half, 250 is past the whole payment, and null is a row from before the fee.
+    for (const [credits, pct, bps] of [[10, 2, 200], [0.33, 2.5, 250], [0.2, 2.5, 250], [3, 0, 0], [1, 100, 10000], [4, 0, null]] as const) {
+      await setVariable(pool, ORG_REDEMPTION_FEE_KEY, String(pct));
+      const r = await ask("runner", "mill", credits, { feePct: pct });
+      if (!r.ok) throw new Error(r.error);
+      if (bps === null) await pool.query("UPDATE org_redemptions SET fee_bps = NULL WHERE id = ?", [r.row.id]); // module-review-ok: fixture SQL against the S5 scratch schema
+      const ok = await decideOrgRedemption(pool, { id: r.row.id, to: "confirmed", actorHoldsKey: true, actorUserId: "treasurer", paymentRef: "TX-blank" });
+      expect(ok.ok).toBe(true);
+      owed += orgRedemptionNet(r.row.grossMinor, bps).netMinor;
+      expect(await redeemedMoney(pool, "mill"), `after ${credits} at ${pct}%`).toMatchObject([{ currency: "USD", minor: owed }]);
+    }
+    expect(owed).toBe(980 + 32 + 19 + 300 + 0 + 400);
+    await setVariable(pool, ORG_REDEMPTION_FEE_KEY, "0");
+    await conserves();
+  });
+
+  it("refuses an ask that was shown another fee, and says the new figures", async () => {
+    const before = await orgBalance(pool, "mill", TOKEN);
+    await setVariable(pool, ORG_REDEMPTION_FEE_KEY, "5");
+    for (const feePct of [2, undefined]) {
+      const r = await ask("runner", "mill", 10, { feePct });
+      expect(r).toMatchObject({ ok: false, status: 409, code: "org.redemptionFeeMoved", values: { feePct: 5, netText: formatMoney(950, "USD") } });
+    }
+    expect(await orgBalance(pool, "mill", TOKEN), "nothing was held").toBe(before);
+    const agreed = await ask("runner", "mill", 10, { feePct: 5 });
+    expect(agreed).toMatchObject({ ok: true, row: { feeBps: 500 } });
+    await setVariable(pool, ORG_REDEMPTION_FEE_KEY, "0");
+    await conserves();
+  });
+
+  describe("what people are told, through the real routes", () => {
+    let server: http.Server;
+    let base = "";
+    let viewer = "runner";
+    const told: Array<{ userId: string; title: string; body?: string | null; words?: unknown }> = [];
+    const call = async (as: string, method: string, path: string, body?: unknown) => {
+      viewer = as;
+      const res = await fetch(`${base}${path}`, { method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }); // module-review-ok: the test client dialling its own in-process server on 127.0.0.1
+      return { status: res.status, json: (await res.json()) as any };
+    };
+    const redeem = async (feePct?: number) => {
+      told.length = 0;
+      const asked = await call("runner", "POST", "/api/org-redemptions", { orgRoleId: "mill", token: TOKEN, amount: 10, currency: "USD", payTo: "Bank 0001", feePct });
+      expect(asked.status, JSON.stringify(asked.json)).toBe(201);
+      const id = String(asked.json.redemption.id);
+      const askedTitle = told[0];
+      const reminded: string[] = [];
+      await remindWaitingOrgRedemptions(pool, {
+        holders: async () => ["treasurer"],
+        notify: async (x) => { if (x.dedupeKey.includes(id)) reminded.push(x.title); },
+        notifyAdmins: async () => {},
+        labelOf: async () => "Mill",
+      }, new Date(Date.now() + REMIND_AFTER_MS + 60_000));
+      told.length = 0;
+      const confirmed = await call("treasurer", "POST", `/api/admin/org-redemptions/${id}/confirm`, { paymentRef: "TX-1", paidAmount: "", paidCurrency: "" });
+      expect(confirmed.status, JSON.stringify(confirmed.json)).toBe(200);
+      let acts: string[] = [];
+      // The record is written without the route waiting for it.
+      await vi.waitFor(async () => {
+        const [rows] = await pool.query<any[]>("SELECT text FROM health_events WHERE text LIKE 'org-redemption:%' ORDER BY id DESC LIMIT 2"); // module-review-ok: fixture read of the scratch schema
+        acts = rows.map((r) => String(r.text)).sort();
+        expect(acts.map((a) => a.split(":")[1])).toEqual(["asked", "confirmed"]);
+      });
+      await vi.waitFor(() => expect(told.some((t: any) => t.userId === "runner2")).toBe(true));
+      return { view: asked.json.redemption, askedTitle, reminded, paid: told.find((t: any) => t.userId === "runner2"), acts };
+    };
+
+    beforeAll(async () => {
+      await fund("mill", 100);
+      await seat("mill", "runner2");
+      const app = express();
+      app.use(express.json());
+      registerRoutes(app, {
+        authedUser: async () => ({ id: viewer, role: "member" }),
+        getPool: () => pool,
+        guardCapability: async () => true,
+        members: { byId: async (id: string) => ({ id, name: id }) },
+        notify: async (x: any) => { told.push(x); },
+        notifyAdmins: async () => {},
+        overLimit: async () => false,
+        redemptionKeyHolders: async () => ["treasurer"],
+      } as never);
+      server = http.createServer(app);
+      await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+      base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    });
+    afterAll(async () => {
+      await new Promise<void>((ok) => (server ? server.close(() => ok()) : ok()));
+    });
+
+    it("with the fee at 0, nobody reads anything but what they read before the fee existed", async () => {
+      expect(VARIABLES.find((x) => x.key === ORG_REDEMPTION_FEE_KEY)?.default).toBe("0");
+      await setVariable(pool, ORG_REDEMPTION_FEE_KEY, "");
+      const worth = formatMoney(1000, "USD");
+      const name = tokenDef(TOKEN)?.name;
+      const label = (await orgAccountRow(pool, "mill"))?.label;
+      const moneyBefore = (await redeemedMoney(pool, "mill"))[0].minor;
+      // An asker that has never heard of the fee sends none, as every caller did before it.
+      const r = await redeem();
+      expect(r.view).toMatchObject({ grossMinor: 1000, netMinor: 1000, feeMinor: 0, feeBps: 0, grossText: worth, netText: worth });
+      expect(r.askedTitle).toMatchObject({
+        userId: "treasurer",
+        title: `${label} asks to redeem 10 ${name} for ${worth}`,
+        words: { key: "venture.askedToRedeem", params: { ventureLabel: label, credits: 10, tokenName: name, grossText: worth } },
+      });
+      expect(r.reminded).toEqual([`Mill has waited 7 days to redeem 10 ${name} for ${worth}`]);
+      expect(r.paid).toMatchObject({
+        userId: "runner2",
+        title: `The Treasury paid ${label} ${worth} for 10 ${name}, and those credits are gone`,
+        body: "Payment reference: TX-1. This records that the Treasury says it paid. If the money has not arrived, tell the Treasury.",
+      });
+      expect(r.acts).toEqual([`org-redemption:asked:${units(10)}:${TOKEN}:USD:1000`, `org-redemption:confirmed:${units(10)}:${TOKEN}:USD:1000`]);
+      expect((await redeemedMoney(pool, "mill"))[0].minor).toBe(moneyBefore + 1000);
+      await conserves();
+    });
+
+    it("with a fee, every message names the amount to pay, and the venture is told the fee", async () => {
+      await setVariable(pool, ORG_REDEMPTION_FEE_KEY, "2");
+      const net = formatMoney(980, "USD");
+      const stale = await call("runner", "POST", "/api/org-redemptions", { orgRoleId: "mill", token: TOKEN, amount: 10, currency: "USD", payTo: "Bank 0001" });
+      expect(stale).toMatchObject({ status: 409, json: { code: "org.redemptionFeeMoved", values: { feePct: 2, netText: net } } });
+      expect(stale.json.error).toContain(net);
+
+      const r = await redeem(2);
+      expect(r.askedTitle.title).toContain(`for ${net}`);
+      expect(r.askedTitle.words).toMatchObject({ params: { grossText: net } });
+      expect(r.reminded).toHaveLength(1);
+      expect(r.reminded[0]).toContain(`for ${net}`);
+      expect(r.paid.title).toContain(net);
+      expect(r.paid.body).toContain(`The credits were worth ${formatMoney(1000, "USD")}, and the village kept its fee of ${formatMoney(20, "USD")}.`);
+      expect(r.acts.every((a) => a.endsWith(":980"))).toBe(true);
+      await setVariable(pool, ORG_REDEMPTION_FEE_KEY, "0");
+      await conserves();
+    });
   });
 });

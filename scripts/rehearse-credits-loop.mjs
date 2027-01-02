@@ -192,10 +192,10 @@ if (!t.open) {
   must("Turning ledger.org_redemption_open on", opened);
   console.log("   Turned ledger.org_redemption_open on.");
 }
-const asked = await call("POST", "/api/org-redemptions", { orgRoleId: roleId, token: slug, amount: redeem, currency: currency || t.currencies[0], ...(payTo ? { payTo } : { payRef }) }, runnerToken);
+const asked = await call("POST", "/api/org-redemptions", { orgRoleId: roleId, token: slug, amount: redeem, currency: currency || t.currencies[0], ...(payTo ? { payTo } : { payRef }), feePct: t.feePct }, runnerToken);
 must(`Asking to redeem ${redeem} ${slug}`, asked, (s) => s === 201);
 const r = asked.json.redemption;
-console.log(`   Asked: ${r.credits} ${r.tokenName} for ${r.grossText} at ${r.rateText} each${r.fxRate ? `, ${r.fxRate} ${r.currency} per ${r.pegCurrency} (${r.fxAsOf})` : ""}. Held until the Treasury answers. Id ${r.id}.`);
+console.log(`   Asked: ${r.credits} ${r.tokenName} for ${r.netText ?? r.grossText}${r.feeMinor > 0 ? ` after a fee of ${r.feeText}` : ""} at ${r.rateText} each${r.fxRate ? `, ${r.fxRate} ${r.currency} per ${r.pegCurrency} (${r.fxAsOf})` : ""}. Held until the Treasury answers. Id ${r.id}.`);
 
 // 8. The Treasury confirms, after paying outside the platform.
 if (!treasurerToken) stop("8. No VILLAGE_TREASURER_TOKEN, so the request is left waiting for the Treasury. Done.", 0);
@@ -207,4 +207,4 @@ if (!paidRef) stop("   No --paid-ref, so the request waits for a person to pay i
 const confirmed = await call("POST", `/api/admin/org-redemptions/${encodeURIComponent(r.id)}/confirm`, { paymentRef: paidRef, paidAmount, paidCurrency }, treasurerToken);
 must("Confirming the redemption", confirmed);
 const done = confirmed.json.redemption;
-console.log(`   Confirmed with reference ${done.paymentRef}: asked ${done.grossText}, paid ${done.paidText ?? done.grossText}. The ${r.credits} ${r.tokenName} are retired.`);
+console.log(`   Confirmed with reference ${done.paymentRef}: asked ${done.netText ?? done.grossText}, paid ${done.paidText ?? done.netText ?? done.grossText}. The ${r.credits} ${r.tokenName} are retired.`);

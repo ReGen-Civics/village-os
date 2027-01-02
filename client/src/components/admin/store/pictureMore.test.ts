@@ -43,6 +43,13 @@ describe("the rest of the picture, on the seeded village", () => {
     expect(p.owes[2].figures.map((f) => f.amounts.map((a) => a.kind))).toEqual([["money"], ["token"]]);
   });
 
+  it("counts what there is to pay after the cash-out fee, and the whole worth when a request carries none", () => {
+    const asked = seeded.orgRedemptions.waiting[0];
+    const waiting = [{ ...asked, netMinor: 980 }, { ...asked, id: "ordm-2", netMinor: asked.grossMinor }, asked];
+    const p = morePicture(reads({ orgRedemptions: ok({ ...seeded.orgRedemptions, waiting }) }), names);
+    expect(p.owes[2].figures[0]).toMatchObject({ count: 3, amounts: [{ kind: "money", minor: 980 + 1000 + 1000, currency: "USD" }] });
+  });
+
   it("an empty read is nothing waiting; a failed read is unknown, never zero", () => {
     const p = morePicture(reads({ grants: { phase: "failed", status: 500, message: null, at } }), names);
     expect(p.promised[1]).toMatchObject({ source: { state: "unknown" }, figures: [] });

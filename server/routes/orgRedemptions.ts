@@ -50,7 +50,7 @@ import {
 } from "../lib/orgRedemptions";
 import { allTokens } from "../lib/ledger";
 import { registerJob } from "../lib/scheduler";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "members" | "notify" | "notifyAdmins" | "overLimit"> & {
   /** Who holds `redemption.confirm` through the village's own powers, admins left out. */
@@ -119,17 +119,21 @@ export function register(app: Express, deps: Deps): void {
       currency: String(body.currency ?? ""),
       payTo: String(body.payTo ?? ""),
       payRef: String(body.payRef ?? ""),
+      // The fee the asker was shown (`terms.feePct`). Refused with the new figures when it has moved since.
+      feePct: Number(body.feePct ?? 0),
       cycleStart: cycleWindow().startsAt,
       fx: await fx(),
     });
-    if (!out.ok) return res.status(out.status).json({ error: `${out.error}.` });
+    if (!out.ok) return refuseWith(res, out.status, { ...out, error: `${out.error}.` });
     const v = await view(out.row, true);
     const operators = await liveSeatedUserIds(pool, out.row.orgRoleId);
-    const title = `${v.ventureLabel} asks to redeem ${v.credits} ${v.tokenName} for ${v.grossText}`;
+    // The amount to PAY, after the fee, as the queue shows it. The notice's value keeps its first name, `grossText`:
+    // notices already stored carry it. With no fee the two are one amount.
+    const title = `${v.ventureLabel} asks to redeem ${v.credits} ${v.tokenName} for ${v.netText}`;
     const treasury = (await holders()).filter((id) => !operators.includes(id) && id !== String(user.id));
     if (treasury.length) {
       for (const id of treasury) {
-        await notify({ userId: id, type: "venture_redemption", title, link: "/profile#venture-redemptions", dedupeKey: `org-redemption:${out.row.id}:asked:${id}`, actorUserId: String(user.id), words: { key: "venture.askedToRedeem", params: { ventureLabel: v.ventureLabel, credits: v.credits, tokenName: v.tokenName, grossText: v.grossText } } });
+        await notify({ userId: id, type: "venture_redemption", title, link: "/profile#venture-redemptions", dedupeKey: `org-redemption:${out.row.id}:asked:${id}`, actorUserId: String(user.id), words: { key: "venture.askedToRedeem", params: { ventureLabel: v.ventureLabel, credits: v.credits, tokenName: v.tokenName, grossText: v.netText } } });
       }
     } else {
       // Nobody holds the key, so nobody can confirm it: the request waits and the panel is told so.
@@ -145,7 +149,7 @@ export function register(app: Express, deps: Deps): void {
     }
     void recordEvent(pool, {
       kind: "audit",
-      text: `org-redemption:asked:${out.row.amountUnits}:${out.row.tokenSlug}:${out.row.currency}:${out.row.grossMinor}`,
+      text: `org-redemption:asked:${out.row.amountUnits}:${out.row.tokenSlug}:${out.row.currency}:${v.netMinor}`,
       actorUserId: String(user.id),
       entityType: "org_role",
       entityRef: out.row.orgRoleId,
@@ -220,20 +224,20 @@ export function register(app: Express, deps: Deps): void {
     const what = `${v.credits} ${v.tokenName}`;
     const title =
       to === "confirmed"
-        ? `The Treasury paid ${v.ventureLabel} ${v.paidText ?? v.grossText} for ${what}, and those credits are gone`
+        ? `The Treasury paid ${v.ventureLabel} ${v.paidText ?? v.netText} for ${what}, and those credits are gone`
         : to === "refused"
           ? `The Treasury did not redeem ${what} for ${v.ventureLabel}, and the credits are back in its account`
           : `The redemption of ${what} for ${v.ventureLabel} was cancelled, and the credits are back in its account`;
     const body =
       to === "confirmed"
-        ? `Payment reference: ${row.paymentRef ?? ""}. This records that the Treasury says it paid. If the money has not arrived, tell the Treasury.`
+        ? `Payment reference: ${row.paymentRef ?? ""}. ${v.feeMinor > 0 ? `The credits were worth ${v.grossText}, and the village kept its fee of ${v.feeText}. ` : ""}This records that the Treasury says it paid. If the money has not arrived, tell the Treasury.`
         : row.decisionNote;
     for (const id of await ventureSide(row, actor)) {
       await notify({ userId: id, type: "venture_redemption", title, body, link: "/profile#ventures", dedupeKey: `org-redemption:${row.id}:${to}:${id}`, actorUserId: actor });
     }
     void recordEvent(getPool(), {
       kind: "audit",
-      text: `org-redemption:${to}:${row.amountUnits}:${row.tokenSlug}:${row.currency}:${row.grossMinor}`,
+      text: `org-redemption:${to}:${row.amountUnits}:${row.tokenSlug}:${row.currency}:${v.netMinor}`,
       actorUserId: actor,
       entityType: "org_role",
       entityRef: row.orgRoleId,

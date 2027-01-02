@@ -60,6 +60,7 @@ import {
   ORG_REDEMPTION_BURN_SOURCE,
   ORG_REDEMPTION_CAP_KEY,
   ORG_REDEMPTION_CURRENCIES_KEY,
+  ORG_REDEMPTION_FEE_KEY,
   ORG_REDEMPTION_HOLD,
   ORG_REDEMPTION_HOLD_SOURCE,
   ORG_REDEMPTION_OPEN_KEY,
@@ -67,9 +68,11 @@ import {
   ORG_REDEMPTION_RELEASE_SOURCE,
   PAY_TO_MAX,
   PAYMENT_REF_MAX,
+  feeBpsOf,
   orgDecideRefusal,
   orgRedeemRefusal,
   orgRedemptionMoveRefusal,
+  orgRedemptionNet,
   lastFour,
   paidFigures,
   parseOrgRedemptionCurrencies,
@@ -100,7 +103,7 @@ import {
   type OrgRedemptionRow,
 } from "../repos/orgRedemptions";
 import { operatesOrg } from "./orgAccounts";
-import { refusalWords } from "./refuse";
+import { refusalWords, type RefusalValues } from "./refuse";
 
 // ── The dials ───────────────────────────────────────────────────────────────
 
@@ -116,6 +119,11 @@ export function orgRedemptionCapCredits(): number {
 
 export function orgRedemptionCurrencies(): string[] {
   return parseOrgRedemptionCurrencies(stringVar(ORG_REDEMPTION_CURRENCIES_KEY));
+}
+
+/** The cash-out fee as a percentage, read at the ask. Broken or negative is 0: no fee. */
+export function orgRedemptionFeePct(): number {
+  return feeBpsOf(numberVar(ORG_REDEMPTION_FEE_KEY)) / 100;
 }
 
 export function orgRedemptionPegRate(): number {
@@ -185,6 +193,7 @@ export async function orgRedemptionTerms(pool: Pool, cycleStart: Date, fx: Daily
     capCredits,
     usedCredits,
     leftCredits: Math.max(0, capCredits - usedCredits),
+    feePct: orgRedemptionFeePct(),
     rateMinor,
   };
 }
@@ -202,11 +211,16 @@ export interface OrgRedeemInput {
   payTo: string;
   /** A payment reference, given instead of details. */
   payRef?: string;
+  /**
+   * The fee, as a percentage, the venture was shown before it asked. Left out reads as 0, no fee shown, so a
+   * caller that never showed one cannot agree to one.
+   */
+  feePct?: number;
   cycleStart: Date;
   fx: DailyRates;
 }
 
-export type OrgRedeemOutcome = { ok: true; row: OrgRedemptionRow } | { ok: false; status: number; error: string };
+export type OrgRedeemOutcome = { ok: true; row: OrgRedemptionRow } | { ok: false; status: number; error: string; code?: string; values?: RefusalValues };
 
 const newId = () => `ordm-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -264,6 +278,12 @@ export async function requestOrgRedemption(pool: Pool, input: OrgRedeemInput): P
   }
   const pre = askWith(await balanceOf(pool, account.accountId, slug), await usedCreditsSince(pool, input.cycleStart));
   if (pre) return { ok: false, status: 409, error: pre };
+  // THE VENTURE AGREES TO THE FEE IT WAS SHOWN. Read once here and stored below, so the fee agreed to is the fee kept.
+  const feeBps = feeBpsOf(numberVar(ORG_REDEMPTION_FEE_KEY));
+  if (quote && feeBpsOf(input.feePct ?? 0) !== feeBps) {
+    const netText = formatMoney(orgRedemptionNet(quote.grossMinor, feeBps).netMinor, quote.currency);
+    return { ok: false, status: 409, ...refusalWords("org.redemptionFeeMoved", "The fee is {feePct}% now, so the Treasury would pay {netText}. Nothing has been asked. Ask again if that is right", { feePct: feeBps / 100, netText }) };
+  }
 
   const id = newId();
   for (let attempt = 1; ; attempt++) {
@@ -293,6 +313,8 @@ export async function requestOrgRedemption(pool: Pool, input: OrgRedeemInput): P
         fxAsOf: quote.fxAsOf,
         rateMinor: quote.rateMinor,
         grossMinor: quote.grossMinor,
+        // Snapshotted with the rate: a dial moved while this waits never changes what it pays.
+        feeBps,
         // SEALED before it is written; only the last four characters stay readable.
         payToSealed: payTo && key ? JSON.stringify(sealWith(key, payTo)) : null,
         payToLast4: payTo ? lastFour(payTo) : null,
@@ -387,7 +409,7 @@ export async function decideOrgRedemption(pool: Pool, input: OrgDecideInput): Pr
     } else {
       const minor = Math.round(human * Math.pow(10, exponentOf(currency)));
       const credits = fromLedgerUnits(row.tokenSlug, row.amountUnits);
-      paid = { currency, minor, ...paidFigures({ paidMinor: minor, paidCurrency: currency, credits, pegCurrency: row.pegCurrency, pegRate: row.pegRate }) };
+      paid = { currency, minor, ...paidFigures({ paidMinor: minor, paidCurrency: currency, credits, pegCurrency: row.pegCurrency, pegRate: row.pegRate, feeBps: row.feeBps }) };
     }
   }
   if (input.to === "cancelled") {
@@ -493,6 +515,7 @@ export async function orgRedemptionView(
     rateMinor: row.rateMinor,
     grossMinor: row.grossMinor,
     grossText: formatMoney(row.grossMinor, row.currency),
+    ...feeFigures(row),
     rateText: formatMoney(row.rateMinor, row.currency),
     payTo: reveal ? openPayTo(row) : null,
     payToLast4: row.payToLast4,
@@ -510,6 +533,18 @@ export async function orgRedemptionView(
     decidedByName: row.decidedBy ? await nameOf(row.decidedBy) : null,
     decidedAt: row.decidedAt,
     createdAt: row.createdAt,
+  };
+}
+
+/** The fee a row was asked under and what the village pays, for people to read. With no fee, the gross. */
+function feeFigures(row: OrgRedemptionRow): { feeBps: number; feeMinor: number; feeText: string; netMinor: number; netText: string } {
+  const { feeMinor, netMinor } = orgRedemptionNet(row.grossMinor, row.feeBps);
+  return {
+    feeBps: Math.max(0, Math.trunc(row.feeBps ?? 0)),
+    feeMinor,
+    feeText: formatMoney(feeMinor, row.currency),
+    netMinor,
+    netText: formatMoney(netMinor, row.currency),
   };
 }
 
@@ -544,7 +579,8 @@ export async function remindWaitingOrgRedemptions(pool: Pool, deps: ReminderDeps
     if (week < 1) continue;
     const label = (await deps.labelOf(row.orgRoleId)) ?? row.orgRoleId;
     const credits = fromLedgerUnits(row.tokenSlug, row.amountUnits);
-    const what = `${credits} ${tokenDef(row.tokenSlug)?.name ?? row.tokenSlug} for ${formatMoney(row.grossMinor, row.currency)}`;
+    // What there is to pay, after the fee, so nobody pays the worth from the reminder.
+    const what = `${credits} ${tokenDef(row.tokenSlug)?.name ?? row.tokenSlug} for ${feeFigures(row).netText}`;
     const operators = new Set([...(await liveSeatedUserIds(pool, row.orgRoleId)), row.requestedBy]);
     const confirmers = holders.filter((id) => !operators.has(id));
     if (confirmers.length) {

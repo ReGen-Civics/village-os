@@ -3497,6 +3497,19 @@ village's legal review clears it. Code: `server/lib/orgRedemptions.ts` (postings
   `ledger.org_redemption_currencies` (USD); another listed currency goes through the
   daily rate table, and `peg_rate`, `fx_rate`, `fx_as_of`, `rate_minor` and
   `gross_minor` are written once at the ask. A currency with no daily rate is refused.
+- **The fee (the lead, 8 Dec 2026).** `ledger.org_redemption_fee_pct`, 0 when a
+  village is born, is snapshotted on the row at the ask as `fee_bps`, beside the rate.
+  It comes out of the PAYMENT and never off the burn, the member redemption's ruling 23
+  applied to a venture: confirm still retires every credit asked for, and nothing about
+  the fee is posted to the ledger, so conservation and the hold's reconciliation are
+  untouched. `orgRedemptionNet` works the fee and the amount the Treasury pays from
+  `gross_minor`; a row with no `fee_bps` has none. Every place that names money to pay
+  or money paid names that amount: the Treasury's queue, its notice and weekly reminder,
+  the Store's waiting total, and, when the confirmer left the paid box blank, the venture's
+  notice and its `redeemedMoney` figure. An ask carries the fee the venture was shown
+  (`feePct`, absent reading as 0) and is refused with the new figures when the dial has
+  moved since. The rate kept beside a paid amount has the fee added back, so the fee never
+  reads as a worse exchange rate.
 - **Not pay.** None of the three sources counts toward Contributor
   (`server/lib/contributionPay.ts`): no credit reaches a member, and the cash a
   venture is paid is counted on `org_redemptions` alone (`redeemedMoney`), never in

@@ -51,6 +51,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "org.parentcircleidMustCircleIdNull": msg({ message: "parentCircleId must be a circle id or null", context: "server message: org" }),
   "org.payingVentureSAccountNot": msg({ message: "Paying a venture's account is not open in this village yet.", context: "server message: org accounts" }),
   "org.pickUpRootsRoleOne": msg({ message: "Pick up to {MAX_ROOTS_ON_WORK} roots for a role. This one names {length}.", context: "server message: org chart" }),
+  "org.redemptionFeeMoved": msg({ message: "The fee is {feePct}% now, so the Treasury would pay {netText}. Nothing has been asked. Ask again if that is right", context: "server message: org redemptions" }),
   "org.redemptionWrittenCouldNotRead": msg({ message: "The redemption was written and could not be read back", context: "server message: org redemptions" }),
   "org.retiredBringRoleBackBefore": msg({ message: "{name} is retired. Bring the role back before it holds credits.", context: "server message: org accounts" }),
   "org.roleNeedsName": msg({ message: "A role needs a name.", context: "server message: org chart" }),
