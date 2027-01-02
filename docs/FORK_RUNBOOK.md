@@ -2335,6 +2335,6 @@ Admin, Integrations has two new cards, `railway_project_token` (one Railway proj
 
 - No env var. Migration 0465 adds `tokens.expiry_policy` and the system accounts `sys:usage-mint` and `sys:usage-expired` at boot. One game variable, off (Admin, Game Mechanics, Ledger): `ledger.usage_expiry_on` runs the hourly `usage-credit-expiry` job, which expires at each month's start, in the village's season timezone, what members held of any token marked "Expires each month" (Admin, Tokens, on a credit token before its first movement, with sending closed). Ventures' balances never expire.
 
-## A venture's cash-out fee (migration 9999, 2026-12-08)
+## A venture's cash-out fee (migration 0483, 2026-12-08)
 
-- No env var. Migration 9999 adds `org_redemptions.fee_bps` at boot. One game variable, at 0 (Admin, Game Mechanics, Ledger): `ledger.org_redemption_fee_pct`, the share of a venture's redemption payment the village keeps. Each request snapshots it. A program that asks for a redemption sends `feePct`, the fee it was shown (`terms.feePct`), once the fee is above 0; the credits still retire in full and the fee is never posted to the ledger.
+- No env var. Migration 0483 adds `org_redemptions.fee_bps` at boot. One game variable, at 0 (Admin, Game Mechanics, Ledger): `ledger.org_redemption_fee_pct`, the share of a venture's redemption payment the village keeps. Each request snapshots it. A program that asks for a redemption sends `feePct`, the fee it was shown (`terms.feePct`), once the fee is above 0; the credits still retire in full and the fee is never posted to the ledger.
