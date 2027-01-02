@@ -166,7 +166,8 @@ export async function promoteWaitlist(
 }
 
 /**
- * The capacity was raised (or removed) on the admin edit path, which runs no
+ * The capacity was raised (or removed) on the admin edit path, or the gathering
+ * went on the calendar there, from a draft or from cancelled. That path runs no
  * transaction of its own. Take the same events-row lock every seat path
  * takes, seat whoever now fits on every evening with a queue, and hand back
  * who was seated. The caller notifies after this returns (the commit is in

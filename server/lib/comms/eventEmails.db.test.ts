@@ -231,6 +231,36 @@ describe.skipIf(!configured)("event emails", () => {
     expect(await messagesFor("event.promoted")).toHaveLength(1);
   });
 
+  it("a seat given back while the gathering is a draft goes to the first in line when it is published, with the same one email", async () => {
+    const evening = await gathering({ title: "Bean supper", capacity: 1 });
+    const [lou, max, ned] = [await member("Lou Leaves"), await member("Max Next"), await member("Ned Later")];
+    await rsvp(pool, evening, lou.id, "going");
+    for (const m of [max, ned]) {
+      expect((await joinWaitlist(pool, evening, m.id)).ok).toBe(true);
+      // The line is in the order its rows were made, a moment apart.
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    await deliver();
+    await updateGathering(pool, evening, { status: "draft" });
+    await withdrawRsvp(pool, evening, lou.id);
+    await deliver();
+    const seated = async () => (await rows("SELECT user_id FROM event_rsvps WHERE event_id = ? AND status = 'going'", [evening])).map((r) => r.user_id);
+    expect(await seated()).toEqual([]);
+    await drain(office());
+    const before = sent.length;
+    await updateGathering(pool, evening, { status: "scheduled" });
+    await deliver();
+    await drain(office());
+    expect(await seated()).toEqual([max.id]);
+    expect(sent.slice(before).map((m) => m.to)).toEqual([max.email]);
+    expect(sentTo(max.email, /seat opened/)).toHaveLength(1);
+    // Published as it is, a second time: nobody is written to again.
+    await updateGathering(pool, evening, { status: "scheduled" });
+    await deliver();
+    await drain(office());
+    expect(sent.slice(before)).toHaveLength(1);
+  });
+
   it("a second yes after giving the seat back is a new round with its own confirmation", async () => {
     const evening = await gathering();
     const kim = await member("Kim Again");

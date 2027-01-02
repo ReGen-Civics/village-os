@@ -308,10 +308,12 @@ gone from the list, it says Deleted. While a gathering is a draft its journeys s
 nothing and everybody stays on them (`waitsForDraft`,
 `server/lib/comms/journeys.ts`), looked at every fifteen minutes, so the letter that
 it is off still reaches them. They can give their seat back from a letter meanwhile.
-Once it is back on the calendar the next run plans everybody again
-(`onGatheringPublished`): a reminder goes while it is still in time, six hours after
-its moment for the day before and one hour for the two hours before, and is left out
-after that. A draft's journeys end when its evening is over and nothing on the plan
+Once it is back on the calendar, as scheduled or postponed, `updateGathering` serves
+the line on every evening with one, as it does after a raised capacity
+(`promoteForCapacityChange`), with the same notice. Put back as scheduled, the next
+run plans everybody again (`onGatheringPublished`): a reminder goes while it is
+still in time, six hours after its moment for the day before and one hour for the
+two hours before, and is left out after that. A draft's journeys end when its evening is over and nothing on the plan
 is ahead. The same holds for a gathering a host takes back to draft.
 
 **Somebody who leaves the village gets back the fee of every place they have not

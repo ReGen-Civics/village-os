@@ -45,7 +45,7 @@ import { cantMakeItAction } from "./comms/cantMakeIt";
 import { takeSeatOrQueue } from "./comms/guests";
 import { commsSink } from "./commsSink";
 import { chargeForPlace, finishRefund, refundAllPlaces, refundPlace, seatPriceSent, seatPriceShown, settleFinishedSeats, type SeatChargeRow, type SeatPrice } from "./eventSeats";
-import { deleteGathering, rsvp, rsvpInTurn, withdrawRsvp, withdrawRsvpInTurn } from "./gatherings";
+import { deleteGathering, rsvp, rsvpInTurn, updateGathering, withdrawRsvp, withdrawRsvpInTurn } from "./gatherings";
 import { loadTokenRegistry } from "./ledger";
 import { confirmRsvpDraft } from "./rsvpDraftPrice";
 
@@ -116,6 +116,14 @@ class Village {
     // Removing the gathering: closed, its charges read, and then its rows, table by table.
     const closed = sql.match(/^UPDATE events SET status = '(\w+)' WHERE id = \?$/);
     if (closed) { this.event.status = closed[1]; return [{}]; }
+    // A save from the editor: each column it names, in order. The count of answers on its card is nobody's question here.
+    const saved = sql.match(/^UPDATE events SET (.+) WHERE id = \?$/);
+    if (saved) { saved[1].split(", ").forEach((column, i) => { this.event[column.replace(" = ?", "")] = p[i]; }); return [{}]; }
+    if (/^SELECT event_id, occurrence_key,\s+SUM\(/.test(sql)) return [[]];
+    if (sql.startsWith("SELECT DISTINCT occurrence_key FROM event_waitlist")) {
+      const live = this.queue.filter((r) => !r.promoted_at && !r.left_at).map((r) => r.occurrence_key);
+      return [Array.from(new Set(live)).map((occurrence_key) => ({ occurrence_key }))];
+    }
     if (sql === CHARGES) return [this.charges.map((r) => ({ ...r }))];
     if (sql.startsWith("UPDATE member_drafts SET status = ?")) {
       if (this.drafts[p[2]] !== "proposed") return [{ affectedRows: 0 }];
@@ -467,6 +475,87 @@ describe("somebody seated by the queue is told once the connection is back in th
     try { await press(); } finally { setPromotionSink(null); }
     expect(heard).toEqual([[["ben"], 0]]);
     expect(v.out).toBe(0);
+  });
+});
+
+describe("a gathering that goes on the calendar serves its line", () => {
+  const DISTINCT = "SELECT DISTINCT occurrence_key FROM event_waitlist";
+  const save = (patch: Parameters<typeof updateGathering>[2]) => updateGathering(v.pool, "ev", patch);
+  const live = () => v.queue.filter((r) => !r.promoted_at && !r.left_at).map((r) => r.user_id);
+  beforeEach(() => { Object.assign(v.event, { capacity: 1, seat_price: 0, seat_token: null }); });
+
+  it.each([
+    ["draft", "scheduled", ["waitlist_promoted ben", "gathering_published"]],
+    ["cancelled", "scheduled", ["waitlist_promoted ben", "gathering_published"]],
+    ["draft", "postponed", ["waitlist_promoted ben"]],
+    ["cancelled", "postponed", ["waitlist_promoted ben"]],
+  ] as const)("from %s to %s the first in line has the free seat, and hears it once, as after a raised capacity", async (from, to, notices) => {
+    v.event.status = from;
+    v.line("ben");
+    v.line("cai");
+    const heard: unknown[] = [];
+    setPromotionSink(async (people) => void heard.push([people.map((p) => p.userId), v.out]));
+    try { await save({ status: to }); } finally { setPromotionSink(null); }
+    expect(v.event.status).toBe(to);
+    expect(v.rsvps.map((r) => [r.user_id, r.status])).toEqual([["ben", "going"]]);
+    expect(live()).toEqual(["cai"]);
+    expect(heard).toEqual([[["ben"], 0]]);
+    expect(told).toEqual(notices);
+    // Saved again as it is, nobody else is seated and nobody hears it again.
+    await save({ status: to });
+    expect([v.rsvps.length, told]).toEqual([1, notices]);
+  });
+
+  it("a seat given back while it was a draft goes to the first in line when it is published", async () => {
+    v.answer("ana", "going");
+    v.line("ben");
+    await save({ status: "draft" });
+    await withdrawRsvp(v.pool, "ev", "ana");
+    expect([v.rsvps, live()]).toEqual([[], ["ben"]]);
+    told = [];
+    await save({ status: "scheduled" });
+    expect(v.of("ben")?.status).toBe("going");
+    expect(told).toEqual(["waitlist_promoted ben", "gathering_published"]);
+  });
+
+  it("each evening of a series serves its own line, and a full one seats nobody", async () => {
+    Object.assign(v.event, { status: "draft", recurrence: JSON.stringify({ freq: "weekly", byWeekday: [5] }) });
+    v.answer("ana", "going", { occurrence_key: "2027-01-08" });
+    v.line("ben", { occurrence_key: "2027-01-08" });
+    v.line("cai", { occurrence_key: "2027-01-15" });
+    await save({ status: "scheduled" });
+    expect([v.of("ben", "2027-01-08"), v.of("cai", "2027-01-15")?.status]).toEqual([null, "going"]);
+    expect(told.filter((t) => t.startsWith("waitlist_promoted"))).toEqual(["waitlist_promoted cai"]);
+  });
+
+  it("the line is served once when the same save names the capacity", async () => {
+    Object.assign(v.event, { status: "draft", capacity: 0 });
+    v.line("ben");
+    await save({ status: "scheduled", capacity: 1 });
+    expect(v.said.filter((s) => s.startsWith(DISTINCT))).toHaveLength(1);
+    expect(told).toEqual(["waitlist_promoted ben", "gathering_published"]);
+  });
+
+  it.each([["scheduled", "draft"], ["scheduled", "cancelled"], ["draft", "cancelled"], ["cancelled", "draft"], ["scheduled", "postponed"], ["postponed", "scheduled"]] as const)(
+    "from %s to %s nobody asks about the line",
+    async (from, to) => {
+      v.event.status = from;
+      v.line("ben");
+      await save({ status: to });
+      expect(v.said.filter((s) => s.startsWith(DISTINCT))).toEqual([]);
+      expect([v.rsvps, live()]).toEqual([[], ["ben"]]);
+      expect(told.filter((t) => t.startsWith("waitlist_promoted"))).toEqual([]);
+    },
+  );
+
+  it("a failure there leaves the save standing", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    v.event.status = "draft";
+    v.line("ben");
+    v.after = (sql) => { if (sql.startsWith(DISTINCT)) throw new Error("the connection dropped"); };
+    expect(await save({ status: "scheduled" })).toMatchObject({ status: "scheduled" });
+    expect([live(), v.out, log.mock.calls.length]).toEqual([["ben"], 0, 1]);
+    log.mockRestore();
   });
 });
 
