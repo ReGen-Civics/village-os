@@ -64,7 +64,7 @@ import { EVENT_ESCROW } from "./spending";
 import { seatFeeDestination } from "./orgAccounts";
 import { villageTimezone } from "./villageReaders";
 import { refusalWords } from "./refuse";
-import { holdsPlace, stillInLine } from "../repos/eventPlaces";
+import { placeStands, stillInLine } from "../repos/eventPlaces";
 
 export interface SeatPrice {
   tokenType: string;
@@ -476,9 +476,10 @@ export async function refundPlace(
  * ONE PERSON, ONE EVENING, ONE PLACE, ONE FEE. Every press that can give a place
  * up (an answer changed or taken back, a line left, a position given back) ends
  * with this question, in its own transaction, once its own writes are done: does
- * this person still have a seat, or a live place in the line? Then the charge is
- * theirs as it is. With neither it ends here, so whoever takes a place next is
- * asked for a fee of their own.
+ * this person still have a seat, or a live place in the line, at a gathering that
+ * is on (`placeStands`)? Then the charge is theirs as it is. With neither, or at a
+ * gathering called off or taken back to draft, it ends here, so whoever takes a
+ * place next is asked for a fee of their own.
  *
  * Returns the charge as it stands, for `finishRefund` to give its fee back once
  * that transaction is closed. A charge can also be held with no place behind it,
@@ -497,7 +498,7 @@ export async function refundPlace(
  * the village (`releasePlacesOf`).
  */
 export async function releaseChargeWithoutPlace(conn: PoolConnection, charge: SeatChargeRow | null): Promise<SeatChargeRow | null> {
-  if (charge?.status !== "held" || (await holdsPlace(conn, charge.eventId, charge.userId, charge.occurrenceKey))) return charge;
+  if (charge?.status !== "held" || (await placeStands(conn, charge.eventId, charge.userId, charge.occurrenceKey))) return charge;
   await conn.query("UPDATE event_seat_charges SET status = 'released', settled_at = NOW() WHERE id = ?", [charge.id]); // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
   return { ...charge, status: "released" };
 }

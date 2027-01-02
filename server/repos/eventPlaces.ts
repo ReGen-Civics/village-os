@@ -185,27 +185,19 @@ export async function answerNow(pool: Pool, eventId: string, userId: string, occ
   return rows[0] ? { status: String(rows[0].status), answerKey: String(rows[0].idempotency_key) } : null;
 }
 
-/** A seat, or a live place in the queue, for one person's evening: two times the three keys `[eventId, userId, occurrenceKey]`. */
-const HOLDS =
-  "(EXISTS (SELECT 1 FROM event_rsvps r WHERE r.event_id = ? AND r.user_id = ? AND r.occurrence_key = ? AND r.status = 'going') " +
-  "OR EXISTS (SELECT 1 FROM event_waitlist w WHERE w.event_id = ? AND w.user_id = ? AND w.occurrence_key = ? AND w.promoted_at IS NULL AND w.left_at IS NULL))";
-
-/** Whether this person has a seat or a live place in the queue, asked inside the transaction and under the gathering lock the caller holds. */
-export async function holdsPlace(conn: PoolConnection, eventId: string, userId: string, occurrenceKey: string): Promise<boolean> {
-  const place = [eventId, userId, occurrenceKey];
-  const [rows] = await conn.query<RowDataPacket[]>(`SELECT 1 AS held FROM DUAL WHERE ${HOLDS}`, [...place, ...place]);
-  return rows.length > 0;
-}
-
 /**
  * Whether this person still has a place for this evening: a seat, or a live
  * place in the queue, at a gathering that is still on. A fee belongs to a
- * place, so whoever just took one asks this and gives it back on a no.
+ * place, so whoever just took one asks this and gives it back on a no. A press
+ * that gives a place up asks it too, on its own connection, inside its
+ * transaction and under the gathering lock it holds.
  */
-export async function placeStands(pool: Pool, eventId: string, userId: string, occurrenceKey: string): Promise<boolean> {
+export async function placeStands(pool: Pool | PoolConnection, eventId: string, userId: string, occurrenceKey: string): Promise<boolean> {
   const place = [eventId, userId, occurrenceKey];
   const [rows] = await pool.query<RowDataPacket[]>(
-    `SELECT e.id FROM events e WHERE e.id = ? AND e.removed_at IS NULL AND e.status IN ('scheduled', 'postponed') AND ${HOLDS}`,
+    "SELECT e.id FROM events e WHERE e.id = ? AND e.removed_at IS NULL AND e.status IN ('scheduled', 'postponed') AND " +
+      "(EXISTS (SELECT 1 FROM event_rsvps r WHERE r.event_id = ? AND r.user_id = ? AND r.occurrence_key = ? AND r.status = 'going') " +
+      "OR EXISTS (SELECT 1 FROM event_waitlist w WHERE w.event_id = ? AND w.user_id = ? AND w.occurrence_key = ? AND w.promoted_at IS NULL AND w.left_at IS NULL))",
     [eventId, ...place, ...place],
   );
   return rows.length > 0;

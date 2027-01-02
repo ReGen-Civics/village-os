@@ -682,7 +682,7 @@ export async function rsvp(
     if (fee === "gone") return { ok: false, reason: "not_open" };
     // A place with a fee on it can be another one by now, so the answer is read again. A free gathering is asked nothing more.
     const stands = charge.row ? await answerNow(pool, eventId, userId, occ) : null;
-    // What they have now is a place in the line, which they could only take because the gathering was full.
+    // What they have now is a place in the line, which they could only take because the gathering was full, or nothing if it was given up since `keepFee`.
     if (charge.row && stands?.status !== "going") return { ok: false, reason: "full" };
     // They are going by another answer, which carries its own fee and tells comms itself.
     if (fee === "elsewhere") return { ok: true, status: wanted, goingCount, duplicate: true, charged: 0, tokenType: null };

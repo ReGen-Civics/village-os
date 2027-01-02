@@ -3379,8 +3379,10 @@ the evening, so a seat and a place in the line for the same evening share it.
 `releaseChargeWithoutPlace` (`server/lib/eventSeats.ts`) is the one door through which a
 press ends a charge: taking an answer back, answering maybe or declined, leaving the
 line, or a position given back. It asks, in the press's own transaction, whether the
-person still has a seat or a live place in the line. With either the fee stays in
-escrow, and with neither it goes back.
+person still has a seat or a live place in the line at a gathering that is on
+(`placeStands`, `server/repos/eventPlaces.ts`, the question `keepFee` asks). With
+either the fee stays in escrow. With neither, or at a gathering that is called off or
+back to draft, it goes back.
 
 **The fee taken is the price the person was shown, or there is no fee.** A page, an
 agent's echo or an assistant's draft sends the price it named, and `chargeForPlace`

@@ -531,6 +531,11 @@ const PLACE_ROUNDS = 5;
  *   fee for a place somebody else now held went to the treasury. Judged first,
  *   every place this run gives up was judged on the clock its fee was.
  *
+ *   THE LINE GOES BEFORE THE ANSWERS. Somebody can have a seat and a place in
+ *   the line for the same evening, with one fee on both. With the line gone
+ *   first, what a resume or the settlement meets on an evening that was held is
+ *   the seat or nothing, and either reads as a used place (`placeWasUsed`).
+ *
  * AND THE FEES ARE READ AGAIN AFTER THE PLACES ARE GONE, on the same clock. A
  * yes sent before the session ended can write its charge, or post its fee, after
  * the first read. So the same round runs again, until one finds no answer and no
@@ -563,6 +568,8 @@ export async function releasePlacesOf(
       const r = await refundPlace(pool, charge.eventId, userId, charge.occurrenceKey, "Place given up on leaving the village");
       if (r.refunded > 0) refunded += 1;
     }
+    // The line first, so a used seat reads as one wherever the step stops.
+    const waited = await dropQueuePlacesOf(pool, userId);
     const given = await answersOf(pool, userId);
     for (const held of given) {
       let promoted: PromotedEntry[] = [];
@@ -585,7 +592,6 @@ export async function releasePlacesOf(
       await firePromotionSink(promoted);
       seated += promoted.length;
     }
-    const waited = await dropQueuePlacesOf(pool, userId);
     await dropSlotSignupsOf(pool, userId);
     if (round > 1 && !given.length && !waited) break;
   }

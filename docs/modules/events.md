@@ -222,7 +222,9 @@ live place in the line for the same evening: they were waiting, room opened, and
 they said yes before the line was served. There is one charge, and it stays while
 they have either. Leaving the line keeps the seat and its fee. Giving the seat up
 serves the line: it can seat the same person again, or they go on waiting, and the
-fee stays with that place. The press that leaves them with neither returns it.
+fee stays with that place. The press that leaves them with neither returns it. At a
+gathering that is called off or back to draft, taking the answer back or leaving the
+line returns a fee that is still held, whichever of the two is left.
 Taking an answer back, answering maybe or declined, and leaving the line all ask
 the same question, `releaseChargeWithoutPlace` (`server/lib/eventSeats.ts`), under
 the locks they hold. A yes leaves the person's place in the line as it is, so the
@@ -332,8 +334,9 @@ is ahead. The same holds for a gathering a host takes back to draft.
 
 **Somebody who leaves the village gets back the fee of every place they have not
 used.** `releasePlacesOf` (`server/lib/calendarCommunity.ts`) returns the fees,
-gives up the places, and reads the fees again on the same clock until it finds no
-answer and no place in the line, so one that was on its way is returned as well.
+gives up the places, the line before the answers, and reads the fees again on the
+same clock until it finds no answer and no place in the line, so one that was on its
+way is returned as well.
 A fee on an evening that is over waits for the settlement only when the place was
 used: a place still in the line, an evening called off and a gathering that is
 gone give theirs back.
