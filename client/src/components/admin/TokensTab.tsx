@@ -43,6 +43,7 @@ import SaveBar, { type SaveResult } from "@/components/SaveBar";
 import { keepTyped } from "@/lib/keepTyped";
 import { ChevronDown } from "lucide-react";
 import { BTN_PRIMARY, CHIP_SOFT, FIELD, LINK_DOOR, TICK } from "@/components/journey/look";
+import CreateOnHypha, { HYPHA_DEFAULT, hyphaBody, hyphaIsOn, hyphaReady } from "@/components/hypha/CreateOnHypha";
 
 /** A value's label in the stacked rows a phone reads; the table's own header carries it from sm up. */
 const CELL_LABEL = "block text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:hidden";
@@ -66,6 +67,9 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
   const [players, setPlayers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ slug: "", name: "", kind: "credit", transferable: false });
+  /** Asked only while the Hypha module is on. Its default is to make the token there too. */
+  const hyphaOn = hyphaIsOn(lifecycles);
+  const [hypha, setHypha] = useState(HYPHA_DEFAULT);
   const [renaming, setRenaming] = useState<{ slug: string; name: string } | null>(null);
   /**
    * The recognition token's name from a ReGen Civics file (ProfileImport.tsx),
@@ -117,13 +121,14 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
       const res = await fetch(`${API_BASE}/admin/tokens`, {
         method: "POST",
         headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, ...hyphaBody(hyphaOn, form.kind, hypha) }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(refusal(data, t({ message: "failed", context: "tokens tab, create refused" })));
       const tokenName = data.token?.name;
       toast.success(t({ message: `Token "${tokenName}" created`, context: "tokens tab, toast after creating a token" }));
       setForm({ slug: "", name: "", kind: "credit", transferable: false });
+      setHypha(HYPHA_DEFAULT);
       // The village minting its own token is what retires the example market.
       forgetExamplesCache("exchange");
       load();
@@ -480,7 +485,8 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
                   onChange={(e) => setForm({ ...form, transferable: e.target.checked })} />
                 <Trans context="tokens tab, create form, peer transfers">members may send it</Trans>
               </label>
-              <button onClick={create} disabled={!form.slug || !form.name}
+              {hyphaOn && <CreateOnHypha kind={form.kind} sendable={form.transferable} choice={hypha} onChange={setHypha} />}
+              <button onClick={create} disabled={!form.slug || !form.name || !hyphaReady(hyphaOn, form.kind, hypha)}
                 className={BTN_PRIMARY}>
                 <Trans context="TokensTab, button">Create
               </Trans></button>

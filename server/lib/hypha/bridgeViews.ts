@@ -1,0 +1,196 @@
+/**
+ * WHAT THE BRIDGE'S SCREENS READ: a member's own, and the stewards'.
+ *
+ * Every figure off the chain may be missing, and then it is null and the screen
+ * says so. A page never waits long for one: a silent node costs these screens a
+ * few seconds once, and the answer "no answer" is remembered for a moment.
+ */
+import type { Pool } from "mysql2/promise";
+import {
+  HYPHA_BRIDGE_ACCOUNT,
+  batchCsv,
+  unitsToText,
+  unitsToWei,
+  weiToUnits,
+  type AdminBridge,
+  type AdminBridgeBatch,
+  type BridgeMoveView,
+  type MyBridge,
+} from "../../../shared/hyphaBridge";
+import * as repo from "../../repos/hyphaBridge";
+import { balanceOf, memberAccount, tokenDef } from "../ledger";
+import { bridgeMode, bridgePaused, leaveRefusal, type BridgeCtx } from "./bridge";
+import type { BridgeChain } from "./bridgePort";
+
+const WAIT_MS = 4_000;
+const KEEP_MS = 30_000;
+const MOST_KEPT = 2_000;
+
+/** One chain reader's answers, kept for half a minute. Keyed by the reader, so a test's fake never meets another's. */
+const kept = new WeakMap<BridgeChain, Map<string, { at: number; value: Promise<any> }>>();
+
+/** The answer, or null when it takes too long to be worth waiting for. */
+function soon<T>(asked: Promise<T | null>): Promise<T | null> {
+  let timer: NodeJS.Timeout;
+  const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), WAIT_MS); });
+  return Promise.race([asked.catch(() => null), late]).finally(() => clearTimeout(timer));
+}
+
+function keep<T>(chain: BridgeChain, key: string, read: () => Promise<T | null>): Promise<T | null> {
+  const mine = kept.get(chain) ?? new Map<string, { at: number; value: Promise<any> }>();
+  kept.set(chain, mine);
+  const had = mine.get(key);
+  if (had && Date.now() - had.at < KEEP_MS) return had.value;
+  if (mine.size >= MOST_KEPT) mine.clear();
+  const value = soon(read());
+  mine.set(key, { at: Date.now(), value });
+  return value;
+}
+
+/** Where the chain is now: null for both when it did not say. */
+async function head(chain: BridgeChain): Promise<{ chainId: number | null; finalized: number | null }> {
+  const chainId = await keep(chain, "id", () => chain.chainId());
+  const finalized = chainId === null ? null : await keep(chain, "head", () => chain.finalizedBlock());
+  return { chainId, finalized };
+}
+
+/** How far back a figure may be asked for. An ordinary node forgets older balances. */
+const RECENT = 1_000;
+
+/**
+ * The block a token's figures are read at: the one the village's own books have
+ * reached. Read anywhere later, a token that came home a minute ago would count
+ * in both places, and the page would say the books disagree when they do not.
+ */
+function blockFor(link: repo.LinkRow, at: { chainId: number | null; finalized: number | null }): number | null {
+  if (at.finalized === null || at.chainId !== link.chainId) return null;
+  return link.state === "linked" && at.finalized - link.scanBlock <= RECENT ? link.scanBlock : at.finalized;
+}
+
+const moveView = (m: repo.MoveRow): BridgeMoveView => ({
+  id: m.id, moveNo: m.moveNo, direction: m.direction, token: m.slug, units: m.units, state: m.state, createdAt: m.createdAt, txHash: m.txHash,
+});
+
+/** One member's bridge: their wallet, their tokens in both places, their moves. */
+export async function myBridge(ctx: BridgeCtx, userId: string): Promise<MyBridge> {
+  const { pool, chain } = ctx;
+  const wallet = await repo.activeWallet(pool, userId);
+  const moves = await repo.movesOfMember(pool, userId);
+  const links = (await repo.allLinks(pool)).filter((l) => l.state !== "pending");
+  const at = links.length && wallet ? await head(chain) : { chainId: null, finalized: null };
+  const tokens = await Promise.all(
+    links.flatMap((link) => {
+      const def = tokenDef(link.slug);
+      if (!def) return [];
+      return [(async () => {
+        const open = moves.some((m) => m.slug === link.slug && (m.state === "held" || m.state === "listed"));
+        const refusal = leaveRefusal(ctx, link, def);
+        const reason = refusal?.error ?? (!wallet ? "Ask a steward to link your Hypha wallet first" : open ? `You already have a move of ${def.name} on its way` : null);
+        const block = blockFor(link, at);
+        const wei = wallet && link.contract && block !== null
+          ? await keep(chain, `${link.contract}:${wallet.address}:${block}`, () => chain.balance(link.contract!, wallet.address, block))
+          : null;
+        return {
+          slug: link.slug,
+          name: def.name,
+          decimals: def.decimals,
+          balance: await balanceOf(pool, memberAccount(userId), link.slug),
+          canMove: reason === null,
+          reason,
+          onHypha: wei === null ? null : unitsOf(wei, def.decimals),
+          contract: link.contract,
+          // While a token is stopped nobody is told to send it anywhere.
+          homeAddress: link.state === "linked" ? link.bridgeAddress : null,
+        };
+      })()];
+    }),
+  );
+  return {
+    mode: bridgeMode(),
+    paused: bridgePaused(),
+    moduleOn: ctx.moduleOn,
+    wallet: wallet ? { address: wallet.address, proof: wallet.proof } : null,
+    tokens,
+    moves: moves.map(moveView),
+  };
+}
+
+function unitsOf(wei: bigint, decimals: number): number | null {
+  try {
+    return weiToUnits(wei, decimals).units;
+  } catch {
+    return null;
+  }
+}
+
+/** The stewards' page, whole. */
+export async function adminBridge(ctx: BridgeCtx, nameOf: (userId: string) => Promise<string | null>): Promise<AdminBridge> {
+  const { pool, chain } = ctx;
+  const links = await repo.allLinks(pool);
+  const network = links.length ? await head(chain) : { chainId: null, finalized: null };
+  const waiting = new Map((await repo.openOutRows(pool)).map((r) => [r.slug, r.units]));
+  const names = new Map<string, string>();
+  const named = async (userId: string | null): Promise<string> => {
+    if (!userId) return "";
+    if (!names.has(userId)) names.set(userId, (await nameOf(userId)) ?? "A departed member");
+    return names.get(userId)!;
+  };
+
+  const linkViews = await Promise.all(links.map(async (l) => {
+    const def = tokenDef(l.slug);
+    const decimals = def?.decimals ?? 0;
+    const out = await balanceOf(pool, HYPHA_BRIDGE_ACCOUNT, l.slug);
+    const block = blockFor(l, network);
+    const readable = l.contract && l.bridgeAddress && block !== null;
+    const supply = readable ? await keep(chain, `${l.contract}:supply:${block}`, () => chain.supply(l.contract!, block)) : null;
+    const treasury = supply !== null ? await keep(chain, `${l.contract}:${l.bridgeAddress}:${block}`, () => chain.balance(l.contract!, l.bridgeAddress!, block!)) : null;
+    const circulating = supply === null || treasury === null ? null : supply - treasury;
+    return {
+      slug: l.slug,
+      name: def?.name ?? l.slug,
+      state: l.state,
+      reason: l.reason,
+      contract: l.contract,
+      spaceId: l.spaceId,
+      bridgeAddress: l.bridgeAddress,
+      canMove: l.canMove,
+      prepared: l.prepared,
+      out,
+      inFlight: waiting.get(l.slug) ?? 0,
+      supply: supply === null ? null : unitsOf(supply, decimals),
+      circulating: circulating === null ? null : unitsOf(circulating, decimals),
+      agree: circulating === null ? null : circulating <= unitsToWei(Math.max(0, out), decimals),
+    };
+  }));
+
+  const batches: AdminBridgeBatch[] = [];
+  for (const b of [...(await repo.openBatches(pool)), ...(await repo.closedBatches(pool))]) {
+    const decimals = tokenDef(b.slug)?.decimals ?? 0;
+    const lines: AdminBridgeBatch["lines"] = [];
+    for (const m of await repo.movesOfBatch(pool, b.id)) {
+      lines.push({ moveNo: m.moveNo, name: await named(m.userId), address: m.address, amount: unitsToText(m.units, decimals) });
+    }
+    batches.push({ id: b.id, token: b.slug, state: b.state, lines, csv: batchCsv(lines), proposalId: b.proposalId, check: b.lastCheck });
+  }
+
+  const wallets: AdminBridge["wallets"] = [];
+  for (const w of await repo.allWallets(pool)) {
+    wallets.push({ userId: w.userId, name: await named(w.userId), address: w.address, proof: w.proof, active: w.active });
+  }
+
+  return {
+    mode: bridgeMode(),
+    paused: bridgePaused(),
+    moduleOn: ctx.moduleOn,
+    network,
+    links: linkViews,
+    batches,
+    wallets,
+    unclaimed: (await repo.unclaimedMoves(pool)).map((m) => ({
+      id: m.id, token: m.slug, units: m.units, wei: m.wei.toString(), address: m.address, txHash: m.txHash, note: m.note ?? "",
+    })),
+  };
+}
+
+/** Everything the bridge's tables hold about one member, for their own download. */
+export const exportHyphaBridge = (pool: Pool, userId: string) => repo.exportHyphaBridgeFor(pool, userId);

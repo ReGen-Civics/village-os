@@ -617,7 +617,7 @@ export const MODULE_CATALOG: Record<string, ModuleCatalogEntry> = {
     setupSummary:
       "Set your DHO address and founder Base account, look your tokens up, and confirm each contract. Reading the chain needs a Base endpoint somebody pays for.",
     dataSummary:
-      "Contract addresses, what those contracts call themselves, village-level supply and treasury figures, and a log of outcomes that arrived.",
+      "Contract addresses, what those contracts call themselves, village-level supply and treasury figures, and a log of outcomes that arrived. Once the bridge is used, which member has which wallet address, and every move there and back.",
     hue: 175,
     emblem: "Landmark",
   },

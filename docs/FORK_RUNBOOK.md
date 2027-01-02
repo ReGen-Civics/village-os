@@ -2334,3 +2334,7 @@ Admin, Integrations has two new cards, `railway_project_token` (one Railway proj
 ## Credits that expire each month (migration 0465, 2026-12-08)
 
 - No env var. Migration 0465 adds `tokens.expiry_policy` and the system accounts `sys:usage-mint` and `sys:usage-expired` at boot. One game variable, off (Admin, Game Mechanics, Ledger): `ledger.usage_expiry_on` runs the hourly `usage-credit-expiry` job, which expires at each month's start, in the village's season timezone, what members held of any token marked "Expires each month" (Admin, Tokens, on a credit token before its first movement, with sending closed). Ventures' balances never expire.
+
+## Moving tokens to Hypha and back (migration 0479, 2027-01-02)
+
+- No env var. Migration 0479 adds four `hypha_*` tables and the system account `sys:hypha-bridge` at boot. Four dials under Hypha: `hypha.bridge_mode` (off; shadow lets stewards try every step and moves nothing; live opens it), `hypha.bridge_paused` (stops new moves and lists at once), and `hypha.proposals_address` and `hypha.space_factory_address`, which ship as Hypha's own contracts on Base and change only for a test chain. The bridge reads Base through the same endpoint as every other reading (`BASE_RPC_URL`, or Admin, Integrations); the free public node works and a dedicated one is steadier. To use it: turn the module on, make the token on Hypha and link it under Admin, Hypha Bridge, record each member's wallet, then set the mode. `docs/modules/hypha.md`, "The token bridge".

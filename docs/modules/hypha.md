@@ -4,10 +4,12 @@ Provenance: platform
 
 **The Hypha Bridge reads a village's DAO from Base and shows it here: the token contracts the
 village actually holds, what those contracts call themselves, total supply and treasury balance,
-and a record of every governance outcome that came home. It is read only, and the boundary is a
-constitutional one rather than a technical convenience.**
+and a record of every governance outcome that came home. It is read only. One part moves value, and
+only the village's own: the token bridge, which lets a member take a village credit token to their
+wallet on Hypha and bring it home. Nothing here signs anything on a chain or holds a key.**
 
-Module id: `hypha`. Tier: included. Data class: village-content. Ships OFF.
+Module id: `hypha`. Tier: included. Data class: member-pii (the bridge records whose wallet is
+whose). Ships OFF.
 
 ## What was already here before this module
 
@@ -51,6 +53,51 @@ instruction and not as permission:
 - There is deliberately **no test whose only job is to forbid writes forever**. The existing
   ledger and weight tests already refuse the movement paths that matter today, and a test written
   to freeze a founder's future decision is a lane overruling the person who gets to make it.
+
+## The token bridge
+
+Added in `drizzle/0479_hypha_bridge.sql`. Village tokens always work inside the village, with this
+module on or off. While it is on, a village may also let some of them cross to Hypha.
+
+**The read-only boundary stands.** A token that crosses keeps `governance = 'platform'`, and the
+ledger still refuses every Hypha-governed token. Turning a token's `governance` to `hypha` instead
+would stop the village at its next boot, because a boot check refuses any ledger row of such a token.
+
+**A token is in one place at a time.**
+
+| step | who decides | what happens here |
+|---|---|---|
+| Move | the member | the amount goes from their balance to `sys:hypha-bridge`, in one transaction with the row |
+| List | a holder of `token.mint` | up to fifty waiting moves go on one list, with the file Hypha's airdrop form takes |
+| Vote | the stewards, on Hypha | nothing. Check says first whether the proposal is exactly the list |
+| Arrive | nobody: the verifier reads it | a mint that matches a line, address and amount, confirms that line |
+| Come home | the member, on Hypha | they send the token to the space's treasury, and the verifier gives it back |
+
+`sys:hypha-bridge` is no faucet, so it can never go below zero and more can never come home than
+went out. A member may cancel until their move is on a list. A line returns to the queue only when
+Base says its proposal can never pass, or when a steward closes a list nobody published.
+
+**The verifier** (`server/lib/hypha/bridgeVerify.ts`, job `hypha-bridge`, every five minutes) reads
+settled blocks only and moves `scan_block` on in the same transaction as what it wrote. It stops a
+token, both ways, when something was made on Hypha that no list asked for, or when more is held there
+than went. Nothing from that stretch of blocks goes home. A person starts it again with a reason,
+and only once the sum holds. Arrivals that cannot all be covered then wait for a steward. Fewer held
+there than went is no fault: people may destroy their own.
+
+**A chain that does not answer changes nothing**, and no answer is never shown as zero.
+
+**What may cross:** credit tokens that members can send, with no expiry. A contract is linked only
+when it has no supply, is transferable, has auto-minting off and belongs to the space named. The
+address tokens come home to is read from the chain and never typed.
+
+**Off, and paused.** `hypha.bridge_mode` (off, shadow, live) and `hypha.bridge_paused` close doors
+outward only. With the module off a member can still see what they have on Hypha, cancel and bring it
+home, and the job keeps running. The module cannot be switched off while a move is between the two
+places. A member cannot leave, or change wallet, while one of theirs is.
+
+**Limits of this version.** Mint rules cannot pay a token created here, so it is issued by hand.
+Closing a list rests on the steward's word for the minutes before Base settles a new proposal: if
+that proposal then passes, its mint is on no list and the token stops.
 
 ## Who runs the Base listener
 
@@ -263,6 +310,17 @@ worked and carries no call count. Neither of those is the meter.
   a retry repairs instead of duplicating. Nothing here applies anything or changes a proposal's
   status; the existing verify path still owns all of that.
 
+`drizzle/0479_hypha_bridge.sql`
+
+- `hypha_links` (PK `token_slug`): the contract, chain, space and treasury of a token that crosses,
+  whether members may move it, and `scan_block`.
+- `hypha_wallets`: whose address is whose. An address belongs to one member for good.
+- `hypha_moves`: every crossing, both ways, with a NOT NULL unique `source_key`.
+- `hypha_batches`: the lists, at most one open for each token.
+
+An erased member's addresses are deleted. Later arrivals from them belong to nobody here until a
+steward says whose they are.
+
 ## Routes
 
 `/api/hypha` mounts whole behind `requireModule("hypha")`. The admin routes sit under
@@ -280,6 +338,7 @@ module.
 | `GET /api/admin/hypha/status` | bindings, posture, switchover preflight, orphans |
 | `POST /api/admin/hypha/refresh` | pull the village figures again now |
 | `POST /api/admin/hypha/outcomes/:id/resolve` | a steward answers an orphan, with a note |
+| `/api/hypha/bridge/*`, `/api/admin/hypha/bridge/*` | the token bridge, in `server/routes/hyphaBridge.ts`, registered above the module's gate so tokens can come home with the module off. Writes need `token.mint` |
 
 ## Readiness, and an unconfigured fork
 

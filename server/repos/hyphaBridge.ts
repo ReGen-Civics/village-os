@@ -1,0 +1,432 @@
+/**
+ * `hypha_links`, `hypha_wallets`, `hypha_moves` and `hypha_batches` (0479):
+ * every statement against the four tables lives here, so their readers stay
+ * enumerable.
+ *
+ * Nothing here posts or touches a balance. Each posting is made by
+ * server/lib/hypha/bridge.ts through `postTransferOn`, in the same transaction
+ * as the row it belongs to.
+ *
+ * `...Locked` reads take the rows FOR UPDATE, so they are given the caller's
+ * own connection and never a pool.
+ */
+import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import type {
+  BridgeBatchState,
+  BridgeDirection,
+  BridgeLinkState,
+  BridgeMoveState,
+  PreparedToken,
+  ProposalCheck,
+  WalletProof,
+} from "../../shared/hyphaBridge";
+
+type Db = Pool | PoolConnection;
+
+export interface LinkRow {
+  slug: string;
+  contract: string | null;
+  chainId: number | null;
+  spaceId: string | null;
+  bridgeAddress: string | null;
+  canMove: boolean;
+  state: BridgeLinkState;
+  reason: string | null;
+  prepared: PreparedToken | null;
+  scanBlock: number;
+}
+
+export interface WalletRow {
+  id: string;
+  userId: string;
+  address: string;
+  proof: WalletProof;
+  active: boolean;
+}
+
+export interface MoveRow {
+  id: string;
+  moveNo: number;
+  direction: BridgeDirection;
+  slug: string;
+  userId: string | null;
+  address: string;
+  units: number;
+  wei: bigint;
+  state: BridgeMoveState;
+  batchId: string | null;
+  txHash: string | null;
+  logIndex: number | null;
+  sourceKey: string;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface BatchRow {
+  id: string;
+  slug: string;
+  state: BridgeBatchState;
+  proposalId: string | null;
+  fromBlock: number;
+  lineCount: number;
+  totalUnits: number;
+  lastCheck: ProposalCheck | null;
+}
+
+const text = (v: unknown): string | null => (v == null ? null : String(v));
+const iso = (v: unknown): string => (v instanceof Date ? v.toISOString() : new Date(String(v)).toISOString());
+/** A JSON column comes back parsed from MySQL and as text from MariaDB. */
+function json<T>(v: unknown): T | null {
+  if (v == null) return null;
+  if (typeof v !== "string") return v as T;
+  try {
+    return JSON.parse(v) as T;
+  } catch {
+    return null;
+  }
+}
+
+const toLink = (r: RowDataPacket): LinkRow => ({
+  slug: String(r.token_slug),
+  contract: text(r.contract_address),
+  chainId: r.chain_id == null ? null : Number(r.chain_id),
+  spaceId: text(r.space_id),
+  bridgeAddress: text(r.bridge_address),
+  canMove: !!r.can_move,
+  state: String(r.state) as BridgeLinkState,
+  reason: text(r.state_reason),
+  prepared: json<PreparedToken>(r.prepared),
+  scanBlock: Number(r.scan_block),
+});
+
+const toWallet = (r: RowDataPacket): WalletRow => ({
+  id: String(r.id),
+  userId: String(r.user_id),
+  address: String(r.address),
+  proof: String(r.proof) as WalletProof,
+  active: !!r.active,
+});
+
+const toMove = (r: RowDataPacket): MoveRow => ({
+  id: String(r.id),
+  moveNo: Number(r.move_no),
+  direction: String(r.direction) as BridgeDirection,
+  slug: String(r.token_slug),
+  userId: text(r.user_id),
+  address: String(r.address),
+  units: Number(r.units),
+  wei: BigInt(String(r.wei)),
+  state: String(r.state) as BridgeMoveState,
+  batchId: text(r.batch_id),
+  txHash: text(r.tx_hash),
+  logIndex: r.log_index == null ? null : Number(r.log_index),
+  sourceKey: String(r.source_key),
+  note: text(r.note),
+  createdAt: iso(r.created_at),
+});
+
+const toBatch = (r: RowDataPacket): BatchRow => ({
+  id: String(r.id),
+  slug: String(r.token_slug),
+  state: String(r.state) as BridgeBatchState,
+  proposalId: text(r.proposal_id),
+  fromBlock: Number(r.from_block),
+  lineCount: Number(r.line_count),
+  totalUnits: Number(r.total_units),
+  lastCheck: json<ProposalCheck>(r.last_check),
+});
+
+// ── Links ───────────────────────────────────────────────────────────────────
+
+export async function allLinks(db: Db): Promise<LinkRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM hypha_links ORDER BY token_slug");
+  return rows.map(toLink);
+}
+
+export async function linkRow(db: Db, slug: string): Promise<LinkRow | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM hypha_links WHERE token_slug = ?", [slug]);
+  return rows[0] ? toLink(rows[0]) : null;
+}
+
+/** The lock every change to one token's crossings waits on. */
+export async function linkLocked(conn: PoolConnection, slug: string): Promise<LinkRow | null> {
+  const [rows] = await conn.query<RowDataPacket[]>("SELECT * FROM hypha_links WHERE token_slug = ? FOR UPDATE", [slug]);
+  return rows[0] ? toLink(rows[0]) : null;
+}
+
+/** A token that is waiting to be made on Hypha. One that already has a contract keeps it. */
+export async function savePendingLink(db: Db, slug: string, prepared: PreparedToken): Promise<void> {
+  await db.query(
+    "INSERT INTO hypha_links (token_slug, state, prepared) VALUES (?, 'pending', ?) " +
+      "ON DUPLICATE KEY UPDATE prepared = IF(state = 'pending', VALUES(prepared), prepared)",
+    [slug, JSON.stringify(prepared)],
+  );
+}
+
+export async function ensureLinkRow(db: Db, slug: string): Promise<void> {
+  await db.query("INSERT IGNORE INTO hypha_links (token_slug, state) VALUES (?, 'pending')", [slug]);
+}
+
+export async function saveLinked(
+  conn: PoolConnection,
+  l: { slug: string; contract: string; chainId: number; spaceId: string; bridgeAddress: string; decimals: number; scanBlock: number; by: string },
+): Promise<void> {
+  await conn.query(
+    "UPDATE hypha_links SET contract_address = ?, chain_id = ?, space_id = ?, bridge_address = ?, chain_decimals = ?, " +
+      "can_move = 0, state = 'linked', state_reason = NULL, scan_block = ?, linked_by = ?, linked_at = CURRENT_TIMESTAMP WHERE token_slug = ?",
+    [l.contract, l.chainId, l.spaceId, l.bridgeAddress, l.decimals, l.scanBlock, l.by, l.slug],
+  );
+}
+
+export async function setCanMove(conn: PoolConnection, slug: string, canMove: boolean): Promise<void> {
+  await conn.query("UPDATE hypha_links SET can_move = ? WHERE token_slug = ?", [canMove ? 1 : 0, slug]);
+}
+
+export async function setLinkState(conn: PoolConnection, slug: string, state: BridgeLinkState, reason: string | null): Promise<void> {
+  await conn.query("UPDATE hypha_links SET state = ?, state_reason = ? WHERE token_slug = ?", [state, reason?.slice(0, 500) ?? null, slug]);
+}
+
+export async function setScanBlock(conn: PoolConnection, slug: string, block: number): Promise<void> {
+  await conn.query("UPDATE hypha_links SET scan_block = ? WHERE token_slug = ?", [block, slug]);
+}
+
+// ── Wallets ─────────────────────────────────────────────────────────────────
+
+export async function allWallets(db: Db): Promise<WalletRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM hypha_wallets ORDER BY active DESC, added_at, id");
+  return rows.map(toWallet);
+}
+
+export async function activeWallet(db: Db, userId: string): Promise<WalletRow | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM hypha_wallets WHERE user_id = ? AND active = 1 LIMIT 1", [userId]);
+  return rows[0] ? toWallet(rows[0]) : null;
+}
+
+export async function walletAt(db: Db, address: string): Promise<WalletRow | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM hypha_wallets WHERE address = ?", [address]);
+  return rows[0] ? toWallet(rows[0]) : null;
+}
+
+export async function retireWallets(conn: PoolConnection, userId: string): Promise<number> {
+  const [r] = await conn.query<ResultSetHeader>(
+    "UPDATE hypha_wallets SET active = 0, retired_at = CURRENT_TIMESTAMP WHERE user_id = ? AND active = 1",
+    [userId],
+  );
+  return r.affectedRows;
+}
+
+export async function insertWallet(conn: PoolConnection, w: { id: string; userId: string; address: string; proof: WalletProof; addedBy: string }): Promise<void> {
+  await conn.query("INSERT INTO hypha_wallets (id, user_id, address, proof, active, added_by) VALUES (?,?,?,?,1,?)", [
+    w.id, w.userId, w.address, w.proof, w.addedBy,
+  ]);
+}
+
+/** The member's own earlier wallet, in use again. */
+export async function reviveWallet(conn: PoolConnection, id: string, addedBy: string): Promise<void> {
+  await conn.query("UPDATE hypha_wallets SET active = 1, retired_at = NULL, added_by = ?, added_at = CURRENT_TIMESTAMP WHERE id = ?", [addedBy, id]);
+}
+
+// ── Moves ───────────────────────────────────────────────────────────────────
+
+export type NewMove = Omit<MoveRow, "moveNo" | "batchId" | "createdAt">;
+
+export async function insertMove(conn: PoolConnection, m: NewMove): Promise<void> {
+  await conn.query(
+    "INSERT INTO hypha_moves (id, direction, token_slug, user_id, address, units, wei, state, tx_hash, log_index, source_key, note, settled_at) " +
+      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?, IF(? = 'released', CURRENT_TIMESTAMP, NULL))",
+    [m.id, m.direction, m.slug, m.userId, m.address, m.units, m.wei.toString(), m.state, m.txHash, m.logIndex, m.sourceKey, m.note, m.state],
+  );
+}
+
+export async function moveById(db: Db, id: string): Promise<MoveRow | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM hypha_moves WHERE id = ?", [id]);
+  return rows[0] ? toMove(rows[0]) : null;
+}
+
+export async function moveLocked(conn: PoolConnection, id: string): Promise<MoveRow | null> {
+  const [rows] = await conn.query<RowDataPacket[]>("SELECT * FROM hypha_moves WHERE id = ? FOR UPDATE", [id]);
+  return rows[0] ? toMove(rows[0]) : null;
+}
+
+/** Locked, so a row another press has just written is seen and not an older picture of the table. */
+export async function moveBySourceLocked(conn: PoolConnection, sourceKey: string): Promise<MoveRow | null> {
+  const [rows] = await conn.query<RowDataPacket[]>("SELECT * FROM hypha_moves WHERE source_key = ? FOR UPDATE", [sourceKey]);
+  return rows[0] ? toMove(rows[0]) : null;
+}
+
+/** The token's rows in one state, oldest first, locked. */
+export async function movesLocked(conn: PoolConnection, slug: string, state: BridgeMoveState, limit = 100_000): Promise<MoveRow[]> {
+  const [rows] = await conn.query<RowDataPacket[]>(
+    "SELECT * FROM hypha_moves WHERE token_slug = ? AND state = ? ORDER BY move_no LIMIT ? FOR UPDATE",
+    [slug, state, limit],
+  );
+  return rows.map(toMove);
+}
+
+export async function movesOfMember(db: Db, userId: string, limit = 50): Promise<MoveRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM hypha_moves WHERE user_id = ? ORDER BY move_no DESC LIMIT ?", [userId, limit]);
+  return rows.map(toMove);
+}
+
+export async function movesOfBatch(db: Db, batchId: string): Promise<MoveRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM hypha_moves WHERE batch_id = ? ORDER BY move_no", [batchId]);
+  return rows.map(toMove);
+}
+
+export async function unclaimedMoves(db: Db): Promise<MoveRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM hypha_moves WHERE state = 'unclaimed' ORDER BY move_no");
+  return rows.map(toMove);
+}
+
+/** This member's moves that have left here and have not arrived there, for one token or for all. */
+export async function openOutCount(db: Db, userId: string, slug?: string): Promise<number> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT COUNT(*) AS n FROM hypha_moves WHERE user_id = ? AND state IN ('held','listed')" + (slug ? " AND token_slug = ?" : ""),
+    slug ? [userId, slug] : [userId],
+  );
+  return Number(rows[0]?.n ?? 0);
+}
+
+/** The same across the village, with what they add up to. */
+export async function openOutRows(db: Db): Promise<Array<{ slug: string; n: number; units: number }>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT token_slug, COUNT(*) AS n, SUM(units) AS units FROM hypha_moves WHERE state IN ('held','listed') GROUP BY token_slug",
+  );
+  return rows.map((r) => ({ slug: String(r.token_slug), n: Number(r.n), units: Number(r.units ?? 0) }));
+}
+
+export async function countMovesOf(db: Db, slug: string): Promise<number> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM hypha_moves WHERE token_slug = ?", [slug]);
+  return Number(rows[0]?.n ?? 0);
+}
+
+/** Move a row on, once. Only the caller whose update changed it may act on it. */
+export async function claimMove(
+  conn: PoolConnection,
+  id: string,
+  from: BridgeMoveState,
+  to: BridgeMoveState,
+  set: { userId?: string; txHash?: string; logIndex?: number; note?: string } = {},
+): Promise<boolean> {
+  const [r] = await conn.query<ResultSetHeader>(
+    "UPDATE hypha_moves SET state = ?, settled_at = CURRENT_TIMESTAMP, user_id = COALESCE(?, user_id), tx_hash = COALESCE(?, tx_hash), " +
+      "log_index = COALESCE(?, log_index), note = COALESCE(?, note) WHERE id = ? AND state = ?",
+    [to, set.userId ?? null, set.txHash ?? null, set.logIndex ?? null, set.note?.slice(0, 500) ?? null, id, from],
+  );
+  return r.affectedRows === 1;
+}
+
+/** The mints of one token the village has already counted, as `tx:logIndex`. */
+export async function confirmedMints(db: Db, slug: string, txHashes: readonly string[]): Promise<Set<string>> {
+  if (!txHashes.length) return new Set();
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT tx_hash, log_index FROM hypha_moves WHERE token_slug = ? AND direction = 'out' AND state = 'confirmed' AND tx_hash IN (?)",
+    [slug, [...txHashes]],
+  );
+  return new Set(rows.map((r) => `${r.tx_hash}:${r.log_index}`));
+}
+
+// ── Lists ───────────────────────────────────────────────────────────────────
+
+export async function insertBatch(
+  conn: PoolConnection,
+  b: { id: string; slug: string; fromBlock: number; lineCount: number; totalUnits: number; digest: string; madeBy: string },
+  moveIds: readonly string[],
+): Promise<void> {
+  await conn.query(
+    "INSERT INTO hypha_batches (id, token_slug, state, from_block, line_count, total_units, digest, made_by) VALUES (?,?,'listed',?,?,?,?,?)",
+    [b.id, b.slug, b.fromBlock, b.lineCount, b.totalUnits, b.digest, b.madeBy],
+  );
+  await conn.query("UPDATE hypha_moves SET state = 'listed', batch_id = ? WHERE id IN (?) AND state = 'held'", [b.id, [...moveIds]]);
+}
+
+export async function batchById(db: Db, id: string): Promise<BatchRow | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM hypha_batches WHERE id = ?", [id]);
+  return rows[0] ? toBatch(rows[0]) : null;
+}
+
+export async function batchLocked(conn: PoolConnection, id: string): Promise<BatchRow | null> {
+  const [rows] = await conn.query<RowDataPacket[]>("SELECT * FROM hypha_batches WHERE id = ? FOR UPDATE", [id]);
+  return rows[0] ? toBatch(rows[0]) : null;
+}
+
+/** Lists still waiting for Hypha, oldest first. */
+export async function openBatches(db: Db, slug?: string): Promise<BatchRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT * FROM hypha_batches WHERE state IN ('listed','published')" + (slug ? " AND token_slug = ?" : "") + " ORDER BY made_at, id",
+    slug ? [slug] : [],
+  );
+  return rows.map(toBatch);
+}
+
+/** The newest finished lists, for the record. */
+export async function closedBatches(db: Db, limit = 10): Promise<BatchRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT * FROM hypha_batches WHERE state IN ('executed','dead') ORDER BY made_at DESC, id DESC LIMIT ?",
+    [limit],
+  );
+  return rows.map(toBatch);
+}
+
+/** Proposals other lists of this token already belong to. */
+export async function proposalsOfOtherBatches(db: Db, slug: string, batchId: string): Promise<Set<string>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT proposal_id FROM hypha_batches WHERE token_slug = ? AND id <> ? AND proposal_id IS NOT NULL",
+    [slug, batchId],
+  );
+  return new Set(rows.map((r) => String(r.proposal_id)));
+}
+
+export async function setBatchPublished(conn: PoolConnection, id: string, proposalId: string): Promise<void> {
+  await conn.query("UPDATE hypha_batches SET state = 'published', proposal_id = ? WHERE id = ? AND state IN ('listed','published')", [proposalId, id]);
+}
+
+export async function saveBatchCheck(db: Db, id: string, check: ProposalCheck): Promise<void> {
+  await db.query("UPDATE hypha_batches SET last_check = ? WHERE id = ?", [JSON.stringify(check), id]);
+}
+
+/** A list whose lines can never arrive now. They wait for the next list, and remember this one in `batch_id`. */
+export async function killBatch(conn: PoolConnection, id: string, reason: string): Promise<number> {
+  await conn.query("UPDATE hypha_batches SET state = 'dead', closed_at = CURRENT_TIMESTAMP, closed_reason = ? WHERE id = ?", [reason.slice(0, 500), id]);
+  const [r] = await conn.query<ResultSetHeader>("UPDATE hypha_moves SET state = 'held' WHERE batch_id = ? AND state = 'listed'", [id]);
+  return r.affectedRows;
+}
+
+/** Lists with no line still waiting are done. */
+export async function finishBatches(conn: PoolConnection, slug: string): Promise<void> {
+  await conn.query(
+    "UPDATE hypha_batches b SET b.state = 'executed', b.closed_at = CURRENT_TIMESTAMP WHERE b.token_slug = ? AND b.state IN ('listed','published') " +
+      "AND NOT EXISTS (SELECT 1 FROM hypha_moves m WHERE m.batch_id = b.id AND m.state = 'listed')",
+    [slug],
+  );
+}
+
+// ── Leaving, and a member's own copy ────────────────────────────────────────
+
+export async function heldMovesOf(db: Db, userId: string): Promise<MoveRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM hypha_moves WHERE user_id = ? AND state = 'held' ORDER BY move_no", [userId]);
+  return rows.map(toMove);
+}
+
+/**
+ * The member's addresses go. A line already on a list keeps its address, because
+ * the village has to recognise it when it arrives. A later arrival from one of
+ * these addresses is nobody's until a steward looks at it.
+ */
+export async function forgetAddressesOf(db: Db, userId: string): Promise<void> {
+  await db.query("DELETE FROM hypha_wallets WHERE user_id = ?", [userId]);
+  await db.query("UPDATE hypha_moves SET address = '' WHERE user_id = ? AND state IN ('confirmed','refunded','released')", [userId]);
+}
+
+/** Everything these tables hold about one member, for their own download. */
+export async function exportHyphaBridgeFor(db: Db, userId: string): Promise<{ wallets: unknown[]; moves: unknown[] }> {
+  const [wallets] = await db.query<RowDataPacket[]>(
+    "SELECT address, proof, active, added_at, retired_at FROM hypha_wallets WHERE user_id = ? ORDER BY added_at",
+    [userId],
+  );
+  const [moves] = await db.query<RowDataPacket[]>(
+    "SELECT move_no, direction, token_slug, address, units, state, tx_hash, note, created_at, settled_at FROM hypha_moves WHERE user_id = ? ORDER BY move_no",
+    [userId],
+  );
+  return { wallets, moves };
+}

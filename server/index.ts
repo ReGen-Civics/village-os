@@ -587,6 +587,9 @@ import { listenerHeadline, listenerPosture } from "./lib/hypha/listener";
 import { checkSpace, matchOutcome, readInboundOutcome } from "./lib/hypha/outcomes";
 import { switchoverPreflight } from "./lib/hypha/switchover";
 import { villageFigure } from "./lib/hypha/village";
+import { planOnHypha, preparedFor } from "./lib/hypha/bridge";
+import { exportHyphaBridge } from "./lib/hypha/bridgeViews";
+import { register as registerHyphaBridgeRoutes } from "./routes/hyphaBridge";
 import {
   amendedKeysFor,
   awaitingVote,
@@ -16525,6 +16528,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
       });
       if (blocked) return res.status(409).json({ error: blocked });
     }
+    // With the Hypha module on, a credit token is also to be made there unless the person said village only.
+    const onHypha = preparedFor(req.body, { slug: cleanSlug, name: String(name).trim().slice(0, 120), kind: cleanKind }, effectiveLifecycle("hypha") !== "off");
+    if ("error" in onHypha) return refuseWith(res, 400, onHypha);
     await registerToken(getPool(), {
       slug: cleanSlug,
       name: String(name).trim().slice(0, 120),
@@ -16534,10 +16540,11 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // Credit is currency-like from birth (stays.ts, library.ts). Voice kind stays whole: only Village Voice wanes.
       decimals: cleanKind === "credit" ? CURRENCY_DECIMALS : WHOLE_UNITS,
     });
+    if (onHypha.prepared) await planOnHypha(getPool(), cleanSlug, onHypha.prepared);
     // The village minting its own token is the moment the example market has
     // done its job: real tokens replace the demonstration.
     onRealItemPublished(getPool(), "exchange", adminActor(req)?.id ?? null);
-    res.json({ success: true, token: tokenDef(cleanSlug) });
+    res.json({ success: true, token: tokenDef(cleanSlug), hypha: onHypha.prepared });
   });
 
   registerTokenEditRoutes(app, { isAdmin, getPool }); // PUT /api/admin/tokens/:slug, here because Express matches in order
@@ -19982,6 +19989,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     force = false,
   ) => villageFigure(getPool(), { tokenSlug, metric, contractAddress, holderAddress, force });
 
+  registerHyphaBridgeRoutes(app, { authedUser, getPool, guardCapability, isAdmin, mayStillSee, members, notifyAdmins, overLimit }); // above the gate below, so tokens can come home with the module off
   app.use("/api/hypha", requireModule("hypha"));
 
   /**
@@ -25869,6 +25877,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       conciergeQueries: await mine("SELECT query, created_at FROM concierge_queries WHERE user_id = ?"),
       memberIntents: await exportIntentsForMember(pool, user.id),
       onchainBalances: await mine("SELECT * FROM onchain_balances WHERE user_id = ?"),
+      hyphaBridge: await exportHyphaBridge(pool, user.id), // their Hypha addresses and every move there and back (server/repos/hyphaBridge.ts)
       exits: await mine("SELECT * FROM exits WHERE user_id = ?"),
       notebook: await notebookForExport(pool, user.id), // their own documents (0359), private and shared, and their picks
       /*

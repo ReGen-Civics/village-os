@@ -579,7 +579,7 @@ export const MODULE_WORDS: Readonly<Record<string, ModuleWordSet>> = {
   },
   "hypha": {
     name: msg({ message: "Hypha Bridge", context: "module hypha, name" }),
-    description: msg({ message: "Your DAO on Hypha, read from Base and shown here: the contracts this village actually holds, total supply and treasury balance as the chain reports them, and governance outcomes that find their way back to the proposal they came from. Read only, always. Needs a Base endpoint somebody pays for, and it says which of the two listener paths this village is on.", context: "module hypha, description" }),
+    description: msg({ message: "Your DAO on Hypha, read from Base and shown here: the contracts this village actually holds, total supply and treasury balance as the chain reports them, and governance outcomes that find their way back to the proposal they came from. Nothing here signs anything on Hypha. Once the stewards open the bridge, members can also move a village credit token to their own wallet there and bring it home. Needs a Base endpoint somebody pays for, and it says which of the two listener paths this village is on.", context: "module hypha, description" }),
     promise: msg({ message: "Your DAO's real numbers from Base, on your own pages.", context: "module hypha, promise" }),
     benefits: [
       msg({ message: "Find your token contracts from your founder account, then confirm each one yourself", context: "module hypha, benefit 1" }),
@@ -590,7 +590,7 @@ export const MODULE_WORDS: Readonly<Record<string, ModuleWordSet>> = {
     ],
     forWhom: msg({ message: "Villages whose equity and governance already live on a Hypha DAO on Base.", context: "module hypha, for whom" }),
     setupSummary: msg({ message: "Set your DHO address and founder Base account, look your tokens up, and confirm each contract. Reading the chain needs a Base endpoint somebody pays for.", context: "module hypha, setup" }),
-    dataSummary: msg({ message: "Contract addresses, what those contracts call themselves, village-level supply and treasury figures, and a log of outcomes that arrived.", context: "module hypha, data" }),
+    dataSummary: msg({ message: "Contract addresses, what those contracts call themselves, village-level supply and treasury figures, and a log of outcomes that arrived. Once the bridge is used, which member has which wallet address, and every move there and back.", context: "module hypha, data" }),
   },
   "comms": {
     name: msg({ message: "Village Comms", context: "module comms, name" }),

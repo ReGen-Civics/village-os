@@ -1,0 +1,155 @@
+/**
+ * THE HYPHA BRIDGE: the words and sums both sides of the wire share.
+ *
+ * A village token always works inside the village. While the Hypha module is
+ * on, a member can also move some of it to Hypha, and bring it back. A token is
+ * in one place at a time: it leaves the member's balance here before anybody
+ * mints it there, and it is at the stewards' treasury there before it is
+ * released here.
+ *
+ * Nothing in this file reads a chain, a database or a clock.
+ */
+
+/** What the bridge does in this village. `shadow` shows its work and moves nothing. */
+export const BRIDGE_MODES = ["off", "shadow", "live"] as const;
+export type BridgeMode = (typeof BRIDGE_MODES)[number];
+
+export type BridgeLinkState = "pending" | "linked" | "quarantined";
+export type BridgeDirection = "out" | "home";
+export type BridgeMoveState = "held" | "listed" | "confirmed" | "refunded" | "released" | "unclaimed";
+export type BridgeBatchState = "listed" | "published" | "executed" | "dead";
+export type WalletProof = "steward-checked" | "signed";
+
+/** Hypha's airdrop form takes this many lines and no more. */
+export const MAX_BATCH_LINES = 50;
+/** Every Hypha token counts in this many decimals. */
+export const HYPHA_DECIMALS = 18;
+/** Where everything that has left for Hypha sits in the village's ledger. Never a faucet. */
+export const HYPHA_BRIDGE_ACCOUNT = "sys:hypha-bridge";
+
+export interface BridgeMoveView {
+  id: string;
+  moveNo: number;
+  direction: BridgeDirection;
+  token: string;
+  /** Village units, as the ledger counts them. */
+  units: number;
+  state: BridgeMoveState;
+  createdAt: string;
+  txHash: string | null;
+}
+
+export interface BridgeTokenView {
+  slug: string;
+  name: string;
+  decimals: number;
+  balance: number;
+  canMove: boolean;
+  /** Why it cannot move, in a sentence, or null when it can. */
+  reason: string | null;
+  /** Held on Hypha by this member's linked wallet, in village units. Null when the chain did not answer. */
+  onHypha: number | null;
+  contract: string | null;
+  /** Where a member sends this token to bring it home. */
+  homeAddress: string | null;
+}
+
+export interface MyBridge {
+  mode: BridgeMode;
+  paused: boolean;
+  moduleOn: boolean;
+  wallet: { address: string; proof: WalletProof } | null;
+  tokens: BridgeTokenView[];
+  moves: BridgeMoveView[];
+}
+
+export interface PreparedToken {
+  name: string;
+  symbol: string;
+  /** Whole tokens. Hypha reads 0 as no limit, so 0 is refused here. */
+  maxSupply: number;
+}
+
+export type ProposalCheck =
+  | { result: "matches"; proposalId: string; warnings: string[] }
+  | { result: "differs"; proposalId: string; problems: string[]; warnings: string[] }
+  | { result: "not_found"; warnings: string[] }
+  | { result: "unknown" };
+
+export interface AdminBridgeLink {
+  slug: string;
+  name: string;
+  state: BridgeLinkState;
+  reason: string | null;
+  contract: string | null;
+  spaceId: string | null;
+  bridgeAddress: string | null;
+  canMove: boolean;
+  prepared: PreparedToken | null;
+  /** Village units sitting in the bridge account. */
+  out: number;
+  /** Of those, units no mint has been seen for yet. */
+  inFlight: number;
+  supply: number | null;
+  circulating: number | null;
+  /** True when circulating is at most `out`. Null when the chain did not answer. */
+  agree: boolean | null;
+}
+
+export interface AdminBridgeBatch {
+  id: string;
+  token: string;
+  state: BridgeBatchState;
+  lines: Array<{ moveNo: number; name: string; address: string; amount: string }>;
+  csv: string;
+  proposalId: string | null;
+  check: ProposalCheck | null;
+}
+
+export interface AdminBridge {
+  mode: BridgeMode;
+  paused: boolean;
+  moduleOn: boolean;
+  network: { chainId: number | null; finalized: number | null };
+  links: AdminBridgeLink[];
+  batches: AdminBridgeBatch[];
+  wallets: Array<{ userId: string; name: string; address: string; proof: WalletProof; active: boolean }>;
+  unclaimed: Array<{ id: string; token: string; units: number; wei: string; address: string; txHash: string | null; note: string }>;
+}
+
+const ten = (n: number): bigint => BigInt("1" + "0".repeat(n));
+
+/** Village units to the chain's own count. Exact, always. */
+export function unitsToWei(units: number, decimals: number): bigint {
+  if (!Number.isSafeInteger(units) || units < 0) throw new Error(`not a ledger amount: ${units}`);
+  if (!Number.isInteger(decimals) || decimals < 0 || decimals > HYPHA_DECIMALS) throw new Error(`not a token scale: ${decimals}`);
+  return BigInt(units) * ten(HYPHA_DECIMALS - decimals);
+}
+
+/** The chain's count to whole village units, and whatever is too small to be one. Never rounds. */
+export function weiToUnits(wei: bigint, decimals: number): { units: number; dust: bigint } {
+  const scale = ten(HYPHA_DECIMALS - decimals);
+  const units = wei / scale;
+  if (units > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("more than this ledger can count");
+  return { units: Number(units), dust: wei % scale };
+}
+
+/** A ledger amount the way a person, and Hypha's CSV, writes it: no separators, no trailing zeros. */
+export function unitsToText(units: number, decimals: number): string {
+  if (decimals === 0) return String(units);
+  const s = String(units).padStart(decimals + 1, "0");
+  const whole = s.slice(0, -decimals);
+  const part = s.slice(-decimals).replace(/0+$/, "");
+  return part ? `${whole}.${part}` : whole;
+}
+
+/** The file a steward uploads on Hypha's airdrop form. */
+export function batchCsv(lines: ReadonlyArray<{ address: string; amount: string }>): string {
+  return ["recipient,amount", ...lines.map((l) => `${l.address},${l.amount}`)].join("\n") + "\n";
+}
+
+/** An address as this codebase stores one, or null when it is not one. */
+export function cleanAddress(raw: unknown): string | null {
+  const s = String(raw ?? "").trim().toLowerCase();
+  return /^0x[0-9a-f]{40}$/.test(s) && !/^0x0{40}$/.test(s) ? s : null;
+}

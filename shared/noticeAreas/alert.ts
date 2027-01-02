@@ -28,6 +28,7 @@ export const ALERT_NOTICE_KEYS = {
   "alert.exchangeOrdersStuck": { type: "payment", values: { count: "count", ids: "text" } },
   "alert.forumPostFlagged": { type: "moderation", values: {} },
   "alert.forumReportSerious": { type: "moderation", values: {} },
+  "alert.hyphaTokenStopped": { type: "payments_alert", values: { name: "text" } },
   "alert.interviewSkipped": { type: "governance", values: { skippedRole: "text" } },
   "alert.confirmationBounced": { type: "application_unconfirmed", values: { roles: "commaList" } },
   "alert.confirmationSpam": { type: "application_unconfirmed", values: { roles: "commaList" } },
@@ -128,6 +129,9 @@ export const ALERT_NOTICE_MESSAGES = {
   },
   "alert.forumReportSerious": {
     title: { message: "A serious report on a forum post is waiting for review", context: "notice alert, title" },
+  },
+  "alert.hyphaTokenStopped": {
+    title: { message: "{name} stopped crossing to Hypha, both ways. Someone needs to look", context: "notice alert, title" },
   },
   "alert.interviewSkipped": {
     title: { message: "Nobody is left to interview for {skippedRole}, so that conversation was skipped", context: "notice alert, title" },

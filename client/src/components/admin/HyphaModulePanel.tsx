@@ -21,13 +21,15 @@
  * itself, which is the check a name match cannot do for itself, and only then
  * is anything stored.
  */
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, Check, RefreshCw, Search } from "lucide-react";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 import { HYPHA_FIRST_STEPS } from "@shared/hypha";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { select } from "@lingui/core/macro";
+
+const HyphaBridgePanel = lazy(() => import("@/components/hypha/HyphaBridgePanel"));
 
 const card = "border border-gray-200 rounded-xl px-4 py-4 bg-white";
 const btn =
@@ -335,8 +337,9 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
         <h3 className="font-semibold text-gray-900 text-sm"><Trans context="HyphaModulePanel, h3">Hypha Bridge</Trans></h3>
         <p className="text-xs text-gray-500 mt-1 max-w-2xl">
           <Trans context="HyphaModulePanel, p">What this village reads from Base, who reads it, and where an outcome
-          goes when it comes home. Everything here is read only. The platform
-          displays what the chain says and links you out to Hypha to act.
+          goes when it comes home. The platform reads the chain and links you out to
+          Hypha to act. It signs nothing there. The token bridge below is the one
+          part that moves village tokens.
         </Trans></p>
       </div>
 
@@ -413,6 +416,9 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
           })}
         </div>
       </div>
+
+      {/* The token bridge. Shown with the module off too: what is on Hypha can still come home. */}
+      <Suspense fallback={null}><HyphaBridgePanel password={password} /></Suspense>
 
       {moduleOff && (
         <div className={card}>

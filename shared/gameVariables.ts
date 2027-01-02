@@ -2438,6 +2438,55 @@ export const VARIABLES: VariableDef[] = [
     default: "",
   },
 
+  // ── The Hypha bridge (0479): village tokens that go to Hypha and come home.
+  //    The mode and the pause close doors outward only. What has already
+  //    crossed can always come home (server/lib/hypha/bridge.ts). ────────────
+  {
+    key: "hypha.bridge_mode",
+    category: "Hypha",
+    label: "Moving tokens to Hypha",
+    description:
+      "Whether members may move village tokens to their own wallets on Hypha. Off: nobody can. Shadow: stewards link tokens and wallets and read every figure, and no member can move anything. Live: members can move the tokens the stewards open. Each move waits for a steward's list and a vote on Hypha. Tokens already there can come home whatever this says.",
+    type: "choice",
+    default: "off",
+    ring: "founder",
+    choices: [
+      { value: "off", label: "Off", hint: "Nobody can move tokens to Hypha." },
+      { value: "shadow", label: "Shadow", hint: "Try the steps. Nothing moves." },
+      { value: "live", label: "Live", hint: "Members can move the tokens the stewards open." },
+    ],
+  },
+  {
+    key: "hypha.bridge_paused",
+    category: "Hypha",
+    label: "Pause new moves to Hypha",
+    description:
+      "Stops new moves and new lists at once, for every token. A move that is waiting can still be cancelled, a list already on Hypha still finishes, and tokens can still come home.",
+    type: "boolean",
+    default: "false",
+    ring: "founder",
+  },
+  {
+    key: "hypha.proposals_address",
+    category: "Hypha",
+    label: "Hypha's proposals contract",
+    description:
+      "The contract the village reads Hypha's proposals from, to check that a proposal is exactly the list a steward made. The default is Hypha's own on Base. Change it only to test on another chain.",
+    type: "text",
+    default: "0x001bA7a00a259Fb12d7936455e292a60FC2bef14",
+    ring: "founder",
+  },
+  {
+    key: "hypha.space_factory_address",
+    category: "Hypha",
+    label: "Hypha's spaces contract",
+    description:
+      "The contract the village asks for a space's own treasury address, where tokens come home to. The default is Hypha's own on Base. Change it only to test on another chain.",
+    type: "text",
+    default: "0xc8B8454D2F9192FeCAbc2C6F5d88F6434A2a9cd9",
+    ring: "founder",
+  },
+
   // ── Tools hub (S15; visible in Admin only while the module is non-off) ────
   {
     key: "tools.click_tracking",

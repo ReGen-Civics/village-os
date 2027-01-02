@@ -68,6 +68,9 @@ export const ALERT_NOTICE_WORDS = {
   "alert.forumReportSerious": {
     title: msg({ message: "A serious report on a forum post is waiting for review", context: "notice alert, title" }),
   },
+  "alert.hyphaTokenStopped": {
+    title: msg({ message: "{name} stopped crossing to Hypha, both ways. Someone needs to look", context: "notice alert, title" }),
+  },
   "alert.interviewSkipped": {
     title: msg({ message: "Nobody is left to interview for {skippedRole}, so that conversation was skipped", context: "notice alert, title" }),
   },

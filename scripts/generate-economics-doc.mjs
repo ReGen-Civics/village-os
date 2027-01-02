@@ -1019,6 +1019,7 @@ const VAULT_SENTENCES = {
   "sys:library-pool": "the usage fee a settled loan released",
   "sys:library-sink": "library credit an admin burned",
   "sys:redemption-hold": "tokens held against a redemption somebody has open",
+  "sys:hypha-bridge": "tokens that left for Hypha and have not come home, and it never goes below zero",
   "sys:redeemed": "tokens a confirmed redemption retired, and it only ever receives",
   "sys:org-redemption-hold": "credits held against a venture's open redemption, until the Treasury confirms or it goes back",
 };

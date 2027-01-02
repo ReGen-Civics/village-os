@@ -208,7 +208,7 @@ export const GREENHOUSE_MODULE_WORDS: Readonly<Record<string, ModuleNameWords>> 
   },
   "hypha": {
     name: msg({ message: "Hypha Bridge", context: "module hypha, name" }),
-    description: msg({ message: "Your DAO on Hypha, read from Base and shown here: the contracts this village actually holds, total supply and treasury balance as the chain reports them, and governance outcomes that find their way back to the proposal they came from. Read only, always. Needs a Base endpoint somebody pays for, and it says which of the two listener paths this village is on.", context: "module hypha, description" }),
+    description: msg({ message: "Your DAO on Hypha, read from Base and shown here: the contracts this village actually holds, total supply and treasury balance as the chain reports them, and governance outcomes that find their way back to the proposal they came from. Nothing here signs anything on Hypha. Once the stewards open the bridge, members can also move a village credit token to their own wallet there and bring it home. Needs a Base endpoint somebody pays for, and it says which of the two listener paths this village is on.", context: "module hypha, description" }),
     promise: msg({ message: "Your DAO's real numbers from Base, on your own pages.", context: "module hypha, promise" }),
   },
   "comms": {

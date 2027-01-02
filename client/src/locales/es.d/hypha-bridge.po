@@ -1,0 +1,1228 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, p"
+msgid "What this village reads from Base, who reads it, and where an outcome goes when it comes home. The platform reads the chain and links you out to Hypha to act. It signs nothing there. The token bridge below is the one part that moves village tokens."
+msgstr "Lo que esta aldea lee de Base, quién lo lee y adónde va un resultado cuando vuelve. La plataforma lee la cadena y le da enlaces a Hypha para actuar. Allá no firma nada. El puente de tokens de abajo es la única parte que mueve tokens de la aldea."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, button that compares the proposal with the list"
+msgid "Check the proposal"
+msgstr "Revisar la propuesta"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, button that makes a list"
+msgid "Make list"
+msgstr "Hacer la lista"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, button that saves a list as a file"
+msgid "Download CSV"
+msgstr "Descargar CSV"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, button that starts closing a list"
+msgid "Close this list"
+msgstr "Cerrar esta lista"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, caption of a list's table"
+msgid "The list for {name}"
+msgstr "La lista de {name}"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, check-the-proposal button while it works"
+msgid "Reading the proposal…"
+msgstr "Leyendo la propuesta…"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, column of a list: how much"
+msgid "Amount"
+msgstr "Cantidad"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, column of a list: the move's number"
+msgid "Move"
+msgstr "Traslado"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, column of a list: the wallet address"
+msgid "Address"
+msgstr "Dirección"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, column of a list: who"
+msgid "Person"
+msgstr "Persona"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, fold over lists that ended"
+msgid "Earlier lists"
+msgstr "Listas anteriores"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, h4 on the admin panel"
+msgid "3. Lists to send"
+msgstr "3. Listas para enviar"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, heading over how to publish a list"
+msgid "Publish it on Hypha"
+msgstr "Publicarla en Hypha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, heading over warnings beside the answer"
+msgid "Also look at"
+msgstr "Mire también"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, how many people a past list held"
+msgid "Lines: {count}"
+msgstr "Líneas: {count}"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, keep a list after all"
+msgid "Keep the list"
+msgstr "Dejar la lista"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, label of the box that confirms closing a list"
+msgid "Type {word} to close it"
+msgstr "Escriba {word} para cerrarla"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, no tokens waiting for a list"
+msgid "No {name} is waiting to go"
+msgstr "No hay {name} en espera de salir"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, one step of publishing a list"
+msgid "Download the file."
+msgstr "Descargue el archivo."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, one step of publishing a list"
+msgid "On Hypha, open <0>Airdrop Tokens</0>. Method: <1>Mint</1>. Token: <2>{name}</2>."
+msgstr "En Hypha, abra <0>Distribuir Tokens (Airdrop)</0>. Método: <1>Acuñar</1>. Token: <2>{name}</2>."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, one step of publishing a list"
+msgid "Publish, come back here, and check it before anybody votes."
+msgstr "Publíquela, vuelva aquí y revísela antes de que alguien vote."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, one step of publishing a list"
+msgid "Under Recipients choose <0>CSV upload</0> and give it the file. It should count {count}."
+msgstr "En Destinatarios elija <0>Subir CSV</0> y dele el archivo. Debe contar {count}."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, over what differs"
+msgid "Proposal {proposalId} is different from this list:"
+msgstr "La propuesta {proposalId} es distinta de esta lista:"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, the answer when a proposal is not the list"
+msgid "Do not vote"
+msgstr "No vote"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, the answer when a proposal is the list"
+msgid "Matches the list"
+msgstr "Coincide con la lista"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, the answer when no proposal was found"
+msgid "No proposal yet"
+msgstr "Todavía no hay propuesta"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, the answer when the chain did not answer"
+msgid "Not known. Do not vote yet"
+msgstr "No se sabe. No vote todavía"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, the button that closes a list for good"
+msgid "Close the list"
+msgstr "Cerrar la lista"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, the word a steward types to close a list"
+msgid "close"
+msgstr "cerrar"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, toast after checking a proposal"
+msgid "Looked for the proposal on Base"
+msgstr "Se buscó la propuesta en Base"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, toast after closing a list"
+msgid "List closed. Its moves are waiting again"
+msgstr "Lista cerrada. Sus traslados están en espera otra vez"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, toast after making a list"
+msgid "List made. Nobody on it can cancel now"
+msgstr "Lista hecha. Ya nadie en ella puede cancelar"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, tokens waiting for a list"
+msgid "{waiting} {name} waiting to go"
+msgstr "{waiting} {name} en espera de salir"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, under the answer when a proposal is the list"
+msgid "Proposal {proposalId} sends exactly these amounts to exactly these addresses, and does nothing else."
+msgstr "La propuesta {proposalId} envía exactamente estas cantidades a exactamente estas direcciones, y no hace nada más."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, under the answer when no proposal was found"
+msgid "Nothing from your space since this list was made. A new proposal can take a few minutes to show."
+msgstr "No hay nada de su espacio desde que se hizo esta lista. Una propuesta nueva puede tardar unos minutos en aparecer."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, under the answer when the chain did not answer"
+msgid "Base did not answer. Try again in a few minutes."
+msgstr "Base no respondió. Intente de nuevo en unos minutos."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, warning before closing a list"
+msgid "<0>Only close a list that was never published on Hypha.</0> Its moves go back to waiting and can go on a new list. If a proposal for this one were to pass as well, people would be paid twice and the token would stop."
+msgstr "<0>Cierre solo una lista que nunca se publicó en Hypha.</0> Sus traslados vuelven a esperar y pueden ir en una lista nueva. Si además se aprobara una propuesta de esta lista, las personas recibirían dos veces y el token se detendría."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, what a list is"
+msgid "A list takes up to {most} waiting moves of one token. One list at a time for each token."
+msgstr "Una lista lleva hasta {most} traslados en espera de un mismo token. Una lista a la vez para cada token."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, where a list stands"
+msgid "Done: everybody has their tokens"
+msgstr "Lista completa: todas las personas tienen sus tokens"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, where a list stands"
+msgid "Ended without sending. Its moves are waiting again"
+msgstr "Terminó sin enviar nada. Sus traslados están en espera otra vez"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, where a list stands"
+msgid "On Hypha, waiting for the vote"
+msgstr "En Hypha, en espera de la votación"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, where a list stands"
+msgid "Ready for Hypha"
+msgstr "Lista para Hypha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, a figure the chain did not give"
+msgid "No answer"
+msgstr "Sin respuesta"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, a stopped token with no reason"
+msgid "No reason was written down."
+msgstr "No se anotó ninguna razón."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, a token that must be sendable before it can cross"
+msgid "Members cannot send {name} to each other, so it cannot cross. Open Peer transfers for it under Tokens first, then come back."
+msgstr "Los miembros no pueden enviarse {name} entre ellos, así que no puede cruzar. Primero abra sus transferencias entre miembros en Tokens, y luego vuelva."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, button that links a token"
+msgid "Check it and link"
+msgstr "Revisarlo y vincular"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, button that starts a stopped token again"
+msgid "Start it again"
+msgstr "Ponerlo en marcha otra vez"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, empty choice in the token picker"
+msgid "Choose a token"
+msgstr "Elija un token"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, h4 on the admin panel"
+msgid "1. Tokens"
+msgstr "1. Tokens"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, heading on a stopped token"
+msgid "Both directions are stopped for this token"
+msgstr "Este token está detenido en las dos direcciones"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, heading over the settings to choose on Hypha"
+msgid "On Hypha, open Issue New Token and choose exactly this"
+msgstr "En Hypha, abra Emitir nuevo token y elija exactamente esto"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, hint under the space number box"
+msgid "Leave it empty to use the one in your settings."
+msgstr "Déjelo vacío para usar el de sus ajustes."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, label of the contract address box"
+msgid "The new token's contract address"
+msgstr "La dirección del contrato del token nuevo"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, label of the picker for a token the village already has"
+msgid "Take a token you already have to Hypha"
+msgstr "Llevar a Hypha un token que ya tiene"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, label of the reason box when starting a stopped token again"
+msgid "What did you find, and why is it safe to start again?"
+msgstr "¿Qué encontró, y por qué es seguro ponerlo en marcha otra vez?"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, label of the space number box"
+msgid "Your space's number on Hypha"
+msgstr "El número de su espacio en Hypha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, link button while it works"
+msgid "Reading the contract…"
+msgstr "Leyendo el contrato…"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, one setting to choose on Hypha"
+msgid "Enable Advanced Settings: <0>on</0>"
+msgstr "Habilitar configuración avanzada: <0>activada</0>"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, one setting to choose on Hypha"
+msgid "Enable Limited Supply: <0>on</0>, with a Max Supply above every token you will ever send there. Max Supply Type: <1>Updatable Over Time</1>"
+msgstr "Habilitar suministro limitado: <0>activado</0>, con un suministro máximo mayor que todos los tokens que vaya a enviar allá. Tipo de suministro máximo: <1>Actualizable con el tiempo</1>"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, one setting to choose on Hypha"
+msgid "Enable Limited Supply: <0>on</0>. Max Supply: <1>{maxSupply}</1>. Max Supply Type: <2>Updatable Over Time</2>"
+msgstr "Habilitar suministro limitado: <0>activado</0>. Suministro máximo: <1>{maxSupply}</1>. Tipo de suministro máximo: <2>Actualizable con el tiempo</2>"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, one setting to choose on Hypha"
+msgid "Enable Proposal Auto-Minting: <0>off</0>. It starts on"
+msgstr "Habilitar la acuñación automática de propuestas: <0>desactivada</0>. Viene activada"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, one setting to choose on Hypha"
+msgid "Enable Token Price and Enable Mutual Credit: <0>off</0>. Authorized Minters: empty"
+msgstr "Habilitar precio del token y Habilitar crédito mutuo: <0>desactivados</0>. Emisores Autorizados: vacío"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, one setting to choose on Hypha"
+msgid "Token Icon: any picture. Hypha will not go on without one"
+msgstr "Icono de token: cualquier imagen. Hypha no continúa sin una"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, one setting to choose on Hypha"
+msgid "Token Name: <0>{tokenName}</0>"
+msgstr "Nombre del token: <0>{tokenName}</0>"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, one setting to choose on Hypha"
+msgid "Token Symbol: 2 to 10 capital letters"
+msgstr "Símbolo de token: de 2 a 10 letras mayúsculas"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, one setting to choose on Hypha"
+msgid "Token Symbol: <0>{symbol}</0>"
+msgstr "Símbolo de token: <0>{symbol}</0>"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, one setting to choose on Hypha"
+msgid "Token Type: <0>Community Currency</0>"
+msgstr "Tipo de token: <0>Moneda comunitaria</0>"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, one setting to choose on Hypha"
+msgid "Transferable: <0>on</0>. Advanced Transfer Controls: <1>off</1>"
+msgstr "Transferible: <0>activado</0>. Controles de transferencia avanzados: <1>desactivados</1>"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, the allow-moves switch"
+msgid "Members may move it: no"
+msgstr "Los miembros pueden trasladarlo: no"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, the allow-moves switch"
+msgid "Members may move it: yes"
+msgstr "Los miembros pueden trasladarlo: sí"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, the state of a token's link"
+msgid "Linked"
+msgstr "Vinculado"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, the state of a token's link"
+msgid "Not on Hypha yet"
+msgstr "Todavía no está en Hypha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, the state of a token's link"
+msgid "Stopped"
+msgstr "Detenido"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, the switch, read aloud"
+msgid "Members may move {name} to Hypha"
+msgstr "Los miembros pueden llevar {name} a Hypha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, toast after allowing moves"
+msgid "Members can move {name} to Hypha"
+msgstr "Los miembros pueden llevar {name} a Hypha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, toast after closing moves"
+msgid "Nobody can move {name} to Hypha now. What is there can still come home"
+msgstr "Ya nadie puede llevar {name} a Hypha. Lo que está allá todavía puede volver"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, toast after linking a token"
+msgid "{name} is linked. Nobody can move it until you allow it"
+msgstr "{name} quedó vinculado. Nadie puede trasladarlo hasta que usted lo permita"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, toast after starting a stopped token again"
+msgid "{name} can cross again. Your reason is on the record"
+msgstr "{name} puede cruzar otra vez. Su razón quedó registrada"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, units people hold on Hypha"
+msgid "Held on Hypha"
+msgstr "En manos de personas en Hypha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, units that left and have not arrived"
+msgid "Still on the way"
+msgstr "Todavía en camino"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, units that left the village's ledger"
+msgid "Left here"
+msgstr "Salieron de aquí"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, what to do after the token is made on Hypha"
+msgid "Publish it and vote it through. Give nobody any yet: a token that already has a supply cannot be linked."
+msgstr "Publíquelo y apruébelo por votación. No le entregue ninguno a nadie todavía: un token que ya tiene unidades emitidas no se puede vincular."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, when an address cannot be one"
+msgid "An address is 0x and 40 letters and numbers."
+msgstr "Una dirección es 0x y 40 letras y números."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, when fewer are held on Hypha than arrived"
+msgid "Held there is {gone} less than what arrived: on its way home, or destroyed by whoever held it. Nothing to fix."
+msgstr "Allá hay {gone} menos de lo que llegó: viene de vuelta, o lo destruyó quien lo tenía. No hay nada que arreglar."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, when no token is set up to cross"
+msgid "No token crosses yet. Make a new one under Tokens, or start with one you already have."
+msgstr "Todavía no cruza ningún token. Cree uno nuevo en Tokens, o empiece con uno que ya tiene."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, where a linked token lives"
+msgid "Contract <0>{0}</0>, space {1}. Tokens come home to <1>{2}</1>."
+msgstr "Contrato <0>{0}</0>, espacio {1}. Los tokens vuelven a <1>{2}</1>."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, an amount too small for the village's ledger"
+msgid "{name}: less than this village can count"
+msgstr "{name}: menos de lo que esta aldea puede contar"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, button that gives tokens to the person they belong to"
+msgid "Put them in their balance"
+msgstr "Ponerlos en su saldo"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, empty choice in the person picker"
+msgid "Choose a person"
+msgstr "Elija una persona"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, h4 on the admin panel"
+msgid "4. Came home from an unknown wallet"
+msgstr "4. Volvieron desde una billetera desconocida"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, how much came home from an unknown wallet"
+msgid "{amount} {name}"
+msgstr "{amount} {name}"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, label of the picker for whose tokens these are"
+msgid "Whose are they?"
+msgstr "¿De quién son?"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, label of the reason box for whose tokens these are"
+msgid "How do you know?"
+msgstr "¿Cómo lo sabe?"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, the wallet an unknown amount came from"
+msgid "From <0>{0}</0>"
+msgstr "Desde <0>{0}</0>"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, toast after saying whose tokens they are"
+msgid "Given to {person}"
+msgstr "Entregados a {person}"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeUnclaimed.tsx
+msgctxt "Hypha bridge, when nothing came home from an unknown wallet"
+msgid "None waiting."
+msgstr "No hay ninguno en espera."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, a wallet no longer used"
+msgid "Retired"
+msgstr "Retirada"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, button that links a wallet"
+msgid "Link this wallet"
+msgstr "Vincular esta billetera"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, button that retires a wallet"
+msgid "Retire"
+msgstr "Retirar"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, h4 on the admin panel"
+msgid "2. People's wallets"
+msgstr "2. Billeteras de las personas"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, how a wallet was proven"
+msgid "Checked by a steward"
+msgstr "Revisada por un custodio"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, how a wallet was proven"
+msgid "Signed by them"
+msgstr "Firmada por la persona"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, how to link a person's wallet"
+msgid "Ask the person to show you the address in their own Hypha profile. Tokens sent to a wrong address cannot be called back."
+msgstr "Pídale a la persona que le muestre la dirección en su propio perfil de Hypha. Los tokens enviados a una dirección equivocada no se pueden recuperar."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, keep a wallet after all"
+msgid "Keep it"
+msgstr "Dejarla"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, label of the person picker"
+msgid "Person"
+msgstr "Persona"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, label of the second wallet address box"
+msgid "The address again"
+msgstr "La dirección otra vez"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, label of the wallet address box"
+msgid "Their wallet address"
+msgstr "La dirección de su billetera"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, retire button, read aloud"
+msgid "Retire {walletName}'s wallet"
+msgstr "Retirar la billetera de {walletName}"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, the second press that retires a wallet"
+msgid "Yes, retire {walletName}'s wallet"
+msgstr "Sí, retirar la billetera de {walletName}"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, toast after linking a wallet"
+msgid "{personName}'s wallet is linked"
+msgstr "La billetera de {personName} quedó vinculada"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, toast after retiring a wallet"
+msgid "{walletName}'s wallet is retired. Nothing new goes to it"
+msgstr "La billetera de {walletName} quedó retirada. No se le envía nada nuevo"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, when a person already has a wallet"
+msgid "{personName} already has a wallet. Linking this one takes its place, and tokens sent from the old one still come home to them."
+msgstr "{personName} ya tiene una billetera. Esta toma su lugar, y los tokens enviados desde la anterior todavía vuelven a su saldo."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx
+msgctxt "Hypha bridge, when the two addresses differ"
+msgid "The two addresses are different. Check them against the person's screen."
+msgstr "Las dos direcciones son distintas. Compárelas con la pantalla de la persona."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/CopyAddress.tsx
+msgctxt "Hypha bridge, copy button"
+msgid "Copy the address"
+msgstr "Copiar la dirección"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/CopyAddress.tsx
+msgctxt "Hypha bridge, copy button after the address was copied"
+msgid "Copied"
+msgstr "Copiada"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/CopyAddress.tsx
+msgctxt "Hypha bridge, when the browser will not copy"
+msgid "Copying was blocked. Select the whole address and copy it."
+msgstr "No se pudo copiar. Seleccione toda la dirección y cópiela."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/CreateOnHypha.tsx
+msgctxt "Hypha bridge, choice in the new token form"
+msgid "Create on Hypha too"
+msgstr "Crear también en Hypha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/CreateOnHypha.tsx
+msgctxt "Hypha bridge, choice in the new token form"
+msgid "Village only"
+msgstr "Solo en la aldea"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/CreateOnHypha.tsx
+msgctxt "Hypha bridge, hint under the maximum supply box"
+msgid "Whole tokens. A vote on Hypha can raise it later."
+msgstr "Tokens enteros. Una votación en Hypha puede subirlo después."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/CreateOnHypha.tsx
+msgctxt "Hypha bridge, hint under the symbol box"
+msgid "2 to 10 letters."
+msgstr "De 2 a 10 letras."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/CreateOnHypha.tsx
+msgctxt "Hypha bridge, in the new token form, when members may not send the token"
+msgid "It can cross once members may send it to each other. Tick that above, or open it later."
+msgstr "Podrá cruzar cuando los miembros puedan enviárselo entre ellos. Márquelo arriba, o ábralo después."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/CreateOnHypha.tsx
+msgctxt "Hypha bridge, label in the new token form"
+msgid "Most that may ever exist there"
+msgstr "Lo máximo que puede existir allá"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/CreateOnHypha.tsx
+msgctxt "Hypha bridge, label in the new token form"
+msgid "Symbol on Hypha"
+msgstr "Símbolo en Hypha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/CreateOnHypha.tsx
+msgctxt "Hypha bridge, question in the new token form"
+msgid "Where should it live?"
+msgstr "¿Dónde debe vivir?"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/CreateOnHypha.tsx
+msgctxt "Hypha bridge, what choosing Hypha does in the new token form"
+msgid "The token works here at once. The Hypha Bridge module then shows you what to choose on Hypha to make it there."
+msgstr "El token funciona aquí de inmediato. Después, el módulo Hypha Bridge le muestra qué elegir en Hypha para crearlo allá."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/CreateOnHypha.tsx
+msgctxt "Hypha bridge, when a kind of token cannot go to Hypha"
+msgid "Only a credit token can go to Hypha and come back."
+msgstr "Solo un token de crédito puede ir a Hypha y volver."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/CreateOnHypha.tsx
+msgctxt "Hypha bridge, when the maximum supply cannot be used"
+msgid "Type a whole number above 0, with no commas. Hypha takes up to 2147483647."
+msgstr "Escriba un número entero mayor que 0, sin comas. Hypha acepta hasta 2147483647."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, a move's number and day"
+msgid "Move {moveNo}, {when}"
+msgstr "Traslado {moveNo}, {when}"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, a token that is not on Hypha for this member"
+msgid "None"
+msgstr "Nada"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, after a move was asked for"
+msgid "Your move is waiting for a steward. Those tokens have left your balance here. You can cancel until they are on a list."
+msgstr "Su traslado espera a un custodio. Esos tokens ya salieron de su saldo de aquí. Puede cancelar hasta que estén en una lista."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, after cancelling a move"
+msgid "Cancelled. The tokens are back in your balance here."
+msgstr "Cancelado. Los tokens están de vuelta en su saldo de aquí."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, button"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, button that goes on after the notice"
+msgid "I understand, go on"
+msgstr "Entiendo, continuar"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, button that opens how to bring a token back"
+msgid "Bring {name} home"
+msgstr "Traer {name} de vuelta"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, button that opens the move form"
+msgid "Move {name} to Hypha"
+msgstr "Llevar {name} a Hypha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, button that stops before a first move"
+msgid "Keep them here"
+msgstr "Dejarlos aquí"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, cancel a move that is still waiting"
+msgid "Cancel"
+msgstr "Cancelar"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, cancel button while it works"
+msgid "Cancelling…"
+msgstr "Cancelando…"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, cancel button, read aloud"
+msgid "Cancel move {moveNo}"
+msgstr "Cancelar el traslado {moveNo}"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, close the move form"
+msgid "Not now"
+msgstr "Ahora no"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, h2 on the member's card"
+msgid "Move tokens to Hypha and back"
+msgstr "Llevar tokens a Hypha y traerlos de vuelta"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, h3 over the list of moves"
+msgid "Your recent moves"
+msgstr "Sus traslados recientes"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, heading of the notice before a first move"
+msgid "Before your first move"
+msgstr "Antes de su primer traslado"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, hint under the amount box"
+msgid "Up to {held}."
+msgstr "Hasta {held}."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, how a member's wallet was linked"
+msgid "checked by a steward"
+msgstr "revisada por un custodio"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, how a member's wallet was linked"
+msgid "proven by your signature"
+msgstr "comprobada con su firma"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, how much of a token is held in the village"
+msgid "Here"
+msgstr "Aquí"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, how much of a token is held on Hypha"
+msgid "On Hypha"
+msgstr "En Hypha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, how to bring a token home"
+msgid "In your Hypha wallet, send the {name} you want back to this address. It shows up in your balance here a while after it arrives."
+msgstr "En su billetera de Hypha, envíe a esta dirección la cantidad de {name} que quiere traer de vuelta. Aparece en su saldo de aquí un rato después de llegar."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, label of the amount box"
+msgid "How much {name} to move"
+msgstr "Cuánto {name} trasladar"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, label over the address that brings a token home"
+msgid "Send {name} here"
+msgstr "Envíe {name} aquí"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, label over the member's wallet address"
+msgid "Your wallet on Hypha"
+msgstr "Su billetera en Hypha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, move button while it works"
+msgid "Moving…"
+msgstr "Trasladando…"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, notice before a first move"
+msgid "Balances and moves on Hypha are public, for good, and can be connected to your name. Nobody can erase them later."
+msgstr "En Hypha los saldos y los movimientos son públicos, para siempre, y se pueden relacionar con su nombre. Nadie puede borrarlos después."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, notice before a first move"
+msgid "Keeping them here changes nothing about your pay, your role or your place."
+msgstr "Dejarlos aquí no cambia nada de su pago, su rol ni su lugar."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, notice before a first move"
+msgid "You can bring your tokens back here."
+msgstr "Puede traer sus tokens de vuelta."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, notice while moving out is closed"
+msgid "Moving to Hypha is closed in this village just now. What you hold there is still yours, and you can bring it home."
+msgstr "Por ahora, el traslado a Hypha está cerrado en esta aldea. Lo que tiene allá sigue siendo suyo, y puede traerlo de vuelta."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, notice while paused"
+msgid "New moves to Hypha are paused. You can still bring tokens home."
+msgstr "Los nuevos traslados a Hypha están en pausa. Todavía puede traer tokens de vuelta."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, notice while the bridge only practises"
+msgid "The stewards are testing the bridge, so nobody can move tokens to Hypha yet."
+msgstr "Los custodios están probando el puente, así que nadie puede llevar tokens a Hypha todavía."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, one move on the member's list"
+msgid "{amount} home from Hypha"
+msgstr "{amount} de vuelta desde Hypha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, one move on the member's list"
+msgid "{amount} to Hypha"
+msgstr "{amount} a Hypha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, the button that moves the tokens"
+msgid "Move to Hypha"
+msgstr "Trasladar a Hypha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, warning on bringing a token home"
+msgid "<0>Send only from your linked wallet</0>, <1>{wallet}</1>. From any other wallet the village cannot tell whose they are, and a steward has to sort it out by hand."
+msgstr "<0>Envíe solo desde su billetera vinculada</0>, <1>{wallet}</1>. Si llegan de otra billetera, la aldea no puede saber de quién son, y un custodio tiene que resolverlo a mano."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, what happens when a member moves a token"
+msgid "They go to <0>{wallet}</0>. They leave your balance here now, and arrive once the stewards have voted on Hypha."
+msgstr "Van a <0>{wallet}</0>. Salen de su saldo de aquí ahora, y llegan cuando los custodios hayan votado en Hypha."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, what the member's card is for"
+msgid "A token is in one place at a time: here, or in your own wallet on Hypha."
+msgstr "Un token está en un solo lugar a la vez: aquí, o en su propia billetera en Hypha."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, when a second move has to wait"
+msgid "You have a move of {name} on its way. One at a time."
+msgstr "Tiene un traslado de {name} en camino. Uno a la vez."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, when no token can move"
+msgid "No token here can move to Hypha yet."
+msgstr "Ningún token de aquí puede ir a Hypha todavía."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, when the amount cannot be read"
+msgid "Type a number with at most {places} decimals, with a point."
+msgstr "Escriba un número con {places} decimales como máximo, con punto."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, when the amount cannot be read"
+msgid "Type a whole number."
+msgstr "Escriba un número entero."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, when the amount is more than the member holds"
+msgid "You hold {held} here."
+msgstr "Aquí tiene {held}."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, when the chain did not answer"
+msgid "No answer just now"
+msgstr "Sin respuesta por ahora"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, when the member has no linked wallet"
+msgid "None linked yet. Ask a steward to link yours: show them the address in your Hypha profile."
+msgstr "Todavía no tiene ninguna vinculada. Pídale a un custodio que vincule la suya: muéstrele la dirección en su perfil de Hypha."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, when the member's card would not load"
+msgid "Your Hypha moves didn't load."
+msgstr "Sus traslados a Hypha no cargaron."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, where a move stands"
+msgid "Arrived in your wallet on Hypha"
+msgstr "Llegó a su billetera en Hypha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, where a move stands"
+msgid "Arrived, and a steward has to look at it"
+msgstr "Llegó, y un custodio tiene que revisarlo"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, where a move stands"
+msgid "Did not go. It is back in your balance here"
+msgstr "No salió. Está de vuelta en su saldo de aquí"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, where a move stands"
+msgid "Home again, in your balance here"
+msgstr "De vuelta en casa, en su saldo de aquí"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, where a move stands"
+msgid "On a list. The stewards vote on it on Hypha"
+msgstr "En una lista. Los custodios la votan en Hypha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, where a move stands"
+msgid "Waiting for a steward to put it on a list"
+msgstr "En espera de que un custodio lo ponga en una lista"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, admin notice while the module is off"
+msgid "The Hypha module is off, so no new move, list or link can start. Tokens can still come home."
+msgstr "El módulo de Hypha está apagado, así que no puede empezar ningún traslado, lista ni vínculo nuevo. Los tokens todavía pueden volver."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, admin panel when it would not load"
+msgid "The token bridge didn't load."
+msgstr "El puente de tokens no cargó."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, admin panel while it loads"
+msgid "Loading the token bridge…"
+msgstr "Cargando el puente de tokens…"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, admin status line"
+msgid "Base did not answer"
+msgstr "Base no respondió"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, admin status line"
+msgid "Last settled block on the chain: {block}"
+msgstr "Último bloque firme en la cadena: {block}"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, admin status line"
+msgid "Totals agree"
+msgstr "Los totales coinciden"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, admin status line, the bridge's mode"
+msgid "Live"
+msgstr "En marcha"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, admin status line, the bridge's mode"
+msgid "Off"
+msgstr "Apagado"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, admin status line, the bridge's mode"
+msgid "Paused"
+msgstr "En pausa"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, admin status line, the bridge's mode"
+msgid "Shadow"
+msgstr "Ensayo"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, admin status line, the token that stopped"
+msgid "Stopped: {badToken}"
+msgstr "Detenido: {badToken}"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, button that reads the chain now"
+msgid "Check now"
+msgstr "Revisar ahora"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, check button while it works"
+msgid "Checking…"
+msgstr "Revisando…"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, h3 on the admin panel"
+msgid "Token bridge"
+msgstr "Puente de tokens"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, toast after a check"
+msgid "Read Base and checked every move"
+msgstr "Se leyó Base y se revisaron todos los traslados"
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, what a mode means"
+msgid "Members can move the tokens you allow below."
+msgstr "Los miembros pueden trasladar los tokens que usted permita abajo."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, what a mode means"
+msgid "Nobody can move tokens to Hypha."
+msgstr "Nadie puede llevar tokens a Hypha."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, what a mode means"
+msgid "The bridge shows its work and moves nothing. Use it to try the steps."
+msgstr "El puente muestra su trabajo y no mueve nada. Úselo para practicar los pasos."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, what a silent chain means"
+msgid "Nothing changes until it does. Balances stay as they were."
+msgstr "Nada cambia hasta que responda. Los saldos siguen como estaban."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, what paused means"
+msgid "New moves and new lists are stopped. Tokens can still come home."
+msgstr "Los nuevos traslados y las nuevas listas están detenidos. Los tokens todavía pueden volver."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, where the mode is set"
+msgid "The mode and the pause are settings on this module."
+msgstr "El modo y la pausa son ajustes de este módulo."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgePanel.tsx
+msgctxt "Hypha bridge, who pays tokens out"
+msgid "New tokens made here are paid out by hand for now: mint rules cannot pay them yet."
+msgstr "Por ahora, los tokens nuevos que se crean aquí se entregan a mano: las reglas de emisión todavía no pueden pagarlos."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/bridgeApi.ts
+msgctxt "Hypha bridge, a request that failed with no reason given"
+msgid "That did not go through. Nothing was changed."
+msgstr "No se pudo completar. Nada cambió."
+
+# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
+#: client/src/components/hypha/bridgeApi.ts
+msgctxt "Hypha bridge, a request with no answer"
+msgid "The server did not answer, so we do not know if that went through. Look at the list below before you try again."
+msgstr "El servidor no respondió, así que no sabemos si se completó. Mire la lista de abajo antes de intentarlo otra vez."

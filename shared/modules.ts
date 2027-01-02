@@ -2028,12 +2028,13 @@ export const MODULES: ModuleDef[] = [
       },
     ],
     tier: "included",
-    // The module's own tables hold contract addresses, what those contracts
-    // call themselves, village-level supply and treasury figures, and a log of
-    // outcomes that arrived. Not one of them identifies a member. Per-member
-    // chain balances live in `onchain_balances`, which the economics section
-    // owns and this module does not touch.
-    dataClass: "village-content",
+    // Mostly facts about the village: contract addresses, what they call
+    // themselves, supply and treasury figures, and a log of outcomes. The
+    // bridge (0479) adds whose wallet address is whose and each member's moves,
+    // so the widest thing in its tables is a member's. Per-member chain
+    // balances live in `onchain_balances`, which the economics section owns and
+    // this module does not touch.
+    dataClass: "member-pii",
     group: "know-and-decide",
     // Required, and honestly so: without a DHO address and a confirmed contract
     // there is nothing to read. The Go-live card waits for readiness, which is
@@ -2041,7 +2042,7 @@ export const MODULES: ModuleDef[] = [
     setup: "required",
     name: "Hypha Bridge",
     description:
-      "Your DAO on Hypha, read from Base and shown here: the contracts this village actually holds, total supply and treasury balance as the chain reports them, and governance outcomes that find their way back to the proposal they came from. Read only, always. Needs a Base endpoint somebody pays for, and it says which of the two listener paths this village is on.",
+      "Your DAO on Hypha, read from Base and shown here: the contracts this village actually holds, total supply and treasury balance as the chain reports them, and governance outcomes that find their way back to the proposal they came from. Nothing here signs anything on Hypha. Once the stewards open the bridge, members can also move a village credit token to their own wallet there and bring it home. Needs a Base endpoint somebody pays for, and it says which of the two listener paths this village is on.",
     // FREE TO EVERY VILLAGE (R58c). No pricing record, no licence key, no
     // entitlement gate, and that is the v1.0 commercial shape for every module:
     // modules earn $ReGen from the builders' pool and cost a village nothing.
@@ -2091,7 +2092,9 @@ export const MODULES: ModuleDef[] = [
     // would 404 a working founder surface on the deploy that added this module.
     apiPrefixes: ["/api/hypha", "/api/admin/hypha"],
     hyphaLinks: ["governance", "proposals", "treasury", "members"],
-    // Share-like: deep-link display only, never a mint path. Ring 0 says a
+    // Share-like: deep-link display only, never a mint path. The bridge does not
+    // change that. It moves the village's own credit tokens, which stay
+    // platform-governed here, and a person publishes on Hypha. Ring 0 says a
     // chain-governed token is read, displayed and linked out to, and never
     // minted, moved or priced. `server/lib/ledger.ts` refuses those tokens
     // outright and `weightTokenProblem` refuses them for voting weight, so this

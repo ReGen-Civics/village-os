@@ -221,6 +221,14 @@ export const CLOSED_NOW: readonly string[] = [
   // E1, the person's own yes to a money_in record (K30 b, the coordinator, 13 Dec 2026): it is never given by an agent
   // acting for them, like a vote. Closed under every setting.
   "POST /api/crowdpool/deliveries/:id/yes",
+  // The Hypha bridge (0479, 2 Jan 2027): a member's own move to Hypha and its cancelling, and the stewards' presses
+  // that can give tokens back here. Each is a person's own act about value leaving or entering the village; born
+  // closed to every agent setting.
+  "POST /api/hypha/bridge/move",
+  "POST /api/hypha/bridge/moves/:id/cancel",
+  "POST /api/admin/hypha/bridge/links/:slug/release",
+  "POST /api/admin/hypha/bridge/run",
+  "POST /api/admin/hypha/bridge/unclaimed/:id/assign",
 ];
 
 /**

@@ -24,7 +24,7 @@ import ModuleGate from "@/components/modules/ModuleGate";
 import SwapCard from "@/components/SwapCard";
 import RedemptionPanel from "@/components/RedemptionPanel";
 import RedemptionQueue from "@/components/RedemptionQueue";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useModule, useModules, useHypha } from "@/modules/ModuleProvider";
 import { useAuth } from "@/contexts/AuthContext";
 import { authToken, useGameConfig } from "@/lib/gameApi";
@@ -70,6 +70,9 @@ const ORDER_STATUS_WORD: Record<string, MessageDescriptor> = {
   cancelled: msg({ message: "cancelled", context: "wallet, an order line, status of an order that was cancelled" }),
 };
 const orderStatusWord = (status: string): string => (ORDER_STATUS_WORD[status] ? i18n._(ORDER_STATUS_WORD[status]) : status);
+
+// Its own file, fetched after the page: most villages never open the bridge.
+const HyphaBridgeCard = lazy(() => import("@/components/hypha/HyphaBridgeCard"));
 
 export default function Wallet() {
   const { t } = useLingui();
@@ -317,6 +320,7 @@ export default function Wallet() {
             */}
           {user && redemptionModule && <RedemptionPanel />}
           {redemptionModule && <RedemptionQueue />}
+          {user && <Suspense fallback={null}><HyphaBridgeCard onMoved={load} /></Suspense>}
 
           <div className="bg-card border border-border rounded-xl p-5">
             <div className="flex items-center gap-2 mb-3">

@@ -3287,6 +3287,7 @@ Three notes on the method, each of which cost a lane a re-read:
 | Voice that wanes at a cycle close | `decayVoice`, `server/lib/economy.ts` | `voice_decay` | `voice.decay:<village>:<cycleKey>:<userId>:<token>` | `sys:voice-decay` |
 | Claiming Voice toward Hypha | `requestClaim` in the voice lane, `server/lib/voiceClaim.ts` | `voice_claim` | `voice-claim-debit:<village>:<claimId>` | `sys:voice-bridge` |
 | Claiming earned equity toward Hypha (0266) | `requestClaim` in the equity lane, `server/lib/voiceClaim.ts` | `equity_claim` | `equity-claim-debit:<village>:<claimId>` | `sys:equity-bridge` |
+| Moving a credit token to Hypha (0479) | `requestMove`, `server/lib/hypha/bridge.ts` | `hypha_out` | `hypha_out:<moveId>` | `sys:hypha-bridge`, and back to the member when it is cancelled or comes home |
 | A departing member's balance | `sweepBalances`, `server/lib/exit.ts` | `exit_settlement` | `exit:<exitId>:sweep:<token>` | whatever `exit.remainder_account` names: `sys:exit-settlement`, `sys:treasury`, `sys:cycle-pool`, or the token's own faucet |
 | A departing member's Voice, converted | `sweepBalances`, leg 1 of a pair | `exit_settlement` | `exit:<exitId>:convert:<token>` | the same four, with credits paid back from `sys:treasury` on leg 2 |
 | An admin burning library credit | `POST /api/admin/library/adjust`, negative amount | `library_burn` | the adjustment's own id | `sys:library-sink` |
@@ -3487,6 +3488,30 @@ village's legal review clears it. Code: `server/lib/orgRedemptions.ts` (postings
   venture is paid is counted on `org_redemptions` alone (`redeemedMoney`), never in
   any "paid by the village" figure.
 
+### A credit token moves to Hypha and comes home (0479)
+
+The founder's instruction: village tokens work inside the village exactly as they did, and with the
+Hypha module on a member can also move some to their own wallet on Hypha and bring them back. The
+token stays `platform`. Code: `server/lib/hypha/bridge.ts` (out, cancel, lists, links),
+`server/lib/hypha/bridgeVerify.ts` (what the chain says), `server/routes/hyphaBridge.ts`, tables
+`hypha_*`. The whole design is `docs/modules/hypha.md`, "The token bridge".
+
+- **Three postings, each in ONE transaction with its row.** Move: member to `sys:hypha-bridge`,
+  source `hypha_out`, key `hypha_out:<moveId>`. Cancel: back again, source `hypha_out_refund`, key
+  `hypha_out_refund:<moveId>`. Home: `sys:hypha-bridge` to the member, source `hypha_home`, key
+  `hypha_home:<chainId>:<transaction>:<logIndex>`, so one arrival is paid once for ever.
+- **The account is no faucet**, so it never goes below zero and more can never come home than went
+  out. It issues nothing: supply does not change when a token crosses. Its balance is what people
+  hold on Hypha, plus what is on its way, plus what came home and waits for a steward.
+- **The check against the chain is a report, never a boot refusal.** What people hold on Hypha must
+  be at most what left and arrived. When it is more, that one token stops crossing and everything
+  inside the village goes on. No check at boot reads a chain.
+- **Only `credit` tokens that members can send and that do not expire** (`tokenRefusal`).
+- **Not pay.** None of the three sources counts toward Contributor.
+- **Units.** Minor units here, 18 decimals there, converted by `unitsToWei` and `weiToUnits`
+  (`shared/hyphaBridge.ts`) in whole numbers. An arrival that is not a whole minor unit is never
+  rounded: it waits for a steward.
+
 ### What is not a spend
 
 - **Recognition is never spent.** Gratitude is a routing signal. It is issued from
@@ -3625,7 +3650,9 @@ words:
 
 1. It reads the exit row itself and refuses while the cooling period stands
    (`coolingRefusal`), so a caller that did not know about `exit.cooling_days`
-   cannot skip it. The refusal names the date.
+   cannot skip it. The refusal names the date. It also refuses while the member
+   has an open redemption or a move to Hypha on its way, because tokens handed
+   back after the sweep would sit in an account nothing settles again.
 2. It reads `balancesFor(mem:<userId>)`, which is every token that account holds,
    and the tokens this exit has already PAID the member, which it skips. A Voice
    conversion credits the leaver, and a second settle would otherwise take a

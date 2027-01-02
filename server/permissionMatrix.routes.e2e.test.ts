@@ -247,6 +247,7 @@ const ANSWERS_AN_EMPTY_WRITE: Readonly<Record<string, string>> = {
   "POST /api/admin/cycles/settlement-proposal": `${NOTHING_DUE}: no moon had ended unsettled`,
   "POST /api/admin/exchange/reconcile": `${NOTHING_DUE}: no swap was waiting`,
   "POST /api/admin/governance/land-due": `${NOTHING_DUE}: no passed vote was waiting to land`,
+  "POST /api/admin/hypha/bridge/run": `${NOTHING_DUE}: no token is linked to Hypha`,
   "POST /api/admin/hypha/refresh": `${NOTHING_DUE}: nothing is bound to Hypha`,
   "POST /api/admin/library/sweep": `${NOTHING_DUE}: nothing is on loan`,
   "POST /api/admin/member-tasks/bridge/send": `${NOTHING_DUE}: nothing was waiting to be sent`,

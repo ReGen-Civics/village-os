@@ -1,0 +1,344 @@
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Giving these out would take tokens other people still hold on Hypha"
+msgstr "Entregar estos tokens quitaría los que otras personas todavía tienen en Hypha"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "This token is stopped while the stewards look into it. Start it again first"
+msgstr "Este token está detenido mientras los stewards lo revisan. Actívelo primero"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That arrival is smaller than the least this token counts here, so there is nothing to give"
+msgstr "Esa llegada es menor que lo mínimo que este token cuenta aquí, así que no hay nada que entregar"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Say whose these tokens are"
+msgstr "Diga de quién son estos tokens"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Say how you know they are theirs"
+msgstr "Diga cómo sabe que son suyos"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Moving to Hypha is closed in this village just now"
+msgstr "Mover tokens a Hypha está cerrado en esta aldea por ahora"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "New moves to Hypha are paused"
+msgstr "Los nuevos movimientos a Hypha están en pausa"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "The stewards are still testing the bridge, so nothing moves yet"
+msgstr "Los stewards todavía están probando el puente, así que nada se mueve aún"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "This move was on a list, and the stewards are looking into that token. Nothing is lost"
+msgstr "Este movimiento estuvo en una lista y los stewards están revisando ese token. No se ha perdido nada"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Base did not answer, so nothing was changed. Try again in a few minutes"
+msgstr "Base no respondió, así que no se cambió nada. Inténtelo de nuevo en unos minutos"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Something changed a moment ago. Look again, then decide"
+msgstr "Algo cambió hace un momento. Mire otra vez y luego decida"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "On Hypha, turn Proposal Auto-Minting off for this token. It can make tokens nobody listed here"
+msgstr "En Hypha, desactive Proposal Auto-Minting para este token. Puede crear tokens que nadie puso en una lista aquí"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That contract does not count the way Hypha's tokens do"
+msgstr "Ese contrato no cuenta como lo hacen los tokens de Hypha"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Some of that token already exists on Hypha. Only a new one that nobody holds can be linked"
+msgstr "Ya existe algo de ese token en Hypha. Solo se puede vincular uno nuevo que nadie tenga"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "On Hypha, turn Transferable on and Advanced Transfer Controls off for this token. Holders could not send it home"
+msgstr "En Hypha, active Transferable y desactive Advanced Transfer Controls para este token. Quienes lo tienen no podrían enviarlo de vuelta"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That contract does not belong to space {spaceId}"
+msgstr "Ese contrato no pertenece al espacio {spaceId}"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That is not a contract address. It is 0x and 40 letters and numbers"
+msgstr "Esa no es una dirección de contrato. Es 0x y 40 letras y números"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Base did not answer for that contract and space, so nothing was linked. Check both, and try again in a few minutes"
+msgstr "Base no respondió sobre ese contrato y ese espacio, así que no se vinculó nada. Revise los dos e inténtelo de nuevo en unos minutos"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Another token here already uses that contract"
+msgstr "Otro token de aquí ya usa ese contrato"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Link that token to its contract on Hypha first"
+msgstr "Primero vincule ese token con su contrato en Hypha"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "{name} has already crossed with the contract it has. That contract stays"
+msgstr "{name} ya ha cruzado con el contrato que tiene. Ese contrato se queda"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That list is already finished"
+msgstr "Esa lista ya terminó"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That list changed a moment ago. Look at it again"
+msgstr "Esa lista cambió hace un momento. Mírela otra vez"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "There is already an open list for {name}. Finish that one first"
+msgstr "Ya hay una lista abierta para {name}. Termine esa primero"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "This list is on Hypha as proposal {id}. It ends when that proposal passes, runs out or is withdrawn"
+msgstr "Esta lista está en Hypha como la propuesta {id}. Termina cuando esa propuesta se aprueba, vence o se retira"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "This token is stopped while the stewards look into it, so its list stays as it is"
+msgstr "Este token está detenido mientras los stewards lo revisan, así que su lista se queda como está"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "You have asked to move tokens many times today. Try again tomorrow"
+msgstr "Usted ha pedido mover tokens muchas veces hoy. Inténtelo de nuevo mañana"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Turn the Hypha module on first"
+msgstr "Active primero el módulo Hypha"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Say how much to move, as an amount above zero"
+msgstr "Diga cuánto mover, con una cantidad mayor que cero"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "This move came without its own number, so nothing was done. Load the page again"
+msgstr "Este movimiento llegó sin su propio número, así que no se hizo nada. Cargue la página de nuevo"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That ask was already used for another move. Load the page again"
+msgstr "Ese pedido ya se usó para otro movimiento. Cargue la página de nuevo"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "You already have a move of {name} on its way. Wait for it, or cancel it first"
+msgstr "Ya tiene un movimiento de {name} en camino. Espere a que termine o cancélelo primero"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That move can no longer be cancelled. It is on a list, or already finished"
+msgstr "Ese movimiento ya no se puede cancelar. Está en una lista o ya terminó"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "The stewards have not opened {name} for moving"
+msgstr "Los stewards no han abierto los movimientos de {name}"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "There is no such arrival waiting"
+msgstr "No hay ninguna llegada así esperando"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "There is no such list"
+msgstr "No existe esa lista"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "You have no such move"
+msgstr "Usted no tiene ese movimiento"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "There is no such token here"
+msgstr "Aquí no existe ese token"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Ask a steward to link your Hypha wallet first"
+msgstr "Primero pida a un steward que vincule su billetera de Hypha"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That member has no wallet linked"
+msgstr "Esa persona no tiene ninguna billetera vinculada"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "You do not hold that much {name} free to move"
+msgstr "No tiene tanto {name} libre para mover"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "{name} is not on Hypha yet"
+msgstr "{name} todavía no está en Hypha"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That token is not stopped"
+msgstr "Ese token no está detenido"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Nobody is waiting to move {name}"
+msgstr "Nadie está esperando para mover {name}"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "The Base address this village reads from answers for another chain. Nothing was changed"
+msgstr "La dirección de Base que lee esta aldea responde por otra cadena. No se cambió nada"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Say what you found and why it is safe to start again"
+msgstr "Diga qué encontró y por qué es seguro activarlo de nuevo"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Give your space's number on Hypha, in digits"
+msgstr "Escriba el número de su espacio en Hypha, en cifras"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "More of this token is still held on Hypha than went there from here. It can start again once the extra is destroyed or sent to the treasury there"
+msgstr "En Hypha todavía hay más de este token de lo que salió de aquí. Podrá activarse cuando lo que sobra se destruya o se envíe a la tesorería de allí"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "The most that may exist on Hypha is a whole number from 1 to 2147483647. Hypha reads 0 as no limit"
+msgstr "Lo máximo que puede existir en Hypha es un número entero de 1 a 2147483647. Hypha lee 0 como sin límite"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "A symbol on Hypha is 2 to 10 capital letters"
+msgstr "Un símbolo en Hypha tiene de 2 a 10 letras mayúsculas"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "{name} is an example. Create your own token first"
+msgstr "{name} es un ejemplo. Cree primero su propio token"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "{name} expires, so it stays here"
+msgstr "{name} vence, así que se queda aquí"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "{name} is not in circulation right now"
+msgstr "{name} no está en circulación en este momento"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Only a credit token can go to Hypha and come home. {name} is not one"
+msgstr "Solo un token de crédito puede ir a Hypha y volver. {name} no lo es"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "{name} already lives on Hypha and is only read here"
+msgstr "{name} ya vive en Hypha y aquí solo se lee"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "{name} is recognition. It stays with the person it was given to"
+msgstr "{name} es reconocimiento. Se queda con la persona a quien se le dio"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "{name} cannot be sent between members. Open sending in the token list first"
+msgstr "{name} no se puede enviar entre miembros. Primero abra los envíos en la lista de tokens"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "{name} is stopped while the stewards look into it. Nothing is lost"
+msgstr "{name} está detenido mientras los stewards lo revisan. No se ha perdido nada"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "{name} buys one thing from the village and stays here"
+msgstr "{name} compra una sola cosa de la aldea y se queda aquí"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "A member's wallet is recorded at that space's own address. Put that right first"
+msgstr "La billetera de un miembro está registrada en la dirección del propio espacio. Corrija eso primero"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Type close to say this list was never published on Hypha"
+msgstr "Escriba close para decir que esta lista nunca se publicó en Hypha"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "They have a move on its way to the wallet they have now. Wait for it, or ask them to cancel it"
+msgstr "Tiene un movimiento en camino a la billetera que usa ahora. Espere a que termine o pídale que lo cancele"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That address is the village's own on Hypha"
+msgstr "Esa dirección es la de la propia aldea en Hypha"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That is not a wallet address. It is 0x and 40 letters and numbers"
+msgstr "Esa no es una dirección de billetera. Es 0x y 40 letras y números"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That address belongs to another member here, and an address never changes hands"
+msgstr "Esa dirección pertenece a otro miembro de aquí, y una dirección nunca cambia de manos"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "The two addresses differ. Type the same one twice"
+msgstr "Las dos direcciones son distintas. Escriba la misma dos veces"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "notice alert, title"
+msgid "{name} stopped crossing to Hypha, both ways. Someone needs to look"
+msgstr "{name} dejó de cruzar a Hypha, en los dos sentidos. Alguien tiene que revisarlo"
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "module hypha, description"
+msgid "Your DAO on Hypha, read from Base and shown here: the contracts this village actually holds, total supply and treasury balance as the chain reports them, and governance outcomes that find their way back to the proposal they came from. Nothing here signs anything on Hypha. Once the stewards open the bridge, members can also move a village credit token to their own wallet there and bring it home. Needs a Base endpoint somebody pays for, and it says which of the two listener paths this village is on."
+msgstr "Su DAO en Hypha, leída desde Base y mostrada aquí: los contratos que esta aldea realmente tiene, el suministro total y el saldo de la tesorería tal como los reporta la cadena, y los resultados de gobernanza que vuelven a la propuesta de la que salieron. Nada aquí firma nada en Hypha. Cuando los stewards abren el puente, los miembros también pueden mover un token de crédito de la aldea a su propia billetera allá y traerlo de vuelta. Necesita un punto de acceso a Base que alguien pague, y dice en cuál de los dos caminos de escucha está esta aldea."
+
+# needs-native-review: what the Hypha bridge refuses, 2 Jan 2027
+msgctxt "module hypha, data"
+msgid "Contract addresses, what those contracts call themselves, village-level supply and treasury figures, and a log of outcomes that arrived. Once the bridge is used, which member has which wallet address, and every move there and back."
+msgstr "Direcciones de contratos, cómo se llaman esos contratos a sí mismos, cifras de suministro y tesorería de la aldea, y un registro de los resultados que llegaron. Cuando se usa el puente, qué miembro tiene qué dirección de billetera y cada movimiento de ida y vuelta."
