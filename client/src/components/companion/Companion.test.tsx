@@ -141,6 +141,32 @@ describe("the line before a model", () => {
     expect(screen.getByText(/You agreed on 2026-10-03 that the guide may send your questions to Anthropic\./)).toBeTruthy();
   });
 
+  it("says who answered instead, and marks each answer with the guide that gave it", async () => {
+    answers["GET /api/agent/companion"] = [{ status: 200, body: { connected: true, disclosure: LINE, consent: null } }];
+    answers["POST /api/agent/ask"] = [
+      { status: 200, body: { reply: "HER-ANSWER", guide: { id: "saberra", name: "Sera" } } },
+      { status: 200, body: { reply: "VILLAGE-ANSWER", guide: { id: "village", name: "the guide" }, note: "Sera can't answer right now, so the village's own guide is answering." } },
+    ];
+    draw(
+      <CompanionProvider>
+        <AskButton block="power" label="Ask" name="Ask about Power" />
+      </CompanionProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ask about Power" }));
+    await screen.findByRole("dialog", { name: "Ask about Power" });
+    const say = (value: string) => {
+      fireEvent.change(screen.getByRole("textbox", { name: "Your question" }), { target: { value } });
+      fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    };
+    say("who decides here?");
+    await screen.findByText("HER-ANSWER");
+    say("and who keeps the money?");
+    await screen.findByText("VILLAGE-ANSWER");
+    expect(screen.getByText(/Sera can't answer right now/)).toBeTruthy();
+    const second = calls.filter((c) => c.key === "POST /api/agent/ask")[1].body;
+    expect(second.messages).toContainEqual({ role: "assistant", content: "HER-ANSWER", guide: "saberra" });
+  });
+
   it("says a refusal in words", () => {
     expect(askFailure(401, null)).toBe("Sign in to ask.");
     expect(askFailure(429, { error: "Slow down a moment, then keep going." })).toBe("Slow down a moment, then keep going.");

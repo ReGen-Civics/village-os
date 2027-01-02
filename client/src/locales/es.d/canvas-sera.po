@@ -1,0 +1,16 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the line before the outside agent answers on the canvas, 2 Jan 2027
+#: client/src/components/companion/companionLineMessages.ts
+msgctxt "canvas guide, the consent line when the member chose the outside agent as their guide"
+msgid "{guide}, run by Saberra, answers here. Your messages here, and what the guide reads from the village's record for you, go to Saberra."
+msgstr "{guide}, a cargo de Saberra, responde aquí. Sus mensajes aquí, y lo que la guía lee para usted del registro de la aldea, van a Saberra."
+
+# needs-native-review: said when the chosen guide cannot be reached, 2 Jan 2027
+#: client/src/components/companion/companionLineMessages.ts
+msgctxt "canvas guide, said when the guide the member chose cannot be reached"
+msgid "{guide} can't answer right now, so the village's own guide is answering."
+msgstr "{guide} no puede responder en este momento, así que responde la guía propia de la aldea."

@@ -905,12 +905,21 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
 }
 
 /**
- * The Sera road, after the burst guard: the mode's day budget, then ONE
- * question. Usage reads zero tokens because none of the village's Anthropic
+ * The Sera road, after the burst guard: the caller's own share of the mode's
+ * day, the day itself, then ONE question. Usage reads zero tokens because none of the village's Anthropic
  * money was spent; the row still says it happened, with `keySource: "sera"`.
  */
 async function callSeraRoad(req: AssistantRequest, spec: ModeSpec, ask: SeraAsk): Promise<AssistantResult> {
   const today = new Date().toISOString().slice(0, 10);
+  // The caller's own share first, as on a shared key: Sera's answers draw on the
+  // same day, so without it one member could spend the whole village's.
+  const slices = [...(req.daySlices ?? [])];
+  if (req.userId && spec.audience !== "admin") slices.push({ key: `user:${req.userId}`, max: userDaySlice(spec) });
+  for (const slice of slices) {
+    const got = await spendGate(`assistant-day:${req.mode}:slice:${slice.key}:${today}`, slice.max, DAY_MS);
+    if (got === "unavailable") return { ok: false, status: 503, ...refusalWords("assistant.guideCannotCheckItsLimits", LIMITS_UNREADABLE) };
+    if (got === "over") return { ok: false, status: 429, ...refusalWords("assistant.usedShareGuideTodayRests", SHARE_SPENT) };
+  }
   const day = await spendGate(`assistant-day:${req.mode}:${today}`, spec.dailyBudget, DAY_MS);
   if (day === "unavailable") return { ok: false, status: 503, ...refusalWords("assistant.guideCannotCheckItsLimits", LIMITS_UNREADABLE) };
   if (day === "over") return { ok: false, status: 503, error: "assistant-unavailable" };

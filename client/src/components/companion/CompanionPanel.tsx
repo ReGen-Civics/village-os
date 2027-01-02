@@ -33,7 +33,9 @@ import { useChatDraft } from "@/components/chat/chatDraft";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
-  return t ? { Authorization: `Bearer ${t}`, "Content-Type": "application/json" } : { "Content-Type": "application/json" };
+  // The server says the line before a model in the reader's language.
+  const base = { "Content-Type": "application/json", "X-Village-Locale": coreI18n.locale };
+  return t ? { ...base, Authorization: `Bearer ${t}` } : base;
 };
 
 /** The one line, as the server words it. */
@@ -54,6 +56,8 @@ interface Turn {
   role: "user" | "assistant";
   content: string;
   consulted?: Consulted;
+  /** Which guide gave this answer, sent back so one guide is never handed what the other said. */
+  guide?: string;
   /** A line the panel wrote itself (a refusal, a note). Never sent back to the server. */
   local?: boolean;
 }
@@ -134,7 +138,7 @@ export default function CompanionPanel({ block, onClose }: { block: CanvasBlockI
         method: "POST",
         headers: headers(),
         body: JSON.stringify({
-          messages: thread.filter((t) => !t.local).map(({ role, content }) => ({ role, content })),
+          messages: thread.filter((t) => !t.local).map(({ role, content, guide }) => ({ role, content, guide })),
           block,
         }),
       });
@@ -143,12 +147,14 @@ export default function CompanionPanel({ block, onClose }: { block: CanvasBlockI
         setTurns((t) => [...t, { role: "assistant", content: askFailure(r.status, d), local: true }]);
         return;
       }
-      const reply: Turn = { role: "assistant", content: String(d?.reply ?? ""), consulted: d?.consulted };
+      const reply: Turn = { role: "assistant", content: String(d?.reply ?? ""), consulted: d?.consulted, guide: d?.guide?.id };
+      // The guide the member chose cannot be reached: who answered instead is said before the answer.
+      const before: Turn[] = d?.note ? [{ role: "assistant", content: d.note, local: true }] : [];
       const extra: Turn[] = d?.draft
         ? [{ role: "assistant", content: t({ message: "The guide drafted an answer to a gathering for you. It waits for your yes in your profile.", context: "guide panel, note after the guide drafted an answer to a gathering" }), local: true }]
         : [];
-      setTurns((t) => [...t, reply, ...extra]);
-      setLine(d?.consent?.required ? { provider: d.consent.provider, operator: d.consent.operator, source: d.consent.source, sentence: d.consent.sentence } : null);
+      setTurns((t) => [...t, ...before, reply, ...extra]);
+      setLine(d?.consent?.required ? d.consent : null);
       // Each answer that asks for a yes says "agree to the line below", so the
       // line comes back with it: "Not now" holds for that answer only (audit of
       // Wave 4; it used to hide the line until the panel was closed and opened).
@@ -182,7 +188,7 @@ export default function CompanionPanel({ block, onClose }: { block: CanvasBlockI
       const d = await r.json().catch(() => null);
       if (!r.ok) {
         setLineError(askFailure(r.status, d));
-        if (d?.disclosure) setLine({ ...d.disclosure });
+        if (d?.disclosure) setLine(d.disclosure);
         return;
       }
       setLine(null);

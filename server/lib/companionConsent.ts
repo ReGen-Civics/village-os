@@ -38,6 +38,8 @@
  * and the erasure path clears prefs whole.
  */
 import type { KeySource } from "./assistant";
+import { fillWords } from "./refuse";
+import { COMPANION_LINES } from "../../shared/companionLineMessages";
 
 /**
  * Who a yes is given to. The three key kinds above, plus `saberra`: the
@@ -49,6 +51,9 @@ export type ConsentSource = KeySource | "saberra";
 export const CONSENT_PREFS_KEY = "companionConsent";
 /** How many different lines one member's yes is kept for. The oldest falls off. */
 export const MAX_CONSENTS = 10;
+
+/** What a yes is for, when it is for one surface alone. */
+export type ConsentScope = "card" | "canvas";
 
 export interface CompanionDisclosure {
   /** Who runs the model, as the member reads it. */
@@ -71,8 +76,12 @@ export interface CompanionDisclosure {
    * Set on the daily card's own line (`cardDisclosure`). A yes is kept per scope: the card's yes covers the card
    * alone and a companion's yes never covers the card, because the card sends what the companion's line does not
    * name (counts of what waits on the member).
+   *
+   * `canvas` is Sera's line on the canvas companion (`seraCanvasDisclosure`), for the same reason: that road sends
+   * what was read from the village's record, which the line a member's own companion shows (`saberraDisclosure`)
+   * does not name.
    */
-  scope?: "card";
+  scope?: ConsentScope;
 }
 
 export interface CompanionConsent {
@@ -84,8 +93,8 @@ export interface CompanionConsent {
   note?: boolean;
   /** The line agreed to named the member's shared Gene Keys result. */
   geneKeys?: boolean;
-  /** A yes to the daily card's own line. */
-  scope?: "card";
+  /** A yes to one surface's own line: the daily card's, or Sera's on the canvas. */
+  scope?: ConsentScope;
 }
 
 /** The member's own key, as far as the line needs it. */
@@ -186,6 +195,19 @@ export function saberraDisclosure(companionName: string): CompanionDisclosure {
   };
 }
 
+/**
+ * Sera's line on the canvas companion (server/routes/companion.ts). `guideName` is the name the service's agent
+ * answers under here. It names the village's record because what was read from it rides in the question, and it is a
+ * yes of its own (`scope: "canvas"`): a yes given to a member's own companion never named the record.
+ */
+export function seraCanvasDisclosure(guideName: string): CompanionDisclosure {
+  return {
+    ...saberraDisclosure(guideName),
+    scope: "canvas",
+    sentence: fillWords(COMPANION_LINES.sera.message, { guide: guideName }),
+  };
+}
+
 /** Whatever is in prefs, read as a list of consents. Anything unreadable is dropped. */
 export function readConsents(prefs: unknown): CompanionConsent[] {
   const raw = (prefs as Record<string, unknown> | null | undefined)?.[CONSENT_PREFS_KEY];
@@ -198,15 +220,15 @@ export function readConsents(prefs: unknown): CompanionConsent[] {
     if (o.source !== "member" && o.source !== "village" && o.source !== "platform" && o.source !== "saberra") continue;
     out.push({
       provider: o.provider, operator: o.operator, source: o.source, at: o.at,
-      ...(o.note === true ? { note: true } : {}), ...(o.geneKeys === true ? { geneKeys: true } : {}), ...(o.scope === "card" ? { scope: "card" as const } : {}),
+      ...(o.note === true ? { note: true } : {}), ...(o.geneKeys === true ? { geneKeys: true } : {}), ...(o.scope === "card" || o.scope === "canvas" ? { scope: o.scope as ConsentScope } : {}),
     });
   }
   return out;
 }
 
-type Line = { provider: string; operator: string; source: ConsentSource; scope?: "card" };
+type Line = { provider: string; operator: string; source: ConsentSource; scope?: ConsentScope };
 
-/** The same provider, operator and key kind, for the same purpose: the companion's lines, or the daily card's. */
+/** The same provider, operator and key kind, for the same purpose: the companion's lines, the daily card's, or Sera's on the canvas. */
 function sameLine(c: Line, d: Line): boolean {
   return c.provider === d.provider && c.operator === d.operator && c.source === d.source && (c.scope ?? null) === (d.scope ?? null);
 }

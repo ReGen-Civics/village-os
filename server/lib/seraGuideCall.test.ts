@@ -114,6 +114,17 @@ describe("the engine's Sera road", () => {
     expect(asked).toBe(0);
   });
 
+  it("counts a signed-in member on their own share of the day first, so one member cannot spend the village's", async () => {
+    const h = harness((b) => b.includes(":slice:user:u-ana:"));
+    let asked = 0;
+    const sera = async () => { asked += 1; return { ok: true as const, text: "x" }; };
+    const ask = (userId: string) => callAssistant({ mode: "member", system: "S", messages: [{ role: "user", content: "h" }], model: "m", clientIp: "i", userId, sera });
+    expect(await ask("u-ana")).toMatchObject({ ok: false, status: 429, code: "assistant.usedShareGuideTodayRests" });
+    expect(asked).toBe(0);
+    expect(h.buckets.filter((b) => /^assistant-day:member:\d/.test(b)), "a refused share spends none of the day").toEqual([]);
+    expect((await ask("u-ben")).ok).toBe(true);
+  });
+
   it("answers 502 when Sera cannot answer", async () => {
     harness();
     expect(await callAssistant({ mode: "journal", system: "S", messages: [{ role: "user", content: "h" }], model: "m", clientIp: "i", sera: async () => ({ ok: false }) })).toEqual({ ok: false, status: 502, error: "assistant-error" });

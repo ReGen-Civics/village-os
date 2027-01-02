@@ -30,7 +30,19 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 // SERA, by the member's choice (2026-11-09). Off unless a test turns it on, so
 // every case above it runs exactly as it did.
-const seraWire = vi.hoisted(() => ({ on: false, questions: [] as string[] }));
+const seraWire = vi.hoisted(() => ({
+  /** The connection answers. */
+  on: false,
+  /** Her service takes the question and gives no answer. */
+  silent: false,
+  questions: [] as string[],
+  /** The Gene Keys lines a member shared with the village guide. */
+  geneKeys: null as string | null,
+}));
+vi.mock("../lib/geneKeys", async (orig) => ({
+  ...(await orig<typeof import("../lib/geneKeys")>()),
+  geneKeysForAssistant: async () => seraWire.geneKeys,
+}));
 vi.mock("../lib/saberraGuide", async (orig) => ({
   ...(await orig<typeof import("../lib/saberraGuide")>()),
   saberraGuideReach: () => ({ available: seraWire.on, gap: seraWire.on ? null : "module-off", name: "Sera" }),
@@ -40,6 +52,7 @@ vi.mock("../lib/seraGuideCall", async (orig) => ({
   seraGuideAsk: () => (seraWire.on
     ? async (q: string) => {
         seraWire.questions.push(q);
+        if (seraWire.silent) return { ok: false as const };
         return { ok: true as const, text: JSON.stringify({ reply: "SERA-REPLY", aboutYou: "Fern is a person Sera made up.", draft: null }) };
       }
     : null),
@@ -64,6 +77,8 @@ const PEOPLE = {
   member: { id: "comp-member", name: "Ash Brook", role: "member", membership: 1 },
   stranger: { id: "comp-stranger", name: "Rook Talbot", role: "member", membership: 0 },
   noted: { id: "comp-noted", name: "Fern Oakes", role: "member", membership: 1 },
+  chooser: { id: "comp-chooser", name: "Juniper Vale", role: "member", membership: 1 },
+  admin: { id: "comp-admin", name: "Linden Marsh", role: "admin", membership: 1 },
 } as const;
 type Who = keyof typeof PEOPLE;
 
@@ -372,41 +387,162 @@ describe.skipIf(!configured)("the member companion", () => {
       expect(r.body.fromRecord).toBe("no-consent");
       expect(upstream).toHaveLength(0);
     });
-    describe("through Sera, for a member who chose her (Rye, 2026-11-09)", () => {
-    beforeEach(() => {
-      seraWire.on = true;
-      seraWire.questions = [];
-      upstream = [];
+  });
+
+  describe("through Sera, for a member who chose her (Rye, 2026-11-09)", () => {
+    const SERA_LINE = "Sera, run by Saberra, answers here. Your messages here, and what the guide reads from the village's record for you, go to Saberra.";
+    const SERA_YES = { provider: "Sera", operator: "Saberra", source: "saberra" };
+    const VILLAGE_YES = { provider: "Anthropic", operator: "Riverbend", source: "village" };
+    const QUESTION = "how should we decide spending?";
+
+    /** The member's saved prefs, whole: their guide, and no yes to anything. */
+    const prefsOf = (who: Who, prefs: Record<string, unknown>) =>
+      pool.query("UPDATE users SET prefs = ? WHERE id = ?", [JSON.stringify(prefs), PEOPLE[who].id]); // module-review-ok: the member's own saved choice, in the scratch schema
+    /** The saved guide changes and every yes stays, as PUT /api/guide does it. */
+    const switchTo = async (who: Who, guide: string) => prefsOf(who, { ...(await storedPrefs(PEOPLE[who].id)), guide });
+    const agree = (who: Who, body: unknown) => call("POST", "/api/agent/companion/consent", who, body);
+    const send = async (who: Who, body: unknown, headers: Record<string, string> = {}) => {
+      const r = await fetch(`${base}/api/agent/ask`, { // module-review-ok: the test client dialling its own in-process server on localhost
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${who}`, ...headers },
+        body: JSON.stringify(body),
+      });
+      return { status: r.status, body: (await r.json().catch(() => undefined)) as any };
+    };
+
+    beforeEach(async () => {
+      Object.assign(seraWire, { on: true, silent: false, questions: [], geneKeys: null });
       villageKey = "vk-test-village-key";
+      usage.length = 0;
+      await prefsOf("chooser", { guide: "saberra" });
+    });
+    afterAll(() => {
+      Object.assign(seraWire, { on: false, silent: false, questions: [], geneKeys: null });
     });
 
     it("shows Sera's own line, answers from the record until the member agrees to it, then answers through Sera alone", async () => {
-      await pool.query("UPDATE users SET prefs = ? WHERE id = ?", [JSON.stringify({ guide: "saberra" }), PEOPLE.noted.id]); // module-review-ok: the member's own saved guide choice, in the scratch schema
-      const line = (await call("GET", "/api/agent/companion", "noted")).body;
-      expect(line.disclosure).toMatchObject({ provider: "Sera", operator: "Saberra", source: "saberra" });
-      const before = await ask("noted", "how should we decide spending?", "power");
+      const line = (await call("GET", "/api/agent/companion", "chooser")).body;
+      expect(line).toMatchObject({ connected: true, consent: null, disclosure: { ...SERA_YES, sentence: SERA_LINE } });
+      const before = await ask("chooser", QUESTION, "power");
       expect(before.body.fromRecord).toBe("no-consent");
-      expect(before.body.consent).toMatchObject({ required: true, provider: "Sera" });
+      expect(before.body.consent).toMatchObject({ required: true, ...SERA_YES, sentence: SERA_LINE });
       expect(seraWire.questions).toHaveLength(0);
-      // A yes to the village's line is not a yes to Sera's.
-      expect((await call("POST", "/api/agent/companion/consent", "noted", { provider: "Anthropic", operator: "Riverbend", source: "village" })).status).toBe(409);
-      expect((await call("POST", "/api/agent/companion/consent", "noted", { provider: "Sera", operator: "Saberra", source: "saberra" })).status).toBe(200);
-      const r = await ask("noted", "how should we decide spending?", "power");
+
+      expect((await agree("chooser", SERA_YES)).status).toBe(200);
+      const r = await ask("chooser", QUESTION, "power");
       expect(r.status).toBe(200);
-      expect(r.body.reply).toBe("SERA-REPLY");
-      expect(r.body.keySource).toBe("sera");
+      expect(r.body).toMatchObject({ reply: "SERA-REPLY", keySource: "sera", guide: { id: "saberra", name: "Sera" } });
+      expect(r.body.note).toBeUndefined();
       expect(r.body.aboutYou, "Sera's road records no statement about the member").toBe("");
+      expect(r.body.statementId).toBeNull();
+      const [rows] = await pool.query<any[]>("SELECT id FROM assistant_statements WHERE subject_user_id = ?", [PEOPLE.chooser.id]); // module-review-ok: reading back the scratch schema this suite provisioned
+      expect(rows).toHaveLength(0);
       expect(seraWire.questions).toHaveLength(1);
       expect(seraWire.questions[0]).toContain("You are Sera");
+      expect(seraWire.questions[0]).toContain(DECIDE_WORDS);
+      expect(seraWire.questions[0]).not.toContain("aboutYou");
+      expect(seraWire.questions[0]).not.toContain("Open a reader");
       expect(upstream, "the village's Anthropic key is never spent").toHaveLength(0);
+      expect(usage).toEqual([{ mode: "member", keySource: "sera", path: "prefetch" }]);
     });
 
-    it("never sends the member's own note to Sera", async () => {
-      expect((await saveAgentProfile(pool, PEOPLE.noted.id, { aboutMe: "SECRET-NOTE-FOR-MY-AGENT", aboutTier: "assistant" })).ok).toBe(true);
-      await ask("noted", "what is on this week?");
-      expect(seraWire.questions.join(" ")).not.toContain("SECRET-NOTE-FOR-MY-AGENT");
-      seraWire.on = false;
+    it("a yes to the village's line is not a yes to hers, and neither is one given to a member's own companion", async () => {
+      await prefsOf("chooser", { guide: "village" });
+      expect((await agree("chooser", VILLAGE_YES)).status).toBe(200);
+      await switchTo("chooser", "saberra");
+      expect((await ask("chooser", QUESTION, "power")).body.fromRecord).toBe("no-consent");
+      expect((await agree("chooser", VILLAGE_YES)).status).toBe(409);
+
+      // The personal companion's line names the member's messages and not the village's record.
+      await prefsOf("chooser", { guide: "saberra", [CONSENT_PREFS_KEY]: [{ ...SERA_YES, at: "2026-11-09T00:00:00.000Z" }] });
+      expect((await ask("chooser", QUESTION, "power")).body.fromRecord).toBe("no-consent");
+      expect(seraWire.questions).toHaveLength(0);
+      expect(upstream).toHaveLength(0);
     });
-  });
+
+    it("says the line and the fallback in Spanish to a Spanish reader", async () => {
+      const es = { "X-Village-Locale": "es" };
+      const r = await send("chooser", { messages: [{ role: "user", content: QUESTION }], block: "power" }, es);
+      expect(r.body.consent.sentence, "build first: the Spanish catalog is dist/i18n/es.json").toBe(
+        "Sera, a cargo de Saberra, responde aquí. Sus mensajes aquí, y lo que la guía lee para usted del registro de la aldea, van a Saberra.",
+      );
+      seraWire.on = false;
+      expect((await agree("chooser", VILLAGE_YES)).status).toBe(200);
+      const back = await send("chooser", { messages: [{ role: "user", content: QUESTION }], block: "power" }, es);
+      expect(back.body.note).toBe("Sera no puede responder en este momento, así que responde la guía propia de la aldea.");
+    });
+
+    it("never sends her the member's note, their Gene Keys lines, or what the village guide said before the switch", async () => {
+      expect((await saveAgentProfile(pool, PEOPLE.chooser.id, { aboutMe: "SECRET-NOTE-FOR-MY-AGENT", aboutTier: "assistant" })).ok).toBe(true);
+      seraWire.geneKeys = "SECRET-GENE-KEYS-LINE";
+      const thread = [
+        { role: "user", content: "what suits me here?" },
+        { role: "assistant", content: "VILLAGE-GUIDE-SAID: your note says you tire easily.", guide: "village" },
+        { role: "assistant", content: "UNMARKED-ANSWER" },
+        { role: "assistant", content: "HER-EARLIER-ANSWER", guide: "saberra" },
+        { role: "user", content: QUESTION },
+      ];
+      // The control: the village guide does receive the note and the lines.
+      await prefsOf("chooser", { guide: "village" });
+      await agree("chooser", VILLAGE_YES);
+      expect((await send("chooser", { messages: thread, block: "power" })).body.reply).toBe("MODEL-REPLY");
+      expect(JSON.stringify(upstream[0].body)).toContain("SECRET-NOTE-FOR-MY-AGENT");
+      expect(JSON.stringify(upstream[0].body)).toContain("SECRET-GENE-KEYS-LINE");
+
+      await switchTo("chooser", "saberra");
+      await agree("chooser", SERA_YES);
+      expect((await send("chooser", { messages: thread, block: "power" })).body.reply).toBe("SERA-REPLY");
+      const q = seraWire.questions.join(" ");
+      expect(q).toContain("HER-EARLIER-ANSWER");
+      expect(q).toContain("what suits me here?");
+      for (const kept of ["SECRET-NOTE", "SECRET-GENE-KEYS", "VILLAGE-GUIDE-SAID", "UNMARKED-ANSWER"]) expect(q).not.toContain(kept);
+    });
+
+    it("asks her only for a member who chose her: one who never chose, or chose the village guide, is never sent there", async () => {
+      await prefsOf("chooser", {});
+      expect((await call("GET", "/api/agent/companion", "chooser")).body.disclosure.provider).toBe("Anthropic");
+      // No key answers for the village guide: the record does, and the choice is not turned into Sera.
+      villageKey = "";
+      await prefsOf("chooser", { guide: "village" });
+      expect((await call("GET", "/api/agent/companion", "chooser")).body.connected).toBe(false);
+      expect((await ask("chooser", QUESTION, "power")).body.fromRecord).toBe("no-key");
+      expect(seraWire.questions).toHaveLength(0);
+    });
+
+    it("when the connection goes off after her yes, the village guide answers only under its own yes, and says so", async () => {
+      await agree("chooser", SERA_YES);
+      seraWire.on = false;
+      const r = await ask("chooser", QUESTION, "power");
+      expect(r.body.fromRecord).toBe("no-consent");
+      expect(r.body.consent.provider).toBe("Anthropic");
+      expect(upstream).toHaveLength(0);
+      await agree("chooser", VILLAGE_YES);
+      const back = await ask("chooser", QUESTION, "power");
+      expect(back.body).toMatchObject({ reply: "MODEL-REPLY", guide: { id: "village" }, note: "Sera can't answer right now, so the village's own guide is answering." });
+      // Her yes still stands when she is back.
+      seraWire.on = true;
+      expect((await ask("chooser", QUESTION, "power")).body.reply).toBe("SERA-REPLY");
+    });
+
+    it("says she did not answer when her service fails, and never asks the village's model instead", async () => {
+      await agree("chooser", SERA_YES);
+      seraWire.silent = true;
+      expect((await ask("chooser", QUESTION, "power")).status).toBe(502);
+      expect(seraWire.questions).toHaveLength(1);
+      expect(upstream).toHaveLength(0);
+    });
+
+    it("hands her what members may read, even when an administrator asks", async () => {
+      // "How many members" is a question for a reader kept for administrators.
+      const asked = "how many members do we have, and is that enough?";
+      await prefsOf("admin", { guide: "village" });
+      await agree("admin", VILLAGE_YES);
+      await ask("admin", asked);
+      expect(JSON.stringify(upstream[0]?.body), "the control: the village guide is handed it").toContain('reader=\\"members.summary\\"');
+      await switchTo("admin", "saberra");
+      await agree("admin", SERA_YES);
+      expect((await ask("admin", asked)).body.reply).toBe("SERA-REPLY");
+      expect(seraWire.questions[0]).not.toContain("members.summary");
+    });
   });
 });
