@@ -122,13 +122,14 @@ export function cantMakeItAction(deps: CantMakeItDeps): ActionHandler {
       if (!found) return { ok: false, status: 404, ...refusalWords("comms.gatheringIsnTCalendarAny", "This gathering isn't on the calendar any more.") };
       if (body.choice !== GIVE_BACK) return { ok: false, status: 400, ...refusalWords("comms.pressGiveMySeatBack", "Press Give my seat back to free it.") };
       const { t, g, when } = found;
-      if (g.status !== "scheduled" && g.status !== "postponed") {
+      // At a draft the seat is still theirs to give back: the gathering can go on the calendar again.
+      if (g.status === "cancelled") {
         return { ok: false, status: 409, ...refusalWords("comms.cancelledNothingDo", "{title} is cancelled. Nothing to do.", { title: g.title }) };
       }
       const status = await rsvpStatusOf(deps.getPool(), t.eventId, t.personKey, g.occurrenceKey);
       // A second press finds the seat already free, and says so the same way. It goes through the same door, which returns a fee still
-      // held for a seat that is gone. A maybe or a declined is left as it is.
-      if (status === "going" || status === null) await withdrawRsvpInTurn(deps.getPool(), t.eventId, t.personKey, g.occurrenceKey);
+      // held for a seat that is gone. Once the evening is over that fee is the settlement's. A maybe or a declined is left as it is.
+      if (status === "going" || (status === null && notEnded(g, new Date()))) await withdrawRsvpInTurn(deps.getPool(), t.eventId, t.personKey, g.occurrenceKey);
       return { ok: true, outcome: freeOutcome(g, when, await describe(payload, ctx?.lang), ctx?.lang) };
     },
   };

@@ -236,6 +236,8 @@ export type JoinWaitlistOutcome =
  * release. It ends here with the position, in one transaction. That fee is then refused, or it arrives and goes back: by the call that
  * posted it, which finds its charge ended (`keepFee`), or by the look after the commit here. The ledger key lets one of the two through.
  *
+ * Somebody who has a seat by then, taken in the other process, keeps the charge with it (`releaseChargeWithoutPlace`).
+ *
  * The ledger is asked on this connection, as the transaction's first plain read, so it answers as of the locks.
  */
 async function giveQueuePlaceBack(pool: Pool, eventId: string, userId: string, occurrenceKey: string, place: QueuePlace): Promise<void> {
@@ -246,7 +248,7 @@ async function giveQueuePlaceBack(pool: Pool, eventId: string, userId: string, o
       await lockGathering(conn, eventId);
       const charge = await seatChargeFor(conn, eventId, userId, occurrenceKey, true);
       const paidFor = charge?.status === "held" && (await ledgerEntryExists(conn, keysFor(charge).pay));
-      const ended = !paidFor && (await leaveQueuePlace(conn, place)) ? await releaseCharge(conn, charge) : null;
+      const ended = !paidFor && (await leaveQueuePlace(conn, place)) ? await releaseChargeWithoutPlace(conn, charge) : null;
       await conn.commit();
       return ended;
     } catch (err) {

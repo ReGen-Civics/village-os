@@ -727,6 +727,31 @@ describe("joining the line from two processes, the first one's fee refused", () 
     expect(v.charges).toMatchObject([{ status: "released" }]);
     expect([purse.left["mem:ana"], purse.left[ESCROW] ?? 0]).toEqual([100, 0]);
   });
+
+  it("a seat taken in the other process, with its fee on the way, keeps its charge and its fee, and the position is given up", async () => {
+    let refused!: () => void;
+    const answered = new Promise<void>((r) => { refused = r; });
+    let yes!: Promise<unknown>;
+    // The room opens and a yes at the price of now takes the seat, before the third connection of the join: the one that gives its position back.
+    let connections = 0;
+    v.released = async () => {
+      if (++connections < 3) return;
+      v.released = async () => {};
+      v.event.capacity = 1;
+      await new Promise<void>((sent) => {
+        purse.before = () => { sent(); return answered; };
+        yes = going(shown(12));
+      });
+    };
+    expect(await joinWaitlist(v.pool, "ev", "ana", undefined, shown(5))).toMatchObject({ ok: false, reason: "price_changed" });
+    expect(live()).toEqual([]);
+    expect(v.charges).toMatchObject([{ user_id: "ana", status: "held", charge_seq: 1 }]);
+    refused();
+    expect(await yes).toMatchObject({ ok: true, status: "going", charged: 12 });
+    expect(v.of("ana")?.status).toBe("going");
+    expect(v.charges).toMatchObject([{ status: "held", charge_seq: 1 }]);
+    expect([purse.left["mem:ana"], purse.left[ESCROW], purse.posts.length]).toEqual([88, 12, 1]);
+  });
 });
 
 describe("a charge that is held with no place behind it ends when the person presses again", () => {
@@ -757,14 +782,42 @@ describe("a charge that is held with no place behind it ends when the person pre
     expect(purse.posts).toHaveLength(2);
   });
 
+  const DAY = 86_400_000;
+  /** The letter's own "can't make it", on an evening this many days from now. */
+  const letter = (days: number) => {
+    v.event.starts_at = new Date(Date.now() + days * DAY);
+    return cantMakeItAction({ getPool: () => v.pool, eventsOn: () => true, timezone: () => "UTC" }).act({ e: "ev", p: "ana", o: "" } as any, { choice: "cant" } as any, {} as any);
+  };
+
   it("the letter's own \"can't make it\", pressed again, returns it too, and leaves a maybe as it is", async () => {
-    const press = () => cantMakeItAction({ getPool: () => v.pool, eventsOn: () => true, timezone: () => "UTC" }).act({ e: "ev", p: "ana", o: "" } as any, { choice: "cant" } as any, {} as any);
+    const press = () => letter(7);
     await feeWithoutPlace();
     expect(await press()).toMatchObject({ ok: true });
     expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([100, 0]);
     v.answer("ana", "maybe");
     expect(await press()).toMatchObject({ ok: true });
     expect(v.of("ana")?.status).toBe("maybe");
+  });
+
+  it("once the evening is over the letter leaves a fee with no answer to the settlement", async () => {
+    await going(shown(12));
+    // As an erasure leaves a used place.
+    v.rsvps = [];
+    expect(await letter(-2)).toMatchObject({ ok: true });
+    expect(v.charges).toMatchObject([{ status: "held" }]);
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([88, 12]);
+  });
+
+  it("the letter gives a seat back at a draft, and its fee, and says so; called off, there is nothing to do", async () => {
+    await going(shown(12));
+    v.event.status = "cancelled";
+    expect(await letter(7)).toMatchObject({ ok: false, status: 409 });
+    expect(v.of("ana")?.status).toBe("going");
+    v.event.status = "draft";
+    expect(await letter(7)).toMatchObject({ ok: true, outcome: { title: "Seat given back" } });
+    expect(v.of("ana")).toBeNull();
+    expect(told.at(-1)).toBe("rsvp_changed ana withdrawn");
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([100, 0]);
   });
 
   it.each(presses)("%s in the transaction that holds the gathering and the charge", async (_how, press) => {
